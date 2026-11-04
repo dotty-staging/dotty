@@ -1,0 +1,80 @@
+-- Error: tests/neg-magic/backquoted-plainid.mc:2:4 --------------------------------------------------------------------
+2 |def `f`(x: Int) = x                     # error
+  |    ^
+  |    No backticked identifier allowed here
+-- Error: tests/neg-magic/backquoted-plainid.mc:3:6 --------------------------------------------------------------------
+3 |def g(`x`: Int) = x                     # error
+  |      ^
+  |      No backticked identifier allowed here
+-- Error: tests/neg-magic/backquoted-plainid.mc:4:6 --------------------------------------------------------------------
+4 |def h[`A`](x: A) = x                    # error
+  |      ^
+  |      No backticked identifier allowed here
+-- Error: tests/neg-magic/backquoted-plainid.mc:5:16 -------------------------------------------------------------------
+5 |def k[A: Ord as `ord`](x: A) = x        # error
+  |                ^^^
+  |                No backticked identifier allowed here
+-- Error: tests/neg-magic/backquoted-plainid.mc:6:6 --------------------------------------------------------------------
+6 |class `C`                               # error
+  |      ^
+  |      No backticked identifier allowed here
+-- Error: tests/neg-magic/backquoted-plainid.mc:7:7 --------------------------------------------------------------------
+7 |object `O`                              # error
+  |       ^
+  |       No backticked identifier allowed here
+-- Error: tests/neg-magic/backquoted-plainid.mc:8:5 --------------------------------------------------------------------
+8 |type `T` = Int                          # error
+  |     ^
+  |     No backticked identifier allowed here
+-- Error: tests/neg-magic/backquoted-plainid.mc:9:14 -------------------------------------------------------------------
+9 |type U = List[`A` = Int]                # error
+  |              ^
+  |              No backticked identifier allowed here
+-- Error: tests/neg-magic/backquoted-plainid.mc:10:18 ------------------------------------------------------------------
+10 |type F = (x: Int, `y`: Int) => Int      # error
+   |                  ^
+   |                  No backticked identifier allowed here
+-- Error: tests/neg-magic/backquoted-plainid.mc:11:10 ------------------------------------------------------------------
+11 |type G = (`x`: Int) => Int              # error
+   |          ^^^
+   |          No backticked identifier allowed here
+-- Error: tests/neg-magic/backquoted-plainid.mc:12:10 ------------------------------------------------------------------
+12 |type R = {`r`: Int with val a: Int}     # error
+   |          ^
+   |          No backticked identifier allowed here
+-- Error: tests/neg-magic/backquoted-plainid.mc:13:10 ------------------------------------------------------------------
+13 |val l1 = (`y`: Int) => y                # error
+   |          ^^^
+   |          No backticked identifier allowed here
+-- Error: tests/neg-magic/backquoted-plainid.mc:14:9 -------------------------------------------------------------------
+14 |val l2 = `z` => z                       # error
+   |         ^^^
+   |         No backticked identifier allowed here
+-- Error: tests/neg-magic/backquoted-plainid.mc:15:10 ------------------------------------------------------------------
+15 |val l3 = [`A`] => (x: A) => x           # error
+   |          ^^^
+   |          No backticked identifier allowed here
+-- Error: tests/neg-magic/backquoted-plainid.mc:16:36 ------------------------------------------------------------------
+16 |from scala.collection import Map as `M` # error
+   |                                    ^
+   |                                    No backticked identifier allowed here
+-- Error: tests/neg-magic/backquoted-plainid.mc:17:10 ------------------------------------------------------------------
+17 |val c = f(`x` = 1)                      # error
+   |          ^
+   |          No backticked identifier allowed here
+-- Error: tests/neg-magic/backquoted-plainid.mc:19:18 ------------------------------------------------------------------
+19 |  case Some(v) as `w`: w                # error
+   |                  ^
+   |                  No backticked identifier allowed here
+-- Error: tests/neg-magic/backquoted-plainid.mc:20:9 -------------------------------------------------------------------
+20 |  case C(`a` = v): v                    # error
+   |         ^
+   |         No backticked identifier allowed here
+-- [E040] Syntax Error: tests/neg-magic/backquoted-plainid.mc:21:11 ----------------------------------------------------
+21 |  case (`v`: Int): v                    # error
+   |           ^
+   |           ')' expected, but ':' found
+-- Error: tests/neg-magic/backquoted-plainid.mc:24:22 ------------------------------------------------------------------
+24 |  except Exception as `e`: 0            # error
+   |                      ^
+   |                      No backticked identifier allowed here

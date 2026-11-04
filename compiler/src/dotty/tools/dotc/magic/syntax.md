@@ -99,7 +99,7 @@ enum  except  export  extends  extension  False  finally
 for  from  if  in  is  import  match  new  not  None  object  or
 private  raise  return  self  super  trait  True  try  type
 uses  using  val  var  while  with
-:  =  ->  =>  ?->  ?=>  <:  >:  :=  '@'
+:  =  _  ->  =>  ?->  ?=>  <:  >:  :=  '@'
 ```
 
 ### Soft keywords

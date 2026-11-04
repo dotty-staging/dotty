@@ -1,0 +1,6 @@
+-- [E017] Syntax Error: tests/neg-magic/var-wildcard.mc:2:16 -----------------------------------------------------------
+2 |  var x: Int := _ # error
+  |                ^
+  |                Unbound placeholder parameter; incorrect use of _
+  |
+  | longer explanation available when compiling with `-explain`
