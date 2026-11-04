@@ -332,12 +332,14 @@ object Parsers {
         case param: ValDef =>
           param.withMods(param.mods | mods.flags)
         case id @ Ident(name) =>
-          makeParameter(name.asTermName, TypeTree(), mods, isBackquoted = isBackquoted(id)).withSpan(tree.span)
+          checkPlain(id)
+          makeParameter(name.asTermName, TypeTree(), mods).withSpan(tree.span)
         // the following three cases are needed only for 2.x parameters without enclosing parentheses
         case Typed(_, tpt: TypeBoundsTree) =>
           fail()
         case Typed(id @ Ident(name), tpt) =>
-          makeParameter(name.asTermName, tpt, mods, isBackquoted = isBackquoted(id)).withSpan(tree.span)
+          checkPlain(id)
+          makeParameter(name.asTermName, tpt, mods).withSpan(tree.span)
         case _ =>
           fail()
 
@@ -347,7 +349,9 @@ object Parsers {
         cpy.TypeDef(tree)(name, TypeBoundsTree(EmptyTree, EmptyTree)).withFlags(Param)
       tree match
         case td: TypeDef => td
-        case id: Ident => makeTypeParameter(id.name.toTypeName)
+        case id: Ident =>
+          checkPlain(id)
+          makeTypeParameter(id.name.toTypeName)
         case _ =>
           syntaxError(em"not a legal type parameter for a polymorphic function literal", tree.span)
           makeTypeParameter(tpnme.ERROR)
@@ -459,12 +463,12 @@ object Parsers {
       else leading :: Nil
 
     def maybeNamed(op: () => Tree, isType: Boolean = false): () => Tree = () =>
-      if in.token == IDENTIFIER && in.lookahead.token == EQUALS then named(op, isType)()
+      if in.isIdent && in.lookahead.token == EQUALS then named(op, isType)()
       else op()
 
     def named(op: () => Tree, isType: Boolean = false): () => Tree = () =>
       atSpan(in.offset):
-        var name: Name = ident()
+        var name: Name = plainid()
         if isType then name = name.toTypeName
         accept(EQUALS)
         NamedArg(name, op())
@@ -597,6 +601,13 @@ object Parsers {
 
     def plainTermIdent(): Ident =
       makeIdent(in.token, in.offset, plainid())
+
+    def plainTypeIdent(): Ident =
+      makeIdent(in.token, in.offset, plainid().toTypeName)
+
+    /** Report an error if `id` is backquoted, since a plainid is expected */
+    def checkPlain(id: Ident): Unit =
+      if id.isBackquoted then syntaxError(em"No backticked identifier allowed here", id.span)
 
     /** Accept identifier and return Ident with its name as a type name. */
     def typeIdent(): Ident =
@@ -928,11 +939,12 @@ object Parsers {
           val args =
             in.currentRegion.withCommasExpected:
               paramType() match
-                case Ident(name) if name != tpnme.WILDCARD && in.token == COLON =>
+                case id @ Ident(name) if name != tpnme.WILDCARD && in.token == COLON =>
+                  checkPlain(id)
                   def funParam(start: Offset) =
                     atSpan(start):
                       val mods = paramMods()
-                      funParamRest(in.offset, ident(), mods)
+                      funParamRest(in.offset, plainid(), mods)
                   commaSeparatedRest(
                     funParamRest(paramStart, name.toTermName, leadingMods),
                     () => funParam(in.offset))
@@ -1042,7 +1054,7 @@ object Parsers {
           inBraces:
             if isSimpleLiteral then
               SingletonTypeTree(literal(inSingleton = true))
-            else if in.isBoundName && in.lookahead.token == COLON then
+            else if (in.isIdent || in.token == USCORE) && in.lookahead.token == COLON then
               refined()
             else
               SingletonTypeTree(singleton())
@@ -1070,7 +1082,7 @@ object Parsers {
      *  Dcls         ::=  ':' INDENT {Dcl}_semi DEDENT
      */
     def refined(): Tree =
-      val id = if in.token == USCORE then wildcardIdent() else termIdent()
+      val id = if in.token == USCORE then wildcardIdent() else plainTermIdent()
       accept(COLON)
       val tpt = typ()
       val prefix = if id.name == nme.WILDCARD then tpt else Typed(id, tpt)
@@ -1143,7 +1155,7 @@ object Parsers {
 
     def nameAndType() =
       atSpan(in.offset):
-        val name = ident()
+        val name = plainid()
         accept(COLON)
         NamedArg(name, typ())
 
@@ -1409,10 +1421,10 @@ object Parsers {
           val rhs = suite()
           Except(tpt, id, rhs)
 
-    /** AsNameOpt ::= ['as' id] */
+    /** AsNameOpt ::= ['as' plainid] */
     def asNameOpt(isType: Boolean): Ident =
       if tryAccept(AS) then
-        if isType then typeIdent() else termIdent()
+        if isType then plainTypeIdent() else plainTermIdent()
       else
         atSpan(in.offset)(Ident(tpnme.WILDCARD))
 
@@ -1660,7 +1672,7 @@ object Parsers {
 
     /**   ExprsInParens       ::=  ExprInParens {`,' ExprInParens}
      *    NamedExprsInParens  ::=  NamedExprInParens {‘,’ NamedExprInParens}
-     *    NamedExprInParens   ::=  id '=' ExprInParens
+     *    NamedExprInParens   ::=  plainid '=' ExprInParens
      *    Bindings            ::=  Binding {`,' Binding}
      */
     def exprsInParensOrBindings(): List[Tree] =
@@ -1828,14 +1840,14 @@ object Parsers {
         singlePattern() :: patternAlts()
       else Nil
 
-    /** SinglePattern     ::=  InfixPattern ['as' id]
+    /** SinglePattern     ::=  InfixPattern ['as' plainid]
      */
     def singlePattern(): Tree =
       val pat = infixPattern()
       if in.token == AS then
         atSpan(startOffset(pat)):
           in.nextToken()
-          As(pat, termIdent())
+          As(pat, plainTermIdent())
       else pat
 
     /**  InfixPattern ::= SimplePattern {id [nl] SimplePattern}
@@ -1932,7 +1944,7 @@ object Parsers {
         if tryAccept(USCORE) then
           if mods.is(Given) then WildcardParamName.fresh() else nme.WILDCARD
         else
-          val name = ident()
+          val name = plainid()
           if !name.isVarPattern then
             syntaxError(em"Pattern variable must start with lower-case letter or `_`", start)
           name
@@ -2121,7 +2133,7 @@ object Parsers {
         else syntaxError(em"no `+/-` variance annotation allowed here")
         in.nextToken()
       atSpan(start, nameStart):
-        val name = ident().toTypeName
+        val name = plainid().toTypeName
         val isCap = hatOpt()
         val bounds = typeAndCtxBounds(name) match
           case bounds: TypeBoundsTree => bounds
@@ -2184,7 +2196,7 @@ object Parsers {
             mods = modifiers(MagicDefParamModifierFlags, mods | Param)
 
           atNameSpan(start):
-            val name = ident()
+            val name = plainid()
             accept(COLON)
             val tpt = paramTypeSpread()
             val default =
@@ -2306,13 +2318,13 @@ object Parsers {
       else
         Nil
 
-    /** ContextBound      ::=  Type [`as` id] */
+    /** ContextBound      ::=  Type [`as` plainid] */
     def contextBound(pname: TypeName): Tree =
       val start = in.offset
       val t = typ()
       atSpan(startOffset(t)):
         val ownName =
-          if tryAccept(AS) then ident()
+          if tryAccept(AS) then plainid()
           else EmptyTermName
         ContextBoundTypeTree(t, pname, ownName)
 
@@ -2694,7 +2706,7 @@ object Parsers {
      */
     def renaming(): Tree =
       if tryAccept(AS) then
-        if in.token == USCORE then wildcardIdent() else termIdent()
+        if in.token == USCORE then wildcardIdent() else plainTermIdent()
       else EmptyTree
 
     /** Create an import node and handle source version imports */
@@ -2820,7 +2832,8 @@ object Parsers {
         stats += enumCase(in.offset, EmptyModifiers)
       else stat(local = false)(stats)
 
-    /** EnumCase = `case' (id ClassConstr [`extends' ConstrApps] | ids)
+    /** EnumCase ::= ‘case’ plainid ClassConstr [‘extends’ {ConstrApp_‘,’}]
+     *            |  'case' {plainid}_','
      */
     def enumCase(start: Offset, mods: Modifiers): DefTree =
       val mods1 = mods | EnumCase
