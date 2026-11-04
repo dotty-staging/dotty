@@ -460,7 +460,6 @@ object Scanners {
      *  if the current indentation width and the indentation of the current token are incomparable.
      */
     def handleNewLine(lastToken: Token) =
-      var newlineIsSeparating = false
       var lastWidth = IndentWidth.Zero
       var indentPrefix = EMPTY
       val nextWidth = indentWidth(offset)
@@ -491,13 +490,16 @@ object Scanners {
       currentRegion match
         case r: Indented =>
           lastWidth = r.width
-          newlineIsSeparating = lastWidth <= nextWidth || r.isOutermost
           indentPrefix = r.prefix
         case _: InString | _: InSuite => ()
         case r =>
           r.proposeKnownWidth(nextWidth, lastToken)
           lastWidth = r.indentWidth
-          newlineIsSeparating = r.isInstanceOf[InBraces]
+
+      def newlineIsSeparatingIn(r: Region): Boolean = r match
+        case r: Indented => lastWidth <= nextWidth || r.isOutermost
+        case r: InBraces => true
+        case r: (InString | InSuite | InParens) => false
 
       // can emit DEDENT if line is not non-empty blank line at EOF
       inline def isTrailingBlankLine: Boolean =
@@ -515,7 +517,7 @@ object Scanners {
 
       if currentRegion.closedBy == ENDsuite then
         insert(ENDsuite, lineOffset)
-      else if newlineIsSeparating
+      else if newlineIsSeparatingIn(currentRegion)
          && canEndStatTokens.contains(lastToken)
          && canStartStatTokens.contains(token)
          && !isLeadingInfixOperator(nextWidth)
@@ -1182,15 +1184,28 @@ object Scanners {
       knownWidth != null && w == indentWidth
 
     private var myCommasExpected: Boolean = false
+    private var myColonExpected: Boolean = false
 
     inline def withCommasExpected[T](inline op: => T): T =
       val saved = myCommasExpected
       myCommasExpected = true
       val res = op
-      myCommasExpected = false
+      myCommasExpected = saved
       res
 
     def commasExpected = myCommasExpected
+
+    /** Evaluate `op` where a `:` is expected to follow, as in a condition
+     *  or a selector before a suite. This disables colon-application `f: ...`.
+     */
+    inline def withColonExpected[T](inline op: => T): T =
+      val saved = myColonExpected
+      myColonExpected = true
+      val res = op
+      myColonExpected = saved
+      res
+
+    def colonExpected = myColonExpected
 
     def commasExpectedInEnclosing: Boolean =
       commasExpected || this.match
@@ -1228,10 +1243,8 @@ object Scanners {
   case class InString(delimChar: Char, delimCount: Int, outer: Region) extends Region(RBRACE)
   case class InParens(prefix: Token, outer: Region) extends Region(prefix + 1)
   case class InBraces(outer: Region) extends Region(RBRACE)
-  case class BeforeColon(outer: Region) extends Region(COLON)
   case class InSuite(outer: Region) extends Region(ENDsuite)
 
-  object BeforeColon extends (Region => Region)
   object InSuite extends (Region => Region)
 
   /** A class describing an indentation region.
