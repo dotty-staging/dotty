@@ -1,0 +1,4 @@
+-- Error: tests/neg-magic/context-function.mc:1:9 ----------------------------------------------------------------------
+1 |type F = () ?=> Int # error
+  |         ^^
+  |         context function types require at least one parameter

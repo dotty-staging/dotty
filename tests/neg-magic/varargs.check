@@ -1,0 +1,6 @@
+-- [E027] Syntax Error: tests/neg-magic/varargs.mc:1:10 ----------------------------------------------------------------
+1 |def g(xs: *Int, y: Int) = xs # error
+  |          ^^^^
+  |          varargs parameter must come last
+  |
+  | longer explanation available when compiling with `-explain`

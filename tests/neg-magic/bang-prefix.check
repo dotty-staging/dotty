@@ -1,0 +1,4 @@
+-- Error: tests/neg-magic/bang-prefix.mc:1:9 ---------------------------------------------------------------------------
+1 |val i = !p # error
+  |         ^
+  |         end of statement expected but identifier found

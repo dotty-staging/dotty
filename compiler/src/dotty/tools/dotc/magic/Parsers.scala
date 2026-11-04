@@ -1048,13 +1048,14 @@ object Parsers {
                 then commaSeparated(nameAndType)
                 else commaSeparated(typ)
         case LBRACE =>
-          inBraces:
-            if isSimpleLiteral then
-              SingletonTypeTree(literal(inSingleton = true))
-            else if (in.isIdent || in.token == USCORE) && in.lookahead.token == COLON then
-              refined()
-            else
-              SingletonTypeTree(singleton())
+          atSpan(in.offset):
+            inBraces:
+              if isSimpleLiteral then
+                SingletonTypeTree(literal(inSingleton = true))
+              else if (in.isIdent || in.token == USCORE) && in.lookahead.token == COLON then
+                refined()
+              else
+                SingletonTypeTree(singleton())
         case INDENT =>
           indented(typ())
         case _ =>
@@ -1344,9 +1345,10 @@ object Parsers {
             else EmptyTree
           Return(result, EmptyTree)
       case FOR =>
-        val gen = in.currentRegion.withColonExpected(forPrefix())
-        val body = suite()
-        ForDo(gen :: Nil, body)
+        atSpan(in.offset):
+          val gen = in.currentRegion.withColonExpected(forPrefix())
+          val body = suite()
+          ForDo(gen :: Nil, body)
       case WITH =>
         syntaxError(em"Not yet implemented: with statement")
         EmptyTree
@@ -1533,7 +1535,9 @@ object Parsers {
           if in.token == COLON && !in.currentRegion.isClosedBy(RPAREN, COLON)
           then suite()
           else infixExpr()
-        comparisonRest(InfixOp(t, op, t2))
+        comparisonRest:
+          atSpan(startOffset(t)):
+            InfixOp(t, op, t2)
       in.token match
         case IN =>
           compareWith(identFromKW())
@@ -2073,7 +2077,7 @@ object Parsers {
         val token = in.token
         val mod = modOfToken(token, in.name.nn)
         if mod != null && mod.flags.isOneOf(allowed) then
-          val mods1 = addMod(mods, atSpan(in.skipToken())(mod))
+          val mods1 = addModifier(mods, atSpan(in.skipToken())(mod))
           loop(if token == PRIVATE then classQualifierOpt(mods1) else mods1)
         else if mod != null then
           syntaxError(em"Modifier `${in.name.nn}` is not allowed at this position")
@@ -2354,6 +2358,13 @@ object Parsers {
         impl.body match
           case (lit @ Literal(Constant(str: String))) :: rest =>
             cpy.TypeDef(md)(name,
+              cpy.Template(impl)(body = rest)
+            ).setComment(Some(Comment(lit.span, str)))
+          case _ => md
+      case md @ ModuleDef(name, impl) =>
+        impl.body match
+          case (lit @ Literal(Constant(str: String))) :: rest =>
+            cpy.ModuleDef(md)(name,
               cpy.Template(impl)(body = rest)
             ).setComment(Some(Comment(lit.span, str)))
           case _ => md
@@ -2685,9 +2696,11 @@ object Parsers {
           val renamed = renaming()
           source match
             case Select(qual, name) if qual.isInstanceOf[RefTree] =>
-              val end = source.span.end
-              val start = end - name.length
-              val imported = Ident(name).withSpan(Span(start, end))
+              // The point of a Select is the start of its name token, including any backquote
+              val nameSpan = Span(source.span.point, source.span.end)
+              val imported = Ident(name).withSpan(nameSpan)
+              if this.source(nameSpan.start) == '`' then
+                imported.pushAttachment(Backquoted, ())
               mkImport(qual, ImportSelector(imported, renamed) :: Nil, constr)
             case _ =>
               if renamed.isEmpty then

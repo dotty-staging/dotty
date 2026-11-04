@@ -169,7 +169,7 @@ trait ParallelTesting extends RunnerOrchestration with CoverageSupport:
     def sourceFiles: Array[JFile] = files.filter(isSourceFile)
 
     def checkFileBasePathCandidates: Array[String] =
-      sourceFiles.map(f => f.getPath.replaceFirst("\\.(scala|java)$", ""))
+      sourceFiles.map(f => f.getPath.replaceFirst("\\.(scala|java|mc)$", ""))
   }
 
   /** A test source whose files will be compiled separately according to their
