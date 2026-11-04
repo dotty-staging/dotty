@@ -888,8 +888,8 @@ object Parsers {
      *                    |  MatchType
      *                    |  InfixType
      *  FunType         ::=  ParamsOfFunType (Arrow | ContextArrow) Type
-     *                    |  TypeParams Arrow Type
-     *  MatchType       ::=  `match` InfixType ':' TypeCaseClause { TypeCaseClause }
+     *                    |  TypeParams '->' Type
+     *  MatchType       ::=  'match' InfixType ':' TypeCaseClause { TypeCaseClause }
      *  ParamsOfFunType ::=  InfixType
      *                    |  ‘(’ [ ContextTypes | {FunParam}_',' ] ‘)’
      */
@@ -978,12 +978,13 @@ object Parsers {
         typeRest(infixType())
     end typ
 
-    /** FunParam   ::= [`erased`] Param */
+    /** FunParam   ::= ['erased'] Param */
     def funParamRest(start: Offset, name: TermName, mods: Modifiers = EmptyModifiers): ValDef =
       atSpan(start):
         accept(COLON)
         makeParameter(name, typ(), mods)
 
+    /** TypeCaseClause  ::=  ‘case’ (InfixType | ‘_’) ':' Type */
     def typeCaseClause(): CaseDef =
       atSpan(accept(CASE)):
         val pat =
@@ -1004,7 +1005,7 @@ object Parsers {
     def infixTypeRest(t: Tree): Tree =
       infixOps(t, capType)
 
-    /** CapType   ::=  AnnotType [`^` CapSet]
+    /** CapType   ::=  AnnotType ['^' [CapSet]]
      */
     val capType: () => Tree = () =>
       capTypeRest(annotType())
@@ -1120,7 +1121,7 @@ object Parsers {
       else
         t
 
-    /** TypeArg        ::=  [id '='] (TypeOrCapSet  |  (‘?’ | '_') TypeBounds)
+    /** TypeArg        ::=  [plainid '='] (TypeOrCapSet  |  (‘?’ | '_') TypeBounds)
      *  (_ TypeBounds only in type patterns)
      */
     val unnamedTypeArg: () => Tree = () =>
@@ -1158,7 +1159,7 @@ object Parsers {
         accept(COLON)
         NamedArg(name, typ())
 
-    /**  CapSet ::=  `{` CapRef {`,` CaptRef} `}`
+    /**  CapSet ::=  '{' CapRef {',' CapRef} '}'
      */
     def capSet(): List[Tree] =
       inBraces:
@@ -1167,7 +1168,7 @@ object Parsers {
     /** CapRef        ::=  (SimpleRef | Self) [OnlyFilter] {ExcludeFilter} ['.' 'rd']
      *                  |  'rd'
      *  OnlyFilter    ::=  `.` `only` `[` QualId `]`
-     *  ExcludeFilter ::=  `.` `excclude` `[` QualId `]`
+     *  ExcludeFilter ::=  `.` `exclude` `[` QualId `]`
      */
     def capRef(): Tree =
       def restrictedOpt(ref: Tree): Tree =
@@ -1293,18 +1294,18 @@ object Parsers {
     end expr
 
     /** Expr1     ::=  [‘inline’] ‘if’ Conditional
-     *              |  ‘while’ SuiteExpr ':' Expr
+     *              |  ‘while’ SuiteExpr Suite
      *              |  ‘try’ SuiteExpr
-     *                  ( Except { Except} [‘finally’ SuiteExpr]
+     *                 ( Except {Except} [‘finally’ SuiteExpr]
+     *                 | ‘finally’ SuiteExpr )
      *              |  'raise' [SuiteExpr ['from' SuiteExpr]]
      *              |  'return' [SuiteExpr]
-     *              |  'for' Pattern1 'in' SuiteExpr ':' Expr
-     *              |  'with' Expr2 ['as' id] ':' Expr
+     *              |  ForPrefix Suite
+     *              |  'with' Expr2 ['as' plainid] Suite
      *              |  MatchExpr
-     *              |  ([SimpleExpr '.'] id | SimplePattern) (':= | assignop) Expr
-     *              |  {Assignee}_',' (':= | assignop) Expr
+     *              |  {Assignee}_',' (':=' | assignop) Expr
      *              |  Expr2
-     * Assignee   ::=  [SimpleExpr '.'] id
+     *  Assignee  ::=  [SimpleExpr '.'] id
      *              |  SimpleExpr Arguments
      */
     def expr1(): Tree = in.token match
@@ -1390,8 +1391,8 @@ object Parsers {
           else t
     end expr1
 
-    /**    Conditional ::= SuiteExpr ‘:’ Expr ['else' SuiteExpr | 'elif' Conditional]
-     *     Check ::= SuiteExpr ['else' SuiteExpr]
+    /** Conditional ::= SuiteExpr Suite ['else' SuiteExpr | 'elif' Conditional]
+     *  Check       ::= SuiteExpr ['else' SuiteExpr]
      *
      * (start token is the token before)
      */
@@ -1411,23 +1412,21 @@ object Parsers {
           else EmptyTree
         mkIf(cond, thenp, elsep)
 
-    /** Except            ::=  'except' [InfixType ['as' id]] Suite */
+    /** Except            ::=  'except' [InfixType ['as' plainid]] Suite */
     def except(): Except =
       atSpan(accept(EXCEPT)):
         if in.token == COLON then
           Except(EmptyTree, atSpan(in.offset)(Ident(tpnme.WILDCARD)), suite())
         else
           val tpt = in.currentRegion.withColonExpected(infixType())
-          val id = asNameOpt(isType = true)
+          val id = asNameOpt()
           val rhs = suite()
           Except(tpt, id, rhs)
 
     /** AsNameOpt ::= ['as' plainid] */
-    def asNameOpt(isType: Boolean): Ident =
-      if tryAccept(AS) then
-        if isType then plainTypeIdent() else plainTermIdent()
-      else
-        atSpan(in.offset)(Ident(tpnme.WILDCARD))
+    def asNameOpt(): Ident =
+      if tryAccept(AS) then plainTermIdent()
+      else atSpan(in.offset)(Ident(tpnme.WILDCARD))
 
     /**  MatchExpr ::=  ['inline'] 'match' SuiteExpr ':' CaseClauses
      */
@@ -1450,7 +1449,7 @@ object Parsers {
         do buf += clause()
         buf.toList
 
-    /** CaseClause     ::= ‘case’ Pattern [Guard] (‘:’ Expr | 'if' MatchExpr)
+    /** CaseClause     ::= ‘case’ Pattern [Guard] (Suite | 'if' MatchExpr)
      *  Guard          ::=  'if' OrExpr
      */
     def caseClause(): CaseDef =
@@ -1480,7 +1479,7 @@ object Parsers {
           PostfixIf(t, cond, elsep)
       else t
 
-    /** OrExpr  :=  AndExpr {'or' (AndExpr | SuiteIfOuter)}
+    /** OrExpr  ::=  AndExpr {'or' (AndExpr | SuiteIfOuter)}
      */
     def orExpr(): Tree =
       orExprRest(andExpr())
@@ -1512,7 +1511,7 @@ object Parsers {
           InfixOp(t, op, andExprRest(t2))
       else t
 
-    /** NotExpr    ::=  'not' (Comparison | SuiteIfOuter)
+    /** NotExpr    ::=  Comparison  |  'not' (Comparison | SuiteIfOuter)
      */
     def notExpr(): Tree =
       if in.token == NOT then
@@ -1574,7 +1573,7 @@ object Parsers {
         else prefixExpr()
       infixOps(t, infixOperand)
 
-    /** PrefixExpr       ::= [PrefixOperator'] SimpleExpr
+    /** PrefixExpr       ::= [PrefixOperator] SimpleExpr
      *  PrefixOperator   ::=  ‘-’ | ‘+’ | ‘~’
      */
     val prefixExpr: () => Tree = () =>
@@ -1595,15 +1594,17 @@ object Parsers {
      *                 |  Literal
      *                 |  interpolatedString(Expr)
      *                 |  '_'
-     *                 |  ‘new’ [ConstrApp] TemplateBody
+     *                 |  ‘new’ [ConstrApp] [TemplateBody]
      *                 |  '(' [ExprsInParens] ')'
+     *                 |  '(' [NamedExprsInParens] ')'
      *                 |  '[' [ListExpr] ']'
      *                 |  '{' [ListExpr] '}'
      *                 |  '{' [DictExpr] '}'
      *                 |  SimpleExpr '.' id
      *                 |  SimpleExpr '?'
      *                 |  SimpleExpr TypeArgs
-     *                 |  SimpleExr Arguments
+     *                 |  SimpleExpr SuiteIfOuter
+     *                 |  SimpleExpr Arguments
      *                 |  INDENT Block DEDENT
      */
     def simpleExpr(): Tree =
@@ -1711,7 +1712,7 @@ object Parsers {
             Typed(t, tpt)
       else t): @unchecked // silence initialization error
 
-    /** Arguments ::= `(' [ExprsInParens] | ‘using’ ExprsInParens) `)'
+    /** Arguments ::= ‘(’ ([{Argument}_','] | ‘using’ {Argument}_',') ‘)’
      */
     def arguments(fn: Tree): Tree =
       atSpan(startOffset(fn)):
@@ -1729,7 +1730,7 @@ object Parsers {
     def argumentss(fn: Tree): Tree =
       if in.token == LPAREN then argumentss(arguments(fn)) else fn
 
-    /** Argument  :=  [id '=']('*' SimpleExpr | ExprInParens [Generator])
+    /** Argument  ::=  [plainid '=']('*' SimpleExpr | ExprInParens [Generator])
      */
     val argument: () => Tree =
       (maybeNamed: () =>
@@ -1756,8 +1757,8 @@ object Parsers {
           val template = templateBodyOpt(emptyConstructor, parents, Nil, stat(local = false))
           New(template.withSpan(template.span.withStart(start)))
 
-    /** ConstrApp  ::=  SimpleType {Arguments} {Annotations}
-     *  Note: Annotations come after arguments so that the folloing is unambiguois
+    /** ConstrApp  ::=  SimpleType {Arguments} {Annotation}
+     *  Note: Annotations come after arguments so that the following is unambiguous
      *
      *    new Foo @ann (1, 2, 3)
      */
@@ -1815,7 +1816,7 @@ object Parsers {
         assert(enumBuf.nonEmpty)
         PostfixFor(t, enumBuf.toList)
 
-    /** ForPrefix  ::=  for' ['case'] SinglePattern 'in' orExpr */
+    /** ForPrefix  ::=  'for' ['case'] SinglePattern 'in' OrExpr */
     def forPrefix(): GenFrom =
       atSpan(accept(FOR)):
         val checkMode =
@@ -1856,7 +1857,7 @@ object Parsers {
           As(pat, plainTermIdent())
       else pat
 
-    /**  InfixPattern ::= SimplePattern {id [nl] SimplePattern}
+    /**  InfixPattern ::= SimplePattern {op SimplePattern}
      */
     def infixPattern(): Tree =
       infixOps(simplePattern(), simplePattern, in.isOperator && !in.isIdent(nme.raw.BAR))
@@ -1871,7 +1872,7 @@ object Parsers {
      *  Patterns         ::=  {PatternInParens}_','
      *  PatternArguments ::=  '(' [SplicePatterns | NamedPatterns] ')'
      *  NamedPatterns    ::=  {NamedPattern}_','
-     *  NamedPattern     ::=  id '=' PatternInParens
+     *  NamedPattern     ::=  plainid '=' PatternInParens
      */
     val simplePattern: () => Tree = () =>
       in.token match
@@ -2052,7 +2053,8 @@ object Parsers {
      *                     |  ‘opaque’
      *                     |  ‘override’
      * AccessModifier    ::=  'private' [ClassQualifier]
-     * LocalModifier     ::=  ‘sealed’
+     * LocalModifier     ::=  ‘case’
+     *                     |  ‘sealed’
      *                     |  ‘open’
      *                     |  ‘witness’
      *                     |  ‘inline’
@@ -2064,7 +2066,8 @@ object Parsers {
      * DefParamModifier  ::=  'inline'
      *                     |  'erased'
      *                     |  'consume'
-     * ClsParamModifier  ::=  'private' [ClassQualifier]
+     * ClsParamModifier  ::=  AccessModifier
+     *                     |  ‘override’
      *                     |  DefParamModifier
      */
     def modifiers(allowed: FlagSet = ModifierFlags, start: Modifiers = EmptyModifiers): Modifiers =
@@ -2117,7 +2120,7 @@ object Parsers {
  /* -------- PARAMETERS ------------------------------------------- */
 
     /** TypeParams        ::=  ‘[’ TypeParam {‘,’ TypeParam} ‘]’
-     *  TypeParam         ::=  {Annotation} [‘+’ | ‘-’] id [`^`] TypeAndCtxBounds ['=' Type]
+     *  TypeParam         ::=  {Annotation} [‘+’ | ‘-’] plainid [`^`] TypeAndCtxBounds ['=' Type]
      */
     def typeParamsOpt(paramOwner: ParamOwner): List[TypeDef] =
       if in.token == LBRACKET then
@@ -2171,7 +2174,7 @@ object Parsers {
      *
      *  DefParam          ::=  {Annotation} {DefParamModifier} Param
      *  ClsParam          ::=  {Annotation} {ClsParamModifier} ['val' | 'var'] Param
-     *  Param             ::=  id ':' ParamTypeSpraed ['=' Expr]
+     *  Param             ::=  plainid ':' ParamTypeSpread ['=' Expr]
      */
     def termParams(
       paramOwner: ParamOwner,
@@ -2240,8 +2243,7 @@ object Parsers {
           case _ =>
         checkVarArgsRules(rest)
 
-    /** ClsTermParamClauses   ::=  {ClsTermParamClause} [[nl] ‘(’ [‘implicit’] ClsParams ‘)’]
-     *  ConstrParamClauses    ::=  ConstrParamClause {ConstrParamClause}
+    /** {ClsParams}  or  {DefParams},  depending on `paramOwner`
      *
      *  @return  The parameter definitions
      */
@@ -2303,7 +2305,7 @@ object Parsers {
           else TypeTree().withSpan(Span(in.lastOffset))
         makeParameter(name, tpt, mods1)
 
-    /** TypeAndCtxBounds  ::=  TypeBounds [ContextBounds]
+    /** TypeAndCtxBounds  ::=  TypeBounds [':' ContextBounds]
      */
     def typeAndCtxBounds(pname: TypeName): Tree =
       val t = typeBounds()
@@ -2311,8 +2313,9 @@ object Parsers {
       if cbs.isEmpty then t
       else atSpan((t.span `union` cbs.head.span).start) { ContextBounds(t, cbs) }
 
-    /** ContextBounds     ::=  ':' ContextBound
-     *                      |  ':' `{` ContextBound {`,` ContextBound} `}`
+    /** [':' ContextBounds]
+     *  ContextBounds     ::=  ContextBound
+     *                      |  '{' ContextBound {',' ContextBound} '}'
      */
     def contextBoundsOpt(pname: TypeName): List[Tree] =
       if tryAccept(COLON) then
@@ -2364,17 +2367,13 @@ object Parsers {
      *              |  def DefDcl
      *              |  type TypeDef
      *  Def       ::=  val ValDef
-     *              |  var ValDef
+     *              |  var VarDef
      *              |  def DefDef
      *              |  type TypeDef
      *              |  ['case'] ‘class’ ClassDef
      *              |  ['case'] ‘object’ ObjectDef
      *              |  ‘trait’ ClassDef
      *              |  ‘enum’ EnumDef
-     *  TmplDef   ::=  Def
-     *              |  Dcl
-     *              |  'val' SelfDef
-     *  SelfDef   ::=  'self' ':' Type
      */
     def defOrDcl(start: Offset, mods: Modifiers): Tree =
       in.token match
@@ -2442,7 +2441,7 @@ object Parsers {
     end valDefOrDcl
 
     /** DefDef  ::=  plainid {DefParamClause} [‘:’ Type] ‘=’ Expr
-     *  DefDcl  ::=  plainid {DefParamClause} [‘:’ Type]
+     *  DefDcl  ::=  plainid {DefParamClause} ‘:’ Type
      */
     def defDefOrDcl(start: Offset, mods: Modifiers, numLeadParams: Int = 0): DefDef =
       atSpan(start, nameStart):
@@ -2520,7 +2519,7 @@ object Parsers {
         val templ = templateOpt(constr, stat(local = false))
         finalizeDef(TypeDef(name, templ), mods)
 
-   /** ObjectDef       ::= id TemplateOpt
+    /** ObjectDef       ::= plainid [Template]
      */
     def objectDef(start: Offset, mods: Modifiers): ModuleDef =
       atNameSpan(start):
@@ -2545,7 +2544,7 @@ object Parsers {
         accept(COLON)
         ValDef(nme.self, typ(), EmptyTree)
 
-    /** ClassConstr ::= [TypeParams] {Annotation} [AccessModifier] {ClsParamClause}
+    /** ClassConstr ::= [TypeParams] {Annotation} [AccessModifier] {ClsParams}
      */
     def classConstr(paramOwner: ParamOwner): DefDef =
       atSpan(in.lastOffset):
@@ -2591,7 +2590,7 @@ object Parsers {
         else Nil
       Template(constr, parents, Nil, EmptyValDef, Nil)
 
-    /** UseRef            ::=  CaptureRef [‘initially’] */
+    /** UseRef            ::=  CapRef [‘initially’] */
     def useRef(): UseRef =
       val ref = capRef()
       if isIdent(nme.initially) then
@@ -2605,6 +2604,7 @@ object Parsers {
     /** CommonStat  ::=  Import
      *                |  Extension
      *                |  EndMarker
+     *                |  TrailingDocstring
      *                |  SimpleValDef
      *                |  Expr
      * BlockStat    ::=  CommonStat
@@ -2757,7 +2757,7 @@ object Parsers {
 
     /** Extension  ::=  ‘extension’ [TypeParams] {UsingParams}
      *                  ‘(’ DefParam ‘)’ {UsingParams} ExtMethods
-     *  ExtMethods  ::=  ExtMethod | ':' INDENT ExtMethod {semi ExtMethod} DEDENT
+     *  ExtMethods  ::=  ExtMethod | ':' INDENT {ExtMethod}_semi DEDENT
      */
     def extensionDef(local: Boolean): ExtMethods =
       def badParam() =
@@ -2838,7 +2838,7 @@ object Parsers {
         stats += enumCase(in.offset, EmptyModifiers)
       else stat(local = false)(stats)
 
-    /** EnumCase ::= ‘case’ plainid ClassConstr [‘extends’ {ConstrApp_‘,’}]
+    /** EnumCase ::= ‘case’ plainid ClassConstr [‘extends’ {ConstrApp}_',']
      *            |  'case' {plainid}_','
      */
     def enumCase(start: Offset, mods: Modifiers): DefTree =
@@ -2983,7 +2983,7 @@ object Parsers {
 
     /** This is the general parse entry point.
      *  Overridden by ScriptParser
-     *  CompilationUnit   ::=  TemplateStats
+     *  CompilationUnit   ::=  {TemplateStat}_semi
      */
     def parse(): Tree =
       val t = compilationUnit()

@@ -59,7 +59,7 @@ exponentPart     ::=  (‘E’ | ‘e’) [‘+’ | ‘-’] digit [{digit | �
 numericLiteral   ::=  (integerLiteral  |  floatingPointLiteral) ['j']
 
 stringLiteral    ::=  ‘"’ {charNoDoubleQuoteOrNewline | escapeSeq} ‘"’
-                   |  '\'' {{charNoSingleQuoteOrNewline | escapeSeq}} ‘\'’
+                   |  '\'' {charNoSingleQuoteOrNewline | escapeSeq} ‘\'’
                    |  ‘"""’ {charNoDoubleQuote | '\' '"'} ‘"""’
                    |  ‘\'\'\'’ {charNoSingleQuote | '\' '\''} ‘\'\'\'’
 
@@ -192,12 +192,12 @@ Expr1             ::=  [‘inline’] ‘if’ Conditional
                     |  ‘try’ SuiteExpr
                        ( Except {Except} [‘finally’ SuiteExpr]
                        | ‘finally’ SuiteExpr )
-                    |  'raise' SuiteExpr ['from' SuiteExpr]
+                    |  'raise' [SuiteExpr ['from' SuiteExpr]]
                     |  'return' [SuiteExpr]
                     |  ForPrefix Suite
                     |  'with' Expr2 ['as' plainid] Suite
                     |  MatchExpr
-                    |  {Assignee}_',' (':= | assignop) Expr
+                    |  {Assignee}_',' (':=' | assignop) Expr
                     |  Expr2
 Conditional       ::=  SuiteExpr Suite ['else' SuiteExpr | 'elif' Conditional]
 Except            ::=  'except' [InfixType ['as' plainid]] Suite
@@ -240,12 +240,12 @@ NamedExprsInParens ::= NamedExprInParens {‘,’ NamedExprInParens}
 NamedExprInParens ::=  plainid '=' ExprInParens
 Arguments         ::=  ‘(’ ([{Argument}_','] | ‘using’ {Argument}_',') ‘)’
 Argument          ::=  [plainid '=']('*' SimpleExpr | ExprInParens [Generator])
-ConstrApp         ::=  SimpleType {Arguments} {Annotations}
+ConstrApp         ::=  SimpleType {Arguments} {Annotation}
 ListExpr          ::=  Expr ({',' Expr}  |  Generator)
 DictExpr          ::=  DictItem ({',' DictItem}  |  Generator)
 DictItem          ::=  Expr ':' Expr
 Generator         ::=  ForPrefix [GeneratorRest]
-ForPrefix         ::=  for' ['case'] SinglePattern 'in' OrExpr
+ForPrefix         ::=  'for' ['case'] SinglePattern 'in' OrExpr
 GeneratorRest     ::=  Generator
                     |  'if' OrExpr [GeneratorRest]
 ```
@@ -311,6 +311,7 @@ TypeParam         ::=  {Annotation} [‘+’ | ‘-’] plainid [`^`] TypeAndCtx
 
 ParamsOfFunType   ::=  InfixType
                     |  ‘(’ [ ContextTypes | {FunParam}_',' ] ‘)’
+FunParam          ::=  ['erased'] Param
 DefParamClause    ::=  TypeParams
                     |  DefParams
 DefParams         ::=  '(' {DefParam}_',' ')'  |  UsingParams
@@ -368,7 +369,7 @@ EnumDef           ::=  plainid ClassConstr InheritClauses EnumBody
 
 SimpleValDef      ::=  BoundName '=' Expr
 
-ClassConstr       ::=  [TypeParams] {Annotation} [AccessModifier] {ClsParamClause}
+ClassConstr       ::=  [TypeParams] {Annotation} [AccessModifier] {ClsParams}
 
 Template          ::=  InheritClauses [TemplateBody]
 InheritClauses    ::=  [‘extends’ {ConstrApp}_',']
@@ -417,7 +418,7 @@ TrailingDocstring ::=  stringLiteral
 
 EnumStat          ::=  TemplateStat
                     |  {Annotation [nl]} {Modifier} EnumCase
-EnumCase          ::=  ‘case’ plainid ClassConstr [‘extends’ {ConstrApp_‘,’}]
+EnumCase          ::=  ‘case’ plainid ClassConstr [‘extends’ {ConstrApp}_',']
                     |  'case' {plainid}_','
 ```
 
