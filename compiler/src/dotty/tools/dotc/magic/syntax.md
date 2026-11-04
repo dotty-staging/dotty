@@ -106,7 +106,7 @@ uses  using  val  var  while  with
 
 ```
 consume  end  erased  exclude  initially  inline  into  lazy  only
-opaque  open  override  rd  sealed  tracked  transparent  update  witness
+opaque  open  override  rd  sealed  transparent  update  witness
 *  +  -  ==  !=  <  >  <=  >=  ?  ^
 ```
 

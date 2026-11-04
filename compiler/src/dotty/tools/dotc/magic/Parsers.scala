@@ -250,18 +250,15 @@ object Parsers {
       if in.token == token then in.nextToken()
       offset
 
-    /** Consume one token in the specified set, or
-      * signal an error if it is not there.
-      *
-      * @return The offset at the start of the token to accept
-      */
-    def acceptOneOf(tokens: Int*): Int =
-      val offset = in.offset
-      if !tokens.contains(in.token) then
-        syntaxErrorOrIncomplete(
-          em"""${tokens.map(showToken).mkString(" or ")} expected but ${showToken(in.token)} found""")
-      if tokens.contains(in.token) then in.nextToken()
-      offset
+    /** Signal an error if next token is not in the specified set
+     */
+    def checkOneOf(tokens: Int*): Boolean =
+      if tokens.contains(in.token) then true
+      else
+        syntaxError(
+          em"""${tokens.map(showToken).mkString(" or ")} expected but ${showToken(in.token)} found""",
+          expectedOffset)
+        false
 
     def acceptIdent(name: Name): Int =
       val offset = in.offset
@@ -2413,15 +2410,11 @@ object Parsers {
      *  SimpleValDef  ::=  BoundName '=' Expr
      */
     def valDefOrDcl(start: Offset, mods: Modifiers): Tree =
-      def initializer() =
-        if in.token == ASSIGN then
-          if !mods.is(Mutable) then
-            syntaxError(ExpectedTokenButFound(EQUALS, in.token))
-          in.nextToken()
-          expr()
-        else if in.token == EQUALS then
-          if mods.is(Mutable) then
-            syntaxError(ExpectedTokenButFound(ASSIGN, in.token))
+      def initializer(): Tree =
+        val expected = if mods.is(Mutable) then ASSIGN else EQUALS
+        if in.token != expected then
+          syntaxError(ExpectedTokenButFound(expected, in.token), expectedOffset)
+        if in.token == ASSIGN || in.token == EQUALS then
           in.nextToken()
           expr()
         else EmptyTree
@@ -2432,10 +2425,11 @@ object Parsers {
         then
           val name = boundName()
           val tpt = typedOpt()
-          val expected = if mods.is(Mutable) then ASSIGN else EQUALS
-          if name.is(WildcardParamName) && in.token != expected then
-            syntaxError(ExpectedTokenButFound(expected, in.token))
-          finalizeDef(ValDef(name, tpt, initializer()), mods)
+          val rhs =
+            if name.is(WildcardParamName) || in.token == ASSIGN || in.token == EQUALS
+            then initializer()
+            else EmptyTree
+          finalizeDef(ValDef(name, tpt, rhs), mods)
         else
           PatDef(mods, singlePattern() :: Nil, EmptyTree, initializer())
     end valDefOrDcl
@@ -2447,10 +2441,9 @@ object Parsers {
       atSpan(start, nameStart):
         val name = plainid()
         val paramss = typeOrTermParams(ParamOwner.Def, numLeadParams)
+        checkOneOf(COLON, EQUALS)
         val tpt = typedOpt()
-        val rhs =
-          if tryAccept(EQUALS) then expr()
-          else EmptyTree
+        val rhs = if tryAccept(EQUALS) then expr() else EmptyTree
         val ddef = DefDef(name, paramss, tpt, rhs)
         finalizeDef(ddef, addFlag(mods, Method))
 
@@ -2531,9 +2524,12 @@ object Parsers {
      */
     def enumDef(start: Offset, mods: Modifiers): TypeDef =
       atNameSpan(start):
+        val nameOffset = in.offset
         val clsName = plainid().toTypeName
         val constr = classConstr(ParamOwner.Class)
         val templ = template(constr, enumStat)
+        if templ.body.isEmpty then
+          syntaxError(em"enum cannot have empty body", nameOffset)
         finalizeDef(TypeDef(clsName, templ), mods)
 
     /** SelfDef  ::=  'self' ':' Type
@@ -2670,11 +2666,14 @@ object Parsers {
           if in.token == DOT then dotSelectors(EmptyTree)
           else pathRef()
         if leadToken == FROM then
-          if in.token == IMPORT || in.token == EXPORT then
-            leadToken = in.token
-            checkKind()
-          acceptOneOf(IMPORT, EXPORT)
-          mkImport(source, importSelectors(), constr)
+          val sels =
+            if checkOneOf(IMPORT, EXPORT) then
+              leadToken = in.token
+              checkKind()
+              in.nextToken()
+              importSelectors()
+            else Nil
+          mkImport(source, sels, constr)
         else
           // import p.a as b  is represented as   Import(p, [ImportSelector(a, b)])
           //
