@@ -560,11 +560,11 @@ object Parsers {
      *
      *  respecting rules of associativity and precedence.
      */
-    def infixOps(first: Tree, operand: () => Tree): Tree =
+    def infixOps(first: Tree, operand: () => Tree, isOperator: => Boolean = in.isOperator): Tree =
       val base = opStack
 
       def recur(top: Tree): Tree =
-        if in.isOperator
+        if isOperator
             && !in.name.nn.isOpAssignmentName
             && !symbolicCompareOperatorNames.contains(in.name.nn)
             && !followingIsVararg() then
@@ -929,14 +929,13 @@ object Parsers {
         case _ => t
 
       if tryAccept(LPAREN) then
-        if tryAccept(RPAREN) then
-          functionRest(Nil)
-        else
-          val paramStart = in.offset
-          def paramMods(): Modifiers =
-            if in.isIdent(nme.erased) then addModifier(EmptyModifiers) else EmptyModifiers
-          val leadingMods = paramMods()
-          val args =
+        val args =
+          if in.token == RPAREN then Nil
+          else
+            val paramStart = in.offset
+            def paramMods(): Modifiers =
+              if in.isIdent(nme.erased) then addModifier(EmptyModifiers) else EmptyModifiers
+            val leadingMods = paramMods()
             in.currentRegion.withCommasExpected:
               paramType() match
                 case id @ Ident(name) if name != tpnme.WILDCARD && in.token == COLON =>
@@ -952,17 +951,17 @@ object Parsers {
                   if leadingMods.is(Erased) then
                     report.error(em"Erased function parameter must be named", leadingMods.mods.head.srcPos)
                   commaSeparatedRest(t, paramType)
-          accept(RPAREN)
-          if in.isArrow then
-            functionRest(args)
-          else
-            val tuple = atSpan(start):
-              makeTupleOrParens(args.mapConserve(convertToElem))
-            typeRest:
-              infixTypeRest:
-                capTypeRest:
-                  annotTypeRest:
-                    simpleTypeRest(tuple)
+        accept(RPAREN)
+        if in.isArrow then
+          functionRest(args)
+        else
+          val tuple = atSpan(start):
+            makeTupleOrParens(args.mapConserve(convertToElem))
+          typeRest:
+            infixTypeRest:
+              capTypeRest:
+                annotTypeRest:
+                  simpleTypeRest(tuple)
       else if in.token == LBRACKET then
         val start = in.offset
         val tparams = typeParamsOpt(ParamOwner.Type)
@@ -972,7 +971,7 @@ object Parsers {
           PolyFunction(tparams, body)
       else if in.token == MATCH then
         atSpan(in.skipToken()):
-          val selector = inRegion(BeforeColon)(infixType())
+          val selector = in.currentRegion.withColonExpected(infixType())
           accept(COLON)
           MatchTypeTree(EmptyTree, selector, caseClauses(typeCaseClause))
       else
@@ -988,7 +987,7 @@ object Parsers {
     def typeCaseClause(): CaseDef =
       atSpan(accept(CASE)):
         val pat =
-          inRegion(BeforeColon):
+          in.currentRegion.withColonExpected:
             if in.token == USCORE then
               wildcardIdent(isType = true)
             else
@@ -1313,7 +1312,7 @@ object Parsers {
         conditional(in.offset, If)
       case WHILE =>
         atSpan(in.skipToken()):
-          val cond = inRegion(BeforeColon)(suiteExpr())
+          val cond = in.currentRegion.withColonExpected(suiteExpr())
           val body = suite()
           WhileDo(cond, body)
       case TRY =>
@@ -1347,7 +1346,7 @@ object Parsers {
             else EmptyTree
           Return(result, EmptyTree)
       case FOR =>
-        val gen = inRegion(BeforeColon)(forPrefix())
+        val gen = in.currentRegion.withColonExpected(forPrefix())
         val body = suite()
         ForDo(gen :: Nil, body)
       case WITH =>
@@ -1372,14 +1371,16 @@ object Parsers {
         else
           val t = expr2()
           // TODO: Discrepancy with grammar which allows several variables to be assigned.
+          val opOffset = in.offset
 
           def assignment(mkAssign: (Tree, Tree) => Tree) =
             t match
               case Ident(_) | Select(_, _) | Apply(_, _) | PrefixOp(_, _) | PostfixOp(_, _) =>
-                atSpan(startOffset(t), in.offset):
+                atSpan(startOffset(t), opOffset):
                   mkAssign(t, expr())
               case _ =>
-                t
+                syntaxError(em"illegal left-hand side of assignment", t.span)
+                expr()
 
           if tryAccept(ASSIGN) then
             assignment(Assign(_, _))
@@ -1397,7 +1398,7 @@ object Parsers {
     def conditional(start: Offset, mkIf: (Tree, Tree, Tree) => If, canOmitThen: Boolean = false): If =
       atSpan(start, in.offset):
         in.nextToken()
-        val cond = inRegion(BeforeColon)(suiteExpr())
+        val cond = in.currentRegion.withColonExpected(suiteExpr())
         val thenp =
           if in.token == COLON || !canOmitThen then
             suite()
@@ -1416,7 +1417,7 @@ object Parsers {
         if in.token == COLON then
           Except(EmptyTree, atSpan(in.offset)(Ident(tpnme.WILDCARD)), suite())
         else
-          val tpt = inRegion(BeforeColon)(infixType())
+          val tpt = in.currentRegion.withColonExpected(infixType())
           val id = asNameOpt(isType = true)
           val rhs = suite()
           Except(tpt, id, rhs)
@@ -1432,7 +1433,7 @@ object Parsers {
      */
     def matchExpr(start: Offset, mkMatch: (Tree, List[CaseDef]) => Match): Match =
       atSpan(start, in.skipToken()):
-        val selector = inRegion(BeforeColon)(suiteExpr())
+        val selector = in.currentRegion.withColonExpected(suiteExpr())
         accept(COLON)
         mkMatch(selector, caseClauses(caseClause))
 
@@ -1455,13 +1456,13 @@ object Parsers {
     def caseClause(): CaseDef =
       atSpan(accept(CASE)):
         val pat =
-          inRegion(BeforeColon):
+          in.currentRegion.withColonExpected:
             withMode(currentMode | Mode.Pattern):
               pattern()
         if tryAccept(IF) then
           if in.token == MATCH
           then CaseDef(pat, EmptyTree, matchExpr(in.offset, SubMatch))
-          else CaseDef(pat, inRegion(BeforeColon)(orExpr()), suite())
+          else CaseDef(pat, in.currentRegion.withColonExpected(orExpr()), suite())
         else CaseDef(pat, EmptyTree, suite())
 
     /** Expr2    ::=  OrExpr ['if' OrExpr 'else' Expr2]
@@ -1660,7 +1661,7 @@ object Parsers {
         case LPAREN =>
           val app = atSpan(startOffset(t), in.offset) { arguments(t) }
           simpleExprRest(app)
-        case COLON if !in.currentRegion.isClosedBy(COLON, RPAREN) =>
+        case COLON if !in.currentRegion.colonExpected && !in.currentRegion.isClosedBy(RPAREN) =>
           val app = atSpan(startOffset(t), in.offset) { Apply(t, suite() :: Nil) }
           simpleExprRest(app)
         case _ =>
@@ -1747,8 +1748,13 @@ object Parsers {
         if canStartTypeTokens.contains(in.token) && in.token != LBRACE
         then constrApp() :: Nil
         else Nil
-      val template = templateBodyOpt(emptyConstructor, parents, Nil, stat(local = false))
-      New(template.withSpan(template.span.withStart(start)))
+      parents match
+        case parent :: Nil if in.token != COLON =>
+          (if parent.isType then ensureApplied(wrapNew(parent, start)) else parent)
+            .withSpan(Span(start, in.lastOffset))
+        case _ =>
+          val template = templateBodyOpt(emptyConstructor, parents, Nil, stat(local = false))
+          New(template.withSpan(template.span.withStart(start)))
 
     /** ConstrApp  ::=  SimpleType {Arguments} {Annotations}
      *  Note: Annotations come after arguments so that the folloing is unambiguois
@@ -1778,12 +1784,12 @@ object Parsers {
               typeParamSeen = true
               typeParam(ParamOwner.PolyFun)
             else
-              inRegion(BeforeColon)(expr())
+              in.currentRegion.withColonExpected(expr())
           var elem = parseElem()
-          if !typeParamSeen && tryAccept(COLON) then
+          if lead == LBRACE && tryAccept(COLON) then
             elem = Thicket(elem, expr())
             parseElem = () =>
-              val key = inRegion(BeforeColon)(expr())
+              val key = in.currentRegion.withColonExpected(expr())
               accept(COLON)
               Thicket(key, expr())
           if in.token == COMMA then
@@ -1853,7 +1859,7 @@ object Parsers {
     /**  InfixPattern ::= SimplePattern {id [nl] SimplePattern}
      */
     def infixPattern(): Tree =
-      infixOps(simplePattern(), simplePattern)
+      infixOps(simplePattern(), simplePattern, in.isOperator && !in.isIdent(nme.raw.BAR))
 
     /** SimplePattern    ::=  PatVar
      *                    |   Literal
@@ -2089,12 +2095,12 @@ object Parsers {
       atSpan(start):
         Select(New(tpt), nme.CONSTRUCTOR)
 
-    /** Annotation        ::=  `@' PathRef [TypeArgs] {ParArguments}
+    /** Annotation        ::=  `@' PathRef [TypeArgs] {Arguments}
      */
     def annot(): Tree =
       val start = accept(AT)
-      val constr = pathRef()
-      val nu = wrapNew(withMode(Mode.None)(typeArgsOpt(constr)), start)
+      val constr = convertToTypeId(pathRef())
+      val nu = wrapNew(withMode(Mode.Type)(typeArgsOpt(constr)), start)
       ensureApplied(argumentss(nu))
 
     def annotations(skipNewLines: Boolean = false): List[Tree] =
@@ -2190,7 +2196,7 @@ object Parsers {
               in.nextToken() // TODO: in a case class mark somehow that this is tracked
             else if in.token == VAR then
               mods = addMod(mods, atSpan(in.skipToken()) { Mod.Var() })
-            else if !(firstClause && paramOwner != ParamOwner.CaseClass) then
+            else if !(firstClause && paramOwner == ParamOwner.CaseClass) then
               mods |= PrivateLocal
           else
             mods = modifiers(MagicDefParamModifierFlags, mods | Param)
@@ -2675,7 +2681,7 @@ object Parsers {
           // Imports where the source is not a Select are not possible in Scala
           // but are allowed in Magic. We represent them as follows:
           //
-          // import a as b     ==> Import(a, [Importelector(EmptyTree, b)])
+          // import a as b     ==> Import(a, [ImportSelector(EmptyTree, b)])
           // import a          ==> Import(a, [])
           val renamed = renaming()
           source match

@@ -9,6 +9,53 @@ import core.*
 import Contexts.Context
 import ast.*
 
+/** Untyped trees specific to Magic.
+ *
+ *  The Magic parser produces the same untyped trees as the Scala parser wherever
+ *  constructs correspond. The exceptions, which later phases have to handle, are:
+ *
+ *  New tree classes (defined below):
+ *   - `Break()`, `Continue()`           for `break`, `continue`
+ *   - `As(pat, id)`                     for the pattern `pat as id`
+ *   - `TryExcept(expr, excepts, fin)`   for `try ... except ... finally`, with
+ *     `Except(tpt, id, rhs)`            for `except tpt as id: rhs`. A bare `except:`
+ *                                       has `tpt = EmptyTree` and `id = Ident(_)`.
+ *   - `PostfixIf(e, cond, elsep)`       for `e if cond else elsep`
+ *   - `PostfixFor(e, enums)`            for comprehensions `[e for p in xs if g]` and
+ *                                       generator arguments `f(e for ...)`. `enums`
+ *                                       consists of `GenFrom`s and guard expressions.
+ *   - `SetOrDictLiteral(elems)`         for `{...}` literals. Dict items are `Thicket(k, v)`.
+ *
+ *  Standard tree classes in non-standard shapes:
+ *   - `Throw(EmptyTree)`                for a bare `raise`
+ *   - `Throw(Thicket(exc, cause))`      for `raise exc from cause`
+ *   - `If(cond, EmptyTree, elsep)`      for a statement-level check `if cond [else elsep]`
+ *   - `SeqLiteral(elems, EmptyTree)`    for list literals `[a, b]`, where elements can also
+ *                                       be `PostfixFor`s, and for list patterns `[p, *ps]`
+ *   - `PrefixOp(Ident(*), t)`           for spreads: `*xs` in arguments, `*ps` in patterns,
+ *                                       and `*T` in parameter types (with a type name `*`).
+ *                                       Scala uses `Typed(t, Ident(_*))` and
+ *                                       `PostfixOp(T, Ident(*))` instead.
+ *   - `PostfixOp(t, Ident(?))`          for `T?` in types and `e?` in expressions
+ *   - `PrefixOp(Ident(not), e)`         for `not e`
+ *   - `InfixOp(l, op, r)` where `op` is `and`, `or`, `in`, `is`, `not_in` or `is_not`,
+ *                                       for the corresponding logical and comparison operators.
+ *                                       Chained comparisons `a < b < c` are left-nested
+ *                                       `InfixOp`s that still need Python-style expansion.
+ *   - `Import(a, Nil)`                  for `import a` where `a` is not a selection
+ *   - `Import(a, [ImportSelector(Ident(<empty>), b)])`
+ *                                       for `import a as b` where `a` is not a selection
+ *   - `Select(EmptyTree, x)` as an import qualifier, for relative imports `import .x...`
+ *                                       and `from .x import ...`
+ *   - `RefinedTypeTree(Typed(Ident(x), T), decls)`
+ *                                       for a named refinement `{x: T with decls}`
+ *   - `ValDef(self, T, EmptyTree)`      as a template statement, for `val self: T`.
+ *                                       `Template.self` stays empty.
+ *   - `ModuleDef(<file name>, ...)`     a synthetic wrapper around top-level statements
+ *                                       unless they all are imports or definitions named
+ *                                       like the file (see `Parser.maybeWrapInModule`)
+ *   - `Mod.MagicCase`, `Mod.MagicConsume` modifiers for local `case` and `consume`
+ */
 trait Untpd:
   import untpd.*
 

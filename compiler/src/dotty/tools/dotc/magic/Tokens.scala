@@ -199,7 +199,7 @@ object Tokens:
     | BitSet(AT, CASE, IMPORT, EXPORT, FROM, BREAK, CONTINUE, EXTENSION)
 
   final val canEndStatTokens: TokenSet =
-      atomicExprTokens | BitSet(TYPE, RPAREN, RBRACE, RBRACKET, DEDENT, ENDsuite)
+      atomicExprTokens | BitSet(TYPE, RPAREN, RBRACE, RBRACKET, DEDENT, ENDsuite, BREAK, CONTINUE, RAISE, USCORE)
 
   final val numericLitTokens: TokenSet = BitSet(INTLIT, DECILIT, EXPOLIT)
 

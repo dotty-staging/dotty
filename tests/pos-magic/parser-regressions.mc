@@ -59,3 +59,47 @@ def r() =
 def r2() =
     raise:
         e
+# Unit type
+type Unit0 = ()
+type Thunk = () => Int
+# Alternative patterns are not infix operations
+def alts(x: Any) = match x:
+  case 1 | 2: 0
+  case a :: b | Nil: 1
+  case _: 2
+# break, continue, bare raise and `_` end a statement
+def ends() =
+  while true:
+    break
+    continue
+  raise
+  1
+from a.b import c as _
+class AfterImport
+@deprecated("x") def annotated() = 1
+# `new` without a body creates no anonymous class
+def news() =
+  val a = new C
+  val b = new C[Int](1)(2)
+  val c = new C:
+    def f = 1
+# A check statement `if c` ends at the line end; conditions can continue on indented lines
+def checks(c: Boolean) =
+  if c
+  g(1)
+  if c else raise
+  h(2)
+  if a and
+      b:
+    1
+  if a
+      and b:
+    2
+  if a
+     or b
+     or c:
+    3
+  match x:
+    case y if a
+        and b: 4
+    case _: 5
