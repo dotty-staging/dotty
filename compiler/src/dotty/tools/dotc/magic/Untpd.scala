@@ -54,7 +54,8 @@ import ast.*
  *   - `ModuleDef(<file name>, ...)`     a synthetic wrapper around top-level statements
  *                                       unless they all are imports or definitions named
  *                                       like the file (see `Parser.maybeWrapInModule`)
- *   - `Mod.MagicCase`, `Mod.MagicConsume` modifiers for local `case` and `consume`
+ *   - `Mod.MagicCase`, `Mod.MagicConsume` modifiers for `case` (only directly before
+ *                                       `class` or `object`) and `consume`
  */
 trait Untpd:
   import untpd.*
