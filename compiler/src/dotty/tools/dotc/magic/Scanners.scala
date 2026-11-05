@@ -87,9 +87,13 @@ object Scanners {
     /** Is current token first one after a newline? */
     def isAfterLineEnd: Boolean = lineOffset >= 0
 
+    /** op               ::=  symid
+     *                     |  ‘`’ { charNoBackQuoteOrNewline | escapeSeq } ‘`’
+     *  symid            ::=  opchar {opchar}
+     */
     def isOperator =
       token == BACKQUOTED_IDENT
-      || token == IDENTIFIER && isOperatorPart(name.nn(name.nn.length - 1))
+      || token == IDENTIFIER && isOperatorPart(name.nn.head)
 
     def isArrow = arrowTokens.contains(token)
     def isFatArrow = token == ARROW || token == CTXARROW

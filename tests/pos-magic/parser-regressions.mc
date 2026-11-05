@@ -126,3 +126,18 @@ val fp1 = 1.5
 val fp2 = .5
 val fp3 = 1e5
 val fp4 = 1.5e-3
+
+# local type definitions, abstract extension methods in traits
+def localType =
+  type T = Int
+  type U
+  1
+trait Ext:
+  extension (x: Int):
+    def twice: Int
+
+# empty and path capture sets
+def caps(x: Int^{}, y: Int^{a.b.c}) = x
+
+# operators start with an operator character
+val ops = a +: b :: c

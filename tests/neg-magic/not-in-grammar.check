@@ -1,0 +1,24 @@
+-- Error: tests/neg-magic/not-in-grammar.mc:2:12 -----------------------------------------------------------------------
+2 |  val x: Int # error
+  |            ^
+  |            '=' expected
+-- Error: tests/neg-magic/not-in-grammar.mc:3:12 -----------------------------------------------------------------------
+3 |  var y: Int # error
+  |            ^
+  |            '=' expected
+-- Error: tests/neg-magic/not-in-grammar.mc:4:12 -----------------------------------------------------------------------
+4 |  def f: Int # error
+  |            ^
+  |            '=' expected
+-- Error: tests/neg-magic/not-in-grammar.mc:6:14 -----------------------------------------------------------------------
+6 |    def g: Int # error
+  |              ^
+  |              '=' expected
+-- [E040] Syntax Error: tests/neg-magic/not-in-grammar.mc:9:7 ----------------------------------------------------------
+9 |type T^[A] = A # error
+  |       ^
+  |       '=' expected, but '[' found
+-- Error: tests/neg-magic/not-in-grammar.mc:11:10 ----------------------------------------------------------------------
+11 |val z = a foo_+ b # error
+   |          ^^^^^
+   |          end of statement expected but identifier found

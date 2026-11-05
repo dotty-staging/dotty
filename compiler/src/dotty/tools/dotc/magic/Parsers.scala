@@ -138,11 +138,14 @@ object Parsers {
     def nameStart: Offset =
       if in.token == BACKQUOTED_IDENT then in.offset + 1 else in.offset
 
-    /** in.offset, except if this is at a new line, in which case `lastOffset` is preferred. */
+    /** in.offset, except if the current token is a synthetic token on a new line,
+     *  in which case `lastOffset` is preferred.
+     */
     def expectedOffset: Int =
       val current = in.sourcePos()
       val last = in.sourcePos(in.lastOffset)
-      if (current.line != last.line) in.lastOffset else in.offset
+      if current.line != last.line && syntheticTokens.contains(in.token) then in.lastOffset
+      else in.offset
 
   /* -------------- TOKEN CLASSES ------------------------------------------- */
 
@@ -1172,13 +1175,13 @@ object Parsers {
         accept(COLON)
         NamedArg(name, typ())
 
-    /**  CapSet ::=  '{' CapRef {',' CapRef} '}'
+    /**  CapSet ::=  '{' [CapRef {',' CapRef}] '}'
      */
     def capSet(): List[Tree] =
       inBraces:
         if in.token == RBRACE then Nil else commaSeparated(capRef)
 
-    /** CapRef        ::=  (SimpleRef | Self) [OnlyFilter] {ExcludeFilter} ['.' 'rd']
+    /** CapRef        ::=  (PathRef | Self) [OnlyFilter] {ExcludeFilter} ['.' 'rd']
      *                  |  'rd'
      *  OnlyFilter    ::=  `.` `only` `[` QualId `]`
      *  ExcludeFilter ::=  `.` `exclude` `[` QualId `]`
@@ -2493,8 +2496,7 @@ object Parsers {
       atSpan(start, nameStart):
         val name = plainid().toTypeName
         val isCapDef = hatOpt()
-        val tparams = typeParamsOpt(ParamOwner.Type)
-
+        val tparams = if isCapDef then Nil else typeParamsOpt(ParamOwner.Type)
         def rightHandSide() = if isCapDef then typeOrCapSet() else typ()
 
         def makeTypeDef(rhs: Tree): Tree =
@@ -2659,12 +2661,14 @@ object Parsers {
           val allowed = if local then BitSet(IMPORT) else BitSet(IMPORT, EXPORT)
           stats += importOrExportClause(allowed)
         case EXTENSION =>
-          stats += extensionDef(local)
+          val ext = extensionDef(local)
+          stats += ext
+          if local then rejectDcl(ext)
         case IDENTIFIER if in.isEndMarker =>
           endMarker(stats)
-        case BREAK =>
+        case BREAK if local =>
           stats += atSpan(in.skipToken())(Break())
-        case CONTINUE =>
+        case CONTINUE if local =>
           stats += atSpan(in.skipToken())(Continue())
         case IF if local =>
           stats += conditional(in.offset, If, canOmitThen = true)
@@ -2672,7 +2676,9 @@ object Parsers {
           stats += selfDef(in.skipToken())
         case _ =>
           if isDefIntro then
-            stats += defOrDcl(in.offset, defAnnotsMods(allowedMods(local)))
+            val dfn = defOrDcl(in.offset, defAnnotsMods(allowedMods(local)))
+            stats += dfn
+            if local then rejectDcl(dfn)
           else if in.isBoundName && (in.lookahead.token == EQUALS) then
             val mods = if local then EmptyModifiers else EmptyModifiers | PrivateLocal
             stats += valDefOrDcl(in.offset, mods)
@@ -2681,6 +2687,13 @@ object Parsers {
             val atStatEnd = in.isStatSep || in.token == DEDENT || in.token == EOF
             if !(atStatEnd && stats.nonEmpty && addTrailingDocstring(stats.last, t)) then
               stats += t
+
+    def rejectDcl(t: Tree): Unit = t match
+      case t: ValOrDefDef if t.rhs.isEmpty =>
+        syntaxError(em"'=' expected", t.span.end)
+      case ExtMethods(_, ts) =>
+        ts.foreach(rejectDcl)
+      case _ =>
 
     type ImportConstr = (Tree, List[ImportSelector]) => ImportOrExport
 
@@ -2823,7 +2836,7 @@ object Parsers {
           else extMethod(local, numLeadParams) :: Nil
         ExtMethods(joinParams(tparams, leadParamss.toList), methods)
 
-    /** ExtMethod  ::=  {Annotation [nl]} {Modifier} ‘def’ DefDef
+    /** ExtMethod  ::=  {Annotation [nl]} {Modifier} ‘def’ (DefDef | DefDcl)
      *               |  Export
      */
     def extMethod(local: Boolean, numLeadParams: Int): Tree =

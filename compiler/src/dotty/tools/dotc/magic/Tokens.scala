@@ -221,6 +221,9 @@ object Tokens:
 
   final val closingParens = BitSet(RPAREN, RBRACKET, RBRACE)
 
+  /** Tokens that are inserted by the scanner and do not correspond to source text */
+  final val syntheticTokens = BitSet(NEWLINE, ENDsuite, INDENT, DEDENT, EOF)
+
   final val softModifierNames = Set(
     nme.consume, nme.CASEkw, nme.erased, nme.inline, nme.into,
     nme.LAZYkw, nme.opaque, nme.open, nme.OVERRIDEkw, nme.SEALEDkw,
