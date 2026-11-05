@@ -25,8 +25,8 @@ import ast.*
  *                                       generator arguments `f(e for ...)`. `enums`
  *                                       consists of `GenFrom`s and guard expressions.
  *   - `SetOrDictLiteral(elems)`         for `{...}` literals. Dict items are `Thicket(k, v)`.
- *   - `SetTypeTree(refs)`               for capture sets `{refs}` in types, including
- *                                       capture sets used as type arguments and bounds
+ *   - `SetTypeTree(refs)`               for multi-singleton types such as `{1}` or `{`x`, 2}` and
+ *                                       capture sets `{refs}` in types
  *   - `Retains(tpt, capset)`            for capturing types `T^{refs}`, where `capset` is
  *                                       `SetTypeTree(refs)`, and for `T^`, where
  *                                       `capset` is `EmptyTree`.

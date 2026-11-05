@@ -154,20 +154,21 @@ CapType           ::=  AnnotType ['^' [CapSet]]
 AnnotType         ::=  SimpleType {Annotation}
 SimpleType        ::=  PathRef [TypeArgs]
                     |  ‘(’ [Types] ‘)’
-                    |  ‘(’ NameAndType {‘,’ NameAndType} ‘)’
-                    |  '{' Singleton | Literal | Refined '}'
+                    |  ‘(’ {NameAndType}_‘,’ ‘)’
+                    |  RefinedType
+                    |  SetType
                     |  SimpleType '?'
                     |  INDENT Type DEDENT
-Refined           ::=  BoundName ':' Type 'with' Refinements
+RefinedType       ::=  '{' BoundName ':' Type 'with' Refinements '}'
 Refinements       ::=  Dcl | Dcls
-TypeArgs          ::=  ‘[’ TypeArg {‘,’ TypeArg} ‘]’
-TypeArg           ::=  [plainid '='] (TypeOrCapSet  |  (‘?’ | '_') TypeBounds)
-TypeOrCapSet      ::=  Type  |  CapSet
-TypeBounds        ::=  [‘>:’ TypeOrCapSet] [‘<:’ TypeOrCapSet]
+SetType           ::=  '{' [{CapRef | Literal}_','] '}'
+TypeArgs          ::=  ‘[’ TypeArg {‘,’ TypeArg} ‘]’s
+TypeArg           ::=  [plainid '='] (Type  |  (‘?’ | '_') TypeBounds)
+TypeBounds        ::=  [‘>:’ Type] [‘<:’ Type]
 Types             ::=  Type {‘,’ Type}
 NameAndType       ::=  plainid ':' Type
 
-CapSet            ::=  '{' [CapRef {',' CapRef}] '}'
+CapSet            ::=  '{' [{CapRef}_','] '}'
 CapRef            ::=  Singleton [OnlyFilter] {ExcludeFilter} ['.' 'rd']
                     |  'rd'
 OnlyFilter        ::=  '.' 'only' '[' QualId ']'
