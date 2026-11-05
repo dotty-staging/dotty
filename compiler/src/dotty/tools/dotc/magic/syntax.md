@@ -167,8 +167,8 @@ TypeBounds        ::=  [‘>:’ TypeOrCapSet] [‘<:’ TypeOrCapSet]
 Types             ::=  Type {‘,’ Type}
 NameAndType       ::=  plainid ':' Type
 
-CapSet            ::=  '{' CapRef {',' CapRef} '}'
-CapRef            ::=  (SimpleRef | Self) [OnlyFilter] {ExcludeFilter} ['.' 'rd']
+CapSet            ::=  '{' [CapRef {',' CapRef}] '}'
+CapRef            ::=  (PathRef | Self) [OnlyFilter] {ExcludeFilter} ['.' 'rd']
                     |  'rd'
 OnlyFilter        ::=  '.' 'only' '[' QualId ']'
 ExcludeFilter     ::=  '.' 'exclude' '[' QualId ']'
@@ -414,7 +414,7 @@ Check             ::=  SuiteExpr ['else' SuiteExpr]
 Extension         ::=  ‘extension’ [TypeParams] {UsingParams}
                        ‘(’ DefParam ‘)’ {UsingParams} ExtMethods
 ExtMethods        ::=  ExtMethod | ':' INDENT {ExtMethod}_semi DEDENT
-ExtMethod         ::=  {Annotation [nl]} {Modifier} ‘def’ DefDef
+ExtMethod         ::=  {Annotation [nl]} {Modifier} ‘def’ (DefDef | DefDcl)
                     |  Export
 EndMarker         ::=  ‘end’ plainid
 TrailingDocstring ::=  stringLiteral
