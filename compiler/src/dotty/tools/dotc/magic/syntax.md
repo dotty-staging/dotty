@@ -168,7 +168,7 @@ Types             ::=  Type {‘,’ Type}
 NameAndType       ::=  plainid ':' Type
 
 CapSet            ::=  '{' [CapRef {',' CapRef}] '}'
-CapRef            ::=  (PathRef | Self) [OnlyFilter] {ExcludeFilter} ['.' 'rd']
+CapRef            ::=  Singleton [OnlyFilter] {ExcludeFilter} ['.' 'rd']
                     |  'rd'
 OnlyFilter        ::=  '.' 'only' '[' QualId ']'
 ExcludeFilter     ::=  '.' 'exclude' '[' QualId ']'

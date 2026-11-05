@@ -363,10 +363,6 @@ object Parsers {
       val paramFlags = if paramOwner.isClass then LocalParamAccessor else Param
       tps.map(makeSyntheticParameter(nextIdx, _, paramFlags | Synthetic | impliedMods.flags))
 
-    /** The type CapSet^{refs} */
-    def concreteCapsType(refs: List[Tree]): Tree =
-      makeRetaining(Select(scalaDot(nme.caps), tpnme.CapSet), refs, tpnme.retains)
-
     /** Convert (qual)ident to type identifier
      */
     def convertToTypeId(tree: Tree): Tree = tree match {
@@ -685,6 +681,9 @@ object Parsers {
     /**  QualId       ::=  id {'.' id}
      */
     def qualId(): Tree = dotSelectors(termIdent())
+
+    /** A QualId converted to a type identifier */
+    def typeQualId(): RefTree = convertToTypeId(qualId()).asInstanceOf[RefTree]
 
     /** BoundName        ::=  plainid | '_'
      */
@@ -1029,9 +1028,7 @@ object Parsers {
       if in.isIdent(nme.UPARROW) then
         atSpan(startOffset(t)):
           in.nextToken()
-          if in.token == LBRACE
-          then makeRetaining(t, capSet(), tpnme.retains)
-          else makeRetaining(t, Nil, tpnme.retainsCap)
+          Retains(t, if in.token == LBRACE then capSet() else EmptyTree)
       else
         t
 
@@ -1158,7 +1155,7 @@ object Parsers {
 
     /** TypeOrCapSet      ::=  Type  |  CapSet */
     def typeOrCapSet(): Tree =
-      if in.token == LBRACE then concreteCapsType(capSet()) else typ()
+      if in.token == LBRACE then capSet() else typ()
 
     /** TypeBounds ::= [`>:' TypeOrCapSet ] [`<:' TypeOrCapSet ]
      */
@@ -1177,11 +1174,13 @@ object Parsers {
 
     /**  CapSet ::=  '{' [CapRef {',' CapRef}] '}'
      */
-    def capSet(): List[Tree] =
-      inBraces:
-        if in.token == RBRACE then Nil else commaSeparated(capRef)
+    def capSet(): Tree =
+      atSpan(in.offset):
+        SetTypeTree:
+          inBraces:
+            if in.token == RBRACE then Nil else commaSeparated(capRef)
 
-    /** CapRef        ::=  (PathRef | Self) [OnlyFilter] {ExcludeFilter} ['.' 'rd']
+    /** CapRef        ::=  Singleton [OnlyFilter] {ExcludeFilter} ['.' 'rd']
      *                  |  'rd'
      *  OnlyFilter    ::=  `.` `only` `[` QualId `]`
      *  ExcludeFilter ::=  `.` `exclude` `[` QualId `]`
@@ -1192,7 +1191,7 @@ object Parsers {
           atSpan(startOffset(ref)):
             in.nextToken()
             in.nextToken()
-            Annotated(ref, makeOnlyAnnot(inBrackets(convertToTypeId(qualId()))))
+            Only(ref, inBrackets(typeQualId()))
         else ref
 
       def exceptOpt(ref: Tree): Tree =
@@ -1200,7 +1199,7 @@ object Parsers {
           val ref1 = atSpan(startOffset(ref)):
             in.nextToken()
             in.nextToken()
-            Annotated(ref, makeExceptAnnot(inBrackets(convertToTypeId(qualId()))))
+            Exclude(ref, inBrackets(typeQualId()))
           exceptOpt(ref1)
         else ref
 
@@ -1209,12 +1208,14 @@ object Parsers {
           atSpan(startOffset(ref)):
             in.nextToken()
             in.nextToken()
-            Annotated(ref, makeReadOnlyAnnot())
+            ReadOnly(ref)
         else ref
 
+      // Like singleton(), but stops at a selection of `only`, `exclude` or `rd`
       def recur(ref: Tree): Tree =
         val ref1 = readOnlyOpt(exceptOpt(restrictedOpt(ref)))
-        if (ref1 eq ref) && tryAccept(DOT) then
+        if (ref1 eq ref) && in.token == DOT then
+          in.nextToken()
           recur(selector(ref))
         else ref1
 
@@ -1222,8 +1223,12 @@ object Parsers {
     end capRef
 
     def capturesAndResult(core: () => Tree): Tree =
-      if in.token == LBRACE && canStartCapSetContentsTokens.contains(in.lookahead.token)
-      then CapturesAndResult(capSet(), core())
+      if in.token == LBRACE && canStartCapSetContentsTokens.contains(in.lookahead.token) then
+        val cs = capSet()
+        val result = core()
+        cs match
+          case SetTypeTree(elems) => CapturesAndResult(elems, result)
+          case _ => result
       else core()
 
     /** TypedOpt ::= [':' Type]
