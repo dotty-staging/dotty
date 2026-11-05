@@ -217,8 +217,6 @@ object Tokens:
    */
   final val startParamTokens: BitSet = modifierTokens | BitSet(VAL, VAR, AT)
 
-  final val canStartCapSetContentsTokens = BitSet(IDENTIFIER, BACKQUOTED_IDENT, SELF, RBRACE)
-
   final val closingParens = BitSet(RPAREN, RBRACKET, RBRACE)
 
   /** Tokens that are inserted by the scanner and do not correspond to source text */

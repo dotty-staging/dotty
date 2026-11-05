@@ -1045,8 +1045,9 @@ object Parsers {
 
     /**  SimpleType       ::=  PathRef [TypeArgs]
      *                      |  ‘(’ [Types] ‘)’
-     *                      |  ‘(’ NameAndType {‘,’ NameAndType} ‘)’
-     *                      |  '{' Singleton | Literal | Refined '}'
+     *                      |  ‘(’ {NameAndType}_',' ‘)’
+     *                      |  RefinedType
+     *                      |  SetType
      *                      |  SimpleType '?'
      *                      |  INDENT Type DEDENT
      */
@@ -1054,23 +1055,20 @@ object Parsers {
       val t = in.token match
         case IDENTIFIER | BACKQUOTED_IDENT | SUPER =>
           withMode(currentMode | Mode.Type):
-             typeArgsOpt(convertToTypeId(pathRef()))
+            typeArgsOpt(convertToTypeId(pathRef()))
         case LPAREN =>
           atSpan(in.offset):
-            makeTupleOrParens:
-              inParensWithCommas:
+            inParensWithCommas:
+              makeTupleOrParens:
                 if in.isIdent && in.lookahead.token == COLON
                 then commaSeparated(nameAndType)
                 else commaSeparated(typ)
         case LBRACE =>
           atSpan(in.offset):
             inBraces:
-              if isSimpleLiteral then
-                SingletonTypeTree(literal(inSingleton = true))
-              else if (in.isIdent || in.token == USCORE) && in.lookahead.token == COLON then
-                refined()
-              else
-                SingletonTypeTree(singleton())
+              if (in.isIdent || in.token == USCORE) && in.lookahead.token == COLON
+              then refinedType()
+              else setType()
         case INDENT =>
           indented(typ())
         case _ =>
@@ -1090,11 +1088,13 @@ object Parsers {
           PostfixOp(t, typeIdent())
       else  t
 
-    /** Refined      ::=  BoundName ':' Type 'with' Refinements
+    /** RefinedType  ::=  '{' BoundName ':' Type 'with' Refinements '}'
      *  Refinements  ::=  Dcl | Dcls
      *  Dcls         ::=  ':' INDENT {Dcl}_semi DEDENT
+     *
+     *  Braces `{...}` are parsed by caller.
      */
-    def refined(): Tree =
+    def refinedType(): Tree =
       val id = if in.token == USCORE then wildcardIdent() else plainTermIdent()
       accept(COLON)
       val tpt = typ()
@@ -1108,6 +1108,18 @@ object Parsers {
           refineDcl(buf)
           buf.toList
       RefinedTypeTree(prefix, refinements)
+
+    /** SetType  ::=  {' [{CapRef | Literal}_','] '}'
+     *
+     *  Braces `{...}` are parsed by caller.
+     */
+    def setType(): Tree =
+      in.currentRegion.withCommasExpected:
+        SetTypeTree:
+          if in.token == RBRACE then Nil
+          else commaSeparated: () =>
+            if isSimpleLiteral then literal(inSingleton = true)
+            else capRef()
 
     def refineDcl(stats: ListBuffer[Tree]): Unit =
       defOrDcl(in.offset, EmptyModifiers) match
@@ -1222,14 +1234,13 @@ object Parsers {
       recur(simpleRefOrSelf())
     end capRef
 
+    /** `{...} T` following a `->` arrow.
+     */
     def capturesAndResult(core: () => Tree): Tree =
-      if in.token == LBRACE && canStartCapSetContentsTokens.contains(in.lookahead.token) then
-        val cs = capSet()
-        val result = core()
-        cs match
-          case SetTypeTree(elems) => CapturesAndResult(elems, result)
-          case _ => result
-      else core()
+      core() match
+        case cs: SetTypeTree if canStartTypeTokens.contains(in.token) =>
+          CapturesAndResult(cs.elems, core())
+        case t => t
 
     /** TypedOpt ::= [':' Type]
      */
