@@ -65,7 +65,10 @@ stringLiteral    ::=  ‘"’ {charNoDoubleQuoteOrNewline | escapeSeq} ‘"’
 
 interpolatedString
                  ::=  alphaid ‘"’ {charNoDoubleQuoteOrNewline | escapeSeq} ‘"’
-                   |  alphaid ‘"""’ {[‘"’] [‘"’] char \ (‘"’ | ‘\$’) | escape} {‘"’} ‘"""’
+                   |  alphaid ‘"""’ {[‘"’] [‘"’] char\‘"’ | escape} {‘"’} ‘"""’
+                   |  alphaid ‘'’ {charNoSingleQuoteOrNewline | escapeSeq} ‘'’
+                   |  alphaid ‘'''’ {[‘'’] [‘'’] char\‘'’ | escape} {‘'’} ‘'''’
+
 interpolatedStringPart
                  ::= printableChar \ (‘"’ | ‘$’ | ‘\’) | escape
 escape           ::=  ‘{{'
@@ -283,8 +286,7 @@ Modifier          ::=  AccessModifier
                     |  ‘opaque’
                     |  ‘override’
 AccessModifier    ::=  'private' [ClassQualifier]
-LocalModifier     ::=  ‘case’
-                    |  ‘sealed’
+LocalModifier     ::=  ‘sealed’
                     |  ‘open’
                     |  ‘witness’
                     |  ‘inline’
