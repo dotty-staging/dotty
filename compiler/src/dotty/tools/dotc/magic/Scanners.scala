@@ -93,6 +93,7 @@ object Scanners {
 
     def isArrow = arrowTokens.contains(token)
     def isFatArrow = token == ARROW || token == CTXARROW
+    def isRegularArrow = token == ARROW || token == THINARROW
 
     def isBoundName = token == IDENTIFIER || token == USCORE
   }

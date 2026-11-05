@@ -529,6 +529,21 @@ object Parsers {
               || in.lookahead.token == SUPERTYPE
           }
 
+    /** Is the current token sequence necessarily a term parameter of a lambda
+     *  and not an expression in a tuple?
+     *  This recognizes patterns that start with
+     *     'erased' ident  |  ident ':' ('->' | '=>')
+     */
+    def followingIsTermParam(): Boolean =
+      in.isIdent(nme.erased) && in.lookahead.isIdent
+      || in.isIdent && in.lookahead.token == COLON
+          && {
+            val lookahead = in.LookaheadScanner()
+            lookahead.nextToken() // skip ident
+            lookahead.nextToken() // skip :
+            lookahead.isRegularArrow
+          }
+
   /* --------- OPERAND/OPERATOR STACK --------------------------------------- */
 
     var opStack: List[OpInfo] = Nil
@@ -979,7 +994,7 @@ object Parsers {
     def funParamRest(start: Offset, name: TermName, mods: Modifiers = EmptyModifiers): ValDef =
       atSpan(start):
         accept(COLON)
-        makeParameter(name, typ(), mods)
+        makeParameter(name, paramType(), mods)
 
     /** TypeCaseClause  ::=  ‘case’ (InfixType | ‘_’) ':' Type */
     def typeCaseClause(): CaseDef =
@@ -1247,17 +1262,25 @@ object Parsers {
       val saved = placeholderParams
       placeholderParams = Nil
 
+      // erased and by-name placeholders come from named definitions created in
+      // exprsInParensOrBindings. They must be followed by a function arrow,
+      // so any such placeholders showing up here are errors.
+      def checkPlaceholder(param: ValDef): Boolean =
+        if param.mods.is(Erased) then
+          syntaxError(BadErased(), param.span)
+          false
+        else if param.tpt.isInstanceOf[ByNameTypeTree] then
+          syntaxError(em"no by name parameter allowed here", param.span)
+          false
+        else true
+
       def wrapPlaceholders(t: Tree) =
         try
           if placeholderParams.isEmpty then t
           else
-            val (erasedParams, otherParams) = placeholderParams.partition(_.mods.is(Erased))
-              // erased placeholders come from named definitions created in exprsInParensOrBindings.
-              // They must be followed by a function arrow, so any such placeholders shoing
-              // up here are errors.
-            for p <- erasedParams do syntaxError(BadErased(), p.span)
-            if otherParams.isEmpty then t
-            else new WildcardFunction(otherParams.reverse, t)
+            val realPlaceholders = placeholderParams.filter(checkPlaceholder)
+            if realPlaceholders.isEmpty then t
+            else new WildcardFunction(realPlaceholders.reverse, t)
         finally placeholderParams = saved
 
       val t = expr1()
@@ -1448,7 +1471,7 @@ object Parsers {
         do buf += clause()
         buf.toList
 
-    /** CaseClause     ::= ‘case’ Pattern [Guard] (Suite | 'if' MatchExpr)
+    /** CaseClause     ::=  ‘case’ Pattern [Guard] (Suite | 'if' MatchExpr)
      *  Guard          ::=  'if' OrExpr
      */
     def caseClause(): CaseDef =
@@ -1457,11 +1480,15 @@ object Parsers {
           in.currentRegion.withColonExpected:
             withMode(currentMode | Mode.Pattern):
               pattern()
-        if tryAccept(IF) then
-          if in.token == MATCH
-          then CaseDef(pat, EmptyTree, matchExpr(in.offset, SubMatch))
-          else CaseDef(pat, in.currentRegion.withColonExpected(orExpr()), suite())
-        else CaseDef(pat, EmptyTree, suite())
+        val guard =
+          if in.token == IF && in.lookahead.token != MATCH then
+            in.nextToken()
+            in.currentRegion.withColonExpected(orExpr())
+          else EmptyTree
+        val rhs =
+          if tryAccept(IF) then matchExpr(in.offset, SubMatch)
+          else suite()
+        CaseDef(pat, guard, rhs)
 
     /** Expr2    ::=  OrExpr ['if' OrExpr 'else' Expr2]
      */
@@ -1686,11 +1713,11 @@ object Parsers {
           then named(exprInParens)
           else exprInParens
         def exprOrBinding() =
-          if in.isIdent(nme.erased) then
+          if followingIsTermParam() then
             val param = binding()
             placeholderParams = param :: placeholderParams
               // Add the binding to placeholderParams, so that we can check for
-              // leakage in checkNoEscapingPlaceholders
+              // leakage in checkPlaceholder
             param
           else parseExpr()
         commaSeparated(exprOrBinding)
@@ -2295,7 +2322,8 @@ object Parsers {
     def contextTypes(paramOwner: ParamOwner, numLeadParams: Int, impliedMods: Modifiers): List[ValDef] =
       typesToParams(commaSeparated(paramType), paramOwner, numLeadParams, impliedMods)
 
-    /**  Binding           ::= [`erased`] BoundName [`:' ParamType]
+    /**  Binding         ::=  '_' [':' Type]
+     *                     |  ['erased'] plainid [':' ParamType]
      */
     def binding(): ValDef =
       atSpan(in.offset):
