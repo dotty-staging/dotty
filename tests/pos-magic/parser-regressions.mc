@@ -141,3 +141,6 @@ def caps(x: Int^{}, y: Int^{a.b.c}) = x
 
 # operators start with an operator character
 val ops = a +: b :: c
+
+# Capability filters are not swallowed as selections
+def capFilters(x: String^{a.b.only[A.B], a.exclude[D].exclude[E].rd, c.rd}): Unit = ()

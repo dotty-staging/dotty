@@ -25,6 +25,16 @@ import ast.*
  *                                       generator arguments `f(e for ...)`. `enums`
  *                                       consists of `GenFrom`s and guard expressions.
  *   - `SetOrDictLiteral(elems)`         for `{...}` literals. Dict items are `Thicket(k, v)`.
+ *   - `SetTypeTree(refs)`               for capture sets `{refs}` in types, including
+ *                                       capture sets used as type arguments and bounds
+ *   - `Retains(tpt, capset)`            for capturing types `T^{refs}`, where `capset` is
+ *                                       `SetTypeTree(refs)`, and for `T^`, where
+ *                                       `capset` is `EmptyTree`.
+ *   - `ReadOnly(ref)`                   for the capability reference `ref.rd`
+ *   - `Only(ref, qualid)`               for the capability reference `ref.only[qualid]`
+ *   - `Exclude(ref, qualid)`            for the capability reference `ref.exclude[qualid]`.
+ *                                       In `Only` and `Exclude`, `qualid` is converted to
+ *                                       a type identifier.
  *
  *  Standard tree classes in non-standard shapes:
  *   - `Throw(EmptyTree)`                for a bare `raise`
@@ -68,10 +78,18 @@ trait Untpd:
   case class PostfixIf(expr: Tree, cond: Tree, elsep: Tree)(using @constructorOnly src: SourceFile) extends Tree
   case class PostfixFor(expr: Tree, enums: List[Tree])(using @constructorOnly src: SourceFile) extends Tree
 
+  case class Retains(tpt: Tree, capset: Tree)(using @constructorOnly src: SourceFile) extends Tree
+  case class ReadOnly(ref: Tree)(using @constructorOnly src: SourceFile) extends Tree
+  case class Only(ref: Tree, qualid: RefTree)(using @constructorOnly src: SourceFile) extends Tree
+  case class Exclude(ref: Tree, qualid: RefTree)(using @constructorOnly src: SourceFile) extends Tree
+
   /** Set or Dict literal. If Dict, exprs are two-elems Thickets, or if exprs
    *  consists of a single PostfixFor, its expr part is a two-elem Thicket.
    */
   case class SetOrDictLiteral(exprs: List[Tree])(using @constructorOnly src: SourceFile) extends Tree
+
+  /** A set of types or capabilities `{t1, ..., tn}` in a type */
+  case class SetTypeTree(elems: List[Tree])(using @constructorOnly src: SourceFile) extends Tree
 
   val magicCpy: MagicUntypedTreeCopier = MagicUntypedTreeCopier()
 
@@ -91,6 +109,16 @@ trait Untpd:
         cpy.PostfixFor(tree)(transform(expr), transform(enums))
       case SetOrDictLiteral(exprs) =>
         cpy.SetOrDictLiteral(tree)(transform(exprs))
+      case SetTypeTree(elems) =>
+        cpy.SetTypeTree(tree)(transform(elems))
+      case Retains(tpt, capset) =>
+        cpy.Retains(tree)(transform(tpt), transform(capset))
+      case ReadOnly(ref) =>
+        cpy.ReadOnly(tree)(transform(ref))
+      case Only(ref, qualid) =>
+        cpy.Only(tree)(transform(ref), transformSub(qualid))
+      case Exclude(ref, qualid) =>
+        cpy.Exclude(tree)(transform(ref), transformSub(qualid))
 
   class MagicUntypedTreeCopier extends untpd.UntypedTreeCopier:
     def As(tree: Tree)(expr: Tree, id: Ident): Tree = tree match
@@ -111,5 +139,20 @@ trait Untpd:
     def SetOrDictLiteral(tree: Tree)(exprs: List[Tree]): Tree = tree match
       case tree: SetOrDictLiteral if exprs eq tree.exprs => tree
       case _ => finalize(tree, Untpd.this.SetOrDictLiteral(exprs)(using tree.source))
+    def SetTypeTree(tree: Tree)(elems: List[Tree]): Tree = tree match
+      case tree: SetTypeTree if elems eq tree.elems => tree
+      case _ => finalize(tree, Untpd.this.SetTypeTree(elems)(using tree.source))
+    def Retains(tree: Tree)(tpt: Tree, capset: Tree): Tree = tree match
+      case tree: Retains if (tpt eq tree.tpt) && (capset eq tree.capset) => tree
+      case _ => finalize(tree, Untpd.this.Retains(tpt, capset)(using tree.source))
+    def ReadOnly(tree: Tree)(ref: Tree): Tree = tree match
+      case tree: ReadOnly if ref eq tree.ref => tree
+      case _ => finalize(tree, Untpd.this.ReadOnly(ref)(using tree.source))
+    def Only(tree: Tree)(ref: Tree, qualid: RefTree): Tree = tree match
+      case tree: Only if (ref eq tree.ref) && (qualid eq tree.qualid) => tree
+      case _ => finalize(tree, Untpd.this.Only(ref, qualid)(using tree.source))
+    def Exclude(tree: Tree)(ref: Tree, qualid: RefTree): Tree = tree match
+      case tree: Exclude if (ref eq tree.ref) && (qualid eq tree.qualid) => tree
+      case _ => finalize(tree, Untpd.this.Exclude(ref, qualid)(using tree.source))
 
 
