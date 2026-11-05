@@ -103,3 +103,26 @@ def checks(c: Boolean) =
     case y if a
         and b: 4
     case _: 5
+
+# guards followed by sub-matches
+def sub(x: Any, y: Int) = match x:
+  case Some(z) if z == 1 if match y:
+    case 2: 3
+  case Some(z) if match y:
+    case 3: 4
+  case Some(z) if z == 2:
+    5
+  case _: 0
+
+# prefix splice patterns
+def splice(xs: Any) = match xs:
+  case [a, *rest]: rest
+  case [*init, b]: init
+  case Seq(a, *rest): rest
+  case _: Nil
+
+# floating point literals
+val fp1 = 1.5
+val fp2 = .5
+val fp3 = 1e5
+val fp4 = 1.5e-3

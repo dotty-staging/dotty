@@ -52,11 +52,11 @@ hexNumeral       ::=  ‘0’ (‘x’ | ‘X’) hexDigit [{hexDigit | ‘_’}
 binaryNumeral    ::=  ‘0’ (‘b’ | ‘B’) binaryDigit [{binaryDigit | ‘_’} binaryDigit]
 
 floatingPointLiteral
-                 ::=  decimalNumeral (‘.’ [decimalNumeral] [exponentPart] | exponentPart)
-                   |  [decimalNumeral] '.' decimalNumeral [exponentPart]
+                 ::=  decimalNumeral (‘.’ decimalNumeral [exponentPart] | exponentPart)
+                   |  '.' decimalNumeral [exponentPart]
 exponentPart     ::=  (‘E’ | ‘e’) [‘+’ | ‘-’] digit [{digit | ‘_’} digit]
 
-numericLiteral   ::=  (integerLiteral  |  floatingPointLiteral) ['j']
+numericLiteral   ::=  (integerLiteral  |  floatingPointLiteral)
 
 stringLiteral    ::=  ‘"’ {charNoDoubleQuoteOrNewline | escapeSeq} ‘"’
                    |  '\'' {charNoSingleQuoteOrNewline | escapeSeq} ‘\'’
@@ -269,7 +269,7 @@ PatternInParens   ::=  Pattern
 Patterns          ::=  {PatternInParens}_','
 PatternArguments  ::=  '(' [SplicePatterns | NamedPatterns] ')'
 SplicePatterns    ::=  Patterns
-                    |  [Patterns ‘,’] PatVar ‘*’ [‘,’ Patterns]
+                    |  [Patterns ‘,’] '*' PatVar [‘,’ Patterns]
 NamedPatterns     ::=  {NamedPattern}_','
 NamedPattern      ::=  plainid '=' PatternInParens
 ```
@@ -329,7 +329,8 @@ ContextTypes      ::=  {ParamType}_','
 
 FunParams         ::=  ‘(’ {Binding}_‘,’ ‘)’
                     |  BoundName
-Binding           ::=  ['erased'] BoundName [‘:’ ParamType]
+Binding           ::=  '_' [‘:’ Type]
+                    |  ['erased'] plainid [‘:’ ParamType]
 
 TypeAndCtxBounds  ::=  TypeBounds [‘:’ ContextBounds]
 ContextBounds     ::=  ContextBound
