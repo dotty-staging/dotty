@@ -1707,12 +1707,12 @@ object Parsers {
      */
     def exprsInParensOrBindings(): List[Tree] =
       if in.token == RPAREN then Nil
-      else in.currentRegion.withCommasExpected:
+      else
         val parseExpr =
           if in.isIdent && in.lookahead.token == EQUALS
           then named(exprInParens)
           else exprInParens
-        def exprOrBinding() =
+        val exprOrBinding = () =>
           if followingIsTermParam() then
             val param = binding()
             placeholderParams = param :: placeholderParams
@@ -1720,11 +1720,12 @@ object Parsers {
               // leakage in checkPlaceholder
             param
           else parseExpr()
-        commaSeparated(exprOrBinding)
+        in.currentRegion.withCommasExpected:
+          commaSeparated(exprOrBinding)
 
     /** ExprInParens ::= Expr [‘:’ (Type  |  Annotation)]
      */
-    val exprInParens: () => Tree = (maybeNamed: () =>
+    val exprInParens: () => Tree = () =>
       val t = expr()
       if in.token == COLON then
         atSpan(startOffset(t)):
@@ -1738,7 +1739,7 @@ object Parsers {
               placeholderParams =
                 cpy.ValDef(vd)(tpt = tpt).withSpan(vd.span.union(tpt.span)) :: rest
             Typed(t, tpt)
-      else t): @unchecked // silence initialization error
+      else t
 
     /** Arguments ::= ‘(’ ([{Argument}_','] | ‘using’ {Argument}_',') ‘)’
      */
@@ -2081,8 +2082,7 @@ object Parsers {
      *                     |  ‘opaque’
      *                     |  ‘override’
      * AccessModifier    ::=  'private' [ClassQualifier]
-     * LocalModifier     ::=  ‘case’
-     *                     |  ‘sealed’
+     * LocalModifier     ::=  ‘sealed’
      *                     |  ‘open’
      *                     |  ‘witness’
      *                     |  ‘inline’

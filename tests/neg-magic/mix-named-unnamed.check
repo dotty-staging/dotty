@@ -1,0 +1,8 @@
+-- [E040] Syntax Error: tests/neg-magic/mix-named-unnamed.mc:1:6 -------------------------------------------------------
+1 |(1, b = 2) # error
+  |      ^
+  |      ')' expected, but '=' found
+-- [E040] Syntax Error: tests/neg-magic/mix-named-unnamed.mc:2:8 -------------------------------------------------------
+2 |(a = 1, 2) # error
+  |        ^
+  |        an identifier expected, but integer literal found
