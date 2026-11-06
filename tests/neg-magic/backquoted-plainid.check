@@ -62,19 +62,19 @@
 17 |val c = f(`x` = 1)                      # error
    |          ^
    |          No backticked identifier allowed here
--- Error: tests/neg-magic/backquoted-plainid.mc:19:18 ------------------------------------------------------------------
-19 |  case Some(v) as `w`: w                # error
-   |                  ^
-   |                  No backticked identifier allowed here
--- Error: tests/neg-magic/backquoted-plainid.mc:20:9 -------------------------------------------------------------------
-20 |  case C(`a` = v): v                    # error
-   |         ^
-   |         No backticked identifier allowed here
--- [E040] Syntax Error: tests/neg-magic/backquoted-plainid.mc:21:11 ----------------------------------------------------
-21 |  case (`v`: Int): v                    # error
+-- Error: tests/neg-magic/backquoted-plainid.mc:19:20 ------------------------------------------------------------------
+19 |    case Some(v) as `w`: w                # error
+   |                    ^
+   |                    No backticked identifier allowed here
+-- Error: tests/neg-magic/backquoted-plainid.mc:20:11 ------------------------------------------------------------------
+20 |    case C(`a` = v): v                    # error
    |           ^
-   |           ')' expected, but ':' found
--- Error: tests/neg-magic/backquoted-plainid.mc:24:22 ------------------------------------------------------------------
-24 |  except Exception as `e`: 0            # error
-   |                      ^
-   |                      No backticked identifier allowed here
+   |           No backticked identifier allowed here
+-- [E040] Syntax Error: tests/neg-magic/backquoted-plainid.mc:21:13 ----------------------------------------------------
+21 |    case (`v`: Int): v                    # error
+   |             ^
+   |             ')' expected, but ':' found
+-- Error: tests/neg-magic/backquoted-plainid.mc:24:24 ------------------------------------------------------------------
+24 |    except Exception as `e`: 0            # error
+   |                        ^
+   |                        No backticked identifier allowed here

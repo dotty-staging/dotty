@@ -16,9 +16,9 @@ val l3 = [`A`] => (x: A) => x           # error
 from scala.collection import Map as `M` # error
 val c = f(`x` = 1)                      # error
 def m(x: Any) = match x:
-  case Some(v) as `w`: w                # error
-  case C(`a` = v): v                    # error
-  case (`v`: Int): v                    # error
+    case Some(v) as `w`: w                # error
+    case C(`a` = v): v                    # error
+    case (`v`: Int): v                    # error
 def n() =
-  try f(1)
-  except Exception as `e`: 0            # error
+    try f(1)
+    except Exception as `e`: 0            # error

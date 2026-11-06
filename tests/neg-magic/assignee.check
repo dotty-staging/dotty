@@ -1,0 +1,12 @@
+-- Error: tests/neg-magic/assignee.mc:2:4 ------------------------------------------------------------------------------
+2 |    -x := 1 # error
+  |    ^^
+  |    illegal left-hand side of assignment
+-- Error: tests/neg-magic/assignee.mc:3:4 ------------------------------------------------------------------------------
+3 |    _ := 1 # error
+  |    ^
+  |    illegal left-hand side of assignment
+-- Error: tests/neg-magic/assignee.mc:4:4 ------------------------------------------------------------------------------
+4 |    x? := 1 # error
+  |    ^^
+  |    illegal left-hand side of assignment

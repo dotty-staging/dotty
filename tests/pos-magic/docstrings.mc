@@ -8,5 +8,5 @@ baz()
 val x = 2
 "x doc"
 class C:
-  def h() = 1
-  "docs for h"
+    def h() = 1
+    "docs for h"

@@ -1,6 +1,6 @@
 enum Color:
-  case Red
-  case Green
+    case Red
+    case Green
 enum E uses x:
-  case A
-  case B(y: Int)
+    case A
+    case B(y: Int)

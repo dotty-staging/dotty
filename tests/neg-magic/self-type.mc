@@ -1,2 +1,2 @@
 class C:
-  type T = self.U # error
+    type T = self.U # error

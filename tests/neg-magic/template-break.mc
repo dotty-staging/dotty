@@ -1,2 +1,2 @@
 class C:
-  break # error
+    break # error

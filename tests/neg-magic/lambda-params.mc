@@ -5,5 +5,5 @@ val d = (`x`: => Int) => 1 # error
 val e = 2j # error
 
 def f(xs: Any) = match xs:
-  case [a, rest*]: rest # error
-  case _: Nil
+    case [a, rest*]: rest # error
+    case _: Nil

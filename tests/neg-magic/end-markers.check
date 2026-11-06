@@ -1,7 +1,7 @@
--- Error: tests/neg-magic/end-markers.mc:3:6 ---------------------------------------------------------------------------
-3 |  end g # error
-  |      ^
-  |      misaligned end marker - f expected
+-- Error: tests/neg-magic/end-markers.mc:3:8 ---------------------------------------------------------------------------
+3 |    end g # error
+  |        ^
+  |        misaligned end marker - f expected
 -- Error: tests/neg-magic/end-markers.mc:5:4 ---------------------------------------------------------------------------
 5 |end D # error
   |    ^

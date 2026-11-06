@@ -1,8 +1,8 @@
--- Error: tests/neg-magic/assign-lhs.mc:2:2 ----------------------------------------------------------------------------
-2 |  1 := 2          # error
-  |  ^
-  |  illegal left-hand side of assignment
--- Error: tests/neg-magic/assign-lhs.mc:3:2 ----------------------------------------------------------------------------
-3 |  (a, b) += 1     # error
-  |  ^^^^^^
-  |  illegal left-hand side of assignment
+-- Error: tests/neg-magic/assign-lhs.mc:2:4 ----------------------------------------------------------------------------
+2 |    1 := 2          # error
+  |    ^
+  |    illegal left-hand side of assignment
+-- Error: tests/neg-magic/assign-lhs.mc:3:4 ----------------------------------------------------------------------------
+3 |    (a, b) += 1     # error
+  |    ^^^^^^
+  |    illegal left-hand side of assignment

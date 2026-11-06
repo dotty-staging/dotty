@@ -879,7 +879,12 @@ class RefinedPrinter(_ctx: Context) extends PlainPrinter(_ctx) {
     case _ =>
       super.toTextCapturing(tp, refs, boxText)
 
-  override def toText[T <: Untyped](tree: Tree[T]): Text = controlled {
+  override def toText[T <: Untyped](tree: Tree[T]): Text =
+    if MagicPrinter.isMagic(tree) then MagicPrinter(this).toText(tree.asInstanceOf[untpd.Tree])
+    else toTextAsScala(tree)
+
+  /** The tree printed in Scala syntax, even if it comes from a Magic source */
+  def toTextAsScala[T <: Untyped](tree: Tree[T]): Text = controlled {
     import untpd.*
 
     var txt = toTextCore(tree)

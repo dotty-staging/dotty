@@ -1305,9 +1305,9 @@ object CaptureSet:
             not inIntersection
             or accountsFor(elem)
             or TypeComparer.atomicOp:
-                    addNewElem(elem)
-                    and (origin is cs1 or cs1.tryInclude(elem, self))
-                    and (origin is cs2 or cs2.tryInclude(elem, self))
+                addNewElem(elem)
+                and (origin is cs1 or cs1.tryInclude(elem, self))
+                and (origin is cs2 or cs2.tryInclude(elem, self))
 
         override def mutableToReader(origin: CaptureSet)(using Context): Boolean =
             super.mutableToReader(origin)
@@ -1394,8 +1394,8 @@ object CaptureSet:
             else cs.maybe
 
     def mapRefs(xs: Refs, f: Capability => CaptureSet)(using Context): CaptureSet =
-        ((empty: CaptureSet) /: xs)((cs, x) => cs ++ f(x))
         """Apply `f` to each element in `xs`, and join result sets with `++`"""
+        ((empty: CaptureSet) /: xs)((cs, x) => cs ++ f(x))
 
     def mapRefs(xs: Refs, tm: TypeMap, variance: Int)(using Context): CaptureSet =
         """Apply extrapolated `tm` to each element in `xs`, and join result sets with `++`"""
@@ -1618,9 +1618,6 @@ object CaptureSet:
                 True
 
         def unify(c1: ResultCap, c2: ResultCap)(using Context): Boolean =
-            ((c1.binder is c2.binder)
-              or c1.binder.isInstanceOf[ExprType] and c2.binder.isInstanceOf[ExprType] # (**)
-            )
             """If root1 and root2 belong to the same binder but have different originalBinders
             it means that one of the roots was mapped to the binder of the other by a
             substBinder when comparing two method types. In that case we can unify
@@ -1633,6 +1630,9 @@ object CaptureSet:
             no problem with confusing results at different levels.
             See pos-customargs/captures/overrides.scala for a test case.
             """
+            ((c1.binder is c2.binder)
+                or c1.binder.isInstanceOf[ExprType] and c2.binder.isInstanceOf[ExprType] # (**)
+            )
             and c1.originalBinder is not c2.originalBinder
             and eqResultMap(c1) == None
             and eqResultMap(c2) == None

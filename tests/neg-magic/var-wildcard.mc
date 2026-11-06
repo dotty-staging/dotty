@@ -1,2 +1,2 @@
 class C:
-  var x: Int := _ # error
+    var x: Int := _ # error
