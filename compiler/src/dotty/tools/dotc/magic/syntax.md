@@ -84,13 +84,10 @@ semi             ::=  ‘;’ |  nl {nl}
 
 ## Indentation
 
-The lexical analyzer inserts `indent` that represent regions of indented code after `:`, `=`, or `=>` at the end of a line, if the following line is indented more than the current one. A matching `dedent` token is inserted when the indentation is at most the indentation of the current line.
-
-[at certain points](../reference/other-new-features/indentation.md).
-
-```ebnf
-<<< X >>>   ::=   ':' INDENT X DEDENT
-```
+The lexical analyzer inserts `indent` that represent regions of indented code
+after `:`, `=`, `:=`, `=>`, or `?=>` at the end of a line, if the following line
+is indented more than the current one. A matching `dedent` token is inserted
+when the indentation is at most the indentation of the current line.
 
 ## Keywords
 
@@ -200,12 +197,12 @@ Expr1             ::=  [‘inline’] ‘if’ Conditional
                     |  'return' [SuiteExpr]
                     |  ForPrefix Suite
                     |  'with' Expr2 ['as' plainid] Suite
-                    |  MatchExpr
+                    |  ['inline'] MatchExpr
                     |  {Assignee}_',' (':=' | assignop) Expr
                     |  Expr2
 Conditional       ::=  SuiteExpr Suite ['else' SuiteExpr | 'elif' Conditional]
 Except            ::=  'except' [InfixType ['as' plainid]] Suite
-MatchExpr         ::=  ['inline'] 'match' SuiteExpr ':' CaseClauses
+MatchExpr         ::=  'match' SuiteExpr ':' CaseClauses
 CaseClauses       ::=  CaseClause { CaseClause }
 CaseClause        ::=  ‘case’ Pattern [Guard] (Suite | 'if' MatchExpr)
 Guard             ::=  'if' OrExpr

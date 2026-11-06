@@ -20,6 +20,8 @@ import ast.*
  *   - `TryExcept(expr, excepts, fin)`   for `try ... except ... finally`, with
  *     `Except(tpt, id, rhs)`            for `except tpt as id: rhs`. A bare `except:`
  *                                       has `tpt = EmptyTree` and `id = Ident(_)`.
+ *   - `With(expr, id, body)`            for `with expr as id: body`. Without `as id`,
+ *                                       `id = Ident(_)`.
  *   - `PostfixIf(e, cond, elsep)`       for `e if cond else elsep`
  *   - `PostfixFor(e, enums)`            for comprehensions `[e for p in xs if g]` and
  *                                       generator arguments `f(e for ...)`. `enums`
@@ -63,18 +65,23 @@ import ast.*
  *                                       `Template.self` stays empty.
  *   - `ModuleDef(<file name>, ...)`     a synthetic wrapper around top-level statements
  *                                       unless they all are imports or definitions named
- *                                       like the file (see `Parser.maybeWrapInModule`)
+ *                                       like the file (see `Parser.maybeWrapInModule`).
+ *                                       The wrapper has a `TopLevelWrapper` attachment.
  *   - `Mod.MagicCase`, `Mod.MagicConsume` modifiers for `case` (only directly before
  *                                       `class` or `object`) and `consume`
  */
 trait Untpd:
   import untpd.*
 
+  /** An attachment for the synthetic module that wraps top-level statements */
+  val TopLevelWrapper: util.Property.Key[Unit] = util.Property.Key()
+
   case class Break()(using @constructorOnly src: SourceFile) extends Tree
   case class Continue()(using @constructorOnly src: SourceFile) extends Tree
   case class As(expr: Tree, id: Ident)(using @constructorOnly src: SourceFile) extends Tree
   case class Except(tpt: Tree, id: Ident, rhs: Tree)(using @constructorOnly src: SourceFile) extends Tree
   case class TryExcept(expr: Tree, excepts: List[Except], finalizer: Tree)(using @constructorOnly src: SourceFile) extends Tree
+  case class With(expr: Tree, binding: Tree, body: Tree)(using @constructorOnly src: SourceFile) extends Tree
   case class PostfixIf(expr: Tree, cond: Tree, elsep: Tree)(using @constructorOnly src: SourceFile) extends Tree
   case class PostfixFor(expr: Tree, enums: List[Tree])(using @constructorOnly src: SourceFile) extends Tree
 
@@ -103,6 +110,8 @@ trait Untpd:
         cpy.Except(tree)(transform(tpt), transformSub(id), transform(rhs))
       case TryExcept(expr, excepts, finalizer) =>
         cpy.TryExcept(tree)(transform(expr), transformSub(excepts), transform(finalizer))
+      case With(expr, id, body) =>
+        cpy.With(tree)(transform(expr), transform(id), transform(body))
       case PostfixIf(expr, cond, elsep) =>
         cpy.PostfixIf(tree)(transform(expr), transform(cond), transform(elsep))
       case PostfixFor(expr, enums) =>
@@ -130,6 +139,9 @@ trait Untpd:
     def TryExcept(tree: Tree)(expr: Tree, excepts: List[Except], finalizer: Tree): Tree = tree match
       case tree: TryExcept if (expr eq tree.expr) && (excepts eq tree.excepts) && (finalizer eq tree.finalizer) => tree
       case _ => finalize(tree, Untpd.this.TryExcept(expr, excepts, finalizer)(using tree.source))
+    def With(tree: Tree)(expr: Tree, binding: Tree, body: Tree): Tree = tree match
+      case tree: With if (expr eq tree.expr) && (binding eq tree.binding) && (body eq tree.body) => tree
+      case _ => finalize(tree, Untpd.this.With(expr, binding, body)(using tree.source))
     def PostfixIf(tree: Tree)(expr: Tree, cond: Tree, elsep: Tree): Tree = tree match
       case tree: PostfixIf if (expr eq tree.expr) && (cond eq tree.cond) && (elsep eq tree.elsep) => tree
       case _ => finalize(tree, Untpd.this.PostfixIf(expr, cond, elsep)(using tree.source))
