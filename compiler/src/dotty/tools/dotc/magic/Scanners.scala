@@ -8,22 +8,12 @@ import util.SourceFile
 import util.Chars.*
 import util.SourcePosition
 import util.Spans.Span
-import config.Config
 import Tokens.*
 import scala.annotation.{switch, tailrec}
 import scala.collection.mutable
-import scala.collection.immutable.SortedMap
-import rewrites.Rewrites.patch
 import config.Feature
-import config.Feature.{migrateTo3, sourceVersion}
-import config.SourceVersion.{`3.0`, `3.0-migration`}
-import config.MigrationVersion
 import reporting.*
 import Character.{isUnicodeIdentifierPart, isUnicodeIdentifierStart, isValidCodePoint, toCodePoint}
-
-import java.util.Objects
-import dotty.tools.dotc.reporting.Message.rewriteNotice
-import dotty.tools.dotc.config.Feature.sourceVersion
 
 object Scanners {
 
@@ -246,13 +236,6 @@ object Scanners {
 
 // Get next token ------------------------------------------------------------
 
-    /** Are we directly in a multiline string interpolation expression?
-     *  @pre inStringInterpolation
-     */
-    private def inMultiLineInterpolation = currentRegion match
-      case InString(_, delimCount, _) => delimCount >= 3
-      case _ => false
-
     /** read next token and return last offset
      */
     def skipToken(): Offset = {
@@ -306,7 +289,6 @@ object Scanners {
      */
     def nextToken(): Unit =
       val lastToken = token
-      val lastName = name
       adjustRegions(lastToken)
       getNextToken(lastToken)
       if isAfterLineEnd then handleNewLine(lastToken)
@@ -754,16 +736,6 @@ object Scanners {
       override def languageImportContext = Scanner.this.languageImportContext
     }
 
-    /** Skip matching pairs of `(...)` or `[...]` parentheses.
-     *  @pre  The current token is `(` or `[`
-     */
-    final def skipParens(multiple: Boolean = true): Unit =
-      val opening = token
-      nextToken()
-      while token != EOF && token != opening + 1 do
-        if token == opening && multiple then skipParens() else nextToken()
-      nextToken()
-
     /** Is the current token in a position where a modifier is allowed? */
     def inModifierPosition(): Boolean = {
       val lookahead = LookaheadScanner()
@@ -842,9 +814,6 @@ object Scanners {
     def isSoftModifierInModifierPosition: Boolean =
       isSoftModifier && inModifierPosition()
 
-    def isSoftModifierInParamModifierPosition: Boolean =
-      isSoftModifier && lookahead.token != COLON
-
     /** Is current token the soft keyword `end` followed by a plainid? */
     def isEndMarker: Boolean =
       isIdent(nme.end) && lookahead.token == IDENTIFIER
@@ -861,10 +830,6 @@ object Scanners {
       token = SEMI
 
     def multiline = delimCount >= 3
-
-    def braceEscape(c: Char) =
-      if (ch == '{' || ch == '}') && lookaheadRawChar() == ch then
-        nextChar()
 
     def nextStrChar() =
       if isRaw then nextRawChar() else nextChar()
@@ -1016,10 +981,6 @@ object Scanners {
       else
         putChar(ch)
         nextStrChar()
-
-    private def nextHexDigit(): Int =
-      nextStrChar()
-      digit2int(ch, 16)
 
     private def charEscape(): Unit =
       ch match

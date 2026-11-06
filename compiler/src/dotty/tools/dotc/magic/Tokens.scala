@@ -144,8 +144,6 @@ object Tokens:
   def isIdentifier(token : Int): Boolean =
     token >= IDENTIFIER && token <= BACKQUOTED_IDENT
 
-  final val allTokens: TokenSet = tokenRange(minToken, maxToken)
-
   final val simpleLiteralTokens: TokenSet =
     tokenRange(INTLIT, STRINGLIT) | BitSet(TRUE, FALSE, NONE)
 
@@ -153,7 +151,7 @@ object Tokens:
     simpleLiteralTokens | BitSet(INTERPOLATIONID)
 
   final val atomicExprTokens: TokenSet =
-    literalTokens | identifierTokens | BitSet(SELF, SUPER, RETURN)
+    literalTokens | identifierTokens | BitSet(USCORE, SELF, SUPER, RETURN)
 
   final val openParensTokens = BitSet(LBRACE, LPAREN, LBRACKET)
 
@@ -171,9 +169,6 @@ object Tokens:
 
   final val canStartInfixExprOrTypeTokens = canStartInfixExprTokens | canStartTypeTokens
 
-  final val canStartPatternTokens =
-    literalTokens | identifierTokens | openParensTokens
-
   final val dclIntroTokens: TokenSet = BitSet(DEF, VAL, VAR, TYPE)
 
   final val defIntroTokens: TokenSet = dclIntroTokens | BitSet(PRIVATE, AT, CLASS, TRAIT, OBJECT, ENUM)
@@ -186,7 +181,6 @@ object Tokens:
 
   final val modifierFollowers = modifierTokensOrCase | defIntroTokens
 
-  final val varargFollowers = BitSet(RPAREN, COMMA, EOF)
 
   /** Is token only legal as start of statement (eof also included)? */
   final val mustStartStatTokens: TokenSet = defIntroTokens | modifierTokens | BitSet(IMPORT, EXPORT, FROM)
@@ -199,7 +193,7 @@ object Tokens:
     | BitSet(AT, CASE, IMPORT, EXPORT, FROM, BREAK, CONTINUE, EXTENSION)
 
   final val canEndStatTokens: TokenSet =
-      atomicExprTokens | BitSet(TYPE, RPAREN, RBRACE, RBRACKET, DEDENT, ENDsuite, BREAK, CONTINUE, RAISE, USCORE)
+      atomicExprTokens | BitSet(TYPE, RPAREN, RBRACE, RBRACKET, DEDENT, ENDsuite, BREAK, CONTINUE, RAISE)
 
   final val numericLitTokens: TokenSet = BitSet(INTLIT, DECILIT, EXPOLIT)
 
@@ -210,12 +204,7 @@ object Tokens:
   final val acceptDedentTokens = BitSet(RBRACE, RPAREN, RBRACKET) | statCtdTokens
 
   final val canStartIndentTokens: BitSet =
-    BitSet(COLON, EQUALS, ARROW, CTXARROW)
-
-  /** Faced with the choice between a type and a formal parameter, the following
-   *  tokens determine it's a formal parameter.
-   */
-  final val startParamTokens: BitSet = modifierTokens | BitSet(VAL, VAR, AT)
+    BitSet(COLON, EQUALS, ASSIGN, ARROW, CTXARROW)
 
   final val closingParens = BitSet(RPAREN, RBRACKET, RBRACE)
 
@@ -231,7 +220,7 @@ object Tokens:
     nme.LT, nme.LE, nme.EQ, nme.NE, nme.GT, nme.GE)
 
   final val paramModifierNames = Set(
-    nme.consume, nme.erased, nme.inline)
+    nme.consume, nme.erased, nme.inline, nme.OVERRIDEkw)
 
   final val prefixOpNames = Set(
     nme.raw.MINUS, nme.raw.PLUS, nme.raw.TILDE)
