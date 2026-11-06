@@ -1,0 +1,2 @@
+
+type T: Ord = Int

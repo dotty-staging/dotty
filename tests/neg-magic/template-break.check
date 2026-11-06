@@ -1,6 +1,6 @@
--- [E018] Syntax Error: tests/neg-magic/template-break.mc:2:2 ----------------------------------------------------------
-2 |  break # error
-  |  ^^^^^
-  |  expression expected but [31mbreak[0m found
+-- [E018] Syntax Error: tests/neg-magic/template-break.mc:2:4 ----------------------------------------------------------
+2 |    break # error
+  |    ^^^^^
+  |    expression expected but [31mbreak[0m found
   |
   | longer explanation available when compiling with `-explain`

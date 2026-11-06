@@ -1,4 +1,4 @@
--- Error: tests/neg-magic/bound-and-alias.mc:2:16 ----------------------------------------------------------------------
-2 |  type U >: Int = Any # error
-  |                ^
-  |                cannot combine bound and alias
+-- Error: tests/neg-magic/bound-and-alias.mc:2:18 ----------------------------------------------------------------------
+2 |    type U >: Int = Any # error
+  |                  ^
+  |                  cannot combine bound and alias

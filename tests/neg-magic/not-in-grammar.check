@@ -1,19 +1,19 @@
--- Error: tests/neg-magic/not-in-grammar.mc:2:12 -----------------------------------------------------------------------
-2 |  val x: Int # error
-  |            ^
-  |            '=' expected
--- Error: tests/neg-magic/not-in-grammar.mc:3:12 -----------------------------------------------------------------------
-3 |  var y: Int # error
-  |            ^
-  |            '=' expected
--- Error: tests/neg-magic/not-in-grammar.mc:4:12 -----------------------------------------------------------------------
-4 |  def f: Int # error
-  |            ^
-  |            '=' expected
--- Error: tests/neg-magic/not-in-grammar.mc:6:14 -----------------------------------------------------------------------
-6 |    def g: Int # error
+-- Error: tests/neg-magic/not-in-grammar.mc:2:14 -----------------------------------------------------------------------
+2 |    val x: Int # error
   |              ^
   |              '=' expected
+-- Error: tests/neg-magic/not-in-grammar.mc:3:14 -----------------------------------------------------------------------
+3 |    var y: Int # error
+  |              ^
+  |              '=' expected
+-- Error: tests/neg-magic/not-in-grammar.mc:4:14 -----------------------------------------------------------------------
+4 |    def f: Int # error
+  |              ^
+  |              '=' expected
+-- Error: tests/neg-magic/not-in-grammar.mc:6:18 -----------------------------------------------------------------------
+6 |        def g: Int # error
+  |                  ^
+  |                  '=' expected
 -- [E040] Syntax Error: tests/neg-magic/not-in-grammar.mc:9:7 ----------------------------------------------------------
 9 |type T^[A] = A # error
   |       ^

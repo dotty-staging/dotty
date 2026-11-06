@@ -1,23 +1,23 @@
--- [E040] Syntax Error: tests/neg-magic/missing-rhs.mc:2:7 -------------------------------------------------------------
-2 |  val x # error
-  |       ^
-  |       '=' expected, but end of statement found
--- [E040] Syntax Error: tests/neg-magic/missing-rhs.mc:3:12 ------------------------------------------------------------
-3 |  val (a, b) # error
-  |            ^
-  |            '=' expected, but end of statement found
--- [E040] Syntax Error: tests/neg-magic/missing-rhs.mc:4:8 -------------------------------------------------------------
-4 |  var y = 1 # error
-  |        ^
-  |        ':=' expected, but '=' found
--- Error: tests/neg-magic/missing-rhs.mc:5:7 ---------------------------------------------------------------------------
-5 |  def f # error
-  |       ^
-  |       ':' or '=' expected but end of statement found
--- Error: tests/neg-magic/missing-rhs.mc:6:15 --------------------------------------------------------------------------
-6 |  def g(y: Int) # error
-  |               ^
-  |               ':' or '=' expected but end of statement found
+-- [E040] Syntax Error: tests/neg-magic/missing-rhs.mc:2:9 -------------------------------------------------------------
+2 |    val x # error
+  |         ^
+  |         '=' expected, but end of statement found
+-- [E040] Syntax Error: tests/neg-magic/missing-rhs.mc:3:14 ------------------------------------------------------------
+3 |    val (a, b) # error
+  |              ^
+  |              '=' expected, but end of statement found
+-- [E040] Syntax Error: tests/neg-magic/missing-rhs.mc:4:10 ------------------------------------------------------------
+4 |    var y = 1 # error
+  |          ^
+  |          ':=' expected, but '=' found
+-- Error: tests/neg-magic/missing-rhs.mc:5:9 ---------------------------------------------------------------------------
+5 |    def f # error
+  |         ^
+  |         ':' or '=' expected but end of statement found
+-- Error: tests/neg-magic/missing-rhs.mc:6:17 --------------------------------------------------------------------------
+6 |    def g(y: Int) # error
+  |                 ^
+  |                 ':' or '=' expected but end of statement found
 -- Error: tests/neg-magic/missing-rhs.mc:11:5 --------------------------------------------------------------------------
 11 |enum E # error
    |     ^

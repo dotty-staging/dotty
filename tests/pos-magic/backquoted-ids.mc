@@ -4,7 +4,7 @@ def f(x: Int) = `x` `+` 1
 def g(xs: List[Int]) = xs.`map`(`f`).`size`
 type T = scala.`Int`
 def h(x: Any) = match x:
-  case `None`: 0
-  case Some(`x`): 1
-  case scala.`Nil`: 2
+    case `None`: 0
+    case Some(`x`): 1
+    case scala.`Nil`: 2
 def k(x: Int) = super[`C`].`foo`(x)

@@ -18,9 +18,9 @@
 5 |val e = 2j # error
   |        ^
   |        Invalid literal number
--- [E032] Syntax Error: tests/neg-magic/lambda-params.mc:8:16 ----------------------------------------------------------
-8 |  case [a, rest*]: rest # error
-  |                ^
-  |                pattern expected
+-- [E032] Syntax Error: tests/neg-magic/lambda-params.mc:8:18 ----------------------------------------------------------
+8 |    case [a, rest*]: rest # error
+  |                  ^
+  |                  pattern expected
   |
   | longer explanation available when compiling with `-explain`
