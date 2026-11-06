@@ -684,7 +684,7 @@ object CaptureSet:
 
         override def mutability(using Context): Mutability =
             if not isComplete:
-                myMut = if maybeExclusive: Writer else Reader
+                myMut := if maybeExclusive: Writer else Reader
                 isComplete := True
             myMut
 
@@ -1630,9 +1630,6 @@ object CaptureSet:
             no problem with confusing results at different levels.
             See pos-customargs/captures/overrides.scala for a test case.
             """
-            ((c1.binder is c2.binder)
-                or c1.binder.isInstanceOf[ExprType] and c2.binder.isInstanceOf[ExprType] # (**)
-            )
             and c1.originalBinder is not c2.originalBinder
             and eqResultMap(c1) == None
             and eqResultMap(c2) == None

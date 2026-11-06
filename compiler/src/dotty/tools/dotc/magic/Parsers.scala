@@ -2955,7 +2955,8 @@ object Parsers {
     /** CompilationUnit   ::=  {TemplateStat}_semi
      */
     def compilationUnit(): Tree =
-      wrapInPackage(maybeWrapInModule(statSeq(stat(local = false))))
+      if in.token == EOF then EmptyTree // a PackageDef without statements would have no position
+      else wrapInPackage(maybeWrapInModule(statSeq(stat(local = false))))
 
     /**spec
      *  Lookup the path of the `compilationUnit.source` file. Follow directories
