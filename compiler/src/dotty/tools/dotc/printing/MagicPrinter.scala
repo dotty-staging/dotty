@@ -193,8 +193,10 @@ class MagicPrinter(scalaPrinter: RefinedPrinter)(using Context):
     val doc = try statCore(tree) finally breaksAllowed = savedBreaks
     tree match
       case tree: MemberDef =>
+        // A trailing docstring is not indented, since at the indentation of a
+        // multi-line body it would be parsed as the result of the body.
         val withDoc = tree.rawComment match
-          case Some(comment) if !hasLeadingDoc(tree) => doc.over(docstring(comment.raw).indented)
+          case Some(comment) if !hasLeadingDoc(tree) => doc.over(docstring(comment.raw))
           case _ => doc
         if tree.hasEndMarker then withDoc.over(Doc(s"end ${nameStr(tree.name)}"))
         else withDoc
