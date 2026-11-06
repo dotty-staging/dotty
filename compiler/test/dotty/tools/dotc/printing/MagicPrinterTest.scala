@@ -34,10 +34,11 @@ class MagicPrinterTest extends DottyTest:
   private def roundTrip(file: PlainFile): Unit =
     val source = SourceFile(file, PlainDirectory(Directory(".")), Codec.UTF8)
     val tree = parse(source)
-    val printed = tree.show
-    val reparsed = parse(SourceFile.virtual(file.name, printed + "\n"))
-    assertEquals(s"printing ${file.name} is not idempotent", printed, reparsed.show)
-    assertEquals(s"reparsed trees of ${file.name} differ", plain(tree), plain(reparsed))
+    if !tree.isEmpty then // an empty source has nothing to print
+      val printed = tree.show
+      val reparsed = parse(SourceFile.virtual(file.name, printed))
+      assertEquals(s"printing ${file.name} is not idempotent", printed, reparsed.show)
+      assertEquals(s"reparsed trees of ${file.name} differ", plain(tree), plain(reparsed))
 
   @Test def posMagic: Unit =
     val files = Directory("tests/pos-magic").files.filter(_.name.endsWith(".mc")).toList

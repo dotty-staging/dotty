@@ -274,6 +274,7 @@ trait MessageRendering {
       && pos.span.isZeroExtent
       && pos.span.exists
       && pos.span.start == pos.source.length
+      && pos.span.start > 0
       && pos.source(pos.span.start - 1) == '\n'
       then
         pos.withSpan(pos.span.shift(-1))

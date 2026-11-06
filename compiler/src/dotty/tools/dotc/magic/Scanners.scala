@@ -303,7 +303,10 @@ object Scanners {
       case RBRACE | RPAREN | RBRACKET =>
         closeIndented()
       case EOF =>
-        if !source.maybeIncomplete then closeIndented()
+        // A single-line suite at the end of a file without a final newline
+        // was not closed by `handleNewLine`.
+        if currentRegion.closedBy == ENDsuite then insert(ENDsuite, offset)
+        else if !source.maybeIncomplete then closeIndented()
       case _ =>
 
     final def printState() =
