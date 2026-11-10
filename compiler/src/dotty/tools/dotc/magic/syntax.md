@@ -247,9 +247,11 @@ DictExpr          ::=  DictItem ({',' DictItem}  |  Generator)
 DictItem          ::=  Expr ':' Expr
 Generator         ::=  ForPrefix [GeneratorRest]
 ForPrefix         ::=  'for' ['case'] SinglePattern 'in' OrExpr
+                    |  'for' SinglePattern '=' OrExpr
 GeneratorRest     ::=  Generator
                     |  'if' OrExpr [GeneratorRest]
 ```
+
 ### Patterns
 
 ```ebnf

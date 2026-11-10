@@ -1217,11 +1217,6 @@ object Parsers {
           CapturesAndResult(cs.elems, core())
         case t => t
 
-    /** TypedOpt ::= [':' Type]
-     */
-    def typedOpt(): Tree =
-      if tryAccept(COLON) then typ() else emptyTypeTree()
-
 /* ----------- EXPRESSIONS ------------------------------------------------ */
 
     /** SuiteExpr         ::=  Suite
@@ -1832,19 +1827,21 @@ object Parsers {
         assert(enumBuf.nonEmpty)
         PostfixFor(t, enumBuf.toList)
 
-    /** ForPrefix  ::=  'for' ['case'] SinglePattern 'in' OrExpr */
-    def forPrefix(): GenFrom =
+    /** ForPrefix  ::=  'for' ['case'] SinglePattern 'in' OrExpr
+     *               |  'for' SinglePattern '=' OrExpr
+     */
+    def forPrefix(): GenFrom | GenAlias =
       atSpan(accept(FOR)):
         val checkMode =
-          if tryAccept(CASE) then
-            GenCheckMode.FilterAlways
-          else
-            GenCheckMode.Check
+          if tryAccept(CASE) then GenCheckMode.FilterAlways
+          else GenCheckMode.Check
         val pat = singlePattern()
-        accept(IN)
-        val expr = orExpr()
-        GenFrom(pat, expr, checkMode)
-
+        if in.token == EQUALS && checkMode == GenCheckMode.Check then
+          in.nextToken()
+          GenAlias(pat, orExpr())
+        else
+          accept(IN)
+          GenFrom(pat, orExpr(), checkMode)
 
     /* -------- PATTERNS ------------------------------------------- */
 
@@ -2441,7 +2438,7 @@ object Parsers {
             && BitSet(COLON, EQUALS, ASSIGN).contains(in.lookahead.token)
         then
           val name = boundName()
-          val tpt = typedOpt()
+          val tpt = if tryAccept(COLON) then typ() else emptyTypeTree()
           val rhs =
             if name.is(WildcardParamName) || in.token == ASSIGN || in.token == EQUALS
             then initializer()
