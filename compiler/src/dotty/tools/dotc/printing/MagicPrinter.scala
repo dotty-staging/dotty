@@ -524,6 +524,7 @@ class MagicPrinter(scalaPrinter: RefinedPrinter)(using Context):
     case PostfixFor(e, enums) => noBreaks:
       val enumDocs = enums.map:
         case GenFrom(pat, rhs, checkMode) => genFrom(pat, rhs, checkMode)
+        case GenAlias(pat, rhs) => genAlias(pat, rhs)
         case guard => Doc("if ") ~ expr(guard)
       dictItem(e) ~ " " ~ commaSep(enumDocs, " ")
     case PostfixIf(e, cond, elsep) => noBreaks:
@@ -630,6 +631,9 @@ class MagicPrinter(scalaPrinter: RefinedPrinter)(using Context):
   private def genFrom(pattern: Tree, rhs: Tree, checkMode: GenCheckMode): Doc =
     val caseStr = if checkMode == GenCheckMode.FilterAlways then "case " else ""
     Doc("for " + caseStr) ~ pat(pattern) ~ " in " ~ prefixExpr(rhs)
+
+  private def genAlias(pattern: Tree, rhs: Tree): Doc =
+    Doc("for ") ~ pat(pattern) ~ " = " ~ prefixExpr(rhs)
 
   /** A SuiteExpr after `keyword`. This is `keyword expr`, or `keyword: block` if
    *  `expr` spans several lines. A `:` is avoided where possible, since it does not
