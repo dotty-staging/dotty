@@ -181,8 +181,8 @@ ContextArrow      ::=  ‘?=>’ |  ‘?->’ [CapSet]
 ```ebnf
 SuiteExpr         ::=  Suite
                     |  Expr
-Suite             ::=  `:` Expr                     # if to end of line
-                    |  `:` {ParamPrefix} INDENT Block DEDENT
+Suite             ::=  ':' Expr                     # if to end of line
+                    |  ':' {ParamPrefix} INDENT Block DEDENT
 SuiteIfOuter      ::=  Suite                        # if ':' is not in follow set
 Expr              ::=  ParamPrefix Expr
                     |  Expr1
@@ -260,7 +260,7 @@ SimplePattern     ::=  PatVar
                     |  Literal
                     |  Self
                     |  interpolatedString(Pattern)
-                    |  `(' [Patterns | NamedPatterns] `)'
+                    |  '(' [Patterns | NamedPatterns] ')'
                     |  '[' SplicePatterns ']'
                     |  PathRef [TypeArgs] [PatternArguments]
 PatVar            ::=  varid  |  ‘_’
@@ -307,7 +307,7 @@ Annotation        ::=  ‘@’ PathRef [TypeArgs] {Arguments}
 
 ```ebnf
 TypeParams        ::=  ‘[’ TypeParam {‘,’ TypeParam} ‘]’
-TypeParam         ::=  {Annotation} [‘+’ | ‘-’] plainid [`^`] TypeAndCtxBounds ['=' Type]
+TypeParam         ::=  {Annotation} [‘+’ | ‘-’] plainid ['^'] TypeAndCtxBounds ['=' Type]
 
 ParamsOfFunType   ::=  InfixType
                     |  ‘(’ [ ContextTypes | {FunParam}_',' ] ‘)’
@@ -361,9 +361,11 @@ ValDef            ::=  BoundName [‘:’ Type] ‘=’ Expr
                     |  SinglePattern ‘=’ Expr
 VarDef            ::=  BoundName [‘:’ Type] ‘:=’ Expr
                     |  SinglePattern ‘:=’ Expr
-DefDef            ::=  plainid {DefParamClause} [‘:’ Type] ‘=’ Expr
+DefDef            ::=  plainid {DefParamClause} DefDefResult
+DefDefResult      ::=  [‘:’ Type] ‘=’ Expr
+                    |  ':' INDENT Block DEDENT
 TypeDef           ::=  plainid [TypeParams] TypeAndCtxBounds [‘=’ Type]
-                    |  plainid `^` TypeAndCtxBounds [‘=’ TypeOrCapSet]
+                    |  plainid '^' TypeAndCtxBounds [‘=’ TypeOrCapSet]
 ClassDef          ::=  plainid ClassConstr [Template]
 ObjectDef         ::=  plainid [Template]
 EnumDef           ::=  plainid ClassConstr InheritClauses EnumBody

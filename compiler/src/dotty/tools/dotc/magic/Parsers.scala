@@ -366,6 +366,9 @@ object Parsers {
       val name = in.name.nn
       atSpan(in.skipToken())(Ident(name))
 
+    def emptyTypeTree(): TypeTree =
+      TypeTree().withSpan(Span(in.lastOffset))
+
 /* --------------- PLACEHOLDERS ------------------------------------------- */
 
     /** The implicit parameters introduced by `_` in the current expression.
@@ -1217,8 +1220,7 @@ object Parsers {
     /** TypedOpt ::= [':' Type]
      */
     def typedOpt(): Tree =
-      if tryAccept(COLON) then typ()
-      else TypeTree().withSpan(Span(in.lastOffset))
+      if tryAccept(COLON) then typ() else emptyTypeTree()
 
 /* ----------- EXPRESSIONS ------------------------------------------------ */
 
@@ -2449,16 +2451,23 @@ object Parsers {
           PatDef(mods, singlePattern() :: Nil, EmptyTree, initializer())
     end valDefOrDcl
 
-    /** DefDef  ::=  plainid {DefParamClause} [‘:’ Type] ‘=’ Expr
-     *  DefDcl  ::=  plainid {DefParamClause} ‘:’ Type
+    /** DefDef        ::=  plainid {DefParamClause} DefDefResult
+     *  DefDcl        ::=  plainid {DefParamClause} ‘:’ Type
+     *  DefDefResult  ::=  [':' Type] ‘=’ Expr
+     *                  |  ':' INDENT Block DEDENT
      */
     def defDefOrDcl(start: Offset, mods: Modifiers, numLeadParams: Int = 0): DefDef =
       atSpan(start, nameStart):
         val name = plainid()
         val paramss = paramClauses(ParamOwner.Def, numLeadParams)
+        def rhsOpt() = if tryAccept(EQUALS) then expr() else EmptyTree
         checkOneOf(COLON, EQUALS)
-        val tpt = typedOpt()
-        val rhs = if tryAccept(EQUALS) then expr() else EmptyTree
+        val (tpt, rhs) =
+          if in.token == COLON then
+            in.nextToken()
+            if in.token == INDENT then (emptyTypeTree(), indented(block()))
+            else (typ(), rhsOpt())
+          else (emptyTypeTree(), rhsOpt())
         val ddef = DefDef(name, paramss, tpt, rhs)
         finalizeDef(ddef, addFlag(mods, Method))
 

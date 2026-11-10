@@ -22,7 +22,7 @@ class MagicPrinterTest extends DottyTest:
     val reporter = StoreReporter(null)
     val parseCtx = ctx.fresh.setReporter(reporter).setCompilationUnit(CompilationUnit(source))
     val tree = magic.Parsers.Parser(source)(using parseCtx).parse()
-    val errors = reporter.removeBufferedMessages(using parseCtx).filter(_.isInstanceOf[reporting.Diagnostic.Error])
+    val errors = reporter.removeBufferedMessages.filter(_.isInstanceOf[reporting.Diagnostic.Error])
     assertTrue(
       s"errors when parsing ${source.name}:\n${errors.map(_.message).mkString("\n")}\n${source.textContent()}",
       errors.isEmpty)
