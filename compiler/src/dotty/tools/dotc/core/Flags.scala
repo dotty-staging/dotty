@@ -475,9 +475,9 @@ object Flags {
   val MagicClsParamModifierFlags: FlagSet = MagicDefParamModifierFlags | Private | Override
   val MagicDefParamModifierFlags: FlagSet = commonFlags(Inline, Erased, MagicConsume)
   val MagicLocalModifierFlags: FlagSet =
-    commonFlags(Case, Sealed, Open, Given, Inline, Transparent, Into, Erased, Mutable, MagicConsume)
+    commonFlags(Case, Sealed, Open, Given, Inline, Transparent, Lazy, Into, Erased, Mutable, MagicConsume)
   val MagicModifierFlags: FlagSet = MagicLocalModifierFlags |
-    commonFlags(Private, Lazy, Opaque, Override)
+    commonFlags(Private, Opaque, Override)
 
   /** Flags that are not (re)set when completing the denotation
    *  TODO: Should check that FromStartFlags do not change in completion

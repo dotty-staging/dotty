@@ -2054,7 +2054,6 @@ object Parsers {
 
     /** Modifier         ::=  AccessModifier
      *                     |  LocalModifier
-     *                     |  'lazy'
      *                     |  ‘opaque’
      *                     |  ‘override’
      * AccessModifier    ::=  'private' [ClassQualifier]
@@ -2063,6 +2062,7 @@ object Parsers {
      *                     |  ‘witness’
      *                     |  ‘inline’
      *                     |  ‘transparent’
+     *                     |  'lazy'
      *                     |  'into'
      *                     |  ‘erased’
      *                     |  ‘update’
