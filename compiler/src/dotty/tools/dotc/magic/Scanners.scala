@@ -483,7 +483,7 @@ object Scanners {
           indentPrefix = r.prefix
         case _: InString | _: InSuite => ()
         case r =>
-          r.proposeKnownWidth(nextWidth, lastToken)
+          //r.proposeKnownWidth(nextWidth, lastToken)
           lastWidth = r.indentWidth
 
       def newlineIsSeparatingIn(r: Region): Boolean = r match
@@ -1157,6 +1157,7 @@ object Scanners {
       val known = knownWidth
       if known == null then IndentWidth.Zero else known
 
+    // TODO: Make knownWidth immutable
     def proposeKnownWidth(width: IndentWidth, lastToken: Token) =
       if knownWidth == null then
         this match
