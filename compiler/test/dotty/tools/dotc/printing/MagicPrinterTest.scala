@@ -40,6 +40,33 @@ class MagicPrinterTest extends DottyTest:
       assertEquals(s"printing ${file.name} is not idempotent", printed, reparsed.show)
       assertEquals(s"reparsed trees of ${file.name} differ", plain(tree), plain(reparsed))
 
+  /** The Scala source `file` translated to Magic */
+  private def scalaToMagic(file: PlainFile)(using Context): String =
+    val source = SourceFile(file, PlainDirectory(Directory(".")), Codec.UTF8)
+    inContext(ctx.fresh.setCompilationUnit(CompilationUnit(source))):
+      val tree = parsing.Parsers.Parser(source).parse()
+      val scalaPrinter = RefinedPrinter(ctx.fresh.setSetting(ctx.settings.color, "never"))
+      MagicPrinter(scalaPrinter, fromScala = true).toText(tree).mkString() + "\n"
+
+  /** For every Scala source in `tests/scala-to-magic`, the translation to Magic must
+   *  be the same as the contents of the `.mc` file of the same name. Translations
+   *  without untranslatable parts in `{{...}}` must parse as Magic without errors.
+   *  If a translation differs, it is written to a `.mc.out` file.
+   */
+  @Test def scalaToMagic: Unit =
+    val files = Directory("tests/scala-to-magic").files.filter(_.name.endsWith(".scala")).toList
+    assertTrue("no test files found", files.nonEmpty)
+    for file <- files do
+      val printed = scalaToMagic(PlainFile(file))
+      val checkPath = file.path.stripSuffix(".scala") + ".mc"
+      val checkFile = java.io.File(checkPath)
+      val expected = if checkFile.exists then scala.io.Source.fromFile(checkFile).mkString else ""
+      if printed != expected then
+        java.nio.file.Files.writeString(java.nio.file.Paths.get(checkPath + ".out"), printed)
+      assertEquals(s"translation of ${file.name} differs from $checkPath", expected, printed)
+      if !printed.contains("{{") then
+        parse(SourceFile.virtual(file.name.stripSuffix(".scala") + ".mc", printed))
+
   @Test def posMagic: Unit =
     val files = Directory("tests/pos-magic").files.filter(_.name.endsWith(".mc")).toList
     assertTrue("no test files found", files.nonEmpty)
