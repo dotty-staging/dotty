@@ -366,8 +366,7 @@ VarDef            ::=  BoundName [‘:’ Type] ‘:=’ Expr
 DefDef            ::=  plainid {DefParamClause} DefDefResult
 DefDefResult      ::=  [‘:’ Type] ‘=’ Expr
                     |  ':' INDENT Block DEDENT
-TypeDef           ::=  plainid [TypeParams] TypeAndCtxBounds [‘=’ Type]
-                    |  plainid '^' TypeAndCtxBounds [‘=’ TypeOrCapSet]
+TypeDef           ::=  plainid [TypeParams | '^'] TypeAndCtxBounds [‘=’ Type]
 ClassDef          ::=  plainid ClassConstr [Template]
 ObjectDef         ::=  plainid [Template]
 EnumDef           ::=  plainid ClassConstr InheritClauses EnumBody

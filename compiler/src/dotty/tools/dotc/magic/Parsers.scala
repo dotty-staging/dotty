@@ -1121,7 +1121,7 @@ object Parsers {
       else
         t
 
-    /** TypeArg        ::=  [plainid '='] (TypeOrCapSet  |  (‘?’ | '_') TypeBounds)
+    /** TypeArg        ::=  [plainid '='] (Type  |  (‘?’ | '_') TypeBounds)
      *  (_ TypeBounds only in type patterns)
      */
     val unnamedTypeArg: () => Tree = () =>
@@ -1136,20 +1136,15 @@ object Parsers {
         val start = in.skipToken()
         typeBounds().withSpan(Span(start, in.lastOffset, start))
       else
-        typeOrCapSet()
+        typ()
 
     val typeArg: () => Tree = maybeNamed(unnamedTypeArg, isType = true): @unchecked // silence initialization error
 
-    /** TypeOrCapSet      ::=  Type  |  CapSet */
-    def typeOrCapSet(): Tree =
-      if in.token == LBRACE then capSet() else typ()
-
-    /** TypeBounds ::= [`>:' TypeOrCapSet ] [`<:' TypeOrCapSet ]
+    /** TypeBounds ::= [`>:' Type ] [`<:' Type ]
      */
     def typeBounds(): TypeBoundsTree =
       def bound(tok: Int): Tree =
-        if tryAccept(tok) then typeOrCapSet()
-        else EmptyTree
+        if tryAccept(tok) then typ() else EmptyTree
       atSpan(in.offset):
         TypeBoundsTree(bound(SUPERTYPE), bound(SUBTYPE))
 
@@ -2468,15 +2463,13 @@ object Parsers {
         val ddef = DefDef(name, paramss, tpt, rhs)
         finalizeDef(ddef, addFlag(mods, Method))
 
-    /** TypeDef    ::=  plainid [TypeParams] TypeAndCtxBounds [‘=’ Type]
-     *               |  plainid `^` TypeAndCtxBounds [‘=’ TypeOrCapSet]
+    /** TypeDef    ::=  plainid [TypeParams | '^'] TypeAndCtxBounds [‘=’ Type]
      */
     def typeDef(start: Offset, mods: Modifiers): Tree =
       atSpan(start, nameStart):
         val name = plainid().toTypeName
         val isCapDef = hatOpt()
         val tparams = if isCapDef then Nil else typeParamsOpt(ParamOwner.Type)
-        def rightHandSide() = if isCapDef then typeOrCapSet() else typ()
 
         def makeTypeDef(rhs: Tree): Tree =
           val rhs1 = lambdaAbstract(tparams, rhs)
@@ -2490,12 +2483,12 @@ object Parsers {
         in.token match
           case EQUALS =>
             in.nextToken()
-            makeTypeDef(rightHandSide())
+            makeTypeDef(typ())
           case SUBTYPE | SUPERTYPE =>
             val bounds = typeAndCtxBounds(name)
             if in.token == EQUALS then
               val eqOffset = in.skipToken()
-              var rhs = rightHandSide()
+              var rhs = typ()
               bounds match
                 case bounds: TypeBoundsTree =>
                   rhs match
