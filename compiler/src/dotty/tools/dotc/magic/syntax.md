@@ -158,7 +158,7 @@ SimpleType        ::=  PathRef [TypeArgs]
                     |  SimpleType '?'
                     |  INDENT Type DEDENT
 RefinedType       ::=  '{' BoundName ':' Type 'with' Refinements '}'
-Refinements       ::=  Dcl | Dcls
+Refinements       ::=  {Dcl}_semi  |  ':' INDENT {Dcl}_semi DEDENT
 SetType           ::=  '{' [{CapRef | Literal}_','] '}'
 TypeArgs          ::=  ‘[’ TypeArg {‘,’ TypeArg} ‘]’s
 TypeArg           ::=  [plainid '='] (Type  |  (‘?’ | '_') TypeBounds)
@@ -435,7 +435,6 @@ Block             ::=  {BlockStat}_{semi}
                     |  CaseClauses
 TemplateBody      ::=  ':' INDENT {TemplateStat}_semi DEDENT
 EnumBody          ::=  ':' INDENT {EnumStat}_semi DEDENT
-Dcls              ::=  ':' INDENT {Dcl}_semi DEDENT
 CompilationUnit   ::=  {TemplateStat}_semi
 ```
 

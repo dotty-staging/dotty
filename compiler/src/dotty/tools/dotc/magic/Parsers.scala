@@ -1067,8 +1067,7 @@ object Parsers {
       else  t
 
     /** RefinedType  ::=  '{' BoundName ':' Type 'with' Refinements '}'
-     *  Refinements  ::=  Dcl | Dcls
-     *  Dcls         ::=  ':' INDENT {Dcl}_semi DEDENT
+     *  Refinements  ::=  {Dcl}_semi  |  ':' INDENT {Dcl}_semi DEDENT
      *
      *  Braces `{...}` are parsed by caller.
      */
@@ -1079,12 +1078,9 @@ object Parsers {
       val prefix = if id.name == nme.WILDCARD then tpt else Typed(id, tpt)
       accept(WITH)
       val refinements =
-        if tryAccept(COLON) then
-          indented(statSeq(refineDcl, "refinement"))
-        else
-          val buf = new ListBuffer[Tree]
-          refineDcl(buf)
-          buf.toList
+        if tryAccept(COLON)
+        then indented(statSeq(refineDcl, "refinement"))
+        else statSeq(refineDcl, "refinement")
       RefinedTypeTree(prefix, refinements)
 
     /** SetType  ::=  {' [{CapRef | Literal}_','] '}'
