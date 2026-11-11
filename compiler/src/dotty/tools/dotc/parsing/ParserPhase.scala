@@ -60,8 +60,21 @@ class Parser extends Phase {
 
     record("parsedTrees", ast.Trees.ntrees)
 
-    unitContexts0.map(_.compilationUnit)
+    if ctx.settings.YscalaToMagic.value then
+      for unitContext <- unitContexts0 do
+        printAsMagic(using unitContext)
+      Nil
+    else
+      unitContexts0.map(_.compilationUnit)
   }
+
+  /** Print the Scala source of the current unit in Magic syntax */
+  private def printAsMagic(using Context): Unit =
+    val unit = ctx.compilationUnit
+    if !unit.isJava && !unit.isMagic then
+      val scalaPrinter = printing.RefinedPrinter(ctx.fresh.setSetting(ctx.settings.color, "never"))
+      val printer = printing.MagicPrinter(scalaPrinter, fromScala = true)
+      println(printer.toText(unit.untpdTree).mkString())
 
   protected def run(using Context): Unit = unsupported("run")
 }

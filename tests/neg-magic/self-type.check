@@ -1,4 +1,0 @@
--- Error: tests/neg-magic/self-type.mc:2:13 ----------------------------------------------------------------------------
-2 |    type T = self.U # error
-  |             ^^^^
-  |             Type expected but self found

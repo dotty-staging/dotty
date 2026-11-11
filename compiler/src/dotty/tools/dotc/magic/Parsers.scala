@@ -614,7 +614,10 @@ object Parsers {
         Ident(if isType then tpnme.WILDCARD else nme.WILDCARD)
 
     def selector(t: Tree): Tree =
-      atSpan(startOffset(t), in.offset) { Select(t, ident()) }
+      val backquoted = in.token == BACKQUOTED_IDENT
+      val sel = atSpan(startOffset(t), in.offset) { Select(t, ident()) }
+      if backquoted then sel.pushAttachment(Backquoted, ())
+      sel
 
     /** DotSelectors ::= { `.' id } */
     def dotSelectors(t: Tree): Tree =
@@ -1031,7 +1034,7 @@ object Parsers {
      */
     def simpleType(): Tree =
       val t = in.token match
-        case IDENTIFIER | BACKQUOTED_IDENT | SUPER =>
+        case IDENTIFIER | BACKQUOTED_IDENT | SUPER | SELF =>
           withMode(currentMode | Mode.Type):
             typeArgsOpt(convertToTypeId(pathRef()))
         case LPAREN =>
@@ -2713,7 +2716,7 @@ object Parsers {
               // The point of a Select is the start of its name token, including any backquote
               val nameSpan = Span(source.span.point, source.span.end)
               val imported = Ident(name).withSpan(nameSpan)
-              if this.source(nameSpan.start) == '`' then
+              if source.hasAttachment(Backquoted) then
                 imported.pushAttachment(Backquoted, ())
               mkImport(qual, ImportSelector(imported, renamed) :: Nil, constr)
             case _ =>

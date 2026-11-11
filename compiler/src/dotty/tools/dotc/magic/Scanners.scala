@@ -730,17 +730,17 @@ object Scanners {
           else skipBlockComment()
         else if (ch == SU) incompleteInputError(em"unclosed block comment #[...")
         else
-          nextChar()
+          nextCommentChar()
           skipBlockComment()
 
       def nestedComment() =
-        nextChar()
+        nextCommentChar()
         skipBlockComment()
 
       val start = lastCharOffset
       nextCommentChar()
       if ch == '[' then
-        nextChar()
+        nextCommentChar()
         skipBlockComment()
       else
         skipLineComment()
