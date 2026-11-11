@@ -132,7 +132,7 @@ QualId            ::=  id {‘.’ id}
 BoundName         ::=  plainid | '_'
 
 ClassQualifier    ::=  ‘[’ id ‘]’
-SimpleRef         ::=  ['super' [ClassQualifier] '.'] id
+SimpleRef         ::=  [('self' | 'super') [ClassQualifier] '.'] id
 Self              ::=  'self' [ClassQualifier]
 PathRef           ::=  SimpleRef {'.' id}
 Singleton         ::=  (SimpleRef | Self) {'.' id}
