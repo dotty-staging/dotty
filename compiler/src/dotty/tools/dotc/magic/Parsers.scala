@@ -50,7 +50,7 @@ object Parsers {
     def isClass = // owner is a class
       this == Class || this == CaseClass
     def acceptsVariance =
-      this == Class || this == CaseClass
+      this == Class || this == CaseClass || this == Type
     def acceptsCtxBounds(using Context) =
       this != PolyFun
 
@@ -956,7 +956,7 @@ object Parsers {
                   simpleTypeRest(tuple)
       else if in.token == LBRACKET then
         val start = in.offset
-        val tparams = typeParamsOpt(ParamOwner.Type)
+        val tparams = typeParamsOpt(ParamOwner.PolyFun)
         val arrowOffset = accept(THINARROW)
         val body = typ()
         atSpan(start, arrowOffset):
