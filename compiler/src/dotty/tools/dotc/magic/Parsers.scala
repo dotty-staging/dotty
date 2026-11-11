@@ -626,14 +626,17 @@ object Parsers {
       if in.token == LBRACKET then inBrackets(atSpan(in.offset) { typeIdent() })
       else EmptyTypeIdent
 
-    /** SimpleRef  ::= ['super' [ClassQualifier] '.'] id
+    /** SimpleRef  ::= [('self' | 'super') [ClassQualifier] '.'] id
      */
     def simpleRef(): Tree =
-      if in.token == SUPER then
-        val sup = atSpan(in.skipToken()):
-          Super(This(EmptyTypeIdent), classQualifierOpt())
-        accept(DOT)
-        selector(sup)
+      val tok = in.token
+      if tok == SELF || tok == SUPER then
+        atSpan(in.skipToken()):
+          val t =
+            if tok == SUPER then Super(This(EmptyTypeIdent), classQualifierOpt())
+            else This(classQualifierOpt())
+          accept(DOT)
+          selector(t)
       else termIdent()
 
     /** SimpleRefOrSelf  ::=  SimpleRef  |  Self
