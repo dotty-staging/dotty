@@ -88,7 +88,7 @@ object Parsers {
   class Parser(source: SourceFile, startFrom: Offset = 0, limit: Offset = -1)(using Context) {
 
     val in: Scanner = new Scanner(source, startFrom, limit)
-    in.debugTokenStream = false    // uncomment to see the token stream of the standard scanner, but not syntax highlighting
+    // in.debugTokenStream = true    // uncomment to see the token stream of the standard scanner, but not syntax highlighting
 
     /* ------------- POSITIONS ------------------------------------------- */
 
@@ -2806,14 +2806,24 @@ object Parsers {
           val extParams = termParams(ParamOwner.ExtensionClause, numLeadParams)
           leadParamss += extParams
           if !isUsingClause(extParams) then badParam()
+        def addExtMethod(stats: ListBuffer[Tree]) =
+          if in.token == STRINGLIT then
+            // accept a string literal if it is a trailing doc string
+            val start = in.offset
+            val size = stats.size
+            stat(local = false)(stats)
+            if stats.size > size then
+              syntaxError(em"No string literal allowed here", start)
+          else stats += extMethod(local, numLeadParams)
         val methods =
           if tryAccept(COLON) then
             indented:
-              statSeq(_ += extMethod(local, numLeadParams), "extension method")
+              statSeq(addExtMethod(_), "extension method")
           else extMethod(local, numLeadParams) :: Nil
         ExtMethods(joinParams(tparams, leadParamss.toList), methods)
 
     /** ExtMethod  ::=  {Annotation [nl]} {Modifier} ‘def’ (DefDef | DefDcl)
+     *                  [semi TrailingDocString]
      *               |  Export
      */
     def extMethod(local: Boolean, numLeadParams: Int): Tree =
