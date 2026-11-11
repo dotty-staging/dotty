@@ -703,19 +703,53 @@ object Scanners {
     }
 
     private def skipComment(): Unit =
+
       def appendToComment(ch: Char) =
         if keepComments then currentCommentBuf.append(ch)
-      val start = lastCharOffset
-      while
+
+      def nextCommentChar() =
         appendToComment(ch)
         nextChar()
-        ch != CR && ch != LF && ch != SU
-      do ()
+
+      def skipLineComment() =
+        while ch != CR && ch != LF && ch != SU do
+          nextCommentChar()
+
+      @tailrec
+      def skipBlockComment(): Unit =
+        if ch == '#' then
+          nextCommentChar()
+          if ch == '[' then nestedComment()
+          skipBlockComment()
+        else if ch == ']' then
+          while
+            nextCommentChar()
+            ch == ']'
+          do ()
+          if ch == '#' then nextCommentChar()
+          else skipBlockComment()
+        else if (ch == SU) incompleteInputError(em"unclosed block comment #[...")
+        else
+          nextChar()
+          skipBlockComment()
+
+      def nestedComment() =
+        nextChar()
+        skipBlockComment()
+
+      val start = lastCharOffset
+      nextCommentChar()
+      if ch == '[' then
+        nextChar()
+        skipBlockComment()
+      else
+        skipLineComment()
       if keepComments then
         val pos = Span(start, charOffset - 1, start)
         val comment = Comment(pos, currentCommentBuf.toString)
         currentCommentBuf.setLength(0)
         commentBuf += comment
+    end skipComment
 
 // Lookahead ---------------------------------------------------------------
 

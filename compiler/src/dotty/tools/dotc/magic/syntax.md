@@ -77,6 +77,7 @@ escape           ::=  ‘{{'
 
 
 comment          ::=  ‘#’ “any sequence of characters up to end of line”
+                   |  '#' '[' “any sequence of characters not including ']' '#'" ']' '#'
 
 nl               ::=  “new line character”
 semi             ::=  ‘;’ |  nl {nl}
@@ -282,7 +283,6 @@ NamedPattern      ::=  plainid '=' PatternInParens
 ```ebnf
 Modifier          ::=  AccessModifier
                     |  LocalModifier
-                    |  'lazy'
                     |  ‘opaque’
                     |  ‘override’
 AccessModifier    ::=  'private' [ClassQualifier]
@@ -291,6 +291,7 @@ LocalModifier     ::=  ‘sealed’
                     |  ‘witness’
                     |  ‘inline’
                     |  ‘transparent’
+                    |  'lazy'
                     |  'into'
                     |  ‘erased’
                     |  ‘update’
