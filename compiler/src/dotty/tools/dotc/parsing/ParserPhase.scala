@@ -73,7 +73,7 @@ class Parser extends Phase {
     val unit = ctx.compilationUnit
     if !unit.isJava && !unit.isMagic then
       val scalaPrinter = printing.RefinedPrinter(ctx.fresh.setSetting(ctx.settings.color, "never"))
-      val printer = printing.MagicPrinter(scalaPrinter, fromScala = true)
+      val printer = printing.MagicPrinter(scalaPrinter, fromScala = true, unit.comments)
       println(printer.toText(unit.untpdTree).mkString())
 
   protected def run(using Context): Unit = unsupported("run")
