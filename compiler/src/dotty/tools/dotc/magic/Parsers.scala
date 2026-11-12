@@ -548,7 +548,7 @@ object Parsers {
      *     'erased' ident  |  ident ':' ('->' | '=>')
      */
     def followingIsTermParam(): Boolean =
-      in.isIdent(nme.erased) && in.lookahead.isIdent
+      in.isIdent(nme.erased) && (in.lookahead.isIdent || in.lookahead.token == USCORE)
       || in.isIdent && in.lookahead.token == COLON
           && {
             val lookahead = in.LookaheadScanner()
@@ -1935,7 +1935,7 @@ object Parsers {
         if isNegatedNumber then literal()
         else constrPatternRest(pathRef())
       case SELF =>
-        simpleRefOrSelf()
+        dotSelectors(simpleRefOrSelf())
       case USCORE =>
         wildcardIdent()
       case INTERPOLATIONID =>
@@ -2619,7 +2619,7 @@ object Parsers {
     def classConstr(paramOwner: ParamOwner): DefDef =
       atSpan(in.lastOffset):
         val tparams = typeParamsOpt(paramOwner)
-        val cmods = modifiers(Private, annotsAsMods())
+        val cmods = modifiers(Private, fromWithinClassConstr(annotsAsMods()))
         val vparamss = termParamss(paramOwner)
         makeConstructor(tparams, vparamss).withMods(cmods)
 
