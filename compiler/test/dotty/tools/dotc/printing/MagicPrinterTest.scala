@@ -44,9 +44,10 @@ class MagicPrinterTest extends DottyTest:
   private def scalaToMagic(file: PlainFile)(using Context): String =
     val source = SourceFile(file, PlainDirectory(Directory(".")), Codec.UTF8)
     inContext(ctx.fresh.setCompilationUnit(CompilationUnit(source))):
-      val tree = parsing.Parsers.Parser(source).parse()
+      val parser = parsing.Parsers.Parser(source)
+      val tree = parser.parse()
       val scalaPrinter = RefinedPrinter(ctx.fresh.setSetting(ctx.settings.color, "never"))
-      MagicPrinter(scalaPrinter, fromScala = true).toText(tree).mkString() + "\n"
+      MagicPrinter(scalaPrinter, fromScala = true, parser.in.comments).toText(tree).mkString() + "\n"
 
   /** For every Scala source in `tests/scala-to-magic`, the translation to Magic must
    *  be the same as the contents of the `.mc` file of the same name. Translations
