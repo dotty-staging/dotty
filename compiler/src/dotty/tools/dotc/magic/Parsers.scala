@@ -399,6 +399,17 @@ object Parsers {
       case _ => false
     }
 
+    def isWildcardType(t: Tree): Boolean = t match
+      case t: TypeBoundsTree => true
+      case Parens(t1) => isWildcardType(t1)
+      case _ => false
+
+    def rejectWildcardType(t: Tree): Tree =
+      if isWildcardType(t) then
+        syntaxError(UnboundWildcardType(), t.span)
+        scalaAny
+      else t
+
 /* -------- COMBINATORS -------------------------------------------------------- */
 
     def enclosed[T](tok: Token, body: => T): T =
@@ -556,12 +567,12 @@ object Parsers {
      *
      *  respecting rules of associativity and precedence.
      */
-    def infixOps(first: Tree, operand: () => Tree, isOperator: => Boolean): Tree =
+    def infixOps(first: Tree, operand: () => Tree, isOperator: => Boolean, isType: Boolean = false): Tree =
       val base = opStack
 
       def recur(top: Tree): Tree =
         if isOperator && !in.name.nn.isOpAssignmentName then
-          val op = if currentMode.is(Mode.Type) then typeIdent() else termIdent()
+          val op = if isType then typeIdent() else termIdent()
           val top1 = reduceStack(base, top, precedence(op.name), !op.name.isRightAssocOperatorName, op.name)
           opStack = OpInfo(top1, op, in.offset) :: opStack
           recur(operand())
@@ -923,7 +934,7 @@ object Parsers {
               if in.isIdent(nme.erased) then addModifier(EmptyModifiers) else EmptyModifiers
             val leadingMods = paramMods()
             in.currentRegion.withCommasExpected:
-              paramType() match
+              paramTypeOrBounds() match
                 case id @ Ident(name) if name != tpnme.WILDCARD && in.token == COLON =>
                   def funParam(start: Offset) =
                     atSpan(start):
@@ -936,10 +947,10 @@ object Parsers {
                 case t =>
                   if leadingMods.is(Erased) then
                     report.error(em"Erased function parameter must be named", leadingMods.mods.head.srcPos)
-                  commaSeparatedRest(t, paramType)
+                  commaSeparatedRest(t, paramTypeOrBounds)
         accept(RPAREN)
         if in.isArrow then
-          functionRest(args)
+          functionRest(args.map(rejectWildcardType(_)))
         else
           val tuple = atSpan(start):
             makeTupleOrParens(args.mapConserve(convertToElem))
@@ -961,7 +972,7 @@ object Parsers {
           accept(COLON)
           MatchTypeTree(EmptyTree, selector, caseClauses(typeCaseClause))
       else
-        typeRest(infixType())
+        rejectWildcardType(typeRest(infixType()))
     end typ
 
     /** FunParam   ::= ['erased'] Param */
@@ -975,7 +986,7 @@ object Parsers {
       atSpan(accept(CASE)):
         val pat =
           in.currentRegion.withColonExpected:
-            if in.token == USCORE then
+            if in.token == USCORE && in.lookahead.token == COLON then
               wildcardIdent(isType = true)
             else
               withMode(currentMode | Mode.Pattern):
@@ -983,13 +994,22 @@ object Parsers {
         accept(COLON)
         CaseDef(pat, EmptyTree, typ())
 
-    /** InfixType  ::=  CapType {op CapType}
+    /** InfixType  ::=  CapType
+     *                  InfixTypeArg op InfixTypeArg {op InfixTypeArg}
+     *  InfixTypeArg ::= CapType |  ‘?’  |  '_'
      */
     def infixType(): Tree =
-      infixTypeRest(capType())
+      infixTypeRest:
+        if (in.token == USCORE || in.isIdent(nme.?)) && in.lookahead.isOperator
+        then wildcardType()
+        else capType()
+
+    def infixTypeArg(): Tree =
+      if in.token == USCORE || in.isIdent(nme.?) then wildcardType()
+      else capType()
 
     def infixTypeRest(t: Tree): Tree =
-      infixOps(t, capType, in.isOperator)
+      infixOps(t, infixTypeArg, in.isOperator, isType = true)
 
     /** CapType   ::=  AnnotType ['^' [CapSet]]
      */
@@ -1016,7 +1036,7 @@ object Parsers {
       else t
 
     /**  SimpleType       ::=  PathRef [TypeArgs]
-     *                      |  ‘(’ [Types] ‘)’
+     *                      |  ‘(’ [{TypeOrBounds}_','] ‘)’
      *                      |  ‘(’ {NameAndType}_',' ‘)’
      *                      |  RefinedType
      *                      |  SetType
@@ -1026,6 +1046,8 @@ object Parsers {
     def simpleType(): Tree =
       val t = in.token match
         case IDENTIFIER | BACKQUOTED_IDENT | SUPER | SELF =>
+          if in.isIdent(nme.?) then
+            syntaxError(em"No wildcard type allowed here")
           withMode(currentMode | Mode.Type):
             typeArgsOpt(convertToTypeId(pathRef()))
         case LPAREN =>
@@ -1034,7 +1056,7 @@ object Parsers {
               makeTupleOrParens:
                 if in.isIdent && in.lookahead.token == COLON
                 then commaSeparated(nameAndType)
-                else commaSeparated(typ)
+                else commaSeparated(typeOrBounds)
         case LBRACE =>
           atSpan(in.offset):
             inBraces:
@@ -1110,28 +1132,33 @@ object Parsers {
             val args = commaSeparated(typeArg)
             if currentMode.is(Mode.Type)
             then AppliedTypeTree(t, args)
-            else TypeApply(t, args)
+            else TypeApply(t, args.map(rejectWildcardType))
       else
         t
 
-    /** TypeArg        ::=  [id '='] (Type  |  (‘?’ | '_') TypeBounds)
+    def acceptWildcard(): Offset =
+      if in.token == USCORE && !currentMode.is(Mode.Pattern) then
+        syntaxError(em"`_` can only be used in a type that occurs in a pattern")
+      in.skipToken()
+
+    /** WildcardType  ::=  '_' | '?'
+     */
+    def wildcardType(): Tree =
+      atSpan(acceptWildcard()):
+        TypeBoundsTree(EmptyTree, EmptyTree)
+
+    /** TypeArg        ::=  [id '='] TypeOrBounds
+     *  TypeOrBounds   ::=  Type  |  (‘?’ | '_') TypeBounds
      *  (_ TypeBounds only in type patterns)
      */
-    val unnamedTypeArg: () => Tree = () =>
-      if in.token == USCORE then
-        if !currentMode.is(Mode.Type | Mode.Pattern) then
-          syntaxError(em"`_` can only be used in a type that occurs in a pattern")
-        val start = in.skipToken()
-        typeBounds().withSpan(Span(start, in.lastOffset, start))
-      else if isIdent(nme.?) then
-        if !currentMode.is(Mode.Type) then
-          syntaxError(em"`?` can only be used in a type")
-        val start = in.skipToken()
+    def typeOrBounds(): Tree =
+      if (in.token == USCORE || in.isIdent(nme.?)) && !in.lookahead.isOperator then
+        val start = acceptWildcard()
         typeBounds().withSpan(Span(start, in.lastOffset, start))
       else
         typ()
 
-    val typeArg: () => Tree = maybeNamed(unnamedTypeArg, isType = true): @unchecked // silence initialization error
+    val typeArg: () => Tree = maybeNamed(typeOrBounds, isType = true): @unchecked // silence initialization error
 
     /** TypeBounds ::= [`>:' Type ] [`<:' Type ]
      */
@@ -1141,11 +1168,13 @@ object Parsers {
       atSpan(in.offset):
         TypeBoundsTree(bound(SUPERTYPE), bound(SUBTYPE))
 
+    /** NameAndType       ::=  id ':' TypeOrBounds
+     */
     def nameAndType() =
       atSpan(in.offset):
         val name = ident()
         accept(COLON)
-        NamedArg(name, typ())
+        NamedArg(name, typeOrBounds())
 
     /**  CapSet ::=  '{' [CapRef {',' CapRef}] '}'
      */
@@ -2271,6 +2300,13 @@ object Parsers {
           else ByNameTypeTree(capturesAndResult(parseCore))
       else
         parseCore()
+
+    /** ParamTypeOrBounds ::=  ParamType | (‘?’ | '_') TypeBounds
+     */
+    def paramTypeOrBounds(): Tree =
+      if (in.token == USCORE || isIdent(nme.?)) && !in.lookahead.isOperator
+      then typeOrBounds()
+      else paramTypeOf(typ)
 
     /** TypeSpread  ::=  ['*'] Type
      */

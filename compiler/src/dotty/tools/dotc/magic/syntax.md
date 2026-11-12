@@ -138,6 +138,7 @@ Singleton         ::=  (SimpleRef | Self) {'.' id}
 ```
 
 ### Types
+
 ```ebnf
 Type              ::=  FunType
                     |  MatchType
@@ -146,11 +147,13 @@ FunType           ::=  ParamsOfFunType (Arrow | ContextArrow) Type
                     |  TypeParams '->' Type
 MatchType         ::=  'match' InfixType ':' TypeCaseClause { TypeCaseClause }
 TypeCaseClause    ::=  ‘case’ (InfixType | ‘_’) ':' Type
-InfixType         ::=  CapType {op CapType}
+InfixType         ::=  CapType
+                    |  InfixTypeArg op InfixTypeArg {op InfixTypeArg}
+InfixTypeArg      ::=  CapType  |  ‘?’  |  '_'
 CapType           ::=  AnnotType ['^' [CapSet]]
 AnnotType         ::=  SimpleType {Annotation}
 SimpleType        ::=  PathRef [TypeArgs]
-                    |  ‘(’ [Types] ‘)’
+                    |  ‘(’ [{TypeOrBounds}_','] ‘)’
                     |  ‘(’ {NameAndType}_‘,’ ‘)’
                     |  RefinedType
                     |  SetType
@@ -160,10 +163,10 @@ RefinedType       ::=  '{' BoundName ':' Type 'with' Refinements '}'
 Refinements       ::=  {Dcl}_semi  |  ':' INDENT {Dcl}_semi DEDENT
 SetType           ::=  '{' [{CapRef | Literal}_','] '}'
 TypeArgs          ::=  ‘[’ TypeArg {‘,’ TypeArg} ‘]’s
-TypeArg           ::=  [id '='] (Type  |  (‘?’ | '_') TypeBounds)
+TypeArg           ::=  [id '='] TypeOrBounds
+TypeOrBounds      ::=  Type  |  (‘?’ | '_') TypeBounds
 TypeBounds        ::=  [‘>:’ Type] [‘<:’ Type]
-Types             ::=  Type {‘,’ Type}
-NameAndType       ::=  id ':' Type
+NameAndType       ::=  id ':' TypeOrBounds
 
 CapSet            ::=  '{' [{CapRef}_','] '}'
 CapRef            ::=  Singleton [OnlyFilter] {ExcludeFilter} ['.' 'rd']
