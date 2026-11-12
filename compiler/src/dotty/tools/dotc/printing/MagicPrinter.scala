@@ -482,13 +482,21 @@ class MagicPrinter(scalaPrinter: RefinedPrinter, fromScala: Boolean = false)(usi
     Doc(modsStr(mods) + "case " + nameStr(cas)) ~ constr ~ templateDoc(impl)
 
   private def patDef(tree: PatDef): Doc =
-    val PatDef(mods, pats, _, rhs) = tree
+    val PatDef(mods, pats, tpt, rhs) = tree
     if mods.isAllOf(EnumCase) then
       Doc(modsStr(mods) + "case ") ~ commaSep(pats.map(expr))
     else
       val keyword = if mods.is(Mutable) then "var " else "val "
-      val head = Doc(modsStr(mods) + keyword) ~ commaSep(pats.map(pat))
-      rhsDoc(head, if mods.is(Mutable) then ":=" else "=", rhs)
+      if pats.length > 1 then
+        // Scala's `val x, y: T = e` is `val x: T = e; val y: T = e`
+        Doc.lines(pats.map:
+          case id: Ident =>
+            valDef(ValDef(id.name.asTermName, tpt, rhs)(using tree.source).withMods(mods))
+          case p =>
+            patDef(PatDef(mods, p :: Nil, tpt, rhs)(using tree.source)))
+      else
+        val head = Doc(modsStr(mods) + keyword) ~ pat(pats.head)
+        rhsDoc(head, if mods.is(Mutable) then ":=" else "=", rhs)
 
   private def extMethods(tree: ExtMethods): Doc =
     val head = Doc("extension ") ~ paramssDoc(tree.paramss)
