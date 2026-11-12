@@ -1,7 +1,7 @@
 val a = (x: => Int) # error
 val b = (_: => Int) => 1 # error
-val c = [`A` <: Int] => (x: A) => x # error
-val d = (`x`: => Int) => 1 # error
+val c = [`A` <: Int] => (x: A) => x # ok
+val d = (`x`: => Int) => 1 # ok
 val e = 2j # error
 
 def f(xs: Any) = match xs:

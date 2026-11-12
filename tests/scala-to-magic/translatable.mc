@@ -32,6 +32,15 @@ The docstring has two lines."""
     class Inner:
         def get = outer.x
 
+class SelfC:
+    """A self alias named `self`"""
+    val self: SelfD
+    private val `self`: {self} = self
+    def foo = 2
+    def bar = self.foo
+    val baz = `self`.foo
+
+class SelfD extends SelfC
 case class C(a: Int, b: String) derives CanEqual
 
 object Main:

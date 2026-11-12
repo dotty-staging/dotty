@@ -42,7 +42,6 @@ alphaid          ::=  upper idrest
 idrest           ::=  {letter | digit} [‘_’ symid]
 op               ::=  symid
                    |  ‘`’ { charNoBackQuoteOrNewline | escapeSeq } ‘`’
-plainid          ::=  alphaid | symid
 id               ::=  alphaid | op
 assignop         ::=  symid '='                      # but not '==', '!=', '<=', '>='
 
@@ -129,7 +128,7 @@ Literal        ::=  [‘-’] numericLiteral
 
 QualId            ::=  id {‘.’ id}
 
-BoundName         ::=  plainid | '_'
+BoundName         ::=  id | '_'
 
 ClassQualifier    ::=  ‘[’ id ‘]’
 SimpleRef         ::=  [('self' | 'super') [ClassQualifier] '.'] id
@@ -161,10 +160,10 @@ RefinedType       ::=  '{' BoundName ':' Type 'with' Refinements '}'
 Refinements       ::=  {Dcl}_semi  |  ':' INDENT {Dcl}_semi DEDENT
 SetType           ::=  '{' [{CapRef | Literal}_','] '}'
 TypeArgs          ::=  ‘[’ TypeArg {‘,’ TypeArg} ‘]’s
-TypeArg           ::=  [plainid '='] (Type  |  (‘?’ | '_') TypeBounds)
+TypeArg           ::=  [id '='] (Type  |  (‘?’ | '_') TypeBounds)
 TypeBounds        ::=  [‘>:’ Type] [‘<:’ Type]
 Types             ::=  Type {‘,’ Type}
-NameAndType       ::=  plainid ':' Type
+NameAndType       ::=  id ':' Type
 
 CapSet            ::=  '{' [{CapRef}_','] '}'
 CapRef            ::=  Singleton [OnlyFilter] {ExcludeFilter} ['.' 'rd']
@@ -197,12 +196,12 @@ Expr1             ::=  [‘inline’] ‘if’ Conditional
                     |  'raise' [SuiteExpr ['from' SuiteExpr]]
                     |  'return' [SuiteExpr]
                     |  ForPrefix Suite
-                    |  'with' Expr2 ['as' plainid] Suite
+                    |  'with' Expr2 ['as' id] Suite
                     |  ['inline'] MatchExpr
                     |  {Assignee}_',' (':=' | assignop) Expr
                     |  Expr2
 Conditional       ::=  SuiteExpr Suite ['else' SuiteExpr | 'elif' Conditional]
-Except            ::=  'except' [InfixType ['as' plainid]] Suite
+Except            ::=  'except' [InfixType ['as' id]] Suite
 MatchExpr         ::=  'match' SuiteExpr ':' CaseClauses
 CaseClauses       ::=  CaseClause { CaseClause }
 CaseClause        ::=  ‘case’ Pattern [Guard] (Suite | 'if' MatchExpr)
@@ -239,9 +238,9 @@ SimpleExpr        ::=  SimpleRef
 ExprsInParens     ::=  ExprInParens {‘,’ ExprInParens}
 ExprInParens      ::=  Expr [‘:’ (Type  |  Annotation)]
 NamedExprsInParens ::= NamedExprInParens {‘,’ NamedExprInParens}
-NamedExprInParens ::=  plainid '=' ExprInParens
+NamedExprInParens ::=  id '=' ExprInParens
 Arguments         ::=  ‘(’ ([{Argument}_','] | ‘using’ {Argument}_',') ‘)’
-Argument          ::=  [plainid '=']('*' SimpleExpr | ExprInParens [Generator])
+Argument          ::=  [id '=']('*' SimpleExpr | ExprInParens [Generator])
 ConstrApp         ::=  SimpleType {Arguments} {Annotation}
 ListExpr          ::=  Expr ({',' Expr}  |  Generator)
 DictExpr          ::=  DictItem ({',' DictItem}  |  Generator)
@@ -257,7 +256,7 @@ GeneratorRest     ::=  Generator
 
 ```ebnf
 Pattern           ::=  SinglePattern { ‘|’ SinglePattern }
-SinglePattern     ::=  InfixPattern ['as' plainid]
+SinglePattern     ::=  InfixPattern ['as' id]
 InfixPattern      ::=  SimplePattern { op SimplePattern }
 SimplePattern     ::=  PatVar
                     |  Literal
@@ -275,7 +274,7 @@ PatternArguments  ::=  '(' [SplicePatterns | NamedPatterns] ')'
 SplicePatterns    ::=  Patterns
                     |  [Patterns ‘,’] '*' PatVar [‘,’ Patterns]
 NamedPatterns     ::=  {NamedPattern}_','
-NamedPattern      ::=  plainid '=' PatternInParens
+NamedPattern      ::=  id '=' PatternInParens
 ```
 
 ### Modifiers and Annotations
@@ -310,7 +309,7 @@ Annotation        ::=  ‘@’ PathRef [TypeArgs] {Arguments}
 
 ```ebnf
 TypeParams        ::=  ‘[’ TypeParam {‘,’ TypeParam} ‘]’
-TypeParam         ::=  {Annotation} [‘+’ | ‘-’] plainid ['^'] TypeAndCtxBounds ['=' Type]
+TypeParam         ::=  {Annotation} [‘+’ | ‘-’] id ['^'] TypeAndCtxBounds ['=' Type]
 
 ParamsOfFunType   ::=  InfixType
                     |  ‘(’ [ ContextTypes | {FunParam}_',' ] ‘)’
@@ -325,7 +324,7 @@ ConstrParams      ::=  DefParams  |  UsingParams
 
 DefParam          ::=  {Annotation} {DefParamModifier} Param
 ClsParam          ::=  {Annotation} {ClsParamModifier} ['val' | 'var'] Param
-Param             ::=  plainid ':' ParamTypeSpread ['=' Expr]
+Param             ::=  id ':' ParamTypeSpread ['=' Expr]
 ParamType         ::=  [Arrow] Type
 ParamTypeSpread   ::=  [Arrow] (['*'] Type)
 ContextTypes      ::=  {ParamType}_','
@@ -333,12 +332,12 @@ ContextTypes      ::=  {ParamType}_','
 FunParams         ::=  ‘(’ {Binding}_‘,’ ‘)’
                     |  BoundName
 Binding           ::=  '_' [‘:’ Type]
-                    |  ['erased'] plainid [‘:’ ParamType]
+                    |  ['erased'] id [‘:’ ParamType]
 
 TypeAndCtxBounds  ::=  TypeBounds [‘:’ ContextBounds]
 ContextBounds     ::=  ContextBound
                     |  '{' ContextBound {',' ContextBound} '}'
-ContextBound      ::=  Type ['as' plainid]
+ContextBound      ::=  Type ['as' id]
 ```
 
 ### Definitions
@@ -349,8 +348,8 @@ Dcl               ::=  ‘val’ ValDcl
                     |  ‘var’ ValDcl
                     |  ‘def’ DefDcl
                     |  ‘type’ TypeDef
-ValDcl            ::=  plainid ‘:’ Type
-DefDcl            ::=  plainid {DefParamClause} ‘:’ Type
+ValDcl            ::=  id ‘:’ Type
+DefDcl            ::=  id {DefParamClause} ‘:’ Type
 
 Def               ::=  'val' ValDef
                     |  ‘var’ VarDef
@@ -364,13 +363,13 @@ ValDef            ::=  BoundName [‘:’ Type] ‘=’ Expr
                     |  SinglePattern ‘=’ Expr
 VarDef            ::=  BoundName [‘:’ Type] ‘:=’ Expr
                     |  SinglePattern ‘:=’ Expr
-DefDef            ::=  plainid {DefParamClause} DefDefResult
+DefDef            ::=  id {DefParamClause} DefDefResult
 DefDefResult      ::=  [‘:’ Type] ‘=’ Expr
                     |  ':' INDENT Block DEDENT
-TypeDef           ::=  plainid [TypeParams | '^'] TypeAndCtxBounds [‘=’ Type]
-ClassDef          ::=  plainid ClassConstr [Template]
-ObjectDef         ::=  plainid [Template]
-EnumDef           ::=  plainid ClassConstr InheritClauses EnumBody
+TypeDef           ::=  id [TypeParams | '^'] TypeAndCtxBounds [‘=’ Type]
+ClassDef          ::=  id ClassConstr [Template]
+ObjectDef         ::=  id [Template]
+EnumDef           ::=  id ClassConstr InheritClauses EnumBody
 
 SimpleValDef      ::=  BoundName '=' Expr
 
@@ -419,13 +418,13 @@ ExtMethods        ::=  ExtMethod | ':' INDENT {ExtMethod}_semi DEDENT
 ExtMethod         ::=  {Annotation [nl]} {Modifier} ‘def’ (DefDef | DefDcl)
                        [semi TrailingDocString]
                     |  Export
-EndMarker         ::=  ‘end’ plainid
+EndMarker         ::=  ‘end’ id
 TrailingDocstring ::=  stringLiteral
 
 EnumStat          ::=  TemplateStat
                     |  {Annotation [nl]} {Modifier} EnumCase
-EnumCase          ::=  ‘case’ plainid ClassConstr [‘extends’ {ConstrApp}_',']
-                    |  'case' {plainid}_','
+EnumCase          ::=  ‘case’ id ClassConstr [‘extends’ {ConstrApp}_',']
+                    |  'case' {id}_','
 ```
 
 ### Scopes

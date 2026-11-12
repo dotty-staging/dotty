@@ -853,7 +853,7 @@ object Scanners {
 
     /** Is current token the soft keyword `end` followed by a plainid? */
     def isEndMarker: Boolean =
-      isIdent(nme.end) && lookahead.token == IDENTIFIER
+      isIdent(nme.end) && lookahead.isIdent
 
 // String Parsing -----------------------------------------------------------------
 
