@@ -543,12 +543,17 @@ object Parsers {
 
     var opStack: List[OpInfo] = Nil
 
-    def checkAssoc(offset: Token, op1: Name, op2: Name | Null, op2LeftAssoc: Boolean): Unit =
+    def checkAssoc(offset: Token, op1: Name, op2: Name, op2LeftAssoc: Boolean): Unit =
       if (op1.isRightAssocOperatorName == op2LeftAssoc)
         syntaxError(MixedLeftAndRightAssociativeOps(op1, op2, op2LeftAssoc), offset)
 
+    /** Reduce operators on the stack with precedence higher than `prec`, or equal to `prec`
+     *  if `leftAssoc` is true. `op2` is the operator that follows, or `null` at the end of
+     *  the infix expression, where all remaining operators are reduced and there is no
+     *  associativity to check.
+     */
     def reduceStack(base: List[OpInfo], top: Tree, prec: Int, leftAssoc: Boolean, op2: Name | Null): Tree =
-      if opStack != base && precedence(opStack.head.operator.name) == prec then
+      if op2 != null && opStack != base && precedence(opStack.head.operator.name) == prec then
         checkAssoc(opStack.head.offset, opStack.head.operator.name, op2, leftAssoc)
       def recur(top: Tree): Tree =
         if opStack == base then top
