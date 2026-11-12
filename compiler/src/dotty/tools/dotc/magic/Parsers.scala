@@ -2800,7 +2800,9 @@ object Parsers {
           leadParamss += extParams
           if !isUsingClause(extParams) then badParam()
         def addExtMethod(stats: ListBuffer[Tree]) =
-          if in.token == STRINGLIT then
+          if in.isEndMarker then
+            endMarker(stats)
+          else if in.token == STRINGLIT then
             // accept a string literal if it is a trailing doc string
             val start = in.offset
             val size = stats.size
@@ -2816,7 +2818,7 @@ object Parsers {
         ExtMethods(joinParams(tparams, leadParamss.toList), methods)
 
     /** ExtMethod  ::=  {Annotation [nl]} {Modifier} ‘def’ (DefDef | DefDcl)
-     *                  [semi TrailingDocString]
+     *                  [nl EndMarker | semi TrailingDocString]
      *               |  Export
      */
     def extMethod(local: Boolean, numLeadParams: Int): Tree =

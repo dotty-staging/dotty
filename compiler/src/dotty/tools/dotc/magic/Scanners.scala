@@ -851,9 +851,21 @@ object Scanners {
     def isSoftModifierInModifierPosition: Boolean =
       isSoftModifier && inModifierPosition()
 
-    /** Is current token the soft keyword `end` followed by a plainid? */
+    /** Is current token the soft keyword `end` followed by an identifier, both
+     *  together on a separate line?
+     */
     def isEndMarker: Boolean =
-      isIdent(nme.end) && lookahead.isIdent
+      isIdent(nme.end) && isAfterLineEnd
+      && {
+        val endLine = source.offsetToLine(offset)
+        val lookahead = new LookaheadScanner()
+        lookahead.nextToken()
+        lookahead.isIdent && source.offsetToLine(lookahead.offset) == endLine
+        && {
+          lookahead.nextToken()
+          lookahead.token == EOF || source.offsetToLine(lookahead.offset) > endLine
+        }
+      }
 
 // String Parsing -----------------------------------------------------------------
 
