@@ -32,6 +32,15 @@ class Base(val x: Int, y: String) extends Serializable { outer: Serializable =>
   class Inner { def get = outer.x }
 }
 
+/** A self alias named `self` */
+class SelfC { self: SelfD =>
+  def foo = 2
+  def bar = this.foo
+  val baz = self.foo
+}
+
+class SelfD extends SelfC
+
 case class C(a: Int, b: String) derives CanEqual
 
 object Main {

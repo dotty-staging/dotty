@@ -6,14 +6,6 @@
 2 |val b = (_: => Int) => 1 # error
   |            ^^
   |            Type expected but => found
--- Error: tests/neg-magic/lambda-params.mc:3:9 -------------------------------------------------------------------------
-3 |val c = [`A` <: Int] => (x: A) => x # error
-  |         ^
-  |         No backticked identifier allowed here
--- Error: tests/neg-magic/lambda-params.mc:4:9 -------------------------------------------------------------------------
-4 |val d = (`x`: => Int) => 1 # error
-  |         ^
-  |         No backticked identifier allowed here
 -- Error: tests/neg-magic/lambda-params.mc:5:8 -------------------------------------------------------------------------
 5 |val e = 2j # error
   |        ^
