@@ -291,6 +291,11 @@ extends MagicPrinterComments(sourceComments):
     case tree: ExtMethods => extMethods(tree)
     case tree: Import => importDoc("import", tree.expr, magicSelectors(tree))
     case tree: Export => importDoc("export", tree.expr, magicSelectors(tree))
+    case Parens(t) if fromScala && !isAscription(t) =>
+      // Parentheses are not needed around a statement, and in Magic, an
+      // expression that spans several lines cannot be in parentheses
+      val doc = expr(t)
+      if doc.isSingleLine then anchored(tree, Doc("(") ~ doc ~ ")") else doc
     case _ => expr(tree)
 
   /** Is the docstring of `tree` printed as the first statement of its body? */
@@ -670,7 +675,7 @@ extends MagicPrinterComments(sourceComments):
     case Typed(e, tpt) => prefixExpr(e) ~ ": " ~ typ(tpt)
     case tree @ NamedArg(_, arg) => Doc(nameStr(tree) + " = ") ~ elemExpr(arg)
     case Assign(lhs, rhs) => rhsDoc(prefixExpr(lhs), ":=", rhs)
-    case InfixOp(left, op, right) => infixDoc(left, op, right)
+    case InfixOp(left, op, right) => infixDoc(left, op, right, expr(right))
     case PrefixOp(op, od) =>
       val opText = opStr(op)
       if opText == "not" then notDoc(od)
@@ -800,9 +805,11 @@ extends MagicPrinterComments(sourceComments):
     val mods = if tree.mods.is(Given) then "witness " else ""
     Doc(mods + nameStr(tree) + ": ") ~ typ(tpt)
 
-  private def infixDoc(left: Tree, op: Ident, right: Tree): Doc =
+  /** `left op right`, or the suite `left op: right` if `right` spans several lines.
+   *  `rightDoc` is the printed `right`.
+   */
+  private def infixDoc(left: Tree, op: Ident, right: Tree, rightDoc: Doc): Doc =
     val leftDoc = prefixExpr(left)
-    val rightDoc = expr(right)
     val opText = opStr(op)
     val inline = leftDoc ~ s" $opText " ~ rightDoc
     val isLogical = opText == "and" || opText == "or"
@@ -1110,8 +1117,10 @@ extends MagicPrinterComments(sourceComments):
     case InfixOp(left, op, right) =>
       val prec = infixPrec(op.name)
       val rightAssoc = op.name.isRightAssocOperatorName
-      infixDoc(operand(left, prec, isLeft = true, rightAssoc), op,
-        operand(right, prec, isLeft = false, rightAssoc))
+      val (right1, rightDoc) = rightOperand(right, prec, rightAssoc)
+      if op.name.isOpAssignmentName && !rightDoc.isSingleLine then
+        untranslatable(tree) // `x += e` takes an Expr, which cannot be a suite
+      else infixDoc(operand(left, prec, isLeft = true, rightAssoc), op, right1, rightDoc)
     case PrefixOp(_, od) => notDoc(od)
     case PostfixOp(od, op) =>
       if inType && op.name.toTermName == nme.raw.STAR then Doc("*") ~ prefixExpr(od) // repeated parameter type
@@ -1187,6 +1196,29 @@ extends MagicPrinterComments(sourceComments):
       else if prec == AndPrec || prec == OrPrec || isLeft != rightAssoc then p >= prec
       else p > prec
     if ok then tree else Parens(tree)(using tree.source)
+
+  /** The right operand of a Scala infix operator with precedence `prec`, and its doc.
+   *  An operand that spans several lines, such as a block, is printed as a suite
+   *  `left op: right`, whose indentation delimits it. It needs no parentheses,
+   *  and any source parentheses around it are dropped.
+   */
+  private def rightOperand(right: Tree, prec: Int, rightAssoc: Boolean): (Tree, Doc) =
+    val canBeSuite = !inType && !inPattern
+    right match
+      case Parens(t) if canBeSuite && !isAscription(t) =>
+        val doc = noBreaks(expr(t))
+        if doc.isSingleLine then (right, anchored(right, Doc("(") ~ doc ~ ")"))
+        else (t, doc)
+      case _ =>
+        val right1 = operand(right, prec, isLeft = false, rightAssoc)
+        val doc = expr(right)
+        if (right1 eq right) || canBeSuite && !doc.isSingleLine then (right, doc)
+        else (right1, expr(right1))
+
+  /** Is `tree` printed with a colon inside parentheses? */
+  private def isAscription(tree: Tree): Boolean = tree match
+    case _: Typed | Bind(_, _: Typed) | _: Annotated => true
+    case _ => false
 
   /** A Scala catch case as an `except` clause */
   private def exceptCase(cdef: CaseDef): Doc =

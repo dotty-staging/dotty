@@ -162,7 +162,7 @@ object Tokens:
     canStartInfixExprTokens | BitSet(INDENT, IF, WHILE, FOR, TRY, RAISE, WITH, MATCH, NOT)
 
   final val canStartTypeTokens: TokenSet =
-    BitSet(IDENTIFIER, SELF, SUPER, LPAREN, LBRACE)
+    BitSet(IDENTIFIER, BACKQUOTED_IDENT, SELF, SUPER, LPAREN, LBRACE)
 
   final val canStartTemplateTokens: TokenSet =
     BitSet(EXTENDS, DERIVES, USES, COLON)
