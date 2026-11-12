@@ -631,6 +631,44 @@ extends MagicPrinterComments(sourceComments):
   private def pat(tree: Tree): Doc = inMode(pattern = true, tpe = false)(noBreaks(expr(tree)))
   private def prefixExpr(tree: Tree): Doc = singleLine(tree, noBreaks(expr(tree)))
 
+  /** `qual` followed by `sel`. If `qual` is a call that spans several lines, ending in
+   *  a suite, `sel` goes on a continuation line at the indentation of `qual`:
+   *
+   *      xs.collect:
+   *          case (x: Int): x
+   *      .toSet
+   */
+  private def selectDoc(qual: Tree, sel: String): Doc =
+    val qualDoc = callDoc(qual)
+    if endsInSuite(qualDoc) then qualDoc.over(Doc(sel)) else qualDoc ~ sel
+
+  /** `fn`, followed on the same line by arguments or type arguments */
+  private def funDoc(fn: Tree): Doc =
+    val doc = callDoc(fn)
+    if endsInSuite(doc) then singleLine(fn, doc) else doc
+
+  /** `tree`, which is continued by a selection or arguments. If `tree` is a call,
+   *  it can span several lines.
+   */
+  private def callDoc(tree: Tree): Doc =
+    val doc = noBreaks(expr(tree))
+    if isCall(tree) then doc else singleLine(tree, doc)
+
+  /** Is `tree` a call or a selection, after which a continuation line `.f` is
+   *  a selection on `tree`? After other trees that span several lines, such as
+   *  blocks, it would be a selection on their last expression.
+   */
+  private def isCall(tree: Tree): Boolean = tree match
+    case Apply(fn, _) => !isNewSelect(fn)
+    case Select(qual, _) => !qual.isEmpty
+    case _: TypeApply => true
+    case _ => false
+
+  /** Does `doc` end in an indented suite? Otherwise, it ends in a line at its
+   *  own indentation, which can be continued.
+   */
+  private def endsInSuite(doc: Doc): Boolean = doc.lastIndent > 0
+
   /** `doc`, the printed `tree`, in a position where Magic expects a single line.
    *  A multi-line Scala tree, such as a block in parentheses, has no Magic equivalent.
    */
@@ -657,7 +695,7 @@ extends MagicPrinterComments(sourceComments):
       typeSelectDoc(tree)
     case tree @ Select(qual, name) =>
       if qual.isEmpty then Doc("." + nameStr(tree))
-      else prefixExpr(qual) ~ ("." + nameStr(tree))
+      else selectDoc(qual, "." + nameStr(tree))
     case This(qual) =>
       Doc(if qual.name.isEmpty then "self" else s"self[${nameStr(qual)}]")
     case Super(This(qual), mix) if fromScala && !qual.name.isEmpty && !mix.name.isEmpty =>
@@ -670,7 +708,7 @@ extends MagicPrinterComments(sourceComments):
     case Number(digits, kind) => Doc(numberStr(digits, kind))
     case InterpolatedString(id, segments) => interpolated(id, segments)
     case tree: Apply => applyDoc(tree)
-    case TypeApply(fn, args) => prefixExpr(fn) ~ "[" ~ commaSep(args.map(typeArg)) ~ "]"
+    case TypeApply(fn, args) => funDoc(fn) ~ "[" ~ commaSep(args.map(typeArg)) ~ "]"
     case AppliedTypeTree(tycon, args) => typ(tycon) ~ "[" ~ commaSep(args.map(typeArg)) ~ "]"
     case Typed(e, tpt) => prefixExpr(e) ~ ": " ~ typ(tpt)
     case tree @ NamedArg(_, arg) => Doc(nameStr(tree) + " = ") ~ elemExpr(arg)
@@ -868,7 +906,7 @@ extends MagicPrinterComments(sourceComments):
     val Apply(fn, args) = tree
     val fnDoc = fn match
       case Select(New(tpt), nme.CONSTRUCTOR) => Doc("new ") ~ typ(tpt)
-      case _ => prefixExpr(fn)
+      case _ => funDoc(fn)
     if args.isEmpty && isNewSelect(fn) then fnDoc
     else
       val inline = fnDoc ~ argsDoc(args, isUsing(tree))
