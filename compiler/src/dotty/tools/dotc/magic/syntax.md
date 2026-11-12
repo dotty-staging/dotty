@@ -416,9 +416,9 @@ Extension         ::=  ‘extension’ [TypeParams] {UsingParams}
                        ‘(’ DefParam ‘)’ {UsingParams} ExtMethods
 ExtMethods        ::=  ExtMethod | ':' INDENT {ExtMethod}_semi DEDENT
 ExtMethod         ::=  {Annotation [nl]} {Modifier} ‘def’ (DefDef | DefDcl)
-                       [semi TrailingDocString]
+                       [nl EndMarker | semi TrailingDocString]
                     |  Export
-EndMarker         ::=  ‘end’ id
+EndMarker         ::=  ‘end’ id             # on its own line
 TrailingDocstring ::=  stringLiteral
 
 EnumStat          ::=  TemplateStat
