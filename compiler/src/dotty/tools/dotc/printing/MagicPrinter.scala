@@ -105,7 +105,8 @@ class MagicPrinter(scalaPrinter: RefinedPrinter, fromScala: Boolean = false)(usi
     case nme.not_in => "not in"
     case nme.is_not => "is not"
     case name if fromScala => scalaOpStr(op)
-    case name if keywordOps.contains(name.toString) => name.toString
+    case name if keywordOps.contains(name.toString) && !op.hasAttachment(Trees.Backquoted) =>
+      name.toString
     case name => nameStr(op)
 
   private def quoted(str: String): String =
@@ -466,6 +467,7 @@ class MagicPrinter(scalaPrinter: RefinedPrinter, fromScala: Boolean = false)(usi
       parentDoc(fn) ~ argsDoc(args, isUsing(parent))
     case Select(New(tpt), nme.CONSTRUCTOR) => typ(tpt)
     case Annotated(arg, annot) => parentDoc(arg) ~ " " ~ annotStr(annot)
+    case _: InfixOp => Doc("(") ~ typ(parent) ~ ")" // a parent must be a simple type
     case _ => typ(parent)
 
   private def moduleDef(tree: ModuleDef): Doc =

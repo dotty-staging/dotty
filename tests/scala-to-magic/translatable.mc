@@ -41,6 +41,15 @@ class SelfC:
     val baz = `self`.foo
 
 class SelfD extends SelfC
+
+trait Ord:
+    type Self
+
+object Givens:
+    """An infix type as a parent"""
+    witness object _anonymous_ extends (Int `is` Ord):
+        def zero = 0
+
 case class C(a: Int, b: String) derives CanEqual
 
 object Main:

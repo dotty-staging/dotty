@@ -41,6 +41,13 @@ class SelfC { self: SelfD =>
 
 class SelfD extends SelfC
 
+trait Ord { type Self }
+
+/** An infix type as a parent */
+object Givens {
+  given Int is Ord { def zero = 0 }
+}
+
 case class C(a: Int, b: String) derives CanEqual
 
 object Main {
