@@ -151,6 +151,7 @@ extends MagicPrinterComments(sourceComments):
     case NullTag => "None"
     case UnitTag => "()"
     case FloatTag if fromScala => s"(${const.floatValue}: Float)" // no literal suffixes in Magic
+    case CharTag if fromScala => quoted(const.charValue.toString) // no chars in Magic, also not in types
     case _ => const.value.toString // a Scala `123L` becomes `123`
 
   private def numberStr(digits: String, kind: NumberKind): String = kind match
@@ -1079,9 +1080,9 @@ extends MagicPrinterComments(sourceComments):
        | _: SingletonTypeTree | Match(EmptyTree, _) => true
     case Bind(_, _: Typed) => true
     case Literal(const) =>
-      // No char literals in Magic. Long and float literals are translated to
-      // `123` and `(1.5: Float)`, which are not the same in literal types.
-      const.tag == CharTag || inType && (const.tag == LongTag || const.tag == FloatTag)
+      // Long and float literals are translated to `123` and `(1.5: Float)`, which are
+      // not the same in literal types.
+      inType && (const.tag == LongTag || const.tag == FloatTag)
     case New(impl: Template) => impl.parents.length > 1 // `new A with B`
     case PrefixOp(op, _) => op.name == nme.raw.BANG
     case Annotated(_, annot) => !inType || capturesDoc(annot).isDefined
