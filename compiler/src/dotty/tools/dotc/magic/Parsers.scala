@@ -2097,10 +2097,12 @@ object Parsers {
      *                     |  DefParamModifier
      */
     def modifiers(allowed: FlagSet = ModifierFlags, start: Modifiers = EmptyModifiers): Modifiers =
+      def isParamName(): Boolean =
+        start.isOneOf(TermParamOrAccessor) && in.lookahead.token == COLON
       @tailrec
       def loop(mods: Modifiers): Modifiers =
         val token = in.token
-        val mod = modOfToken(token, in.name.nn)
+        val mod = if isParamName() then null else modOfToken(token, in.name.nn)
         if mod != null && mod.flags.isOneOf(allowed) then
           val mods1 = addModifier(mods, atSpan(in.skipToken())(mod))
           loop(if token == PRIVATE then classQualifierOpt(mods1) else mods1)
