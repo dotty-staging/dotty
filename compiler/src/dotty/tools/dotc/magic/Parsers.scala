@@ -1330,7 +1330,7 @@ object Parsers {
         val arrowOffset = in.skipToken()
         wrapPlaceholders:
           atSpan(start, arrowOffset):
-            val body = expr()
+            val body = if in.token == INDENT then indented(block()) else expr()
             if isTypeParams then
               def checkFunction(tree: Tree): Unit = tree match
                 case Parens(tree1) => checkFunction(tree1)
