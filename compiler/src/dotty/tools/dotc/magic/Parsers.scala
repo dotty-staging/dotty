@@ -366,6 +366,17 @@ object Parsers {
       val paramFlags = if paramOwner.isClass then LocalParamAccessor else Param
       tps.map(makeSyntheticParameter(nextIdx, _, paramFlags | Synthetic | impliedMods.flags))
 
+    /** Convert tree to tuple element */
+    def convertToElem(t: Tree): Tree = t match
+      case ByNameTypeTree(t1) =>
+        syntaxError(ByNameParameterNotSupported(t), t.span)
+        t1
+      case t @ ValDef(name, tpt, _) =>
+        if t.mods.is(Erased) then
+          report.error(ErasedTypesCanOnlyBeFunctionTypes(), t.srcPos)
+        NamedArg(name, convertToElem(tpt)).withSpan(t.span)
+      case _ => t
+
     /** Convert (qual)ident to type identifier
      */
     def convertToTypeId(tree: Tree): Tree = tree match {
@@ -915,8 +926,6 @@ object Parsers {
      *  FunType         ::=  ParamsOfFunType (Arrow | ContextArrow) Type
      *                    |  TypeParams '->' Type
      *  MatchType       ::=  'match' InfixType ':' TypeCaseClause { TypeCaseClause }
-     *  ParamsOfFunType ::=  InfixType
-     *                    |  ‘(’ [ ContextTypes | {FunParam}_',' ] ‘)’
      */
     def type1(): Tree =
       val start = in.offset
@@ -940,54 +949,7 @@ object Parsers {
               syntaxError(em"context function types require at least one parameter", paramSpan)
             FunctionWithMods(params, resType, funMods)
 
-      def typeRest(t: Tree) =
-        if in.isArrow then functionRest(t :: Nil) else t
-
-      def convertToElem(t: Tree): Tree = t match
-        case ByNameTypeTree(t1) =>
-          syntaxError(ByNameParameterNotSupported(t), t.span)
-          t1
-        case t @ ValDef(name, tpt, _) =>
-          if t.mods.is(Erased) then
-            report.error(ErasedTypesCanOnlyBeFunctionTypes(), t.srcPos)
-          NamedArg(name, convertToElem(tpt)).withSpan(t.span)
-        case _ => t
-
-      if tryAccept(LPAREN) then
-        val args =
-          if in.token == RPAREN then Nil
-          else
-            val paramStart = in.offset
-            def paramMods(): Modifiers =
-              if in.isIdent(nme.erased) then addModifier(EmptyModifiers) else EmptyModifiers
-            val leadingMods = paramMods()
-            in.currentRegion.withCommasExpected:
-              paramTypeOrBounds() match
-                case id @ Ident(name) if name != tpnme.WILDCARD && in.token == COLON =>
-                  def funParam(start: Offset) =
-                    atSpan(start):
-                      val mods = paramMods()
-                      val id = termIdent()
-                      funParamRest(in.offset, id.name.toTermName, id, mods)
-                  commaSeparatedRest(
-                    funParamRest(paramStart, name.toTermName, id, leadingMods),
-                    () => funParam(in.offset))
-                case t =>
-                  if leadingMods.is(Erased) then
-                    report.error(em"Erased function parameter must be named", leadingMods.mods.head.srcPos)
-                  commaSeparatedRest(t, paramTypeOrBounds)
-        accept(RPAREN)
-        if in.isArrow then
-          functionRest(args.map(rejectWildcardType(_)))
-        else
-          val tuple = atSpan(start):
-            makeTupleOrParens(args.mapConserve(convertToElem))
-          typeRest:
-            infixTypeRest:
-              capTypeRest:
-                annotTypeRest:
-                  simpleTypeRest(tuple)
-      else if in.token == LBRACKET then
+      if in.token == LBRACKET then
         val start = in.offset
         val tparams = typeParamsOpt(ParamOwner.PolyFun)
         val arrowOffset = accept(THINARROW)
@@ -1000,14 +962,13 @@ object Parsers {
           accept(COLON)
           MatchTypeTree(EmptyTree, selector, caseClauses(typeCaseClause))
       else
-        rejectWildcardType(typeRest(infixType()))
+        val t = infixType()
+        if in.isArrow then
+          t match
+            case Thicket(params) => functionRest(params)
+            case t => functionRest(t :: Nil)
+        else rejectWildcardType(t)
     end type1
-
-    /** FunParam   ::= ['erased'] Param */
-    def funParamRest(start: Offset, name: TermName, nameId: Ident, mods: Modifiers = EmptyModifiers): ValDef =
-      atSpan(start):
-        accept(COLON)
-        makeParameter(name, paramType(), mods).copyBackquotedFrom(nameId)
 
     /** TypeCaseClause  ::=  ‘case’ (InfixType | ‘_’) ':' Type */
     def typeCaseClause(): CaseDef =
@@ -1027,26 +988,23 @@ object Parsers {
      *  InfixTypeArg ::= CapType |  ‘?’  |  '_'
      */
     def infixType(): Tree =
-      infixTypeRest:
+      val t =
         if (in.token == USCORE || in.isIdent(nme.?)) && in.lookahead.isOperator
         then wildcardType()
         else capType()
+      infixOps(t, infixTypeArg, in.isOperator, isType = true)
 
     def infixTypeArg(): Tree =
       if in.token == USCORE || in.isIdent(nme.?) then wildcardType()
       else capType()
 
-    def infixTypeRest(t: Tree): Tree =
-      infixOps(t, infixTypeArg, in.isOperator, isType = true)
-
     /** CapType   ::=  AnnotType ['^' [CapSet]]
      */
     val capType: () => Tree = () =>
-      capTypeRest(annotType())
-
-    def capTypeRest(t: Tree): Tree =
+      val start = in.offset
+      val t = annotType()
       if in.isIdent(nme.UPARROW) then
-        atSpan(startOffset(t)):
+        atSpan(start):
           in.nextToken()
           Retains(t, if in.token == LBRACE then capSet() else EmptyTree)
       else
@@ -1054,37 +1012,36 @@ object Parsers {
 
     /** AnnotType ::= SimpleType {Annotation}
      */
-    def annotType(): Tree = annotTypeRest(simpleType())
+    def annotType(): Tree =
+      val start = in.offset
+      var t = simpleType()
+      while in.token == AT do
+        t = atSpan(start)(Annotated(t, annot()))
+      t
 
-    def annotTypeRest(t: Tree): Tree =
-      if in.token == AT then
-        annotTypeRest:
-          atSpan(startOffset(t)):
-            Annotated(t, annot())
-      else t
-
-    /**  SimpleType       ::=  PathRef [TypeArgs]
+    /** SimpleType        ::=  PathRef [TypeArgs]
      *                      |  ‘(’ [{TypeOrBounds}_','] ‘)’
      *                      |  ‘(’ {NameAndType}_',' ‘)’
      *                      |  RefinedType
      *                      |  SetType
      *                      |  SimpleType '?'
      *                      |  INDENT Type DEDENT
+     *  NameAndType       ::=  id ':' TypeOrBounds
      */
     def simpleType(): Tree =
-      val t = in.token match
+      val start = in.offset
+      var t = in.token match
         case IDENTIFIER | BACKQUOTED_IDENT | SUPER | SELF =>
           if in.isIdent(nme.?) then
             syntaxError(em"No wildcard type allowed here")
           withMode(currentMode | Mode.Type):
             typeArgsOpt(convertToTypeId(pathRef()))
         case LPAREN =>
-          atSpan(in.offset):
-            inParensWithCommas:
-              makeTupleOrParens:
-                if in.isIdent && in.lookahead.token == COLON
-                then commaSeparated(nameAndType)
-                else commaSeparated(typeOrBounds)
+          atSpan(in.skipToken()):
+            val args = elemsOrParamsOfFunType()
+            accept(RPAREN)
+            if in.isArrow then Thicket(args) // will be picked up in enclosing typ()
+            else makeTupleOrParens(args.mapConserve(convertToElem))
         case LBRACE =>
           atSpan(in.offset):
             inBraces:
@@ -1096,17 +1053,48 @@ object Parsers {
           syntaxErrorOrIncomplete(
             em"Type expected but ${tokenString(in.token)} found", expectedOffset)
           errorTypeTree(start)
-      simpleTypeRest(t)
-
-    def simpleTypeRest(t: Tree): Tree =
-      if in.isIdent(nme.?) && {
-        val next = in.lookahead
+      def isPostfixBefore(next: TokenData) =
         !canStartTypeTokens.contains(next.token) || next.isOperator || next.isAfterLineEnd
-      }
-      then
-        atSpan(startOffset(t)):
-          PostfixOp(t, typeIdent())
-      else  t
+      while in.isIdent(nme.?) && isPostfixBefore(in.lookahead) do
+        t = atSpan(start, in.offset)(PostfixOp(t, typeIdent()))
+      t
+
+    /** SimpleType        ::=  ...
+     *                      |  ‘(’ [{TypeOrBounds}_','] ‘)’
+     *                      |  ‘(’ {NameAndType}_',' ‘)’
+     *  ParamsOfFunType   ::=  InfixType
+     *                      |  ‘(’ [ ContextTypes | {FunParam}_',' ] ‘)’
+     *
+     *  Parens (...) are processed by caller.
+     */
+    def elemsOrParamsOfFunType(): List[Tree] =
+      if in.token == RPAREN then Nil
+      else
+        val paramStart = in.offset
+        def paramMods(): Modifiers =
+          if in.isIdent(nme.erased) then addModifier(EmptyModifiers) else EmptyModifiers
+        val leadingMods = paramMods()
+        in.currentRegion.withCommasExpected:
+          paramTypeOrBounds() match
+            case id @ Ident(name) if name != tpnme.WILDCARD && in.token == COLON =>
+              def funParam(start: Offset) =
+                atSpan(start):
+                  val mods = paramMods()
+                  val id = termIdent()
+                  funParamRest(in.offset, id.name.toTermName, id, mods)
+              commaSeparatedRest(
+                funParamRest(paramStart, name.toTermName, id, leadingMods),
+                () => funParam(in.offset))
+            case t =>
+              if leadingMods.is(Erased) then
+                report.error(em"Erased function parameter must be named", leadingMods.mods.head.srcPos)
+              commaSeparatedRest(t, paramTypeOrBounds)
+
+    /** FunParam   ::= ['erased'] Param */
+    def funParamRest(start: Offset, name: TermName, nameId: Ident, mods: Modifiers = EmptyModifiers): ValDef =
+      atSpan(start):
+        accept(COLON)
+        makeParameter(name, paramType(), mods).copyBackquotedFrom(nameId)
 
     /** RefinedType  ::=  '{' BoundName ':' Type 'with' Refinements '}'
      *  Refinements  ::=  {Dcl}_semi  |  ':' INDENT {Dcl}_semi DEDENT
@@ -1398,7 +1386,7 @@ object Parsers {
           if canStartExprTokens.contains(in.token) || in.token == COLON then
             exc = suiteExpr()
             if tryAccept(FROM) then
-              exc = Thicket(List(exc, suiteExpr())) // TODO: Maybe drop?
+              exc = Thicket(exc, suiteExpr()) // TODO: Maybe drop?
           Throw(exc)
       case RETURN =>
         atSpan(in.skipToken()):
