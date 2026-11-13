@@ -568,6 +568,15 @@ object Parsers {
             lookahead.isRegularArrow
           }
 
+    /** If the  the next token a `:` that can start an argument? This is the case if
+     *  no `:` is expected further out and the `:` cannot be confused with
+     *  a type ascription (i.e. either not in (...) or at end of line)
+     */
+    def followingIsColonArg() =
+      in.token == COLON
+      && !in.currentRegion.colonExpected
+      && (!in.currentRegion.isClosedBy(RPAREN) || in.lookahead.isAfterLineEnd)
+
   /* --------- OPERAND/OPERATOR STACK --------------------------------------- */
 
     var opStack: List[OpInfo] = Nil
@@ -1250,31 +1259,22 @@ object Parsers {
 
 /* ----------- EXPRESSIONS ------------------------------------------------ */
 
+
     /** SuiteExpr         ::=  Suite
      *                      |  Expr
      */
     def suiteExpr(): Tree = suiteOr(expr())
 
-    /** A Suite if the next token is a `:` that does not close a parenthesis,
-     *  otherwise `op`.
+    /** A Suite if the next token is a `:` that can start an argument, otherwise `op`.
      */
     inline def suiteOr(inline op: Tree): Tree =
-      if in.token == COLON
-          && !in.currentRegion.isClosedBy(RPAREN)
-          && !in.currentRegion.colonExpected
-      then suite()
-      else op
+      if followingIsColonArg() then suite() else op
 
-    /** Suite             ::=  `:` Expr                     (if to end of line)
-     *                      |  `:` {ParamPrefix} INDENT Block DEDENT
+    /** Suite             ::=  `:` Expr
      */
     def suite(): Tree =
-      atSpan(accept(COLON)):
-        if in.token == INDENT then indented(block())
-        else
-          val t = inRegion(InSuite)(expr())
-          if in.token == ENDsuite then in.nextToken()
-          t
+      accept(COLON)
+      expr()
 
     /** Expr        ::=  ParamPrefix Expr
      *                |  Expr1
@@ -1309,37 +1309,41 @@ object Parsers {
             else new WildcardFunction(realPlaceholders.reverse, t)
         finally placeholderParams = saved
 
-      val t = expr1()
-      if in.isFatArrow then
-        placeholderParams = Nil // don't interpret `_' to the left of `=>` as placeholder
-        val params = convertToParams(t)
-        if in.token == CTXARROW && params.isEmpty then // TODO: Move to desugar
-          syntaxError(em"context function literals require at least one formal parameter", Span(start, in.lastOffset))
-        val isTypeParams = params match
-          case (_: TypeDef) :: _ => true
-          case _ => false
-        val arrowOffset = in.skipToken()
-        wrapPlaceholders:
-          atSpan(start, arrowOffset):
-            // An indented body ends at the dedent. A following `.f` continues the
-            // enclosing expression, as for other suites.
-            val body = if in.token == INDENT then indented(block()) else expr()
-            if isTypeParams then
-              def checkFunction(tree: Tree): Unit = tree match
-                case Parens(tree1) => checkFunction(tree1)
-                case Block(Nil, tree1) => checkFunction(tree1)
-                case t: Function =>
-                case _ =>
-                  syntaxError(em"Implementation restriction: polymorphic function literals must have a value parameter", arrowOffset)
-              checkFunction(body)
-              PolyFunction(params, body)
-            else
-              Function(params, body)
-      else if isLastPlaceholder(t) then
-        placeholderParams = placeholderParams ::: saved
-        t
+      if in.token == INDENT then
+        checkNoEscapingPlaceholders:
+          indented(block())
       else
-        wrapPlaceholders(t)
+        val t = expr1()
+        if in.isFatArrow then
+          placeholderParams = Nil // don't interpret `_' to the left of `=>` as placeholder
+          val params = convertToParams(t)
+          if in.token == CTXARROW && params.isEmpty then // TODO: Move to desugar
+            syntaxError(em"context function literals require at least one formal parameter", Span(start, in.lastOffset))
+          val isTypeParams = params match
+            case (_: TypeDef) :: _ => true
+            case _ => false
+          val arrowOffset = in.skipToken()
+          checkNoEscapingPlaceholders:
+            atSpan(start, arrowOffset):
+              // An indented body ends at the dedent. A following `.f` continues the
+              // enclosing expression, as for other suites.
+              val body = expr()
+              if isTypeParams then
+                def checkFunction(tree: Tree): Unit = tree match
+                  case Parens(tree1) => checkFunction(tree1)
+                  case Block(Nil, tree1) => checkFunction(tree1)
+                  case t: Function =>
+                  case _ =>
+                    syntaxError(em"Implementation restriction: polymorphic function literals must have a value parameter", arrowOffset)
+                checkFunction(body)
+                PolyFunction(params, body)
+              else
+                Function(params, body)
+        else if isLastPlaceholder(t) then
+          placeholderParams = placeholderParams ::: saved
+          t
+        else
+          wrapPlaceholders(t)
     end expr
 
     /** Expr1     ::=  [‘inline’] ‘if’ Conditional
@@ -1648,7 +1652,6 @@ object Parsers {
      *                 |  SimpleExpr TypeArgs
      *                 |  SimpleExpr SuiteIfOuter
      *                 |  SimpleExpr Arguments
-     *                 |  INDENT Block DEDENT
      */
     def simpleExpr(): Tree =
       val t = in.token match
@@ -1676,8 +1679,6 @@ object Parsers {
         case LBRACE =>
           atSpan(in.offset):
             SetOrDictLiteral(listExprOrTypeParams(LBRACE))
-        case INDENT =>
-          indented(block())
         case _ =>
           if isLiteral then
             literal()
@@ -1688,12 +1689,6 @@ object Parsers {
       simpleExprRest(t)
 
     def simpleExprRest(t: Tree): Tree =
-      def acceptColon =
-        // Is a `:` accepted for adding an argument. This is the case if
-        // no `:` is expected further out and this cannot be confused with
-        // a type ascription (i.e. either not in (...) or at end of line)
-        !in.currentRegion.colonExpected
-        && (!in.currentRegion.isClosedBy(RPAREN) || in.lookahead.isAfterLineEnd)
       in.token match
         case DOT =>
           t match
@@ -1711,15 +1706,14 @@ object Parsers {
         case LPAREN =>
           val app = atSpan(startOffset(t), in.offset) { arguments(t) }
           simpleExprRest(app)
-        case COLON if acceptColon =>
-          val app = atSpan(startOffset(t), in.offset) { Apply(t, suite() :: Nil) }
-          simpleExprRest(app)
         case _ =>
-          if in.isIdent(nme.?) then
+          if followingIsColonArg() then
+            val app = atSpan(startOffset(t), in.offset) { Apply(t, suite() :: Nil) }
+            simpleExprRest(app)
+          else if in.isIdent(nme.?) then
             atSpan(startOffset(t)):
               simpleExprRest(PostfixOp(t, termIdent()))
           else t
-    end simpleExprRest
 
     /**   ExprsInParens       ::=  ExprInParens {`,' ExprInParens}
      *    NamedExprsInParens  ::=  NamedExprInParens {‘,’ NamedExprInParens}

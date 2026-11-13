@@ -303,10 +303,7 @@ object Scanners {
       case RBRACE | RPAREN | RBRACKET =>
         closeIndented()
       case EOF =>
-        // A single-line suite at the end of a file without a final newline
-        // was not closed by `handleNewLine`.
-        if currentRegion.closedBy == ENDsuite then insert(ENDsuite, offset)
-        else if !source.maybeIncomplete then closeIndented()
+        if !source.maybeIncomplete then closeIndented()
       case _ =>
 
     final def printState() =
@@ -472,16 +469,11 @@ object Scanners {
         && lastWidth < nextWidth
         && !pastBlankLine
 
-      if lastToken == ARROW || lastToken == CTXARROW then
-        // `=>` at end of line: drop single-line suite region, and open indented.
-        while currentRegion.closedBy == ENDsuite do
-          currentRegion = currentRegion.outer.nn
-
       currentRegion match
         case r: Indented =>
           lastWidth = r.width
           indentPrefix = r.prefix
-        case _: InString | _: InSuite => ()
+        case _: InString => ()
         case r =>
           //r.proposeKnownWidth(nextWidth, lastToken)
           lastWidth = r.indentWidth
@@ -489,7 +481,7 @@ object Scanners {
       def newlineIsSeparatingIn(r: Region): Boolean = r match
         case r: Indented => lastWidth <= nextWidth || r.isOutermost
         case r: InBraces => true
-        case r: (InString | InSuite | InParens) => false
+        case r: (InString | InParens) => false
 
       // can emit DEDENT if line is not non-empty blank line at EOF
       inline def isTrailingBlankLine: Boolean =
@@ -505,9 +497,7 @@ object Scanners {
         && !statCtdTokens.contains(lastToken)
         && !isTrailingBlankLine
 
-      if currentRegion.closedBy == ENDsuite then
-        insert(ENDsuite, lineOffset)
-      else if newlineIsSeparatingIn(currentRegion)
+      if newlineIsSeparatingIn(currentRegion)
          && canEndStatTokens.contains(lastToken)
          && canStartStatTokens.contains(token)
          && !isLeadingInfixOperator(nextWidth)
@@ -1147,7 +1137,6 @@ object Scanners {
    *   InParens    a pair of parentheses (...) or brackets [...]
    *   InBraces    a pair of braces { ... }
    *   Indented    a pair of <indent> ... <DEDENT> tokens
-   *   InSuite     the rest of a line following a `:`
    */
   abstract class Region(val closedBy: Token):
 
@@ -1246,7 +1235,6 @@ object Scanners {
       case InParens(LBRACKET, _) => "]"
       case _: InBraces => "}"
       case _: Indented => "DEDENT"
-      case _: InSuite => "end of single-line suite"
 
     /** Show open regions as list of lines with decreasing indentations */
     def visualize: String =
@@ -1259,9 +1247,6 @@ object Scanners {
   case class InString(delimChar: Char, delimCount: Int, outer: Region) extends Region(RBRACE)
   case class InParens(prefix: Token, outer: Region) extends Region(prefix + 1)
   case class InBraces(outer: Region) extends Region(RBRACE)
-  case class InSuite(outer: Region) extends Region(ENDsuite)
-
-  object InSuite extends (Region => Region)
 
   /** A class describing an indentation region.
    *  @param width   The principal indentation width

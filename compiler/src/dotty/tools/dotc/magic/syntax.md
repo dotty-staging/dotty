@@ -184,10 +184,10 @@ ContextArrow      ::=  ‘?=>’ |  ‘?->’ [CapSet]
 ```ebnf
 SuiteExpr         ::=  Suite
                     |  Expr
-Suite             ::=  ':' Expr                     # if to end of line
-                    |  ':' {ParamPrefix} INDENT Block DEDENT
+Suite             ::=  ':' Expr
 SuiteIfOuter      ::=  Suite                        # if ':' is not in follow set
 Expr              ::=  ParamPrefix Expr
+                    |  INDENT block DEDENT
                     |  Expr1
 ParamPrefix       ::=  FunParams (‘=>’ | ‘?=>’)
                     |  TypeParams ‘=>’
@@ -236,7 +236,6 @@ SimpleExpr        ::=  SimpleRef
                     |  SimpleExpr TypeArgs
                     |  SimpleExpr SuiteIfOuter
                     |  SimpleExpr Arguments
-                    |  INDENT Block DEDENT
 
 ExprsInParens     ::=  ExprInParens {‘,’ ExprInParens}
 ExprInParens      ::=  Expr [‘:’ (Type1  |  Annotation)]

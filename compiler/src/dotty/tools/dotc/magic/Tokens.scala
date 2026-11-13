@@ -43,7 +43,6 @@ object Tokens:
   inline val SEMI = 14;             enter(SEMI, "';'")
   inline val DOT = 15;              enter(DOT, "'.'")
   inline val NEWLINE = 16;          enter(NEWLINE, "end of statement", "new line")
-  inline val ENDsuite = 17;         enter(ENDsuite, "end of single-line lambda")
 
   /** alphabetic keywords */
   inline val firstAlphaKW = AND
@@ -193,7 +192,7 @@ object Tokens:
     | BitSet(AT, CASE, IMPORT, EXPORT, FROM, BREAK, CONTINUE, EXTENSION)
 
   final val canEndStatTokens: TokenSet =
-      atomicExprTokens | BitSet(TYPE, RPAREN, RBRACE, RBRACKET, DEDENT, ENDsuite, BREAK, CONTINUE, RAISE)
+      atomicExprTokens | BitSet(TYPE, RPAREN, RBRACE, RBRACKET, DEDENT, BREAK, CONTINUE, RAISE)
 
   final val numericLitTokens: TokenSet = BitSet(INTLIT, DECILIT, EXPOLIT)
 
@@ -209,7 +208,7 @@ object Tokens:
   final val closingParens = BitSet(RPAREN, RBRACKET, RBRACE)
 
   /** Tokens that are inserted by the scanner and do not correspond to source text */
-  final val syntheticTokens = BitSet(NEWLINE, ENDsuite, INDENT, DEDENT, EOF)
+  final val syntheticTokens = BitSet(NEWLINE, INDENT, DEDENT, EOF)
 
   final val softModifierNames = Set(
     nme.consume, nme.CASEkw, nme.erased, nme.inline, nme.into,
