@@ -97,6 +97,7 @@ extends MagicPrinterComments(sourceComments):
   private def nameStr(name: Name): String =
     if isWildcard(name) then "_"
     else if fromScala && name.isEmpty then "_anonymous_"
+    else if isScalaSelf(name) then "_self_"
     else if fromScala && needsBackquotes(name) then s"`$name`"
     else name.toString
 
@@ -117,6 +118,12 @@ extends MagicPrinterComments(sourceComments):
       || str.forall(isOp)
     str.nonEmpty
       && (keywordNames.contains(str) || symbolicKeywordNames.contains(str) || !isPlainId)
+
+  /** Is `name` the Scala identifier `self`? It is printed as `_self_`, since `self`
+   *  is a keyword in Magic.
+   */
+  private def isScalaSelf(name: Name): Boolean =
+    fromScala && name.toTermName == nme.self
 
   private def isWildcard(name: Name) =
     name.is(WildcardParamName) || name == nme.WILDCARD || name == tpnme.WILDCARD
@@ -328,6 +335,7 @@ extends MagicPrinterComments(sourceComments):
     val mods = tree.mods
     if name == nme.self && mods.flags.isEmpty && tree.rhs.isEmpty
         && !isInferred(tpt) && !tree.hasAttachment(Backquoted)
+        && (!fromScala || tree.hasAttachment(SelfDefKey))
     then
       Doc("val self: ") ~ typ(tpt)
     else
@@ -470,7 +478,10 @@ extends MagicPrinterComments(sourceComments):
       val self = impl.self
       val selfStat =
         if isInferred(self.tpt) then Nil
-        else ValDef(nme.self, self.tpt, EmptyTree)(using self.source) :: Nil
+        else
+          val selfDef = ValDef(nme.self, self.tpt, EmptyTree)(using self.source)
+          selfDef.putAttachment(SelfDefKey, ())
+          selfDef :: Nil
       val selfAlias =
         if self.name == nme.WILDCARD then Nil
         else ValDef(self.name, SingletonTypeTree(This(EmptyTypeIdent)), This(EmptyTypeIdent))
@@ -1358,6 +1369,11 @@ extends MagicPrinterComments(sourceComments):
 end MagicPrinter
 
 object MagicPrinter:
+
+  /** Marks the `val self: T` that a Scala self type is translated to, so that it is
+   *  told apart from a Scala definition of a value named `self`.
+   */
+  private val SelfDefKey = util.Property.Key[Unit]()
 
   /** Simplifies Scala trees before they are translated: blocks consisting of
    *  just an expression are replaced by the expression, and empty blocks `{}`
