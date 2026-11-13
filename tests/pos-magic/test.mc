@@ -1,2 +1,2 @@
 
-type T = {True} | {False}
+if b: 1 else 2

@@ -180,7 +180,6 @@ ContextArrow      ::=  ‘?=>’ |  ‘?->’ [CapSet]
 
 ### Expressions
 
-
 ```ebnf
 SuiteExpr         ::=  Suite
                     |  Expr
@@ -197,7 +196,7 @@ Expr1             ::=  [‘inline’] ‘if’ Conditional
                        ( Except {Except} [‘finally’ SuiteExpr]
                        | ‘finally’ SuiteExpr )
                     |  'raise' [SuiteExpr ['from' SuiteExpr]]
-                    |  'return' [SuiteExpr]
+                    |  'return' [SuiteIfOuter | Expr]
                     |  ForPrefix Suite
                     |  'with' Expr2 ['as' id] Suite
                     |  ['inline'] MatchExpr
@@ -212,12 +211,12 @@ Guard             ::=  'if' OrExpr
 Assignee          ::=  [SimpleExpr '.'] id
                     |  SimpleExpr Arguments
 Expr2             ::=  OrExpr ['if' OrExpr 'else' Expr2]
-OrExpr            ::=  AndExpr {'or' (AndExpr | SuiteIfOuter)}
-AndExpr           ::=  NotExpr {'and' (NotExpr | SuiteIfOuter)}
-NotExpr           ::=  Comparison  |  'not' (Comparison | SuiteIfOuter)
-Comparison        ::=  InfixExpr {CompOp (InfixExpr | SuiteIfOuter)}
+OrExpr            ::=  AndExpr {'or' (AndExpr | Suite)}
+AndExpr           ::=  NotExpr {'and' (NotExpr | Suite)}
+NotExpr           ::=  Comparison  |  'not' (Comparison | Suite)
+Comparison        ::=  InfixExpr {CompOp (InfixExpr | Suite)}
 CompOp            ::=  '<' | '>' | '==' | '>=' | '<=' | '!=' | 'in' | 'not' 'in' | 'is' | 'is' 'not'
-InfixExpr         ::=  PrefixExpr {op (PrefixExpr | SuiteIfOuter)}
+InfixExpr         ::=  PrefixExpr {op (PrefixExpr | Suite)}
 PrefixExpr        ::=  [PrefixOperator] SimpleExpr
 PrefixOperator    ::=  ‘-’ | ‘+’ | ‘~’
 SimpleExpr        ::=  SimpleRef
