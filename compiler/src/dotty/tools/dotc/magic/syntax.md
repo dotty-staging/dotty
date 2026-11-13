@@ -140,7 +140,8 @@ Singleton         ::=  (SimpleRef | Self) {'.' id}
 ### Types
 
 ```ebnf
-Type              ::=  FunType
+Type              ::=  Type1  |  INDENT Type1 DEDENT
+Type1             ::=  FunType
                     |  MatchType
                     |  InfixType
 FunType           ::=  ParamsOfFunType (Arrow | ContextArrow) Type
@@ -158,7 +159,6 @@ SimpleType        ::=  PathRef [TypeArgs]
                     |  RefinedType
                     |  SetType
                     |  SimpleType '?'
-                    |  INDENT Type DEDENT
 RefinedType       ::=  '{' BoundName ':' Type 'with' Refinements '}'
 Refinements       ::=  {Dcl}_semi  |  ':' INDENT {Dcl}_semi DEDENT
 SetType           ::=  '{' [{CapRef | Literal}_','] '}'
@@ -239,7 +239,7 @@ SimpleExpr        ::=  SimpleRef
                     |  INDENT Block DEDENT
 
 ExprsInParens     ::=  ExprInParens {‘,’ ExprInParens}
-ExprInParens      ::=  Expr [‘:’ (Type  |  Annotation)]
+ExprInParens      ::=  Expr [‘:’ (Type1  |  Annotation)]
 NamedExprsInParens ::= NamedExprInParens {‘,’ NamedExprInParens}
 NamedExprInParens ::=  id '=' ExprInParens
 Arguments         ::=  ‘(’ ([{Argument}_','] | ‘using’ {Argument}_',') ‘)’
