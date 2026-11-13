@@ -904,7 +904,12 @@ object Parsers {
 
 /* ------------- TYPES ------------------------------------------------------ */
 
-    /** Type            ::=  FunType
+    /** Type   ::=  Type1  |  INDENT Type1 DEDENT
+     */
+    def typ(): Tree =
+      if in.token == INDENT then indented(type1()) else type1()
+
+    /** Type1           ::=  FunType
      *                    |  MatchType
      *                    |  InfixType
      *  FunType         ::=  ParamsOfFunType (Arrow | ContextArrow) Type
@@ -913,7 +918,7 @@ object Parsers {
      *  ParamsOfFunType ::=  InfixType
      *                    |  ‘(’ [ ContextTypes | {FunParam}_',' ] ‘)’
      */
-    def typ(): Tree =
+    def type1(): Tree =
       val start = in.offset
 
       def functionRest(params: List[Tree]): Tree =
@@ -925,15 +930,15 @@ object Parsers {
             case THINCTXARROW => Modifiers(Given)
             case THINARROW => EmptyModifiers
           in.nextToken()
-          val resultType =
+          val resType =
             if funMods.is(Impure) then typ()
             else capturesAndResult(typ)
-          if funMods.flags.isEmpty then Function(params, resultType)
+          if funMods.flags.isEmpty then Function(params, resType)
           else
             if funMods.is(Given) && params.isEmpty then
               funMods &~= Given
               syntaxError(em"context function types require at least one parameter", paramSpan)
-            FunctionWithMods(params, resultType, funMods)
+            FunctionWithMods(params, resType, funMods)
 
       def typeRest(t: Tree) =
         if in.isArrow then functionRest(t :: Nil) else t
@@ -996,7 +1001,7 @@ object Parsers {
           MatchTypeTree(EmptyTree, selector, caseClauses(typeCaseClause))
       else
         rejectWildcardType(typeRest(infixType()))
-    end typ
+    end type1
 
     /** FunParam   ::= ['erased'] Param */
     def funParamRest(start: Offset, name: TermName, nameId: Ident, mods: Modifiers = EmptyModifiers): ValDef =
@@ -1086,8 +1091,6 @@ object Parsers {
               if (in.isIdent || in.token == USCORE) && in.lookahead.token == COLON
               then refinedType()
               else setType()
-        case INDENT =>
-          indented(typ())
         case _ =>
           val start = in.lastOffset
           syntaxErrorOrIncomplete(
@@ -1330,6 +1333,8 @@ object Parsers {
         val arrowOffset = in.skipToken()
         wrapPlaceholders:
           atSpan(start, arrowOffset):
+            // An indented body ends at the dedent. A following `.f` continues the
+            // enclosing expression, as for other suites.
             val body = if in.token == INDENT then indented(block()) else expr()
             if isTypeParams then
               def checkFunction(tree: Tree): Unit = tree match
@@ -1695,6 +1700,12 @@ object Parsers {
       simpleExprRest(t)
 
     def simpleExprRest(t: Tree): Tree =
+      def acceptColon =
+        // Is a `:` accepted for adding an argument. This is the case if
+        // no `:` is expected further out and this cannot be confused with
+        // a type ascription (i.e. either not in (...) or at end of line)
+        !in.currentRegion.colonExpected
+        && (!in.currentRegion.isClosedBy(RPAREN) || in.lookahead.isAfterLineEnd)
       in.token match
         case DOT =>
           t match
@@ -1712,7 +1723,7 @@ object Parsers {
         case LPAREN =>
           val app = atSpan(startOffset(t), in.offset) { arguments(t) }
           simpleExprRest(app)
-        case COLON if !in.currentRegion.colonExpected && !in.currentRegion.isClosedBy(RPAREN) =>
+        case COLON if acceptColon =>
           val app = atSpan(startOffset(t), in.offset) { Apply(t, suite() :: Nil) }
           simpleExprRest(app)
         case _ =>
@@ -1745,17 +1756,17 @@ object Parsers {
         in.currentRegion.withCommasExpected:
           commaSeparated(exprOrBinding)
 
-    /** ExprInParens ::= Expr [‘:’ (Type  |  Annotation)]
+    /** ExprInParens ::= Expr [‘:’ (Type1  |  Annotation)]
      */
     val exprInParens: () => Tree = () =>
       val t = expr()
-      if in.token == COLON then
+      if in.token == COLON && !in.lookahead.isAfterLineEnd then
         atSpan(startOffset(t)):
           in.nextToken()
           if in.token == AT then
             annotations().foldLeft(t)(Annotated)
           else
-            val tpt = typ()
+            val tpt = type1()
             if isLastPlaceholder(t) then
               val vd :: rest = placeholderParams.runtimeChecked
               placeholderParams =

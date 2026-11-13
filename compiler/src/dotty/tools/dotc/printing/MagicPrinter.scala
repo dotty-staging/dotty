@@ -447,11 +447,13 @@ extends MagicPrinterComments(sourceComments):
       val headWithParams =
         if tparams.isEmpty then head
         else head ~ "[" ~ commaSep(tparams.map(typeParam(_, varianceOK = false))) ~ "]"
+      // The right-hand side stays on the first line, since a type cannot start
+      // on an indented line
       body match
         case _: TypeBoundsTree | _: ContextBounds => headWithParams ~ boundsDoc(body)
         case MatchTypeTree(bound, _, _) if !bound.isEmpty =>
-          layoutRhs(headWithParams ~ " <: " ~ typ(bound), "=", typ(body), isBlock = false)
-        case _ => layoutRhs(headWithParams, "=", typ(body), isBlock = false)
+          headWithParams ~ " <: " ~ typ(bound) ~ " = " ~ typ(body)
+        case _ => headWithParams ~ " = " ~ typ(body)
 
   private def constrDoc(constr: DefDef, isCaseClass: Boolean): Doc =
     val mods = modsStr(constr.mods)
@@ -599,9 +601,16 @@ extends MagicPrinterComments(sourceComments):
     layoutRhs(prefix, sep, blockDoc(body, leading), isBlockLike(body))
 
   private def layoutRhs(prefix: Doc, sep: String, doc: Doc, isBlock: Boolean): Doc =
-    val inline = prefix ~ s" $sep " ~ doc
-    if doc.isSingleLine && !isBlock && fits(inline) then inline
-    else (prefix ~ s" $sep").block(doc)
+    if endsInSuite(prefix) then
+      // After a type that ends in a suite, such as a match type, `sep` starts a new line
+      val inline = Doc(s"$sep ") ~ doc
+      prefix.over:
+        if doc.isSingleLine && !isBlock && fits(inline) then inline
+        else Doc(sep).block(doc)
+    else
+      val inline = prefix ~ s" $sep " ~ doc
+      if doc.isSingleLine && !isBlock && fits(inline) then inline
+      else (prefix ~ s" $sep").block(doc)
 
   /** `prefix: body` */
   private def suite(prefix: Doc, body: Tree): Doc =
@@ -622,8 +631,35 @@ extends MagicPrinterComments(sourceComments):
     if docs.isEmpty then Doc("")
     else docs.reduceLeft((a, b) => a ~ sep ~ b)
 
+  /** `(args)`. An argument that spans several lines ends in an indented suite.
+   *  The remaining arguments or the closing parenthesis follow on the next line:
+   *
+   *      f(key, locally:
+   *          val y = g(key)
+   *          y + 1
+   *      , other)
+   */
   private def argsDoc(args: List[Tree], using: Boolean): Doc = noBreaks:
-    Doc(if using then "(using " else "(") ~ commaSep(args.map(elemExpr)) ~ ")"
+    var doc = Doc(if using then "(using " else "(")
+    for (arg, i) <- args.zipWithIndex do
+      val sep = if i == 0 then "" else ", "
+      doc =
+        if endsInSuite(doc) then doc.over(Doc(sep) ~ argDoc(arg))
+        else doc ~ sep ~ argDoc(arg)
+    if endsInSuite(doc) then doc.over(Doc(")")) else doc ~ ")"
+
+  /** An argument in parentheses. A Scala lambda that spans several lines is
+   *  printed with its body as a suite, and other Scala arguments that span
+   *  several lines are wrapped in `locally:`.
+   */
+  private def argDoc(arg: Tree): Doc =
+    val doc = elemExprCore(arg)
+    if doc.isSingleLine || !fromScala || inPattern || inType then doc
+    else arg match
+      case arg @ NamedArg(_, value) => Doc(nameStr(arg) + " = ") ~ argDoc(value)
+      case _: Function if !arg.isInstanceOf[WildcardFunction] && endsInSuite(doc) => doc
+      case _: Typed | _: Bind | _: Annotated => untranslatable(arg)
+      case _ => Doc("locally:").block(blockDoc(arg))
 
   private def typ(tree: Tree): Doc = inMode(pattern = inPattern, tpe = true)(noBreaks(expr(tree)))
 
@@ -706,7 +742,12 @@ extends MagicPrinterComments(sourceComments):
       Doc(s"super$qualStr$mixStr")
     case Literal(const) => Doc(literalStr(const))
     case Number(digits, kind) => Doc(numberStr(digits, kind))
-    case InterpolatedString(id, segments) => interpolated(id, segments)
+    case tree @ InterpolatedString(id, segments) =>
+      val hasMultiLineSplice = segments.exists:
+        case Thicket(_ :: e :: Nil) => !noBreaks(expr(e)).isSingleLine
+        case _ => false
+      if fromScala && hasMultiLineSplice then untranslatable(tree) // a splice is on a single line
+      else interpolated(id, segments)
     case tree: Apply => applyDoc(tree)
     case TypeApply(fn, args) => funDoc(fn) ~ "[" ~ commaSep(args.map(typeArg)) ~ "]"
     case AppliedTypeTree(tycon, args) => typ(tycon) ~ "[" ~ commaSep(args.map(typeArg)) ~ "]"
@@ -817,7 +858,7 @@ extends MagicPrinterComments(sourceComments):
       else
         (Doc("{") ~ prefixDoc ~ " with:").block(Doc.lines(declDocs)).over(Doc("}"))
     case MatchTypeTree(_, selector, cases) =>
-      (Doc("match ") ~ typ(selector) ~ ":").over(Doc.lines(cases.map(typeCaseDef)))
+      (Doc("match ") ~ typ(selector) ~ ":").block(Doc.lines(cases.map(typeCaseDef)))
     case SingletonTypeTree(ref) => expr(ref)
     case tree: TypeTree => Doc("")
     case Thicket(trees) => commaSep(trees.map(expr))
