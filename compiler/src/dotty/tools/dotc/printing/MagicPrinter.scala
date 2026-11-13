@@ -1361,13 +1361,24 @@ object MagicPrinter:
 
   /** Simplifies Scala trees before they are translated: blocks consisting of
    *  just an expression are replaced by the expression, and empty blocks `{}`
-   *  by `()`.
+   *  by `()`. A postfix match `e.match { cases }` becomes `e.matchWith({ cases })`.
    */
   private object ScalaNormalizer extends UntypedTreeMap:
     override def transform(tree: Tree)(using Context): Tree = tree match
       case Block(Nil, EmptyTree) => Literal(Constant(()))(using tree.source).withSpan(tree.span)
       case Block(Nil, expr) => transform(expr)
+      case tree @ Match(selector, cases) if isPostfixMatch(tree) =>
+        val src = tree.source
+        val fn = Select(selector, nme.matchWith)(using src).withSpan(tree.span.withEnd(tree.span.point))
+        val casesFn = Match(EmptyTree, cases)(using src).withSpan(tree.span)
+        transform(Apply(fn, casesFn :: Nil)(using src).withSpan(tree.span))
       case _ => super.transform(tree)
+
+    /** Is `tree` a match `e.match { cases }`, where the selector is followed by a dot? */
+    private def isPostfixMatch(tree: Match)(using Context): Boolean =
+      !tree.selector.isEmpty && tree.selector.span.exists && tree.span.exists
+      && tree.selector.span.end <= tree.span.point // not so for sub-cases
+      && tree.source.textContent.substring(tree.selector.span.end, tree.span.point).nn.trim == "."
 
   /** Should `tree` be printed in Magic syntax? */
   def isMagic(tree: Trees.Tree[?])(using Context): Boolean =
