@@ -479,18 +479,18 @@ private[semanticdb] class TypeOps:
             wildcardSyms.sscopeOpt(using LinkMode.HardlinkChildren)
           )
 
-        case and: AndType =>
+        case andtp: AndType =>
           def flatten(child: Type): List[Type] = child match
             case AndType(ct1, ct2) => flatten(ct1) ++ flatten(ct2)
             case other => List(other)
-          val stpes = flatten(and).map(loop)
+          val stpes = flatten(andtp).map(loop)
           s.IntersectionType(stpes)
 
-        case or: OrType =>
+        case ortp: OrType =>
           def flatten(child: Type): List[Type] = child match
             case OrType(ct1, ct2) => flatten(ct1) ++ flatten(ct2)
             case other => List(other)
-          val stpes = flatten(or).map(loop)
+          val stpes = flatten(ortp).map(loop)
           s.UnionType(stpes)
 
         case l: LazyRef =>
