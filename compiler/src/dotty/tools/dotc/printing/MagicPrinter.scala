@@ -686,8 +686,13 @@ extends MagicPrinterComments(sourceComments):
    *      .toSet
    */
   private def selectDoc(qual: Tree, sel: String): Doc =
-    val qualDoc = callDoc(qual)
-    if endsInSuite(qualDoc) then qualDoc.over(Doc(sel)) else qualDoc ~ sel
+    val qual1 = qual match
+      case Parens(t @ New(_: Template)) if fromScala => t // `(new C { ... }).f`
+      case _ => qual
+    val qualDoc = callDoc(qual1)
+    if endsInSuite(qualDoc) then qualDoc.over(Doc(sel))
+    else if qual1.isInstanceOf[New] then Doc("(") ~ qualDoc ~ ")" ~ sel // not `new C.f`
+    else qualDoc ~ sel
 
   /** `fn`, followed on the same line by arguments or type arguments */
   private def funDoc(fn: Tree): Doc =
@@ -701,14 +706,16 @@ extends MagicPrinterComments(sourceComments):
     val doc = noBreaks(expr(tree))
     if isCall(tree) then doc else singleLine(tree, doc)
 
-  /** Is `tree` a call or a selection, after which a continuation line `.f` is
-   *  a selection on `tree`? After other trees that span several lines, such as
-   *  blocks, it would be a selection on their last expression.
+  /** Is `tree` a call, a selection, or an instance creation with a template body,
+   *  after which a continuation line `.f` is a selection on `tree`? After other trees
+   *  that span several lines, such as blocks, it would be a selection on their
+   *  last expression.
    */
   private def isCall(tree: Tree): Boolean = tree match
     case Apply(fn, _) => !isNewSelect(fn)
     case Select(qual, _) => !qual.isEmpty
     case _: TypeApply => true
+    case New(_: Template) => true
     case _ => false
 
   /** Does `doc` end in an indented suite? Otherwise, it ends in a line at its
@@ -809,7 +816,7 @@ extends MagicPrinterComments(sourceComments):
         else "match"
       if tree.selector.isEmpty then casesDoc(tree.cases, endOf(tree))
       else matchDoc(keyword, tree.selector, tree.cases, endOf(tree))
-    case WhileDo(cond, body) => suite(Doc("while ") ~ prefixExpr(cond), body)
+    case WhileDo(cond, body) => suite(condDoc("while", cond), body)
     case ForDo(GenFrom(pat, rhs, checkMode) :: Nil, body) =>
       suite(genFrom(pat, rhs, checkMode), body)
     case TryExcept(body, excepts, finalizer) =>
@@ -1073,7 +1080,7 @@ extends MagicPrinterComments(sourceComments):
 
   private def ifDoc(tree: If, keyword: String): Doc =
     val If(cond, thenp, elsep) = tree
-    val head = suite(Doc(keyword + " ") ~ prefixExpr(cond), thenp)
+    val head = suite(condDoc(keyword, cond), thenp)
     elsep match
       case EmptyTree => head
       case elsep: If if !elsep.isInline && !elsep.thenp.isEmpty =>
@@ -1083,6 +1090,17 @@ extends MagicPrinterComments(sourceComments):
         val inline = head ~ " " ~ elseDoc
         if head.isSingleLine && elseDoc.isSingleLine && keyword != "elif" && fits(inline) then inline
         else head.over(elseDoc)
+
+  /** `keyword cond`, which is followed by a colon. A condition that spans several
+   *  lines is a suite of its own: `keyword:`, followed by the indented condition,
+   *  and a line consisting of the colon.
+   */
+  private def condDoc(keyword: String, cond: Tree): Doc =
+    val cond1 = cond match
+      case Parens(t) if fromScala && !isAscription(t) => t
+      case _ => cond
+    if noBreaks(expr(cond1)).isSingleLine then Doc(keyword + " ") ~ noBreaks(prefixExpr(cond))
+    else Doc(keyword + ":").block(noBreaks(blockDoc(cond1))).over(Doc(""))
 
   /** A statement-level check `if cond [else elsep]` */
   private def checkDoc(tree: If): Doc =
@@ -1098,7 +1116,7 @@ extends MagicPrinterComments(sourceComments):
    */
   private def matchDoc(keyword: String, selector: Tree, cases: List[CaseDef], end: Int,
       casesIndented: Boolean = false): Doc =
-    val head = colon(Doc(keyword + " ") ~ prefixExpr(beforeColon(selector)))
+    val head = colon(condDoc(keyword, beforeColon(selector)))
     val caseDocs = casesDoc(cases, end)
     head.over(if casesIndented then caseDocs.indented else caseDocs)
 

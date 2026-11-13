@@ -1265,10 +1265,8 @@ object Parsers {
      */
     def suiteExpr(): Tree = suiteOr(expr())
 
-    /** A Suite if the next token is a `:` that can start an argument, otherwise `op`.
-     */
     inline def suiteOr(inline op: Tree): Tree =
-      if followingIsColonArg() then suite() else op
+      if in.token == COLON then suite() else op
 
     /** Suite             ::=  `:` Expr
      */
@@ -1352,7 +1350,7 @@ object Parsers {
      *                 ( Except {Except} [‘finally’ SuiteExpr]
      *                 | ‘finally’ SuiteExpr )
      *              |  'raise' [SuiteExpr ['from' SuiteExpr]]
-     *              |  'return' [SuiteExpr]
+     *              |  'return' [SuiteIfOuter | Expr]
      *              |  ForPrefix Suite
      *              |  'with' Expr2 ['as' id] Suite
      *              |  ['inline'] MatchExpr
@@ -1395,7 +1393,9 @@ object Parsers {
       case RETURN =>
         atSpan(in.skipToken()):
           val result =
-            suiteOr(if isExprIntro then expr() else EmptyTree)
+            if followingIsColonArg() then suite()
+            else if isExprIntro then expr()
+            else EmptyTree
           Return(result, EmptyTree)
       case FOR =>
         atSpan(in.offset):
@@ -1538,7 +1538,7 @@ object Parsers {
           PostfixIf(t, cond, elsep)
       else t
 
-    /** OrExpr  ::=  AndExpr {'or' (AndExpr | SuiteIfOuter)}
+    /** OrExpr  ::=  AndExpr {'or' (AndExpr | Suite)}
      */
     def orExpr(): Tree =
       orExprRest(andExpr())
@@ -1551,7 +1551,7 @@ object Parsers {
           InfixOp(t, op, orExprRest(t2))
       else t
 
-    /** AndExpr  ::=  NotExpr {'and' (NotExpr | SuiteIfOuter)}
+    /** AndExpr  ::=  NotExpr {'and' (NotExpr | Suite)}
      */
     def andExpr(): Tree =
       andExprRest(notExpr())
@@ -1564,7 +1564,7 @@ object Parsers {
           InfixOp(t, op, andExprRest(t2))
       else t
 
-    /** NotExpr    ::=  Comparison  |  'not' (Comparison | SuiteIfOuter)
+    /** NotExpr    ::=  Comparison  |  'not' (Comparison | Suite)
      */
     def notExpr(): Tree =
       if in.token == NOT then
@@ -1574,7 +1574,7 @@ object Parsers {
           PrefixOp(op, t)
       else comparison()
 
-    /** Comparison  ::=  InfixExpr {CompOp (InfixExpr | SuiteIfOuter)}
+    /** Comparison  ::=  InfixExpr {CompOp (InfixExpr | Suite)}
      *  CompOp      ::=  '<' | '>' | '==' | '>=' | '<=' | '!=' | 'in' | 'not' 'in' | 'is' | 'is' 'not'
      */
     def comparison(): Tree =
@@ -1610,7 +1610,7 @@ object Parsers {
         case _ =>
           t
 
-    /**  InfixExpr ::= PrefixExpr {op (PrefixExpr | SuiteIfOuter)}
+    /**  InfixExpr ::= PrefixExpr {op (PrefixExpr | Suite)}
      */
     def infixExpr(): Tree =
       infixExprRest(prefixExpr())

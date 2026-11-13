@@ -65,7 +65,7 @@ class MagicPrinterTest extends DottyTest:
       if printed != expected then
         java.nio.file.Files.writeString(java.nio.file.Paths.get(checkPath + ".out"), printed)
       assertEquals(s"translation of ${file.name} differs from $checkPath", expected, printed)
-      if !printed.contains("{{") then
+      if !file.name.startsWith("untranslatable") then // `{{` can occur in strings
         parse(SourceFile.virtual(file.name.stripSuffix(".scala") + ".mc", printed))
 
   @Test def posMagic: Unit =

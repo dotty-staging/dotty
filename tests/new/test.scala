@@ -1,4 +1,6 @@
-type T = (x: => Int) => Int
-type U = (=> Int) => Int
-val f = (x: => Int) => x
-val g: U = x => x + 1
+def test =
+  while
+    val x = 2
+    x > 0
+  do
+    x += 1
