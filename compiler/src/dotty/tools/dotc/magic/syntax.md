@@ -185,9 +185,10 @@ SuiteExpr         ::=  Suite
                     |  Expr
 Suite             ::=  ':' Expr
 SuiteIfOuter      ::=  Suite                        # if ':' is not in follow set
-Expr1             ::=  INDENT block DEDENT
+Expr              ::=  INDENT block DEDENT
                     |  ParamPrefix Expr
                     |  [‘inline’] ‘if’ Conditional
+                    |  ['inline'] MatchExpr
                     |  ‘while’ SuiteExpr Suite
                     |  ‘try’ Suite
                        ( Except {Except} [‘finally’ Suite]
@@ -196,9 +197,8 @@ Expr1             ::=  INDENT block DEDENT
                     |  'return' [SuiteIfOuter | Expr]
                     |  ForPrefix Suite
                     |  'with' TestExpr ['as' id] Suite
-                    |  ['inline'] MatchExpr
                     |  {Assignee}_',' ':=' Expr
-                    |  TestExpr {assignop Expr}
+                    |  TestExpr {assignop TestExpr}
 ParamPrefix       ::=  FunParams (‘=>’ | ‘?=>’)
                     |  TypeParams ‘=>’
 Conditional       ::=  SuiteExpr Suite [ElsePart]
