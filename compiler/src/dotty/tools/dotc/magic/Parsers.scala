@@ -1354,8 +1354,8 @@ object Parsers {
      *              |  ForPrefix Suite
      *              |  'with' Expr2 ['as' id] Suite
      *              |  ['inline'] MatchExpr
-     *              |  {Assignee}_',' (':=' | assignop) Expr
-     *              |  Expr2
+     *              |  {Assignee}_',' ':=' Expr
+     *              |  Expr2 {assignop Expr}
      *  Assignee  ::=  [SimpleExpr '.'] id
      *              |  SimpleExpr Arguments
      */
@@ -1389,6 +1389,7 @@ object Parsers {
             if tryAccept(FROM) then
               exc = Thicket(exc, suiteExpr()) // TODO: Maybe drop?
           Throw(exc)
+
       case RETURN =>
         atSpan(in.skipToken()):
           val result =
@@ -1424,24 +1425,21 @@ object Parsers {
               syntaxError(em"no `inline` expected here")
               expr1()
         else
+          val start = in.offset
           val t = expr2()
           // TODO: Discrepancy with grammar which allows several variables to be assigned.
-          val opOffset = in.offset
-
-          def assignment(mkAssign: (Tree, Tree) => Tree) =
+          if in.token == ASSIGN then
             t match
               case Ident(_) | Select(_, _) | Apply(_, _) if !isLastPlaceholder(t) =>
-                atSpan(startOffset(t), opOffset):
-                  mkAssign(t, expr())
+                atSpan(start, in.skipToken()):
+                  Assign(t, expr())
               case _ =>
                 syntaxError(em"illegal left-hand side of assignment", t.span)
+                in.nextToken()
                 expr()
-
-          if tryAccept(ASSIGN) then
-            assignment(Assign(_, _))
           else if in.token == IDENTIFIER && in.name.nn.isOpAssignmentName then
-            val op = termIdent()
-            assignment(InfixOp(_, op, _))
+            atSpan(start, in.offset):
+              InfixOp(t, termIdent(), expr())
           else t
     end expr1
 

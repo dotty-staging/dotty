@@ -185,12 +185,9 @@ SuiteExpr         ::=  Suite
                     |  Expr
 Suite             ::=  ':' Expr
 SuiteIfOuter      ::=  Suite                        # if ':' is not in follow set
-Expr              ::=  ParamPrefix Expr
-                    |  INDENT block DEDENT
-                    |  Expr1
-ParamPrefix       ::=  FunParams (‘=>’ | ‘?=>’)
-                    |  TypeParams ‘=>’
-Expr1             ::=  [‘inline’] ‘if’ Conditional
+Expr1             ::=  INDENT block DEDENT
+                    |  ParamPrefix Expr
+                    |  [‘inline’] ‘if’ Conditional
                     |  ‘while’ SuiteExpr Suite
                     |  ‘try’ Suite
                        ( Except {Except} [‘finally’ Suite]
@@ -198,10 +195,12 @@ Expr1             ::=  [‘inline’] ‘if’ Conditional
                     |  'raise' [SuiteExpr ['from' SuiteExpr]]
                     |  'return' [SuiteIfOuter | Expr]
                     |  ForPrefix Suite
-                    |  'with' Expr2 ['as' id] Suite
+                    |  'with' TestExpr ['as' id] Suite
                     |  ['inline'] MatchExpr
-                    |  {Assignee}_',' (':=' | assignop) Expr
-                    |  Expr2
+                    |  {Assignee}_',' ':=' Expr
+                    |  TestExpr {assignop Expr}
+ParamPrefix       ::=  FunParams (‘=>’ | ‘?=>’)
+                    |  TypeParams ‘=>’
 Conditional       ::=  SuiteExpr Suite [ElsePart]
 ElsePart          ::=  ['else' Suite | ('elif' | 'else' 'if') Conditional]
 Except            ::=  'except' [InfixType ['as' id]] Suite
@@ -211,10 +210,10 @@ CaseClause        ::=  ‘case’ Pattern [Guard] (Suite | 'if' MatchExpr)
 Guard             ::=  'if' OrExpr
 Assignee          ::=  [SimpleExpr '.'] id
                     |  SimpleExpr Arguments
-Expr2             ::=  OrExpr ['if' OrExpr 'else' Expr2]
+TestExpr          ::=  OrExpr ['if' OrExpr 'else' TestExpr]
 OrExpr            ::=  AndExpr {'or' (AndExpr | Suite)}
 AndExpr           ::=  NotExpr {'and' (NotExpr | Suite)}
-NotExpr           ::=  Comparison  |  'not' (Comparison | Suite)
+NotExpr           ::=  Comparison | 'not' (Comparison | Suite)
 Comparison        ::=  InfixExpr {CompOp (InfixExpr | Suite)}
 CompOp            ::=  '<' | '>' | '==' | '>=' | '<=' | '!=' | 'in' | 'not' 'in' | 'is' | 'is' 'not'
 InfixExpr         ::=  PrefixExpr {op (PrefixExpr | Suite)}
