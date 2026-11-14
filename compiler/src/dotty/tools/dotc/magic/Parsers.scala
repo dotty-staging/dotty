@@ -1384,8 +1384,9 @@ object Parsers {
         matchExpr(in.offset, Match)
       case _ =>
         if isIdent(nme.inline) && BitSet(IF, MATCH).contains(in.lookahead.token) then
-          if in.token == IF then conditional(in.skipToken(), InlineIf)
-          else matchExpr(in.skipToken(), InlineMatch)
+          val start = in.skipToken()
+          if in.token == IF then conditional(start, InlineIf)
+          else matchExpr(start, InlineMatch)
         else
           val t = testExpr()
           if in.isFatArrow then funExpr(t)
@@ -1399,7 +1400,7 @@ object Parsers {
       placeholderParams = Nil // don't interpret `_' to the left of `=>` as placeholder
       val params = convertToParams(paramExpr)
       if in.token == CTXARROW && params.isEmpty then // TODO: Move to desugar
-        syntaxError(em"context function literals require at least one formal parameter", Span(start, in.lastOffset))
+        syntaxError(em"context function literals require at least one formal parameter", Span(startOffset(paramExpr), in.lastOffset))
       val isTypeParams = params match
         case (_: TypeDef) :: _ => true
         case _ => false
@@ -1486,8 +1487,8 @@ object Parsers {
         accept(COLON)
         mkMatch(selector, caseClauses(caseClause))
 
-    /** CaseClauses         ::= CaseClause {CaseClause}
-     *  TypeCaseClauses     ::= TypeCaseClause {TypeCaseClause}
+    /** CaseClauses         ::= CaseClause {[nl] CaseClause}
+     *  TypeCaseClauses     ::= TypeCaseClause {[nl] TypeCaseClause}
      */
     def caseClauses(clause: () => CaseDef): List[CaseDef] =
       maybeIndented:
@@ -2229,7 +2230,7 @@ object Parsers {
 
         def param(): ValDef =
           val start = in.offset
-          var mods = paramMods.withAnnotations(annotations())
+          var mods = paramMods.withAnnotations(annotations(skipNewLines = true))
           if paramOwner.isClass then
             mods = modifiers(MagicClsParamModifierFlags, mods | ParamAccessor)
             if in.token == VAL then

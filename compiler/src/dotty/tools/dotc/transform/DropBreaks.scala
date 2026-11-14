@@ -241,13 +241,13 @@ class DropBreaks extends MiniPhase:
     else tree match
       case Break(lbl, arg) =>
         labelUsage(lbl) match
-          case Some(uses: LabelUsage)
-          if uses.enclMeth == ctx.owner.enclosingMethod
+          case Some(usages: LabelUsage)
+          if usages.enclMeth == ctx.owner.enclosingMethod
               && !ctx.property(ShadowedLabels).getOrElse(Set.empty).contains(lbl)
             =>
-            uses.otherRefs -= 1
-            uses.returnRefs += 1
-            Return(arg, ref(uses.goto)).withSpan(arg.span)
+            usages.otherRefs -= 1
+            usages.returnRefs += 1
+            Return(arg, ref(usages.goto)).withSpan(arg.span)
           case _ => tree
       case _ => tree
 
