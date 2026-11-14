@@ -171,7 +171,7 @@ sealed trait CaptureSet extends Showable:
         """
         reporting.trace(i"maybe exclusive {self}"):
             if is_const: elems.exists(_.maybe_exclusive)
-            else mutability != Reader
+            else: mutability != Reader
 
     def keep_always: Boolean = self.is_instance_of[EmptyWithProvenance]
 
@@ -206,10 +206,10 @@ sealed trait CaptureSet extends Showable:
         """Try to include all elements in `refs` to self capture set."""
         if new_elems.size == 0: True
         else if new_elems.size == 1: try_include(new_elems.nth(0), origin)
-        else TypeComparer.atomic_op(new_elems.forall(try_include(_, origin)))
+        else: TypeComparer.atomic_op(new_elems.forall(try_include(_, origin)))
 
     private[CaptureSet] def mutable_to_reader(origin: CaptureSet)(using Context): Boolean =
-        if mutability == Writer: to_reader() else True
+        if mutability == Writer: to_reader() else: True
 
     private[CaptureSet] def add_new_elem(elem: Capability)(using ctx: Context, vs: VarState): Boolean =
         """Add an element to self capture set, assuming it is not already accounted for,
@@ -255,7 +255,7 @@ sealed trait CaptureSet extends Showable:
         """
 
         def debug_info(using Context) =
-            suffix = if ctx.settings.YccVerbose.value: i" with {x.capture_set_of_info}" else ""
+            suffix = if ctx.settings.YccVerbose.value: i" with {x.capture_set_of_info}" else: ""
             i"{self} accounts_for {x}{suffix}"
 
         def test(using Context) = reporting.trace(debug_info):
@@ -310,7 +310,7 @@ sealed trait CaptureSet extends Showable:
     def sub_captures(that: CaptureSet)(using ctx: Context, vs: VarState = VarState()): Boolean =
         """The subcapturing test, using a given VarState"""
         TypeComparer.in_nested_level:
-            self1 = if vs.is_open: self.adapt_mutability(that) else self
+            self1 = if vs.is_open: self.adapt_mutability(that) else: self
             if self1 == None: False
             else if self1 is not self:
                 capt.println(i"WIDEN ro {self} with {self.mutability} <:< {that} with {that.mutability} to {self1}")
@@ -331,18 +331,18 @@ sealed trait CaptureSet extends Showable:
         m2 = that.mutability
         if m1 == Writer and m2 == Reader: self.read_only
         else if m1 == Reader and m2 == Writer:
-            if that.to_reader(): self else None
-        else self
+            if that.to_reader(): self else: None
+        else: self
 
     def ++ (that: CaptureSet)(using Context): CaptureSet =
         """The smallest capture set (via <:<) that is a superset of both
         `self` and `that`
         """
         if self.sub_captures(that, VarState.HardSeparate):
-            if that.is_always_empty and self.keep_always: self else that
+            if that.is_always_empty and self.keep_always: self else: that
         else if that.sub_captures(self, VarState.HardSeparate): self
         else if self.is_const and that.is_const: Const(self.elems ++ that.elems)
-        else Union(self, that)
+        else: Union(self, that)
 
     def ++ (that: CaptureSet.Const)(using Context): CaptureSet.Const =
         Const(self.elems ++ that.elems)
@@ -357,7 +357,7 @@ sealed trait CaptureSet extends Showable:
         if self.sub_captures(that, VarState.Closed()): self
         else if that.sub_captures(self, VarState.Closed()): that
         else if self.is_const and that.is_const: Const(elem_intersection(self, that))
-        else Intersection(self, that)
+        else: Intersection(self, that)
 
     def -- (that: CaptureSet.Const)(using Context): CaptureSet =
         """The largest subset (via <:<) of self capture set that does not account for
@@ -365,9 +365,9 @@ sealed trait CaptureSet extends Showable:
         """
         if self.is_const:
             elems1 = elems.filter(not that.accounts_for(_))
-            if elems1.size == elems.size: self else Const(elems1)
+            if elems1.size == elems.size: self else: Const(elems1)
         else:
-            if that.is_always_empty: self else Diff(as_var, that)
+            if that.is_always_empty: self else: Diff(as_var, that)
 
     def - (ref: Capability)(using Context): CaptureSet =
         self -- ref.singleton_capture_set
@@ -380,7 +380,7 @@ sealed trait CaptureSet extends Showable:
         if self.is_const:
             elems1 = elems.filter(p)
             if elems1 == elems: self
-            else Const(elems.filter(p))
+            else: Const(elems.filter(p))
         else:
             match self:
             case (fs: Filtered): Filtered(fs.source, ref => fs.p(ref) and p(ref))
@@ -411,7 +411,7 @@ sealed trait CaptureSet extends Showable:
             mapped_elems = elems.map(tm.map_capability(_))
             if is_const:
                 if mapped_elems == elems: self
-                else Const(mapped_elems)
+                else: Const(mapped_elems)
             else if cc_state.map_vars:
                 def unfused =
                     if debug_vars:
@@ -419,7 +419,7 @@ sealed trait CaptureSet extends Showable:
                         except AssertionError:
                             println(i"error while mapping {self}")
                             raise
-                    else BiMapped(as_var, tm, mapped_elems)
+                    else: BiMapped(as_var, tm, mapped_elems)
                 match self:
                 case (bm: BiMapped) if match bm.bimap.fuse(tm):
                     case Some(fused: BiTypeMap): BiMapped(bm.source, fused, mapped_elems)
@@ -452,7 +452,7 @@ sealed trait CaptureSet extends Showable:
 
     def restrict(cls: ClassSymbol)(using Context): CaptureSet =
         if cls.is_top_classifier: self # identity, as in Capability.restrict
-        else map(RestrictMap(cls))
+        else: map(RestrictMap(cls))
 
     def exclude(cls: ClassSymbol)(using Context): CaptureSet = map(ExceptMap(cls))
 
@@ -516,7 +516,7 @@ sealed trait CaptureSet extends Showable:
         all local roots that are contained (via cc_owner) in `root_limit`.
         """
         if root_limit == None: False
-        else match elem.core:
+        else: match elem.core:
             case (_: GlobalCap | ResultCap): True
             case (elem: LocalCap): elem.cc_owner.is_contained_in(root_limit)
             case _: False
@@ -564,7 +564,7 @@ sealed trait CaptureSet extends Showable:
         """This capture set with a description that tells where it comes from"""
 
     def description: String
-        """The provided description (set via `with_description`) for self capture set or else ""
+        """The provided description (set via `with_description`) for self capture set or else: ""
         """
 
     def optional_info(using Context): String =
@@ -592,14 +592,14 @@ object CaptureSet:
             if self == that: self
             else if self == Ignored or that == Ignored: Ignored
             else if self == Reader or that == Reader: Reader
-            else Writer
+            else: Writer
 
         def & (that: Mutability): Mutability =
             if self == that: self
             else if self == Ignored: that
             else if that == Ignored: self
             else if self == Reader: that
-            else self
+            else: self
 
     import Mutability.*
 
@@ -642,7 +642,7 @@ object CaptureSet:
             Const(SimpleIdentitySet(*elems))
 
     def apply(elems: Refs)(using Context): Const =
-        if elems.is_empty: empty else Const(elems)
+        if elems.is_empty: empty else: Const(elems)
 
     class Const private[CaptureSet] (val elems: Refs, descr: String = "") extends CaptureSet:
         """The subclass of constant capture sets with given elements `elems`"""
@@ -679,7 +679,7 @@ object CaptureSet:
 
         override def mutability(using Context): Mutability =
             if not is_complete:
-                my_mut := if maybe_exclusive: Writer else Reader
+                my_mut := if maybe_exclusive: Writer else: Reader
                 is_complete := True
             my_mut
 
@@ -692,7 +692,7 @@ object CaptureSet:
         override def optional_info(using Context): String =
             if ctx.settings.YccDebug.value
             : i" under-approximating the result of mapping {ref} to {mapped}"
-            else ""
+            else: ""
 
     private def cap_implied_by_capability(parent: Type, sym: Symbol, variance: Int)(using Context): Capability =
         # Since standard library classes are not compiled with separation checking,
@@ -714,7 +714,7 @@ object CaptureSet:
             and parent.derives_from_cap_trait(defn.Caps_ExclusiveCapability)
             and not is_array_from_scala_package
         : GlobalAny.read_only
-        else GlobalAny
+        else: GlobalAny
 
     class CSImpliedByCapability(parent: Type, sym: Symbol, variance: Int)(using @constructor_only ctx: Context)
     extends Const(SimpleIdentitySet(cap_implied_by_capability(parent, sym, variance))):
@@ -906,7 +906,7 @@ object CaptureSet:
                 print_on_assertion_error(i"error for incl {elem} in {self}, {summon[VarState].to_string}"):
                     include_elem(elem)
                 new_elem_added_handlers.foreach: _(elem)
-                norm_elem = if is_maybe_set: elem else elem.strip_maybe
+                norm_elem = if is_maybe_set: elem else: elem.strip_maybe
                 # assert(id != 5 or elems.size != 3, self)
                 res = deps.forall: dep =>
                     reporting.trace(i"forward {norm_elem} from {self} # {id} to {dep} # {dep.maybe_id} of class {dep.get_class.to_string}"):
@@ -946,7 +946,7 @@ object CaptureSet:
                     elem_vis = elem.visibility
                     not elem_vis.is_properly_contained_in(owner)
                     or nested_ok and elem_vis.owner == owner
-                else True
+                else: True
 
         def add_dependent(cs: CaptureSet)(using Context, VarState): Boolean =
             (cs is self)
@@ -988,7 +988,7 @@ object CaptureSet:
                             to existential variable from {approx}, using {any} instead.
                             '''
                         universal
-                    else approx
+                    else: approx
                 finally: computing_approx := False
 
         private[CaptureSet] def compute_approx(origin: CaptureSet)(using Context): CaptureSet =
@@ -1013,7 +1013,7 @@ object CaptureSet:
 
         def mark_solved(provisional: Boolean)(using Context): Unit =
             """Mark set as solved and propagate self info to all dependent sets"""
-            solved := if provisional: cc_state.iteration_id else Int.MaxValue
+            solved := if provisional: cc_state.iteration_id else: Int.MaxValue
             deps.foreach: _.propagate_solved(provisional)
             if mutability == Writer and not maybe_exclusive: mutability := Reader
 
@@ -1043,7 +1043,7 @@ object CaptureSet:
             for vars in ctx.property(ShownVars): vars += self
             if not ctx.settings.YccDebug.value:""
             else if is_const: ids + "(solved)"
-            else ids
+            else: ids
 
         private[CaptureSet] def ids(using Context): String =
             """Used for diagnostics and debugging: A string that traces the creation
@@ -1055,7 +1055,7 @@ object CaptureSet:
             def descr = get_class.get_simple_name.nn.take(1)
             trail = match self:
                 case (dv: DerivedVar):
-                    def summary = if ctx.settings.YccVerbose.value: dv.summarize else descr
+                    def summary = if ctx.settings.YccVerbose.value: dv.summarize else: descr
                     s"{summary}{dv.source.ids}"
                 case _: descr
             s"{id}{trail}"
@@ -1138,7 +1138,7 @@ object CaptureSet:
 
         # For debugging: A trace where a set was created. Note that logically it would make more
         # sense to place self variable in Mapped, but that runs afoul of the initialization checker.
-        # val stack = if debug_sets and self.is_instance_of[Mapped]: (new Throwable).get_stack_trace().take(20) else None
+        # val stack = if debug_sets and self.is_instance_of[Mapped]: (new Throwable).get_stack_trace().take(20) else: None
 
         def source: Var
             """The variable from which self variable is derived"""
@@ -1238,7 +1238,7 @@ object CaptureSet:
                 # Filtered elements have to be back-propagated to source.
                 # Elements that don't satisfy `p` are not allowed.
                 if p(elem): source.try_include(elem, self)
-                else fail_with(IncludeFailure(self, elem))
+                else: fail_with(IncludeFailure(self, elem))
 
         override def compute_approx(origin: CaptureSet)(using Context): CaptureSet =
             if source is origin:
@@ -1276,7 +1276,7 @@ object CaptureSet:
                 if (origin is cs1) or (origin is cs2): True
                 else if cs1.is_const and cs1.mutability == Writer: cs2.mutable_to_reader(self)
                 else if cs2.is_const and cs2.mutability == Writer: cs1.mutable_to_reader(self)
-                else True
+                else: True
 
         override def propagate_solved(provisional: Boolean)(using Context) =
             if cs1.is_const and cs2.is_const and not is_const: mark_solved(provisional)
@@ -1294,7 +1294,7 @@ object CaptureSet:
             in_intersection =
                 if origin is cs1: cs2.accounts_for(elem)
                 else if origin is cs2: cs1.accounts_for(elem)
-                else True
+                else: True
             not in_intersection
             or accounts_for(elem)
             or TypeComparer.atomic_op:
@@ -1384,7 +1384,7 @@ object CaptureSet:
         case (cs: CaptureSet, exact):
             if cs.is_always_empty or exact or variance > 0: cs
             else if variance < 0: CaptureSet.EmptyWithProvenance(r, cs)
-            else cs.maybe
+            else: cs.maybe
 
     def map_refs(xs: Refs, f: Capability => CaptureSet)(using Context): CaptureSet =
         ((empty: CaptureSet) /: xs)((cs, x) => cs ++ f(x))
@@ -1475,7 +1475,7 @@ object CaptureSet:
             msg = match cs:
                 case (cs: Var):
                     def owner_str =
-                        if not cs.description.is_empty:"" else cs.owner.qual_string("which is owned by")
+                        if not cs.description.is_empty:"" else: cs.owner.qual_string("which is owned by")
                     if not cs.level_ok(elem):
                         outlives_str =
                             match elem:
@@ -1502,7 +1502,7 @@ object CaptureSet:
                 case (cs: EmptyOfBoxed):
                     trailing:
                         val (boxed, unboxed) =
-                            if cs.tp1.is_boxed: (cs.tp1, cs.tp2) else (cs.tp2, cs.tp1)
+                            if cs.tp1.is_boxed: (cs.tp1, cs.tp2) else: (cs.tp2, cs.tp1)
                         i"{cs.tp1} does not conform to {cs.tp2} because {boxed} is boxed but {unboxed} is not"
                 case _:
                     def why =
@@ -1512,10 +1512,10 @@ object CaptureSet:
                             case (c: LocalCap) if not elem.try_classify_as(c.hidden_set.classifier):
                                 i"`{c}` is classified as {c.hidden_set.classifier} but `{elem.show_as_capability}` is not"
                             case (c: ResultCap) if not c.subsumes(elem):
-                                to_add = if elem.is_terminal_capability:"" else " since that capability is not a SharedCapability"
+                                to_add = if elem.is_terminal_capability:"" else: " since that capability is not a SharedCapability"
                                 i"`{c}`, which is existentially bound in {c.original_binder.res_type}, cannot subsume `{elem.show_as_capability}`{to_add}"
                         if reasons.is_empty:""
-                        else reasons.mk_string("\nbecause ", "\nand ", "")
+                        else: reasons.mk_string("\nbecause ", "\nand ", "")
                     trailing:
                         i"capability `{elem.show_as_capability}` cannot flow into capture set {cs}{why}"
 
@@ -1526,7 +1526,7 @@ object CaptureSet:
                     for case (root_elem: LocalCap) in root_elems.map(_.core)
                     for field in root_elem.origin.contributing_fields
                 ]
-                shown_elems = if other_elems.non_empty: other_elems else all_elems
+                shown_elems = if other_elems.non_empty: other_elems else: all_elems
                 why =
                     if fields.non_empty and other_elems.is_empty:
                         i"contains fields {fields.map(_.show).mk_string(", ")}"
@@ -1565,7 +1565,7 @@ object CaptureSet:
         def render(using Context): String =
             def of_type(tp: Type) =
                 if tp.exists: i"of the stateful type {tp}"
-                else "of a stateful type"
+                else: "of a stateful type"
             i"""
 
             Note that {cs} is an exclusive capture set {of_type(hi)},
@@ -1638,8 +1638,8 @@ object CaptureSet:
         def if_not_seen(ref: Capability)(pred: => Boolean): Boolean =
             """Run test `pred` unless `ref` was seen in an enclosing `if_not_seen` operation"""
             if seen.add(ref):
-                try pred finally seen -= ref
-            else False
+                try: pred finally: seen -= ref
+            else: False
 
         override def to_string = "open var_state"
 
@@ -1671,7 +1671,7 @@ object CaptureSet:
 
         def HardSeparate(using Context): Separating =
             cc_state.HardSeparate
-        """Like Separate but in addition we assume that `any` never subsumes anything else.
+        """Like Separate but in addition we assume that `any` never subsumes anything else:.
         Used in `++` to not lose track of dependencies between function parameters.
         """
 
@@ -1775,7 +1775,7 @@ object CaptureSet:
     #                 match accs:
     #                 case acc :: accs1 if tps.non_empty:
     #                     if acc == tp.symbol: tps.head.capture_set
-    #                     else map_arg(accs1, tps.tail)
+    #                     else: map_arg(accs1, tps.tail)
     #                 case _:
     #                     empty
     #             map_arg(cinfo.cls.param_accessors, arg_types)
@@ -1795,7 +1795,7 @@ object CaptureSet:
             # cheap check; classifier-dependent empties are dropped per-element downstream
             if only == defn.NothingClass: CaptureSet.empty
             else:
-                cs0 = if only.is_top_classifier: c1.capture_set_of_info else c1.capture_set_of_info.restrict(only)
+                cs0 = if only.is_top_classifier: c1.capture_set_of_info else: c1.capture_set_of_info.restrict(only)
                 exclude.fold_left(cs0)((s, e) => s.exclude(e))
         case ReadOnly(c1):
             c1.capture_set_of_info.read_only
@@ -1824,10 +1824,10 @@ object CaptureSet:
                 tp.capture_set
             case (tp: TypeRef | TypeParamRef):
                 if tp.derives_from_cap_set: tp.capture_set
-                else empty
+                else: empty
             case CapturingOrRetainsType(parent, refs) as tp:
                 if parent.is_boxed and not tp.is_boxed: refs
-                else recur(parent) ++ refs
+                else: recur(parent) ++ refs
             case defn.RefinedFunctionOf(rinfo: MethodOrPoly) as tpd if follow_result:
                 of_type(tpd.parent, follow_result = False)            # pick up capture set from parent type
                 ++ recur(rinfo.res_type).free_in_result(rinfo)         # add capture set of result
@@ -1859,12 +1859,12 @@ object CaptureSet:
 
             def capturing_case(acc: CaptureSet, parent: Type, refs: CaptureSet, boxed: Boolean) =
                 if include_boxed or not boxed: self(acc, parent) ++ refs
-                else self(acc, parent)
+                else: self(acc, parent)
 
             def abstract_type_case(acc: CaptureSet, t: TypeRef, upper_bound: Type) =
                 if t.derives_from_cap_set: t.singleton_capture_set
                 else if include_typevars and upper_bound.is_exactly_any: LocalCap(Origin.DeepCS(t)).singleton_capture_set
-                else self(acc, upper_bound)
+                else: self(acc, upper_bound)
 
         collect(CaptureSet.empty, tp)
 
@@ -1880,7 +1880,7 @@ object CaptureSet:
     val AssumedContains: Property.Key[AssumedContains] = Property.Key()
 
     def assumed_contains(using Context): AssumedContains =
-        ctx.property(AssumedContains).get_or_else(immutable.Map.empty)
+        ctx.property(AssumedContains).get_or_else:(immutable.Map.empty)
 
     private val ShownVars: Property.Key[mutable.Set[Var]] = Property.Key()
 
@@ -1912,5 +1912,5 @@ object CaptureSet:
                     println(i"Capture set dependencies:")
                     for cv in all_vars:
                         println(i"  {cv.show.pad_to(20, ' ')} :: {cv.deps.to_list}%, %")
-        else op
+        else: op
 end CaptureSet

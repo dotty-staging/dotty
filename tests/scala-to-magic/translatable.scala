@@ -50,7 +50,22 @@ object Givens {
 
 case class C(a: Int, b: String) derives CanEqual
 
+type Decode[S <: String] = S match {
+  case "S" => String
+  case "B" => Boolean
+}
+type Elem[X] <: Any = X match {
+  case List[t] => t
+  case _ => X
+}
+def elem[X](x: X): X match {
+  case List[t] => t
+  case _ => X
+} = ???
+
 object Main {
+  val chars = List('a', '\n', '"', '\'', '\\', '\u0001')
+  val c: 'a' = 'a'
   def loop(xs: List[Int]): Unit =
     for (x <- xs; if x > 0; y = x * 2; z <- 1 to y) println(z)
 
@@ -81,4 +96,77 @@ object Main {
   def assign(): Unit = { v += 1; v = v * 2 }
   def eta = lambdas.map(id _)
   def id(x: Int) = x
+  def orBlock(b: Boolean) = b || {
+    val y = x * 2
+    y > 0
+  }
+  def andParensBlock(b: Boolean) = x == 0 && (b || {
+    val y = x * 2
+    y > 0
+  })
+  def plusBlock = x + {
+    val y = x * 2
+    y
+  }
+  def xs: List[Any] = Nil
+  val chain1 = xs.collect { case x: Int => x }.toSet
+  val chain2 = xs.filter {
+    case x: Int => true
+    case _ => false
+  }.map { x =>
+    val s = x.toString
+    s.length
+  }.sum
+  val chain3 = xs.foldLeft(0) { (acc, x) =>
+    val y = acc + 1
+    y
+  }.toString.length
+  val chain4 = xs.collect { case x: Int => x }.map[Int](_ + 1)
+  def g(x: Any, y: Any): Int = 0
+  val args1 = g(1, {
+    val y = 1
+    y
+  })
+  val args2 = g({ y =>
+    val z = y
+    z
+  }, 2)
+  val args3 = g(x, x match {
+    case 1 => "one"
+    case _ => "other"
+  })
+  val args4 = g(y = {
+    val y = 1
+    y
+  }, x = 1)
+  val postfixMatch = xs.match {
+    case Nil => 0
+    case _ => 1
+  }
+  val postfixMatchChain = x.match { case 0 => "zero" case _ => "other" }.length
+  extension (self: Any) def selfMatch = self match {
+    case self: Int => self + 1
+    case _ => 0
+  }
+  trait SelfAlias { self => def me = self }
+  class Traverser { def traverse(x: Int) = x }
+  val newSel1 = new Traverser {
+    val y = 1
+  }.traverse(2)
+  val newSel2 = (new Traverser {
+    val y = 1
+  }).traverse(2).toString
+  val newSel3 = new Traverser {}.traverse(3)
+  def multiCond(xs: List[Int]) = {
+    var i = 0
+    while ({ i += 1; i < 10 }) ()
+    val a = if (xs.exists { x =>
+      val y = x + 1
+      y > 0
+    }) 1 else 2
+    { val j = i; j } match {
+      case 0 => a
+      case _ => 0
+    }
+  }
 }

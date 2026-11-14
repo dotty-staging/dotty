@@ -1,12 +1,11 @@
 trait Base[{{F[_]}}, +A]:
     def f: Int
-    val c = {{'a'}}
     type T[#[+]#X] = List[X]
     {{def this(x: Int) = this()}}
 
 object Main:
     def tryIt(): Int =
-        try 1 / 0
+        try: 1 / 0
         except {{case NonFatal(e)}}: 2
 
     witness val _anonymous_ : Ordering[Base[List, Int]] = Ordering.by(_.f)
@@ -27,3 +26,15 @@ object Main:
         z
 
     def open(open: Int) = open
+
+    def leftBlock(b: Boolean) =
+        {{b || {
+        val y = 1
+        y > 0
+        }}} or b
+
+    def assignBlock(): Unit =
+        {{w += {
+        val y = 1
+        y
+        }}}

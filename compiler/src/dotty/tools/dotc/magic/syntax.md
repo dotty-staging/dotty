@@ -192,9 +192,9 @@ ParamPrefix       ::=  FunParams (‘=>’ | ‘?=>’)
                     |  TypeParams ‘=>’
 Expr1             ::=  [‘inline’] ‘if’ Conditional
                     |  ‘while’ SuiteExpr Suite
-                    |  ‘try’ SuiteExpr
-                       ( Except {Except} [‘finally’ SuiteExpr]
-                       | ‘finally’ SuiteExpr )
+                    |  ‘try’ Suite
+                       ( Except {Except} [‘finally’ Suite]
+                       | ‘finally’ Suite )
                     |  'raise' [SuiteExpr ['from' SuiteExpr]]
                     |  'return' [SuiteIfOuter | Expr]
                     |  ForPrefix Suite
@@ -202,7 +202,8 @@ Expr1             ::=  [‘inline’] ‘if’ Conditional
                     |  ['inline'] MatchExpr
                     |  {Assignee}_',' (':=' | assignop) Expr
                     |  Expr2
-Conditional       ::=  SuiteExpr Suite ['else' SuiteExpr | 'elif' Conditional]
+Conditional       ::=  SuiteExpr Suite [ElsePart]
+ElsePart          ::=  ['else' Suite | ('elif' | 'else' 'if') Conditional]
 Except            ::=  'except' [InfixType ['as' id]] Suite
 MatchExpr         ::=  'match' SuiteExpr ':' CaseClauses
 CaseClauses       ::=  CaseClause { CaseClause }
@@ -412,7 +413,7 @@ ImportSource      ::=  PathRef
 ImportSelectors   ::=  {id Renaming ','} (id Renaming | '*')
 Renaming          ::=  ['as' BoundName]
 
-Check             ::=  SuiteExpr ['else' SuiteExpr]
+Check             ::=  SuiteExpr ElsePart
 Extension         ::=  ‘extension’ [TypeParams] {UsingParams}
                        ‘(’ DefParam ‘)’ {UsingParams} ExtMethods
 ExtMethods        ::=  ExtMethod | ':' INDENT {ExtMethod}_semi DEDENT

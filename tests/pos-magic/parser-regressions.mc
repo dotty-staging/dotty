@@ -87,7 +87,7 @@ def news() =
 def checks(c: Boolean) =
     if c
     g(1)
-    if c else raise
+    if c else: raise
     h(2)
     if a and
         b:
