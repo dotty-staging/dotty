@@ -1,0 +1,115 @@
+# package dotty.tools.dotc
+# package transform
+from core import *
+import dotty.tools.dotc.core.DenotTransformers.IdentityDenotTransformer
+from Contexts import *
+from Symbols import *
+from Flags import *
+from SymDenotations import *
+from Decorators import *
+from MegaPhase import *
+import java.io.File.separatorChar
+from ValueClasses import *
+
+class ExpandPrivate extends MiniPhase, IdentityDenotTransformer:
+    """Make private term members that are accessed from another class
+non-private by resetting the Private flag and expanding their name.
+
+Make private accessor in value class not-private. This is necessary to unbox
+the value class when accessing it from separate compilation units
+
+Make non-private any private parameter forwarders that forward to an inherited
+public or protected parameter accessor with the same name as the forwarder.
+This is necessary since private methods are not allowed to have the same name
+as inherited public ones.
+
+(See discussion in https://github.com/scala/scala3/pull/784
+and https://github.com/scala/scala3/issues/783)
+
+Also, make non-private any private constructor that is annotated with `@publicInBinary`.
+(See SIP-52)"""
+    private val thisPhase: {self} = self
+    from ast.tpd import *
+    override def phaseName: String = ExpandPrivate.name
+    override def description: String = ExpandPrivate.description
+    # This phase moves methods around (in infotransform) so it may need to make other methods public
+    override def runsAfter: Set[String] = Set(MoveStatics.name)
+    override def changesMembers: Boolean = True  # the phase introduces new members with mangled names
+
+    override def checkPostCondition(tree: Tree)(using Context): Unit =
+        match tree:
+        case (t: DefDef):
+            val sym = t.symbol
+
+            # public > protected > /* default */ > private
+            def hasWeakerAccess(other: Symbol) =
+                if (sym.`is`(Private)): other.`is`(Private)
+                elif (sym.`is`(Protected)): other.isOneOf(Protected | Private)
+                else: True
+            # sym is public
+
+            val fail = sym.allOverriddenSymbols.findSymbol(x => not hasWeakerAccess(x))
+            if (fail.exists):
+                assert(
+                    False,
+                    i"{sym.showFullName}: {sym.info} has weaker access than superclass method {fail.showFullName}: {fail.info}",
+                )
+        case _: ()
+
+    private def isVCPrivateParamAccessor(d: SymDenotation)(using Context) =
+        d.isTerm and d.isAllOf(PrivateParamAccessor) and isDerivedValueClass(d.owner)
+
+    private def ensurePrivateAccessible(tree: Ident | Select)(using Context) =
+        """Make private terms accessed from different classes non-private.
+Note: this happens also for accesses between class and linked module class.
+If we change the scheme at one point to make static module class computations
+static members of the companion class, we should tighten the condition below."""
+        val d = tree.symbol.denot
+        if (isVCPrivateParamAccessor(d)): d.ensureNotPrivate.installAfter(thisPhase)
+        elif (d.`is`(PrivateTerm) and not d.owner.`is`(Package) and d.owner != ctx.owner.lexicallyEnclosingClass):
+            # Paths `p1` and `p2` are similar if they have a common suffix that follows
+            # possibly different directory paths. That is, their common suffix extends
+            # in both cases either to the start of the path or to a file separator character.
+            # TODO: should we test absolute paths instead?
+            def isSimilar(p1: String, p2: String): Boolean =
+                var i := p1.length - 1
+                var j := p2.length - 1
+                while (i >= 0 and j >= 0 and p1(i) == p2(j) and p1(i) != separatorChar):
+                    i -= 1
+                    j -= 1
+                (i < 0 or p1(i) == separatorChar) and (j < 0 or p2(j) == separatorChar)
+
+            # @publicInBinary members are designed to be accessed
+            # across compilation units (e.g. when inlined). See SIP-52.
+
+            # e.g. erased isInstanceOf singleton is a reference test
+            val accessOK =
+                d.hasPublicInBinary or tree.span.exists and tree.span.isSynthetic
+                or d.symbol.source.exists and ctx.owner.source.exists and isSimilar(d.symbol.source.path, ctx.owner.source.path)
+
+            assert(
+                accessOK,
+                s"private {d.symbol.showLocated} in {d.symbol.source} accessed from {ctx.owner.showLocated} in {ctx.owner.source}",
+            )
+            d.ensureNotPrivate.installAfter(thisPhase)
+
+    override def transformIdent(tree: Ident)(using Context): Ident =
+        ensurePrivateAccessible(tree)
+        tree
+
+    override def transformSelect(tree: Select)(using Context): Select =
+        ensurePrivateAccessible(tree)
+        tree
+
+    override def transformDefDef(tree: DefDef)(using Context): DefDef =
+        val sym = tree.symbol
+        match tree.rhs:
+        case _ if sym.isConstructor and sym.hasPublicInBinary: sym.ensureNotPrivate.installAfter(thisPhase)
+        case Apply(Select(_: Super, _) as sel, _) if sym.isAllOf(PrivateParamAccessor) and sel.symbol.`is`(ParamAccessor) and sym.name == sel.symbol.name:
+            sym.ensureNotPrivate.installAfter(thisPhase)
+        case _: if (isVCPrivateParamAccessor(sym)): sym.ensureNotPrivate.installAfter(thisPhase)
+        tree
+
+object ExpandPrivate:
+    val name: String = "expandPrivate"
+    val description: String = "widen private definitions accessed from nested classes"

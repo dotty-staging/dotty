@@ -1,0 +1,216 @@
+# package dotty.tools
+# package dotc
+# package transform
+from dotty.tools.dotc.ast import Trees, tpd
+import scala.collection.mutable
+import ValueClasses.isMethodWithExtension
+from core import *
+from Contexts import *
+from Flags import *
+from Symbols import *
+from Names import *
+from StdNames import *
+from NameOps import *
+from Trees import *
+import DenotTransformers.DenotTransformer
+from Symbols import *
+from util.Spans import *
+from Decorators import *
+from NameKinds import SuperAccessorName, ExpandPrefixName
+
+class SuperAccessors(thisPhase: DenotTransformer):
+    """This class adds super accessors for all super calls that either
+appear in a trait or have as a target a member of some outer class.
+
+It also checks that:
+
+(1) Symbols accessed from super are not abstract, or are overridden by
+an abstract override.
+
+(2) If a symbol accessed from super is defined in a real class (not a trait),
+there are no abstract members which override this member in Java's rules
+(see SI-4989; such an access would lead to illegal bytecode)
+
+(3) Super calls do not go to some synthetic members of Any (see isDisallowed)
+
+(4) Super calls do not go to synthetic field accessors"""
+    from tpd import *
+
+    private var invalidEnclClass: Symbol := NoSymbol
+    """Some parts of trees will get a new owner in subsequent phases.
+These are value class methods, which will become extension methods.
+(By-name arguments used to be included also, but these
+don't get a new class anymore, they are just wrapped in a new method).
+
+These regions will have to be treated specially for the purpose
+of adding accessors. For instance, super calls from these regions
+always have to go through an accessor.
+
+The `invalidEnclClass` field, if different from NoSymbol,
+contains the symbol that is not a valid owner."""
+
+    def withInvalidCurrentClass[A](trans: => A)(using Context): A =
+        val saved = invalidEnclClass
+        invalidEnclClass := ctx.owner.enclosingClass
+        try: trans
+        finally: invalidEnclClass := saved
+
+    private def validCurrentClass(using Context): Boolean = ctx.owner.enclosingClass != invalidEnclClass
+
+    private val accDefs = MutableSymbolMap[mutable.ListBuffer[Tree]]()
+    """List buffers for new accessor definitions, indexed by class"""
+
+    private def superAccessorCall(sel: Select, mixName: Name = nme.EMPTY)(using Context) =
+        """A super accessor call corresponding to `sel`"""
+        val Select(qual, name) = sel
+        val sym = sel.symbol
+        val clazz = qual.symbol.asClass
+
+        def superAccessorName(original: Name) =
+            val unexpanded =
+                SuperAccessorName:
+                    if mixName.isEmpty: original.toTermName
+                    else: ExpandPrefixName(original.toTermName, mixName.toTermName)
+
+            if clazz.`is`(Trait): unexpanded.expandedName(clazz) else: unexpanded
+
+        val superName = superAccessorName(name)
+        val superInfo = sel.tpe.widenSingleton.ensureMethodic
+        val accRange = sel.span.focus
+
+        val superAcc =
+            clazz.info.decl(superName).suchThat(_.signature == superInfo.signature).symbol.orElse:
+                report.debuglog(s"add super acc {sym.showLocated} to {clazz}")
+                val maybeDeferred = if (clazz.`is`(Trait)): Deferred else: EmptyFlags
+
+                val acc =
+                    newSymbol(clazz, superName, Artifact | Method | maybeDeferred, superInfo, coord = accRange).enteredAfter:
+                        thisPhase
+
+                acc.deriveTargetNameAnnotation(sym, superAccessorName)
+                # Diagnostic for SI-7091
+                if (not accDefs.contains(clazz)):
+                    report.error(
+                        em"Internal error: unable to store accessor definition in {clazz}. clazz.hasPackageFlag={clazz.`is`(Package)}. Accessor required for {sel.toString} ({sel})",
+                        sel.srcPos,
+                    )
+                else: accDefs(clazz) += DefDef(acc, EmptyTree).withSpan(accRange)
+                acc
+
+        This(clazz).select(superAcc).withSpan(sel.span)
+
+    private def transformSuperSelect(sel: Select)(using Context): Tree =
+        """Check selection `super.f` for conforming to rules. If necessary,
+replace by a super accessor call."""
+        val Select(Super(_, mix) as sup, name) = (sel: @unchecked)
+        val sym = sel.symbol
+        assert(sup.symbol.exists, s"missing symbol in {sel}: {sup.tpe}")
+        val clazz = sup.symbol
+        val currentClass = ctx.owner.enclosingClass
+        # ParamForwaders as installed ParamForwarding.scala do use super calls to vals
+        if (sym.isTerm and not sym.`is`(Method, butNot = Accessor) and not ctx.owner.isAllOf(ParamForwarder)):
+            report.error(em"super may be not be used on {sym.underlyingSymbol}", sel.srcPos)
+        elif (isDisallowed(sym)):
+            report.error(em"super not allowed here: use this.{sel.name} instead", sel.srcPos)
+        elif (sym.`is`(Deferred)):
+            val member = sym.overridingSymbol(clazz.asClass)
+            if (not mix.name.isEmpty or not member.exists or not (member.`is`(AbsOverride) and member.isIncompleteIn(clazz))):
+                report.error(
+                    em"{sym.showLocated} is accessed from super. It may not be abstract unless it is overridden by a member declared `abstract' and `override'",
+                    sel.srcPos,
+                )
+            else:
+                report.log(i"ok super {sel} {sym.showLocated} {member} {clazz} {member.isIncompleteIn(clazz)}")
+        else:
+            val owner = sym.owner
+            # scala/bug#4989 Check if an intermediate class between `clazz` and `sym.owner` redeclares the method as abstract.
+            if (not owner.`is`(Trait)):
+                if (mix.name.isEmpty):
+                    for intermediateClass in clazz.info.baseClasses.tail.takeWhile(_ != sym.owner):
+                        val overriding = sym.overridingSymbol(intermediateClass)
+                        if (overriding.`is`(Deferred, butNot = AbsOverride) and not overriding.owner.`is`(Trait)):
+                            report.error(
+                                em"{sym.showLocated} cannot be directly accessed from {clazz} because {overriding.owner} redeclares it as abstract",
+                                sel.srcPos,
+                            )
+                else:
+                    # scala/scala-dev#143:
+                    #   a call `super[T].m` that resolves to `A.m` cannot be translated to correct bytecode if
+                    #   `A` is a class (not a trait / interface), but not the direct superclass. Invokespecial
+                    #   would select an overriding method in the direct superclass, rather than `A.m`.
+                    #   We allow this if there are statically no intervening overrides.
+                    def hasClassOverride(member: Symbol, subCls: ClassSymbol): Boolean =
+                        if (subCls == defn.ObjectClass or subCls == member.owner): False
+                        elif (member.overridingSymbol(subCls).exists): True
+                        else: hasClassOverride(member, subCls.superClass.asClass)
+
+                    val superCls = clazz.asClass.superClass.asClass
+                    if (owner != superCls and hasClassOverride(sym, superCls)):
+                        report.error(
+                            em"Super call cannot be emitted: the selected {sym} is declared in {owner}, which is not the direct superclass of {clazz}.\n              |An unqualified super call (super.{sym.name}) would be allowed.",
+                            sel.srcPos,
+                        )
+
+        val needAccessor =  # Types don't need super accessors  # Inline methods are not called at runtime so they don't need superaccessors.  # Inline traits deal with super calls in their own way
+            name.isTermName and not sym.isInlineMethod and not clazz.isInlineTrait
+            and (clazz != currentClass or not validCurrentClass or mix.name.isEmpty and clazz.`is`(Trait))
+
+        if (needAccessor): atPhase(thisPhase.next)(superAccessorCall(sel, mix.name)) else: sel
+
+    private def isDisallowed(sym: Symbol)(using Context) =
+        sym.isTypeTestOrCast or (sym `eq` defn.Any_==) or (sym `eq` defn.Any_!=) or (sym `eq` defn.`Any_##`)
+    """Disallow some super.XX calls targeting Any methods which would
+otherwise lead to either a compiler crash or runtime failure."""
+
+    def transformSelect(tree: Tree, targs: List[Tree])(using Context): Tree =
+        """Transform select node, adding super and protected accessors as needed"""
+        val Select(qual, name) as sel = (tree: @unchecked)
+        val sym = sel.symbol
+
+        def needsSuperAccessor =
+            ProtectedAccessors.needsAccessorIfNotInSubclass(sym)
+            and AccessProxies.hostForAccessorOf(sym).`is`(Trait)
+
+        match qual:
+        #[ Given a protected member m defined in class C,
+         * and a trait T that calls m.
+         *
+         * If T extends C, then we can access it by casting
+         * the qualifier of the select to C.
+         *
+         * That's because the protected method is actually public,
+         * so we can call it.  For truly protected methods, like from
+         * Java, we error instead of emitting the wrong code (i17021.ext-java).
+         *
+         * Otherwise, we need to go through an accessor,
+         * which the implementing class will provide an implementation for.
+        ]#
+        case (_: This) if needsSuperAccessor:
+            if ProtectedAccessors.needsAccessorIsSubclass(sym):
+                if sym.`is`(JavaDefined):
+                    report.error(
+                        em"{ctx.owner} accesses protected {sym} inside a concrete trait method: use super.{sel.name} instead",
+                        sel.srcPos,
+                    )
+                sel
+            else: superAccessorCall(sel)
+        case Super(_, mix): transformSuperSelect(sel)
+        case _: sel
+
+    def wrapTemplate(tree: Template)(op: Template => Template)(using Context): Template =
+        """Wrap template to template transform `op` with needed initialization and finalization"""
+        accDefs(currentClass) := new mutable.ListBuffer[Tree]
+        val impl = op(tree)
+        val accessors = accDefs.remove(currentClass).nn
+        if (accessors.isEmpty): impl
+        else:
+            val (params, rest) =
+                impl.body.span:
+                    case (td: TypeDef): not td.isClassDef
+                    case (vd: ValOrDefDef): vd.symbol.flags.`is`(ParamAccessor)
+                    case _: False
+            cpy.Template(impl)(body = params ++ accessors ++ rest)
+
+    def wrapDefDef(ddef: DefDef)(op: => DefDef)(using Context): DefDef =
+        if (isMethodWithExtension(ddef.symbol)): withInvalidCurrentClass(op) else: op
+    """Wrap `DefDef` producing operation `op`, potentially setting `invalidClass` info"""

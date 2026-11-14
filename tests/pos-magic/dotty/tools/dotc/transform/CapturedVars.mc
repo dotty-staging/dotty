@@ -1,0 +1,111 @@
+# package dotty.tools.dotc
+# package transform
+from MegaPhase import *
+from core.DenotTransformers import *
+from core.Symbols import *
+from core.Contexts import *
+from core.Flags import *
+from core.Decorators import *
+import core.StdNames.nme
+from core.Names import *
+import core.NameKinds.TempResultName
+from core.Constants import *
+import util.Store
+import dotty.tools.initialize
+from ast.tpd import *
+import scala.annotation.threadUnsafe
+import scala.collection.mutable
+
+class CapturedVars extends MiniPhase, IdentityDenotTransformer:
+    """This phase translates variables that are captured in closures to
+heap-allocated refs."""
+    private val thisPhase: {self} = self
+    override def phaseName: String = CapturedVars.name
+    override def description: String = CapturedVars.description
+    private val captured = mutable.Set.empty[Symbol]
+
+    private class RefInfo(using Context):
+        val refClassKeys: collection.Set[Symbol] =
+            defn.ScalaNumericValueClasses() `union` Set(defn.BooleanClass, defn.ObjectClass)
+        """The classes for which a Ref type exists."""
+
+        @threadUnsafe lazy val refClass: Map[Symbol, Symbol] =
+            refClassKeys.map(rc => (rc, requiredClass(s"scala.runtime.{rc.name}Ref"))).toMap
+
+        @threadUnsafe lazy val volatileRefClass: Map[Symbol, Symbol] =
+            refClassKeys.map(rc => (rc, requiredClass(s"scala.runtime.Volatile{rc.name}Ref"))).toMap
+
+    private var myRefInfo: RefInfo | Null := None
+    private def refInfo(using Context): RefInfo = initialize(myRefInfo, myRefInfo := _, new RefInfo)
+
+    override def prepareForUnit(tree: Tree)(using Context): Context =
+        captured.clear()
+        atPhase(thisPhase)(CapturedVars.collect(captured)).traverse(tree)
+        ctx
+
+    def refClass(cls: Symbol, isVolatile: Boolean)(using Context): Symbol =
+        """The {Volatile|}{Int|Double|...|Object}Ref class corresponding to the class `cls`,
+depending on whether the reference should be @volatile"""
+        val refMap = if (isVolatile): refInfo.volatileRefClass else: refInfo.refClass
+        if (cls.isClass): refMap.getOrElse(cls, refMap(defn.ObjectClass)) else: refMap(defn.ObjectClass)
+
+    override def prepareForValDef(vdef: ValDef)(using Context): Context =
+        val sym = atPhase(thisPhase)(vdef.symbol)
+        if captured.contains(sym):
+            val newd =
+                atPhase(thisPhase)(sym.denot).copySymDenotation(
+                    info = refClass(sym.info.classSymbol, sym.hasAnnotation(defn.VolatileAnnot)).typeRef,
+                    initFlags = sym.flags &~ Mutable,
+                )
+
+            newd.removeAnnotation(defn.VolatileAnnot)
+            newd.installAfter(thisPhase)
+        ctx
+
+    override def transformValDef(vdef: ValDef)(using Context): Tree =
+        val vble = vdef.symbol
+        if (captured.contains(vble)):
+            def boxMethod(name: TermName): Tree =
+                ref(vble.info.classSymbol.companionModule.info.member(name).symbol)
+
+            cpy.ValDef(vdef)(
+                rhs = boxMethod(nme.create).appliedTo(vdef.rhs),
+                tpt = TypeTree(vble.info).withSpan(vdef.tpt.span),
+            )
+        else: vdef
+
+    override def transformIdent(id: Ident)(using Context): Tree =
+        val vble = id.symbol
+        if (captured.contains(vble)):
+            id.select(nme.elem).ensureConforms(atPhase(thisPhase)(vble.denot).info)
+        else: id
+
+    override def transformAssign(tree: Assign)(using Context): Tree =
+        match tree.lhs:
+        case TypeApply(Select(Select(_, nme.elem) as qual, nme.asInstanceOf_), _):
+            cpy.Assign(tree)(qual, tree.rhs)
+        case _: tree
+    """If assignment is to a boxed ref type, e.g.
+
+    intRef.elem = expr
+
+the lhs can be followed by a cast as an artifact of nested translation.
+In that case, drop the cast."""
+
+object CapturedVars:
+    val name: String = "capturedVars"
+    val description: String = "represent vars captured by closures as heap objects"
+
+    def collect(captured: mutable.Set[Symbol]): TreeTraverser =
+        new:
+            def traverse(tree: Tree)(using Context) =
+                match tree:
+                case (id: Ident):
+                    val sym = id.symbol
+                    if sym.isMutableVar and sym.owner.isTerm:
+                        val enclMeth = ctx.owner.enclosingMethod
+                        if sym.enclosingMethod != enclMeth:
+                            report.log(i"capturing {sym} in {sym.enclosingMethod}, referenced from {enclMeth}")
+                            captured += sym
+                case _: traverseChildren(tree)
+end CapturedVars

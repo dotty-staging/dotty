@@ -1,0 +1,91 @@
+# package dotty.tools
+# package dotc
+# package cc
+from core import *
+from Types import *
+from Symbols import *
+from Contexts import *
+from Annotations import *
+from ast.Trees import *
+from ast import tpd, untpd
+from Decorators import *
+import config.Printers.capt
+import printing.Printer
+import printing.Texts.Text
+from cc.Capabilities import Capability, RootCapability
+
+case class CaptureAnnotation(refs: CaptureSet, boxed: Boolean)(cls: Symbol) extends Annotation:
+    """An annotation representing a capture set and whether it is boxed.
+It simulates a normal @retains annotation except that it is more efficient,
+supports variables as capture sets, and adds a `boxed` flag.
+These annotations are created during capture checking. Before that
+there are only regular @retains and @retainsByName annotations.
+@param refs    the capture set
+@param boxed   whether the type carrying the annotation is boxed
+@param cls     the underlying class (either annotation.retains or annotation.retainsByName)"""
+    from CaptureAnnotation import *
+    from tpd import *
+
+    var boxDual: CaptureAnnotation | Null := None
+    """A cache for the version of this annotation which differs in its boxed status."""
+
+    def boxedAnnot(using Context): CaptureAnnotation =
+        if boxed: self
+        elif boxDual != None: boxDual.nn
+        else:
+            val dual = CaptureAnnotation(refs, boxed = True)(cls)
+            dual.boxDual := self
+            dual
+    """A boxed annotation which is either the same annotation or its boxDual"""
+
+    override def tree(using Context) =
+        if symbol == defn.RetainsCapAnnot: New(symbol.typeRef, Nil)
+        else:
+            val elems = refs.elems.toList.map(_.toType)
+
+            val trefs =
+                if elems.isEmpty: defn.NothingType else: elems.reduce((a, b) => OrType(a, b, soft = False))
+
+            New(AppliedType(symbol.typeRef, trefs :: Nil), Nil)
+    """Reconstitute annotation tree from capture set"""
+
+    override def symbol(using Context) = cls
+    override def derivedAnnotation(tree: Tree)(using Context): Annotation = self
+
+    def derivedAnnotation(refs: CaptureSet, boxed: Boolean)(using Context): Annotation =
+        if (self.refs `eq` refs) and (self.boxed == boxed): self else: CaptureAnnotation(refs, boxed)(cls)
+
+    override def sameAnnotation(that: Annotation)(using Context): Boolean =
+        match that:
+        case CaptureAnnotation(refs, boxed):
+            self.refs == refs and self.boxed == boxed and self.symbol == that.symbol
+        case _: False
+
+    # Annotation is no longer relevant, can be dropped.
+    # This avoids running into illegal states in mapCapability.
+    override def mapWith(tm: TypeMap)(using Context) =
+        if ctx.phase.id > Phases.checkCapturesPhase.id: EmptyAnnotation
+        else:
+            val elems = refs.elems.toList
+            val elems1 = elems.mapConserve(tm.mapCapability(_))
+            if elems1 `eq` elems: self
+            elif:
+                elems1.forall:
+                    case (elem1: Capability): elem1.isWellformed
+                    case _: False
+            : derivedAnnotation(CaptureSet(*elems1.asInstanceOf[List[Capability]]), boxed)
+            else: EmptyAnnotation
+
+    override def refersToParamOf(tl: TermLambda)(using Context): Boolean =
+        refs.elems.exists:
+            case TermParamRef(tl1, _): tl `eq` tl1
+            case _: False
+
+    override def toText(printer: Printer): Text = refs.toText(printer)
+    override def hashCode(): Int = (refs.hashCode << 1) | (if boxed: 1 else: 0)
+
+    override def equals(that: Any): Boolean =
+        match that:
+        case (that: CaptureAnnotation): (self.refs `eq` that.refs) and (self.boxed == that.boxed)
+        case _: False
+end CaptureAnnotation

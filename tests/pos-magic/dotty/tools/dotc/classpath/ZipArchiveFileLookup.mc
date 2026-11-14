@@ -1,0 +1,39 @@
+#[
+ * Copyright (c) 2014 Contributor. All rights reserved.
+]#
+# package dotty.tools.dotc.classpath
+import java.io.File
+import dotty.tools.io.AbstractFile
+from FileUtils import *
+
+private trait ZipArchiveFileLookup[FileEntryType] extends ClassPath:
+    """A trait allowing to look for classpath entries of given type in zip and jar files.
+It provides common logic for classes handling class and source files.
+It's aware of things like e.g. META-INF directory which is correctly skipped."""
+    #[protected]# val zipFile: File
+    #[protected]# val release: String
+    private val archive = AbstractFile.getDirectory(zipFile.toPath, release).nn
+
+    override def packages(inPackage: String): Iterable[String] =
+        match findDirEntry(inPackage):
+        case `None`: Seq.empty
+        case Some(dirEntry):
+            dirEntry.iterator.filter(_.isPackage).map(e => PackageNameUtils.entryName(inPackage, e.name)).toSeq
+
+    #[protected]# def files(inPackage: String): Iterable[FileEntryType] =
+        match findDirEntry(inPackage):
+        case `None`: Seq.empty
+        case Some(dirEntry): dirEntry.iterator.filter(isRequiredFileType).map(createFileEntry).toSeq
+
+    # no "isRequiredFileType" filter, we know exactly what we want
+    #[protected]# def file(className: String): Option[FileEntryType] =
+        archive.lookupPath(className, ".", lastSuffix = ".class", directory = False).map(createFileEntry)
+
+    override def hasPackage(pkg: String) = findDirEntry(pkg).isDefined
+
+    private def findDirEntry(pkg: String): Option[AbstractFile] =
+        archive.lookupPath(pkg, ".", directory = True)
+
+    #[protected]# def createFileEntry(file: AbstractFile): FileEntryType
+    #[protected]# def isRequiredFileType(file: AbstractFile): Boolean
+    override def searchLocations: Iterable[AbstractFile] = Iterable(archive)

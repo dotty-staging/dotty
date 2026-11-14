@@ -1,0 +1,83 @@
+# package dotty.tools.dotc
+# package transform
+import dotty.tools.dotc.ast.tpd
+from dotty.tools.dotc.core.Contexts import *
+import dotty.tools.dotc.core.DenotTransformers.IdentityDenotTransformer
+from dotty.tools.dotc.core.Flags import *
+from dotty.tools.dotc.core.Symbols import *
+from dotty.tools.dotc.core import *
+from dotty.tools.dotc.transform.MegaPhase import *
+
+class SelectStatic extends MiniPhase, IdentityDenotTransformer:
+    """Removes `Select`s that would be compiled into `GetStatic`.
+
+Otherwise, the backend needs to be aware that some qualifiers need to be
+dropped.
+
+A transformation similar to what this phase does seems to be performed by
+flatten in nsc.
+
+The side effects of the qualifier of a dropped `Select` is normally
+retained. As an exception, the qualifier is completely dropped if it is
+a reference to a static owner (see `isStaticOwnerRef`). Concretely, this
+means that in
+
+{{{
+object Foo {
+  println("side effects")
+
+  object Bar
+  class Baz
+}
+
+Foo.Bar
+new Foo.Baz()
+}}}
+
+the `Foo` qualifiers will be dropped, since it is a static object. The
+`println("side effects")` will therefore not be executed.
+
+This intended behavior is equivalent to what scalac does.
+
+@author Dmytro Petrashko"""
+    from ast.tpd import *
+    override def phaseName: String = SelectStatic.name
+    override def description: String = SelectStatic.description
+
+    override def transformSelect(tree: tpd.Select)(using Context): tpd.Tree =
+        val sym = tree.symbol
+
+        def isStaticMember =
+            sym.`is`(Flags.Module) and sym.initial.maybeOwner.initial.isStaticOwner or sym.`is`(Flags.JavaStatic)
+            or sym.isScalaStatic
+
+        val isStaticRef = not sym.`is`(Package) and not sym.maybeOwner.`is`(Package) and isStaticMember
+
+        val tree1 =
+            if isStaticRef and not tree.qualifier.symbol.isAllOf(JavaModule) and not tree.qualifier.isType:
+                if isStaticOwnerRef(tree.qualifier): ref(sym) else: Block(List(tree.qualifier), ref(sym))
+            else: tree
+
+        normalize(tree1)
+
+    private def isStaticOwnerRef(tree: Tree)(using Context): Boolean =
+        match tree:
+        case Ident(_): tree.symbol.`is`(Module) and tree.symbol.moduleClass.isStaticOwner
+        case Select(qual, _):
+            isStaticOwnerRef(qual) and tree.symbol.`is`(Module) and tree.symbol.moduleClass.isStaticOwner
+        case _: False
+
+    private def normalize(t: Tree)(using Context) =
+        match t:
+        case Apply(Block(stats, qual), nm): Block(stats, Apply(qual, nm))
+        case TypeApply(Block(stats, qual), nm): Block(stats, TypeApply(qual, nm))
+        case Closure(env, Block(stats, qual), tpt): Block(stats, Closure(env, qual, tpt))
+        case _: t
+
+    override def transformApply(tree: tpd.Apply)(using Context): tpd.Tree = normalize(tree)
+    override def transformTypeApply(tree: tpd.TypeApply)(using Context): tpd.Tree = normalize(tree)
+    override def transformClosure(tree: tpd.Closure)(using Context): tpd.Tree = normalize(tree)
+
+object SelectStatic:
+    val name: String = "selectStatic"
+    val description: String = "get rid of selects that would be compiled into GetStatic"

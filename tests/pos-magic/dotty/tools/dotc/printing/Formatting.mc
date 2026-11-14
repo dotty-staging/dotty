@@ -1,0 +1,229 @@
+# package dotty.tools
+# package dotc
+# package printing
+from core import *
+from Texts import *
+from Types import *
+from Flags import *
+from Symbols import *
+from Contexts import *
+from Decorators import *
+import reporting.Message
+from util import Chars, DiffUtil, SimpleIdentitySet
+from Highlighting import *
+
+object Formatting:
+    trait Delay[T]:
+        """Essentially, a function Context => T, which can be created with `delay`"""
+        def apply(c: Context): T
+
+    def delay[T](fn: Context ?=> T): Delay[T] =
+        new Delay[T]:
+            def apply(c: Context) = fn(using c)
+    """Delay a Context => T computation so that it is generated from the embedded
+context of a string formatter instead of the enclosing context. This is needed
+to make disambiguation work for such embedded computations."""
+
+    object ShownDef:
+        opaque type Shown = Any
+        """Represents a value that has been "shown" and can be consumed by StringFormatter.
+Not just a string because it may be a Seq that StringFormatter will intersperse with the trailing separator.
+It may also be a CtxShow, which allows the Show instance to finish showing the value with the string
+interpolator's correct context, that is with non-sensical tagging, message limiting, explanations, etc."""
+
+        object Shown:
+            witness def _anonymous_[A: Show]: Conversion[A, Shown] = Show[A].show(_)
+
+            extension (s: Shown):
+                def runCtxShow(using Context): Shown =
+                    match s:
+                    case (cs: CtxShow): cs.run
+                    case _: s
+
+            def toStr(x: Shown)(using Context): String =
+                match x:
+                case (seq: Seq[_]): seq.map(toStr).mkString("[", ", ", "]")
+                case res: res.tryToShow
+
+        import Shown.runCtxShow
+
+        sealed trait Show[-T]:
+            def show(x: T): Shown
+            """Show a value T by returning a "shown" result."""
+
+        trait CtxShow:
+            def run(using Context): Shown
+
+        private inline def CtxShow(inline x: Context ?=> Shown) =
+            class InlinedCtxShow extends CtxShow:
+                def run(using Context) = x(using ctx)
+
+            new InlinedCtxShow
+
+        private def toStr[A: Show](x: A)(using Context): String = Shown.toStr(toShown(x))
+        private def toShown[A: Show](x: A)(using Context): Shown = Show[A].show(x).runCtxShow
+
+        object ShowAny extends Show[Any]:
+            """The base implementation, passing the argument to StringFormatter which will try to `.show` it."""
+            def show(x: Any): Shown = x
+
+        class ShowImplicits4:
+            witness class _anonymous_[X: Show] extends Show[X | Null]:
+                def show(x: X | Null) = if x == None: "null" else: CtxShow(toStr(x))
+
+        class ShowImplicits3 extends ShowImplicits4:
+            witness val _anonymous_ : Show[Product] = ShowAny
+
+        class ShowImplicits2 extends ShowImplicits3:
+            witness val _anonymous_ : Show[ParamInfo] = ShowAny
+
+        class ShowImplicits1 extends ShowImplicits2:
+            witness val _anonymous_ : Show[ImplicitRef] = ShowAny
+            witness val _anonymous_ : Show[Names.Designator] = ShowAny
+            witness val _anonymous_ : Show[util.SrcPos] = ShowAny
+
+        object Show extends ShowImplicits1:
+            inline def apply[A](using inline z: Show[A]): Show[A] = z
+
+            witness class _anonymous_[X: Show] extends Show[Option[X]]:
+                def show(x: Option[X]) = CtxShow(x.map(toStr))
+            end _anonymous_
+
+            witness class _anonymous_[X: Show] extends Show[Seq[X]]:
+                def show(x: Seq[X]) = CtxShow(x.map(toStr))
+
+            witness def _anonymous_[X: Show]: Show[Delay[X]] =
+                new Show:
+                    def show(x: Delay[X]) = CtxShow(c ?=> x(c))
+
+            witness object _anonymous_ extends Show[Seq[Nothing]]:
+                def show(x: Seq[Nothing]) = CtxShow(x)
+
+            witness class _anonymous_[K: Show, V: Show] extends Show[Map[K, V]]:
+                def show(x: Map[K, V]) = CtxShow(x.map((k, v) => s"{toStr(k)} => {toStr(v)}"))
+
+            witness class _anonymous_[H: Show, T <: Tuple: Show] extends Show[H *: T]:
+                def show(x: H *: T) = CtxShow(toStr(x.head) *: toShown(x.tail).asInstanceOf[Tuple])
+
+            witness class _anonymous_[X <: AnyRef: Show] extends Show[SimpleIdentitySet[X]]:
+                def show(x: SimpleIdentitySet[X]) = summon[Show[List[X]]].show(x.toList)
+
+            witness object _anonymous_ extends Show[FlagSet]:
+                def show(x: FlagSet) = x.flagsString
+
+            witness object _anonymous_ extends Show[TypeComparer.ApproxState]:
+                def show(x: TypeComparer.ApproxState) = TypeComparer.ApproxState.Repr.show(x)
+
+            witness object _anonymous_ extends Show[ast.TreeInfo.PurityLevel]:
+                def show(x: ast.TreeInfo.PurityLevel) =
+                    match x:
+                    case ast.TreeInfo.Path: "PurityLevel.Path"
+                    case ast.TreeInfo.Pure: "PurityLevel.Pure"
+                    case ast.TreeInfo.Idempotent: "PurityLevel.Idempotent"
+                    case ast.TreeInfo.Impure: "PurityLevel.Impure"
+                    case ast.TreeInfo.PurePath: "PurityLevel.PurePath"
+                    case ast.TreeInfo.IdempotentPath: "PurityLevel.IdempotentPath"
+                    case _: s"PurityLevel({x.x.toBinaryString})"
+
+            witness object _anonymous_ extends Show[Atoms]:
+                def show(x: Atoms) =
+                    match x:
+                    case Atoms.Unknown: "Unknown"
+                    case Atoms.Range(lo, hi): CtxShow(s"Range({toStr(lo.toList)}, {toStr(hi.toList)})")
+            end _anonymous_
+
+            witness object _anonymous_ extends Show[ast.untpd.Modifiers]:
+                def show(x: ast.untpd.Modifiers) =
+                    CtxShow:
+                        s"Modifiers({toStr(x.flags)}, {toStr(x.privateWithin)}, {toStr(x.annotations)}, {toStr(x.mods)})"
+
+            witness object _anonymous_ extends Show[ast.untpd.Mod]:
+                def show(x: ast.untpd.Mod) = CtxShow(s"Mod({toStr(x.flags)})")
+
+            witness val _anonymous_ : Show[Showable] = ShowAny
+            witness val _anonymous_ : Show[Shown] = ShowAny
+            witness val _anonymous_ : Show[Int] = ShowAny
+            witness val _anonymous_ : Show[Char] = ShowAny
+            witness val _anonymous_ : Show[Boolean] = ShowAny
+            witness val _anonymous_ : Show[Integer] = ShowAny
+            witness val _anonymous_ : Show[Long] = ShowAny
+            witness val _anonymous_ : Show[String] = ShowAny
+            witness val _anonymous_ : Show[Class[?]] = ShowAny
+            witness val _anonymous_ : Show[Throwable] = ShowAny
+            witness val _anonymous_ : Show[StringBuffer] = ShowAny
+            witness val _anonymous_ : Show[StringBuilder] = ShowAny
+            witness val _anonymous_ : Show[CompilationUnit] = ShowAny
+            witness val _anonymous_ : Show[Phases.Phase] = ShowAny
+            witness val _anonymous_ : Show[TyperState] = ShowAny
+            witness val _anonymous_ : Show[Unit] = ShowAny
+            witness val _anonymous_ : Show[config.ScalaVersion] = ShowAny
+            witness val _anonymous_ : Show[io.AbstractFile] = ShowAny
+            witness val _anonymous_ : Show[parsing.Scanners.Scanner] = ShowAny
+            witness val _anonymous_ : Show[util.SourceFile] = ShowAny
+            witness val _anonymous_ : Show[util.Spans.Span] = ShowAny
+            witness val _anonymous_ : Show[{{tasty.TreeUnpickler#OwnerTree}}] = ShowAny
+            witness val _anonymous_ : Show[typer.ForceDegree.Value] = ShowAny
+        end Show
+    end ShownDef
+
+    from ShownDef export Show, Shown
+
+    class StringFormatter(#[protected]# val sc: StringContext):
+        """General purpose string formatter, with the following features:
+
+1. Invokes the `show` extension method on the interpolated arguments.
+2. Sequences can be formatted using the desired separator between two `%` signs,
+   eg `i"myList = (${myList}%, %)"`
+3. Safe handling of multi-line margins. Left margins are stripped on the parts
+   of the string context *before* inserting the arguments. That way, we guard
+   against accidentally treating an interpolated value as a margin."""
+        #[protected]# def showArg(arg: Any)(using Context): String = arg.tryToShow
+
+        private def treatArg(arg: Shown, suffix: String)(using Context): (String, String) =
+            match arg.runCtxShow:
+            case (arg: Seq[_]) if suffix.indexOf("%") == 0 and suffix.indexOf("%", 1) != -1:
+                val end = suffix.indexOf("%", 1)
+                val sep = StringContext.processEscapes(suffix.substring(1, end).nn)
+                (arg.mkString(sep), suffix.substring(end + 1).nn)
+            case (arg: Seq[_]): (arg.map(showArg).mkString("[", ", ", "]"), suffix)
+            case arg: (showArg(arg), suffix)
+
+        def assemble(args: Seq[Shown])(using Context): String =
+            # compatible with CharArrayReader (not StringOps)
+            inline def isLineBreak(c: Char) = c == Chars.LF or c == Chars.FF
+
+            def stripTrailingPart(s: String) =
+                val (pre, post) = s.span(c => not isLineBreak(c))
+                pre + post.stripMargin
+
+            val (prefix, suffixes) =
+                match sc.parts.toList:
+                case head :: tail: (head.stripMargin, tail `map` stripTrailingPart)
+                case Nil: ("", Nil)
+            val (args1, suffixes1) = args.lazyZip(suffixes).map(treatArg(_, _)).unzip
+            new StringContext(*(prefix :: suffixes1.toList)).s(*args1)
+
+    def typeDiff(found: Type, expected: Type)(using Context): (String, String) =
+        """This method will produce a colored type diff from the given arguments.
+The idea is to do this for known cases that are useful and then fall back
+on regular syntax highlighting for the cases which are unhandled.
+
+Please note that if used in combination with `disambiguateTypes` the
+correct `Context` for printing should also be passed when calling the
+method.
+
+@return the (found, expected, changePercentage) with coloring to
+        highlight the difference"""
+        val fnd = found.show
+        val exp = expected.show
+        match DiffUtil.mkColoredTypeDiff(fnd, exp):
+        case (fnd1, exp1, change) if change < 0.5 and ctx.settings.color.value != "never": (fnd1, exp1)
+        case _: (fnd, exp)
+
+    def hl(s: String)(using Context): String = SyntaxHighlighting.highlight(s)
+    """Explicit syntax highlighting"""
+
+    def hlAsKeyword(str: String)(using Context): String =
+        if str.isEmpty or ctx.settings.color.value == "never": str
+        else: s"{SyntaxHighlighting.KeywordColor}{str}{SyntaxHighlighting.NoColor}"
+    """Explicitly highlight a string with the same formatting as used for keywords"""

@@ -1,0 +1,835 @@
+# package dotty.tools.dotc
+# package transform
+import java.io.File
+from java.nio.file import Files, Path
+import ast.tpd
+from ast.tpd import *
+import ast.desugar.TrailingForMap
+import collection.mutable
+import core.Comments.Comment
+from core.Flags import *
+from core.Contexts import Context, ctx, inContext
+import core.DenotTransformers.IdentityDenotTransformer
+from core.Symbols import defn, Symbol, TermSymbol
+import core.Constants.Constant
+import core.NameKinds.DefaultGetterName
+import core.NameOps.isContextFunction
+import core.StdNames.nme
+from core.Types import *
+from core.Decorators import *
+import cc.CapturingOrRetainsType
+from coverage import *
+import typer.LiftImpure
+from util import Property, SourcePosition, SourceFile
+import util.Spans.Span
+import localopt.StringInterpolatorOpt
+import inlines.Inlines
+import scala.util.matching.Regex
+import java.util.regex.Pattern
+
+object LiftCoverage extends LiftImpure:
+    """Lift impure + lift the prefixes for coverage instrumentation."""
+    # Property indicating whether we're currently lifting the arguments of an application
+    private val LiftingArgs = new Property.Key[Boolean]
+    private val SelectedReceiverApply = Property.StickyKey[tpd.Apply]()
+    val CoverageLiftedTemp = Property.StickyKey[Unit]()
+    private inline def liftingArgs(using Context): Boolean = ctx.property(LiftingArgs).contains(True)
+    private def liftingArgsContext(using Context): Context = ctx.fresh.setProperty(LiftingArgs, True)
+
+    private def noLiftArg(arg: tpd.Tree)(using Context): Boolean =
+        match arg:
+        case arg if isUnsafeAssumeSeparate(arg): True
+        case (a: tpd.Apply): a.symbol.`is`(Erased)  # don't lift erased applications, but lift all others
+        case tpd.Block((meth: tpd.DefDef) :: Nil, closure: tpd.Closure) if meth.symbol == closure.meth.symbol and closure.env.forall(noLiftArg):
+            True
+        case tpd.Block(stats, expr): stats.forall(noLiftArg) and noLiftArg(expr)
+        case tpd.Inlined(_, bindings, expr): noLiftArg(expr)
+        case tpd.Typed(expr, _): noLiftArg(expr)
+        case _: super.noLift(arg)
+    """Variant of `noLift` for the arguments of applications.
+To produce the right coverage information (especially in case of exceptions), we must lift:
+- all the applications, except the erased ones"""
+
+    def isUnsafeAssumeSeparate(tree: tpd.Tree)(using Context): Boolean =
+        match tree:
+        case (tree: tpd.Apply):
+            tree.symbol == defn.Caps_unsafeAssumeSeparate or isUnsafeAssumeSeparate(tree.fun)
+        case tpd.Select(qual, _): isUnsafeAssumeSeparate(qual)
+        case tpd.Block(_, expr): isUnsafeAssumeSeparate(expr)
+        case tpd.Inlined(_, _, expr): isUnsafeAssumeSeparate(expr)
+        case tpd.Typed(expr, _): isUnsafeAssumeSeparate(expr)
+        case _: False
+
+    def isCoverageLiftedTemp(sym: Symbol)(using Context): Boolean =
+        sym.defTree.hasAttachment(CoverageLiftedTemp)
+
+    def selectedReceiverApply(tree: tpd.Tree)(using Context): Option[tpd.Apply] =
+        tree.getAttachment(SelectedReceiverApply)
+
+    def markSelectedReceiverApply(tree: tpd.Apply)(using Context): Unit =
+        tree.putAttachment(SelectedReceiverApply, tree)
+
+    override #[protected]# def onLiftedDef(tree: tpd.Tree)(using Context): Unit =
+        tree.putAttachment(CoverageLiftedTemp, ())
+
+    override #[protected]# def liftedRef(lifted: TermSymbol, liftedType: Type, expr: tpd.Tree)(using Context): tpd.Tree =
+        val liftedRef = tpd.ref(lifted.termRef)
+
+        val hasCaptures =
+            liftedType.existsPart:
+                case CapturingOrRetainsType(_, refs): not refs.isAlwaysEmpty
+                case _: False
+
+        if liftingArgs and hasCaptures: tpd.Typed(liftedRef, tpd.TypeTree(liftedType, inferred = True))
+        else: liftedRef
+
+    override def noLift(expr: tpd.Tree)(using Context) =
+        if liftingArgs: noLiftArg(expr) else: isUnsafeAssumeSeparate(expr) or super.noLift(expr)
+
+    override #[protected]# def liftedExprType(expr: tpd.Tree)(using Context): Type =
+        """Coverage runs post-typer, so skip deskolemization and preserve valid skolems."""
+        val tp = expr.tpe
+        if tp.isStable: tp else: tp.widen
+
+    private def markSelectedReceiverDef(defs: mutable.ListBuffer[tpd.Tree], `from`: Int, selectedReceiver: tpd.Apply)(using Context): Unit =
+        if defs.length > `from`:
+            match defs.last:
+            case (stat: tpd.ValDef): stat.putAttachment(SelectedReceiverApply, selectedReceiver)
+            case _: ()
+
+    def liftForCoverage(defs: mutable.ListBuffer[tpd.Tree], tree: tpd.Apply)(using Context) =
+        def recur(tree: tpd.Apply): tpd.Tree =
+            val liftedFun =
+                match tree.fun:
+                case tpd.Select(app: tpd.Apply, name) as sel if selectedReceiverApply(app).nonEmpty:
+                    val selectedReceiver = tpd.cpy.Select(sel)(recur(app), name)
+                    val defsBeforeReceiver = defs.length
+                    val liftedReceiver = liftApp(defs, selectedReceiver)
+                    markSelectedReceiverDef(defs, defsBeforeReceiver, app)
+                    liftedReceiver
+                case _: liftApp(defs, tree.fun)
+
+            val liftedArgs = liftArgs(defs, tree.fun.tpe, tree.args)(using liftingArgsContext)
+            tpd.cpy.Apply(tree)(liftedFun, liftedArgs)
+        end recur
+
+        recur(tree)
+    end liftForCoverage
+
+class InstrumentCoverage extends MacroTransform, IdentityDenotTransformer:
+    """Implements code coverage by inserting calls to scala.runtime.coverage.Invoker
+("instruments" the source code).
+The result can then be consumed by the Scoverage tool."""
+    from InstrumentCoverage import InstrumentedParts, ExcludeMethodFlags
+    override def phaseName = InstrumentCoverage.name
+    override def description = InstrumentCoverage.description
+    # Enabled by argument "-coverage-out OUTPUT_DIR"
+    override def isEnabled(using ctx: Context) = ctx.settings.coverageOutputDir.value.nonEmpty
+    private var coverageExcludeClasslikePatterns: List[Pattern] := Nil
+    private var coverageExcludeFilePatterns: List[Pattern] := Nil
+    private val coverageLocalExclusions: mutable.Map[String, List[Span]] = mutable.Map.empty
+
+    override def runOn(units: List[CompilationUnit])(using ctx: Context): List[CompilationUnit] =
+        val outputPath = ctx.settings.coverageOutputDir.value
+        # Ensure the dir exists (once per batch, not per unit)
+        val dataDir = File(outputPath)
+        val newlyCreated = dataDir.mkdirs()
+        if not newlyCreated:
+            # If the directory existed before, clean measurement files.
+            val files = dataDir.listFiles
+            if files != None: files.filter(_.getName.startsWith("scoverage.measurements.")).foreach(_.delete())
+        # Deserialize previous coverage once at the start
+        val coverageFilePath = Serializer.coverageFilePath(outputPath)
+
+        val previousCoverage =
+            if Files.exists(coverageFilePath): Serializer.deserialize(coverageFilePath) else: Coverage()
+
+        # Initialize coverage patterns once
+        coverageExcludeClasslikePatterns := ctx.settings.coverageExcludeClasslikes.value.map(_.r.pattern)
+        coverageExcludeFilePatterns := ctx.settings.coverageExcludeFiles.value.map(_.r.pattern)
+        # Initialize coverage object
+        ctx.base.coverage := Coverage()
+        ctx.base.coverage.nn.setNextStatementId(previousCoverage.nextStatementId())
+        # Process each unit to extract local coverage exclusions from comments
+        units.foreach: unit =>
+            val excludedSpans = mutable.ListBuffer[Span]()
+            var currentStartingComment: Option[Comment] := `None`
+            unit.comments.foreach:
+                case comment if InstrumentCoverage.scoverageLocalOff.matches(comment.raw) and currentStartingComment.isEmpty:
+                    currentStartingComment := Some(comment)
+                case comment if InstrumentCoverage.scoverageLocalOn.matches(comment.raw):
+                    currentStartingComment.foreach: start =>
+                        currentStartingComment := `None`
+                        excludedSpans += start.span.withEnd(comment.span.end)
+                case _: ()
+            currentStartingComment.foreach(start => excludedSpans += start.span.withEnd(unit.source.length - 1))
+            if excludedSpans.nonEmpty: coverageLocalExclusions(unit.source.path) := excludedSpans.toList
+        # Run the transformation on all units
+        val result = super.runOn(units)
+        # Serialize once at the end with merged coverage
+        val mergedCoverage = Coverage()
+        val currentFiles = units.map(_.source.pathRelativeToSourceRoot)
+        # Add statements from previous coverage that aren't from recompiled files
+        # and whose source files still exist
+        previousCoverage.statements.filterNot: stmt =>
+            val source = stmt.location.sourcePath
+            currentFiles.contains(source)
+            or not Files.exists(Path.of(ctx.settings.sourceroot.value.path).resolve(source))
+        .foreach(mergedCoverage.addStatement)
+        # Add all new statements from this compilation
+        ctx.base.coverage.nn.statements.foreach(mergedCoverage.addStatement)
+        Serializer.serialize(mergedCoverage, outputPath)
+        result
+
+    private def treeSize(tree: Tree)(using Context): Int =
+        var count := 0
+        tree.foreachSubTree(_ => count += 1)
+        count
+
+    private def isClassIncluded(sym: Symbol)(using Context): Boolean =
+        val fqn = sym.fullName.toText(ctx.printerFn(ctx)).show
+        coverageExcludeClasslikePatterns.isEmpty
+        or not coverageExcludeClasslikePatterns.exists(_.matcher(fqn).matches)
+
+    private def isFileIncluded(file: SourceFile)(using Context): Boolean =
+        val normalizedPath = file.path.replace(".scala", "")
+        coverageExcludeFilePatterns.isEmpty
+        or not coverageExcludeFilePatterns.exists(_.matcher(normalizedPath).matches)
+
+    private def isTreeExcluded(tree: Tree)(using Context): Boolean =
+        val sourceFile = ctx.source.path
+        coverageLocalExclusions.get(sourceFile).exists: excludedSpans =>
+            excludedSpans.exists(_.contains(tree.span))
+
+    override #[protected]# def newTransformer(using Context) =
+        CoverageTransformer(ctx.settings.coverageOutputDir.value)
+
+    private class CoverageTransformer(outputPath: String) extends Transformer:
+        """Transforms trees to insert calls to Invoker.invoked to compute the coverage when the code is called"""
+        private val ConstOutputPath = Constant(outputPath)
+
+        private def echoSkippedLargeTreeCoverage(tree: MemberDef, subject: String, nodeCount: Int)(using Context): Unit =
+            report.echo(
+                s"Skipping coverage instrumentation for large {subject} ({nodeCount} tree nodes exceeds threshold {InstrumentCoverage.MaxInstrumentableTreeNodes}); compilation will continue but no coverage data will be recorded for it.",
+                tree.srcPos,
+            )
+
+        private def invokeCall(id: Int, span: Span)(using Context): Apply =
+            ref(defn.InvokedMethodRef).withSpan(span).appliedToArgs(Literal(Constant(id)) :: Literal(ConstOutputPath) :: Nil).withSpan(span).asInstanceOf[Apply]
+        """Generates the tree for:
+```
+Invoker.invoked(id, DIR)
+```
+where DIR is the _outputPath_ defined by the coverage settings."""
+
+        private def recordStatement(tree: Tree, pos: SourcePosition, branch: Boolean)(using ctx: Context): Int =
+            """Records information about a new coverable statement. Generates a unique id for it.
+
+@param tree the tree to add to the coverage report
+@param pos the position to save in the report
+@param branch true if it's a branch (branches are considered differently by most coverage analysis tools)
+@param ctx the current context
+@return the statement's id"""
+            val id = ctx.base.coverage.nn.nextStatementId()
+            val sourceFile = pos.source
+
+            # +1 to account for the line number starting at 1
+            # the internal line number is 0-based, see SourceFile.scala
+
+            # TODO: figure out why pos.end can be out of range, e.g., in `tests/run/targetName-modules-2`
+            val statement =
+                Statement(location = Location(tree, sourceFile), id = id, start = pos.start, end = pos.end, line = pos.line + 1, desc = locally:
+                    val textContent = sourceFile.textContent()
+                    textContent.substring(pos.start, if pos.end < textContent.length: pos.end else: textContent.length)
+                , symbolName = tree.symbol.name.toSimpleName.show, treeName = tree.getClass.getSimpleName, branch, ignored = isTreeExcluded(tree))
+
+            ctx.base.coverage.nn.addStatement(statement)
+            id
+
+        private def createInvokeCall(tree: Tree, pos: SourcePosition, branch: Boolean = False)(using Context): Apply =
+            """Adds a new statement to the current `Coverage` and creates a corresponding call
+to `Invoker.invoke` with its id, and the given position.
+
+Note that the entire tree won't be saved in the coverage analysis, only some
+data related to the tree is recorded (e.g. its type, its parent class, ...).
+
+@param tree the tree to add to the coverage report
+@param pos the position to save in the report
+@param branch true if it's a branch
+@return the tree corresponding to the call to `Invoker.invoke`"""
+            val statementId = recordStatement(tree, pos, branch)
+            val span = pos.span.toSynthetic
+            invokeCall(statementId, span)
+
+        private def erasedParamStatuses(app: Apply)(using Context): List[Boolean] =
+            match app.fun.tpe.widen:
+            case (mt: MethodType) if mt.hasErasedParams: mt.paramErasureStatuses
+            case _: Nil
+
+        private def transformApplyArgs(trees: List[Tree], erasedArgs: List[Boolean] = Nil)(using Context): List[Tree] =
+            if allConstArgs(trees): trees
+            elif erasedArgs.isEmpty: transform(trees)
+            else: trees.lazyZip(erasedArgs).map((arg, isErased) => if isErased: arg else: transform(arg))
+
+        private def transformInnerApply(tree: Tree)(using Context): Tree =
+            match tree:
+            case (a: Apply) if a.fun.symbol == defn.StringContextModule_apply: a
+            case (a: Apply):
+                cpy.Apply(a)(transformInnerApply(a.fun), transformApplyArgs(a.args, erasedParamStatuses(a)))
+            case (a: TypeApply): cpy.TypeApply(a)(transformInnerApply(a.fun), transformApplyArgs(a.args))
+            case (s: Select): cpy.Select(s)(transformInnerApply(s.qualifier), s.name)
+            case (i: (Ident | This)): i
+            case (t: Typed): cpy.Typed(t)(transformInnerApply(t.expr), t.tpt)
+            case other: transform(other)
+
+        private def allConstArgs(args: List[Tree]) =
+            args.forall(arg => arg.isInstanceOf[Literal] or arg.isInstanceOf[Ident])
+
+        private def withSelectedReceiverProbes(stats: List[Tree])(using Context): List[Tree] =
+            stats.flatMap: stat =>
+                match LiftCoverage.selectedReceiverApply(stat):
+                case Some(app): createInvokeCall(app, app.sourcePos) :: stat :: Nil
+                case _: stat :: Nil
+
+        private def tryInstrument(tree: Apply)(using Context): InstrumentedParts =
+            if usesConstructorOnly(tree): InstrumentedParts.notCovered(tree)
+            elif LiftCoverage.isUnsafeAssumeSeparate(tree):
+                val transformed =
+                    cpy.Apply(tree)(
+                        transformInnerApply(tree.fun),
+                        transformApplyArgs(tree.args, erasedParamStatuses(tree)),
+                    )
+
+                InstrumentedParts.notCovered(transformed)
+            elif canInstrumentApply(tree):
+                # Create a call to Invoker.invoked(coverageDirectory, newStatementId)
+                val coverageCall = createInvokeCall(tree, tree.sourcePos)
+
+                # Transform args and fun, i.e. instrument them if needed (and if possible)
+                val app =
+                    if tree.fun.symbol `eq` defn.throwMethod: tree
+                    else:
+                        cpy.Apply(tree)(
+                            transformInnerApply(tree.fun),
+                            transformApplyArgs(tree.args, erasedParamStatuses(tree)),
+                        )
+
+                if needsLift(app):
+                    # Lifts the arguments. Note that if only one argument needs to be lifted, we lift them all.
+                    # Also, tree.fun can be lifted too.
+                    # See LiftCoverage for the internal working of this lifting.
+                    val liftedDefs = mutable.ListBuffer[Tree]()
+                    val liftedApp = LiftCoverage.liftForCoverage(liftedDefs, app)
+
+                    val prefix =
+                        if tree.hasAttachment(TrailingForMap): liftedDefs.toList
+                        else: withSelectedReceiverProbes(liftedDefs.toList)
+
+                    InstrumentedParts(prefix, coverageCall, liftedApp)
+                else: InstrumentedParts.singleExpr(coverageCall, app)
+                # Instrument without lifting
+            else:
+                # Transform recursively but don't instrument the tree itself
+                val transformed =
+                    cpy.Apply(tree)(
+                        transformInnerApply(tree.fun),
+                        transformApplyArgs(tree.args, erasedParamStatuses(tree)),
+                    )
+
+                InstrumentedParts.notCovered(transformed)
+        """Tries to instrument an `Apply`.
+These "tryInstrument" methods are useful to tweak the generation of coverage instrumentation,
+in particular in `case TypeApply` in the [[transform]] method.
+
+@param tree the tree to instrument
+@return instrumentation result, with the preparation statement, coverage call and tree separated"""
+        end tryInstrument
+
+        private def usesConstructorOnly(tree: Tree)(using Context): Boolean =
+            tree.existsSubTree:
+                case (ref: RefTree): ref.symbol.hasAnnotation(defn.ConstructorOnlyAnnot)
+                case _: False
+
+        private def tryInstrument(tree: Ident)(using Context): InstrumentedParts =
+            val sym = tree.symbol
+            if canInstrumentParameterless(sym):
+                # call to a local parameterless method f
+                val coverageCall = createInvokeCall(tree, tree.sourcePos)
+                InstrumentedParts.singleExpr(coverageCall, tree)
+            else: InstrumentedParts.notCovered(tree)
+
+        private def tryInstrument(tree: Literal)(using Context): InstrumentedParts =
+            val coverageCall = createInvokeCall(tree, tree.sourcePos)
+            InstrumentedParts.singleExpr(coverageCall, tree)
+
+        private def tryInstrument(tree: Select)(using Context): InstrumentedParts =
+            val sym = tree.symbol
+            val transformedQual = transform(tree.qualifier)
+
+            val qual =
+                if tree.qualifier.symbol.exists and canInstrumentParameterless(tree.qualifier.symbol):
+                    transformedQual
+                else: transformedQual.ensureConforms(tree.qualifier.tpe)
+
+            val transformed = cpy.Select(tree)(qual, tree.name)
+            if canInstrumentParameterless(sym):
+                # call to a parameterless method
+                val coverageCall = createInvokeCall(tree, tree.sourcePos)
+                InstrumentedParts.singleExpr(coverageCall, transformed)
+            else: InstrumentedParts.notCovered(transformed)
+
+        private def tryInstrument(tree: Tree)(using Context): InstrumentedParts =
+            match tree:
+            case (t: Apply): tryInstrument(t)
+            case (t: Ident): tryInstrument(t)
+            case (t: Literal): tryInstrument(t)
+            case (t: Select): tryInstrument(t)
+            case _: InstrumentedParts.notCovered(transform(tree))
+        """Generic tryInstrument"""
+
+        private def transformBranch(tree: Tree)(using Context): Tree =
+            transformBranchWithInherited(tree, inheritedProbes = Nil)
+        """Transforms and instruments a branch if it's non-empty.
+If the tree is empty, return itself and don't instrument."""
+
+        # - If t.isEmpty then `transform(t) == t` always hold,
+        #   so we can avoid calling transform in that case.
+        private def transformBranchWithInherited(tree: Tree, inheritedProbes: List[Apply])(using Context): Tree =
+            if tree.isEmpty: tree
+            else:
+                val transformed = transform(tree)
+                val coverageCall = createInvokeCall(tree, tree.sourcePos, branch = True)
+                val allProbes = inheritedProbes :+ coverageCall
+                match allProbes:
+                case single :: Nil: InstrumentedParts.singleExprTree(single, transformed)
+                case multiple: InstrumentCoverage.blockWithExprSpan(multiple, transformed)
+        """Like [[transformBranch]], but runs `inheritedProbes` before the branch probe
+and the transformed body. Used for sub-cases: ancestor case-arm probes are
+emitted at the same successful leaves; see [[instrumentSubMatchWithProbes]]."""
+
+        private def transformCondition(tree: Tree)(using Context): Tree =
+            match tree:
+            case Literal(Constant(_: Boolean)): tree
+            case _: transform(tree)
+
+        override def transform(tree: Tree)(using Context): Tree =
+            inContext(transformCtx(tree)):
+                #[ necessary to position inlined code properly ]# match tree:
+                # simple cases
+                case (tree: (Import | Export | This | Super | New)): tree
+                case tree if tree.isEmpty or tree.isType: tree  # empty Thicket, Ident (referring to a type), TypeTree, ...
+                case tree if not tree.span.exists or tree.span.isZeroExtent: tree  # no meaningful position
+                case (tree: ValDef) if not tree.rhs.isEmpty and treeSize(tree.rhs) > InstrumentCoverage.MaxInstrumentableTreeNodes:
+                    echoSkippedLargeTreeCoverage(tree, s"value initializer `{tree.name.show}`", treeSize(tree.rhs))
+                    tree
+                case (tree: Literal):
+                    val rest = tryInstrument(tree).toTree
+                    rest
+                # identifier
+                case (tree: Ident): tryInstrument(tree).toTree
+                # branches
+                case (tree: If):
+                    cpy.If(tree)(
+                        cond = transformCondition(tree.cond),
+                        thenp = transformBranch(tree.thenp),
+                        elsep = transformBranch(tree.elsep),
+                    )
+                case (tree: Try):
+                    cpy.Try(tree)(
+                        expr = transformBranch(tree.expr),
+                        cases = tree.cases.map(transformCaseDef),
+                        finalizer = transformBranch(tree.finalizer),
+                    )
+                # f(args)
+                case (tree: Apply): tryInstrument(tree).toTree
+                # (fun)[args]
+                case TypeApply(fun, args):
+                    # Here is where `InstrumentedParts` becomes useful!
+                    # We extract its components and act carefully.
+                    val InstrumentedParts(pre, coverageCall, expr) = tryInstrument(fun)
+                    # `fun` cannot be instrumented and `args` is a type, but `expr` may have been transformed
+
+                    # expr[T] shouldn't be transformed to:
+                    # {invoked(...), expr}[T]
+                    #
+                    # but to:
+                    # {invoked(...), expr[T]}
+                    #
+                    # This is especially important for trees like (expr[T])(args),
+                    # for which the wrong transformation crashes the compiler.
+                    # See tests/coverage/pos/PolymorphicExtensions.scala
+                    if coverageCall.isEmpty: cpy.TypeApply(tree)(expr, args)
+                    else: InstrumentCoverage.blockWithExprSpan(pre :+ coverageCall, cpy.TypeApply(tree)(expr, args))
+                # a.b
+                case (tree: Select): tryInstrument(tree).toTree
+                case (tree: CaseDef): transformCaseDef(tree)
+                case (tree: ValDef) if tree.symbol.`is`(Inline): tree  # transforming inline vals will result in `inline value must be pure` errors
+                case (tree: ValDef):
+                    val rhs = if tree.symbol.isEffectivelyErased: tree.rhs else: transform(tree.rhs)
+                    cpy.ValDef(tree)(rhs = rhs)
+                case (tree: DefDef): transformDefDef(tree)
+                # Use transformStats (not transform) to process statements with updated context.
+                # This ensures language imports like `scala.language.unsafeNulls` are properly
+                # processed for subsequent statements in the package.
+                case (tree: PackageDef):
+                    if isFileIncluded(tree.srcPos.sourcePos.source) and isClassIncluded(tree.symbol):
+                        cpy.PackageDef(tree)(tree.pid, transformStats(tree.stats, tree.symbol))
+                    else: tree
+                case (tree: TypeDef):
+                    if isFileIncluded(tree.srcPos.sourcePos.source) and isClassIncluded(tree.symbol):
+                        super.transform(tree)
+                    else: tree
+                # only transform the rhs
+                case (tree: Assign):
+                    if tree.lhs.symbol.`is`(Erased): tree else: cpy.Assign(tree)(tree.lhs, transform(tree.rhs))
+                # only transform the expr, because `from` is a "pointer"
+                # to the enclosing method, not a tree to instrument.
+                case (tree: Return): cpy.Return(tree)(expr = transform(tree.expr), `from` = tree.`from`)
+                # only transform:
+                # - the arguments of the `Apply` trees in the parents
+                # - the template body
+                case (tree: Template):
+                    cpy.Template(tree)(
+                        transformSub(tree.constr),
+                        transformTemplateParents(tree.parents)(using ctx.superCallContext),
+                        tree.derived,
+                        tree._self_,
+                        transformStats(tree.body, tree.symbol),
+                    )
+                # Inlined code contents might come from another file (or project),
+                # which means that we cannot clearly designate which part of the inlined code
+                # was run using the API we are given.
+                # At best, we can show that the Inlined tree itself was reached.
+                # Additionally, Scala 2's coverage ignores macro calls entirely,
+                # so let's do that here too, also for regular inlined calls.
+                case (tree: Inlined): tree
+                # For everything else just recurse and transform
+                case _: super.transform(tree)
+
+        private def transformDefDef(tree: DefDef)(using Context): DefDef =
+            """Transforms a `def lhs = rhs` and instruments its body (rhs).
+
+The rhs is always transformed recursively.
+
+If possible, a coverage call is inserted at the beginning of the body
+(never outside of the DefDef tree). Therefore, this method always returns a `DefDef`.
+Thanks to this, it doesn't need to be wrapped in an`InstrumentedParts`."""
+            val sym = tree.symbol
+            # Inline and erased definitions will not be in the generated code and therefore do not need to be instrumented.
+            # (Note that a retained inline method will have a `$retained` variant that will be instrumented.)
+            if sym.isOneOf(Inline | Erased): tree
+            elif not tree.rhs.isEmpty and treeSize(tree.rhs) > InstrumentCoverage.MaxInstrumentableTreeNodes:
+                echoSkippedLargeTreeCoverage(tree, s"method body `{tree.name.show}`", treeSize(tree.rhs))
+                tree
+            else:
+                # Only transform the params (for the default values) and the rhs, not the name and tpt.
+                val transformedParamss = transformParamss(tree.paramss)
+
+                # If the body can be instrumented, do it (i.e. insert a "coverage call" at the beginning)
+                # This is useful because methods can be stored and called later, or called by reflection,
+                # and if the rhs is too simple to be instrumented (like `def f = this`),
+                # the method won't show up as covered if we don't insert a call at its beginning.
+                val transformedRhs =
+                    if tree.rhs.isEmpty: tree.rhs
+                    elif sym.isClassConstructor: instrumentSecondaryCtor(tree)
+                    elif not sym.isOneOf(Accessor | Artifact | Synthetic) and not LiftCoverage.isUnsafeAssumeSeparate(tree.rhs):
+                        instrumentBody(tree, transform(tree.rhs))
+                    else: transform(tree.rhs)
+
+                cpy.DefDef(tree)(tree.name, transformedParamss, tree.tpt, transformedRhs)
+
+        private def caseDefUserEndPos(cdef: CaseDef)(using Context): SourcePosition =
+            """Span for coverage UI: end at the guard if present, else the pattern."""
+            val pat = cdef.pat
+            val guard = cdef.guard
+            val friendlyEnd = if guard.span.exists: guard.span.end else: pat.span.end
+            cdef.sourcePos(using ctx).withSpan(cdef.span.withEnd(friendlyEnd))
+
+        private def instrumentSubMatchWithProbes(sm: SubMatch, inheritedProbes: List[Apply])(using Context): SubMatch =
+            """Re-instrument a [[SubMatch]] while keeping it a direct sub-match tree.
+Downstream, [[dotty.tools.dotc.transform.PatternMatcher]] matches on
+`CaseDef.body: SubMatch` and [[CaseDef.maybePartial]] checks `isInstanceOf[SubMatch]`;
+wrapping the body in a [[Block]] (as in [[transformBranch]]) would break that.
+
+Branch coverage for each case arm is recorded by `inheritedProbes` plus, for each
+sub-case, a probe for that arm; we attach those probes to successful sub-match leaves
+so they do not run when a partial sub-match falls through to the next outer case."""
+            val newSelector = transform(sm.selector)
+            val newCases = sm.cases.map(cdef => transformSubMatchCaseDef(cdef, inheritedProbes))
+            cpy.Match(sm)(newSelector, newCases).asInstanceOf[SubMatch]
+
+        private def transformSubMatchCaseDef(cdef: CaseDef, inheritedProbes: List[Apply])(using Context): CaseDef =
+            val pos = caseDefUserEndPos(cdef)
+            val transformedGuard = transform(cdef.guard)
+
+            val newBody: Tree =
+                match cdef.body:
+                case (sm: SubMatch):
+                    val p = createInvokeCall(sm, pos, branch = True)
+                    instrumentSubMatchWithProbes(sm, p :: inheritedProbes)
+                case b: transformBranchWithInherited(b, inheritedProbes)
+
+            cpy.CaseDef(cdef)(cdef.pat, transformedGuard, newBody)
+
+        private def transformCaseDef(tree: CaseDef)(using Context): CaseDef =
+            """Transforms a `case ...` and instruments the parts that can be."""
+            val pat = tree.pat
+            val guard = tree.guard
+            val pos = caseDefUserEndPos(tree)
+            # recursively transform the guard, but keep the pat
+            val transformedGuard = transform(guard)
+
+            # Sub-case bodies are [[SubMatch]]: keep that shape; see [[instrumentSubMatchWithProbes]].
+            val instrumentedBody: Tree =
+                match tree.body:
+                case (sm: SubMatch):
+                    val p = createInvokeCall(sm, pos, branch = True)
+                    instrumentSubMatchWithProbes(sm, p :: Nil)
+                case b: transformBranch(b)
+
+            cpy.CaseDef(tree)(pat, transformedGuard, instrumentedBody)
+
+        private def transformTemplateParents(parents: List[Tree])(using Context): List[Tree] =
+            """Transforms the parents of a Template."""
+            def transformParent(parent: Tree): Tree =
+                match parent:
+                case (tree: Apply):
+                    cpy.Apply(tree)(tree.fun, transformApplyArgs(tree.args, erasedParamStatuses(tree)))
+                # args are types, instrument the fun with transformParent
+                case (tree: TypeApply): cpy.TypeApply(tree)(transformParent(tree.fun), tree.args)
+                # should always be a TypeTree, nothing to instrument
+                case other: other
+
+            parents.mapConserve(transformParent)
+
+        #[ recurse on closures, so that we insert the call at the leaf:
+
+           def g: (a: Ta) ?=> (b: Tb) = {
+             // nothing here             <-- not here!
+             def $anonfun(using a: Ta) =
+               Invoked.invoked(id, DIR)  <-- here
+               <userCode>
+             closure($anonfun)
+           }
+        ]#
+        private def instrumentBody(parent: DefDef, body: Tree)(using Context): Tree =
+            match body:
+            case Block((meth: DefDef) :: Nil, closure: Closure) as b if meth.symbol == closure.meth.symbol and defn.isContextFunctionType(body.tpe):
+                val instr = cpy.DefDef(meth)(rhs = instrumentBody(parent, meth.rhs))
+                cpy.Block(b)(instr :: Nil, closure)
+            case _:
+                # compute user-friendly position to highlight more text in the coverage UI
+                val namePos = parent.namePos
+                val pos = namePos.withSpan(namePos.span.withStart(parent.span.start))
+                # record info and insert call to Invoker.invoked
+                val coverageCall = createInvokeCall(parent, pos)
+                InstrumentedParts.singleExprTree(coverageCall, body)
+        """Instruments the body of a DefDef. Handles corner cases.
+Given a DefDef f like this:
+```
+def f(params) = rhs
+```
+
+It generally inserts a "coverage call" before rhs:
+```
+def f(params) =
+  Invoker.invoked(id, DIR)
+  rhs
+```
+
+But in some cases (e.g. closures), this would be invalid (see the comment below),
+and the call is inserted at another place."""
+
+        private def instrumentSecondaryCtor(ctorDef: DefDef)(using Context): Tree =
+            """Instruments the body of a secondary constructor DefDef.
+
+We must preserve the delegate constructor call as the first statement of
+the rhs Block, otherwise `HoistSuperArgs` will not be happy (see #17042)."""
+            # compute position like in instrumentBody
+            val namePos = ctorDef.namePos
+            val pos = namePos.withSpan(namePos.span.withStart(ctorDef.span.start))
+            val coverageCall = createInvokeCall(ctorDef, pos)
+            match ctorDef.rhs:
+            case Block(delegateCtorCall :: stats, expr: Literal) as b:
+                cpy.Block(b)(transform(delegateCtorCall) :: coverageCall :: stats.mapConserve(transform), expr)
+            case rhs: cpy.Block(rhs)(transform(rhs) :: coverageCall :: Nil, unitLiteral)
+        end instrumentSecondaryCtor
+
+        private def needsLift(tree: Apply)(using Context): Boolean =
+            """Checks if the apply needs a lift in the coverage phase.
+In case of a nested application, we have to lift all arguments
+Example:
+```
+def T(x:Int)(y:Int)
+T(f())(1)
+```
+should not be changed to {val $x = f(); T($x)}(1) but to {val $x = f(); val $y = 1; T($x)($y)}"""
+            def hasSelectedApply(fun: Tree): Boolean =
+                match fun:
+                case Select(app: Apply, _):
+                    val nestedNeedsProbe = hasSelectedApply(app.fun)
+                    val needsProbe = selectedReceiverNeedsProbe(app)
+                    if needsProbe: LiftCoverage.markSelectedReceiverApply(app)
+                    nestedNeedsProbe or needsProbe
+                case TypeApply(fn, _): hasSelectedApply(fn)
+                case _: False
+            end hasSelectedApply
+
+            def applicationEvaluationNeedsLift(tree: Apply): Boolean =
+                val fun = tree.fun
+
+                val nestedApplyNeedsLift =
+                    match fun:
+                    case (a: Apply): applicationEvaluationNeedsLift(a)
+                    case _: False
+
+                nestedApplyNeedsLift
+                or not isUnliftableFun(fun) and not tree.args.isEmpty and not tree.args.forall(LiftCoverage.noLift)
+            end applicationEvaluationNeedsLift
+
+            def selectedReceiverNeedsProbe(tree: Apply): Boolean =
+                not LiftCoverage.isUnsafeAssumeSeparate(tree) and canInstrumentApply(tree)
+                and applicationEvaluationNeedsLift(tree)
+            end selectedReceiverNeedsProbe
+
+            def isShortCircuitedOp(sym: Symbol) = sym == defn.Boolean_&& or sym == defn.Boolean_||
+
+            def isUnliftableFun(fun: Tree) =
+                #[
+                 * We don't want to lift a || getB(), to avoid calling getB if a is true.
+                 * Same idea with a && getB(): if a is false, getB shouldn't be called.
+                 *
+                 * On top of that, the `s`, `f` and `raw` string interpolators are special-cased
+                 * by the compiler and will disappear in phase StringInterpolatorOpt, therefore
+                 * they shouldn't be lifted.
+                ]#
+                val sym = fun.symbol
+                sym.exists
+                and (isShortCircuitedOp(sym) or StringInterpolatorOpt.isCompilerIntrinsic(sym) or sym == defn.Object_synchronized or isContextFunctionApply(fun))
+            end isUnliftableFun
+
+            val fun = tree.fun
+
+            val nestedApplyNeedsLift =
+                match fun:
+                case (a: Apply): needsLift(a)
+                case _: False
+
+            nestedApplyNeedsLift
+            or not isUnliftableFun(fun) and (not tree.hasAttachment(TrailingForMap) and hasSelectedApply(fun) or not tree.args.isEmpty and not tree.args.forall(LiftCoverage.noLift))
+        end needsLift
+
+        private def isContextFunctionApply(fun: Tree)(using Context): Boolean =
+            match fun:
+            case Select(prefix, nme.apply): defn.isContextFunctionType(prefix.tpe.widen)
+            case _: False
+
+        private def canInstrumentApply(tree: Apply)(using Context): Boolean =
+            """Check if an Apply can be instrumented. Prevents this phase from generating incorrect code."""
+            def isSecondaryCtorDelegateCall(fun: Tree): Boolean =
+                match fun:
+                case Select(This(_), nme.CONSTRUCTOR): True
+                case Apply(fn, _): isSecondaryCtorDelegateCall(fn)
+                case TypeApply(fn, _): isSecondaryCtorDelegateCall(fn)
+                case _: False
+
+            val sym = tree.symbol
+            not sym.isOneOf(ExcludeMethodFlags) and not isCompilerIntrinsicMethod(sym) and sym != defn.Caps_unsafeDiscardUses and not (sym.isClassConstructor and isSecondaryCtorDelegateCall(tree.fun)) and not sym.name.`is`(DefaultGetterName) and:  # https://github.com/scala/scala3/issues/20255
+                match tree.typeOpt:
+                #[ If the last expression in a block is a context function, we'll try to
+                   summon its arguments at the current point, even if the expected type
+                   is a function application. Therefore, this is not valid:
+                  ```
+                  def f = (t: Exception) ?=> (c: String) ?=> result
+
+                  ({
+                    invoked()
+                    f(using e)
+                  })(using s)
+                  ```
+                ]#
+                case AppliedType(tycon: NamedType, _): not tycon.name.isContextFunction
+                #[ def f(a: Ta)(b: Tb)
+                   f(a)(b)
+
+                   Here, f(a)(b) cannot be rewritten to {invoked();f(a)}(b)
+                ]#
+                case (m: MethodType): False
+                case _: True
+
+        private def canInstrumentParameterless(sym: Symbol)(using Context): Boolean =  # exclude context functions like in canInstrumentApply
+            sym.`is`(Method, butNot = ExcludeMethodFlags) and sym.info.isParameterless and not isCompilerIntrinsicMethod(sym) and not sym.info.typeSymbol.name.isContextFunction
+            and not sym.name.`is`(DefaultGetterName)
+        """Is this the symbol of a parameterless method that we can instrument?
+Note: it is crucial that `asInstanceOf` and `isInstanceOf`, among others,
+do NOT get instrumented, because that would generate invalid code and crash
+in post-erasure checking."""
+        # https://github.com/scala/scala3/issues/20255
+
+        private def isCompilerIntrinsicMethod(sym: Symbol)(using Context): Boolean =
+            """Does sym refer to a "compiler intrinsic" method, which only exist during compilation,
+like Any.isInstanceOf?
+If this returns true, the call shouldn't be instrumented."""
+            val owner = sym.maybeOwner
+            owner.exists
+            and ((owner.eq(defn.AnyClass) and (sym == defn.Any_asInstanceOf or sym == defn.Any_isInstanceOf)) or owner.maybeOwner == defn.CompiletimePackageClass)
+
+object InstrumentCoverage:
+    val name: String = "instrumentCoverage"
+    val description: String = "instrument code for coverage checking"
+    val ExcludeMethodFlags: FlagSet = Artifact | Erased
+
+    val MaxInstrumentableTreeNodes: Int = 3000
+    """Maximum number of tree nodes in a method body for coverage instrumentation.
+Beyond this threshold, the instrumented bytecode risks exceeding the JVM's 64KB
+method size limit. The per-statement overhead of `Invoker.invoked()` is ~15 bytes,
+so roughly half of the tree nodes in a large body would each add that overhead."""
+
+    val scoverageLocalOn: Regex = "^\\s*//\\s*\\$COVERAGE-ON\\$".r
+    val scoverageLocalOff: Regex = "^\\s*//\\s*\\$COVERAGE-OFF\\$".r
+
+    def isCoverageProbe(tree: Tree)(using Context): Boolean =
+        match tree:
+        case Apply(fun, Literal(Constant(_: Int)) :: Literal(Constant(_: String)) :: Nil):
+            fun.symbol == defn.InvokedMethodRef.symbol
+        case _: False
+    """Coverage probes are synthetic bookkeeping calls that should be transparent to
+later warning logic and should not steal source positions from the user tree
+they wrap."""
+
+    def stripLeadingCoverage(tree: Tree)(using Context): Tree =
+        match tree:
+        case Typed(expr, _): stripLeadingCoverage(expr)
+        case Inlined(_, Nil, expr): stripLeadingCoverage(expr)
+        case Block(stats, expr) if stats.forall(isCoverageProbe): stripLeadingCoverage(expr)
+        case _: tree
+    """Remove leading synthetic coverage wrappers to recover the user-written tree."""
+
+    def blockWithExprSpan(stats: List[Tree], expr: Tree)(using Context): Tree =
+        Block(stats, expr).withSpan(expr.span)
+    """Keep wrapper blocks pointed at the wrapped expression span so later warnings
+still highlight user code instead of synthetic `Invoker.invoked` scaffolding."""
+
+    case class InstrumentedParts(pre: List[Tree], invokeCall: Apply | {EmptyTree}, expr: Tree):
+        """An instrumented Tree, in 3 parts.
+@param pre preparation code, e.g. lifted arguments. May be empty.
+@param invokeCall call to Invoker.invoked(dir, id), or an empty tree.
+@param expr the instrumented expression, executed just after the invokeCall"""
+        require(
+            pre.isEmpty or (pre.nonEmpty and not invokeCall.isEmpty),
+            "if pre isn't empty then invokeCall shouldn't be empty",
+        )
+
+        def toTree(using Context): Tree =
+            if invokeCall.isEmpty: expr
+            elif pre.isEmpty: blockWithExprSpan(invokeCall :: Nil, expr)
+            else: blockWithExprSpan(pre :+ invokeCall, expr)
+        """Turns this into an actual Tree."""
+
+    object InstrumentedParts:
+        def notCovered(expr: Tree) = InstrumentedParts(Nil, EmptyTree, expr)
+        def singleExpr(invokeCall: Apply, expr: Tree) = InstrumentedParts(Nil, invokeCall, expr)
+
+        def singleExprTree(invokeCall: Apply, expr: Tree)(using Context): Tree =
+            blockWithExprSpan(invokeCall :: Nil, expr)
+        """Shortcut for `singleExpr(call, expr).toTree`"""

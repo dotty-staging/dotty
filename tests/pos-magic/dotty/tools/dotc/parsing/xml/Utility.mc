@@ -1,0 +1,131 @@
+# package dotty.tools.dotc
+# package parsing
+# package xml
+import scala.collection.mutable
+
+object Utility:
+    """The `Utility` object provides utility functions for processing instances
+of bound and not bound XML classes, as well as escaping text nodes.
+
+@author Burak Emir"""
+    import util.Chars.SU
+    private val unescMap = Map(("lt", "<"), ("gt", ">"), ("amp", "&"), ("quot", "\""), ("apos", "'"))
+
+    private def unescape(ref: String, s: StringBuilder): StringBuilder | Null =
+        ((unescMap `get` ref) `map` (s `append` _)).orNull
+    """Appends unescaped string to `s`, `amp` becomes `&amp;`,
+`lt` becomes `&lt;` etc..
+
+@return    `'''null'''` if `ref` was not a predefined entity."""
+
+    def parseAttributeValue[T](value: String, text: String => T, entityRef: String => T): List[T] =
+        val sb = new StringBuilder
+        var rfb: StringBuilder | Null := None
+        val nb = new mutable.ListBuffer[T]
+        val it = value.iterator
+        while (it.hasNext):
+            var c := it.next()
+            # entity! flush buffer into text node
+            if (c == "&"):
+                c := it.next()
+                if (c == "#"):
+                    c := it.next()
+
+                    val theChar =
+                        parseCharRef(
+                            () => c,
+                            () => c := it.next(),
+                            s => raise new RuntimeException(s),
+                            s => raise new RuntimeException(s),
+                        )
+
+                    sb.append(theChar)
+                else:
+                    if (rfb `eq` None): rfb := new StringBuilder
+                    rfb `append` c
+                    c := it.next()
+                    while (c != ";"):
+                        rfb.append(c)
+                        c := it.next()
+                    val ref = rfb.toString()
+                    rfb.clear()
+                    match unescape(ref, sb):
+                    case None:
+                        if (not sb.isEmpty):  # flush buffer
+                            nb += text(sb.toString())
+                            sb.clear()
+                        nb += entityRef(ref)  # add entityref
+                    case _: ()
+            else: sb `append` c
+        if (not sb.isEmpty): #[ flush buffer ]# nb += text(sb.toString())
+        nb.toList
+
+    def parseCharRef(ch: () => Char, nextch: () => Unit, reportSyntaxError: String => Unit, reportTruncatedError: String => Unit): String =
+        """{{{
+  CharRef ::= "&amp;#" '0'..'9' {'0'..'9'} ";"
+            | "&amp;#x" '0'..'9'|'A'..'F'|'a'..'f' { hexdigit } ";"
+}}}
+See [66]"""
+        val hex = ch() == "x"
+        if (hex): nextch()
+        val base = if (hex): 16 else: 10
+        var i := 0
+        while (ch() != ";"):
+            match ch():
+            case "0" | "1" | "2" | "3" | "4" | "5" | "6" | "7" | "8" | "9": i := i * base + ch().asDigit
+            case "a" | "b" | "c" | "d" | "e" | "f" | "A" | "B" | "C" | "D" | "E" | "F":
+                if (not hex):
+                    reportSyntaxError("hex char not allowed in decimal char ref\n" + "Did you mean to write &#x ?")
+                else: i := i * base + ch().asDigit
+            case SU: reportTruncatedError("")
+            case _: reportSyntaxError("character '" + ch() + "' not allowed in char ref\n")
+            nextch()
+        new String(Array(i), 0, 1)
+
+    def isSpace(ch: Char): Boolean =
+        match ch:
+        case "\t" | "\n" | "\r" | " ": True
+        case _: False
+    """{{{
+(#x20 | #x9 | #xD | #xA)
+}}}"""
+
+    def isSpace(cs: Seq[Char]): Boolean = cs.nonEmpty and (cs `forall` isSpace)
+    """{{{
+(#x20 | #x9 | #xD | #xA)+
+}}}"""
+
+    def isNameChar(ch: Char): Boolean =
+        """{{{
+NameChar ::= Letter | Digit | '.' | '-' | '_' | ':'
+           | CombiningChar | Extender
+}}}
+See [4] and Appendix B of XML 1.0 specification."""
+        from java.lang.Character import *
+        # The constants represent groups Mc, Me, Mn, Lm, and Nd.
+
+        isNameStart(ch) or:
+            match getType(ch).toByte:
+            case COMBINING_SPACING_MARK | ENCLOSING_MARK | NON_SPACING_MARK | MODIFIER_LETTER | DECIMAL_DIGIT_NUMBER:
+                True
+            case _: ".-:" `contains` ch
+
+    def isNameStart(ch: Char): Boolean =
+        """{{{
+NameStart ::= ( Letter | '_' )
+}}}
+where Letter means in one of the Unicode general
+categories `{ Ll, Lu, Lo, Lt, Nl }`.
+
+We do not allow a name to start with `:`.
+See [3] and Appendix B of XML 1.0 specification"""
+        from java.lang.Character import *
+        match getType(ch).toByte:
+        case LOWERCASE_LETTER | UPPERCASE_LETTER | OTHER_LETTER | TITLECASE_LETTER | LETTER_NUMBER: True
+        case _: ch == "_"
+
+    def isName(s: String): Boolean = s.nonEmpty and isNameStart(s.head) and (s.tail `forall` isNameChar)
+    """{{{
+Name ::= ( Letter | '_' ) (NameChar)*
+}}}
+See [5] of XML 1.0 specification."""
