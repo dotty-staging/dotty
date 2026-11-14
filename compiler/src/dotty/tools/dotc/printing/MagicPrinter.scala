@@ -670,7 +670,7 @@ extends MagicPrinterComments(sourceComments):
       case arg @ NamedArg(_, value) => Doc(nameStr(arg) + " = ") ~ argDoc(value)
       case _: Function if !arg.isInstanceOf[WildcardFunction] && endsInSuite(doc) => doc
       case _: Typed | _: Bind | _: Annotated => untranslatable(arg)
-      case _ => Doc("locally:").block(blockDoc(arg))
+      case _ => locallyDoc(arg)
 
   private def typ(tree: Tree): Doc = inMode(pattern = inPattern, tpe = true)(noBreaks(expr(tree)))
 
@@ -729,7 +729,7 @@ extends MagicPrinterComments(sourceComments):
   private def singleLine(tree: Tree, doc: Doc): Doc =
     if fromScala && !doc.isSingleLine then untranslatable(tree) else doc
 
-  /** `doc:`. A Scala text that ends in an operator character, such as `???`,
+  /** `doc:`. A text that ends in an operator character, such as `???` or `-`,
    *  is separated from the colon, since Magic would read the two as one operator.
    */
   private def colon(doc: Doc): Doc =
@@ -737,7 +737,7 @@ extends MagicPrinterComments(sourceComments):
     val continuesId = // `x_:` is a single identifier
       text.lastOption.exists(Chars.isOperatorPart)
       || text.endsWith("_") && text.length > 1 && Chars.isIdentifierPart(text(text.length - 2))
-    if fromScala && continuesId then doc ~ " :" else doc ~ ":"
+    if continuesId then doc ~ " :" else doc ~ ":"
 
   private def expr(tree: Tree): Doc = anchored(tree, exprCore(tree))
 
@@ -773,7 +773,7 @@ extends MagicPrinterComments(sourceComments):
     case tree @ NamedArg(_, arg) => Doc(nameStr(tree) + " = ") ~ elemExpr(arg)
     case Assign(lhs, rhs) => rhsDoc(prefixExpr(lhs), ":=", rhs)
     case tree @ InfixOp(_, op, _) if op.name.isOpAssignmentName => opAssignDoc(tree)
-    case InfixOp(left, op, right) => infixDoc(left, op, right, expr(right))
+    case InfixOp(left, op, right) => infixDoc(operandDoc(left), op, magicOpPart(op, right))
     case PrefixOp(op, od) =>
       val opText = opStr(op)
       if opText == "not" then notDoc(od)
@@ -903,17 +903,69 @@ extends MagicPrinterComments(sourceComments):
     val mods = if tree.mods.is(Given) then "witness " else ""
     Doc(mods + nameStr(tree) + ": ") ~ typ(tpt)
 
-  /** `left op right`, or the suite `left op: right` if `right` spans several lines.
-   *  `rightDoc` is the printed `right`.
+  /** `left op right`, where `leftDoc` is the printed left operand, and `opPart`
+   *  is `op right`. An operand that spans several lines ends in a suite. An operator
+   *  that follows such an operand starts a continuation line at the indentation of
+   *  the expression:
+   *
+   *      a - xs.matchWith:
+   *          case c: d
+   *      - 3
+   *
+   *  A logical operator also starts a continuation line if the operation does not
+   *  fit on one line.
    */
-  private def infixDoc(left: Tree, op: Ident, right: Tree, rightDoc: Doc): Doc =
-    val leftDoc = prefixExpr(left)
+  private def infixDoc(leftDoc: Doc, op: Ident, opPart: Doc): Doc =
+    val inline = leftDoc ~ " " ~ opPart
     val opText = opStr(op)
-    val inline = leftDoc ~ s" $opText " ~ rightDoc
     val isLogical = opText == "and" || opText == "or"
-    if rightDoc.isSingleLine && !isBlockLike(right) && (fits(inline) || !isLogical) then
-      inline
-    else suite(leftDoc ~ s" $opText", right)
+    if !endsInSuite(leftDoc) && (fits(inline) || !isLogical) then inline
+    else leftDoc.over(opPart)
+
+  /** `op right` for an infix operation in Magic. A right operand that would need
+   *  parentheses comes from a suite `op: right` in the source.
+   */
+  private def magicOpPart(op: Ident, right: Tree): Doc =
+    val opText = opStr(op)
+    val fromSuite =
+      isBlockLike(right)
+      || (operand(right, infixPrec(op.name), isLeft = false, op.name.isRightAssocOperatorName) ne right)
+    if fromSuite then suite(Doc(opText), right)
+    else Doc(s"$opText ") ~ noBreaks(expr(right))
+
+  /** `op right` for a Scala infix operation. A block operand that spans several lines
+   *  is a suite after a logical operator, and a `locally:` block otherwise.
+   */
+  private def scalaOpPart(op: Ident, right: Tree): Doc =
+    val opText = opStr(op)
+    scalaOperand(right) match
+      case Left(block) if opText == "and" || opText == "or" =>
+        Doc(s"$opText:").block(blockDoc(block))
+      case Left(block) => Doc(s"$opText ") ~ locallyDoc(block)
+      case Right(doc) => Doc(s"$opText ") ~ doc
+
+  /** An operand of an infix operation */
+  private def operandDoc(tree: Tree): Doc =
+    if !fromScala then noBreaks(expr(tree))
+    else scalaOperand(tree) match
+      case Left(block) => locallyDoc(block)
+      case Right(doc) => doc
+
+  /** A Scala operand that spans several lines as `Left(block)`, if it is a block or if
+   *  it needs parentheses, where `block` is printed as the contents of a suite. Any
+   *  other operand as `Right(doc)`, where `doc` is the printed operand.
+   */
+  private def scalaOperand(tree: Tree): Either[Tree, Doc] =
+    if inType || inPattern then Right(prefixExpr(tree))
+    else tree match
+      case Parens(t) if !isAscription(t) =>
+        val doc = noBreaks(expr(t))
+        if doc.isSingleLine then Right(anchored(tree, Doc("(") ~ doc ~ ")")) else Left(t)
+      case Block(stats, _) if stats.nonEmpty => Left(tree)
+      case Match(EmptyTree, _) => Right(untranslatable(tree))
+      case _ => Right(noBreaks(expr(tree)))
+
+  private def locallyDoc(tree: Tree): Doc = Doc("locally:").block(blockDoc(tree))
 
   private def notDoc(od: Tree): Doc =
     val odDoc = expr(od)
@@ -1221,8 +1273,8 @@ extends MagicPrinterComments(sourceComments):
     case InfixOp(left, op, right) =>
       val prec = infixPrec(op.name)
       val rightAssoc = op.name.isRightAssocOperatorName
-      val (right1, rightDoc) = rightOperand(right, prec, rightAssoc)
-      infixDoc(operand(left, prec, isLeft = true, rightAssoc), op, right1, rightDoc)
+      val right1 = operand(right, prec, isLeft = false, rightAssoc)
+      infixDoc(operandDoc(operand(left, prec, isLeft = true, rightAssoc)), op, scalaOpPart(op, right1))
     case PrefixOp(_, od) => notDoc(od)
     case PostfixOp(od, op) =>
       if inType && op.name.toTermName == nme.raw.STAR then Doc("*") ~ prefixExpr(od) // repeated parameter type
@@ -1299,24 +1351,6 @@ extends MagicPrinterComments(sourceComments):
       else p > prec
     if ok then tree else Parens(tree)(using tree.source)
 
-  /** The right operand of a Scala infix operator with precedence `prec`, and its doc.
-   *  An operand that spans several lines, such as a block, is printed as a suite
-   *  `left op: right`, whose indentation delimits it. It needs no parentheses,
-   *  and any source parentheses around it are dropped.
-   */
-  private def rightOperand(right: Tree, prec: Int, rightAssoc: Boolean): (Tree, Doc) =
-    val canBeSuite = !inType && !inPattern
-    right match
-      case Parens(t) if canBeSuite && !isAscription(t) =>
-        val doc = noBreaks(expr(t))
-        if doc.isSingleLine then (right, anchored(right, Doc("(") ~ doc ~ ")"))
-        else (t, doc)
-      case _ =>
-        val right1 = operand(right, prec, isLeft = false, rightAssoc)
-        val doc = expr(right)
-        if (right1 eq right) || canBeSuite && !doc.isSingleLine then (right, doc)
-        else (right1, expr(right1))
-
   /** The op-assignment `left op right`. As in Scala, op-assignments nest to the
    *  left, and their operands are TestExprs. A right operand that is not a TestExpr
    *  goes in parentheses, or, if it spans several lines, is printed as
@@ -1346,7 +1380,7 @@ extends MagicPrinterComments(sourceComments):
         case Match(EmptyTree, _) => untranslatable(tree)
         case _ if rightDoc.isSingleLine && !isBlockLike(right1) =>
           prefix ~ "(" ~ rightDoc ~ ")"
-        case _ => prefix ~ Doc("locally:").block(blockDoc(right1))
+        case _ => prefix ~ locallyDoc(right1)
 
   /** Is `tree` printed with a colon inside parentheses? */
   private def isAscription(tree: Tree): Boolean = tree match

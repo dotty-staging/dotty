@@ -1612,6 +1612,7 @@ object Parsers {
     def infixExprRest(t: Tree): Tree =
       infixOps(t, () => suiteOr(prefixExpr()),
         in.isOperator && !symbolicCompareOperatorNames.contains(in.name.nn))
+
 	      // Comparison operators are handled in `comparisonRest`
 
     /** PrefixExpr       ::= [PrefixOperator] SimpleExpr

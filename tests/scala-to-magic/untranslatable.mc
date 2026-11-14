@@ -26,15 +26,3 @@ object Main:
         z
 
     def open(open: Int) = open
-
-    def leftBlock(b: Boolean) =
-        {{b || {
-        val y = 1
-        y > 0
-        }}} or b
-
-    def assignBlock(): Unit =
-        {{w += {
-        val y = 1
-        y
-        }}}
