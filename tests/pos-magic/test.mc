@@ -1,2 +1,6 @@
 
-if b: 1 else 2
+a
+- xs.matchWith:
+    case c:
+      d
+- 3

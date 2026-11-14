@@ -16,8 +16,8 @@ val ys = xs.flatMap: x =>
         g(x, y).flatMap: z =>
             if q(z):
                 single(h(x, y, z))
-            else empty
-    else empty
+            else: empty
+    else: empty
 
 val zs =
     [ h(x, y, z)

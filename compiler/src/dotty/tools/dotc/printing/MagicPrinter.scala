@@ -930,8 +930,8 @@ extends MagicPrinterComments(sourceComments):
 
   private def tryDoc(body: Tree, exceptDocs: List[Doc], finalizer: Tree): Doc =
     val finallyDoc =
-      if finalizer.isEmpty then Nil else suiteExpr("finally", finalizer) :: Nil
-    Doc.lines(suiteExpr("try", body) :: exceptDocs ++ finallyDoc)
+      if finalizer.isEmpty then Nil else suite(Doc("finally"), finalizer) :: Nil
+    Doc.lines(suite(Doc("try"), body) :: exceptDocs ++ finallyDoc)
 
   private def typeArg(arg: Tree): Doc = arg match
     case arg @ NamedArg(name, tpt) => Doc(nameStr(arg) + " = ") ~ typ(tpt)
@@ -947,12 +947,6 @@ extends MagicPrinterComments(sourceComments):
 
   private def genAlias(pattern: Tree, rhs: Tree): Doc =
     Doc("for ") ~ pat(pattern) ~ " = " ~ prefixExpr(generatorRhs(rhs))
-
-  /** A SuiteExpr after `keyword`. This is `keyword expr`, or `keyword: block` if
-   *  `expr` spans several lines. A `:` is avoided where possible, since it does not
-   *  start a suite inside parentheses.
-   */
-  private def suiteExpr(keyword: String, e: Tree): Doc = keywordExpr(keyword, e)
 
   /** `keyword expr`, or `keyword: block` if `expr` spans several lines */
   private def keywordExpr(keyword: String, e: Tree): Doc =
@@ -1086,7 +1080,7 @@ extends MagicPrinterComments(sourceComments):
       case elsep: If if !elsep.isInline && !elsep.thenp.isEmpty =>
         head.over(ifDoc(elsep, "elif"))
       case _ =>
-        val elseDoc = suiteExpr("else", elsep)
+        val elseDoc = suite(Doc("else"), elsep)
         val inline = head ~ " " ~ elseDoc
         if head.isSingleLine && elseDoc.isSingleLine && keyword != "elif" && fits(inline) then inline
         else head.over(elseDoc)
@@ -1107,7 +1101,7 @@ extends MagicPrinterComments(sourceComments):
     val head = Doc("if ") ~ prefixExpr(tree.cond)
     if tree.elsep.isEmpty then head
     else
-      val elseDoc = suiteExpr("else", tree.elsep)
+      val elseDoc = suite(Doc("else"), tree.elsep)
       if elseDoc.isSingleLine then head ~ " " ~ elseDoc
       else head.over(elseDoc)
 

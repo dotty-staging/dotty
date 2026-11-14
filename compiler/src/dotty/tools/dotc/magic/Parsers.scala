@@ -1346,9 +1346,9 @@ object Parsers {
 
     /** Expr1     ::=  [‘inline’] ‘if’ Conditional
      *              |  ‘while’ SuiteExpr Suite
-     *              |  ‘try’ SuiteExpr
-     *                 ( Except {Except} [‘finally’ SuiteExpr]
-     *                 | ‘finally’ SuiteExpr )
+     *              |  ‘try’ Suite
+     *                 ( Except {Except} ['finally' Suite]
+     *                 | 'finally' Suite )
      *              |  'raise' [SuiteExpr ['from' SuiteExpr]]
      *              |  'return' [SuiteIfOuter | Expr]
      *              |  ForPrefix Suite
@@ -1369,14 +1369,13 @@ object Parsers {
           WhileDo(cond, body)
       case TRY =>
         atSpan(in.skipToken()):
-          val body = suiteExpr()
+          val body = suite()
           if in.token == EXCEPT || in.token == FINALLY then
             val casesBuf = new ListBuffer[Except]
             while in.token == EXCEPT do
               casesBuf += except()
             val finalizer =
-              if tryAccept(FINALLY) then
-                suiteExpr()
+              if tryAccept(FINALLY) then suite()
               else EmptyTree
             TryExcept(body, casesBuf.toList, finalizer)
           else
@@ -1446,8 +1445,9 @@ object Parsers {
           else t
     end expr1
 
-    /** Conditional ::= SuiteExpr Suite ['else' SuiteExpr | 'elif' Conditional]
-     *  Check       ::= SuiteExpr ['else' SuiteExpr]
+    /** Conditional ::= SuiteExpr Suite [ElsePart]
+     *  ElsePart    ::= 'else' Suite | ('elif' | 'else' 'if') Conditional
+     *  Check       ::= SuiteExpr [ElsePart]
      *
      * (start token is the token before)
      */
@@ -1461,7 +1461,7 @@ object Parsers {
           else EmptyTree
         val elsep =
           if tryAccept(ELSE) then
-            suiteExpr()
+            if in.token == IF then expr1() else suite()
           else if in.token == ELIF && !thenp.isEmpty then
             conditional(in.offset, mkIf)
           else EmptyTree

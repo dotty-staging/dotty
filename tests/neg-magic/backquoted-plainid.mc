@@ -20,5 +20,5 @@ def m(x: Any) = match x:
     case C(`a` = v): v                    # ok
     case (`v`: Int): v                    # error
 def n() =
-    try f(1)
+    try: f(1)
     except Exception as `e`: 0            # ok

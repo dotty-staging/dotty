@@ -6,5 +6,5 @@ def f(x: Int) =
     else:
         3
 def g(x: Int) =
-    if x > 0: 1 else 2
+    if x > 0: 1 else: 2
 val n = not x

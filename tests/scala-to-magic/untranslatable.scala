@@ -1,6 +1,5 @@
 abstract class Base[F[_], +A] {
   def f: Int
-  val c = 'a'
   type T[+X] = List[X]
   def this(x: Int) = this()
 }
@@ -20,4 +19,12 @@ object Main {
   var w: Int = _
   def local = { lazy val z = 1; z }
   def open(open: Int) = open
+  def leftBlock(b: Boolean) = b || {
+    val y = 1
+    y > 0
+  } || b
+  def assignBlock(): Unit = w += {
+    val y = 1
+    y
+  }
 }

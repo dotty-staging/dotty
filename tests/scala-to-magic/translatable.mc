@@ -35,10 +35,10 @@ The docstring has two lines."""
 class SelfC:
     """A self alias named `self`"""
     val self: SelfD
-    private val `self`: {self} = self
+    private val _self_ : {self} = self
     def foo = 2
     def bar = self.foo
-    val baz = `self`.foo
+    val baz = _self_.foo
 
 class SelfD extends SelfC
 
@@ -52,7 +52,23 @@ object Givens:
 
 case class C(a: Int, b: String) derives CanEqual
 
+type Decode[S <: String] = match S:
+    case {"S"}: String
+    case {"B"}: Boolean
+
+type Elem[X] <: Any = match X:
+    case List[t]: t
+    case _: X
+
+def elem[X](x: X): match X:
+    case List[t]: t
+    case _: X
+= ???
+
 object Main:
+    val chars = List("a", "\n", "\"", "'", "\\", "\u0001")
+    val c: {"a"} = "a"
+
     def loop(xs: List[Int]): Unit =
         for x in xs:
             if x > 0:
@@ -62,10 +78,10 @@ object Main:
     def comp(xs: List[Int]) = [x * x for x in xs if x % 2 == 0]
 
     def tryIt(): Int =
-        try 1 / 0
+        try: 1 / 0
         except ArithmeticException as e: 0
         except IllegalStateException | IllegalArgumentException: 1
-        finally println("done")
+        finally: println("done")
 
     def matcher(x: Any): String =
         match x:
@@ -82,7 +98,7 @@ object Main:
     witness val ord: Ordering[String] = Ordering.String
     def tpe: {x} = x
     val x: Int = 1
-    def nul = if x == 1: None else ()
+    def nul = if x == 1: None else: ()
     def unitBody(): Unit = ()
     var v: Int := 0
 
@@ -92,3 +108,131 @@ object Main:
 
     def eta = lambdas.map(id)
     def id(x: Int) = x
+
+    def orBlock(b: Boolean) =
+        b or:
+            val y = x * 2
+            y > 0
+
+    def andParensBlock(b: Boolean) =
+        x == 0 and:
+            b or:
+                val y = x * 2
+                y > 0
+
+    def plusBlock =
+        x + :
+            val y = x * 2
+            y
+
+    def xs: List[Any] = Nil
+
+    val chain1 =
+        xs.collect:
+            case (x: Int): x
+        .toSet
+
+    val chain2 =
+        xs.filter:
+            case (x: Int): True
+            case _: False
+        .map: x =>
+            val s = x.toString
+            s.length
+        .sum
+
+    val chain3 =
+        xs.foldLeft(0): (acc, x) =>
+            val y = acc + 1
+            y
+        .toString.length
+
+    val chain4 =
+        xs.collect:
+            case (x: Int): x
+        .map[Int](_ + 1)
+
+    def g(x: Any, y: Any): Int = 0
+
+    val args1 =
+        g(1, locally:
+            val y = 1
+            y
+        )
+
+    val args2 =
+        g(y =>
+            val z = y
+            z
+        , 2)
+
+    val args3 =
+        g(x, locally:
+            match x:
+            case 1: "one"
+            case _: "other"
+        )
+
+    val args4 =
+        g(y = locally:
+            val y = 1
+            y
+        , x = 1)
+
+    val postfixMatch =
+        xs.matchWith:
+            case Nil: 0
+            case _: 1
+
+    val postfixMatchChain =
+        x.matchWith:
+            case 0: "zero"
+            case _: "other"
+        .length
+
+    extension (_self_ : Any):
+        def selfMatch =
+            match _self_ :
+            case (_self_ : Int): _self_ + 1
+            case _: 0
+
+    trait SelfAlias:
+        private val _self_ : {self} = self
+        def me = _self_
+
+    class Traverser:
+        def traverse(x: Int) = x
+
+    val newSel1 =
+        new Traverser:
+            val y = 1
+        .traverse(2)
+
+    val newSel2 =
+        new Traverser:
+            val y = 1
+        .traverse(2).toString
+
+    val newSel3 = (new Traverser).traverse(3)
+
+    def multiCond(xs: List[Int]) =
+        var i := 0
+        while:
+            i += 1
+            i < 10
+        : ()
+
+        val a =
+            if:
+                xs.exists: x =>
+                    val y = x + 1
+                    y > 0
+            : 1
+            else: 2
+
+        match:
+            val j = i
+            j
+        :
+        case 0: a
+        case _: 0
