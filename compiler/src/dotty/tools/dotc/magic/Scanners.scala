@@ -321,9 +321,8 @@ object Scanners {
     /** A leading symbolic or backquoted identifier is treated as an infix operator if
       *   - it does not follow a blank line, and
       *   - it is followed by at least one whitespace character and a
-      *     token that can start an expression.
-      *   - if the operator appears on its own line, the next line must have at least
-      *     the same indentation width as the operator. See pos/i12395 for a test where this matters.
+      *     token that can start an expression in the same line.
+      *     Capturing arrows ->{...} and ?->{...} also count.
       */
     def isLeadingInfixOperator(nextWidth: IndentWidth = indentWidth(offset), inConditional: Boolean = true) =
       allowLeadingInfixOperators
@@ -354,9 +353,6 @@ object Scanners {
           // force a NEWLINE a after current token if it is on its own line
         lookahead.nextToken()
         assumeStartsExpr(lookahead)
-        || lookahead.token == NEWLINE
-           && assumeStartsExpr(lookahead.next)
-           && indentWidth(offset) <= indentWidth(lookahead.next.offset)
       }
       && {
         currentRegion match
