@@ -33,10 +33,11 @@ case class SourceTree(tree: tpd.Import | tpd.NameTree, source: SourceFile):
                 val position =
                     # FIXME: This is incorrect in some cases, like with backquoted identifiers,
                     #        see https://github.com/scala/scala3/pull/1634#issuecomment-257079436
-                    # If we don't have a point, we need to find it
                     val (start, end) =
                         if (not treeSpan.isSynthetic): (treeSpan.point, treeSpan.point + nameLength)
-                        else: (treeSpan.end - nameLength, treeSpan.end)
+                        else:
+                            # If we don't have a point, we need to find it
+                            (treeSpan.end - nameLength, treeSpan.end)
                     Span(start, end, start)
 
                 # Don't widen the span, only narrow.

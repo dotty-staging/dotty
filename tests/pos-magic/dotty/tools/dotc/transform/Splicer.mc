@@ -199,8 +199,8 @@ within the macro expansion."""
                     if (fn.symbol.flags.`is`(Inline)):
                         report.error("Macro cannot be implemented with an `inline` method", fn.srcPos)
                     args.flatten.foreach(checkIfValidArgument)
-                # TODO suggest use of @binaryAPI once we have the annotation
                 case Call(fn, args) if fn.symbol.name.`is`(NameKinds.InlineAccessorName):
+                    # TODO suggest use of @binaryAPI once we have the annotation
                     report.error(
                         i"Macro implementation is not statically accessible.\n              |\n              |Non-static inline accessor was generated in {fn.symbol.owner}\n              |".stripMargin,
                         tree.srcPos,
@@ -234,8 +234,8 @@ Interpreter is assumed to start at quotation level -1."""
             case Apply(Select(Quote(body, _), nme.apply), _):
                 val body1 =
                     match body:
-                    # inline proxy for by-name parameter
                     case (expr: Ident) if expr.symbol.isAllOf(InlineByNameProxy):
+                        # inline proxy for by-name parameter
                         expr.symbol.defTree.asInstanceOf[DefDef].rhs
                     case (tree: Inlined) if tree.inlinedFromOuterScope: tree.expansion
                     case _: body

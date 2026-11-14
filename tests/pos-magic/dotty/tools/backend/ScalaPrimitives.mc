@@ -49,8 +49,8 @@ Only use when you do not need the code at all! Otherwise, call `getPrimitive` to
     def getPrimitive(fun: Tree)(using Context): Option[Int] =
         """Returns the primitive code for the given tree."""
         val sym = fun.symbol
-        # the only trees that do not have a symbol assigned are array.{update,select,length,clone}
         if sym == NoSymbol:
+            # the only trees that do not have a symbol assigned are array.{update,select,length,clone}
             match fun:
             case Select(_, nme.primitive.arrayUpdate): Some(UPDATE)
             case Select(_, nme.primitive.arrayLength): Some(LENGTH)

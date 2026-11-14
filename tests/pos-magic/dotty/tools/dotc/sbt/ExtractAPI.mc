@@ -83,11 +83,12 @@ The following flags affect this phase:
             val pathToClassFile = s"{binaryClassName.replace(".", java.io.File.separatorChar)}.class"
             val outDir = ctx.settings.outputDir.value
 
-            # important detail here, even on Windows, Zinc expects the separator within the jar
-            # to be the system default, (even if in the actual jar file the entry always uses '/').
-            # see https://github.com/sbt/zinc/blob/dcddc1f9cfe542d738582c43f4840e17c053ce81/internal/compiler-bridge/src/main/scala/xsbt/JarUtils.scala#L47
             val classFile =
-                if outDir.ext.isJar: new java.io.File(s"{outDir.path}!{pathToClassFile}")
+                if outDir.ext.isJar:
+                    # important detail here, even on Windows, Zinc expects the separator within the jar
+                    # to be the system default, (even if in the actual jar file the entry always uses '/').
+                    # see https://github.com/sbt/zinc/blob/dcddc1f9cfe542d738582c43f4840e17c053ce81/internal/compiler-bridge/src/main/scala/xsbt/JarUtils.scala#L47
+                    new java.io.File(s"{outDir.path}!{pathToClassFile}")
                 else: new java.io.File(outDir.file, pathToClassFile)
 
             cb.generatedNonLocalClass(sourceFile, classFile.toPath(), binaryClassName, fullClassName)
@@ -594,10 +595,11 @@ that is missing after erasure"""
                 )
             )
         case (tp: RecType): apiType(tp.parent)
-        # `tp` must be present inside `recType`, so calling `apiType` on
-        # `recType` would lead to an infinite recursion, we avoid this by
-        #  computing the representation of `recType` lazily.
-        case RecThis(recType): apiLazy(recType)
+        case RecThis(recType):
+            # `tp` must be present inside `recType`, so calling `apiType` on
+            # `recType` would lead to an infinite recursion, we avoid this by
+            #  computing the representation of `recType` lazily.
+            apiLazy(recType)
         case (tp: AndType): combineApiTypes(apiType(tp.tp1), apiType(tp.tp2))
         case (tp: OrType):
             val s = combineApiTypes(apiType(tp.tp1), apiType(tp.tp2))
@@ -609,9 +611,10 @@ that is missing after erasure"""
         case ConstantType(constant): api.Constant.of(apiType(constant.tpe), constant.stringValue)
         case AnnotatedType(tpe, annot): api.Annotated.of(apiType(tpe), Array(apiAnnotation(annot)))
         case (tp: ThisType): apiThis(tp.cls)
-        # TODO: Distinguishing parameters based on their names alone is not enough,
-        # the binder is also needed (at least for type lambdas).
-        case (tp: ParamRef): api.ParameterRef.of(tp.paramName.toString)
+        case (tp: ParamRef):
+            # TODO: Distinguishing parameters based on their names alone is not enough,
+            # the binder is also needed (at least for type lambdas).
+            api.ParameterRef.of(tp.paramName.toString)
         case (tp: LazyRef): apiType(tp.ref)
         case (tp: TypeVar): apiType(tp.underlying)
         case SuperType(thistpe, supertpe):
@@ -650,9 +653,9 @@ that is missing after erasure"""
         elif (v > 0): Covariant
         else: Invariant
 
-    # Symbols which are private[foo] do not have the flag Private set,
-    # but their `privateWithin` exists, see `Parsers#ParserCommon#normalize`.
     def apiAccess(sym: Symbol): api.Access =
+        # Symbols which are private[foo] do not have the flag Private set,
+        # but their `privateWithin` exists, see `Parsers#ParserCommon#normalize`.
         if (not sym.isOneOf(Protected | Private) and not sym.privateWithin.exists): Constants.public
         elif (sym.isAllOf(PrivateLocal)): Constants.privateLocal
         elif (sym.isAllOf(ProtectedLocal)): Constants.protectedLocal
@@ -742,13 +745,14 @@ If `inlineOrigin` is NoSymbol, then tree is the tree of an annotation."""
             match c.tag:
             case NullTag: ()
             # No value to hash, the tag is enough.
-            # Go through `apiType` to get a value with a stable hash, it'd
-            # be better to use Murmur here too instead of relying on
-            # `hashCode`, but that would essentially mean duplicating
-            # https://github.com/sbt/zinc/blob/develop/internal/zinc-apiinfo/src/main/scala/xsbt/api/HashAPI.scala
-            # and at that point we might as well do type hashing on our own
-            # representation.
-            case ClazzTag: h := MurmurHash3.mix(h, apiType(c.typeValue).hashCode)
+            case ClazzTag:
+                # Go through `apiType` to get a value with a stable hash, it'd
+                # be better to use Murmur here too instead of relying on
+                # `hashCode`, but that would essentially mean duplicating
+                # https://github.com/sbt/zinc/blob/develop/internal/zinc-apiinfo/src/main/scala/xsbt/api/HashAPI.scala
+                # and at that point we might as well do type hashing on our own
+                # representation.
+                h := MurmurHash3.mix(h, apiType(c.typeValue).hashCode)
             case _: h := MurmurHash3.mix(h, java.util.Objects.hashCode(c.value))
             h
         end constantHash
@@ -765,14 +769,14 @@ If `inlineOrigin` is NoSymbol, then tree is the tree of an annotation."""
                 match p:
                 case (ref: RefTree @unchecked):
                     val sym = ref.symbol
-                    # An inline method that calls another inline method will eventually inline the call
-                    # at a non-inline callsite, in this case if the implementation of the nested call
-                    # changes, then the callsite will have a different API, we should hash the definition
-                    # In contrast, if an inline trait A extends an inline trait B, B's body is inlined into
-                    # A, so a change to B will cause a change to A directly, so we can skip this, and if
-                    # an inline method accesses a parameter of an inline trait it doesn't care about the definition
-                    # of the trait.
                     if sym.`is`(Inline, butNot = Param) and not sym.`is`(Trait) and not seenInlineCache.contains(sym):
+                        # An inline method that calls another inline method will eventually inline the call
+                        # at a non-inline callsite, in this case if the implementation of the nested call
+                        # changes, then the callsite will have a different API, we should hash the definition
+                        # In contrast, if an inline trait A extends an inline trait B, B's body is inlined into
+                        # A, so a change to B will cause a change to A directly, so we can skip this, and if
+                        # an inline method accesses a parameter of an inline trait it doesn't care about the definition
+                        # of the trait.
                         h := MurmurHash3.mix(h, apiDefinition(sym, inlineOrigin).hashCode)
                 case _: ()
             # FIXME: If `p` is a tree we should probably take its type into account
@@ -808,14 +812,14 @@ If `inlineOrigin` is NoSymbol, then tree is the tree of an annotation."""
     """Mix in the name hash also because otherwise switching which
 parameter is inline will not affect the hash."""
 
-    # Like with inline defs, the whole body of the annotation and not just its
-    # type is part of its API so we need to store its hash, but Zinc wants us
-    # to extract the annotation type and its arguments, so we use a dummy
-    # annotation argument to store the hash of the tree. We still need to
-    # extract the annotation type in the way Zinc expects because sbt uses this
-    # information to find tests to run (for example junit tests are
-    # annotated @org.junit.Test).
     def apiAnnotation(annot: Annotation): api.Annotation =
+        # Like with inline defs, the whole body of the annotation and not just its
+        # type is part of its API so we need to store its hash, but Zinc wants us
+        # to extract the annotation type and its arguments, so we use a dummy
+        # annotation argument to store the hash of the tree. We still need to
+        # extract the annotation type in the way Zinc expects because sbt uses this
+        # information to find tests to run (for example junit tests are
+        # annotated @org.junit.Test).
         api.Annotation.of(
             apiType(annot.tree.tpe),
             #[ Used by sbt to find tests to run ]# Array(api.AnnotationArgument.of("TREE_HASH", treeHash(annot.tree, inlineOrigin = NoSymbol).toString)),

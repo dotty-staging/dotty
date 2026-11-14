@@ -68,8 +68,9 @@ be invalidated."""
                 match tp:
                 case (tp: TypeRef) if tp.symbol.typeParams.nonEmpty:
                     AppliedType(tp, tp.symbol.typeParams.map(Function.const(TypeBounds.empty)))
-                # disregard tycon itself, but map over it to visit the prefix
-                case AppliedType(tycon, args) as tp: tp.derivedAppliedType(mapOver(tycon), args.mapConserve(self))
+                case AppliedType(tycon, args) as tp:
+                    # disregard tycon itself, but map over it to visit the prefix
+                    tp.derivedAppliedType(mapOver(tycon), args.mapConserve(self))
                 case TempPolyType(_, tpe) as tp:
                     val tpe1 = self(tpe)
                     if (tpe1 `eq` tpe): tp else: tp.copy(tpe = tpe1)
@@ -284,8 +285,9 @@ class ClassfileParser(classfile: AbstractFile, classRoot: ClassDenotation, modul
                 val innerNameStr = nameStr.substring(split + 1, nameStr.length)
                 val outerSym = classNameToSymbol(outerNameStr.toTypeName)
                 match outerSym.denot.infoOrCompleter:
-                # If the outer class C cannot be found, look for a top-level class C$D
-                case (_: StubInfo): lookupTopLevel()
+                case (_: StubInfo):
+                    # If the outer class C cannot be found, look for a top-level class C$D
+                    lookupTopLevel()
                 case _:
                     # We have a java-defined class name C$D and look for a member D of C. But we don't know if
                     # D is declared static or not, so we have to search both in class C and its companion.
@@ -345,9 +347,10 @@ Updates the read pointer of 'in'."""
             moduleRoot.registerCompanion(classRoot.symbol)
             setClassInfo(moduleRoot, staticInfo, fromScala2 = False)
             classInfo := parseAttributes(classRoot.symbol).complete(classInfo)
-            # classInfo must be a TempClassInfoType and not a TempPolyType,
-            # because Java annotations cannot have type parameters.
-            if (isAnnotation): addAnnotationConstructor(classInfo.asInstanceOf[TempClassInfoType])
+            if (isAnnotation):
+                # classInfo must be a TempClassInfoType and not a TempPolyType,
+                # because Java annotations cannot have type parameters.
+                addAnnotationConstructor(classInfo.asInstanceOf[TempClassInfoType])
             setClassInfo(classRoot, classInfo, fromScala2 = False)
             NamerOps.addConstructorProxies(moduleRoot.classSymbol)
         elif (result.contains(NoEmbedded)):
@@ -577,8 +580,9 @@ Note: the symbol must not be nested in a generic class."""
                             # e.g. case: `class CyclicSignature<S extends CyclicSignature<S>.Nested.Deeper>`
                             val member = tpe.typeSymbol.info.decls.lookup(name)
                             if member.exists: TypeRef(tpe, member) else: tpe.select(name)
-                        else: tpe.select(name)
-                    # non-cyclic case
+                        else:
+                            # non-cyclic case
+                            tpe.select(name)
 
                     tpe := processTypeArgs(tp)
                 accept(";")
@@ -898,9 +902,10 @@ path does not match the shape of the type."""
                 case (tp: TypeBounds) if kind == TYPE_PATH_WILDCARD_BOUND:
                     if tp.lo.isExactlyNothing: tp.derivedTypeBounds(tp.lo, annotate(tp.hi, path1))
                     else: tp.derivedTypeBounds(annotate(tp.lo, path1), tp.hi)
-                # The path goes from an outer class to an inner class, but we don't
-                # distinguish them: we conservatively annotate the inner class.
-                case _ if kind == TYPE_PATH_NESTED: annotate(tp, path1)
+                case _ if kind == TYPE_PATH_NESTED:
+                    # The path goes from an outer class to an inner class, but we don't
+                    # distinguish them: we conservatively annotate the inner class.
+                    annotate(tp, path1)
                 case _: tp
 
     def parseAttributes(sym: Symbol)(using ctx: Context, `in`: DataReader): AttributeCompleter =
@@ -1071,8 +1076,8 @@ and implicitly current class' superclasses."""
                 getPrivateWithin(jflags),
             )
 
-        # create a new class member for immediate inner classes
         for entry in innerClasses.valuesIterator:
+            # create a new class member for immediate inner classes
             if entry.outer.name == currentClassName:
                 match ctx.platform.classPath.findClassFile(entry.externalName):
                 case Some(file): enterClassAndModule(entry, file, entry.jflags)
@@ -1152,15 +1157,15 @@ Restores the old `bp`.
                     NoSourcePosition,
                 )
                 return `None`
-            # To understand the situation, it's helpful to know that:
-            # - Scalac emits the `ScalaSig` attribute for classfiles with pickled information
-            # and the `Scala` attribute for everything else.
-            # - Dotty emits the `TASTY` attribute for classfiles with pickled information
-            # and the `Scala` attribute for _every_ classfile.
-            #
-            # Therefore, if the `Scala` attribute is present but the `TASTY`
-            # attribute isn't, this classfile is a compilation artifact.
             if scan(tpnme.ScalaATTR) and not scalaUnpickleAllowlist.contains(classRoot.name) and not (classRoot.name.startsWith("Tuple") and classRoot.name.endsWith("$sp")) and not (classRoot.name.startsWith("Product") and classRoot.name.endsWith("$sp")):
+                # To understand the situation, it's helpful to know that:
+                # - Scalac emits the `ScalaSig` attribute for classfiles with pickled information
+                # and the `Scala` attribute for everything else.
+                # - Dotty emits the `TASTY` attribute for classfiles with pickled information
+                # and the `Scala` attribute for _every_ classfile.
+                #
+                # Therefore, if the `Scala` attribute is present but the `TASTY`
+                # attribute isn't, this classfile is a compilation artifact.
                 return Some(NoEmbedded)
             if (scan(tpnme.ScalaSignatureATTR)):
                 if not scan(tpnme.RuntimeVisibleAnnotationATTR):
@@ -1255,8 +1260,8 @@ This might force outer class symbols."""
                 # we need to avoid forcing the outer class symbol here, and instead
                 # return a new stub symbol for the inner class. This is tested by
                 # `surviveMissingInnerClassAnnot` in AnnotationsTests.scala
-                # This code gets called as part of initializing Definitions, when phases haven't been initialized yet
                 case _:
+                    # This code gets called as part of initializing Definitions, when phases haven't been initialized yet
                     if typerPhase.period == Periods.Nowhere: getMember(owner, innerName.toTypeName)
                     else: atPhase(typerPhase)(getMember(owner, innerName.toTypeName))
 
@@ -1328,8 +1333,8 @@ This might force outer class symbols."""
         def getType(index: Int, isVarargs: Boolean = False)(using Context, DataReader): Type =
             sigToType(getExternalName(index).value, isVarargs = isVarargs)
 
-    # Null$ and Nothing$ ARE classes
     def getClassSymbol(name: SimpleName)(using Context): Symbol =
         if (name.endsWith("$") and (name `ne` nme.nothingRuntimeClass) and (name `ne` nme.nullRuntimeClass)):
+            # Null$ and Nothing$ ARE classes
             requiredModule(name.dropRight(1))
         else: classNameToSymbol(name)

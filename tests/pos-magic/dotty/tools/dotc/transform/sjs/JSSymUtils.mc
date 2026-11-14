@@ -155,8 +155,9 @@ JS name is inferred from the Scala name."""
                 case (paramName, paramInfoNow):
                     yield:
                         match paramInfosAtElimRepeated.get(paramName):
-                        # This is a capture parameter introduced by erasure or lambdalift
-                        case `None`: new JSParamInfo(paramInfoNow, capture = True)
+                        case `None`:
+                            # This is a capture parameter introduced by erasure or lambdalift
+                            new JSParamInfo(paramInfoNow, capture = True)
                         case Some(Some(info)): new JSParamInfo(info, repeated = True)
                         case Some(`None`):
                             val info = paramInfosAtElimEVT.getOrElse(paramName, paramInfoNow)

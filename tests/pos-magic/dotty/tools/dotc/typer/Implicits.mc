@@ -129,9 +129,9 @@ up that implicit scope, otherwise the empty set."""
 
                     match tpw:
                     case (mt: MethodType): methodCandidateKind(mt, approx = False)
-                    # We do not need to call ProtoTypes#constrained on `poly` because
-                    # `candidateKind` is always called with mode TypevarsMissContext enabled.
                     case (poly: PolyType):
+                        # We do not need to call ProtoTypes#constrained on `poly` because
+                        # `candidateKind` is always called with mode TypevarsMissContext enabled.
                         match poly.resultType:
                         case (mt: MethodType): methodCandidateKind(mt, approx = True)
                         case rtp: viewCandidateKind(wildApprox(rtp), argType, resType)
@@ -700,9 +700,9 @@ or package objects."""
                         case (t: TypeVar): apply(t.underlying)
                         case (t: ParamRef): applyToUnderlying(t)
                         case (t: ConstantType): apply(t.underlying)
-                        # To prevent arguments to be reduced away when re-applying the tycon bounds,
-                        # we collect all parts as elements of a tuple. See i21951.scala for a test case.
                         case AppliedType(tycon, args) as t if not tycon.typeSymbol.isClass:
+                            # To prevent arguments to be reduced away when re-applying the tycon bounds,
+                            # we collect all parts as elements of a tuple. See i21951.scala for a test case.
                             apply(defn.tupleType(tycon :: args))
                         case t: mapOver(t)
             end liftToAnchors
@@ -846,10 +846,11 @@ Return a failure as a SearchFailureType in the type of the returned tree."""
                         match f.reason:
                         case (ambi: AmbiguousImplicits): Some(ambi.alt1)
                         case r: `None`
-                else: `None`
-            # It's unsafe to search for parts of the expected type if they are not fully defined,
-            # since these come with nested contexts that are lost at this point. See #7249 for an
-            # example where searching for a nested type causes an infinite loop.
+                else:
+                    # It's unsafe to search for parts of the expected type if they are not fully defined,
+                    # since these come with nested contexts that are lost at this point. See #7249 for an
+                    # example where searching for a nested type causes an infinite loop.
+                    `None`
 
         def allImplicits(currImplicits: ContextualImplicits): List[ImplicitRef] =
             if currImplicits.outerImplicits == None: currImplicits.refs
@@ -864,9 +865,9 @@ Return a failure as a SearchFailureType in the type of the returned tree."""
 
         def ignoredConvertibleImplicits =
             match arg.tpe:
-            # Get every implicit in scope and try to convert each
             case (fail: SearchFailureType):
                 if (fail.expectedType `eq` pt) or isFullyDefined(fail.expectedType, ForceDegree.none):
+                    # Get every implicit in scope and try to convert each
                     allImplicits(ctx.implicits).view.map(_.underlyingRef).distinctBy(_.denot).filter: imp =>
                         not isImplicitDefConversion(imp.underlying) and imp.symbol != defn.Predef_conforms
                         and viewExists(imp.underlying.resultType, fail.expectedType)
@@ -905,12 +906,13 @@ Return a failure as a SearchFailureType in the type of the returned tree."""
             new TypeMap:
                 def apply(t: Type): Type =
                     match t:
-                    # Keep the flexible wrapper (it admits null), but lift the underlying
-                    # type to its upper bound like any other abstract type. Mapping the
-                    # flexible type with `mapOver` instead would lift its tycon to the
-                    # tycon's upper bound and collapse the flexible type entirely, losing
-                    # the nullability information.
-                    case FlexibleType(hi) as t: t.derivedFlexibleType(apply(hi))
+                    case FlexibleType(hi) as t:
+                        # Keep the flexible wrapper (it admits null), but lift the underlying
+                        # type to its upper bound like any other abstract type. Mapping the
+                        # flexible type with `mapOver` instead would lift its tycon to the
+                        # tycon's upper bound and collapse the flexible type entirely, losing
+                        # the nullability information.
+                        t.derivedFlexibleType(apply(hi))
                     case (t: TypeRef):
                         match t.info:
                         case TypeBounds(lo, hi) if lo.ne(hi) and not t.symbol.`is`(Opaque): apply(hi)
@@ -1020,13 +1022,14 @@ Return a failure as a SearchFailureType in the type of the returned tree."""
                 val generated: Tree = tpd.ref(ref).withSpan(span.startPos)
                 val locked = ctx.typerState.ownedVars
 
-                # need to go through typed, to build the context closure
-
-                # otherwise we can skip typing and go directly to adapt
                 val adapted =
                     if argument.isEmpty:
-                        if defn.isContextFunctionType(pt): typed(untpd.TypedSplice(generated), pt, locked)
-                        else: adapt(generated, pt.widenExpr, locked)
+                        if defn.isContextFunctionType(pt):
+                            # need to go through typed, to build the context closure
+                            typed(untpd.TypedSplice(generated), pt, locked)
+                        else:
+                            # otherwise we can skip typing and go directly to adapt
+                            adapt(generated, pt.widenExpr, locked)
                     else:
                         def untpdGenerated = untpd.TypedSplice(generated)
 
@@ -1054,9 +1057,9 @@ Return a failure as a SearchFailureType in the type of the returned tree."""
 
                             def tryConversionForSelection(using Context) =
                                 val converted = tryConversion
-                                # this check is needed since adapting relative to a `SelectionProto` can succeed
-                                # even if the term is not a subtype of the `SelectionProto`
                                 if not ctx.reporter.hasErrors and not selProto.isMatchedBy(converted.tpe, keepConstraint = False):
+                                    # this check is needed since adapting relative to a `SelectionProto` can succeed
+                                    # even if the term is not a subtype of the `SelectionProto`
                                     err.typeMismatch(converted, selProto)
                                 converted
 
@@ -1084,9 +1087,9 @@ Return a failure as a SearchFailureType in the type of the returned tree."""
                         case (_: SearchFailureType): SearchFailure(adapted)
                         case (error: PreviousErrorType) if not adapted.symbol.isAccessibleFrom(cand.ref.prefix):
                             SearchFailure(adapted.withType(new NestedFailure(error.msg, pt)))
-                        # Special case for `$conforms` and `<:<.refl`. Showing them to the users brings
-                        # no value, so we instead report a `NoMatchingImplicitsFailure`
                         case tpe:
+                            # Special case for `$conforms` and `<:<.refl`. Showing them to the users brings
+                            # no value, so we instead report a `NoMatchingImplicitsFailure`
                             if (adapted.symbol == defn.Predef_conforms or adapted.symbol == defn.SubType_refl):
                                 NoMatchingImplicitsFailure
                             elif Splicer.inMacroExpansion and tpe <:< pt:
@@ -1146,8 +1149,9 @@ Return a failure as a SearchFailureType in the type of the returned tree."""
                 match result:
                 case (res: SearchSuccess): ctx.searchHistory.defineBynameImplicit(wideProto, res)
                 case _:
-                    # a call overflowed as part of the expansion when typing the implicit
-                    if not alreadyStoppedInlining and ctx.base.stopInlining: ctx.base.stopInlining := False
+                    if not alreadyStoppedInlining and ctx.base.stopInlining:
+                        # a call overflowed as part of the expansion when typing the implicit
+                        ctx.base.stopInlining := False
                     # Since the search failed, the local typerstate will be discarded
                     # without being committed, but type variables local to that state
                     # might still appear in an error message, so we run `gc()` here to
@@ -1272,12 +1276,14 @@ If no such candidate is found, we propagate the ambiguity."""
                         def betterThanAmbiguous(newCand: RefAndLevel, disambiguate: Boolean): Boolean =
                             ambiguous.forall(compareAlternatives(newCand, _, disambiguate) > 0)
 
-                        # newCand may have only been kept in pending because it was better in the other priotization scheme.
-                        # If that candidate produces a SearchSuccess, disambiguate will return it as the found SearchResult.
-                        # We must now recheck it was really better than the ambigous candidates we are recovering from,
-                        # under the rules of the current scheme, which are applied when disambiguate = true.
                         inline def betterByCurrentScheme(newCand: RefAndLevel): Boolean =
-                            if isWarnPriorityChangeVersion: betterThanAmbiguous(newCand, disambiguate = True) else: True
+                            if isWarnPriorityChangeVersion:
+                                # newCand may have only been kept in pending because it was better in the other priotization scheme.
+                                # If that candidate produces a SearchSuccess, disambiguate will return it as the found SearchResult.
+                                # We must now recheck it was really better than the ambigous candidates we are recovering from,
+                                # under the rules of the current scheme, which are applied when disambiguate = true.
+                                betterThanAmbiguous(newCand, disambiguate = True)
+                            else: True
 
                         val newPending = remaining.filter(betterThanAmbiguous(_, disambiguate = False))
                         match rank(newPending, fail, Nil):
@@ -1293,11 +1299,11 @@ If no such candidate is found, we propagate the ambiguity."""
                                 val result = rank(remaining, found, NoMatchingImplicitsFailure :: rfailures)
                                 if (result.isSuccess): warnAmbiguousNegation(fail.reason.asInstanceOf[AmbiguousImplicits])
                                 result
-                            else: healAmbiguous(fail, cand :: Nil)
+                            else:
+                                # The ambiguity happened in a nested search: to recover we
+                                # need a candidate better than `cand`
+                                healAmbiguous(fail, cand :: Nil)
                         else:
-                            # The ambiguity happened in a nested search: to recover we
-                            # need a candidate better than `cand`
-
                             # keep only warnings that don't involve the failed candidate reference
                             priorityChangeWarnings.filterInPlace((critical, _) => not critical.contains(cand.ref))
                             rank(remaining, found, fail :: rfailures)
@@ -1445,9 +1451,10 @@ number of candidates to be tested."""
             match res:
             case (res: SearchFailure):
                 match res.reason:
-                # Make warnings part of error message because otherwise they are suppressed when
-                # the error is emitted.
-                case (ambi: AmbiguousImplicits): ambi.priorityChangeWarnings := shownWarnings
+                case (ambi: AmbiguousImplicits):
+                    # Make warnings part of error message because otherwise they are suppressed when
+                    # the error is emitted.
+                    ambi.priorityChangeWarnings := shownWarnings
                 case _: ()
             case _: ()
             for msg in shownWarnings: report.warning(msg, srcPos)
@@ -1558,15 +1565,15 @@ coincides with that given definition."""
 of expected type if `ctxImplicits == null`."""
         end searchImplicit
 
-        # Before searching for contextual or implicit scope candidates we first check if
-        # there is an under construction or already constructed term with which we can tie
-        # the knot.
-        #
-        # Since any suitable term found is defined as part of this search it will always be
-        # effectively in a more inner context than any other definition provided by
-        # explicit definitions. Consequently these terms have the highest priority and no
-        # other candidates need to be considered.
         def bestImplicit: SearchResult =
+            # Before searching for contextual or implicit scope candidates we first check if
+            # there is an under construction or already constructed term with which we can tie
+            # the knot.
+            #
+            # Since any suitable term found is defined as part of this search it will always be
+            # effectively in a more inner context than any other definition provided by
+            # explicit definitions. Consequently these terms have the highest priority and no
+            # other candidates need to be considered.
             match recursiveRef:
             case (ref: TermRef):
                 SearchSuccess(tpd.ref(ref).withSpan(span.startPos), ref, 0)(ctx.typerState, ctx.gadt)

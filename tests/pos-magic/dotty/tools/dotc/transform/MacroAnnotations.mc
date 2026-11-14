@@ -30,10 +30,11 @@ object MacroAnnotations:
             sym.getAnnotation(defn.MacroAnnotationClass).isDefined
         """Is this symbol annotated with an annotation that implements `scala.annation.MacroAnnotation`"""
 
-    # only module classes are transformed
     def expandAnnotations(tree: MemberDef, companion: Option[MemberDef])(using Context): (List[MemberDef], Option[MemberDef]) =
         if not tree.symbol.hasMacroAnnotation: (List(tree), companion)
-        elif tree.symbol.`is`(ModuleVal): (List(tree), companion)
+        elif tree.symbol.`is`(ModuleVal):
+            # only module classes are transformed
+            (List(tree), companion)
         elif tree.symbol.isType and not tree.symbol.isClass:
             report.error("macro annotations are not supported on type", tree)
             (List(tree), companion)

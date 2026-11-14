@@ -78,8 +78,9 @@ and then performs the same transformation on `'{ g(${x1$}, ${x2$}) }`."""
             case (tree: Quote):
                 val body1 = QuoteTransformer().transform(tree.body)(using quoteContext)
                 cpy.Quote(tree)(body1, tree.tags)
-            # Quotes in inlined methods are only pickled after they are inlined.
-            case (tree: DefDef) if tree.symbol.`is`(Inline): tree
+            case (tree: DefDef) if tree.symbol.`is`(Inline):
+                # Quotes in inlined methods are only pickled after they are inlined.
+                tree
             case _: super.transform(tree)
     end Level0QuoteTransformer
 
@@ -171,8 +172,9 @@ and then performs the same transformation on `'{ g(${x1$}, ${x2$}) }`."""
             match tree:
             case (tree: Select) if tree.isTerm and isCaptured(tree.symbol):
                 match tree.symbol.allOverriddenSymbols.find(sym => not isCaptured(sym.owner)):
-                # virtualize call on overridden symbol that is not defined in a non static class
-                case Some(sym): transform(tree.qualifier.select(sym))
+                case Some(sym):
+                    # virtualize call on overridden symbol that is not defined in a non static class
+                    transform(tree.qualifier.select(sym))
                 case _:
                     report.error(
                         em"Can not use reference to staged local {tree.symbol} defined in an outer quote.\n\nThis can work if {tree.symbol.owner} would extend a top level interface that defines {tree.symbol}.",
@@ -190,11 +192,13 @@ and then performs the same transformation on `'{ g(${x1$}, ${x2$}) }`."""
                         spliced(tpe)(capturedTerm(tree))
                     else: super.transform(tree)
                 elif containsCapturedType(tree.tpe):
-                    if level >= 1: getTagRefFor(tree) else: TypeTree(tree.tpe.dealias)
-                else: super.transform(tree)
-            # tree.isType then
+                    if level >= 1: getTagRefFor(tree)
+                    else:
+                        # tree.isType then
 
-            # Dealias references to captured types
+                        # Dealias references to captured types
+                        TypeTree(tree.tpe.dealias)
+                else: super.transform(tree)
             case (_: TypeTree) | (_: SingletonTypeTree):
                 if containsCapturedType(tree.tpe) and level >= 1: getTagRefFor(tree) else: tree
             case Assign(lhs: RefTree, rhs) as tree:

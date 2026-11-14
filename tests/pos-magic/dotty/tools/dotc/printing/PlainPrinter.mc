@@ -390,9 +390,10 @@ to parameter types. Examples are `@use` and `@consume`."""
 
             val vbleText: Text =
                 match openExistentials.indexOf(c.binder):
-                # Use long output if we are printing a result of a function type, but the
-                # ResultCap does not prefer to a prefix in that type
-                case -1 if openExistentials.nonEmpty: "<fresh of " ~ toText(c.binder) ~ ">"
+                case -1 if openExistentials.nonEmpty:
+                    # Use long output if we are printing a result of a function type, but the
+                    # ResultCap does not prefer to a prefix in that type
+                    "<fresh of " ~ toText(c.binder) ~ ">"
                 case n: "outer_" * n + "fresh"
 
             vbleText ~ Str(idStr).provided(showUniqueIds) ~ Str(hashStr(c.binder)).provided(showUniqueIds | printDebug)
@@ -534,8 +535,9 @@ Plain CapSet lower bound, empty lower bound, and universal upper bound are elide
 
                 tparamsText ~ " extends " ~ toTextParents(tp.parents) ~~ "{" ~ selfText ~ declsText ~ "} at " ~ preText
             case (mt: MethodType): toTextGlobal(mt)
-            # parameterless methods require special treatment, see #11201
-            case (tp: ExprType): (if (isParameter): ": => " else: ": ") ~ toTextGlobal(tp.widenExpr)
+            case (tp: ExprType):
+                # parameterless methods require special treatment, see #11201
+                (if (isParameter): ": => " else: ": ") ~ toTextGlobal(tp.widenExpr)
             case (tp: PolyType):
                 "[" ~ paramsText(tp) ~ "]" ~ (Str(": ") `provided` (not tp.resultType.isInstanceOf[MethodOrPoly])) ~ toTextGlobal(tp.resultType)
             case tp: ": " ~ toTextGlobal(tp)

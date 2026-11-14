@@ -206,11 +206,11 @@ of class that contained original defDef"""
             ref(derived.termRef).appliedToTypes(allInstanceTypeParams(originalDef, abstractOverClass).map(_.typeRef)).appliedTo:
                 This(originalDef.symbol.enclosingClass.asClass)
 
-        # this type could have changed on forwarding. Need to insert a cast.
         val fwd =
             if not liftThisType:
                 fun.appliedToArgss(originalDef.trailingParamss.nestedMap(param => ref(param.symbol)))
             else:
+                # this type could have changed on forwarding. Need to insert a cast.
                 originalDef.trailingParamss.foldLeft(fun): (acc, params) =>
                     val meth = acc.tpe.asInstanceOf[MethodType]
                     val paramTypes = meth.instantiateParamInfos(params.tpes)

@@ -10,10 +10,11 @@ object MacroClassLoader:
     private val MacroClassLoaderKey = new Property.Key[ClassLoader]
     """A key to be used in a context property that caches the class loader used for macro expansion"""
 
-    # In interactive mode (:dep/:jar), classpath can change during the session.
-    # Recompute on demand from the current platform classpath.
     def fromContext(using Context): ClassLoader =
-        if ctx.mode.`is`(Mode.Interactive): makeMacroClassLoader
+        if ctx.mode.`is`(Mode.Interactive):
+            # In interactive mode (:dep/:jar), classpath can change during the session.
+            # Recompute on demand from the current platform classpath.
+            makeMacroClassLoader
         else: ctx.property(MacroClassLoaderKey).getOrElse(makeMacroClassLoader)
     """Get the macro class loader"""
 

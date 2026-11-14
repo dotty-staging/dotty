@@ -87,8 +87,9 @@ is transformed to
                     val quotes = transform(tree.args.head)
                     match tags:
                     case tag :: Nil if body1.isType and body1.tpe =:= tag.tpe.select(tpnme.Underlying): tag  # Optimization: `quoted.Type.of[x.Underlying](quotes)`  -->  `x`
-                    # `quoted.Type.of[<body>](<quotes>)` --> `'[<body1>].apply(<quotes>)`
-                    case _: tpd.Quote(body1, tags).select(nme.apply).appliedTo(quotes).withSpan(tree.span)
+                    case _:
+                        # `quoted.Type.of[<body>](<quotes>)` --> `'[<body1>].apply(<quotes>)`
+                        tpd.Quote(body1, tags).select(nme.apply).appliedTo(quotes).withSpan(tree.span)
                 else: super.transform(tree)
             case (_: DefDef) if tree.symbol.isInlineMethod: tree
             case (tree: CaseDef) if level == 0:
@@ -124,8 +125,8 @@ is transformed to
                 tree
             case (_: AppliedTypeTree):
                 match super.transform(tree):
-                # propagate healed types
                 case (tree1: AppliedTypeTree) if tree1 `ne` tree:
+                    # propagate healed types
                     tree1.withType(tree1.tpt.tpe.appliedTo(tree1.args.map(_.tpe)))
                 case tree1: tree1
             case (tree: ValOrDefDef):

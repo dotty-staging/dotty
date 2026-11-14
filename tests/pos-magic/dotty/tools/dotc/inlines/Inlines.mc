@@ -178,9 +178,10 @@ cyclic reference. i14772.scala shows a case where this happens."""
             if symbol0.denot.exists and symbol0.effectiveOwner == defn.CompiletimeTestingPackage.moduleClass:
                 if (symbol0 == defn.CompiletimeTesting_typeChecks): return Intrinsics.typeChecks(tree0)
                 if (symbol0 == defn.CompiletimeTesting_typeCheckErrors): return Intrinsics.typeCheckErrors(tree0)
-            # During typer we wait with cross version checks until PostTyper, in order
-            # not to provoke cyclic references. See i16116 for a test case.
-            if ctx.isAfterTyper: CrossVersionChecks.checkRef(symbol0, tree0.srcPos)
+            if ctx.isAfterTyper:
+                # During typer we wait with cross version checks until PostTyper, in order
+                # not to provoke cyclic references. See i16116 for a test case.
+                CrossVersionChecks.checkRef(symbol0, tree0.srcPos)
             if symbol0.isConstructor: return tree  # error already reported for the inline constructor definition
 
             def liftFromInlined(call: Tree) =
@@ -288,8 +289,9 @@ inline depth is exceeded.
         val body1 =
             tmpl.body.flatMap:
                 case (member: MemberDef): List(member)
-                # Remove non-memberdefs, as they are normally placed into $init()
-                case _: Nil
+                case _:
+                    # Remove non-memberdefs, as they are normally placed into $init()
+                    Nil
 
         val tmpl1 = cpy.Template(tmpl)(body = body1)
         cpy.TypeDef(inlineTrait)(rhs = tmpl1)
@@ -318,21 +320,22 @@ inline depth is exceeded.
             checkInlineTraitOverrides(cls.symbol.asClass)
             val clsOverriddenSyms = cls.symbol.info.decls.toList.flatMap(_.allOverriddenSymbols).toSet
             val ancestors = inlineTraitAncestors(cls)
-            # No need to inline into specialized trait anonymous class instances; these will later be replaced by $impl$ classes.
             if:
                 cls.symbol.isAnonymousClass and ancestors.exists(tree =>
                     Specialization.unapply(tree.tpe).exists: anc =>
                         anc.isSpecialized or anc.isFullySpecializedToTopClassesOrNothing
                 )
-            : return cls
+            :
+                # No need to inline into specialized trait anonymous class instances; these will later be replaced by $impl$ classes.
+                return cls
 
             val cycleFound =
                 ancestors.exists: parent =>
                     val parentSym = symbolFromParent(parent)
 
-                    # Trying to inline into the tree which defines parentSym (need to catch this separately
-                    # as need to catch it before we inline the second time to avoid tripping an assertion)
                     val errorPos =
+                        # Trying to inline into the tree which defines parentSym (need to catch this separately
+                        # as need to catch it before we inline the second time to avoid tripping an assertion)
                         if cls.symbol.ownersIterator.contains(parentSym): Some(cls.srcPos)
                         elif ctx.inlineTraitState.inlineOrigins(cls.symbol).contains(parentSym):
                             # Select the user code that caused this error so we get two errors if there are two problematic inlines, not one
@@ -340,7 +343,7 @@ inline depth is exceeded.
                             # Trying to inline into the inlined body of parentSym not in the defn tree
                             Some(userPos)
                         else: `None`
-                    # Fine
+                        # Fine
 
                     errorPos.foreach: pos =>
                         report.error(
@@ -816,26 +819,27 @@ result type after unpickling."""
                 # `target` might contain a method reference, which is an invalid cast target. Use its return type instead.
                 # see https://github.com/scala/scala3/issues/25091
                 val resultType = target.widenIfUnstable
-                # We might need to force the cast for various issues, as a subtype check/ensureConform
-                # will leave out the previous type which might not be correct, e.g.:
-                #  * fixes for nonsense ThisTypes that expose opaque types would fall through any subtype check
-                #  * RefinedTypes are skipped when looking for implicits, so we want to avoid
-                #    the ones with generated RefinedType prefixes if we can
-
-                # Make sure that the sealing with the declared type
-                # is type correct. Without it we might get problems since the
-                # expression's type is the opaque alias but the call's type is
-                # the opaque type itself. An example is in pos/opaque-inline1.scala.
-                #
-                # Here we can't just use `inlined.ensureConforms(resultType)`:
-                # `target.widenIfUnstable` is an upper approximation of `target`,
-                # so a tree may conform to it while still not conforming to `target`.
-                # This can happen when widening drops path-/prefix-sensitive information
-                # (e.g. projected opaque-proxy types).
-                # We check conformance against the original `target`, but cast to the
-                # widened type to avoid NoType issues at erasure (see #25091, #25417).
-                if forceCast: inlined.cast(resultType)
-                elif not (inlined.tpe <:< target): inlined.cast(resultType)
+                if forceCast:
+                    # We might need to force the cast for various issues, as a subtype check/ensureConform
+                    # will leave out the previous type which might not be correct, e.g.:
+                    #  * fixes for nonsense ThisTypes that expose opaque types would fall through any subtype check
+                    #  * RefinedTypes are skipped when looking for implicits, so we want to avoid
+                    #    the ones with generated RefinedType prefixes if we can
+                    inlined.cast(resultType)
+                elif not (inlined.tpe <:< target):
+                    # Make sure that the sealing with the declared type
+                    # is type correct. Without it we might get problems since the
+                    # expression's type is the opaque alias but the call's type is
+                    # the opaque type itself. An example is in pos/opaque-inline1.scala.
+                    #
+                    # Here we can't just use `inlined.ensureConforms(resultType)`:
+                    # `target.widenIfUnstable` is an upper approximation of `target`,
+                    # so a tree may conform to it while still not conforming to `target`.
+                    # This can happen when widening drops path-/prefix-sensitive information
+                    # (e.g. projected opaque-proxy types).
+                    # We check conformance against the original `target`, but cast to the
+                    # widened type to avoid NoType issues at erasure (see #25091, #25417).
+                    inlined.cast(resultType)
                 else: inlined
         end expand
     end InlineCall

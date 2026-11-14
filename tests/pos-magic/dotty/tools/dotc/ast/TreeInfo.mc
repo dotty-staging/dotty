@@ -728,14 +728,16 @@ This avoids the situation where we have a Select node that does not have a symbo
         assert(not tree.isType)
         val tree1 = ConstFold(tree)
         match tree1.tpe.widenTermRefExpr.dealias.normalized:
-        # We can't rewrite `{ class A; classOf[A] }` to `classOf[A]`, so we leave
-        # blocks returning a class literal alone, even if they're idempotent.
-        case ConstantType(Constant(_: Type)) if tree.isInstanceOf[Block]: tree1
+        case ConstantType(Constant(_: Type)) if tree.isInstanceOf[Block]:
+            # We can't rewrite `{ class A; classOf[A] }` to `classOf[A]`, so we leave
+            # blocks returning a class literal alone, even if they're idempotent.
+            tree1
         case ConstantType(value):
             def dropOp(t: Tree): Tree =
                 match t:
-                # it's a primitive unary operator
-                case Select(pre, _) if t.tpe.isInstanceOf[ConstantType]: pre
+                case Select(pre, _) if t.tpe.isInstanceOf[ConstantType]:
+                    # it's a primitive unary operator
+                    pre
                 case Apply(TypeApply(Select(pre, nme.getClass_), _), Nil): pre
                 case _: tree1
 
@@ -745,9 +747,11 @@ This avoids the situation where we have a Select node that does not have a symbo
             if countsAsPure: Literal(value).withSpan(tree.span)
             else:
                 val pre = dropOp(tree1)
-                # it's a primitive unary operator or getClass call;
-                # Simplify `pre.op` to `{ pre; v }` where `v` is the value of `pre.op`
-                if pre `eq` tree1: tree1 else: Block(pre :: Nil, Literal(value)).withSpan(tree.span)
+                if pre `eq` tree1: tree1
+                else:
+                    # it's a primitive unary operator or getClass call;
+                    # Simplify `pre.op` to `{ pre; v }` where `v` is the value of `pre.op`
+                    Block(pre :: Nil, Literal(value)).withSpan(tree.span)
         case _: tree1
 
     def isExtMethodApply(tree: Tree)(using Context): Boolean =

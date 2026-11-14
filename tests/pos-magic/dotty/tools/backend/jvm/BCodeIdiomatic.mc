@@ -207,8 +207,9 @@ trait BCodeIdiomatic(callGraph: CallGraph):
         # can-multi-thread
         def newarray(elem: BType): Unit =
             match elem:
-            #[ phantom type at play in `Array(null)`, SI-1513. On the other hand, Array(()) has element type `scala.runtime.BoxedUnit` which isObject. ]#
-            case (c: RefBType): jmethod.visitTypeInsn(Opcodes.ANEWARRAY, c.classOrArrayType)
+            case (c: RefBType):
+                #[ phantom type at play in `Array(null)`, SI-1513. On the other hand, Array(()) has element type `scala.runtime.BoxedUnit` which isObject. ]#
+                jmethod.visitTypeInsn(Opcodes.ANEWARRAY, c.classOrArrayType)
             case _:
                 assert(elem.isNonVoidPrimitiveType)
 
@@ -384,8 +385,8 @@ trait BCodeIdiomatic(callGraph: CallGraph):
 
         # can-multi-thread
         private def emitPrimitive(opcs: Array[Int], tk: BType): Unit =
-            # using `asm.Type.SHORT` instead of `BType.SHORT` because otherwise "warning: could not emit switch for @switch annotated match"
             val opc =
+                # using `asm.Type.SHORT` instead of `BType.SHORT` because otherwise "warning: could not emit switch for @switch annotated match"
                 match tk:
                 case LONG: opcs(1)
                 case FLOAT: opcs(2)
@@ -411,9 +412,11 @@ trait BCodeIdiomatic(callGraph: CallGraph):
 
         # can-multi-thread
         def isInstance(tk: RefBType): Unit = jmethod.visitTypeInsn(Opcodes.INSTANCEOF, tk.classOrArrayType)
+
         # can-multi-thread
-        # TODO ICode also requires: but that's too much, right? assert(!isBoxed(tk),     "checkcast on boxed type: " + tk)
-        def checkCast(tk: RefBType): Unit = jmethod.visitTypeInsn(Opcodes.CHECKCAST, tk.classOrArrayType)
+        def checkCast(tk: RefBType): Unit =
+            # TODO ICode also requires: but that's too much, right? assert(!isBoxed(tk),     "checkcast on boxed type: " + tk)
+            jmethod.visitTypeInsn(Opcodes.CHECKCAST, tk.classOrArrayType)
     # end of class JCodeMethodN
 
     #[ Constant-valued val-members of JCodeMethodN at the companion object, so as to avoid re-initializing them multiple times. ]#

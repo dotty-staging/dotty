@@ -117,13 +117,14 @@ be found in the `byteCodeRepository`, the `info` of the resulting ClassBType is 
         def nestedInfo =
             match classNode.innerClasses.asScala.find(_.name == classNode.name):
             case Some(innerEntry):
-                # if classNode is a member class, the outerName is non-null
-
-                # for anonymous or local classes, the outerName is null, but the enclosing class is
-                # stored in the EnclosingMethod attribute (which ASM encodes in classNode.outerClass).
                 val enclosingClass =
-                    if (innerEntry.outerName != None): classBTypeFromParsedClassfile(innerEntry.outerName)
-                    else: classBTypeFromParsedClassfile(classNode.outerClass)
+                    if (innerEntry.outerName != None):
+                        # if classNode is a member class, the outerName is non-null
+                        classBTypeFromParsedClassfile(innerEntry.outerName)
+                    else:
+                        # for anonymous or local classes, the outerName is null, but the enclosing class is
+                        # stored in the EnclosingMethod attribute (which ASM encodes in classNode.outerClass).
+                        classBTypeFromParsedClassfile(classNode.outerClass)
 
                 val staticFlag = (innerEntry.access & Opcodes.ACC_STATIC) != 0
                 enclosingClass.map: ec =>

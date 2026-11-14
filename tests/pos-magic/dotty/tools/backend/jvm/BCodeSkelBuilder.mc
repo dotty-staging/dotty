@@ -357,8 +357,8 @@ trait BCodeSkelBuilder(val bTypes: KnownBTypes) extends BCodeHelpers:
          *
          *  can-multi-thread
         ]#
-        # add static serialVersionUID field if `clasz` annotated with `@SerialVersionUID(uid: Long)`
         private def addSerialVUID(id: Long, jclass: asm.ClassVisitor): Unit =
+            # add static serialVersionUID field if `clasz` annotated with `@SerialVersionUID(uid: Long)`
             jclass.visitField(asm.Opcodes.ACC_PRIVATE | asm.Opcodes.ACC_STATIC | asm.Opcodes.ACC_FINAL, "serialVersionUID", "J", None, #[ no java-generic-signature ]# java.lang.Long.valueOf(id)).visitEnd()
 
         #[
@@ -589,8 +589,8 @@ trait BCodeSkelBuilder(val bTypes: KnownBTypes) extends BCodeHelpers:
 
             def makeLocal(locSym: Symbol)(using Context): Local = makeLocal(locSym, symInfoTK(locSym))
 
-            # `getOrElse` below has the same effect as `getOrElseUpdate` because `makeLocal()` adds an entry to the `locals` map.
             def getOrMakeLocal(locSym: Symbol)(using Context): Local =
+                # `getOrElse` below has the same effect as `getOrElseUpdate` because `makeLocal()` adds an entry to the `locals` map.
                 slots.getOrElse(locSym, makeLocal(locSym))
 
             def reuseLocal(sym: Symbol, loc: Local)(using Context): Unit =
@@ -670,8 +670,9 @@ trait BCodeSkelBuilder(val bTypes: KnownBTypes) extends BCodeHelpers:
                 if (nr != lastEmittedLineNr):
                     lastEmittedLineNr := nr
                     match getNonLabelNode(lastInsn):
-                    # overwrite previous landmark as no instructions have been emitted for it
-                    case (lnn: asm.tree.LineNumberNode): lnn.line := nr
+                    case (lnn: asm.tree.LineNumberNode):
+                        # overwrite previous landmark as no instructions have been emitted for it
+                        lnn.line := nr
                     case _: mnode.visitLineNumber(nr, currProgramPoint())
 
         # on entering a method
@@ -781,9 +782,10 @@ static def foo($self: Enclosing, x: Int): String = $self.toString() + x
                 val enclosingClass = origSym.owner.asClass
                 locally:
                     new TreeTypeMap(typeMap = _.substThis(enclosingClass, selfParamRef.symbol.termRef).subst(dd.termParamss.head.map(_.symbol), regularParamRefs.map(_.symbol.termRef)), treeMap = locally:
-                        # Since we want the positions to be accurate in the bytecode, we preserve
-                        # the original span of the `this` node when we `statify` it.
-                        case (tree: This) if tree.symbol == enclosingClass: selfParamRef.withSpan(tree.span)
+                        case (tree: This) if tree.symbol == enclosingClass:
+                            # Since we want the positions to be accurate in the bytecode, we preserve
+                            # the original span of the `this` node when we `statify` it.
+                            selfParamRef.withSpan(tree.span)
                         case tree: tree
                     , oldOwners = origSym :: Nil, newOwners = newSym :: Nil)
                 .transform(dd.rhs)
@@ -868,8 +870,9 @@ static def foo($self: Enclosing, x: Int): String = $self.toString() + x
             # TODO needed? for(ann <- m.symbol.annotations) { ann.symbol.initialize }
             val paramSyms = params.map(_.symbol)
             initJMethod(flags, paramSyms)
-            # we failed to emit the method header, no point in continuing
-            if mnode `eq` None: return
+            if mnode `eq` None:
+                # we failed to emit the method header, no point in continuing
+                return
             if mnode.name == BCodeUtils.INSTANCE_CONSTRUCTOR_NAME and claszSymbol.isPrimitiveValueClass:
                 # The JVM requires all classes' constructors to call a superclass constructor (or another of the class's constructors),
                 # which doesn't match our view of primitive value classes as special

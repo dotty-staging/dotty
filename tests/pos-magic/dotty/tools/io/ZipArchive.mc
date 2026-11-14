@@ -57,15 +57,15 @@ private[io] trait ZipArchive(override val jpath: JPath) extends AbstractFile, Eq
         override def iterator: Iterator[Entry] = entries.valuesIterator
         override def lookupName(name: String, directory: Boolean): Entry | Null = entries.get(name).orNull
 
-    #OPT inlined from getOrElseUpdate; saves ~50K closures on test run.
-    # was:
-    # dirs.getOrElseUpdate(path, {
-    #   val parent = ensureDir(dirs, dirName(path), null)
-    #   val dir    = new DirEntry(path)
-    #   parent.entries(baseName(path)) = dir
-    #   dir
-    # })
     private def ensureDir(dirs: mutable.Map[String, DirEntry], path: String): DirEntry =
+        #OPT inlined from getOrElseUpdate; saves ~50K closures on test run.
+        # was:
+        # dirs.getOrElseUpdate(path, {
+        #   val parent = ensureDir(dirs, dirName(path), null)
+        #   val dir    = new DirEntry(path)
+        #   parent.entries(baseName(path)) = dir
+        #   dir
+        # })
         match dirs `get` path:
         case Some(v): v
         case `None`:
@@ -121,8 +121,12 @@ private[io] class FileZipArchive(jpath: JPath, release: String) extends ZipArchi
             while (entries.hasMoreElements):
                 val zipEntry = entries.nextElement
                 if (not zipEntry.getName.startsWith("META-INF/versions/")):
-                    # JARFile will return the entry for the corresponding release-dependent version here under META-INF/versions
-                    val zipEntryVersioned = if (release != ""): zipFile.getEntry(zipEntry.getName) else: zipEntry
+                    val zipEntryVersioned =
+                        if (release != ""):
+                            # JARFile will return the entry for the corresponding release-dependent version here under META-INF/versions
+                            zipFile.getEntry(zipEntry.getName)
+                        else: zipEntry
+
                     if (not zipEntry.isDirectory):
                         val dir = getDir(dirs, zipEntry)
 

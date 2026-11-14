@@ -107,8 +107,8 @@ replace by a super accessor call."""
         assert(sup.symbol.exists, s"missing symbol in {sel}: {sup.tpe}")
         val clazz = sup.symbol
         val currentClass = ctx.owner.enclosingClass
-        # ParamForwaders as installed ParamForwarding.scala do use super calls to vals
         if (sym.isTerm and not sym.`is`(Method, butNot = Accessor) and not ctx.owner.isAllOf(ParamForwarder)):
+            # ParamForwaders as installed ParamForwarding.scala do use super calls to vals
             report.error(em"super may be not be used on {sym.underlyingSymbol}", sel.srcPos)
         elif (isDisallowed(sym)):
             report.error(em"super not allowed here: use this.{sel.name} instead", sel.srcPos)
@@ -123,9 +123,9 @@ replace by a super accessor call."""
                 report.log(i"ok super {sel} {sym.showLocated} {member} {clazz} {member.isIncompleteIn(clazz)}")
         else:
             val owner = sym.owner
-            # scala/bug#4989 Check if an intermediate class between `clazz` and `sym.owner` redeclares the method as abstract.
             if (not owner.`is`(Trait)):
                 if (mix.name.isEmpty):
+                    # scala/bug#4989 Check if an intermediate class between `clazz` and `sym.owner` redeclares the method as abstract.
                     for intermediateClass in clazz.info.baseClasses.tail.takeWhile(_ != sym.owner):
                         val overriding = sym.overridingSymbol(intermediateClass)
                         if (overriding.`is`(Deferred, butNot = AbsOverride) and not overriding.owner.`is`(Trait)):
@@ -172,20 +172,20 @@ otherwise lead to either a compiler crash or runtime failure."""
             and AccessProxies.hostForAccessorOf(sym).`is`(Trait)
 
         match qual:
-        #[ Given a protected member m defined in class C,
-         * and a trait T that calls m.
-         *
-         * If T extends C, then we can access it by casting
-         * the qualifier of the select to C.
-         *
-         * That's because the protected method is actually public,
-         * so we can call it.  For truly protected methods, like from
-         * Java, we error instead of emitting the wrong code (i17021.ext-java).
-         *
-         * Otherwise, we need to go through an accessor,
-         * which the implementing class will provide an implementation for.
-        ]#
         case (_: This) if needsSuperAccessor:
+            #[ Given a protected member m defined in class C,
+             * and a trait T that calls m.
+             *
+             * If T extends C, then we can access it by casting
+             * the qualifier of the select to C.
+             *
+             * That's because the protected method is actually public,
+             * so we can call it.  For truly protected methods, like from
+             * Java, we error instead of emitting the wrong code (i17021.ext-java).
+             *
+             * Otherwise, we need to go through an accessor,
+             * which the implementing class will provide an implementation for.
+            ]#
             if ProtectedAccessors.needsAccessorIsSubclass(sym):
                 if sym.`is`(JavaDefined):
                     report.error(

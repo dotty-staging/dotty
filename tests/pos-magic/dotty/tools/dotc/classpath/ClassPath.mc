@@ -33,9 +33,9 @@ object ClassPath:
     def aggregate(classPaths: List[ClassPath]): ClassPath = AggregateClassPath(classPaths)
     """Aggregates the given classpaths."""
 
-    # Longer term we'd like an official API for this in the JDK
-    # Discussion: http://mail.openjdk.java.net/pipermail/compiler-dev/2018-March/thread.html#11738
     def jrt(release: Option[String]): Option[ClassPath] =
+        # Longer term we'd like an official API for this in the JDK
+        # Discussion: http://mail.openjdk.java.net/pipermail/compiler-dev/2018-March/thread.html#11738
         match release:
         case Some(v) if v.toInt < Runtime.version().feature():
             try:

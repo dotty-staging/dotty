@@ -28,10 +28,10 @@ private[semanticdb] class TypeOps:
         private def lookup(binder: T, name: Name)(using Context): Option[Symbol] =
             symtab.get((binder, name))
 
-    # In case refinement or type param cannot be accessed from traverser and
-    # no symbols are registered to the symbol table, fall back to Type.member
     extension [T <: LambdaType | RefinedType](symtab: mutable.Map[(T, Name), Symbol]):
         private def lookupOrErr(binder: T, name: Name, parent: Symbol)(using Context): Option[Symbol] =
+            # In case refinement or type param cannot be accessed from traverser and
+            # no symbols are registered to the symbol table, fall back to Type.member
             match symtab.lookup(binder, name):
             case Some(_) as found: found
             case `None`:
@@ -69,19 +69,20 @@ private[semanticdb] class TypeOps:
         def toSemanticSig(using LinkMode, Context, SemanticSymbolBuilder)(sym: Symbol): s.Signature =
             def enterParamRef(tpe: Type): Unit =
                 match tpe:
-                # Find the "actual" binder type for nested LambdaType
-                # For example, `def foo(x: T)(y: T): T` and for `<y>.owner.info` would be like
-                # `MethodType(...<x>, resType = MethodType(...<y>, resType = <T>))`.
-                # (Let's say the outer `MethodType` "outer", and `MethodType` who is
-                # `resType` of outer "inner")
-                #
-                # We try to find the "actual" binder of <y>: `inner`,
-                # and register them to the symbol table with `(<y>, inner) -> <y>`
-                # instead of `("y", outer) -> <y>`
-                # We must also check for parameter shadowing such as def shadowParam(x: Int) = {val x = true}
-                # We skip param symbol check if owner is not a LambdaType for proper MatchType paramRef entry in the paramRefSymtab
-                # for more information: https://github.com/scala/scala3/pull/23161#discussion_r2097755983
                 case (lam: LambdaType):
+                    # Find the "actual" binder type for nested LambdaType
+                    # For example, `def foo(x: T)(y: T): T` and for `<y>.owner.info` would be like
+                    # `MethodType(...<x>, resType = MethodType(...<y>, resType = <T>))`.
+                    # (Let's say the outer `MethodType` "outer", and `MethodType` who is
+                    # `resType` of outer "inner")
+                    #
+                    # We try to find the "actual" binder of <y>: `inner`,
+                    # and register them to the symbol table with `(<y>, inner) -> <y>`
+                    # instead of `("y", outer) -> <y>`
+                    # We must also check for parameter shadowing such as def shadowParam(x: Int) = {val x = true}
+                    # We skip param symbol check if owner is not a LambdaType for proper MatchType paramRef entry in the paramRefSymtab
+                    # for more information: https://github.com/scala/scala3/pull/23161#discussion_r2097755983
+
                     if (sym.`is`(Flags.Param) or not sym.owner.info.isInstanceOf[LambdaType]) and lam.paramNames.contains(sym.name):
                         paramRefSymtab((lam, sym.name)) := sym
                     else: enterParamRef(lam.resType)
@@ -243,10 +244,10 @@ private[semanticdb] class TypeOps:
                     val tsym =
                         match paramRefSymtab.lookup(tref.binder, tref.paramName):
                         case Some(_) as found: found
-                        # The binder might be a copy of the method type whose parameters were
-                        # registered, e.g. for a dependent function type nested in the result
-                        # of a polymorphic function type. Fall back to a fake symbol in that case.
                         case `None`:
+                            # The binder might be a copy of the method type whose parameters were
+                            # registered, e.g. for a dependent function type nested in the result
+                            # of a polymorphic function type. Fall back to a fake symbol in that case.
                             match tref.binder.paramNames.indexOf(tref.paramName):
                             case -1:
                                 symbolNotFound(tref.binder, tref.paramName, sym)
@@ -393,9 +394,10 @@ private[semanticdb] class TypeOps:
 
                     val applied =
                         match loop(tycon):
-                        # For curried applied type `F[T][U]` and tycon is also an `AppliedType`
-                        # Convert it to TypeRef(..., targs = List(T, U))
-                        case s.TypeRef(_, _, targs) as ref: ref.copy(typeArguments = targs ++ sargs)
+                        case s.TypeRef(_, _, targs) as ref:
+                            # For curried applied type `F[T][U]` and tycon is also an `AppliedType`
+                            # Convert it to TypeRef(..., targs = List(T, U))
+                            ref.copy(typeArguments = targs ++ sargs)
                         case _: s.Type.Empty
 
                     if (wildcardSyms.isEmpty): applied

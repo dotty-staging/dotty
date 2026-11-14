@@ -53,8 +53,11 @@ object TypeEval:
                 # known to be constant
                 case ConstantType(_): Some(True)
                 # constant if the term is constant
-                # might be substituted later
-                case (t: TermRef): if t.symbol.flagsUNSAFE.`is`(Flags.Param): `None` else: isConst(t.underlying)
+                case (t: TermRef):
+                    if t.symbol.flagsUNSAFE.`is`(Flags.Param):
+                        # might be substituted later
+                        `None`
+                    else: isConst(t.underlying)
                 # an operation type => recursively check all argument compositions
                 case (applied: AppliedType) if defn.isCompiletimeAppliedType(applied.typeSymbol):
                     val argsConst = applied.args.map(isConst)
@@ -69,9 +72,9 @@ object TypeEval:
                     elif MatchTypes.isConcrete(tp1): Some(False)
                     else: `None`
 
-            # We can use assert instead of a compiler type error because this error should not
-            # occur since the type signature of the operation enforces the proper number of args.
             def expectArgsNum(expectedNum: Int): Unit =
+                # We can use assert instead of a compiler type error because this error should not
+                # occur since the type signature of the operation enforces the proper number of args.
                 assert(
                     tp.args.length == expectedNum,
                     s"Type operation expects {expectedNum} arguments but found {tp.args.length}",

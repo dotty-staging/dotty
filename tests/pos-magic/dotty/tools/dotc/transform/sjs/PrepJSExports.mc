@@ -204,9 +204,10 @@ for naturally top-level things (classes and modules)."""
                     ExportInfo(name, destination)(exportPos)
 
         allExportInfos.filter(_.destination == ExportDestination.Normal).groupBy(_.jsName).filter:
-            # @JSExportAll and single @JSExport("apply") should not be warned.
             case (jsName, group):
-                if (jsName == "apply" and group.size == 2): not unitAnnots.exists(_.symbol == JSExportAllAnnot)
+                if (jsName == "apply" and group.size == 2):
+                    # @JSExportAll and single @JSExport("apply") should not be warned.
+                    not unitAnnots.exists(_.symbol == JSExportAllAnnot)
                 else: group.size > 1
         .foreach(_ => report.warning("Found duplicate @JSExport", sym))
         #[ Check that no field is exported *twice* as static, nor both as static
@@ -260,9 +261,6 @@ Reports any errors for unsuitable targets.
         def hasAnyNonPrivateCtor: Boolean =
             sym.info.member(nme.CONSTRUCTOR).hasAltWith(d => not isPrivateMaybeWithin(d.symbol))
 
-        #[ This test is only relevant for JS classes: We'll complain on the
-         * individual exported constructors in case of a Scala class.
-        ]#
         if (sym.`is`(Trait)): err("You may not export a trait")
         elif (sym.hasAnnotation(jsdefn.JSNativeAnnot)): err("You may not export a native JS definition")
         elif (not hasLegalExportVisibility(sym)):
@@ -282,6 +280,9 @@ Reports any errors for unsuitable targets.
         elif (sym.isConstructor and sym.owner.`is`(Abstract, butNot = Trait) and not isJSAny(sym)):
             err("You may not export an abstract class")
         elif (sym.isClass and not sym.`is`(ModuleClass) and isJSAny(sym) and not hasAnyNonPrivateCtor):
+            #[ This test is only relevant for JS classes: We'll complain on the
+             * individual exported constructors in case of a Scala class.
+            ]#
             err("You may not export a class that has only private constructors")
         else:
             if (sym.isJSSetter): checkSetterSignature(sym, errPos, exported = True)

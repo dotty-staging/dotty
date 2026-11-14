@@ -97,10 +97,10 @@ for java interop."""
                         sym
 
                     val body = moduleRef.select(enumValue)
-                    # Scala.js has no support for <clinit> so we must avoid assigning static fields in the enum class.
-                    # However, since the public contract for reading static fields in the IR ABI is to call "static getters",
-                    # we achieve the right contract with static forwarders instead.
                     if ctx.settings.scalajs.value:
+                        # Scala.js has no support for <clinit> so we must avoid assigning static fields in the enum class.
+                        # However, since the public contract for reading static fields in the IR ABI is to call "static getters",
+                        # we achieve the right contract with static forwarders instead.
                         DefDef(forwarderSym(EnumValue | Method | JavaStatic, MethodType(Nil, enumValue.info)), body)
                     else:
                         val sym = forwarderSym(EnumValue | JavaStatic | Mutable, enumValue.info)

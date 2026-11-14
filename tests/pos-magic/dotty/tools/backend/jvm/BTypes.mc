@@ -83,23 +83,23 @@ referring to BTypes."""
             case ClassBType(name):
                 name == ClassBType.javaLangObjectInternalName or name == "java/lang/Cloneable"
                 or name == "java/io/Serializable"
-            # Array[Short]().isInstanceOf[Array[Int]] is false
-            # but Array[String]().isInstanceOf[Array[Object]] is true
             case ArrayBType(otherComponent):
+                # Array[Short]().isInstanceOf[Array[Int]] is false
+                # but Array[String]().isInstanceOf[Array[Object]] is true
                 if (component.isPrimitive or otherComponent.isPrimitive): component == otherComponent
                 else: component.conformsTo(otherComponent)
             case _: False
-        # Quick test for Object to make a common case fast
         case (classType: ClassBType):
+            # Quick test for Object to make a common case fast
             match other:
             case ClassBType(ClassBType.javaLangObjectInternalName): True
             case (otherClassType: ClassBType): classType.isSubtypeOf(otherClassType)
             case _: False
-        # there are no bool/byte/short/char primitives at runtime, they are represented as ints.
-        # instructions like i2s are used to truncate, the result is again an int. conformsTo
-        # returns true for conversions that don't need a truncating instruction. see also emitT2T.
-        # note that for primitive arrays, Array[Short]().isInstanceOf[Array[Int]] is false.
         case _:
+            # there are no bool/byte/short/char primitives at runtime, they are represented as ints.
+            # instructions like i2s are used to truncate, the result is again an int. conformsTo
+            # returns true for conversions that don't need a truncating instruction. see also emitT2T.
+            # note that for primitive arrays, Array[Short]().isInstanceOf[Array[Int]] is false.
             self == other or:
                 match (self, other):
                 case (BOOL, BYTE | SHORT | INT): True
@@ -666,8 +666,8 @@ Background:
 
         val res: ClassBType =
             match (self.isInterface, other.isInterface):
-            # exercised by test/files/run/t4761.scala
             case (True, True):
+                # exercised by test/files/run/t4761.scala
                 if (other.isSubtypeOf(self)): self
                 elif (self.isSubtypeOf(other)): other
                 else: objectRef
@@ -739,9 +739,9 @@ already exist in the cache
                 # see comment on def info
                 newRes.synchronized:
                     match cache.putIfAbsent(internalName, newRes):
-                    # We first create and add the ClassBType to the hash map before computing its info. This
-                    # allows initializing cyclic dependencies, see the comment on variable ClassBType._info.
                     case None:
+                        # We first create and add the ClassBType to the hash map before computing its info. This
+                        # allows initializing cyclic dependencies, see the comment on variable ClassBType._info.
                         init(newRes).map: ci =>
                             newRes.info := ci
                             newRes

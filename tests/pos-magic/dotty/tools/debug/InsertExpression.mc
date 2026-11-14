@@ -68,11 +68,11 @@ After:
                 else: transformed
             case DefDef(name, paramss, tpt, rhs) as tree if rhs != EmptyTree and isOnBreakpoint(tree):
                 cpy.DefDef(tree)(name, paramss, tpt, mkExprBlock(expression, tree.rhs))
-            # the expression is on the match or a case of the match
-            # if it is on the case of the match the program could pause on the pattern, the guard or the body
-            # we assume it pauses on the pattern because that is the first instruction
-            # in that case we cannot compile the expression val in the pattern, but we can compile it in the selector
             case Match(selector, caseDefs) as tree if isOnBreakpoint(tree) or caseDefs.exists(isOnBreakpoint):
+                # the expression is on the match or a case of the match
+                # if it is on the case of the match the program could pause on the pattern, the guard or the body
+                # we assume it pauses on the pattern because that is the first instruction
+                # in that case we cannot compile the expression val in the pattern, but we can compile it in the selector
                 cpy.Match(tree)(mkExprBlock(expression, selector), caseDefs)
             case ValDef(name, tpt, _) as tree if isOnBreakpoint(tree):
                 cpy.ValDef(tree)(name, tpt, mkExprBlock(expression, tree.rhs))

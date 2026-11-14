@@ -645,9 +645,9 @@ The span of a negated literal includes the `-` sign."""
                     atSpan(start, `in`.skipToken())(Literal(Constant.fromValue(None)))
                 else: atSpan(start, `in`.skipToken())(Number(d, kind))
 
-            # Return generic Number representation for numeric literals unless we are
-            # in a singleton context where no expected type is available.
             if not inSingleton:
+                # Return generic Number representation for numeric literals unless we are
+                # in a singleton context where no expected type is available.
                 match `in`.token:
                 case INTLIT: return num(NumberKind.Whole(`in`.base))
                 case DECILIT: return num(NumberKind.Decimal)
@@ -789,8 +789,8 @@ The string without leading quotes starts at `strOffset`."""
 
         #[ ------------- NEW LINES ------------------------------------------------- ]#
 
-        # note: next is defined here because current == NEWLINE
         def newLineOptWhenFollowedBy(token: Int): Unit =
+            # note: next is defined here because current == NEWLINE
             if `in`.token == NEWLINE and `in`.next.token == token: `in`.nextToken()
 
         #[ ------------- TYPES ------------------------------------------------------ ]#
@@ -2402,8 +2402,11 @@ SelfDef      ::=  'self' ':' Type"""
 
                 if leadToken != FROM: checkKind()
                 `in`.nextToken()
-                # Relative sources `.p` are represented as selections from EmptyTree.
-                val source = if `in`.token == DOT: dotSelectors(EmptyTree) else: pathRef()
+
+                val source =
+                    # Relative sources `.p` are represented as selections from EmptyTree.
+                    if `in`.token == DOT: dotSelectors(EmptyTree) else: pathRef()
+
                 if leadToken == FROM:
                     val sels =
                         if checkOneOf(IMPORT, EXPORT):

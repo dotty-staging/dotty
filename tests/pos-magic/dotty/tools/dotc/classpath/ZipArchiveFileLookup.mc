@@ -25,8 +25,8 @@ It's aware of things like e.g. META-INF directory which is correctly skipped."""
         case `None`: Seq.empty
         case Some(dirEntry): dirEntry.iterator.filter(isRequiredFileType).map(createFileEntry).toSeq
 
-    # no "isRequiredFileType" filter, we know exactly what we want
     #[protected]# def file(className: String): Option[FileEntryType] =
+        # no "isRequiredFileType" filter, we know exactly what we want
         archive.lookupPath(className, ".", lastSuffix = ".class", directory = False).map(createFileEntry)
 
     override def hasPackage(pkg: String) = findDirEntry(pkg).isDefined

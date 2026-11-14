@@ -59,9 +59,10 @@ object SyntaxHighlighting:
                 # `true` is at the same time a keyword and a literal
                 match token:
                 case _ if literalTokens.contains(token): highlightRange(start, end, LiteralColor)
-                # String interpolation parts include `$` but
-                # we don't highlight it, hence the `-1`
-                case STRINGPART: highlightRange(start, end - 1, LiteralColor)
+                case STRINGPART:
+                    # String interpolation parts include `$` but
+                    # we don't highlight it, hence the `-1`
+                    highlightRange(start, end - 1, LiteralColor)
                 case _ if alphaKeywords.contains(token) or isSoftModifier: highlightRange(start, end, KeywordColor)
                 case IDENTIFIER if name.nn == nme.??? : highlightRange(start, end, Console.RED_B)
                 case IDENTIFIER if name.nn.head.isUpper and name.nn.exists(not _.isUpper):

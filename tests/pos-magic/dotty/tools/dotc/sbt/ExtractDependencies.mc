@@ -116,9 +116,10 @@ inheritance" in the "Name hashing algorithm" section."""
             recordTree(tree)
             recordInlineCallArgs(tree)
             match tree:
-            # The inlined call is normally ignored by TreeTraverser but we need to
-            # record it as a dependency
-            case (tree: Inlined) if not tree.inlinedFromOuterScope: traverse(tree.call)
+            case (tree: Inlined) if not tree.inlinedFromOuterScope:
+                # The inlined call is normally ignored by TreeTraverser but we need to
+                # record it as a dependency
+                traverse(tree.call)
             # traverseChildren(tree)
             case (vd: ValDef) if vd.symbol.`is`(ModuleVal): ()
             # Don't visit module val
@@ -152,9 +153,9 @@ inheritance" in the "Name hashing algorithm" section."""
                 assert(enclOrModuleClass.isClass, s"{enclOrModuleClass}, {sym}")
                 rec.addClassDependency(enclOrModuleClass, DependencyByMemberRef)
 
-    # If the tpt is empty, this is a non-SAM lambda, so no need to register
-    # an inheritance relationship.
     private def addInheritanceDependencies(tree: Closure)(using Context): Unit =
+        # If the tpt is empty, this is a non-SAM lambda, so no need to register
+        # an inheritance relationship.
         if not tree.tpt.isEmpty:
             rec.addClassDependency(tree.tpt.tpe.classSymbol, LocalDependencyByInheritance)
 
@@ -185,13 +186,13 @@ inheritance" in the "Name hashing algorithm" section."""
         if cls.isLocal: LocalDependencyByInheritance else: DependencyByInheritance
 
     # e.g. java.lang.Object companion object
-
-    # can happen for constructor proxies. Test case is pos-macros/i13532.
     private def ignoreDependency(sym: Symbol)(using Context) =
         try:
             not sym.exists or sym.isAbsent(canForce = False) or #[ ignore dependencies that have a symbol but do not exist. ]# sym.isEffectiveRoot or sym.isAnonymousFunction
             or sym.isAnonymousClass
-        except StaleSymbol as ex: True
+        except StaleSymbol as ex:
+            # can happen for constructor proxies. Test case is pos-macros/i13532.
+            True
 
     #[protected]# def recordInlineCallArgs(tree: Tree)(using Context) =
         match tree:

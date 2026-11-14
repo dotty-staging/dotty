@@ -122,9 +122,10 @@ and up to erasure."""
 
     override def transformTypeApply(tree: TypeApply)(using Context): Tree =
         match tree:
-        # tree might be of form e.asInstanceOf[x.type] where x becomes a function.
-        # See pos/t296.scala
-        case TypeApply(Select(_, nme.asInstanceOf_), arg :: Nil): applyIfFunction(tree)
+        case TypeApply(Select(_, nme.asInstanceOf_), arg :: Nil):
+            # tree might be of form e.asInstanceOf[x.type] where x becomes a function.
+            # See pos/t296.scala
+            applyIfFunction(tree)
         case _: tree
 
     override def transformApply(tree: Apply)(using Context): Tree =

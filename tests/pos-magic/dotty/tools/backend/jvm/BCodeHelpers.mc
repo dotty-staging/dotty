@@ -197,8 +197,12 @@ trait BCodeHelpers(val bTypeLoader: BTypeLoader) extends BCodeIdiomatic:
                 arrAnnotV.visitEnd()
             case Apply(fun, args) if fun.symbol == defn.ArrayClass.primaryConstructor or toDenot(fun.symbol).owner == defn.ArrayClass.linkedClass and fun.symbol.name == nme.apply:
                 val arrAnnotV: AnnotationVisitor = av.visitArray(name)
-                # generic array method, need to get implicit argument out of the way
-                val actualArgs = if (fun.tpe.isImplicitMethod): fun.asInstanceOf[Apply].args else: args
+
+                val actualArgs =
+                    if (fun.tpe.isImplicitMethod):
+                        # generic array method, need to get implicit argument out of the way
+                        fun.asInstanceOf[Apply].args
+                    else: args
 
                 val flatArgs =
                     actualArgs.flatMap: arg =>
@@ -235,16 +239,17 @@ trait BCodeHelpers(val bTypeLoader: BTypeLoader) extends BCodeIdiomatic:
             case Trees.Typed(arg1, _): normalizeArgument(arg1)
             case _: arg
 
-        # The Java parser now reads `@Retention` meta-annotations on `@interface` declarations,
-        # so this branch is only reached for Java annotations that genuinely declare no
-        # `@Retention`. The JLS defaults such annotations to `CLASS` retention; dotty instead
-        # currently emits them as `RUNTIME` visible, inherited from the SI-8926 default. This
-        # is existing behavior, not a guaranteed contract — aligning with the JLS would be a
-        # valid future change. See scala/scala3#389.
         private def isRuntimeVisible(annot: Annotation)(using Context): Boolean =
             if (toDenot(annot.tree.tpe.typeSymbol).hasAnnotation(annotationRetentionAttr)):
                 retentionPolicyOf(annot) == annotationRetentionRuntimeAttr
-            else: True
+            else:
+                # The Java parser now reads `@Retention` meta-annotations on `@interface` declarations,
+                # so this branch is only reached for Java annotations that genuinely declare no
+                # `@Retention`. The JLS defaults such annotations to `CLASS` retention; dotty instead
+                # currently emits them as `RUNTIME` visible, inherited from the SI-8926 default. This
+                # is existing behavior, not a guaranteed contract — aligning with the JLS would be a
+                # valid future change. See scala/scala3#389.
+                True
 
         private def retentionPolicyOf(annot: Annotation)(using Context): Symbol =
             annot.tree.tpe.typeSymbol.getAnnotation(annotationRetentionAttr).flatMap(_.argument(0).map(_.tpe.termSymbol)).getOrElse:
@@ -468,8 +473,8 @@ The members are sorted by name and signature to guarantee a stable ordering."""
                     # Methods are straightforward.
                     if sym.`is`(Method): return sym.denot.info
                     # Fields have two special cases:
-                    # we must use the getter if entered after erasure at memoize, see tests/generic-java-signatures/17069.scala for an example
                     if sym.isField:
+                        # we must use the getter if entered after erasure at memoize, see tests/generic-java-signatures/17069.scala for an example
                         if sym.denot.validFor.firstPhaseId > erasurePhase.id:
                             if sym.getter.exists: return sym.getter.denot.info.resultType
                             # there might be a getter created after erasure by the mixin phase,
@@ -520,12 +525,13 @@ The members are sorted by name and signature to guarantee a stable ordering."""
                 elif (sym.isTerm): CheckClassAdapter.checkFieldSignature(sig)
                 else: CheckClassAdapter.checkClassSignature(sig)
 
-        # scala/bug#3452 Static forwarder generation uses the same erased signature as the method if forwards to.
-        # By rights, it should use the signature as-seen-from the module class, and add suitable
-        # primitive and value-class boxing/unboxing.
-        # But for now, just like we did in mixin, we just avoid writing a wrong generic signature
-        # (one that doesn't erase to the actual signature). See run/t3452b for a test case.
         def getStaticForwarderGenericSignature(sym: Symbol, moduleClass: Symbol, descriptor: String | Null)(using Context): String | Null =
+            # scala/bug#3452 Static forwarder generation uses the same erased signature as the method if forwards to.
+            # By rights, it should use the signature as-seen-from the module class, and add suitable
+            # primitive and value-class boxing/unboxing.
+            # But for now, just like we did in mixin, we just avoid writing a wrong generic signature
+            # (one that doesn't erase to the actual signature). See run/t3452b for a test case.
+
             if not ctx.base.settings.XnoGenericSig.value:
                 val memberTpe = atPhase(erasurePhase)(moduleClass.denot.thisType.memberInfo(sym))
                 val erasedMemberType = ElimErasedValueType.elimEVT(TypeErasure.transformInfo(sym, memberTpe))

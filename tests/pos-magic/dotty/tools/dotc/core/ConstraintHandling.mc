@@ -125,11 +125,12 @@ get `1 | Int & String`, which simplifies to `Int`."""
     def nestingLevel(param: TypeParamRef)(using Context) =
         match constraint.typeVarOfParam(param):
         case (tv: TypeVar): tv.nestingLevel
-        # This should only happen when reducing match types (in
-        # TrackingTypeComparer#matchCases) or in uncommitable TyperStates (as
-        # asserted in ProtoTypes.constrained) and is special-cased in `levelOK`
-        # below.
-        case _: Int.MaxValue
+        case _:
+            # This should only happen when reducing match types (in
+            # TrackingTypeComparer#matchCases) or in uncommitable TyperStates (as
+            # asserted in ProtoTypes.constrained) and is special-cased in `levelOK`
+            # below.
+            Int.MaxValue
 
     def levelOK(level: Int, maxLevel: Int)(using Context): Boolean =  # Leaks in these cases shouldn't break soundness  # See `nestingLevel` above.
         level <= maxLevel or ctx.isAfterTyper or not ctx.typerState.isCommittable or level == Int.MaxValue
@@ -283,9 +284,11 @@ demonstrated by tests/neg/i8900.scala."""
         if not constraint.contains(param): True
         elif not isUpper and param.occursIn(rawBound.widen):
             val rawBound1 = sanitize(rawBound.widenDealias)
-            # We don't allow recursive lower bounds when defining a type,
-            # so we shouldn't allow them as constraints either.
-            if param.occursIn(rawBound1): False else: addOneBound(param, rawBound1, isUpper)
+            if param.occursIn(rawBound1):
+                # We don't allow recursive lower bounds when defining a type,
+                # so we shouldn't allow them as constraints either.
+                False
+            else: addOneBound(param, rawBound1, isUpper)
         else:
             # Narrow one of the bounds of type parameter `param`
             # If `isUpper` is true, ensure that `param <: `bound`,
@@ -317,8 +320,9 @@ demonstrated by tests/neg/i8900.scala."""
                     constraint := c1
                     val TypeBounds(lo, hi) = (constraint.entry(param): @unchecked)
                     val isSat = isSub(lo, hi)
-                    # isSub may have narrowed the bounds further
-                    if isSat: tryReplace(constraint.nonParamBounds(param))
+                    if isSat:
+                        # isSub may have narrowed the bounds further
+                        tryReplace(constraint.nonParamBounds(param))
                     isSat
     end addOneBound
 
@@ -330,16 +334,17 @@ demonstrated by tests/neg/i8900.scala."""
                 val p2 = adjust(tp.tp2)
                 if p1.exists and p2.exists: tp.derivedAndOrType(p1, p2) else: NoType
             case (tp: TypeVar) if constraint.contains(tp.origin): adjust(tp.underlying)
-            # ExprTypes are not value types, so type parameters should not
-            # be instantiated to ExprTypes. A scenario where such an attempted
-            # instantiation can happen is if we unify (=> T) => () with A => ()
-            # where A is a TypeParamRef. See the comment on EtaExpansion.etaExpand
-            # why types such as (=> T) => () can be constructed and i7969.scala
-            # as a test where this happens.
-            # Note that scalac by contrast allows such instantiations. But letting
-            # type variables be ExprTypes has its own problems (e.g. you can't write
-            # the resulting types down) and is largely unknown terrain.
-            case (tp: ExprType): NoType
+            case (tp: ExprType):
+                # ExprTypes are not value types, so type parameters should not
+                # be instantiated to ExprTypes. A scenario where such an attempted
+                # instantiation can happen is if we unify (=> T) => () with A => ()
+                # where A is a TypeParamRef. See the comment on EtaExpansion.etaExpand
+                # why types such as (=> T) => () can be constructed and i7969.scala
+                # as a test where this happens.
+                # Note that scalac by contrast allows such instantiations. But letting
+                # type variables be ExprTypes has its own problems (e.g. you can't write
+                # the resulting types down) and is largely unknown terrain.
+                NoType
             case _: tp
         """Adjust the bound `tp` in the following ways:
 
@@ -618,12 +623,13 @@ as those could leak the annotation to users (see run/inferred-repeated-result)."
         def widenOr(tp: Type) =
             if widen == Widen.Unions:
                 val tpw = tp.widenUnion
-                # Now also widen singletons of soft unions. Before these were skipped
-                # since widenUnion on soft unions is independent of whether singletons
-                # are widened or not. This avoids an expensive subtype check in widenSingle,
-                # see i19907_*.scala for test cases.
                 if tpw `ne` tp:
-                    if tpw.isTransparent(): widenSingle(tp, skipSoftUnions = False)
+                    if tpw.isTransparent():
+                        # Now also widen singletons of soft unions. Before these were skipped
+                        # since widenUnion on soft unions is independent of whether singletons
+                        # are widened or not. This avoids an expensive subtype check in widenSingle,
+                        # see i19907_*.scala for test cases.
+                        widenSingle(tp, skipSoftUnions = False)
                     elif tpw <:< bound: tpw
                     else: tp
                 else: tp
@@ -688,12 +694,12 @@ than `maxLevel`."""
         elif (c1 `eq` pre): False
         else:
             val saved = constraint
-            # We iterate over params of `pre`, instead of `c2` as the documentation may suggest.
-            # As neither `c1` nor `c2` can have more params than `pre`, this only matters in one edge case.
-            # Constraint#forallParams only iterates over params that can be directly constrained.
-            # If `c2` has, compared to `pre`, instantiated a param and we iterated over params of `c2`,
-            # we could miss that param being instantiated to an incompatible type in `c1`.
             try:
+                # We iterate over params of `pre`, instead of `c2` as the documentation may suggest.
+                # As neither `c1` nor `c2` can have more params than `pre`, this only matters in one edge case.
+                # Constraint#forallParams only iterates over params that can be directly constrained.
+                # If `c2` has, compared to `pre`, instantiated a param and we iterated over params of `c2`,
+                # we could miss that param being instantiated to an incompatible type in `c1`.
                 pre.forallParams: p =>
                     c1.entry(p).exists and c2.upper(p).forall(c1.isLess(p, _))
                     and isSubTypeWhenFrozen(c1.nonParamBounds(p), c2.nonParamBounds(p))
@@ -723,9 +729,10 @@ any new type variables but possibly narrowing already registered ones with furth
                         constr.println(i"INIT*** {tl}")
                     lower.forall(addOneBound(_, bounds.hi, isUpper = True))
                     and upper.forall(addOneBound(_, bounds.lo, isUpper = False))
-                # Happens if param was already solved while processing earlier params of the same TypeLambda.
-                # See #4720.
-                case x: True
+                case x:
+                    # Happens if param was already solved while processing earlier params of the same TypeLambda.
+                    # See #4720.
+                    True
     """Add type lambda `tl`, possibly with type variables `tvars`, to current constraint
 and propagate all bounds.
 @param tvars   See Constraint#add"""

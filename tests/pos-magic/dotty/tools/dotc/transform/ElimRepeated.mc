@@ -64,9 +64,11 @@ The definitions (DefDef) for these symbols are created by transformDefDef."""
             val sym = ref1.symbol
             val isJavaVarargsOverride = (ref1 `ne` ref) and overridesJava(sym)
             transformVarArgs(sym, isJavaVarargsOverride)
-            # This method won't override the corresponding Java method at the end of this phase,
-            # only the forwarder added by `addVarArgsForwarder` will.
-            if isJavaVarargsOverride: ref1.copySymDenotation(initFlags = ref1.flags &~ Override) else: ref1
+            if isJavaVarargsOverride:
+                # This method won't override the corresponding Java method at the end of this phase,
+                # only the forwarder added by `addVarArgsForwarder` will.
+                ref1.copySymDenotation(initFlags = ref1.flags &~ Override)
+            else: ref1
         case ref1: ref1
 
     override def infoMayChange(sym: Symbol)(using Context): Boolean = sym.`is`(Method)

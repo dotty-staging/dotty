@@ -24,8 +24,8 @@ See `CrossStageSafety`"""
     override def allowsImplicitSearch: Boolean = True
 
     override def checkPostCondition(tree: Tree)(using Context): Unit =
-        # Recheck that staging level consistency holds but do not heal any inconsistent types as they should already have been heald
         if (ctx.phase <= stagingPhase):
+            # Recheck that staging level consistency holds but do not heal any inconsistent types as they should already have been heald
             match tree:
             case PackageDef(pid, _) if tree.symbol.owner == defn.RootClass:
                 val checker =
@@ -54,9 +54,9 @@ See `CrossStageSafety`"""
                 )
             case _: ()
             match tree.tpe:
-            # Type splices must have a know term ref, usually to an implicit argument
-            # This is mostly intended to catch `quoted.Type[T]#splice` types which should just be `T`
             case TypeRef(prefix, _) as tpe if tpe.typeSymbol.isTypeSplice:
+                # Type splices must have a know term ref, usually to an implicit argument
+                # This is mostly intended to catch `quoted.Type[T]#splice` types which should just be `T`
                 assert(prefix.isInstanceOf[TermRef] or prefix.isInstanceOf[ThisType], prefix)
             case _: ()
             # OK

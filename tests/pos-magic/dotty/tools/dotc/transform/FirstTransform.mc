@@ -154,20 +154,22 @@ so that bound symbols can be properly copied."""
         case (tree: Export): EmptyTree
         case (tree: NamedArg):
             val res = transformAllDeep(tree.arg)
-            # Need to keep NamedArg status for pattern matcher to work correctly when faced
-            # with single-element named tuples.
-            if ctx.mode.`is`(Mode.Pattern): res.pushAttachment(WasNamedArg, ())
+            if ctx.mode.`is`(Mode.Pattern):
+                # Need to keep NamedArg status for pattern matcher to work correctly when faced
+                # with single-element named tuples.
+                res.pushAttachment(WasNamedArg, ())
             res
         case tree: if (tree.isType): toTypeTree(tree) else: tree
 
-    # We constant-fold all idents except wildcards.
-    # AFAIK, constant-foldable wildcard idents can only occur in patterns, for instance as `case _: "a"`.
-    # Constant-folding that would result in `case "a": "a"`, which changes the meaning of the pattern.
-    # Note that we _do_ want to constant-fold idents in patterns that _aren't_ wildcards -
-    # for example, @switch annotation needs to see inlined literals and not indirect references.
     override def transformIdent(tree: Ident)(using Context): Tree =
         if (tree.isType): toTypeTree(tree)
-        elif (tree.name != nme.WILDCARD): constToLiteral(tree)
+        elif (tree.name != nme.WILDCARD):
+            # We constant-fold all idents except wildcards.
+            # AFAIK, constant-foldable wildcard idents can only occur in patterns, for instance as `case _: "a"`.
+            # Constant-folding that would result in `case "a": "a"`, which changes the meaning of the pattern.
+            # Note that we _do_ want to constant-fold idents in patterns that _aren't_ wildcards -
+            # for example, @switch annotation needs to see inlined literals and not indirect references.
+            constToLiteral(tree)
         else: tree
 
     override def transformSelect(tree: Select)(using Context): Tree =
@@ -176,9 +178,9 @@ so that bound symbols can be properly copied."""
     override def transformTypeApply(tree: TypeApply)(using Context): Tree = constToLiteral(tree)
     override def transformApply(tree: Apply)(using Context): Tree = constToLiteral(foldCondition(tree))
 
-    # Singleton type cases (such as `case _: "a"`) are constant-foldable.
-    # We avoid constant-folding those as doing so would change the meaning of the pattern (see transformIdent).
     override def transformTyped(tree: Typed)(using Context): Tree =
+        # Singleton type cases (such as `case _: "a"`) are constant-foldable.
+        # We avoid constant-folding those as doing so would change the meaning of the pattern (see transformIdent).
         if (not ctx.mode.`is`(Mode.Pattern)): constToLiteral(tree) else: tree
 
     override def transformBlock(tree: Block)(using Context): Tree = constToLiteral(tree)

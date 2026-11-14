@@ -232,9 +232,10 @@ on the code when it is inlined. Less than ideal, but hard to do better (see belo
 @return If there are accessors generated, a thicket consisting of the rewritten `tree`
         and all accessors, otherwise the original tree."""
             val inlineSym = ctx.owner
-            # Inlineable methods in local scopes can only be called in the scope they are defined,
-            # so no accessors are needed for them.
-            if (inlineSym.owner.isTerm): tree
+            if (inlineSym.owner.isTerm):
+                # Inlineable methods in local scopes can only be called in the scope they are defined,
+                # so no accessors are needed for them.
+                tree
             else:
                 new MakeInlineablePassing(inlineSym).transform(new MakeInlineableDirect(inlineSym).transform(tree))
 
@@ -309,8 +310,8 @@ of `sym` in case that leads to errors."""
                 case Block(List(stat), Literal(Constants.Constant(()))): checkMacro(stat)
                 case Block(Nil, expr): checkMacro(expr)
                 case Typed(expr, _): checkMacro(expr)
-                # TODO Support this pattern
                 case Block(DefDef(nme.ANON_FUN, _, _, _) :: Nil, Closure(_, fn, _)) if fn.symbol.info.isImplicitMethod:
+                    # TODO Support this pattern
                     report.error(
                         "Macros using a return type of the form `foo(): X ?=> Y` are not yet supported.\n              |\n              |Place the implicit as an argument (`foo()(using X): Y`) to overcome this limitation.\n              |".stripMargin,
                         tree.srcPos,

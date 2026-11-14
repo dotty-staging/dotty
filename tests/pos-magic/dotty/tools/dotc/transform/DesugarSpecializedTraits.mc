@@ -419,11 +419,11 @@ class DesugarSpecializedTraits extends MiniPhase, IdentityDenotTransformer:
             override def traverse(tree: Tree)(using Context): Unit =
                 match tree:
                 case TypeDef(name, tmpl: Template) as tdef if tdef.symbol.isSpecializedTrait:
-                    # The approach we use for flattening makes this quite tricky:
-                    # see e.g. tests/neg/specialized-trait-scoped-inside-object-deep-nesting.scala.
-                    # In theory can scan the tree to find where to put the generated traits instead,
-                    # but this still doesn't work cross-CU, so for now we ban.
                     if not tdef.symbol.isStatic:
+                        # The approach we use for flattening makes this quite tricky:
+                        # see e.g. tests/neg/specialized-trait-scoped-inside-object-deep-nesting.scala.
+                        # In theory can scan the tree to find where to put the generated traits instead,
+                        # but this still doesn't work cross-CU, so for now we ban.
                         report.error(
                             "\n                  Specialized traits may not be defined inside classes or traits \n                  this would make them path-dependent which is not currently supported); \n                  They may be defined inside objects.\n                ",
                             tdef.symbol.srcPos,
@@ -437,16 +437,16 @@ class DesugarSpecializedTraits extends MiniPhase, IdentityDenotTransformer:
                     traverseChildren(tdef)
                 case Typed(Apply(Select(New(anon), ctor), List()), tpt: TypeTree) as tree if anon.symbol.isAnonymousClass:
                     match (tpt.tpe, tpt.span):
-                    # We never inline into anonymous class instances (avoids cycles in inline trait inlining),
-                    # so all anonymous class instances must have a non-anonymous class final representation as an $impl$ class.
                     case Specialization(spec) if spec.isFullySpecializedToTopClassesOrNothing:
+                        # We never inline into anonymous class instances (avoids cycles in inline trait inlining),
+                        # so all anonymous class instances must have a non-anonymous class final representation as an $impl$ class.
                         addErasedImplementation(spec, cache)
                     case Specialization(spec) if spec.isSpecialized: addInterfaceAndImplementation(spec, cache)
                     case _: ()
                     traverseChildren(tree)
                 case Specialization(specialization) as tree:
-                    # Block Vec[?] and similar
                     if (specialization.hasSpecializedParams):
+                        # Block Vec[?] and similar
                         specialization.specializedTypeArgs.filter:
                             case (_: WildcardType): True
                             case (_: RealTypeBounds): True
@@ -457,12 +457,11 @@ class DesugarSpecializedTraits extends MiniPhase, IdentityDenotTransformer:
                                     "Wildcard types may not be substituted for Specialized type parameters.",
                                     ctx.source.atSpan(specialization.span),
                                 )
-                    # Check foo[S: Specialized] <= Vec[S: Specialized]
-
-                    # For each type we are using in a Specialized position
-                    # Find all type params within that type that are not marked as Specialized so we can error
                     if (specialization.isSpecialized): addInterface(specialization, cache)
                     else:
+                        # Check foo[S: Specialized] <= Vec[S: Specialized]
+                        # For each type we are using in a Specialized position
+                        # Find all type params within that type that are not marked as Specialized so we can error
                         specialization.specializedTypeArgs `flatMap` locally:
                             arg =>
                                 arg.widen.dealias.namedPartsWith: part =>

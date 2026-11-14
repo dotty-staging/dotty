@@ -35,14 +35,13 @@ existing object [[Main]]."""
                 report.error(ro.toMessage, ro.pos)(using ro.ctx)
                 ro.ctx.reporter.flush()
             except StackOverflowError as so:
+                # This should be the ONLY point in the compiler where we catch stack overflows.
+                # The JVM cannot be assumed to function 100% properly after a stack overflow is caught.
+                # This is a pure best-effort attempt at helping the user.
                 report.error:
                     "Stack overflow in the compiler.\n" + "See https://docs.scala-lang.org/overviews/compiler-options/compiling-deeply-nested-code.html\n" + s"Stack trace:\n{so.getStackTrace.mkString("\n  ")}"
             except FatalError as ex: report.error(ex.getMessage)
             except {{case ex:[32mException[0m if ctx.usedBestEffortTasty}}:
-                # This should be the ONLY point in the compiler where we catch stack overflows.
-                # The JVM cannot be assumed to function 100% properly after a stack overflow is caught.
-                # This is a pure best-effort attempt at helping the user.
-
                 # signals that we should fail compilation.
 
                 report.bestEffortError(ex, "Some best-effort tasty files were not able to be read.")

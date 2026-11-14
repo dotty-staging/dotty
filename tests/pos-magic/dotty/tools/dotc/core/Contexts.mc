@@ -304,10 +304,10 @@ the declarations of the current class."""
                 if ctx1 == None:
                     util.Stats.record("Context.withSource.new")
                     val ctx2 = fresh.setSource(source)
-                    # `source` might correspond to a file not necessarily
-                    # in the current project (e.g. when inlining library code),
-                    # so set `mustExistIfNotNull` to false.
                     if ctx2.compilationUnit `eq` NoCompilationUnit:
+                        # `source` might correspond to a file not necessarily
+                        # in the current project (e.g. when inlining library code),
+                        # so set `mustExistIfNotNull` to false.
                         ctx2.setCompilationUnit(CompilationUnit(source, mustExistIfNotNull = False))
                     ctx1 := ctx2
                     related := related.nn.updated(source, ctx2)

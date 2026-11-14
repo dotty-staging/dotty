@@ -332,11 +332,10 @@ impacts performance
                     idx := indexOfEither(str, "$", "`", idx + 1)
                     idx != -1
                 :
+                    # don't expand anything inside fenced code blocks
+                    # but handle unfinished ones!
                     if str.charAt(idx) == "`":
                         if idx + 2 < str.length and str.charAt(idx + 1) == "`" and str.charAt(idx + 2) == "`":
-                            # don't expand anything inside fenced code blocks
-                            # but handle unfinished ones!
-
                             idx := str.indexOf("```", idx + 1)
                             if idx == -1: idx := str.length else: idx := idx + 2  # since there are 3 chars (and the loop automatically skips one)
                         else:
@@ -376,9 +375,10 @@ impacts performance
                                     em"Variable ${hl(vname)} undefined in comment for {sym}.\n(You can escape with \"\\$\" to produce a single '$' if necessary)",
                                     site,
                                 )
-                # Now that we're done, we fix up the escapes;
-                # we can't do this as we go, because then the next round of expanding would treat them as unescaped.
-                if (out.isEmpty): str.replace("\\$", "$")
+                if (out.isEmpty):
+                    # Now that we're done, we fix up the escapes;
+                    # we can't do this as we go, because then the next round of expanding would treat them as unescaped.
+                    str.replace("\\$", "$")
                 else:
                     out.append(str, copied, str.length)
                     expandInternal(out.toString, depth + 1)

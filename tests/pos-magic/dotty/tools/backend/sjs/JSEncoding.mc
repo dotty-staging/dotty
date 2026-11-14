@@ -294,8 +294,8 @@ can ignore the `className` qualifier of the field ident."""
 
             (typeRef, sym)
 
-        #assert(sym.isType && isCompilingArray, sym)
         def nonClassTypeRefToTypeRef(sym: Symbol): (jstpe.TypeRef, Symbol) =
+            #assert(sym.isType && isCompilingArray, sym)
             (jstpe.ClassRef(jswkn.ObjectClass), defn.ObjectClass)
         """When compiling Array.scala, the type parameter T is not erased and shows up in method
 signatures, e.g. `def apply(i: Int): T`. A TyperRef to T is replaced by ObjectReference."""
@@ -309,16 +309,18 @@ signatures, e.g. `def apply(i: Int): T`. A TyperRef to T is replaced by ObjectRe
             if (not t.symbol.isClass): nonClassTypeRefToTypeRef(t.symbol)
             else: primitiveOrClassToTypeRef(t.symbol)
         # Common reference to a type such as scala.Int or java.lang.String
-        #[ We get here, for example, for genLoadModule, which invokes
-         * toTypeKind(moduleClassSymbol.info)
-        ]#
-        case Types.ClassInfo(_, sym, _, _, _): primitiveOrClassToTypeRef(sym)
+        case Types.ClassInfo(_, sym, _, _, _):
+            #[ We get here, for example, for genLoadModule, which invokes
+             * toTypeKind(moduleClassSymbol.info)
+            ]#
+            primitiveOrClassToTypeRef(sym)
         #[ AnnotatedType should (probably) be eliminated by erasure. However we know it happens for
          * meta-annotated annotations (@(ann @getter) val x = 0), so we don't emit a warning.
          * The type in the AnnotationInfo is an AnnotatedTpe. Tested in jvm/annotations.scala.
         ]#
-        #debuglog(s"typeKind of annotated type $a")
-        case AnnotatedType(t, _) as a: toTypeRefInternal(t)
+        case AnnotatedType(t, _) as a:
+            #debuglog(s"typeKind of annotated type $a")
+            toTypeRefInternal(t)
 
     def patchedResultType(sym: Symbol)(using Context): Type =
         if (sym.isConstructor): defn.UnitType else: sym.info.resultType

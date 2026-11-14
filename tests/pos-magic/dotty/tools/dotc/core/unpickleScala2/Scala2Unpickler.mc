@@ -55,11 +55,11 @@ object Scala2Unpickler:
 
     def translateTempPoly(tp: Type)(using Context): Type =
         match tp:
-        # This check used to read `owner.isTerm` but that wasn't always correct,
-        # I'm not sure `owner.is(Method)` is 100% correct either but it seems to
-        # work better. See the commit message where this change was introduced
-        # for more information.
         case TempPolyType(tparams, restpe):
+            # This check used to read `owner.isTerm` but that wasn't always correct,
+            # I'm not sure `owner.is(Method)` is 100% correct either but it seems to
+            # work better. See the commit message where this change was introduced
+            # for more information.
             (if (tparams.head.owner.`is`(Method)): PolyType else: HKTypeLambda).fromParams(tparams, restpe)
         case tp: tp
     """Convert temp poly type to poly type and leave other types alone."""
@@ -350,23 +350,24 @@ entry. Restore <code>readIndex</code> afterwards."""
 
             def slowSearch(name: Name): Symbol = owner.info.decls.find(_.name == name)
 
-            # If the owner is overloaded (i.e. a method), it's not possible to select the
-            # right member, so return NoSymbol. This can only happen when unpickling a tree.
-            # the "case Apply" in readTree() takes care of selecting the correct alternative
-            #  after parsing the arguments.
-            #if (owner.isOverloaded)
-            #  return NoSymbol
             def nestedObjectSymbol: Symbol =
+                # If the owner is overloaded (i.e. a method), it's not possible to select the
+                # right member, so return NoSymbol. This can only happen when unpickling a tree.
+                # the "case Apply" in readTree() takes care of selecting the correct alternative
+                #  after parsing the arguments.
+                #if (owner.isOverloaded)
+                #  return NoSymbol
+
                 if (tag == EXTMODCLASSref):
                     val module = owner.info.decl(name.toTermName).suchThat(_.`is`(Module))
                     module.info  # force it, as completer does not yet point to module class.
                     module.symbol.moduleClass
                 else: NoSymbol
-            #[ was:
-              val moduleVar = owner.info.decl(name.toTermName.moduleVarName).symbol
-              if (moduleVar.isLazyAccessor)
-                return moduleVar.lazyAccessor.lazyAccessor
-            ]#
+                #[ was:
+                  val moduleVar = owner.info.decl(name.toTermName.moduleVarName).symbol
+                  if (moduleVar.isLazyAccessor)
+                    return moduleVar.lazyAccessor.lazyAccessor
+                ]#
 
             # println(s"read ext symbol $name from ${owner.denot.debugString} in ${classRoot.debugString}")  // !!! DEBUG
 
@@ -403,8 +404,8 @@ entry. Restore <code>readIndex</code> afterwards."""
         var flags := unpickleScalaFlags(readLongNat(), name.isTypeName)
         # Scala 2 sometimes pickle the same type parameter symbol multiple times
         # (see i11173 for an example), but we should only unpickle it once.
-        # skip this member
         if tag == TYPEsym and flags.`is`(TypeParam) and symScope(owner).lookup(name.asTypeName).exists:
+            # skip this member
             return NoSymbol
         # Adapt the flags of getters so they become like vals/vars instead.
         # The info of this symbol is adapted in the `LocalUnpickler`.
@@ -471,18 +472,19 @@ entry. Restore <code>readIndex</code> afterwards."""
                 val canEnter =
                     owner.isClass and:
                         not sym.`is`(TypeParam) or owner.infoOrCompleter.matchWith:
-                            # Type parameters seen after class initialization are not
-                            # actually type parameters of the current class but of some
-                            # external class because of the bizarre way in which Scala 2
-                            # pickles them (see
-                            # https://github.com/scala/scala/blob/aa31e3e6bb945f5d69740d379ede1cd514904109/src/compiler/scala/tools/nsc/symtab/classfile/Pickler.scala#L181-L197).
-                            # Make sure we don't enter them in the class otherwise the
-                            # compiler will get very confused (testcase in sbt-test/scala2-compat/i12641).
-                            # Note: I don't actually know if these stray type parameters
-                            # can also show up before initialization, if that's the case
-                            # we'll need to study more closely how Scala 2 handles type
-                            # parameter unpickling and try to emulate it.
-                            case (completer: ClassUnpickler): not completer.areParamsInitialized
+                            case (completer: ClassUnpickler):
+                                # Type parameters seen after class initialization are not
+                                # actually type parameters of the current class but of some
+                                # external class because of the bizarre way in which Scala 2
+                                # pickles them (see
+                                # https://github.com/scala/scala/blob/aa31e3e6bb945f5d69740d379ede1cd514904109/src/compiler/scala/tools/nsc/symtab/classfile/Pickler.scala#L181-L197).
+                                # Make sure we don't enter them in the class otherwise the
+                                # compiler will get very confused (testcase in sbt-test/scala2-compat/i12641).
+                                # Note: I don't actually know if these stray type parameters
+                                # can also show up before initialization, if that's the case
+                                # we'll need to study more closely how Scala 2 handles type
+                                # parameter unpickling and try to emulate it.
+                                not completer.areParamsInitialized
                             case _: True
                     and not flags.isAllOf(CaseAccessor | PrivateLocal, butNot = Method)
                     and not (owner.`is`(ModuleClass) and sym.name.endsWith("$extension"))
@@ -589,11 +591,12 @@ entry. Restore <code>readIndex</code> afterwards."""
                     case denot:
                         val tp1 =
                             match translateTempPoly(tp):
-                            # Adapt the flags of getters so they become like vals/vars instead.
-                            # This is the `def` of an accessor that needs to be transformed into
-                            # a `val`/`var`. Note that the `Method | Accessor` flags were already
-                            # striped away in `readDisambiguatedSymbol`.
-                            case ExprType(resultType) if not denot.isOneOf(Param | Method): resultType
+                            case ExprType(resultType) if not denot.isOneOf(Param | Method):
+                                # Adapt the flags of getters so they become like vals/vars instead.
+                                # This is the `def` of an accessor that needs to be transformed into
+                                # a `val`/`var`. Note that the `Method | Accessor` flags were already
+                                # striped away in `readDisambiguatedSymbol`.
+                                resultType
                             case tp1: tp1
 
                         # we need the checkNonCyclic call to insert LazyRefs for F-bounded cycles
@@ -709,8 +712,9 @@ to
                 val tycon1 = tycon.safeDealias
                 if (tycon1 `ne` tycon): elim(tycon1.appliedTo(args))
                 else: tp.derivedAppliedType(tycon, args.map(mapArg))
-            # scalajs.js.|.UnionOps has a type parameter upper-bounded by `_ | _`
-            case (tp: AndOrType): tp.derivedAndOrType(mapArg(tp.tp1).bounds.hi, mapArg(tp.tp2).bounds.hi)
+            case (tp: AndOrType):
+                # scalajs.js.|.UnionOps has a type parameter upper-bounded by `_ | _`
+                tp.derivedAndOrType(mapArg(tp.tp1).bounds.hi, mapArg(tp.tp2).bounds.hi)
             case _: tp
 
         val tp1 = elim(tp)
@@ -739,9 +743,9 @@ nsc sometimes pickles them as TypeRefs instead."""
 @param forceProperType is used to ease the transition to NullaryMethodTypes (commentmarker: NMT_TRANSITION)
       the flag say that a type of kind * is expected, so that PolyType(tps, restpe) can be disambiguated to PolyType(tps, NullaryMethodType(restpe))
       (if restpe is not a ClassInfoType, a MethodType or a NullaryMethodType, which leaves TypeRef/SingletonType -- the latter would make the polytype a type constructor)"""
-        # structural members need to be selected by name, their symbols are only
-        # valid in the synthetic refinement class that defines them.
         def select(pre: Type, sym: Symbol): Type =
+            # structural members need to be selected by name, their symbols are only
+            # valid in the synthetic refinement class that defines them.
             if not pre.isInstanceOf[ThisType] and isRefinementClass(sym.owner): pre.select(sym.name)
             else: pre.select(sym)
 
@@ -767,12 +771,12 @@ nsc sometimes pickles them as TypeRefs instead."""
             var pre := readPrefix()
             val sym = readSymbolRef()
             match pre:
-            # The problem is that class references super.C get pickled as
-            # this.C. Dereferencing the member might then get an overriding class
-            # instance. The problem arises for instance for LinkedHashMap#MapValues
-            # and also for the inner Transform class in all views. We fix it by
-            # replacing the this with the appropriate super.
             case (thispre: ThisType):
+                # The problem is that class references super.C get pickled as
+                # this.C. Dereferencing the member might then get an overriding class
+                # instance. The problem arises for instance for LinkedHashMap#MapValues
+                # and also for the inner Transform class in all views. We fix it by
+                # replacing the this with the appropriate super.
                 if (sym.owner != thispre.cls):
                     val overriding = thispre.cls.info.decls.lookup(sym.name)
                     if (overriding.exists and overriding != sym):
@@ -783,10 +787,10 @@ nsc sometimes pickles them as TypeRefs instead."""
             case _: ()
             val tycon = select(pre, sym)
             val args = until(end, () => readTypeRef())
-            # Treat Scala.js pseudo-unions as real unions, this requires a
-            # special-case in erasure, see TypeErasure#eraseInfo.
             if (sym == defn.ByNameParamClass2x): ExprType(args.head)
             elif (ctx.settings.scalajs.value and args.length == 2 and sym.owner == JSDefinitions.jsdefn.ScalaJSJSPackageClass and sym.name == tpnme.raw.BAR):
+                # Treat Scala.js pseudo-unions as real unions, this requires a
+                # special-case in erasure, see TypeErasure#eraseInfo.
                 OrType(args(0), args(1), soft = False)
             elif args.nonEmpty: tycon.safeAppliedTo(EtaExpandIfHK(sym.typeParams, args.map(translateTempPoly)))
             elif (sym.typeParams.nonEmpty): tycon.etaExpand

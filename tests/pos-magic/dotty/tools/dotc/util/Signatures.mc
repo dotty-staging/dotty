@@ -543,11 +543,12 @@ In rest of cases signature skips them resulting in pattern (T1, T2, T3, Tn)
 @param paramTypes Parameter types for unapply final result type.
 
 @return Signature if paramTypes is non empty, None otherwise"""
-        # even if we only show types of arguments, they are still method params
         val params =
             if paramNames.length == paramTypes.length:
                 (paramNames `zip` paramTypes).map((name, info) => MethodParam(name.show, info.show))
-            else: paramTypes.map(info => MethodParam("", info.show))
+            else:
+                # even if we only show types of arguments, they are still method params
+                paramTypes.map(info => MethodParam("", info.show))
 
         if params.nonEmpty: Some(Signature("", List(params), `None`, `None`, Some(denot))) else: `None`
 
@@ -604,15 +605,15 @@ arguments and the least number of formal parameters.
         val userParamsTypes =
             params.map: _ =>
                 match _.tpe:
-                #[*
-                  * In case:
-                  *  def foo(i: Int, s: String): Unit = ???
-                  *  def foo(i: Boolean, s: Int, x: Double): Unit = ???
-                  *  foo(false, @@)
-                  *
-                  * `false` has error type: `Required: Int, Found: Boolean`
-                ]#
                 case (e: PreviousErrorType):
+                    #[*
+                      * In case:
+                      *  def foo(i: Int, s: String): Unit = ???
+                      *  def foo(i: Boolean, s: Int, x: Double): Unit = ???
+                      *  foo(false, @@)
+                      *
+                      * `false` has error type: `Required: Int, Found: Boolean`
+                    ]#
                     match e.msg:
                     case (tm: TypeMismatch): tm.found
                     case _: e

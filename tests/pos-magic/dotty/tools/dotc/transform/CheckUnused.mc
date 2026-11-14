@@ -390,12 +390,11 @@ for inlined code, except for `summonInline` (and related constructs) which are r
             def loop(sels: List[ImportSelector]): ImportSelector | Null =
                 match sels:
                 case sel :: sels:
-                    # if name is different from sym.name, it must be a rename on import, not a wildcard selector
-
-                    # the qualifier must have the target symbol as a member
-                    val matches =  # Normal wildcard, check that the symbol is not a given (but can be implicit)
+                    val matches =
                         if sel.isWildcard:
-                            not name.exists(_.toTermName != sym.name.toTermName) and hasAltMember(sym.name) and:
+                            # if name is different from sym.name, it must be a rename on import, not a wildcard selector
+                            # the qualifier must have the target symbol as a member
+                            not name.exists(_.toTermName != sym.name.toTermName) and hasAltMember(sym.name) and:  # Normal wildcard, check that the symbol is not a given (but can be implicit)
                                 if sel.isGiven:
                                     #[ Further check that the symbol is a given or implicit and conforms to the bound ]# sym.isOneOf(GivenOrImplicit) and (sel.bound.isEmpty or sym.info.finalResultType <:< sel.boundTpe)
                                     and (prefix.eq(NoPrefix) or qtpe =:= prefix)

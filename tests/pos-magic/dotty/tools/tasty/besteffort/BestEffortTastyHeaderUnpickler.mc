@@ -126,12 +126,12 @@ object BestEffortTastyHeaderUnpickler:
         val ExperimentalUpgrade = 1
         val ForwardIncompatible = 2
 
-        # e.g. 3.4.0 reading 3.4.0-RC1-NIGHTLY, or 3.3.0 reading 3.0.2-RC1-NIGHTLY
         def failReason(file: TastyVersion, read: TastyVersion): Int =  # recompile library as compiler is too new  # they should upgrade compiler as library is too new  # pre 3.0.0
             if (file.major == read.major and file.minor == read.minor and file.isExperimental and read.isExperimental):
                 if (file.experimental < read.experimental): ExperimentalRecompile else: ExperimentalUpgrade
             elif (file.major < read.major): BackwardIncompatibleMajor
             elif (file.isExperimental and file.major == read.major and file.minor <= read.minor):
+                # e.g. 3.4.0 reading 3.4.0-RC1-NIGHTLY, or 3.3.0 reading 3.0.2-RC1-NIGHTLY
                 BackwardIncompatibleExperimental
             else: ForwardIncompatible
         """Given that file can't be read, extract the reason"""

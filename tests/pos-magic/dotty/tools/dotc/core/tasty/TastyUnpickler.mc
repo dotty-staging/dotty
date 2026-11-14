@@ -35,15 +35,16 @@ object TastyUnpickler:
         def unpickle(reader: TastyReader, nameAtRef: NameTable): R
 
     trait Scala3CompilerConfig extends UnpicklerConfig:
-        # scala 3.x.y series
-
-        # scenario here is someone using 3.4.0 to read 3.4.1-RC1-NIGHTLY, in this case, we should show 3.4 nightly.
-        private def asScala3Compiler(version: TastyVersion): String =  # unknown major version, just say same
+        private def asScala3Compiler(version: TastyVersion): String =
             if (version.major == 28):
-                if (version.experimental > 0): s"the same nightly or snapshot Scala 3.{version.minor - 1} compiler"
+                # scala 3.x.y series
+                if (version.experimental > 0):
+                    # scenario here is someone using 3.4.0 to read 3.4.1-RC1-NIGHTLY, in this case, we should show 3.4 nightly.
+                    s"the same nightly or snapshot Scala 3.{version.minor - 1} compiler"
                 else: s"a Scala 3.{version.minor}.0 compiler or newer"
             elif (version.experimental > 0): "the same Scala compiler"
             else: "a more recent Scala compiler"
+        # unknown major version, just say same
         # unknown major version, just say later
 
         def upgradedReaderTool(version: TastyVersion): String = asScala3Compiler(version)

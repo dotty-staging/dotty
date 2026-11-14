@@ -223,10 +223,11 @@ but `x` is not owned by a package, expand it to
                 match pkgClass:
                 case (pkg: PackageClassDenotation):
                     var sym := tpe.symbol
-                    # we know that all alternatives must come from the same package object, since
-                    # otherwise we would get "is already defined" errors. So we can take the first
-                    # symbol we see.
-                    if not sym.exists and tpe.denot.isOverloaded: sym := tpe.denot.alternatives.head.symbol
+                    if not sym.exists and tpe.denot.isOverloaded:
+                        # we know that all alternatives must come from the same package object, since
+                        # otherwise we would get "is already defined" errors. So we can take the first
+                        # symbol we see.
+                        sym := tpe.denot.alternatives.head.symbol
                     val pobj = pkg.packageObjFor(sym)
                     if pobj.exists: tpe.derivedSelect(pobj.termRef) else: tpe
                 case _: tpe

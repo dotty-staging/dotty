@@ -241,10 +241,10 @@ some point in the future."""
                 newSymbol(sym, junitNme.castInstance, Synthetic, testClass.typeRef, coord = owner.span)
 
             Block(ValDef(castInstanceSym, instanceParamRef.cast(testClass.typeRef)) :: Nil, locally:
-                {{tests.foldRight[Tree] {
-                  val tp = junitdefn.NoSuchMethodExceptionType
-                  Throw(resolveConstructor(tp, nameParamRef :: Nil))
-                }}}: (test, next) =>
+                tests.foldRight[Tree]:
+                    val tp = junitdefn.NoSuchMethodExceptionType
+                    Throw(resolveConstructor(tp, nameParamRef :: Nil))
+                .apply: (test, next) =>
                     If(
                         Literal(Constant(test.name.mangledString)).select(defn.Any_equals).appliedTo(nameParamRef),
                         genTestInvocation(testClass, test, ref(castInstanceSym)),

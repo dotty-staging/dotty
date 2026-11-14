@@ -198,8 +198,8 @@ class RefinedPrinter(_ctx: Context) extends PlainPrinter(_ctx):
             match tp:
             case (tp: MethodType):
                 val isContextual = tp.isImplicitMethod
-                # cc.Setup converts all functions to dependent functions. Undo that when printing.
                 if cc.isCaptureCheckingOrSetup and tp.allParamNamesSynthetic and not tp.looksResultDependent and not tp.looksParamDependent and not showUniqueIds and not printDebug and not ccVerbose:
+                    # cc.Setup converts all functions to dependent functions. Undo that when printing.
                     toTextFunction(tp.paramInfos, tp.resType, tp, refs, isContextual, isPure)
                 else:
                     changePrec(GlobalPrec):
@@ -285,8 +285,8 @@ class RefinedPrinter(_ctx: Context) extends PlainPrinter(_ctx):
             case OrType(tp1, tp2) as tp:
                 toTextInfixType(tpnme.raw.BAR, tp1, tp2):
                     if tp.isSoft and printDebug: toText(tpnme.ZOR) else: toText(tpnme.raw.BAR)
-            # don't eta contract if the application would be printed specially
             case EtaExpansion(tycon) as tp if not printDebug and appliedText(tp.asInstanceOf[HKLambda].resType).isEmpty:
+                # don't eta contract if the application would be printed specially
                 toText(tycon)
             case (tp: RefinedType) if defn.isFunctionType(tp) and not printDebug:
                 toTextMethodAsFunction(tp.refinedInfo, isPure = Feature.pureFunsEnabled and not tp.typeSymbol.name.isImpureFunction, refs = locally:
@@ -469,9 +469,10 @@ class RefinedPrinter(_ctx: Context) extends PlainPrinter(_ctx):
             changePrec(DotPrec):
                 if isWildcardStarArg(tree):
                     match expr:
-                    # `_*` is used as a wildcard name to indicate a vararg splice pattern;
-                    # avoid the double `*` in this case.
-                    case Ident(nme.WILDCARD_STAR): toText(expr)
+                    case Ident(nme.WILDCARD_STAR):
+                        # `_*` is used as a wildcard name to indicate a vararg splice pattern;
+                        # avoid the double `*` in this case.
+                        toText(expr)
                     case _: toText(expr) ~ "*"
                 else:
                     val exprText = toText(expr)
@@ -948,8 +949,11 @@ class RefinedPrinter(_ctx: Context) extends PlainPrinter(_ctx):
                 var modsText := modText(constr.mods, constr.symbol, "", isType = False)
                 if (not modsText.isEmpty): modsText := " " ~ modsText
                 if (constr.mods.hasAnnotations and not constr.mods.hasFlags): modsText := modsText ~~ " this"
-                # for fake `(x$1: Unit): Foo` constructor, don't print the param (span is not reconstructed correctly)
-                val ctorParamss = if constr.symbol.isAllOf(JavaParsers.fakeFlags): Nil else: constr.trailingParamss
+
+                val ctorParamss =
+                    # for fake `(x$1: Unit): Foo` constructor, don't print the param (span is not reconstructed correctly)
+                    if constr.symbol.isAllOf(JavaParsers.fakeFlags): Nil else: constr.trailingParamss
+
                 withEnclosingDef(constr)(addParamssText(tparamsTxt ~~ modsText, ctorParamss))
 
         val parentsText = Text(impl.parents.map(constrText), if (ofNew): keywordStr(" with ") else: ", ")
@@ -972,9 +976,9 @@ class RefinedPrinter(_ctx: Context) extends PlainPrinter(_ctx):
                             sym.`is`(ParamAccessor) and not sym.isSetter or sym.isAllOf(JavaParsers.fakeFlags | Param)
                         case _: False
 
-                # filter out fake param accessors
                 val params0 =
                     if constr.symbol.isAllOf(JavaParsers.fakeFlags):
+                        # filter out fake param accessors
                         params.filterNot(_.symbol.isAllOf(JavaParsers.fakeFlags | Param))
                     else: params
 

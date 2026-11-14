@@ -77,25 +77,26 @@ the source is read from Tasty."""
     val ext: FileExtension = if file `eq` None: FileExtension.Empty else: file.ext
     override def path: String = if file `eq` None: "" else: file.path
 
-    # While this should not happen, it currently does due to known definitions being loaded without a source file
-
-    # This can happen when evaluating debug expressions with fake in-memory files
     @threadUnsafe lazy val pathRelativeToSourceRoot: String =
-        if file `eq` None: ""
-        elif file.isVirtual or sourceRoot.isVirtual: file.path
+        if file `eq` None:
+            # While this should not happen, it currently does due to known definitions being loaded without a source file
+            ""
+        elif file.isVirtual or sourceRoot.isVirtual:
+            # This can happen when evaluating debug expressions with fake in-memory files
+            file.path
         else:
             val sourcePath = file.jpath.nn.toAbsolutePath.normalize
             val refPath = sourceRoot.jpath.nn.toAbsolutePath.normalize
-            # On Windows we can only relativize paths if root component matches:
-            #     try refPath.relativize(sourcePath).toString
-            #     catch case _: IllegalArgumentException => sourcePath.toString
-            # As we already check that the prefix matches, the special handling for
-            # Windows is not needed.
-            #
-            # Also, consistently use '/' as separator so any path loaded from anywhere
-            # is guaranteed to have the same separator, otherwise we'd see, e.g., "a\path",
-            # and wonder "is this a Windows 2-part path, or a non-Windows file name with a backslash in it?"
             if sourcePath.startsWith(refPath):
+                # On Windows we can only relativize paths if root component matches:
+                #     try refPath.relativize(sourcePath).toString
+                #     catch case _: IllegalArgumentException => sourcePath.toString
+                # As we already check that the prefix matches, the special handling for
+                # Windows is not needed.
+                #
+                # Also, consistently use '/' as separator so any path loaded from anywhere
+                # is guaranteed to have the same separator, otherwise we'd see, e.g., "a\path",
+                # and wonder "is this a Windows 2-part path, or a non-Windows file name with a backslash in it?"
                 refPath.relativize(sourcePath).toString.replace(java.io.File.separatorChar, "/")
             else: file.path
 

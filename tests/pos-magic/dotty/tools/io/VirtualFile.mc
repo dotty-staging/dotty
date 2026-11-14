@@ -16,9 +16,9 @@ class VirtualFile(override val path: String, initialContents: Array[Byte]) exten
 ''Note:  This library is considered experimental and should not be used unless you know what you are doing.''"""
     private var content := initialContents
 
-    # We support fake names like `<example>` and `"example"` even on Windows where Path.of would throw.
-    # TODO: Proper path support for VirtualFile, should be integrated with VirtualDirectory...
     override val name: String =
+        # We support fake names like `<example>` and `"example"` even on Windows where Path.of would throw.
+        # TODO: Proper path support for VirtualFile, should be integrated with VirtualDirectory...
         if path.startsWith("<") or path.startsWith("\""): path
         else:
             val fileName = java.nio.file.Path.of(path).getFileName

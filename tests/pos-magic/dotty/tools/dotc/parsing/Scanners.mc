@@ -686,10 +686,12 @@ Exception: don't insert <outdent> in front of case."""
             case COMMA:
                 if closingParens.contains(currentRegion.closedBy) and currentRegion.commasExpected:
                     peekAhead()
-                    # encountered a trailing comma
-                    # reset only the lastOffset
-                    # so that the tree's span is correct
-                    if isAfterLineEnd and closingParens.contains(token): lastOffset := prev.lastOffset else: reset()
+                    if isAfterLineEnd and closingParens.contains(token):
+                        # encountered a trailing comma
+                        # reset only the lastOffset
+                        # so that the tree's span is correct
+                        lastOffset := prev.lastOffset
+                    else: reset()
             case ARROW:
                 match currentRegion:
                 case (r: Indented) if r.outer.isInstanceOf[InCase]: insert(OUTDENT, offset)
@@ -958,8 +960,10 @@ A blank line consists only of characters <= ' '.
                     val comment = Comment(pos, currentCommentBuf.toString)
                     currentCommentBuf.setLength(0)
                     commentBuf += comment
-                    # "forward" doc comments over normal ones
-                    if (comment.isDocComment): addComment(comment) else: getDocComment(start).foreach(addComment)
+                    if (comment.isDocComment): addComment(comment)
+                    else:
+                        # "forward" doc comments over normal ones
+                        getDocComment(start).foreach(addComment)
                 True
 
             nextChar()

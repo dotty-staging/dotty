@@ -375,3 +375,42 @@ object Main:
                         case _: x
 
         (a, b, c, d, e)
+
+    def curried(x: Option[Int], g: Int => Int => Int => Int) =
+        val a =
+            List(1, 2, 3).foldLeft:
+                val z = 0
+                z
+            .apply((x, y) => x + y)
+
+        val b =
+            x.fold[Int]:
+                val a = 1
+                a
+            .apply: y =>
+                val b = y
+                b
+
+        val c =
+            g:
+                val a = 1
+                a
+            .apply:
+                val b = 2
+                b
+            .apply(3)
+
+        (a, b, c)
+
+    def commentedBranch(x: Int) =
+        val a =
+            # a comment before the right-hand side
+            x + 1
+
+        if (x > 0): 1
+        elif (x < 0):
+            #[ A comment before the
+             * expression of a branch
+            ]#
+            -1
+        else: 0

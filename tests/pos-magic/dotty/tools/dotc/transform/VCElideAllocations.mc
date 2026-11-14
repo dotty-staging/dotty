@@ -33,8 +33,8 @@ we avoid unnecessary allocations:
         match tree:
         # new V(u1) == new V(u2) => u1 == u2, unless V defines its own equals.
         # (We don't handle != because it has been eliminated by InterceptedMethods)
-        # == is overloaded in primitive classes
         case BinaryOp(NewWithArgs(tp1, List(u1)), op, NewWithArgs(tp2, List(u2))) if (tp1 `eq` tp2) and (op `eq` defn.Any_==) and isDerivedValueClass(tp1.typeSymbol) and not hasUserDefinedEquals(tp1):
+            # == is overloaded in primitive classes
             u1.equal(u2)
         # (new V(u)).underlying() => u
         case ValueClassUnbox(NewWithArgs(_, List(u))): u

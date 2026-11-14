@@ -166,10 +166,10 @@ return instead a list of all possible references to extension methods named
             System.currentTimeMillis < deadLine and inContext(testContext()):
                 def test(pt: Type): Boolean =
                     match pt:
-                    # Union types do not constrain results, since comparison with a union
-                    # type on the right might lose information. See ProtoTypes.disregardProto.
-                    # To regain precision, test both sides separately.
                     case ViewProto(argType, OrType(rt1, rt2)):
+                        # Union types do not constrain results, since comparison with a union
+                        # type on the right might lose information. See ProtoTypes.disregardProto.
+                        # To regain precision, test both sides separately.
                         test(ViewProto(argType, rt1)) or test(ViewProto(argType, rt2))
                     case (pt: ViewProto): pt.isMatchedBy(ref, keepConstraint = False)
                     case _: normalize(ref, pt) <:< pt

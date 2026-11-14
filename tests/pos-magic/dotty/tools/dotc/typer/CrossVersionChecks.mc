@@ -242,14 +242,15 @@ the warning is skipped for synthetic sites where the enclosing
 class (or its companion) is either the deprecated case class
 or the case class of the deprecated element."""
         # is the owner an enum or its companion and also the owner of sym
-        # pre: sym is an enumcase
         def isEnumOwner(owner: Symbol)(using Context) =
+            # pre: sym is an enumcase
             if owner.isEnumClass: owner.companionClass `eq` sym.owner
             elif owner.`is`(ModuleClass) and owner.companionClass.isEnumClass: owner `eq` sym.owner
             else: False
 
-        # pre: sym is an enumcase
-        def isDeprecatedOrEnum(owner: Symbol)(using Context) = owner.isDeprecated or isEnumOwner(owner)
+        def isDeprecatedOrEnum(owner: Symbol)(using Context) =
+            # pre: sym is an enumcase
+            owner.isDeprecated or isEnumOwner(owner)
 
         def siteIsEnclosedByDeprecatedElement =
             ctx.owner.ownersIterator.exists(if sym.isEnumCase: isDeprecatedOrEnum else: _.isDeprecated)

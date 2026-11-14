@@ -80,10 +80,12 @@ See also `sameSymbol` which determines if two pseudo-symbols are really the same
             tpw
         case (tpw: TypeRef):
             val sym = tpw.symbol
-            # Since we don't have symbols for structural type members we use the
-            # type itself and rely on `sameSymbol` to determine whether two
-            # such types would be represented with the same Scala 2 symbol.
-            if not sym.exists: tpw else: sym
+            if not sym.exists:
+                # Since we don't have symbols for structural type members we use the
+                # type itself and rely on `sameSymbol` to determine whether two
+                # such types would be represented with the same Scala 2 symbol.
+                tpw
+            else: sym
         case (tpw: TypeProxy): pseudoSymbol(tpw.underlying)
         case (tpw: JavaArrayType): defn.ArrayClass
         case (tpw: OrType): pseudoSymbol(TypeErasure.scala2Erasure(tpw))
@@ -98,8 +100,8 @@ The pseudo-symbol representation of a given type is chosen such that
 this lets us strip all aliases."""
 
     extension (psym: PseudoSymbol)(using Context):
-        # Pattern match on (psym1, psym2) desugared by hand to avoid allocating a tuple
         def sameSymbol(other: PseudoSymbol): Boolean =
+            # Pattern match on (psym1, psym2) desugared by hand to avoid allocating a tuple
             if psym.isInstanceOf[StructuralRef] and other.isInstanceOf[StructuralRef]:
                 val tp1 = psym.asInstanceOf[StructuralRef]
                 val tp2 = other.asInstanceOf[StructuralRef]
@@ -107,12 +109,13 @@ this lets us strip all aliases."""
                 # point to the same member. We can't just call `=:=` since different
                 # prefixes will still have the same symbol.
                 (tp1.name `eq` tp2.name) and pseudoSymbol(tp1.prefix).sameSymbol(pseudoSymbol(tp2.prefix))
-            else: psym `eq` other
+            else:
+                # We intentionally use referential equality here even though we may end
+                # up comparing two equivalent intersection types, because Scala 2 will
+                # create fresh symbols for each appearance of an intersection type in
+                # source code.
+                psym `eq` other
         """Would these two pseudo-symbols be represented with the same symbol in Scala 2?"""
-        # We intentionally use referential equality here even though we may end
-        # up comparing two equivalent intersection types, because Scala 2 will
-        # create fresh symbols for each appearance of an intersection type in
-        # source code.
 
         def isClass: Boolean =
             match psym:
@@ -170,14 +173,15 @@ pseudo-symbol, if its upper-bound is a sub of that pseudo-symbol."""
                 psym.sameSymbol(that) or not that.isInstanceOf[Scala2RefinedType] and psym.matchWith:
                     case (sym1: Symbol):
                         match that:
-                        # sym2 is an abstract type, return false because
-                        # `isNonBottomSubClass` in Scala 2 never considers a class C to
-                        # be a a sub of an abstract type T, even if it was declared as
-                        # `type T >: C`.
                         case (sym2: Symbol):
                             if sym1.isClass and sym2.isClass: sym1.derivesFrom(sym2)
                             elif not sym1.isClass: goUpperBound(sym1)
-                            else: False
+                            else:
+                                # sym2 is an abstract type, return false because
+                                # `isNonBottomSubClass` in Scala 2 never considers a class C to
+                                # be a a sub of an abstract type T, even if it was declared as
+                                # `type T >: C`.
+                                False
                         case _: goUpperBound(sym1)
                     case (tp1: StructuralRef): goUpperBound(tp1)
                     case (tp1: RefinedType): go(pseudoSymbol(tp1.parent))

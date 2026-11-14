@@ -44,9 +44,9 @@ class SpecializeInlineTraits extends MiniPhase:
     private def shouldInline(tree: Tree)(using Context) =
         Inlines.needsInlining(tree)(using inlineTraitCtx)
 
-    # We need to inline recursively because inlining may create further opportunities for inlining.
-    # Notably this does limit the composition potential of this miniphase.
     override def transformTypeDef(tree: TypeDef)(using Context): Tree =
+        # We need to inline recursively because inlining may create further opportunities for inlining.
+        # Notably this does limit the composition potential of this miniphase.
         if not ctx.compilationUnit.hasSpecializations: tree
         else:
             new TreeMapWithPreciseStatContexts:

@@ -176,8 +176,9 @@ in `cls` and they reside in `modcls`."""
 
         def doAdd() = for dcl in cls.info.decls: if dcl.isConstructor: scope.enter(proxy(dcl))
         match cls.infoOrCompleter:
-        # Taking the info would lead to a cyclic reference here - delay instead until cleanup of `cls`
-        case (completer: CompleterWithCleanup) if cls.`is`(Touched): completer.addCleanupAction(doAdd)
+        case (completer: CompleterWithCleanup) if cls.`is`(Touched):
+            # Taking the info would lead to a cyclic reference here - delay instead until cleanup of `cls`
+            completer.addCleanupAction(doAdd)
         case _: doAdd()
         scope
     end addConstructorApplies

@@ -30,8 +30,8 @@ code. It feels safer to have them be somewhat equivalent to the ones we would
 get in a JVM project. The JVM back-end will slap an extends `java.io.Serializable`
 to them, so we should be consistent and also emit the proper serialization methods."""
 
-    # because we deal with primitive types, we also have to deal with the boxed version,
-    # otherwise the compiler will error with, e.g., "cannot test if scala.Double is a subtype of java.lang.Integer"
     override def typeMightBeSubtypeAtRuntime(c: Symbol, potentialSuperClass: Symbol)(using Context): Boolean =
+        # because we deal with primitive types, we also have to deal with the boxed version,
+        # otherwise the compiler will error with, e.g., "cannot test if scala.Double is a subtype of java.lang.Integer"
         (defn.ScalaNumericValueClasses()(c) or defn.ScalaNumericBoxedClasses()(c))
         and (defn.ScalaNumericValueClasses()(potentialSuperClass) or defn.ScalaNumericBoxedClasses()(potentialSuperClass))

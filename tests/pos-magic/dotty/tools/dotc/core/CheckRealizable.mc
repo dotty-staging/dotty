@@ -71,16 +71,17 @@ to avoid infinite recursions when analyzing recursive types."""
             lazy val tpInfoRealizable = realizability(tp.info)
             if (sym.`is`(StableRealizable)): realizability(tp.prefix)
             else:
-                # it's realizable because we know that a value of type `tp` has been created at run-time
-
-                # it's potentially not realizable since it might be overridden with a member of nonrealizable type
-
-                # otherwise we need to look at the info to determine realizability
-                # roughly: it's realizable if the info does not have bad bounds
                 val r =
-                    if (sym.isStableMember and not isLateInitialized(sym)): Realizable
-                    elif (not sym.isEffectivelyFinal): new NotFinal(sym)
-                    else: tpInfoRealizable.mapError(r => new ProblemInUnderlying(tp, r))
+                    if (sym.isStableMember and not isLateInitialized(sym)):
+                        # it's realizable because we know that a value of type `tp` has been created at run-time
+                        Realizable
+                    elif (not sym.isEffectivelyFinal):
+                        # it's potentially not realizable since it might be overridden with a member of nonrealizable type
+                        new NotFinal(sym)
+                    else:
+                        # otherwise we need to look at the info to determine realizability
+                        # roughly: it's realizable if the info does not have bad bounds
+                        tpInfoRealizable.mapError(r => new ProblemInUnderlying(tp, r))
 
                 r `andAlso` locally:
                     if (sym.isStableMember): sym.setFlag(StableRealizable)  # it's known to be stable and realizable
@@ -140,20 +141,22 @@ pointing to a bad bounds member otherwise. "Has good bounds" means:
     private def memberRealizability(tp: Type) =
         """`Realizable` if all of `tp`'s non-strict fields have realizable types,
 a `HasProblemField` instance pointing to a bad field otherwise."""
-        # if field is private it cannot be part of a visible path
-        # if field is mutable it cannot be part of a path
-        # if field is lazy or erased it does not need to be initialized when the owning object is
-        # so in all cases the field does not influence realizability of the enclosing object.
         def checkField(sofar: Realizability, fld: SingleDenotation): Realizability =
             sofar `andAlso` locally:
-                if (checkedFields.contains(fld.symbol) or fld.symbol.isOneOf(Private | Mutable | Lazy)): Realizable
+                if (checkedFields.contains(fld.symbol) or fld.symbol.isOneOf(Private | Mutable | Lazy)):
+                    # if field is private it cannot be part of a visible path
+                    # if field is mutable it cannot be part of a path
+                    # if field is lazy or erased it does not need to be initialized when the owning object is
+                    # so in all cases the field does not influence realizability of the enclosing object.
+                    Realizable
                 else:
                     checkedFields += fld.symbol
                     realizability(fld.info).mapError(r => new HasProblemField(fld, r))
 
-        # check fields only from version 3.future.
-        # Reason: An embedded field could well be nullable, which means it
-        # should not be part of a path and need not be checked; but we cannot recognize
-        # this situation until we have a typesystem that tracks nullability.
-        if sourceVersion.isAtLeast(future): tp.fields.foldLeft(Realizable: Realizability)(checkField)
+        if sourceVersion.isAtLeast(future):
+            # check fields only from version 3.future.
+            # Reason: An embedded field could well be nullable, which means it
+            # should not be part of a path and need not be checked; but we cannot recognize
+            # this situation until we have a typesystem that tracks nullability.
+            tp.fields.foldLeft(Realizable: Realizability)(checkField)
         else: Realizable

@@ -46,11 +46,12 @@ object FromSymbol:
     def valDefFromSym(sym: TermSymbol)(using Context): tpd.ValOrDefDef =
         match sym.defTree:
         case (tree: tpd.ValDef): tree
-        # `Getters` phase replaces val class members with defs,
-        # so we may see a defdef here if we are running this on a symbol compiled
-        # in the same compilation (but before suspension, so that
-        # the symbol could have reached `Getters`).
-        case (tree: tpd.DefDef): tree
+        case (tree: tpd.DefDef):
+            # `Getters` phase replaces val class members with defs,
+            # so we may see a defdef here if we are running this on a symbol compiled
+            # in the same compilation (but before suspension, so that
+            # the symbol could have reached `Getters`).
+            tree
         case tpd.EmptyTree: tpd.ValDef(sym)
 
     def bindFromSym(sym: TermSymbol)(using Context): tpd.Bind =

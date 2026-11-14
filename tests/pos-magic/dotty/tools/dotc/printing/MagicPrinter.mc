@@ -556,8 +556,8 @@ and leading asterisks."""
         if mods.isAllOf(EnumCase): Doc(modsStr(mods) + "case ") ~ commaSep(pats.map(expr))
         else:
             val keyword = if mods.`is`(Mutable): "var " else: "val "
-            # Scala's `val x, y: T = e` is `val x: T = e; val y: T = e`
             if pats.length > 1:
+                # Scala's `val x, y: T = e` is `val x: T = e; val y: T = e`
                 Doc.lines:
                     pats.map:
                         case (id: Ident): valDef(ValDef(id.name.asTermName, tpt, rhs)(using tree.source).withMods(mods))
@@ -623,7 +623,9 @@ wildcard, since Magic imports givens with wildcards."""
     """Is `tree` printed on separate lines like a block?"""
 
     private def rhsDoc(prefix: Doc, sep: String, body: Tree, leading: List[Doc] = Nil): Doc =
-        layoutRhs(prefix, sep, blockDoc(body, leading), isBlockLike(body))
+        if not isBlockLike(body) and hasOwnLineCommentBefore(body):
+            layoutRhs(prefix, sep, Doc.lines(leading :+ statsDoc(body :: Nil)), isBlock = True)
+        else: layoutRhs(prefix, sep, blockDoc(body, leading), isBlockLike(body))
     """`prefix sep body`, where `body` goes on its own indented lines if it does not
 fit on a single line."""
 
@@ -637,7 +639,10 @@ fit on a single line."""
             if doc.isSingleLine and not isBlock and fits(inline): inline else: (prefix ~ s" {sep}").block(doc)
 
     private def suite(prefix: Doc, body: Tree): Doc =
-        """`prefix: body`"""
+        """`prefix: body`. A body that is preceded by a comment on its own line is printed
+as a statement on the next line, which receives the comment."""
+        if not isBlockLike(body) and hasOwnLineCommentBefore(body):
+            return colon(prefix).block(statsDoc(body :: Nil))
         val doc = blockDoc(body)
         val inline = colon(prefix) ~ " " ~ doc
         if doc.isSingleLine and not isBlockLike(body) and fits(inline): inline
@@ -1029,6 +1034,11 @@ other operand as `Right(doc)`, where `doc` is the printed operand."""
         val fnDoc =
             match fn:
             case Select(New(tpt), nme.CONSTRUCTOR): Doc("new ") ~ typ(tpt)
+            case (_: Apply) if fromScala:
+                # In `f {...} {...}`, the second argument list follows `.apply` on a
+                # continuation line
+                val doc = callDoc(fn)
+                if endsInSuite(doc): doc.over(Doc(".apply")) else: doc
             case _: funDoc(fn)
 
         if args.isEmpty and isNewSelect(fn): fnDoc
@@ -1269,9 +1279,10 @@ operators are backquoted."""
         case (_: Typed) | (_: InfixOp) | (_: PostfixOp) | (_: ParsedTry) | (_: ForDo) | (_: ForYield) | (_: SingletonTypeTree) | Match(EmptyTree, _):
             True
         case Bind(_, _: Typed): True
-        # Long and float literals are translated to `123` and `(1.5: Float)`, which are
-        # not the same in literal types.
-        case Literal(const): inType and (const.tag == LongTag or const.tag == FloatTag)
+        case Literal(const):
+            # Long and float literals are translated to `123` and `(1.5: Float)`, which are
+            # not the same in literal types.
+            inType and (const.tag == LongTag or const.tag == FloatTag)
         case New(impl: Template): impl.parents.length > 1  # `new A with B`
         case PrefixOp(op, _): op.name == nme.raw.BANG
         case Annotated(_, annot): not inType or capturesDoc(annot).isDefined

@@ -92,20 +92,20 @@ Iterator, and all sub-subdirectories are recursively evaluated"""
     def normalize: Path = new Path(jpath.normalize)
     def resolve(other: Path): Path = new Path(jpath.resolve(other.jpath))
 
-    # We don't call JPath#normalize here because it may result in resolving
-    # to a different path than intended, such as when the given path contains
-    # a `..` component and the preceding name is a symbolic link.
-    # https://docs.oracle.com/en/java/javase/17/docs/api/java.base/java/nio/file/Path.html#normalize()
-    #
-    # Paths ending with `..` or `.` are handled specially here as
-    # JPath#getParent wants to simply strip away that last element.
-    # For the `..` case, we should take care not to fall into the above trap
-    # as the preceding name may be a symbolic link. This leaves little choice
-    # (since we don't want to access the file system) but to return the given
-    # path with `..` appended. By contrast, a `.` as the final path element
-    # is always redundant and should be removed before computing the parent.
-    def parent: Directory =  # strip the trailing `.` element
-        if path.isEmpty: Directory("..")
+    def parent: Directory =
+        # We don't call JPath#normalize here because it may result in resolving
+        # to a different path than intended, such as when the given path contains
+        # a `..` component and the preceding name is a symbolic link.
+        # https://docs.oracle.com/en/java/javase/17/docs/api/java.base/java/nio/file/Path.html#normalize()
+        #
+        # Paths ending with `..` or `.` are handled specially here as
+        # JPath#getParent wants to simply strip away that last element.
+        # For the `..` case, we should take care not to fall into the above trap
+        # as the preceding name may be a symbolic link. This leaves little choice
+        # (since we don't want to access the file system) but to return the given
+        # path with `..` appended. By contrast, a `.` as the final path element
+        # is always redundant and should be removed before computing the parent.
+        if path.isEmpty: Directory("..")  # strip the trailing `.` element
         elif jpath.endsWith(".."): (self / "..").toDirectory
         elif jpath.endsWith("."):
             match jpath.getParent:

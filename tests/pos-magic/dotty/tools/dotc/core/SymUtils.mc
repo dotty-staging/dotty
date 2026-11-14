@@ -127,8 +127,9 @@ from the calling scope."""
             """Is this the method that summons a structural given instance?"""
             def isCodefined(info: Type): Boolean =
                 match info.stripPoly:
-                # given summoner can only have contextual params
-                case (mt: MethodType): mt.isImplicitMethod and isCodefined(mt.resultType)
+                case (mt: MethodType):
+                    # given summoner can only have contextual params
+                    mt.isImplicitMethod and isCodefined(mt.resultType)
                 case (mt: ExprType): isCodefined(mt.resultType)
                 case res: _self_.isCoDefinedGiven(res.typeSymbol)
 

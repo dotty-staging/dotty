@@ -35,8 +35,8 @@ See also `genPlainClass` in `BCodeSkelBuilder.scala`.
 TODO: remove the special handing of `LazyBitMapName` once we swtich to
       the new lazy val encoding: https://github.com/scala/scala3/issues/7140"""
 
-            # guard against no symbol cause this code is executed to select which call type(static\dynamic) to use to call array.clone
             def isStaticMember(using Context): Boolean =
+                # guard against no symbol cause this code is executed to select which call type(static\dynamic) to use to call array.clone
                 (sym `ne` NoSymbol) and (sym.`is`(JavaStatic) or sym.isScalaStatic or sym.isStaticModuleField)
 
             def isStaticModuleClass(using Context): Boolean =
@@ -50,9 +50,9 @@ TODO: remove the special handing of `LazyBitMapName` once we swtich to
             """True for module classes of modules that are top-level or owned only by objects. Module classes
 for such objects will get a MODULE$ flag and a corresponding static initializer."""
 
-            # used to populate the EnclosingMethod attribute.
-            # it is very tricky in presence of classes(and anonymous classes) defined inside supper calls.
             def originalLexicallyEnclosingClass(using Context): Symbol =
+                # used to populate the EnclosingMethod attribute.
+                # it is very tricky in presence of classes(and anonymous classes) defined inside supper calls.
                 if (sym.exists):
                     val validity = toDenot(sym).initial.validFor
                     atPhase(validity.lastPhaseId)(toDenot(sym).lexicallyEnclosingClass)

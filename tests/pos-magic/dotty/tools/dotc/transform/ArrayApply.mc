@@ -76,12 +76,12 @@ Transforms `scala.Array.apply([....])` and `scala.Array.apply(..., [....])` into
         case Apply(_, rc :: Nil) if ct.symbol == defn.ClassTagModule_apply:
             match rc:
             case (_: Literal): True  # ClassTag.apply(classOf[XYZ])
-            # ClassTag.apply(java.lang.XYZ.Type)
             case (rc: RefTree) if rc.name == nme.TYPE_ :
+                # ClassTag.apply(java.lang.XYZ.Type)
                 defn.ScalaBoxedClasses().contains(rc.symbol.maybeOwner.companionClass)
             case _: False
-        # ClassTag.XYZ
         case Apply(ctm: RefTree, _) if ctm.symbol.maybeOwner.companionModule == defn.ClassTagModule:
+            # ClassTag.XYZ
             nme.ScalaValueNames.contains(ctm.name)
         case _: False
     """Only optimize when classtag if it is one of

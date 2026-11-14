@@ -275,9 +275,10 @@ the parameter shape of a type without looking at precise bounds.
         case (_self_ : HKTypeLambda): _self_.resultType
         case (_: SingletonType) | (_: RefinedType) | (_: RecType): NoType
         case (_self_ : WildcardType): _self_.optBounds.hkResult
-        # Using `origin` instead of `underlying`, as is done for typeParams,
-        # avoids having to set ephemeral in some cases.
-        case (_self_ : TypeVar): _self_.origin.hkResult
+        case (_self_ : TypeVar):
+            # Using `origin` instead of `underlying`, as is done for typeParams,
+            # avoids having to set ephemeral in some cases.
+            _self_.origin.hkResult
         case (_self_ : TypeProxy): _self_.superType.hkResult
         case _: NoType
     """If self type is higher-kinded, its result type, otherwise NoType.
@@ -376,11 +377,11 @@ where
                         val followAlias =
                             Config.simplifyApplications and:
                                 match dealiased.resType:
-                                # Reduction should not affect type inference when it's
-                                # just eta-reduction (ignoring variance annotations).
-                                # See i2201*.scala for examples where more aggressive
-                                # reduction would break type inference.
                                 case AppliedType(tyconBody, dealiasedArgs):
+                                    # Reduction should not affect type inference when it's
+                                    # just eta-reduction (ignoring variance annotations).
+                                    # See i2201*.scala for examples where more aggressive
+                                    # reduction would break type inference.
                                     dealiased.paramRefs == dealiasedArgs or defn.isCompiletimeAppliedType(tyconBody.typeSymbol)
                                 case _: False
 
@@ -483,10 +484,10 @@ Additionally, if `translateWildcard` is true, a wildcard type
 will be translated to `*<?>`.
 Other types are kept as-is."""
         val seqClass = if (toArray): defn.ArrayClass else: defn.SeqClass
-        # We want `Array[? <: T]` because arrays aren't covariant until after
-        # erasure. See `tests/pos/i5140`.
         if translateWildcard and _self_.isInstanceOf[WildcardType]: seqClass.typeRef.appliedTo(WildcardType)
         elif _self_.isRepeatedParam:
+            # We want `Array[? <: T]` because arrays aren't covariant until after
+            # erasure. See `tests/pos/i5140`.
             translateParameterized(defn.RepeatedParamClass, seqClass, wildcardArg = toArray)
         else: _self_
 
@@ -494,11 +495,10 @@ Other types are kept as-is."""
         translateParameterized(`from`, defn.RepeatedParamClass)
     """Translate a `From[T]` into a `*T`."""
 
-    # A type parameter upper-bounded solely by `FromJavaObject` has `ObjectClass` as its classSymbol
-
-    # The order is important here since Java intersections erase to their first operand
     def translateJavaArrayElementType(using Context): Type =
+        # A type parameter upper-bounded solely by `FromJavaObject` has `ObjectClass` as its classSymbol
         if _self_.typeSymbol.isAbstractOrParamType and (_self_.classSymbol `eq` defn.ObjectClass):
+            # The order is important here since Java intersections erase to their first operand
             AndType(defn.ObjectType, _self_)
         else: _self_
     """Translate `T` to `T & Object` in the situations where an `Array[T]`

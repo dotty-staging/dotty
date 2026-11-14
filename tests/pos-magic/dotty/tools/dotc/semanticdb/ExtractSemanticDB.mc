@@ -358,11 +358,12 @@ private[semanticdb] object ExtractSemanticDB:
                         if imported != nme.WILDCARD:
                             for alt in tree.expr.tpe.member(imported).alternatives:
                                 registerUseGuarded(`None`, alt.symbol, sel.imported.span, tree.source)
-                                # can happen for constructor proxies. Test case is pos-macros/i13532.
                                 try:
                                     if (alt.symbol.companionClass.exists):
                                         registerUseGuarded(`None`, alt.symbol.companionClass, sel.imported.span, tree.source)
-                                except StaleSymbol as ex: ()
+                                except StaleSymbol as ex:
+                                    # can happen for constructor proxies. Test case is pos-macros/i13532.
+                                    ()
             case (tree: Inlined): traverse(tree.call)
             case (tree: TypeApply):
                 synth.tryFindSynthetic(tree).foreach(synthetics.addOne)
@@ -385,8 +386,8 @@ private[semanticdb] object ExtractSemanticDB:
             match tree:
             case (tree: WithEndMarker[t]):
                 val endSpan = tree.endSpan
-                # non-symbol end marker shouldn't have Symbol Occurrence
                 if endSpan.exists and namePresentInSource(tree.symbol, endSpan, tree.source):
+                    # non-symbol end marker shouldn't have Symbol Occurrence
                     registerUseGuarded(`None`, tree.symbol, endSpan, tree.source)
             case _: ()
         end traverse

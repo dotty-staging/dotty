@@ -99,9 +99,10 @@ two types."""
                     case (a: TypeProxy): canEqual(a.superType, b)
                     case (a: AndOrType): canEqual(a.tp1, b) or canEqual(a.tp2, b)
                 case (b: TypeProxy): canEqual(a, b.superType)
-                # we lose precision with and/or types, but it's hard to do better and
-                # still compute `canEqual(A & B, B & A) = true`.
-                case (b: AndOrType): canEqual(a, b.tp1) or canEqual(a, b.tp2)
+                case (b: AndOrType):
+                    # we lose precision with and/or types, but it's hard to do better and
+                    # still compute `canEqual(A & B, B & A) = true`.
+                    canEqual(a, b.tp1) or canEqual(a, b.tp2)
 
         if ctx.settings.Whas.implausiblePatterns and not canEqual(pat.tpe, selType):
             report.warning(ImplausiblePatternWarning(pat, selType), pat.srcPos)

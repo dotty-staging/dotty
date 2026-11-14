@@ -92,13 +92,14 @@ trait PatternTypeConstrainer:
 
             def dealiasDropNonmoduleRefs(tp: Type): Type =
                 match tp.dealias:
-                # we drop TermRefs that don't have a class symbol, as they can't
-                # meaningfully participate in GADT reasoning and just get in the way.
-                # Their info could, for an example, be an AndType. One example where
-                # this is important is an enum case that extends its parent and an
-                # additional trait - argument-less enum cases desugar to vals.
-                # See run/enum-Tree.scala.
-                case (tp: TermRef): if tp.classSymbol.exists: tp else: tp.info
+                case (tp: TermRef):
+                    # we drop TermRefs that don't have a class symbol, as they can't
+                    # meaningfully participate in GADT reasoning and just get in the way.
+                    # Their info could, for an example, be an AndType. One example where
+                    # this is important is an enum case that extends its parent and an
+                    # additional trait - argument-less enum cases desugar to vals.
+                    # See run/enum-Tree.scala.
+                    if tp.classSymbol.exists: tp else: tp.info
                 case FlexibleType(hi): dealiasDropNonmoduleRefs(hi)
                 case tp: tp
 
@@ -197,8 +198,9 @@ case classes without also appropriately extending the relevant case class
                             if variance > -1: res &&= isSubType(loP, hiS)
                             res
                         else: True
-            # Give up if we don't get AppliedType, e.g. if we upcasted to Any.
-            # Note that this doesn't mean that patternTp, scrutineeTp cannot possibly
-            # be co-inhabited, just that we cannot extract information out of them directly
-            # and should upcast.
-            case _: False
+            case _:
+                # Give up if we don't get AppliedType, e.g. if we upcasted to Any.
+                # Note that this doesn't mean that patternTp, scrutineeTp cannot possibly
+                # be co-inhabited, just that we cannot extract information out of them directly
+                # and should upcast.
+                False

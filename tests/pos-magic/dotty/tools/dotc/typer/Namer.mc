@@ -346,8 +346,8 @@ referred to exclusively from their owner's this-type. The Local flag is retracte
     private def importSymbol(imp: Import)(using Context): Symbol =
         newImportSymbol(ctx.owner, Completer(imp)(ctx), imp.span)
 
-    # We do not enter Scala 2 macros defined in Scala 3 as they have an equivalent Scala 3 inline method.
     def enterSymbol(sym: Symbol)(using Context): Unit =
+        # We do not enter Scala 2 macros defined in Scala 3 as they have an equivalent Scala 3 inline method.
         if sym.exists and not sym.isScala2MacroInScala3:
             typr.println(s"entered: {sym} in {ctx.owner}")
             ctx.enter(sym)
@@ -364,9 +364,10 @@ package members are not entered twice in the same run."""
         val existing = pkgOwner.info.decls.lookup(pid.name)
         if (existing.`is`(Package) and (pkgOwner `eq` existing.owner)):
             match existing.moduleClass.denot:
-            # Remove existing members coming from a previous compilation of this file,
-            # they are obsolete.
-            case (d: PackageClassDenotation): d.unlinkFromFile(ctx.source.path)
+            case (d: PackageClassDenotation):
+                # Remove existing members coming from a previous compilation of this file,
+                # they are obsolete.
+                d.unlinkFromFile(ctx.source.path)
             case _: ()
             existing
         else:
@@ -693,16 +694,16 @@ Populate `moduleDef` and `classDef` as a side effect."""
                     if classSym.isDefinedInCurrentRun:
                         val moduleName = className.toTermName
                         val companionVals = ctx.effectiveScope.lookupAll(moduleName.encode)
-                        # by not going through `.lastKnownDenotation` (instead using `.current`),
-                        # we guarantee that the `moduleSym` will be brought forward to the current run,
-                        # rendering `moduleSym.isDefinedInCurrentRun` as always true.
-                        # We want to regenerate the companion instead of bringing it forward,
-                        # as even if we are able to bring forward the object symbol,
-                        # we might not be able to do the same with its stale module class symbol (see `tests/pos/i20449`)
                         if companionVals.isEmpty and needsConstructorProxies(classSym):
                             enterSymbol(classConstructorCompanion(classSym.asClass))
                         else:
                             for moduleSym in companionVals:
+                                # by not going through `.lastKnownDenotation` (instead using `.current`),
+                                # we guarantee that the `moduleSym` will be brought forward to the current run,
+                                # rendering `moduleSym.isDefinedInCurrentRun` as always true.
+                                # We want to regenerate the companion instead of bringing it forward,
+                                # as even if we are able to bring forward the object symbol,
+                                # we might not be able to do the same with its stale module class symbol (see `tests/pos/i20449`)
                                 if moduleSym.lastKnownDenotation.`is`(Module) and not moduleSym.isDefinedInCurrentRun:
                                     val companion =
                                         if needsConstructorProxies(classSym): classConstructorCompanion(classSym.asClass)
@@ -1157,10 +1158,6 @@ Assumes that cls.classInfo.selfType.derivesFrom(sym.owner) is true."""
                 # * the symbols owner is the cls itself
                 # * the symbol is not a deferred symbol
                 # * the symbol is a member of the current class (#22147)
-
-                # The tests above are used to avoid futile searches of `allOverriddenSymbols`.
-                # Scala defined symbols can override concrete symbols only if declared override.
-                # For Java defined symbols, this does not hold, so we have to search anyway.
                 if mbr.info.isInstanceOf[ErrorType]: No("already has an error")
                 elif not sym.isAccessibleFrom(pathType): No("is not accessible")
                 elif sym.isConstructor or sym.`is`(ModuleClass) or sym.`is`(Bridge) or sym.`is`(PhantomSymbol) or sym.isAllOf(JavaModule):
@@ -1172,6 +1169,9 @@ Assumes that cls.classInfo.selfType.derivesFrom(sym.owner) is true."""
                     No("is already an extension method, cannot be exported into another one")
                 elif targets.contains(alias): No(i"clashes with another export in the same export clause")
                 elif sym.`is`(Override) or sym.`is`(JavaDefined):
+                    # The tests above are used to avoid futile searches of `allOverriddenSymbols`.
+                    # Scala defined symbols can override concrete symbols only if declared override.
+                    # For Java defined symbols, this does not hold, so we have to search anyway.
                     match sym.allOverriddenSymbols.find(other => cls.derivesFrom(other.owner) and not other.`is`(Deferred)):
                     case Some(other): No(i"overrides {other.showLocated}, which is already a member of {cls}")
                     case `None`: Yes

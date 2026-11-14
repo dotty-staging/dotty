@@ -103,8 +103,9 @@ walking them per-level makes the traversal O(n*d) instead of O(n)."""
             val result =
                 try:
                     match tree:
-                    # Fetch the latest tracked tree (It might have already been transformed by its companion)
-                    case (tree: MemberDef): transformMemberDef(getTracked(tree.symbol).getOrElse(tree))
+                    case (tree: MemberDef):
+                        # Fetch the latest tracked tree (It might have already been transformed by its companion)
+                        transformMemberDef(getTracked(tree.symbol).getOrElse(tree))
                     case (_: Typed) | (_: Block): super.transform(tree)
                     case (_: PackageDef):
                         match super.transform(tree):

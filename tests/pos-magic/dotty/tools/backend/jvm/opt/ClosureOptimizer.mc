@@ -361,8 +361,9 @@ method which explains the issue with such phantom values."""
                     if (bodyReturnType.getSort == Type.VOID): ts.getBoxedUnit else: ts.getScalaBox(bodyReturnType)
 
                 ownerMethod.instructions.insertBefore(invocation, op)
-            else: fixLoadedNothingOrNullValue(bodyReturnType, bodyInvocation, ownerMethod)
-            # see comment of that method
+            else:
+                # see comment of that method
+                fixLoadedNothingOrNullValue(bodyReturnType, bodyInvocation, ownerMethod)
         ownerMethod.instructions.remove(invocation)
         # update the call graph
         val originalCallsite = callGraph.removeCallsite(invocation, ownerMethod)

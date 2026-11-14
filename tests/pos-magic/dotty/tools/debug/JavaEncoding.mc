@@ -15,10 +15,10 @@ private object JavaEncoding:
         case (tpe: TypeRef): encode(tpe.symbol.asType)
         case AnnotatedType(t, _): encode(t)
 
-    #[ When compiling Array.scala, the type parameter T is not erased and shows up in method
-     * signatures, e.g. `def apply(i: Int): T`. A TypeRef to T is replaced by ObjectReference.
-    ]#
     def encode(sym: TypeSymbol)(using Context): String =
+        #[ When compiling Array.scala, the type parameter T is not erased and shows up in method
+         * signatures, e.g. `def apply(i: Int): T`. A TypeRef to T is replaced by ObjectReference.
+        ]#
         if not sym.isClass: "java.lang.Object"
         elif sym.isPrimitiveValueClass: primitiveName(sym)
         else: className(sym)

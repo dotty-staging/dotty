@@ -88,6 +88,17 @@ private[printing] trait MagicPrinterComments(sourceComments: List[Comment])(usin
     if comments.isEmpty || !tree.span.exists || tree.span.isZeroExtent || doc.isEmpty then doc
     else Doc.Anchored(tree.span.start, tree.span.end, doc)
 
+  /** Is there a comment on its own line between the code before `tree` and `tree`?
+   *  Such a comment is printed on the line before `tree`, so `tree` cannot be printed
+   *  on the same line as the code before it, as in `if c: tree`.
+   */
+  protected def hasOwnLineCommentBefore(tree: Tree): Boolean =
+    comments.nonEmpty && tree.span.exists && {
+      val from = codeEndBefore(tree.span.start)
+      val i = comments.indexWhere(_.span.start >= from)
+      i >= 0 && comments(i).span.end <= tree.span.start && !sharesLineWithCode(comments(i))
+    }
+
   /** `doc`, the original source text of `tree`, as a node that drops the comments
    *  inside `tree`, since they are part of the text.
    */

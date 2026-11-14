@@ -1456,9 +1456,12 @@ The string without leading quotes starts at `strOffset`."""
                 match tree:
                 case Thicket(lit :: rest): Thicket(apply(lit, width, isFirst, isLast, isSpec) :: rest)
                 case Literal(Constant(str: String)):
-                    # just replace the leading "spec" with spaces, keeping positions unchanged
                     val trimmed =
-                        if isSpec: if isFirst: str.patch(0, "    ", 4) else: str
+                        if isSpec:
+                            if isFirst:
+                                # just replace the leading "spec" with spaces, keeping positions unchanged
+                                str.patch(0, "    ", 4)
+                            else: str
                         else: trimAll(str, width, tree.span.start, isFirst, isLast)
 
                     cpy.Literal(tree)(Constant(trimmed))
@@ -1469,8 +1472,8 @@ The string without leading quotes starts at `strOffset`."""
         def newLineOpt(): Unit = if (`in`.token == NEWLINE): `in`.nextToken()
         def newLinesOpt(): Unit = if `in`.isNewLine: `in`.nextToken()
 
-        # note: next is defined here because current == NEWLINE
         def newLineOptWhenFollowedBy(token: Int): Unit =
+            # note: next is defined here because current == NEWLINE
             if (`in`.token == NEWLINE and `in`.next.token == token): `in`.nextToken()
 
         def newLinesOptWhenFollowedBy(token: Int): Unit =
@@ -1479,8 +1482,8 @@ The string without leading quotes starts at `strOffset`."""
         def newLinesOptWhenFollowedBy(name: Name): Unit =
             if `in`.isNewLine and `in`.next.token == IDENTIFIER and `in`.next.name.nn == name: `in`.nextToken()
 
-        # note: next is defined here because current == NEWLINE
         def newLineOptWhenFollowing(p: Int => Boolean): Unit =
+            # note: next is defined here because current == NEWLINE
             if (`in`.token == NEWLINE and p(`in`.next.token)): newLineOpt()
 
         def acceptIndent() =
@@ -1667,9 +1670,10 @@ MatchType      ::=  InfixType `match` <<< TypeCaseClauses >>>"""
                         if not funMods.flags.isEmpty or params.isEmpty:
                             syntaxError(em"illegal parameter list for type lambda", start)
                             token := ARROW
-                    elif Feature.pureFunsEnabled: funMods |= Impure
-                    # `=>` means impure function under pureFunctions or captureChecking
-                    # language imports, whereas `->` is then a regular function.
+                    elif Feature.pureFunsEnabled:
+                        # `=>` means impure function under pureFunctions or captureChecking
+                        # language imports, whereas `->` is then a regular function.
+                        funMods |= Impure
                     if token == CTXARROW:
                         `in`.nextToken()
                         funMods |= Given
@@ -1748,8 +1752,8 @@ MatchType      ::=  InfixType `match` <<< TypeCaseClauses >>>"""
             elif `in`.token == LBRACKET:
                 val start = `in`.offset
                 val tparams = typeParamClause(ParamOwner.Type)
-                # Filter illegal context bounds and report syntax error
                 if `in`.token == TLARROW:
+                    # Filter illegal context bounds and report syntax error
                     atSpan(start, `in`.skipToken()):
                         LambdaTypeTree(tparams.mapConserve(stripContextBounds("type lambdas")), toplevelTyp())
                 elif `in`.token == ARROW or isPureArrow(nme.PUREARROW):

@@ -514,12 +514,12 @@ dependent parameters."""
             validBoundFor(param, bounds.hi, isUpper = True),
         )
 
-    # /!\ Careful here: we're adding constraints on `current`, not `this`, so
-    # think twice when using an instance method! We only need to pass `this` as
-    # the `prev` argument in methods on `ConstraintLens`.
-    # TODO: Refactor this code to take `prev` as a parameter and add
-    # constraints on `this` instead?
     def order(current: This, param1: TypeParamRef, param2: TypeParamRef, direction: UnificationDirection = NoUnification)(using Context): This =
+        # /!\ Careful here: we're adding constraints on `current`, not `this`, so
+        # think twice when using an instance method! We only need to pass `this` as
+        # the `prev` argument in methods on `ConstraintLens`.
+        # TODO: Refactor this code to take `prev` as a parameter and add
+        # constraints on `this` instead?
         if param1 == param2 or current.isLess(param1, param2): current
         else:
             assert(current.contains(param1), i"{param1}")
@@ -630,19 +630,20 @@ of the parameter elsewhere in the constraint by type `tp`."""
                 var oldDepEntry := oldEntry
                 var newDepEntry := newEntry
                 match replacedTypeVar:
-                # If the type variable has been instantiated, we need to forget about
-                # the instantiation for old dependencies.
-                # I.e. to find out what the old entry was, we should not follow
-                # the newly instantiated type variable but assume the type variable's origin `param`.
-                # An example where this happens is if `replace` is called from TypeVar's `instantiateWith`.
-
-                # If the type variable has not been instantiated, we need to replace references to it
-                # in the new entry by `replacement`. Otherwise we would get stuck in an uninstantiated
-                # type variable.
-                # An example where this happens is if `replace` is called from unify.
                 case (tvar: TypeVar):  # `isInstantiated` would use ctx.typerState.constraint rather than the current constraint
-                    if tvar.isPermanentlyInstantiated: oldDepEntry := mapReplacedTypeVarTo(param)(oldDepEntry)
-                    else: newDepEntry := mapReplacedTypeVarTo(replacement)(newDepEntry)
+                    if tvar.isPermanentlyInstantiated:
+                        # If the type variable has been instantiated, we need to forget about
+                        # the instantiation for old dependencies.
+                        # I.e. to find out what the old entry was, we should not follow
+                        # the newly instantiated type variable but assume the type variable's origin `param`.
+                        # An example where this happens is if `replace` is called from TypeVar's `instantiateWith`.
+                        oldDepEntry := mapReplacedTypeVarTo(param)(oldDepEntry)
+                    else:
+                        # If the type variable has not been instantiated, we need to replace references to it
+                        # in the new entry by `replacement`. Otherwise we would get stuck in an uninstantiated
+                        # type variable.
+                        # An example where this happens is if `replace` is called from unify.
+                        newDepEntry := mapReplacedTypeVarTo(replacement)(newDepEntry)
                 case _: ()
                 if oldDepEntry `ne` newDepEntry:
                     current.adjustDeps(newDepEntry, oldDepEntry, other, ignoreBinding = param)

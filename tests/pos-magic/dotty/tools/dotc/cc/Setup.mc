@@ -214,8 +214,9 @@ are mapped to `fresh` in the return type of the resulting methodic types."""
 
         if needsConversion:
             match tp:
-            # Map the result of parameterless `def` methods.
-            case (tp: ExprType): tp.derivedExprType(toResult(tp.resType, tp, sym))
+            case (tp: ExprType):
+                # Map the result of parameterless `def` methods.
+                tp.derivedExprType(toResult(tp.resType, tp, sym))
             case (tp: MethodOrPoly):
                 tp.derivedLambdaType:
                     resType = {{if tp.marksExistentialScope
@@ -437,10 +438,10 @@ expands to
             def finalizeCapturing(tp: Type): Type =
                 match tp:
                 case CapturingType(parent, refs):
-                    # If tptToCheck is zero-extent it could be copied from an overridden
-                    # method's result type. In that case, there's no point issuing an
-                    # error, the inherited capture set will be ignored anyway.
                     if parent.isAlwaysPure and not tptToCheck.span.isZeroExtent:
+                        # If tptToCheck is zero-extent it could be copied from an overridden
+                        # method's result type. In that case, there's no point issuing an
+                        # error, the inherited capture set will be ignored anyway.
                         fail(em"{parent} is a pure type, it makes no sense to add a capture set to it")
 
                     def mapElem(c: Capability): Capability =
@@ -735,25 +736,25 @@ tp C^{any.rd}. Normalize captures and map to dependent functions."""
                             case _: False
 
                     # Compute new self type
-                    # if selfInfo is explicitly given then use that one, except if
-                    # self info applies to a module class, these still need to be inferred
-
-                    # is cls is known to be pure, nothing needs to be added to self type
-
-                    # assume {caps.any} for completely unconstrained self types of publicly extensible classes
                     val selfInfo1 =
-                        if (selfInfo `ne` NoType) and not cls.`is`(ModuleClass) and not selfInfoIsInferred: selfInfo
-                        elif cls.isPureClass: selfInfo
+                        if (selfInfo `ne` NoType) and not cls.`is`(ModuleClass) and not selfInfoIsInferred:
+                            # if selfInfo is explicitly given then use that one, except if
+                            # self info applies to a module class, these still need to be inferred
+                            selfInfo
+                        elif cls.isPureClass:
+                            # is cls is known to be pure, nothing needs to be added to self type
+                            selfInfo
                         elif not cls.isEffectivelySealed and not cls.baseClassHasExplicitNonUniversalSelfType:
+                            # assume {caps.any} for completely unconstrained self types of publicly extensible classes
                             CapturingType(cinfo.selfType, CaptureSet.universal)
                         else:
                             # Infer the self type for the rest, which is all classes without explicit
                             # self types (to which we also add nested module classes), provided they are
                             # neither pure, nor are publicily extensible with an unconstrained self type.
                             val cs = CaptureSet.VarInTypeTree(cls, CaptureSet.emptyRefs, nestedOK = False, isRefining = False)
-                            # If cls is a capability class, we need to add a LocalCap capability to ensure
-                            # we cannot treat the class as pure.
                             if cls.derivesFromCapability:
+                                # If cls is a capability class, we need to add a LocalCap capability to ensure
+                                # we cannot treat the class as pure.
                                 LocalCap(cls, cls.thisType, Origin.InDecl(cls)).singletonCaptureSet.subCaptures(cs)
 
                             # Add capture set variable `cs`, burying it under any refinements
@@ -839,9 +840,10 @@ Notable exceptions are:
  - If type is a capturing type that has already a capture set variable or has
    the universal capture set, it does not need a variable."""
 
-    # For capture checking, we assume Object from Java is the same as Any
     def decorate(tp: Type, added: CaptureSet.Refs => CaptureSet, handleAlias: Type => Type, typeArgFormal: Type = NoType)(using Context): Type =
-        if tp.typeSymbol == defn.FromJavaObjectSymbol: tp
+        if tp.typeSymbol == defn.FromJavaObjectSymbol:
+            # For capture checking, we assume Object from Java is the same as Any
+            tp
         else:
             def formalIsPure =
                 match typeArgFormal:
@@ -882,8 +884,8 @@ so ends up adding a capture set.
                 case _:
                     val t1 =
                         match t:
-                        # Just refine the apply method, don't bother with the parent
                         case defn.RefinedFunctionOf(rinfo: MethodType) as t:
+                            # Just refine the apply method, don't bother with the parent
                             t.derivedRefinedType(t.parent, t.refinedName, self(rinfo))
                         case _: mapOver(t)
 
@@ -956,9 +958,10 @@ capture set since the conversion to a capture set already eliminates redundant e
                         match ref:
                         case (ref: DerivedCapability) if ref.core.isTracked: ()
                         # an empty projection (`.only[C]`/`.except[C]`) of a tracked ref denotes {}
-                        # a plain reference with an empty capture set, or a projection
-                        # of an untracked core, is vacuous
-                        case _: report.error(em"{ref} cannot be tracked since its capture set is empty", pos)
+                        case _:
+                            # a plain reference with an empty capture set, or a projection
+                            # of an untracked core, is vacuous
+                            report.error(em"{ref} cannot be tracked since its capture set is empty", pos)
                     else:
                         check(parent.captureSet, parent)
 

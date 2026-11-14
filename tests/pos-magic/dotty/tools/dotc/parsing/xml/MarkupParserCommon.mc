@@ -46,8 +46,8 @@ see [15]"""
         """attribute value, terminated by either `'` or `"`. value may not contain `<`.
 @param endCh either `'` or `"`"""
         val buf = new StringBuilder
-        # well-formedness constraint
         while (ch != endCh):
+            # well-formedness constraint
             if (ch == "<"): return errorAndResult("'<' not allowed in attrib value", "")
             elif (ch == SU): truncatedError("")
             else: buf `append` ch_returning_nextch

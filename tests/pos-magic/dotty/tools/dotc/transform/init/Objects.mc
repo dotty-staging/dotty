@@ -280,9 +280,9 @@ or read/write mutable fields"""
                 val typeRef = baseType.asInstanceOf[TypeRef]
                 val typeSymbol = typeRef.symbol
                 val typeAlias = typeRef.translucentSuperType
-                # Special case, type scala.Predef.String = java.lang.String
                 if safeTypeSymbols.contains(typeSymbol): Some(typeSymbol)
                 elif typeAlias.isInstanceOf[TypeRef] and typeAlias.asInstanceOf[TypeRef].symbol == defn.StringClass:
+                    # Special case, type scala.Predef.String = java.lang.String
                     Some(defn.StringClass)
                 else: `None`
             else: `None`
@@ -904,9 +904,9 @@ By default, the region context is empty."""
                 val klass = sym.asClass
                 match a:
                 case UnknownValue: a
-                # the typer might mistakenly set the receiver to be a package instead of package object.
-                # See pos/packageObjectStringInterpolator.scala
                 case Package(packageModuleClass):
+                    # the typer might mistakenly set the receiver to be a package instead of package object.
+                    # See pos/packageObjectStringInterpolator.scala
                     if packageModuleClass == klass or (klass.denot.isPackageObject and klass.owner == packageModuleClass):
                         a
                     else: Bottom
@@ -960,17 +960,19 @@ By default, the region context is empty."""
                         Trace.position,
                     )
                     Bottom
-            # call on Null is sensible on AST level but not in practice
             case SafeValue(_) as v:
-                if v.typeSymbol == defn.NullClass: Bottom
+                if v.typeSymbol == defn.NullClass:
+                    # call on Null is sensible on AST level but not in practice
+                    Bottom
                 else:
                     # Assume such method is pure. Check return type, only try to analyze body if return type is not safe
                     val target = resolve(v.typeSymbol.asClass, meth)
                     val targetType = target.denot.info
                     val returnType = targetType.finalResultType
                     val typeSymbol = SafeValue.getSafeTypeSymbol(returnType)
-                    # since method is pure and return type is safe, no need to analyze method body
-                    if typeSymbol.isDefined: SafeValue(typeSymbol.get)
+                    if typeSymbol.isDefined:
+                        # since method is pure and return type is safe, no need to analyze method body
+                        SafeValue(typeSymbol.get)
                     elif not target.hasSource: UnknownValue
                     else:
                         val ddef = target.defTree.asInstanceOf[DefDef]
@@ -993,8 +995,9 @@ By default, the region context is empty."""
                     if arr.owner != State.currentObject: errorMutateOtherStaticObject(State.currentObject, arr)
                     else: arr.writeElement(args.tail.head.value)
                     Bottom
-                else: SafeValue(defn.IntType)
-                # Array.length is OK
+                else:
+                    # Array.length is OK
+                    SafeValue(defn.IntType)
             case (ref: Ref):
                 val target =
                     if not needResolve: meth
@@ -1007,16 +1010,17 @@ By default, the region context is empty."""
                         val arr = ArrayRef(State.currentObject, summon[Regions.Data])
                         arr.writeElement(args.map(_.value).join)
                         arr
-                    elif target.equals(defn.Predef_classOf): UnknownValue
-                    elif target.hasSource:
+                    elif target.equals(defn.Predef_classOf):
                         # Predef.classOf is a stub method in tasty and is replaced in backend
-
+                        UnknownValue
+                    elif target.hasSource:
                         val cls = target.owner.enclosingClass.asClass
                         val ddef = target.defTree.asInstanceOf[DefDef]
                         val meth = ddef.symbol
-                        # meth is top-level method
                         val (thisV: ThisValue, outerEnv) =
-                            if meth.owner.enclosingMethod == cls.primaryConstructor: (ref, Env.NoEnv)
+                            if meth.owner.enclosingMethod == cls.primaryConstructor:
+                                # meth is top-level method
+                                (ref, Env.NoEnv)
                             else:
                                 val enclosingMethod = meth.owner.enclosingMethod
                                 val outerEnvs = Env.resolveEnvByMethod(enclosingMethod, ref, summon[Scope])
@@ -1038,12 +1042,13 @@ By default, the region context is empty."""
                         Trace.position,
                     )
                     Bottom
-                else: Bottom
-                # This is possible due to incorrect type cast.
-                # See tests/init/pos/Type.scala
-            # meth == NoSymbol for poly functions
-            case Fun(code, thisVOfClosure, klass, scope):  # a call like `fun.tupled`
-                if meth.name == nme.tupled: value
+                else:
+                    # This is possible due to incorrect type cast.
+                    # See tests/init/pos/Type.scala
+                    Bottom
+            case Fun(code, thisVOfClosure, klass, scope):
+                # meth == NoSymbol for poly functions
+                if meth.name == nme.tupled: value  # a call like `fun.tupled`
                 else:
                     match code:
                     case (ddef: DefDef):
@@ -1058,11 +1063,12 @@ By default, the region context is empty."""
                                 State.recordCall()
                                 eval(ddef.rhs, thisVOfClosure, klass, cacheResult = True)
                         elif meth.owner == defn.AnyClass or meth.owner == defn.ObjectClass: value
-                        else: UnknownValue
-                    # The methods defined in `Any` and `AnyRef` are trivial and don't affect initialization.
+                        else:
+                            # The methods defined in `Any` and `AnyRef` are trivial and don't affect initialization.
 
-                    # In future, we will have Tasty for stdlib classes and can abstractly interpret that Tasty.
-                    # For now, return `UnknownValue` to ensure soundness and trigger a warning when BestEffort = false.
+                            # In future, we will have Tasty for stdlib classes and can abstractly interpret that Tasty.
+                            # For now, return `UnknownValue` to ensure soundness and trigger a warning when BestEffort = false.
+                            UnknownValue
                     case _:
                         # Should be unreachable, by-name closures are handled by readLocal
                         report.warning(
@@ -1102,8 +1108,9 @@ By default, the region context is empty."""
                             eval(ddef.rhs, ref, cls, cacheResult = True)
                             Returns.popHandler(ctor)
                             value
-                else: UnknownValue
-            # no source code available
+                else:
+                    # no source code available
+                    UnknownValue
             case ValueSet(values) if values.size == 1: callConstructor(values.head, ctor, args)
             case _:
                 report.warning(
@@ -1129,8 +1136,8 @@ By default, the region context is empty."""
                 )
                 Bottom
             case SafeValue(_) as v:
-                # selection on Null is sensible on AST level; no warning for it
                 if v.typeSymbol != defn.NullClass:
+                    # selection on Null is sensible on AST level; no warning for it
                     report.warning(
                         "[Internal error] Unexpected selection on safe value " + v.show + ", field = " + field.show + ". " + Trace.show,
                         Trace.position,
@@ -1167,24 +1174,26 @@ By default, the region context is empty."""
                         elif ref.isObjectRef and ref.klass.hasSource:
                             errorReadUninitializedField(ref.asObjectRef, field)
                             Bottom
-                        else: Bottom
+                        else:
+                            # initialization error, reported by the initialization checker
+                            Bottom
                     elif ref.hasVal(target): ref.valValue(target)
                     elif ref.isObjectRef and ref.klass.hasSource:
-                        # initialization error, reported by the initialization checker
-
                         errorReadUninitializedField(ref.asObjectRef, field)
                         Bottom
-                    else: Bottom
-                    # initialization error, reported by the initialization checker
+                    else:
+                        # initialization error, reported by the initialization checker
+                        Bottom
                 elif ref.klass.isSubClass(receiver.widenSingleton.classSymbol):
                     report.warning(
                         "[Internal error] Unexpected resolution failure: ref.klass = " + ref.klass.show + ", field = " + field.show + Trace.show,
                         Trace.position,
                     )
                     Bottom
-                else: UnknownValue
-                # This is possible due to incorrect type cast or accessing standard library objects
-                # See tests/init/pos/Type.scala / tests/init/warn/unapplySeq-implicit-arg2.scala
+                else:
+                    # This is possible due to incorrect type cast or accessing standard library objects
+                    # See tests/init/pos/Type.scala / tests/init/warn/unapplySeq-implicit-arg2.scala
+                    UnknownValue
             case (fun: Fun):
                 report.warning(
                     "[Internal error] unexpected tree in selecting a function, fun = " + fun.code.show + Trace.show,
@@ -1254,8 +1263,9 @@ By default, the region context is empty."""
             case (outer: (Ref | Package)):
                 if klass == defn.ArrayClass:
                     match args.head.tree.tpe:
-                    # new Array(0)
-                    case ConstantType(Constants.Constant(0)): Bottom
+                    case ConstantType(Constants.Constant(0)):
+                        # new Array(0)
+                        Bottom
                     case _:
                         val arr = ArrayRef(State.currentObject, summon[Regions.Data])
                         arr
@@ -1430,8 +1440,9 @@ See tests/init-global/pos/cache-constructor.scala
         log("evaluating " + expr.show + ", this = " + thisV.show + " in " + klass.show, printer, (_: Value).show):
             val trace2 = trace.add(expr)
             match expr:
-            # TODO:  disallow `var x: T = _`
-            case Ident(nme.WILDCARD): Bottom
+            case Ident(nme.WILDCARD):
+                # TODO:  disallow `var x: T = _`
+                Bottom
             case Ident(name) as id if not id.symbol.`is`(Flags.Method):
                 assert(name.isTermName, "type trees should not reach here")
                 withTrace(trace2)(evalType(expr.tpe, thisV, klass))
@@ -1556,8 +1567,9 @@ See tests/init-global/pos/cache-constructor.scala
             case Inlined(call, bindings, expansion):
                 evalExprs(bindings, thisV, klass)
                 eval(expansion, thisV, klass)
-            # possible in try/catch/finally, see tests/crash/i6914.scala
-            case Thicket(List()): Bottom
+            case Thicket(List()):
+                # possible in try/catch/finally, see tests/crash/i6914.scala
+                Bottom
             case (vdef: ValDef):
                 # local val definition
                 val sym = vdef.symbol
@@ -1565,10 +1577,12 @@ See tests/init-global/pos/cache-constructor.scala
                     val rhs = eval(vdef.rhs, thisV, klass)
                     initLocal(sym, rhs)
                 Bottom
-            # local method
-            case (ddef: DefDef): Bottom
-            # local type definition
-            case (tdef: TypeDef): Bottom
+            case (ddef: DefDef):
+                # local method
+                Bottom
+            case (tdef: TypeDef):
+                # local type definition
+                Bottom
             case (_: Import) | (_: Export): Bottom
             case (tpl: Template): init(tpl, thisV.asInstanceOf[Ref], klass)
             case _:
@@ -1667,8 +1681,9 @@ See https://docs.scala-lang.org/scala3/reference/changed-features/pattern-matchi
                             val getDenot = unapplyResTp.member(nme.get).suchThat(_.info.isParameterless)
                             resToMatch :=
                                 call(unapplyRes, getDenot.symbol, Nil, unapplyResTp, superType = NoType, needResolve = True)
-                        # sequence match
-                        if elemTp.exists: evalSeqPatterns(resToMatch, resultTp, elemTp, pats)
+                        if elemTp.exists:
+                            # sequence match
+                            evalSeqPatterns(resToMatch, resultTp, elemTp, pats)
                         else:
                             # product sequence match
                             val selectors = productSelectors(resultTp)
@@ -1700,10 +1715,10 @@ See https://docs.scala-lang.org/scala3/reference/changed-features/pattern-matchi
                         selectors.zip(pats).map: (sel, pat) =>
                             val selectRes = call(unapplyRes, sel, Nil, unapplyResTp, superType = NoType, needResolve = True)
                             evalPattern(selectRes, pat)
-                    elif unapplyResTp <:< defn.BooleanType: ()
-                    else:
+                    elif unapplyResTp <:< defn.BooleanType:
                         # Boolean extractor, do nothing
-
+                        ()
+                    else:
                         # Get match
                         val isEmptyDenot = unapplyResTp.member(nme.isEmpty).suchThat(_.info.isParameterless)
                         call(unapplyRes, isEmptyDenot.symbol, Nil, unapplyResTp, superType = NoType, needResolve = True)
@@ -1712,8 +1727,9 @@ See https://docs.scala-lang.org/scala3/reference/changed-features/pattern-matchi
                         val getRes =
                             call(unapplyRes, getDenot.symbol, Nil, unapplyResTp, superType = NoType, needResolve = True)
 
-                        # single match
-                        if pats.length == 1: evalPattern(getRes, pats.head)
+                        if pats.length == 1:
+                            # single match
+                            evalPattern(getRes, pats.head)
                         else:
                             val getResTp = getDenot.info.finalResultType
                             val selectors = productSelectors(getResTp).take(pats.length)
@@ -1727,8 +1743,9 @@ See https://docs.scala-lang.org/scala3/reference/changed-features/pattern-matchi
                 case Typed(pat, typeTree):
                     val (_, value) = evalPattern(scrutinee.filterType(typeTree.tpe), pat)
                     (typeTree.tpe, value)
-                # For all other trees, the semantics is normal.
-                case tree: (defn.ThrowableType, eval(tree, thisV, klass))
+                case tree:
+                    # For all other trees, the semantics is normal.
+                    (defn.ThrowableType, eval(tree, thisV, klass))
         """Abstract evaluation of patterns.
 
 It augments the local environment for bound pattern variables. As symbols are globally
@@ -1791,8 +1808,9 @@ Currently, we assume all cases are reachable, thus all patterns are assumed to m
 
                     for pat in pats.init: evalPattern(applyRes, pat)
                     evalPattern(dropRes, pats.last)
-            else: for pat in pats: evalPattern(applyRes, pat)
-            # no patterns like `xs*`
+            else:
+                # no patterns like `xs*`
+                for pat in pats: evalPattern(applyRes, pat)
         end evalSeqPatterns
 
         def canSkipCase(remainingScrutinee: Value, catchValue: Value) =
@@ -1814,14 +1832,15 @@ Currently, we assume all cases are reachable, thus all patterns are assumed to m
             case (consttpe: ConstantType): SafeValue(consttpe.underlying)
             case (tmref: TermRef) if tmref.prefix == NoPrefix:
                 val sym = tmref.symbol
-                # The typer incorrectly assigns a TermRef with NoPrefix for `config`,
-                # while the actual denotation points to the symbol of the class member
-                # instead of the parameter symbol for the primary constructor.
-                #
-                # abstract class Base(implicit config: Int)
-                # case class A(x: Int)(implicit config: Int) extends Base
                 if sym.`is`(Flags.Package): Package(sym)
-                elif sym.owner.isClass: evalType(sym.termRef, thisV, klass, elideObjectAccess)
+                elif sym.owner.isClass:
+                    # The typer incorrectly assigns a TermRef with NoPrefix for `config`,
+                    # while the actual denotation points to the symbol of the class member
+                    # instead of the parameter symbol for the primary constructor.
+                    #
+                    # abstract class Base(implicit config: Int)
+                    # case class A(x: Int)(implicit config: Int) extends Base
+                    evalType(sym.termRef, thisV, klass, elideObjectAccess)
                 else: readLocal(thisV, sym)
             case (tmref: TermRef):
                 val sym = tmref.symbol
@@ -1832,9 +1851,9 @@ Currently, we assume all cases are reachable, thus all patterns are assumed to m
                     select(value, tmref.symbol, tmref.prefix)
             case ThisType(tref) as tp:
                 val sym = tref.symbol
-                # The typer may use ThisType to refer to an object outside its definition.
                 if sym.`is`(Flags.Package): Package(sym)
                 elif sym.isStaticObject and sym != klass:
+                    # The typer may use ThisType to refer to an object outside its definition.
                     if elideObjectAccess: ObjectRef(sym.moduleClass.asClass) else: accessObject(sym.moduleClass.asClass)
                 else: resolveThis(tref.classSymbol.asClass, thisV, klass)
             case _: raise new Exception("unexpected type: " + tp + ", Trace:\n" + Trace.show)

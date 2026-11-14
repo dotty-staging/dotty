@@ -68,8 +68,9 @@ class JSPositions()(using Context):
                 .getOrElse(srcURI)
             .orElseGet: () =>
                 match dotcSource.path:
-                # creating a virtualfile: URI with an empty scheme-specific part is not allowed
-                case "": ir.Position.NoPosition.source
+                case "":
+                    # creating a virtualfile: URI with an empty scheme-specific part is not allowed
+                    ir.Position.NoPosition.source
                 case path: new java.net.URI("virtualfile", #[ Pseudo-Scheme ]# path, #[ Scheme-specific part ]# None)  # Fragment
 
 object JSPositions:

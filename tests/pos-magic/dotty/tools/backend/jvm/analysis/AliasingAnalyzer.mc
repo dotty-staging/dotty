@@ -109,8 +109,9 @@ As another example, stack values are removed from their alias sets when being co
             val top = stackTop
             newAlias(assignee = top, source = top - 1)
             newAlias(assignee = top - 1, source = top - 2)
-            # Size 2 values on the stack only take one slot in the `values` array
-            if (isSize2): newAlias(assignee = top - 2, source = top)
+            if (isSize2):
+                # Size 2 values on the stack only take one slot in the `values` array
+                newAlias(assignee = top - 2, source = top)
             else:
                 newAlias(assignee = top - 2, source = top - 3)
                 newAlias(assignee = top - 3, source = top)
@@ -142,8 +143,9 @@ As another example, stack values are removed from their alias sets when being co
                 newAlias(assignee = top, source = top - 1)
                 newAlias(assignee = top - 1, source = top - 2)
                 val v2isSize2 = peekStack(1).getSize == 2
-                # Form 4
-                if (v2isSize2): newAlias(assignee = top - 2, source = top)
+                if (v2isSize2):
+                    # Form 4
+                    newAlias(assignee = top - 2, source = top)
                 else:
                     # Form 2
                     newAlias(assignee = top - 2, source = top - 3)
@@ -292,9 +294,9 @@ if (...) {
         var i := 0
         while (i < aliases.length):
             val set = aliases(i)
-            # size cannot be 0 - alias sets are always at least singletons.
-            # for sets of size 1-4, don't use the `newSets` map - lookup / update is slow
             if (set != None):
+                # size cannot be 0 - alias sets are always at least singletons.
+                # for sets of size 1-4, don't use the `newSets` map - lookup / update is slow
                 if (set.size == 1): aliases(i) := None
                 elif (set.size <= 4):
                     val small = set.set.asInstanceOf[AliasSet.SmallBitSet]
@@ -533,8 +535,8 @@ object AliasSet:
         # hacky side effect, used for performance of AliasingFrame.merge.
         private def setThisAndOther(x: Int): Unit = if (thisAndOther != None): thisAndOther(x) := True
 
-        # assert(x == a && num == 1 || x == b && num == 2 || ...)
         private def checkABCD(x: Int, num: Int): Boolean =
+            # assert(x == a && num == 1 || x == b && num == 2 || ...)
             x != -1 and:
                 val otherHasA =
                     x == notA or x == notB or x == notC or x == notD or (notXs != None and bsContains(notXs.nn, x))

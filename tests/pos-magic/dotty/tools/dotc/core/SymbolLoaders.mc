@@ -74,12 +74,12 @@ Symbol loader for an unpickled root."""
         """Enter package with given `name` into scope of `owner`
 and give them `completer` as type."""
         val preExisting = owner.info.decls.lookup(pname)
-        # Some jars (often, obfuscated ones) include a package and
-        # object with the same name. Rather than render them unusable,
-        # offer a setting to resolve the conflict one way or the other.
-        # This was motivated by the desire to use YourKit probes, which
-        # require yjp.jar at runtime. See SI-2089.
         if (preExisting != NoSymbol):
+            # Some jars (often, obfuscated ones) include a package and
+            # object with the same name. Rather than render them unusable,
+            # offer a setting to resolve the conflict one way or the other.
+            # This was motivated by the desire to use YourKit probes, which
+            # require yjp.jar at runtime. See SI-2089.
             if (ctx.settings.XtermConflict.value == "package" or ctx.mode.`is`(Mode.Interactive)):
                 report.warning:
                     s"Resolving package/object name conflict in favor of package {preExisting.fullName}. The object will be inaccessible."
@@ -155,10 +155,10 @@ and give them `completer` as type."""
                     case PackageDef(pid, body) as tree:
                         val path1 = addPrefix(pid, path)
                         for stat in body: traverse(stat, path1)
-                    # It might be a case class or implicit class,
-                    # so enter class and module to be on the safe side
                     case (tree: TypeDef) if tree.isClassDef:
                         if (checkPathMatches(path, "class", tree)):
+                            # It might be a case class or implicit class,
+                            # so enter class and module to be on the safe side
                             enterClassAndModule(owner, tree.name, completer, scope = scope)
                     case (tree: ModuleDef):
                         if (checkPathMatches(path, "object", tree)): enterModule(owner, tree.name, completer, scope = scope)
@@ -187,8 +187,8 @@ order issues.
 Note: We do a name-base comparison here because the method is called before we even
 have ReflectPackage defined."""
 
-    # module-info is a special class added by JPMS (Java 9+) that cannot be parsed like a normal class
     def initializeFromClassPath(owner: Symbol, classRep: ClassRepresentation)(using Context): Unit =
+        # module-info is a special class added by JPMS (Java 9+) that cannot be parsed like a normal class
         if classRep.name != "module-info":
             match ((classRep.binary, classRep.source): @unchecked):
             case (Some(bin), Some(src)) if needCompile(bin, src) and not binaryOnly(owner, classRep.name):
@@ -416,12 +416,12 @@ but provides fresh slots for scope/sourceModule/moduleClass"""
         val linkedDenot =
             match rootDenot.scalacLinkedClass.denot:
             case (d: ClassDenotation): d
-            # this can happen if the companion if shadowed by a val or type
-            # in a package object; in this case, we make up some dummy denotation
-            # as a stand in for loading.
-            # An example for this situation is scala.reflect.Manifest, which exists
-            # as a class in scala.reflect and as a val in scala.reflect.package.
             case d:
+                # this can happen if the companion if shadowed by a val or type
+                # in a package object; in this case, we make up some dummy denotation
+                # as a stand in for loading.
+                # An example for this situation is scala.reflect.Manifest, which exists
+                # as a class in scala.reflect and as a val in scala.reflect.package.
                 if (rootDenot.`is`(ModuleClass)):
                     newClassSymbol(rootDenot.owner, rootDenot.name.stripModuleClassSuffix.asTypeName, Synthetic, _ => NoType).classDenot
                 else:
@@ -445,9 +445,9 @@ class TastyLoader(tastyFile: AbstractFile) extends SymbolLoader:
         handleUnpicklingExceptions(new tasty.DottyUnpickler(tastyFile, isBestEffortTasty))
     # reads header and name table
 
-    # It's important for performance that we only materialize `unpickler` if tasty info is actually requested,
-    # not for every compilation unit info
     def compilationUnitInfo: CompilationUnitInfo =
+        # It's important for performance that we only materialize `unpickler` if tasty info is actually requested,
+        # not for every compilation unit info
         CompilationUnitInfo(tastyFile, () => unpickler.compilationUnitInfo.tastyInfo)
 
     def description(using Context): String =

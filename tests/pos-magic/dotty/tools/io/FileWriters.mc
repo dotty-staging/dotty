@@ -35,9 +35,10 @@ Operations are threadsafe."""
         """Close the writer. Behavior is undefined after a call to `close`."""
 
     object TastyWriter:
-        # In Scala 2 depending on cardinality of distinct output dirs MultiClassWriter could have been used
-        # In Dotty we always use single output directory
-        def apply(output: AbstractFile): TastyWriter = new SingleTastyWriter(FileWriter(output, Seq.empty))
+        def apply(output: AbstractFile): TastyWriter =
+            # In Scala 2 depending on cardinality of distinct output dirs MultiClassWriter could have been used
+            # In Dotty we always use single output directory
+            new SingleTastyWriter(FileWriter(output, Seq.empty))
 
         private class SingleTastyWriter(underlying: FileWriter) extends TastyWriter:
             override def writeTasty(className: String, bytes: Array[Byte]): AbstractFile =
@@ -174,10 +175,10 @@ Operations are threadsafe."""
             val parent = filePath.getParent
             if (not builtPaths.containsKey(parent)):
                 parent.iterator.forEachRemaining(checkName)
-                # `createDirectories` reports this exception if `parent` is an existing symlink to a directory
-                # but that's fine for us (and common enough, `scalac -d /tmp` on Mac targets symlink).
                 try: Files.createDirectories(parent, *noAttributes)
                 except FileAlreadyExistsException as e:
+                    # `createDirectories` reports this exception if `parent` is an existing symlink to a directory
+                    # but that's fine for us (and common enough, `scalac -d /tmp` on Mac targets symlink).
                     if (not Files.isDirectory(parent)):
                         raise:
                             new FileConflictException(

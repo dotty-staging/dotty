@@ -405,8 +405,8 @@ on the opening keyword (or the next token after that if keyword is missing)."""
 
         override def denot(using Context): Denotation =
             match typeOpt:
-            # Recover the denotation of a constant-folded selection
             case ConstantType(_) if ConstFold.foldedUnops.contains(name):
+                # Recover the denotation of a constant-folded selection
                 qualifier.typeOpt.member(name).atSignature(Signature.NotAMethod, name)
             case _: super.denot
 
@@ -464,8 +464,8 @@ on the opening keyword (or the next token after that if keyword is missing)."""
         """fun(args)"""
         type ThisTree[#[+]#T <: Untyped] = Apply[T]
 
-        # Prefer stored method name when present (handles nested Apply cases)
         def srcName(using Context): Name =
+            # Prefer stored method name when present (handles nested Apply cases)
             getAttachment(untpd.MethodName).getOrElse:
                 match fun:
                 case Select(_, name): name
@@ -476,8 +476,8 @@ on the opening keyword (or the next token after that if keyword is missing)."""
             putAttachment(untpd.KindOfApply, kind)
             self
 
-        # The attachement is only guaranteed to be set on untyped trees.
         def applyKind(using Context): ApplyKind =
+            # The attachement is only guaranteed to be set on untyped trees.
             if hasAttachment(untpd.KindOfApply): attachment(untpd.KindOfApply)
             else:
                 val funTpe = fun.typeOpt
@@ -1478,10 +1478,10 @@ TODO: ensure transform is always called with the correct context as argument
                         case DefDef(name, paramss, tpt, _) as tree:
                             cpy.DefDef(tree)(name, transformParamss(paramss), transform(tpt), transform(tree.rhs))
                         case TypeDef(name, rhs) as tree: cpy.TypeDef(tree)(name, transform(rhs))
-                        # Currently we do not have cases where we expect `tree.derived` to contain trees for typed trees.
-                        # If it is the case we will fall in `transformMoreCases` and throw an exception there.
-                        # In the future we might keep the `derived` clause after typing, in that case we might want to start handling it here.
                         case Template(constr, parents, _self_, _) as tree if tree.derived.isEmpty:
+                            # Currently we do not have cases where we expect `tree.derived` to contain trees for typed trees.
+                            # If it is the case we will fall in `transformMoreCases` and throw an exception there.
+                            # In the future we might keep the `derived` clause after typing, in that case we might want to start handling it here.
                             cpy.Template(tree)(
                                 transformSub(constr),
                                 transform(tree.parents),

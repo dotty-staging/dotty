@@ -40,8 +40,9 @@ All arguments afterwards are script arguments."""
             (outDir: Path, classpathEntries: Seq[Path], mainClass: String) =>
                 # write expanded classpath to java.class.path property, so the called script can see it
                 sys.props("java.class.path") := classpathEntries.map(_.toString).mkString(pathsep)
-                # write a standalone jar to the script parent directory
-                if saveJar: writeJarfile(outDir, scriptFile, scriptArgs, classpathEntries, mainClass)(using ctx)
+                if saveJar:
+                    # write a standalone jar to the script parent directory
+                    writeJarfile(outDir, scriptFile, scriptArgs, classpathEntries, mainClass)(using ctx)
                 invokeFlag
 
     def main(args: Array[String]): Unit =

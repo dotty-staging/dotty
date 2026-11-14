@@ -159,15 +159,14 @@ This is true for module classes and for anonymous JS classes."""
         match super.transform(ref):
         case (ref1: SymDenotation) if ref1.`is`(Trait, butNot = JavaDefined):
             val isJSType = ref1.hasAnnotation(jsdefn.JSTypeAnnot)
-            # If one of the decls is a JS class, there is now some initialization code to create the JS class
-
-            # JS traits never have an initializer, no matter what dotc thinks
             if (ref1.`is`(NoInits)):
+                # If one of the decls is a JS class, there is now some initialization code to create the JS class
                 if (not isJSType and ref1.info.decls.exists(isJSClass)):
                     ref1.copySymDenotation(initFlags = ref1.flags &~ NoInits)
                 else: ref1
             elif (isJSType): ref1.copySymDenotation(initFlags = ref1.flags | NoInits)
             else: ref1
+            # JS traits never have an initializer, no matter what dotc thinks
         case ref1: ref1
     """Adjust the `NoInits` flag of Scala traits containing a JS class and of JS traits."""
 
@@ -224,8 +223,9 @@ definition (in their enclosing scope)."""
                         if (cls.hasAnnotation(jsdefn.JSNativeAnnot)): ref(jsdefn.JSPackage_native)
                         else:
                             val clazzValue = clsOf(innerClassSym.typeRef)
-                            # scala-js/scala-js#4086
-                            if (cls.isStaticOwner): ref(jsdefn.Runtime_constructorOf).appliedTo(clazzValue)
+                            if (cls.isStaticOwner):
+                                # scala-js/scala-js#4086
+                                ref(jsdefn.Runtime_constructorOf).appliedTo(clazzValue)
                             else:
                                 val parentTpe = extractSuperTypeConstructor(stat.rhs)
                                 val superClassCtor = genJSConstructorOf(tree, parentTpe)
@@ -298,8 +298,9 @@ definition (in their enclosing scope)."""
                         case Select(New(tpt) as n, _):
                             val jsclassValue = genJSConstructorOf(tpt, n.tpe)
                             wrapWithContextualJSClassValue(jsclassValue)(tree)
-                        # Super constructor call or this()-constructor call
-                        case _: tree
+                        case _:
+                            # Super constructor call or this()-constructor call
+                            tree
                     else: wrapWithContextualJSClassValue(myState.nestedObject2superTypeConstructor(cls))(tree)
                 else: tree
             else: maybeWrapSuperCallWithContextualJSClassValue(tree)
@@ -386,8 +387,9 @@ This is the meat of step (F)."""
             val jsclassVal = state.localClass2jsclassVal(cls)
             state.notYetReferencedLocalClasses -= cls
             ref(jsclassVal)
-        else: ref(jsdefn.Runtime_constructorOf).appliedTo(clsOf(tpe))
-        # Defer translation to `LoadJSConstructor` to the back-end
+        else:
+            # Defer translation to `LoadJSConstructor` to the back-end
+            ref(jsdefn.Runtime_constructorOf).appliedTo(clsOf(tpe))
 
     private def wrapWithContextualJSClassValue(jsClassType: Type)(tree: Tree)(using Context): Tree =
         wrapWithContextualJSClassValue(genJSConstructorOf(tree, jsClassType))(tree)

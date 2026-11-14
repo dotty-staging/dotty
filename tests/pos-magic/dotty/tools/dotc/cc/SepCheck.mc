@@ -245,10 +245,11 @@ such that one of the following is true:
 
             def common(refs1: Refs, refs2: Refs) =
                 refs1.filter(ref => ref.isExclusive() and refs2.exists(_.stripReadOnly.covers(ref))) ++ refs1.filter:
-                    # We can get away testing only references with at least one field selection
-                    # here since stripped readOnly references that equal a reference in refs2
-                    # are added by the first clause of the symmetric call to common.
-                    case ReadOnly(TermRef(prefix: CoreCapability, _) as ref): refs2.exists(_.covers(prefix))
+                    case ReadOnly(TermRef(prefix: CoreCapability, _) as ref):
+                        # We can get away testing only references with at least one field selection
+                        # here since stripped readOnly references that equal a reference in refs2
+                        # are added by the first clause of the symmetric call to common.
+                        refs2.exists(_.covers(prefix))
                     case _: False
                 .map(_.stripReadOnly)
             """Exclusive capabilities in refs1 that are covered by exclusive or
@@ -515,8 +516,10 @@ formal paramater types.
                 # 2. test argPeaks.hidden against previously captured actuals
                 if not argPeaks.hidden.sharedPeaks(currentPeaks.actual).isEmpty:
                     val clashing = clashingPart(argPeaks.hidden, _.actual)
-                    #println(i"CLASH $arg / ${argPeaks.formal} vs $clashing / ${peaksOfTree(clashing).actual} / ${spanCaptures(clashing).peaks}")
-                    if not clashing.isEmpty: if not reported.contains(clashing): sepApplyError(fn, parts, arg, clashing)
+                    if not clashing.isEmpty:
+                        if not reported.contains(clashing):
+                            #println(i"CLASH $arg / ${argPeaks.formal} vs $clashing / ${peaksOfTree(clashing).actual} / ${spanCaptures(clashing).peaks}")
+                            sepApplyError(fn, parts, arg, clashing)
                     else: assert(not argDeps.isEmpty)
             partsWithPeaks += (arg, argPeaks)
             currentPeaks :=
@@ -536,9 +539,9 @@ formal paramater types.
 
             def escapes(ref: Capability): Boolean =
                 match ref.pathRoot:
-                # we have an escaping reference if the LocalCap's adjusted owner
-                # is properly contained inside the scope of the variable.
                 case LocalCap(NoPrefix) as ref if ref.classifier.derivesFrom(defn.Caps_Unscoped):
+                    # we have an escaping reference if the LocalCap's adjusted owner
+                    # is properly contained inside the scope of the variable.
                     ref.ccOwner.widenOwner(skipModules = False).isProperlyContainedIn(lhsOwner)
                 case _:  # ref itself is not levelOK  # ... and ...
                     ref.visibility.isProperlyContainedIn(lhsOwner) and not ref.isTerminalCapability
@@ -602,14 +605,15 @@ not by broad synthetic checks."""
                     case Nil: `None`
 
                 match findClashing(previousDefs):
-                #println(i"check use $tree, $used, $rootSym, ${clashing.symbol}")
                 case Some(clashing):
+                    #println(i"check use $tree, $used, $rootSym, ${clashing.symbol}")
                     if clashing.symbol != rootSym: sepUseError(tree, clashing.tree, used, clashing.hidden)
                 case `None`: sepUseError(tree, None, used, defsShadow)
             for ref in used:
                 val loc = consumed.clashing(ref)
-                # println(i"consumed so far ${consumed.refs.toList} with peaks ${consumed.directPeaks.toList}, used = $used, exposed = ${ref.directPeaks }")
-                if loc != None: consumeError(ref, loc, tree.srcPos)
+                if loc != None:
+                    # println(i"consumed so far ${consumed.refs.toList} with peaks ${consumed.directPeaks.toList}, used = $used, exposed = ${ref.directPeaks }")
+                    consumeError(ref, loc, tree.srcPos)
     end checkUse
 
     def explicitRefs(tp: Type)(using Context): Refs =

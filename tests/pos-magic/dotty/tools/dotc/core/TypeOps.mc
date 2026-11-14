@@ -98,17 +98,18 @@ the current variance is <= 0, return a range.
                     case (_: BoundType): tp
                     case _: mapOver(tp)
 
-        # derived infos have already been subjected to asSeenFrom, hence to need to apply the map again.
-        override def reapply(tp: Type): Type = tp
+        override def reapply(tp: Type): Type =
+            # derived infos have already been subjected to asSeenFrom, hence to need to apply the map again.
+            tp
 
         override #[protected]# def useAlternate(tp: Type): Type =
             assert(approxCount > 0)
             approxCount -= 1
             tp
 
-    # isLegalPrefix is relaxed after typer unless we're doing an implicit
-    # search (this matters when doing summonInline in an inline def like in tests/pos/i17222.8.scala).
     def isLegalPrefix(pre: Type)(using Context): Boolean =
+        # isLegalPrefix is relaxed after typer unless we're doing an implicit
+        # search (this matters when doing summonInline in an inline def like in tests/pos/i17222.8.scala).
         pre.isStable or not ctx.phase.isTyper and ctx.mode.`is`(Mode.ImplicitsEnabled)
 
     def simplify(tp: Type, theMap: SimplifyMap | Null)(using Context): Type =
@@ -164,12 +165,14 @@ the current variance is <= 0, return a range.
                         case _: self.mapOver(t)
 
             addTypeVars(tp)
-        # Mapping over a skolem creates a new skolem which by definition won't
-        # be =:= to the original one.
-        case (tp: SkolemType): tp
-        # Mapping a supertype might re-balance an AndType which is not permitted since
-        # we need the original order of parents for current super resolution.
-        case (tp: SuperType): tp
+        case (tp: SkolemType):
+            # Mapping over a skolem creates a new skolem which by definition won't
+            # be =:= to the original one.
+            tp
+        case (tp: SuperType):
+            # Mapping a supertype might re-balance an AndType which is not permitted since
+            # we need the original order of parents for current super resolution.
+            tp
         case _: mapOver
 
     class SimplifyMap(using Context) extends IdentityCaptRefMap:
@@ -354,9 +357,10 @@ and stopping if the resulting union simplifies to a type that is not a disjuncti
             match (tp.tp1.dealias, tp.tp2.dealias):
             case (AppliedType(tycon1, args1) as tp1, AppliedType(tycon2, args2) as tp2) if tycon1.typeSymbol == tycon2.typeSymbol and (tycon1 =:= tycon2):
                 match mergeRefinedOrApplied(tp1, tp2):
-                # fall back to or-dominators rather than inferring a type that would
-                # cause an unreducible type error later.
-                case (tp: AppliedType) if tp.isUnreducibleWild: approximateOr(tp1, tp2)
+                case (tp: AppliedType) if tp.isUnreducibleWild:
+                    # fall back to or-dominators rather than inferring a type that would
+                    # cause an unreducible type error later.
+                    approximateOr(tp1, tp2)
                 case tp: tp
             case (tp1, tp2): approximateOr(tp1, tp2)
         case _: tp
@@ -422,10 +426,11 @@ and stopping if the resulting union simplifies to a type that is not a disjuncti
                 case TypeBounds(lo, hi): range(atVariance(-variance)(apply(lo)), apply(hi))
                 case (info: ClassInfo): range(defn.NothingType, apply(classBound(info)))
                 case _: emptyRange  # should happen only in error cases
-            # ThisType is only used inside a class.
-            # Therefore, either they don't appear in the type to be avoided, or
-            # it must be a class that encloses the block whose type is to be avoided.
-            case (tp: ThisType): tp
+            case (tp: ThisType):
+                # ThisType is only used inside a class.
+                # Therefore, either they don't appear in the type to be avoided, or
+                # it must be a class that encloses the block whose type is to be avoided.
+                tp
             case (tp: LazyRef):
                 if localParamRefs.contains(tp.ref): tp
                 elif isExpandingBounds: emptyRange
@@ -442,18 +447,19 @@ and stopping if the resulting union simplifies to a type that is not a disjuncti
                 (if pre.isSingleton: NoType else: tryWiden(tp, tp.prefix)).orElse:
                     if (tp.isTerm and variance > 0 and not pre.isSingleton):
                         match tp.prefix:
-                        # Strip refinements on an opaque alias proxy
-                        # Using pos/i22068 as an example,
-                        # Inliner#addOpaqueProxies add the following opaque alias proxy:
-                        #     val $proxy1: foos.type { type Foo[T] = String } =
-                        #       foos.$asInstanceOf[foos.type { type Foo[T] = String }]
-                        # Then when InlineCall#expand creates a typed Inlined,
-                        # we type avoid any local bindings, which includes that opaque alias proxy.
-                        # To avoid that the replacement is a non-singleton RefinedType,
-                        # we drop the refinements too and return foos.type.
-                        # That way, when we inline `def m1` and we calculate the asSeenFrom
-                        # of `b1.and(..)` b1 doesn't have an unstable prefix.
-                        case inlines.Inliner.OpaqueProxy(ref): derivedSelect(tp, ref)
+                        case inlines.Inliner.OpaqueProxy(ref):
+                            # Strip refinements on an opaque alias proxy
+                            # Using pos/i22068 as an example,
+                            # Inliner#addOpaqueProxies add the following opaque alias proxy:
+                            #     val $proxy1: foos.type { type Foo[T] = String } =
+                            #       foos.$asInstanceOf[foos.type { type Foo[T] = String }]
+                            # Then when InlineCall#expand creates a typed Inlined,
+                            # we type avoid any local bindings, which includes that opaque alias proxy.
+                            # To avoid that the replacement is a non-singleton RefinedType,
+                            # we drop the refinements too and return foos.type.
+                            # That way, when we inline `def m1` and we calculate the asSeenFrom
+                            # of `b1.and(..)` b1 doesn't have an unstable prefix.
+                            derivedSelect(tp, ref)
                         case _: apply(tp.info.widenExpr)
                     elif (upper(pre).member(tp.name).exists): super.derivedSelect(tp, pre)
                     else: range(defn.NothingType, defn.AnyType)
@@ -615,10 +621,10 @@ This indicates that the application is used as an F-bound for the symbol referre
                             case (tp: HKTypeLambda): [tp.derivedLambdaType(resType = rt) for rt in dropPure(tp.resType)]
                             case _: if tp.typeSymbol == defn.PureClass: `None` else: Some(tp)
 
-                        # Drop caps.Pure from bound, it should be checked only when capture checking is enabled
                         val relevantBounds =
                             if Feature.ccEnabled: bounds
                             else:
+                                # Drop caps.Pure from bound, it should be checked only when capture checking is enabled
                                 dropPure(bounds.hi).matchWith:
                                     case Some(hi1): bounds.derivedTypeBounds(bounds.lo, hi1)
                                     case `None`: TypeBounds(bounds.lo, defn.AnyKindType)
@@ -861,8 +867,10 @@ returned. Otherwise, `NoType` is returned."""
                 for tp in mixins.reverseIterator: protoTp1 <:< tp
                 maximizeType(protoTp1, NoSpan)
                 val inst = wildApprox(protoTp1)
-                # E.g. i21790, can't instantiate S#CA as a subtype of O.A, because O.CA isn't accessible
-                if inst.classSymbols.isEmpty: NoType else: inst
+                if inst.classSymbols.isEmpty:
+                    # E.g. i21790, can't instantiate S#CA as a subtype of O.A, because O.CA isn't accessible
+                    NoType
+                else: inst
 
             if (protoTp1 <:< tp2): instantiate()
             else:

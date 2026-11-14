@@ -71,8 +71,9 @@ extension (tp: Type):
         case (ref: TermRef) if ref.isCapsFreshRef: GlobalFresh
         case (ref: Capability) if ref.isTrackableRef: ref
         case (ref: TermRef) if ref.isLocalMutable: ref.mapLocalMutable
-        # if this was compiled from cc syntax, problem should have been reported at Typer
-        case _: raise IllegalCaptureRef(tp)
+        case _:
+            # if this was compiled from cc syntax, problem should have been reported at Typer
+            raise IllegalCaptureRef(tp)
 
     def retainedElementsRaw(using Context): List[Type] =
         match tp:
@@ -81,13 +82,15 @@ extension (tp: Type):
             ann.retainedType.retainedElementsRaw
         case tp:
             match tp.dealiasKeepAnnots:
-            # This can happen in cases where we try to type an eta expansion `$x => f($x)`
-            # from a polymorphic target type using capture sets. In that case the parameter type
-            # of $x is not treated as inferred and is approximated to CapSet. An example is
-            # capset-problem.scala. We handle these cases by appromxating to the empty set.
-            case (tp: TypeRef) if tp.symbol == defn.Caps_CapSet: Nil
-            # Nothing is a special type to represent the empty set
-            case _: if tp.isNothingType: Nil else: tp :: Nil  # should be checked by wellformedness
+            case (tp: TypeRef) if tp.symbol == defn.Caps_CapSet:
+                # This can happen in cases where we try to type an eta expansion `$x => f($x)`
+                # from a polymorphic target type using capture sets. In that case the parameter type
+                # of $x is not treated as inferred and is approximated to CapSet. An example is
+                # capset-problem.scala. We handle these cases by appromxating to the empty set.
+                Nil
+            case _:
+                # Nothing is a special type to represent the empty set
+                if tp.isNothingType: Nil else: tp :: Nil  # should be checked by wellformedness
     """A list of raw elements of a retained set.
 This will not crash even if it contains a non-wellformed Capability."""
 
@@ -386,8 +389,9 @@ dcs computation satisfy at least one of two conditions:
                     else:
                         match t:
                         case CapturingOrRetainsType(_, refs) if refs.elems.exists(_.core == c): True
-                        # Don't traverse annotations, which includes capture sets
-                        case AnnotatedType(parent, ann) as t: self(x, parent)
+                        case AnnotatedType(parent, ann) as t:
+                            # Don't traverse annotations, which includes capture sets
+                            self(x, parent)
                         case _: foldOver(x, t)
 
         search(False, tp)
@@ -703,10 +707,10 @@ and also for two pragmatic exemptions, explained below."""
     def useSet(using Context): CaptureSet =
         ccState.useSetCache.getOrElseUpdate(sym, locally:
             match sym.getAnnotation(defn.RetainsAnnot):
-            # If we read from Tasty, the annotation is not a RetainingAnnotation but is
-            # instead a regular annotation of type TreeUnpickler#DeferredSymAndTree.
-            # Map it to a RetainingAnnotation now.
             case Some(ann):
+                # If we read from Tasty, the annotation is not a RetainingAnnotation but is
+                # instead a regular annotation of type TreeUnpickler#DeferredSymAndTree.
+                # Map it to a RetainingAnnotation now.
                 try: RetainingAnnotation.fromAnnotation(ann).toCaptureSet
                 except IllegalCaptureRef as ex:
                     report.error(em"Illegal capture reference: {ex.getMessage}", sym.srcPos)

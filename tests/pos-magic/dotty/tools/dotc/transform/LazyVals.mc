@@ -65,17 +65,17 @@ before this phase starts processing same tree"""
             #[ static module vals are implemented in the JVM by lazy loading ]# tree
         else:
             val isField = sym.owner.isClass
-            # I am not sure what the conditions for this optimization should be.
-            # It was applied for all synthetic objects, but this is clearly false, as t704 demonstrates.
-            # It seems we have to at least exclude synthetic objects that derive from mixins.
-            # This is done by demanding that the object does not override anything.
-            # Figuring out whether a symbol implements a trait module is not so simple.
-            # For non-private trait members we can check whether there is an overridden symbol.
-            # For private trait members this does not work, since `ensureNotPrivate` in phase Mixins
-            # does change the name but does not update the owner's scope, so `allOverriddenSymbols` does
-            # not work in that case. However, we can check whether the name is an ExpandedName instead.
             if (isField):
                 if sym.isAllOf(SyntheticModule) and sym.allOverriddenSymbols.isEmpty and not sym.name.`is`(ExpandedName):
+                    # I am not sure what the conditions for this optimization should be.
+                    # It was applied for all synthetic objects, but this is clearly false, as t704 demonstrates.
+                    # It seems we have to at least exclude synthetic objects that derive from mixins.
+                    # This is done by demanding that the object does not override anything.
+                    # Figuring out whether a symbol implements a trait module is not so simple.
+                    # For non-private trait members we can check whether there is an overridden symbol.
+                    # For private trait members this does not work, since `ensureNotPrivate` in phase Mixins
+                    # does change the name but does not update the owner's scope, so `allOverriddenSymbols` does
+                    # not work in that case. However, we can check whether the name is an ExpandedName instead.
                     transformSyntheticModule(tree)
                 elif (sym.isThreadUnsafe or ctx.settings.scalajs.value):
                     if (sym.`is`(Module) and not ctx.settings.scalajs.value):
@@ -252,8 +252,8 @@ def methodSymbol() = {
 
     def transformMemberDefThreadUnsafe(x: ValOrDefDef)(using Context): Thicket =
         val containerTree = mkContainerTree(x, x.tpe.widen.resultType.widen, isVolatile = False)
-        # can use 'null' value instead of flag
         if (x.tpe.isNotNull and containerTree.rhs.tpe <:< defn.ObjectType):
+            # can use 'null' value instead of flag
             Thicket(containerTree, mkDefThreadUnsafeNonNullable(x.symbol, containerTree.symbol, x.rhs))
         else:
             val flagName = LazyBitMapName.fresh(x.name.asTermName)

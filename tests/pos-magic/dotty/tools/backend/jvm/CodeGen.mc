@@ -98,11 +98,11 @@ class CodeGen(ownerPhase: Phase, gen: BCode, localOpt: Option[LocalOptimizer], g
             pendingClassNodes.clear()
         case `None`: assert(pendingClassNodes.isEmpty)
         # At this point all we need to do is wait.
-        # Handle interruption-related exceptions, as well as exceptions that aren't compiler bugs,
-        # and rethrow the rest so the general compiler exception handler can deal with them.
         for (submitted, path) in submittedExecutions:
             try: submitted.get()
             except ExecutionException as ex:
+                # Handle interruption-related exceptions, as well as exceptions that aren't compiler bugs,
+                # and rethrow the rest so the general compiler exception handler can deal with them.
                 match ex.getCause:
                 case (_: ClosedByInterruptException): raise new InterruptedException
                 case (e: (ClassTooLargeException | MethodTooLargeException | IOException)):
@@ -261,8 +261,8 @@ not necessarily that given by `refedInnerClasses`."""
         case None: ()
         case cb if metadata.isLocal:
             cb.generatedLocalClass(metadata.position.source, writtenClassFile.jpath)
-        # callback is not enabled, so nonLocalClasses were not reported in ExtractAPI
         case cb if not cb.enabled():
+            # callback is not enabled, so nonLocalClasses were not reported in ExtractAPI
             cb.generatedNonLocalClass(
                 metadata.position.source,
                 writtenClassFile.jpath,

@@ -405,9 +405,10 @@ completely in phase `Erasure` if they are defined in a currently compiled unit."
                 val tpdTree = super.typed(tree, pt)
                 Typer.assertPositioned(tree)
                 checkSuper(tpdTree)
-                # Can't be checked in earlier phases since `checkValue` is only run in
-                # Erasure (because running it in Typer would force too much)
-                if (ctx.erasedTypes): checkIdentNotJavaClass(tpdTree)
+                if (ctx.erasedTypes):
+                    # Can't be checked in earlier phases since `checkValue` is only run in
+                    # Erasure (because running it in Typer would force too much)
+                    checkIdentNotJavaClass(tpdTree)
                 tpdTree
 
         override def typedUnadapted(tree: untpd.Tree, pt: Type, locked: TypeVars)(using Context): Tree =
@@ -559,14 +560,16 @@ Approximately means: The two symbols might be different but one still overrides 
                         val inliningPhase = ctx.base.inliningPhase
                         inliningPhase.exists and ctx.phase.id > inliningPhase.id
 
-                    # The staging phase destroys in CrossStageSafety the property that
-                    # tree.expr.tpe <:< pt1. A test case where this arises is run-macros/enum-nat-macro.
-                    # We should follow up why this happens. If the problem is fixed, we can
-                    # drop the isAfterInlining special case. To reproduce the problem, just
-                    # change the condition from `isAfterInlining` to `false`.
-
-                    #println(i"typing $tree, ${tree.expr.typeOpt}, $pt1, ${ctx.mode is Mode.Pattern}")
-                    if isAfterInlining: typed(tree.expr) else: typed(tree.expr, pt1)
+                    if isAfterInlining:
+                        # The staging phase destroys in CrossStageSafety the property that
+                        # tree.expr.tpe <:< pt1. A test case where this arises is run-macros/enum-nat-macro.
+                        # We should follow up why this happens. If the problem is fixed, we can
+                        # drop the isAfterInlining special case. To reproduce the problem, just
+                        # change the condition from `isAfterInlining` to `false`.
+                        typed(tree.expr)
+                    else:
+                        #println(i"typing $tree, ${tree.expr.typeOpt}, $pt1, ${ctx.mode is Mode.Pattern}")
+                        typed(tree.expr, pt1)
 
             untpd.cpy.Typed(tree)(expr1, tpt1).withType(tree.typeOpt)
 
@@ -814,9 +817,10 @@ of a helper value without having to do a change owner traversal of the expressio
                     if arg.isTerm:
                         val tpe =
                             match arg.typeOpt.widenTermRefExpr:
-                            # Special erasure for captured function references
-                            # See `SpliceTransformer.transformCapturedApplication`
-                            case (_: MethodicType): defn.AnyType
+                            case (_: MethodicType):
+                                # Special erasure for captured function references
+                                # See `SpliceTransformer.transformCapturedApplication`
+                                defn.AnyType
                             case tpe: tpe
 
                         defn.QuotedExprClass.typeRef.appliedTo(tpe)
@@ -849,8 +853,8 @@ of a helper value without having to do a change owner traversal of the expressio
 
         override def simplify(tree: Tree, pt: Type, locked: TypeVars)(using Context): {tree} = tree
 
-        # Accept NoType <:< NoType as true
         private def checkType(tp1: Type, tp2: Type, tree: untpd.Tree, step: String)(using Context) =
+            # Accept NoType <:< NoType as true
             assert((tp1 `eq` tp2) or (tp1 <:< tp2), locally:
                 val mismatch = TypeMismatch(tp1, tp2, `None`)
                 i"|Type Mismatch (while checking {step}):\n            |Position: {tree.srcPos.sourcePos.showLineColumn}\n            |{mismatch.message}{mismatch.explanation}\n            |tree = {tree} {tree.className}".stripMargin
@@ -858,8 +862,8 @@ of a helper value without having to do a change owner traversal of the expressio
 
     class LocalChecker(phasesToCheck: Seq[Phase]) extends Checker(phasesToCheck: Seq[Phase]):
         """Tree checker that can be applied to a local tree."""
-        # Only check definitions nested in the local tree
         override def assertDefined(tree: untpd.Tree)(using Context): Unit =
+            # Only check definitions nested in the local tree
             if nowDefinedSyms.contains(tree.symbol.maybeOwner): super.assertDefined(tree)
 
     @nowarn("msg=Catching AssertionError can lead to unexpected behavior") def checkMacroGeneratedTree(original: tpd.Tree, expansion: tpd.Tree)(using Context): Unit =  # backwards compat

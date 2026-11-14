@@ -197,9 +197,9 @@ Example:
                     if (v2isSize2): dupX1Case else: dupX2Case  # Form 4  # Form 2
                 else:
                     val v3isSize2 = frame.peekStack(2).getSize == 2
-                    # Form 1
                     if (v3isSize2): dup2X1Case  # Form 3
                     else:
+                        # Form 1
                         match (producedIndex(4): @switch):
                         case 0 | 4: stackValue(1)
                         case 1 | 5: stackValue(0)
@@ -257,9 +257,9 @@ Example:
                         if (v2isSize2): dupX1Case else: dupX2Case  # Form 4  # Form 2
                     else:
                         val v3isSize2 = nextFrame.peekStack(2).getSize == 2
-                        # Form 1
                         if (v3isSize2): dup2X1Case  # Form 3
                         else:
+                            # Form 1
                             match (consumedIndex(6): @switch):
                             case 0: Set(top - 3)
                             case 1: Set(top - 2)

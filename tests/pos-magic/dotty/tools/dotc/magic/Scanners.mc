@@ -418,8 +418,9 @@ no empty line in between."""
                 lastWidth := r.width
                 indentPrefix := r.prefix
             case (_: InString): ()
-            #r.proposeKnownWidth(nextWidth, lastToken)
-            case r: lastWidth := r.indentWidth
+            case r:
+                #r.proposeKnownWidth(nextWidth, lastToken)
+                lastWidth := r.indentWidth
 
             def newlineIsSeparatingIn(r: Region): Boolean =
                 match r:
@@ -494,10 +495,12 @@ or next token is a comma and we expect a comma in an outer region."""
         def skipTrailingComma() =
             if closingParens.contains(currentRegion.closedBy) and currentRegion.commasExpected:
                 peekAhead()
-                # encountered a trailing comma
-                # reset only the lastOffset
-                # so that the tree's span is correct
-                if isAfterLineEnd and closingParens.contains(token): lastOffset := prev.lastOffset else: reset()
+                if isAfterLineEnd and closingParens.contains(token):
+                    # encountered a trailing comma
+                    # reset only the lastOffset
+                    # so that the tree's span is correct
+                    lastOffset := prev.lastOffset
+                else: reset()
 
         private def pastBlankLine: Boolean =
             """Is there a blank line between the current token and the last one?
