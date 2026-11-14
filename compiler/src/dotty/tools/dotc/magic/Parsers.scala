@@ -1274,15 +1274,31 @@ object Parsers {
       accept(COLON)
       expr()
 
-    /** Expr        ::=  ParamPrefix Expr
-     *                |  Expr1
+    /** Expr        ::=  INDENT block DEDENT
+     *                |  ParamPrefix Expr
+     *                |  [‘inline’] ‘if’ Conditional
+     *                |  ['inline'] MatchExpr
+     *                |  ‘while’ SuiteExpr Suite
+     *                |  ‘try’ Suite
+     *                   ( Except {Except} ['finally' Suite]
+     *                   | 'finally' Suite )
+     *                |  'raise' [SuiteExpr ['from' SuiteExpr]]
+     *                |  'return' [SuiteIfOuter | Expr]
+     *                |  ForPrefix Suite
+     *                |  'with' TestExpr ['as' id] Suite
+     *                |  {Assignee}_',' ':=' Expr
+     *                |  TestExpr {assignop TestExpr}
      *  ParamPrefix ::=  FunParams (‘=>’ | ‘?=>’)
      *                |  TypeParams ‘=>’
      *  FunParams   ::=  ‘(’ {Binding}_‘,’ ‘)’
      *                |  BoundName
+     *  Assignee    ::=  [SimpleExpr '.'] id
+     *                |  SimpleExpr Arguments
+     *
+     *  This method handles translation of placeholders `_` to implicit function parameters.
+     *  The parsing proper is done in expr1.
      */
     def expr(): Tree =
-      val start = in.offset
       val saved = placeholderParams
       placeholderParams = Nil
 
@@ -1307,59 +1323,16 @@ object Parsers {
             else new WildcardFunction(realPlaceholders.reverse, t)
         finally placeholderParams = saved
 
-      if in.token == INDENT then
-        checkNoEscapingPlaceholders:
-          indented(block())
-      else
-        val t = expr1()
-        if in.isFatArrow then
-          placeholderParams = Nil // don't interpret `_' to the left of `=>` as placeholder
-          val params = convertToParams(t)
-          if in.token == CTXARROW && params.isEmpty then // TODO: Move to desugar
-            syntaxError(em"context function literals require at least one formal parameter", Span(start, in.lastOffset))
-          val isTypeParams = params match
-            case (_: TypeDef) :: _ => true
-            case _ => false
-          val arrowOffset = in.skipToken()
-          checkNoEscapingPlaceholders:
-            atSpan(start, arrowOffset):
-              // An indented body ends at the dedent. A following `.f` continues the
-              // enclosing expression, as for other suites.
-              val body = expr()
-              if isTypeParams then
-                def checkFunction(tree: Tree): Unit = tree match
-                  case Parens(tree1) => checkFunction(tree1)
-                  case Block(Nil, tree1) => checkFunction(tree1)
-                  case t: Function =>
-                  case _ =>
-                    syntaxError(em"Implementation restriction: polymorphic function literals must have a value parameter", arrowOffset)
-                checkFunction(body)
-                PolyFunction(params, body)
-              else
-                Function(params, body)
-        else if isLastPlaceholder(t) then
-          placeholderParams = placeholderParams ::: saved
-          t
-        else
-          wrapPlaceholders(t)
+      val t = expr1()
+      if isLastPlaceholder(t) then
+        placeholderParams = placeholderParams ::: saved
+        t
+      else wrapPlaceholders(t)
     end expr
 
-    /** Expr1     ::=  [‘inline’] ‘if’ Conditional
-     *              |  ‘while’ SuiteExpr Suite
-     *              |  ‘try’ Suite
-     *                 ( Except {Except} ['finally' Suite]
-     *                 | 'finally' Suite )
-     *              |  'raise' [SuiteExpr ['from' SuiteExpr]]
-     *              |  'return' [SuiteIfOuter | Expr]
-     *              |  ForPrefix Suite
-     *              |  'with' Expr2 ['as' id] Suite
-     *              |  ['inline'] MatchExpr
-     *              |  {Assignee}_',' ':=' Expr
-     *              |  Expr2 {assignop Expr}
-     *  Assignee  ::=  [SimpleExpr '.'] id
-     *              |  SimpleExpr Arguments
-     */
     def expr1(): Tree = in.token match
+      case INDENT =>
+        indented(block())
       case IF =>
         conditional(in.offset, If)
       case WHILE =>
@@ -1389,7 +1362,6 @@ object Parsers {
             if tryAccept(FROM) then
               exc = Thicket(exc, suiteExpr()) // TODO: Maybe drop?
           Throw(exc)
-
       case RETURN =>
         atSpan(in.skipToken()):
           val result =
@@ -1404,44 +1376,69 @@ object Parsers {
           ForDo(gen :: Nil, body)
       case WITH =>
         atSpan(in.skipToken())
-        val t = in.currentRegion.withColonExpected(expr2())
+        val t = in.currentRegion.withColonExpected(testExpr())
         val binding = if tryAccept(AS) then termIdent() else EmptyTree
         val body = suite()
         With(t, binding, body)
       case MATCH =>
         matchExpr(in.offset, Match)
       case _ =>
-        if isIdent(nme.inline)
-           && !in.inModifierPosition()
-           && canStartExprTokens.contains(in.lookahead.token)
-        then
-          val start = in.skipToken()
-          in.token match
-            case IF =>
-              conditional(start, InlineIf)
-            case MATCH =>
-              matchExpr(start, InlineMatch)
-            case _ =>
-              syntaxError(em"no `inline` expected here")
-              expr1()
+        if isIdent(nme.inline) && BitSet(IF, MATCH).contains(in.lookahead.token) then
+          if in.token == IF then conditional(in.skipToken(), InlineIf)
+          else matchExpr(in.skipToken(), InlineMatch)
         else
-          val start = in.offset
-          val t = expr2()
-          // TODO: Discrepancy with grammar which allows several variables to be assigned.
-          if in.token == ASSIGN then
-            t match
-              case Ident(_) | Select(_, _) | Apply(_, _) if !isLastPlaceholder(t) =>
-                atSpan(start, in.skipToken()):
-                  Assign(t, expr())
-              case _ =>
-                syntaxError(em"illegal left-hand side of assignment", t.span)
-                in.nextToken()
-                expr()
-          else if in.token == IDENTIFIER && in.name.nn.isOpAssignmentName then
-            atSpan(start, in.offset):
-              InfixOp(t, termIdent(), expr())
-          else t
+          val t = testExpr()
+          if in.isFatArrow then funExpr(t)
+          else if in.token == ASSIGN then assignExpr(t)
+          else opAssignments(t)
     end expr1
+
+    /** Expr  ::=  ... | ParamPrefix Expr
+     */
+    def funExpr(paramExpr: Tree): Tree =
+      placeholderParams = Nil // don't interpret `_' to the left of `=>` as placeholder
+      val params = convertToParams(paramExpr)
+      if in.token == CTXARROW && params.isEmpty then // TODO: Move to desugar
+        syntaxError(em"context function literals require at least one formal parameter", Span(start, in.lastOffset))
+      val isTypeParams = params match
+        case (_: TypeDef) :: _ => true
+        case _ => false
+      val arrowOffset = in.skipToken()
+      checkNoEscapingPlaceholders:
+        atSpan(startOffset(paramExpr), arrowOffset):
+          val body = expr()
+          if isTypeParams then
+            def checkFunction(tree: Tree): Unit = tree match
+              case Parens(tree1) => checkFunction(tree1)
+              case Block(Nil, tree1) => checkFunction(tree1)
+              case t: Function =>
+              case _ =>
+                syntaxError(em"Implementation restriction: polymorphic function literals must have a value parameter", arrowOffset)
+            checkFunction(body)
+            PolyFunction(params, body)
+          else
+            Function(params, body)
+
+    /** Expr  ::=  ... | {Assignee}_',' ':=' Expr
+     */
+    def assignExpr(t: Tree): Tree =
+      t match
+        case Ident(_) | Select(_, _) | Apply(_, _) if !isLastPlaceholder(t) =>
+          atSpan(startOffset(t), in.skipToken()):
+            Assign(t, expr())
+        case _ =>
+          syntaxError(em"illegal left-hand side of assignment", t.span)
+          in.nextToken()
+          expr()
+
+    /** Expr  ::=  ... | TestExpr {assignop TestExpr}
+     */
+    def opAssignments(t: Tree): Tree =
+      if in.token == IDENTIFIER && in.name.nn.isOpAssignmentName then
+        opAssignments:
+          atSpan(startOffset(t), in.offset):
+            InfixOp(t, termIdent(), testExpr())
+      else t
 
     /** Conditional ::= SuiteExpr Suite [ElsePart]
      *  ElsePart    ::= 'else' Suite | ('elif' | 'else' 'if') Conditional
@@ -1459,7 +1456,7 @@ object Parsers {
           else EmptyTree
         val elsep =
           if tryAccept(ELSE) then
-            if in.token == IF then expr1() else suite()
+            if in.token == IF then expr() else suite()
           else if in.token == ELIF && !thenp.isEmpty then
             conditional(in.offset, mkIf)
           else EmptyTree
@@ -1521,18 +1518,16 @@ object Parsers {
           else suite()
         CaseDef(pat, guard, rhs)
 
-    /** Expr2    ::=  OrExpr ['if' OrExpr 'else' Expr2]
+    /** TestExpr    ::=  OrExpr ['if' OrExpr 'else' TestExpr]
      */
-    def expr2(): Tree =
-      expr2Rest(orExpr())
-
-    def expr2Rest(t: Tree): Tree =
+    def testExpr(): Tree =
+      val t = orExpr()
       if in.token == IF then
         atSpan(startOffset(t)):
           in.nextToken()
           val cond = orExpr()
           accept(ELSE)
-          val elsep = expr2()
+          val elsep = testExpr()
           PostfixIf(t, cond, elsep)
       else t
 
@@ -2981,9 +2976,13 @@ object Parsers {
       else if !canEndStatSeqTokens.contains(in.token) then
         val found = in.token
         val statFollows = mustStartStatTokens.contains(found)
+        val extra =
+          if in.isOperator && Tokens.canStartExprTokens.contains(in.lookahead.token) then
+            " - did you intend to apply an infix operator? If so, wrap the right operand in parentheses or in a block."
+          else ""
         syntaxError(
           if noPrevStat then IllegalStartOfStatement(statKind, isModifier, statFollows)
-          else em"end of $statKind expected but ${showToken(found)} found")
+          else em"end of $statKind expected but ${showToken(found)} found$extra")
         if !statFollows then
           in.nextToken() // needed to ensure progress; otherwise we might cycle forever
           skip()
