@@ -433,7 +433,6 @@ object Scanners {
      *      - indentation is significant, and
      *      - the indentation of the current token is strictly less than the
      *        previous indentation width,
-     *      - the current token is not a leading infix operator.
      *
      *      Inserting an DEDENT closes an indentation region. In this case, issue an error if
      *      the indentation of the current token does not match the indentation of some previous
@@ -493,7 +492,6 @@ object Scanners {
 
       inline def canDedent: Boolean =
            lastToken != INDENT
-        && !isLeadingInfixOperator(nextWidth)
         && !statCtdTokens.contains(lastToken)
         && !isTrailingBlankLine
 

@@ -121,7 +121,7 @@ object Main:
                 y > 0
 
     def plusBlock =
-        x + :
+        x + locally:
             val y = x * 2
             y
 
@@ -236,3 +236,62 @@ object Main:
         :
         case 0: a
         case _: 0
+
+    def opAssign(xs: List[Int]) =
+        val buf = scala.collection.mutable.ListBuffer[Int]()
+        var i := 0
+        var j := 0
+        buf += 1
+        buf.head += 1
+        (if (i > 0): buf else: buf) += 2
+        (i += 1) == ()
+        i += (j += 1).hashCode
+        i += (j += 1)
+        (i += 1) += 2
+        i += 1 += 2
+        i += (if (j > 0): 1 else: 2)
+        i += locally:
+            if (j > 0):
+                val k = j + 1
+                k
+            else: 2
+        buf ++= xs.map(_ + 1)
+        buf += locally:
+            val k = i + j
+            k * 2
+        buf += i
+        i += locally:
+            match xs:
+            case Nil: 0
+            case x :: _: x
+
+    def infixChains(b: Boolean, xs: List[Int]) =
+        val a =
+            b or:
+                val y = 1
+                y > 0
+            or b
+
+        val c =
+            1 - locally:
+                match xs:
+                case Nil: 0
+                case x :: _: x
+            - 3
+
+        val d =
+            xs.foldLeft(0): (acc, x) =>
+                val y = acc + x
+                y
+            * 2 + 1
+
+        val e =
+            1 + locally:
+                if (b):
+                    val y = 2
+                    y
+                else: 3
+            * 2
+
+        val f = xs.nonEmpty and xs.head > 0 and xs.last > 0 and xs.length > 2 and xs.contains(42) and b
+        (a, c, d, e, f)
