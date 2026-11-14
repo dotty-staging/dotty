@@ -295,3 +295,83 @@ object Main:
 
         val f = xs.nonEmpty and xs.head > 0 and xs.last > 0 and xs.length > 2 and xs.contains(42) and b
         (a, c, d, e, f)
+
+    def receivers(xs: List[List[Int]], tree: Any) =
+        val v =
+            locally:
+                match tree:
+                case 1: "one"
+                case _: "other"
+            .length
+
+        val z =
+            locally:
+                val y = 1
+                y
+            .toString
+
+        val q =
+            locally:
+                (i: String) =>
+                    match i:
+                    case "a": 1
+                    case _: 2
+            .andThen(_ + 1)
+
+        (v, z, q)
+
+    def pfArgs(xs: List[Any], ys: List[Int]) =
+        val r =
+            xs.collect:
+                case (i: Int): i
+
+        val t =
+            xs.collect:
+                case (i: Int): i
+
+        val u =
+            (xs ++ ys).collectFirst:
+                case (k: Int) if k > 1: k
+
+        (r, t, u)
+
+    def forYields(xs: List[Int], ys: List[Int], ps: List[(Int, Int)]) =
+        val a =
+            xs.traverse: x =>
+                yield:
+                    val y = x + 1
+                    y * 2
+
+        val b =
+            xs.traverse: x =>
+                if x > 0:
+                    for y in ys:
+                        val z = x + y
+                        yield:
+                            val w = z * 2
+                            w + 1
+
+        val c =
+            ps.traverse:
+                case (p, q):
+                    yield:
+                        val r = p + q
+                        r
+
+        val d =
+            ps.traverse:
+                case (p, 1):
+                    yield:
+                        val r = p + 1
+                        r
+                case _: ()
+
+        val e =
+            (xs ++ ys).traverse: x =>
+                for y in ys:
+                    yield:
+                        match x:
+                        case 0: y
+                        case _: x
+
+        (a, b, c, d, e)

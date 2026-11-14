@@ -689,8 +689,17 @@ extends MagicPrinterComments(sourceComments):
     val qual1 = qual match
       case Parens(t @ New(_: Template)) if fromScala => t // `(new C { ... }).f`
       case _ => qual
-    val qualDoc = callDoc(qual1)
-    if endsInSuite(qualDoc) then qualDoc.over(Doc(sel))
+    val qualDoc = noBreaks(expr(qual1))
+    if fromScala && !isCall(qual1) && !qualDoc.isSingleLine then
+      // a block or another multi-line tree is a `locally:` suite, followed by `.f`
+      val inner = qual1 match
+        case Parens(t) => t
+        case _ => qual1
+      inner match
+        case _: InterpolatedString | _: Literal | Match(EmptyTree, _) => untranslatable(qual1)
+        case _ if isAscription(inner) => untranslatable(qual1)
+        case _ => locallyDoc(inner).over(Doc(sel))
+    else if endsInSuite(qualDoc) then qualDoc.over(Doc(sel))
     else if qual1.isInstanceOf[New] then Doc("(") ~ qualDoc ~ ")" ~ sel // not `new C.f`
     else qualDoc ~ sel
 
@@ -1270,6 +1279,12 @@ extends MagicPrinterComments(sourceComments):
     case InfixOp(left, op, right) if !inType && op.name == nme.PUREARROW =>
       Doc("(") ~ noBreaks(elemExpr(left)) ~ ", " ~ noBreaks(elemExpr(right)) ~ ")" // `->` is a Magic keyword
     case tree @ InfixOp(_, op, _) if op.name.isOpAssignmentName => opAssignDoc(tree)
+    case tree @ InfixOp(left, op, right)
+    if !op.name.isOperatorName && !inType && !inPattern && partialFunction(right).isDefined =>
+      // `xs collect { case ... }` is `xs.collect:` followed by the cases
+      val recv = if operandPrec(left) >= SimplePrec then left else Parens(left)(using left.source)
+      val fn = Select(recv, op.name)(using tree.source).withSpan(left.span.union(op.span))
+      expr(Apply(fn, partialFunction(right).get :: Nil)(using tree.source).withSpan(tree.span))
     case InfixOp(left, op, right) =>
       val prec = infixPrec(op.name)
       val rightAssoc = op.name.isRightAssocOperatorName
@@ -1287,7 +1302,10 @@ extends MagicPrinterComments(sourceComments):
         case _ => untranslatable(tree)
     case ForDo(enums, body) => forDoDoc(enums, body)
     case ForYield(enums, e) =>
-      Doc("[") ~ prefixExpr(e) ~ " " ~ commaSep(enums.map(enumDoc), " ") ~ "]"
+      val elemDoc = noBreaks(expr(e))
+      if elemDoc.isSingleLine then
+        Doc("[") ~ elemDoc ~ " " ~ commaSep(enums.map(enumDoc), " ") ~ "]"
+      else traverseDoc(tree, enums, e)
     case SingletonTypeTree(ref) => Doc("{") ~ expr(ref) ~ "}"
     case _ => untranslatable(tree)
 
@@ -1382,6 +1400,13 @@ extends MagicPrinterComments(sourceComments):
           prefix ~ "(" ~ rightDoc ~ ")"
         case _ => prefix ~ locallyDoc(right1)
 
+  /** The partial function literal `{ case ... }` that is `tree`, possibly in parentheses */
+  private def partialFunction(tree: Tree): Option[Match] = tree match
+    case Parens(t) => partialFunction(t)
+    case Block(Nil, t) => partialFunction(t)
+    case m @ Match(EmptyTree, _) => Some(m)
+    case _ => None
+
   /** Is `tree` printed with a colon inside parentheses? */
   private def isAscription(tree: Tree): Boolean = tree match
     case _: Typed | Bind(_, _: Typed) | _: Annotated => true
@@ -1416,6 +1441,38 @@ extends MagicPrinterComments(sourceComments):
     case GenFrom(pat, rhs, checkMode) => genFrom(pat, rhs, checkMode)
     case GenAlias(pat, rhs) => genAlias(pat, rhs)
     case guard => Doc("if ") ~ prefixExpr(guard)
+
+  /** A Scala `for ... yield elem`, where `elem` spans several lines. The first
+   *  generator `p <- xs` becomes a call of `traverse`, and the remaining enumerators
+   *  become nested loops and conditionals, as in a `for` loop. `elem` is returned to
+   *  the `traverse` call by `yield`:
+   *
+   *      xs.traverse: x =>
+   *          if x > 0:
+   *              for y in ys:
+   *                  yield:
+   *                      ...
+   *
+   *  A generator with a pattern other than a variable is a suite of cases, and if
+   *  the generator filters, an element that does not match yields nothing.
+   */
+  private def traverseDoc(tree: Tree, enums: List[Tree], elem: Tree): Doc =
+    given util.SourceFile = tree.source
+    enums match
+      case GenFrom(pattern, rhs, checkMode) :: rest =>
+        val recv = if operandPrec(rhs) >= SimplePrec then rhs else Parens(rhs)
+        val yieldElem = Apply(Ident(termName("yield")), elem :: Nil)
+        val body = if rest.isEmpty then yieldElem else ForDo(rest, yieldElem)
+        val fn = pattern match
+          case Ident(name) => Function(ValDef(name.toTermName, TypeTree(), EmptyTree) :: Nil, body)
+          case _ =>
+            val default =
+              if checkMode == GenCheckMode.FilterAlways then
+                CaseDef(Ident(nme.WILDCARD), EmptyTree, Literal(Constant(()))) :: Nil
+              else Nil
+            Match(EmptyTree, CaseDef(pattern, EmptyTree, body) :: default)
+        expr(Apply(Select(recv, termName("traverse")), fn :: Nil).withSpan(tree.span))
+      case _ => untranslatable(tree)
 
   /** The enumerators of a Scala `for` loop as nested loops and conditionals */
   private def forDoDoc(enums: List[Tree], body: Tree): Doc = enums match
