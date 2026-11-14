@@ -217,4 +217,50 @@ object Main {
     val f = xs.nonEmpty && xs.head > 0 && xs.last > 0 && xs.length > 2 && xs.contains(42) && b
     (a, c, d, e, f)
   }
+  def receivers(xs: List[List[Int]], tree: Any) = {
+    val v = (tree match {
+      case 1 => "one"
+      case _ => "other"
+    }).length
+    val z = { val y = 1; y }.toString
+    val q = ((i: String) => i match {
+      case "a" => 1
+      case _ => 2
+    }).andThen(_ + 1)
+    (v, z, q)
+  }
+  def pfArgs(xs: List[Any], ys: List[Int]) = {
+    val r = xs collect ({ case i: Int => i })
+    val t = xs collect { case i: Int => i }
+    val u = xs ++ ys collectFirst { case k: Int if k > 1 => k }
+    (r, t, u)
+  }
+  def forYields(xs: List[Int], ys: List[Int], ps: List[(Int, Int)]) = {
+    val a = for (x <- xs) yield {
+      val y = x + 1
+      y * 2
+    }
+    val b = for {
+      x <- xs
+      if x > 0
+      y <- ys
+      z = x + y
+    } yield {
+      val w = z * 2
+      w + 1
+    }
+    val c = for ((p, q) <- ps) yield {
+      val r = p + q
+      r
+    }
+    val d = for (case (p, 1) <- ps) yield {
+      val r = p + 1
+      r
+    }
+    val e = for (x <- xs ++ ys; y <- ys) yield x match {
+      case 0 => y
+      case _ => x
+    }
+    (a, b, c, d, e)
+  }
 }
