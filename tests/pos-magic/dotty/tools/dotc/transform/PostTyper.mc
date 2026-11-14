@@ -104,9 +104,10 @@ they do not warrant their own group of miniphases before pickling."""
 
     override def run(using Context): Unit =
         val unit = ctx.compilationUnit
-        # Check safe refs before PostTyper's run since that way Inline calls have not
-        # yet been replaced with InlineCallTraces.
-        if Feature.safeEnabled: SafeRefs.checker.traverse(unit.tpdTree)
+        if Feature.safeEnabled:
+            # Check safe refs before PostTyper's run since that way Inline calls have not
+            # yet been replaced with InlineCallTraces.
+            SafeRefs.checker.traverse(unit.tpdTree)
         super.run
 
     private var initContextCalled := False
@@ -566,9 +567,10 @@ This then translates to
                             )
 
                         checkClassType(tree.tpe, stablePrefixReq = True)
-                        # Check the constructor type as well; it could be an illegal singleton type
-                        # which would not be reflected as `tree.tpe`
-                        if not nu.tpe.isLambdaSub: checkClassType(nu.tpe, stablePrefixReq = False)
+                        if not nu.tpe.isLambdaSub:
+                            # Check the constructor type as well; it could be an illegal singleton type
+                            # which would not be reflected as `tree.tpe`
+                            checkClassType(nu.tpe, stablePrefixReq = False)
                         Checking.checkInstantiable(tree.tpe, nu.tpe, nu.srcPos)
                         withNoCheckNews(nu :: Nil)(app1)
                     case _: app1
@@ -585,8 +587,8 @@ This then translates to
                     CrossVersionChecks.checkSignaturePolymorphicCast(tree)
                     val TypeApply(fn, args) as tree1 = normalizeTypeArgs(tree)
                     for arg in args: checkInferredWellFormed(arg)
-                    # Make an exception for ChildAnnot, which should really have AnyKind bounds
                     if (fn.symbol != defn.ChildAnnot.primaryConstructor):
+                        # Make an exception for ChildAnnot, which should really have AnyKind bounds
                         Checking.checkBounds(args, fn.tpe.widen.asInstanceOf[PolyType])
 
                     val args1 =
@@ -771,9 +773,9 @@ This then translates to
         private def scala2LibPatch(tree: TypeDef)(using Context) =
             atPhase(thisPhase):
                 val sym = tree.symbol
-                # Add Serializable to companion objects of serializable classes,
-                # and add AbstractFunction1 to companion objects of case classes with 1 parameter.
                 if compilingScala2StdLib and sym.`is`(ModuleClass):
+                    # Add Serializable to companion objects of serializable classes,
+                    # and add AbstractFunction1 to companion objects of case classes with 1 parameter.
                     match tree.rhs:
                     case (impl: Template):
                         var parents1 := impl.parents

@@ -260,24 +260,24 @@ TermRefs are kept instead of being widened away."""
         elif (sym.`is`(Label)): erase.eraseResult(sym.info)(using preErasureCtx)
         else:
             match erase.eraseInfo(tp, sym)(using preErasureCtx):
-            # The erasure of `apply` in subclasses of PolyFunction has to match
-            # the erasure of FunctionN#apply, since after `ElimPolyFunction` we replace
-            # a `PolyFunction` parent by a `FunctionN` parent.
             case (einfo: MethodType):
                 if (sym.isGetter and einfo.resultType.isRef(defn.UnitClass)):
                     MethodType(Nil, defn.BoxedUnitClass.typeRef)
                 elif (sym.isAnonymousFunction and einfo.paramInfos.length > MaxImplementedFunctionArity):
                     MethodType(nme.ALLARGS :: Nil, JavaArrayType(defn.ObjectType) :: Nil, einfo.resultType)
                 elif (sym.name == nme.apply and sym.owner.derivesFrom(defn.PolyFunctionClass)):
+                    # The erasure of `apply` in subclasses of PolyFunction has to match
+                    # the erasure of FunctionN#apply, since after `ElimPolyFunction` we replace
+                    # a `PolyFunction` parent by a `FunctionN` parent.
                     einfo.derivedLambdaType(
                         paramInfos = einfo.paramInfos.map(_ => defn.ObjectType),
                         resType = defn.ObjectType,
                     )
                 else: einfo
-            # Erase the parameters of `apply` in subclasses of PolyFunction
-            # Preserve PolyFunction argument types to support PolyFunctions with
-            # PolyFunction arguments
             case einfo:
+                # Erase the parameters of `apply` in subclasses of PolyFunction
+                # Preserve PolyFunction argument types to support PolyFunctions with
+                # PolyFunction arguments
                 if (sym.`is`(TermParam) and sym.owner.name == nme.apply and sym.owner.owner.derivesFrom(defn.PolyFunctionClass) and not (tp <:< defn.PolyFunctionType)):
                     defn.ObjectType
                 else: einfo
@@ -354,10 +354,10 @@ such as in `Array[_ <: Int]` or `Array[_ <: UniversalTrait]`."""
     """Is `tp` of the form `Array^N[T]` where T is generic?"""
     end isGenericArrayArg
 
-    # We need to short-circuit the following 2 case because the regular lub logic in the else relies on
-    # the class hierarchy, which doesn't properly capture `Nothing`/`Null` subtyping behaviour.
-    def erasedLub(tp1: Type, tp2: Type)(using Context): Type =  # After erasure, Nothing | T is just T and Null | C is just C, if C is a reference type.  # After erasure, T | Nothing is just T and C | Null is just C, if C is a reference type.
-        if tp1.isRef(defn.NothingClass) or (tp1.isRef(defn.NullClass) and tp2.derivesFrom(defn.ObjectClass)):
+    def erasedLub(tp1: Type, tp2: Type)(using Context): Type =
+        # We need to short-circuit the following 2 case because the regular lub logic in the else relies on
+        # the class hierarchy, which doesn't properly capture `Nothing`/`Null` subtyping behaviour.
+        if tp1.isRef(defn.NothingClass) or (tp1.isRef(defn.NullClass) and tp2.derivesFrom(defn.ObjectClass)):  # After erasure, Nothing | T is just T and Null | C is just C, if C is a reference type.  # After erasure, T | Nothing is just T and C | Null is just C, if C is a reference type.
             tp2
         elif tp2.isRef(defn.NothingClass) or (tp2.isRef(defn.NullClass) and tp1.derivesFrom(defn.ObjectClass)):
             tp1
@@ -739,16 +739,16 @@ In all other situations, |T| will be computed as follow:
                     tp2.isNullType and e1.derivesFrom(defn.ObjectClass)
                     or tp1.isNullType and e2.derivesFrom(defn.ObjectClass)
 
-                # In Scala2Unpickler we unpickle Scala.js pseudo-unions as if they were
-                # real unions, but we must still erase them as Scala 2 would to emit
-                # the correct signatures in SJSIR.
-                # We only do this when `isSymbol` is true since in other situations we
-                # cannot distinguish a Scala.js pseudo-union from a Scala 3 union that
-                # has been substituted into a Scala 2 type (e.g., via `asSeenFrom`),
-                # erasing these unions as if they were pseudo-unions could have an
-                # impact on overriding relationships so it's best to leave them
-                # alone (and this doesn't impact the SJSIR we generate).
                 if isSymbol and sourceLanguage.isScala2 and ctx.settings.scalajs.value and not isNullStripped:
+                    # In Scala2Unpickler we unpickle Scala.js pseudo-unions as if they were
+                    # real unions, but we must still erase them as Scala 2 would to emit
+                    # the correct signatures in SJSIR.
+                    # We only do this when `isSymbol` is true since in other situations we
+                    # cannot distinguish a Scala.js pseudo-union from a Scala 3 union that
+                    # has been substituted into a Scala 2 type (e.g., via `asSeenFrom`),
+                    # erasing these unions as if they were pseudo-unions could have an
+                    # impact on overriding relationships so it's best to leave them
+                    # alone (and this doesn't impact the SJSIR we generate).
                     JSDefinitions.jsdefn.PseudoUnionType
                 else: result
             case (tp: MethodType):
@@ -765,10 +765,11 @@ In all other situations, |T| will be computed as follow:
                 match eraseResult(tp.resultType):
                 case (rt: MethodType):
                     tp.derivedLambdaType(names ++ rt.paramNames, formals ++ rt.paramInfos, rt.resultType)
-                # Can happen if we smuggle in a Nothing in the qualifier. Normally we prevent that
-                # in Checking.checkMembersOK, but compiler-generated code can bypass this test.
-                # See i15377.scala for a test case.
-                case NoType: NoType
+                case NoType:
+                    # Can happen if we smuggle in a Nothing in the qualifier. Normally we prevent that
+                    # in Checking.checkMembersOK, but compiler-generated code can bypass this test.
+                    # See i15377.scala for a test case.
+                    NoType
                 case rt: tp.derivedLambdaType(names, formals, rt)
             case (tp: PolyType): self(tp.resultType)
             case ClassInfo(pre, cls, parents, decls, _) as tp:
@@ -934,18 +935,17 @@ to the underlying type."""
         val cls = tref.symbol.asClass
         (if (cls.owner.`is`(Package)): normalizeClass(cls) else: cls).typeRef
 
-    # For a value class V, "new V(x)" should have type V for type adaptation to work
-    # correctly (see SIP-15 and [[Erasure.Boxing.adaptToType]]), so the result type of a
-    # constructor method should not be semi-erased.
-
-    # This should always be UnitType. However, there is one exception: if we
-    # are computing the erasure of a Scala 2 symbol whose result type is a
-    # Scala.js pseudo-union type, we must preserve the pseudo-union.
-    # Typical example: js.undefined, which returns a `Unit | Nothing`.
     def eraseResult(tp: Type)(using Context): Type =
+        # For a value class V, "new V(x)" should have type V for type adaptation to work
+        # correctly (see SIP-15 and [[Erasure.Boxing.adaptToType]]), so the result type of a
+        # constructor method should not be semi-erased.
         if semiEraseVCs and isConstructor and not tp.isInstanceOf[MethodOrPoly]:
             erasureFn(sourceLanguage, semiEraseVCs = False, isConstructor, isSymbol, inSigName).eraseResult(tp)
         elif isErasedToVoid(tp):
+            # This should always be UnitType. However, there is one exception: if we
+            # are computing the erasure of a Scala 2 symbol whose result type is a
+            # Scala.js pseudo-union type, we must preserve the pseudo-union.
+            # Typical example: js.undefined, which returns a `Unit | Nothing`.
             if ctx.settings.scalajs.value and isSymbol and sourceLanguage.isScala2:
                 match apply(tp):
                 case erased if erased.isRef(JSDefinitions.jsdefn.PseudoUnionClass): erased
@@ -985,10 +985,15 @@ for nested self-typed traits loaded from TASTy (#26959, introduced by #26252).""
                 if (defn.isSyntheticFunctionClass(sym)): sigName(defn.functionTypeErasure(sym))
                 else:
                     val cls = normalizeClass(sym.asClass)
-                    # It's important to use the initial symbol to compute the full name
-                    # because the current symbol might have a different name or owner
-                    # and signatures are required to be stable before erasure.
-                    val fullName = if not ctx.erasedTypes: cls.initial.fullName else: cls.fullName
+
+                    val fullName =
+                        if not ctx.erasedTypes:
+                            # It's important to use the initial symbol to compute the full name
+                            # because the current symbol might have a different name or owner
+                            # and signatures are required to be stable before erasure.
+                            cls.initial.fullName
+                        else: cls.fullName
+
                     fullName.asTypeName
             case (tp: AppliedType):
                 val sym = tp.tycon.typeSymbol
@@ -1003,10 +1008,11 @@ for nested self-typed traits loaded from TASTy (#26959, introduced by #26252).""
             case (tp: TermRef): sigName(underlyingOfTermRef(tp))
             case ExprType(rt): sigName(defn.FunctionNOf(Nil, rt))
             case (tp: TypeVar) if not tp.isInstantiated: tpnme.Uninstantiated
-            # we need this case rather than falling through to the default
-            # because RefinedTypes <: TypeProxy and it would be caught by
-            # the case immediately below
-            case defn.PolyFunctionOf(_) as tp: sigName(self(tp))
+            case defn.PolyFunctionOf(_) as tp:
+                # we need this case rather than falling through to the default
+                # because RefinedTypes <: TypeProxy and it would be caught by
+                # the case immediately below
+                sigName(self(tp))
             case (tp: TypeProxy): sigName(tp.underlying)
             case (tp: WildcardType): tpnme.Uninstantiated
             case (_: ErrorType) | NoType: tpnme.ERROR

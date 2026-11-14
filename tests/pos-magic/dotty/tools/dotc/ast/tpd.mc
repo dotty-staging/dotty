@@ -317,8 +317,8 @@ are freshly generated if `rawParamss` is empty."""
         def adaptedSuperArgs(ctpe: Type): List[Tree] =
             match ctpe:
             case (ctpe: PolyType): adaptedSuperArgs(ctpe.instantiate(firstParent.argTypes))
-            # last argument must be a vararg, otherwise isApplicable would have failed
             case (ctpe: MethodType) if ctpe.paramInfos.length == superArgs.length + 1:
+                # last argument must be a vararg, otherwise isApplicable would have failed
                 superArgs :+ repeated(Nil, TypeTree(ctpe.paramInfos.last.argInfos.head, inferred = True))
             case _: superArgs
 
@@ -495,8 +495,8 @@ with the specified owner and position."""
 
     private def followOuterLinks(t: Tree)(using Context) =
         match t:
-        # after erasure outer paths should be respected
         case (t: This) if ctx.erasedTypes and not (t.symbol == ctx.owner.enclosingClass or t.symbol.isStaticOwner):
+            # after erasure outer paths should be respected
             ExplicitOuter.OuterOps(ctx).path(toCls = t.tpe.classSymbol)
         case t: t
 
@@ -674,24 +674,24 @@ an error.)"""
         override def Block(tree: Tree)(stats: List[Tree], expr: Tree)(using Context): Block =
             val tree1 = untpdCpy.Block(tree)(stats, expr)
             match tree:
-            # The last guard is a conservative check: if `tree.tpe` is different from `expr.tpe`, then
-            # it was computed from widening `expr.tpe`, and tree transforms might cause `expr.tpe.widen`
-            # to change even if `expr.tpe` itself didn't change, e.g:
-            #     { val s = ...;  s }
-            # If the type of `s` changed, then the type of the block might have changed, even though `expr.tpe`
-            # will still be `TermRef(NoPrefix, s)`
             case (tree: Block) if (expr.tpe `eq` tree.expr.tpe) and (expr.tpe `eq` tree.tpe):
+                # The last guard is a conservative check: if `tree.tpe` is different from `expr.tpe`, then
+                # it was computed from widening `expr.tpe`, and tree transforms might cause `expr.tpe.widen`
+                # to change even if `expr.tpe` itself didn't change, e.g:
+                #     { val s = ...;  s }
+                # If the type of `s` changed, then the type of the block might have changed, even though `expr.tpe`
+                # will still be `TermRef(NoPrefix, s)`
                 tree1.withTypeUnchecked(tree.tpe)
             case _: ta.assignType(tree1, stats, expr)
 
         override def If(tree: Tree)(cond: Tree, thenp: Tree, elsep: Tree)(using Context): If =
             val tree1 = untpdCpy.If(tree)(cond, thenp, elsep)
             match tree:
-            # The last guard is a conservative check similar to the one done in `Block` above,
-            # if `tree.tpe` is not identical to the type of one of its branch, it might have been
-            # computed from the widened type of the branches, so the same reasoning than
-            # in `Block` applies.
             case (tree: If) if (thenp.tpe `eq` tree.thenp.tpe) and (elsep.tpe `eq` tree.elsep.tpe) and ((tree.tpe `eq` thenp.tpe) or (tree.tpe `eq` elsep.tpe)):
+                # The last guard is a conservative check similar to the one done in `Block` above,
+                # if `tree.tpe` is not identical to the type of one of its branch, it might have been
+                # computed from the widened type of the branches, so the same reasoning than
+                # in `Block` applies.
                 tree1.withTypeUnchecked(tree.tpe)
             case _: ta.assignType(tree1, thenp, elsep)
 
@@ -819,10 +819,11 @@ an error.)"""
         def changeOwner(`from`: Symbol, to: Symbol)(using Context): ThisTree =
             """Change owner from `from` to `to`. If `from` is a weak owner, also change its
 owner to `to`, and continue until a non-weak owner is reached."""
-            #println(i"change owner ${from :: froms}%, % ==> $tos of $tree")
             @tailrec def loop(`from`: Symbol, froms: List[Symbol], tos: List[Symbol]): ThisTree =
                 if (`from`.isWeakOwner and not `from`.owner.isClass): loop(`from`.owner, `from` :: froms, to :: tos)
-                else: TreeTypeMap(oldOwners = `from` :: froms, newOwners = tos).apply(tree)
+                else:
+                    #println(i"change owner ${from :: froms}%, % ==> $tos of $tree")
+                    TreeTypeMap(oldOwners = `from` :: froms, newOwners = tos).apply(tree)
 
             if (`from` == to): tree else: loop(`from`, Nil, to :: Nil)
 
@@ -1399,15 +1400,17 @@ is defined"""
                 ref(mt.resultType.typeSymbol.sourceModule)
             case _:
                 val psym = prefix.symbol
-                # After erasure (i.e. when generating code), reference a statically
-                # reachable module through its own (static) path rather than through
-                # `prefix`, whose own prefix may be a `this` that is not addressable here --
-                # e.g. when the module is reached via the self type of a trait, `prefix` is
-                # `Trait.this.Module`, and building an outer path to `Trait.this` fails.
-                # The simplification is only sound for code generation, so it is guarded by
-                # `ctx.erasedTypes` to leave earlier purity/stability analysis untouched.
-                # See i24936.
-                if ctx.erasedTypes and psym.`is`(Module) and psym.isStatic: ref(psym) else: ref(prefix)
+                if ctx.erasedTypes and psym.`is`(Module) and psym.isStatic:
+                    # After erasure (i.e. when generating code), reference a statically
+                    # reachable module through its own (static) path rather than through
+                    # `prefix`, whose own prefix may be a `this` that is not addressable here --
+                    # e.g. when the module is reached via the self type of a trait, `prefix` is
+                    # `Trait.this.Module`, and building an outer path to `Trait.this` fails.
+                    # The simplification is only sound for code generation, so it is guarded by
+                    # `ctx.erasedTypes` to leave earlier purity/stability analysis untouched.
+                    # See i24936.
+                    ref(psym)
+                else: ref(prefix)
         case TermRef(prefix: ThisType, _): This(prefix.cls)
         case _: EmptyTree
     """Recover identifier prefix (e.g. this) if it exists"""
@@ -1472,14 +1475,13 @@ by `imp`."""
     def tupleTree(elems: List[Tree])(using Context): Tree =
         """Creates the tuple containing the given elements"""
         val arity = elems.length
-        # TupleN[elem1Tpe, ...](elem1, ...)
-
-        # TupleXXL.apply(elems*) // TODO add and use Tuple.apply(elems*) ?
         if arity == 0: ref(defn.EmptyTupleModule)
         elif arity <= Definitions.MaxTupleArity:
+            # TupleN[elem1Tpe, ...](elem1, ...)
             ref(defn.TupleType(arity).nn.typeSymbol.companionModule).select(nme.apply).appliedToTypes(elems.map(_.tpe.widenIfUnstable)).appliedToArgs:
                 elems
         else:
+            # TupleXXL.apply(elems*) // TODO add and use Tuple.apply(elems*) ?
             ref(defn.TupleXXLModule).select(nme.apply).appliedToVarargs(elems.map(_.asInstance(defn.ObjectType)), TypeTree(defn.ObjectType)).asInstance:
                 defn.tupleType(elems.map(elem => elem.tpe.widenIfUnstable))
 

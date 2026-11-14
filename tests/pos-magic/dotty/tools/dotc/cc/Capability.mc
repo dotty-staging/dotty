@@ -667,19 +667,20 @@ Exclusions are transparent: `x.except[E]` has the same classifiers as `x`."""
                     match self:
                     case (_self_ : LocalCap): toClassifiers(_self_.hiddenSet.classifier)
                     case (_self_ : RootCapability): Unclassified
-                    # An exclusion only removes capabilities, so the transitive classifiers
-                    # of the restricted underlying capability remain a sound upper bound.
                     case Classified(ref1, only, _):
+                        # An exclusion only removes capabilities, so the transitive classifiers
+                        # of the restricted underlying capability remain a sound upper bound.
                         if only.isTopClassifier: ref1.transClassifiers
                         elif only == defn.NothingClass: ClassifiedAs(Nil)
                         else: ClassifiedAs(only :: Nil)
                     case ReadOnly(ref1): ref1.transClassifiers
                     case Maybe(ref1): ref1.transClassifiers
-                    # We are inside the computation of `captureSetOfInfo`, which reports the
-                    # empty set in that case. That must not be taken as having no parts.
                     case (_self_ : CoreCapability):
                         if _self_.derivesFromCapability: toClassifiers(_self_.inheritedClassifier)
-                        elif caches.computingInfo: UnknownClassifier
+                        elif caches.computingInfo:
+                            # We are inside the computation of `captureSetOfInfo`, which reports the
+                            # empty set in that case. That must not be taken as having no parts.
+                            UnknownClassifier
                         else: captureSetOfInfo.transClassifiers
                 if caches.myClassifiers != UnknownClassifier: caches.classifiersValid := currentId
             caches.myClassifiers
@@ -728,8 +729,8 @@ exclusions everywhere along `captureSetOfInfo`."""
 
         def isKnownEmpty(using Context): Boolean =
             match self:
-            # empty if the projection removes every classifier of the underlying capability
             case Classified(ref1, only, _):
+                # empty if the projection removes every classifier of the underlying capability
                 only == defn.NothingClass or:
                     match ref1.transClassifiers:
                     case ClassifiedAs(cs): cs.forall(isProjectionDisjointFrom(_))
@@ -773,23 +774,24 @@ exclusions everywhere along `captureSetOfInfo`."""
                     y.prefix.matchWith:
                         case (ypre: Capability):
                             self.subsumes(ypre) or self.matchWith:
-                                # To show `{x.f} <:< {y.f}`, it is important to prove `x` and `y`
-                                # are equvalent, which means `x =:= y` in terms of subtyping,
-                                # not just `{x} =:= {y}` in terms of subcapturing.
-                                # It is possible to construct two singleton types `x` and `y`,
-                                # which subsume each other, but are not equal references.
-                                # See `tests/neg-custom-args/captures/path-prefix.scala` for example.
-                                case TermRef(xpre: Capability, _) as x if x.symbol == y.symbol: withMode(Mode.IgnoreCaptures)(TypeComparer.isSameRef(xpre, ypre))
+                                case TermRef(xpre: Capability, _) as x if x.symbol == y.symbol:
+                                    # To show `{x.f} <:< {y.f}`, it is important to prove `x` and `y`
+                                    # are equvalent, which means `x =:= y` in terms of subtyping,
+                                    # not just `{x} =:= {y}` in terms of subcapturing.
+                                    # It is possible to construct two singleton types `x` and `y`,
+                                    # which subsume each other, but are not equal references.
+                                    # See `tests/neg-custom-args/captures/path-prefix.scala` for example.
+                                    withMode(Mode.IgnoreCaptures)(TypeComparer.isSameRef(xpre, ypre))
                                 case _: False
                         case _: False
                     or viaInfo(y.info)(subsumingRefs(self, _))
                 case Maybe(y1): self.stripMaybe.subsumes(y1)
                 case ReadOnly(y1): self.stripReadOnly.subsumes(y1)
                 case Classified(y1, only, `except`): `except`.foldLeft(self)((c, e) => c.stripExcluded(e)).stripRestricted(only).subsumes(y1)
-                # The upper and lower bounds don't have to be in the form of `CapSet^{...}`.
-                # They can be other capture set variables, which are bounded by `CapSet`,
-                # like `def test[X^, Y^, Z >: X <: Y]`.
                 case (y: TypeRef) if y.derivesFromCapSet:
+                    # The upper and lower bounds don't have to be in the form of `CapSet^{...}`.
+                    # They can be other capture set variables, which are bounded by `CapSet`,
+                    # like `def test[X^, Y^, Z >: X <: Y]`.
                     match y.info:
                     case TypeBounds(_, CapturingType(parent, refs) as hi): refs.elems.forall(self.subsumes)
                     case TypeBounds(_, hi: Capability): self.subsumes(hi)
@@ -1085,9 +1087,9 @@ same instance. Following the alias in `mapCapability` instead would map
             else:
                 match t:
                 case CapturingType(_, _) as t: mapOver(t)
-                # Applying `this` can cause infinite recursion in some cases during printing.
-                # scalac -Vprint:all tests/pos/i23885/S_1.scala tests/pos/i23885/S_2.scala
                 case AnnotatedType(parent, ann: RetainingAnnotation) as t if ann.isStrict and ann.toCaptureSet.elems.exists(_.core.isInstanceOf[GlobalCap]):
+                    # Applying `this` can cause infinite recursion in some cases during printing.
+                    # scalac -Vprint:all tests/pos/i23885/S_1.scala tests/pos/i23885/S_2.scala
                     mapOver(CapturingType(self(parent), ann.toCaptureSet))
                 case AnnotatedType(parent, ann) as t: t.derivedAnnotatedType(self(parent), ann)
                 case defn.RefinedFunctionOf(mt) as t: t.derivedRefinedType(refinedInfo = mapOver(mt))
@@ -1095,12 +1097,13 @@ same instance. Following the alias in `mapCapability` instead would map
 
         override def mapCapability(c: Capability): Capability =
             match c:
-            # Roots at invariant positions are not adopted into closure parameter
-            # types, see `localCapToGlobal`. This revives the reach capability era
-            # rule that `withReachCaptures` narrowed only covariant occurrences of
-            # `cap` to reach capabilities, so invariant occurrences were never
-            # connected to their environment.
-            case GlobalAny: LocalCap(origin, atInvariantPos = variance == 0)
+            case GlobalAny:
+                # Roots at invariant positions are not adopted into closure parameter
+                # types, see `localCapToGlobal`. This revives the reach capability era
+                # rule that `withReachCaptures` narrowed only covariant occurrences of
+                # `cap` to reach capabilities, so invariant occurrences were never
+                # connected to their environment.
+                LocalCap(origin, atInvariantPos = variance == 0)
             case (c: TypeRef) if c.derivesFromCapSet: c
             case _: super.mapCapability(c)
 
@@ -1229,8 +1232,9 @@ mapped to `caps.any`; like reach capabilities, adoption is covariant-only."""
                         if t.marksExistentialScope: localBinders := localBinders + t
                         try: t.derivedLambdaType(resType = self(t.resType))
                         finally: localBinders := saved
-                    # skip parameters
-                    case (t: PolyType): t.derivedLambdaType(resType = self(t.resType))
+                    case (t: PolyType):
+                        # skip parameters
+                        t.derivedLambdaType(resType = self(t.resType))
                     case _: mapOver(t)
 
                 override def mapCapability(c: Capability) =
@@ -1263,13 +1267,15 @@ mapped to `caps.any`; like reach capabilities, adoption is covariant-only."""
 
         override def mapCapability(c: Capability) =
             match c:
-            #println(i"not mapping $c with ${c.ccOwner} in $sym")
-
-            # we accept variance < 0, and leave the `any` as it is          c
             case (c: LocalCap):
                 if variance >= 0:
-                    if sym.exists and not c.ccOwner.isContainedIn(sym): c else: ResultCap(mt).setOrigin(c)
-                else: c
+                    if sym.exists and not c.ccOwner.isContainedIn(sym):
+                        #println(i"not mapping $c with ${c.ccOwner} in $sym")
+                        c
+                    else: ResultCap(mt).setOrigin(c)
+                else:
+                    # we accept variance < 0, and leave the `any` as it is          c
+                    c
             case GlobalFresh: ResultCap(mt)  # if variance <= 0 we leave the fresh to be flagged later
             case _: super.mapCapability(c)
 

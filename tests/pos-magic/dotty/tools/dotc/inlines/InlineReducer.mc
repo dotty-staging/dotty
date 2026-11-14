@@ -59,8 +59,9 @@ follow a reference to an inline value binding to its right hand side.
                     if (meth.name == nme.apply and meth.flags.`is`(Synthetic) and meth.owner.linkedClass.`is`(Case)):
                         Some(meth.owner.linkedClass, args, Nil, False)
                     else: `None`
-            # drop the ascribed tpt. We only need it if we can't find a NewInstance
-            case Typed(inner, _): unapply(inner)
+            case Typed(inner, _):
+                # drop the ascribed tpt. We only need it if we can't find a NewInstance
+                unapply(inner)
             case Ident(_):
                 val binding = tree.symbol.defTree
                 [(cls, reduced, prefix, precomputed or binding.isInstanceOf[ValDef]) for (cls, reduced, prefix, precomputed) in unapply(binding)]
@@ -380,8 +381,8 @@ scrutinee as RHS and type that corresponds to RHS."""
 
         recur(cases).traverse:
             case (bindings, expr):
+                # drop unusable vals and check that no referenes to unusable symbols remain
                 yield:
-                    # drop unusable vals and check that no referenes to unusable symbols remain
                     val cleanupUnusable =
                         new TreeMap:
                             var inType: Boolean := False

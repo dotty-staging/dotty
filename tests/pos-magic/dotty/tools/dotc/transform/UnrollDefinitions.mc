@@ -49,16 +49,17 @@ Note that it only generates `Invisible` methods, so no interactions with Zinc/Se
     private class UnrollingTransformer(unrolledClasses: Set[Symbol]) extends Transformer:
         private val unrolledDefs = initializeUnrolledDefs()
 
-        # happens in curried methods, where default argument occurs in parameter list
-        # after the unrolled parameter list.
-        # example:
-        #   `final def foo(@unroll y: String = "")(x: Int = 23) = x`
-        # yields:
-        #   `def foo$default$2(@unroll y: String): Int @uncheckedVariance = 23`
-        # Perhaps annotations should be preprocessed before they are copied?
         def computeIndices(annotated: Symbol)(using Context): ComputedIndices =
             unrolledDefs.getOrElseUpdate(annotated, locally:
-                if annotated.name.`is`(DefaultGetterName): Nil
+                if annotated.name.`is`(DefaultGetterName):
+                    # happens in curried methods, where default argument occurs in parameter list
+                    # after the unrolled parameter list.
+                    # example:
+                    #   `final def foo(@unroll y: String = "")(x: Int = 23) = x`
+                    # yields:
+                    #   `def foo$default$2(@unroll y: String): Int @uncheckedVariance = 23`
+                    # Perhaps annotations should be preprocessed before they are copied?
+                    Nil
                 else:
                     val indices =
                         annotated.paramSymss.zipWithIndex.flatMap: (paramClause, paramClauseIndex) =>

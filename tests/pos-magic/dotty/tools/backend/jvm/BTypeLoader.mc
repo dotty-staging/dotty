@@ -116,11 +116,11 @@ classes."""
                 defn.ObjectClass
             else: t
 
-        # A ClassBType for a primitive class (scala.Boolean et al.) is only created when compiling these classes.
         assert(locally:
             if (classSym == defn.ObjectClass or classSym == defn.AnyKindClass): superClassSym == NoSymbol
             elif (classSym.`is`(Trait)): superClassSym == defn.ObjectClass
             else:
+                # A ClassBType for a primitive class (scala.Boolean et al.) is only created when compiling these classes.
                 ((superClassSym != NoSymbol) and not superClassSym.`is`(Trait)) or classSym.isPrimitiveValueClass
         , s"Bad superClass for {classSym}: {superClassSym}")
 
@@ -254,16 +254,15 @@ The empty list for classes that are not currently compiled."""
      * So for classes being compiled, the InlineInfo is created here and stored in the inline info
      * classfile attribute.
     ]#
-    # phase travel required (or at least it was in Scala 2). for nested classes, it checks if the
-    # enclosingTopLevelClass is being compiled. after flatten, all classes are considered top-level,
-    # so it would return `false`.
-
-    # For classes not being compiled, the InlineInfo is read from the classfile attribute. This
-    # fixes an issue with mixed-in methods: the mixin phase enters mixin methods only to class
-    # symbols being compiled. For non-compiled classes, we could not build MethodInlineInfos
-    # for those mixin members, which prevents inlining.
-    private def buildInlineInfo(inlineInfoLoader: InlineInfoLoader, classSym: ClassSymbol, internalName: InternalName)(using Context): InlineInfo =  # // InlineInfo required for classes being compiled, we have to create the classfile attribute
-        if atPhase(picklerPhase.next)(classSym.isDefinedInCurrentRun):
+    private def buildInlineInfo(inlineInfoLoader: InlineInfoLoader, classSym: ClassSymbol, internalName: InternalName)(using Context): InlineInfo =
+        # phase travel required (or at least it was in Scala 2). for nested classes, it checks if the
+        # enclosingTopLevelClass is being compiled. after flatten, all classes are considered top-level,
+        # so it would return `false`.
+        # For classes not being compiled, the InlineInfo is read from the classfile attribute. This
+        # fixes an issue with mixed-in methods: the mixin phase enters mixin methods only to class
+        # symbols being compiled. For non-compiled classes, we could not build MethodInlineInfos
+        # for those mixin members, which prevents inlining.
+        if atPhase(picklerPhase.next)(classSym.isDefinedInCurrentRun):  # // InlineInfo required for classes being compiled, we have to create the classfile attribute
             buildInlineInfoFromClassSymbol(classSym)
         else: inlineInfoLoader.loadInlineInfoFor(internalName)
 
@@ -297,9 +296,9 @@ The empty list for classes that are not currently compiled."""
                 val staticMethods = companion.info.decls.iterator.filter(m => not m.isConstructor and keepMember(m))
                 staticMethods ++ classMethods
             else:
-                # !!! This logic duplicates PlainSkelBuilder::makeStaticForwarder, copy changes there !!!
                 val staticForwarders =
                     if classSym.`is`(Trait):
+                        # !!! This logic duplicates PlainSkelBuilder::makeStaticForwarder, copy changes there !!!
                         classSym.info.decls.filter(s => s.isTerm and not s.`is`(Private) and not s.isStaticMember and s.name != nme.TRAIT_CONSTRUCTOR).map: s =>
                             SymbolUtils.makeStatifiedDefSymbol(s.asTerm, SymbolUtils.traitSuperAccessorName(s).toTermName)
                     else: Nil

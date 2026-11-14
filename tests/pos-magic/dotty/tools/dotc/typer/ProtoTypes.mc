@@ -116,26 +116,27 @@ fits the given expected result type."""
                 case (tparam: TypeParamRef): constFoldException(ctx.typerState.constraint.typeVarOfParam(tparam))
                 case _: False
 
-            # Stricter behaviour in 3.4+: do not apply `wildApprox` to non-transparent inlines
-            # unless their return type is a MatchType. In this case there's no reason
-            # not to constrain type variables in the expected type. For transparent inlines
-            # we do not want to constrain type variables in the expected type since the
-            # actual return type might be smaller after instantiation. For inlines returning
-            # MatchTypes we do not want to constrain because the MatchType might be more
-            # specific after instantiation. TODO: Should we also use Wildcards for non-inline
-            # methods returning MatchTypes?
             constFoldException(pt) or:
                 if Inlines.isInlineable(meth):
+                    # Stricter behaviour in 3.4+: do not apply `wildApprox` to non-transparent inlines
+                    # unless their return type is a MatchType. In this case there's no reason
+                    # not to constrain type variables in the expected type. For transparent inlines
+                    # we do not want to constrain type variables in the expected type since the
+                    # actual return type might be smaller after instantiation. For inlines returning
+                    # MatchTypes we do not want to constrain because the MatchType might be more
+                    # specific after instantiation. TODO: Should we also use Wildcards for non-inline
+                    # methods returning MatchTypes?
                     if Feature.sourceVersion.isAtLeast(SourceVersion.`3.4`):
                         if meth.`is`(Transparent) or mt.resultType.isMatchAlias:
                             constrainResult(mt, wildApprox(pt))
                             # do not constrain the result type of transparent inline methods
                             True
                         else: constrainResult(mt, pt)
-                    else: constrainResult(mt, wildApprox(pt)) or meth.`is`(Transparent)
+                    else:
+                        # Best-effort to fix https://github.com/scala/scala3/issues/9685 in the 3.3.x series
+                        # while preserving source compatibility as much as possible
+                        constrainResult(mt, wildApprox(pt)) or meth.`is`(Transparent)
                 else: constrainResult(mt, pt)
-            # Best-effort to fix https://github.com/scala/scala3/issues/9685 in the 3.3.x series
-            # while preserving source compatibility as much as possible
         end constrainResult
     end Compatibility
 
@@ -171,12 +172,13 @@ fits the given expected result type."""
                 case _: False
 
             match ignored:
-            # Non-implicit methods that take at least one parameter don't match ignored
-            # selection protos unless the selection is via `apply`. This is because a
-            # match of a different selection would require an eta expansion _and_ an
-            # implicit conversion, which is not allowed. So the prototype would not
-            # match even if implicit conversions were present. Test case: i23773a.scala.
-            case (ignored: SelectionProto) if ignored.name != nme.apply: not takesParams(tp1.widen)
+            case (ignored: SelectionProto) if ignored.name != nme.apply:
+                # Non-implicit methods that take at least one parameter don't match ignored
+                # selection protos unless the selection is via `apply`. This is because a
+                # match of a different selection would require an eta expansion _and_ an
+                # implicit conversion, which is not allowed. So the prototype would not
+                # match even if implicit conversions were present. Test case: i23773a.scala.
+                not takesParams(tp1.widen)
             case _: True
 
         def wasDeepened: Boolean = myWasDeepened
@@ -236,17 +238,18 @@ cannot compute a non-trivial upper approximation? This is the case if:
                     # Note: can't use `m.info` here because if `m` is a method, `m.info`
                     #       loses knowledge about `m`'s default arguments.
                     mbr.hasAltWithInline(qualifies)
-                except TypeError as ex: False
-        # A scenario where this can happen is in pos/15673.scala:
-        # We have a type `CC[A]#C` where `CC`'s upper bound is `[X] => Any`, but
-        # the current constraint stipulates CC <: SeqOps[...], where `SeqOps` defines
-        # the `C` parameter. We try to resolve this using `argDenot` but `argDenot`
-        # consults the base type of `CC`, which is not `SeqOps`, so it does not
-        # find a corresponding argument. In fact, `argDenot` is not allowed to
-        # consult short-lived things like the current constraint, so it has no other
-        # choice. The problem will be healed later, when normal selection fails
-        # and we try to instantiate type variables to compensate. But we have to make
-        # sure we do not issue a type error before we get there.
+                except TypeError as ex:
+                    # A scenario where this can happen is in pos/15673.scala:
+                    # We have a type `CC[A]#C` where `CC`'s upper bound is `[X] => Any`, but
+                    # the current constraint stipulates CC <: SeqOps[...], where `SeqOps` defines
+                    # the `C` parameter. We try to resolve this using `argDenot` but `argDenot`
+                    # consults the base type of `CC`, which is not `SeqOps`, so it does not
+                    # find a corresponding argument. In fact, `argDenot` is not allowed to
+                    # consult short-lived things like the current constraint, so it has no other
+                    # choice. The problem will be healed later, when normal selection fails
+                    # and we try to instantiate type variables to compensate. But we have to make
+                    # sure we do not issue a type error before we get there.
+                    False
 
         def underlying(using Context): Type = WildcardType
 
@@ -721,8 +724,8 @@ for each parameter.
         val tvars = if addTypeVars: newTypeVars else: Nil
         TypeComparer.addToConstraint(added, tvars)
         val singletonRefs = preciseConstrainedRefs(added, singletonOnly = True)
-        # Constrain all type parameters [T: Singleton] to T <: Singleton
         for paramRef in added.paramRefs:
+            # Constrain all type parameters [T: Singleton] to T <: Singleton
             if singletonRefs.contains(paramRef): paramRef <:< defn.SingletonType
         (added, tvars)
     end constrained

@@ -609,7 +609,9 @@ extends MagicPrinterComments(sourceComments):
    *  fit on a single line.
    */
   private def rhsDoc(prefix: Doc, sep: String, body: Tree, leading: List[Doc] = Nil): Doc =
-    layoutRhs(prefix, sep, blockDoc(body, leading), isBlockLike(body))
+    if !isBlockLike(body) && hasOwnLineCommentBefore(body) then
+      layoutRhs(prefix, sep, Doc.lines(leading :+ statsDoc(body :: Nil)), isBlock = true)
+    else layoutRhs(prefix, sep, blockDoc(body, leading), isBlockLike(body))
 
   private def layoutRhs(prefix: Doc, sep: String, doc: Doc, isBlock: Boolean): Doc =
     if endsInSuite(prefix) then
@@ -623,8 +625,12 @@ extends MagicPrinterComments(sourceComments):
       if doc.isSingleLine && !isBlock && fits(inline) then inline
       else (prefix ~ s" $sep").block(doc)
 
-  /** `prefix: body` */
+  /** `prefix: body`. A body that is preceded by a comment on its own line is printed
+   *  as a statement on the next line, which receives the comment.
+   */
   private def suite(prefix: Doc, body: Tree): Doc =
+    if !isBlockLike(body) && hasOwnLineCommentBefore(body) then
+      return colon(prefix).block(statsDoc(body :: Nil))
     val doc = blockDoc(body)
     val inline = colon(prefix) ~ " " ~ doc
     if doc.isSingleLine && !isBlockLike(body) && fits(inline) then inline
@@ -1021,6 +1027,11 @@ extends MagicPrinterComments(sourceComments):
     val Apply(fn, args) = tree
     val fnDoc = fn match
       case Select(New(tpt), nme.CONSTRUCTOR) => Doc("new ") ~ typ(tpt)
+      case _: Apply if fromScala =>
+        // In `f {...} {...}`, the second argument list follows `.apply` on a
+        // continuation line
+        val doc = callDoc(fn)
+        if endsInSuite(doc) then doc.over(Doc(".apply")) else doc
       case _ => funDoc(fn)
     if args.isEmpty && isNewSelect(fn) then fnDoc
     else

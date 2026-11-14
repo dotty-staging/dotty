@@ -75,9 +75,9 @@ this phase, yet do not have matching types before erasure."""
         val opc =
             atPhase(thisPhase):
                 new OverridingPairs.Cursor(root):
-                    # Need to compute suparents before erasure to not filter out parents
-                    # that are bypassed with different types. See neg/11719a.scala.
                     override def isSubParent(parent: Symbol, bc: Symbol)(using Context) =
+                        # Need to compute suparents before erasure to not filter out parents
+                        # that are bypassed with different types. See neg/11719a.scala.
                         atPhase(elimRepeatedPhase.next)(super.isSubParent(parent, bc))
 
                     override def exclude(sym: Symbol) = not sym.`is`(Method) or sym.`is`(Bridge) or super.exclude(sym)

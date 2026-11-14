@@ -559,11 +559,12 @@ Invariant: outers are immutable and only set once"""
                             if obj.hasField(target): obj.field(target)
                             elif ref.isInstanceOf[Warm]:
                                 assert(obj.klass.isSubClass(target.owner))
-                                # possible for trait parameters
-                                # see tests/init/neg/trait2.scala
-                                #
-                                # return `Hot` here, errors are reported in checking `ThisRef`
-                                if target.`is`(Flags.ParamAccessor): Hot
+                                if target.`is`(Flags.ParamAccessor):
+                                    # possible for trait parameters
+                                    # see tests/init/neg/trait2.scala
+                                    #
+                                    # return `Hot` here, errors are reported in checking `ThisRef`
+                                    Hot
                                 elif target.hasSource:
                                     val rhs = target.defTree.asInstanceOf[ValOrDefDef].getRhs
                                     eval(rhs, ref, target.owner.asClass, cacheResult = True)
@@ -636,8 +637,10 @@ Invariant: outers are immutable and only set once"""
 
                     (errors, allArgsHot)
 
-                # methods of polyfun does not have denotation
-                def filterValue(value: Value): Value = if not meth.exists: value else: value.filterClass(meth.owner)
+                def filterValue(value: Value): Value =
+                    # methods of polyfun does not have denotation
+                    if not meth.exists: value else: value.filterClass(meth.owner)
+
                 # fast track if the current object is already initialized
                 if promoted.isCurrentObjectPromoted: Hot
                 elif isAlwaysSafe(meth): Hot
@@ -711,9 +714,9 @@ Invariant: outers are immutable and only set once"""
                                 Trace.position,
                             )
                             Hot
-                    # meth == NoSymbol for poly functions
-                    case Fun(body, thisV, klass):  # a call like `fun.tupled`
-                        if meth.name == nme.tupled: value
+                    case Fun(body, thisV, klass):
+                        # meth == NoSymbol for poly functions
+                        if meth.name == nme.tupled: value  # a call like `fun.tupled`
                         else:
                             promoteArgs()
                             eval(body, thisV, klass, cacheResult = True)
@@ -816,8 +819,9 @@ Invariant: outers are immutable and only set once"""
                         # widen the outer to finitize the domain
                         val outer =
                             match ref:
-                            # the widened warm object might not exist in the heap
-                            case Warm(_, _: Warm, _, _) as warm: warm.copy(outer = Cold).ensureObjectExistsAndPopulated()
+                            case Warm(_, _: Warm, _, _) as warm:
+                                # the widened warm object might not exist in the heap
+                                warm.copy(outer = Cold).ensureObjectExistsAndPopulated()
                             case _: ref
 
                         val argsWidened = args.map(_.value).widenArgs
@@ -1126,8 +1130,9 @@ The class to be checked must be an instantiable concrete class."""
 @param klass  The enclosing class where the expression `expr` is located."""
         val trace2 = trace.add(expr)
         match expr:
-        # TODO:  disallow `var x: T = _`
-        case Ident(nme.WILDCARD): Hot
+        case Ident(nme.WILDCARD):
+            # TODO:  disallow `var x: T = _`
+            Hot
         case Ident(name) as id if not id.symbol.`is`(Flags.Method):
             assert(name.isTermName, "type trees should not reach here")
             withTrace(trace2)(cases(expr.tpe, thisV, klass))
@@ -1149,9 +1154,10 @@ The class to be checked must be an instantiable concrete class."""
                     extendTrace(ref):
                         match thisTp:
                         case (thisTp: ThisType): cases(thisTp, thisV, klass)
-                        # Self-type annotation will generate an intersection type for `this`.
-                        # See examples/i17997.scala
-                        case AndType(thisTp: ThisType, _): cases(thisTp, thisV, klass)
+                        case AndType(thisTp: ThisType, _):
+                            # Self-type annotation will generate an intersection type for `this`.
+                            # See examples/i17997.scala
+                            cases(thisTp, thisV, klass)
                         case _:
                             report.warning("[Internal error] Unexpected type " + thisTp.show + ", trace:\n" + Trace.show, ref)
                             Hot
@@ -1234,14 +1240,17 @@ The class to be checked must be an instantiable concrete class."""
         case Inlined(call, bindings, expansion):
             eval(bindings, thisV, klass)
             withTrace(trace2)(eval(expansion, thisV, klass))
-        # possible in try/catch/finally, see tests/crash/i6914.scala
-        case Thicket(List()): Hot
-        # local val definition
-        case (vdef: ValDef): eval(vdef.getRhs, thisV, klass)
-        # local method
-        case (ddef: DefDef): Hot
-        # local type definition
+        case Thicket(List()):
+            # possible in try/catch/finally, see tests/crash/i6914.scala
+            Hot
+        case (vdef: ValDef):
+            # local val definition
+            eval(vdef.getRhs, thisV, klass)
+        case (ddef: DefDef):
+            # local method
+            Hot
         case (tdef: TypeDef):
+            # local type definition
             if tdef.isClassDef: Hot
             else:
                 checkTermUsage(tdef.rhs, thisV, klass)
@@ -1271,10 +1280,13 @@ The class to be checked must be an instantiable concrete class."""
                 else: cases(tmref.prefix, thisV, klass).select(tmref.symbol, receiver = tmref.prefix)
             case ThisType(tref) as tp:
                 val cls = tref.classSymbol.asClass
-                # O.this outside the body of the object O
-                if cls.isStaticOwner and not klass.isContainedIn(cls): Hot else: resolveThis(cls, thisV, klass)
-            # possible from checking effects of types
-            case (_: TermParamRef) | (_: RecThis): Hot
+                if cls.isStaticOwner and not klass.isContainedIn(cls):
+                    # O.this outside the body of the object O
+                    Hot
+                else: resolveThis(cls, thisV, klass)
+            case (_: TermParamRef) | (_: RecThis):
+                # possible from checking effects of types
+                Hot
             case _:
                 report.warning("[Internal error] unexpected type " + tp + Trace.show, Trace.position)
                 Hot

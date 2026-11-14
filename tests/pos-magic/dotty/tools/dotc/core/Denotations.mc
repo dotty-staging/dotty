@@ -616,8 +616,9 @@ different classes (see `matchesLoosely`)."""
                 try:
                     match sig.matchDegree(situated.signature):
                     case FullMatch: True
-                    # See comment in `matches`
-                    case MethodNotAMethodMatch: relaxed and not symbol.`is`(JavaDefined)
+                    case MethodNotAMethodMatch:
+                        # See comment in `matches`
+                        relaxed and not symbol.`is`(JavaDefined)
                     case ParamMatch: relaxed
                     case noMatch: False
                 except MissingType as ex: False
@@ -697,9 +698,9 @@ However, StaleSymbol error is not thrown in the following situations:
             match self:
             case (symd: SymDenotation):
                 if (stillValid(symd)): return updateValidity()
-                # New run might have fewer phases than old, so symbol might no longer be
-                # visible at all. TabCompleteTests have examples where this happens.
                 if acceptStale(symd) and symd.initial.validFor.firstPhaseId <= ctx.lastPhaseId:
+                    # New run might have fewer phases than old, so symbol might no longer be
+                    # visible at all. TabCompleteTests have examples where this happens.
                     return symd.currentSymbol.denot.orElse(symd).updateValidity()
             case _: ()
             if (not symbol.exists): return updateValidity()
@@ -832,10 +833,11 @@ is not retained in the result."""
                 cur
             end goBack
 
-            # can happen if we sit on a stale denotation which has been replaced
-            # wholesale by an installAfter; in this case, proceed to the next
-            # denotation and try again.
-            if valid == Nowhere: nextDefined
+            if valid == Nowhere:
+                # can happen if we sit on a stale denotation which has been replaced
+                # wholesale by an installAfter; in this case, proceed to the next
+                # denotation and try again.
+                nextDefined
             elif valid.runId != currentPeriod.runId: toNewRun
             elif currentPeriod > valid: goForward
             else: goBack
@@ -986,8 +988,9 @@ as seen from subclasses."""
                         elif thisLanguage.isJava and otherLanguage.isJava: False
                         elif thisLanguage.isJava: symbol.`is`(Method)
                         else: #[ otherLanguage.isJava ]# other.symbol.`is`(Method)
-                # The signatures do not tell us enough to be sure about matching
-                case ParamMatch: not ctx.erasedTypes and info.matches(other.info)
+                case ParamMatch:
+                    # The signatures do not tell us enough to be sure about matching
+                    not ctx.erasedTypes and info.matches(other.info)
                 case noMatch: False
         """`matches` without a target name check.
 
@@ -1037,9 +1040,10 @@ bridge to make this work at runtime."""
 As a performance hack, we might reuse an existing SymDenotation,
 instead of creating a new denotation with a given `prefix`,
 see `Config.reuseSymDenotations`."""
-                # For opaque types, the prefix is used in `ElimOpaques#transform`,
-                # without this i7159.scala would fail when compiled from tasty.
-                def needsPrefix = symbol.`is`(Opaque)
+                def needsPrefix =
+                    # For opaque types, the prefix is used in `ElimOpaques#transform`,
+                    # without this i7159.scala would fail when compiled from tasty.
+                    symbol.`is`(Opaque)
                 """Do we need to return a denotation with a prefix set?"""
 
                 val derivedInfo = info.asSeenFrom(pre, owner)
@@ -1249,8 +1253,11 @@ or a MissingRef or NoQualifyingRef instance, if it does not exist.
 if generateStubs is set, generates stubs for missing top-level symbols"""
         def select(prefix: Denotation, selector: Name): Denotation =
             val owner = prefix.disambiguate(_.info.isParameterless)
-            # if the scala package is missing, the stdlib must be missing
-            def isPackageFromCoreLibMissing: Boolean = owner.symbol == defn.RootClass and selector == nme.scala
+
+            def isPackageFromCoreLibMissing: Boolean =
+                # if the scala package is missing, the stdlib must be missing
+                owner.symbol == defn.RootClass and selector == nme.scala
+
             if (owner.exists):
                 val result = if (isPackage): owner.info.decl(selector) else: owner.info.member(selector)
                 if (result.exists): result

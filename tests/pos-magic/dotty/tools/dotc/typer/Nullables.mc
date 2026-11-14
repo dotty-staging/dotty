@@ -305,8 +305,9 @@ if (x != null) {
                 val fnInfo = fn.notNullInfo
                 argsInfo.foldLeft(fnInfo)(_.seq(_))
             case TypeApply(fn, _): fn.notNullInfo
-            # Other cases are handled specially in typer.
-            case _: NotNullInfo.empty
+            case _:
+                # Other cases are handled specially in typer.
+                NotNullInfo.empty
 
         #[ The nullability info of `tree` ]#
         def notNullInfo(using Context): NotNullInfo =
@@ -399,14 +400,15 @@ The following operations lead to nullability info being recorded:
                 nnInfo :=
                     nnInfo.seq:
                         val rhstp = tree.rhs.typeOpt
-                        # If the type of rhs is nullable (`T|Null` or `Null`), then the nullability of the
-                        # lhs variable is no longer trackable. We don't need to check whether the type `T`
-                        # is correct here, as typer will check it.
-
-                        # If the initial type is nullable and the assigned value is non-null,
-                        # we add it to the NotNull.
-                        if rhstp.isNullType or rhstp.isNullableUnion: NotNullInfo(Set(), Set(ref))
-                        else: NotNullInfo(Set(ref), Set())
+                        if rhstp.isNullType or rhstp.isNullableUnion:
+                            # If the type of rhs is nullable (`T|Null` or `Null`), then the nullability of the
+                            # lhs variable is no longer trackable. We don't need to check whether the type `T`
+                            # is correct here, as typer will check it.
+                            NotNullInfo(Set(), Set(ref))
+                        else:
+                            # If the initial type is nullable and the assigned value is non-null,
+                            # we add it to the NotNull.
+                            NotNullInfo(Set(ref), Set())
             case _: ()
             tree.withNotNullInfo(nnInfo)
 
@@ -526,10 +528,11 @@ refined analysis:
                             dropped := True
                             transform(t0)
                         case (t: ValDef) if not t.symbol.`is`(Lazy): super.transform(t)
-                        # stop here since embedded references to mutable variables would be
-                        # out of order, so they would not asserted ot be not-null anyway.
-                        # @see Nullables.usedOutOfOrder
-                        case (t: MemberDef): t
+                        case (t: MemberDef):
+                            # stop here since embedded references to mutable variables would be
+                            # out of order, so they would not asserted ot be not-null anyway.
+                            # @see Nullables.usedOutOfOrder
+                            t
                         case _: super.transform(t)
 
                 object retyper extends ReTyper:

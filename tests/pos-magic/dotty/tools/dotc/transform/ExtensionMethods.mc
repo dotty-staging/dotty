@@ -150,11 +150,12 @@ that will be moved to the companion object."""
 
     # todo: check that when transformation finished map is empty
 
-    #[ This is currently redundant since value classes may not
-       wrap over other value classes anyway.
-      checkNonCyclic(ctx.owner.pos, Set(), ctx.owner) ]#
     override def transformTemplate(tree: tpd.Template)(using Context): tpd.Tree =
-        if isDerivedValueClass(ctx.owner): tree
+        if isDerivedValueClass(ctx.owner):
+            #[ This is currently redundant since value classes may not
+               wrap over other value classes anyway.
+              checkNonCyclic(ctx.owner.pos, Set(), ctx.owner) ]#
+            tree
         elif ctx.owner.isStaticOwner:
             match extensionDefs.remove(tree.symbol.owner):
             case (defns: mutable.ListBuffer[Tree]) if defns.nonEmpty:
@@ -198,21 +199,22 @@ object ExtensionMethods:
             val candidates = companionInfo.decl(extensionName(imeth)).alternatives
 
             # See the documentation of `memberSignature` to understand why `.stripPoly.ensureMethodic` is needed here.
-
-            # imeth does not have a @targetName annotation, candidate should not have one either
-
-            # imeth has a @targetName annotation, candidate's target name must match
             def matches(candidate: SingleDenotation) =
-                FullParameterization.memberSignature(candidate.info) == imeth.info.stripPoly.ensureMethodic.signature
-                and (if imeth.targetName == imeth.name: candidate.symbol.targetName == candidate.symbol.name else: imeth.targetName == candidate.symbol.targetName)
+                FullParameterization.memberSignature(candidate.info) == imeth.info.stripPoly.ensureMethodic.signature and:
+                    if imeth.targetName == imeth.name:
+                        # imeth does not have a @targetName annotation, candidate should not have one either
+                        candidate.symbol.targetName == candidate.symbol.name
+                    else:
+                        # imeth has a @targetName annotation, candidate's target name must match
+                        imeth.targetName == candidate.symbol.targetName
 
             val matching = candidates.filter(matches)
             assert(
                 matching.nonEmpty,
                 i"no extension method found for:\n          |\n          |  {imeth}:{imeth.info.show} with signature {imeth.info.signature} in {companion.moduleClass}\n          |\n          | Candidates:\n          |\n          | {candidates.map(c => s"{c.name}:{c.info.show}").mkString("\n")}\n          |\n          | Candidates (signatures normalized):\n          |\n          | {candidates.map(c => s"{c.name}:{c.info.signature}:{FullParameterization.memberSignature(c.info)}").mkString("\n")}",
             )
-            # this case will report a "have the same erasure" error later at erasure phase
             if matching.tail.nonEmpty:
+                # this case will report a "have the same erasure" error later at erasure phase
                 report.log(i"multiple extension methods match {imeth}: {candidates.map(c => i"{c.name}:{c.info}")}")
             matching.head.symbol.asTerm
     """Return the extension method that corresponds to given instance method `meth`."""

@@ -622,27 +622,28 @@ of a parameterless method, map ResultCap instances in it to LocalCap instances""
 - marking as free the identifier with any selections or .rd
   modifiers implied by the expected type"""
             val sym = tree.symbol
-            # If ident refers to a parameterless method or lazy val, charge its cv to the environment.
-            # Lazy vals are like parameterless methods: accessing them may trigger initialization
-            # that uses captured references.
-            if sym.isOneOf(MethodOrLazy): includeCallCaptures(sym, sym.info, tree)
+            if sym.isOneOf(MethodOrLazy):
+                # If ident refers to a parameterless method or lazy val, charge its cv to the environment.
+                # Lazy vals are like parameterless methods: accessing them may trigger initialization
+                # that uses captured references.
+                includeCallCaptures(sym, sym.info, tree)
             # if it's a method in some enclosing scope the call captures already cover the use set
             # skipWeakOwner: Also exempt symbols in package objects of the source when referenced
             # from classes in the same source.
-
-            # Mark symbol as used
-            #  - as a path if it is a member of some tracked object
-            #  - by itself if it is not a method
             if sym.exists and not sym.`is`(Package) and not (sym.`is`(Method) and ctx.owner.isContainedIn(sym.owner.skipWeakOwner)):
+                # Mark symbol as used
+                #  - as a path if it is a member of some tracked object
+                #  - by itself if it is not a method
                 match tree.tpe.stripped:
                 case TermRef(prefix: (TermRef | ThisType), _) if prefix.isTracked:
                     markPathFree(prefix, PathSelectionProto(sym, pt, tree), tree)
                 case _: if not sym.`is`(Method): markPathFree(sym.termRef, pt, tree)
-            # When we have `var x: A^{c} = ...` where `x` is a local variable then
-            # when dereferencing `x` we also need to charge `c`.
-            # For fields it's not a problem since `c` would already have been
-            # charged for the prefix `p` in `p.x`.
-            if sym.isMutableVar and sym.owner.isTerm and pt != LhsProto: markFree(sym.info.captureSet, tree)
+            if sym.isMutableVar and sym.owner.isTerm and pt != LhsProto:
+                # When we have `var x: A^{c} = ...` where `x` is a local variable then
+                # when dereferencing `x` we also need to charge `c`.
+                # For fields it's not a problem since `c` would already have been
+                # charged for the prefix `p` in `p.x`.
+                markFree(sym.info.captureSet, tree)
             mapResultRoots(super.recheckIdent(tree, pt), tree)
 
         override def recheckThis(tree: This, pt: Type)(using Context): Type =
@@ -695,14 +696,14 @@ outcome of a `mightSubcapture` test. It picks `{f}` if it might subcapture Cr
 and picks Cr otherwise."""
             def disambiguate(denot: Denotation): Denotation =
                 match denot:
-                # This case can arise when we try to merge multiple types that have different
-                # capture sets on some part. For instance an asSeenFrom might produce
-                # a bi-mapped capture set arising from a substition. Applying the same substitution
-                # to the same type twice will nevertheless produce different capture sets which can
-                # lead to a failure in disambiguation since neither alternative is better than the
-                # other in a frozen constraint. An example test case is disambiguate-select.scala.
-                # We address the problem by disambiguating while ignoring all capture sets as a fallback.
                 case MultiDenotation(denot1, denot2):
+                    # This case can arise when we try to merge multiple types that have different
+                    # capture sets on some part. For instance an asSeenFrom might produce
+                    # a bi-mapped capture set arising from a substition. Applying the same substitution
+                    # to the same type twice will nevertheless produce different capture sets which can
+                    # lead to a failure in disambiguation since neither alternative is better than the
+                    # other in a frozen constraint. An example test case is disambiguate-select.scala.
+                    # We address the problem by disambiguating while ignoring all capture sets as a fallback.
                     withMode(Mode.IgnoreCaptures)(disambiguate(denot1).meet(disambiguate(denot2), qualType))
                 case _: denot
 
@@ -788,14 +789,14 @@ occurrences are replaced by LocalCap instances."""
 
         #[protected]# override def recheckApplication(tree: Apply, qualType: Type, funType: MethodType, argTypes: List[Type])(using Context): Type =
             "Map existential captures in result to a new local `any` and implement the\nfollowing rule:\n\nE |- q: Tq^Cq\nE |- q.f: Ta^Ca ->Cf Tr^Cr\nE |- a: Ta\n---------------------\nE |- f(a): Tr^C\n\nAny unboxing of function `f` would be charged to the environment of the function\nso they have to appear in Cq. Since any capabilities of the result of the\napplication must already be present in the application, an upper\napproximation of the result capture set is Cq \\union Ca, where `Ca`\nis the capture set of the argument.\nIf the approximation might subcapture the declared result Cr, we pick it for C\notherwise we pick Cr."
-            # Improve the argument types with which the method type is instantiated.
-            # If the rechecked argument type is an unboxed capturing type but the previous
-            # argument type is a singleton type, use the previous argument type instead.
-            # This makes sure path dependent types in the function result are still well-formed.
-            # An example is i25613.scala. See i16114.scala for an example why we have to
-            # exclude boxed capturing types because this might lose uses stemming from unboxing
-            # a function result.
             val instArgs =
+                # Improve the argument types with which the method type is instantiated.
+                # If the rechecked argument type is an unboxed capturing type but the previous
+                # argument type is a singleton type, use the previous argument type instead.
+                # This makes sure path dependent types in the function result are still well-formed.
+                # An example is i25613.scala. See i16114.scala for an example why we have to
+                # exclude boxed capturing types because this might lose uses stemming from unboxing
+                # a function result.
                 if argTypes.hasSameLengthAs(tree.args):
                     val argTypes1 =
                         argTypes.zipWithConserve(tree.args):
@@ -834,16 +835,16 @@ This means
  - if `sym` is a constructor, refine its type with `refineConstructorInstance`"""
             val ownType = if not mt.isResultDependent: mt.resType else: SubstParamsMap(mt, argTypes)(mt.resType)
             def instCls = ownType.finalResultType.classSymbol.asClass
-            # Refine primary constructor instance with a list of arguments of matching
-            # length that is constructed as follows:
-            #   - If the argument is for a primary constructor parameter named `x`
-            #     and there is a secondary constructor parameter carrying an
-            #     annotation `@caps.internal.paramAlias("x")`, pick the actual argument
-            #     in `argTypes` that corresponds to this secondary constructor parameter.
-            #     We assume there can be at most one such secondary constructor parameter.
-            #   - Otherwise the argument is NoType.
             if sym.needsResultRefinement: refineConstructorInstance(ownType, mt, argTypes, instCls)
             elif sym.isSecondaryConstructor:
+                # Refine primary constructor instance with a list of arguments of matching
+                # length that is constructed as follows:
+                #   - If the argument is for a primary constructor parameter named `x`
+                #     and there is a secondary constructor parameter carrying an
+                #     annotation `@caps.internal.paramAlias("x")`, pick the actual argument
+                #     in `argTypes` that corresponds to this secondary constructor parameter.
+                #     We assume there can be at most one such secondary constructor parameter.
+                #   - Otherwise the argument is NoType.
                 match instCls.primaryConstructor.info.stripPoly:
                 case (primaryMt: MethodType):
                     var aliasMap := Map.empty[Name, Type]
@@ -900,12 +901,13 @@ to tracked parameters, and the capture set implied by the fields of the class.""
 
             def augmentConstructorType(core: Type, initCs: CaptureSet): Type =
                 match core:
-                # more parameters to follow; augment result type
                 case (core: MethodType):
+                    # more parameters to follow; augment result type
                     core.derivedLambdaType(resType = augmentConstructorType(core.resType, initCs))
-                # can happen for curried constructors if instantiate of a previous step
-                # added capture set to result.
-                case CapturingType(parent, refs): augmentConstructorType(parent, initCs ++ refs)
+                case CapturingType(parent, refs):
+                    # can happen for curried constructors if instantiate of a previous step
+                    # added capture set to result.
+                    augmentConstructorType(parent, initCs ++ refs)
                 case _:
                     val (refined, cs) = addParamArgRefinements(core, initCs)
                     refined.capturing(cs)
@@ -1057,8 +1059,9 @@ and marking the `tp1` sets as solved."""
                     case defn.PolyFunctionOf(poly: PolyType):
                         assert(params.hasSameLengthAs(poly.paramInfos))
                         val resType = poly.instantiate(params.map(_.symbol.typeRef))
-                        # Polymorphic function without term parameters: `[T] => R`
-                        if paramss1.isEmpty: if resType.isValueType and not hasCapsetVars(resType): updateResult(resType)
+                        if paramss1.isEmpty:
+                            # Polymorphic function without term parameters: `[T] => R`
+                            if resType.isValueType and not hasCapsetVars(resType): updateResult(resType)
                         else: matchParamsAndResult(paramss1, resType)
                     case FunctionOrMethod(argTypes, resType):
                         assert(params.hasSameLengthAs(argTypes), i"{mdef} vs {pt}, {params}")
@@ -1071,18 +1074,19 @@ and marking the `tp1` sets as solved."""
                                     adoptCaptures(param.symbol.info, localArgType)
                                 case _: ()
                             # Propagate fully defined result types
-                            # Try to update the declared result type of the closure `mdef.tpt` with the expected
-                            # result type, in order to propagate constraints into the closure.
-                            # Note: We could use adoptCaptures instead, but this seems to give somewhat worse
-                            # error messages.
                             if resType.isValueType and not hasCapsetVars(resType):
+                                # Try to update the declared result type of the closure `mdef.tpt` with the expected
+                                # result type, in order to propagate constraints into the closure.
+                                # Note: We could use adoptCaptures instead, but this seems to give somewhat worse
+                                # error messages.
                                 match pt:
-                                # If mt is result dependent we could compensate this by
-                                # internalizing `resType.substParams(mt, params.tpes)`.
-                                # But this tends to give worse error messages, so we refrain
-                                # from doing that and don't update the local result type instead.
                                 case RefinedType(_, _, mt: MethodType):
-                                    if not mt.isResultDependent: updateResult(Internalize(mt)(resType))
+                                    if not mt.isResultDependent:
+                                        # If mt is result dependent we could compensate this by
+                                        # internalizing `resType.substParams(mt, params.tpes)`.
+                                        # But this tends to give worse error messages, so we refrain
+                                        # from doing that and don't update the local result type instead.
+                                        updateResult(Internalize(mt)(resType))
                                 case _: updateResult(resType)
                     case SAMType(mt1, _): matchParamsAndResult(paramss, mt1.derivedLambdaType(resType = WildcardType))
                     # We get failures in stdlib's JavaCollectionWrappers.scala when we
@@ -1189,17 +1193,19 @@ should be boxed."""
                 elif runInConstructor: pushConstructorEnv()
                 checkInferredResult(super.recheckValDef(tree, sym), tree)
             finally:
-                # Parameters with inferred types belong to anonymous methods. We need to wait
-                # for more info from the context, so we cannot interpolate. Note that we cannot
-                # expect to have all necessary info available at the point where the anonymous
-                # function is compiled since we do not propagate expected types into blocks.
-                if not sym.`is`(Param): interpolateIfInferred(tree.tpt, sym)
+                if not sym.`is`(Param):
+                    # Parameters with inferred types belong to anonymous methods. We need to wait
+                    # for more info from the context, so we cannot interpolate. Note that we cannot
+                    # expect to have all necessary info available at the point where the anonymous
+                    # function is compiled since we do not propagate expected types into blocks.
+                    interpolateIfInferred(tree.tpt, sym)
                 def declaredCaptures = tree.tpt.nuType.captureSet
                 curEnv := savedEnv
-                # External capabilities in field types are counted as capabilities of the class
-                # This is different from captureSetImpliedByFields since the latter produces
-                # LocalCaps from inside the class.
-                if runInConstructor and savedEnv.owner.isClass: markFree(declaredCaptures, tree, addUseInfo = False)
+                if runInConstructor and savedEnv.owner.isClass:
+                    # External capabilities in field types are counted as capabilities of the class
+                    # This is different from captureSetImpliedByFields since the latter produces
+                    # LocalCaps from inside the class.
+                    markFree(declaredCaptures, tree, addUseInfo = False)
                 if sym.owner.derivesFrom(defn.Caps_Classifier):
                     todoAtPostCheck += (() => checkFieldOfClassifiedClass(sym, declaredCaptures, sym.owner.asClass, tree.namePos))
 
@@ -1221,19 +1227,20 @@ should be boxed."""
 
                 try: checkInferredResult(super.recheckDefDef(tree, sym)(using bodyCtx), tree)
                 finally:
-                    # Anonymous functions propagate their type to the enclosing environment
-                    # so it is not in general sound to interpolate their types.
-
-                    # If the info has an `any` in its result, this would be propagated
-                    # into the function type tp ensure monotonicity. We should do this
-                    # only if the _body_ of the lambda has an `any` in its type, not
-                    # if the `any` just came from the expected type. So if there is an `any`
-                    # in the expected type we sharpen the declared type to be the body's type.
-                    # Why not sharpen unconditionally? This would also overwrite `fresh`
-                    # with the body's type, and thereby make it impossible to define lambdas
-                    # that return fresh results.
-                    if not sym.isAnonymousFunction: interpolateIfInferred(tree.tpt, sym)
-                    elif sym.info.hasCapInResult: tree.tpt.updNuType(tree.rhs.nuType)
+                    if not sym.isAnonymousFunction:
+                        # Anonymous functions propagate their type to the enclosing environment
+                        # so it is not in general sound to interpolate their types.
+                        interpolateIfInferred(tree.tpt, sym)
+                    elif sym.info.hasCapInResult:
+                        # If the info has an `any` in its result, this would be propagated
+                        # into the function type tp ensure monotonicity. We should do this
+                        # only if the _body_ of the lambda has an `any` in its type, not
+                        # if the `any` just came from the expected type. So if there is an `any`
+                        # in the expected type we sharpen the declared type to be the body's type.
+                        # Why not sharpen unconditionally? This would also overwrite `fresh`
+                        # with the body's type, and thereby make it impossible to define lambdas
+                        # that return fresh results.
+                        tree.tpt.updNuType(tree.rhs.nuType)
                     curEnv := saved
         """Recheck method definitions:
 - check body in a nested environment that tracks uses, in  a nested level,
@@ -1541,12 +1548,12 @@ its primary constructor instead."""
             new TypeAccumulator:
                 def apply(notes: List[Note], t: Type) =
                     match t:
-                    #[ val (origCore, kind) = original match
-                      case tp @ AnnotatedType(parent, ann) if ann.hasSymbol(defn.ReachCapabilityAnnot) =>
-                        (parent, " deep")
-                      case _ =>
-                        (original, "")]#
                     case CapturingType(t, CaptureSet.EmptyWithProvenance(ref, mapped)):
+                        #[ val (origCore, kind) = original match
+                          case tp @ AnnotatedType(parent, ann) if ann.hasSymbol(defn.ReachCapabilityAnnot) =>
+                            (parent, " deep")
+                          case _ =>
+                            (original, "")]#
                         Note(i"\n                   |\n                   |Note that a capability {ref} in a capture set appearing in contravariant position\n                   |was mapped to {mapped} which is not a capability. Therefore, it was under-approximated to the empty set.") :: notes
                     case _: foldOver(notes, t)
         """Addendas for error messages that show where we have under-approximated by
@@ -1600,8 +1607,9 @@ where local capture roots are instantiated to root variables."""
             val actualBoxed = adapt(actual1, expected1, tree)
             #println(i"check conforms $actualBoxed <<< $expected1")
 
-            # Only `addOuterRefs` when there is no box adaptation
-            if actualBoxed `eq` actual: expected1 := addOuterRefs(expected1, actual, tree.srcPos)
+            if actualBoxed `eq` actual:
+                # Only `addOuterRefs` when there is no box adaptation
+                expected1 := addOuterRefs(expected1, actual, tree.srcPos)
 
             def nestedLambdas(mdef: DefDef): List[Symbol] =
                 mdef.symbol :: mdef.rhs.matchWith:
@@ -1824,9 +1832,9 @@ that we needed to be subsumed by `Cls.this`."""
                     if reduced.exists:
                         val adapted = recur(reduced, expected, covariant)
                         return if adapted `eq` reduced: actual else: adapted
-                # Pull out capture sets of intersections, so that they can be unboxed.
-                # E.g. `box () ->{x} Unit & box () ->{y} Unit` arises from instantiating `T & U`.
                 case AndType(CapturingType(parent1, refs1) as tp1, CapturingType(parent2, refs2) as tp2) if tp1.isBoxed == tp2.isBoxed:
+                    # Pull out capture sets of intersections, so that they can be unboxed.
+                    # E.g. `box () ->{x} Unit & box () ->{y} Unit` arises from instantiating `T & U`.
                     return:
                         recur(CapturingType(AndType(parent1, parent2), refs1 ** refs2, tp1.isBoxed), expected, covariant)
                 case OrType(CapturingType(parent1, refs1) as tp1, CapturingType(parent2, refs2) as tp2) as actual if tp1.isBoxed == tp2.isBoxed:
@@ -1923,9 +1931,9 @@ LhsProto, or a singleton type, or a path selection with a stable value"""
         def adapt(actual: Type, expected: Type, tree: Tree)(using Context): Type =
             if noWiden(actual, expected) or tree.removeAttachment(NoWiden).isDefined:
                 match expected:
-                # actual is a singleton type and expected is of the form box x.type^cs.
-                # Convert actual to the same form.
                 case CapturingType(_, _) as expected if expected.isBoxed:
+                    # actual is a singleton type and expected is of the form box x.type^cs.
+                    # Convert actual to the same form.
                     actual.boxDeeply.showing(i"adapt single {actual} / {result} vs {expected}", capt)
                 case _: actual
             else:
@@ -1989,11 +1997,12 @@ LhsProto, or a singleton type, or a path selection with a stable value"""
                                             curEnv := Env(clazz, EnvKind.NestedInOwner, clazz.useSet, outer0 = curEnv)
                                             val adapted = adaptBoxed(memberTp, expected1, tree, covariant = True, alwaysConst = True)
                                             match memberTp:
-                                            # We remove the capture set resulted from box adaptation for method types,
-                                            # since class methods are always treated as pure, and their captured variables
-                                            # are charged to the capture set of the class (which is already done during
-                                            # box adaptation).
-                                            case (_: MethodType): adapted.stripCapturing
+                                            case (_: MethodType):
+                                                # We remove the capture set resulted from box adaptation for method types,
+                                                # since class methods are always treated as pure, and their captured variables
+                                                # are charged to the capture set of the class (which is already done during
+                                                # box adaptation).
+                                                adapted.stripCapturing
                                             case _: adapted
                                         finally: curEnv := saved
 
@@ -2099,9 +2108,9 @@ that joint and separate compilation give the same result."""
                             val selfType = root.asClass.classInfo.selfType
                             interpolate(selfType, root, startingVariance = -1)
                             match selfType:
-                            # Forbid inferred self types unless they are already implied by an explicit
-                            # self type in a parent.
                             case CapturingType(_, refs: CaptureSet.Var) if not root.isEffectivelySealed and not refs.isUniversal and not root.matchesExplicitRefsInBaseClass(refs):
+                                # Forbid inferred self types unless they are already implied by an explicit
+                                # self type in a parent.
                                 report.error(
                                     em"{root} needs an explicitly declared self type since its\n                        |inferred self type {selfType}\n                        |is not visible in other compilation units that define subclasses.",
                                     root.srcPos,
@@ -2190,12 +2199,12 @@ instead of errors we use assertions."""
                         case (c: LocalCap):
                             match c.origin:
                             case Origin.Parameter(param) if not param.isCapsetParam: badUseUnlessBoxed(c, param.owner)
-                            # Also covers class parameter fields, but only for uses inside the
-                            # class itself. This replaces the reach-capability era check that
-                            # `x*` of a field `x` may not leak into the class's capture scope.
-                            # Local vals are excluded, their roots may be used within their
-                            # scope (i26347).
                             case Origin.InDecl(sym, _) if not sym.isCapsetParam and (sym.`is`(Param) or sym.`is`(ParamAccessor) and env.owner.isContainedIn(sym.owner)):
+                                # Also covers class parameter fields, but only for uses inside the
+                                # class itself. This replaces the reach-capability era check that
+                                # `x*` of a field `x` may not leak into the class's capture scope.
+                                # Local vals are excluded, their roots may be used within their
+                                # scope (i26347).
                                 badUseUnlessBoxed(c, sym.owner)
                             case _: check(c.hiddenSet)
                         case _: ()

@@ -82,14 +82,16 @@ variables are not nullified either, `T` is as nullable as the type argument it i
             # annotation makes them nullable.
             val defaultMode = if isNullMarked(sym): NullMode.Skip else: NullMode.Default
 
-            # Don't nullify Given/implicit parameters
             val currentTypeMode =
+                # Don't nullify Given/implicit parameters
                 if sym.isOneOf(GivenOrImplicitVal) or hasNotNullAnnot(sym): NullMode.Skip
                 elif hasNullableAnnot(sym): NullMode.Explicit
                 else: defaultMode
 
-            # Don't nullify result type of constructors
-            val resultTypeMode = if sym.isConstructor: NullMode.Skip else: currentTypeMode
+            val resultTypeMode =
+                # Don't nullify result type of constructors
+                if sym.isConstructor: NullMode.Skip else: currentTypeMode
+
             ImplicitNullMap(javaDefined = sym.`is`(JavaDefined), defaultMode = defaultMode, state = NullMapState(resultTypeMode, currentTypeMode)):
                 tp
     """Transforms the type `tp` of a member `sym` that originates from a source without explicit nulls.
@@ -192,13 +194,13 @@ right places to make nullability explicit in a conservative way (without forcing
 
                     not isValueOrSpecialClass and (javaDefined or tp.symbol.isNullableClassAfterErasure)
                 case (tp: TypeParamRef): javaDefined
-                # We don't nullify varargs (repeated parameters) or tuple type at the top level.
-                # Example: if `setNames` is a Java method with signature `void setNames(String... names)`,
-                # then its Scala signature will be `def setNames(names: (String|Null)*): Unit`.
-                # This is because `setNames(null)` passes as argument a single-element array containing the value `null`,
-                # and not a `null` array. Only a flexible type can wrap a repeated parameter type, even if
-                # the array is annotated as nullable.
                 case (tp: AppliedType):
+                    # We don't nullify varargs (repeated parameters) or tuple type at the top level.
+                    # Example: if `setNames` is a Java method with signature `void setNames(String... names)`,
+                    # then its Scala signature will be `def setNames(names: (String|Null)*): Unit`.
+                    # This is because `setNames(null)` passes as argument a single-element array containing the value `null`,
+                    # and not a `null` array. Only a flexible type can wrap a repeated parameter type, even if
+                    # the array is annotated as nullable.
                     match tp.tycon:
                     case (tycon: TypeRef):
                         val isRepeatedParam = tycon.isRef(defn.RepeatedParamClass)
@@ -240,11 +242,12 @@ nullify only when we can recognize a concrete reference type or type parameters 
                     case FlexibleType(parent2a): FlexibleType(derivedAnnotatedType(tp, parent2a, tp.annot))
                     case OrNull(parent2a): OrNull(derivedAnnotatedType(tp, parent2a, tp.annot))
                     case _: derivedAnnotatedType(tp, parent2, tp.annot)
-            # A flexible type is already a fully-nullified result, so nullification must be
-            # idempotent on it: leave it unchanged. Without this case it would match the
-            # `AppliedType` case below (a flexible type is encoded as `AppliedType(FlexibleType, T)`)
-            # and get wrapped a second time, e.g. `(Array[T])?` becoming `((Array[T])?)?`.
-            case FlexibleType(_): tp
+            case FlexibleType(_):
+                # A flexible type is already a fully-nullified result, so nullification must be
+                # idempotent on it: leave it unchanged. Without this case it would match the
+                # `AppliedType` case below (a flexible type is encoded as `AppliedType(FlexibleType, T)`)
+                # and get wrapped a second time, e.g. `(Array[T])?` becoming `((Array[T])?)?`.
+                tp
             case AppliedType(tycon, targs) as appTp:
                 val savedState = state
                 # If Java-defined tycon, don't nullify outer level of type args (Java classes are fully nullified)
@@ -266,11 +269,11 @@ nullify only when we can recognize a concrete reference type or type parameters 
             case (tp: ExprType): mapOver(tp)
             case (tp: TypeAlias): mapOver(tp)
             case (tp: TypeBounds): mapOver(tp)
-            # For unions/intersections we recurse into both sides.
-            # If both sides are nullable, we only add `| Null` once.
-            # This keeps the result minimal and avoids duplicating `| Null`
-            # on both sides and at the outer level.
             case (tp: AndOrType):
+                # For unions/intersections we recurse into both sides.
+                # If both sides are nullable, we only add `| Null` once.
+                # This keeps the result minimal and avoids duplicating `| Null`
+                # on both sides and at the outer level.
                 match (self(tp.tp1), self(tp.tp2)):
                 case (FlexibleType(t1), FlexibleType(t2)) if ctx.flexibleTypes:
                     FlexibleType(derivedAndOrType(tp, t1, t2))
@@ -288,11 +291,12 @@ nullify only when we can recognize a concrete reference type or type parameters 
                 case FlexibleType(parent2a): FlexibleType(derivedRefinedType(tp, parent2a, refinedInfo2))
                 case OrNull(parent2a): OrNull(derivedRefinedType(tp, parent2a, refinedInfo2))
                 case _: derivedRefinedType(tp, parent2, refinedInfo2)
-            # In all other cases, return the type unchanged.
-            # In particular, if the type is a ConstantType, then we don't nullify it because it is the
-            # type of a final non-nullable field. We also deliberately do not attempt to nullify
-            # complex computed types such as match types here; those remain as-is to avoid forcing
-            # incomplete information during symbol construction.
-            case _: tp
+            case _:
+                # In all other cases, return the type unchanged.
+                # In particular, if the type is a ConstantType, then we don't nullify it because it is the
+                # type of a final non-nullable field. We also deliberately do not attempt to nullify
+                # complex computed types such as match types here; those remain as-is to avoid forcing
+                # incomplete information during symbol construction.
+                tp
         end apply
     end ImplicitNullMap

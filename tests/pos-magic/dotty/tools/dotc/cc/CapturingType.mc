@@ -36,8 +36,8 @@ boxing status is the same or if A is boxed."""
             parent
         else:
             match parent:
-            # <fluid> displaces existing capture sets whether boxed or not
             case CapturingType(parent1, refs1) as parent if refs == CaptureSet.Fluid:
+                # <fluid> displaces existing capture sets whether boxed or not
                 apply(parent1, refs, boxed)
             case CapturingType(parent1, refs1) as parent if boxed or not parent.isBoxed:
                 apply(parent1, refs ++ refs1, boxed)
@@ -58,21 +58,21 @@ Boxing status is returned separately by CaptureOps.isBoxed."""
         match tp:
         case AnnotatedType(parent, ann: CaptureAnnotation) if isCaptureCheckingOrSetup:
             Some((parent, ann.refs))
-        # There are some circumstances where we cannot map annotated types
-        # with retains annotations to capturing types, so this second recognizer
-        # path still has to exist. One example is when checking capture sets
-        # of dependent function type results for well-formedness. E.g. in
-        # `(x: C^{f}) -> () ->{x} Unit` we need to check that the capture set of
-        # `x` is not empty. We use the original, untransformed type for that
-        # since the transformed type already normalizes capture sets which would
-        # drop subsumed references. But the original type refers to the untransfomed
-        # type `C^{f}` which does not have a capture annotation yet. The transformed
-        # type would be in a copy of the dependent function type, but it is useless
-        # since we need to check the original reference.
-        #
-        # TODO In other situations we expect that the type is already transformed to a
-        # CapturingType and we should crash if this not the case.
         case AnnotatedType(parent, ann: RetainingAnnotation) if ann.isStrict and alsoRetains:
+            # There are some circumstances where we cannot map annotated types
+            # with retains annotations to capturing types, so this second recognizer
+            # path still has to exist. One example is when checking capture sets
+            # of dependent function type results for well-formedness. E.g. in
+            # `(x: C^{f}) -> () ->{x} Unit` we need to check that the capture set of
+            # `x` is not empty. We use the original, untransformed type for that
+            # since the transformed type already normalizes capture sets which would
+            # drop subsumed references. But the original type refers to the untransfomed
+            # type `C^{f}` which does not have a capture annotation yet. The transformed
+            # type would be in a copy of the dependent function type, but it is useless
+            # since we need to check the original reference.
+            #
+            # TODO In other situations we expect that the type is already transformed to a
+            # CapturingType and we should crash if this not the case.
             try: Some((parent, ann.toCaptureSet))
             except IllegalCaptureRef as ex: `None`
         case _: `None`

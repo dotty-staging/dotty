@@ -112,24 +112,24 @@ case class method if it clashes with a user-defined method?"""
 pushed to DerivedTypeTrees."""
             def completeConstructor(sym: Symbol) =
                 match sym.infoOrCompleter:
-                # An example, derived from tests/run/t6385.scala
-                #
-                #     class Test():
-                #       def t1: Foo = Foo(1)
-                #     final case class Foo(value: Int)
-                #
-                # Here's the sequence of events:
-                #  * The symbol for Foo.apply is forced to complete
-                #  * The symbol for the `value` parameter of the apply method is forced to complete
-                #  * Completing that value parameter requires typing its type, which is a DerivedTypeTrees,
-                #    which only types if it has an OriginalSymbol.
-                #  * So if the case class hasn't been completed, we need (at least) its constructor to be completed
-                #
-                # Test tests/neg/i9294.scala is an example of why isCompleting is necessary.
-                # Annotations are added while completing the constructor,
-                # so the back reference to foo reaches here which re-initiates the constructor completion.
-                # So we just skip, as completion is already being triggered.
                 case (completer: {{Namer#ClassCompleter}}) if not sym.isCompleting:
+                    # An example, derived from tests/run/t6385.scala
+                    #
+                    #     class Test():
+                    #       def t1: Foo = Foo(1)
+                    #     final case class Foo(value: Int)
+                    #
+                    # Here's the sequence of events:
+                    #  * The symbol for Foo.apply is forced to complete
+                    #  * The symbol for the `value` parameter of the apply method is forced to complete
+                    #  * Completing that value parameter requires typing its type, which is a DerivedTypeTrees,
+                    #    which only types if it has an OriginalSymbol.
+                    #  * So if the case class hasn't been completed, we need (at least) its constructor to be completed
+                    #
+                    # Test tests/neg/i9294.scala is an example of why isCompleting is necessary.
+                    # Annotations are added while completing the constructor,
+                    # so the back reference to foo reaches here which re-initiates the constructor completion.
+                    # So we just skip, as completion is already being triggered.
                     completer.completeConstructor(sym)
                 case _: ()
 
@@ -1131,12 +1131,14 @@ to:
                 for ts in leftParamAndTrailingUsing:
                     for t in ts: tt.traverse(t)
                 leftTyParamsAndLeadingUsing ::: rightTyParams ::: rightParam :: leftParamAndTrailingUsing ::: paramss
-            # no explicit value parameters, so not an infix operator.
             case ValDefs(vparam :: _) :: _:
-                if vparam.mods.`is`(Given): finish()
+                if vparam.mods.`is`(Given):
+                    # no explicit value parameters, so not an infix operator.
+                    finish()
                 else: finish("must start with a single parameter, consider a tupled parameter instead", mdef.srcPos)
-            # no value parameters, so not an infix operator.
-            case _: finish()
+            case _:
+                # no value parameters, so not an infix operator.
+                finish()
 
         cpy.DefDef(mdef)(name = normalizeName(mdef, mdef.tpt).asTermName, paramss = if mdef.name.isRightAssocOperatorName: rightAssocParams else: finish()).withMods:
             mdef.mods | ExtensionMethod
@@ -1946,10 +1948,10 @@ skipping elements that are not convertible."""
 
                         val pat =
                             gen.pat.matchWith:
-                                #[ The pattern case is a tupleXXL, because we have bound > 21 variables in the comprehension.
-                                 * In this case, we need to mark all the typed patterns as @unchecked, or get loads of warnings.
-                                 * Cf. warn test i23164.scala ]#
                                 case Tuple(pats) if pats.length > Definitions.MaxImplementedFunctionArity:
+                                    #[ The pattern case is a tupleXXL, because we have bound > 21 variables in the comprehension.
+                                     * In this case, we need to mark all the typed patterns as @unchecked, or get loads of warnings.
+                                     * Cf. warn test i23164.scala ]#
                                     Tuple:
                                         pats.map:
                                             case Bind(name, Typed(id, tpt) as tp) as t:

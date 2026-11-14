@@ -226,11 +226,12 @@ from TASTY."""
             progress.currentUnitCount := 0  # reset unit count in current (sub)phase
             progress.currentCompletedSubtraversalCount := 0  # reset subphase index to initial
             progress.seenPhaseCount += 1  # trace that we've seen a (sub)phase
-            # add an extra traversal now that we completed a (sub)phase
-
-            # no subphases were ran, remove traversals from expected total
-            if wasRan: progress.completedTraversalCount += 1
-            else: progress.totalTraversals -= currentPhase.traversals
+            if wasRan:
+                # add an extra traversal now that we completed a (sub)phase
+                progress.completedTraversalCount += 1
+            else:
+                # no subphases were ran, remove traversals from expected total
+                progress.totalTraversals -= currentPhase.traversals
 
     private def tryAdvanceSubPhase()(using Context): Unit =
         trackProgress: progress =>

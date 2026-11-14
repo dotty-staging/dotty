@@ -90,16 +90,16 @@ class GlobalOptimizer(callGraph: OptimizerCallGraph, classBTypeCache: ClassBType
             else:
                 s"\n           |Note that this callsite was itself inlined into {OptimizerUtils.methodSignature(callsite.callsiteClass.internalName, callsite.callsiteMethod)}\n           |by inlining the following methods:\n           |{chain.map(cs => OptimizerUtils.methodSignature(cs.callee.calleeDeclarationClass.internalName, cs.callee.callee)).mkString("  - ", "\n  - ", "")}".stripMargin
 
-        # First inline all requests that were initially collected. Then check methods that changed
-        # for more callsites to inline.
-        # Alternatively, we could find more callsites directly after inlining the initial requests
-        # of a method, before inlining into other methods. But that could cause work duplication. If
-        # a callee is inlined before the inliner has run on it, the inliner needs to do the work on
-        # both the callee and the cloned version(s).
-        # Exception: if, after inlining, `m` has instructions that would cause an IllegalAccessError,
-        # continue inlining into `m`. These instructions might get inlined as well, otherwise `m` is
-        # rolled back. This avoids cloning the illegal instructions in case `m` itself gets inlined.
         while (requests.nonEmpty or changedMethods.nonEmpty):
+            # First inline all requests that were initially collected. Then check methods that changed
+            # for more callsites to inline.
+            # Alternatively, we could find more callsites directly after inlining the initial requests
+            # of a method, before inlining into other methods. But that could cause work duplication. If
+            # a callee is inlined before the inliner has run on it, the inliner needs to do the work on
+            # both the callee and the cloned version(s).
+            # Exception: if, after inlining, `m` has instructions that would cause an IllegalAccessError,
+            # continue inlining into `m`. These instructions might get inlined as well, otherwise `m` is
+            # rolled back. This avoids cloning the illegal instructions in case `m` itself gets inlined.
             if (requests.nonEmpty and not changedMethodHasIllegalAccess):
                 val (method, rs) = requests.dequeue()
                 val state = inlinerState.getOrElseUpdate(method, new MethodInlinerState(settings.optLogInline))
@@ -219,8 +219,9 @@ class GlobalOptimizer(callGraph: OptimizerCallGraph, classBTypeCache: ClassBType
                     )
 
                 match state.illegalAccessInstructions.find(insn => newRequests.forall(_.callsite.callsiteInstruction != insn)):
-                # why prepend: see changedMethodHasIllegalAccess
-                case `None`: if (newRequests.nonEmpty): requests.prepend((method, newRequests))
+                case `None`:
+                    # why prepend: see changedMethodHasIllegalAccess
+                    if (newRequests.nonEmpty): requests.prepend((method, newRequests))
                 case Some(notInlinedIllegalInsn):
                     state.undoLog.foreach(_.rollback())
                     match state.rootInlinedCallsiteWithWarning(notInlinedIllegalInsn, returnForwarderIfNoOther = True):
@@ -239,8 +240,9 @@ class GlobalOptimizer(callGraph: OptimizerCallGraph, classBTypeCache: ClassBType
                                     OptimizerUtils.siteString(callsite.callsiteClass.internalName, callsite.callsiteMethod.name),
                                     callsite.callsitePosition,
                                 )
-                    # TODO: replace by dev warning after testing
-                    case _: assert(False, "should not happen")
+                    case _:
+                        # TODO: replace by dev warning after testing
+                        assert(False, "should not happen")
                 changedMethodHasIllegalAccess := False
         overallChangedMethods
 
@@ -287,8 +289,8 @@ Once these leaves are inlined, the successive elements will be leaves, etc."""
             val result = new mutable.ListBuffer[(MethodNode, List[InlineRequest])]
             var currentMethod: MethodNode | Null := None
             val currentMethodRequests = mutable.ListBuffer.empty[InlineRequest]
-            # is there a chain of inlining requests that would inline the callsite method into the callee?
             for r in requests:
+                # is there a chain of inlining requests that would inline the callsite method into the callee?
                 if (isReachable(r.callsite.callee.callee, r.callsite.callsiteMethod)): elided += r
                 else:
                     val m = r.callsite.callsiteMethod
@@ -481,9 +483,10 @@ Preconditions:
             match BCodeUtils.previousLineNumber(callsite.callsiteInstruction):
             case Some(line):
                 match BCodeUtils.nextExecutableInstruction(callsite.callsiteInstruction).flatMap(BCodeUtils.previousLineNumber):
-                # SD-479 code follows on the same line, restore the line number
                 case Some(line1):
-                    if (line == line1): clonedInstructions.add(new LineNumberNode(line, postCallLabel))
+                    if (line == line1):
+                        # SD-479 code follows on the same line, restore the line number
+                        clonedInstructions.add(new LineNumberNode(line, postCallLabel))
                 case `None`: ()
             case `None`: ()
         # replace xRETURNs:
@@ -580,17 +583,18 @@ Preconditions:
             MethodMax.maxStack(callee) + callsite.callsiteStackHeight - numStoredArgs
 
         val stackHeightAtNullCheck =
-            # When adding a null check for the receiver, a DUP is inserted, which might cause a new maxStack.
-            # If the callsite has other argument values than the receiver on the stack, these are pop'ed
-            # and stored into locals before the null check, so in that case the maxStack doesn't grow.
-
-            # after the return value is loaded, local variables and the return local variable are
-            # nulled out, which means `null` is loaded to the stack. the max stack height is the
-            # callsite stack height +1 (receiver consumed, result produced, null loaded), but +2
-            # for static calls
             val stackSlotForNullCheck =
-                if (not skipReceiverNullCheck and calleeParamTypes.isEmpty): 1
-                elif (hasNullOutInsn): if (isStatic): 2 else: 1
+                if (not skipReceiverNullCheck and calleeParamTypes.isEmpty):
+                    # When adding a null check for the receiver, a DUP is inserted, which might cause a new maxStack.
+                    # If the callsite has other argument values than the receiver on the stack, these are pop'ed
+                    # and stored into locals before the null check, so in that case the maxStack doesn't grow.
+                    1
+                elif (hasNullOutInsn):
+                    # after the return value is loaded, local variables and the return local variable are
+                    # nulled out, which means `null` is loaded to the stack. the max stack height is the
+                    # callsite stack height +1 (receiver consumed, result produced, null loaded), but +2
+                    # for static calls
+                    if (isStatic): 2 else: 1
                 else: 0
 
             callsite.callsiteStackHeight + stackSlotForNullCheck
@@ -754,8 +758,9 @@ Returns
                             val res =
                                 Inliner.memberIsAccessible(fieldNode.access, fieldDeclClass, fieldRefClass, destinationClass)
 
-                            # ensure the result ClassBType is cached (for stack map frame calculation)
-                            if res: bTypesFromClassfile.bTypeForDescriptorFromClassfile(desc)
+                            if res:
+                                # ensure the result ClassBType is cached (for stack map frame calculation)
+                                bTypesFromClassfile.bTypeForDescriptorFromClassfile(desc)
                             res
 
         def isAccessibleMethod(owner: String, name: String, desc: String, descToLoad: => String | Null = None, isInvokeSpecial: Boolean = False): Either[OptimizerWarning, Boolean] =
@@ -763,10 +768,10 @@ Returns
                 for (methodNode, methodDeclClassNode) in byteCodeRepository.methodNode(methodRefClass.internalName, name, desc):
                     for methodDeclClass in bTypesFromClassfile.classBTypeFromParsedClassfile(methodDeclClassNode):
                         yield:
-                            # invokespecial is used for private method calls, super calls and instance constructor calls.
-                            # private method and super calls can only be inlined into the same class.
                             val res =
                                 if isInvokeSpecial and name != BCodeUtils.INSTANCE_CONSTRUCTOR_NAME:
+                                    # invokespecial is used for private method calls, super calls and instance constructor calls.
+                                    # private method and super calls can only be inlined into the same class.
                                     destinationClass == calleeDeclarationClass
                                 else:
                                     #[ INVOKEVIRTUAL, INVOKESTATIC, INVOKEINTERFACE and INVOKESPECIAL of constructors ]# Inliner.memberIsAccessible(methodNode.access, methodDeclClass, methodRefClass, destinationClass)
@@ -790,14 +795,14 @@ Returns
         ]#
         def isLegal(instruction: AbstractInsnNode): Either[OptimizerWarning, Boolean] =
             match instruction:
-            # NEW, ANEWARRAY, CHECKCAST or INSTANCEOF. For these instructions, the reference
-            # "must be a symbolic reference to a class, array, or interface type" (JVMS 6), so
-            # it can be an internal name, or a full array descriptor.
             case (ti: TypeInsnNode):
+                # NEW, ANEWARRAY, CHECKCAST or INSTANCEOF. For these instructions, the reference
+                # "must be a symbolic reference to a class, array, or interface type" (JVMS 6), so
+                # it can be an internal name, or a full array descriptor.
                 bTypesFromClassfile.bTypeForDescriptorOrInternalNameFromClassfile(ti.desc).map:
                     Inliner.classIsAccessible(_, destinationClass)
-            # "a symbolic reference to a class, array, or interface type"
             case (ma: MultiANewArrayInsnNode):
+                # "a symbolic reference to a class, array, or interface type"
                 bTypesFromClassfile.bTypeForDescriptorOrInternalNameFromClassfile(ma.desc).map:
                     Inliner.classIsAccessible(_, destinationClass)
             case (fi: FieldInsnNode):
@@ -823,56 +828,57 @@ Returns
                             Type.getReturnType(mi.desc).getDescriptor,
                             mi.getOpcode == Opcodes.INVOKESPECIAL,
                         )
-            # Within the same class, any indy instruction can be inlined. Since that class is currently
-            # being emitted, we don't need to worry about caching BTypes (for stack map frame calculation).
-            # The necessary BTypes were cached during code gen.
-            case (_: InvokeDynamicInsnNode) if destinationClass == calleeDeclarationClass: Right(True)
+            case (_: InvokeDynamicInsnNode) if destinationClass == calleeDeclarationClass:
+                # Within the same class, any indy instruction can be inlined. Since that class is currently
+                # being emitted, we don't need to worry about caching BTypes (for stack map frame calculation).
+                # The necessary BTypes were cached during code gen.
+                Right(True)
             # does the InvokeDynamicInsnNode call LambdaMetaFactory?
-            # an indy instr points to a "call site specifier" (CSP) [1]
-            #  - a reference to a bootstrap method [2]
-            #    - bootstrap method name
-            #    - references to constant arguments, which can be:
-            #      - constant (string, long, int, float, double)
-            #      - class
-            #      - method type (without name)
-            #      - method handle
-            #  - a method name+type
-            #
-            # execution [3]
-            #  - resolve the CSP, yielding the bootstrap method handle, the static args and the name+type
-            #    - resolution entails accessibility checking [4]
-            #  - execute the `invoke` method of the bootstrap method handle (which is signature polymorphic, check its javadoc)
-            #    - the descriptor for the call is made up from the actual arguments on the stack:
-            #      - the first parameters are "MethodHandles.Lookup, String, MethodType", then the types of the constant arguments,
-            #      - the return type is CallSite
-            #    - the values for the call are
-            #      - the bootstrap method handle of the CSP is the receiver
-            #      - the Lookup object for the class in which the callsite occurs (obtained as through calling MethodHandles.lookup())
-            #      - the method name of the CSP
-            #      - the method type of the CSP
-            #      - the constants of the CSP (primitives are not boxed)
-            #  - the resulting `CallSite` object
-            #    - has as `type` the method type of the CSP
-            #    - is popped from the operand stack
-            #  - the `invokeExact` method (signature polymorphic!) of the `target` method handle of the CallSite is invoked
-            #    - the method descriptor is that of the CSP
-            #    - the receiver is the target of the CallSite
-            #    - the other argument values are those that were on the operand stack at the indy instruction (indyLambda: the captured values)
-            #
-            # [1] https://docs.oracle.com/javase/specs/jvms/se8/html/jvms-4.html#jvms-4.4.10
-            # [2] https://docs.oracle.com/javase/specs/jvms/se8/html/jvms-4.html#jvms-4.7.23
-            # [3] https://docs.oracle.com/javase/specs/jvms/se8/html/jvms-6.html#jvms-6.5.invokedynamic
-            # [4] https://docs.oracle.com/javase/specs/jvms/se8/html/jvms-5.html#jvms-5.4.3
-
-            # We cannot generically check if an `invokedynamic` instruction can be safely inlined into
-            # a different class, that depends on the bootstrap method. The Lookup object passed to the
-            # bootstrap method is a capability to access private members of the callsite class. We can
-            # only move the invokedynamic to a new class if we know that the bootstrap method doesn't
-            # use this capability for otherwise non-accessible members.
-            # In the case of indyLambda, it depends on the visibility of the implMethod handle. If
-            # the implMethod is public, lambdaMetaFactory doesn't use the Lookup object's extended
-            # capability, and we can safely inline the instruction into a different class.
             case LambdaMetaFactoryCall(indy, _, implMethod, _, _):
+                # an indy instr points to a "call site specifier" (CSP) [1]
+                #  - a reference to a bootstrap method [2]
+                #    - bootstrap method name
+                #    - references to constant arguments, which can be:
+                #      - constant (string, long, int, float, double)
+                #      - class
+                #      - method type (without name)
+                #      - method handle
+                #  - a method name+type
+                #
+                # execution [3]
+                #  - resolve the CSP, yielding the bootstrap method handle, the static args and the name+type
+                #    - resolution entails accessibility checking [4]
+                #  - execute the `invoke` method of the bootstrap method handle (which is signature polymorphic, check its javadoc)
+                #    - the descriptor for the call is made up from the actual arguments on the stack:
+                #      - the first parameters are "MethodHandles.Lookup, String, MethodType", then the types of the constant arguments,
+                #      - the return type is CallSite
+                #    - the values for the call are
+                #      - the bootstrap method handle of the CSP is the receiver
+                #      - the Lookup object for the class in which the callsite occurs (obtained as through calling MethodHandles.lookup())
+                #      - the method name of the CSP
+                #      - the method type of the CSP
+                #      - the constants of the CSP (primitives are not boxed)
+                #  - the resulting `CallSite` object
+                #    - has as `type` the method type of the CSP
+                #    - is popped from the operand stack
+                #  - the `invokeExact` method (signature polymorphic!) of the `target` method handle of the CallSite is invoked
+                #    - the method descriptor is that of the CSP
+                #    - the receiver is the target of the CallSite
+                #    - the other argument values are those that were on the operand stack at the indy instruction (indyLambda: the captured values)
+                #
+                # [1] https://docs.oracle.com/javase/specs/jvms/se8/html/jvms-4.html#jvms-4.4.10
+                # [2] https://docs.oracle.com/javase/specs/jvms/se8/html/jvms-4.html#jvms-4.7.23
+                # [3] https://docs.oracle.com/javase/specs/jvms/se8/html/jvms-6.html#jvms-6.5.invokedynamic
+                # [4] https://docs.oracle.com/javase/specs/jvms/se8/html/jvms-5.html#jvms-5.4.3
+
+                # We cannot generically check if an `invokedynamic` instruction can be safely inlined into
+                # a different class, that depends on the bootstrap method. The Lookup object passed to the
+                # bootstrap method is a capability to access private members of the callsite class. We can
+                # only move the invokedynamic to a new class if we know that the bootstrap method doesn't
+                # use this capability for otherwise non-accessible members.
+                # In the case of indyLambda, it depends on the visibility of the implMethod handle. If
+                # the implMethod is public, lambdaMetaFactory doesn't use the Lookup object's extended
+                # capability, and we can safely inline the instruction into a different class.
                 isAccessibleMethod(
                     implMethod.getOwner,
                     implMethod.getName,

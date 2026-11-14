@@ -71,9 +71,10 @@ the Java Virtual Machine Specification, §4.3.4
             def isInterfaceOrTrait(sym: Symbol) = sym.`is`(PureInterface) or sym.`is`(Trait)
             val minParents = minimizeParents(cls, parents)
 
-            # java is unthrilled about seeing interfaces inherit from classes
             val validParents =
-                if sym0.enclosingClass.`is`(Trait): minParents `filter` (p => isInterfaceOrTrait(p.classSymbol))
+                if sym0.enclosingClass.`is`(Trait):
+                    # java is unthrilled about seeing interfaces inherit from classes
+                    minParents `filter` (p => isInterfaceOrTrait(p.classSymbol))
                 else: minParents
 
             # a signature should always start with a class
@@ -101,9 +102,10 @@ the Java Virtual Machine Specification, §4.3.4
             # In Java, intersections always erase to their first member, so put
             # whatever parent erases to the Scala intersection erasure first in the
             # signature.
-            # An initial ':' is needed if the intersection starts with an interface
-            # (cf https://docs.oracle.com/javase/specs/jvms/se8/html/jvms-4.html#jvms-TypeParameter)
-            if repr.classSymbol.`is`(Trait): builder.append(":")
+            if repr.classSymbol.`is`(Trait):
+                # An initial ':' is needed if the intersection starts with an interface
+                # (cf https://docs.oracle.com/javase/specs/jvms/se8/html/jvms-4.html#jvms-TypeParameter)
+                builder.append(":")
             boxedSig(repr)
             others.filter(_.classSymbol.`is`(Trait)).foreach: tp =>
                 builder.append(":")
@@ -179,19 +181,21 @@ of the intersection and the others."""
                     else: builder.append("*")
                 case (hkt: HKTypeLambda):
                     match hkt.resultType:
-                    # For unbounded arguments, instead of emitting `X<j.l.Object>`,
-                    # emit just `X` as a raw type if it's a class;
-                    # this helps with Java compat in cases where the exact generic arguments were erased
-
-                    # but if it's an HKT, we cannot represent that in a Java generic signature, so emit a wildcard
-
-                    # For bounded arguments, we can't translate it cleanly so emit an erased type
                     case (a: AppliedType):
                         if hkt.paramInfos.forall(i => i.lo.isNothingType and i.hi.isAny):
-                            if a.tycon.dealias.typeSymbol.isClass: jsig(a.tycon) else: builder.append("*")
-                        else: boxedSig(erasure(a.tycon))
-                    # value classes cannot appear as generic arguments
-                    case res: jsig(res, vcBoxing = ValueClassBoxing.Box)
+                            # For unbounded arguments, instead of emitting `X<j.l.Object>`,
+                            # emit just `X` as a raw type if it's a class;
+                            # this helps with Java compat in cases where the exact generic arguments were erased
+                            if a.tycon.dealias.typeSymbol.isClass: jsig(a.tycon)
+                            else:
+                                # but if it's an HKT, we cannot represent that in a Java generic signature, so emit a wildcard
+                                builder.append("*")
+                        else:
+                            # For bounded arguments, we can't translate it cleanly so emit an erased type
+                            boxedSig(erasure(a.tycon))
+                    case res:
+                        # value classes cannot appear as generic arguments
+                        jsig(res, vcBoxing = ValueClassBoxing.Box)
                 case _: boxedSig(tp.widenDealias.widenNullaryMethod)
                 # `tp` might be a singleton type referring to a getter.
                 # Hence the widenNullaryMethod.
@@ -249,19 +253,20 @@ of the intersection and the others."""
                     val name = sanitizeName(ref.paramName.lastPart)
                     val nameToUse = methodTypeParamRenaming.getOrElse(name, name)
                     typeParamSigWithName(nameToUse)
-            # If the type of a val is a TermRef to another val, generating the generic signature
-            # based on the underlying type will produce the type `scala.Function0<underlying>`
-            # The reason behind this is that during the `getters` phase, the same symbol will now
-            # refer to the getter where the type will be now `=> <underlying>`.
-            # Since the TermRef originally intended to capture the underlying type of a `val`,
-            # we recover that information by directly checking the resultType of the getter.
-            # See `tests/run/i24553.scala` for an example
             case (ref: TermRef) if ref.symbol.isGetter:
+                # If the type of a val is a TermRef to another val, generating the generic signature
+                # based on the underlying type will produce the type `scala.Function0<underlying>`
+                # The reason behind this is that during the `getters` phase, the same symbol will now
+                # refer to the getter where the type will be now `=> <underlying>`.
+                # Since the TermRef originally intended to capture the underlying type of a `val`,
+                # we recover that information by directly checking the resultType of the getter.
+                # See `tests/run/i24553.scala` for an example
                 jsig(ref.info.resultType, toplevel = toplevel, vcBoxing = vcBoxing)
-            # Singleton types like `x.type` need to be widened to their underlying type
-            # For example, `def identity[A](x: A): x.type` should have signature
-            # with return type `A` (not `java.lang.Object`)
-            case (ref: SingletonType): jsig(ref.underlying, toplevel = toplevel, vcBoxing = vcBoxing)
+            case (ref: SingletonType):
+                # Singleton types like `x.type` need to be widened to their underlying type
+                # For example, `def identity[A](x: A): x.type` should have signature
+                # with return type `A` (not `java.lang.Object`)
+                jsig(ref.underlying, toplevel = toplevel, vcBoxing = vcBoxing)
             case defn.ArrayOf(elemtp): arraySig(elemtp)
             case JavaArrayType(elemtp): arraySig(elemtp)
             case RefOrAppliedType(sym, pre, args):
@@ -332,10 +337,11 @@ of the intersection and the others."""
                 for vparam in vparams: jsig(vparam)
                 builder.append(")")
                 methodResultSig(rte)
-            # Special case for nullable union types whose underlying type is not a value class.
-            # For example, `T | Null` where `T` is a type parameter becomes `T` in the signature;
-            # `Int | Null` still becomes `Object`.
-            case OrNull(tp1) if not tp1.derivesFrom(defn.AnyValClass): jsig(tp1)
+            case OrNull(tp1) if not tp1.derivesFrom(defn.AnyValClass):
+                # Special case for nullable union types whose underlying type is not a value class.
+                # For example, `T | Null` where `T` is a type parameter becomes `T` in the signature;
+                # `Int | Null` still becomes `Object`.
+                jsig(tp1)
             case (tp: AndType):
                 # Only intersections appearing as the upper-bound of a type parameter
                 # can be preserved in generic signatures and those are already

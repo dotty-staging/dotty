@@ -37,12 +37,13 @@ class Synthesizer(typer: Typer)(using @constructorOnly c: Context):
         (formal, span) =>
             def instArg(tp: Type): Type =
                 match tp.dealias:
-                # Special case to avoid instantiating `Int & S` to `Int & Nothing` in
-                # i16328.scala. The intersection comes from an earlier instantiation
-                # to an upper bound.
-                # The dual situation with unions is harder to trigger because lower
-                # bounds are usually widened during instantiation.
-                case (tp: AndOrType) if tp.tp1 =:= tp.tp2: instArg(tp.tp1)
+                case (tp: AndOrType) if tp.tp1 =:= tp.tp2:
+                    # Special case to avoid instantiating `Int & S` to `Int & Nothing` in
+                    # i16328.scala. The intersection comes from an earlier instantiation
+                    # to an upper bound.
+                    # The dual situation with unions is harder to trigger because lower
+                    # bounds are usually widened during instantiation.
+                    instArg(tp.tp1)
                 case (tvar: TypeVar) if ctx.typerState.constraint.contains(tvar):
                     # If tvar has a lower or upper bound:
                     #   1. If the bound is not another type variable, use this as approximation.
@@ -109,8 +110,9 @@ class Synthesizer(typer: Typer)(using @constructorOnly c: Context):
                 val tp1 = fullyDefinedType(arg1, "TypeTest argument", srcPos)
                 val tp2 = fullyDefinedType(arg2, "TypeTest argument", srcPos).normalized
                 val sym2 = tp2.typeSymbol
-                # optimization when we know the typetest will always succeed
-                if tp1 <:< tp2: withNoErrors(ref(defn.TypeTestModule_identity).appliedToType(tp2).withSpan(span))
+                if tp1 <:< tp2:
+                    # optimization when we know the typetest will always succeed
+                    withNoErrors(ref(defn.TypeTestModule_identity).appliedToType(tp2).withSpan(span))
                 elif sym2 == defn.AnyValClass or sym2 == defn.AnyRefAlias or sym2 == defn.ObjectClass:
                     EmptyTreeNoError
                 else:
@@ -145,26 +147,27 @@ class Synthesizer(typer: Typer)(using @constructorOnly c: Context):
                 def functionTypeEqual(baseFun: Type, actualArgs: List[Type], actualRet: Type, expected: Type) =
                     expected =:= defn.FunctionNOf(actualArgs, actualRet, defn.isContextFunctionType(baseFun))
 
-                # TupledFunction[(...) => R, ?]
                 val arity: Int =
                     if defn.isFunctionNType(fun):
+                        # TupledFunction[(...) => R, ?]
                         match fun.functionArgInfos:
-                        # TupledFunction[(...funArgs...) => funRet, ?]
                         case funArgs :+ funRet if functionTypeEqual(fun, defn.tupleType(funArgs) :: Nil, funRet, tupled):
+                            # TupledFunction[(...funArgs...) => funRet, ?]
                             funArgs.size
                         case _: -1
                     elif defn.isFunctionNType(tupled):
-                        match tupled.functionArgInfos:
                         # TupledFunction[?, (...) => R]
-
+                        match tupled.functionArgInfos:
                         case tupledArgs :: funRet :: Nil:
                             match tupledArgs.tupleElementTypes:
-                            # TupledFunction[?, ((...funArgs...)) => funRet]
-                            case Some(funArgs) if functionTypeEqual(tupled, funArgs, funRet, fun): funArgs.size
+                            case Some(funArgs) if functionTypeEqual(tupled, funArgs, funRet, fun):
+                                # TupledFunction[?, ((...funArgs...)) => funRet]
+                                funArgs.size
                             case _: -1
                         case _: -1
-                    else: -1
-                # TupledFunction[?, ?]
+                    else:
+                        # TupledFunction[?, ?]
+                        -1
 
                 if arity == -1: EmptyTreeNoError
                 elif arity <= Definitions.MaxImplementedFunctionArity:
@@ -393,8 +396,9 @@ a singleton enum case or a case object."""
                 match tp:
                 case AppliedType(tref: TypeRef, _) as tp if tref.symbol == defn.PairClass:
                     match tp.tupleElementTypes:
-                    # avoid type aliases for tuples
-                    case Some(types): Right(MirrorSource.GenericTuple(types))
+                    case Some(types):
+                        # avoid type aliases for tuples
+                        Right(MirrorSource.GenericTuple(types))
                     case _: reduce(tp.underlying)
                 case defn.NamedTupleDirect(_, _):
                     Right(MirrorSource.NamedTuple(tp.namedTupleElementTypes(derived = False)))
@@ -806,8 +810,13 @@ There are some differences to `ClassTag`,
                     case _: tp.baseType(cls)
 
                 val base = baseWithRefinements(formal)
-                # With the subtype test we enforce that the searched type `formal` is of the right form
-                val result = if (base <:< formal.widenExpr): handler(base, span) else: EmptyTreeNoError
+
+                val result =
+                    if (base <:< formal.widenExpr):
+                        # With the subtype test we enforce that the searched type `formal` is of the right form
+                        handler(base, span)
+                    else: EmptyTreeNoError
+
                 orElse(result, recur(rest))
             case Nil: EmptyTreeNoError
 

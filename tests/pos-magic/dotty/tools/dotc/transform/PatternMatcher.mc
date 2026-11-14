@@ -40,11 +40,12 @@ where every pattern is an integer or string constant"""
         case Some(gadt): ctx.fresh.setGadtState(GadtState(gadt))
         case `None`: ctx
 
-    # A sub match in a case def body will be transformed when the outer match is processed.
-    # This assummes that no earlier miniphase needs sub matches to have been transformed before the outer match.
     override def transformMatch(tree: Match)(using Context): Tree =
         if (tree.isInstanceOf[InlineMatch]): tree
-        elif tree.isSubMatch: tree
+        elif tree.isSubMatch:
+            # A sub match in a case def body will be transformed when the outer match is processed.
+            # This assummes that no earlier miniphase needs sub matches to have been transformed before the outer match.
+            tree
         else:
             # check exhaustivity and unreachability
             val isExhaustive = SpaceEngine.checkMatch(tree)
@@ -384,9 +385,9 @@ generates code which is equivalent to:
                     and getOfGetMatch(unapp).tpe.widenDealias.isNamedTupleType
 
                 if (isSyntheticScala2Unapply(unapp.symbol) and caseAccessors.length == args.length and not wasUnaryNamedTupleSelectArgForNamedTuple):
-                    # If scrutinee is a named tuple, cast to underlying tuple, so that we can
-                    # continue to select with _1, _2, ...
                     def tupleSel(sym: Symbol) =
+                        # If scrutinee is a named tuple, cast to underlying tuple, so that we can
+                        # continue to select with _1, _2, ...
                         ref(scrutinee).ensureConforms(scrutinee.info.stripNamedTuple).select(sym)
 
                     val isGenericTuple =
@@ -488,11 +489,12 @@ generates code which is equivalent to:
                 # so we create a fake type test that will be emitted as `type test; body` instead of `if (type test) { body }`.
                 TestPlan(TypeTest(tpt, isTrusted(pat), elided = isDefinitelyCatchAll), scrutinee, tree.span, body)
             case UnApply(extractor, implicits, args):
-                # Generate a throwaway but type-correct plan.
-                # This plan will never execute because it'll be guarded by a `NonNullTest`.
-                # The cast is needed because under explicit nulls `Null` is not a `Throwable`.
                 val unappPlan =
-                    if (scrutinee.info.isBottomType): ResultPlan(tpd.Throw(tpd.nullLiteral.cast(defn.ThrowableType)))
+                    if (scrutinee.info.isBottomType):
+                        # Generate a throwaway but type-correct plan.
+                        # This plan will never execute because it'll be guarded by a `NonNullTest`.
+                        # The cast is needed because under explicit nulls `Null` is not a `Throwable`.
+                        ResultPlan(tpd.Throw(tpd.nullLiteral.cast(defn.ThrowableType)))
                     else:
                         def applyImplicits(acc: Tree, implicits: List[Tree], mt: Type): Tree =
                             match mt:
@@ -763,8 +765,9 @@ captures written in the source code, while identifying common subplans."""
 
                 override def apply(plan: SeqPlan): Plan =
                     val newHead = apply(plan.head)
-                    # If the head cannot fall through, the tail is dead code
-                    if (not canFallThrough(newHead)): newHead
+                    if (not canFallThrough(newHead)):
+                        # If the head cannot fall through, the tail is dead code
+                        newHead
                     else:
                         plan.head := newHead
                         plan.tail := apply(plan.tail)
@@ -886,8 +889,8 @@ plan and following onSuccess plans."""
 
             if (isSwitchableType(scrutinee.tpe)): recur(plan) else: Nil
 
-        # 1 because of the default case
         private def hasEnoughSwitchCases(cases: List[(List[Tree], Plan)], required: Int): Boolean =
+            # 1 because of the default case
             required <= 1 or:
                 match cases:
                 case (alts, _) :: cases1: hasEnoughSwitchCases(cases1, required - alts.size)

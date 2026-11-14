@@ -150,9 +150,10 @@ overriding = curEntry.sym"""
                         if overriding.owner != overridden.owner and matches(overriding, overridden):
                             visited += overridden
                             if not isHandledByParent(overriding, overridden): return
-                    except TypeError as ex: report.error(ex, base.srcPos)
-                    # See neg/i1750a for an example where a cyclic error can arise.
-                    # The root cause in this example is an illegal "override" of an inner trait
+                    except TypeError as ex:
+                        # See neg/i1750a for an example where a cyclic error can arise.
+                        # The root cause in this example is an illegal "override" of an inner trait
+                        report.error(ex, base.srcPos)
                 next()
         """@post
 hasNext    = there is another overriding pair

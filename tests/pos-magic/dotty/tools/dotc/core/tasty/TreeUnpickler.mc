@@ -198,8 +198,9 @@ in order not to confuse owner chains."""
                         goto(end)
                     else:
                         for i in 0 `until` nrefs: readNat()
-                        # a Bind is never the owner of anything, so we set `end = start`
-                        if (tag == BIND): buf += new OwnerTree(start, tag, fork, end = start)
+                        if (tag == BIND):
+                            # a Bind is never the owner of anything, so we set `end = start`
+                            buf += new OwnerTree(start, tag, fork, end = start)
                         scanTrees(buf, end)
                 elif (tag >= firstNatASTTreeTag):
                     readNat()
@@ -609,14 +610,14 @@ ReadPositions comes first, as sourceChangeContext needs it to find the source pa
             if sym.isOpaqueAlias: sym.setFlag(Deferred)
             val isScala2MacroDefinedInScala3 = flags.`is`(Macro, butNot = Inline) and flags.`is`(Erased)
             match ctx.owner:
-            # Enter all members of classes that are not Scala 2 macros.
-            #
-            # For `StringContext`, enter `s`, `f` and `raw`
-            # These definitions will be entered when defined in Scala 2. It is fine to enter them
-            # as they are intrinsic macros and are specially handled by the compiler.
-            # Dual macro definitions will not work on `StringContext` as we would enter the symbol twice.
-            # But dual macros will never be needed for those definitions due to their intinsic nature.
             case (cls: ClassSymbol) if not isScala2MacroDefinedInScala3 or cls == defn.StringContextClass:
+                # Enter all members of classes that are not Scala 2 macros.
+                #
+                # For `StringContext`, enter `s`, `f` and `raw`
+                # These definitions will be entered when defined in Scala 2. It is fine to enter them
+                # as they are intrinsic macros and are specially handled by the compiler.
+                # Dual macro definitions will not work on `StringContext` as we would enter the symbol twice.
+                # But dual macros will never be needed for those definitions due to their intinsic nature.
                 cls.enter(sym)
             case _: ()
             if (isClass):
@@ -824,10 +825,10 @@ or else read definition."""
 
             val localCtx = localContext(sym)
 
-            # The body of an inline method is stored in an annotation, so no need to unpickle it again
             def readRhs(using Context): LazyTree =
                 if (nothingButMods(end)): EmptyTree
                 elif sym.isInlineMethod and not sym.`is`(Deferred):
+                    # The body of an inline method is stored in an annotation, so no need to unpickle it again
                     new Trees.Lazy[Tree]:
                         def complete(using Context) = inlines.Inlines.bodyToInline(sym)
                 else: readLater(end, _.readTree())
@@ -971,7 +972,10 @@ of applications. This is necessary to make TreeUnpickler as lazy as Namer
 in this regard. See i16673 for a test case."""
 
         def readParents(withArgs: Boolean)(using Context): List[Tree] =
-            {{collectWhile({val tag = nextByte; tag != SELFDEF && tag != DEFDEF && tag != SPLITCLAUSE})}}:
+            collectWhile:
+                val tag = nextByte
+                tag != SELFDEF and tag != DEFDEF and tag != SPLITCLAUSE
+            .apply:
                 match nextUnsharedTag:
                 case APPLY | TYPEAPPLY | BLOCK:
                     if withArgs: readTree() else: InferredTypeTree().withType(readParentType())
@@ -981,11 +985,13 @@ in this regard. See i16673 for a test case."""
                  but skip constructor arguments. Return any trees that were partially
                  parsed in this way as InferredTypeTrees."""
 
-        # The stats of an inline trait are read eagerly (see `strictOrLazyStats`) and inlined into the
-        # classes extending it, so they need the same context as inline method bodies. The reader captures
-        # mode and source when it is created, so they must be set here.
         private def templateStatsContext(cls: ClassSymbol)(using Context): Context =
-            if cls.isInlineTrait: inlinedTreeContext(cls) else: ctx
+            if cls.isInlineTrait:
+                # The stats of an inline trait are read eagerly (see `strictOrLazyStats`) and inlined into the
+                # classes extending it, so they need the same context as inline method bodies. The reader captures
+                # mode and source when it is created, so they must be set here.
+                inlinedTreeContext(cls)
+            else: ctx
         """The context in which the template stats of `cls` are read."""
 
         private def readTemplate(using Context): Template =
@@ -1067,9 +1073,9 @@ in this regard. See i16673 for a test case."""
                     tpd.DefDef(ctorSym, EmptyTree).setDefTree  # fake primary constructor
                 else: readIndexedDef().asInstanceOf[DefDef]
 
-            # parents were not read fully, will need to be read again later on demand
             val mappedParents: LazyTreeList =
                 if parents.exists(_.isInstanceOf[InferredTypeTree]):
+                    # parents were not read fully, will need to be read again later on demand
                     new LazyReader(
                         parentReader,
                         localDummy,
@@ -1237,10 +1243,10 @@ in this regard. See i16673 for a test case."""
                         defn.FromJavaObjectSymbol.denot
                     else:
                         val qualType = qual.tpe.widenIfUnstable
-                        # #19951 Disregard the signature (or the absence thereof) for constructors of Java annotations
-                        # Note that Java annotations always have a single public constructor
-                        # They may have a PrivateLocal constructor if compiled from source in mixed compilation
                         if name == nme.CONSTRUCTOR and qualType.classSymbol.`is`(JavaAnnotation):
+                            # #19951 Disregard the signature (or the absence thereof) for constructors of Java annotations
+                            # Note that Java annotations always have a single public constructor
+                            # They may have a PrivateLocal constructor if compiled from source in mixed compilation
                             qualType.findMember(name, qualType, excluded = Private)
                         else: accessibleDenot(qualType, name, sig, target)
 
@@ -1293,18 +1299,20 @@ in this regard. See i16673 for a test case."""
                 else:
                     val fn1 =
                         match fn:
-                        # We thought we inserted a final `()` but hit a user-written `()` instead.
-                        # Remove the inserted `()`.
-                        case Apply(fn1, Nil) if fn.removeAttachment(InsertedApplyToNone).isDefined: fn1
+                        case Apply(fn1, Nil) if fn.removeAttachment(InsertedApplyToNone).isDefined:
+                            # We thought we inserted a final `()` but hit a user-written `()` instead.
+                            # Remove the inserted `()`.
+                            fn1
                         case _: fn
 
                     val res = tpd.Apply(fn1, args)
                     if fn.removeAttachment(SuppressedApplyToNone).isEmpty: res
                     else:
                         match res.tpe.widen:
-                        # Assume it's the final synthesized `()` parameter
                         case MethodType(params) as mt:
-                            if params.isEmpty: res.appliedToNone.withAttachment(InsertedApplyToNone, ())
+                            if params.isEmpty:
+                                # Assume it's the final synthesized `()` parameter
+                                res.appliedToNone.withAttachment(InsertedApplyToNone, ())
                             elif mt.isContextualMethod: res.withAttachment(SuppressedApplyToNone, ())
                             else: res
             """Adapt constructor calls for Java annot constructors and for the new scheme of `using` clauses.
@@ -1341,11 +1349,12 @@ use the new scheme, since they are reconstituted with normalizeIfConstructor."""
                         else: args
                     # fast path
 
-                    # fast path
-
-                    # Something's wrong anyway; don't touch anything
-                    if formalNames.isEmpty: args
-                    elif sizeCmp > 0: args
+                    if formalNames.isEmpty:
+                        # fast path
+                        args
+                    elif sizeCmp > 0:
+                        # Something's wrong anyway; don't touch anything
+                        args
                     elif args.exists(not _.isInstanceOf[NamedArg]):
                         # Pre 3.5 TASTy -- do our best, assuming that args match as a prefix of the formals
                         val prefixMatch =
@@ -1354,9 +1363,9 @@ use the new scheme, since they are reconstituted with normalizeIfConstructor."""
                                 case _: True
 
                         # If the prefix does not match, something's wrong; don't touch anything
-                        # Turn non-named args to named and extend with defaults
                         if not prefixMatch: args
                         else:
+                            # Turn non-named args to named and extend with defaults
                             extendOnly:
                                 args.lazyZip(formalNames).map:
                                     case (arg: NamedArg, _): arg
@@ -1365,8 +1374,9 @@ use the new scheme, since they are reconstituted with normalizeIfConstructor."""
                         # Good TASTy where all the arguments are named; reorder and extend if needed
                         val namedArgs = args.asInstanceOf[List[NamedArg]]
                         val prefixMatch = namedArgs.lazyZip(formalNames).forall((arg, formalName) => arg.name == formalName)
-                        # fast path, extend only
-                        if prefixMatch: extendOnly(namedArgs)
+                        if prefixMatch:
+                            # fast path, extend only
+                            extendOnly(namedArgs)
                         else:
                             # needs reordering, and possibly fill in holes for default arguments
                             val argsByName = mutable.Map.`from`(namedArgs.map(arg => (arg.name, arg)))
@@ -1375,8 +1385,10 @@ use the new scheme, since they are reconstituted with normalizeIfConstructor."""
                                 formalNames.lazyZip(methType.paramInfos).map: (name, tpe) =>
                                     argsByName.remove(name).getOrElse(makeDefault(name, tpe))
 
-                            # something's wrong; don't touch anything
-                            if argsByName.nonEmpty: args else: reconstructedArgs
+                            if argsByName.nonEmpty:
+                                # something's wrong; don't touch anything
+                                args
+                            else: reconstructedArgs
                 case _: args
             end fixArgsToJavaAnnotConstructor
 
@@ -1500,9 +1512,9 @@ This is tested in
                                 )
                             else: NoDenotation
 
-                        # #19951 Fix up to read TASTy produced before 3.5.0 -- ignore the signature
                         def searchDenot(using Context): Denotation =
                             if owner.`is`(JavaAnnotation) and name == nme.CONSTRUCTOR:
+                                # #19951 Fix up to read TASTy produced before 3.5.0 -- ignore the signature
                                 ownerTpe.nonPrivateDecl(name).asSeenFrom(prefix)
                             else:
                                 val d = ownerTpe.decl(name).atSignature(sig, target)

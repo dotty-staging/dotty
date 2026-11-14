@@ -521,8 +521,9 @@ Returns `true` if the bytecode of `method` was changed."""
                         val noItf = not act.isInterface and not bct.isInterface
                         noItf and not bct.conformsTo(act)
                     case (_: PrimitiveBType, _: RefBType) | (_: RefBType, _: PrimitiveBType): True
-                    # note that this case happens for array element types. [S does not conform to [I.
-                    case (_: PrimitiveBType, _: PrimitiveBType): aTp != bTp
+                    case (_: PrimitiveBType, _: PrimitiveBType):
+                        # note that this case happens for array element types. [S does not conform to [I.
+                        aTp != bTp
                     case _: False
 
                 val aType = bTypesFromClassfile.bTypeForDescriptorOrInternalNameFromClassfile(aDescOrIntN)
@@ -555,18 +556,17 @@ Returns `true` if the bytecode of `method` was changed."""
                                     val frame = typeAnalyzer.frameAt(ti)
                                     frame.getValue(frame.stackTop)
 
-                            # the two types are unrelated, so the instance check is known to fail
                             if valueDesc != "Lnull;":
                                 if (isSubType(valueDesc, ti.desc)):
                                     if (opc == CHECKCAST): toReplace(ti) := Nil
                                     elif (valueNullness == NotNullValue): toReplace(ti) := List(getPop(1), new InsnNode(ICONST_1))
                                 elif (opc == INSTANCEOF and isUnrelated(valueDesc, ti.desc)):
+                                    # the two types are unrelated, so the instance check is known to fail
                                     toReplace(ti) := List(getPop(1), new InsnNode(ICONST_0))
-                # Rewrite some known method invocations
-
-                # Array.getLength(x) where x is known to be an array
                 case (mi: MethodInsnNode):
+                    # Rewrite some known method invocations
                     if (isArrayGetLengthOnStaticallyKnownArray(mi, typeAnalyzer)):
+                        # Array.getLength(x) where x is known to be an array
                         toReplace(mi) := List(new InsnNode(ARRAYLENGTH))
                     else:
                         # x.getClass where x is statically known to be a primitive array
@@ -727,8 +727,8 @@ or not. This can be queried using `OptimizerUtils.isLabelReachable`."""
                 val insn = itr.next()
                 val isLive = visited.contains(i)
                 match insn:
-                # label nodes are not removed: they might be referenced for example in a LocalVariableNode
                 case (l: LabelNode):
+                    # label nodes are not removed: they might be referenced for example in a LocalVariableNode
                     if (isLive): OptimizerUtils.setLabelReachable(l) else: OptimizerUtils.clearLabelReachable(l)
                 case (_: LineNumberNode): ()
                 case _:
@@ -1010,8 +1010,8 @@ lexically preceding label declaration."""
         ]#
         def simplifyBranchOverGoto(insn: AbstractInsnNode, inTryBlock: Boolean): Boolean =
             match insn:
-            # don't skip over jump targets, see doc comment
             case ConditionalJump(jump):
+                # don't skip over jump targets, see doc comment
                 match nextExecutableInstruction(jump, alsoKeep = jumpTargets):
                 case Some(Goto(goto)):
                     if (nextExecutableInstruction(goto, alsoKeep = Set(jump.label)).contains(jump.label)):

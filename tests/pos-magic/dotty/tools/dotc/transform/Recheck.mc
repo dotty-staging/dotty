@@ -230,8 +230,8 @@ before this phase."""
                     case (prevType: NamedType):
                         val prevDenot = prevType.denot
                         val newType = qualType.select(name, mbr)
-                        # remember previous denot of NamedType, so that it can be reset after this phase
                         if (newType `eq` prevType) and (mbr.info `ne` prevDenot.info) and not prevSelDenots.contains(prevType):
+                            # remember previous denot of NamedType, so that it can be reset after this phase
                             prevSelDenots(prevType) := prevDenot
                         newType
                     case _: qualType.select(name, mbr)
@@ -536,8 +536,8 @@ Typycally used when definitions are completed on first use."""
                         if not skipRecheck(sym): recheckDef(tree, sym)
                         sym.termRef
                 case (tree: TypeDef):
-                    # TODO: Should we allow for completers as for ValDefs or DefDefs?
                     if not skipRecheck(sym):
+                        # TODO: Should we allow for completers as for ValDefs or DefDefs?
                         match tree.rhs:
                         case (impl: Template): recheckClassDef(tree, impl, sym.asClass)(using ctx.localContext(tree, sym))
                         case _: recheckTypeDef(tree, sym)(using ctx.localContext(tree, sym))

@@ -45,16 +45,17 @@ class ReadTasty extends Phase:
                         if (cls.rootTree.isEmpty): `None`
                         else:
                             val attributes = unpickler.tastyAttributes
-                            # filter out Java compilation units if -Xjava-tasty is not set
-                            if attributes.isJava and not ctx.settings.XjavaTasty.value: `None`
+                            if attributes.isJava and not ctx.settings.XjavaTasty.value:
+                                # filter out Java compilation units if -Xjava-tasty is not set
+                                `None`
                             elif attributes.isOutline and not ctx.settings.XallowOutlineFromTasty.value:
                                 cannotUnpickle("it contains outline signatures and -Xallow-outline-from-tasty is not set.")
                             else:
                                 val unit = CompilationUnit(cls, cls.rootTree, forceTrees = True)
                                 unit.pickled += (cls, (() => unpickler.unpickler.bytes))
                                 Some(unit)
-                    # TODO handle correctly this case correctly to get the tree or avoid it completely.
                     case (tree: Tree[_]):
+                        # TODO handle correctly this case correctly to get the tree or avoid it completely.
                         match cls.denot.infoOrCompleter:
                         case _: Some(AlreadyLoadedCompilationUnit(cls.denot.fullName.toString))
                     case _: cannotUnpickle(s"its class file does not have a TASTY attribute")

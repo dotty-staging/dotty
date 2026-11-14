@@ -60,9 +60,9 @@ private class ExtractExpression(config: ExpressionCompilerConfig, expressionStor
 
     override def transform(ref: SingleDenotation)(using Context): SingleDenotation =
         match ref:
-        # update owner of the symDenotation, e.g. local vals
-        # that are extracted out of the expression val to the evaluate method
         case (ref: SymDenotation) if isExpressionVal(ref.symbol.maybeOwner):
+            # update owner of the symDenotation, e.g. local vals
+            # that are extracted out of the expression val to the evaluate method
             ref.copySymDenotation(owner = config.evaluateMethod)
         case _: ref
     """Update the owner of the symbols inserted into `evaluate`."""
@@ -174,8 +174,9 @@ private class ExtractExpression(config: ExpressionCompilerConfig, expressionStor
             match tree:
             case Ident(_):
                 match tree.tpe:
-                # it's a local method, it can capture its outer value
-                case TermRef(NoPrefix, _): thisOrOuterValue(tree)(tree.symbol.enclosingClass.asClass)
+                case TermRef(NoPrefix, _):
+                    # it's a local method, it can capture its outer value
+                    thisOrOuterValue(tree)(tree.symbol.enclosingClass.asClass)
                 case TermRef(prefix: NamedType, _): transform(ref(prefix))
                 case TermRef(prefix: ThisType, _): transform(This(prefix.cls))
             case Select(qualifier, _): transform(qualifier)
@@ -191,8 +192,9 @@ private class ExtractExpression(config: ExpressionCompilerConfig, expressionStor
         private def getTransformedPrefix(typeTree: Tree)(using Context): Tree =
             def transformPrefix(prefix: Type): Tree =
                 match prefix:
-                # it's a local class, it can capture its outer value
-                case NoPrefix: thisOrOuterValue(typeTree)(typeTree.symbol.owner.enclosingClass.asClass)
+                case NoPrefix:
+                    # it's a local class, it can capture its outer value
+                    thisOrOuterValue(typeTree)(typeTree.symbol.owner.enclosingClass.asClass)
                 case (prefix: ThisType): thisOrOuterValue(typeTree)(prefix.cls)
                 case (ref: TermRef): transform(Ident(ref).withSpan(typeTree.span))
 

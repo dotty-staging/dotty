@@ -263,4 +263,40 @@ object Main {
     }
     (a, b, c, d, e)
   }
+  def curried(x: Option[Int], g: Int => Int => Int => Int) = {
+    val a = List(1, 2, 3).foldLeft {
+      val z = 0
+      z
+    } { (x, y) =>
+      x + y
+    }
+    val b = x.fold[Int] {
+      val a = 1
+      a
+    } { y =>
+      val b = y
+      b
+    }
+    val c = g {
+      val a = 1
+      a
+    } {
+      val b = 2
+      b
+    }(3)
+    (a, b, c)
+  }
+  def commentedBranch(x: Int) = {
+    val a =
+      // a comment before the right-hand side
+      x + 1
+    if (x > 0) {
+      1
+    } else if (x < 0) {
+      /* A comment before the
+       * expression of a branch
+       */
+      -1
+    } else 0
+  }
 }

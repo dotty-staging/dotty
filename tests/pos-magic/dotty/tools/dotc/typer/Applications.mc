@@ -206,8 +206,8 @@ TODO: Move into Applications trait. No need to keep it outside. But it's a large
 
         private def tryAdaptPatternArgs(elems: List[untpd.Tree], pt: Type)(using Context): Option[List[untpd.Tree]] =
             match namedTupleOrProductTypes(pt):
-            # if the product types list is a singleton named tuple, autotupling might be applied, so don't fail eagerly
             case List(defn.NamedTuple(_, _)):
+                # if the product types list is a singleton named tuple, autotupling might be applied, so don't fail eagerly
                 tryEither[Option[List[untpd.Tree]]](Some(desugar.adaptPatternArgs(elems, pt, pos))): (_, _) =>
                     `None`
             case pts: Some(desugar.adaptPatternArgs(elems, pt, pos))
@@ -334,8 +334,9 @@ parameter list, or EmptyTree if none was found.
         def reifyPrefix(pre: Type): Tree =
             match pre:
             case (pre: SingletonType): singleton(pre, needLoad = not testOnly)
-            # In this case it is safe to skolemize now; we will produce a stable prefix for the actual call.
-            case pre if testOnly: ref(pre.narrow())
+            case pre if testOnly:
+                # In this case it is safe to skolemize now; we will produce a stable prefix for the actual call.
+                ref(pre.narrow())
             case _: EmptyTree
 
         if fn.symbol.hasDefaultParams:
@@ -407,12 +408,12 @@ selected from given `receiver`, or EmptyTree if none was found.
     private def spliceMeth(meth: Tree, app: Tree)(using Context): Tree =
         match app:
         case Apply(fn, args0):
-            # Default getter calls reuse by-name argument trees. If that argument contains
-            # local definitions, reusing the same tree would duplicate the same symbols.
-            # Use a fresh copy of those symbols here.
-            # see https://github.com/scala/scala3/issues/2939
             def duplicateByNameArg(arg: Tree, formal: Type): Tree =
                 if formal.isByName:
+                    # Default getter calls reuse by-name argument trees. If that argument contains
+                    # local definitions, reusing the same tree would duplicate the same symbols.
+                    # Use a fresh copy of those symbols here.
+                    # see https://github.com/scala/scala3/issues/2939
                     new TreeTypeMap(oldOwners = ctx.owner :: Nil, newOwners = ctx.owner :: Nil).transform(arg)
                 else: arg
 
@@ -430,34 +431,34 @@ selected from given `receiver`, or EmptyTree if none was found.
             if args == Nil and not fn.isInstanceOf[Apply] and app.tpe.isImplicitMethod and fn.symbol.isConstructor and not meth.tpe.widen.isNullaryMethod:
                 meth
             else: spliceMeth(meth, fn).appliedToArgs(args)
-        # Note: It is important that the type arguments `targs` are passed in new trees
-        # instead of being spliced in literally. Otherwise, a type argument to a default
-        # method could be constructed as the definition site of the type variable for
-        # that default constructor. This would interpolate type variables too early,
-        # causing lots of tests (among them tasty_unpickleScala2) to fail.
-        #
-        # The test case is in i1757.scala. Here we have a variable `s` and a method `cpy`
-        # defined like this:
-        #
-        #      var s
-        #      def cpy[X](b: List[Int] = b): B[X] = new B[X](b)
-        #
-        # The call `s.cpy()` then gets expanded to
-        #
-        #      { val $1$: B[Int] = this.s
-        #        $1$.cpy[X']($1$.cpy$default$1[X']
-        #      }
-        #
-        # A type variable gets interpolated if it does not appear in the type
-        # of the current tree and the current tree contains the variable's "definition".
-        # Previously, the polymorphic function tree to which the variable was first added
-        # was taken as the variable's definition. But that fails here because that
-        # tree was `s.cpy` but got transformed into `$1$.cpy`. We now take the type argument
-        # [X'] of the variable as its definition tree, which is more robust. But then
-        # it's crucial that the type tree is not copied directly as argument to
-        # `cpy$default$1`. If it was, the variable `X'` would already be interpolated
-        # when typing the default argument, which is too early.
         case TypeApply(fn, targs):
+            # Note: It is important that the type arguments `targs` are passed in new trees
+            # instead of being spliced in literally. Otherwise, a type argument to a default
+            # method could be constructed as the definition site of the type variable for
+            # that default constructor. This would interpolate type variables too early,
+            # causing lots of tests (among them tasty_unpickleScala2) to fail.
+            #
+            # The test case is in i1757.scala. Here we have a variable `s` and a method `cpy`
+            # defined like this:
+            #
+            #      var s
+            #      def cpy[X](b: List[Int] = b): B[X] = new B[X](b)
+            #
+            # The call `s.cpy()` then gets expanded to
+            #
+            #      { val $1$: B[Int] = this.s
+            #        $1$.cpy[X']($1$.cpy$default$1[X']
+            #      }
+            #
+            # A type variable gets interpolated if it does not appear in the type
+            # of the current tree and the current tree contains the variable's "definition".
+            # Previously, the polymorphic function tree to which the variable was first added
+            # was taken as the variable's definition. But that fails here because that
+            # tree was `s.cpy` but got transformed into `$1$.cpy`. We now take the type argument
+            # [X'] of the variable as its definition tree, which is more robust. But then
+            # it's crucial that the type tree is not copied directly as argument to
+            # `cpy$default$1`. If it was, the variable `X'` would already be interpolated
+            # when typing the default argument, which is too early.
             spliceMeth(meth, fn).appliedToTypeTrees:
                 targs.map(targ => TypeTree(targ.tpe, inferred = True).withSpan(targ.span))
         case _: meth
@@ -551,8 +552,10 @@ which are not idempotent into separate prefix definitions"""
                 case (funType: MethodType):
                     val paramInfos = funType.paramInfos
                     val argsNum = paramInfos.size
-                    # Repeated arguments do not count as required arguments
-                    if (argsNum >= 1 and paramInfos.last.isRepeatedParam): argsNum - 1 else: argsNum
+                    if (argsNum >= 1 and paramInfos.last.isRepeatedParam):
+                        # Repeated arguments do not count as required arguments
+                        argsNum - 1
+                    else: argsNum
                 case (funType: PolyType): requiredArgNum(funType.resultType)
                 case tp: args.size
 
@@ -592,15 +595,15 @@ same-named formal parameter."""
             case (methType: MethodType):
                 val resultApprox = resultTypeApprox(methType)
                 val sym = methRef.symbol
-                # Here we call `resultType` only to accumulate constraints (even if
-                # it fails, we might be able to heal the expression to conform to the
-                # result type) so don't check for views since `viewExists` doesn't
-                # have any side-effect and would only slow the compiler down (cf #14333).
-
-                # Here we actually record that this alternative failed so that
-                # overloading resolution might prune it.
-                if ctx.typerState.isCommittable: NoViewsAllowed.constrainResult(sym, resultApprox, resultType)
+                if ctx.typerState.isCommittable:
+                    # Here we call `resultType` only to accumulate constraints (even if
+                    # it fails, we might be able to heal the expression to conform to the
+                    # result type) so don't check for views since `viewExists` doesn't
+                    # have any side-effect and would only slow the compiler down (cf #14333).
+                    NoViewsAllowed.constrainResult(sym, resultApprox, resultType)
                 elif not constrainResult(sym, resultApprox, resultType):
+                    # Here we actually record that this alternative failed so that
+                    # overloading resolution might prune it.
                     fail(TypeMismatch(methType.resultType, resultType, `None`))
                 # match all arguments with corresponding formal parameters
                 if success: matchArgs(orderedArgs, methType.paramInfos, n = 0)
@@ -680,14 +683,15 @@ Issue errors in the following situations:
                     arg :: handleNamed(pnames, args, nameToArg - alt, toDrop + alt, missingArgs)
                 case _:
                     match args:
-                    # named argument was already picked (using aname), skip it
-
-                    # argument for pname is missing, pass an empty tree; arg may be used later, so keep it
-                    case (NamedArg(aname, _) as arg) :: args as allArgs:  # name not (or no longer) available for named arg
-                        if toDrop.contains(aname): handleNamed(pnames, args, nameToArg, toDrop - aname, missingArgs)
+                    case (NamedArg(aname, _) as arg) :: args as allArgs:
+                        if toDrop.contains(aname):
+                            # named argument was already picked (using aname), skip it
+                            handleNamed(pnames, args, nameToArg, toDrop - aname, missingArgs)
                         elif pnames.nonEmpty and nameToArg.contains(aname):
+                            # argument for pname is missing, pass an empty tree; arg may be used later, so keep it
                             genericEmptyTree :: handleNamed(pnames.tail, allArgs, nameToArg, toDrop, missingArgs = True)
                         else:
+                            # name not (or no longer) available for named arg
                             def msg =
                                 if methodType.paramNames.exists(nm => nm == aname or nm.alternative == aname):
                                     em"parameter {aname} of {methString} is already instantiated"
@@ -867,9 +871,10 @@ issue error messages."""
 
         #[protected]# def argOK(arg: TypedArg, formal: Type): Boolean =
             match argType(arg, formal):
-            # in this case we could not resolve overloading because no alternative
-            # matches expected type
-            case (ref: TermRef) if ref.denot.isOverloaded: False
+            case (ref: TermRef) if ref.denot.isOverloaded:
+                # in this case we could not resolve overloading because no alternative
+                # matches expected type
+                False
             case argtpe:
                 val argtpe1 = argtpe.widen
 
@@ -909,24 +914,24 @@ issue error messages."""
                     match argtpe.stripNull():
                     case AppliedType(tycon1, args1) as at if at.hasWildcardArg:
                         match formal.stripNull():
-                        # We need to handle all 4 cases, in addition to
-                        # `case (TypeBounds(_, hi), formal)` case where arg has wildcard, and formal is concrete:
-                        # because if argtpe has a wildcard type, and formal has concrete at the same position,
-                        # isComptible immediately returns false:
-                        # In the example below, argtpe = Codec[?, String, ? <: Format]
-                        # and formal = Codec[L, H, F <: Format].
-                        # isCompatible immediately returns false, because of the first type arguments.
-                        # wildcardArgOK needs to handle all combinations of TypeBounds on argtpe and formal.
-                        #
-                        # ```scala
-                        # trait Format
-                        # trait Codec[L, H, F <: Format]  // invariant
-                        #
-                        # def decode[L, H](codec: Codec[L, H, ? <: Format]): Int = 1
-                        # def decode[L, H](other: String): Int = 2
-                        # decode(null: Codec[?, String, ? <: Format]) // should return 1
-                        # ```
                         case AppliedType(tycon2, args2) if tycon1 =:= tycon2 and args1.length == args2.length:
+                            # We need to handle all 4 cases, in addition to
+                            # `case (TypeBounds(_, hi), formal)` case where arg has wildcard, and formal is concrete:
+                            # because if argtpe has a wildcard type, and formal has concrete at the same position,
+                            # isComptible immediately returns false:
+                            # In the example below, argtpe = Codec[?, String, ? <: Format]
+                            # and formal = Codec[L, H, F <: Format].
+                            # isCompatible immediately returns false, because of the first type arguments.
+                            # wildcardArgOK needs to handle all combinations of TypeBounds on argtpe and formal.
+                            #
+                            # ```scala
+                            # trait Format
+                            # trait Codec[L, H, F <: Format]  // invariant
+                            #
+                            # def decode[L, H](codec: Codec[L, H, ? <: Format]): Int = 1
+                            # def decode[L, H](other: String): Int = 2
+                            # decode(null: Codec[?, String, ? <: Format]) // should return 1
+                            # ```
                             args1.lazyZip(args2).forall:
                                 case (arg: TypeBounds, formal: TypeBounds):
                                     (formal.lo `relaxed_<:<` arg.lo) and (arg.hi `relaxed_<:<` formal.hi)
@@ -1022,8 +1027,8 @@ types of arguments are either known or unknown."""
             if args1 `ne` args: seqLit.putAttachment(HasSpreads, ())
             typedArgBuf += seqToRepeated(seqLit)
 
-        # harmonize args only if resType depends on parameter types
         def harmonizeArgs(args: List[TypedArg]): List[Tree] =
+            # harmonize args only if resType depends on parameter types
             if (isFullyDefined(methodType.resType, ForceDegree.none)): args else: harmonize(args)
 
         override def appPos: SrcPos = app.srcPos
@@ -1095,8 +1100,8 @@ If all arguments are safe, no reordering is necessary"""
                     if typedArgs.exists(_.tpe.isError): defaultsAddendum(typedArgs)
                     app0.withType(UnspecifiedErrorType)
                 else:
-                    # #19951 Make sure all arguments are NamedArgs for Java annotations
                     if isJavaAnnotConstr(methRef.symbol):
+                        # #19951 Make sure all arguments are NamedArgs for Java annotations
                         if typedArgs.exists(not _.isInstanceOf[NamedArg]):
                             typedArgs :=
                                 typedArgs.lazyZip(methType.asInstanceOf[MethodType].paramNames).map:
@@ -1218,10 +1223,10 @@ Block node."""
                         if not originalResultType.isRef(defn.ObjectClass): originalResultType
                         else:
                             match AvoidWildcardsMap()(proto.resultType.deepenProtoTrans):
-                            # The spec says the call's expected type sets the result type. As the receiver of a cast,
-                            # the call has none, but so far the expected type of the cast was used. Deprecated in
-                            # CrossVersionChecks.checkSignaturePolymorphicCast.
                             case SelectionProto(nme.asInstanceOf_, PolyProto(_, castPt), _, _, _) if not Feature.sourceVersion.isAtLeast(SourceVersion.future):
+                                # The spec says the call's expected type sets the result type. As the receiver of a cast,
+                                # the call has none, but so far the expected type of the cast was used. Deprecated in
+                                # CrossVersionChecks.checkSignaturePolymorphicCast.
                                 castPt
                             case resTp if isFullyDefined(resTp, ForceDegree.all): resTp
                             case _: defn.ObjectType
@@ -1237,10 +1242,11 @@ Block node."""
                 case _: handleUnexpectedFunType(tree, fun1)
             """Type application where arguments come from prototype, and no implicits are inserted"""
 
-            # Suppress insertion of apply or implicit conversion on extension method receiver
-            # or if argument is erroneous by itself.
             def tryWithImplicitOnQualifier(fun1: Tree, proto: FunProto)(using Context): Option[Tree] =
-                if ctx.mode.`is`(Mode.SynthesizeExtMethodReceiver) or proto.hasErrorArg: `None`
+                if ctx.mode.`is`(Mode.SynthesizeExtMethodReceiver) or proto.hasErrorArg:
+                    # Suppress insertion of apply or implicit conversion on extension method receiver
+                    # or if argument is erroneous by itself.
+                    `None`
                 else:
                     tryInsertImplicitOnQualifier(fun1, proto, ctx.typerState.ownedVars) `flatMap` (fun2 => tryEither(Some(simpleApply(fun2, proto)): Option[Tree])((_, _) => `None`))
             """Try same application with an implicit inserted around the qualifier of the function
@@ -1302,25 +1308,25 @@ type comes from. See #19680 and associated test case."""
                         case _: untpd.Apply(fun1, tree.args)
 
                     typedDynamicApply(tree1, isInsertedApply, pt)
-                # Special handling of `summonFrom { ... }`.
-                # We currently cannot use a macro for that since unlike other inline methods
-                # summonFrom needs to expand lazily. For instance, in
-                #
-                #    summonFrom {
-                #      case given A[t] =>
-                #        summonFrom:
-                #          case given `t` => ...
-                #    }
-                #
-                # the second `summonFrom` should expand only once the first `summonFrom` is
-                # evaluated and `t` is bound. But normal inline expansion does not behave that
-                # way: arguments to inline function are expanded before the function call.
-                # To make this work using regular inlining, we'd need a way to annotate
-                # an inline function that it should expand only if there are no enclosing
-                # applications of inline functions.
                 case _:
                     if (originalProto.isDropped): fun1
                     elif (fun1.symbol == defn.Compiletime_summonFrom):
+                        # Special handling of `summonFrom { ... }`.
+                        # We currently cannot use a macro for that since unlike other inline methods
+                        # summonFrom needs to expand lazily. For instance, in
+                        #
+                        #    summonFrom {
+                        #      case given A[t] =>
+                        #        summonFrom:
+                        #          case given `t` => ...
+                        #    }
+                        #
+                        # the second `summonFrom` should expand only once the first `summonFrom` is
+                        # evaluated and `t` is bound. But normal inline expansion does not behave that
+                        # way: arguments to inline function are expanded before the function call.
+                        # To make this work using regular inlining, we'd need a way to annotate
+                        # an inline function that it should expand only if there are no enclosing
+                        # applications of inline functions.
                         match tree.args:
                         case (Match(EmptyTree, cases) as arg) :: Nil:
                             cases.foreach:
@@ -1558,8 +1564,8 @@ If memberName is empty, any name will do."""
             case AppliedType(selCon, selArgs) if defn.isTupleClass(selCon.typeSymbol) and unadaptedArgs.length == selArgs.length:
                 val newSelArgs =
                     unadaptedArgs.zip(selArgs).map:
-                        # However, we can't do that if the args changed, e.g., if the args were patterns
                         case (Typed(_, tpt: AppliedTypeTree), t):
+                            # However, we can't do that if the args changed, e.g., if the args were patterns
                             match typed(tpt):
                             case (tpt2: AppliedTypeTree) if tpt.args == tpt2.args: tpt2.tpe
                             case _: t
@@ -1568,9 +1574,9 @@ If memberName is empty, any name will do."""
                 AppliedType(selCon, newSelArgs)
             case st: st.stripNamedTuple
 
-        # prefer inner errors
-        # e.g. report not found ident instead of not an extractor in tests/neg/i2950.scala
         def notAnExtractor(tree: Tree): Tree =
+            # prefer inner errors
+            # e.g. report not found ident instead of not an extractor in tests/neg/i2950.scala
             if (not tree.tpe.isError and tree.tpe.isErroneous): tree else: errorTree(tree, NotAnExtractor(qual))
 
         def reportErrors(tree: Tree, state: TyperState): Tree =
@@ -1642,11 +1648,12 @@ whereas overloaded variants need to have a conforming variant."""
                         if targs.isEmpty: typedExpr(unapp, proto)
                         else: typedExpr(unapp, PolyProto(targs, proto)).appliedToTypeTrees(targs)
 
-                    # We don't accept `unapply` or `unapplySeq` methods with type
-                    # parameters after the last explicit term parameter because we
-                    # can't encode them: `UnApply` nodes cannot take type paremeters.
-                    # See #22550 and associated test cases.
-                    if result.symbol.exists and hasTrailingTypeParams(result.symbol.paramSymss): notAnExtractor(result)
+                    if result.symbol.exists and hasTrailingTypeParams(result.symbol.paramSymss):
+                        # We don't accept `unapply` or `unapplySeq` methods with type
+                        # parameters after the last explicit term parameter because we
+                        # can't encode them: `UnApply` nodes cannot take type paremeters.
+                        # See #22550 and associated test cases.
+                        notAnExtractor(result)
                     elif not result.symbol.exists or result.symbol.name == name or ctx.reporter.hasErrors: result
                     else: notAnExtractor(result)
 
@@ -1706,8 +1713,8 @@ The vararg component is exposed through `Array.UnapplySeqWrapper`. The result ty
                 val componentTypes =
                     fields.map(name => recTp.member(name).suchThat(_.paramSymss == List(Nil)).info.resultType)
 
-                # For `Rec()` we do `Boolean`
                 val resType =
+                    # For `Rec()` we do `Boolean`
                     if componentTypes.isEmpty: defn.BooleanType
                     elif isVararg:
                         val defn.ArrayOf(elemType) = componentTypes.last.stripNull().runtimeChecked
@@ -1716,7 +1723,7 @@ The vararg component is exposed through `Array.UnapplySeqWrapper`. The result ty
                         # For `Rec(T1, ..., Tn, T*)` we do `(T1, ..., Tn, Array.UnapplySeqWrapper[T])`
                         if componentTypes.length == 1: wrapperType else: defn.tupleType(componentTypes.init :+ wrapperType)
                     else: defn.tupleType(componentTypes)
-                # For `Rec(T1, ..., Tn)` we do `(T1, ..., Tn)`
+                    # For `Rec(T1, ..., Tn)` we do `(T1, ..., Tn)`
 
                 MethodType(List(nme.x_0), List(recTp), resType)
 
@@ -2074,10 +2081,11 @@ This means we get an ambiguity between `a` and `b` in all cases."""
      a. always as good as a method or a polymorphic method.
      b. as good as a member of any other type `tp2` if `asGoodValueType(tp1, tp2) = true`"""
 
-            # Normal specificity test for overloading resolution (where `preferGeneral` is false)
-            # and in mode Scala3-migration when we compare with the old Scala 2 rules.
             def isAsGoodValueType(tp1: Type, tp2: Type, alt1IsImplicit: Boolean)(using Context): Boolean =
-                if scheme == CompareScheme.Old: isCompatible(tp1, tp2)
+                if scheme == CompareScheme.Old:
+                    # Normal specificity test for overloading resolution (where `preferGeneral` is false)
+                    # and in mode Scala3-migration when we compare with the old Scala 2 rules.
+                    isCompatible(tp1, tp2)
                 else:
                     def prepare(tp: Type) =
                         match tp.stripTypeVar:
@@ -2201,9 +2209,9 @@ In this case `b.M` would be regarded as more specific than `a.M`."""
                 val winsType1 = isAsGood(alt1, tp1, alt2, tp2)
                 val winsType2 = isAsGood(alt2, tp2, alt1, tp1)
                 overload.println(i"compare({alt1}, {alt2})? {tp1} {tp2} {ownerScore} {winsType1} {winsType2}")
-                # alternatives are the same after following ExprTypes, pick one of them
-                # (prefer the one that is not a method, but that's arbitrary).
                 if winsType1 and winsType2 and alt1.widenExpr.isStable and (alt1.widenExpr `frozen_=:=` alt2.widenExpr):
+                    # alternatives are the same after following ExprTypes, pick one of them
+                    # (prefer the one that is not a method, but that's arbitrary).
                     if alt1.widenExpr =:= alt2: -1 else: 1
                 else:
                     # For new implicit resolution, take ownerscore as more significant than type resolution
@@ -2543,16 +2551,17 @@ typeShape but can can handle named arguments."""
                     val compat = alts.filterConserve(normalizedCompatible(_, pt, keepConstraint = False))
                     if compat.isEmpty:
                         match pt:
-                        # If we have a SAM type as expected type, treat it as if the expression was eta-expanded
-                        # Note 1: No need to do that for function types, the previous normalizedCompatible test already
-                        # handles those.
-                        # Note 2: This case should not be moved to the enclosing match
-                        # since fSAM types must be considered only if there are no candidates.
-                        # For example, the second f should be chosen for the following code:
-                        #    def f(x: String): Unit = ???
-                        #    def f: java.io.OutputStream = ???
-                        #    new java.io.ObjectOutputStream(f)
-                        case SAMType(mtp, _): narrowByTypes(alts, mtp.paramInfos, mtp.resultType)
+                        case SAMType(mtp, _):
+                            # If we have a SAM type as expected type, treat it as if the expression was eta-expanded
+                            # Note 1: No need to do that for function types, the previous normalizedCompatible test already
+                            # handles those.
+                            # Note 2: This case should not be moved to the enclosing match
+                            # since fSAM types must be considered only if there are no candidates.
+                            # For example, the second f should be chosen for the following code:
+                            #    def f(x: String): Unit = ???
+                            #    def f: java.io.OutputStream = ???
+                            #    new java.io.ObjectOutputStream(f)
+                            narrowByTypes(alts, mtp.paramInfos, mtp.resultType)
                         case _:
                             # pick any alternatives that are not methods since these might be convertible
                             # to the expected type, or be used as extension method arguments.
@@ -2585,9 +2594,10 @@ and `typeArgs` matches its parameter list, instantiate the result with `typeArgs
                 case _: False
 
             record("resolveOverloaded.narrowedApplicable", candidates.length)
-            # `pt` might have become erroneous by typing arguments of FunProtos.
-            # If `pt` is erroneous, don't try to go further; report the error in `pt` instead.
-            if pt.unusableForInference: candidates
+            if pt.unusableForInference:
+                # `pt` might have become erroneous by typing arguments of FunProtos.
+                # If `pt` is erroneous, don't try to go further; report the error in `pt` instead.
+                candidates
             else:
                 val found = narrowMostSpecific(candidates)
                 if found.length <= 1: found
@@ -2612,10 +2622,11 @@ and `typeArgs` matches its parameter list, instantiate the result with `typeArgs
                             # prefer alternatves that match without default parameters
                             val noDefaults = alts.filterConserve(not _.symbol.hasDefaultParams)
                             val noDefaultsCount = noDefaults.length
-                            # try again with a deeper known expected type
                             if noDefaultsCount == 1: noDefaults
                             elif noDefaultsCount > 1 and noDefaultsCount < alts.length: resolveOverloaded1(noDefaults, pt)
-                            elif deepPt `ne` pt: resolveOverloaded1(alts, deepPt)
+                            elif deepPt `ne` pt:
+                                # try again with a deeper known expected type
+                                resolveOverloaded1(alts, deepPt)
                             else: candidates
     """This private version of `resolveOverloaded` does the bulk of the work of
 overloading resolution, but does neither result adaptation nor apply insertion.

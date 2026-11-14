@@ -332,9 +332,9 @@ break direct cycle with a LazyRef for legal, F-bounded cycles."""
 
                     if isInteresting(pre):
                         CyclicReference.trace(i"explore {tp.symbol} for cyclic references"):
-                            # generated symbols like primary constructor may not have JavaDefined,
-                            # even when the corresponding file is java - also check the owner
                             val nestedCycleOkInPrefix =
+                                # generated symbols like primary constructor may not have JavaDefined,
+                                # even when the corresponding file is java - also check the owner
                                 if sym.`is`(JavaDefined) or sym.maybeOwner.`is`(JavaDefined): nestedCycleOK else: False
 
                             val pre1 = atVariance(variance `max` 0)(self(pre, False, nestedCycleOkInPrefix))
@@ -1044,9 +1044,9 @@ irrefutable, and do the check recursively."""
         val isLegalPath =
             not ctx.reporter.reportsErrorsFor(checkLegalImportOrExportPath(path, "export prefix"))
 
-        # we restrict wildcard export from package as incremental compilation does not yet
-        # register a dependency on "all members of a package" - see https://github.com/sbt/zinc/issues/226
         if selectors.exists(_.isWildcard) and path.tpe.classSymbol.`is`(PackageClass):
+            # we restrict wildcard export from package as incremental compilation does not yet
+            # register a dependency on "all members of a package" - see https://github.com/sbt/zinc/issues/226
             report.error(
                 em"Implementation restriction: {path.tpe.classSymbol} is not a valid prefix for a wildcard export, as it is a package",
                 path.srcPos,
@@ -1232,10 +1232,11 @@ argument is infeasible, issue and error and continue with upper bound."""
             case Apply(fn, _): checkLegalConstructorCall(fn, call, "")
             case _: ()
 
-    # be more lenient with missing type params in Java,
-    # needed to make pos/java-interop/t1196 work.
     def checkSimpleKinded(tpt: Tree)(using Context): Tree =
-        if (not tpt.tpe.hasSimpleKind and not ctx.isJava): errorTree(tpt, MissingTypeParameterFor(tpt.tpe))
+        if (not tpt.tpe.hasSimpleKind and not ctx.isJava):
+            # be more lenient with missing type params in Java,
+            # needed to make pos/java-interop/t1196 work.
+            errorTree(tpt, MissingTypeParameterFor(tpt.tpe))
         else: tpt
     """Check that `tpt` does not define a higher-kinded type"""
 
@@ -1411,11 +1412,6 @@ to `badOwner`."""
         if isJavaEnum and cdef.mods.isEnumClass and not cls.isStatic:
             report.error(em"An enum extending java.lang.Enum must be declared in a static scope", cdef.srcPos)
         if isJavaEnum and cdef.mods.isEnumClass: checkJavaEnumTypeArg
-        # Since enums are classes and Namer checks that classes don't extend multiple classes, we only check the class
-        # parent.
-        #
-        # this test allows inheriting from `Enum` by hand;
-        # see enum-List-control.scala.
         if not isEnumAnonCls:
             if cdef.mods.isEnumCase:
                 if isJavaEnum:
@@ -1424,6 +1420,11 @@ to `badOwner`."""
                         cdef.srcPos,
                     )
             elif cls.`is`(Case) or firstParent.`is`(Enum):
+                # Since enums are classes and Namer checks that classes don't extend multiple classes, we only check the class
+                # parent.
+                #
+                # this test allows inheriting from `Enum` by hand;
+                # see enum-List-control.scala.
                 report.error(ClassCannotExtendEnum(cls, firstParent), cdef.srcPos)
         if cls.isEnumClass and not isJavaEnum: checkExistingOrdinal
 

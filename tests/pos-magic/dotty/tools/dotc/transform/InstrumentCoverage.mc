@@ -326,8 +326,9 @@ data related to the tree is recorded (e.g. its type, its parent class, ...).
                         else: withSelectedReceiverProbes(liftedDefs.toList)
 
                     InstrumentedParts(prefix, coverageCall, liftedApp)
-                else: InstrumentedParts.singleExpr(coverageCall, app)
-                # Instrument without lifting
+                else:
+                    # Instrument without lifting
+                    InstrumentedParts.singleExpr(coverageCall, app)
             else:
                 # Transform recursively but don't instrument the tree itself
                 val transformed =
@@ -392,10 +393,11 @@ in particular in `case TypeApply` in the [[transform]] method.
         """Transforms and instruments a branch if it's non-empty.
 If the tree is empty, return itself and don't instrument."""
 
-        # - If t.isEmpty then `transform(t) == t` always hold,
-        #   so we can avoid calling transform in that case.
         private def transformBranchWithInherited(tree: Tree, inheritedProbes: List[Apply])(using Context): Tree =
-            if tree.isEmpty: tree
+            if tree.isEmpty:
+                # - If t.isEmpty then `transform(t) == t` always hold,
+                #   so we can avoid calling transform in that case.
+                tree
             else:
                 val transformed = transform(tree)
                 val coverageCall = createInvokeCall(tree, tree.sourcePos, branch = True)
@@ -447,19 +449,20 @@ emitted at the same successful leaves; see [[instrumentSubMatchWithProbes]]."""
                     # Here is where `InstrumentedParts` becomes useful!
                     # We extract its components and act carefully.
                     val InstrumentedParts(pre, coverageCall, expr) = tryInstrument(fun)
-                    # `fun` cannot be instrumented and `args` is a type, but `expr` may have been transformed
-
-                    # expr[T] shouldn't be transformed to:
-                    # {invoked(...), expr}[T]
-                    #
-                    # but to:
-                    # {invoked(...), expr[T]}
-                    #
-                    # This is especially important for trees like (expr[T])(args),
-                    # for which the wrong transformation crashes the compiler.
-                    # See tests/coverage/pos/PolymorphicExtensions.scala
-                    if coverageCall.isEmpty: cpy.TypeApply(tree)(expr, args)
-                    else: InstrumentCoverage.blockWithExprSpan(pre :+ coverageCall, cpy.TypeApply(tree)(expr, args))
+                    if coverageCall.isEmpty:
+                        # `fun` cannot be instrumented and `args` is a type, but `expr` may have been transformed
+                        cpy.TypeApply(tree)(expr, args)
+                    else:
+                        # expr[T] shouldn't be transformed to:
+                        # {invoked(...), expr}[T]
+                        #
+                        # but to:
+                        # {invoked(...), expr[T]}
+                        #
+                        # This is especially important for trees like (expr[T])(args),
+                        # for which the wrong transformation crashes the compiler.
+                        # See tests/coverage/pos/PolymorphicExtensions.scala
+                        InstrumentCoverage.blockWithExprSpan(pre :+ coverageCall, cpy.TypeApply(tree)(expr, args))
                 # a.b
                 case (tree: Select): tryInstrument(tree).toTree
                 case (tree: CaseDef): transformCaseDef(tree)
@@ -468,27 +471,30 @@ emitted at the same successful leaves; see [[instrumentSubMatchWithProbes]]."""
                     val rhs = if tree.symbol.isEffectivelyErased: tree.rhs else: transform(tree.rhs)
                     cpy.ValDef(tree)(rhs = rhs)
                 case (tree: DefDef): transformDefDef(tree)
-                # Use transformStats (not transform) to process statements with updated context.
-                # This ensures language imports like `scala.language.unsafeNulls` are properly
-                # processed for subsequent statements in the package.
                 case (tree: PackageDef):
                     if isFileIncluded(tree.srcPos.sourcePos.source) and isClassIncluded(tree.symbol):
+                        # Use transformStats (not transform) to process statements with updated context.
+                        # This ensures language imports like `scala.language.unsafeNulls` are properly
+                        # processed for subsequent statements in the package.
                         cpy.PackageDef(tree)(tree.pid, transformStats(tree.stats, tree.symbol))
                     else: tree
                 case (tree: TypeDef):
                     if isFileIncluded(tree.srcPos.sourcePos.source) and isClassIncluded(tree.symbol):
                         super.transform(tree)
                     else: tree
-                # only transform the rhs
                 case (tree: Assign):
-                    if tree.lhs.symbol.`is`(Erased): tree else: cpy.Assign(tree)(tree.lhs, transform(tree.rhs))
-                # only transform the expr, because `from` is a "pointer"
-                # to the enclosing method, not a tree to instrument.
-                case (tree: Return): cpy.Return(tree)(expr = transform(tree.expr), `from` = tree.`from`)
-                # only transform:
-                # - the arguments of the `Apply` trees in the parents
-                # - the template body
+                    if tree.lhs.symbol.`is`(Erased): tree
+                    else:
+                        # only transform the rhs
+                        cpy.Assign(tree)(tree.lhs, transform(tree.rhs))
+                case (tree: Return):
+                    # only transform the expr, because `from` is a "pointer"
+                    # to the enclosing method, not a tree to instrument.
+                    cpy.Return(tree)(expr = transform(tree.expr), `from` = tree.`from`)
                 case (tree: Template):
+                    # only transform:
+                    # - the arguments of the `Apply` trees in the parents
+                    # - the template body
                     cpy.Template(tree)(
                         transformSub(tree.constr),
                         transformTemplateParents(tree.parents)(using ctx.superCallContext),
@@ -496,13 +502,14 @@ emitted at the same successful leaves; see [[instrumentSubMatchWithProbes]]."""
                         tree._self_,
                         transformStats(tree.body, tree.symbol),
                     )
-                # Inlined code contents might come from another file (or project),
-                # which means that we cannot clearly designate which part of the inlined code
-                # was run using the API we are given.
-                # At best, we can show that the Inlined tree itself was reached.
-                # Additionally, Scala 2's coverage ignores macro calls entirely,
-                # so let's do that here too, also for regular inlined calls.
-                case (tree: Inlined): tree
+                case (tree: Inlined):
+                    # Inlined code contents might come from another file (or project),
+                    # which means that we cannot clearly designate which part of the inlined code
+                    # was run using the API we are given.
+                    # At best, we can show that the Inlined tree itself was reached.
+                    # Additionally, Scala 2's coverage ignores macro calls entirely,
+                    # so let's do that here too, also for regular inlined calls.
+                    tree
                 # For everything else just recurse and transform
                 case _: super.transform(tree)
 
@@ -515,9 +522,10 @@ If possible, a coverage call is inserted at the beginning of the body
 (never outside of the DefDef tree). Therefore, this method always returns a `DefDef`.
 Thanks to this, it doesn't need to be wrapped in an`InstrumentedParts`."""
             val sym = tree.symbol
-            # Inline and erased definitions will not be in the generated code and therefore do not need to be instrumented.
-            # (Note that a retained inline method will have a `$retained` variant that will be instrumented.)
-            if sym.isOneOf(Inline | Erased): tree
+            if sym.isOneOf(Inline | Erased):
+                # Inline and erased definitions will not be in the generated code and therefore do not need to be instrumented.
+                # (Note that a retained inline method will have a `$retained` variant that will be instrumented.)
+                tree
             elif not tree.rhs.isEmpty and treeSize(tree.rhs) > InstrumentCoverage.MaxInstrumentableTreeNodes:
                 echoSkippedLargeTreeCoverage(tree, s"method body `{tree.name.show}`", treeSize(tree.rhs))
                 tree
@@ -525,14 +533,14 @@ Thanks to this, it doesn't need to be wrapped in an`InstrumentedParts`."""
                 # Only transform the params (for the default values) and the rhs, not the name and tpt.
                 val transformedParamss = transformParamss(tree.paramss)
 
-                # If the body can be instrumented, do it (i.e. insert a "coverage call" at the beginning)
-                # This is useful because methods can be stored and called later, or called by reflection,
-                # and if the rhs is too simple to be instrumented (like `def f = this`),
-                # the method won't show up as covered if we don't insert a call at its beginning.
                 val transformedRhs =
                     if tree.rhs.isEmpty: tree.rhs
                     elif sym.isClassConstructor: instrumentSecondaryCtor(tree)
                     elif not sym.isOneOf(Accessor | Artifact | Synthetic) and not LiftCoverage.isUnsafeAssumeSeparate(tree.rhs):
+                        # If the body can be instrumented, do it (i.e. insert a "coverage call" at the beginning)
+                        # This is useful because methods can be stored and called later, or called by reflection,
+                        # and if the rhs is too simple to be instrumented (like `def f = this`),
+                        # the method won't show up as covered if we don't insert a call at its beginning.
                         instrumentBody(tree, transform(tree.rhs))
                     else: transform(tree.rhs)
 
@@ -595,24 +603,26 @@ so they do not run when a partial sub-match falls through to the next outer case
                 match parent:
                 case (tree: Apply):
                     cpy.Apply(tree)(tree.fun, transformApplyArgs(tree.args, erasedParamStatuses(tree)))
-                # args are types, instrument the fun with transformParent
-                case (tree: TypeApply): cpy.TypeApply(tree)(transformParent(tree.fun), tree.args)
-                # should always be a TypeTree, nothing to instrument
-                case other: other
+                case (tree: TypeApply):
+                    # args are types, instrument the fun with transformParent
+                    cpy.TypeApply(tree)(transformParent(tree.fun), tree.args)
+                case other:
+                    # should always be a TypeTree, nothing to instrument
+                    other
 
             parents.mapConserve(transformParent)
 
-        #[ recurse on closures, so that we insert the call at the leaf:
-
-           def g: (a: Ta) ?=> (b: Tb) = {
-             // nothing here             <-- not here!
-             def $anonfun(using a: Ta) =
-               Invoked.invoked(id, DIR)  <-- here
-               <userCode>
-             closure($anonfun)
-           }
-        ]#
         private def instrumentBody(parent: DefDef, body: Tree)(using Context): Tree =
+            #[ recurse on closures, so that we insert the call at the leaf:
+
+               def g: (a: Ta) ?=> (b: Tb) = {
+                 // nothing here             <-- not here!
+                 def $anonfun(using a: Ta) =
+                   Invoked.invoked(id, DIR)  <-- here
+                   <userCode>
+                 closure($anonfun)
+               }
+            ]#
             match body:
             case Block((meth: DefDef) :: Nil, closure: Closure) as b if meth.symbol == closure.meth.symbol and defn.isContextFunctionType(body.tpe):
                 val instr = cpy.DefDef(meth)(rhs = instrumentBody(parent, meth.rhs))
@@ -736,25 +746,27 @@ should not be changed to {val $x = f(); T($x)}(1) but to {val $x = f(); val $y =
             val sym = tree.symbol
             not sym.isOneOf(ExcludeMethodFlags) and not isCompilerIntrinsicMethod(sym) and sym != defn.Caps_unsafeDiscardUses and not (sym.isClassConstructor and isSecondaryCtorDelegateCall(tree.fun)) and not sym.name.`is`(DefaultGetterName) and:  # https://github.com/scala/scala3/issues/20255
                 match tree.typeOpt:
-                #[ If the last expression in a block is a context function, we'll try to
-                   summon its arguments at the current point, even if the expected type
-                   is a function application. Therefore, this is not valid:
-                  ```
-                  def f = (t: Exception) ?=> (c: String) ?=> result
+                case AppliedType(tycon: NamedType, _):
+                    #[ If the last expression in a block is a context function, we'll try to
+                       summon its arguments at the current point, even if the expected type
+                       is a function application. Therefore, this is not valid:
+                      ```
+                      def f = (t: Exception) ?=> (c: String) ?=> result
 
-                  ({
-                    invoked()
-                    f(using e)
-                  })(using s)
-                  ```
-                ]#
-                case AppliedType(tycon: NamedType, _): not tycon.name.isContextFunction
-                #[ def f(a: Ta)(b: Tb)
-                   f(a)(b)
+                      ({
+                        invoked()
+                        f(using e)
+                      })(using s)
+                      ```
+                    ]#
+                    not tycon.name.isContextFunction
+                case (m: MethodType):
+                    #[ def f(a: Ta)(b: Tb)
+                       f(a)(b)
 
-                   Here, f(a)(b) cannot be rewritten to {invoked();f(a)}(b)
-                ]#
-                case (m: MethodType): False
+                       Here, f(a)(b) cannot be rewritten to {invoked();f(a)}(b)
+                    ]#
+                    False
                 case _: True
 
         private def canInstrumentParameterless(sym: Symbol)(using Context): Boolean =  # exclude context functions like in canInstrumentApply

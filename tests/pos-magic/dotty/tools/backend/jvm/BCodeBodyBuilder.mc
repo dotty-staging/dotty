@@ -516,11 +516,12 @@ trait BCodeBodyBuilder(val primitives: ScalaPrimitives) extends BCodeSkelBuilder
         private def genReturn(r: Return)(using Context): Unit =
             val expr: Tree = r.expr
             val fromSym: Symbol = if (r.`from`.symbol.`is`(LabelFlag)): r.`from`.symbol else: NoSymbol
-            # return from enclosing method
             if (NoSymbol == fromSym):
+                # return from enclosing method
                 match cleanups:
-                # not an assertion: !shouldEmitCleanup (at least not yet, pendingCleanups() may still have to run, and reset `shouldEmitCleanup`.
-                case Nil: genLoadTo(expr, returnType, LoadDestination.Return)
+                case Nil:
+                    # not an assertion: !shouldEmitCleanup (at least not yet, pendingCleanups() may still have to run, and reset `shouldEmitCleanup`.
+                    genLoadTo(expr, returnType, LoadDestination.Return)
                 case nextCleanup :: rest:
                     genLoad(expr, returnType)
                     lineNumber(r)
@@ -615,11 +616,12 @@ trait BCodeBodyBuilder(val primitives: ScalaPrimitives) extends BCodeSkelBuilder
                     em"too many arguments for array constructor: found {args.length} but array has only {dims} dimension(s)",
                     ctx.source.atSpan(app.span),
                 )
-            #[ In one step:
-             *   elemKind = new BType(BType.ARRAY, arr.off + argsSize, arr.len - argsSize)
-             * however the above does not enter a TypeName for each nested arrays in chrs.
-            ]#
-            if (argsSize < dims): for i in args.length `until` dims: elemKind := ArrayBType(elemKind)
+            if (argsSize < dims):
+                #[ In one step:
+                 *   elemKind = new BType(BType.ARRAY, arr.off + argsSize, arr.len - argsSize)
+                 * however the above does not enter a TypeName for each nested arrays in chrs.
+                ]#
+                for i in args.length `until` dims: elemKind := ArrayBType(elemKind)
             genLoadArguments(args, List.fill(args.size)(INT))
             match (argsSize #[: @switch]#):
             case 1: bc.newarray(elemKind)
@@ -980,26 +982,24 @@ trait BCodeBodyBuilder(val primitives: ScalaPrimitives) extends BCodeSkelBuilder
 `varsInScope`, ending at the current program point."""
         end emitLocalVarScopes
 
-        #[ After loading an expression of type `scala.runtime.Null$`, introduce POP; ACONST_NULL.
-         * This is required to pass the verifier: in Scala's type system, Null conforms to any
-         * reference type. In bytecode, the type Null is represented by scala.runtime.Null$, which
-         * is not a subtype of all reference types. Example:
-         *
-         *   def nl: Null = null // in bytecode, nl has return type scala.runtime.Null$
-         *   val a: String = nl  // OK for Scala but not for the JVM, scala.runtime.Null$ does not conform to String
-         *
-         * In order to fix the above problem, the value returned by nl is dropped and ACONST_NULL is
-         * inserted instead - after all, an expression of type scala.runtime.Null$ can only be null.
-        ]#
         def adapt(`from`: BType | Null, to: BType)(using Context): Unit =
             if (`from` == None or `from`.isNull):
+                #[ After loading an expression of type `scala.runtime.Null$`, introduce POP; ACONST_NULL.
+                 * This is required to pass the verifier: in Scala's type system, Null conforms to any
+                 * reference type. In bytecode, the type Null is represented by scala.runtime.Null$, which
+                 * is not a subtype of all reference types. Example:
+                 *
+                 *   def nl: Null = null // in bytecode, nl has return type scala.runtime.Null$
+                 *   val a: String = nl  // OK for Scala but not for the JVM, scala.runtime.Null$ does not conform to String
+                 *
+                 * In order to fix the above problem, the value returned by nl is dropped and ACONST_NULL is
+                 * inserted instead - after all, an expression of type scala.runtime.Null$ can only be null.
+                ]#
                 if (lastInsn.getOpcode != asm.Opcodes.ACONST_NULL):
                     bc.drop(bTypes.ObjectRef)
                     if (to != UNIT): emit(asm.Opcodes.ACONST_NULL)
                 elif (to == UNIT): bc.drop(bTypes.ObjectRef)
-            elif (`from`.isNothing): if (lastInsn.getOpcode != asm.Opcodes.ATHROW): emit(asm.Opcodes.ATHROW)
-            elif (not `from`.conformsTo(to)):
-                match to:
+            elif (`from`.isNothing):
                 #[ There are two possibilities for from being Nothing: emitting a "throw e" expressions and
                  * loading a (phantom) value of type Nothing.
                  *
@@ -1044,7 +1044,9 @@ trait BCodeBodyBuilder(val primitives: ScalaPrimitives) extends BCodeSkelBuilder
                  * emitted instruction was an ATHROW. As explained above, it is OK to emit a second ATHROW,
                  * the verifiers will be happy.
                 ]#
-
+                if (lastInsn.getOpcode != asm.Opcodes.ATHROW): emit(asm.Opcodes.ATHROW)
+            elif (not `from`.conformsTo(to)):
+                match to:
                 case UNIT: bc.drop(`from`)
                 case _: bc.emitT2T(`from`, to)
 
@@ -1165,9 +1167,10 @@ trait BCodeBodyBuilder(val primitives: ScalaPrimitives) extends BCodeSkelBuilder
                         case Literal(Constant("")): False  # empty strings are no-ops in concatenation
                         case _: True
                     .map:
-                        # Eliminate boxing of primitive values. Boxing is introduced by erasure because
-                        # there's only a single synthetic `+` method "added" to the string class.
-                        case Apply(boxOp, value :: Nil) if Erasure.Boxing.isBox(boxOp.symbol) and boxOp.symbol.denot.owner != defn.UnitModuleClass: value
+                        case Apply(boxOp, value :: Nil) if Erasure.Boxing.isBox(boxOp.symbol) and boxOp.symbol.denot.owner != defn.UnitModuleClass:
+                            # Eliminate boxing of primitive values. Boxing is introduced by erasure because
+                            # there's only a single synthetic `+` method "added" to the string class.
+                            value
                         case other: other
                     .toList
 
@@ -1382,8 +1385,8 @@ prevent IllegalAccessError in some virtual and super calls (aladdin bug 455, i22
                 case Some(ZNOT): genCond(lhs, failure, success, targetIfNoJump)
                 case Some(ZAND): genZandOrZor(`and` = True)
                 case Some(ZOR): genZandOrZor(`and` = False)
-                # rewrite `==` to null tests and `equals`. not needed for arrays (`equals` is reference equality).
                 case Some(code) if ScalaPrimitivesOps.isUniversalEqualityOp(code) and tpeTK(lhs).isClass:
+                    # rewrite `==` to null tests and `equals`. not needed for arrays (`equals` is reference equality).
                     if (code == EQ): genEqEqPrimitive(lhs, rhs, success, failure, targetIfNoJump)
                     else: genEqEqPrimitive(lhs, rhs, failure, success, targetIfNoJump)
                 case Some(code) if ScalaPrimitivesOps.isComparisonOp(code): genComparisonOp(lhs, rhs, code)

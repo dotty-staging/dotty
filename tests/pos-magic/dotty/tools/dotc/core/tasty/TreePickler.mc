@@ -354,9 +354,10 @@ and without using .betasty on classpath), this will always return true."""
                     case (_: Template) | (_: Hole): pickleTree(tpt)
                     case _ if tpt.isType: pickleTpt(tpt)
                     case _ if ctx.isBestEffort: pickleErrorType()
-                    # TODO: if we introduce outline typing for Scala definitions
-                    # then we will need to update the check here
-                    if isOutlinePickle and sym.isTerm and isJavaPickle: pickleElidedUnlessEmpty(rhs, tpt.tpe)
+                    if isOutlinePickle and sym.isTerm and isJavaPickle:
+                        # TODO: if we introduce outline typing for Scala definitions
+                        # then we will need to update the check here
+                        pickleElidedUnlessEmpty(rhs, tpt.tpe)
                     else: pickleTreeUnlessEmpty(rhs)
                     pickleModifiers(sym, mdef)
             if sym.`is`(Method) and sym.owner.isClass:
@@ -390,8 +391,9 @@ and without using .betasty on classpath), this will always return true."""
                 case Ident(name):
                     if passesConditionForErroringBestEffortCode(tree.hasType):
                         match tree.tpe:
-                        # wildcards are pattern bound, need to be preserved as ids.
-                        case (tp: TermRef) if name != nme.WILDCARD: pickleType(tp)
+                        case (tp: TermRef) if name != nme.WILDCARD:
+                            # wildcards are pattern bound, need to be preserved as ids.
+                            pickleType(tp)
                         case tp:
                             writeByte(if (tree.isType): IDENTtpt else: IDENT)
                             pickleName(name)

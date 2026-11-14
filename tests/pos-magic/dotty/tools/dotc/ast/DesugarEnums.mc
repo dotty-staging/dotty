@@ -177,9 +177,11 @@ def valueOf($name: String) = $name match {
                             constraints.enumCases.map((i, enumValue) => CaseDef(Literal(Constant(i)), EmptyTree, enumValue)) :+ default(ordinal),
                         )
 
-        # in the case of a double definition of an enum that only defines class cases (see tests/neg/i4470c.scala)
-        # it seems `enumClass` might be `NoSymbol`; in this case we provide no scaffolding.
-        if not enumClass.exists: Nil else: scaffolding ::: valueCtor ::: fromOrdinal :: Nil
+        if not enumClass.exists:
+            # in the case of a double definition of an enum that only defines class cases (see tests/neg/i4470c.scala)
+            # it seems `enumClass` might be `NoSymbol`; in this case we provide no scaffolding.
+            Nil
+        else: scaffolding ::: valueCtor ::: fromOrdinal :: Nil
     end enumLookupMethods
 
     private def enumValueCreator(using Context) =

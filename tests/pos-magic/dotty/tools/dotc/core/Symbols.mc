@@ -47,10 +47,11 @@ object Symbols extends SymUtils:
 
         def coord: Coord = myCoord
 
-        # assert(myCoord == NoCoord)
-        # This assertion fails for CommentPickling test.
-        # TODO: figure out what's wrong in the setup of CommentPicklingTest and re-enable assertion.
-        private[core] def coord_=(c: Coord): Unit = myCoord := c
+        private[core] def coord_=(c: Coord): Unit =
+            # assert(myCoord == NoCoord)
+            # This assertion fails for CommentPickling test.
+            # TODO: figure out what's wrong in the setup of CommentPicklingTest and re-enable assertion.
+            myCoord := c
         """Set the coordinate of this class, this is only useful when the coordinate is
 not known at symbol creation. This is the case for root symbols
 unpickled from TASTY.
@@ -102,14 +103,15 @@ costs are mainly memory leaks, in particular across runs."""
             """Overridden in NoSymbol"""
             util.Stats.record("Symbol.recomputeDenot")
             val newd = lastd.current.asInstanceOf[SymDenotation]
-            # We are trying to bring forward a symbol that is defined only at a later phase
-            # (typically, a nested Java class, invisible before erasure).
-            # In that case, keep lastDenot as it was and set the checked period to lastDenot's
-            # previous validity, which means we will try another bring forward when the symbol
-            # is referenced at a later phase. Otherwise we'd get stuck on NoDenotation here.
-            # See #15562 and test i15562b in ReplCompilerTests
             if newd.exists or lastd.initial.validFor.firstPhaseId <= ctx.phaseId: lastDenot := newd
-            else: checkedPeriod := lastd.validFor
+            else:
+                # We are trying to bring forward a symbol that is defined only at a later phase
+                # (typically, a nested Java class, invisible before erasure).
+                # In that case, keep lastDenot as it was and set the checked period to lastDenot's
+                # previous validity, which means we will try another bring forward when the symbol
+                # is referenced at a later phase. Otherwise we'd get stuck on NoDenotation here.
+                # See #15562 and test i15562b in ReplCompilerTests
+                checkedPeriod := lastd.validFor
             newd
 
         def originDenotation: SymDenotation = lastDenot.initial
@@ -124,8 +126,9 @@ costs are mainly memory leaks, in particular across runs."""
             try:
                 val file = associatedFile
                 file != None and filter(file)
-            except StaleSymbol as ex: False
-        # can happen for constructor proxy companions. Test case is pos-macros/i9484.
+            except StaleSymbol as ex:
+                # can happen for constructor proxy companions. Test case is pos-macros/i9484.
+                False
 
         def isDefinedInCurrentRun(using Context): Boolean =
             span.exists and defRunId == ctx.runId and associatedFileMatches(ctx.run.nn.files.contains)

@@ -272,8 +272,8 @@ After:
             val capturedArgs =
                 methodType.paramNames.dropRight(args.size).map:
                     case outer if outer == nme.OUTER: qualifier
-                    # if derived then probably a capture
                     case DerivedName(underlying, _) as name:
+                        # if derived then probably a capture
                         capturedValue(tree: Tree)(ctor.owner, underlying).getOrElse:
                             report.error(s"Unknown captured variable {name} in {ctor} of {ctor.owner}", reflectEval.srcPos)
                             ref(defn.Predef_undefined)
@@ -299,11 +299,12 @@ After:
 
         private def capturedValue(tree: Tree)(sym: Symbol, originalName: TermName): Option[Tree] =
             val encodedName = JavaEncoding.encode(originalName)
-            # if the captured value is not a local variables
-            # then it must have been captured by the outer method
             if expressionStore.classOwners.contains(sym): capturedByClass(tree: Tree)(sym.asClass, originalName)
             elif config.localVariables.contains(encodedName): Some(getLocalValue(encodedName))
-            else: expressionStore.capturingMethod.flatMap(getMethodCapture(_, originalName))
+            else:
+                # if the captured value is not a local variables
+                # then it must have been captured by the outer method
+                expressionStore.capturingMethod.flatMap(getMethodCapture(_, originalName))
 
         private def capturedByClass(tree: Tree)(cls: ClassSymbol, originalName: TermName): Option[Tree] =
             val target = expressionStore.classOwners.indexOf(cls)

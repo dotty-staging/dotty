@@ -28,9 +28,9 @@ to segregate builds"""
 
     def compare(that: ScalaVersion): Int =
         match that:
-        # this could be done more cleanly by importing scala.math.Ordering.Implicits, but we have to do these
-        # comparisons a lot so I'm using brute force direct style code
         case SpecificScalaVersion(thatMajor, thatMinor, thatRev, thatBuild):
+            # this could be done more cleanly by importing scala.math.Ordering.Implicits, but we have to do these
+            # comparisons a lot so I'm using brute force direct style code
             if (major < thatMajor): -1
             elif (major > thatMajor): 1
             elif (minor < thatMinor): -1

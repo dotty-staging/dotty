@@ -61,10 +61,11 @@ there are only regular @retains and @retainsByName annotations.
             self.refs == refs and self.boxed == boxed and self.symbol == that.symbol
         case _: False
 
-    # Annotation is no longer relevant, can be dropped.
-    # This avoids running into illegal states in mapCapability.
     override def mapWith(tm: TypeMap)(using Context) =
-        if ctx.phase.id > Phases.checkCapturesPhase.id: EmptyAnnotation
+        if ctx.phase.id > Phases.checkCapturesPhase.id:
+            # Annotation is no longer relevant, can be dropped.
+            # This avoids running into illegal states in mapCapability.
+            EmptyAnnotation
         else:
             val elems = refs.elems.toList
             val elems1 = elems.mapConserve(tm.mapCapability(_))

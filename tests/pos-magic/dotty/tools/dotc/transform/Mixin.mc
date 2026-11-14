@@ -163,27 +163,27 @@ their type history does not have anything recorded for before erasure."""
 
             sym1.ensureNotPrivate
         elif sym.isAllOf(ModuleClass | Private) and ownerIsTrait:
+            # modules in trait will be instantiated in the classes mixing in the trait; they must be made non-private
+            # do not use ensureNotPrivate because the `name` must not be expanded in this case
             sym.copySymDenotation(initFlags = sym.flags &~ Private)
         elif (sym.isConstructor and ownerIsTrait):
             sym.copySymDenotation(name = nme.TRAIT_CONSTRUCTOR, info = MethodType(Nil, sym.info.resultType))
         elif sym.`is`(Trait, butNot = JavaDefined):
-            # modules in trait will be instantiated in the classes mixing in the trait; they must be made non-private
-            # do not use ensureNotPrivate because the `name` must not be expanded in this case
-
             val classInfo = sym.asClass.classInfo
             lazy val decls1 = classInfo.decls.cloneScope
             var modified: Boolean := False
-            # !decl.isClass avoids forcing nested traits, preventing cycles
             for decl in classInfo.decls:
+                # !decl.isClass avoids forcing nested traits, preventing cycles
                 if not decl.isClass and needsTraitSetter(decl):
                     val setter = makeTraitSetter(decl.asTerm)
                     setter.validFor := thisPhase.validFor  # validity of setter = next phase up to next transformer afterwards
                     decls1.enter(setter)
                     # Only populate generic infos for non-private decls, since private ones may refer to private types,
                     # and are anyway not useful as only Scala code can access them
-                    # Re-create the setter from the unerased getter so we can have its unerased form for generic signatures
                     atPhase(erasurePhase):
-                        if not decl.`is`(Private): mixinGenericInfos(setter) := makeTraitSetter(decl.asTerm).info
+                        if not decl.`is`(Private):
+                            # Re-create the setter from the unerased getter so we can have its unerased form for generic signatures
+                            mixinGenericInfos(setter) := makeTraitSetter(decl.asTerm).info
                     modified := True
             if modified: sym.copySymDenotation(info = classInfo.derivedClassInfo(decls = decls1)) else: sym
         else: sym
@@ -213,8 +213,8 @@ their type history does not have anything recorded for before erasure."""
 
         def traitDefs(stats: List[Tree]): List[Tree] =
             stats.flatMap:
-                # add a trait setter for this getter
                 case (stat: DefDef) if needsTraitSetter(stat.symbol):
+                    # add a trait setter for this getter
                     stat :: DefDef(stat.symbol.traitSetter.asTerm, EmptyTree) :: Nil
                 case (stat: DefDef) if stat.symbol.isSetter: cpy.DefDef(stat)(rhs = EmptyTree) :: Nil
                 case stat: stat :: Nil
@@ -251,11 +251,12 @@ is a trait
             case Some((call, _, _)):
                 if (defn.NotRuntimeClasses.contains(baseCls) or baseCls.isAllOf(NoInitsTrait)): Nil
                 else: call :: Nil
-            #println(i"synth super call ${baseCls.primaryConstructor}: ${baseCls.primaryConstructor.info}")
             case `None`:
                 if baseCls.isAllOf(NoInitsTrait) or defn.NoInitClasses.contains(baseCls) or defn.isFunctionClass(baseCls):
                     Nil
-                else: transformFollowingDeep(superRef(baseCls.primaryConstructor).appliedToNone) :: Nil
+                else:
+                    #println(i"synth super call ${baseCls.primaryConstructor}: ${baseCls.primaryConstructor.info}")
+                    transformFollowingDeep(superRef(baseCls.primaryConstructor).appliedToNone) :: Nil
 
         def traitInits(mixin: ClassSymbol): List[Tree] =
             val argsIt =
@@ -340,13 +341,13 @@ is a trait
                 atPhase(erasurePhase):
                     val beforeErasure = cls.thisType.memberInfo(target)
                     (beforeErasure, not (beforeErasure =:= sym.info))
-            # The info before erasure would not have been the same as the info now.
-            # We want to store it for the backend to compute the generic Java signature.
-            # However, we must still avoid doing that if erasing that signature would
-            # not give the same erased type. If it doesn't, we'll just give a completely
-            # incorrect Java signature. (This could be improved by generating dedicated
-            # bridges, but we don't go that far; scalac doesn't either.)
             if isDifferentThanInfoNow:
+                # The info before erasure would not have been the same as the info now.
+                # We want to store it for the backend to compute the generic Java signature.
+                # However, we must still avoid doing that if erasing that signature would
+                # not give the same erased type. If it doesn't, we'll just give a completely
+                # incorrect Java signature. (This could be improved by generating dedicated
+                # bridges, but we don't go that far; scalac doesn't either.)
                 if ElimErasedValueType.elimEVT(TypeErasure.transformInfo(target, infoBeforeErasure)) =:= sym.info:
                     mixinGenericInfos(sym) := infoBeforeErasure
             sym

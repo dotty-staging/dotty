@@ -15,8 +15,8 @@ object ValueClasses:
         d.validFor.firstPhaseId <= extensionMethodsPhase.id and d.isRealMethod and isDerivedValueClass(d.owner) and not d.isConstructor and not d.symbol.isSuperAccessor and not d.isInlineMethod
         and not d.`is`(Macro)
 
-    # (info.decl(nme.unbox)).orElse(...)      uncomment once we accept unbox methods
     def valueClassUnbox(cls: ClassSymbol)(using Context): Symbol =
+        # (info.decl(nme.unbox)).orElse(...)      uncomment once we accept unbox methods
         cls.classInfo.decls.find(_.`is`(ParamAccessor))
     """The member of a derived value class that unboxes it."""
 

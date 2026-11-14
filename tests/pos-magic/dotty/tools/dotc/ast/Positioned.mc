@@ -86,15 +86,16 @@ destructively and the item itself is returned."""
 
             val span1 = includeChildren(startSpan, 0)
 
-            # No positioned child was found
-
-            #/println(s"revisit $uniqueId with $span1")
-            # We have some children left whose span could not be assigned.
-            # Go through it again with the known start position.
             val span2 =
                 if (not span1.exists or span1.end != MaxOffset): span1
-                elif (span1.start == MaxOffset): NoSpan
-                else: includeChildren(span1.startPos, 0)
+                elif (span1.start == MaxOffset):
+                    # No positioned child was found
+                    NoSpan
+                else:
+                    #/println(s"revisit $uniqueId with $span1")
+                    # We have some children left whose span could not be assigned.
+                    # Go through it again with the known start position.
+                    includeChildren(span1.startPos, 0)
 
             span2.toSynthetic
     """The union of startSpan and the spans of all positioned children that

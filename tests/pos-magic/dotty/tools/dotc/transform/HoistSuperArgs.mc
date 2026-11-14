@@ -176,9 +176,9 @@ method instead.
 
         def hoistSuperArgsFromCall(superCall: Tree, cdef: DefDef, lifted: mutable.ListBuffer[Symbol]): Tree =
             match superCall:
-            # MO: The guard avoids the crash for #16351.
-            # It would be good to dig deeper, but I won't have the time myself to do it.
             case Block(defs, expr) if not expr.symbol.owner.`is`(Scala2x):
+                # MO: The guard avoids the crash for #16351.
+                # It would be good to dig deeper, but I won't have the time myself to do it.
                 cpy.Block(superCall)(stats = locally:
                     defs.mapconserve:
                         case (vdef: ValDef):

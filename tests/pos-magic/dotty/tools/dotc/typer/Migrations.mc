@@ -107,9 +107,9 @@ Warning in 3.4, error in 3.5, rewrite in 3.5-migration."""
                 mversion,
             )
             match tree:
-            # Remove empty arguments for calls to new that may precede the context bound.
-            # They are no longer necessary.
             case Apply(TypeApply(Select(New(_), _), _) as ta, Nil):
+                # Remove empty arguments for calls to new that may precede the context bound.
+                # They are no longer necessary.
                 patch(Span(ta.span.end, pt.args.head.span.start - 1), "")
             case _: ()
             if mversion.needsPatch and pt.args.nonEmpty: patch(Span(pt.args.head.span.start), "using ")
@@ -255,7 +255,6 @@ an unsupported single-line body, and overlap with another active rewrite."""
                 # `args` is unavailable outside `main`) or overrides an `App`/`DelayedInit`
                 # member (the `override` would dangle once the parent is dropped). Statements
                 # moved into `main` may use the `args` parameter freely.
-                # `rest` is the statements to wrap (empty only when the whole body is empty).
                 if rest.exists(isTemplateMember):
                     cannot:
                         "its definitions, imports or exports are interleaved with statements, which would change their meaning"
@@ -265,7 +264,9 @@ an unsupported single-line body, and overlap with another active rewrite."""
                 elif rest.exists(usesAppMember(_, allowArgs = True)):
                     cannot("its body uses `App`-specific API such as `executionStart`")
                 elif stmts.nonEmpty and rest.isEmpty: cannot("its body has no statements to run in `main`")
-                else: wrapIntoMain(cdef, appParent.get, rest).foreach(cannot)
+                else:
+                    # `rest` is the statements to wrap (empty only when the whole body is empty).
+                    wrapIntoMain(cdef, appParent.get, rest).foreach(cannot)
 
         private def usesAppMember(tree: tpd.Tree, allowArgs: Boolean)(using Context): Boolean =
             """Does `tree` reference an inherited `App` member that would no longer be

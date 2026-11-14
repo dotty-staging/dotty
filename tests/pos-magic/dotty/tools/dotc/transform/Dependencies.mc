@@ -140,12 +140,12 @@ def f(x$0: int) {
                     else: markFree(sym, enclosure.enclosure)
 
                 if intermediate.exists: narrowLogicOwner(enclosure, intermediate)
-                # Constructors and methods nested inside traits get the free variables
-                # of the enclosing trait or class.
-                # Conversely, local traits do not get free variables.
-                # Methods inside constructors also don't have intermediates,
-                # need to get all their free variables passed directly.
                 if not intermediate.isRealClass or nestedInConstructor(enclosure):
+                    # Constructors and methods nested inside traits get the free variables
+                    # of the enclosing trait or class.
+                    # Conversely, local traits do not get free variables.
+                    # Methods inside constructors also don't have intermediates,
+                    # need to get all their free variables passed directly.
                     if not enclosure.`is`(Trait):
                         if symSet(free, enclosure).add(sym):
                             changedFreeVars := True
@@ -232,14 +232,15 @@ and when it is safe to do so"""
                 case _: ()
 
             captureImplicitThis(tree.tpe)
-        # Super-call to a parent constructor (e.g. `super(args)` in the body of a
-        # local class's primary constructor, after Constructors phase has moved
-        # parent constructor calls into the constructor body). We track this as
-        # a call edge so that free variables of the parent constructor are
-        # propagated to this constructor. See i25943.
         case (tree: Select):
             if isExpr(sym) and isLocal(sym): markCalled(sym, enclosure)
-            elif sym.isConstructor and tree.qualifier.isInstanceOf[Super]: symSet(called, enclosure) += sym
+            elif sym.isConstructor and tree.qualifier.isInstanceOf[Super]:
+                # Super-call to a parent constructor (e.g. `super(args)` in the body of a
+                # local class's primary constructor, after Constructors phase has moved
+                # parent constructor calls into the constructor body). We track this as
+                # a call edge so that free variables of the parent constructor are
+                # propagated to this constructor. See i25943.
+                symSet(called, enclosure) += sym
         case (tree: New):
             val constr = tree.tpe.typeSymbol.primaryConstructor
             if constr.exists: symSet(called, enclosure) += constr
@@ -250,10 +251,10 @@ and when it is safe to do so"""
         # On the other hand, all other methods will be indirectly owned by their
         # top-level class. This avoids possible deadlocks when a static method
         # has to access its enclosing object from the outside.
-        # add a call edge from the constructor of a local non-trait class to
-        # the class itself. This is done so that the constructor inherits
-        # the free variables of the class.
         case (tree: DefDef) if sym.isPrimaryConstructor and isLocal(sym.owner) and not sym.owner.`is`(Trait):
+            # add a call edge from the constructor of a local non-trait class to
+            # the class itself. This is done so that the constructor inherits
+            # the free variables of the class.
             symSet(called, sym) += sym.owner
         case (tree: TypeDef) if sym.owner.isTerm: setLogicOwner(sym)
         case _: ()

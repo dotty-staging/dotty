@@ -296,8 +296,8 @@ Throws a StopInterpretation if the tree could not be interpreted or a runtime ex
 
         def getExtraParams(tp: Type): List[Type] =
             match tp.widenDealias:
-            # Call context function type direct method
             case (tp: AppliedType) if defn.isContextFunctionType(tp):
+                # Call context function type direct method
                 tp.args.init.map(arg => TypeErasure.erasure(arg)) ::: getExtraParams(tp.args.last)
             case _: Nil
 
@@ -355,12 +355,12 @@ It returns a TermRef containing field accessed or a method reference and the arg
                             else: staticRef(className.toTypeName).symbol
 
                         val sym = if topLevelSym.exists: topLevelSym else: nestedClassFromBinaryName(className)
-                        # i.e. the associated file is `.tasty`, if the macro classloader is not able to find the class,
-                        # possibly it indicates that it comes from a pipeline-compiled dependency.
-
-                        # If the symbol does not a a position we assume that it came from the current run and it has an error
-                        if sym.isDefinedInBinary: Some((sym, ClassOrigin.Classpath))
+                        if sym.isDefinedInBinary:
+                            # i.e. the associated file is `.tasty`, if the macro classloader is not able to find the class,
+                            # possibly it indicates that it comes from a pipeline-compiled dependency.
+                            Some((sym, ClassOrigin.Classpath))
                         elif sym.isDefinedInCurrentRun or (sym.exists and not sym.srcPos.span.exists):
+                            # If the symbol does not a a position we assume that it came from the current run and it has an error
                             Some((sym, ClassOrigin.Source))
                         else: `None`
                 case _: `None`

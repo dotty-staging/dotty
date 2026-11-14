@@ -66,8 +66,9 @@ the logical package structure of the whole source path."""
             match tree:
             case untpd.Thicket(trees): trees.foreach(traverse)
             case (pkg: untpd.PackageDef): traversePackageDef(pkg)
-            # Top-level class or object in default package
-            case (_: untpd.MemberDef): currentPackage.enterSource(sourceFile.file.nn)
+            case (_: untpd.MemberDef):
+                # Top-level class or object in default package
+                currentPackage.enterSource(sourceFile.file.nn)
             case _: ()
 
         private def traversePackageDef(pkg: untpd.PackageDef): Unit =

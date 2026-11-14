@@ -56,14 +56,15 @@ class JSExportsGen(jsCodeGen: JSCodeGen)(using Context):
         def isScalaClass(sym: Symbol): Boolean =
             sym.isClass and not sym.isOneOf(Module | Trait) and not sym.isJSType
 
-        # Scala classes are never exported; their constructors are
-
-        #[ - Accessors receive the `@JSExportTopLevel` annotation of their associated field,
-         *   but only the field is really exported.
-         * - Module values are not exported; their module class takes care of the export.
-        ]#
-        if (isScalaClass(sym)): Nil
-        elif (sym.`is`(Accessor) or sym.`is`(Module, butNot = ModuleClass)): Nil
+        if (isScalaClass(sym)):
+            # Scala classes are never exported; their constructors are
+            Nil
+        elif (sym.`is`(Accessor) or sym.`is`(Module, butNot = ModuleClass)):
+            #[ - Accessors receive the `@JSExportTopLevel` annotation of their associated field,
+             *   but only the field is really exported.
+             * - Module values are not exported; their module class takes care of the export.
+            ]#
+            Nil
         else:
             val symForAnnot = if (sym.isConstructor and isScalaClass(sym.owner)): sym.owner else: sym
             symForAnnot.annotations.collect:
@@ -404,8 +405,8 @@ class JSExportsGen(jsCodeGen: JSCodeGen)(using Context):
             val altsByTypeTest =
                 groupByWithoutHashCode(alts)(exported => typeTestForTpe(exported.exportArgTypeAt(paramIndex)))
 
-            # Testing this parameter is not doing any us good
             if (altsByTypeTest.size == 1):
+                # Testing this parameter is not doing any us good
                 genOverloadDispatchSameArgcRec(jsName, formalArgsRegistry, alts, tpe, paramIndex + 1, maxArgc)
             else:
                 # Sort them so that, e.g., isInstanceOf[String] comes before isInstanceOf[Object]
@@ -530,13 +531,13 @@ Also inserts default parameters if required."""
             val jsArg = formalArgsRegistry.genArgRef(paramIndex)
             # Unboxed argument (if it is defined)
             val unboxedArg = unbox(jsArg, param.info)
-            # If argument is undefined and there is a default getter, call it
-
-            # Otherwise, it is always the unboxed argument
             if (exported.hasDefaultAt(paramIndex)):
+                # If argument is undefined and there is a default getter, call it
                 js.If(js.BinaryOp(js.BinaryOp.===, jsArg, js.Undefined()), genCallDefaultGetter(exported.sym, paramIndex, static, captures)(previousArgsValues), unboxedArg):
                     unboxedArg.tpe
-            else: unboxedArg
+            else:
+                # Otherwise, it is always the unboxed argument
+                unboxedArg
     """Generates a Scala argument from dispatched JavaScript arguments
 (unboxing and default parameter handling)."""
 
@@ -639,8 +640,11 @@ Also inserts default parameters if required."""
             paramIndex < paramsHasDefault.size and paramsHasDefault(paramIndex)
 
         val hasRepeatedParam = params.nonEmpty and params.last.repeated
-        # Find the first default param or repeated param
-        val minArgc = params.indices.find(i => hasDefaultAt(i) or params(i).repeated).getOrElse(params.size)
+
+        val minArgc =
+            # Find the first default param or repeated param
+            params.indices.find(i => hasDefaultAt(i) or params(i).repeated).getOrElse(params.size)
+
         val maxNonRepeatedArgc = if (hasRepeatedParam): params.size - 1 else: params.size
         def pos: SourcePosition = sym.sourcePos
 

@@ -58,11 +58,11 @@ class Erasure extends Phase, DenotTransformer:
                         case MethodType(nme.ALLARGS :: Nil): True
                         case _: False
 
-                # Add a `$direct` to prevent this method from having the same signature
-                # as a method it overrides. We need a bridge between the
-                # two methods, so they are not allowed to already override after erasure.
                 def erasedName =
                     if ref.`is`(Flags.Method) and contextResultsAreErased(ref.symbol) and (ref.owner.`is`(Flags.Trait) or ref.symbol.allOverriddenSymbols.hasNext):
+                        # Add a `$direct` to prevent this method from having the same signature
+                        # as a method it overrides. We need a bridge between the
+                        # two methods, so they are not allowed to already override after erasure.
                         DirectMethName(ref.targetName.asTermName)
                     else: ref.targetName
 
@@ -76,9 +76,9 @@ class Erasure extends Phase, DenotTransformer:
                 else:
                     val oldSymbol = ref.symbol
 
-                    #assert(false)
                     val newSymbol =
                         if ((oldSymbol.owner `eq` defn.AnyClass) and oldSymbol.isConstructor):
+                            #assert(false)
                             defn.ObjectClass.primaryConstructor
                         else: oldSymbol
 
@@ -308,9 +308,10 @@ fields (see TupleX). (ID)"""
                         cast(ref(defn.ScalaRuntime_toObjectArray).appliedTo(tree), pt)
                     # When casting between two EVTs, we need to check which one underlies the other to determine
                     # whether u2evt or evt2u should be used.
-                    # Cast EVT(tycon1, underlying1) to EVT(tycon2, EVT(tycon1, underlying1))
                     case (ErasedValueType(tycon1, underlying1) as tp1, ErasedValueType(tycon2, underlying2) as tp2):
-                        if (tp1 <:< underlying2): wrap(tycon2)
+                        if (tp1 <:< underlying2):
+                            # Cast EVT(tycon1, underlying1) to EVT(tycon2, EVT(tycon1, underlying1))
+                            wrap(tycon2)
                         else:
                             assert(underlying1 <:< tp2, i"Non-sensical cast between unrelated types {tp1} and {tp2}")
                             # Cast EVT(tycon1, EVT(tycon2, underlying2)) to EVT(tycon2, underlying2)
@@ -384,17 +385,17 @@ rewritings exhaustively as long as the type of `e` is not a subtype of `PT`.
                 if isFunction and not ctx.settings.scalajs.value:
                     val arity = implParamTypes.length
 
-                    # Using these subclasses is critical to avoid boxing since their
-                    # SAM is a specialized method `apply$mc*$sp` whose default
-                    # implementation in FunctionN boxes.
-
-                    # Here, there is no actual boxing to avoid so we could get by
-                    # without JProcedureN, but Unit-returning functions are very
-                    # common so it seems worth it to not generate bridges for them.
                     val specializedFunctionalInterface =
                         if not implType.hasErasedParams and defn.isSpecializableFunctionSAM(implParamTypes, implResultType):
+                            # Using these subclasses is critical to avoid boxing since their
+                            # SAM is a specialized method `apply$mc*$sp` whose default
+                            # implementation in FunctionN boxes.
                             tpnme.JFunctionPrefix(arity).specializedFunction(implResultType, implParamTypes)
-                        elif not paramAdaptationNeeded and implReturnsUnit: tpnme.JProcedure(arity)
+                        elif not paramAdaptationNeeded and implReturnsUnit:
+                            # Here, there is no actual boxing to avoid so we could get by
+                            # without JProcedureN, but Unit-returning functions are very
+                            # common so it seems worth it to not generate bridges for them.
+                            tpnme.JProcedure(arity)
                         else: EmptyTypeName
 
                     if not specializedFunctionalInterface.isEmpty:
@@ -475,11 +476,12 @@ are pure expressions."""
                 if not tpd.isPureExpr(tree1):
                     report.error(ErasedNotPure(tree1, isArgument, isImplicit), tree1.srcPos)
 
-        # We cannot simply drop erased classes, since then they would not generate classfiles
-        # and would not be visible under separate compilation. So we transform them to
-        # empty interfaces instead.
         def erasedDef(sym: Symbol)(using Context): Tree =
-            if sym.isClass: tpd.ClassDef(sym.asClass, DefDef(sym.primaryConstructor.asTerm), Nil)
+            if sym.isClass:
+                # We cannot simply drop erased classes, since then they would not generate classfiles
+                # and would not be visible under separate compilation. So we transform them to
+                # empty interfaces instead.
+                tpd.ClassDef(sym.asClass, DefDef(sym.primaryConstructor.asTerm), Nil)
             else:
                 if sym.owner.isClass: sym.dropAfter(erasurePhase)
                 tpd.EmptyTree
@@ -546,13 +548,13 @@ If `m` is an array operation, i.e. one of the members apply, update, length, clo
             var qual1 := typed(tree.qualifier, AnySelectionProto)
             def qual1Type = qual1.tpe.widenDealias
 
-            # PolyFunction apply Selects will not have a symbol, so deduce the owner
-            # from the typed tree of the erasure of the original qualifier's PolyFunction type.
-            # We cannot simply call `erasure` on the qualifier because its erasure might be
-            # `Object` due to how we erase intersections (see pos/i13950.scala).
-            # Instead, we manually lookup the type of `apply` in the qualifier.
             def mapOwner(sym: Symbol): Symbol =
                 if not sym.exists and tree.name == nme.apply:
+                    # PolyFunction apply Selects will not have a symbol, so deduce the owner
+                    # from the typed tree of the erasure of the original qualifier's PolyFunction type.
+                    # We cannot simply call `erasure` on the qualifier because its erasure might be
+                    # `Object` due to how we erase intersections (see pos/i13950.scala).
+                    # Instead, we manually lookup the type of `apply` in the qualifier.
                     inContext(preErasureCtx):
                         val qualTp = tree.qualifier.typeOpt.widen
                         if qualTp.derivesFrom(defn.PolyFunctionClass):
@@ -603,10 +605,10 @@ If `m` is an array operation, i.e. one of the members apply, update, length, clo
                         SuperType(thisType, sym.owner.typeRef)
                 case _: qual
 
-            # Scala classes are always emitted as public, unless the
-            # `private` modifier is used, but a non-private class can never
-            # extend a private class, so such a class will never be a cast target.
             def isJvmAccessible(cls: Symbol): Boolean =
+                # Scala classes are always emitted as public, unless the
+                # `private` modifier is used, but a non-private class can never
+                # extend a private class, so such a class will never be a cast target.
                 not cls.`is`(Flags.JavaDefined) or cls.isAccessibleFrom(cls.owner.thisType)(using preErasureCtx)
             """Can we safely use `cls` as a qualifier without getting a runtime error on
 the JVM due to its accessibility checks?"""
@@ -640,8 +642,8 @@ the JVM due to its accessibility checks?"""
                         val specializedInterfaceSym = qual1Type.classSymbol.asClass
                         val newSym = inContext(preErasureCtx)(sym.overridingSymbol(specializedInterfaceSym))
                         qual1.select(newSym)
-                    # a Java static, possibly inherited by the qualifier, needs no receiver
                     case qual1 if sym.owner.isJavaStaticsClass and qual1.tpe.typeSymbol.isJavaStaticsClass:
+                        # a Java static, possibly inherited by the qualifier, needs no receiver
                         select(qual1, sym)
                     case qual1 if not isJvmAccessible(qual1.tpe.typeSymbol) or not qual1.tpe.derivesFrom(sym.owner):
                         val castTarget =
@@ -681,13 +683,13 @@ the JVM due to its accessibility checks?"""
                 .withSpan(tree.span)
 
             match ntree:
-            # A type application `f[T_1, ..., T_M]` of a polymorphic function with a function
-            # result erases to `f` itself. This is OK since any actual implementation of `f`
-            # will have to immediately follow the type parameters with a value parameter list
-            # (because of the restriction in Parsers that polymorphic function literals must
-            # have value parameters). So no side effects are possible between type and value
-            # parameters and we can simply wait until the first value parameter is passed.
             case TypeApply(fun: Select, _) if not fun.symbol.exists and inContext(preErasureCtx)(fun.qualifier.tpe.widen.derivesFrom(defn.PolyFunctionClass)):
+                # A type application `f[T_1, ..., T_M]` of a polymorphic function with a function
+                # result erases to `f` itself. This is OK since any actual implementation of `f`
+                # will have to immediately follow the type parameters with a value parameter list
+                # (because of the restriction in Parsers that polymorphic function literals must
+                # have value parameters). So no side effects are possible between type and value
+                # parameters and we can simply wait until the first value parameter is passed.
                 typed(fun.qualifier, pt)
             case TypeApply(fun, args):
                 val fun1 = typedExpr(fun, AnyFunctionProto)
@@ -965,8 +967,8 @@ which is then dropped in `typedStats`."""
             val oldParents = implInit.asInstanceOf[Template].parents
             val superCtxNoSpec = disallowSpecializedCtx(using ctx.superCallContext)
 
-            # {source: Bar, Foo both specialized traits} inline trait Bar$sp$Int extends Object, Bar, Foo$sp$Int
             val newParents =
+                # {source: Bar, Foo both specialized traits} inline trait Bar$sp$Int extends Object, Bar, Foo$sp$Int
                 if cls.isSpecializedTraitInterface:
                     val (obj :: originalTrait :: inheritedParents) = (oldParents: @unchecked)
                     obj :: typedType(originalTrait)(using superCtxNoSpec) :: inheritedParents
@@ -1082,15 +1084,16 @@ ordinary `$retainedBody` retainer."""
 Since some of the language imports change the subtyping,
 we cannot check the trees before erasure."""
 
-        # this can happen when reading annotations loaded during erasure,
-        # since these are loaded at phase typer.
-        override def adapt(tree: Tree, pt: Type, locked: TypeVars)(using Context): Tree =  # TODO: replace with assertion once pattern matcher is active
+        override def adapt(tree: Tree, pt: Type, locked: TypeVars)(using Context): Tree =
             trace(i"adapting {tree.showSummary()}: {tree.tpe} to {pt}", show = True):
                 if ctx.phase != erasurePhase and ctx.phase != erasurePhase.next:
+                    # this can happen when reading annotations loaded during erasure,
+                    # since these are loaded at phase typer.
                     atPhase(erasurePhase.next)(adapt(tree, pt, locked))
                 elif (tree.isEmpty): tree
                 elif (ctx.mode `is` Mode.Pattern): tree
                 else: adaptToType(tree, pt)
+        # TODO: replace with assertion once pattern matcher is active
 
         override def simplify(tree: Tree, pt: Type, locked: TypeVars)(using Context): {tree} = tree
         #[ debug help

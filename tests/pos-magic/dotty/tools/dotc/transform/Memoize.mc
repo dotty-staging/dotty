@@ -119,9 +119,10 @@ getter forwarder, and hence no field, for the trait's val (see `Mixin.traitInits
                 not field.isVolatile and ((cls `eq` defn.NothingClass) or (cls `eq` defn.NullClass) or (cls `eq` defn.BoxedUnitClass))
                 and not sym.sjsNeedsField
 
-            # const-expr final vals do not need to be transformed at all, and do not need a field
             if sym.isGetter:
-                if sym.isConstExprFinalVal: tree
+                if sym.isConstExprFinalVal:
+                    # const-expr final vals do not need to be transformed at all, and do not need a field
+                    tree
                 else:
                     val field = newField.asTerm
                     var rhs := tree.rhs.changeOwnerAfter(sym, field, thisPhase)
@@ -140,16 +141,17 @@ getter forwarder, and hence no field, for the trait's val (see `Mixin.traitInits
                 if (not sym.`is`(ParamAccessor)):
                     val Literal(Constant(())) = (tree.rhs: @unchecked)  # This is intended as an assertion
                 val field = sym.field
-                # When transforming the getter, we determined that no field was needed.
-                # In that case we can keep the setter as is, with a () rhs.
-
-                # `field` belongs to the val or parameter that overrides the trait val, not to the
-                # trait val. We must keep the () rhs of the trait setter, otherwise the value
-                # inherited from the trait will overwrite the overriding value (which may not even
-                # have the same type). See tests/run/traitValOverriddenByParamAccessor.scala and
-                # tests/run/i25108.scala
-                if not field.exists: tree
-                elif isSetterForOverriddenTraitVal(sym): tree
+                if not field.exists:
+                    # When transforming the getter, we determined that no field was needed.
+                    # In that case we can keep the setter as is, with a () rhs.
+                    tree
+                elif isSetterForOverriddenTraitVal(sym):
+                    # `field` belongs to the val or parameter that overrides the trait val, not to the
+                    # trait val. We must keep the () rhs of the trait setter, otherwise the value
+                    # inherited from the trait will overwrite the overriding value (which may not even
+                    # have the same type). See tests/run/traitValOverriddenByParamAccessor.scala and
+                    # tests/run/i25108.scala
+                    tree
                 else:
                     if not field.`is`(Mutable):
                         # This is a val mixed in from a trait.
@@ -166,7 +168,8 @@ getter forwarder, and hence no field, for the trait's val (see `Mixin.traitInits
 
                     sym.keepAnnotationsCarrying(thisPhase, Set(defn.SetterMetaAnnot))
                     setterDef
-            else: tree
-            # Curiously, some accessors from Scala2 have ' ' suffixes.
-            # They count as neither getters nor setters.
+            else:
+                # Curiously, some accessors from Scala2 have ' ' suffixes.
+                # They count as neither getters nor setters.
+                tree
         else: tree

@@ -107,9 +107,9 @@ object report:
 
         ctx.reporter.report(Error(fullMsg, NoSourcePosition))
 
-    # ignore errors or warningsfor Scala 2 stdlib sources
     def errorOrMigrationWarning(msg: => Message, pos: SrcPos, migrationVersion: MigrationVersion)(using Context): Unit =
         if sourceVersion != SourceVersion.`2.13`:
+            # ignore errors or warningsfor Scala 2 stdlib sources
             if sourceVersion.isAtLeast(migrationVersion.errorFrom):
                 if sourceVersion != migrationVersion.errorFrom.prevMigrating: error(msg, pos)
                 elif not ctx.settings.rewrite.value: migrationWarning(msg, pos)

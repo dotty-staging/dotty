@@ -112,12 +112,13 @@ cannot be rewritten before erasure. That's why TypeTestsCasts is called from Era
                             case _: recur(defn.AnyType, tpT)
                         case AppliedType(tycon, targs) as tpe if not trustTypeApplication:
                             match X.widenDealias:
-                            # This case is required to retrofit type inference,
-                            # which cut constraints in the following two cases:
-                            #   - T1 <:< T2 | T3
-                            #   - T1 & T2 <:< T3
-                            # See TypeComparer#either
-                            case OrType(tp1, tp2): recur(tp1, P) and recur(tp2, P)
+                            case OrType(tp1, tp2):
+                                # This case is required to retrofit type inference,
+                                # which cut constraints in the following two cases:
+                                #   - T1 <:< T2 | T3
+                                #   - T1 & T2 <:< T3
+                                # See TypeComparer#either
+                                recur(tp1, P) and recur(tp2, P)
                             case FlexibleType(hi): recur(hi, P)
                             case x:
                                 # always false test warnings are emitted elsewhere
@@ -227,15 +228,18 @@ can be true in some cases. Issues a warning or an error otherwise."""
                             val foundClsSyms = effectiveClassSymbols(expr.tpe.widen)
                             foundClsSyms.size == 1 and foundClsSyms.head.isPrimitiveValueClass
 
-                        # as a special case, casting to Unit always successfully returns Unit
-                        if (erasure(expr.tpe) <:< testType): Typed(expr, tree.args.head)  # Replace cast by type ascription (which does not generate any bytecode)  # adaptToType in Erasure will do the necessary type adaptation
-                        elif (testCls `eq` defn.BoxedUnitClass): Block(expr :: Nil, unitLiteral).withSpan(expr.span)
+                        if (erasure(expr.tpe) <:< testType): Typed(expr, tree.args.head)  # Replace cast by type ascription (which does not generate any bytecode)
+                        elif (testCls `eq` defn.BoxedUnitClass):
+                            # as a special case, casting to Unit always successfully returns Unit
+                            Block(expr :: Nil, unitLiteral).withSpan(expr.span)
                         elif (foundClsSymPrimitive):
                             if (testCls.isPrimitiveValueClass): primitiveConversion(expr, testCls)
                             else: derivedTree(box(expr), defn.Any_asInstanceOf, testType)
                         elif (testCls.isPrimitiveValueClass): unbox(expr.ensureConforms(defn.ObjectType), testType)
                         elif (testType.widen.isErasedValueType or isDerivedValueClass(testCls)): expr
                         elif (testCls `eq` defn.NothingClass):
+                            # adaptToType in Erasure will do the necessary type adaptation
+
                             # In the JVM `x.asInstanceOf[Nothing]` would throw a class cast exception except when `x eq null`.
                             # To avoid this loophole we execute `x` and then regardless of the result throw a `ClassCastException`
                             val throwCCE =

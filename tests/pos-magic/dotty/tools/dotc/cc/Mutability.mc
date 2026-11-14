@@ -166,13 +166,13 @@ of a field of `qualType`."""
                 val expected1 = expected.dealias.stripCapturing
                 val esym = expected1.typeSymbol
                 match expected1:
-                # This case is tricky: Try to lift actual to the base type with class `esym`,
-                # improve the resulting arguments, and figure out if anything can be
-                # deduced from that for the original arguments.
                 case AppliedType(etycon, eargs):
                     if atycon.typeSymbol == esym:
                         actual.derivedAppliedType(atycon, improveArgs(aargs, eargs, etycon.typeParams))
                     elif esym.isClass:
+                        # This case is tricky: Try to lift actual to the base type with class `esym`,
+                        # improve the resulting arguments, and figure out if anything can be
+                        # deduced from that for the original arguments.
                         match actual.baseType(esym):
                         case AppliedType(_, bargs) as base:
                             # If any of the base type arguments can be improved, check

@@ -41,12 +41,12 @@ Also, make non-private any private constructor that is annotated with `@publicIn
         case (t: DefDef):
             val sym = t.symbol
 
-            # public > protected > /* default */ > private
             def hasWeakerAccess(other: Symbol) =
+                # public > protected > /* default */ > private
                 if (sym.`is`(Private)): other.`is`(Private)
                 elif (sym.`is`(Protected)): other.isOneOf(Protected | Private)
                 else: True
-            # sym is public
+                # sym is public
 
             val fail = sym.allOverriddenSymbols.findSymbol(x => not hasWeakerAccess(x))
             if (fail.exists):
@@ -79,11 +79,10 @@ static members of the companion class, we should tighten the condition below."""
                     j -= 1
                 (i < 0 or p1(i) == separatorChar) and (j < 0 or p2(j) == separatorChar)
 
-            # @publicInBinary members are designed to be accessed
-            # across compilation units (e.g. when inlined). See SIP-52.
-
-            # e.g. erased isInstanceOf singleton is a reference test
             val accessOK =
+                # @publicInBinary members are designed to be accessed
+                # across compilation units (e.g. when inlined). See SIP-52.
+                # e.g. erased isInstanceOf singleton is a reference test
                 d.hasPublicInBinary or tree.span.exists and tree.span.isSynthetic
                 or d.symbol.source.exists and ctx.owner.source.exists and isSimilar(d.symbol.source.path, ctx.owner.source.path)
 

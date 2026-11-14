@@ -34,9 +34,9 @@ class TupleOptimizations extends MiniPhase, IdentityDenotTransformer:
         case Some(tpes):
             # Generate a the tuple directly with TupleN+1.apply
             val size = tpes.size
-            # val t = tail
-            # TupleN+1(head, t._1, ..., t._n)
             if (size <= 5):
+                # val t = tail
+                # TupleN+1(head, t._1, ..., t._n)
                 evalOnce(Typed(tail, TypeTree(defn.tupleType(tpes.tail)))): tup =>
                     val elements = head :: tupleSelectors(tup, size - 1)
                     knownTupleFromElements(tpes, elements)
@@ -45,9 +45,10 @@ class TupleOptimizations extends MiniPhase, IdentityDenotTransformer:
                 # TupleN+1(it.next(), ..., it.next())
                 val fullIterator = ref(defn.RuntimeTuples_consIterator).appliedToTermArgs(head :: tail :: Nil)
                 evalOnce(fullIterator)(it => knownTupleFromIterator(tpes.length, it).asInstance(tree.tpe))
-        # No optimization, keep:
-        # scala.runtime.Tuples.cons(tail, head)
-        case _: tree
+        case _:
+            # No optimization, keep:
+            # scala.runtime.Tuples.cons(tail, head)
+            tree
 
     private def transformTupleTail(tree: tpd.Apply)(using Context): Tree =
         val Apply(_, tup :: Nil) = (tree: @unchecked)
@@ -56,30 +57,31 @@ class TupleOptimizations extends MiniPhase, IdentityDenotTransformer:
             # Generate a the tuple directly with TupleN-1.apply
             val size = tpes.size
             assert(size > 0)
-            # scala.EmptyTuple
-
-            # val t = tup.asInstanceOf[TupleN[...]]
-            # TupleN-1(t._2, ..., t._n)
-            if (size == 1): ref(defn.EmptyTupleModule.termRef)
+            if (size == 1):
+                # scala.EmptyTuple
+                ref(defn.EmptyTupleModule.termRef)
             elif (size <= 5):
+                # val t = tup.asInstanceOf[TupleN[...]]
+                # TupleN-1(t._2, ..., t._n)
                 evalOnce(Typed(tup, TypeTree(defn.tupleType(tpes)))): tup =>
                     val elements = tupleSelectors(tup, size).tail
                     knownTupleFromElements(tpes.tail, elements)
             elif (size <= MaxTupleArity + 1):
+                # val it = this.asInstanceOf[Product].productIterator
+                # it.next()
+                # TupleN-1(it.next(), ..., it.next())
                 evalOnce(tup.asInstance(defn.ProductClass.typeRef).select(nme.productIterator)): it =>
                     Block(
                         it.select(nme.next).ensureApplied :: Nil,
                         knownTupleFromIterator(size - 1, it).asInstance(tree.tpe),
                     )
-            else: tup.asInstance(defn.TupleXXLClass.typeRef).select("tailXXL".toTermName)
-            # val it = this.asInstanceOf[Product].productIterator
-            # it.next()
-            # TupleN-1(it.next(), ..., it.next())
-
-            # tup.asInstanceOf[TupleXXL].tailXXL
-        # No optimization, keep:
-        # scala.runtime.Tuples.tail(tup)
-        case `None`: tree
+            else:
+                # tup.asInstanceOf[TupleXXL].tailXXL
+                tup.asInstance(defn.TupleXXLClass.typeRef).select("tailXXL".toTermName)
+        case `None`:
+            # No optimization, keep:
+            # scala.runtime.Tuples.tail(tup)
+            tree
 
     private def transformTupleSize(tree: tpd.Apply)(using Context): Tree =
         match tree.tpe.tryNormalize:
@@ -93,12 +95,12 @@ class TupleOptimizations extends MiniPhase, IdentityDenotTransformer:
             # Generate a the tuple directly with TupleN+M.apply
             val n = tpes1.size
             val m = tpes2.size
-            # val t = self
-            # val u = that
-            # TupleN+M(t._1,..., t._N, u._1, ..., u._M)
             if (n == 0): that
             elif (m == 0): _self_
             elif (n + m < 5):
+                # val t = self
+                # val u = that
+                # TupleN+M(t._1,..., t._N, u._1, ..., u._M)
                 evalOnce(Typed(_self_, TypeTree(defn.tupleType(tpes1)))): _self_ =>
                     evalOnce(Typed(that, TypeTree(defn.tupleType(tpes2)))): that =>
                         val types = tpes1 ::: tpes2
@@ -109,9 +111,10 @@ class TupleOptimizations extends MiniPhase, IdentityDenotTransformer:
                 # TupleN+M(it.next(), ..., it.next())
                 val fullIterator = ref(defn.RuntimeTuples_concatIterator).appliedToTermArgs(tree.args)
                 evalOnce(fullIterator)(it => knownTupleFromIterator(n + m, it).asInstance(tree.tpe))
-        # No optimization, keep:
-        # scala.runtime.Tuples.cons(self, that)
-        case _: tree
+        case _:
+            # No optimization, keep:
+            # scala.runtime.Tuples.cons(self, that)
+            tree
 
     private def transformTupleApply(tree: tpd.Apply)(using Context): Tree =
         val Apply(_, tup :: nTree :: Nil) = (tree: @unchecked)
@@ -123,37 +126,38 @@ class TupleOptimizations extends MiniPhase, IdentityDenotTransformer:
             if (n < 0 or n >= size):
                 report.error(em"index out of bounds: {n}", nTree.underlyingArgument.srcPos)
                 tree
-            elif (size <= MaxTupleArity): Typed(tup, TypeTree(defn.tupleType(tpes))).select(nme.selectorName(n))
+            elif (size <= MaxTupleArity):
+                # tup._n
+                Typed(tup, TypeTree(defn.tupleType(tpes))).select(nme.selectorName(n))
             else:
+                # tup.asInstanceOf[TupleXXL].productElement(n)
                 tup.asInstance(defn.TupleXXLClass.typeRef).select(nme.productElement).appliedTo(Literal(nTpe.value))
-            # tup._n
-
-            # tup.asInstanceOf[TupleXXL].productElement(n)
         case (`None`, nTpe: ConstantType) if nTpe.value.intValue < 0:
             report.error(em"index out of bounds: {nTpe.value.intValue}", nTree.srcPos)
             tree
-        # No optimization, keep:
-        # scala.runtime.Tuples.apply(tup, n)
-        case _: tree
+        case _:
+            # No optimization, keep:
+            # scala.runtime.Tuples.apply(tup, n)
+            tree
 
     private def transformTupleToArray(tree: tpd.Apply)(using Context): Tree =
         val Apply(_, tup :: Nil) = (tree: @unchecked)
         match tup.tpe.widen.tupleElementTypesUpTo(MaxTupleArity):
         case Some(tpes):
             val size = tpes.size
-            # Array.emptyObjectArray
-
-            # scala.runtime.Tuples.productToArray(tup.asInstanceOf[Product])
-
-            # tup.asInstanceOf[TupleXXL].elems.clone()
             if (size == 0):
+                # Array.emptyObjectArray
                 ref(defn.ArrayModule).select("emptyObjectArray".toTermName).ensureApplied.withSpan(tree.span)
             elif (size <= MaxTupleArity):
+                # scala.runtime.Tuples.productToArray(tup.asInstanceOf[Product])
                 ref(defn.RuntimeTuples_productToArray).appliedTo(tup.asInstance(defn.ProductClass.typeRef))
-            else: tup.asInstance(defn.TupleXXLClass.typeRef).select(nme.toArray)
-        # No optimization, keep:
-        # scala.runtime.Tuples.toArray(tup)
-        case `None`: tree
+            else:
+                # tup.asInstanceOf[TupleXXL].elems.clone()
+                tup.asInstance(defn.TupleXXLClass.typeRef).select(nme.toArray)
+        case `None`:
+            # No optimization, keep:
+            # scala.runtime.Tuples.toArray(tup)
+            tree
 
     private def knownTupleFromElements(tpes: List[Type], elements: List[Tree])(using Context) =
         """Create a TupleN (1 <= N < 23) from the elements"""
@@ -162,9 +166,10 @@ class TupleOptimizations extends MiniPhase, IdentityDenotTransformer:
         val tupleModule = defn.TupleType(size).nn.classSymbol.companionModule
         ref(tupleModule).select(nme.apply).appliedToTypes(tpes).appliedToTermArgs(elements)
 
-    # EmptyTuple for empty tuple
-    private def knownTupleFromIterator(size: Int, it: Tree)(using Context): Tree =  # TODO should this code be here? Or assert(size > specializedSize)
-        if (size == 0): ref(defn.EmptyTupleModule.termRef)
+    private def knownTupleFromIterator(size: Int, it: Tree)(using Context): Tree =
+        if (size == 0):
+            # EmptyTuple for empty tuple
+            ref(defn.EmptyTupleModule.termRef)  # TODO should this code be here? Or assert(size > specializedSize)
         elif (size <= MaxTupleArity):
             # TupleN(it.next(), ..., it.next())
 
@@ -174,9 +179,10 @@ class TupleOptimizations extends MiniPhase, IdentityDenotTransformer:
             val tpes = List.fill(size)(defn.AnyType)
             val elements = (0 `until` size).map(_ => it.select(nme.next)).toList
             knownTupleFromElements(tpes, elements)
-        else: ref(defn.TupleXXL_fromIterator).appliedTo(it)
-    # No optimization, keep:
-    # TupleXXL.fromIterator(it)
+        else:
+            # No optimization, keep:
+            # TupleXXL.fromIterator(it)
+            ref(defn.TupleXXL_fromIterator).appliedTo(it)
 
     private def tupleSelectors(tup: Tree, size: Int)(using Context): List[Tree] =
         (0 `until` size).map(i => tup.select(nme.selectorName(i))).toList

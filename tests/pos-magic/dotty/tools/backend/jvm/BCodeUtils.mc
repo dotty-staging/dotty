@@ -190,11 +190,11 @@ and which is not selected by `stopBefore`."""
 
         find(method.instructions.getFirst)
 
-    # Compare next executable instead of the labels. Identifies a, b as the same target:
-    #   LabelNode(a)
-    #   LabelNode(b)
-    #   Instr
     def sameTargetExecutableInstruction(a: JumpInsnNode, b: JumpInsnNode): Boolean =
+        # Compare next executable instead of the labels. Identifies a, b as the same target:
+        #   LabelNode(a)
+        #   LabelNode(b)
+        #   Instr
         nextExecutableInstruction(a.label) == nextExecutableInstruction(b.label)
 
     def removeJumpAndAdjustStack(method: MethodNode, jump: JumpInsnNode): Unit =
@@ -206,11 +206,11 @@ and which is not selected by `stopBefore`."""
             instructions.insert(jump, getPop(1))
             instructions.insert(jump, getPop(1))
         else:
+            # we can't remove JSR: its execution does not only jump, it also adds a return address to the stack
             assert(
                 jump.getOpcode == GOTO,
                 s"Cannot remove JSR instruction in {method.name} (at {method.instructions.indexOf(jump)}",
             )
-        # we can't remove JSR: its execution does not only jump, it also adds a return address to the stack
         instructions.remove(jump)
 
     def finalJumpTarget(source: JumpInsnNode): LabelNode =

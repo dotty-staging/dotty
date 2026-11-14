@@ -61,8 +61,9 @@ The method SourceFile#exists always return true thus cannot be used."""
                             i"{code}\t[ {loc} ]"
                         else:
                             match tree:
-                            # The definition can be huge, avoid printing the whole definition.
-                            case (defDef: DefTree): defDef.symbol.showFullName
+                            case (defDef: DefTree):
+                                # The definition can be huge, avoid printing the whole definition.
+                                defDef.symbol.showFullName
                             case _: tree.show.split(System.lineSeparator(), 2).head
 
                     val positionMarkerLine =

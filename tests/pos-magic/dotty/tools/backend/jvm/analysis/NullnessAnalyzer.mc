@@ -75,17 +75,17 @@ object NullnessValue:
         if (InstructionStackEffect.instructionResultSize(insn) == 2): UnknownValue2 else: UnknownValue1
 
 class NullnessInterpreter(knownNonNullInvocation: MethodInsnNode => Boolean, modulesNonNull: Boolean, method: MethodNode) extends Interpreter[NullnessValue](Opcodes.ASM5):
-    # ASM loves giving semantics to null. The behavior here is the same as in SourceInterpreter,
-    # which is provided by the framework.
-    #
-    # (1) For the void type, the ASM framework expects newValue to return `null`.
-    #     Also, the Frame.returnValue field is `null` for methods with return type void.
-    #     Example callsite passing VOID_TYPE: in Analyzer, `newValue(Type.getReturnType(m.desc))`.
-    #
-    # (2) `tp` may also be `null`. When creating the initial frame, the analyzer invokes
-    #     `newValue(null)` for each local variable. We have to return a value of size 1.
-    def newValue(tp: Type | Null): NullnessValue | Null =  # (1)
-        if (tp == Type.VOID_TYPE): None
+    def newValue(tp: Type | Null): NullnessValue | Null =
+        # ASM loves giving semantics to null. The behavior here is the same as in SourceInterpreter,
+        # which is provided by the framework.
+        #
+        # (1) For the void type, the ASM framework expects newValue to return `null`.
+        #     Also, the Frame.returnValue field is `null` for methods with return type void.
+        #     Example callsite passing VOID_TYPE: in Analyzer, `newValue(Type.getReturnType(m.desc))`.
+        #
+        # (2) `tp` may also be `null`. When creating the initial frame, the analyzer invokes
+        #     `newValue(null)` for each local variable. We have to return a value of size 1.
+        if (tp == Type.VOID_TYPE): None  # (1)
         else: NullnessValue.unknown(isSize2 = tp != None #[(2)]# and tp.getSize == 2)
 
     override def newParameterValue(isInstanceMethod: Boolean, local: Int, tp: Type): NullnessValue =

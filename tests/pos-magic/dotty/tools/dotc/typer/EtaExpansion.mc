@@ -40,8 +40,8 @@ arguments can be duplicated as arguments to default argument methods."""
     #[protected]# def liftedFlags: FlagSet = EmptyFlags
     """The flags of a lifted definition"""
 
-    # Mark the type of lifted definitions as inferred
     #[protected]# def liftedDef(sym: TermSymbol, rhs: Tree)(using Context): MemberDef =
+        # Mark the type of lifted definitions as inferred
         ValDef(sym, rhs, inferred = True)
     """The tree of a lifted definition"""
 

@@ -88,6 +88,15 @@ trees end with their last token."""
     """`doc`, the printed `tree`, as a node that receives the comments next to `tree`
 on the same line, see `assignComments`."""
 
+    #[protected]# def hasOwnLineCommentBefore(tree: Tree): Boolean =
+        comments.nonEmpty and tree.span.exists and:
+            val `from` = codeEndBefore(tree.span.start)
+            val i = comments.indexWhere(_.span.start >= `from`)
+            i >= 0 and comments(i).span.end <= tree.span.start and not sharesLineWithCode(comments(i))
+    """Is there a comment on its own line between the code before `tree` and `tree`?
+Such a comment is printed on the line before `tree`, so `tree` cannot be printed
+on the same line as the code before it, as in `if c: tree`."""
+
     #[protected]# def verbatim(tree: Tree, doc: Doc): Doc =
         if comments.isEmpty: doc else: Doc.Verbatim(tree.span.start, tree.span.end, doc)
     """`doc`, the original source text of `tree`, as a node that drops the comments

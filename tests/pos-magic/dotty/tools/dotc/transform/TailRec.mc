@@ -346,10 +346,11 @@ where `<args>` are pure arguments or references to parameters in `<params>`."""
                         val assignThisAndParamPairs =
                             match prefix:
                             case EmptyTree: assignParamPairs
-                            # Avoid assigning `this = this`
-                            case (prefix: This) if prefix.symbol == enclosingClass: assignParamPairs
-                            # Avoid assigning `this = MyObject`
+                            case (prefix: This) if prefix.symbol == enclosingClass:
+                                # Avoid assigning `this = this`
+                                assignParamPairs
                             case prefix if prefix.symbol.`is`(Module) and prefix.symbol.moduleClass == enclosingClass and isPurePath(prefix):
+                                # Avoid assigning `this = MyObject`
                                 assignParamPairs
                             case _: (getVarForRewrittenThis(), noTailTransform(prefix)) :: assignParamPairs
 
@@ -397,24 +398,27 @@ where `<args>` are pure arguments or references to parameters in `<params>`."""
             case Match(selector, cases) as tree: cpy.Match(tree)(noTailTransform(selector), transformSub(cases))
             case (tree: Try):
                 val expr = noTailTransform(tree.expr)
-                # SI-1672 Catches are in tail position when there is no finalizer
-                if (tree.finalizer `eq` EmptyTree): cpy.Try(tree)(expr, transformSub(tree.cases), EmptyTree)
+                if (tree.finalizer `eq` EmptyTree):
+                    # SI-1672 Catches are in tail position when there is no finalizer
+                    cpy.Try(tree)(expr, transformSub(tree.cases), EmptyTree)
                 else: cpy.Try(tree)(expr, noTailTransforms(tree.cases), noTailTransform(tree.finalizer))
             case WhileDo(cond, body) as tree: cpy.WhileDo(tree)(noTailTransform(cond), noTailTransform(body))
             case (_: Alternative) | (_: Bind):
                 assert(False, "We should never have gotten inside a pattern")
                 tree
-            # This could contain a return statement in a code block, so we do have to go into it.
-            case (tree: ValDef): cpy.ValDef(tree)(rhs = noTailTransform(tree.rhs))
+            case (tree: ValDef):
+                # This could contain a return statement in a code block, so we do have to go into it.
+                cpy.ValDef(tree)(rhs = noTailTransform(tree.rhs))
             case (tree: DefDef):
-                # We can't tail recurse through nested definitions, so don't want to propagate to child nodes
-                # We don't want to fail if there is a call that would recurse (as this would be a non self recurse), so don't
-                # want to call noTailTransform
-                # We can however warn in this case, as its likely in this situation that someone would expect a tail
-                # recursion optimization and enabling this to optimise would be a simple case of inlining the inner method
                 if (isMandatory):
                     if (tree.symbol.`is`(Synthetic)): noTailTransform(tree.rhs)
-                    else: new NestedTailRecAlerter(method, tree.symbol).traverse(tree)
+                    else:
+                        # We can't tail recurse through nested definitions, so don't want to propagate to child nodes
+                        # We don't want to fail if there is a call that would recurse (as this would be a non self recurse), so don't
+                        # want to call noTailTransform
+                        # We can however warn in this case, as its likely in this situation that someone would expect a tail
+                        # recursion optimization and enabling this to optimise would be a simple case of inlining the inner method
+                        new NestedTailRecAlerter(method, tree.symbol).traverse(tree)
                 tree
             case (_: Super) | (_: This) | (_: Literal) | (_: TypeTree) | (_: TypeDef) | EmptyTree: tree
             case Labeled(bind, expr):

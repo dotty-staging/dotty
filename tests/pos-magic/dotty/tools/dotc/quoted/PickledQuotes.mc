@@ -162,8 +162,9 @@ From code compiled with Scala 3.2.0+"""
                                         # To keep for backwards compatibility. In some older version holes where created in the bounds.
                                         val quotedType = evalHole.nn.apply(idx, reifyTypeHoleArgs(args))
                                         PickledQuotes.quotedTypeToTree(quotedType)
-                                    # To keep for backwards compatibility. In some older version we missed the creation of some holes.
-                                    case TypeBoundsTree(_, tpt, _): tpt
+                                    case TypeBoundsTree(_, tpt, _):
+                                        # To keep for backwards compatibility. In some older version we missed the creation of some holes.
+                                        tpt
                                 case TypeHole.V2(types):
                                     val Hole(_, idx, _, _) = (tdef.rhs: @unchecked)
                                     PickledQuotes.quotedTypeToTree(types.nn.apply(idx))
@@ -252,17 +253,17 @@ From code compiled with Scala 3.2.0+"""
                 case (pickled: String): TastyString.unpickle(pickled)
                 case (pickled: List[String]): TastyString.unpickle(pickled)
 
-            # When a quote is unpickled with a Quotes context that that has a class `spliceOwner`
-            # we need to use a dummy owner to unpickle it. Otherwise any definitions defined
-            # in the quoted block would be accidentally entered in the class.
-            # When splicing this expression, this owner is replaced with the correct owner (see `quotedExprToTree` and `quotedTypeToTree` above).
-            # On the other hand, if the expression is used as a reflect term, the user must call `changeOwner` (same as with other expressions used within a nested owner).
-            # `-Xcheck-macros` will check for inconsistent owners and provide the users hints on how to improve them.
-            #
-            # Quotes context that that has a class `spliceOwner` can come from a macro annotation
-            # or a user setting it explicitly using `Symbol.asQuotes`.
             val unpicklingContext =
                 if ctx.owner.isClass:
+                    # When a quote is unpickled with a Quotes context that that has a class `spliceOwner`
+                    # we need to use a dummy owner to unpickle it. Otherwise any definitions defined
+                    # in the quoted block would be accidentally entered in the class.
+                    # When splicing this expression, this owner is replaced with the correct owner (see `quotedExprToTree` and `quotedTypeToTree` above).
+                    # On the other hand, if the expression is used as a reflect term, the user must call `changeOwner` (same as with other expressions used within a nested owner).
+                    # `-Xcheck-macros` will check for inconsistent owners and provide the users hints on how to improve them.
+                    #
+                    # Quotes context that that has a class `spliceOwner` can come from a macro annotation
+                    # or a user setting it explicitly using `Symbol.asQuotes`.
                     ctx.withOwner:
                         newSymbol(ctx.owner, "$quoteOwnedByClass$".toTermName, Private, defn.AnyType, NoSymbol)
                 else: ctx

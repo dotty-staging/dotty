@@ -1,6 +1,9 @@
 def test =
-  while
-    val x = 2
-    x > 0
-  do
-    x += 1
+  List(1, 2, 3).foldLeft {
+    val z = 0
+    z
+  } { (x, y) =>
+    x + y
+  }
+
+

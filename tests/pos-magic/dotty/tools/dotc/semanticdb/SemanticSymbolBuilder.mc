@@ -56,11 +56,11 @@ private[semanticdb] class SemanticSymbolBuilder:
             val funSymbol = symbolName(sym)
             name => Some(s"{funSymbol}({name})")
         else:
+            # Fall back to paramSymss: synthetic apply params of local case classes may not be in
+            # `locals` yet (https://github.com/scala/scala3/issues/26521).
             name =>
                 locals.keys.find(local => local.isTerm and local.owner == sym and local.name == name).map(local => Symbols.LocalPrefix + locals(local)).orElse:
                     sym.paramSymss.flatten.find(p => p.isTerm and p.name == name).map(symbolName)
-    # Fall back to paramSymss: synthetic apply params of local case classes may not be in
-    # `locals` yet (https://github.com/scala/scala3/issues/26521).
 
     private def addLocalSymName(b: StringBuilder): Unit =
         val idx = nextLocalIdx
@@ -70,8 +70,9 @@ private[semanticdb] class SemanticSymbolBuilder:
     private def localIdx(sym: Symbol)(using Context): Int =
         """The index of local symbol `sym`. Symbols with the same name and
 the same starting position have the same index."""
-        # assert(sym.span.exists, s"$sym should have a span")
-        val startPos = if sym.span.exists: Some(sym.span.start) else: `None`
+        val startPos =
+            # assert(sym.span.exists, s"$sym should have a span")
+            if sym.span.exists: Some(sym.span.start) else: `None`
 
         @tailrec def computeLocalIdx(sym: Symbol): Int =
             match locals.get(sym):
@@ -134,28 +135,30 @@ private[semanticdb] object SemanticSymbolBuilder:
                             else: typeSym :: Nil
                         case Descriptor.Term(value):
                             val outSymbol = owner.info.decl(termName(value)).symbol
-                            # Fallback for type companion objects,
-                            # e.g.
-                            # ```File.scala
-                            # package a
-                            # type Cow = Int
-                            # object Cow
-                            # ```
-                            # `ScalaTopLevelMtags` emits `a/Cow.`
-                            # but the symbol we look for is `a/File$package/Cow.`
-                            # (look: tests.pc.CompletionWorkspaceSuite.type-apply)
                             if outSymbol.exists: outSymbol :: Nil
                             elif owner.`is`(Package):
+                                # Fallback for type companion objects,
+                                # e.g.
+                                # ```File.scala
+                                # package a
+                                # type Cow = Int
+                                # object Cow
+                                # ```
+                                # `ScalaTopLevelMtags` emits `a/Cow.`
+                                # but the symbol we look for is `a/File$package/Cow.`
+                                # (look: tests.pc.CompletionWorkspaceSuite.type-apply)
                                 owner.info.decls.filter(s => s.isPackageObject and s.name.stripModuleClassSuffix.show.endsWith("$package")).flatMap:
                                     tryMember
                             else: Nil
                         case Descriptor.Package(value): owner.info.decl(termName(value)).symbol :: Nil
-                        # TODO - need to check how to implement this properly
-                        # owner.paramSymss.flatten.filter(_.name.containsName(value))
-                        case Descriptor.Parameter(value): Nil
-                        # TODO - need to check how to implement this properly
-                        # owner.typeParams.filter(_.name.containsName(value))
-                        case Descriptor.TypeParameter(value): Nil
+                        case Descriptor.Parameter(value):
+                            # TODO - need to check how to implement this properly
+                            # owner.paramSymss.flatten.filter(_.name.containsName(value))
+                            Nil
+                        case Descriptor.TypeParameter(value):
+                            # TODO - need to check how to implement this properly
+                            # owner.typeParams.filter(_.name.containsName(value))
+                            Nil
                         case Descriptor.Method(value, _):
                             owner.info.decl(termName(value)).alternatives.iterator.map(_.symbol).filter(sym => symbolName(sym) == s).toList
                 end tryMember
@@ -174,10 +177,10 @@ private[semanticdb] object SemanticSymbolBuilder:
 
     private def addSymName(b: StringBuilder, sym: Symbol, sb: Option[SemanticSymbolBuilder])(using Context): Unit =
         """Add semanticdb name of the given symbol to string builder"""
-        # Skip synthetic refinement class so refinement members get the type alias as owner
-        # e.g. User#name(). instead of User#`<refinement>`#name().
         def addOwner(owner: Symbol): Unit =
             if not owner.isRoot:
+                # Skip synthetic refinement class so refinement members get the type alias as owner
+                # e.g. User#name(). instead of User#`<refinement>`#name().
                 if owner.name == tpnme.REFINE_CLASS: addOwner(owner.owner) else: addSymName(b, owner, sb)
 
         def addOverloadIdx(initSym: Symbol): Unit =

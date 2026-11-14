@@ -120,8 +120,8 @@ relative to this span."""
         def ==(that: Span): Boolean = self.coords == that.coords
         def !=(that: Span): Boolean = self.coords != that.coords
 
-    #assert(start <= end || start == 1 && end == 0, s"$start..$end")
     private def fromOffsets(start: Int, end: Int, pointDelta: Int) =
+        #assert(start <= end || start == 1 && end == 0, s"$start..$end")
         new Span((start & StartEndMask).toLong | ((end & StartEndMask).toLong << StartEndBits) | (pointDelta.toLong << (StartEndBits * 2)))
 
     def Span(start: Int, end: Int): Span = fromOffsets(start, end, SyntheticPointDelta)

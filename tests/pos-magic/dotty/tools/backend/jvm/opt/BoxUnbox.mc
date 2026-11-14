@@ -158,9 +158,9 @@ class BoxUnbox(callGraph: CallGraph, ts: OptimizerKnownBTypes):
                  * non-used values, and an xSTORE / xLOAD for the extracted value. Example: tuple3._2 becomes
                  * POP; xSTORE n; POP; xLOAD n.
                 ]#
-                # fast path for single-value boxes
                 def replaceExtractionOps(): Unit =
                     if (boxKind.boxedTypes.lengthCompare(1) == 0):
+                        # fast path for single-value boxes
                         allConsumers.foreach: extraction =>
                             match extraction.postExtractionAdaptationOps(boxKind.boxedTypes.head):
                             case Nil:
@@ -226,13 +226,12 @@ class BoxUnbox(callGraph: CallGraph, ts: OptimizerKnownBTypes):
                                 for e in allConsumers: knownHandled ++= e.allInsns
                                 val hasEscaping = escapingConsumers.nonEmpty
                                 val hasWrite = allConsumers.exists(_.isWrite)
-                                # M2 -- see doc comment in the beginning of this file
-                                # If both M1 and M2 can be applied, we prefer M2 because it doesn't introduce new locals.
-
-                                # M1 -- see doc comment in the beginning of this file
                                 if (not hasEscaping and not hasWrite):
+                                    # M2 -- see doc comment in the beginning of this file
+                                    # If both M1 and M2 can be applied, we prefer M2 because it doesn't introduce new locals.
                                     replaceBoxOperationsMultipleCreations(allCreations, allConsumers, boxKind)
                                 elif (allCreations.size == 1 and (not hasEscaping or not boxKind.isMutable)):
+                                    # M1 -- see doc comment in the beginning of this file
                                     replaceBoxOperationsSingleCreation(allCreations.head, allConsumers, boxKind, keepBox = hasEscaping)
                         case `None`: ()
                     case `None`: ()

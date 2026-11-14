@@ -774,8 +774,9 @@ these potential definitions are real or not."""
             if `in`.token == PERMITS:
                 `in`.nextToken()
                 repsep(() => typ(), COMMA)
-            else: Nil
-            # JEP-409: Class/Interface may omit the permits clause
+            else:
+                # JEP-409: Class/Interface may omit the permits clause
+                Nil
 
         def classDecl(start: Offset, mods: Modifiers): List[Tree] =
             accept(CLASS)

@@ -80,26 +80,27 @@ See neg/i1905.scala"""
 
             i"{sym}{infoStr} in {sym.owner}"
 
-        # Neither symbol signatures nor pre-erasure types seen from root match; this means
-        # according to Scala 2 semantics there is no override.
-        # A bridge might introduce a classcast exception.
-        # Example where this was observed: run/i12828a.scala and MapView in stdlib213
-
-        # Don't generate a bridge that would call an inaccessible method.
-        # This can happen with Java package-private methods
-        # when a Scala class in a different package extends the Java class.
-        # Scala's private[pkg] methods are compiled as public at the JVM level,
-        # so they don't have this problem (see #25291).
-        if (member.signature == other.signature):  # opt: public or protected are obviously accessible
+        if (member.signature == other.signature):
             if (not member.info.matches(other.info)):
                 report.error(
                     em"bridge generated for member {desc(member)}\n                      |which overrides {desc(other)}\n                      |clashes with definition of the member itself; both have erased type {info(member)(using elimErasedCtx)}.\"",
                     bridgePosFor(member),
                 )
         elif not inContext(preErasureCtx)(site.memberInfo(member).matches(site.memberInfo(other))):
+            # Neither symbol signatures nor pre-erasure types seen from root match; this means
+            # according to Scala 2 semantics there is no override.
+            # A bridge might introduce a classcast exception.
+            # Example where this was observed: run/i12828a.scala and MapView in stdlib213
             report.log:
                 i"suppress bridge in {root} for {member} in {member.owner} and {other.showLocated} since member infos {site.memberInfo(member)} and {site.memberInfo(other)} do not match"
         elif member.`is`(JavaDefined) and not member.isPublic(using preErasureCtx) and not member.`is`(Protected) and not member.isAccessibleFrom(root.thisType)(using preErasureCtx):
+            # opt: public or protected are obviously accessible
+
+            # Don't generate a bridge that would call an inaccessible method.
+            # This can happen with Java package-private methods
+            # when a Scala class in a different package extends the Java class.
+            # Scala's private[pkg] methods are compiled as public at the JVM level,
+            # so they don't have this problem (see #25291).
             report.log(i"suppress bridge in {root} for inaccessible method {member.showLocated}")
         elif not bridgeExists: addBridge(member, other)
 

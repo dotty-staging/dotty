@@ -72,8 +72,8 @@ simple name."""
         def apply(underlying: TermName): TermName = underlying.derived(info)
         """Build a new name of this kind from an underlying name"""
 
-        # `eq` since `Info` has no `equals` override; avoids the virtual dispatch on this hot path
         def unapply(name: DerivedName): Option[TermName] =
+            # `eq` since `Info` has no `equals` override; avoids the virtual dispatch on this hot path
             if name.info `eq` info: Some(name.underlying) else: `None`
         """Extractor operation for names of this kind"""
 

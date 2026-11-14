@@ -270,10 +270,11 @@ Returns (staleStoreRemoved, intrinsicRewritten, callInlined)."""
                 ]#
                 def producerHasSingleOutput(prod: AbstractInsnNode): Boolean =
                     match prod:
-                    # POP of an exception in a catch block cannot be removed. For an uninitialized local,
-                    # there should not be a consumer. We are conservative and include it here, so the
-                    # producer would not be removed.
-                    case (_: ExceptionProducer[_]) | (_: UninitializedLocalProducer): False
+                    case (_: ExceptionProducer[_]) | (_: UninitializedLocalProducer):
+                        # POP of an exception in a catch block cannot be removed. For an uninitialized local,
+                        # there should not be a consumer. We are conservative and include it here, so the
+                        # producer would not be removed.
+                        False
                     case (_: ParameterProducer): True
                     case _:
                         match (prod.getOpcode: @switch):
@@ -359,11 +360,13 @@ Returns (staleStoreRemoved, intrinsicRewritten, callInlined)."""
                         toRemove += prod
                     case (DUP | DUP2) as opc:
                         assert(opc != 2 or size == 2, s"DUP2 for two size-1 values; {prodString}")  # ensured in method `producerHasSingleOutput`
-                        # the DUP is already scheduled for removal because one of its consumers is a POP.
-                        # now the second consumer is also a POP, so we need to eliminate the DUP's input.
-                        if (toRemove(prod)): handleInputs(prod, 1) else: toRemove += prod
-                    # these are excluded in method `producerHasSingleOutput`
+                        if (toRemove(prod)):
+                            # the DUP is already scheduled for removal because one of its consumers is a POP.
+                            # now the second consumer is also a POP, so we need to eliminate the DUP's input.
+                            handleInputs(prod, 1)
+                        else: toRemove += prod
                     case DUP_X1 | DUP_X2 | DUP2_X1 | DUP2_X2 | SWAP:
+                        # these are excluded in method `producerHasSingleOutput`
                         assert(
                             False,
                             s"Cannot eliminate value pushed by an instruction with multiple output values; {prodString}",
@@ -471,11 +474,11 @@ Returns (staleStoreRemoved, intrinsicRewritten, callInlined)."""
             toInsertAfter.foreach:
                 case (target, insn):
                     match nextExecutableInstructionOrLabel(target):
-                    # Inserting and removing a POP at the same place should not enable `changed`. This happens
-                    # when a POP directly follows a producer that cannot be eliminated, e.g. INVOKESTATIC A.m ()I; POP
-                    # The POP is initially added to `toRemove`, and the `INVOKESTATIC` producer is added to the queue.
-                    # Because the producer cannot be elided, a POP is added to `toInsertAfter`.
                     case Some(next) if insn.getType == AbstractInsnNode.INSN and next.getOpcode == insn.getOpcode and toRemove(next):
+                        # Inserting and removing a POP at the same place should not enable `changed`. This happens
+                        # when a POP directly follows a producer that cannot be eliminated, e.g. INVOKESTATIC A.m ()I; POP
+                        # The POP is initially added to `toRemove`, and the `INVOKESTATIC` producer is added to the queue.
+                        # Because the producer cannot be elided, a POP is added to `toInsertAfter`.
                         toRemove -= next
                     case _:
                         changed := True
@@ -605,8 +608,9 @@ The outer store-load pair can be removed if two the inner pairs can be."""
                         # stack only has one element
                         registerLiveVarsLabels(insn)
                         registerLiveVarsLabels(top)
-                else: registerLiveVarsLabels(insn)
-            # stack is empty already
+                else:
+                    # stack is empty already
+                    registerLiveVarsLabels(insn)
 
             tryPairing()
 

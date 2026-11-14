@@ -233,20 +233,21 @@ In addition:
                    or else `NoContext` if nothing was found yet."""
             from BindingPrec import *
 
-            # special cases: definitions beat imports, and named imports beat
-            # wildcard imports, provided both are in contexts with same scope
             def checkNewOrShadowed(found: Type, newPrec: BindingPrec, scala2pkg: Boolean = False)(using Context): Type =
                 if not previous.exists or TypeComparer.isSameRef(previous, found): found
-                elif (prevCtx.scope `eq` ctx.scope) and newPrec.beats(prevPrec): found
+                elif (prevCtx.scope `eq` ctx.scope) and newPrec.beats(prevPrec):
+                    # special cases: definitions beat imports, and named imports beat
+                    # wildcard imports, provided both are in contexts with same scope
+                    found
                 elif:
                     newPrec == WildImport and ctx.outersIterator.exists: ctx =>
                         val importInfo = ctx.importInfoIfImportContext
                         (importInfo `ne` None) and namedImportRef(importInfo).exists
-                : found
-                else:
+                :
                     # Don't let two ambiguous wildcard imports rule over
                     # a winning named import. See pos/i18529.
-
+                    found
+                else:
                     if not scala2pkg and not previous.isError and not found.isError:
                         fail:
                             AmbiguousReference(
@@ -473,16 +474,19 @@ are only seen if the prefix is the this-type of the package object."""
                     if isNewDefScope:
                         val defDenot = ctx.denotNamed(name, required, excluded)
                         if (qualifies(defDenot)):
-                            # in a java context a raw identifier to a class should have a widened prefix.
                             val found =
                                 if (isSelfDenot(defDenot)): curOwner.enclosingClass.thisType
                                 elif (ctx.isJava and defDenot.symbol.isStatic): defDenot.symbol.namedType
-                                elif (ctx.isJava and defDenot.symbol.isClass): defDenot.symbol.javaTypeRef
+                                elif (ctx.isJava and defDenot.symbol.isClass):
+                                    # in a java context a raw identifier to a class should have a widened prefix.
+                                    defDenot.symbol.javaTypeRef
                                 else:
-                                    # Don't mix NoPrefix and thisType prefixes, since type comparer
-                                    # would not detect types to be compatible.
                                     val effectiveOwner =
-                                        if (curOwner.isTerm and defDenot.symbol.maybeOwner.isType): defDenot.symbol.owner else: curOwner
+                                        if (curOwner.isTerm and defDenot.symbol.maybeOwner.isType):
+                                            # Don't mix NoPrefix and thisType prefixes, since type comparer
+                                            # would not detect types to be compatible.
+                                            defDenot.symbol.owner
+                                        else: curOwner
 
                                     effectiveOwner.thisType.select(name, defDenot).makePackageObjPrefixExplicit
 
@@ -685,13 +689,14 @@ and there is another shadowed type accessible with the same name that is not:
         elif rawType.exists:
             val ref = setType(ensureAccessible(rawType, superAccess = False, tree.srcPos))
             withOriginalName(ref, name)
-        elif name == nme._scope: ref(defn.XMLTopScopeModule.termRef)
+        elif name == nme._scope:
+            # gross hack to support current xml literals.
+            # awaiting a better implicits based solution for library-supported xml
+            ref(defn.XMLTopScopeModule.termRef)
         elif name.toTermName == nme.ERROR: setType(UnspecifiedErrorType)
         elif ctx.owner.isConstructor and not ctx.owner.isPrimaryConstructor and ctx.owner.owner.unforcedDecls.lookup(tree.name).exists:
             #[ we are in the arguments of a this(...) constructor call ]# errorTree(tree, em"{tree} is not accessible from constructor arguments")
         else: errorTree(tree, MissingIdent(tree, kind, name, pt))
-        # gross hack to support current xml literals.
-        # awaiting a better implicits based solution for library-supported xml
     end typedIdent
 
     def checkValue(tree: Tree)(using Context): Tree =
@@ -754,11 +759,13 @@ and there is another shadowed type accessible with the same name that is not:
         # with a more defined qualifier type. There's a second trial where we try to instantiate
         # all type variables in `qual.tpe.widen`, but that is done only after we search for
         # extension methods or conversions.
-        # there's a simply visible type variable in the result; try again with a more defined qualifier type
-        # There's a second trial where we try to instantiate all type variables in `qual.tpe.widen`,
-        # but that is done only after we search for extension methods or conversions.
         def tryInstantiateTypeVar() =
-            if couldInstantiateTypeVar(qual.tpe.widen): typedSelectWithAdapt(tree, pt, qual) else: EmptyTree
+            if couldInstantiateTypeVar(qual.tpe.widen):
+                # there's a simply visible type variable in the result; try again with a more defined qualifier type
+                # There's a second trial where we try to instantiate all type variables in `qual.tpe.widen`,
+                # but that is done only after we search for extension methods or conversions.
+                typedSelectWithAdapt(tree, pt, qual)
+            else: EmptyTree
 
         # Otherwise, heal member selection on an opaque reference,
         # reusing the logic in TypeComparer.
@@ -881,8 +888,8 @@ and there is another shadowed type accessible with the same name that is not:
                 case Some((_, fieldType)):
                     val dynSelected = dynamicSelect(fieldType)
                     match dynSelected:
-                    # Reject corner case where selectDynamic needs annother selectDynamic to be called. E.g. as in neg/unselectable-fields.scala.
                     case Apply(sel: Select, _) if not sel.symbol.exists:
+                        # Reject corner case where selectDynamic needs annother selectDynamic to be called. E.g. as in neg/unselectable-fields.scala.
                         report.error(
                             i"Cannot use selectDynamic here since it needs another selectDynamic to be invoked",
                             tree.srcPos,
@@ -1018,8 +1025,8 @@ alternatives referred to by `witnesses`.
             case _:
                 val tree1 = assignType(cpy.Select(tree)(qual, tree.name), qual)
                 match tree1.tpe:
-                # handle unmangling of module names (Foo$ -> Foo[ModuleClass])
                 case (moduleRef: TypeRef) if moduleRef.symbol.`is`(ModuleClass, butNot = JavaDefined):
+                    # handle unmangling of module names (Foo$ -> Foo[ModuleClass])
                     cpy.Select(tree)(qual, tree.name.unmangleClassName).withType(moduleRef)
                 case _: tree1
 
@@ -1051,10 +1058,11 @@ alternatives referred to by `witnesses`.
             if (tree.qualifier.isType):
                 val qual1 = typedType(tree.qualifier, shallowSelectionProto(tree.name, pt, self, tree.nameSpan))
                 assignType(cpy.Select(tree)(qual1, tree.name), qual1)
-            elif (ctx.isJava and tree.name.isTypeName): tryAlternatively(typeSelectOnTerm)(tryJavaSelectOnType)
+            elif (ctx.isJava and tree.name.isTypeName):
+                # scala/bug#3120 Java uses the same syntax, A.B, to express selection from the
+                # value A and from the type A. We have to try both. (possibly exponential bc of qualifier retyping)
+                tryAlternatively(typeSelectOnTerm)(tryJavaSelectOnType)
             else: typeSelectOnTerm
-        # scala/bug#3120 Java uses the same syntax, A.B, to express selection from the
-        # value A and from the type A. We have to try both. (possibly exponential bc of qualifier retyping)
 
         warnUnnecessaryNN(tree1)
         tree1
@@ -1218,9 +1226,10 @@ alternatives referred to by `witnesses`.
             def fromRepeated(pt: Type): Type =
                 match pt:
                 case FlexibleType(hi) as pt: pt.derivedFlexibleType(fromRepeated(hi))
-                # FIXME(#8680): Quoted patterns do not support Array repeated arguments
                 case _:
-                    if ctx.mode.isQuotedPattern: pt.translateFromRepeated(toArray = False, translateWildcard = True)
+                    if ctx.mode.isQuotedPattern:
+                        # FIXME(#8680): Quoted patterns do not support Array repeated arguments
+                        pt.translateFromRepeated(toArray = False, translateWildcard = True)
                     else:
                         pt.translateFromRepeated(toArray = False, translateWildcard = True) | pt.translateFromRepeated(toArray = True, translateWildcard = True)
 
@@ -1231,14 +1240,14 @@ alternatives referred to by `witnesses`.
                 val ptArg = fromRepeated(pt)
                 val expr0 = typedExpr(tree.expr, ptArg)
 
-                # If the type of the argument is `Null`, we cast it to array directly.
-
-                # We need to make sure its type is no longer nullable
                 val expr1 =
                     if ctx.explicitNulls and (not ctx.mode.`is`(Mode.Pattern)):
                         if expr0.tpe.isNullType:
+                            # If the type of the argument is `Null`, we cast it to array directly.
                             expr0.cast(pt.translateParameterized(defn.RepeatedParamClass, defn.ArrayClass))
-                        else: expr0.castToNonNullable
+                        else:
+                            # We need to make sure its type is no longer nullable
+                            expr0.castToNonNullable
                     else: expr0
 
                 val fromCls = if expr1.tpe.derivesFrom(defn.ArrayClass): defn.ArrayClass else: defn.SeqClass
@@ -1260,8 +1269,8 @@ alternatives referred to by `witnesses`.
                 val matched = ascription(tpt1, isWildcard = True)
                 # special case for an abstract type that comes with a class tag
                 val result = tryWithTypeTest(matched, pt)
-                # no check for matchability if TestTest was applied
                 if (result `eq` matched) and pt != defn.ImplicitScrutineeTypeRef and not (pt <:< tpt1.tpe):
+                    # no check for matchability if TestTest was applied
                     checkMatchable(pt, tree.srcPos, pattern = True)
                 result
 
@@ -1368,13 +1377,13 @@ variance check."""
             case Apply(fn, _) if fn.symbol.`is`(ExtensionMethod):
                 def toSetter(fn: Tree): untpd.Tree =
                     match fn:
-                    # We need to make sure that the prefix of this extension getter is
-                    # retained when we transform it into a setter. Otherwise, we could
-                    # end up resolving an unrelated setter from another extension. We
-                    # transform the `Ident` into a `Select` to ensure that the prefix
-                    # is retained with a `TypedSplice` (see `case Select` bellow).
-                    # See tests/pos/i18713.scala for an example.
                     case Ident(name: TermName) as fn:
+                        # We need to make sure that the prefix of this extension getter is
+                        # retained when we transform it into a setter. Otherwise, we could
+                        # end up resolving an unrelated setter from another extension. We
+                        # transform the `Ident` into a `Select` to ensure that the prefix
+                        # is retained with a `TypedSplice` (see `case Select` bellow).
+                        # See tests/pos/i18713.scala for an example.
                         match fn.tpe.runtimeChecked:
                         case TermRef(qual: TermRef, _): toSetter(ref(qual).select(fn.symbol).withSpan(fn.span))
                         case TermRef(qual: ThisType, _): toSetter(This(qual.cls).select(fn.symbol).withSpan(fn.span))
@@ -1465,11 +1474,13 @@ case there's technically a leak which is not removed by the ascription."""
             case _:
                 val target = pt.simplified
                 val targetTpt = TypeTree(target, inferred = True)
-                # This case should not normally arise. It currently does arise in test cases
-                # pos/t4080b.scala and pos/i7067.scala. In that case, a type ascription is wrong
-                # and would not pass Ycheck. We have to use a cast instead. TODO: follow-up why
-                # the cases arise and eliminate them, if possible.
-                if tree.tpe <:< target: Typed(tree, targetTpt) else: tree.cast(targetTpt)
+                if tree.tpe <:< target: Typed(tree, targetTpt)
+                else:
+                    # This case should not normally arise. It currently does arise in test cases
+                    # pos/t4080b.scala and pos/i7067.scala. In that case, a type ascription is wrong
+                    # and would not pass Ycheck. We have to use a cast instead. TODO: follow-up why
+                    # the cases arise and eliminate them, if possible.
+                    tree.cast(targetTpt)
 
         def noLeaks(t: Tree): Boolean = escapingRefs(t, localSyms).isEmpty
         if (noLeaks(tree)): tree
@@ -1582,10 +1593,11 @@ defined, which is a bit of a hack. But it's needed to make the following work
             decomposeProtoFunction(ctx.typerState.constraint.entry(tp).bounds.hi, defaultArity, pos)
         case _:
             match pt1.findFunctionType:
-            # if expected parameter type(s) are wildcards, approximate from below.
-            # if expected result type is a wildcard, approximate from above.
-            # this can type the greatest set of admissible closures.
             case pt1 if defn.isNonRefinedFunction(pt1):
+                # if expected parameter type(s) are wildcards, approximate from below.
+                # if expected result type is a wildcard, approximate from above.
+                # this can type the greatest set of admissible closures.
+
                 (pt1.argInfos.init, typeTree(interpolateWildcards(pt1.argInfos.last.hiBound)))
             case RefinedType(parent, nme.apply, MethodTpe(_, formals, restpe) as mt) if defn.isNonRefinedFunction(parent) and formals.length == defaultArity:
                 (formals, untpd.InLambdaTypeTree(isResult = True, (_, syms) => restpe.substParams(mt, syms.map(_.termRef))))
@@ -1827,8 +1839,9 @@ Updates `fnBody` and `paramIndex` as a side effect.
                 val t1 = instantiatableTypeVar(tp.tp1)
                 if t1.exists: t1 else: instantiatableTypeVar(tp.tp2)
             case FlexibleType(hi): instantiatableTypeVar(hi)
-            # Only instantiate if the type variable is constrained by function types
-            case (tp: TypeVar) if isConstrainedByFunctionType(tp): tp
+            case (tp: TypeVar) if isConstrainedByFunctionType(tp):
+                # Only instantiate if the type variable is constrained by function types
+                tp
             case _: NoType
         """Find one instantiatable type variable bounded by function types that appear
 deeply inside `tp`, including union or intersection types."""
@@ -1895,10 +1908,10 @@ deeply inside `tp`, including union or intersection types."""
                     else: desugar.makeCaseLambda(cases, matchCheck, protoFormals.length)
             case _: ()
         if desugared.isEmpty:
-            # Allow variables that appear invariantly in `pt` to be improved by mapping
-            # bottom types in their instance types to fresh type variables
             val forceDegree =
                 if pt.isValueType:
+                    # Allow variables that appear invariantly in `pt` to be improved by mapping
+                    # bottom types in their instance types to fresh type variables
                     new ForceDegree.Value(IfBottom.fail):
                         val tvmap = variances(pt)
                         override def canImprove(tvar: TypeVar) = tvmap.computedVariance(tvar) == (0: Integer)
@@ -1934,11 +1947,12 @@ deeply inside `tp`, including union or intersection types."""
 
                                 val untpdTpt =
                                     match formal:
-                                    # In this case we have a situation like f(_), where we expand in the end to
-                                    # (x: T) => f(x) and `T` is taken from `f`'s declared parameters. In this case
-                                    # we treat the type as declared instead of inferred. InferredType is used for
-                                    # types that are inferred from the context.
-                                    case (_: WildcardType): untpd.TypeTree()
+                                    case (_: WildcardType):
+                                        # In this case we have a situation like f(_), where we expand in the end to
+                                        # (x: T) => f(x) and `T` is taken from `f`'s declared parameters. In this case
+                                        # we treat the type as declared instead of inferred. InferredType is used for
+                                        # types that are inferred from the context.
+                                        untpd.TypeTree()
                                     case _: InferredTypeTree()
 
                                 val paramTpt =
@@ -1969,9 +1983,9 @@ function type `[T_1, ..., T_M] => R` with the same number of type parameters."""
 
         val resultTpt =
             match dpt:
-            # If the expected type is a polymorphic function with the same number of
-            # type parameters, infer the result type from the expected type.
             case defn.PolyFunctionOf(poly: PolyType) if tparams.lengthCompare(poly.paramNames) == 0:
+                # If the expected type is a polymorphic function with the same number of
+                # type parameters, infer the result type from the expected type.
                 untpd.InLambdaTypeTree(
                     isResult = True,
                     (tsyms, _) => poly.resultType.substParams(poly, tsyms.map(_.typeRef)),
@@ -1996,10 +2010,10 @@ function type `[T_1, ..., T_M] => R` with the same number of type parameters."""
                                 tree.srcPos,
                             )
 
-                        # Replace the underspecified expected type by one based on the closure method type
                         val targetTpe =
                             if isFullyDefined(samParent, ForceDegree.all): samParent
                             elif samParent.isRef(defn.PartialFunctionClass):
+                                # Replace the underspecified expected type by one based on the closure method type
                                 defn.PartialFunctionOf(mt.firstParamTypes.head, mt.resultType)
                             else: errorType(em"result type of lambda is an underspecified SAM type {samParent}", tree.srcPos)
 
@@ -2012,12 +2026,14 @@ function type `[T_1, ..., T_M] => R` with the same number of type parameters."""
                                 em"cannot turn method type {mt} into closure\n                        |because it has capture conversion skolem types",
                             )
                         else: EmptyTree
-                # Polymorphic SAMs are not currently supported (#6904).
                 case PolyType(_, mt: MethodType) as poly:
                     if (mt.isParamDependent): errorTree(tree, ClosureCannotHaveInternalParameterDependencies(poly))
-                    else: EmptyTree
-                # Polymorphic function without term parameters: `[T] => R`
-                case (poly: PolyType): EmptyTree
+                    else:
+                        # Polymorphic SAMs are not currently supported (#6904).
+                        EmptyTree
+                case (poly: PolyType):
+                    # Polymorphic function without term parameters: `[T] => R`
+                    EmptyTree
                 case tp: TypeTree(defn.AnyType)
             else: typed(tree.tpt)
 
@@ -2032,8 +2048,8 @@ function type `[T_1, ..., T_M] => R` with the same number of type parameters."""
 
                 val cases1 =
                     tree.cases.mapconserve:
-                        # case _ : T  -->  case _$n : T
                         case CaseDef(Typed(Ident(nme.WILDCARD), _) as pat, _, _) as cdef:
+                            # case _ : T  -->  case _$n : T
                             cpy.CaseDef(cdef)(pat = untpd.Bind(WildcardParamName.fresh(), pat))
                         case cdef: cdef
 
@@ -2149,10 +2165,12 @@ and the patterns of the Match tree and the MatchType correspond."""
         assignType(cpy.Match(tree)(sel, cases1), sel, cases1).withNotNullInfo:
             notNullInfoFromCases(sel.notNullInfo, cases1)
 
-    # Empty cases is not allowed for match tree in the source code,
-    # but it can be generated by inlining: `tests/pos/i19198.scala`.
     private def notNullInfoFromCases(initInfo: NotNullInfo, cases: List[CaseDef])(using Context): NotNullInfo =
-        if cases.isEmpty: initInfo else: cases.map(_.notNullInfo).reduce(_.alt(_))
+        if cases.isEmpty:
+            # Empty cases is not allowed for match tree in the source code,
+            # but it can be generated by inlining: `tests/pos/i19198.scala`.
+            initInfo
+        else: cases.map(_.notNullInfo).reduce(_.alt(_))
 
     def typedCases(cases: List[untpd.CaseDef], sel: Tree, wideSelType0: Type, pt: Type)(using Context): List[CaseDef] =
         var caseCtx := ctx
@@ -2225,12 +2243,13 @@ variables found in the pattern `pat`."""
                     ctx.scope.toList,
                 )
 
-            # Store GADT constraint for retrieval in PostTyper and PatternMatcher.
-            # GADT constraints are necessary to correctly check bounds of type app,
-            # see tests/pos/i12226 and issue #12226. It might be possible that this
-            # will end up taking too much memory. If it does, we should just limit
-            # how much GADT constraints we infer - it's always sound to infer less.
-            if ctx.gadt.isNarrowing: pat1.putAttachment(InferredGadtConstraints, ctx.gadt)
+            if ctx.gadt.isNarrowing:
+                # Store GADT constraint for retrieval in PostTyper and PatternMatcher.
+                # GADT constraints are necessary to correctly check bounds of type app,
+                # see tests/pos/i12226 and issue #12226. It might be possible that this
+                # will end up taking too much memory. If it does, we should just limit
+                # how much GADT constraints we infer - it's always sound to infer less.
+                pat1.putAttachment(InferredGadtConstraints, ctx.gadt)
             if pt1.isValueType: #[ insert a cast if body does not conform to expected type if we disregard gadt bounds ]# body1 := body1.ensureConforms(pt1)(using originalCtx)
             val nni = pat1.notNullInfo.seq(guard1.notNullInfoIf(True)).seq(body1.notNullInfo)
             assignType(cpy.CaseDef(tree)(pat1, guard1, body1), pat1, body1).withNotNullInfo(nni)
@@ -2388,9 +2407,9 @@ also be typed using nninfo."""
         val expr1 = typed(tree.expr, defn.ThrowableType)
         val ctEvidence = checkCanThrow(expr1.tpe.widen, tree.span)
         var res := Throw(expr1).withSpan(tree.span)
-        # Record access to the CanThrow capabulity recovered in `capEvidence` by wrapping
-        # the type of the `throw` (i.e. Nothing) in a `@requiresCapability` annotation.
         if Feature.ccEnabled and not ctEvidence.isEmpty and not ctx.isAfterTyper:
+            # Record access to the CanThrow capabulity recovered in `capEvidence` by wrapping
+            # the type of the `throw` (i.e. Nothing) in a `@requiresCapability` annotation.
             res :=
                 Typed(
                     res,
@@ -2479,16 +2498,16 @@ also be typed using nninfo."""
 
     def typedSingletonTypeTree(tree: untpd.SingletonTypeTree, pt: Type)(using Context): Tree =
         match tree.ref:
-        # Types of the form `(ref @ann).type` arise as a result of parsing capabilities
-        # in capture sets. Convert them to types `ref.type @ ann`. This is needed since
-        # otherwise we try to type the widened type of `ref` which gives an error in `checkStable`.
         case Annotated(parent, ann) if ctx.mode.`is`(Mode.InCaptureSet):
+            # Types of the form `(ref @ann).type` arise as a result of parsing capabilities
+            # in capture sets. Convert them to types `ref.type @ ann`. This is needed since
+            # otherwise we try to type the widened type of `ref` which gives an error in `checkStable`.
             typedAnnotated(cpy.Annotated(tree)(untpd.SingletonTypeTree(parent), ann), pt)
         case _:
             val ref1 = typedExpr(tree.ref, SingletonTypeProto)
-            # When a dummy term capture variable is found, it is replaced with
-            # the corresponding type references (stored in the underlying types).
             if ctx.mode.`is`(Mode.InCaptureSet) and ref1.symbol.isDummyCaptureParam:
+                # When a dummy term capture variable is found, it is replaced with
+                # the corresponding type references (stored in the underlying types).
                 match ref1.tpe.widen:
                 case (tref: TypeRef): return Ident(tref).withSpan(tree.span)
                 case _: ()
@@ -2583,13 +2602,13 @@ also be typed using nninfo."""
                         elif ctx.mode.isQuotedPattern: (arg, tparamBounds)
                         else: (arg, WildcardType)
                     match arg:
-                    # An unbounded `_` automatically adapts to type parameter bounds. This means:
-                    # If we have wildcard application C[?], where `C` is a class replace
-                    # with C[? >: L <: H] where `L` and `H` are the bounds of the corresponding
-                    # type parameter in `C`.
-                    # The transform does not apply for patterns, where empty bounds translate to
-                    # wildcard identifiers `_` instead.
                     case untpd.WildcardTypeBoundsTree() if tparam.paramInfo.isLambdaSub and tpt1.tpe.typeParamSymbols.nonEmpty:
+                        # An unbounded `_` automatically adapts to type parameter bounds. This means:
+                        # If we have wildcard application C[?], where `C` is a class replace
+                        # with C[? >: L <: H] where `L` and `H` are the bounds of the corresponding
+                        # type parameter in `C`.
+                        # The transform does not apply for patterns, where empty bounds translate to
+                        # wildcard identifiers `_` instead.
                         TypeTree(tparamBounds).withSpan(arg.span)
                     case _:
                         val typedArg = typedType(desugaredArg, argPt, mapPatternBounds = True)
@@ -2599,25 +2618,27 @@ also be typed using nninfo."""
 
             val paramBounds =
                 tparams.lazyZip(args).map:
-                    # if type argument is a wildcard, suppress kind checking since
-                    # there is no real argument.
-                    case (tparam, untpd.WildcardTypeBoundsTree()): NoType
+                    case (tparam, untpd.WildcardTypeBoundsTree()):
+                        # if type argument is a wildcard, suppress kind checking since
+                        # there is no real argument.
+                        NoType
                     case (tparam, _): tparam.paramInfo.bounds
 
             var checkedArgs := preCheckKinds(args1, paramBounds)
             # check that arguments conform to bounds is done in phase PostTyper
             val tycon = tpt1.symbol
-            # A type with Provisional flag is either an alias or abstract type.
-            # If it is an alias type, it would mean the type is cyclic
-            # If it is an abstract type, it would mean the type is an irreducible
-            # application of a higher-kinded type to a wildcard argument.
-            # Either way, the wildcard argument is illegal. The early test of
-            # `checkNoWildcard` here is needed, so that we do not accidentally reduce
-            # an application of a Provisional type away, which would mean that the type constructor
-            # is no longer present on the right hand side. See neg/i15507.scala.
             if tycon == defn.andType or tycon == defn.orType:
                 checkedArgs := checkedArgs.mapconserve(arg => checkSimpleKinded(checkNoWildcard(arg)))
-            elif tycon.isProvisional: checkedArgs := checkedArgs.mapconserve(checkNoWildcard)
+            elif tycon.isProvisional:
+                # A type with Provisional flag is either an alias or abstract type.
+                # If it is an alias type, it would mean the type is cyclic
+                # If it is an abstract type, it would mean the type is an irreducible
+                # application of a higher-kinded type to a wildcard argument.
+                # Either way, the wildcard argument is illegal. The early test of
+                # `checkNoWildcard` here is needed, so that we do not accidentally reduce
+                # an application of a Provisional type away, which would mean that the type constructor
+                # is no longer present on the right hand side. See neg/i15507.scala.
+                checkedArgs := checkedArgs.mapconserve(checkNoWildcard)
             elif tycon == defn.throwsAlias and checkedArgs.length == 2 and checkedArgs(1).tpe.derivesFrom(defn.RuntimeExceptionClass):
                 report.error(em"throws clause cannot be defined for RuntimeException", checkedArgs(1).srcPos)
             elif (ctx.isJava):
@@ -2725,10 +2746,10 @@ also be typed using nninfo."""
                 case _: False
 
         match body1:
-        # A typed pattern `x @ (e: T)` with an implicit `tt: TypeTest[T]` or `ctag: ClassTag[T]`
-        # was rewritten to `x @ tt(e)` `x @ ctag(e)` by `tryWithTypeTest`.
-        # Rewrite further to `tt(x @ e)` or `ctag(x @ e)`
         case UnApply(fn, Nil, arg :: Nil) if fn.symbol.exists and (fn.symbol.owner.derivesFrom(defn.TypeTestClass) or fn.symbol.owner == defn.ClassTagClass) and not body1.tpe.isError:
+            # A typed pattern `x @ (e: T)` with an implicit `tt: TypeTest[T]` or `ctag: ClassTag[T]`
+            # was rewritten to `x @ tt(e)` `x @ ctag(e)` by `tryWithTypeTest`.
+            # Rewrite further to `tt(x @ e)` or `ctag(x @ e)`
             tpd.cpy.UnApply(body1)(
                 fn,
                 Nil,
@@ -2764,8 +2785,9 @@ also be typed using nninfo."""
                         body1.tpe
                     else:
                         match body1.tpe:
-                        # leave the original tuple type; don't mix with & TupleXXL which would only obscure things
-                        case (btpe: TypeRef) if btpe.symbol == defn.TupleXXLClass and pt.tupleElementTypes.isDefined: pt
+                        case (btpe: TypeRef) if btpe.symbol == defn.TupleXXLClass and pt.tupleElementTypes.isDefined:
+                            # leave the original tuple type; don't mix with & TupleXXL which would only obscure things
+                            pt
                         case _: body1.tpe & pt
 
                 val sym = newPatternBoundSymbol(name, symTp, tree.span)
@@ -2815,10 +2837,10 @@ defined symbols would be entered as class members."""
 
         val ctx0 =
             match sym.owner.infoOrCompleter:
-            # Create a new local context with a dummy owner and a scope containing the
-            # type parameters of the enclosing method or class. Thus annotations can see
-            # these type parameters. See i12953.scala for a test case.
             case (completer: {{Namer#Completer}}) if sym.`is`(Param) and completer.completerTypeParams(sym).nonEmpty:
+                # Create a new local context with a dummy owner and a scope containing the
+                # type parameters of the enclosing method or class. Thus annotations can see
+                # these type parameters. See i12953.scala for a test case.
                 local.setScope(newScopeWith(*completer.completerTypeParams(sym)))
             case _: if outer.owner.isClass: local else: outer
 
@@ -2868,8 +2890,9 @@ in which case the empty tree is returned."""
             if sym.`is`(Implicit): checkImplicitConversionDefOK(sym)
             if sym.`is`(Module): checkNoModuleClash(sym)
             elif sym.info.derivesFrom(defn.ErasedClass):
-                # reset implied Lazy flag of givens, but keep explicit modifier
-                if sym.isAllOf(Given | Lazy) and not vdef.mods.mods.exists(_.flags.`is`(Lazy)): sym.resetFlag(Lazy)
+                if sym.isAllOf(Given | Lazy) and not vdef.mods.mods.exists(_.flags.`is`(Lazy)):
+                    # reset implied Lazy flag of givens, but keep explicit modifier
+                    sym.resetFlag(Lazy)
                 checkErasedOK(sym)
                 sym.setFlag(Erased)
             val tpt1 = checkSimpleKinded(typedType(tpt))
@@ -2939,10 +2962,11 @@ in which case the empty tree is returned."""
                 if tparamss.nonEmpty:
                     rhsCtx.setFreshGADTBounds
                     val tparamSyms = tparamss.flatten.map(_.symbol)
-                    # we're typing a polymorphic definition's body,
-                    # so we allow constraining all of its type parameters
-                    # constructors are an exception as we don't allow constraining type params of classes
-                    if not sym.isConstructor: rhsCtx.gadtState.addToConstraint(tparamSyms)
+                    if not sym.isConstructor:
+                        # we're typing a polymorphic definition's body,
+                        # so we allow constraining all of its type parameters
+                        # constructors are an exception as we don't allow constraining type params of classes
+                        rhsCtx.gadtState.addToConstraint(tparamSyms)
                     elif not sym.isPrimaryConstructor: linkConstructorParams(sym, tparamSyms, rhsCtx)
                 if sym.isInlineMethod: rhsCtx.addMode(Mode.InlineableBody)
                 if sym.`is`(ExtensionMethod): rhsCtx.addMode(Mode.InExtensionMethod)
@@ -3261,8 +3285,8 @@ method is erased, the helper will take it's place for runtime invocations."""
                 else: self1
 
             val self1 = tweakSelf(typed(_self_)(using ctx.outer).asInstanceOf[ValDef], _self_)  # outer context where class members are not visible
-            # fail fast to avoid typing the body with an error type
             if (self1.tpt.tpe.isError or classExistsOnSelf(cls.unforcedDecls, self1)):
+                # fail fast to avoid typing the body with an error type
                 cdef.withType(UnspecifiedErrorType)
             else:
                 val dummy = localDummy(cls, impl)
@@ -3440,8 +3464,8 @@ method is erased, the helper will take it's place for runtime invocations."""
                 cpy.PackageDef(tree)(pid1, stats1).withType(pkg.termRef).tap: _ =>
                     if not ctx.isAfterTyper and pkg != defn.EmptyPackageVal and not topLevelClassSymbol.info.decls.filter(sym => not sym.isConstructor and not sym.`is`(Synthetic)).isEmpty:
                         desugar.checkSimplePackageName(packageObjectName, tree.span, ctx.source, isPackageObject = True)
-        # Package will not exist if a duplicate type has already been entered, see `tests/neg/1708.scala`
         case _:
+            # Package will not exist if a duplicate type has already been entered, see `tests/neg/1708.scala`
             errorTree(
                 tree,
                 if pkg.exists: PackageNameAlreadyDefined(pkg) else: em"package {tree.pid.name} does not exist",
@@ -3468,9 +3492,10 @@ method is erased, the helper will take it's place for runtime invocations."""
                 match arg1:
                 case Typed(arg2, tpt: TypeTree):
                     match tpt.tpe:
-                    # Avoid creating a Typed tree for each type annotation that is added.
-                    # Drop the outer Typed tree and use its type with the addition all annotation.
-                    case (_: AnnotatedType): arg2
+                    case (_: AnnotatedType):
+                        # Avoid creating a Typed tree for each type annotation that is added.
+                        # Drop the outer Typed tree and use its type with the addition all annotation.
+                        arg2
                     case _: arg1
                 case _: arg1
 
@@ -3706,16 +3731,17 @@ e.g., `val foo: (f: String) = ... ; val f = foo.f`"""
 
                 def handleTypeError(ex: TypeError): Tree =
                     match ex:
-                    # Don't report a "recursive val ... needs type" if errors were reported
-                    # previously and the span of the offending tree is empty. In this case,
-                    # it's most likely that this is desugared code, and the error message would
-                    # be redundant and confusing.
                     case (ex: CyclicReference) if ctx.reporter.errorsReported and xtree.span.isZeroExtent and ex.isVal:
+                        # Don't report a "recursive val ... needs type" if errors were reported
+                        # previously and the span of the offending tree is empty. In this case,
+                        # it's most likely that this is desugared code, and the error message would
+                        # be redundant and confusing.
                         xtree.withType(ErrorType(ex.toMessage))
-                    # Use focussed sourcePos since tree might be a large definition
-                    # and a large error span would hide all errors in interior.
-                    # TODO: Not clear that hiding is what we want, actually
-                    case _: errorTree(xtree, ex, xtree.srcPos.focus)
+                    case _:
+                        # Use focussed sourcePos since tree might be a large definition
+                        # and a large error span would hide all errors in interior.
+                        # TODO: Not clear that hiding is what we want, actually
+                        errorTree(xtree, ex, xtree.srcPos.focus)
 
                 try:
                     val ifpt = defn.asContextFunctionType(pt)
@@ -3888,25 +3914,26 @@ e.g., `val foo: (f: String) = ... ; val f = foo.f`"""
         if ctx.owner == exprOwner: checkNoTargetNameConflict(stats1)
         (stats1, finalCtx)
 
-    # Keep preceding not null facts in the current context only if `mdef`
-    # cannot be executed out-of-sequence.
-    # We have to check the Completer of symbol befor typedValDef,
-    # otherwise the symbol is already completed using creation context.
     def adaptCreationContext(mdef: untpd.DefTree)(using Context): Boolean =
+        # Keep preceding not null facts in the current context only if `mdef`
+        # cannot be executed out-of-sequence.
+        # We have to check the Completer of symbol befor typedValDef,
+        # otherwise the symbol is already completed using creation context.
         match mdef.getAttachment(SymOfTree):
         case Some(sym):
             match sym.infoOrCompleter:
             case (completer: {{Namer#Completer}}):
-                # The RHS of a val def should know about not null facts established
-                # in preceding statements (unless the DefTree is completed ahead of time,
-                # then it is impossible).
                 if completer.creationContext.notNullInfos `ne` ctx.notNullInfos:
+                    # The RHS of a val def should know about not null facts established
+                    # in preceding statements (unless the DefTree is completed ahead of time,
+                    # then it is impossible).
                     completer.setNotNullInfos(ctx.notNullInfos)
                 True
-            # If it has been completed, then it must be because there is a forward reference
-            # to the definition in the program. Hence, we don't Keep preceding not null facts
-            # in the current context.
-            case _: False
+            case _:
+                # If it has been completed, then it must be because there is a forward reference
+                # to the definition in the program. Hence, we don't Keep preceding not null facts
+                # in the current context.
+                False
         case _: False
     """Tries to adapt NotNullInfos from creation context to the DefTree,
 returns whether the adaption took place. An adaption only takes place if the
@@ -4003,8 +4030,9 @@ with `fallBack` otherwise. `fallBack` is supposed to always give an error."""
         def tryImplicit(fallBack: => Tree) =
             tryInsertImplicitOnQualifier(tree, pt.withContext(ctx), locked).getOrElse(fallBack)
 
-        # Suppress insertion of apply or implicit conversion on extension method receiver
-        if (ctx.mode.`is`(Mode.SynthesizeExtMethodReceiver)): tree
+        if (ctx.mode.`is`(Mode.SynthesizeExtMethodReceiver)):
+            # Suppress insertion of apply or implicit conversion on extension method receiver
+            tree
         else:
             match pt:
             case FunProto(Nil, _) as pt if tree.symbol.allOverriddenSymbols.exists(_.info.isNullaryMethod) and not tree.hasAttachment(DroppedEmptyArgs):
@@ -4032,13 +4060,13 @@ with `fallBack` otherwise. `fallBack` is supposed to always give an error."""
                     if selProto.isMatchedBy(qual.tpe, keepConstraint = False) or tree.hasAttachment(InsertedImplicitOnQualifier):
                         `None`
                     else:
-                        {{tryEither {
-                          val tree1 = tryExtensionOrConversion(tree, pt, pt, qual, locked, NoViewsAllowed, inSelect = false)
-                          if tree1.isEmpty then None
-                          else
-                            tree1.putAttachment(InsertedImplicitOnQualifier, ())
-                            Some(adapt(tree1, pt, locked))
-                        }}}((_, _) => `None`)
+                        tryEither:
+                            val tree1 = tryExtensionOrConversion(tree, pt, pt, qual, locked, NoViewsAllowed, inSelect = False)
+                            if tree1.isEmpty: `None`
+                            else:
+                                tree1.putAttachment(InsertedImplicitOnQualifier, ())
+                                Some(adapt(tree1, pt, locked))
+                        .apply((_, _) => `None`)
             case TypeApply(fn, args) if args.forall(_.isInstanceOf[untpd.InferredTypeTree]):
                 tryInsertImplicitOnQualifier(fn, pt, locked)
             case _: `None`
@@ -4217,8 +4245,8 @@ If there is one, return it, otherwise return the error tree."""
                 #     not take parameters.
                 def errorNoMatch = errorTree(tree, NoMatchingOverload(altDenots, pt))
                 match pt:
-                # insert apply or convert qualifier, but only for a regular application
                 case (pt: FunOrPolyProto) if pt.applyKind != ApplyKind.Using:
+                    # insert apply or convert qualifier, but only for a regular application
                     tryInsertApplyOrImplicit(tree, pt, locked)(errorNoMatch)
                 case _: tryParameterless(errorNoMatch)
             case ambiAlts:
@@ -4350,22 +4378,24 @@ If there is one, return it, otherwise return the error tree."""
                         case _: ()
                         match arg.tpe:
                         case (failed: AmbiguousImplicits): arg :: implicitArgs(formals1, argIndex + 1, pt)
-                        # This is tricky. On the one hand, we need the defaultArg to
-                        # correctly type subsequent formal parameters in the same using
-                        # clause in case there are parameter dependencies. On the other hand,
-                        # we cannot simply use `defaultArg` as inferred argument since some parts
-                        # of it might need lifting out. What we do instead is to use `defaultArg` for
-                        # computing parameter-dependent formals but leave the original erroneous
-                        # `arg` in place. We come back to this later in the code conditioned by
-                        # `if propFail.exists` where we re-type the whole using clause with named
-                        # arguments for all implicits that were found.
-
-                        # no need to search further, the adapt fails in any case
-                        # the reason why we continue inferring arguments in case of an AmbiguousImplicits
-                        # is that we need to know whether there are further errors.
-                        # If there are none, we have to propagate the ambiguity to the caller.
                         case (failed: SearchFailureType):
-                            if argHasDefault: arg :: inferArgsAfter(defaultArg) else: arg :: formals1.map(dummyArg)
+                            if argHasDefault:
+                                # This is tricky. On the one hand, we need the defaultArg to
+                                # correctly type subsequent formal parameters in the same using
+                                # clause in case there are parameter dependencies. On the other hand,
+                                # we cannot simply use `defaultArg` as inferred argument since some parts
+                                # of it might need lifting out. What we do instead is to use `defaultArg` for
+                                # computing parameter-dependent formals but leave the original erroneous
+                                # `arg` in place. We come back to this later in the code conditioned by
+                                # `if propFail.exists` where we re-type the whole using clause with named
+                                # arguments for all implicits that were found.
+                                arg :: inferArgsAfter(defaultArg)
+                            else:
+                                # no need to search further, the adapt fails in any case
+                                # the reason why we continue inferring arguments in case of an AmbiguousImplicits
+                                # is that we need to know whether there are further errors.
+                                # If there are none, we have to propagate the ambiguity to the caller.
+                                arg :: formals1.map(dummyArg)
                         case _: arg :: inferArgsAfter(arg)
                 end implicitArgs
 
@@ -4414,9 +4444,9 @@ If there is one, return it, otherwise return the error tree."""
 
                 val args = implicitArgs(wtp.paramInfos, 0, pt)
                 val failureType = propagatedFailure(args)
-                # If method has default params, fall back to regular application
-                # where all inferred implicits are passed as named args.
                 if failureType.exists:
+                    # If method has default params, fall back to regular application
+                    # where all inferred implicits are passed as named args.
                     if hasDefaultParams and not failureType.isInstanceOf[AmbiguousImplicits]:
                         # Only keep the arguments that don't have an error type, or that
                         # have an `AmbiguousImplicits` error type. The latter ensures that a
@@ -4463,9 +4493,10 @@ If there is one, return it, otherwise return the error tree."""
             end addImplicitArgs
 
             match pt.revealIgnored:
-            # We can end up here if extension methods are called with explicit given arguments.
-            # See for instance #7119.
-            case (pt: FunProto) if pt.applyKind == ApplyKind.Using: tree
+            case (pt: FunProto) if pt.applyKind == ApplyKind.Using:
+                # We can end up here if extension methods are called with explicit given arguments.
+                # See for instance #7119.
+                tree
             case _: addImplicitArgs(using argCtx(tree))
 
         def adaptNoArgsUnappliedMethod(wtp: MethodType, functionExpected: Boolean, arity: Int): Tree =
@@ -4533,8 +4564,9 @@ function prototype `(...)R`. Otherwise `pt`."""
             #  - the current tree is a synthetic apply which is not expandable (eta-expasion would simply undo that)
             if arity >= 0 and not tree.symbol.isConstructor and not tree.symbol.isAllOf(InlineImplicitMethod) and not ctx.mode.`is`(Mode.Pattern) and not (isSyntheticApply(tree, onlyLast = False) and not functionExpected):
                 val pt1 = ptWithoutRedundantApply
-                # Ignore `.apply` in `m.apply(...)`; it will later be simplified in typedSelect to `m(...)`
-                if pt1 `ne` pt: adapt1(tree, pt1, locked)
+                if pt1 `ne` pt:
+                    # Ignore `.apply` in `m.apply(...)`; it will later be simplified in typedSelect to `m(...)`
+                    adapt1(tree, pt1, locked)
                 else:
                     if (not defn.isFunctionNType(pt)):
                         match pt:
@@ -4612,11 +4644,12 @@ function prototype `(...)R`. Otherwise `pt`."""
                         gadts.println(i"unnecessary GADTused for $tree: ${tree.tpe.widenExpr} vs $pt in ${ctx.source}")
                       res
                      }}}: insertGadtCast(tree, wtp, pt)
-                    # guard to avoid extra Typed trees, eg. from testSubType(O.T, O.T) which returns OKwithOpaquesUsed
                     case CompareResult.OKwithOpaquesUsed if not tree.tpe.frozen_<:<(pt)(using ctx.withOwner(defn.RootClass)):
+                        # guard to avoid extra Typed trees, eg. from testSubType(O.T, O.T) which returns OKwithOpaquesUsed
                         Typed(tree, TypeTree(pt)).withAttachment(InsertedTyped, ())
-                    #typr.println(i"OK ${tree.tpe}\n${TypeComparer.explained(_.isSubType(tree.tpe, pt))}") // uncomment for unexpected successes
-                    case _: tree
+                    case _:
+                        #typr.println(i"OK ${tree.tpe}\n${TypeComparer.explained(_.isSubType(tree.tpe, pt))}") // uncomment for unexpected successes
+                        tree
 
         # Follow proxies and approximate type paramrefs by their upper bound
         # in the current constraint in order to figure out robustly
@@ -4652,22 +4685,24 @@ function prototype `(...)R`. Otherwise `pt`."""
             var resMatch: Boolean := False
             match wtp:
             case (wtp: ExprType): readaptSimplified(tree.withType(wtp.resultType))
-            # Don't proceed with implicit search if result type cannot match - the search
-            # will likely be under-constrained, which means that an unbounded number of alternatives
-            # is tried. See strawman-contrib MapDecoratorTest.scala for an example where this happens.
             case (wtp: MethodType) if {{wtp.isImplicitMethod
             && ({ resMatch = constrainResult(tree.symbol, wtp, sharpenedPt); resMatch} || !functionExpected)
             && !ctx.mode.is(Mode.InQuotePatternHoasArgs)}}:
                 if (resMatch or ctx.mode.`is`(Mode.ImplicitsEnabled)): adaptNoArgsImplicitMethod(wtp)
-                else: err.typeMismatch(tree, pt)
+                else:
+                    # Don't proceed with implicit search if result type cannot match - the search
+                    # will likely be under-constrained, which means that an unbounded number of alternatives
+                    # is tried. See strawman-contrib MapDecoratorTest.scala for an example where this happens.
+                    err.typeMismatch(tree, pt)
             case (wtp: MethodType) if needsEta:
                 val funExpected = functionExpected
 
-                # if method type is fully defined, but expected type is not,
-                # prioritize method parameter types as parameter types of the eta-expanded closure
                 val arity =
                     if funExpected:
-                        if not isFullyDefined(pt, ForceDegree.none) and isFullyDefined(wtp, ForceDegree.none): 0
+                        if not isFullyDefined(pt, ForceDegree.none) and isFullyDefined(wtp, ForceDegree.none):
+                            # if method type is fully defined, but expected type is not,
+                            # prioritize method parameter types as parameter types of the eta-expanded closure
+                            0
                         else: defn.functionArity(ptNorm)
                     else:
                         val nparams = wtp.paramInfos.length
@@ -4716,13 +4751,13 @@ function prototype `(...)R`. Otherwise `pt`."""
             match tree:
             case blockEndingInClosure(Nil, Ident(nme.ANON_FUN) as id, _) if defn.isFunctionNType(wtp) and not defn.isFunctionNType(pt):
                 match pt:
-                # was ... && isFullyDefined(pt, ForceDegree.flipBottom)
-                # but this prevents case blocks from implementing polymorphic partial functions,
-                # since we do not know the result parameter a priori. Have to wait until the
-                # body is typechecked.
-                # Note: Need to come back to this when we clean up SAMs/PartialFunctions
-                # These conditions would most likely be affected by a precise spec.
                 case SAMType(samMeth, samParent) if wtp <:< samMeth.toFunctionType(isJava = samParent.classSymbol.`is`(JavaDefined)):
+                    # was ... && isFullyDefined(pt, ForceDegree.flipBottom)
+                    # but this prevents case blocks from implementing polymorphic partial functions,
+                    # since we do not know the result parameter a priori. Have to wait until the
+                    # body is typechecked.
+                    # Note: Need to come back to this when we clean up SAMs/PartialFunctions
+                    # These conditions would most likely be affected by a precise spec.
                     return toSAM(tree, samParent)
                 case _: ()
             case _: ()
@@ -4838,12 +4873,13 @@ otherwise return EmptyTree."""
 
         def applyProxyResultType(tree: Tree): Type =
             match tree:
-            # can't use tree.symbol and tree.tpe.widen.finalResultType, because when overloaded
-            # tree.symbol is NoSymbol (via MultiDenotation.symbol) and tree.tpe won't widen.
             case Select(_, nme.apply):
+                # can't use tree.symbol and tree.tpe.widen.finalResultType, because when overloaded
+                # tree.symbol is NoSymbol (via MultiDenotation.symbol) and tree.tpe won't widen.
                 match tree.denot.altsWith(_.isAllOf(ApplyProxyFlags)):
-                # any of the constructors will do, in order to get the result type, so using the first one
-                case denot :: _: denot.info.widen.finalResultType
+                case denot :: _:
+                    # any of the constructors will do, in order to get the result type, so using the first one
+                    denot.info.widen.finalResultType
                 case _: NoType
             case _: NoType
         """If `tree` is a constructor proxy reference, return the type it constructs,
@@ -4862,12 +4898,12 @@ otherwise return NoType."""
                 case (pt: FunProto) if needsTupledDual(ref, pt) and Feature.autoTuplingEnabled:
                     adapt(tree, pt.tupledDual, locked)
                 case _: newExpr(tree).orElse(adaptOverloaded(ref))
-            # If we are in a conversion from a TermRef with polymorphic underlying
-            # type, give up. In this case the typed `null` literal cannot be instantiated.
-            # Test case was but i18695.scala, but it got fixed by a different tweak in #18719.
-            # We leave test for this condition in as a defensive measure in case
-            # it arises somewhere else.
             case (poly: PolyType) if not (ctx.mode `is` Mode.Type) and dummyTreeOfType.unapply(tree).isEmpty:
+                # If we are in a conversion from a TermRef with polymorphic underlying
+                # type, give up. In this case the typed `null` literal cannot be instantiated.
+                # Test case was but i18695.scala, but it got fixed by a different tweak in #18719.
+                # We leave test for this condition in as a defensive measure in case
+                # it arises somewhere else.
                 newExpr(tree).orElse:
                     if pt.isInstanceOf[PolyProto]: tree
                     else:
@@ -4881,22 +4917,23 @@ otherwise return NoType."""
                                 match tree:
                                 case Select(qual, nme.apply):
                                     match qual.tpe.widen:
-                                    # Given a poly function, like the one in i6682a:
-                                    #    val v = [T] => (y:T) => (x:y.type) => 3
-                                    # It's possible to apply `v(v)` which extends to:
-                                    #    v.apply[?T](v)
-                                    # Requiring the circular constraint `v <: ?T`,
-                                    # (because type parameter T occurs in v's type).
-                                    # So we create a fresh copy of the outer
-                                    # poly method type, so we now extend to:
-                                    #    v.apply[?T'](v)
-                                    # Where `?T'` is a type var for a T' type parameter,
-                                    # leading to the non-circular `v <: ?T'` constraint.
-                                    #
-                                    # This also happens in `assignType(tree: untpd.TypeApply, ..)`
-                                    # to avoid any type arguments, containing the type lambda,
-                                    # being applied to the very same type lambda.
-                                    case defn.PolyFunctionOf(_): poly.newLikeThis(poly.paramNames, poly.paramInfos, poly.resType)
+                                    case defn.PolyFunctionOf(_):
+                                        # Given a poly function, like the one in i6682a:
+                                        #    val v = [T] => (y:T) => (x:y.type) => 3
+                                        # It's possible to apply `v(v)` which extends to:
+                                        #    v.apply[?T](v)
+                                        # Requiring the circular constraint `v <: ?T`,
+                                        # (because type parameter T occurs in v's type).
+                                        # So we create a fresh copy of the outer
+                                        # poly method type, so we now extend to:
+                                        #    v.apply[?T'](v)
+                                        # Where `?T'` is a type var for a T' type parameter,
+                                        # leading to the non-circular `v <: ?T'` constraint.
+                                        #
+                                        # This also happens in `assignType(tree: untpd.TypeApply, ..)`
+                                        # to avoid any type arguments, containing the type lambda,
+                                        # being applied to the very same type lambda.
+                                        poly.newLikeThis(poly.paramNames, poly.paramInfos, poly.resType)
                                     case _: poly
                                 case _: poly
 
@@ -4955,15 +4992,15 @@ Overwritten to no-op in ReTyper."""
                 case tree: isPureExpr(tree) and not isSelfOrSuperConstrCall(tree)
         :
             match tree:
-            # It's a synthesized lambda, for instance via an eta expansion: report a hard error
-            # There are two tests for synthetic lambdas which both have to be true.
-            # The first test compares spans of closure definition with the closure's right hand
-            # side. This is usually accurate but can fail for compiler-generated test code.
-            # See repl.DocTests for two failing tests. The second tests rules out closures
-            # if the original tree was a lambda. This does not work always either since
-            # sometimes we do not have the original anymore and use the transformed tree instead.
-            # But taken together, the two criteria are quite accurate.
             case closureDef(meth) if meth.span == meth.rhs.span.toSynthetic and not untpd.isFunction(original):
+                # It's a synthesized lambda, for instance via an eta expansion: report a hard error
+                # There are two tests for synthetic lambdas which both have to be true.
+                # The first test compares spans of closure definition with the closure's right hand
+                # side. This is usually accurate but can fail for compiler-generated test code.
+                # See repl.DocTests for two failing tests. The second tests rules out closures
+                # if the original tree was a lambda. This does not work always either since
+                # sometimes we do not have the original anymore and use the transformed tree instead.
+                # But taken together, the two criteria are quite accurate.
                 missingArgs(tree, tree.tpe.widen)
             case tree:
                 withDiscardWarnable(tree): warnable =>
@@ -5045,27 +5082,30 @@ The check "safeToInstantiate" in `maximizeType` works to prevent unsound GADT ca
 
                 val conj =
                     match TypeComparer.testSubType(gadtApprox, pt):
-                    # GADT approximation of the tree type is a subtype of expected type under empty GADT
-                    #   constraints, so it is enough to only have the GADT approximation.
-                    case CompareResult.OK: AndType(tree.tpe, gadtApprox)
-                    # In other cases, we intersect both the approximated type and the expected type.
-                    case _: AndType(AndType(tree.tpe, gadtApprox), pt)
+                    case CompareResult.OK:
+                        # GADT approximation of the tree type is a subtype of expected type under empty GADT
+                        #   constraints, so it is enough to only have the GADT approximation.
+                        AndType(tree.tpe, gadtApprox)
+                    case _:
+                        # In other cases, we intersect both the approximated type and the expected type.
+                        AndType(AndType(tree.tpe, gadtApprox), pt)
 
-                # this is needed for -Ycheck. Without the annotation Ycheck will
-                # skolemize the result type which will lead to different types before
-                # and after checking. See i11955.scala.
                 if tree.tpe.isStable and not conj.isStable:
+                    # this is needed for -Ycheck. Without the annotation Ycheck will
+                    # skolemize the result type which will lead to different types before
+                    # and after checking. See i11955.scala.
                     AnnotatedType(conj, Annotation(defn.UncheckedStableAnnot, tree.symbol.span))
                 else: conj
             else: pt
 
-        # we want to avoid embedding a SelectionProto in a Conversion, as the result type
-        # as it might end up within a GADT cast type, e.g. tests/pos/i15867.scala
-        # so we just bail - in that example, a GADT cast will be insert on application, so it compiles.
-        # but tests/pos/i18062.scala is an example with a polymorphic method, which requires type variables to
-        # be applied to the tree and then constrained before they match the prototype.
-        # so rather than try to handle all that before calling adapt, let's just bail on this side.
-        if target.existsPart(_.isInstanceOf[ProtoType]): tree
+        if target.existsPart(_.isInstanceOf[ProtoType]):
+            # we want to avoid embedding a SelectionProto in a Conversion, as the result type
+            # as it might end up within a GADT cast type, e.g. tests/pos/i15867.scala
+            # so we just bail - in that example, a GADT cast will be insert on application, so it compiles.
+            # but tests/pos/i18062.scala is an example with a polymorphic method, which requires type variables to
+            # be applied to the tree and then constrained before they match the prototype.
+            # so rather than try to handle all that before calling adapt, let's just bail on this side.
+            tree
         else:
             gadts.println(i"insert GADT cast from {tree} to {target}")
             tree.cast(target)

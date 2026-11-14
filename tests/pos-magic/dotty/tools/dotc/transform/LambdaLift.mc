@@ -96,13 +96,15 @@ of that function or class to the proxy symbols accessing them."""
                 # Drop Module because class is no longer a singleton in the lifted context.
                 var initFlags := local.flags &~ Module | Private | Lifted | maybeStatic
                 if local.`is`(Method):
-                    # Drop Final when a method is lifted into a trait.
-                    # According to the JVM specification, a method declared inside interface cannot have the final flag.
-                    # "Methods of interfaces may have any of the flags in Table 4.6-A set except ACC_PROTECTED, ACC_FINAL, ..."
-                    # (https://docs.oracle.com/javase/specs/jvms/se8/html/jvms-4.html#jvms-4.6)
-
-                    # Add Final when a method is lifted into a class.
-                    if newOwner.`is`(Trait): initFlags := initFlags &~ Final else: initFlags := initFlags | Final
+                    if newOwner.`is`(Trait):
+                        # Drop Final when a method is lifted into a trait.
+                        # According to the JVM specification, a method declared inside interface cannot have the final flag.
+                        # "Methods of interfaces may have any of the flags in Table 4.6-A set except ACC_PROTECTED, ACC_FINAL, ..."
+                        # (https://docs.oracle.com/javase/specs/jvms/se8/html/jvms-4.html#jvms-4.6)
+                        initFlags := initFlags &~ Final
+                    else:
+                        # Add Final when a method is lifted into a class.
+                        initFlags := initFlags | Final
 
                     # If local was a local method inside an @static method, mark the lifted local as @static as well
                     def isLocalToScalaStatic(sym: Symbol): Boolean =

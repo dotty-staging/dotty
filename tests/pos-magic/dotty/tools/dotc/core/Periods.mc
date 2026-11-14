@@ -73,19 +73,20 @@ This encoding ensures the < and > operators can be delegated as-is to `code`, ma
         def lastPhaseId: PhaseId = (code >>> PhaseWidth) & PhaseMask
         """The last phase of this period"""
 
-        #[ More obvious version with one more bitmask: (lastPhaseId - (code & PhaseMask))
-           SMT proof, given the definitions above:
-             (declare-fun lastPhaseId () (_ BitVec 32))
-             (assert (= lastPhaseId (bvand (bvlshr code1 #x00000008) #x000000FF)))
-             (declare-fun simple () (_ BitVec 32))
-             (assert (= simple (bvsub lastPhaseId (bvand code1 #x000000FF))))
-             (declare-fun opt () (_ BitVec 32))
-             (assert (= opt (bvand (bvsub (bvashr code1 #x00000008) code1) #x000000FF)))
-             (assert (not (= opt simple)))
-             (check-sat)
-           This returns UNSAT, thus `opt` is always equal to `simple`.
-        ]#
-        def firstPhaseId: PhaseId = ((code >>> PhaseWidth) - code) & PhaseMask
+        def firstPhaseId: PhaseId =
+            #[ More obvious version with one more bitmask: (lastPhaseId - (code & PhaseMask))
+               SMT proof, given the definitions above:
+                 (declare-fun lastPhaseId () (_ BitVec 32))
+                 (assert (= lastPhaseId (bvand (bvlshr code1 #x00000008) #x000000FF)))
+                 (declare-fun simple () (_ BitVec 32))
+                 (assert (= simple (bvsub lastPhaseId (bvand code1 #x000000FF))))
+                 (declare-fun opt () (_ BitVec 32))
+                 (assert (= opt (bvand (bvsub (bvashr code1 #x00000008) code1) #x000000FF)))
+                 (assert (not (= opt simple)))
+                 (check-sat)
+               This returns UNSAT, thus `opt` is always equal to `simple`.
+            ]#
+            ((code >>> PhaseWidth) - code) & PhaseMask
         """The first phase of this period"""
 
         def containsPhaseId(id: PhaseId): Boolean =
@@ -116,25 +117,25 @@ This encoding ensures the < and > operators can be delegated as-is to `code`, ma
         """Same as `containsPhaseId`, except the first phase of this period isn't included in the range being tested"""
         # not yet optimized
 
-        #[ More obvious version: (run1 == run2) & (last1 >= last2) & ((last1 - duration1) <= (last2 - duration2))
-           But we can transform each of these conditions to get a branchless version. SMT proof, given the definitions above:
-             (declare-fun simple () (_ Bool))
-             (assert (= simple (and (= r1 r2) (bvuge l1 l2) (bvule (bvsub l1 d1) (bvsub l2 d2)))))
-             (declare-fun firstPhaseId1 () (_ BitVec 32))
-             (assert (= firstPhaseId1 ((_ zero_extend 24) (bvsub l1 d1))))
-             (declare-fun firstPhaseId2 () (_ BitVec 32))
-             (assert (= firstPhaseId2 ((_ zero_extend 24) (bvsub l2 d2))))
-             (declare-fun lastPhaseId1 () (_ BitVec 32))
-             (assert (= lastPhaseId1 ((_ zero_extend 24) l1)))
-             (declare-fun lastPhaseId2 () (_ BitVec 32))
-             (assert (= lastPhaseId2 ((_ zero_extend 24) l2)))
-             (declare-fun opt () (_ Bool))
-             (assert (= opt (= #x00000000 (bvor (bvand (bvxor code1 code2) #xFFFF0000) (bvand (bvor (bvsub firstPhaseId2 firstPhaseId1) (bvsub lastPhaseId1 lastPhaseId2)) #x80000000)))))
-             (assert (not (= simple opt)))
-             (check-sat)
-           This returns UNSAT, thus the simple and complex versions are equivalent.
-        ]#
         def contains(that: Period): Boolean =
+            #[ More obvious version: (run1 == run2) & (last1 >= last2) & ((last1 - duration1) <= (last2 - duration2))
+               But we can transform each of these conditions to get a branchless version. SMT proof, given the definitions above:
+                 (declare-fun simple () (_ Bool))
+                 (assert (= simple (and (= r1 r2) (bvuge l1 l2) (bvule (bvsub l1 d1) (bvsub l2 d2)))))
+                 (declare-fun firstPhaseId1 () (_ BitVec 32))
+                 (assert (= firstPhaseId1 ((_ zero_extend 24) (bvsub l1 d1))))
+                 (declare-fun firstPhaseId2 () (_ BitVec 32))
+                 (assert (= firstPhaseId2 ((_ zero_extend 24) (bvsub l2 d2))))
+                 (declare-fun lastPhaseId1 () (_ BitVec 32))
+                 (assert (= lastPhaseId1 ((_ zero_extend 24) l1)))
+                 (declare-fun lastPhaseId2 () (_ BitVec 32))
+                 (assert (= lastPhaseId2 ((_ zero_extend 24) l2)))
+                 (declare-fun opt () (_ Bool))
+                 (assert (= opt (= #x00000000 (bvor (bvand (bvxor code1 code2) #xFFFF0000) (bvand (bvor (bvsub firstPhaseId2 firstPhaseId1) (bvsub lastPhaseId1 lastPhaseId2)) #x80000000)))))
+                 (assert (not (= simple opt)))
+                 (check-sat)
+               This returns UNSAT, thus the simple and complex versions are equivalent.
+            ]#
             (((self.code ^ that.code) & (-1 << (PhaseWidth * 2))) | (((that.firstPhaseId - self.firstPhaseId) | (self.lastPhaseId - that.lastPhaseId)) & Int.MinValue)) == 0
         """Does this period contain the given period? i.e., (run1 == run2) & (last1 >= last2) & (first1 <= first2)"""
 

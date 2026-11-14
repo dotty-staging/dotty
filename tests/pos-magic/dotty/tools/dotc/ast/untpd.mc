@@ -577,15 +577,16 @@ PrepareInlineable."""
         val annotConstr: Tree = scalaAnnotationDot(annotName)
         if annotName == tpnme.retainsCap: New(annotConstr, Nil)
         else:
-            # The NothingType is used to represent the empty capture set.
-
-            # Treat all references as term references before typing.
-            # A dummy term symbol will be created for each capture variable,
-            # and references to them will be replaced with the corresponding
-            # type references during typing.
             val trefs =
-                if refs.isEmpty: ref(defn.NothingType)
-                else: refs.map(SingletonTypeTree).reduce[Tree]((a, b) => makeOrType(a, b))
+                if refs.isEmpty:
+                    # The NothingType is used to represent the empty capture set.
+                    ref(defn.NothingType)
+                else:
+                    # Treat all references as term references before typing.
+                    # A dummy term symbol will be created for each capture variable,
+                    # and references to them will be replaced with the corresponding
+                    # type references during typing.
+                    refs.map(SingletonTypeTree).reduce[Tree]((a, b) => makeOrType(a, b))
 
             val annot = New(AppliedTypeTree(annotConstr, trefs :: Nil), Nil)
             annot.putAttachment(RetainsAnnot, ())

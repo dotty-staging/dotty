@@ -70,15 +70,14 @@ the node closest enclosing `span` and ends with one of the nodes in `from`.
                 val bestSpan = currentBest.head.span
                 val candidateSpan = candidate.head.span
 
-                # Given two spans with same end points,
-                # we compare their points in relation to the point we are looking for (span.point)
-                # The candidate (candidateSpan.point) is better than what we have so far (bestSpan.point), when:
-                # 1) candidate is closer to target from the right
-
-                # 2) candidate is closer to target from the left
-
-                # 3) candidate is to on the left side of target, and best so far is on the right
                 def isBetterPoint =
+                    # Given two spans with same end points,
+                    # we compare their points in relation to the point we are looking for (span.point)
+                    # The candidate (candidateSpan.point) is better than what we have so far (bestSpan.point), when:
+                    # 1) candidate is closer to target from the right
+                    # 2) candidate is closer to target from the left
+
+                    # 3) candidate is to on the left side of target, and best so far is on the right
                     span.point <= candidateSpan.point and candidateSpan.point < bestSpan.point or bestSpan.point < candidateSpan.point and candidateSpan.point <= span.point
                     or candidateSpan.point <= span.point and span.point < bestSpan.point
 

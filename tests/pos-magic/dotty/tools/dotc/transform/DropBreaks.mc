@@ -164,8 +164,13 @@ returns while this context is valid."""
         case BreakBoundary(label, expr):
             enclosingBoundaries -= 1
             val `uses` = ctx.property(LabelUsages).get(label)
-            # one non-local ref is always in the catch clause; this one does not count
-            val tree1 = if `uses`.otherRefs > 1: tree else: expr
+
+            val tree1 =
+                if `uses`.otherRefs > 1:
+                    # one non-local ref is always in the catch clause; this one does not count
+                    tree
+                else: expr
+
             report.log(i"trans boundary block {label} // {`uses`.returnRefs}, {`uses`.otherRefs}")
             if `uses`.returnRefs > 0: Labeled(`uses`.goto, tree1) else: tree1
         case _: tree

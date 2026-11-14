@@ -415,8 +415,6 @@ the synthetic `$anon`."""
                 val (mtp, otp) = if compareTypes: (memberTp, otherTp) else: (NoType, NoType)
                 OverrideError(core, _self_, member, other, mtp, otp)
 
-            # can happen when called with upwardsSelf as qualifier of memberTp and otherTp,
-            # because in that case we might access types that are not members of the qualifier.
             def compatTypes(memberTp: Type, otherTp: Type): Boolean =
                 try:
                     isOverridingPair(
@@ -426,7 +424,10 @@ the synthetic `$anon`."""
                         otherTp,
                         fallBack = warnOnMigration(overrideErrorMsg("no longer has compatible type"), (if member.owner == clazz: member else: clazz).srcPos, version = `3.0`),
                     )
-                except MissingType as ex: False
+                except MissingType as ex:
+                    # can happen when called with upwardsSelf as qualifier of memberTp and otherTp,
+                    # because in that case we might access types that are not members of the qualifier.
+                    False
 
             # `matches` does not perform box adaptation so the result here would be
             # spurious during capture checking.
@@ -518,27 +519,15 @@ Type members are always assumed to match."""
                 member.isPublic or protectedOK and (accessBoundaryOK or otherIsJavaProtected)
             end isOverrideAccessOK
 
-            # direct overrides were already checked on completion (see Checking.chckWellFormed)
-            # the test here catches indirect overriddes between two inherited base types.
-
-            # direct overrides were already checked on completion (see Checking.chckWellFormed)
-            # the test here catches indirect overriddes between two inherited base types.
-
-            # deferred givens have flags Given, HasDefault and Deferred set. These
-            # need to be checked for overriding as if they were concrete members
-
-            # Exclusion for default getters, fixes SI-5178. We cannot assign the Override flag to
-            # the default getter: one default getter might sometimes override, sometimes not. Example in comment on ticket.
-            # Also exclusion for implicit shortcut methods
-            # Also excluded under Scala2 mode are overrides of default methods of Java traits.
-
-            # Tracked members need to be excluded since they are abstract type members with
-            # singleton types. Concrete overrides usually have a wider type.
-            # TODO: Should we exclude all refinements inherited from parents?
-            if not member.hasTargetName(other.targetName): overrideTargetNameError()  # OK, don't complain about type aliases which are equal
+            if not member.hasTargetName(other.targetName): overrideTargetNameError()
             elif not isOverrideAccessOK: overrideAccessError()
-            elif (other.isClass): overrideError("cannot be used here - class definitions cannot be overridden")
+            elif (other.isClass):
+                # direct overrides were already checked on completion (see Checking.chckWellFormed)
+                # the test here catches indirect overriddes between two inherited base types.
+                overrideError("cannot be used here - class definitions cannot be overridden")
             elif (other.isOpaqueAlias and not isInlinedFromInlineTrait):
+                # direct overrides were already checked on completion (see Checking.chckWellFormed)
+                # the test here catches indirect overriddes between two inherited base types.
                 overrideError("cannot be used here - opaque type aliases cannot be overridden")
             elif (not other.`is`(Deferred) and member.isClass):
                 overrideError("cannot be used here - classes can only override abstract types")
@@ -549,7 +538,14 @@ Type members are always assumed to match."""
             elif (other.`is`(ExtensionMethod) and not member.`is`(ExtensionMethod)):
                 #[ (1.3) ]# overrideError("is a normal method, cannot override an extension method")
             elif (not other.`is`(Deferred) or other.isAllOf(Given | HasDefault)) and not member.`is`(Deferred) and not other.name.`is`(DefaultGetterName) and not isMarkedOverride(member):
-                if (autoOverride(member) or other.owner.isAllOf(JavaInterface) and warnOnMigration(em"`override` modifier required when a Java 8 default method is re-implemented", member.srcPos, version = `3.0`)):
+                # deferred givens have flags Given, HasDefault and Deferred set. These
+                # need to be checked for overriding as if they were concrete members
+
+                # Exclusion for default getters, fixes SI-5178. We cannot assign the Override flag to
+                # the default getter: one default getter might sometimes override, sometimes not. Example in comment on ticket.
+                # Also exclusion for implicit shortcut methods
+                # Also excluded under Scala2 mode are overrides of default methods of Java traits.
+                if (autoOverride(member) or other.owner.isAllOf(JavaInterface) and warnOnMigration(em"`override` modifier required when a Java 8 default method is re-implemented", member.srcPos, version = `3.0`)):  # OK, don't complain about type aliases which are equal
                     member.setFlag(Override)
                 elif (member.isType and _self_.memberInfo(member) =:= _self_.memberInfo(other)): ()
                 elif member.owner != clazz and other.owner != clazz and not other.owner.derivesFrom(member.owner):
@@ -586,6 +582,10 @@ Type members are always assumed to match."""
                 #[ (1.11) ]# overrideError("cannot be used here - only Scala-2 macros can override Scala-2 macros")
             elif:
                 not compatTypes(memberTp, otherTp) and not member.`is`(Tracked) and:
+                    # Tracked members need to be excluded since they are abstract type members with
+                    # singleton types. Concrete overrides usually have a wider type.
+                    # TODO: Should we exclude all refinements inherited from parents?
+
                     var memberTpUp := memberType(upwardsSelf)
                     var otherTpUp := otherType(upwardsSelf)
                     match checker.adaptOverridePair(member, memberTpUp, otherTpUp):
@@ -625,8 +625,8 @@ Type members are always assumed to match."""
             val abstractErrors = new mutable.ListBuffer[String]
             val concreteClassUnimplementedMethodError = new mutable.ListBuffer[Message]
 
-            # a little formatting polish
             def abstractErrorMessage =
+                # a little formatting polish
                 if (abstractErrors.size <= 2): abstractErrors.mkString(" ")
                 else: abstractErrors.tail.mkString(abstractErrors.head + ":\n", "\n", "")
 
@@ -991,9 +991,10 @@ self parameter, and finally check the parameter"""
             case (name: SimpleName): name.startsWith("unary_") and nme.raw.isUnary(name.drop(6))
             case _: False
 
-        # if is method from `extension` or value class
         if isUnaryPrefixName(sym.name):
-            if sym.`is`(Extension) or sym.name.`is`(ExtMethName): checkExtensionParameters(sym.info)
+            if sym.`is`(Extension) or sym.name.`is`(ExtMethName):
+                # if is method from `extension` or value class
+                checkExtensionParameters(sym.info)
             else: checkParameters(sym.info)
     end checkUnaryMethods
 
@@ -1173,10 +1174,10 @@ with invalid type variable references."""
                 report.warning(UnqualifiedCallToAnyRefMethod(tree, sym), tree)
             case _: ()
 
-    # Synthetic classes (e.g. anonymous classes generated by macros) may have
-    # no corresponding node in the untyped AST. In that case there's nothing
-    # to anchor a source-level patch to, so we don't offer the action.
     private def createAddMissingMethodsAction(clazz: ClassSymbol, methods: List[String])(using Context): List[CodeAction] =
+        # Synthetic classes (e.g. anonymous classes generated by macros) may have
+        # no corresponding node in the untyped AST. In that case there's nothing
+        # to anchor a source-level patch to, so we don't offer the action.
         match NavigateAST.untypedPath(clazz.span):
         case (untypedTree: untpd.Tree) :: _: addMissingMethodsActionPatch(clazz, methods, untypedTree)
         case _: Nil

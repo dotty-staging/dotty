@@ -817,11 +817,12 @@ or something subsumed by it."""
                 deps += cs
                 TypeComparer.logUndoAction(() => deps -= cs)
 
-        #println(i"cannot classify $elem as $classifier, ${elem.asInstanceOf[CoreCapability].classifier}")
         def addThisElem(elem: Capability)(using Context, VarState): Boolean =  # or `elem` is not visible at the level of the set.
             if isConst or not varState.canRecord: #[ Fail if variable is solved or given VarState is frozen ]# addIfHiddenOrFail(elem)
             elif not levelOK(elem): failWith(IncludeFailure(self, elem, levelError = True))
-            elif not elem.tryClassifyAs(classifier): failWith(IncludeFailure(self, elem))
+            elif not elem.tryClassifyAs(classifier):
+                #println(i"cannot classify $elem as $classifier, ${elem.asInstanceOf[CoreCapability].classifier}")
+                failWith(IncludeFailure(self, elem))
             else:
                 # id == 108 then assert(false, i"trying to add $elem to $this")
                 assert(elem.isWellformed, elem)
@@ -996,18 +997,19 @@ is not derived from some other variable."""
                 for elem in oldElems:
                     def fail = i"attempting to add {elem} to {self}"
 
-                    # If a variable is added by addCaptureRefinements in a synthetic
-                    # refinement of a class type, don't do level checking. The problem is
-                    # that the variable might be matched against a type that does not have
-                    # a refinement, in which case LocalCaps of the class definition would
-                    # leak out in the corresponding places. This will fail level checking.
-                    # The disallowBadRoots override below has a similar reason.
-                    # TODO: We should instead mark the variable as impossible to instantiate
-                    # and drop the refinement later in the inferred type.
-                    # Test case is drop-refinement.scala.
                     def hideIn(ac: LocalCap): Boolean =
                         if not elem.tryClassifyAs(ac.hiddenSet.classifier): False
-                        elif isRefining: True
+                        elif isRefining:
+                            # If a variable is added by addCaptureRefinements in a synthetic
+                            # refinement of a class type, don't do level checking. The problem is
+                            # that the variable might be matched against a type that does not have
+                            # a refinement, in which case LocalCaps of the class definition would
+                            # leak out in the corresponding places. This will fail level checking.
+                            # The disallowBadRoots override below has a similar reason.
+                            # TODO: We should instead mark the variable as impossible to instantiate
+                            # and drop the refinement later in the inferred type.
+                            # Test case is drop-refinement.scala.
+                            True
                         elif ac.acceptsLevelOf(elem):
                             ac.hiddenSet.add(elem)
                             True
@@ -1096,11 +1098,11 @@ Parameters as in Mapped."""
                 accountsFor(mappedElem) or addNewElem(mappedElem)
             elif accountsFor(elem): True
             else:
+                # Propagate backwards to source. The element will be added then by another
+                # forward propagation from source that hits the first branch `if origin eq source then`.
                 printOnAssertionError(i"fail while prop backwards tryInclude {elem} of {elem.getClass} from {self} # {id} / {self.summarize} to {source} # {source.id}"):
                     reporting.trace(i"prop backwards {elem} from {self} # {id} to {source} # {source.id} via {summarize}"):
                         source.tryInclude(bimap.inverse.mapCapability(elem), self)
-        # Propagate backwards to source. The element will be added then by another
-        # forward propagation from source that hits the first branch `if origin eq source then`.
 
         override def computeApprox(origin: CaptureSet)(using Context): CaptureSet =
             """For a BiTypeMap, supertypes of the mapped type also constrain
@@ -1129,10 +1131,12 @@ These situations are modeled by the two branches of the conditional below."""
             elif p(elem): source.tryInclude(elem, self)
             else: failWith(IncludeFailure(self, elem))
 
-        # it's a filter of origin, so not a superset of `origin`,
-        # therefore don't contribute to the intersection.
         override def computeApprox(origin: CaptureSet)(using Context): CaptureSet =
-            if source `eq` origin: universal else: source.upperApprox(self).filter(p)
+            if source `eq` origin:
+                # it's a filter of origin, so not a superset of `origin`,
+                # therefore don't contribute to the intersection.
+                universal
+            else: source.upperApprox(self).filter(p)
 
         override def toString = s"{getClass.getSimpleName}{id}({source}, elems = {elems})"
     end Filtered
@@ -1183,10 +1187,11 @@ These situations are modeled by the two branches of the conditional below."""
             super.mutableToReader(origin) and ((origin `eq` cs1) or cs1.mutableToReader(self))
             and ((origin `eq` cs2) or cs2.mutableToReader(self))
 
-        # it's a combination of origin with some other set, so not a superset of `origin`,
-        # therefore don't contribute to the intersection.
         override def computeApprox(origin: CaptureSet)(using Context): CaptureSet =
-            if (origin `eq` cs1) or (origin `eq` cs2): universal
+            if (origin `eq` cs1) or (origin `eq` cs2):
+                # it's a combination of origin with some other set, so not a superset of `origin`,
+                # therefore don't contribute to the intersection.
+                universal
             else: CaptureSet(elemIntersection(cs1.upperApprox(self), cs2.upperApprox(self)))
 
         override def propagateSolved(provisional: Boolean)(using Context) =
@@ -1605,8 +1610,8 @@ adding them). Used in `mightAccountFor`. Instantiated in ccState.ClosedUnrecorde
 
     def ofInfo(c: Capability)(using Context): CaptureSet =
         match c:
-        # cheap check; classifier-dependent empties are dropped per-element downstream
         case Classified(c1, only, `except`):
+            # cheap check; classifier-dependent empties are dropped per-element downstream
             if only == defn.NothingClass: CaptureSet.empty
             else:
                 val cs0 = if only.isTopClassifier: c1.captureSetOfInfo else: c1.captureSetOfInfo.restrict(only)
@@ -1614,9 +1619,10 @@ adding them). Used in `mightAccountFor`. Instantiated in ccState.ClosedUnrecorde
         case ReadOnly(c1): c1.captureSetOfInfo.readOnly
         case Maybe(c1): c1.captureSetOfInfo.maybe
         case (c: RootCapability): c.singletonCaptureSet
-        # might happen during construction of lambdas, assume `{caps.any}` in this case,
-        # so that `ref` will not seem subsumed by other capabilities in a `++`.
-        case (c: ParamRef) if not c.underlying.exists: universal
+        case (c: ParamRef) if not c.underlying.exists:
+            # might happen during construction of lambdas, assume `{caps.any}` in this case,
+            # so that `ref` will not seem subsumed by other capabilities in a `++`.
+            universal
         case (c: TermRef) if isAssumedPure(c.symbol): CaptureSet.empty
         case (c: CoreCapability): ofType(c.underlying, followResult = ccConfig.useSpanCapset)
     """The capture set of the type underlying the capability `c`"""

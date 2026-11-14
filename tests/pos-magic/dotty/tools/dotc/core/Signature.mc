@@ -160,8 +160,9 @@ been instantiated."""
                         match x:
                         case (x: TypeName):
                             match y:
-                            # `Ordering[TypeName]` doesn't work due to `Ordering` still being invariant
-                            case (y: TypeName): summon[Ordering[Name]].compare(x, y)
+                            case (y: TypeName):
+                                # `Ordering[TypeName]` doesn't work due to `Ordering` still being invariant
+                                summon[Ordering[Name]].compare(x, y)
                             case (y: Int): 1
                         case (x: Int):
                             match y:

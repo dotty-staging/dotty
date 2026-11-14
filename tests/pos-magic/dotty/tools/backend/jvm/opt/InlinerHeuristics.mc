@@ -122,9 +122,9 @@ which is queried when performing an inline.
         from callsite import callsiteClass, callsiteMethod
         val callsiteCallee = callsite.callee
         from callsiteCallee import callee, calleeDeclarationClass
-        # Could be done by locking on the receiver, wrapping the inlined code in a try and unlocking
-        # in finally. But it's probably not worth the effort, scala never emits synchronized methods.
         if (isSynchronizedMethod(callee)):
+            # Could be done by locking on the receiver, wrapping the inlined code in a try and unlocking
+            # in finally. But it's probably not worth the effort, scala never emits synchronized methods.
             Some:
                 SynchronizedMethod(
                     calleeDeclarationClass.internalName,
@@ -158,13 +158,13 @@ current heuristics (`-Yopt-inline-heuristics`).
             val canInlineFromSource0 =
                 canInlineFromSource(callee.sourceFilePath, callee.calleeDeclarationClass.internalName)
 
-            # By default, we only emit inliner warnings for methods annotated @inline. However, we don't
-            # want to be unnecessarily noisy with optimizer warnings: for example, the inliner heuristic
-            # would attempt to inline `Function1.apply$sp$II`, as it's higher-order (the receiver is
-            # a function), and it's concrete (forwards to `apply`). But because it's non-final, it cannot
-            # be inlined. So we only create warnings here for methods annotated @inline.
             if (not (callee.isStaticallyResolved and canInlineFromSource0 and not callee.isAbstract and not callee.isSpecialMethod)):
                 if (callsite.isInlineAnnotated and canInlineFromSource0):
+                    # By default, we only emit inliner warnings for methods annotated @inline. However, we don't
+                    # want to be unnecessarily noisy with optimizer warnings: for example, the inliner heuristic
+                    # would attempt to inline `Function1.apply$sp$II`, as it's higher-order (the receiver is
+                    # a function), and it's concrete (forwards to `apply`). But because it's non-final, it cannot
+                    # be inlined. So we only create warnings here for methods annotated @inline.
                     Some:
                         Left:
                             CalleeNotFinal(

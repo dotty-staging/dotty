@@ -28,10 +28,10 @@ object Annotations:
         def symbol(using Context): Symbol = annotClass(tree)
         def hasSymbol(sym: Symbol)(using Context) = symbol == sym
 
-        # No annotation matches `AnyClass`. This is necessary since `AnyClass`
-        # is returned if a requiredClass call fails, and we want to be
-        # conservative in this case.
         def matches(cls: Symbol)(using Context): Boolean =
+            # No annotation matches `AnyClass`. This is necessary since `AnyClass`
+            # is returned if a requiredClass call fails, and we want to be
+            # conservative in this case.
             (cls `ne` defn.AnyClass) and symbol.derivesFrom(cls)
 
         def appliesToModule: Boolean = True  # for now; see remark in SymDenotations

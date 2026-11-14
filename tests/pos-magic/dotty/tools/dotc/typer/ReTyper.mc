@@ -68,8 +68,10 @@ Otherwise, everything is as in Typer."""
         untpd.cpy.Bind(tree)(tree.name, body1).withType(tree.typeOpt)
 
     override def typedUnApply(tree: untpd.UnApply, selType: Type)(using Context): UnApply =
-        # retract PatternOrTypeBits like in typedExpr
-        val fun1 = withoutMode(Mode.PatternOrTypeBits)(typedUnadapted(tree.fun, AnyFunctionProto))
+        val fun1 =
+            # retract PatternOrTypeBits like in typedExpr
+            withoutMode(Mode.PatternOrTypeBits)(typedUnadapted(tree.fun, AnyFunctionProto))
+
         val implicits1 = tree.implicits.map(typedExpr(_))
         val patterns1 = tree.patterns.mapconserve(pat => typed(pat, pat.typeOpt))
         untpd.cpy.UnApply(tree)(fun1, implicits1, patterns1).withType(tree.typeOpt)

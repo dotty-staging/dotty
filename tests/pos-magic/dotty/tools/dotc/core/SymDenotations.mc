@@ -186,15 +186,17 @@ in `butNot` are set?"""
 
         @tailrec def privateWithin(using Context): Symbol =
             match myInfo:
-            # Instead of completing the ModuleCompleter, we can get `privateWithin`
-            # directly from the module class, which might require less completions.
-            case (myInfo: ModuleCompleter): myInfo.moduleClass.privateWithin
+            case (myInfo: ModuleCompleter):
+                # Instead of completing the ModuleCompleter, we can get `privateWithin`
+                # directly from the module class, which might require less completions.
+                myInfo.moduleClass.privateWithin
             case (_: SymbolLoader):
                 # Completing a SymbolLoader might call `setPrivateWithin()`
                 completeOnce()
                 privateWithin
-            # Otherwise, no completion is necessary, see the preconditions of `markAbsent()`.
-            case _: myPrivateWithin
+            case _:
+                # Otherwise, no completion is necessary, see the preconditions of `markAbsent()`.
+                myPrivateWithin
         """The privateWithin boundary, NoSymbol if no boundary is given."""
 
         #[protected[dotc]]# def setPrivateWithin(pw: Symbol)(using Context): Unit =
@@ -462,8 +464,9 @@ Drops package objects. Represents each term in the owner chain by a simple `_$`.
                     encl := encl.owner
                     filler += "_$"
                 var prefix := encl.fullNameSeparated(prefixKind)
-                # duplicate scalac's behavior: don't write a double '$$' for module class members.
-                if (kind.separator == "$"): prefix := prefix.exclude(ModuleClassName)
+                if (kind.separator == "$"):
+                    # duplicate scalac's behavior: don't write a double '$$' for module class members.
+                    prefix := prefix.exclude(ModuleClassName)
                 # avoid the need to capture `filler` and `encl` through ObjectRefs since they're vars
                 val immFiller = filler
                 val immEncl = encl
@@ -528,8 +531,8 @@ Drops package objects. Represents each term in the owner chain by a simple `_$`.
 
         def setTargetName(name: Name): Unit = myTargetName := name
 
-        # Don't bother looking at annotations if we're looking for a name that will always match
         def hasTargetName(name: Name)(using Context): Boolean =
+            # Don't bother looking at annotations if we're looking for a name that will always match
             name.isEmpty or targetName.matchesTargetName(name)
 
         def targetName(using Context): Name =
@@ -585,9 +588,10 @@ Drops package objects. Represents each term in the owner chain by a simple `_$`.
 
         @tailrec def isAbsent(canForce: Boolean = True)(using Context): Boolean =
             match myInfo:
-            # Instead of completing the ModuleCompleter, we can check whether
-            # the module class is absent, which might require less completions.
-            case (myInfo: ModuleCompleter): myInfo.moduleClass.isAbsent(canForce)
+            case (myInfo: ModuleCompleter):
+                # Instead of completing the ModuleCompleter, we can check whether
+                # the module class is absent, which might require less completions.
+                myInfo.moduleClass.isAbsent(canForce)
             case (_: SymbolLoader) if canForce:
                 # Completing a SymbolLoader might call `markAbsent()`
                 completeOnce()
@@ -866,9 +870,9 @@ e.g., in `TypeComparer#provablyDisjointClasses`.
             else: isNullableClassAfterErasure
         """Is this symbol a class of which `null` is a value?"""
 
-        # `Null` derives from `AnyVal` under explicit nulls, so it would be excluded by
-        # `!isValueClass`, even though `null` is of course a value of it.
         def isNullableClassAfterErasure(using Context): Boolean =
+            # `Null` derives from `AnyVal` under explicit nulls, so it would be excluded by
+            # `!isValueClass`, even though `null` is of course a value of it.
             isClass
             and (if isValueClass: symbol == defn.NullClass or ctx.explicitNulls and symbol == defn.AnyValClass else: not `is`(ModuleClass) and symbol != defn.NothingClass)
         """Is this symbol a class of which `null` is a value after erasure?
@@ -1818,8 +1822,9 @@ explicitly given here)."""
         """The base classes of this class in linearization order,
 with the class itself as first element."""
 
-        # `+ 1` because the baseClassSet does not include the current class unlike baseClasses
-        def baseClassesLength(using BaseData, Context): Int = baseClassSet.length + 1
+        def baseClassesLength(using BaseData, Context): Int =
+            # `+ 1` because the baseClassSet does not include the current class unlike baseClasses
+            baseClassSet.length + 1
         """Like `baseClasses.length` but more efficient."""
 
         private def baseClassSet(#[implicit]# onBehalf: BaseData, ctx: Context): BaseClassSet = baseData._2
@@ -1888,13 +1893,13 @@ with the class itself as first element."""
         override def isValueClass(using Context): Boolean =
             val di = initial.asClass
             val anyVal = defn.AnyValClass
-            # fast path that does not demand time travel
-
-            # We call derivesFrom at the initial phase both because AnyVal does not exist
-            # after Erasure and to avoid cyclic references caused by forcing denotations
             if di.baseDataCache.isValid and not ctx.erasedTypes:
+                # fast path that does not demand time travel
                 (symbol `eq` anyVal) or di.baseClassSet.contains(anyVal)
-            else: atPhase(di.validFor.firstPhaseId)(di.derivesFrom(anyVal))
+            else:
+                # We call derivesFrom at the initial phase both because AnyVal does not exist
+                # after Erasure and to avoid cyclic references caused by forcing denotations
+                atPhase(di.validFor.firstPhaseId)(di.derivesFrom(anyVal))
 
         def enter(sym: Symbol, scope: Scope = EmptyScope)(using Context): Unit =
             """Enter a symbol in current scope, and future scopes of same denotation.
@@ -2020,8 +2025,9 @@ The elements of the returned pre-denotation all have existing symbols."""
                     not sym.privateWithin.exists or sym.`is`(Protected)
                     or sym.privateWithin == symbol.enclosingPackageClass
 
-            # static interface methods are not inherited (JLS 8.4.8), static fields are (JLS 8.3)
-            if parentStatics.companionClass.`is`(Trait): inherited.filterWithFlags(EmptyFlags, Method)
+            if parentStatics.companionClass.`is`(Trait):
+                # static interface methods are not inherited (JLS 8.4.8), static fields are (JLS 8.3)
+                inherited.filterWithFlags(EmptyFlags, Method)
             else: inherited
 
         private def javaStaticsParents(using Context): List[ClassDenotation] =
@@ -2408,9 +2414,9 @@ If symbol is a package object, invalidate the packageObj cache.
         def unlinkFromFile(path: String)(using Context): Unit =
             """Unlink all package members defined in `path` in a previous run."""
             val scope = unforcedDecls.openForMutations
-            # We need to be careful to not force the denotation of `sym` here,
-            # otherwise it will be brought forward to the current run.
             for sym in scope.toList.iterator:
+                # We need to be careful to not force the denotation of `sym` here,
+                # otherwise it will be brought forward to the current run.
                 if sym.defRunId != ctx.runId and sym.isClass and sym.asClass.compUnitInfo != None:
                     val file = sym.asClass.compUnitInfo.nn.associatedFile
                     if file != None and file.path == path: scope.unlink(sym, sym.lastKnownDenotation.name)

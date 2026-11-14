@@ -32,9 +32,10 @@ finger prints."""
                             val elem = ctx.scope.lastEntry.nn
                             if (elem.name == name): return elem.sym.denot  # return self
                         val pre = ctx.owner.thisType
-                        # Note: I didn't verify if there exists a code path that would require `lookInCompanion = true`,
-                        # it is just to preserve the original behavior.
-                        if ctx.isJava: javaFindMember(name, pre, lookInCompanion = True, required, excluded)
+                        if ctx.isJava:
+                            # Note: I didn't verify if there exists a code path that would require `lookInCompanion = true`,
+                            # it is just to preserve the original behavior.
+                            javaFindMember(name, pre, lookInCompanion = True, required, excluded)
                         else: pre.findMember(name, pre, required, excluded)
                     elif ctx.isJava:
                         javaFindMember(name, ctx.owner.thisType, lookInCompanion = True, required, excluded)

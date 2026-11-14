@@ -152,11 +152,11 @@ pickling."""
         private def transformScalaClassDef(tree: TypeDef)(using Context): Tree =
             val sym = tree.symbol
             # In native JS things, only js.Any stuff is allowed
-            #[ We have to allow synthetic companion objects here, as they get
-             * generated when a nested native JS class has default arguments in
-             * its constructor (see #1891).
-            ]#
             if (enclosingOwner `is` OwnerKind.JSNative):
+                #[ We have to allow synthetic companion objects here, as they get
+                 * generated when a nested native JS class has default arguments in
+                 * its constructor (see #1891).
+                ]#
                 if (not sym.`is`(Synthetic)):
                     report.error(
                         "Native JS traits, classes and objects cannot contain inner Scala traits, classes or objects (i.e., not extending js.Any)",
@@ -341,16 +341,16 @@ pickling."""
             # Check the parents
             for parentSym in sym.parentSyms:
                 match parentSym:
-                # AnyRef is valid, except for non-native JS classes and objects
                 case parentSym if parentSym == defn.ObjectClass:
+                    # AnyRef is valid, except for non-native JS classes and objects
                     if (not isJSNative and not sym.`is`(Trait)):
                         report.error(
                             "Non-native JS classes and objects cannot directly extend AnyRef. They must extend a JS class (native or not).",
                             classDef,
                         )
-                # A non-native JS type cannot extend a native JS trait
-                # Otherwise, extending a JS type is valid
                 case parentSym if isJSAny(parentSym):
+                    # A non-native JS type cannot extend a native JS trait
+                    # Otherwise, extending a JS type is valid
                     if (not isJSNative and parentSym.`is`(Trait) and parentSym.hasAnnotation(jsdefn.JSNativeAnnot)):
                         report.error("Non-native JS types cannot directly extend native JS traits.", classDef)
                 case parentSym if parentSym == defn.DynamicClass: ()
@@ -358,10 +358,10 @@ pickling."""
                  * and similar constructs.
                  * This causes the unsoundness filed as scala-js/scala-js#1385.
                 ]#
-                #[ This is a Scala class or trait other than AnyRef and Dynamic,
-                 * which is never valid.
-                ]#
                 case parentSym:
+                    #[ This is a Scala class or trait other than AnyRef and Dynamic,
+                     * which is never valid.
+                    ]#
                     report.error(em"{sym.name} extends {parentSym.fullName} which does not extend js.Any.", classDef)
             # Checks for non-native JS stuff
             if (not isJSNative):
@@ -433,10 +433,9 @@ pickling."""
 
             enterOwner(kind)(super.transform(classDef))
 
-        # Check if we may have a JS native here
-
-        # The symbol can be annotated with @js.native. Now check its JS native loading spec.
         private def checkJSNativeDefinition(treePos: SrcPos, annotPos: SrcPos, sym: Symbol)(using Context): Unit =
+            # Check if we may have a JS native here
+            # The symbol can be annotated with @js.native. Now check its JS native loading spec.
             if (sym.isLocalToBlock): report.error("@js.native is not allowed on local definitions", annotPos)
             elif (not sym.isClass and (anyEnclosingOwner `is` (OwnerKind.ScalaClass | OwnerKind.JSType))):
                 report.error("@js.native vals and defs can only appear in static Scala objects", annotPos)
@@ -533,8 +532,9 @@ pickling."""
                                 annot.tree,
                             )
                     annot.argumentConstantString(2).foreach(globalPathName => checkGlobalRefPath(globalPathName))
-                # We already emitted an error in checkAndGetJSNativeLoadingSpecAnnotOf
-                case _: ()
+                case _:
+                    # We already emitted an error in checkAndGetJSNativeLoadingSpecAnnotOf
+                    ()
 
         private def transformScalaValOrDefDef(tree: ValOrDefDef)(using Context): Tree =
             match tree:
@@ -686,14 +686,14 @@ pickling."""
                     elif (paramCount == 2 and not sym.info.finalResultType.isRef(defn.UnitClass)):
                         report.error("@JSBracketAccess methods with two parameters must return Unit", tree)
                     checkNoDefaultOrRepeated("@JSBracketAccess methods")
-                # JS bracket calls must have at least one non-repeated parameter
                 case JSCallingConvention.BracketCall:
+                    # JS bracket calls must have at least one non-repeated parameter
                     match sym.info.stripPoly:
                     case (mt: MethodType) if mt.paramInfos.nonEmpty and not mt.paramInfos.head.isRepeatedParam: ()
                     # ok
                     case _: report.error("@JSBracketCall methods must have at least one non-repeated parameter", tree)
-            # Native methods are not allowed
             if (sym.hasAnnotation(defn.NativeAnnot)):
+                # Native methods are not allowed
                 report.error("Methods in a js.Any may not be @native", tree)
             #[ In native JS types, there should not be any private member, except
              * private[this] constructors.
@@ -723,12 +723,12 @@ pickling."""
                 if (not sym.isOneOf(Final | Protected) and sym.privateWithin.exists and not sym.isClassConstructor):
                     report.error("Qualified private members in non-native JS classes must be final", tree)
                 # Traits must be pure interfaces, except for js.undefined members
-                # #12621
                 if (sym.owner.`is`(Trait) and sym.isTerm and not sym.isConstructor):
                     if (sym.`is`(Method) and isPrivateMaybeWithin(sym)):
                         report.error("A non-native JS trait cannot contain private members", tree)
                     elif (sym.`is`(Lazy)): report.error("A non-native JS trait cannot contain lazy vals", tree)
                     elif (sym.`is`(ParamAccessor)):
+                        # #12621
                         report.error("A non-native JS trait cannot have constructor parameters", tree)
                     elif (not sym.`is`(Deferred)):
                         #[ Tell the back-end not to emit this thing. In fact, this only
@@ -754,7 +754,6 @@ pickling."""
             elif (sym.isPrimaryConstructor or sym.isOneOf(Param | ParamAccessor | Deferred | Synthetic) or sym.name.`is`(DefaultGetterName) or sym.isSetter):
                 ()
             elif (sym.isConstructor):
-                match tree.rhs:
                 # enclosingOwner isnt OwnerKind.JSNonNative
                 # Check that the rhs is valid
 
@@ -768,7 +767,7 @@ pickling."""
                 ]#
 
                 # Force secondary ctor to have only a call to the primary ctor inside
-
+                match tree.rhs:
                 case Block(List(Apply(trg, _)), Literal(Constant(()))) if trg.symbol.isPrimaryConstructor and trg.symbol.owner == sym.owner:
                     ()
                 # everything is fine here
@@ -777,8 +776,9 @@ pickling."""
                         "A secondary constructor of a native JS class may only call the primary constructor",
                         tree.rhs,
                     )
-            else: checkRHSCallsJSNative(tree, "Concrete members of JS native types")
-            # Check that the tree's rhs is exactly `= js.native`
+            else:
+                # Check that the tree's rhs is exactly `= js.native`
+                checkRHSCallsJSNative(tree, "Concrete members of JS native types")
             super.transform(tree)
 
         private def stripJSAnnotsOnExported(sym: Symbol)(using Context): Unit =
@@ -843,8 +843,8 @@ pickling."""
 Reports an error on each annotation where this is not the case.
 One one `@JSName` annotation is allowed, but that is handled somewhere else."""
             val argTree = annot.arguments.head
-            # We have a String. It must be a literal.
             if (argTree.tpe.derivesFrom(defn.StringClass)):
+                # We have a String. It must be a literal.
                 if (not annot.argumentConstantString(0).isDefined):
                     report.error("A String argument to JSName must be a literal string", argTree)
             else:
@@ -894,18 +894,17 @@ non-native JS class.
 @param sym
   The symbol, which must be the module symbol for a module, not its
   module class symbol."""
-            # it is a term member
-
-            # it is a member of a non-native JS class
-
-            # it is not synthetic
-
-            # it is not private
-
-            # it is not a constructor
-
-            # it is not a default getter
             val shouldBeExposed: Boolean =
+                # it is a term member
+                # it is a member of a non-native JS class
+
+                # it is not synthetic
+
+                # it is not private
+
+                # it is not a constructor
+
+                # it is not a default getter
                 sym.isTerm and (enclosingOwner `is` OwnerKind.JSNonNative) and not sym.isLocalToBlock and not sym.isOneOf(Synthetic) and not isPrivateMaybeWithin(sym) and not sym.isConstructor
                 and not sym.name.`is`(DefaultGetterName)
 

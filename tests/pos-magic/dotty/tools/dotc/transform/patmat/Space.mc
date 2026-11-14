@@ -278,8 +278,8 @@ Note: `dedup` will return the same result if the sequence >= 10"""
                     minus(Prod(tp1, fun, signature(fun, tp1, ss.length).map(Typ(_, False))), b)
                 elif canDecompose(a): minus(Or(decompose(a)), b)
                 else: a
-            # uncovered corner case: tp2 :< tp1, may happen when inheriting case class
             case (Prod(tp1, fun, ss), Typ(tp2, _) as b):
+                # uncovered corner case: tp2 :< tp1, may happen when inheriting case class
                 if isSubType(tp1, tp2): Empty
                 elif simplify(a) == Empty: Empty
                 elif canDecompose(b): minus(a, Or(decompose(b)))
@@ -344,11 +344,12 @@ Note: `dedup` will return the same result if the sequence >= 10"""
                 case (sp: Prod): sp.copy(AndType(tp1, tp2))
                 case (sp: Typ): sp.copy(AndType(tp1, tp2))
 
-            # Since projections of types don't include null, intersection with null is empty.
-
-            # unrelated numeric value classes can equal each other, so let's not consider type space intersection empty
-            if not ctx.mode.`is`(Mode.SafeNulls) and (tp1.isNullType or tp2.isNullType): Empty
-            elif tp1.classSymbol.isNumericValueClass and tp2.classSymbol.isNumericValueClass: intersection
+            if not ctx.mode.`is`(Mode.SafeNulls) and (tp1.isNullType or tp2.isNullType):
+                # Since projections of types don't include null, intersection with null is empty.
+                Empty
+            elif tp1.classSymbol.isNumericValueClass and tp2.classSymbol.isNumericValueClass:
+                # unrelated numeric value classes can equal each other, so let's not consider type space intersection empty
+                intersection
             elif isPrimToBox(tp1, tp2) or isPrimToBox(tp2, tp1): intersection
             elif TypeComparer.provablyDisjoint(tp1, tp2): Empty
             else: intersection
@@ -374,12 +375,12 @@ should be a subtype of the other)."""
                 val funRef = fun1.tpe.asInstanceOf[TermRef]
                 if (fun.symbol.name == nme.unapplySeq):
                     val (arity, elemTp, resultTp) = unapplySeqInfo(fun.tpe.widen.finalResultType, fun.srcPos)
-                    # The exhaustivity and reachability logic already handles decomposing sum types (into its subclasses)
-                    # and product types (into its components).  To get better counter-examples for patterns that are of type
-                    # List (or a super-type of list, like LinearSeq) we project them into spaces that use `::` and Nil.
-                    # Doing so with a pattern of `case Seq() =>` with a scrutinee of type `Vector()` doesn't work because the
-                    # space is then discarded leading to a false positive reachability warning, see #13931.
                     if fun.symbol.owner == defn.SeqFactoryClass and toUnderlying(pat.tpe).dealias.derivesFrom(defn.ListClass):
+                        # The exhaustivity and reachability logic already handles decomposing sum types (into its subclasses)
+                        # and product types (into its components).  To get better counter-examples for patterns that are of type
+                        # List (or a super-type of list, like LinearSeq) we project them into spaces that use `::` and Nil.
+                        # Doing so with a pattern of `case Seq() =>` with a scrutinee of type `Vector()` doesn't work because the
+                        # space is then discarded leading to a false positive reachability warning, see #13931.
                         projectSeq(pats)
                     elif (elemTp.exists):
                         Prod(erase(pat.tpe.stripAnnots, isValue = False), funRef, projectSeq(pats) :: Nil)
@@ -396,8 +397,9 @@ should be a subtype of the other)."""
             case This(_): Typ(pat.tpe.stripAnnots, decomposed = False)
             case EmptyTree: #[ default rethrow clause of try/catch, check tests/patmat/try2.scala ]# Typ(WildcardType, decomposed = False)
             case Block(Nil, expr): project(expr)
-            # Pattern is an arbitrary expression; assume a skolem (i.e. an unknown value) of the pattern type
-            case _: Typ(pat.tpe.narrow(), decomposed = False)
+            case _:
+                # Pattern is an arbitrary expression; assume a skolem (i.e. an unknown value) of the pattern type
+                Typ(pat.tpe.narrow(), decomposed = False)
     """Return the space that represents the pattern `pat`"""
 
     private def project(tp: Type)(using Context): Space =
@@ -512,8 +514,9 @@ This is needed to avoid spurious unreachable warnings. See tests/patmat/i6197.sc
             # two such extractors as the same when they unapply the same record type.
             match (javaRecordUnapplyParam(tp1), javaRecordUnapplyParam(tp2)):
             case (Some(rec1), Some(rec2)): rec1 =:= rec2
-            # always assume two TypeTest[S, T].unapply are the same if they are equal in types
-            case _: (isStable(tp1) and isStable(tp2) or tp1.symbol == defn.TypeTest_unapply) and tp1 =:= tp2
+            case _:
+                # always assume two TypeTest[S, T].unapply are the same if they are equal in types
+                (isStable(tp1) and isStable(tp2) or tp1.symbol == defn.TypeTest_unapply) and tp1 =:= tp2
     """True if we can assume that the two unapply methods are the same.
 That is, given the same parameter, they return the same result.
 
@@ -529,11 +532,11 @@ be called with different prefixes, thus behaving differently."""
                 case (mt: MethodType): mt
                 case (pt: PolyType):
                     match scrutineeTp:
-                    # Special case synthetic unapply/unapplySeq's
-                    # Provided the shapes of the types match:
-                    # the scrutinee type being unapplied and
-                    # the unapply parameter type
                     case AppliedType(tycon, targs) if unappSym.`is`(Synthetic) and (pt.resultType.asInstanceOf[MethodType].paramInfos.head.typeConstructor =:= tycon):
+                        # Special case synthetic unapply/unapplySeq's
+                        # Provided the shapes of the types match:
+                        # the scrutinee type being unapplied and
+                        # the unapply parameter type
                         pt.instantiate(targs).asInstanceOf[MethodType]
                     case _:
                         val locked = ctx.typerState.ownedVars
@@ -545,17 +548,18 @@ be called with different prefixes, thus behaving differently."""
                         # see tests/patmat/i4227.scala
                         unapplyArgType <:< scrutineeTp
                         maximizeType(unapplyArgType, Spans.NoSpan)
-                        # constraining can create type vars out of wildcard types
-                        # (in legalBound, by using a LevelAvoidMap)
-                        # maximise will only do one pass at maximising the type vars in the target type
-                        # which means we can maximise to types that include other type vars
-                        # this fails TreeChecker's "non-empty constraint at end of $fusedPhase" check
-                        # e.g. run-macros/string-context-implicits
-                        # I can't prove that a second call won't also create type vars,
-                        # but I'd rather have an unassigned new-new type var, than an infinite loop.
-                        # After all, there's nothing strictly "wrong" with unassigned type vars,
-                        # it just fails TreeChecker's linting.
-                        if not (ctx.typerState.ownedVars -- locked).isEmpty: maximizeType(unapplyArgType, Spans.NoSpan)
+                        if not (ctx.typerState.ownedVars -- locked).isEmpty:
+                            # constraining can create type vars out of wildcard types
+                            # (in legalBound, by using a LevelAvoidMap)
+                            # maximise will only do one pass at maximising the type vars in the target type
+                            # which means we can maximise to types that include other type vars
+                            # this fails TreeChecker's "non-empty constraint at end of $fusedPhase" check
+                            # e.g. run-macros/string-context-implicits
+                            # I can't prove that a second call won't also create type vars,
+                            # but I'd rather have an unassigned new-new type var, than an infinite loop.
+                            # After all, there's nothing strictly "wrong" with unassigned type vars,
+                            # it just fails TreeChecker's linting.
+                            maximizeType(unapplyArgType, Spans.NoSpan)
                         # `gc()` here keeps the constraint from growing by one binder per pattern, each
                         # of which makes every later lookup linear in their number - so a file full of
                         # such patterns goes quadratic (i27301).
@@ -637,11 +641,12 @@ Parameter types of the case class type `tp`. Adapted from `unapplyPlan` in patte
                 case tp if tp.classSymbol.isAllOf(JavaEnum): tp.classSymbol.children.map(_.termRef)
                 # the class of a java enum value is the enum class, so this must follow SingletonType to not loop infinitely
 
-                # It might not obvious that it's OK to apply the type arguments of a parent type to child types.
-                # But this is guarded by `tp.classSymbol.children.isEmpty`,
-                # meaning we'll decompose to the same class, just not the same type.
-                # For instance, from i15029, `decompose((X | Y).Field[T]) = [X.Field[T], Y.Field[T]]`.
-                case Childless(AppliedType(Parts(parts), targs) as tp): parts.map(tp.derivedAppliedType(_, targs))
+                case Childless(AppliedType(Parts(parts), targs) as tp):
+                    # It might not obvious that it's OK to apply the type arguments of a parent type to child types.
+                    # But this is guarded by `tp.classSymbol.children.isEmpty`,
+                    # meaning we'll decompose to the same class, just not the same type.
+                    # For instance, from i15029, `decompose((X | Y).Field[T]) = [X.Field[T], Y.Field[T]]`.
+                    parts.map(tp.derivedAppliedType(_, targs))
                 case tpOriginal if tpOriginal.isDecomposableToChildren:
                     # isDecomposableToChildren uses .classSymbol.is(Sealed)
                     # But that classSymbol could be from an AppliedType
@@ -820,13 +825,13 @@ E.g.    C.this.B     -->  B     if current owner is C
                 case Typ(tp: TermRef, _): if (flattenList and tp <:< defn.NilType): "" else: tp.symbol.showName
                 case Typ(tp, decomposed):
                     val cls = tp.classSymbol
-                    # use constructor syntax for case class
                     if ctx.definitions.isTupleNType(tp.stripNamedTuple):
                         params(tp.stripNamedTuple).map(_ => "_").mkString("(", ", ", ")")
                     elif defn.ListType.isRef(cls): if flattenList: "_*" else: "_: List"
                     elif (defn.ConsType.isRef(cls)): if flattenList: "_, _*" else: "List(_, _*)"
                     elif cls.hasAnonymousChild: s"_: {tp.typeConstructor.show} (anonymous)"
                     elif cls.`is`(CaseClass) and not hasCustomUnapply(cls):
+                        # use constructor syntax for case class
                         tp.typeConstructor.show + params(tp).map(_ => "_").mkString("(", ", ", ")")
                     elif not decomposed: "_"
                     else: "_: " + tp.show
@@ -1018,15 +1023,15 @@ case x if x.version match     -- returns Some(1) for Document(title, version)
                 False
             else: True
 
-    # Ignore Expr[T] and Type[T] for unreachability as a special case.
-    # Quote patterns produce repeated calls to the same unapply method, but with different implicit parameters.
-    # Since we assume that repeated calls to the same unapply method overlap
-    # and implicit parameters cannot normally differ between two patterns in one `match`,
-    # the easiest solution is just to ignore Expr[T] and Type[T].
     private def reachabilityCheckable(sel: Tree)(using Context): Boolean =
+        # Ignore Expr[T] and Type[T] for unreachability as a special case.
+        # Quote patterns produce repeated calls to the same unapply method, but with different implicit parameters.
+        # Since we assume that repeated calls to the same unapply method overlap
+        # and implicit parameters cannot normally differ between two patterns in one `match`,
+        # the easiest solution is just to ignore Expr[T] and Type[T].
         not sel.tpe.hasAnnotation(defn.UncheckedAnnot) and not sel.tpe.widen.isRef(defn.QuotedExprClass) and not sel.tpe.widen.isRef(defn.QuotedTypeClass)
         and tpd.enclosingInlineds.isEmpty
-    # Skip reachability on inlined code (eg i19157/i22212)
+        # Skip reachability on inlined code (eg i19157/i22212)
 
     def checkReachability(m: Match)(using Context): Unit =
         trace(i"checkReachability({m})"):
@@ -1041,8 +1046,8 @@ case x if x.version match     -- returns Some(1) for Document(title, version)
 
             var hadNullOnly := False
 
-            # Project toplevel wildcard pattern to nullable
             def projectPat(pat: Tree): Space =
+                # Project toplevel wildcard pattern to nullable
                 if isNullable and isWildcardArg(pat): Or(project(pat) :: nullSpace :: Nil) else: project(pat)
 
             @tailrec def recur(cases: List[CaseDef], prevs: List[Space], deferred: List[Tree]): Unit =
@@ -1074,9 +1079,9 @@ case x if x.version match     -- returns Some(1) for Document(title, version)
             recur(m.cases, Nil, Nil)
     end checkReachability
 
-    # `maximizeType` adds pattern-bound symbols to the GADT state of its context:
-    # keep them local to this match rather than the phase (and run) context.
     def checkMatch(m: Match)(using Context): Boolean =
+        # `maximizeType` adds pattern-bound symbols to the GADT state of its context:
+        # keep them local to this match rather than the phase (and run) context.
         inContext(ctx.fresh.setFreshGADTBounds.setProperty(IsSubspaceCacheKey, mutable.Map.empty)):
             val isExhaustive =
                 exhaustivityCheckable(m.selector)

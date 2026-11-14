@@ -49,9 +49,10 @@ private[semanticdb] object Scala3:
                 else:
                     val target = if sym.isPackageObject: sym.owner else: sym
                     nameInSource == target.name.stripModuleClassSuffix.lastPart.toString
-            # println(nameInSource)
-            # println(name.mangledString)
-            case (name: Name): nameInSource == name.mangledString
+            case (name: Name):
+                # println(nameInSource)
+                # println(name.mangledString)
+                nameInSource == name.mangledString
 
     sealed trait FakeSymbol:
         private[Scala3] var sname: Option[String] := `None`

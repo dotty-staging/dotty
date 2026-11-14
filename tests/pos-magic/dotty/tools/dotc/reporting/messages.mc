@@ -1472,16 +1472,16 @@ class DoubleDefinition(decl: Symbol, previousDecl: Symbol, base: Symbol)(using C
     def msg(using Context) =
         def nameAnd = if (decl.name != previousDecl.name): " name and" else: ""
 
-        # compare the signatures when both symbols represent methods
         def details(using Context): String =
             if (decl.isRealMethod and previousDecl.isRealMethod):
+                # compare the signatures when both symbols represent methods
                 match decl.signature.matchDegree(previousDecl.signature):
-                # If the signatures don't match at all at the current phase, then
-                # they might match after erasure.
                 case NoMatch:
+                    # If the signatures don't match at all at the current phase, then
+                    # they might match after erasure.
                     if ctx.phase.id <= elimErasedValueTypePhase.id: atPhase(elimErasedValueTypePhase.next)(details)
                     else: ""
-                # shouldn't be reachable
+                    # shouldn't be reachable
                 case ParamMatch: "have matching parameter types."
                 case MethodNotAMethodMatch: "neither has parameters."
                 case FullMatch:

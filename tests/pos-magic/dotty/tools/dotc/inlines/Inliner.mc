@@ -382,9 +382,9 @@ proxies to this-references. Issue an error if some arguments are missing."""
         for (level, selfSym, cls) in sortedProxies:
             val rhs =
                 match selfSym.info.dealias:
-                # If this is the first proxy, optimize to `ref(info)` only if call prefix is pure.
-                # Otherwise we might forget side effects. See run/i12829.scala.
                 case (info: TermRef) if info.isStable and (lastSelf.exists or isPureExpr(inlineCallPrefix)):
+                    # If this is the first proxy, optimize to `ref(info)` only if call prefix is pure.
+                    # Otherwise we might forget side effects. See run/i12829.scala.
                     ref(info)
                 case info:
                     val rhsClsSym = info.widenDealias.classSymbol
@@ -432,10 +432,10 @@ are exposed."""
     private def addOpaqueProxies(tp: Type, span: Span, forThisProxy: Boolean)(using Context): Unit =
         """If `tp` contains TermRefs that refer to objects with opaque
 type aliases, add proxy definitions to `opaqueProxies` that expose these aliases."""
-        # Performs operations on all parts of this type, outside of the applied type arguments
         val foreachTpPart =
             (p: Type => Unit) =>
                 if forThisProxy:
+                    # Performs operations on all parts of this type, outside of the applied type arguments
                     new ForeachAccumulator(p, StopAt.`None`):
                         override def apply(x: Unit, tp: Type) =
                             match tp:
@@ -623,8 +623,8 @@ the method will return: `Foo.OpaqueInt`"""
         case _: ()
     """Register type of leaf node"""
 
-    # assertAllPositioned(tree)   // debug
     #[protected]# def integrate(tree: Tree, originalOwner: Symbol)(using Context): Tree =
+        # assertAllPositioned(tree)   // debug
         tree.changeOwner(originalOwner, ctx.owner)
     """Make `tree` part of inlined expansion. This means its owner has to be changed
 from its `originalOwner`, and, if it comes from outside the inlined method
@@ -677,17 +677,18 @@ itself, it has to be marked as an inlined argument."""
                 case Some(t) if tree.isType:
                     inlinedFromOutside(new InferredTypeTree.withType(t).withSpan(argSpan))(tree.span)
                 case _: tree
-            # This inline method refers to another (private) inline method (see tests/pos/i14042.scala).
-            # We insert upcast to access the private inline method once inlined. This makes the selection
-            # keep the symbol when re-typechecking in the InlineTyper. The method is inlined and hence no
-            # reference to a private method is kept at runtime.
             case Select(qual: This, name) as tree if tree.symbol.`is`(Private) and tree.symbol.isInlineMethod:
+                # This inline method refers to another (private) inline method (see tests/pos/i14042.scala).
+                # We insert upcast to access the private inline method once inlined. This makes the selection
+                # keep the symbol when re-typechecking in the InlineTyper. The method is inlined and hence no
+                # reference to a private method is kept at runtime.
                 cpy.Select(tree)(qual.asInstance(qual.tpe.widen), name)
-            # cc.Setup.setupTraverser.transformTT creates scope-dependent capture types,
-            # cached by tree identity in transform.Recheck.Rechecker.nuTypes. Sharing a
-            # TypeTree would reuse the definition's (or another call's) capture roots
-            # in this expansion. See tests/pos-custom-args/captures/inline-result-captures.scala.
-            case (tree: TypeTree) if Feature.ccEnabled: tree.cloneIn(tree.source)
+            case (tree: TypeTree) if Feature.ccEnabled:
+                # cc.Setup.setupTraverser.transformTT creates scope-dependent capture types,
+                # cached by tree identity in transform.Recheck.Rechecker.nuTypes. Sharing a
+                # TypeTree would reuse the definition's (or another call's) capture roots
+                # in this expansion. See tests/pos-custom-args/captures/inline-result-captures.scala.
+                tree.cloneIn(tree.source)
             case tree: tree
 
         private def inlinedFromOutside(tree: Tree)(span: Span): Tree =
@@ -915,8 +916,9 @@ This is important for non-transparent inlines"""
                 else: select.withType(tree.typeOpt)
 
             val reducedProjection = reducer.reduceProjection(resNoReduce)
-            #if the projection leads to a typed tree then we stop reduction
-            if reducedProjection.isType: resNoReduce
+            if reducedProjection.isType:
+                #if the projection leads to a typed tree then we stop reduction
+                resNoReduce
             else:
                 val res = inlinedConstToLiteral(reducedProjection)
                 if resNoReduce `ne` res: typed(res, pt)  # redo typecheck if reduction changed something
@@ -950,7 +952,6 @@ This is important for non-transparent inlines"""
                     sym.info := rhs.tpe
                     untpd.cpy.ValDef(vdef)(vdef.name, untpd.TypeTree(rhs.tpe), untpd.TypedSplice(rhs))
                 else:
-                    match vdef.tpt.typeOpt:
                     # If the declared type is a still-undisambiguated singleton reference over
                     # an overloaded member, typing the RHS below would use it as the
                     # expected type, and `typedSelect`'s raw member lookup can install an
@@ -959,7 +960,7 @@ This is important for non-transparent inlines"""
                     # the TreePickler pickling optimisation for NotAMethod TermRefs (where, like here,
                     # they aren't assigned a Signature, and aren't tied to a Symbol, using Name
                     # designator instead).
-
+                    match vdef.tpt.typeOpt:
                     case (tp: TermRef) if tp.designator.isInstanceOf[Name]:
                         match tp.prefix.member(tp.name).altsWith(_.info.isParameterless):
                         case alt :: Nil:

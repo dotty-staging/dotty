@@ -94,9 +94,9 @@ which is why we have abstractions to eagerly fetch data from it such as Optimize
         finally:
             match ctx.settings.outputDir.value:
             case (jar: JarArchive):
-                # If we close the jar the next run will not be able to write on the jar.
-                # But if we do not close it we cannot use it as part of the macro classpath of the suspended files.
                 if (ctx.run.nn.suspendedUnits.nonEmpty):
+                    # If we close the jar the next run will not be able to write on the jar.
+                    # But if we do not close it we cannot use it as part of the macro classpath of the suspended files.
                     report.error:
                         "Cannot suspend and output to a jar at the same time. See suspension with -Xprint-suspension."
                 jar.close()

@@ -96,8 +96,9 @@ There are 4 main levels of translation:
     def currentThisType: jstpe.Type =
         match currentThisTypeNullable:
         case jstpe.ClassType(cls, _, _) as tpe: jswkn.BoxedClassToPrimType.getOrElse(cls, tpe.toNonNullable)
-        # We are in a JS class, in which even `this` is nullable
-        case jstpe.AnyType as tpe: tpe
+        case jstpe.AnyType as tpe:
+            # We are in a JS class, in which even `this` is nullable
+            tpe
         case tpe: raise new AssertionError(s"Unexpected IR this type {tpe} for class {currentClassSym.get}")
 
     private def freshLocalIdent()(#[implicit]# pos: Position): js.LocalIdent =
@@ -423,10 +424,11 @@ Other ClassDefs are emitted according to their nature:
                 else:
                     generatedMethods ++= genMethod(dd)
                     # Collect the names of the dispatchers we have to create
-                    #[ We add symbols that we have to expose here. This way we also
-                     * get inherited stuff that is implemented in this class.
-                    ]#
-                    if (exposed and not sym.`is`(Deferred)): dispatchMethodNames += sym.jsName
+                    if (exposed and not sym.`is`(Deferred)):
+                        #[ We add symbols that we have to expose here. This way we also
+                         * get inherited stuff that is implemented in this class.
+                        ]#
+                        dispatchMethodNames += sym.jsName
         # Static members (exported from the companion object)
         val (staticFields, staticExports) =
             val module = sym.companionModule
@@ -689,22 +691,23 @@ Precondition: `isCandidateForForwarders(moduleClass)` is true"""
     def genExposedFieldIRType(f: Symbol): jstpe.Type =
         val tpeEnteringPosterasure = atPhase(elimErasedValueTypePhase)(f.info)
         match tpeEnteringPosterasure:
-        #[ Here, we must store the field as the boxed representation of
-         * the value class. The default value of that field, as
-         * initialized at the time the instance is created, will
-         * therefore be null. This will not match the behavior we would
-         * get in a Scala class. To match the behavior, we would need to
-         * initialized to an instance of the boxed representation, with
-         * an underlying value set to the zero of its type. However we
-         * cannot implement that, so we live with the discrepancy.
-         *
-         * In dotc this is usually not an issue, because it unboxes `null` to
-         * the zero of the underlying type, unlike scalac which throws an NPE.
-        ]#
         case (tpe: ErasedValueType):
+            #[ Here, we must store the field as the boxed representation of
+             * the value class. The default value of that field, as
+             * initialized at the time the instance is created, will
+             * therefore be null. This will not match the behavior we would
+             * get in a Scala class. To match the behavior, we would need to
+             * initialized to an instance of the boxed representation, with
+             * an underlying value set to the zero of its type. However we
+             * cannot implement that, so we live with the discrepancy.
+             *
+             * In dotc this is usually not an issue, because it unboxes `null` to
+             * the zero of the underlying type, unlike scalac which throws an NPE.
+            ]#
             jstpe.ClassType(encodeClassName(tpe.tycon.typeSymbol), nullable = True, exact = False)
-        # Other types are not boxed, so we can initialized them to their true zero.
-        case _: toIRType(f.info)
+        case _:
+            # Other types are not boxed, so we can initialized them to their true zero.
+            toIRType(f.info)
 
     # Static initializers -----------------------------------------------------
 
@@ -967,14 +970,17 @@ Precondition: `isCandidateForForwarders(moduleClass)` is true"""
                     assert(jsSuperCall.isEmpty, s"Found 2 JS Super calls at {dd.sourcePos}")
                     #[implicit]# val pos: Position = tree.span
                     jsSuperCall := Some(js.JSSuperConstructorCall(genActualJSArgs(fun.symbol, args)))
-                # Once we're past the super constructor call, everything goes after.
-                case tree if jsSuperCall.isDefined: postSuperStats += genStat(tree)
-                #[ If that shape appears before the jsSuperCall, it is a param
-                 * accessor initializer. We move it.
-                ]#
-                case Assign(lhs, Ident(_)) if isThisField(lhs): postSuperStats += genStat(tree)
-                # Other statements are left before.
-                case stat: preSuperStats += genStat(stat)
+                case tree if jsSuperCall.isDefined:
+                    # Once we're past the super constructor call, everything goes after.
+                    postSuperStats += genStat(tree)
+                case Assign(lhs, Ident(_)) if isThisField(lhs):
+                    #[ If that shape appears before the jsSuperCall, it is a param
+                     * accessor initializer. We move it.
+                    ]#
+                    postSuperStats += genStat(tree)
+                case stat:
+                    # Other statements are left before.
+                    preSuperStats += genStat(stat)
 
             rec(dd.rhs)
         assert(jsSuperCall.isDefined, s"Did not find Super call in primary JS construtor at {dd.sourcePos}")
@@ -1226,19 +1232,19 @@ Other (normal) methods are emitted with `genMethodBody()`."""
         def isIgnorableDefaultParam: Boolean =
             sym.name.`is`(DefaultGetterName) and sym.owner.`is`(ModuleClass) and:
                 val info = new DefaultParamInfo(sym)
-                #[ This is a default accessor for a constructor parameter. Check
-                 * whether the attached constructor is a native JS constructor,
-                 * which is the case iff the linked class is a native JS type.
-                ]#
-
-                #[ #4553 We need to ignore default accessors for JS native defs.
-                 * However, because Scala.js <= 1.7.0 actually emitted code calling
-                 * those accessors, we must keep default accessors that would
-                 * compile. The only accessors we can actually get rid of are those
-                 * that are `= js.native`.
-                ]#
-                if (info.isForConstructor): info.constructorOwner.hasAnnotation(jsdefn.JSNativeAnnot)
+                if (info.isForConstructor):
+                    #[ This is a default accessor for a constructor parameter. Check
+                     * whether the attached constructor is a native JS constructor,
+                     * which is the case iff the linked class is a native JS type.
+                    ]#
+                    info.constructorOwner.hasAnnotation(jsdefn.JSNativeAnnot)
                 else:
+                    #[ #4553 We need to ignore default accessors for JS native defs.
+                     * However, because Scala.js <= 1.7.0 actually emitted code calling
+                     * those accessors, we must keep default accessors that would
+                     * compile. The only accessors we can actually get rid of are those
+                     * that are `= js.native`.
+                    ]#
                     not sym.owner.isJSType and info.attachedMethod.hasAnnotation(jsdefn.JSNativeAnnot) and:
                         match dd.rhs:
                         case MaybeAsInstanceOf(Apply(fun, _)): fun.symbol == jsdefn.JSPackage_native
@@ -1250,31 +1256,31 @@ Other (normal) methods are emitted with `genMethodBody()`."""
             val methodName = encodeMethodSym(sym)
             val originalName = originalNameOfMethod(sym)
             def jsParams = params.map(genParamDef(_))
-            # scala-js/#4409: Do not emit abstract methods in non-native JS classes
-
-            # #11592
-
-            #[ #12572 Bridges for default accessors in non-native JS classes must not be emitted,
-             * because they call another default accessor, making their entire body an
-             * <undefined-param> that cannot be eliminated.
-             * Such methods are never called anyway, because they are filtered out in
-             * JSExportsGen.defaultGetterDenot().
-            ]#
-            #[if (sym.isClassConstructor && isHijackedBoxedClass(sym.owner)) {
-            None
-            } else]#
             if (primitives.isPrimitive(sym) and sym != defn.newArrayMethod): `None`
-            elif (sym.`is`(Deferred) and currentClassSym.isNonNativeJSClass): `None`
+            elif (sym.`is`(Deferred) and currentClassSym.isNonNativeJSClass):
+                # scala-js/#4409: Do not emit abstract methods in non-native JS classes
+                `None`
             elif (sym.`is`(Deferred)):
                 Some:
                     js.MethodDef(js.MemberFlags.empty, methodName, originalName, jsParams, toIRType(patchedResultType(sym)), `None`)(
                         OptimizerHints.empty,
                         Unversioned,
                     )
-            elif (isIgnorableDefaultParam): `None`
+            elif (isIgnorableDefaultParam):
+                # #11592
+                `None`
             elif (sym.`is`(Bridge) and sym.name.`is`(DefaultGetterName) and currentClassSym.isNonNativeJSClass):
+                #[ #12572 Bridges for default accessors in non-native JS classes must not be emitted,
+                 * because they call another default accessor, making their entire body an
+                 * <undefined-param> that cannot be eliminated.
+                 * Such methods are never called anyway, because they are filtered out in
+                 * JSExportsGen.defaultGetterDenot().
+                ]#
                 `None`
             else:
+                #[if (sym.isClassConstructor && isHijackedBoxedClass(sym.owner)) {
+                None
+                } else]#
                 #[def isTraitImplForwarder = dd.rhs match {
                   case app: Apply => foreignIsImplClass(app.symbol.owner)
                   case _          => false
@@ -1487,20 +1493,17 @@ is transformed into an equivalent portion of the JS AST."""
                 val (field, boxed) = genAssignableField(sym, qualifier)
                 if (boxed): unbox(field, atPhase(elimErasedValueTypePhase)(sym.info)) else: field
         case (tree: Ident):
-            {{desugarIdent(tree).fold[js.Tree] {
-              val sym = tree.symbol
-              assert(!sym.is(Package), "Cannot use package as value: " + tree)
-              if (sym.is(Module)) {
-                genLoadModule(sym)
-              } else if (undefinedDefaultParams.contains(sym)) {
-                /* This is a default parameter whose assignment was moved to
-                 * a local variable. Put an undefined param instead.
-                 */
-                js.Transient(UndefinedParam)
-              } else {
-                genVarRef(sym)
-              }
-            }}}(select => genStatOrExpr(select, isStat))
+            desugarIdent(tree).fold[js.Tree]:
+                val sym = tree.symbol
+                assert(not sym.`is`(Package), "Cannot use package as value: " + tree)
+                if (sym.`is`(Module)): genLoadModule(sym)
+                elif (undefinedDefaultParams.contains(sym)):
+                    #[ This is a default parameter whose assignment was moved to
+                     * a local variable. Put an undefined param instead.
+                    ]#
+                    js.Transient(UndefinedParam)
+                else: genVarRef(sym)
+            .apply(select => genStatOrExpr(select, isStat))
         case Literal(value):
             from Constants import *
             match value.tag:
@@ -1553,13 +1556,14 @@ is transformed into an equivalent portion of the JS AST."""
                 #[if (!sym.is(Mutable) && !ctorAssignment)
                   throw new FatalError(s"Assigning to immutable field ${sym.fullName} at $pos")]#
 
-                #[ This is an assignment to a @js.native field. Since we reject
-                 * `@js.native var`s as compile errors, this can only happen in
-                 * the constructor of the enclosing object.
-                 * We simply ignore the assignment, since the field will not be
-                 * emitted at all.
-                ]#
-                if (sym.hasAnnotation(jsdefn.JSNativeAnnot)): js.Skip()
+                if (sym.hasAnnotation(jsdefn.JSNativeAnnot)):
+                    #[ This is an assignment to a @js.native field. Since we reject
+                     * `@js.native var`s as compile errors, this can only happen in
+                     * the constructor of the enclosing object.
+                     * We simply ignore the assignment, since the field will not be
+                     * emitted at all.
+                    ]#
+                    js.Skip()
                 else:
                     val (field, boxed) = genAssignableField(sym, qualifier)
                     if (boxed):
@@ -1587,11 +1591,12 @@ is transformed into an equivalent portion of the JS AST."""
         case Select(qualifier, _): qualifier
         case TypeApply(fun, _): qualifierOf(fun)
 
-    #[if (tryingToGenMethodAsJSFunction) {
-      throw new CancelGenMethodAsJSFunction(
-          "Trying to generate `this` inside the body")
-    }]#
     private def genThis()(#[implicit]# pos: Position): js.Tree =
+        #[if (tryingToGenMethodAsJSFunction) {
+          throw new CancelGenMethodAsJSFunction(
+              "Trying to generate `this` inside the body")
+        }]#
+
         thisLocalVarName.fold[js.Tree](js.This()(currentThisType)): thisLocalName =>
             js.VarRef(thisLocalName)(currentThisTypeNullable)
     """Gen JS this of the current class.
@@ -1723,24 +1728,25 @@ primitives, JS calls, etc. They are further dispatched in here."""
         def isJSDefaultParam: Boolean =
             sym.name.`is`(DefaultGetterName) and:
                 val info = new DefaultParamInfo(sym)
-                #[ This is a default accessor for a constructor parameter. Check
-                 * whether the attached constructor is a JS constructor, which is
-                 * the case iff the linked class is a JS type.
-                ]#
-
-                #[ The default accessor is in a JS type. It is a JS default
-                 * param iff the enclosing class is native or the attached method
-                 * is exposed.
-                ]#
-
-                #[ The default accessor is in a Scala type. It is a JS default
-                 * param iff the attached method is a native JS def. This can
-                 * only happen if the owner is a module class, which we test
-                 * first as a fast way out.
-                ]#
-                if (info.isForConstructor): info.constructorOwner.isJSType
-                elif (sym.owner.isJSType): not sym.owner.isNonNativeJSClass or info.attachedMethod.isJSExposed
-                else: sym.owner.`is`(ModuleClass) and info.attachedMethod.hasAnnotation(jsdefn.JSNativeAnnot)
+                if (info.isForConstructor):
+                    #[ This is a default accessor for a constructor parameter. Check
+                     * whether the attached constructor is a JS constructor, which is
+                     * the case iff the linked class is a JS type.
+                    ]#
+                    info.constructorOwner.isJSType
+                elif (sym.owner.isJSType):
+                    #[ The default accessor is in a JS type. It is a JS default
+                     * param iff the enclosing class is native or the attached method
+                     * is exposed.
+                    ]#
+                    not sym.owner.isNonNativeJSClass or info.attachedMethod.isJSExposed
+                else:
+                    #[ The default accessor is in a Scala type. It is a JS default
+                     * param iff the attached method is a native JS def. This can
+                     * only happen if the owner is a module class, which we test
+                     * first as a fast way out.
+                    ]#
+                    sym.owner.`is`(ModuleClass) and info.attachedMethod.hasAnnotation(jsdefn.JSNativeAnnot)
 
         match tree.fun:
         case _ if isJSDefaultParam: js.Transient(UndefinedParam)
@@ -1835,16 +1841,14 @@ companion object."""
             )
             def genArgs: List[js.TreeOrJSSpread] = genActualJSArgs(ctor, args)
             def genArgsAsClassCaptures: List[js.Tree] = args.map(genExpr)
+            # Static JS class (by construction, it cannot be a module class, as their News do not reach the back-end)
+
             # Nested JS class
-            {{jsClassValue.fold {
-              // Static JS class (by construction, it cannot be a module class, as their News do not reach the back-end)
-              if (cls == jsdefn.JSObjectClass && args.isEmpty)
-                js.JSObjectConstr(Nil)
-              else if (cls == jsdefn.JSArrayClass && args.isEmpty)
-                js.JSArrayConstr(Nil)
-              else
-                js.JSNew(genLoadJSConstructor(cls), genArgs)
-            }}}: jsClassVal =>
+            jsClassValue.fold:
+                if (cls == jsdefn.JSObjectClass and args.isEmpty): js.JSObjectConstr(Nil)
+                elif (cls == jsdefn.JSArrayClass and args.isEmpty): js.JSArrayConstr(Nil)
+                else: js.JSNew(genLoadJSConstructor(cls), genArgs)
+            .apply: jsClassVal =>
                 if (cls.isAnonymousClass):
                     genNewAnonJSClass(cls, jsClassVal, genArgsAsClassCaptures)(using fun.span)
                 elif (atPhase(erasurePhase)(cls.`is`(ModuleClass))):
@@ -1985,13 +1989,13 @@ companion object."""
                             #[implicit]# val pos = fdef.pos
                             (anonJSClassFieldIdentToStringLiteral(fdef.name), jstpe.zeroOf(fdef.ftpe))
 
-                #[ Object.defineProperty(selfRef, privateFieldsSymbol, {
-                 *   value: fieldsObjValue
-                 * });
-                 *
-                 * `writable`, `configurable` and `enumerable` are false by default.
-                ]#
                 val definePrivateFieldsObj =
+                    #[ Object.defineProperty(selfRef, privateFieldsSymbol, {
+                     *   value: fieldsObjValue
+                     * });
+                     *
+                     * `writable`, `configurable` and `enumerable` are false by default.
+                    ]#
                     js.JSMethodApply(
                         js.JSGlobalRef("Object"),
                         js.StringLiteral("defineProperty"),
@@ -2263,8 +2267,11 @@ companion object."""
     private def genUniversalEqualityOp(ltpe: Type, rtpe: Type, lhs: js.Tree, rhs: js.Tree, code: Int)(#[implicit]# pos: SourcePosition): js.Tree =
         """Gen JS code for a universal equality test."""
         from dotty.tools.backend.ScalaPrimitivesOps import *
-        # Do not call equals if we have a literal null at either side.
-        val bypassEqEq = lhs.isInstanceOf[js.Null] or rhs.isInstanceOf[js.Null]
+
+        val bypassEqEq =
+            # Do not call equals if we have a literal null at either side.
+            lhs.isInstanceOf[js.Null] or rhs.isInstanceOf[js.Null]
+
         if (bypassEqEq): js.BinaryOp(if (code == EQ): js.BinaryOp.=== else: js.BinaryOp.!==, lhs, rhs)
         else:
             val body = genEqEqPrimitive(ltpe, rtpe, lhs, rhs)
@@ -2319,12 +2326,12 @@ companion object."""
             # Force the non-module class, to be consistent with the JVM
             js.ApplyStatic(js.ApplyFlags.empty, BoxesRunTimeClassName, encodeMethodSym(equalsMethod), List(lsrc, rsrc)):
                 jstpe.BooleanType
-        elif (lsym == defn.StringClass): js.BinaryOp(js.BinaryOp.===, lsrc, rsrc)
-        else:
+        elif (lsym == defn.StringClass):
             # if (lsrc eq null) rsrc eq null else lsrc.equals(rsrc)
 
             # String.equals(that) === (this eq that)
-
+            js.BinaryOp(js.BinaryOp.===, lsrc, rsrc)
+        else:
             #[ This requires to evaluate both operands in local values first.
              * The optimizer will eliminate them if possible.
             ]#
@@ -2373,8 +2380,9 @@ companion object."""
             # set an item of the array
             assert(args.length == 2, s"Array set requires 2 arguments, found {args.length} in {tree}")
             js.Assign(genSelect(), genArgs(1))
-        else: js.UnaryOp(js.UnaryOp.Array_length, js.UnaryOp(js.UnaryOp.CheckNotNull, genArray))
-        # length of the array
+        else:
+            # length of the array
+            js.UnaryOp(js.UnaryOp.Array_length, js.UnaryOp(js.UnaryOp.CheckNotNull, genArray))
 
     private def genSynchronized(tree: Apply, isStat: Boolean): js.Tree =
         """Gen JS code for a call to AnyRef.synchronized"""
@@ -2386,8 +2394,9 @@ companion object."""
         val genReceiver = genExpr(receiver)
         val genArg = genStatOrExpr(arg, isStat)
         match genReceiver:
-        # common case (notably for `this`) for which there is no side-effect nor NPE
-        case (genReceiver: js.VarRef) if not genReceiver.tpe.isNullable: genArg
+        case (genReceiver: js.VarRef) if not genReceiver.tpe.isNullable:
+            # common case (notably for `this`) for which there is no side-effect nor NPE
+            genArg
         case _:
             #[implicit]# val pos = tree.span
             js.Block(js.UnaryOp(js.UnaryOp.CheckNotNull, genReceiver), genArg)
@@ -2405,8 +2414,8 @@ companion object."""
         val exception = args.head
         val genException = genExpr(exception)
         match genException:
-        # Common case where ex is neither null nor a js.JavaScriptException
         case js.New(cls, _, _) if cls != JavaScriptExceptionClassName:
+            # Common case where ex is neither null nor a js.JavaScriptException
             js.UnaryOp(js.UnaryOp.Throw, genException)
         case _:
             js.UnaryOp(
@@ -2423,8 +2432,8 @@ companion object."""
             # Use a js.NewArray
             val arrayTypeRef = toTypeRef(arrayClassConstant.typeValue).asInstanceOf[jstpe.ArrayTypeRef]
             js.NewArray(arrayTypeRef, genExpr(singleDim))
-        # Delegate to jlr.Array.newInstance
         case _:
+            # Delegate to jlr.Array.newInstance
             js.ApplyStatic(js.ApplyFlags.empty, JLRArrayClassName, js.MethodIdent(JLRArrayNewInstanceMethodName), List(genExpr(elemClazz), genJavaSeqLiteral(dimsArray))):
                 jstpe.AnyType
 
@@ -2453,8 +2462,9 @@ But even these are further refined into:
             case nme.toString_ | nme.equals_ | nme.hashCode_ : True
             case _: False
 
-        # Force inlining at compile-time
-        if (isDelambdafyTarget(sym)): genApplyInline(consumeDelambdafyTarget(sym), receiver, args)
+        if (isDelambdafyTarget(sym)):
+            # Force inlining at compile-time
+            genApplyInline(consumeDelambdafyTarget(sym), receiver, args)
         elif (isMethodStaticInIR(sym)): genApplyStatic(sym, genActualArgs(sym, args))
         elif (sym.owner.isJSType):
             if (not sym.owner.isNonNativeJSClass or sym.isJSExposed):
@@ -2575,19 +2585,20 @@ without name mangling. But other aspects come into play:
         if (isStat): boxedResult
         else:
             val tpe = atPhase(elimErasedValueTypePhase)(sym.info.finalResultType)
-            #[ Work around to reclaim Scala 2 erasure behavior, assumed by the test
-             * NonNativeJSTypeTest.defaultValuesForFields.
-             * Scala 2 erases getters of `Unit`-typed fields as returning `Unit`
-             * (not `BoxedUnit`). Therefore, when called in expression position,
-             * the call site introduces an explicit `BoxedUnit.UNIT`. Even if the
-             * field has not been initialized at all (with `= _`), this results in
-             * an actual `()` value.
-             * In Scala 3, the same pattern returns `null`, as a `BoxedUnit`, so we
-             * introduce here an explicit `()` value.
-             * TODO We should remove this branch if the upstream test is updated
-             * not to assume such a strict interpretation of erasure.
-            ]#
-            if (tpe.isRef(defn.BoxedUnitClass) and sym.isGetter): js.Block(boxedResult, js.Undefined())
+            if (tpe.isRef(defn.BoxedUnitClass) and sym.isGetter):
+                #[ Work around to reclaim Scala 2 erasure behavior, assumed by the test
+                 * NonNativeJSTypeTest.defaultValuesForFields.
+                 * Scala 2 erases getters of `Unit`-typed fields as returning `Unit`
+                 * (not `BoxedUnit`). Therefore, when called in expression position,
+                 * the call site introduces an explicit `BoxedUnit.UNIT`. Even if the
+                 * field has not been initialized at all (with `= _`), this results in
+                 * an actual `()` value.
+                 * In Scala 3, the same pattern returns `null`, as a `BoxedUnit`, so we
+                 * introduce here an explicit `()` value.
+                 * TODO We should remove this branch if the upstream test is updated
+                 * not to assume such a strict interpretation of erasure.
+                ]#
+                js.Block(boxedResult, js.Undefined())
             else: unbox(boxedResult, tpe)
 
     private def extractFirstArg(args: List[js.TreeOrJSSpread]): (js.Tree, List[js.TreeOrJSSpread]) =
@@ -2643,10 +2654,9 @@ we assert that the first element is not a JSSpread."""
                 raise:
                     new AssertionError(s"calling a JS super constructor should have happened in genPrimaryJSClassCtor at {pos}")
             elif (sym.owner.isNonNativeJSClass and not sym.isJSExposed):
+                # Reroute to the static method
                 genApplyJSClassMethod(genReceiver, sym, genScalaArgs)
             else:
-                # Reroute to the static method
-
                 val jsSuperClassValue =
                     explicitJSSuperClassValue.orElse(Some(genLoadJSConstructor(currentClassSym.get.asClass.superClass)))
 
@@ -2764,8 +2774,9 @@ primitive instead.)"""
         ]#
         def isInt(tree: js.Tree): Boolean = tree.tpe == jstpe.IntType
         match clauses:
-        # Completely remove the Match. Preserve the side-effects of `genSelector`.
-        case Nil: js.Block(exprToStat(genSelector), defaultClause)
+        case Nil:
+            # Completely remove the Match. Preserve the side-effects of `genSelector`.
+            js.Block(exprToStat(genSelector), defaultClause)
         case (uniqueAlt :: Nil, caseRhs) :: Nil:
             #[ Simplify the `match` as an `if`, so that the optimizer has less
              * work to do, and we emit less code at the end of the day.
@@ -2773,8 +2784,9 @@ primitive instead.)"""
             ]#
             val op = if (isInt(genSelector) and isInt(uniqueAlt)): js.BinaryOp.Int_== else: js.BinaryOp.===
             js.If(js.BinaryOp(op, genSelector, uniqueAlt), caseRhs, defaultClause)(resultType)
-        # We have more than one case: use a js.Match
-        case _: js.Match(genSelector, clauses, defaultClause)(resultType)
+        case _:
+            # We have more than one case: use a js.Match
+            js.Match(genSelector, clauses, defaultClause)(resultType)
 
     private def genClosure(tree: Closure): js.Tree =
         """Gen JS code for a closure.
@@ -3163,8 +3175,9 @@ dotty/JVM level.
             # js.Dynamic.newInstance(clazz)(actualArgs: _*)
             val (jsClass, actualArgs) = extractFirstArg(genArgsVarLength)
             js.JSNew(jsClass, actualArgs)
-        # js.Array(elements: _*)
-        case ARR_CREATE: js.JSArrayConstr(genArgsVarLength)
+        case ARR_CREATE:
+            # js.Array(elements: _*)
+            js.JSArrayConstr(genArgsVarLength)
         case CONSTRUCTOROF:
             # runtime.constructorOf(clazz)
             val classSym = resolveReifiedJSClassSym(args.head)
@@ -3197,10 +3210,12 @@ dotty/JVM level.
             # withContextualJSClassValue(jsclass, inner)
             val jsClassValue = genExpr(args(0))
             withScopedVars(contextualJSClassValue `:=` Some(jsClassValue))(genStatOrExpr(args(1), isStat))
-        # js.special.debugger()
-        case DEBUGGER: js.Debugger()
-        # BoxedUnit.UNIT, which is the boxed version of ()
-        case UNITVAL: js.Undefined()
+        case DEBUGGER:
+            # js.special.debugger()
+            js.Debugger()
+        case UNITVAL:
+            # BoxedUnit.UNIT, which is the boxed version of ()
+            js.Undefined()
         case JS_NEW_TARGET:
             # js.new.target
             val valid = currentMethodSym.get.isClassConstructor and currentClassSym.isNonNativeJSClass
@@ -3214,8 +3229,9 @@ dotty/JVM level.
             # js.import(arg)
             val arg = genArgs1
             js.JSImportCall(arg)
-        # js.import.meta
-        case JS_IMPORT_META: js.JSImportMeta()
+        case JS_IMPORT_META:
+            # js.import.meta
+            js.JSImportMeta()
         case JS_ASYNC:
             # js.async(arg)
             assert(
@@ -3247,8 +3263,8 @@ dotty/JVM level.
         case JS_AWAIT:
             # js.await(arg)
             val (arg, permitValue) = genArgs2
-            # This is an orphan await
             if (not methodsAllowingJSAwait.contains(currentMethodSym)):
+                # This is an orphan await
                 if (not (args(1).tpe <:< jsdefn.WasmJSPI_allowOrphanJSAwaitModuleClassRef)):
                     report.error(
                         "Illegal use of js.await().\n" + "It can only be used inside a js.async {...} block, without any lambda,\n" + "by-name argument or nested method in-between.\n" + "If you compile for WebAssembly, you can allow arbitrary js.await()\n" + "calls by adding the following import:\n" + "import scala.scalajs.js.wasm.JSPI.allowOrphanJSAwait",
@@ -3346,8 +3362,9 @@ dotty/JVM level.
                 fVarDef,
                 js.ForIn(objVarDef.ref, keyVarIdent, NoOriginalName, js.JSFunctionApply(fVarDef.ref, List(keyVarRef))),
             )
-        # js.special.throw(arg)
-        case JS_THROW: js.UnaryOp(js.UnaryOp.Throw, genArgs1)
+        case JS_THROW:
+            # js.special.throw(arg)
+            js.UnaryOp(js.UnaryOp.Throw, genArgs1)
         case JS_TRY_CATCH:
             #[ js.special.tryCatch(arg1, arg2)
              *
@@ -3380,10 +3397,11 @@ dotty/JVM level.
                 handlerVarDef,
                 js.TryCatch(js.JSFunctionApply(bodyVarDef.ref, Nil), exceptionVarIdent, NoOriginalName, js.JSFunctionApply(handlerVarDef.ref, List(exceptionVarRef)))(jstpe.AnyType),
             )
-        # js.special.wrapAsThrowable(arg)
-        case WRAP_AS_THROWABLE: js.UnaryOp(js.UnaryOp.WrapAsThrowable, genArgs1)
-        # js.special.unwrapFromThrowable(arg)
+        case WRAP_AS_THROWABLE:
+            # js.special.wrapAsThrowable(arg)
+            js.UnaryOp(js.UnaryOp.WrapAsThrowable, genArgs1)
         case UNWRAP_FROM_THROWABLE:
+            # js.special.unwrapFromThrowable(arg)
             js.UnaryOp(js.UnaryOp.UnwrapFromThrowable, js.UnaryOp(js.UnaryOp.CheckNotNull, genArgs1))
         case LINKTIME_IF:
             # LinkingInfo.linkTimeIf(cond, thenp, elsep)
@@ -3392,24 +3410,27 @@ dotty/JVM level.
             val elsep = genExpr(args(2))
             val tpe = if (isStat): jstpe.VoidType else: toIRType(tree.tpe)
             js.LinkTimeIf(cond, thenp, elsep)(tpe)
-        #[ js.|.from and js.|.fromTypeConstructor
-         * We should not have to deal with those. They have a perfectly valid
-         * user-space implementation. However, the Dotty type checker inserts
-         * way too many of those, even when they are completely unnecessary.
-         * That still wouldn't be an issue ... if only it did not insert them
-         * around the default getters to their parameters! But even there it
-         * does it (although the types are, by construction, *equivalent*!),
-         * and that kills our `UndefinedParam` treatment. So we have to handle
-         * those two methods as primitives to completely eliminate them.
-         *
-         * Hopefully this will become unnecessary when/if we manage to
-         * reinterpret js.| as a true Dotty union type.
-        ]#
-        case UNION_FROM | UNION_FROM_TYPE_CONSTRUCTOR: genArgs2._1
-        # scala.reflect.Selectable.selectDynamic
-        case REFLECT_SELECTABLE_SELECTDYN: genReflectiveCall(tree, isSelectDynamic = True)
-        # scala.reflect.Selectable.applyDynamic
-        case REFLECT_SELECTABLE_APPLYDYN: genReflectiveCall(tree, isSelectDynamic = False)
+        case UNION_FROM | UNION_FROM_TYPE_CONSTRUCTOR:
+            #[ js.|.from and js.|.fromTypeConstructor
+             * We should not have to deal with those. They have a perfectly valid
+             * user-space implementation. However, the Dotty type checker inserts
+             * way too many of those, even when they are completely unnecessary.
+             * That still wouldn't be an issue ... if only it did not insert them
+             * around the default getters to their parameters! But even there it
+             * does it (although the types are, by construction, *equivalent*!),
+             * and that kills our `UndefinedParam` treatment. So we have to handle
+             * those two methods as primitives to completely eliminate them.
+             *
+             * Hopefully this will become unnecessary when/if we manage to
+             * reinterpret js.| as a true Dotty union type.
+            ]#
+            genArgs2._1
+        case REFLECT_SELECTABLE_SELECTDYN:
+            # scala.reflect.Selectable.selectDynamic
+            genReflectiveCall(tree, isSelectDynamic = True)
+        case REFLECT_SELECTABLE_APPLYDYN:
+            # scala.reflect.Selectable.applyDynamic
+            genReflectiveCall(tree, isSelectDynamic = False)
 
     private def genLinkTimeExpr(tree: Tree): js.Tree =
         from dotty.tools.backend.ScalaPrimitivesOps import *
@@ -3573,10 +3594,10 @@ those elements. Constructing the IR Tree is the easy part after that."""
                 )
                 "erroneous"
 
-        # Extract the param type refs and actual args from the 2nd and 3rd argument to applyDynamic
         val (formalParamTypeRefs, actualArgs) =
             if (isSelectDynamic): (Nil, Nil)
             else:
+                # Extract the param type refs and actual args from the 2nd and 3rd argument to applyDynamic
                 match args.tail:
                 case WrapArray(classOfsArray: JavaSeqLiteral) :: WrapArray(actualArgsAnyArray: JavaSeqLiteral) :: Nil:
                     # Extract jstpe.Type's and jstpe.TypeRef's from the classOf[_] trees
@@ -3636,16 +3657,16 @@ into js.WrappedArray instead of Scala wrapped arrays."""
                     .toSet
 
             args.zip(sym.info.paramNamess.flatten).traverse:
-                #[ If the argument is a call to the compiler's chosen `wrapArray`
-                 * method with an array literal as argument, we know it actually
-                 * came from expanded varargs. In that case, rewrite to calling our
-                 * custom `scala.scalajs.runtime.to*VarArgs` method. These methods
-                 * choose the best implementation of varargs depending on the
-                 * target platform.
-                ]#
                 case (arg, paramName):
                     yield:
                         if (namesOfRepeatedParams.contains(paramName)):
+                            #[ If the argument is a call to the compiler's chosen `wrapArray`
+                             * method with an array literal as argument, we know it actually
+                             * came from expanded varargs. In that case, rewrite to calling our
+                             * custom `scala.scalajs.runtime.to*VarArgs` method. These methods
+                             * choose the best implementation of varargs depending on the
+                             * target platform.
+                            ]#
                             match arg:
                             case MaybeAsInstanceOf(WrapArray(MaybeAsInstanceOf(arrayValue: JavaSeqLiteral)) as wrapArray):
                                 #[implicit]# val pos: SourcePosition = wrapArray.sourcePos
@@ -3666,10 +3687,10 @@ Repeated arguments that cannot be expanded at compile time (i.e., if a
 Seq is passed to a varargs parameter with the syntax `seq: _*`) will be
 wrapped in a [[js.JSSpread]] node to be expanded at runtime."""
         var reversedArgs: List[js.TreeOrJSSpread] := Nil
-        # Ignore captures
         for (arg, info) in args.zip(sym.jsParamInfos):
             if (info.repeated): reversedArgs := genJSRepeatedParam(arg) `reverse_:::` reversedArgs
             elif (info.capture):
+                # Ignore captures
                 assert(
                     sym.isClassConstructor,
                     i"Found a capture param in method {sym.fullName}, which is not a class constructor, at {pos}",
@@ -3714,10 +3735,10 @@ Otherwise, it returns a `JSSpread` with the `Seq` converted to a
         # Given a method `def foo(args: T*)`
         match arg:
         # foo(arg1, arg2, ..., argN) where N > 0
-        #[ Value classes in arrays are already boxed, so no need to use
-         * the type before erasure.
-        ]#
         case MaybeAsInstanceOf(WrapArray(MaybeAsInstanceOf(array: JavaSeqLiteral))):
+            #[ Value classes in arrays are already boxed, so no need to use
+             * the type before erasure.
+            ]#
             array.elems.map(e => box(genExpr(e), e.tpe))
         # foo()
         case Ident(_) if arg.symbol == defn.NilModule: Nil
@@ -3830,12 +3851,13 @@ Otherwise, it returns a `JSSpread` with the `Seq` converted to a
 
             (f, boxed)
 
-    #[ Actually, there is no static member in Scala.js. If we come here, that
-     * is because we found the symbol in a Java-emitted .class in the
-     * classpath. But the corresponding implementation in Scala.js will
-     * actually be a val in the companion module.
-    ]#
     private def genLoadStaticField(sym: Symbol)(#[implicit]# pos: SourcePosition): js.Tree =
+        #[ Actually, there is no static member in Scala.js. If we come here, that
+         * is because we found the symbol in a Java-emitted .class in the
+         * classpath. But the corresponding implementation in Scala.js will
+         * actually be a val in the companion module.
+        ]#
+
         if (sym == defn.BoxedUnit_UNIT): js.Undefined()
         elif (sym == defn.BoxedUnit_TYPE): js.ClassOf(jstpe.VoidRef)
         else:
@@ -4050,11 +4072,11 @@ Otherwise, report a compile error."""
         case (_: ErasedValueType): False
         case t: t.typeSymbol.asClass.isPrimitiveValueClass
 
-    #[ This list is a duplicate of ir.Definitions.HijackedClasses, but
-     * with global.Symbol's instead of IR encoded names as Strings.
-     * We also add java.lang.Void, which BoxedUnit "erases" to.
-    ]#
     #[protected]# lazy val isHijackedClass: Set[Symbol] =
+        #[ This list is a duplicate of ir.Definitions.HijackedClasses, but
+         * with global.Symbol's instead of IR encoded names as Strings.
+         * We also add java.lang.Void, which BoxedUnit "erases" to.
+        ]#
         Set[Symbol](
             defn.BoxedUnitClass,
             defn.BoxedBooleanClass,

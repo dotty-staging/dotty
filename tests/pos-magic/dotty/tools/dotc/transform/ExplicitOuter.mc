@@ -193,9 +193,9 @@ the class needs an outer pointer if referenced and one of the following holds:
 - we need to potentially pass along outer to a parent class or trait
 - it is a module whose inline members reference its outer (see below)"""
 
-    # Modules are normally locally instantiated, except if they are declared in a trait,
-    # in which case they will be instantiated in the classes that mix in the trait.
     private def hasOnlyLocalInstantiation(cls: ClassSymbol)(using Context): Boolean =
+        # Modules are normally locally instantiated, except if they are declared in a trait,
+        # in which case they will be instantiated in the classes that mix in the trait.
         if cls.`is`(Module): not cls.owner.`is`(Trait) else: cls.isLocalToCompilationUnit
     """Class is only instantiated in the compilation unit where it is defined"""
 
@@ -297,11 +297,12 @@ definitions in the class to find the one with the OuterAccessor flag."""
                     # newCls might get proxies for free variables. If current class is
                     # properly contained in newCls, it needs an outer path to newCls access the
                     # proxies and forward them to the new instance.
-                    # Type tests of singletons translate to `eq` tests with references, which might require outer pointers
                     case (app: TypeApply) if app.symbol.isTypeTest:
+                        # Type tests of singletons translate to `eq` tests with references, which might require outer pointers
                         containsOuterRefsAtTopLevel(app.args.head.tpe.dealias)
-                    # Expansions of inline methods must be able to address outer types
-                    case (t: TypeTree) if inInline: containsOuterRefsAnywhere(t.tpe)
+                    case (t: TypeTree) if inInline:
+                        # Expansions of inline methods must be able to address outer types
+                        containsOuterRefsAnywhere(t.tpe)
                     case _: False
 
                 def apply(x: Boolean, t: Tree)(using Context) =

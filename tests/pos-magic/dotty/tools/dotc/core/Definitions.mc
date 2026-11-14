@@ -1629,11 +1629,12 @@ display it."""
         val ctype = ClassClass.typeRef
         if (ctx.phase.erasedTypes): ctype else: ctype.appliedTo(arg)
 
-    # given (in java): "class A { enum E { VAL1 } }"
-    #  - sym: the symbol of the actual enumeration value (VAL1)
-    #  - .owner: the ModuleClassSymbol of the enumeration (object E)
-    #  - .linkedClass: the ClassSymbol of the enumeration (class E)
-    def EnumType(sym: Symbol)(using Context): TypeRef = sym.owner.linkedClass.typeRef
+    def EnumType(sym: Symbol)(using Context): TypeRef =
+        # given (in java): "class A { enum E { VAL1 } }"
+        #  - sym: the symbol of the actual enumeration value (VAL1)
+        #  - .owner: the ModuleClassSymbol of the enumeration (object E)
+        #  - .linkedClass: the ClassSymbol of the enumeration (class E)
+        sym.owner.linkedClass.typeRef
     """The enumeration type, goven a value of the enumeration"""
 
     object FunctionTypeOfMethod:

@@ -115,10 +115,10 @@ canceled: zinc's callbacks depend on it, and it always completes."""
         def signalAsyncTastyWritten()(using ctx: ReadOnlyContext): Unit =
             """should only be called once"""
             val done = not ctx.run.suspendedAtTyperPhase
-            # when we are done, i.e. no suspended units,
-            # we should close the file system so it can be read in the same JVM process.
             if done:
                 try:
+                    # when we are done, i.e. no suspended units,
+                    # we should close the file system so it can be read in the same JVM process.
                     match earlyOut:
                     case Some(jar: JarArchive): jar.close()
                     case _: ()
@@ -412,8 +412,8 @@ pickled unit."""
                 if ctx.settings.YtestPickler.value:
                     beforePickling(cls) := tree.show(using printerContext(unit.typedAsJava))
                 val isJavaAttr = unit.isJava  # we must always set JAVAattr when pickling Java sources
-                # assert that Java sources didn't reach Pickler without `-Xjava-tasty`.
                 if isJavaAttr:
+                    # assert that Java sources didn't reach Pickler without `-Xjava-tasty`.
                     assert(ctx.settings.XjavaTasty.value, "unexpected Java source file without -Xjava-tasty")
                 val isOutline = isJavaAttr  # TODO: later we may want outline for Scala sources too
 

@@ -96,9 +96,10 @@ class GadtConstraint private (private val myConstraint: Constraint, private val 
         constraint.minUpper(param).foldLeft(nonParamBounds(param).hi): (acc, hiParam) =>
             match externalize(hiParam):
             case (hi: TypeRef) if hi.symbol.isPatternBound and _self_.frozen_<:<(hi.info.loBound): acc  # like fullLowerBound
-            # Any as the upper bound means "no bound", but if F is higher-kinded,
-            # Any & F = F[_]; this is wrong for us so we need to short-circuit
-            case hi: if acc.isAny: hi else: acc & hi
+            case hi:
+                # Any as the upper bound means "no bound", but if F is higher-kinded,
+                # Any & F = F[_]; this is wrong for us so we need to short-circuit
+                if acc.isAny: hi else: acc & hi
 
     def externalize(tp: Type, theMap: TypeMap | Null = None)(using Context): Type =
         match tp:
@@ -158,9 +159,9 @@ sealed trait GadtState:
     def gadt: GadtConstraint
     def gadt_=(g: GadtConstraint): Unit
 
-    # GADT constraints never involve wildcards and are not propagated outside
-    # the case where they're valid, so no approximating is needed.
     override #[protected]# def legalBound(param: TypeParamRef, rawBound: Type, isUpper: Boolean)(using Context): Type =
+        # GADT constraints never involve wildcards and are not propagated outside
+        # the case where they're valid, so no approximating is needed.
         rawBound
 
     def addToConstraint(sym: Symbol)(using Context): Boolean = addToConstraint(sym :: Nil)
@@ -242,10 +243,11 @@ sealed trait GadtState:
 
     def approximation(sym: Symbol, fromBelow: Boolean, maxLevel: Int = Int.MaxValue)(using Context): Type =
         approximation(gadt.tvarOrError(sym).origin, fromBelow, maxLevel).matchWith:
-            # Here we do externalization when the returned type is a TypeParamRef,
-            #  b/c ConstraintHandling.approximation may return internal types when
-            #  the type variable is instantiated. See #15531.
-            case (tpr: TypeParamRef): gadt.externalize(tpr)
+            case (tpr: TypeParamRef):
+                # Here we do externalization when the returned type is a TypeParamRef,
+                #  b/c ConstraintHandling.approximation may return internal types when
+                #  the type variable is instantiated. See #15531.
+                gadt.externalize(tpr)
             case tp: tp
         .showing(i"approximating {sym} ~> {result}", gadts)
     """See [[ConstraintHandling.approximation]]"""
