@@ -1,0 +1,58 @@
+# package dotty.tools.dotc.util
+from scala.util import Try, Failure
+import scala.collection.mutable.ArrayBuffer
+
+object concurrent:
+    class NoCompletion extends RuntimeException
+
+    class Future[T](exec: Executor[T]):
+        private var result: Option[Try[T]] := `None`
+
+        def force: Try[T] =
+            synchronized:
+                while result.isEmpty and exec.isAlive: wait(1000 #[ms]#)
+                result.getOrElse(Failure(NoCompletion()))
+
+        def complete(r: Try[T]): Unit =
+            synchronized:
+                result := Some(r)
+                notifyAll()
+    end Future
+
+    class Executor[T] extends Thread:
+        private type WorkItem = (Future[T], () => T)
+        private var allScheduled := False
+        private val pending = new ArrayBuffer[WorkItem]
+
+        def schedule(op: () => T): Future[T] =
+            synchronized:
+                assert(not allScheduled)
+                val f = Future[T](self)
+                pending += (f, op)
+                notifyAll()
+                f
+
+        def close(): Unit =
+            synchronized:
+                allScheduled := True
+                notifyAll()
+
+        private def nextPending(): Option[WorkItem] =
+            synchronized:
+                while pending.isEmpty and not allScheduled: wait(1000 #[ms]#)
+                if pending.isEmpty: `None`
+                else:
+                    val item = pending.head
+                    pending.dropInPlace(1)
+                    Some(item)
+
+        override def run(): Unit =
+            while:
+                match nextPending():
+                case Some((f, op)):
+                    f.complete(Try(op()))
+                    True
+                case `None`: False
+            : ()
+    end Executor
+end concurrent

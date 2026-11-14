@@ -1,0 +1,194 @@
+#[
+ * Scala (https://www.scala-lang.org)
+ *
+ * Copyright EPFL and Lightbend, Inc. dba Akka
+ *
+ * Licensed under Apache License 2.0
+ * (http://www.apache.org/licenses/LICENSE-2.0).
+ *
+ * See the NOTICE file distributed with this work for
+ * additional information regarding copyright ownership.
+]#
+
+# package dotty.tools.backend.jvm.opt
+import dotty.tools.backend.jvm.BTypes.InternalName
+from dotty.tools.backend.jvm.opt import BCodeRepository, ClassNotFound, NoClassBTypeInfo, OptimizerWarning
+from dotty.tools.backend.jvm import *
+import dotty.tools.dotc.core.StdNames.nme
+from scala.annotation import switch, unused
+import scala.collection.mutable
+from scala.jdk.CollectionConverters import *
+import org.objectweb.asm.Opcodes
+from org.objectweb.asm.tree import ClassNode, InnerClassNode, ModuleNode
+
+class BTypesFromClassfile(byteCodeRepository: BCodeRepository, cache: ClassBType.Cache) extends InlineInfoLoader:
+    def bTypeForDescriptorOrInternalNameFromClassfile(descOrIntN: String): Either[OptimizerWarning, BType] =
+        match (descOrIntN(0): @switch):
+        case "[": bTypeForDescriptorFromClassfile(descOrIntN.substring(1)).map(ArrayBType.apply)
+        case "L" if descOrIntN.last == ";": bTypeForDescriptorFromClassfile(descOrIntN)
+        case _: classBTypeFromParsedClassfile(descOrIntN)
+    """Obtain the BType for a type descriptor or internal name. For class descriptors, the ClassBType
+is constructed by parsing the corresponding classfile.
+
+Some JVM operations use either a full descriptor or only an internal name. Example:
+  ANEWARRAY java/lang/String    // a new array of strings (internal name for the String class)
+  ANEWARRAY [Ljava/lang/String; // a new array of arrays of string (full descriptor for the String class)
+
+This method supports both descriptors and internal names."""
+
+    def bTypeForDescriptorFromClassfile(desc: String): Either[OptimizerWarning, BType] =
+        match (desc(0): @switch):
+        case "V": Right(UNIT)
+        case "Z": Right(BOOL)
+        case "C": Right(CHAR)
+        case "B": Right(BYTE)
+        case "S": Right(SHORT)
+        case "I": Right(INT)
+        case "F": Right(FLOAT)
+        case "J": Right(LONG)
+        case "D": Right(DOUBLE)
+        case "[": bTypeForDescriptorFromClassfile(desc.substring(1)).map(ArrayBType.apply)
+        case "L":
+            if desc.last == ";": classBTypeFromParsedClassfile(desc.substring(1, desc.length - 1))
+            else: raise new IllegalArgumentException(s"Invalid class-like descriptor: {desc}")
+        case _: raise new IllegalArgumentException(s"Not a descriptor: {desc}")
+
+    def classBTypeFromParsedClassfile(internalName: InternalName): Either[OptimizerWarning, ClassBType] =
+        cache(internalName): _ =>
+            match byteCodeRepository.classNode(internalName):
+            case Left(msg): Left(NoClassBTypeInfo(msg))
+            case Right(c, m): computeClassInfoFromClassNode(c, m)
+    """Parse the classfile for `internalName` and construct the BTypes.ClassBType. If the classfile cannot
+be found in the `byteCodeRepository`, the `info` of the resulting ClassBType is undefined."""
+
+    def classBTypeFromClassNode(classNode: ClassNode, moduleNode: Option[ModuleNode]): Either[OptimizerWarning, ClassBType] =
+        cache(classNode.name)(_ => computeClassInfoFromClassNode(classNode, moduleNode))
+    """Construct the BTypes.ClassBType for a parsed classfile."""
+
+    private def computeClassInfoFromClassNode(classNode: ClassNode, moduleNode: Option[ModuleNode]): Either[OptimizerWarning, ClassInfo] =
+        val superClass =
+            match classNode.superName:
+            case None:
+                assert(
+                    classNode.name == ClassBType.javaLangObjectInternalName,
+                    s"class with missing super type: {classNode.name}",
+                )
+                Right(`None`)
+            case superName: classBTypeFromParsedClassfile(superName).map(Some.apply)
+
+        val flags = classNode.access
+
+        #[
+         * Find all nested classes of classNode. The innerClasses attribute contains all nested classes
+         * that are declared inside classNode or used in the bytecode of classNode. So some of them are
+         * nested in some other class than classNode, and we need to filter them.
+         *
+         * For member classes, innerClassNode.outerName is defined, so we compare that to classNode.name.
+         *
+         * For local and anonymous classes, innerClassNode.outerName is null. Such classes are required
+         * to have an EnclosingMethod attribute declaring the outer class. So we keep those local and
+         * anonymous classes whose outerClass is classNode.name.
+        ]#
+        def nestedInCurrentClass(innerClassNode: InnerClassNode): Either[OptimizerWarning, Boolean] =
+            if innerClassNode.outerName != None and innerClassNode.outerName == classNode.name: Right(True)
+            elif innerClassNode.outerName == None:
+                byteCodeRepository.classNode(innerClassNode.name).map:
+                    case (classNodeForInnerClass, _): classNodeForInnerClass.outerClass == classNode.name
+            else: Right(False)
+
+        def collect(it: Iterator[Either[OptimizerWarning, ClassBType]]): Either[OptimizerWarning, List[ClassBType]] =
+            it.foldLeft(Right(Nil).asInstanceOf[Either[OptimizerWarning, List[ClassBType]]]):
+                case (Right(xs), Right(x)): Right(x :: xs)
+                case (Left(l), _): Left(l)
+                case (_, Left(l)): Left(l)
+            .map(_.reverse)
+
+        def nestedClasses: Either[OptimizerWarning, List[ClassBType]] =
+            collect:
+                classNode.innerClasses.asScala.iterator.collect:
+                    Function.unlift: i =>
+                        match nestedInCurrentClass(i):
+                        case Left(l): Some(Left(l))
+                        case Right(False): `None`
+                        case Right(True): Some(classBTypeFromParsedClassfile(i.name))
+
+        # if classNode is a nested class, it has an innerClass attribute for itself. in this
+        # case we build the NestedInfo.
+        def nestedInfo =
+            match classNode.innerClasses.asScala.find(_.name == classNode.name):
+            case Some(innerEntry):
+                # if classNode is a member class, the outerName is non-null
+
+                # for anonymous or local classes, the outerName is null, but the enclosing class is
+                # stored in the EnclosingMethod attribute (which ASM encodes in classNode.outerClass).
+                val enclosingClass =
+                    if (innerEntry.outerName != None): classBTypeFromParsedClassfile(innerEntry.outerName)
+                    else: classBTypeFromParsedClassfile(classNode.outerClass)
+
+                val staticFlag = (innerEntry.access & Opcodes.ACC_STATIC) != 0
+                enclosingClass.map: ec =>
+                    Some(NestedInfo(ec, Option(innerEntry.outerName), Option(innerEntry.innerName), staticFlag))
+            case `None`: Right(`None`)
+
+        val interfaces = collect(classNode.interfaces.asScala.iterator.map(classBTypeFromParsedClassfile))
+        match (superClass, interfaces, nestedClasses, nestedInfo):
+        case (Right(sc), Right(`is`), Right(ncs), Right(ni)):
+            Right(ClassInfo(sc, `is`, flags, ncs, ni, inlineInfoFromClassfile(classNode, moduleNode)))
+        case (Left(l), _, _, _): Left(l)
+        case (_, Left(l), _, _): Left(l)
+        case (_, _, Left(l), _): Left(l)
+        case (_, _, _, Left(l)): Left(l)
+
+    def loadInlineInfoFor(name: InternalName): InlineInfo =
+        if OptimizerUtils.isSCoverage(name): InlineInfo.empty
+        else:
+            match byteCodeRepository.classNode(name):
+            case Right(classNode, moduleNode): inlineInfoFromClassfile(classNode, moduleNode)
+            case Left(missingClass):
+                InlineInfo.empty.copy(warning = Some(ClassNotFoundWhenBuildingInlineInfoFromSymbol(missingClass)))
+
+    private def inlineInfoFromClassfile(classNode: ClassNode, moduleNode: Option[ModuleNode]): InlineInfo =
+        """Build the InlineInfo for a class. For Scala classes, the information is stored in the
+inline info attribute. If the attribute is missing, the InlineInfo is built using the
+metadata available in the classfile (ACC_FINAL flags, etc.)."""
+        def fromClassfileAttribute: Option[InlineInfo] =
+            if (classNode.attrs == None): `None`
+            else:
+                classNode.attrs.asScala.collectFirst:
+                    case (a: InlineInfoAttribute): a.inlineInfo
+
+        def fromClassfileWithoutAttribute =
+            val warning =
+                val isScala =
+                    classNode.attrs != None
+                    and classNode.attrs.asScala.exists(a => a.`type` == nme.ScalaATTR.toString or a.`type` == nme.ScalaSignatureATTR.toString)
+
+                if (isScala): Some(NoInlineInfoAttribute(classNode.name)) else: `None`
+
+            # when building MethodInlineInfos for the members of a ClassSymbol, we exclude those methods
+            # in scalaPrimitives. This is necessary because some of them have non-erased types, which would
+            # require special handling. Excluding is OK because they are never inlined.
+            # Here we are parsing from a classfile and we don't need to do anything special. Many of these
+            # primitives don't even exist, for example Any.isInstanceOf.
+            val methodInfos = new mutable.TreeMap[(String, String), MethodInlineInfo]
+            val isFinalClass = BCodeUtils.isFinalClass(classNode)
+            classNode.methods.forEach: methodNode =>
+                val info = MethodInlineInfo(effectivelyFinal = isFinalClass or BCodeUtils.isFinalMethod(methodNode))
+                methodInfos((methodNode.name, methodNode.desc)) := info
+            # We only want an approximation of SAMs for inlining heuristics, no need to check FunctionalInterface annotations or such
+            val abstractMethods = classNode.methods.asScala.filter(m => (m.access & Opcodes.ACC_ABSTRACT) != 0)
+
+            val sam =
+                if abstractMethods.size == 1: Some(abstractMethods.head.name + abstractMethods.head.desc)
+                else: `None`
+
+            # No module => always accessible
+            val isAccessible =
+                moduleNode.forall: m =>
+                    val nodePackageName = classNode.name.substring(0, classNode.name.lastIndexOf("/"))
+                    m.exports.asScala.exists: e =>
+                        (e.modules == None or e.modules.size == 0) and e.packaze == nodePackageName
+
+            InlineInfo(isFinalClass, sam, methodInfos, warning, isAccessible)
+
+        fromClassfileAttribute.getOrElse(fromClassfileWithoutAttribute)

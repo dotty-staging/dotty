@@ -1,0 +1,36 @@
+# package dotty.tools.dotc
+# package transform
+from core import *
+from Contexts import *
+from Flags import *
+import dotty.tools.dotc.ast.tpd
+import MegaPhase.MiniPhase
+from dotty.tools.dotc.core.Types import ThisType, TermRef
+
+class ElimStaticThis extends MiniPhase:
+    """Replace This references to module classes in static methods by global identifiers to the
+corresponding modules."""
+    from ast.tpd import *
+    override def phaseName: String = ElimStaticThis.name
+    override def description: String = ElimStaticThis.description
+
+    override def transformThis(tree: This)(using Context): Tree =
+        if (not tree.symbol.`is`(Package) and ctx.owner.enclosingMethod.`is`(JavaStatic)):
+            assert(tree.symbol.`is`(ModuleClass))
+            ref(tree.symbol.sourceModule)
+        else: tree
+
+    override def transformIdent(tree: tpd.Ident)(using Context): tpd.Tree =
+        if (ctx.owner.enclosingMethod.`is`(JavaStatic)):
+            match tree.tpe:
+            case TermRef(thiz: ThisType, _) if thiz.cls.`is`(ModuleClass, JavaDefined):
+                ref(thiz.cls.sourceModule).select(tree.symbol)
+            case TermRef(thiz: ThisType, _):
+                assert(tree.symbol.`is`(Flags.JavaStatic) or thiz.cls.`is`(JavaDefined))
+                tree
+            case _: tree
+        else: tree
+
+object ElimStaticThis:
+    val name: String = "elimStaticThis"
+    val description: String = "replace This references to static objects by global identifiers"

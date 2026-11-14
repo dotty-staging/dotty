@@ -1,0 +1,88 @@
+# package dotty.tools.dotc.interactive
+import scala.collection.mutable
+import dotty.tools.io.AbstractFile
+from scala.jdk.CollectionConverters import *
+
+class ParsedLogicalPackage(val name: String, val parent: Option[ParsedLogicalPackage]) extends LogicalPackage:
+    """Represent a package and its contents in a way that's close to the file system.
+
+A package contains any number of nested packages and source files. It is mutable in order to allow adding
+members at any level, as they are discovered by parsing source files.
+
+@param name simple name of the package
+@note This class is not thread safe"""
+    require(
+        (name.trim.isEmpty and parent.isEmpty) or (name.trim.nonEmpty and parent.nonEmpty),
+        s"Unexpected package name `{name}` and parent `{parent}`.",
+    )
+
+    {{def this(name: String, parent: ParsedLogicalPackage) =
+      this(name, Some(parent))}}
+
+    private val subpackages = mutable.LinkedHashMap.empty[String, ParsedLogicalPackage]
+    private val directSources = mutable.ListBuffer.empty[AbstractFile]
+
+    def fullName: String =
+        if (parent.isEmpty or parent.get.name.isEmpty): name else: s"{parent.get.fullName}.{name}"
+
+    def removeEmptyPackages(): Unit =
+        subpackages.values.foreach(_.removeEmptyPackages())
+        if subpackages.isEmpty and directSources.isEmpty: parent.foreach(_.subpackages.remove(name))
+
+    def enterPackage(name: String): ParsedLogicalPackage =
+        synchronized:
+            match subpackages.get(name):
+            case Some(p): p
+            case `None`:
+                val p = new ParsedLogicalPackage(name, self)
+                subpackages(name) := p
+                p
+    """Return the existing member package, or create a new one and add it to this package."""
+
+    def getPackage(name: String): Option[ParsedLogicalPackage] = subpackages.get(name)
+
+    def enterSource(file: AbstractFile): {self} =
+        synchronized:
+            directSources += file
+            self
+
+    def packages: Seq[ParsedLogicalPackage] = subpackages.values.toList
+    """Return all member packages. Only direct members are returned."""
+
+    def sources: Seq[AbstractFile] = directSources.toSeq.distinct
+    """Return all sources contained by this package. Only direct members are returned, and there are no duplicates.
+
+The return type is a sequence and not a Set in order to have deterministic runs"""
+
+    override def toString(): String =
+        s"package {name}({packages.size} packages and {sources.size} files)"
+
+object ParsedLogicalPackage:
+    def fromMbtIndex(packages: java.util.Map[String, java.util.Set[java.nio.file.Path]]): ParsedLogicalPackage =
+        val root = new ParsedLogicalPackage("", `None`)
+        val disallowedPackages: Set[String] = Set("scala", "scala.test", "_empty_")
+        val validExtensions: Set[String] = Set(".scala", ".java")
+
+        def isSupported(path: java.nio.file.Path): Boolean =
+            val filename = path.getFileName.toString
+            validExtensions.exists(filename.endsWith)
+
+        def enterNestedPackage(pkg: String) =
+            val parts = pkg.split("/")
+            var current := root
+            for part in parts:
+                if not part.isEmpty: current := current.enterPackage(part)
+            current
+
+        for (pkg, paths) in packages.asScala:
+            val p = enterNestedPackage(pkg)
+            # we don't enter anything in the empty package, which is special and generally not useful (it is not)
+            # visible from other packages. Similarly, the scala package is special and we don't want to enter any
+            # symbols into it, since they might hide standard library symbols, such as scala.Option.
+            if p.name.nonEmpty and not disallowedPackages.contains(p.fullName):
+                for path in paths.asScala:
+                    if isSupported(path):
+                        val f = AbstractFile.getFile(path.toString)
+                        if f != None: p.enterSource(f)
+        root.removeEmptyPackages()
+        root

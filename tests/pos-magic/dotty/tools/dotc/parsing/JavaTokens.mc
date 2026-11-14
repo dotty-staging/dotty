@@ -1,0 +1,158 @@
+# package dotty.tools
+# package dotc
+# package parsing
+import collection.immutable.BitSet
+
+object JavaTokens extends TokensCommon:
+    inline val minToken = EMPTY
+    def maxToken: Int = DOUBLE
+    val javaOnlyKeywords: TokenSet = tokenRange(INSTANCEOF, ASSERT)
+
+    val sharedKeywords: BitSet =
+        BitSet(
+            IF,
+            FOR,
+            ELSE,
+            THIS,
+            NULL,
+            NEW,
+            SUPER,
+            ABSTRACT,
+            FINAL,
+            PRIVATE,
+            PROTECTED,
+            EXTENDS,
+            TRUE,
+            FALSE,
+            CLASS,
+            IMPORT,
+            PACKAGE,
+            DO,
+            THROW,
+            TRY,
+            CATCH,
+            FINALLY,
+            WHILE,
+            RETURN,
+            SEALED,
+        )
+
+    val primTypes: TokenSet = tokenRange(VOID, DOUBLE)
+    val keywords: BitSet = sharedKeywords | javaOnlyKeywords | primTypes
+
+    inline val INSTANCEOF = 101
+    """keywords"""
+
+    enter(INSTANCEOF, "instanceof")
+    inline val CONST = 102
+    enter(CONST, "const")
+
+    inline val INTERFACE = 105
+    """templates"""
+
+    enter(INTERFACE, "interface")
+    inline val ENUM = 106
+    enter(ENUM, "enum")
+    inline val IMPLEMENTS = 107
+    enter(IMPLEMENTS, "implements")
+    inline val PERMITS = 108
+    enter(PERMITS, "permits")
+
+    inline val PUBLIC = 110
+    """modifiers"""
+
+    enter(PUBLIC, "public")
+    inline val DEFAULT = 111
+    enter(DEFAULT, "default")
+    inline val STATIC = 112
+    enter(STATIC, "static")
+    inline val TRANSIENT = 113
+    enter(TRANSIENT, "transient")
+    inline val VOLATILE = 114
+    enter(VOLATILE, "volatile")
+    inline val SYNCHRONIZED = 115
+    enter(SYNCHRONIZED, "synchronized")
+    inline val NATIVE = 116
+    enter(NATIVE, "native")
+    inline val STRICTFP = 117
+    enter(STRICTFP, "strictfp")
+    inline val THROWS = 118
+    enter(THROWS, "throws")
+
+    inline val BREAK = 130
+    """control structures"""
+
+    enter(BREAK, "break")
+    inline val CONTINUE = 131
+    enter(CONTINUE, "continue")
+    inline val GOTO = 132
+    enter(GOTO, "goto")
+    inline val SWITCH = 133
+    enter(SWITCH, "switch")
+    inline val ASSERT = 134
+    enter(ASSERT, "assert")
+
+    inline val RECORD = 135
+    """contextual keywords (turned into keywords in certain conditions, see JLS 3.9 of Java 9+)"""
+
+    enter(RECORD, "record")
+
+    inline val EQEQ = 140
+    """special symbols"""
+
+    inline val BANGEQ = 141
+    inline val LT = 142
+    inline val GT = 143
+    inline val LTEQ = 144
+    inline val GTEQ = 145
+    inline val BANG = 146
+    inline val QMARK = 147
+    inline val AMP = 148
+    inline val BAR = 149
+    inline val PLUS = 150
+    inline val MINUS = 151
+    inline val ASTERISK = 152
+    inline val SLASH = 153
+    inline val PERCENT = 154
+    inline val HAT = 155
+    inline val LTLT = 156
+    inline val GTGT = 157
+    inline val GTGTGT = 158
+    inline val AMPAMP = 159
+    inline val BARBAR = 160
+    inline val PLUSPLUS = 161
+    inline val MINUSMINUS = 162
+    inline val TILDE = 163
+    inline val DOTDOTDOT = 164
+    inline val AMPEQ = 165
+    inline val BAREQ = 166
+    inline val PLUSEQ = 167
+    inline val MINUSEQ = 168
+    inline val ASTERISKEQ = 169
+    inline val SLASHEQ = 170
+    inline val PERCENTEQ = 171
+    inline val HATEQ = 172
+    inline val LTLTEQ = 173
+    inline val GTGTEQ = 174
+    inline val GTGTGTEQ = 175
+
+    inline val VOID = 180
+    """primitive types"""
+
+    enter(VOID, "void")
+    inline val BOOLEAN = 181
+    enter(BOOLEAN, "boolean")
+    inline val BYTE = 182
+    enter(BYTE, "byte")
+    inline val SHORT = 183
+    enter(SHORT, "short")
+    inline val CHAR = 184
+    enter(CHAR, "char")
+    inline val INT = 185
+    enter(INT, "int")
+    inline val LONG = 186
+    enter(LONG, "long")
+    inline val FLOAT = 187
+    enter(FLOAT, "float")
+    inline val DOUBLE = 188
+    enter(DOUBLE, "double")

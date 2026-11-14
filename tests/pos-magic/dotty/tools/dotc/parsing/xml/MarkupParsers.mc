@@ -1,0 +1,393 @@
+# package dotty.tools
+# package dotc
+# package parsing
+# package xml
+import scala.compiletime.uninitialized
+import scala.collection.mutable
+import scala.collection.BufferedIterator
+import core.Contexts.Context
+from mutable import Buffer, ArrayBuffer, ListBuffer
+import scala.util.control.ControlThrowable
+import util.Chars.SU
+from Parsers import *
+from util.Spans import *
+from core import *
+from Constants import *
+from Decorators import em, toMessage
+import util.SourceFile
+from Utility import *
+
+# XXX/Note: many/most of the functions in here are almost direct cut and pastes
+# from another file - scala.xml.parsing.MarkupParser, it looks like.
+# (It was like that when I got here.) They used to be commented "[Duplicate]" butx
+# since approximately all of them were, I snipped it as noise.  As far as I can
+# tell this wasn't for any particularly good reason, but slightly different
+# compiler and library parser interfaces meant it would take some setup.
+#
+# I rewrote most of these, but not as yet the library versions: so if you are
+# tempted to touch any of these, please be aware of that situation and try not
+# to let it get any worse.  -- paulp
+
+object MarkupParsers:
+    """This trait ...
+
+@author  Burak Emir
+@version 1.0"""
+    from ast.untpd import *
+
+    case object MissingEndTagControl extends ControlThrowable:
+        override def getMessage: String = "start tag was here: "
+
+    case object ConfusedAboutBracesControl extends ControlThrowable:
+        override def getMessage: String =
+            " I encountered a '}' where I didn't expect one, maybe this tag isn't closed <"
+
+    case object TruncatedXMLControl extends ControlThrowable:
+        override def getMessage: String = "input ended while parsing XML"
+
+    class MarkupParser(parser: Parser, val preserveWS: Boolean)(using Context) extends MarkupParserCommon:
+        from Tokens import LBRACE, RBRACE
+        type PositionType = Span
+        type InputType = StringReader
+        type ElementType = Tree
+        type AttributesType = mutable.Map[String, Tree]
+        type NamespaceType = Any  # namespaces ignored
+        def mkAttributes(name: String, other: NamespaceType): AttributesType = xAttributes
+        def eof: Boolean = False
+        def truncatedError(msg: String): Nothing = raise TruncatedXMLControl
+
+        def xHandleError(that: Char, msg: String): Unit =
+            if (ch == SU): raise TruncatedXMLControl else: reportSyntaxError(msg)
+
+        var input: StringReader := uninitialized
+        def lookahead(): BufferedIterator[Char] = (input.buf `drop` input.charOffset).iterator.buffered
+        import parser.symbXMLBuilder as handle
+        def curOffset: Int = input.lastCharOffset
+        var tmppos: Span := NoSpan
+        def ch: Char = input.ch
+
+        def nextch(): Unit = input.nextChar()
+        """this method assign the next character to ch and advances in input"""
+
+        #[protected]# def ch_returning_nextch: Char =
+            val result = ch
+            input.nextChar()
+            result
+
+        def mkProcInstr(position: Span, name: String, text: String): ElementType =
+            parser.symbXMLBuilder.procInstr(position, name, text)
+
+        var xEmbeddedBlock: Boolean := False
+        private var debugLastStartElement := List.empty[(Int, String)]
+        private def debugLastPos = debugLastStartElement.head._1
+        private def debugLastElem = debugLastStartElement.head._2
+
+        private def errorBraces() =
+            reportSyntaxError("in XML content, please use '}}' to express '}'")
+            raise ConfusedAboutBracesControl
+
+        def errorNoEnd(tag: String): Nothing =
+            reportSyntaxError("expected closing tag of " + tag)
+            raise MissingEndTagControl
+
+        def xCheckEmbeddedBlock: Boolean =
+            """checks whether next character starts a Scala block, if yes, skip it.
+@return true if next character starts a scala block"""
+            # attentions, side-effect, used in xText
+            xEmbeddedBlock :=
+                (ch == "{") and:
+                    nextch()
+                    (ch != "{")
+            xEmbeddedBlock
+
+        def xAttributes: mutable.LinkedHashMap[String, Tree] =
+            """parse attribute and add it to listmap
+[41] Attributes   ::= { S Name Eq AttValue }
+     AttValue     ::= `'` { _  } `'`
+                    | `"` { _ } `"`
+                    | `{` scalablock `}`"""
+            val aMap = mutable.LinkedHashMap[String, Tree]()
+            while (isNameStart(ch)):
+                val start = curOffset
+                val key = xName
+                xEQ()
+                val delim = ch
+                val mid = curOffset
+
+                val value: Tree =
+                    match ch:
+                    case "\"" | "'":
+                        val tmp = xAttributeValue(ch_returning_nextch)
+                        try: handle.parseAttribute(Span(start, curOffset, mid), tmp)
+                        except RuntimeException as e:
+                            errorAndResult("error parsing attribute value", parser.errorTermTree(parser.`in`.offset))
+                    case "{":
+                        nextch()
+                        xEmbeddedExpr
+                    case SU: raise TruncatedXMLControl
+                    case _:
+                        errorAndResult(
+                            "' or \" delimited attribute value or '{' scala-expr '}' expected",
+                            Literal(Constant("<syntax-error>")),
+                        )
+
+                # well-formedness constraint: unique attribute names
+                if (aMap `contains` key): reportSyntaxError("attribute %s may only be defined once" `format` key)
+                aMap(key) := value
+                if (ch != "/" and ch != ">"): xSpace()
+            aMap
+
+        def xCharData: Tree =
+            """'<! CharData ::= [CDATA[ ( {char} - {char}"]]>"{char} ) ']]>'
+
+see [15]"""
+            val start = curOffset
+            xToken("[CDATA[")
+            val mid = curOffset
+            xTakeUntil(handle.charData, () => Span(start, curOffset, mid), "]]>")
+
+        def xUnparsed(start: Int): Tree =
+            xTakeUntil(handle.unparsed, () => Span(start, curOffset, start), "</xml:unparsed>")
+
+        def xComment: Tree =
+            """Comment ::= '<!--' ((Char - '-') | ('-' (Char - '-')))* '-->'
+
+see [15]"""
+            val start = curOffset - 2  # Rewinding to include "<!"
+            xToken("--")
+            xTakeUntil(handle.comment, () => Span(start, curOffset, start), "-->")
+
+        def appendText(span: Span, ts: Buffer[Tree], txt: String): Unit =
+            def append(t: String) = ts `append` handle.text(span, t)
+            if (preserveWS): append(txt)
+            else:
+                val sb = new StringBuilder
+                txt `foreach` locally:
+                    c =>
+                        if (not isSpace(c)): sb `append` c
+                        elif (sb.isEmpty or not isSpace(sb.last)): sb `append` " "
+                val trimmed = sb.toString.trim
+                if (not trimmed.isEmpty): append(trimmed)
+
+        def content_AMP(ts: ArrayBuffer[Tree]): Unit =
+            """adds entity/character to ts as side-effect
+@precond ch == '&'"""
+            nextch()
+
+            val toAppend =
+                match ch:
+                case "#":  # CharacterRef
+                    nextch()
+                    val theChar = handle.text(tmppos, xCharRef)
+                    xToken(";")
+                    theChar
+                case _:  # EntityRef
+                    val n = xName
+                    xToken(";")
+                    handle.entityRef(tmppos, n)
+
+            ts `append` toAppend
+
+        def content_BRACE(p: Span, ts: ArrayBuffer[Tree]): Unit =
+            if (xCheckEmbeddedBlock): ts `append` xEmbeddedExpr else: appendText(p, ts, xText)
+        """@precond ch == '{'
+@postcond: xEmbeddedBlock == false!"""
+
+        private def content_LT(ts: ArrayBuffer[Tree]): Boolean =
+            """Returns true if it encounters an end tag (without consuming it),
+appends trees to ts as side-effect.
+
+@param ts ...
+@return   ..."""
+            if (ch == "/"): return True  # end tag
+
+            val toAppend =
+                match ch:
+                case "!":
+                    nextch()
+                    if (ch == "["): xCharData else: xComment  # CDATA or Comment
+                case "?":
+                    nextch()
+                    xProcInstr  # PI
+                case _: element  # child node
+
+            ts `append` toAppend
+            False
+
+        def content: Buffer[Tree] =
+            val ts = new ArrayBuffer[Tree]
+            while (True):
+                if (xEmbeddedBlock): ts `append` xEmbeddedExpr
+                else:
+                    tmppos := Span(curOffset)
+                    match ch:
+                    # end tag, cdata, comment, pi or child node
+                    case "<":
+                        nextch()
+                        if (content_LT(ts)): return ts
+                    # either the character '{' or an embedded scala block }
+                    case "{": content_BRACE(tmppos, ts)  # }
+                    # EntityRef or CharRef
+                    case "&": content_AMP(ts)
+                    case SU: return ts
+                    # text content - here xEmbeddedBlock might be true
+                    case _: appendText(tmppos, ts, xText)
+            unreachable
+
+        def element: Tree =
+            """'<' element ::= xmlTag1 '>'  { xmlExpr | '{' simpleExpr '}' } ETag
+| xmlTag1 '/' '>'"""
+            val start = curOffset - 1  # include <
+            val (qname, attrMap) = xTag(())
+            if (ch == "/"):  # empty element
+                xToken("/>")
+                handle.element(Span(start, curOffset, start), qname, attrMap, True, new ListBuffer[Tree])
+            else:
+                # handle content
+                xToken(">")
+                if (qname == "xml:unparsed"): return xUnparsed(start)
+                debugLastStartElement := (start, qname) :: debugLastStartElement
+                val ts = content
+                xEndTag(qname)
+                debugLastStartElement := debugLastStartElement.tail
+                val span = Span(start, curOffset, start)
+                match qname:
+                case "xml:group": handle.group(span, ts)
+                case _: handle.element(span, qname, attrMap, False, ts)
+
+        private def xText: String =
+            """parse character data.
+precondition: xEmbeddedBlock == false (we are not in a scala block)"""
+            assert(not xEmbeddedBlock, "internal error: encountered embedded block")
+            val buf = new StringBuilder
+            def done = buf.toString
+            while (ch != SU):
+                if (ch == "}"): if (charComingAfter(nextch()) == "}"): nextch() else: errorBraces()
+                buf `append` ch
+                nextch()
+                if (xCheckEmbeddedBlock or ch == "<" or ch == "&"): return done
+            done
+
+        inline private def xLiteralCommon(f: () => Tree, ifTruncated: String => Unit): Tree =
+            """Some try/catch/finally logic used by xLiteral and xLiteralPattern."""
+            assert(parser.`in`.token == Tokens.XMLSTART)
+            val saved = parser.`in`.newTokenData
+            saved.copyFrom(parser.`in`)
+            var output: Tree := None.asInstanceOf[Tree]
+            try: output := f()
+            except {{case c @ TruncatedXMLControl}}: ifTruncated(c.getMessage)
+            except {{case c @ (MissingEndTagControl | ConfusedAboutBracesControl)}}:
+                parser.syntaxError(em"{c.getMessage}{debugLastElem}>", debugLastPos)
+            except ArrayIndexOutOfBoundsException:
+                parser.syntaxError(em"missing end tag in XML literal for <{debugLastElem}>", debugLastPos)
+            finally: parser.`in`.resume(saved)
+            if (output == None): parser.errorTermTree(parser.`in`.offset) else: output
+
+        private def charComingAfter(body: => Unit): Char =
+            try:
+                input := input.lookaheadReader()
+                body
+                ch
+            finally: input := parser.`in`
+        """Use a lookahead parser to run speculative body, and return the first char afterward."""
+
+        def xLiteral: Tree =
+            xLiteralCommon(() =>
+                input := parser.`in`
+                handle.isPattern := False
+                val ts = new ArrayBuffer[Tree]
+                val start = curOffset - 1  # include <, start == parser.in.offset
+                tmppos := Span(curOffset)  # Iuli: added this line, as it seems content_LT uses tmppos when creating trees
+                content_LT(ts)
+                # parse more XML?
+                if (charComingAfter(xSpaceOpt()) == "<"):
+                    while:
+                        xSpaceOpt()
+                        nextch()
+                        content_LT(ts)
+                        charComingAfter(xSpaceOpt()) == "<"
+                    : ()
+                    handle.makeXMLseq(Span(start, curOffset, start), ts, toVector = False)
+                else:
+                    assert(ts.length == 1, "Require one tree")
+                    ts(0)
+            , msg => parser.incompleteInputError(msg.toMessage))
+        """xLiteral = element { element }
+@return Scala representation of this xml literal"""
+
+        def xLiteralPattern: Tree =
+            xLiteralCommon(() =>
+                input := parser.`in`
+                saving[Boolean, Tree](handle.isPattern, handle.isPattern := _):
+                    handle.isPattern := True
+                    val tree = xPattern
+                    xSpaceOpt()
+                    tree
+            , msg => parser.syntaxError(msg.toMessage, curOffset))
+        """@see xmlPattern. resynchronizes after successful parse
+@return this xml pattern"""
+
+        def escapeToScala[A](op: => A, kind: String): A =
+            xEmbeddedBlock := False
+
+            val res =
+                saving(parser.`in`.currentRegion, parser.`in`.currentRegion := _):
+                    val lbrace = parser.`in`.newTokenData
+                    lbrace.token := LBRACE
+                    lbrace.offset := parser.`in`.charOffset - 1
+                    lbrace.lastOffset := parser.`in`.lastOffset
+                    lbrace.lineOffset := parser.`in`.lineOffset
+                    parser.`in`.resume(lbrace)
+                    op
+
+            if (parser.`in`.token != RBRACE): reportSyntaxError(" expected end of Scala " + kind)
+            res
+
+        def xEmbeddedExpr: Tree = escapeToScala(parser.block(), "block")
+
+        def xScalaPatterns: List[Tree] = escapeToScala(parser.patterns(), "pattern")
+        """xScalaPatterns  ::= patterns"""
+
+        def reportSyntaxError(offset: Int, str: String): Unit = parser.syntaxError(str.toMessage, offset)
+
+        def reportSyntaxError(str: String): Unit =
+            reportSyntaxError(curOffset, "in XML literal: " + str)
+            nextch()
+
+        def xPattern: Tree =
+            """'<' xPattern  ::= Name [S] { xmlPattern | '{' pattern3 '}' } ETag
+| Name [S] '/' '>'"""
+            val start = curOffset - 1  # include <
+            val qname = xName
+            debugLastStartElement := (start, qname) :: debugLastStartElement
+            xSpaceOpt()
+            val ts = new ArrayBuffer[Tree]
+            val isEmptyTag = ch == "/"
+            if (isEmptyTag): nextch()
+            xToken(">")
+            if (not isEmptyTag):
+                # recurses until it hits a termination condition, then returns
+                def doPattern: Boolean =
+                    val start1 = curOffset
+                    if (xEmbeddedBlock): ts ++= xScalaPatterns
+                    else:
+                        match ch:
+                        case "<":  # tag
+                            nextch()
+                            if (ch != "/"): ts `append` xPattern else: return False  # child  # terminate
+                        case "{":  # embedded Scala patterns
+                            while (ch == "{"):
+                                nextch()
+                                ts ++= xScalaPatterns
+                            assert(not xEmbeddedBlock, "problem with embedded block")
+                        case SU: raise TruncatedXMLControl
+                        case _: #[ text ]# appendText(Span(start1, curOffset, start1), ts, xText)
+                        # here xEmbeddedBlock might be true:
+                        # if (xEmbeddedBlock) throw new ApplicationError("after:" + text); // assert
+                    True
+
+                while (doPattern): ()  # call until false
+                xEndTag(qname)
+                debugLastStartElement := debugLastStartElement.tail
+            handle.makeXMLpat(Span(start, curOffset, start), qname, ts)
+    #[ class MarkupParser ]#

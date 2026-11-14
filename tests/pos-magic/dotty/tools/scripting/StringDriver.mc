@@ -1,0 +1,46 @@
+# package dotty.tools.scripting
+from java.nio.file import Files, Paths, Path
+import dotty.tools.dotc.Driver
+import dotty.tools.dotc.core.Contexts
+from Contexts import Context, ctx
+from dotty.tools.io import PlainDirectory, Directory
+import dotty.tools.dotc.classpath.ClassPath
+from Util import *
+import dotty.tools.dotc.util.SourceFile
+
+class StringDriver(compilerArgs: Array[String], scalaSource: String) extends Driver:
+    override def sourcesRequired: Boolean = False
+
+    def compileAndRun(classpath: List[String] = Nil): Option[Throwable] =
+        val outDir = Files.createTempDirectory("scala3-expression")
+        outDir.toFile.deleteOnExit()
+        match setup(compilerArgs, initCtx.fresh):
+        case Some((toCompile, rootCtx)):
+            witness val _anonymous_ : Context =
+                rootCtx.fresh.setSetting(rootCtx.settings.outputDir, new PlainDirectory(Directory(outDir)))
+
+            val compiler = newCompiler
+            val source = SourceFile.virtual("expression", scalaSource)
+            compiler.newRun.compileSources(List(source))
+            val output = ctx.settings.outputDir.value
+            if ctx.reporter.hasErrors: Some(StringDriverException("Errors encountered during compilation"))
+            else:
+                try:
+                    val classpath = s"{ctx.settings.classpath.value}{pathsep}{sys.props("java.class.path")}"
+
+                    val classpathEntries: Seq[Path] =
+                        ClassPath.expandPath(classpath, expandStar = True).map(Paths.get(_))
+
+                    sys.props("java.class.path") := classpathEntries.map(_.toString).mkString(pathsep)
+                    match detectMainClassAndMethod(outDir, ctx.settings.javaOutputVersion.value, classpathEntries, scalaSource):
+                    case Right((mainClass, mainMethod)):
+                        mainMethod.invoke(None, Array.empty[String])
+                        `None`
+                    case Left(ex): Some(ex)
+                except java.lang.reflect.InvocationTargetException as e: Some(e.getCause)
+                finally: deleteFile(outDir.toFile)
+        case `None`: `None`
+    end compileAndRun
+end StringDriver
+
+case class StringDriverException(msg: String) extends RuntimeException(msg)

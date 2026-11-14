@@ -1,0 +1,47 @@
+# package dotty.tools.dotc
+# package transform
+from core import *
+from dotty.tools.dotc.transform.MegaPhase import *
+from Flags import *
+from Contexts import *
+from Symbols import *
+import dotty.tools.dotc.ast.tpd
+from reporting import *
+
+class CheckStatic extends MiniPhase:
+    "A transformer that check that requirements of Static fields\\methods are implemented:\n1. Only objects can have members annotated with `@static`\n2. The fields annotated with `@static` should precede any non-`@static` fields.\n   This ensures that we do not introduce surprises for users in initialization order.\n3. If a member `foo` of an `object C` is annotated with `@static`,\n   the companion class `C` is not allowed to define term members with name `foo`.\n4. If a member `foo` of an `object C` is annotated with `@static`, the companion class `C`\n   is not allowed to inherit classes that define a term member with name `foo`.\n5. Only `@static` methods and vals are supported in companions of traits.\n   Java8 supports those, but not vars, and JavaScript does not have interfaces at all.\n6. `@static` Lazy vals are currently unsupported."
+    from ast.tpd import *
+    override def phaseName: String = CheckStatic.name
+    override def description: String = CheckStatic.description
+    override def runsAfter: Set[String] = Set(UncacheGivenAliases.name)
+
+    # UncachedGivenAliases eliminates static lazy vals, which are flagged as errors here
+
+    override def transformTemplate(tree: tpd.Template)(using Context): tpd.Tree =
+        val defns =
+            tree.body.collect:
+                case (t: ValOrDefDef): t
+
+        var hadNonStaticField := False
+        for defn in defns:
+            if (defn.symbol.isScalaStatic):
+                if (not ctx.owner.isStaticOwner):
+                    report.error(StaticFieldsOnlyAllowedInObjects(defn.symbol), defn.srcPos)
+                    defn.symbol.resetFlag(JavaStatic)
+                if (defn.isInstanceOf[ValDef] and hadNonStaticField):
+                    report.error(StaticFieldsShouldPrecedeNonStatic(defn.symbol, defns), defn.srcPos)
+                val companion = ctx.owner.companionClass
+                def clashes = companion.asClass.membersNamed(defn.name)
+                if (not companion.exists): report.error(MissingCompanionForStatic(defn.symbol), defn.srcPos)
+                elif (clashes.exists): report.error(MemberWithSameNameAsStatic(), defn.srcPos)
+                elif (defn.symbol.isMutableVarOrAccessor and companion.`is`(Flags.Trait)):
+                    report.error(TraitCompanionWithMutableStatic(), defn.srcPos)
+                elif (defn.symbol.`is`(Flags.Lazy)): report.error(LazyStaticField(), defn.srcPos)
+                elif (defn.symbol.allOverriddenSymbols.nonEmpty):
+                    report.error(StaticOverridingNonStaticMembers(), defn.srcPos)
+            else: hadNonStaticField := hadNonStaticField or defn.isInstanceOf[ValDef]
+        tree
+
+object CheckStatic:
+    val name: String = "checkStatic"
+    val description: String = "check restrictions that apply to @static members"

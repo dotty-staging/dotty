@@ -1,0 +1,247 @@
+# package dotty.tools
+# package dotc
+# package semanticdb
+from core.Contexts import *
+from core.Symbols import *
+from core.Flags import *
+import core.MissingType
+from core.NameOps import *
+from core.Names import *
+import core.StdNames.tpnme
+from Scala3 import *
+import scala.annotation.tailrec
+import scala.collection.mutable
+
+# The API here is a little tricky because it's used both as a stateful builder with local symbols,
+# and for non-local symbols that do not need any state through the companion object.
+
+private[semanticdb] class SemanticSymbolBuilder:
+    from SemanticSymbolBuilder import *
+    private var nextLocalIdx: Int := 0
+
+    private val locals = mutable.Map.empty[Symbol, Int]
+    """The index of a local symbol"""
+
+    private val symsAtOffset = mutable.Map.empty[Int, Set[Symbol]].withDefault(_ => Set.empty[Symbol])
+    """The local symbol(s) starting at given offset"""
+
+    def symbolName(sym: Symbol)(using Context): String =
+        val b = StringBuilder(20)
+        addSymName(b, sym, Some(self))
+        b.toString
+
+    def symbolName(sym: FakeSymbol)(using Context): String =
+        val b = StringBuilder(20)
+        match sym:
+        case (sym: WildcardTypeSymbol):
+            addSymName(b, sym.owner, Some(self))
+            b.append("[")
+            addName(b, sym.name)
+            b.append("]")
+        case (sym: TermParamRefSymbol):
+            addSymName(b, sym.owner, Some(self))
+            b.append("(")
+            addName(b, sym.name)
+            b.append(")")
+        case (sym: TypeParamRefSymbol):
+            addSymName(b, sym.owner, Some(self))
+            b.append("[")
+            addName(b, sym.name)
+            b.append("]")
+        case (sym: RefinementSymbol): addLocalSymName(b)
+        b.toString
+
+    def funParamSymbol(sym: Symbol)(using Context): Name => Option[String] =
+        if sym.isGlobal:
+            val funSymbol = symbolName(sym)
+            name => Some(s"{funSymbol}({name})")
+        else:
+            name =>
+                locals.keys.find(local => local.isTerm and local.owner == sym and local.name == name).map(local => Symbols.LocalPrefix + locals(local)).orElse:
+                    sym.paramSymss.flatten.find(p => p.isTerm and p.name == name).map(symbolName)
+    # Fall back to paramSymss: synthetic apply params of local case classes may not be in
+    # `locals` yet (https://github.com/scala/scala3/issues/26521).
+
+    private def addLocalSymName(b: StringBuilder): Unit =
+        val idx = nextLocalIdx
+        nextLocalIdx += 1
+        b.append(Symbols.LocalPrefix).append(idx)
+
+    private def localIdx(sym: Symbol)(using Context): Int =
+        """The index of local symbol `sym`. Symbols with the same name and
+the same starting position have the same index."""
+        # assert(sym.span.exists, s"$sym should have a span")
+        val startPos = if sym.span.exists: Some(sym.span.start) else: `None`
+
+        @tailrec def computeLocalIdx(sym: Symbol): Int =
+            match locals.get(sym):
+            case Some(idx): idx
+            case `None`:
+                match ([found for pos in startPos for syms in symsAtOffset.get(pos) for found in syms.find(_.name == sym.name)]):
+                case Some(other): computeLocalIdx(other)
+                case `None`:
+                    val idx = nextLocalIdx
+                    nextLocalIdx += 1
+                    locals(sym) := idx
+                    startPos.foreach(pos => symsAtOffset(pos) += sym)
+                    idx
+        end computeLocalIdx
+
+        computeLocalIdx(sym)
+    end localIdx
+
+private[semanticdb] object SemanticSymbolBuilder:
+    def inverseSymbol(sym: String)(using ctx: Context): List[Symbol] =
+        def stripBackticks(s: String): String = s.stripPrefix("`").stripSuffix("`")
+        from Scala3.StringOps import *
+        val defns = ctx.definitions
+        from defns import *
+
+        def loop(s: String): List[Symbol] =
+            if not s.isSymbol or s.isRootPackage: RootPackage :: Nil
+            elif s.isEmptyPackage: EmptyPackageVal :: Nil
+            elif s.isPackage:
+                try:
+                    val pkg = s.split("/").map(stripBackticks).mkString(".")
+                    requiredPackage(pkg) :: Nil
+                except Exception: Nil
+            else:
+                val (desc, parent) = DescriptorParser(s)
+                val parentSymbol = loop(parent)
+
+                def tryMember(sym: Symbol): List[Symbol] =
+                    match sym:
+                    case NoSymbol: Nil
+                    case owner:
+                        match desc:
+                        case Descriptor.`None`: Nil
+                        case Descriptor.Type(value):
+                            val typeSym = owner.info.decl(typeName(value)).symbol
+                            # Semanticdb describes java static members as a reference from type
+                            #   while scalac puts static members into synthetic companion class - term
+                            # To avoid issues with resolving static members return type and term in case of Java type
+                            # Example:
+                            #   `java/nio/file/Files#exists()` - `exists` is a member of type `Files#`
+                            #   however in scalac this method is defined only in `module Files`
+                            #[*
+                             * Looks like decl doesn't work for:
+                             *  package a:
+                             *   implicit class <<A>> (i: Int):
+                             *      def inc = i + 1
+                            ]#
+                            if typeSym.`is`(JavaDefined): typeSym :: owner.info.decl(termName(value)).symbol :: Nil
+                            elif typeSym == NoSymbol: owner.info.member(typeName(value)).symbol :: Nil
+                            else: typeSym :: Nil
+                        case Descriptor.Term(value):
+                            val outSymbol = owner.info.decl(termName(value)).symbol
+                            # Fallback for type companion objects,
+                            # e.g.
+                            # ```File.scala
+                            # package a
+                            # type Cow = Int
+                            # object Cow
+                            # ```
+                            # `ScalaTopLevelMtags` emits `a/Cow.`
+                            # but the symbol we look for is `a/File$package/Cow.`
+                            # (look: tests.pc.CompletionWorkspaceSuite.type-apply)
+                            if outSymbol.exists: outSymbol :: Nil
+                            elif owner.`is`(Package):
+                                owner.info.decls.filter(s => s.isPackageObject and s.name.stripModuleClassSuffix.show.endsWith("$package")).flatMap:
+                                    tryMember
+                            else: Nil
+                        case Descriptor.Package(value): owner.info.decl(termName(value)).symbol :: Nil
+                        # TODO - need to check how to implement this properly
+                        # owner.paramSymss.flatten.filter(_.name.containsName(value))
+                        case Descriptor.Parameter(value): Nil
+                        # TODO - need to check how to implement this properly
+                        # owner.typeParams.filter(_.name.containsName(value))
+                        case Descriptor.TypeParameter(value): Nil
+                        case Descriptor.Method(value, _):
+                            owner.info.decl(termName(value)).alternatives.iterator.map(_.symbol).filter(sym => symbolName(sym) == s).toList
+                end tryMember
+
+                parentSymbol.flatMap(tryMember)
+
+        try:
+            val res = loop(sym)
+            res.filterNot(_ == NoSymbol)
+        except Exception as e: Nil
+    end inverseSymbol
+
+    private def addName(b: StringBuilder, name: Name): Unit =
+        val str = name.toString.unescapeUnicode
+        if str.isJavaIdent: b.append(str) else: b.append("`").append(str).append("`")
+
+    private def addSymName(b: StringBuilder, sym: Symbol, sb: Option[SemanticSymbolBuilder])(using Context): Unit =
+        """Add semanticdb name of the given symbol to string builder"""
+        # Skip synthetic refinement class so refinement members get the type alias as owner
+        # e.g. User#name(). instead of User#`<refinement>`#name().
+        def addOwner(owner: Symbol): Unit =
+            if not owner.isRoot:
+                if owner.name == tpnme.REFINE_CLASS: addOwner(owner.owner) else: addSymName(b, owner, sb)
+
+        def addOverloadIdx(initSym: Symbol): Unit =
+            # revert from the compiler-generated overload of the signature polymorphic method
+            val sym = initSym.originalSignaturePolymorphic.symbol.orElse(initSym)
+
+            val decls =
+                val decls0 = sym.owner.info.decls.lookupAll(sym.name)
+                if sym.owner.isAllOf(JavaModule): decls0 ++ sym.owner.companionClass.info.decls.lookupAll(sym.name)
+                else: decls0
+            end decls
+
+            val alts =
+                decls.filter(_.isOneOf(Method | Mutable)).toList.reverse.partition(not _.`is`(Synthetic)).toList.flatten
+
+            def find(filter: Symbol => Boolean) =
+                match alts:
+                case notSym :: rest if not filter(notSym):
+                    val idx = rest.indexWhere(filter)
+                    if idx >= 0: b.append("+").append(idx + 1)
+                case _: ()
+            end find
+
+            try:
+                val sig = sym.signature
+                val targetName = sym.targetName
+                find(sym => sym.signature == sig and sym.targetName == targetName)
+            except {{case _:[32mMissingType[0m if ctx.usedBestEffortTasty}}: ()
+            # sym.signature might not exist
+            # this solves tests/best-effort/compiler-semanticdb-crash
+
+        @tailrec def addDescriptor(sym: Symbol): Unit =
+            if sym.`is`(ModuleClass): addDescriptor(sym.sourceModule)
+            elif sym.`is`(TypeParam):
+                b.append("[")
+                addName(b, sym.name)
+                b.append("]")
+            elif sym.`is`(Param):
+                b.append("(")
+                addName(b, sym.name)
+                b.append(")")
+            elif sym.isRoot: b.append(Symbols.RootPackage)
+            elif sym.isEmptyPackage: b.append(Symbols.EmptyPackage)
+            elif sym.isScala2PackageObject: b.append(Symbols.PackageObjectDescriptor)
+            else:
+                addName(b, sym.name)
+                if sym.`is`(Package): b.append("/")
+                elif sym.isType or sym.isAllOf(JavaModule): b.append("#")
+                elif sym.`is`(Method) or (sym.`is`(Mutable) and not sym.`is`(JavaDefined)) and (not sym.`is`(StableRealizable) or sym.isConstructor):
+                    b.append("(")
+                    addOverloadIdx(sym)
+                    b.append(").")
+                else: b.append(".")
+
+        match sb:
+        case Some(sb) if sym.exists and not sym.isGlobal:
+            b.append(Symbols.LocalPrefix).append(sb.localIdx(sym))
+        case _ if sym.exists:
+            addOwner(sym.owner)
+            addDescriptor(sym)
+        case _: ()
+    end addSymName
+
+    def symbolName(sym: Symbol)(using Context): String =
+        val b = StringBuilder(20)
+        addSymName(b, sym, `None`)
+        b.toString

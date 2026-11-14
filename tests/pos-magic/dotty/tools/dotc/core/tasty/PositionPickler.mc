@@ -1,0 +1,126 @@
+# package dotty.tools
+# package dotc
+# package core
+# package tasty
+from dotty.tools.tasty.TastyFormat import SOURCE, PositionsSection
+import dotty.tools.tasty.TastyBuffer
+from TastyBuffer import *
+from ast import *
+import Trees.WithLazyFields
+from util import SourceFile, NoSource
+from core import *
+from Annotations import *
+from Decorators import *
+import collection.mutable
+from util.Spans import *
+import reporting.Message
+
+object PositionPickler:
+    from ast.tpd import *
+
+    # Note: This could be just TreeToAddr => Addr if functions are specialized to value classes.
+    # We use a SAM type to avoid boxing of Addr
+    @FunctionalInterface trait TreeToAddr:
+        def apply(x: untpd.Tree): Addr
+
+    def header(addrDelta: Int, hasStartDelta: Boolean, hasEndDelta: Boolean, hasPoint: Boolean): Int =
+        def toInt(b: Boolean) = if (b): 1 else: 0
+        (addrDelta << 3) | (toInt(hasStartDelta) << 2) | (toInt(hasEndDelta) << 1) | toInt(hasPoint)
+
+    def picklePositions(pickler: TastyPickler, addrOfTree: TreeToAddr, treeAnnots: untpd.MemberDef => List[tpd.Tree], typeAnnots: List[tpd.Tree], source: SourceFile, roots: List[Tree], buf: TastyBuffer = new TastyBuffer(5000), pickledIndices: mutable.BitSet = new mutable.BitSet) =
+        pickler.newSection(PositionsSection, buf)
+
+        def pickleLinesSizes(): Unit =
+            """Pickle the number of lines followed by the size of each line"""
+            val content = source.textContent()
+            # Inlined and simplified version of `count` because this is hot,
+            # and we can't have the optimizer inline the stdlib into the compiler as it may run under a different stdlib.
+            # Note that we start at 1 since #lines = #separators + 1.
+            var lineCount := 1
+            var idx := -1
+            while:
+                idx := content.indexOf("\n", idx + 1)
+                idx != -1
+            : lineCount += 1
+            buf.writeNat(lineCount)
+            var lastIndex := content.indexOf("\n")
+            buf.writeNat(if lastIndex != -1: lastIndex else: content.length)  # size of first line
+            while lastIndex != -1:
+                val nextIndex = content.indexOf("\n", lastIndex + 1)
+                val end = if nextIndex != -1: nextIndex else: content.length
+                buf.writeNat(end - lastIndex - 1)  # size of the next line
+                lastIndex := nextIndex
+
+        pickleLinesSizes()
+        var lastIndex := 0
+        var lastSpan := Span(0, 0)
+
+        def pickleDeltas(index: Int, span: Span) =
+            val addrDelta = index - lastIndex
+            val startDelta = span.start - lastSpan.start
+            val endDelta = span.end - lastSpan.end
+            buf.writeInt(header(addrDelta, startDelta != 0, endDelta != 0, not span.isSynthetic))
+            if (startDelta != 0): buf.writeInt(startDelta)
+            if (endDelta != 0): buf.writeInt(endDelta)
+            if (not span.isSynthetic): buf.writeInt(span.pointDelta)
+            lastIndex := index
+            lastSpan := span
+            pickledIndices.addOne(index)
+            # Note `+=` boxes since it is a generic @inline function in `SetOps`
+            # that forwards to the specialized `addOne` in `BitSet`. Since the
+            # current backend does not implement `@inline` we are missing the
+            # specialization.
+
+        def pickleSource(source: SourceFile): Unit =
+            buf.writeInt(SOURCE)
+            buf.writeInt(pickler.nameBuffer.nameIndex(source.pathRelativeToSourceRoot.toTermName).index)
+
+        def alwaysNeedsPos(x: Positioned) =
+            match x:
+            # initialSpan is inaccurate for trees with lazy field
+
+            # A symbol is created before the corresponding tree is unpickled,
+            # and its position cannot be changed afterwards.
+            # so we cannot use the tree initialSpan to set the symbol position.
+            # Instead, we always pickle the position of definitions.
+
+            # package defs might be split into several Tasty files
+
+            # holes can change source files when filled, which means
+            # they might lose their position
+            case (_: WithLazyFields) | (_: Trees.DefTree[_]) | (_: Trees.PackageDef[_]) | (_: Trees.Hole[_]):
+                True
+            case _: False
+        """True if x's position shouldn't be reconstructed automatically from its initial span"""
+
+        def traverse(x: Any, current: SourceFile): Unit =
+            match x:
+            case (x: untpd.Tree):
+                if (x.span.exists):
+                    val addr = addrOfTree(x)
+                    if (addr != NoAddr):
+                        if (x.source != current):
+                            # we currently do not share trees when unpickling, so if one path to a tree contains
+                            # a source change while another does not, we have to record the position of the tree twice
+                            # in order not to miss the source change. Test case is t3232a.scala.
+                            pickleDeltas(addr.index, x.span)
+                            pickleSource(x.source)
+                        elif (not pickledIndices.contains(addr.index) and (x.span.toSynthetic != x.envelope(x.source) or alwaysNeedsPos(x))):
+                            pickleDeltas(addr.index, x.span)
+                match x:
+                case (x: untpd.MemberDef): traverse(treeAnnots(x), x.source)
+                case _: ()
+                val limit = x.productArity
+                var n := 0
+                while (n < limit):
+                    traverse(x.productElement(n), x.source)
+                    n += 1
+            case y :: ys:
+                traverse(y, current)
+                traverse(ys, current)
+            case _: ()
+
+        for root in roots: traverse(root, NoSource)
+        for annotTree in typeAnnots: traverse(annotTree, NoSource)
+    end picklePositions
+end PositionPickler

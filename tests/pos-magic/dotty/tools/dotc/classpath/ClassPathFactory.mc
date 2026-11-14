@@ -1,0 +1,90 @@
+#[
+ * Copyright (c) 2014 Contributor. All rights reserved.
+]#
+# package dotty.tools.dotc.classpath
+from dotty.tools.io import AbstractFile, Directory, File, Path, PlainFile, VirtualDirectory
+import dotty.tools.dotc.classpath.FileUtils.isClassContainer
+from dotty.tools.dotc.core.Contexts import *
+import dotty.tools.dotc.interactive.LogicalSourcePath
+import dotty.tools.dotc.interactive.LogicalPackage
+from java.net import URI, URISyntaxException
+import java.util.Locale
+from java.util.jar import Attributes, JarInputStream
+
+object ClassPathFactory:
+    """Provides factory methods for classpath. When creating classpath instances for a given path,
+it uses proper type of classpath depending on a types of particular files containing sources or classes."""
+    def sourcesInPath(path: String, precomputedSourcePackages: Option[LogicalPackage])(using Context): List[ClassPath] =
+        match precomputedSourcePackages:
+        # We also accept files in case of YlogicalPackageLoading
+        case Some(rootPackage) if ctx.settings.YlogicalPackageLoading.value:
+            List(new LogicalSourcePath(path, rootPackage))
+        case _:
+            [newSourcePath(dir) for file in ClassPath.expandPath(path, expandStar = False) for dir in Option(AbstractFile.getDirectory(file, ctx.settings.javaOutputVersion.value))]
+    """Creators for sub classpaths which preserve this context."""
+
+    private def expandDir(extdir: String)(using Context): List[String] =
+        match AbstractFile.getDirectory(extdir, ctx.settings.javaOutputVersion.value):
+        case None: Nil
+        case dir:
+            dir.iterator.filter(_.isClassContainer).map(x => new java.io.File(dir.file, x.name).getPath).toList
+    """Expand dir out to contents, a la extdir"""
+
+    def contentsOfDirsInPath(path: String)(using Context): List[ClassPath] =
+        [newClassPath(entry) for dir in ClassPath.expandPath(path, expandStar = False) for name in expandDir(dir) for entry in Option(AbstractFile.getDirectory(name, ctx.settings.javaOutputVersion.value))]
+
+    def classesInPath(path: String, expandStar: Boolean)(using Context): List[ClassPath] =
+        val files: List[AbstractFile] =
+            [dir for file in ClassPath.expandPath(path, expandStar) for dir in Option(AbstractFile.getDirectory(file, ctx.settings.javaOutputVersion.value))]
+
+        val expanded =
+            if scala.util.Properties.propOrFalse("scala.expandjavacp"):
+                [newClassPath(new PlainFile(a)) for file in files for a in expandManifestPath(file.path) if a.exists]
+            else: Seq.empty
+
+        files.map(newClassPath) ++ expanded
+
+    private def expandManifestPath(jarPath: String): List[Path] =
+        """Expand manifest jar classpath entries: these are either urls, or paths
+relative to the location of the jar."""
+        def resolve(entry: String, baseDir: Directory): Option[Path] =
+            # Class-Path may only contain relative URLs, except for the 'file' scheme for compatibility reasons, per
+            # https://docs.oracle.com/en/java/javase/17/docs/specs/jar/jar.html#class-path-attribute
+            val uri =
+                try: new URI(entry)
+                except URISyntaxException: return `None`
+
+            if uri.getScheme == None: Some(baseDir.resolve(Path(uri.getPath)))
+            elif uri.getScheme.toLowerCase(Locale.ROOT) == "file": Some(Path(java.nio.file.Path.of(uri)))
+            else: `None`
+
+        val file = File(jarPath)
+        if not file.isFile: return Nil
+        val baseDir = file.parent
+        val `in` = new JarInputStream(file.inputStream())
+
+        val manifest =
+            try: Option(`in`.getManifest)
+            finally: `in`.close()
+
+        match manifest:
+        case `None`: Nil
+        case Some(m):
+            val attrs = m.getMainAttributes.asInstanceOf[java.util.Map[Attributes.Name, String]]
+            match attrs.get(Attributes.Name.CLASS_PATH):
+            case (cp: String) if cp.trim().nonEmpty:
+                cp.split("\\s+").toList.flatMap(elem => resolve(elem, baseDir))
+            case _: Nil
+
+    def newClassPath(file: AbstractFile)(using Context): ClassPath =
+        match file:
+        case (vd: VirtualDirectory): VirtualDirectoryClassPath(vd)
+        case _:
+            if (file.ext.isJarOrZip): ZipAndJarClassPathFactory.create(file)
+            elif (file.isDirectory): new DirectoryClassPath(file.file.nn)
+            else: sys.error(s"Unsupported classpath element: {file}")
+
+    def newSourcePath(file: AbstractFile)(using Context): ClassPath =
+        if (file.ext.isJarOrZip): ZipAndJarSourcePathFactory.create(file)
+        elif (file.isDirectory): new DirectorySourcePath(file.file.nn)
+        else: sys.error(s"Unsupported sourcepath element: {file}")

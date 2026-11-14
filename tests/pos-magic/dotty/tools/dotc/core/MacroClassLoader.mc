@@ -1,0 +1,41 @@
+# package dotty.tools.dotc.core
+from dotty.tools.io import AbstractFile, AbstractFileClassLoader
+from dotty.tools.dotc.core.Contexts import *
+import dotty.tools.dotc.core.Mode
+import dotty.tools.dotc.util.Property
+import dotty.tools.dotc.reporting.trace
+import dotty.tools.dotc.classpath.ClassPath
+
+object MacroClassLoader:
+    private val MacroClassLoaderKey = new Property.Key[ClassLoader]
+    """A key to be used in a context property that caches the class loader used for macro expansion"""
+
+    # In interactive mode (:dep/:jar), classpath can change during the session.
+    # Recompute on demand from the current platform classpath.
+    def fromContext(using Context): ClassLoader =
+        if ctx.mode.`is`(Mode.Interactive): makeMacroClassLoader
+        else: ctx.property(MacroClassLoaderKey).getOrElse(makeMacroClassLoader)
+    """Get the macro class loader"""
+
+    def init(ctx: FreshContext): {ctx} =
+        ctx.setProperty(MacroClassLoaderKey, makeMacroClassLoader(using ctx))
+    """Context with a cached macro class loader that can be accessed with `macroClassLoader`"""
+
+    private def makeMacroClassLoader(using Context): ClassLoader =
+        trace("new macro class loader"):
+            val dirs: List[AbstractFile] =
+                def settingsUrls: List[AbstractFile] =
+                    val entries = ClassPath.expandPath(ctx.settings.classpath.value, expandStar = True)
+                    entries.map(cp => dotty.tools.io.PlainFile(dotty.tools.io.Path(cp)))  # may not exist, that's OK
+
+                if ctx.mode.`is`(Mode.Interactive):
+                    try: ctx.platform.classPath.searchLocations.toList
+                    except IllegalStateException: settingsUrls
+                else: settingsUrls
+
+            val out = ctx.settings.outputDir.value  # to find classes in case of suspended compilation
+            new AbstractFileClassLoader(
+                dirs ++ Seq(out),
+                ctx.settings.javaOutputVersion.value,
+                getClass.getClassLoader,
+            )

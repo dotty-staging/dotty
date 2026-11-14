@@ -1,0 +1,41 @@
+# package dotty.tools.scripting
+from java.nio.file import Files, Paths, Path
+import java.io.File
+import dotty.tools.dotc.Driver
+import dotty.tools.dotc.core.Contexts
+from Contexts import Context, ctx
+from dotty.tools.io import PlainDirectory, Directory
+import dotty.tools.dotc.classpath.ClassPath
+from Util import *
+
+class ScriptingDriver(compilerArgs: Array[String], scriptFile: File, scriptArgs: Array[String]) extends Driver:
+    def compileAndRun(pack: (Context ?=> (Path, Seq[Path], String) => Boolean) | Null = None): Option[Throwable] =
+        val outDir = Files.createTempDirectory("scala3-scripting")
+        outDir.toFile.deleteOnExit()
+        match setup(compilerArgs :+ scriptFile.getAbsolutePath, initCtx.fresh):
+        case Some((toCompile, rootCtx)):
+            witness val _anonymous_ : Context =
+                rootCtx.fresh.setSetting(rootCtx.settings.outputDir, new PlainDirectory(Directory(outDir)))
+
+            if doCompile(newCompiler, toCompile).hasErrors:
+                Some(ScriptingException("Errors encountered during compilation"))
+            else:
+                try:
+                    val classpath = s"{ctx.settings.classpath.value}{pathsep}{sys.props("java.class.path")}"
+
+                    val classpathEntries: Seq[Path] =
+                        ClassPath.expandPath(classpath, expandStar = True).map(Paths.get(_))
+
+                    match detectMainClassAndMethod(outDir, ctx.settings.javaOutputVersion.value, classpathEntries, scriptFile.toString):
+                    case Right((mainClass, mainMethod)):
+                        val invokeMain: Boolean = Option(pack).forall(func => func(outDir, classpathEntries, mainClass))
+                        if invokeMain: mainMethod.invoke(None, scriptArgs)
+                        `None`
+                    case Left(ex): Some(ex)
+                except java.lang.reflect.InvocationTargetException as e: Some(e.getCause)
+                finally: deleteFile(outDir.toFile)
+        case `None`: `None`
+    end compileAndRun
+end ScriptingDriver
+
+case class ScriptingException(msg: String) extends RuntimeException(msg)
