@@ -772,6 +772,7 @@ extends MagicPrinterComments(sourceComments):
     case Typed(e, tpt) => prefixExpr(e) ~ ": " ~ typ(tpt)
     case tree @ NamedArg(_, arg) => Doc(nameStr(tree) + " = ") ~ elemExpr(arg)
     case Assign(lhs, rhs) => rhsDoc(prefixExpr(lhs), ":=", rhs)
+    case tree @ InfixOp(_, op, _) if op.name.isOpAssignmentName => opAssignDoc(tree)
     case InfixOp(left, op, right) => infixDoc(left, op, right, expr(right))
     case PrefixOp(op, od) =>
       val opText = opStr(op)
@@ -1216,13 +1217,12 @@ extends MagicPrinterComments(sourceComments):
       else Doc("(") ~ noBreaks(elemExpr(tree)) ~ ")"
     case InfixOp(left, op, right) if !inType && op.name == nme.PUREARROW =>
       Doc("(") ~ noBreaks(elemExpr(left)) ~ ", " ~ noBreaks(elemExpr(right)) ~ ")" // `->` is a Magic keyword
+    case tree @ InfixOp(_, op, _) if op.name.isOpAssignmentName => opAssignDoc(tree)
     case InfixOp(left, op, right) =>
       val prec = infixPrec(op.name)
       val rightAssoc = op.name.isRightAssocOperatorName
       val (right1, rightDoc) = rightOperand(right, prec, rightAssoc)
-      if op.name.isOpAssignmentName && !rightDoc.isSingleLine then
-        untranslatable(tree) // `x += e` takes an Expr, which cannot be a suite
-      else infixDoc(operand(left, prec, isLeft = true, rightAssoc), op, right1, rightDoc)
+      infixDoc(operand(left, prec, isLeft = true, rightAssoc), op, right1, rightDoc)
     case PrefixOp(_, od) => notDoc(od)
     case PostfixOp(od, op) =>
       if inType && op.name.toTermName == nme.raw.STAR then Doc("*") ~ prefixExpr(od) // repeated parameter type
@@ -1316,6 +1316,37 @@ extends MagicPrinterComments(sourceComments):
         val doc = expr(right)
         if (right1 eq right) || canBeSuite && !doc.isSingleLine then (right, doc)
         else (right1, expr(right1))
+
+  /** The op-assignment `left op right`. As in Scala, op-assignments nest to the
+   *  left, and their operands are TestExprs. A right operand that is not a TestExpr
+   *  goes in parentheses, or, if it spans several lines, is printed as
+   *
+   *      x += locally:
+   *          ...
+   */
+  private def opAssignDoc(tree: InfixOp): Doc =
+    val InfixOp(left, op, right) = tree
+    def isTestExpr(t: Tree) = operandPrec(t) > LowestPrec
+    def isOpAssign(t: Tree) = t match
+      case InfixOp(_, op, _) => op.name.isOpAssignmentName
+      case _ => false
+    val left1 =
+      if !fromScala || isTestExpr(left) || isOpAssign(left) then left
+      else Parens(left)(using left.source)
+    val prefix = prefixExpr(left1) ~ s" ${opStr(op)} "
+    if !fromScala then prefix ~ expr(right)
+    else
+      val right1 = right match
+        case Parens(t) if !isAscription(t) => t
+        case Block(Nil, t) => t
+        case _ => right
+      val rightDoc = expr(right1)
+      if isTestExpr(right1) then prefix ~ rightDoc
+      else right1 match
+        case Match(EmptyTree, _) => untranslatable(tree)
+        case _ if rightDoc.isSingleLine && !isBlockLike(right1) =>
+          prefix ~ "(" ~ rightDoc ~ ")"
+        case _ => prefix ~ Doc("locally:").block(blockDoc(right1))
 
   /** Is `tree` printed with a colon inside parentheses? */
   private def isAscription(tree: Tree): Boolean = tree match

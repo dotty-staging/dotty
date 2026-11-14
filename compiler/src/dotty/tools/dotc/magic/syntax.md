@@ -146,7 +146,7 @@ Type1             ::=  FunType
                     |  InfixType
 FunType           ::=  ParamsOfFunType (Arrow | ContextArrow) Type
                     |  TypeParams '->' Type
-MatchType         ::=  'match' InfixType ':' TypeCaseClause { TypeCaseClause }
+MatchType         ::=  'match' InfixType ':' TypeCaseClause {[nl] TypeCaseClause}
 TypeCaseClause    ::=  ‘case’ (InfixType | ‘_’) ':' Type
 InfixType         ::=  CapType
                     |  InfixTypeArg op InfixTypeArg {op InfixTypeArg}
@@ -205,7 +205,7 @@ Conditional       ::=  SuiteExpr Suite [ElsePart]
 ElsePart          ::=  ['else' Suite | ('elif' | 'else' 'if') Conditional]
 Except            ::=  'except' [InfixType ['as' id]] Suite
 MatchExpr         ::=  'match' SuiteExpr ':' CaseClauses
-CaseClauses       ::=  CaseClause { CaseClause }
+CaseClauses       ::=  CaseClause {[nl] CaseClause}
 CaseClause        ::=  ‘case’ Pattern [Guard] (Suite | 'if' MatchExpr)
 Guard             ::=  'if' OrExpr
 Assignee          ::=  [SimpleExpr '.'] id
@@ -364,7 +364,7 @@ ValDef            ::=  BoundName [‘:’ Type] ‘=’ Expr
                     |  SinglePattern ‘=’ Expr
 VarDef            ::=  BoundName [‘:’ Type] ‘:=’ Expr
                     |  SinglePattern ‘:=’ Expr
-DefDef            ::=  id {DefParamClause} DefDefResult
+DefDef            ::=  id {[nl] DefParamClause} DefDefResult
 DefDefResult      ::=  [‘:’ Type] ‘=’ Expr
                     |  ':' INDENT Block DEDENT
 TypeDef           ::=  id [TypeParams | '^'] TypeAndCtxBounds [‘=’ Type]
@@ -374,7 +374,7 @@ EnumDef           ::=  id ClassConstr InheritClauses EnumBody
 
 SimpleValDef      ::=  BoundName '=' Expr
 
-ClassConstr       ::=  [TypeParams] {Annotation} [AccessModifier] {ClsParams}
+ClassConstr       ::=  [TypeParams] {Annotation} [AccessModifier] {[nl] ClsParams}
 
 Template          ::=  InheritClauses [TemplateBody]
 InheritClauses    ::=  [‘extends’ {ConstrApp}_',']
@@ -393,12 +393,12 @@ CommonStat        ::=  Import
                     |  SimpleValDef
                     |  Expr
 BlockStat         ::=  CommonStat
-                    |  {Annotation [nl]} {LocalModifier} Def
+                    |  {Annotation [nl]} {LocalModifier [nl]}  Def
                     |  'if' Check
                     |  'break'
                     |  'continue'
 TemplateStat      ::=  CommonStat
-                    |  {Annotation [nl]} {Modifier} (Def | Dcl)
+                    |  {Annotation [nl]} {Modifier[nl]} (Def | Dcl)
                     |  Export
                     |  'val' SelfDef
 SelfDef           ::=  'self' ':' Type
@@ -416,14 +416,14 @@ Check             ::=  SuiteExpr ElsePart
 Extension         ::=  ‘extension’ [TypeParams] {UsingParams}
                        ‘(’ DefParam ‘)’ {UsingParams} ExtMethods
 ExtMethods        ::=  ExtMethod | ':' INDENT {ExtMethod}_semi DEDENT
-ExtMethod         ::=  {Annotation [nl]} {Modifier} ‘def’ (DefDef | DefDcl)
+ExtMethod         ::=  {Annotation [nl]} {Modifier [nl]} ‘def’ (DefDef | DefDcl)
                        [nl EndMarker | semi TrailingDocString]
                     |  Export
 EndMarker         ::=  ‘end’ id             # on its own line
 TrailingDocstring ::=  stringLiteral
 
 EnumStat          ::=  TemplateStat
-                    |  {Annotation [nl]} {Modifier} EnumCase
+                    |  {Annotation [nl]} {Modifier [nl]} EnumCase
 EnumCase          ::=  ‘case’ id ClassConstr [‘extends’ {ConstrApp}_',']
                     |  'case' {id}_','
 ```
