@@ -14,7 +14,7 @@ enum FileExtension(val toLowerCase: String):
     case Empty extends FileExtension("")
 
     private case External(override toLowerCase: String) extends FileExtension(toLowerCase)
-    """Fallback extension"""
+    """ Fallback extension"""
 
     # The comparisons below use `eq` rather than `==`: all the compared cases are
     # singletons without `equals` overrides, and the only equals-overriding case
@@ -22,51 +22,51 @@ enum FileExtension(val toLowerCase: String):
     # `eq` avoids the virtual `equals` dispatch on this very hot path.
 
     def isEmpty: Boolean = self `eq` Empty
-    """represents an empty file extension."""
+    """ represents an empty file extension."""
 
     val withDot: String = "." + toLowerCase
-    """the full extension including a leading dot"""
+    """ the full extension including a leading dot"""
 
     override def toString: String = toLowerCase
 
     def isTasty = self `eq` Tasty
-    """represents `".tasty"`"""
+    """ represents `".tasty"`"""
 
     def isBetasty = self `eq` Betasty
-    """represents `".betasty"`"""
+    """ represents `".betasty"`"""
 
     def isClass = self `eq` Class
-    """represents `".class"`"""
+    """ represents `".class"`"""
 
     def isSig = self `eq` Sig
-    """represents `".sig"`, a class signature in the JDK's `ct.sym`"""
+    """ represents `".sig"`, a class signature in the JDK's `ct.sym`"""
 
     def isScala = self `eq` Scala
-    """represents `".scala"`"""
+    """ represents `".scala"`"""
 
     def isScalaScript = self `eq` ScalaScript
-    """represents `".sc"`"""
+    """ represents `".sc"`"""
 
     def isJava = self `eq` Java
-    """represents `".java"`"""
+    """ represents `".java"`"""
 
     def isMagic = self `eq` Magic
-    """represents `".mc"`"""
+    """ represents `".mc"`"""
 
     def isJar: Boolean = self `eq` Jar
-    """represents `".jar"`"""
+    """ represents `".jar"`"""
 
     def isZip: Boolean = self `eq` Zip
-    """represents `".zip"`"""
+    """ represents `".zip"`"""
 
     def isJarOrZip: Boolean = isJar or isZip
-    """represents `".jar"` or `".zip"`"""
+    """ represents `".jar"` or `".zip"`"""
 
     def isSourceExtension: Boolean = isScala or isJava
-    """represents `".scala"` or `".java"`"""
+    """ represents `".scala"` or `".java"`"""
 
     def isScalaBinary: Boolean = isClass or isTasty
-    """represents `".class"` or `".tasty"`"""
+    """ represents `".class"` or `".tasty"`"""
 
 object FileExtension:
     # this will be optimised to a single hashcode + equality check, and then fallback to slowLookup,
@@ -89,15 +89,15 @@ object FileExtension:
     # slower than initialLookup, keep in sync with initialLookup
     private def slowLookup(s: String): FileExtension =
         if s.equalsIgnoreCase("tasty"): Tasty
-        elif s.equalsIgnoreCase("class"): Class
-        elif s.equalsIgnoreCase("sig"): Sig
-        elif s.equalsIgnoreCase("jar"): Jar
-        elif s.equalsIgnoreCase("scala"): Scala
-        elif s.equalsIgnoreCase("sc"): ScalaScript
-        elif s.equalsIgnoreCase("java"): Java
-        elif s.equalsIgnoreCase("zip"): Zip
-        elif s.equalsIgnoreCase("inc"): Inc
-        elif s.equalsIgnoreCase("betasty"): Betasty
+        else if s.equalsIgnoreCase("class"): Class
+        else if s.equalsIgnoreCase("sig"): Sig
+        else if s.equalsIgnoreCase("jar"): Jar
+        else if s.equalsIgnoreCase("scala"): Scala
+        else if s.equalsIgnoreCase("sc"): ScalaScript
+        else if s.equalsIgnoreCase("java"): Java
+        else if s.equalsIgnoreCase("zip"): Zip
+        else if s.equalsIgnoreCase("inc"): Inc
+        else if s.equalsIgnoreCase("betasty"): Betasty
         else: External(s)
 
     def `from`(s: String): FileExtension = if s.isEmpty: Empty else: initialLookup(s)

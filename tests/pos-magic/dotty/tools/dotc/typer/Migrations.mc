@@ -24,28 +24,30 @@ import dotty.tools.dotc.rewrites.Rewrites.ActionPatch
 import dotty.tools.dotc.util.SourcePosition
 
 trait Migrations:
-    """A utility trait containing source-dependent deprecation messages
-and migrations."""
+    """ A utility trait containing source-dependent deprecation messages
+        and migrations.
+    """
     val self: Typer
     from tpd import *
 
     inline def migrate[T](inline migration: T): T =
-        """Run `migration`, asserting we are in the proper Typer (not a ReTyper)"""
+        """ Run `migration`, asserting we are in the proper Typer (not a ReTyper)"""
         assert(not self.isInstanceOf[ReTyper])
         migration
 
     inline def migrate(inline migration: Unit): Unit = if not self.isInstanceOf[ReTyper]: migration
-    """Run `migration`, provided we are in the proper Typer (not a ReTyper)"""
+    """ Run `migration`, provided we are in the proper Typer (not a ReTyper)"""
 
     def kindProjectorQMark(tree: untpd.TypeDef, sym: Symbol)(using Context): Unit =
+        """ Flag & migrate `?` used as a higher-kinded type parameter
+            Warning in 3.0-migration, error from 3.0
+        """
         if tree.name `eq` tpnme.? :
             val addendum =
                 if sym.owner.`is`(TypeParam): ", use `_` to denote a higher-kinded type parameter" else: ""
 
             val namePos = tree.sourcePos.withSpan(tree.nameSpan)
             report.errorOrMigrationWarning(em"`?` is not a valid type name{addendum}", namePos, mv.Scala2to3)
-    """Flag & migrate `?` used as a higher-kinded type parameter
-Warning in 3.0-migration, error from 3.0"""
 
     def typedAsFunction(tree: untpd.PostfixOp, pt: Type)(using Context): Tree =
         val untpd.PostfixOp(qual, Ident(nme.WILDCARD)) = (tree: @unchecked)
@@ -90,8 +92,9 @@ Warning in 3.0-migration, error from 3.0"""
         res
 
     def contextBoundParams(tree: Tree, tp: Type, pt: FunProto)(using Context): Unit =
-        """Flag & migrate explicit normal arguments to parameters coming from context bounds
-Warning in 3.4, error in 3.5, rewrite in 3.5-migration."""
+        """ Flag & migrate explicit normal arguments to parameters coming from context bounds
+            Warning in 3.4, error in 3.5, rewrite in 3.5-migration.
+        """
         val mversion = mv.ExplicitContextBoundArgument
 
         def isContextBoundParams =
@@ -116,7 +119,7 @@ Warning in 3.4, error in 3.5, rewrite in 3.5-migration."""
     end contextBoundParams
 
     def implicitParams(tree: Tree, tp: MethodOrPoly, pt: FunProto)(using Context): Unit =
-        """Report implicit parameter lists and rewrite implicit parameter list to contextual params"""
+        """ Report implicit parameter lists and rewrite implicit parameter list to contextual params"""
         val mversion = mv.ImplicitParamsWithoutUsing
         if tp.companion == ImplicitMethodType and pt.applyKind != ApplyKind.Using and pt.args.nonEmpty and pt.args.head.span.exists:
             # The application can only be rewritten if it uses parentheses syntax.
@@ -184,27 +187,29 @@ Warning in 3.4, error in 3.5, rewrite in 3.5-migration."""
                 patchImplicitParams(tree, pt)
 
     object AppToMain:
-        """Under `-Yapp-to-main`, rewrite `object Foo extends App { body }` into an object
-with an explicit `main` method, dropping the deprecated `scala.App` parent
-(see issue #559).
+        """ Under `-Yapp-to-main`, rewrite `object Foo extends App { body }` into an object
+            with an explicit `main` method, dropping the deprecated `scala.App` parent
+            (see issue #559).
 
-The rewrite preserves a leading run of member definitions as object members and
-wraps the trailing executable statements into `main`, keeping the brace vs.
-braceless style of the source. This is safe because such members keep their
-visibility and their initialization order is unchanged (object initialization
-still runs them, in source order, before `main`).
+            The rewrite preserves a leading run of member definitions as object members and
+            wraps the trailing executable statements into `main`, keeping the brace vs.
+            braceless style of the source. This is safe because such members keep their
+            visibility and their initialization order is unchanged (object initialization
+            still runs them, in source order, before `main`).
 
-Anything that cannot be rewritten safely is left untouched and reported with a
-diagnostic pointing at `@main`, so the user knows why it was skipped. This
-covers definitions that only inherit `App`/`DelayedInit` indirectly, a `class`,
-`App` mixed with other parents, a self type, a body that uses `App`-specific
-API such as `executionStart`, member definitions interleaved with statements,
-an unsupported single-line body, and overlap with another active rewrite."""
+            Anything that cannot be rewritten safely is left untouched and reported with a
+            diagnostic pointing at `@main`, so the user knows why it was skipped. This
+            covers definitions that only inherit `App`/`DelayedInit` indirectly, a `class`,
+            `App` mixed with other parents, a self type, a body that uses `App`-specific
+            API such as `executionStart`, member definitions interleaved with statements,
+            an unsupported single-line body, and overlap with another active rewrite.
+        """
         private val mainHeader = "def main(args: Array[String]): Unit ="
 
         def rewrite(cdef: untpd.TypeDef, impl: untpd.Template, typedImpl: tpd.Template, cls: ClassSymbol)(using Context): Unit =
-            """@param impl       the untyped template, used for the parent list and self type
-@param typedImpl  the typed template, used for the body split and semantic checks"""
+            """ @param impl       the untyped template, used for the parent list and self type
+                @param typedImpl  the typed template, used for the body split and semantic checks
+            """
             if not ctx.settings.YappToMain.value: return
             # Candidates are everything inheriting the deprecated `App`/`DelayedInit`,
             # so that even indirect inheritance is surfaced; only a direct `App` parent
@@ -234,9 +239,9 @@ an unsupported single-line body, and overlap with another active rewrite."""
             # includes the synthesized superclass (`Object`, as `App` is a trait), so it
             # cannot tell a sole `App` parent from `App with X`.
             if appParent.isEmpty: cannot("only an `object` that directly extends `App` can be rewritten")
-            elif not cls.`is`(ModuleClass): cannot("only an `object` can be rewritten")
-            elif typedImpl._self_.name != nme.WILDCARD: cannot("it declares a self type")
-            elif impl.parents.lengthIs != 1: cannot("`App` is mixed with other parents")
+            else if not cls.`is`(ModuleClass): cannot("only an `object` can be rewritten")
+            else if typedImpl._self_.name != nme.WILDCARD: cannot("it declares a self type")
+            else if impl.parents.lengthIs != 1: cannot("`App` is mixed with other parents")
             else:
                 # Keep only the user-written statements: an empty `{}` desugars to a spanless
                 # synthetic `()`, and an inline def appends a synthetic accessor to the body;
@@ -258,21 +263,22 @@ an unsupported single-line body, and overlap with another active rewrite."""
                 if rest.exists(isTemplateMember):
                     cannot:
                         "its definitions, imports or exports are interleaved with statements, which would change their meaning"
-                elif leadingDefs.exists(d => usesAppMember(d, allowArgs = False) or overridesAppApi(d)):
+                else if leadingDefs.exists(d => usesAppMember(d, allowArgs = False) or overridesAppApi(d)):
                     cannot:
                         "a member it keeps uses or overrides `App`-specific API such as `args`, `delayedInit` or `executionStart`"
-                elif rest.exists(usesAppMember(_, allowArgs = True)):
+                else if rest.exists(usesAppMember(_, allowArgs = True)):
                     cannot("its body uses `App`-specific API such as `executionStart`")
-                elif stmts.nonEmpty and rest.isEmpty: cannot("its body has no statements to run in `main`")
+                else if stmts.nonEmpty and rest.isEmpty: cannot("its body has no statements to run in `main`")
                 else:
                     # `rest` is the statements to wrap (empty only when the whole body is empty).
                     wrapIntoMain(cdef, appParent.get, rest).foreach(cannot)
 
         private def usesAppMember(tree: tpd.Tree, allowArgs: Boolean)(using Context): Boolean =
-            """Does `tree` reference an inherited `App` member that would no longer be
-available after the rewrite? When `allowArgs` is set, an unqualified `args`
-reference is exempt because statements moved into `main` see it as a parameter.
-Preserved members stay outside `main`, so for them `allowArgs` must be false."""
+            """ Does `tree` reference an inherited `App` member that would no longer be
+                available after the rewrite? When `allowArgs` is set, an unqualified `args`
+                reference is exempt because statements moved into `main` see it as a parameter.
+                Preserved members stay outside `main`, so for them `allowArgs` must be false.
+            """
             def isAppMember(sym: Symbol) = sym.exists and sym.maybeOwner == defn.AppClass
             tree.existsSubTree:
                 case (id: tpd.Ident): isAppMember(id.symbol) and not (allowArgs and id.symbol.name == nme.args)
@@ -280,16 +286,18 @@ Preserved members stay outside `main`, so for them `allowArgs` must be false."""
                 case _: False
 
         private def overridesAppApi(tree: tpd.Tree)(using Context): Boolean =
-            """Does `tree`'s symbol override or implement a member of `App`/`DelayedInit`?
-Keeping such a member would leave an `override` of a parent the rewrite drops."""
+            """ Does `tree`'s symbol override or implement a member of `App`/`DelayedInit`?
+                Keeping such a member would leave an `override` of a parent the rewrite drops.
+            """
             val sym = tree.symbol
             sym.exists
             and sym.allOverriddenSymbols.exists(ov => ov.owner == defn.AppClass or ov.owner == defn.DelayedInitClass)
 
         private def wrapIntoMain(cdef: untpd.TypeDef, appParent: tpd.Tree, stmts: List[tpd.Tree])(using Context): Option[String] =
-            """Emit the patches that wrap `stmts` into a `main` method, dropping `extends App`.
-Returns `None` on success or `Some(reason)` if the source layout is not
-supported, so the caller can report it instead of silently doing nothing."""
+            """ Emit the patches that wrap `stmts` into a `main` method, dropping `extends App`.
+                Returns `None` on success or `Some(reason)` if the source layout is not
+                supported, so the caller can report it instead of silently doing nothing.
+            """
             val src = ctx.source
             val content = src.textContent()
             val appStart = appParent.span.start
@@ -385,7 +393,7 @@ supported, so the caller can report it instead of silently doing nothing."""
                 while close < content.length and content(close) != "}": close += 1
                 if close >= content.length or src.offsetToLine(close) <= lastStmtLine:
                     Some("its closing brace is not on its own line")
-                elif conflicts(close + 1): Some(conflictReason)
+                else if conflicts(close + 1): Some(conflictReason)
                 else:
                     patch(Span(delStart, appEnd), "")
                     patch(Span(src.startOfLine(firstStmt)), s"{bodyIndent}{mainHeader} {{\n  ")

@@ -14,58 +14,59 @@ from dotty.tools.dotc.core.Phases import *
 import dotty.tools.dotc.report
 
 private class ExtractExpression(config: ExpressionCompilerConfig, expressionStore: ExpressionStore) extends MacroTransform, DenotTransformer:
-    """ This phase extracts the typed expression from the source tree, transforms it and places it
- in the evaluate method of the Expression class.
+    """This phase extracts the typed expression from the source tree, transforms it and places it
+       in the evaluate method of the Expression class.
 
- Before:
-   package example:
-     class A:
-       def m: T =
-         val expression =
-           println("")
-           typed_expr
-         body
+       Before:
+         package example:
+           class A:
+             def m: T =
+               val expression =
+                 println("")
+                 typed_expr
+               body
 
-     class Expression(thisObject: Any, names: Array[String], values: Array[Any]):
-       def evaluate(): Any = ()
+           class Expression(thisObject: Any, names: Array[String], values: Array[Any]):
+             def evaluate(): Any = ()
 
- After:
-   package example:
-     class A:
-       def m: T = body
+       After:
+         package example:
+           class A:
+             def m: T = body
 
-     class Expression(thisObject: Any, names: Array[String], values: Array[Any]):
-       def evaluate(): Any =
-{
-           transformed_expr
-         }
+           class Expression(thisObject: Any, names: Array[String], values: Array[Any]):
+             def evaluate(): Any =
+       {
+                 transformed_expr
+               }
 
- Every access to a local variable, or an inaccessible member is transformed into a temporary reflectEval call.
- A ReflectEvalStrategy is attached to each reflectEval call to describe what should be evaluated and how.
- When printing trees for debugging, the ReflectEvalStrategy appears as a String literal argument.
+       Every access to a local variable, or an inaccessible member is transformed into a temporary reflectEval call.
+       A ReflectEvalStrategy is attached to each reflectEval call to describe what should be evaluated and how.
+       When printing trees for debugging, the ReflectEvalStrategy appears as a String literal argument.
 
- Examples:
+       Examples:
 
- 1. Get local variable `a`:
-      reflectEval(null, "ReflectEvalStrategy.LocalValue(a)", [])
+       1. Get local variable `a`:
+            reflectEval(null, "ReflectEvalStrategy.LocalValue(a)", [])
 
- 2. Call private method `a.m(x1, x2)`:
-      reflectEval(a, "ReflectEvalStrategy.MethodCall(m)", [x1, x2])
+       2. Call private method `a.m(x1, x2)`:
+            reflectEval(a, "ReflectEvalStrategy.MethodCall(m)", [x1, x2])
 
- 3. Set private field `a.b = c`:
-      reflectEval(a, "ReflectEvalStrategy.FieldAssign(b)", [c])
+       3. Set private field `a.b = c`:
+            reflectEval(a, "ReflectEvalStrategy.FieldAssign(b)", [c])
 
- etc"""
+       etc
+    """
     override def phaseName: String = ExtractExpression.name
 
     override def transform(ref: SingleDenotation)(using Context): SingleDenotation =
+        """ Update the owner of the symbols inserted into `evaluate`."""
         match ref:
         case (ref: SymDenotation) if isExpressionVal(ref.symbol.maybeOwner):
             # update owner of the symDenotation, e.g. local vals
             # that are extracted out of the expression val to the evaluate method
             ref.copySymDenotation(owner = config.evaluateMethod)
         case _: ref
-    """Update the owner of the symbols inserted into `evaluate`."""
 
     override def transformPhase(using Context): Phase = self.next
 
@@ -309,10 +310,11 @@ private class ExtractExpression(config: ExpressionCompilerConfig, expressionStor
         not symbol.`is`(Method) and symbol.isLocalToBlock
 
     private def isAccessibleMember(tree: Tree)(using Context): Boolean =
-        """Check if a term is accessible from the expression class.
-At this phase, there is no need test privateWithin, as it will no longer be checked.
-This eliminates the need to use reflection to evaluate privateWithin members,
-which would otherwise degrade performances."""
+        """ Check if a term is accessible from the expression class.
+            At this phase, there is no need test privateWithin, as it will no longer be checked.
+            This eliminates the need to use reflection to evaluate privateWithin members,
+            which would otherwise degrade performances.
+        """
         val symbol = tree.symbol
         symbol.owner.isType and not symbol.`is`(Private) and not symbol.`is`(Protected)
         and isTypeAccessible(widenDealiasQualifierType(tree))

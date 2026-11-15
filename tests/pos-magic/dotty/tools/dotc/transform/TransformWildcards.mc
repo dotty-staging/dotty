@@ -6,9 +6,10 @@ from core.Contexts import *
 import ast.tpd
 
 class TransformWildcards extends MiniPhase, IdentityDenotTransformer:
-    """This phase transforms wildcards in valdefs with their default value.
-In particular for every valdef that is declared:
-  `val x : T = _` to `val x : T = <zero of T>`"""
+    """ This phase transforms wildcards in valdefs with their default value.
+        In particular for every valdef that is declared:
+          `val x : T = _` to `val x : T = <zero of T>`
+    """
     from tpd import *
     override def phaseName: String = TransformWildcards.name
     override def description: String = TransformWildcards.description

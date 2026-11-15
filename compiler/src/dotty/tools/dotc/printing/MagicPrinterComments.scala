@@ -99,6 +99,14 @@ private[printing] trait MagicPrinterComments(sourceComments: List[Comment])(usin
       i >= 0 && comments(i).span.end <= tree.span.start && !sharesLineWithCode(comments(i))
     }
 
+  /** The column of `offset` in the source of the comments */
+  protected def sourceColumn(offset: Int): Int = commentSource.column(offset)
+
+  /** Is `comment` a docstring in triple quotes? */
+  protected def isTripleQuoted(comment: Comment): Boolean =
+    comment.span.exists && commentSource.exists
+    && commentSource.textContent.startsWith("\"\"\"", comment.span.start)
+
   /** `doc`, the original source text of `tree`, as a node that drops the comments
    *  inside `tree`, since they are part of the text.
    */

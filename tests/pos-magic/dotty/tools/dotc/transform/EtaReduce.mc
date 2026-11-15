@@ -11,23 +11,24 @@ import StdNames.nme
 import NameKinds.AdaptedClosureName
 
 class EtaReduce extends MiniPhase:
-    """Rewrite `(x1, ... xN) => f(x1, ... xN)` for N >= 0 to `f`,
-provided `f` is a pure path of function type.
+    """ Rewrite `(x1, ... xN) => f(x1, ... xN)` for N >= 0 to `f`,
+        provided `f` is a pure path of function type.
 
-This optimization is crucial for context functions. The compiler
-produces a contextual closure around values passed as arguments
-where a context function is expected, unless that value has the
-syntactic form of a context function literal.
+        This optimization is crucial for context functions. The compiler
+        produces a contextual closure around values passed as arguments
+        where a context function is expected, unless that value has the
+        syntactic form of a context function literal.
 
-Also handle variants of eta-expansions where
- - result f.apply(X_1,...,X_n) is subject to a synthetic cast, or
- - the application uses a specialized apply method, or
- - the closure is adapted (see Erasure#adaptClosure)
+        Also handle variants of eta-expansions where
+         - result f.apply(X_1,...,X_n) is subject to a synthetic cast, or
+         - the application uses a specialized apply method, or
+         - the closure is adapted (see Erasure#adaptClosure)
 
-Without this phase, when a contextual function is passed as an argument to a
-recursive function, that would have the unfortunate effect of a linear growth
-in transient thunks of identical type wrapped around each other, leading
-to performance degradation, and in some cases, stack overflows."""
+        Without this phase, when a contextual function is passed as an argument to a
+        recursive function, that would have the unfortunate effect of a linear growth
+        in transient thunks of identical type wrapped around each other, leading
+        to performance degradation, and in some cases, stack overflows.
+    """
     from ast.tpd import *
     override def phaseName: String = EtaReduce.name
     override def description: String = EtaReduce.description

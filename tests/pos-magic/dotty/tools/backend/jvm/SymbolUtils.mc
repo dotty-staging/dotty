@@ -25,21 +25,25 @@ object SymbolUtils:
     witness object symExtensions extends AnyRef:
         extension (sym: Symbol):
             private def isStaticModuleField(using Context): Boolean =
+                """ Fields of static modules will be static at backend
+
+                    Note that lazy val encoding assumes bitmap fields are non-static.
+                    See also `genPlainClass` in `BCodeSkelBuilder.scala`.
+
+                    TODO: remove the special handing of `LazyBitMapName` once we swtich to
+                          the new lazy val encoding: https://github.com/scala/scala3/issues/7140
+                """
                 sym.owner.isStaticModuleClass and sym.isField and not sym.name.`is`(LazyBitMapName)
                 and not sym.name.`is`(LazyLocalName)
-            """Fields of static modules will be static at backend
-
-Note that lazy val encoding assumes bitmap fields are non-static.
-See also `genPlainClass` in `BCodeSkelBuilder.scala`.
-
-TODO: remove the special handing of `LazyBitMapName` once we swtich to
-      the new lazy val encoding: https://github.com/scala/scala3/issues/7140"""
 
             def isStaticMember(using Context): Boolean =
                 # guard against no symbol cause this code is executed to select which call type(static\dynamic) to use to call array.clone
                 (sym `ne` NoSymbol) and (sym.`is`(JavaStatic) or sym.isScalaStatic or sym.isStaticModuleField)
 
             def isStaticModuleClass(using Context): Boolean =
+                """True for module classes of modules that are top-level or owned only by objects. Module classes
+                   for such objects will get a MODULE$ flag and a corresponding static initializer.
+                """
                 sym.`is`(Module) and:
                     # scalac uses atPickling here
                     # this would not work if modules are created after pickling
@@ -47,8 +51,6 @@ TODO: remove the special handing of `LazyBitMapName` once we swtich to
                     val original = toDenot(sym).initial
                     val validity = original.validFor
                     atPhase(validity.lastPhaseId)(toDenot(sym).isStatic)
-            """True for module classes of modules that are top-level or owned only by objects. Module classes
-for such objects will get a MODULE$ flag and a corresponding static initializer."""
 
             def originalLexicallyEnclosingClass(using Context): Symbol =
                 # used to populate the EnclosingMethod attribute.
@@ -61,4 +63,5 @@ for such objects will get a MODULE$ flag and a corresponding static initializer.
             def isTopLevelModuleClass(using Context): Boolean =
                 sym.`is`(ModuleClass) and atPhase(flattenPhase)(toDenot(sym).owner.`is`(PackageClass))
             """True for module classes of package level objects. The backend will generate a mirror class for
-such objects."""
+               such objects.
+            """

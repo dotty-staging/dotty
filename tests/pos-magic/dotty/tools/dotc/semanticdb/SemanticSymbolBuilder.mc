@@ -20,10 +20,10 @@ private[semanticdb] class SemanticSymbolBuilder:
     private var nextLocalIdx: Int := 0
 
     private val locals = mutable.Map.empty[Symbol, Int]
-    """The index of a local symbol"""
+    """ The index of a local symbol"""
 
     private val symsAtOffset = mutable.Map.empty[Int, Set[Symbol]].withDefault(_ => Set.empty[Symbol])
-    """The local symbol(s) starting at given offset"""
+    """ The local symbol(s) starting at given offset"""
 
     def symbolName(sym: Symbol)(using Context): String =
         val b = StringBuilder(20)
@@ -68,8 +68,9 @@ private[semanticdb] class SemanticSymbolBuilder:
         b.append(Symbols.LocalPrefix).append(idx)
 
     private def localIdx(sym: Symbol)(using Context): Int =
-        """The index of local symbol `sym`. Symbols with the same name and
-the same starting position have the same index."""
+        """ The index of local symbol `sym`. Symbols with the same name and
+           the same starting position have the same index.
+        """
         val startPos =
             # assert(sym.span.exists, s"$sym should have a span")
             if sym.span.exists: Some(sym.span.start) else: `None`
@@ -100,8 +101,8 @@ private[semanticdb] object SemanticSymbolBuilder:
 
         def loop(s: String): List[Symbol] =
             if not s.isSymbol or s.isRootPackage: RootPackage :: Nil
-            elif s.isEmptyPackage: EmptyPackageVal :: Nil
-            elif s.isPackage:
+            else if s.isEmptyPackage: EmptyPackageVal :: Nil
+            else if s.isPackage:
                 try:
                     val pkg = s.split("/").map(stripBackticks).mkString(".")
                     requiredPackage(pkg) :: Nil
@@ -131,12 +132,12 @@ private[semanticdb] object SemanticSymbolBuilder:
                              *      def inc = i + 1
                             ]#
                             if typeSym.`is`(JavaDefined): typeSym :: owner.info.decl(termName(value)).symbol :: Nil
-                            elif typeSym == NoSymbol: owner.info.member(typeName(value)).symbol :: Nil
+                            else if typeSym == NoSymbol: owner.info.member(typeName(value)).symbol :: Nil
                             else: typeSym :: Nil
                         case Descriptor.Term(value):
                             val outSymbol = owner.info.decl(termName(value)).symbol
                             if outSymbol.exists: outSymbol :: Nil
-                            elif owner.`is`(Package):
+                            else if owner.`is`(Package):
                                 # Fallback for type companion objects,
                                 # e.g.
                                 # ```File.scala
@@ -176,7 +177,7 @@ private[semanticdb] object SemanticSymbolBuilder:
         if str.isJavaIdent: b.append(str) else: b.append("`").append(str).append("`")
 
     private def addSymName(b: StringBuilder, sym: Symbol, sb: Option[SemanticSymbolBuilder])(using Context): Unit =
-        """Add semanticdb name of the given symbol to string builder"""
+        """ Add semanticdb name of the given symbol to string builder"""
         def addOwner(owner: Symbol): Unit =
             if not owner.isRoot:
                 # Skip synthetic refinement class so refinement members get the type alias as owner
@@ -214,22 +215,22 @@ private[semanticdb] object SemanticSymbolBuilder:
 
         @tailrec def addDescriptor(sym: Symbol): Unit =
             if sym.`is`(ModuleClass): addDescriptor(sym.sourceModule)
-            elif sym.`is`(TypeParam):
+            else if sym.`is`(TypeParam):
                 b.append("[")
                 addName(b, sym.name)
                 b.append("]")
-            elif sym.`is`(Param):
+            else if sym.`is`(Param):
                 b.append("(")
                 addName(b, sym.name)
                 b.append(")")
-            elif sym.isRoot: b.append(Symbols.RootPackage)
-            elif sym.isEmptyPackage: b.append(Symbols.EmptyPackage)
-            elif sym.isScala2PackageObject: b.append(Symbols.PackageObjectDescriptor)
+            else if sym.isRoot: b.append(Symbols.RootPackage)
+            else if sym.isEmptyPackage: b.append(Symbols.EmptyPackage)
+            else if sym.isScala2PackageObject: b.append(Symbols.PackageObjectDescriptor)
             else:
                 addName(b, sym.name)
                 if sym.`is`(Package): b.append("/")
-                elif sym.isType or sym.isAllOf(JavaModule): b.append("#")
-                elif sym.`is`(Method) or (sym.`is`(Mutable) and not sym.`is`(JavaDefined)) and (not sym.`is`(StableRealizable) or sym.isConstructor):
+                else if sym.isType or sym.isAllOf(JavaModule): b.append("#")
+                else if sym.`is`(Method) or (sym.`is`(Mutable) and not sym.`is`(JavaDefined)) and (not sym.`is`(StableRealizable) or sym.isConstructor):
                     b.append("(")
                     addOverloadIdx(sym)
                     b.append(").")

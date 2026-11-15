@@ -29,34 +29,35 @@ import dotty.tools.dotc.core.Flags.AbstractOrTrait
 import dotty.tools.dotc.util.SrcPos
 
 class Objects(using Context @constructorOnly):
-    """Check initialization safety of static objects
+    """ Check initialization safety of static objects
 
-The problem is illustrated by the example below:
+        The problem is illustrated by the example below:
 
-    class Foo(val opposite: Foo)
-    case object A extends Foo(B)     // A -> B
-    case object B extends Foo(A)     // B -> A
+            class Foo(val opposite: Foo)
+            case object A extends Foo(B)     // A -> B
+            case object B extends Foo(A)     // B -> A
 
-In the code above, the initialization of object `A` depends on `B` and vice versa. There is no
-correct way to initialize the code above. The current checker issues a warning for the code
-above.
+        In the code above, the initialization of object `A` depends on `B` and vice versa. There is no
+        correct way to initialize the code above. The current checker issues a warning for the code
+        above.
 
-At the high-level, the analysis has the following characteristics:
+        At the high-level, the analysis has the following characteristics:
 
-1. The check enforces the principle of "initialization-time irrelevance", which means that the
-   time when an object is initialized should not change program semantics. For that purpose, it
-   enforces the following rule:
+        1. The check enforces the principle of "initialization-time irrelevance", which means that the
+           time when an object is initialized should not change program semantics. For that purpose, it
+           enforces the following rule:
 
-       The initialization of a static object should not directly or indirectly read or write
-       mutable state of another static object.
+               The initialization of a static object should not directly or indirectly read or write
+               mutable state of another static object.
 
-   This principle not only put initialization of static objects on a solid foundation, but also
-   avoids whole-program analysis.
+           This principle not only put initialization of static objects on a solid foundation, but also
+           avoids whole-program analysis.
 
-2. It is inter-procedural and flow-sensitive.
+        2. It is inter-procedural and flow-sensitive.
 
-3. The check is modular in the sense that each object is checked separately and there is no
-   whole-program analysis. However, the check is not modular in terms of project boundaries."""
+        3. The check is modular in the sense that each object is checked separately and there is no
+           whole-program analysis. However, the check is not modular in terms of project boundaries.
+    """
     val immutableHashSetNode: Symbol = requiredClass("scala.collection.immutable.SetNode")
 
     # TODO: this should really be an annotation on the rhs of the field initializer rather than the field itself.
@@ -93,16 +94,17 @@ At the high-level, the analysis has the following characteristics:
     val BestEffort: Boolean = True
     """Whether the analysis work in best-effort mode in contrast to aggressive mode.
 
-- In best-effort mode, the analysis tries to be fast, useful and unobtrusive.
-- In the aggressive mode, the analysis tries to be sound and verbose by spending more check time.
+       - In best-effort mode, the analysis tries to be fast, useful and unobtrusive.
+       - In the aggressive mode, the analysis tries to be sound and verbose by spending more check time.
 
-In both mode, there is a worst-case guarantee based on a quota on the
-number of method calls in initializing a global object.
+       In both mode, there is a worst-case guarantee based on a quota on the
+       number of method calls in initializing a global object.
 
-We use a patch to set `BestEffort` to `false` in testing community projects."""
+       We use a patch to set `BestEffort` to `false` in testing community projects.
+    """
 
-    class OutOfQuotaException(count: Int) extends Exception:
-        """The analysis has run out of quota"""
+    class OutOfQuotaException(count: Int) extends Exception
+    """ The analysis has run out of quota"""
 
     def checkCost(count: Int): Unit =
         if count > 500 and BestEffort or count > 2000 and not BestEffort:
@@ -111,39 +113,40 @@ We use a patch to set `BestEffort` to `false` in testing community projects."""
     # ----------------------------- abstract domain -----------------------------
 
     sealed trait Value:
-        """Syntax for the data structure abstraction used in abstract domain:
-
-ve ::= ObjectRef(class)                                             // global object
-     | InstanceRef(class, ownerObject, ctor, regions)               // instance of a class
-     | ArrayRef(ownerObject, regions)                               // represents values of native array class in Array.scala
-     | Fun(code, thisV, scope)                                      // value elements that can be contained in ValueSet
-     | SafeValue                                                    // values on which method calls and field accesses won't cause warnings. Int, String, etc.
-     | UnknownValue                                                 // values whose source are unknown at compile time
-vs ::= ValueSet(Set(ve))                                            // set of abstract values
-Value ::= ve | vs | Package
-Ref ::= ObjectRef | InstanceRef | ArrayRef                          // values that represent a reference to some (global or instance) object
-RefSet ::= Set(ref)                                                 // set of refs
-Bottom ::= RefSet(Empty)                                            // unreachable code
-ThisValue ::= Ref | RefSet                                          // possible values for 'this'
-EnvRef(tree, ownerObject)                                           // represents environments for evaluating methods, functions, or lazy/by-name values
-EnvSet ::= Set(EnvRef)
-InstanceBody ::= (valsMap: Map[Symbol, Value],
-                  outersMap: Map[ClassSymbol, Value],
-                  outerEnv: EnvSet)                                 // represents combined information of all instances represented by a ref
-Heap ::= Ref -> InstanceBody                                        // heap is mutable
-EnvBody ::= (valsMap: Map[Symbol, Value],
-             thisV: Value,
-             outerEnv: EnvSet)                                      // represents combined information of all instances represented by an env
-EnvMap ::= EnvRef -> EnvBody
-Scope ::= Ref | EnvRef
-Config ::= (thisV: Value, scope: Scope, Heap, EnvMap)
-Cache ::= Config -> (Heap, EnvMap)
-
-regions ::= List(sourcePosition)"""
         def show(using Context): String
+    """ Syntax for the data structure abstraction used in abstract domain:
 
-    sealed trait ValueElement extends Value:
-        """ValueElement are elements that can be contained in a ValueSet"""
+       ve ::= ObjectRef(class)                                             // global object
+            | InstanceRef(class, ownerObject, ctor, regions)               // instance of a class
+            | ArrayRef(ownerObject, regions)                               // represents values of native array class in Array.scala
+            | Fun(code, thisV, scope)                                      // value elements that can be contained in ValueSet
+            | SafeValue                                                    // values on which method calls and field accesses won't cause warnings. Int, String, etc.
+            | UnknownValue                                                 // values whose source are unknown at compile time
+       vs ::= ValueSet(Set(ve))                                            // set of abstract values
+       Value ::= ve | vs | Package
+       Ref ::= ObjectRef | InstanceRef | ArrayRef                          // values that represent a reference to some (global or instance) object
+       RefSet ::= Set(ref)                                                 // set of refs
+       Bottom ::= RefSet(Empty)                                            // unreachable code
+       ThisValue ::= Ref | RefSet                                          // possible values for 'this'
+       EnvRef(tree, ownerObject)                                           // represents environments for evaluating methods, functions, or lazy/by-name values
+       EnvSet ::= Set(EnvRef)
+       InstanceBody ::= (valsMap: Map[Symbol, Value],
+                         outersMap: Map[ClassSymbol, Value],
+                         outerEnv: EnvSet)                                 // represents combined information of all instances represented by a ref
+       Heap ::= Ref -> InstanceBody                                        // heap is mutable
+       EnvBody ::= (valsMap: Map[Symbol, Value],
+                    thisV: Value,
+                    outerEnv: EnvSet)                                      // represents combined information of all instances represented by an env
+       EnvMap ::= EnvRef -> EnvBody
+       Scope ::= Ref | EnvRef
+       Config ::= (thisV: Value, scope: Scope, Heap, EnvMap)
+       Cache ::= Config -> (Heap, EnvMap)
+
+       regions ::= List(sourcePosition)
+    """
+
+    sealed trait ValueElement extends Value
+    """ ValueElement are elements that can be contained in a ValueSet"""
 
     sealed trait Scope(using trace: Trace):  # TODO: rename it to reflect that it is key to the heap
         """Represents the possible values of the current enclosing scope when evaluating an expression"""
@@ -192,15 +195,17 @@ regions ::= List(sourcePosition)"""
     end Ref
 
     case class ObjectRef private (klass: ClassSymbol)(using Trace) extends Ref:
-        """A reference to a static object
+        """ A reference to a static object
 
-Invariant: The reference itself should not contain any state
+            Invariant: The reference itself should not contain any state
 
-Rationale: There can be multiple references to the same object. They must
-share the same state."""
+            Rationale: There can be multiple references to the same object. They must
+            share the same state.
+        """
         def isAfterSuperCall(using Heap.MutableData) = self.hasOuter(klass.sourceModule)
-        """Use the special outer to denote whether the super constructor of the
-object has been called or not."""
+        """ Use the special outer to denote whether the super constructor of the
+            object has been called or not.
+        """
 
         def setAfterSuperCall()(using Heap.MutableData): Unit = self.initOuter(klass.sourceModule, Bottom)
         def owner = klass
@@ -216,7 +221,8 @@ object has been called or not."""
     case class InstanceRef private (klass: ClassSymbol, owner: ClassSymbol, ctor: Symbol, regions: Regions.Data)(using Trace) extends Ref:
         """Represents values that are instances of the specified class.
 
-Note that the 2nd parameter block does not take part in the definition of equality."""
+           Note that the 2nd parameter block does not take part in the definition of equality.
+        """
         def show(using Context) =
             "InstanceRef(" + klass.show + ", ctor = " + ctor.show + ", owner = " + owner + ")"
 
@@ -231,14 +237,15 @@ Note that the 2nd parameter block does not take part in the definition of equali
     case class ArrayRef private (owner: ClassSymbol, regions: Regions.Data)(using Trace) extends Ref:
         """Represents arrays.
 
-Note that the 2nd parameter block does not take part in the definition of equality.
+           Note that the 2nd parameter block does not take part in the definition of equality.
 
-Different arrays are distinguished by the context. Currently the default context is the static
-object whose initialization triggers the creation of the array.
+           Different arrays are distinguished by the context. Currently the default context is the static
+           object whose initialization triggers the creation of the array.
 
-In the future, it is possible that we introduce a mechanism for end-users to mark the context.
+           In the future, it is possible that we introduce a mechanism for end-users to mark the context.
 
-@param owner The static object whose initialization creates the array."""
+           @param owner The static object whose initialization creates the array.
+        """
         val elementSymbol = defn.ArrayConstructor
         def klass: ClassSymbol = defn.ArrayClass
         def show(using Context) = "ArrayRef(owner = " + owner.show + ")"
@@ -256,14 +263,16 @@ In the future, it is possible that we introduce a mechanism for end-users to mar
             arr
 
     case class Fun(code: Tree, thisV: ThisValue, klass: ClassSymbol, scope: Scope) extends ValueElement:
-        """Represents a lambda expression
-@param klass The enclosing class of the anonymous function's creation site"""
         def show(using Context) = "Fun(" + code.show + ", " + scope.show + ", " + klass.show + ")"
+    """Represents a lambda expression
+       @param klass The enclosing class of the anonymous function's creation site
+    """
 
     case class SafeValue(typeSymbol: Symbol) extends ValueElement:
         """Represents common base values like Int, String, etc.
-Assumption: all field initializers and methods calls on such values should not trigger initialization of global objects
-or read/write mutable fields"""
+           Assumption: all field initializers and methods calls on such values should not trigger initialization of global objects
+           or read/write mutable fields
+        """
         assert(
             SafeValue.safeTypeSymbols.contains(typeSymbol),
             "Invalid creation of SafeValue! Type = " + typeSymbol,
@@ -281,7 +290,7 @@ or read/write mutable fields"""
                 val typeSymbol = typeRef.symbol
                 val typeAlias = typeRef.translucentSuperType
                 if safeTypeSymbols.contains(typeSymbol): Some(typeSymbol)
-                elif typeAlias.isInstanceOf[TypeRef] and typeAlias.asInstanceOf[TypeRef].symbol == defn.StringClass:
+                else if typeAlias.isInstanceOf[TypeRef] and typeAlias.asInstanceOf[TypeRef].symbol == defn.StringClass:
                     # Special case, type scala.Predef.String = java.lang.String
                     Some(defn.StringClass)
                 else: `None`
@@ -294,19 +303,21 @@ or read/write mutable fields"""
             new SafeValue(typeSymbol.get)
 
     case object UnknownValue extends ValueElement:
-        """Represents values unknown to the checker, such as values loaded without source"""
         def show(using Context): String = "UnknownValue"
+    """ Represents values unknown to the checker, such as values loaded without source"""
 
     case class ValueSet(values: Set[ValueElement]) extends Value:
         """Represents a set of values
 
-It comes from `if` expressions."""
+           It comes from `if` expressions.
+        """
         def show(using Context) = values.map(_.show).mkString("[", ",", "]")
         def isRefSet = self.isInstanceOf[RefSet]
 
     class RefSet(val refs: Set[Ref]) extends ValueSet(refs.asInstanceOf[Set[ValueElement]]):
         """Represents a set of Refs. The `equals` method inherits from `ValueSet`,
-so no more fields should be added to `RefSet`"""
+           so no more fields should be added to `RefSet`
+        """
         def joinOuters(sym: ClassSymbol)(using Heap.MutableData): ThisValue =
             refs.map(_.outerValue(sym)).join.asInstanceOf[ThisValue]
 
@@ -323,10 +334,10 @@ so no more fields should be added to `RefSet`"""
     val Bottom = new RefSet(Set.empty)
 
     type ThisValue = Ref | RefSet
-    """Possible types for 'this'"""
+    """ Possible types for 'this'"""
 
     object State:
-        """Checking state"""
+        """ Checking state"""
         class Data:
             # objects under check
             private[State] val checkingObjects = new mutable.ArrayBuffer[ObjectRef]
@@ -334,7 +345,7 @@ so no more fields should be added to `RefSet`"""
             private[State] val pendingTraces = new mutable.ArrayBuffer[Trace]
 
             private[State] val checkingCosts = new mutable.ArrayBuffer[Int]
-            """It records how many calls have being analyzed for the current object under check"""
+            """ It records how many calls have being analyzed for the current object under check"""
 
             private[State] val quotaExhaustedObjects = new mutable.ArrayBuffer[ObjectRef]
 
@@ -446,11 +457,12 @@ so no more fields should be added to `RefSet`"""
     end State
 
     object Env:
-        """Environment for parameters"""
+        """ Environment for parameters"""
         case class EnvRef(tree: Tree, owner: ClassSymbol)(using Trace) extends Scope:
-            """Represents environments for evaluating methods, functions, or lazy/by-name values
-For methods or closures, `tree` is the DefDef of the method.
-For lazy/by-name values, `tree` is the rhs of the definition or the argument passed to by-name param"""
+            """ Represents environments for evaluating methods, functions, or lazy/by-name values
+                For methods or closures, `tree` is the DefDef of the method.
+                For lazy/by-name values, `tree` is the rhs of the definition or the argument passed to by-name param
+            """
             override def equals(that: Any): Boolean =
                 that.isInstanceOf[EnvRef] and (that.asInstanceOf[EnvRef].tree `eq` tree)
                 and (that.asInstanceOf[EnvRef].owner == owner)
@@ -503,7 +515,7 @@ For lazy/by-name values, `tree` is the rhs of the definition or the argument pas
                 Bottom
 
         private[Env] def _of(argMap: Map[Symbol, Value], tree: Tree, thisV: ThisValue, outerEnv: EnvSet)(using State.Data, EnvMap.EnvMapMutableData, Trace): EnvRef =
-            """The method of creating an Env that evaluates `tree`"""
+            """ The method of creating an Env that evaluates `tree`"""
             val env = EnvRef(tree, State.currentObject)
             argMap.foreach(env.initVal(_, _))
             env.initThisV(thisV)
@@ -519,11 +531,18 @@ For lazy/by-name values, `tree` is the rhs of the definition or the argument pas
 
         def ofByName(sym: Symbol, tree: Tree, thisV: ThisValue, outerEnv: EnvSet)(using State.Data, EnvMap.EnvMapMutableData, Trace): EnvRef =
             """Creates an environment that evaluates a lazy val with `tree` as rhs
-or evaluates a by-name parameter where `tree` is the argument tree"""
+               or evaluates a by-name parameter where `tree` is the argument tree
+            """
             assert((sym.`is`(Flags.Param) and sym.info.isInstanceOf[ExprType]) or sym.`is`(Flags.Lazy))
             _of(Map.empty, tree, thisV, outerEnv)
 
         private[Env] def resolveEnvRecur(target: Symbol, envSet: EnvSet, bySymbol: Boolean = True): Contextual[Option[EnvSet]] =
+            """The main procedure for searching through the outer chain
+               @param target The symbol to search for if `bySymbol = true`; otherwise the method symbol of the target environment
+               @param envSet The set of scopes as starting point
+               @return The scopes that contains symbol `target` or whose method is `target`,
+                       and the value for `C.this` where C is the enclosing class of the result scopes
+            """
             log("Resolving environment, target = " + target + ", envSet = " + envSet, printer):
                 if envSet == Env.NoEnv: `None`
                 else:
@@ -555,11 +574,6 @@ or evaluates a by-name parameter where `tree` is the argument tree"""
                                 case (refSet: RefSet): refSet.joinOuterEnvs
 
                             resolveEnvRecur(target, outerEnvsOfThis, bySymbol)
-        """The main procedure for searching through the outer chain
-@param target The symbol to search for if `bySymbol = true`; otherwise the method symbol of the target environment
-@param envSet The set of scopes as starting point
-@return The scopes that contains symbol `target` or whose method is `target`,
-        and the value for `C.this` where C is the enclosing class of the result scopes"""
 
         def setLocalVal(x: Symbol, value: Value)(using scope: Scope, ctx: Context, heap: Heap.MutableData, envMap: EnvMap.EnvMapMutableData): Unit =
             assert(not x.isOneOf(Flags.Param | Flags.Mutable), "Only local immutable variable allowed")
@@ -574,6 +588,16 @@ or evaluates a by-name parameter where `tree` is the argument tree"""
             case (ref: Ref): ref.initVar(x, value)  # This is possible for match statement in class body.
 
         def resolveEnvByValue(target: Symbol, thisV: ThisValue, scope: Scope): Contextual[Option[EnvSet]] =
+            """Resolve the environment by searching for a given symbol.
+
+               Searches for the environment that defines `target`, starting from `env` as the innermost.
+
+               @param target The symbol to search for.
+               @param thisV  The value for `this` of the enclosing class where the local variable is referenced.
+               @param scope  The scope where the local variable is referenced.
+
+               @return the environment that owns the `target`.
+            """
             log("Resolving env by value for " + target.show + ", this = " + thisV.show + ", scope = " + scope.show, printer):
                 val currentEnv =
                     match scope:
@@ -581,17 +605,20 @@ or evaluates a by-name parameter where `tree` is the argument tree"""
                     case (env: Env.EnvRef): EnvSet(Set(env))
 
                 resolveEnvRecur(target, currentEnv)
-        """Resolve the environment by searching for a given symbol.
-
-Searches for the environment that defines `target`, starting from `env` as the innermost.
-
-@param target The symbol to search for.
-@param thisV  The value for `this` of the enclosing class where the local variable is referenced.
-@param scope  The scope where the local variable is referenced.
-
-@return the environment that owns the `target`."""
 
         def resolveEnvByMethod(enclosing: Symbol, thisV: ThisValue, scope: Scope): Contextual[EnvSet] =
+            """Resolve the environment associated by the given method `enclosing`, starting from `env` as the innermost.
+
+               The method could be located in outer scope with intermixed classes between its definition
+               site and usage site.
+
+               @param enclosing The method which owns the environment. This method is called to look up the environment
+                                owned by the enclosing method of some symbol.
+               @param thisV     The value for `this` of the enclosing class where the local variable is referenced.
+               @param scope     The scope where the local variable is referenced.
+
+               @return the environment whose symbol == `enclosing`.
+            """
             log("Resolving env which corresponds to method " + enclosing.show + ", this = " + thisV.show + ", scope = " + scope.show, printer):
                 assert(enclosing.`is`(Flags.Method), "Only method symbols allows, got " + enclosing.show)
 
@@ -603,37 +630,27 @@ Searches for the environment that defines `target`, starting from `env` as the i
                 val result = resolveEnvRecur(enclosing, currentEnv, bySymbol = False)
                 assert(not result.isEmpty, "Failed to find environment for " + enclosing + "!")
                 result.get
-        """Resolve the environment associated by the given method `enclosing`, starting from `env` as the innermost.
-
-The method could be located in outer scope with intermixed classes between its definition
-site and usage site.
-
-@param enclosing The method which owns the environment. This method is called to look up the environment
-                 owned by the enclosing method of some symbol.
-@param thisV     The value for `this` of the enclosing class where the local variable is referenced.
-@param scope     The scope where the local variable is referenced.
-
-@return the environment whose symbol == `enclosing`."""
 
         def withEnv[T](env: EnvRef)(fn: EnvRef ?=> T): T = fn(using env)
     end Env
 
     object Heap:
-        """Abstract heap for mutable fields"""
+        """ Abstract heap for mutable fields"""
         private case class InstanceBody(valsMap: Map[Symbol, Value], outersMap: Map[Symbol, Value], outerEnvs: Env.EnvSet)
 
         private def emptyInstanceBody(): InstanceBody =
             InstanceBody(valsMap = Map.empty, outersMap = Map.empty, outerEnvs = Env.NoEnv)
 
         opaque type Data = Map[Ref, InstanceBody]
-        """Immutable heap data used in the cache.
+        """ Immutable heap data used in the cache.
 
-We need to use structural equivalence so that in different iterations the cache can be effective.
+            We need to use structural equivalence so that in different iterations the cache can be effective.
 
-TODO: speed up equality check for heap."""
+            TODO: speed up equality check for heap.
+        """
 
         class MutableData(private[Heap] var heap: Data):
-            """Store the heap as a mutable field to avoid threading it through the program."""
+            """ Store the heap as a mutable field to avoid threading it through the program."""
             private[Heap] def writeJoinVal(ref: Ref, valSymbol: Symbol, value: Value): Unit =
                 match heap.get(ref):
                 case `None`:
@@ -705,21 +722,23 @@ TODO: speed up equality check for heap."""
     end Heap
 
     object EnvMap:
-        """Local environments can be deeply nested, therefore we need `outerEnvs`, which stores the immediate outer environment.
-If the immediate enclosing scope of an environment is a template, then `outerEnvs` is empty in EnvMap.
-We can restore outerEnvs of `this` in the heap."""
+        """ Local environments can be deeply nested, therefore we need `outerEnvs`, which stores the immediate outer environment.
+            If the immediate enclosing scope of an environment is a template, then `outerEnvs` is empty in EnvMap.
+            We can restore outerEnvs of `this` in the heap.
+        """
         private case class EnvBody(valsMap: Map[Symbol, Value], thisV: ThisValue, outerEnvs: Env.EnvSet)
 
         private def emptyEnvBody(): EnvBody =
             EnvBody(valsMap = Map.empty, thisV = Bottom, outerEnvs = Env.NoEnv)
 
         opaque type Data = Map[Env.EnvRef, EnvBody]
-        """Immutable env map data used in the cache.
+        """ Immutable env map data used in the cache.
 
-We need to use structural equivalence so that in different iterations the cache can be effective."""
+            We need to use structural equivalence so that in different iterations the cache can be effective.
+        """
 
         class EnvMapMutableData(private[EnvMap] var envMap: Data):
-            """Store the heap as a mutable field to avoid threading it through the program."""
+            """ Store the heap as a mutable field to avoid threading it through the program."""
             private[EnvMap] def writeJoinVal(env: Env.EnvRef, valSymbol: Symbol, value: Value): Unit =
                 match envMap.get(env):
                 case `None`:
@@ -791,7 +810,7 @@ We need to use structural equivalence so that in different iterations the cache 
     end EnvMap
 
     object Cache:
-        """Cache used to terminate the check"""
+        """ Cache used to terminate the check"""
         case class Config(thisV: Value, scope: Scope, heap: Heap.Data, envMap: EnvMap.Data)
         case class Res(value: Value, heap: Heap.Data, envMap: EnvMap.Data)
 
@@ -815,7 +834,8 @@ We need to use structural equivalence so that in different iterations the cache 
     object Regions:
         """Region context for mutable states
 
-By default, the region context is empty."""
+           By default, the region context is empty.
+        """
         opaque type Data = List[SourcePosition]
         val empty: Data = Nil
         def extend(pos: SourcePosition)(using data: Data): Data = pos :: data
@@ -941,13 +961,22 @@ By default, the region context is empty."""
             UnknownValue
 
     def call(value: Value, meth: Symbol, args: List[ArgInfo], receiver: Type, superType: Type, needResolve: Boolean = True): Contextual[Value] =
+        """ Handle method calls `e.m(args)`.
+
+           @param value        The value for the receiver.
+           @param meth         The symbol of the target method (could be virtual or abstract method).
+           @param args         Arguments of the method call (all parameter blocks flatten to a list).
+           @param receiver     The type of the receiver.
+           @param superType    The type of the super in a super call. NoType for non-super calls.
+           @param needResolve  Whether the target of the call needs resolution?
+        """
         log("call " + meth.show + ", this = " + value.show + ", args = " + args.map(_.value.show), printer, (_: Value).show):
             match value.filterClass(meth.owner):
             case UnknownValue:
                 reportWarningForUnknownValue("Using unknown value. " + Trace.show, Trace.position)
             case Package(packageModuleClass):
                 if meth.equals(defn.throwMethod): Bottom
-                elif meth.owner.denot.isPackageObject:
+                else if meth.owner.denot.isPackageObject:
                     # calls on packages are unexpected. However the typer might mistakenly
                     # set the receiver to be a package instead of package object.
                     # See packageObjectStringInterpolator.scala
@@ -973,7 +1002,7 @@ By default, the region context is empty."""
                     if typeSymbol.isDefined:
                         # since method is pure and return type is safe, no need to analyze method body
                         SafeValue(typeSymbol.get)
-                    elif not target.hasSource: UnknownValue
+                    else if not target.hasSource: UnknownValue
                     else:
                         val ddef = target.defTree.asInstanceOf[DefDef]
                         val cls = target.owner.enclosingClass.asClass
@@ -990,7 +1019,7 @@ By default, the region context is empty."""
                     else:
                         errorReadOtherStaticObject(State.currentObject, arr)
                         Bottom
-                elif target == defn.Array_update:
+                else if target == defn.Array_update:
                     assert(args.size == 2, "Incorrect number of arguments for Array update, found = " + args.size)
                     if arr.owner != State.currentObject: errorMutateOtherStaticObject(State.currentObject, arr)
                     else: arr.writeElement(args.tail.head.value)
@@ -1001,8 +1030,8 @@ By default, the region context is empty."""
             case (ref: Ref):
                 val target =
                     if not needResolve: meth
-                    elif superType.exists: meth
-                    elif meth.name.`is`(SuperAccessorName): ResolveSuper.rebindSuper(ref.klass, meth)
+                    else if superType.exists: meth
+                    else if meth.name.`is`(SuperAccessorName): ResolveSuper.rebindSuper(ref.klass, meth)
                     else: resolve(ref.klass, meth)
 
                 if target.isOneOf(Flags.Method):
@@ -1010,10 +1039,10 @@ By default, the region context is empty."""
                         val arr = ArrayRef(State.currentObject, summon[Regions.Data])
                         arr.writeElement(args.map(_.value).join)
                         arr
-                    elif target.equals(defn.Predef_classOf):
+                    else if target.equals(defn.Predef_classOf):
                         # Predef.classOf is a stub method in tasty and is replaced in backend
                         UnknownValue
-                    elif target.hasSource:
+                    else if target.hasSource:
                         val cls = target.owner.enclosingClass.asClass
                         val ddef = target.defTree.asInstanceOf[DefDef]
                         val meth = ddef.symbol
@@ -1035,8 +1064,8 @@ By default, the region context is empty."""
                                 val returns = Returns.popHandler(meth)
                                 res.join(returns)
                     else: UnknownValue
-                elif target.exists: select(ref, target, receiver, needResolve = False)
-                elif ref.klass.isSubClass(receiver.widenSingleton.classSymbol):
+                else if target.exists: select(ref, target, receiver, needResolve = False)
+                else if ref.klass.isSubClass(receiver.widenSingleton.classSymbol):
                     report.warning(
                         "[Internal error] Unexpected resolution failure: ref.klass = " + ref.klass.show + ", meth = " + meth.show + Trace.show,
                         Trace.position,
@@ -1062,7 +1091,7 @@ By default, the region context is empty."""
                             extendTrace(code):
                                 State.recordCall()
                                 eval(ddef.rhs, thisVOfClosure, klass, cacheResult = True)
-                        elif meth.owner == defn.AnyClass or meth.owner == defn.ObjectClass: value
+                        else if meth.owner == defn.AnyClass or meth.owner == defn.ObjectClass: value
                         else:
                             # The methods defined in `Any` and `AnyRef` are trivial and don't affect initialization.
 
@@ -1077,16 +1106,14 @@ By default, the region context is empty."""
                         )
                         Bottom
             case ValueSet(vs): vs.map(v => call(v, meth, args, receiver, superType)).join
-    """Handle method calls `e.m(args)`.
-
-@param value        The value for the receiver.
-@param meth         The symbol of the target method (could be virtual or abstract method).
-@param args         Arguments of the method call (all parameter blocks flatten to a list).
-@param receiver     The type of the receiver.
-@param superType    The type of the super in a super call. NoType for non-super calls.
-@param needResolve  Whether the target of the call needs resolution?"""
 
     def callConstructor(value: Value, ctor: Symbol, args: List[ArgInfo]): Contextual[Value] =
+        """ Handle constructor calls `<init>(args)`.
+
+           @param value        The value for the receiver.
+           @param ctor         The symbol of the target method.
+           @param args         Arguments of the constructor call (all parameter blocks flatten to a list).
+        """
         log("call " + ctor.show + ", args = " + args.map(_.value.show), printer, (_: Value).show):
             match value:
             case (ref: Ref):
@@ -1118,13 +1145,15 @@ By default, the region context is empty."""
                     Trace.position,
                 )
                 Bottom
-    """Handle constructor calls `<init>(args)`.
-
-@param value        The value for the receiver.
-@param ctor         The symbol of the target method.
-@param args         Arguments of the constructor call (all parameter blocks flatten to a list)."""
 
     def select(value: Value, field: Symbol, receiver: Type, needResolve: Boolean = True): Contextual[Value] =
+        """ Handle selection `e.f`.
+
+           @param value        The value for the receiver.
+           @param field        The symbol of the target field (could be virtual or abstract).
+           @param receiver     The type of the receiver.
+           @param needResolve  Whether the target of the selection needs resolution?
+        """
         log("select " + field.show + ", this = " + value.show, printer, (_: Value).show):
             match value.filterClass(field.owner):
             case UnknownValue:
@@ -1145,7 +1174,7 @@ By default, the region context is empty."""
                 Bottom
             case Package(packageModuleClass):
                 if field.isStaticObject: accessObject(field.moduleClass.asClass)
-                elif field.`is`(Flags.Package): Package(field)
+                else if field.`is`(Flags.Package): Package(field)
                 else:
                     report.warning(
                         "[Internal error] Unexpected selection on package " + packageModuleClass.show + ", field = " + field.show + Trace.show,
@@ -1156,14 +1185,14 @@ By default, the region context is empty."""
                 val target = if needResolve: resolve(ref.klass, field) else: field
                 if target.`is`(Flags.Lazy):
                     #[ select a lazy field ]# if ref.hasVal(target): ref.valValue(target)
-                    elif target.hasSource:
+                    else if target.hasSource:
                         val rhs = target.defTree.asInstanceOf[ValDef].rhs
                         witness val _anonymous_ : Scope = Env.ofByName(target, rhs, ref, Env.NoEnv)
                         val result = eval(rhs, ref, target.owner.asClass, cacheResult = True)
                         ref.initVal(target, result)
                         result
                     else: UnknownValue
-                elif target.exists:
+                else if target.exists:
                     def isNextFieldOfColonColon: Boolean = ref.klass == defn.ConsClass and target.name == nme.next
                     if target.isMutableVarOrAccessor and not isNextFieldOfColonColon:
                         if ref.hasVar(target):
@@ -1171,20 +1200,20 @@ By default, the region context is empty."""
                             else:
                                 errorReadOtherStaticObject(State.currentObject, ref)
                                 Bottom
-                        elif ref.isObjectRef and ref.klass.hasSource:
+                        else if ref.isObjectRef and ref.klass.hasSource:
                             errorReadUninitializedField(ref.asObjectRef, field)
                             Bottom
                         else:
                             # initialization error, reported by the initialization checker
                             Bottom
-                    elif ref.hasVal(target): ref.valValue(target)
-                    elif ref.isObjectRef and ref.klass.hasSource:
+                    else if ref.hasVal(target): ref.valValue(target)
+                    else if ref.isObjectRef and ref.klass.hasSource:
                         errorReadUninitializedField(ref.asObjectRef, field)
                         Bottom
                     else:
                         # initialization error, reported by the initialization checker
                         Bottom
-                elif ref.klass.isSubClass(receiver.widenSingleton.classSymbol):
+                else if ref.klass.isSubClass(receiver.widenSingleton.classSymbol):
                     report.warning(
                         "[Internal error] Unexpected resolution failure: ref.klass = " + ref.klass.show + ", field = " + field.show + Trace.show,
                         Trace.position,
@@ -1202,14 +1231,15 @@ By default, the region context is empty."""
                 Bottom
             case Bottom: Bottom
             case ValueSet(values): values.map(ref => select(ref, field, receiver)).join
-    """Handle selection `e.f`.
-
-@param value        The value for the receiver.
-@param field        The symbol of the target field (could be virtual or abstract).
-@param receiver     The type of the receiver.
-@param needResolve  Whether the target of the selection needs resolution?"""
 
     def assign(lhs: Value, field: Symbol, rhs: Value, rhsTyp: Type): Contextual[Value] =
+        """ Handle assignment `lhs.f = rhs`.
+
+           @param lhs         The value of the object to be mutated.
+           @param field       The symbol of the target field.
+           @param rhs         The value to be assigned.
+           @param rhsTyp      The type of the right-hand side.
+        """
         log("Assign" + field.show + " of " + lhs.show + ", rhs = " + rhs.show, printer, (_: Value).show):
             match lhs.filterClass(field.owner):
             case UnknownValue:
@@ -1242,14 +1272,17 @@ By default, the region context is empty."""
                         Trace.position,
                     )
             Bottom
-    """Handle assignment `lhs.f = rhs`.
-
-@param lhs         The value of the object to be mutated.
-@param field       The symbol of the target field.
-@param rhs         The value to be assigned.
-@param rhsTyp      The type of the right-hand side."""
 
     def instantiate(outer: Value, klass: ClassSymbol, ctor: Symbol, args: List[ArgInfo]): Contextual[Value] =
+        """Handle new expression `new p.C(args)`.
+           The actual instance might be cached without running the constructor.
+           See tests/init-global/pos/cache-constructor.scala
+
+           @param outer       The value for `p`.
+           @param klass       The symbol of the class `C`.
+           @param ctor        The symbol of the target constructor.
+           @param args        The arguments passsed to the constructor.
+        """
         log("instantiating " + klass.show + ", outer = " + outer + ", args = " + args.map(_.value.show), printer, (_: Value).show):
             match outer.filterClass(klass.owner):
             case (_: Fun) | (_: ArrayRef) | SafeValue(_):
@@ -1291,24 +1324,22 @@ By default, the region context is empty."""
                     val instance = InstanceRef(klass, outerThis, outerEnv, ctor)
                     callConstructor(instance, ctor, args)
             case ValueSet(values): values.map(ref => instantiate(ref, klass, ctor, args)).join
-    """Handle new expression `new p.C(args)`.
-The actual instance might be cached without running the constructor.
-See tests/init-global/pos/cache-constructor.scala
-
-@param outer       The value for `p`.
-@param klass       The symbol of the class `C`.
-@param ctor        The symbol of the target constructor.
-@param args        The arguments passsed to the constructor."""
 
     def initLocal(sym: Symbol, value: Value): Contextual[Unit] =
+        """ Handle local variable definition, `val x = e` or `var x = e`.
+
+           @param sym          The symbol of the variable.
+           @param value        The value of the initializer.
+        """
         log("initialize local " + sym.show + " with " + value.show, printer):
             if sym.`is`(Flags.Mutable): Env.setLocalVar(sym, value) else: Env.setLocalVal(sym, value)
-    """Handle local variable definition, `val x = e` or `var x = e`.
-
-@param sym          The symbol of the variable.
-@param value        The value of the initializer."""
 
     def readLocal(thisV: ThisValue, sym: Symbol): Contextual[Value] =
+        """ Read local variable `x`.
+
+           @param thisV        The value for `this` where the variable is used.
+           @param sym          The symbol of the variable.
+        """
         log("reading local " + sym.show, printer, (_: Value).show):
             def isByNameParam(sym: Symbol) = sym.`is`(Flags.Param) and sym.info.isInstanceOf[ExprType]
 
@@ -1345,7 +1376,7 @@ See tests/init-global/pos/cache-constructor.scala
                     else:
                         errorReadOtherStaticObject(State.currentObject, envsOwnedByOthers.head)
                         Bottom
-                elif sym.`is`(Flags.Lazy):
+                else if sym.`is`(Flags.Lazy):
                     val outerThis = envSet.joinThisV
                     witness val _anonymous_ : Scope = Env.ofByName(sym, sym.defTree, outerThis, envSet)
                     val rhs = sym.defTree.asInstanceOf[ValDef].rhs
@@ -1359,12 +1390,14 @@ See tests/init-global/pos/cache-constructor.scala
                     report.warning("Calling cold by-name alias. " + Trace.show, Trace.position)
                     Bottom
                 else: UnknownValue
-    """Read local variable `x`.
-
-@param thisV        The value for `this` where the variable is used.
-@param sym          The symbol of the variable."""
 
     def writeLocal(thisV: ThisValue, sym: Symbol, value: Value): Contextual[Value] =
+        """ Handle local variable assignmenbt, `x = e`.
+
+           @param thisV        The value for `this` where the assignment locates.
+           @param sym          The symbol of the variable.
+           @param value        The value of the rhs of the assignment.
+        """
         log("write local " + sym.show + " with " + value.show, printer, (_: Value).show):
             assert(sym.`is`(Flags.Mutable), "Writing to immutable variable " + sym.show)
             # Can't use enclosingMethod here because values defined in a by-name closure will have the wrong enclosingMethod,
@@ -1377,15 +1410,11 @@ See tests/init-global/pos/cache-constructor.scala
                 else: envSet.envs.foreach(EnvMap.writeJoinVal(_, sym, value))
             case _: report.warning("Assigning to variables in outer scope. " + Trace.show, Trace.position)
             Bottom
-    """Handle local variable assignmenbt, `x = e`.
-
-@param thisV        The value for `this` where the assignment locates.
-@param sym          The symbol of the variable.
-@param value        The value of the rhs of the assignment."""
 
     # -------------------------------- algorithm --------------------------------
 
     private def accessObject(classSym: ClassSymbol)(using Context, State.Data, Trace, Heap.MutableData, EnvMap.EnvMapMutableData): ObjectRef =
+        """ Check an individual object"""
         log("accessing " + classSym.show, printer, (_: Value).show):
             if classSym.hasSource:
                 val obj = State.checkObjectAccess(classSym)
@@ -1399,7 +1428,6 @@ See tests/init-global/pos/cache-constructor.scala
                 val obj = ObjectRef(classSym)
                 obj.setAfterSuperCall()
                 obj
-    """Check an individual object"""
 
     def checkClasses(classes: List[ClassSymbol])(using Context): Unit =
         witness val _anonymous_ : State.Data = new State.Data
@@ -1410,33 +1438,42 @@ See tests/init-global/pos/cache-constructor.scala
             if classSym.isStaticObject: accessObject(classSym)
 
     def eval(expr: Tree, thisV: ThisValue, klass: ClassSymbol, cacheResult: Boolean = False): Contextual[Value] =
+        """ Evaluate an expression with the given value for `this` in a given class `klass`
+
+            Note that `klass` might be a super class of the object referred by `thisV`.
+            The parameter `klass` is needed for `this` resolution. Consider the following code:
+
+            class A {
+              A.this
+              class B extends A { A.this }
+            }
+
+            As can be seen above, the meaning of the expression `A.this` depends on where
+            it is located.
+
+            This method only handles cache logic and delegates the work to `cases`.
+
+           @param expr        The expression to be evaluated.
+           @param thisV       The value for `C.this` where `C` is represented by the parameter `klass`.
+           @param klass       The enclosing class where the expression is located.
+           @param cacheResult It is used to reduce the size of the cache.
+        """
         log("evaluating " + expr.show + ", this = " + thisV.show + ", regions = " + Regions.show + " in " + klass.show, printer, (_: Value).show):
             cache.cachedEval(thisV, expr, cacheResult)(expr => cases(expr, thisV, klass))
-    """Evaluate an expression with the given value for `this` in a given class `klass`
-
- Note that `klass` might be a super class of the object referred by `thisV`.
- The parameter `klass` is needed for `this` resolution. Consider the following code:
-
- class A {
-   A.this
-   class B extends A { A.this }
- }
-
- As can be seen above, the meaning of the expression `A.this` depends on where
- it is located.
-
- This method only handles cache logic and delegates the work to `cases`.
-
-@param expr        The expression to be evaluated.
-@param thisV       The value for `C.this` where `C` is represented by the parameter `klass`.
-@param klass       The enclosing class where the expression is located.
-@param cacheResult It is used to reduce the size of the cache."""
 
     def evalExprs(exprs: List[Tree], thisV: ThisValue, klass: ClassSymbol): Contextual[List[Value]] =
         exprs.map(expr => eval(expr, thisV, klass))
-    """Evaluate a list of expressions"""
+    """ Evaluate a list of expressions"""
 
     def cases(expr: Tree, thisV: ThisValue, klass: ClassSymbol): Contextual[Value] =
+        """ Handles the evaluation of different expressions
+
+            Note: Recursive call should go to `eval` instead of `cases`.
+
+           @param expr   The expression to be evaluated.
+           @param thisV  The value for `C.this` where `C` is represented by the parameter `klass`.
+           @param klass  The enclosing class where the expression `expr` is located.
+        """
         log("evaluating " + expr.show + ", this = " + thisV.show + " in " + klass.show, printer, (_: Value).show):
             val trace2 = trace.add(expr)
             match expr:
@@ -1588,26 +1625,20 @@ See tests/init-global/pos/cache-constructor.scala
             case _:
                 report.warning("[Internal error] unexpected tree: " + expr + "\n" + Trace.show, expr)
                 Bottom
-    """Handles the evaluation of different expressions
-
- Note: Recursive call should go to `eval` instead of `cases`.
-
-@param expr   The expression to be evaluated.
-@param thisV  The value for `C.this` where `C` is represented by the parameter `klass`.
-@param klass  The enclosing class where the expression `expr` is located."""
 
     def patternMatch(scrutinee: Value, cases: List[CaseDef], thisV: ThisValue, klass: ClassSymbol): Contextual[Value] =
-        """Evaluate the cases against the scrutinee value.
+        """ Evaluate the cases against the scrutinee value.
 
-It returns the scrutinee in most cases. The main effect of the function is for its side effects of adding bindings
-to the environment.
+            It returns the scrutinee in most cases. The main effect of the function is for its side effects of adding bindings
+            to the environment.
 
-See https://docs.scala-lang.org/scala3/reference/changed-features/pattern-matching.html
+            See https://docs.scala-lang.org/scala3/reference/changed-features/pattern-matching.html
 
-@param scrutinee   The abstract value of the scrutinee.
-@param cases       The cases to match.
-@param thisV       The value for `C.this` where `C` is represented by `klass`.
-@param klass       The enclosing class where the type `tp` is located."""
+            @param scrutinee   The abstract value of the scrutinee.
+            @param cases       The cases to match.
+            @param thisV       The value for `C.this` where `C` is represented by `klass`.
+            @param klass       The enclosing class where the type `tp` is located.
+        """
         # expected member types for `unapplySeq`
         def lengthType = ExprType(defn.IntType)
         def lengthCompareType = MethodType(List(defn.IntType), defn.IntType)
@@ -1622,6 +1653,13 @@ See https://docs.scala-lang.org/scala3/reference/changed-features/pattern-matchi
             receiver.member(name).suchThat(receiver.memberInfo(_) <:< tp)
 
         def evalPattern(scrutinee: Value, pat: Tree): (Type, Value) =
+            """ Abstract evaluation of patterns.
+
+                It augments the local environment for bound pattern variables. As symbols are globally
+                unique, we can put them in a single environment.
+
+                Currently, we assume all cases are reachable, thus all patterns are assumed to match.
+            """
             log("match " + scrutinee.show + " against " + pat.show, printer, (_: (Type, Value))._2.show):
                 val trace2 = Trace.trace.add(pat)
                 match pat:
@@ -1704,7 +1742,7 @@ See https://docs.scala-lang.org/scala3/reference/changed-features/pattern-matchi
                                 "Product sequence match fails on " + pat + " since last element type of product is " + toSeqResTp,
                             )
                             evalSeqPatterns(toSeqRes, toSeqResTp, elemTp, seqPats)
-                    elif isProductMatch(unapplyResTp, pats.length):
+                    else if isProductMatch(unapplyResTp, pats.length):
                         # TODO: refactor the code of product sequence match, avoid passing NoType to parameter elemTp in evalSeqPatterns
 
                         # distribute unapply to patterns
@@ -1715,7 +1753,7 @@ See https://docs.scala-lang.org/scala3/reference/changed-features/pattern-matchi
                         selectors.zip(pats).map: (sel, pat) =>
                             val selectRes = call(unapplyRes, sel, Nil, unapplyResTp, superType = NoType, needResolve = True)
                             evalPattern(selectRes, pat)
-                    elif unapplyResTp <:< defn.BooleanType:
+                    else if unapplyResTp <:< defn.BooleanType:
                         # Boolean extractor, do nothing
                         ()
                     else:
@@ -1746,12 +1784,6 @@ See https://docs.scala-lang.org/scala3/reference/changed-features/pattern-matchi
                 case tree:
                     # For all other trees, the semantics is normal.
                     (defn.ThrowableType, eval(tree, thisV, klass))
-        """Abstract evaluation of patterns.
-
-It augments the local environment for bound pattern variables. As symbols are globally
-unique, we can put them in a single environment.
-
-Currently, we assume all cases are reachable, thus all patterns are assumed to match."""
         end evalPattern
 
         def evalSeqPatterns(scrutinee: Value, scrutineeType: Type, elemType: Type, pats: List[Tree])(using Trace): Unit =
@@ -1827,13 +1859,25 @@ Currently, we assume all cases are reachable, thus all patterns are assumed to m
     end patternMatch
 
     def evalType(tp: Type, thisV: ThisValue, klass: ClassSymbol, elideObjectAccess: Boolean = False): Contextual[Value] =
+        """ Handle semantics of leaf nodes
+
+           For leaf nodes, their semantics is determined by their types.
+
+           @param tp      The type to be evaluated.
+           @param thisV   The value for `C.this` where `C` is represented by `klass`.
+           @param klass   The enclosing class where the type `tp` is located.
+           @param elideObjectAccess Whether object access should be omitted.
+
+           Object access elission happens when the object access is used as a prefix
+           in `new o.C` and `C` does not need an outer.
+        """
         log("evaluating " + tp.show, printer, (_: Value).show):
             match tp:
             case (consttpe: ConstantType): SafeValue(consttpe.underlying)
             case (tmref: TermRef) if tmref.prefix == NoPrefix:
                 val sym = tmref.symbol
                 if sym.`is`(Flags.Package): Package(sym)
-                elif sym.owner.isClass:
+                else if sym.owner.isClass:
                     # The typer incorrectly assigns a TermRef with NoPrefix for `config`,
                     # while the actual denotation points to the symbol of the class member
                     # instead of the parameter symbol for the primary constructor.
@@ -1852,25 +1896,14 @@ Currently, we assume all cases are reachable, thus all patterns are assumed to m
             case ThisType(tref) as tp:
                 val sym = tref.symbol
                 if sym.`is`(Flags.Package): Package(sym)
-                elif sym.isStaticObject and sym != klass:
+                else if sym.isStaticObject and sym != klass:
                     # The typer may use ThisType to refer to an object outside its definition.
                     if elideObjectAccess: ObjectRef(sym.moduleClass.asClass) else: accessObject(sym.moduleClass.asClass)
                 else: resolveThis(tref.classSymbol.asClass, thisV, klass)
             case _: raise new Exception("unexpected type: " + tp + ", Trace:\n" + Trace.show)
-    """Handle semantics of leaf nodes
-
-For leaf nodes, their semantics is determined by their types.
-
-@param tp      The type to be evaluated.
-@param thisV   The value for `C.this` where `C` is represented by `klass`.
-@param klass   The enclosing class where the type `tp` is located.
-@param elideObjectAccess Whether object access should be omitted.
-
-Object access elission happens when the object access is used as a prefix
-in `new o.C` and `C` does not need an outer."""
 
     def evalArgs(args: List[Arg], thisV: ThisValue, klass: ClassSymbol): Contextual[List[ArgInfo]] =
-        """Evaluate arguments of methods and constructors"""
+        """ Evaluate arguments of methods and constructors"""
         val argInfos = new mutable.ArrayBuffer[ArgInfo]
         args.foreach: arg =>
             val res =
@@ -1880,6 +1913,12 @@ in `new o.C` and `C` does not need an outer."""
         argInfos.toList
 
     def init(tpl: Template, thisV: Ref, klass: ClassSymbol): Contextual[Ref] =
+        """ Initialize part of an abstract object in `klass` of the inheritance chain
+
+           @param tpl       The class body to be evaluated.
+           @param thisV     The value of the current object to be initialized.
+           @param klass     The class to which the template belongs.
+        """
         log("init " + klass.show, printer, (_: Value).show):
             val paramsMap =
                 tpl.constr.termParamss.flatten.map(vdef => (vdef.name, thisV.valValue(vdef.symbol))).toMap
@@ -1976,22 +2015,27 @@ in `new o.C` and `C` does not need an outer."""
                 case (_: MemberDef): ()
                 case tree: eval(tree, thisV, klass)
             thisV
-    """Initialize part of an abstract object in `klass` of the inheritance chain
-
-@param tpl       The class body to be evaluated.
-@param thisV     The value of the current object to be initialized.
-@param klass     The class to which the template belongs."""
 
     def resolveThis(target: ClassSymbol, thisV: ThisValue, klass: ClassSymbol, elideObjectAccess: Boolean = False): Contextual[ThisValue] =
+        """ Resolve C.this that appear in `D.this`
+
+           @param target  The class symbol for `C` for which `C.this` is to be resolved.
+           @param thisV   The value for `D.this`.
+           @param klass   The enclosing class `D` where `C.this` appears
+           @param elideObjectAccess Whether object access should be omitted.
+
+           Object access elision happens when the object access is used as a prefix
+           in `new o.C` and `C` does not need an outer.
+        """
         log("resolveThis target = " + target.show + ", this = " + thisV.show + ", klass = " + klass.show, printer, (_: Value).show):
             if target.`is`(Flags.Package):
                 val error = "[Internal error] target cannot be packages, target = " + target + Trace.show
                 report.warning(error, Trace.position)
                 Bottom
-            elif target.isStaticObject:
+            else if target.isStaticObject:
                 val res = ObjectRef(target.moduleClass.asClass)
                 if elideObjectAccess: res else: accessObject(target)
-            elif target == klass: thisV
+            else if target == klass: thisV
             else:
                 # `target` must enclose `klass`
                 assert(klass.ownersIterator.contains(target), target.show + " does not enclose " + klass.show)
@@ -2003,30 +2047,22 @@ in `new o.C` and `C` does not need an outer."""
 
                 val outerCls = klass.owner.enclosingClass.asClass
                 resolveThis(target, outerThis.asInstanceOf[ThisValue], outerCls, elideObjectAccess)
-    """Resolve C.this that appear in `D.this`
-
-@param target  The class symbol for `C` for which `C.this` is to be resolved.
-@param thisV   The value for `D.this`.
-@param klass   The enclosing class `D` where `C.this` appears
-@param elideObjectAccess Whether object access should be omitted.
-
-Object access elision happens when the object access is used as a prefix
-in `new o.C` and `C` does not need an outer."""
 
     def outerValue(tref: TypeRef, thisV: ThisValue, klass: ClassSymbol): Contextual[Value] =
+        """ Compute the outer value that corresponds to `tref.prefix`
+
+           @param tref    The type whose prefix is to be evaluated.
+           @param thisV   The value for `C.this` where `C` is represented by the parameter `klass`.
+           @param klass   The enclosing class where the type `tref` is located.
+        """
         log("Evaluating outer value of = " + tref.show + ", this = " + thisV.show, printer, (_: Value).show):
             val cls = tref.classSymbol.asClass
             if tref.prefix == NoPrefix:
                 val enclosing = cls.owner.lexicallyEnclosingClass.asClass
                 if enclosing.`is`(Flags.Package): #[ `cls` is top-level class ]# Bottom
                 else: #[ `cls` is local class ]# resolveThis(enclosing, thisV, klass, elideObjectAccess = cls.isStatic)
-            elif cls.isAllOf(Flags.JavaInterface): Bottom
+            else if cls.isAllOf(Flags.JavaInterface): Bottom
             else: evalType(tref.prefix, thisV, klass, elideObjectAccess = cls.isStatic)
-    """Compute the outer value that corresponds to `tref.prefix`
-
-@param tref    The type whose prefix is to be evaluated.
-@param thisV   The value for `C.this` where `C` is represented by the parameter `klass`.
-@param klass   The enclosing class where the type `tref` is located."""
 
     def printTraceWhenMultiple(trace: Trace)(using Context): String =
         if trace.toVector.size > 1:

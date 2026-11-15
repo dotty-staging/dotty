@@ -23,8 +23,7 @@ trait BCodeIdiomatic(callGraph: CallGraph):
     val emitVars = debugLevel >= 3
 
     private def recordCallsitePosition(m: MethodInsnNode, pos: Positioned | Null)(using Context): Unit =
-        callGraph.recordCallsitePosition(m, locally:
-            match pos:
+        callGraph.recordCallsitePosition(m, match pos:
             case (p: Positioned): p.sourcePos
             case None: NoSourcePosition
         )
@@ -40,7 +39,7 @@ trait BCodeIdiomatic(callGraph: CallGraph):
             if (kind.isIntSizedType):
                 jmethod.visitInsn(Opcodes.ICONST_M1)
                 jmethod.visitInsn(Opcodes.IXOR)
-            elif (kind == LONG):
+            else if (kind == LONG):
                 jmethod.visitLdcInsn(java.lang.Long.valueOf(-1))
                 jmethod.visitInsn(Opcodes.LXOR)
             else: raise new AssertionError(s"Impossible to negate an {kind}")
@@ -176,9 +175,9 @@ trait BCodeIdiomatic(callGraph: CallGraph):
         # can-multi-thread
         def iconst(cst: Int): Unit =
             if (cst >= -1 and cst <= 5): jmethod.visitInsn(Opcodes.ICONST_0 + cst)
-            elif (cst >= java.lang.Byte.MIN_VALUE and cst <= java.lang.Byte.MAX_VALUE):
+            else if (cst >= java.lang.Byte.MIN_VALUE and cst <= java.lang.Byte.MAX_VALUE):
                 jmethod.visitIntInsn(Opcodes.BIPUSH, cst)
-            elif (cst >= java.lang.Short.MIN_VALUE and cst <= java.lang.Short.MAX_VALUE):
+            else if (cst >= java.lang.Short.MIN_VALUE and cst <= java.lang.Short.MAX_VALUE):
                 jmethod.visitIntInsn(Opcodes.SIPUSH, cst)
             else: jmethod.visitLdcInsn(Integer.valueOf(cst))
 
@@ -367,7 +366,7 @@ trait BCodeIdiomatic(callGraph: CallGraph):
 
             val opc =
                 if (tk.isRef): opcs(0)
-                elif (tk.isIntSizedType):
+                else if (tk.isIntSizedType):
                     match (tk: @unchecked):
                     case BOOL | BYTE: opcs(1)
                     case SHORT: opcs(2)

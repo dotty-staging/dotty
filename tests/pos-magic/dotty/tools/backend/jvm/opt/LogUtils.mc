@@ -16,6 +16,7 @@ object LogUtils:
         sw.toString
 
     def textify(insn: AbstractInsnNode): String =
+        """Returns a human-readable representation of the given instruction."""
         match insn:
         case (_: InitialProducer): insn.toString
         case _:
@@ -25,7 +26,6 @@ object LogUtils:
             val pw = new PrintWriter(sw)
             trace.p.print(pw)
             sw.toString.trim
-    """Returns a human-readable representation of the given instruction."""
 
     def textify(insns: Iterator[AbstractInsnNode]): String =
         """Returns a human-readable representation of the given instruction sequence."""

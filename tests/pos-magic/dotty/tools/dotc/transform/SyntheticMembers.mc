@@ -27,33 +27,34 @@ object SyntheticMembers:
         case OfSum(childPres: List[Type])
 
     val ExtendsSingletonMirror: Property.StickyKey[Unit] = new Property.StickyKey
-    """Attachment marking an anonymous class as a singleton case that will extend from Mirror.Singleton"""
+    """ Attachment marking an anonymous class as a singleton case that will extend from Mirror.Singleton"""
 
     val ExtendsSumOrProductMirror: Property.StickyKey[MirrorImpl] = new Property.StickyKey
-    """Attachment recording that an anonymous class should extend Mirror.Product"""
+    """ Attachment recording that an anonymous class should extend Mirror.Product"""
 
 class SyntheticMembers(thisPhase: DenotTransformer):
-    """Synthetic method implementations for case classes, case objects,
-and value classes.
+    """ Synthetic method implementations for case classes, case objects,
+        and value classes.
 
-Selectively added to case classes/objects, unless a non-default
-implementation already exists:
-  def equals(other: Any): Boolean
-  def hashCode(): Int
-  def canEqual(other: Any): Boolean
-  def toString(): String
-  def productElement(i: Int): Any
-  def productArity: Int
-  def productPrefix: String
+        Selectively added to case classes/objects, unless a non-default
+        implementation already exists:
+          def equals(other: Any): Boolean
+          def hashCode(): Int
+          def canEqual(other: Any): Boolean
+          def toString(): String
+          def productElement(i: Int): Any
+          def productArity: Int
+          def productPrefix: String
 
-Add to serializable static objects, unless an implementation
-already exists:
-  private def writeReplace(): AnyRef
+        Add to serializable static objects, unless an implementation
+        already exists:
+          private def writeReplace(): AnyRef
 
-Selectively added to value classes, unless a non-default
-implementation already exists:
-  def equals(other: Any): Boolean
-  def hashCode(): Int"""
+        Selectively added to value classes, unless a non-default
+        implementation already exists:
+          def equals(other: Any): Boolean
+          def hashCode(): Int
+    """
     from SyntheticMembers import *
     from ast.tpd import *
     private var myValueSymbols: List[Symbol] := Nil
@@ -95,7 +96,7 @@ implementation already exists:
         val existing = sym.matchingMember(clazz.thisType)
         if Feature.shouldBehaveAsScala2 and clazz.isValueClass and (sym == defn.Any_equals or sym == defn.Any_hashCode):
             NoSymbol
-        elif existing != sym and not existing.`is`(Deferred) and existing != defn.Object_equals and existing != defn.Object_hashCode:
+        else if existing != sym and not existing.`is`(Deferred) and existing != defn.Object_equals and existing != defn.Object_hashCode:
             existing
         else: NoSymbol
     end existingDef
@@ -104,8 +105,9 @@ implementation already exists:
         DefDef(sym, rhsFn(_)(using ctx.withOwner(sym))).withSpan(ctx.owner.span.focus)
 
     def caseAndValueMethods(clazz: ClassSymbol)(using Context): List[Tree] =
-        """If this is a case or value class, return the appropriate additional methods,
-otherwise return nothing."""
+        """ If this is a case or value class, return the appropriate additional methods,
+            otherwise return nothing.
+        """
         val clazzType = clazz.appliedRef
 
         lazy val accessors =  # Tail parameters can only be `erased`
@@ -119,9 +121,9 @@ otherwise return nothing."""
 
         val symbolsToSynthesize: List[Symbol] =
             if clazz.`is`(Case): if clazz.`is`(Module): caseModuleSymbols else: caseSymbols
-            elif isNonJavaEnumValue: nonJavaEnumValueSymbols
-            elif isEnumValue: enumValueSymbols
-            elif clazz.isDerivedValueClass: valueSymbols
+            else if isNonJavaEnumValue: nonJavaEnumValueSymbols
+            else if isEnumValue: enumValueSymbols
+            else if clazz.isDerivedValueClass: valueSymbols
             else: Nil
 
         def syntheticDefIfMissing(sym: Symbol): List[Tree] =
@@ -165,7 +167,7 @@ otherwise return nothing."""
 
             def toStringBody(vrefss: List[List[Tree]]): Tree =
                 if (clazz.`is`(ModuleClass)): ownNameLit
-                elif (isNonJavaEnumValue): identifierRef
+                else if (isNonJavaEnumValue): identifierRef
                 else: forwardToRuntime(vrefss.head)
 
             def syntheticRHS(vrefss: List[List[Tree]])(using Context): Tree =
@@ -189,21 +191,22 @@ otherwise return nothing."""
             synthesizeDef(synthetic, syntheticRHS)
 
         def productElementBody(arity: Int, index: Tree)(using Context): Tree =
-            """The class
+            """ The class
 
-```
-case class C(x: T, y: T)
-```
+                ```
+                case class C(x: T, y: T)
+                ```
 
-gets the `productElement` method:
+                gets the `productElement` method:
 
-```
-def productElement(index: Int): Any = index match {
-  case 0 => this._1
-  case 1 => this._2
-  case _ => throw new IndexOutOfBoundsException(index)
-}
-```"""
+                ```
+                def productElement(index: Int): Any = index match {
+                  case 0 => this._1
+                  case 1 => this._2
+                  case _ => throw new IndexOutOfBoundsException(index)
+                }
+                ```
+            """
             # case N => this._${N + 1}
             val cases =
                 0.until(arity).map: i =>
@@ -213,21 +216,22 @@ def productElement(index: Int): Any = index match {
             Match(index, (cases :+ generateIOBECase(index)).toList)
 
         def productElementBodyForScala2Compat(arity: Int, index: Tree)(using Context): Tree =
-            """The class
+            """ The class
 
-```
-case class C(x: T, y: T)
-```
+                ```
+                case class C(x: T, y: T)
+                ```
 
-gets the `productElement` method:
+                gets the `productElement` method:
 
-```
-def productElement(index: Int): Any = index match {
-  case 0 => this.x
-  case 1 => this.y
-  case _ => throw new IndexOutOfBoundsException(index)
-}
-```"""
+                ```
+                def productElement(index: Int): Any = index match {
+                  case 0 => this.x
+                  case 1 => this.y
+                  case _ => throw new IndexOutOfBoundsException(index)
+                }
+                ```
+            """
             val caseParams = ctx.owner.owner.caseAccessors
 
             # case N => this.${paramNames(N)}
@@ -239,21 +243,22 @@ def productElement(index: Int): Any = index match {
             Match(index, (cases :+ generateIOBECase(index)).toList)
 
         def productElementNameBody(arity: Int, index: Tree)(using Context): Tree =
-            """The class
+            """ The class
 
-```
-case class C(x: T, y: T)
-```
+                ```
+                case class C(x: T, y: T)
+                ```
 
-gets the `productElementName` method:
+                gets the `productElementName` method:
 
-```
-def productElementName(index: Int): String = index match {
-  case 0 => "x"
-  case 1 => "y"
-  case _ => throw new IndexOutOfBoundsException(index)
-}
-```"""
+                ```
+                def productElementName(index: Int): String = index match {
+                  case 0 => "x"
+                  case 1 => "y"
+                  case _ => throw new IndexOutOfBoundsException(index)
+                }
+                ```
+            """
             # case N => // name for case arg N
             val cases =
                 0.until(arity).map: i =>
@@ -262,10 +267,11 @@ def productElementName(index: Int): String = index match {
             Match(index, (cases :+ generateIOBECase(index)).toList)
 
         def generateIOBECase(index: Tree): CaseDef =
-            """Generate a tree equivalent to the following source level code:
-```scala
-  case _: Int => throw new IndexOutOfBoundsException(index)
-```"""
+            """ Generate a tree equivalent to the following source level code:
+               ```scala
+                 case _: Int => throw new IndexOutOfBoundsException(index)
+               ```
+            """
             val rhs =
                 New(defn.IndexOutOfBoundsExceptionType).select(defn.IndexOutOfBoundsException_IntConstructor).appliedTo:
                     index
@@ -273,27 +279,28 @@ def productElementName(index: Int): String = index match {
             CaseDef(Underscore(defn.IntType), EmptyTree, Throw(rhs))
 
         def equalsBody(that: Tree)(using Context): Tree =
-            """The class
+            """ The class
 
-```
-case class C(x: T, y: U)
-```
+                ```
+                case class C(x: T, y: U)
+                ```
 
-gets the `equals` method:
+                gets the `equals` method:
 
-```
-def equals(that: Any): Boolean =
-  (this eq that) || {
-    that match {
-      case x$0 @ (_: C @unchecked) => this.x == this$0.x && this.y == x$0.y && that.canEqual(this)
-      case _ => false
-   }
-```
+                ```
+                def equals(that: Any): Boolean =
+                  (this eq that) || {
+                    that match {
+                      case x$0 @ (_: C @unchecked) => this.x == this$0.x && this.y == x$0.y && that.canEqual(this)
+                      case _ => false
+                   }
+                ```
 
-If `C` is a value class, the initial `eq` test is omitted.
-The `canEqual` test can be omitted if it is known that `canEqual` return always true.
+                If `C` is a value class, the initial `eq` test is omitted.
+                The `canEqual` test can be omitted if it is known that `canEqual` return always true.
 
-`@unchecked` is needed for parametric case classes."""
+                `@unchecked` is needed for parametric case classes.
+            """
             val thatAsClazz = newSymbol(ctx.owner, nme.x_0, SyntheticCase, clazzType, coord = ctx.owner.span)  # x$0
             def wildcardAscription(tp: Type) = Typed(Underscore(tp), TypeTree(tp))
 
@@ -329,68 +336,72 @@ The `canEqual` test can be omitted if it is known that `canEqual` return always 
                 eqCompare `or` matchExpr
 
         def valueHashCodeBody(using Context): Tree =
-            """The class
+            """ The class
 
-```
-class C(x: T) extends AnyVal
-```
+                ```
+                class C(x: T) extends AnyVal
+                ```
 
-gets the `hashCode` method
-```
-def hashCode: Int = java.util.Objects.hashCode(x)
-```
+                gets the `hashCode` method
+                ```
+                def hashCode: Int = java.util.Objects.hashCode(x)
+                ```
 
-If the value is primitive, we precompute the dispatch so that we do not need to box."""
+                If the value is primitive, we precompute the dispatch so that we do not need to box.
+            """
             assert(accessors.nonEmpty)
             hashImpl(accessors.head, scalaHashHash = False)
 
         def chooseHashcode(using Context) =
+            """A `case object C` or a `case class C()` without parameters gets the `hashCode` method
+               ```
+                  def hashCode: Int = "C".hashCode // constant folded
+               ```
+
+               Otherwise, if none of the parameters are primitive types:
+               ```
+                 def hashCode: Int = MurmurHash3.productHash(
+                    this,
+                    Statics.mix(0xcafebabe, "C".hashCode), // constant folded
+                    ignorePrefix = true)
+               ```
+
+               The implementation used to invoke `ScalaRunTime._hashCode`, but that implementation mixes in the result
+               of `productPrefix`, which causes scala/bug#13033. By setting `ignorePrefix = true` and mixing in the case
+               name into the seed, the bug can be fixed and the generated code works with the unchanged Scala library.
+
+               For case classes with primitive paramters, see [[caseHashCodeBody]].
+            """
             if (isNonJavaEnumValue): identifierRef.select(nme.hashCode_).appliedToTermArgs(Nil)
-            elif (accessors.isEmpty): Literal(Constant(ownName.hashCode))
-            elif (accessors.exists(_.info.finalResultType.classSymbol.isPrimitiveValueClass)): caseHashCodeBody
+            else if (accessors.isEmpty): Literal(Constant(ownName.hashCode))
+            else if (accessors.exists(_.info.finalResultType.classSymbol.isPrimitiveValueClass)):
+                caseHashCodeBody
             else:
                 ref(defn.MurmurHash3Module).select(defn.MurmurHash3_productHash).appliedTo(
                     This(clazz),
                     Literal(Constant(Statics.mix(0xcafebabe, ownName.hashCode))),
                     Literal(Constant(True)),
                 )
-        """A `case object C` or a `case class C()` without parameters gets the `hashCode` method
-```
-   def hashCode: Int = "C".hashCode // constant folded
-```
-
-Otherwise, if none of the parameters are primitive types:
-```
-  def hashCode: Int = MurmurHash3.productHash(
-     this,
-     Statics.mix(0xcafebabe, "C".hashCode), // constant folded
-     ignorePrefix = true)
-```
-
-The implementation used to invoke `ScalaRunTime._hashCode`, but that implementation mixes in the result
-of `productPrefix`, which causes scala/bug#13033. By setting `ignorePrefix = true` and mixing in the case
-name into the seed, the bug can be fixed and the generated code works with the unchanged Scala library.
-
-For case classes with primitive paramters, see [[caseHashCodeBody]]."""
 
         def caseHashCodeBody(using Context): Tree =
-            """The class
+            """ The class
 
-```
-case class C(x: Int, y: T)
-```
+                ```
+                case class C(x: Int, y: T)
+                ```
 
-gets the `hashCode` method:
+                gets the `hashCode` method:
 
-```
-def hashCode: Int = {
-  <synthetic> var acc: Int = 0xcafebabe
-  acc = Statics.mix(acc, "C".hashCode);
-  acc = Statics.mix(acc, x);
-  acc = Statics.mix(acc, Statics.this.anyHash(y));
-  Statics.finalizeHash(acc, 2)
-}
-```"""
+                ```
+                def hashCode: Int = {
+                  <synthetic> var acc: Int = 0xcafebabe
+                  acc = Statics.mix(acc, "C".hashCode);
+                  acc = Statics.mix(acc, x);
+                  acc = Statics.mix(acc, Statics.this.anyHash(y));
+                  Statics.finalizeHash(acc, 2)
+                }
+                ```
+            """
             val acc = newSymbol(ctx.owner, nme.acc, Mutable | Synthetic, defn.IntType, coord = ctx.owner.span)
             val accDef = ValDef(acc, Literal(Constant(0xcafebabe)))
 
@@ -409,7 +420,7 @@ def hashCode: Int = {
             Block(accDef :: mixPrefix :: mixes, finish)
 
         def hashImpl(sym: Symbol, scalaHashHash: Boolean)(using Context): Tree =
-            """The `hashCode` implementation for given symbol `sym`."""
+            """ The `hashCode` implementation for given symbol `sym`."""
             def hashHashDependent(staticsMethodName: String, javaBoxedClass: ClassSymbol): Tree =
                 val implMethod =
                     if scalaHashHash: defn.staticsMethod(staticsMethodName)
@@ -430,19 +441,20 @@ def hashCode: Int = {
 
         def canEqualBody(that: Tree, span: Span): Tree =
             that.isInstance(AnnotatedType(clazzType, Annotation(defn.UncheckedAnnot, span)))
-        """The class
+        """ The class
 
-```
-case class C(...)
-```
+            ```
+            case class C(...)
+            ```
 
-gets the `canEqual` method
+            gets the `canEqual` method
 
-```
-def canEqual(that: Any) = that.isInstanceOf[C @unchecked]
-```
+            ```
+            def canEqual(that: Any) = that.isInstanceOf[C @unchecked]
+            ```
 
-`@unchecked` is needed for parametric case classes."""
+            `@unchecked` is needed for parametric case classes.
+        """
 
         symbolsToSynthesize.flatMap(syntheticDefIfMissing)
 
@@ -459,6 +471,16 @@ def canEqual(that: Any) = that.isInstanceOf[C @unchecked]
         newSymbol(clazz, nme.readResolve, PrivateMethod | Synthetic, MethodType(Nil, defn.AnyRefType), coord = clazz.coord).entered.asTerm
 
     def serializableObjectMethod(clazz: ClassSymbol)(using Context): List[Tree] =
+        """ If this is a static object `Foo`, add the method:
+
+                private def writeReplace(): AnyRef =
+                  new scala.runtime.ModuleSerializationProxy(classOf[Foo.type])
+
+            unless an implementation already exists, otherwise do nothing.
+
+            All static objects receive the `Serializable` flag in the back-end, so
+            we do that even for objects that are not serializable at this phase.
+        """
         if clazz.`is`(Module) and clazz.isStatic and not hasWriteReplace(clazz) and ctx.platform.shouldReceiveJavaSerializationMethods(clazz):
             List:
                 DefDef(writeReplaceDef(clazz), _ =>
@@ -469,23 +491,22 @@ def canEqual(that: Any) = that.isInstanceOf[C @unchecked]
                     )
                 ).withSpan(ctx.owner.span.focus)
         else: Nil
-    """If this is a static object `Foo`, add the method:
-
-    private def writeReplace(): AnyRef =
-      new scala.runtime.ModuleSerializationProxy(classOf[Foo.type])
-
-unless an implementation already exists, otherwise do nothing.
-
-All static objects receive the `Serializable` flag in the back-end, so
-we do that even for objects that are not serializable at this phase."""
 
     extension (cls: ClassSymbol):
         private def isEnumValueImplementation(using Context): Boolean =
             cls.isAnonymousClass and cls.info.parents.head.typeSymbol.`is`(Enum)
-        """Is this an anonymous class deriving from an enum definition?"""
+        """ Is this an anonymous class deriving from an enum definition?"""
     # asserted in Typer
 
     def serializableEnumValueMethod(clazz: ClassSymbol)(using Context): List[Tree] =
+        """ If this is the class backing a serializable singleton enum value with base class `MyEnum`,
+            and not deriving from `java.lang.Enum` add the method:
+
+                private def readResolve(): AnyRef =
+                  MyEnum.fromOrdinal(this.ordinal)
+
+            unless an implementation already exists, otherwise do nothing.
+        """
         if clazz.isEnumValueImplementation and not clazz.derivesFrom(defn.JavaEnumClass) and clazz.isSerializable and not hasReadResolve(clazz) and ctx.platform.shouldReceiveJavaSerializationMethods(clazz):
             List:
                 DefDef(readResolveDef(clazz), _ =>
@@ -493,53 +514,47 @@ we do that even for objects that are not serializable at this phase."""
                         This(clazz).select(nme.ordinal).ensureApplied
                 ).withSpan(ctx.owner.span.focus)
         else: Nil
-    """If this is the class backing a serializable singleton enum value with base class `MyEnum`,
-and not deriving from `java.lang.Enum` add the method:
-
-    private def readResolve(): AnyRef =
-      MyEnum.fromOrdinal(this.ordinal)
-
-unless an implementation already exists, otherwise do nothing."""
 
     def fromProductBody(caseClass: Symbol, productParam: Tree, optInfo: Option[MirrorImpl.OfProduct])(using Context): Tree =
-        """The class
+        """ The class
 
-```
-trait U:
-  type Elem
+            ```
+            trait U:
+              type Elem
 
-case class C[T <: U](a: T, b: a.Elem, c: String*)
-```
+            case class C[T <: U](a: T, b: a.Elem, c: String*)
+            ```
 
-gets the `fromProduct` method:
+            gets the `fromProduct` method:
 
-```
-def fromProduct(x$0: Product): MirroredMonoType =
-  val a$1 = x$0.productElement(0).asInstanceOf[U]
-  val b$1 = x$0.productElement(1).asInstanceOf[a$1.Elem]
-  val c$1 = x$0.productElement(2).asInstanceOf[Seq[String]]
-  new C[U](a$1, b$1, c$1*)
-```
-where
-```
-type MirroredMonoType = C[?]
-```
+            ```
+            def fromProduct(x$0: Product): MirroredMonoType =
+              val a$1 = x$0.productElement(0).asInstanceOf[U]
+              val b$1 = x$0.productElement(1).asInstanceOf[a$1.Elem]
+              val c$1 = x$0.productElement(2).asInstanceOf[Seq[String]]
+              new C[U](a$1, b$1, c$1*)
+            ```
+            where
+            ```
+            type MirroredMonoType = C[?]
+            ```
 
-However, if the last parameter is annotated `@unroll` then we generate:
+            However, if the last parameter is annotated `@unroll` then we generate:
 
-```
-def fromProduct(x$0: Product): MirroredMonoType =
-  val arity = x$0.productArity
-  val a$1 = x$0.productElement(0).asInstanceOf[U]
-  val b$1 = x$0.productElement(1).asInstanceOf[a$1.Elem]
-  val c$1 = (
-    if arity > 2 then
-      x$0.productElement(2)
-    else
-      <default getter for the third parameter of C>
-  ).asInstanceOf[Seq[String]]
-  new C[U](a$1, b$1, c$1*)
-```"""
+            ```
+            def fromProduct(x$0: Product): MirroredMonoType =
+              val arity = x$0.productArity
+              val a$1 = x$0.productElement(0).asInstanceOf[U]
+              val b$1 = x$0.productElement(1).asInstanceOf[a$1.Elem]
+              val c$1 = (
+                if arity > 2 then
+                  x$0.productElement(2)
+                else
+                  <default getter for the third parameter of C>
+              ).asInstanceOf[Seq[String]]
+              new C[U](a$1, b$1, c$1*)
+            ```
+        """
         val classRef =
             match optInfo:
             case Some(info): TypeRef(info.pre, caseClass)
@@ -605,7 +620,7 @@ def fromProduct(x$0: Product): MirroredMonoType =
                 val selection = productParam.select(defn.Product_productElement).appliedTo(Literal(Constant(idx)))
 
                 val rhs =
-                    locally:
+                    local:
                         if unrolledFrom != -1 and idx >= unrolledFrom:
                             If(
                                 arityRefTree.get.select(defn.Int_>).appliedTo(Literal(Constant(idx))),
@@ -626,6 +641,22 @@ def fromProduct(x$0: Product): MirroredMonoType =
     end fromProductBody
 
     def ordinalBody(cls: Symbol, param: Tree, optInfo: Option[MirrorImpl.OfSum])(using Context): Tree =
+        """ For an enum T:
+
+               def ordinal(x: MirroredMonoType) = x.ordinal
+
+            For  sealed trait with children of normalized types C_1, ..., C_n:
+
+               def ordinal(x: MirroredMonoType) = x match {
+                  case _: C_1 => 0
+                  ...
+                  case _: C_n => n - 1
+               }
+
+            Here, the normalized type of a class C is C[?, ...., ?] with
+            a wildcard for each type parameter. The normalized type of an object
+            O is O.type.
+        """
         if cls.`is`(Enum): param.select(nme.ordinal).ensureApplied
         else:
             def computeChildTypes: List[Type] =
@@ -647,32 +678,18 @@ def fromProduct(x$0: Product): MirroredMonoType =
                             CaseDef(pat, EmptyTree, Literal(Constant(idx)))
 
             Match(param.annotated(New(defn.UncheckedAnnot.typeRef, Nil)), cases)
-    """For an enum T:
-
-   def ordinal(x: MirroredMonoType) = x.ordinal
-
-For  sealed trait with children of normalized types C_1, ..., C_n:
-
-   def ordinal(x: MirroredMonoType) = x match {
-      case _: C_1 => 0
-      ...
-      case _: C_n => n - 1
-   }
-
-Here, the normalized type of a class C is C[?, ...., ?] with
-a wildcard for each type parameter. The normalized type of an object
-O is O.type."""
     end ordinalBody
 
     def addMirrorSupport(impl: Template)(using Context): Template =
-        """- If `impl` is the companion of a generic sum, add `deriving.Mirror.Sum` parent
-  and `MirroredMonoType` and `ordinal` members.
-- If `impl` is the companion of a generic product, add `deriving.Mirror.Product` parent
-  and `MirroredMonoType` and `fromProduct` members.
-- If `impl` is marked with one of the attachments ExtendsSingletonMirror or ExtendsSumOfProductMirror,
-  remove the attachment and generate the corresponding mirror support,
-  On this case the represented class or object is referred to in a pre-existing `MirroredMonoType`
-  member of the template."""
+        """ - If `impl` is the companion of a generic sum, add `deriving.Mirror.Sum` parent
+              and `MirroredMonoType` and `ordinal` members.
+            - If `impl` is the companion of a generic product, add `deriving.Mirror.Product` parent
+              and `MirroredMonoType` and `fromProduct` members.
+            - If `impl` is marked with one of the attachments ExtendsSingletonMirror or ExtendsSumOfProductMirror,
+              remove the attachment and generate the corresponding mirror support,
+              On this case the represented class or object is referred to in a pre-existing `MirroredMonoType`
+              member of the template.
+        """
         val clazz = ctx.owner.asClass
         var newBody := impl.body
         var newParents := impl.parents
@@ -734,11 +751,11 @@ O is O.type."""
 
         if (clazz.`is`(Module)):
             if (clazz.`is`(Case)): makeSingletonMirror()
-            elif (linked.isGenericProduct): makeProductMirror(linked, `None`)
-            elif (linked.isGenericSum(NoType)): makeSumMirror(linked, `None`)
-            elif (linked.`is`(Sealed)):
+            else if (linked.isGenericProduct): makeProductMirror(linked, `None`)
+            else if (linked.isGenericSum(NoType)): makeSumMirror(linked, `None`)
+            else if (linked.`is`(Sealed)):
                 derive.println(i"{linked} is not a sum because {linked.whyNotGenericSum(NoType)}")
-        elif (impl.removeAttachment(ExtendsSingletonMirror).isDefined): makeSingletonMirror()
+        else if (impl.removeAttachment(ExtendsSingletonMirror).isDefined): makeSingletonMirror()
         else:
             impl.removeAttachment(ExtendsSumOrProductMirror).matchWith:
                 case Some(prodImpl: MirrorImpl.OfProduct):

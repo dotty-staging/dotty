@@ -11,19 +11,21 @@ import config.Printers.plugins.println as debug
 import config.Properties
 
 trait Plugins:
-    """Support for run-time loading of compiler plugins.
+    """ Support for run-time loading of compiler plugins.
 
-@author Lex Spoon
-@version 1.1, 2009/1/2
-Updated 2009/1/2 by Anders Bach Nielsen: Added features to implement SIP 00002"""
+        @author Lex Spoon
+        @version 1.1, 2009/1/2
+        Updated 2009/1/2 by Anders Bach Nielsen: Added features to implement SIP 00002
+    """
     val self: ContextBase
     private val _self_ : {self} = self
 
     #[protected]# def loadRoughPluginsList(using Context): List[Plugin] =
-        """Load a rough list of the plugins.  For speed, it
-does not instantiate a compiler run.  Therefore it cannot
-test for same-named phases or other problems that are
-filtered from the final list of plugins."""
+        """ Load a rough list of the plugins.  For speed, it
+            does not instantiate a compiler run.  Therefore it cannot
+            test for same-named phases or other problems that are
+            filtered from the final list of plugins.
+        """
         def asPath(p: String) = ClassPath.split(p)
         val paths = ctx.settings.plugin.value.filter(_ != "").map(s => asPath(s).map(Path.apply))
 
@@ -34,7 +36,7 @@ filtered from the final list of plugins."""
         val maybes = Plugin.loadAllFrom(paths, dirs, ctx.settings.disable.value)
         val (goods, errors) = maybes `partition` (_.isSuccess)
         # Explicit parameterization of recover to avoid -Wshadow warning about inferred Any
-        errors `foreach` locally:
+        errors `foreach` local:
             _ =>
                 _.recover[Any]:
                     # legacy behavior ignores altogether, so at least warn devs
@@ -49,9 +51,10 @@ filtered from the final list of plugins."""
         _roughPluginsList.nn
 
     #[protected]# def loadPlugins(using Context): List[Plugin] =
-        """Load all available plugins. Skips plugins that
-either have the same name as another one, or which
-define a phase name that another one does."""
+        """ Load all available plugins. Skips plugins that
+            either have the same name as another one, or which
+            define a phase name that another one does.
+        """
         # remove any with conflicting names or subcomponent names
         def pick(plugins: List[Plugin], plugNames: Set[String]): List[Plugin] =
             if (plugins.isEmpty): return Nil  # early return
@@ -65,7 +68,7 @@ define a phase name that another one does."""
                 withoutPlug
 
             if (plugNames `contains` plug.name): fail("[skipping a repeated plugin: %s]")
-            elif (ctx.settings.disable.value `contains` plug.name): fail("[disabling plugin: %s]")
+            else if (ctx.settings.disable.value `contains` plug.name): fail("[disabling plugin: %s]")
             else:
                 note("[loaded plugin %s]")
                 withPlug
@@ -87,14 +90,14 @@ define a phase name that another one does."""
 
     def pluginDescriptions(using Context): String =
         roughPluginsList `map` (x => "%s - %s".format(x.name, x.description)) `mkString` "\n"
-    """A description of all the plugins that are loaded"""
+    """ A description of all the plugins that are loaded"""
 
     def pluginOptionsHelp(using Context): String =
         (["\nOptions for plugin '%s':\n%s\n".format(plug.name, help) for plug in roughPluginsList for help in plug.optionsHelp]).mkString
-    """Summary of the options for all loaded plugins"""
+    """ Summary of the options for all loaded plugins"""
 
     def addPluginPhases(plan: List[List[Phase]])(using Context): List[List[Phase]] =
-        """Add plugin phases to phase plan"""
+        """ Add plugin phases to phase plan"""
         def options(plugin: Plugin): List[String] =
             def namec = plugin.name + ":"
             ctx.settings.pluginOptions.value.filter(_.startsWith(namec)).map(_.stripPrefix(namec))
@@ -115,12 +118,13 @@ define a phase name that another one does."""
 
 object Plugins:
     def schedule(plan: List[List[Phase]], pluginPhases: List[PluginPhase]): List[List[Phase]] =
-        """Insert plugin phases in the right place of the phase plan
+        """ Insert plugin phases in the right place of the phase plan
 
-The scheduling makes sure the ordering constraints of plugin phases are satisfied.
-If the ordering constraints are unsatisfiable, an exception is thrown.
+            The scheduling makes sure the ordering constraints of plugin phases are satisfied.
+            If the ordering constraints are unsatisfiable, an exception is thrown.
 
-Note: this algorithm is factored out for unit test."""
+            Note: this algorithm is factored out for unit test.
+        """
         if pluginPhases.isEmpty: return plan
         import scala.collection.mutable.Map as MMap
         type OrderingReq = (Set[String], Set[String])
@@ -163,14 +167,14 @@ Note: this algorithm is factored out for unit test."""
         def propagate(phase: Phase): OrderingReq =
             def propagateRunsBefore(beforePhase: String): Set[String] =
                 if (beforePhase == phase.phaseName): raise new Exception(constraintConflict(phase))
-                elif (isInserted(beforePhase)): Set(beforePhase)
+                else if (isInserted(beforePhase)): Set(beforePhase)
                 else:
                     val (_, runsBefore) = orderRequirements(beforePhase)
                     runsBefore.flatMap(propagateRunsBefore) + beforePhase
 
             def propagateRunsAfter(afterPhase: String): Set[String] =
                 if (afterPhase == phase.phaseName): raise new Exception(constraintConflict(phase))
-                elif (isInserted(afterPhase)): Set(afterPhase)
+                else if (isInserted(afterPhase)): Set(afterPhase)
                 else:
                     val (runsAfter, _) = orderRequirements(afterPhase)
                     runsAfter.flatMap(propagateRunsAfter) + afterPhase

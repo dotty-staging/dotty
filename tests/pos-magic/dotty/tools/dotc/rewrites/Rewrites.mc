@@ -11,21 +11,22 @@ import java.nio.charset.StandardCharsets.UTF_8
 import dotty.tools.dotc.reporting.CodeAction
 
 object Rewrites:
-    """Handles rewriting of Scala2 files to Dotty"""
+    """ Handles rewriting of Scala2 files to Dotty"""
     opaque type PatchedFiles = mutable.Map[SourceFile, Patches]
     def newPatchedFiles(): PatchedFiles = mutable.Map.empty
 
     private case class Patch(span: Span, replacement: String):
         def delta: Int = replacement.length - (span.end - span.start)
 
-    case class ActionPatch(srcPos: SourcePosition, replacement: String):
-        """A special type of Patch that instead of just a span, contains the
-full SourcePosition. This is useful when being used by
-[[dotty.tools.dotc.reporting.CodeAction]] or if the patch doesn't
-belong to the same file that the actual issue it's addressing is in.
+    case class ActionPatch(srcPos: SourcePosition, replacement: String)
+    """ A special type of Patch that instead of just a span, contains the
+       full SourcePosition. This is useful when being used by
+       [[dotty.tools.dotc.reporting.CodeAction]] or if the patch doesn't
+       belong to the same file that the actual issue it's addressing is in.
 
-@param srcPos The SourcePosition of the patch.
-@param replacement The Replacement that should go in that position."""
+       @param srcPos The SourcePosition of the patch.
+       @param replacement The Replacement that should go in that position.
+    """
 
     private class Patches(source: SourceFile):
         private[Rewrites] val pbuf = new mutable.ListBuffer[Patch]
@@ -68,35 +69,38 @@ belong to the same file that the actual issue it's addressing is in.
             finally: osw.close()
 
     def patch(source: SourceFile, span: Span, replacement: String)(using Context): Unit =  # NoReporter is used for syntax highlighting
+        """ If -rewrite is set, record a patch that replaces the range
+            given by `span` in `source` by `replacement`
+        """
         if ctx.reporter != Reporter.NoReporter and ctx.settings.rewrite.value:
             ctx.base.patched.getOrElseUpdate(source, new Patches(source)).addPatch(span, replacement)
-    """If -rewrite is set, record a patch that replaces the range
-given by `span` in `source` by `replacement`"""
 
     def patch(span: Span, replacement: String)(using Context): Unit =
         patch(ctx.compilationUnit.source, span, replacement)
-    """Patch position in `ctx.compilationUnit.source`."""
+    """ Patch position in `ctx.compilationUnit.source`."""
 
     def unpatch(source: SourceFile, span: Span)(using Context): Unit =  # NoReporter is used for syntax highlighting
+        """ Delete patches matching the given span,
+            where a match has the same start or end offset.
+        """
         if ctx.reporter != Reporter.NoReporter and ctx.settings.rewrite.value:
             ctx.base.patched.get(source).foreach(_.removePatch(span))
-    """Delete patches matching the given span,
-where a match has the same start or end offset."""
 
     def overlapsPatch(source: SourceFile, span: Span)(using Context): Boolean =
+        """ Does `span` overlap with a patch region of `source`?"""
         ctx.settings.rewrite.value
         and ctx.base.patched.get(source).exists(patches => patches.pbuf.exists(patch => patch.span.overlaps(span)))
-    """Does `span` overlap with a patch region of `source`?"""
 
     def writeBack()(using Context): Unit =
+        """ If -rewrite is set, apply all patches and overwrite patched source files."""
         if ctx.settings.rewrite.value:
             for (source, value) in ctx.base.patched:
                 report.echo(s"[patched file {source.path}]")
                 value.writeBack()
-    """If -rewrite is set, apply all patches and overwrite patched source files."""
 
     def applyAction(action: CodeAction)(using Context): Unit =
         action.patches.foreach(actionPatch => patch(actionPatch.srcPos.span, actionPatch.replacement))
-    """Given a CodeAction take the patches and apply them.
+    """ Given a CodeAction take the patches and apply them.
 
-@param action The CodeAction containing the patches"""
+       @param action The CodeAction containing the patches
+    """

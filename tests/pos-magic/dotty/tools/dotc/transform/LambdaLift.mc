@@ -24,12 +24,12 @@ object LambdaLift:
     val description: String = "lifts out nested functions to class scope"
 
     class Lifter(thisPhase: MiniPhase & DenotTransformer)(using Context):
-        """The core lambda lift functionality."""
+        """ The core lambda lift functionality."""
         private val outerParam = new HashMap[Symbol, Symbol]
-        """The outer parameter of a constructor"""
+        """ The outer parameter of a constructor"""
 
         val liftedDefs: HashMap[Symbol, ListBuffer[Tree]] = new HashMap
-        """Buffers for lifted out classes and methods, indexed by owner"""
+        """ Buffers for lifted out classes and methods, indexed by owner"""
 
         val deps: Dependencies =
             new Dependencies(ctx.compilationUnit.tpdTree, ctx.withPhase(thisPhase)):
@@ -50,9 +50,10 @@ object LambdaLift:
         end deps
 
         private val proxyMap = new LinkedHashMap[Symbol, Map[Symbol, Symbol]]
-        """A map storing the free variable proxies of functions and classes.
-For every function and class, this is a map from the free variables
-of that function or class to the proxy symbols accessing them."""
+        """ A map storing the free variable proxies of functions and classes.
+            For every function and class, this is a map from the free variables
+            of that function or class to the proxy symbols accessing them.
+        """
 
         def proxyOf(sym: Symbol, fv: Symbol): Symbol = proxyMap.getOrElse(sym, Map.empty)(fv)
         def proxies(sym: Symbol): List[Symbol] = deps.freeVars(sym).toList.map(proxyOf(sym, _))
@@ -179,7 +180,7 @@ of that function or class to the proxy symbols accessing them."""
                     thisPhase.transformFollowingDeep(memberRef(field).becomes(ref(param)))
 
                 def copyParams(rhs: Tree) =
-                    """Initialize proxy fields from proxy parameters and map `rhs` from fields to parameters"""
+                    """ Initialize proxy fields from proxy parameters and map `rhs` from fields to parameters"""
                     val fvs = deps.freeVars(sym.owner).toList
                     val classProxies = fvs.map(proxyOf(sym.owner, _))
                     val constrProxies = fvs.map(proxyOf(sym, _))
@@ -209,38 +210,39 @@ of that function or class to the proxy symbols accessing them."""
 end LambdaLift
 
 class LambdaLift extends MiniPhase, IdentityDenotTransformer:
-    """This phase performs the necessary rewritings to eliminate classes and methods
-nested in other methods. In detail:
- 1. It adds all free variables of local functions as additional parameters (proxies).
- 2. It rebinds references to free variables to the corresponding proxies,
- 3. It lifts all local functions and classes out as far as possible, but at least
-    to the enclosing class.
- 4. It stores free variables of non-trait classes as additional fields of the class.
-    The fields serve as proxies for methods in the class, which avoids the need
-    of passing additional parameters to these methods.
+    """ This phase performs the necessary rewritings to eliminate classes and methods
+        nested in other methods. In detail:
+         1. It adds all free variables of local functions as additional parameters (proxies).
+         2. It rebinds references to free variables to the corresponding proxies,
+         3. It lifts all local functions and classes out as far as possible, but at least
+            to the enclosing class.
+         4. It stores free variables of non-trait classes as additional fields of the class.
+            The fields serve as proxies for methods in the class, which avoids the need
+            of passing additional parameters to these methods.
 
-A particularly tricky case are local traits. These cannot store free variables
-as field proxies, because LambdaLift runs after Mixin, so the fields cannot be
-expanded anymore. Instead, methods of local traits get free variables of
-the trait as additional proxy parameters. The difference between local classes
-and local traits is illustrated by the two rewritings below.
+        A particularly tricky case are local traits. These cannot store free variables
+        as field proxies, because LambdaLift runs after Mixin, so the fields cannot be
+        expanded anymore. Instead, methods of local traits get free variables of
+        the trait as additional proxy parameters. The difference between local classes
+        and local traits is illustrated by the two rewritings below.
 
-```
-   def f(x: Int) = {           def f(x: Int) = new C(x).f2
-     class C {          ==>    class C(x$1: Int) {
-       def f2 = x                def f2 = x$1
-     }                         }
-     new C().f2
-   }
+        ```
+           def f(x: Int) = {           def f(x: Int) = new C(x).f2
+             class C {          ==>    class C(x$1: Int) {
+               def f2 = x                def f2 = x$1
+             }                         }
+             new C().f2
+           }
 
-   def f(x: Int) = {           def f(x: Int) = new C().f2(x)
-     trait T {          ==>    trait T
-       def f2 = x                def f2(x$1: Int) = x$1
-     }                         }
-     class C extends T         class C extends T
-     new C().f2
-   }
-```"""
+           def f(x: Int) = {           def f(x: Int) = new C().f2(x)
+             trait T {          ==>    trait T
+               def f2 = x                def f2(x$1: Int) = x$1
+             }                         }
+             class C extends T         class C extends T
+             new C().f2
+           }
+        ```
+    """
     private val thisPhase: {self} = self
     from LambdaLift import *
     from ast.tpd import *
@@ -271,9 +273,9 @@ and local traits is illustrated by the two rewritings below.
                 val sym = tree.symbol
                 if sym.enclosure != lft.currentEnclosure and not sym.isStatic:
                     (if sym.`is`(Method): lft.memberRef(sym) else: lft.proxyRef(sym)).withSpan(tree.span)
-                elif sym.owner.isClass: #[ sym was lifted out ]# ref(sym).withSpan(tree.span)
+                else if sym.owner.isClass: #[ sym was lifted out ]# ref(sym).withSpan(tree.span)
                 else: tree
-            elif not prefixIsElidable(tpe): ref(tpe)
+            else if not prefixIsElidable(tpe): ref(tpe)
             else: tree
         case _: tree
 

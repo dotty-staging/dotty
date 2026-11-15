@@ -24,7 +24,7 @@ trait AsmAnalyzer[V <: Value](methodNode: MethodNode, classInternalName: String,
     private var loaded: Boolean := False
 
     #[protected]# def analysisStarting(): Unit = ()
-    """Called once, before the analysis runs."""
+    """ Called once, before the analysis runs."""
 
     def frameAt(instruction: AbstractInsnNode): Frame[V] =
         if not loaded:

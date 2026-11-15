@@ -18,9 +18,10 @@ import util.SourceFile
 import util.SourcePosition
 
 object Interactive:
-    """High-level API to get information out of typed trees, designed to be used by IDEs.
+    """ High-level API to get information out of typed trees, designed to be used by IDEs.
 
-@see `InteractiveDriver` to get typed trees from code."""
+        @see `InteractiveDriver` to get typed trees from code.
+    """
     from ast.tpd import *
 
     object Include:
@@ -37,41 +38,42 @@ object Interactive:
             def isLocal: Boolean = (bits & local.bits) != 0
 
         val empty: Set = Set(0)
-        """The empty set"""
+        """ The empty set"""
 
         val overridden: Set = Set(1 << 0)
-        """Include trees whose symbol is overridden by `sym`"""
+        """ Include trees whose symbol is overridden by `sym`"""
 
         val overriding: Set = Set(1 << 1)
-        """Include trees whose symbol overrides `sym`"""
+        """ Include trees whose symbol overrides `sym`"""
 
         val references: Set = Set(1 << 2)
-        """Include references"""
+        """ Include references"""
 
         val definitions: Set = Set(1 << 3)
-        """Include definitions"""
+        """ Include definitions"""
 
         val linkedClass: Set = Set(1 << 4)
-        """Include `sym.linkedClass"""
+        """ Include `sym.linkedClass"""
 
         val imports: Set = Set(1 << 5)
-        """Include imports in the results"""
+        """ Include imports in the results"""
 
         val local: Set = Set(1 << 6)
-        """Include local symbols, inspect local trees"""
+        """ Include local symbols, inspect local trees"""
 
         val all: Set = Set(~0)
-        """All the flags"""
+        """ All the flags"""
 
     def isDefinition(tree: Tree): Boolean = tree.isInstanceOf[NamedDefTree]
-    """Does this tree define a symbol ?"""
+    """ Does this tree define a symbol ?"""
 
     def matchSymbol(tree: Tree, sym: Symbol, include: Include.Set)(using Context): Boolean =
-        """Check if `tree` matches `sym`.
-This is the case if the symbol defined by `tree` equals `sym`,
-or the source symbol of tree equals sym,
-or `include` is `overridden`, and `tree` is overridden by `sym`,
-or `include` is `overriding`, and `tree` overrides `sym`."""
+        """ Check if `tree` matches `sym`.
+            This is the case if the symbol defined by `tree` equals `sym`,
+            or the source symbol of tree equals sym,
+            or `include` is `overridden`, and `tree` is overridden by `sym`,
+            or `include` is `overriding`, and `tree` overrides `sym`.
+        """
         def overrides(sym1: Symbol, sym2: Symbol) =
             sym1.owner.derivesFrom(sym2.owner) and sym1.overriddenSymbol(sym2.owner.asClass) == sym2
 
@@ -80,13 +82,21 @@ or `include` is `overriding`, and `tree` overrides `sym`."""
 
     def namedTrees(trees: List[SourceTree], include: Include.Set, sym: Symbol)(using Context): List[SourceTree] =
         if (not sym.exists): Nil else: namedTrees(trees, include, matchSymbol(_, sym, include))
-    """Find named trees with a non-empty position whose symbol match `sym` in `trees`.
+    """ Find named trees with a non-empty position whose symbol match `sym` in `trees`.
 
-Note that nothing will be found for symbols not defined in source code,
-use `sourceSymbol` to get a symbol related to `sym` that is defined in
-source code."""
+        Note that nothing will be found for symbols not defined in source code,
+        use `sourceSymbol` to get a symbol related to `sym` that is defined in
+        source code.
+    """
 
     def namedTrees(trees: List[SourceTree], include: Include.Set, treePredicate: NameTree => Boolean = util.common.alwaysTrue)(using Context): List[SourceTree] =
+        """ Find named trees with a non-empty position satisfying `treePredicate` in `trees`.
+
+            @param trees         The trees to inspect.
+            @param include       Whether to include references, definitions, etc.
+            @param treePredicate An additional predicate that the trees must match.
+            @return The trees with a non-empty position satisfying `treePredicate`.
+        """
         safely:
             val buf = new mutable.ListBuffer[SourceTree]
 
@@ -115,20 +125,15 @@ source code."""
 
             trees.foreach(t => traverser(t.source).traverse(t.tree))
             buf.toList
-    """Find named trees with a non-empty position satisfying `treePredicate` in `trees`.
-
-@param trees         The trees to inspect.
-@param include       Whether to include references, definitions, etc.
-@param treePredicate An additional predicate that the trees must match.
-@return The trees with a non-empty position satisfying `treePredicate`."""
 
     def findTreesMatching(trees: List[SourceTree], includes: Include.Set, symbol: Symbol, predicate: NameTree => Boolean = util.common.alwaysTrue)(using Context): List[SourceTree] =
         """Find trees that match `symbol` in `trees`.
 
-@param trees     The trees to inspect.
-@param includes  Whether to include references, definitions, etc.
-@param symbol    The symbol for which we want to find references.
-@param predicate An additional predicate that the trees must match."""
+           @param trees     The trees to inspect.
+           @param includes  Whether to include references, definitions, etc.
+           @param symbol    The symbol for which we want to find references.
+           @param predicate An additional predicate that the trees must match.
+        """
         val linkedSym = symbol.linkedClass
 
         val fullPredicate: NameTree => Boolean =
@@ -140,14 +145,15 @@ source code."""
 
     def pathTo(trees: List[SourceTree], pos: SourcePosition)(using Context): List[Tree] =
         pathTo(trees.map(_.tree), pos.span)
-    """The reverse path to the node that closest encloses position `pos`,
-or `Nil` if no such path exists. If a non-empty path is returned it starts with
-the tree closest enclosing `pos` and ends with an element of `trees`.
+    """ The reverse path to the node that closest encloses position `pos`,
+        or `Nil` if no such path exists. If a non-empty path is returned it starts with
+        the tree closest enclosing `pos` and ends with an element of `trees`.
 
-Note that if the given `pos` points out places for incomplete parses,
-this method returns `errorTermTree` (`Literal(Consotant(null)`).
+        Note that if the given `pos` points out places for incomplete parses,
+        this method returns `errorTermTree` (`Literal(Consotant(null)`).
 
-@see https://github.com/scala/scala3/issues/15294"""
+        @see https://github.com/scala/scala3/issues/15294
+    """
 
     def pathTo(tree: Tree, span: Span)(using Context): List[Tree] = pathTo(List(tree), span)
 
@@ -203,9 +209,10 @@ this method returns `errorTermTree` (`Literal(Consotant(null)`).
             except CyclicReference as ex: outer
 
     def resolveTypedOrUntypedPath(tpdPath: List[Tree], pos: SourcePosition)(using Context): List[untpd.Tree] =
-        """Some information about the trees is lost after Typer such as Extension method construct
-is expanded into methods. In order to support completions in those cases
-we have to rely on untyped trees and only when types are necessary use typed trees."""
+        """ Some information about the trees is lost after Typer such as Extension method construct
+            is expanded into methods. In order to support completions in those cases
+            we have to rely on untyped trees and only when types are necessary use typed trees.
+        """
         lazy val untpdPath: List[untpd.Tree] =
             NavigateAST.pathTo(pos.span, List(ctx.compilationUnit.untpdTree), True).collect:
                 case (untpdTree: untpd.Tree): untpdTree
@@ -216,15 +223,16 @@ we have to rely on untyped trees and only when types are necessary use typed tre
         case _: untpdPath
 
     def isImportedByDefault(sym: Symbol)(using Context): Boolean =
-        """https://scala-lang.org/files/archive/spec/3.4/02-identifiers-names-and-scopes.html
-import java.lang.*
-{
-  import scala.*
-  {
-    import Predef.*
-    { /* source */ }
-  }
-}"""
+        """ https://scala-lang.org/files/archive/spec/3.4/02-identifiers-names-and-scopes.html
+           import java.lang.*
+           {
+             import scala.*
+             {
+               import Predef.*
+               { /* source */ }
+             }
+           }
+        """
         val owner = sym.effectiveOwner
         owner == defn.ScalaPredefModuleClass or owner == defn.ScalaPackageClass
         or owner == defn.JavaLangPackageClass

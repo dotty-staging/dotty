@@ -9,7 +9,7 @@ from Contexts import *
 
 object StdNames:
     object str:
-        """Base strings from which synthetic names are derived."""
+        """ Base strings from which synthetic names are derived."""
         inline val SETTER_SUFFIX = "_="
         inline val EXPAND_SEPARATOR = "$$"
         inline val TRAIT_SETTER_SEPARATOR = "$_setter_$"

@@ -18,7 +18,7 @@ object GadtConstraint:
         GadtConstraint(OrderingConstraint.empty, SimpleIdentityMap.empty, SimpleIdentityMap.empty, False)
 
 class GadtConstraint private (private val myConstraint: Constraint, private val mapping: SimpleIdentityMap[Symbol, TypeVar], private val reverseMapping: SimpleIdentityMap[TypeParamRef, Symbol], private val wasConstrained: Boolean) extends Showable:
-    """Represents GADT constraints currently in scope"""
+    """ Represents GADT constraints currently in scope"""
     def constraint: Constraint = myConstraint
     def symbols: List[Symbol] = mapping.keys
     def withConstraint(c: Constraint) = copy(myConstraint = c)
@@ -38,35 +38,37 @@ class GadtConstraint private (private val myConstraint: Constraint, private val 
 
     def isLess(sym1: Symbol, sym2: Symbol)(using Context): Boolean =
         constraint.isLess(tvarOrError(sym1).origin, tvarOrError(sym2).origin)
-    """Is `sym1` ordered to be less than `sym2`?"""
+    """ Is `sym1` ordered to be less than `sym2`?"""
 
     def fullBounds(sym: Symbol)(using Context): TypeBounds | Null =
+        """ Full bounds of `sym`, including TypeRefs to other lower/upper symbols.
+
+           @note this performs subtype checks between ordered symbols.
+                 Using this in isSubType can lead to infinite recursion. Consider `bounds` instead.
+        """
         match mapping(sym):
         case None: None
         case (tv: TypeVar): fullBounds(tv.origin)  # .ensuring(containsNoInternalTypes(_))
-    """Full bounds of `sym`, including TypeRefs to other lower/upper symbols.
-
-@note this performs subtype checks between ordered symbols.
-      Using this in isSubType can lead to infinite recursion. Consider `bounds` instead."""
 
     def bounds(sym: Symbol)(using Context): TypeBounds | Null =
+        """ Immediate bounds of `sym`. Does not contain lower/upper symbols (see [[fullBounds]])."""
         match mapping(sym):
         case None: None
         case (tv: TypeVar):
             def retrieveBounds: TypeBounds = externalize(constraint.bounds(tv.origin)).bounds
             retrieveBounds
-    """Immediate bounds of `sym`. Does not contain lower/upper symbols (see [[fullBounds]])."""
 
     #.showing(i"gadt bounds $sym: $result", gadts)
     #.ensuring(containsNoInternalTypes(_))
 
     def contains(sym: Symbol)(using Context): Boolean = mapping(sym) != None
-    """Is the symbol registered in the constraint?
+    """ Is the symbol registered in the constraint?
 
-@note this is true even if the symbol is constrained to be equal to another type, unlike [[Constraint.contains]]."""
+       @note this is true even if the symbol is constrained to be equal to another type, unlike [[Constraint.contains]].
+    """
 
     def isNarrowing: Boolean = wasConstrained
-    """GADT constraint narrows bounds of at least one variable"""
+    """ GADT constraint narrows bounds of at least one variable"""
 
     def fullBounds(param: TypeParamRef)(using Context): TypeBounds =
         nonParamBounds(param).derivedTypeBounds(fullLowerBound(param), fullUpperBound(param))
@@ -145,7 +147,7 @@ class GadtConstraint private (private val myConstraint: Constraint, private val 
     override def toText(printer: Printer): Texts.Text = printer.toText(self)
 
     def debugBoundsDescription(using Context): String = i"{self}\n{constraint}"
-    """Provides more information than toText, by showing the underlying Constraint details."""
+    """ Provides more information than toText, by showing the underlying Constraint details."""
 
     private def copy(myConstraint: Constraint = myConstraint, mapping: SimpleIdentityMap[Symbol, TypeVar] = mapping, reverseMapping: SimpleIdentityMap[TypeParamRef, Symbol] = reverseMapping, wasConstrained: Boolean = wasConstrained): GadtConstraint =
         GadtConstraint(myConstraint, mapping, reverseMapping, wasConstrained)
@@ -165,9 +167,10 @@ sealed trait GadtState:
         rawBound
 
     def addToConstraint(sym: Symbol)(using Context): Boolean = addToConstraint(sym :: Nil)
-    """Add symbols to constraint, correctly handling inter-dependencies.
+    """ Add symbols to constraint, correctly handling inter-dependencies.
 
-@see [[ConstraintHandling.addToConstraint]]"""
+       @see [[ConstraintHandling.addToConstraint]]
+    """
 
     def addToConstraint(params: List[Symbol])(using Context): Boolean =
         import NameKinds.DepParamName
@@ -213,7 +216,7 @@ sealed trait GadtState:
         )
 
     def addBound(sym: Symbol, bound: Type, isUpper: Boolean)(using Context): Boolean =
-        """Further constrain a symbol already present in the constraint."""
+        """ Further constrain a symbol already present in the constraint."""
         val symTvar: TypeVar =
             match gadt.stripInternalTypeVar(gadt.tvarOrError(sym)):
             case (tv: TypeVar): tv
@@ -228,7 +231,7 @@ sealed trait GadtState:
             match internalizedBound:
             case (boundTvar: TypeVar):
                 if boundTvar `eq` symTvar: True
-                elif isUpper: addLess(symTvar.origin, boundTvar.origin)
+                else if isUpper: addLess(symTvar.origin, boundTvar.origin)
                 else: addLess(boundTvar.origin, symTvar.origin)
             case bound: addBoundTransitively(symTvar.origin, bound, isUpper)
 
@@ -242,6 +245,7 @@ sealed trait GadtState:
     def replace(param: TypeParamRef, tp: Type)(using Context) = gadt := gadt.replace(param, tp)
 
     def approximation(sym: Symbol, fromBelow: Boolean, maxLevel: Int = Int.MaxValue)(using Context): Type =
+        """ See [[ConstraintHandling.approximation]]"""
         approximation(gadt.tvarOrError(sym).origin, fromBelow, maxLevel).matchWith:
             case (tpr: TypeParamRef):
                 # Here we do externalization when the returned type is a TypeParamRef,
@@ -250,12 +254,11 @@ sealed trait GadtState:
                 gadt.externalize(tpr)
             case tp: tp
         .showing(i"approximating {sym} ~> {result}", gadts)
-    """See [[ConstraintHandling.approximation]]"""
 
     def fresh: GadtState = GadtState(gadt)
 
     def restore(gadt: GadtConstraint): Unit = self.gadt := gadt
-    """Restore the GadtConstraint state."""
+    """ Restore the GadtConstraint state."""
 
     inline def rollbackGadtUnless(inline op: Boolean): Boolean =
         val saved = gadt

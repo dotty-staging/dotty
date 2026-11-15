@@ -18,16 +18,17 @@ import Parsers.Parser
 import dotty.tools.dotc.ast.tpd.TreeOps
 
 class SymbolicXMLBuilder(parser: Parser, preserveWS: Boolean)(using Context):
-    """This class builds instance of `Tree` that represent XML.
+    """ This class builds instance of `Tree` that represent XML.
 
-Note from martin: This needs to have its position info reworked. I don't
-understand exactly what's done here. To make validation pass, I set many
-positions to be transparent. Not sure this is a good idea for navigating
-XML trees in the IDE but it's the best I can do right now. If someone
-who understands this part better wants to give it a shot, please do!
+        Note from martin: This needs to have its position info reworked. I don't
+        understand exactly what's done here. To make validation pass, I set many
+        positions to be transparent. Not sure this is a good idea for navigating
+        XML trees in the IDE but it's the best I can do right now. If someone
+        who understands this part better wants to give it a shot, please do!
 
-@author  Burak Emir
-@version 1.0"""
+        @author  Burak Emir
+        @version 1.0
+    """
     import Constants.Constant
     from untpd import *
     import parser.atSpan
@@ -92,7 +93,7 @@ who understands this part better wants to give it a shot, please do!
     private def _scala_xml__Text = _scala_xml(__Text)
 
     #[protected]# def mkXML(span: Span, isPattern: Boolean, pre: Tree, label: Tree, attrs: Tree, scope: Tree, empty: Boolean, children: collection.Seq[Tree]): Tree =
-        "Wildly wrong documentation deleted in favor of \"self-documenting code.\""
+        " Wildly wrong documentation deleted in favor of \"self-documenting code.\""
         def starArgs =
             if (children.isEmpty): Nil else: List(Typed(makeXMLseq(span, children, toVector = True), wildStar))
 
@@ -126,7 +127,7 @@ who understands this part better wants to give it a shot, please do!
         New(_scala_xml_ProcInstr, LL(target, txt))
 
     def makeXMLpat(span: Span, n: String, args: collection.Seq[Tree]): Tree =
-        """@todo: attributes"""
+        """ @todo: attributes"""
         val (prepat, labpat) =
             match splitPrefix(n):
             case (Some(pre), rest): (const(pre), const(rest))
@@ -154,21 +155,21 @@ who understands this part better wants to give it a shot, please do!
         case _: False
 
     def makeXMLseq(span: Span, args: collection.Seq[Tree], toVector: Boolean): Block =
-        """could optimize if args.length == 0, args.length == 1 AND args(0) is <: Node."""
+        """ could optimize if args.length == 0, args.length == 1 AND args(0) is <: Node."""
         val buffer = ValDef(_buf, TypeTree(), New(_scala_xml_NodeBuffer, ListOfNil))
         val applies = args `filterNot` isEmptyText `map` (t => Apply(Select(Ident(_buf), _plus), List(t)))
         val res = if (toVector): Select(Ident(_buf), _toVector) else: Ident(_buf)
         atSpan(span)(new XMLBlock(buffer :: applies.toList, res))
 
     def splitPrefix(name: String): (Option[String], String) =
+        """ Returns (Some(prefix) | None, rest) based on position of ':'"""
         match name.splitWhere(_ == ":", doDropIndex = True):
         case Some((pre, rest)): (Some(pre), rest)
         case _: (`None`, name)
-    """Returns (Some(prefix) | None, rest) based on position of ':'"""
 
     def group(span: Span, args: collection.Seq[Tree]): Tree =
         atSpan(span)(New(_scala_xml_Group, LL(makeXMLseq(span, args, toVector = True))))
-    """Various node constructions."""
+    """ Various node constructions."""
 
     def unparsed(span: Span, str: String): Tree = atSpan(span)(New(_scala_xml_Unparsed, LL(const(str))))
 
@@ -187,6 +188,7 @@ who understands this part better wants to give it a shot, please do!
             uri1
 
         val namespaces: List[Tree] =
+            """ Extract all the namespaces from the attribute map."""
             attrMap.keys.toList.traverse: z =>
                 if z.startsWith("xmlns"):
                     yield:
@@ -196,7 +198,6 @@ who understands this part better wants to give it a shot, please do!
                             case _: nullAsString
 
                         handleNamespaceBinding(ns, z)
-        """Extract all the namespaces from the attribute map."""
 
         val (pre, newlabel) =
             match splitPrefix(qname):

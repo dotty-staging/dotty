@@ -40,10 +40,10 @@ object Annotations:
             if (tree `eq` self.tree): self else: Annotation(tree)
 
         def arguments(using Context): List[Tree] = tpd.allTermArguments(tree)
-        """All term arguments of this annotation in a single flat list"""
+        """ All term arguments of this annotation in a single flat list"""
 
         def argumentTypes(using Context): List[Type] = tpd.allArguments(tree).filterConserve(_.isType).tpes
-        """All type arguments of this annotation in a single flat list"""
+        """ All type arguments of this annotation in a single flat list"""
 
         def argument(i: Int)(using Context): Option[Tree] =
             val args = arguments
@@ -70,12 +70,16 @@ object Annotations:
             argumentConstantString(i).orElse(argumentConstantSymbol(i))
 
         def isEvaluating: Boolean = False
-        """The tree evaluation is in progress."""
+        """ The tree evaluation is in progress."""
 
         def isEvaluated: Boolean = True
-        """The tree evaluation has finished."""
+        """ The tree evaluation has finished."""
 
         def mapWith(tm: TypeMap)(using Context): Annotation =
+            """ Normally, applies a type map to all tree nodes of this annotation, but can
+                be overridden. Returns EmptyAnnotation if type type map produces a range
+                type, since ranges cannot be types of trees.
+            """
             match tpd.allArguments(tree):
             case Nil: self
             case arg :: Nil if symbol.isRetainsLike:
@@ -97,20 +101,17 @@ object Annotations:
 
                 val diff = findDiff(NoType, args)
                 if tm.isRange(diff): EmptyAnnotation
-                elif diff.exists: derivedAnnotation(tm.mapOver(tree))
+                else if diff.exists: derivedAnnotation(tm.mapOver(tree))
                 else: self
-        """Normally, applies a type map to all tree nodes of this annotation, but can
-be overridden. Returns EmptyAnnotation if type type map produces a range
-type, since ranges cannot be types of trees."""
         end mapWith
 
         def refersToParamOf(tl: TermLambda)(using Context): Boolean =
-            """Does this annotation refer to a parameter of `tl`?"""
+            """ Does this annotation refer to a parameter of `tl`?"""
             val acc =
                 new TreeAccumulator[Boolean]:
                     def apply(x: Boolean, t: Tree)(using Context) =
                         if x: True
-                        elif t.isType: refersToLambdaParam(t.tpe, tl)
+                        else if t.isType: refersToLambdaParam(t.tpe, tl)
                         else:
                             match t:
                             case (id: (Ident | This)): isLambdaParam(id.tpe.stripped, tl)
@@ -120,7 +121,7 @@ type, since ranges cannot be types of trees."""
         end refersToParamOf
 
         def toText(printer: Printer): Text = printer.annotText(self)
-        """A string representation of the annotation. Overridden in BodyAnnotation."""
+        """ A string representation of the annotation. Overridden in BodyAnnotation."""
 
         def ensureCompleted(using Context): Unit = tree
 
@@ -152,15 +153,16 @@ type, since ranges cannot be types of trees."""
         def tree(using Context): Tree = t
 
     class CompactAnnotation(val tpe: Type) extends Annotation:
-        """A class for optimized, compact annotations that are defined by a type
-instead of a tree. This makes mapping such annotations a lot faster and safer.
-In fact, in retrospect, most annotations would better be represented as
-CompactAnnotations.
+        """ A class for optimized, compact annotations that are defined by a type
+            instead of a tree. This makes mapping such annotations a lot faster and safer.
+            In fact, in retrospect, most annotations would better be represented as
+            CompactAnnotations.
 
-CompactAnnotation is extended by cc.RetainingAnnotation, which is reserved
-for @retains, @retainsByName and @retainsCap. For now there are no
-CompactAnnotations other than RetainingAnnotations but this could be changed
-in the future, after 3.9 has shipped."""
+            CompactAnnotation is extended by cc.RetainingAnnotation, which is reserved
+            for @retains, @retainsByName and @retainsCap. For now there are no
+            CompactAnnotations other than RetainingAnnotations but this could be changed
+            in the future, after 3.9 has shipped.
+        """
         assert(tpe.isInstanceOf[AppliedType | TypeRef], tpe)
         def tree(using Context) = TypeTree(tpe)
         def oldTree(using Context): Tree = New(tpe, Nil).withSpan(NoSpan)
@@ -183,9 +185,10 @@ in the future, after 3.9 has shipped."""
             case _: `None`
 
         #[protected]# def sanitize(tp: Type)(using Context): Type = tp
-        """A hook to transform the type argument of a mapped annotation. Overridden in
-RetainingAnnotation to avoid compilation time blowups for annotations that
-are not valid capture annotations."""
+        """ A hook to transform the type argument of a mapped annotation. Overridden in
+            RetainingAnnotation to avoid compilation time blowups for annotations that
+            are not valid capture annotations.
+        """
 
         #[protected]# def mapWithCtd(tm: TypeMap)(using Context): Annotation =
             match tm(tpe):
@@ -260,9 +263,10 @@ are not valid capture annotations."""
         #[protected]# var myTree: Tree | (Context ?=> Tree) | Null := ctx ?=> treeFn(using ctx)
 
     trait BodyAnnotation extends Annotation:
-        """An annotation indicating the body of a right-hand side,
-typically of an inline method. Treated specially in
-pickling/unpickling and TypeTreeMaps"""
+        """ An annotation indicating the body of a right-hand side,
+            typically of an inline method. Treated specially in
+            pickling/unpickling and TypeTreeMaps
+        """
         override def symbol(using Context): ClassSymbol = defn.BodyAnnot
 
         override def derivedAnnotation(tree: Tree)(using Context): Annotation =
@@ -318,19 +322,19 @@ pickling/unpickling and TypeTreeMaps"""
             else: apply(New(atp, args).withSpan(span))
 
         def deferred(sym: Symbol)(treeFn: Context ?=> Tree): Annotation =
+            """ Create an annotation where the tree is computed lazily."""
             new LazyAnnotation:
                 #[protected]# var myTree: Tree | (Context ?=> Tree) | Null := ctx ?=> treeFn(using ctx)
                 #[protected]# var mySym: Symbol | (Context ?=> Symbol) | Null := sym
-        """Create an annotation where the tree is computed lazily."""
 
         def deferredSymAndTree(symFn: Context ?=> Symbol)(treeFn: Context ?=> Tree): Annotation =
             DeferredSymAndTree(symFn, treeFn)
-        """Create an annotation where the symbol and the tree are computed lazily."""
+        """ Create an annotation where the symbol and the tree are computed lazily."""
 
         object Child:
-            """Extractor for child annotations"""
+            """ Extractor for child annotations"""
             def later(delayedSym: Context ?=> Symbol, span: Span)(using Context): Annotation =
-                """A deferred annotation to the result of a given child computation"""
+                """ A deferred annotation to the result of a given child computation"""
                 def makeChildLater(using Context) =
                     val sym = delayedSym
                     New(defn.ChildAnnot.typeRef.appliedTo(sym.owner.thisType.select(sym.name, sym)), Nil).withSpan(span)
@@ -338,7 +342,7 @@ pickling/unpickling and TypeTreeMaps"""
                 deferred(defn.ChildAnnot)(makeChildLater)
 
             def apply(sym: Symbol, span: Span)(using Context): Annotation = later(sym, span)
-            """A regular, non-deferred Child annotation"""
+            """ A regular, non-deferred Child annotation"""
 
             def unapply(ann: Annotation)(using Context): Option[Symbol] =
                 if (ann.symbol == defn.ChildAnnot):
@@ -347,28 +351,31 @@ pickling/unpickling and TypeTreeMaps"""
                 else: `None`
 
         object NonStaleChild:
-            """Like `Child`, but yields `None` instead of throwing `StaleSymbol` when
-the annotation refers to a child symbol from a previous run that is no
-longer valid (e.g. after compilation was suspended and the child class
-has been re-typechecked in the current run; see tests/pos/i24414)."""
+            """ Like `Child`, but yields `None` instead of throwing `StaleSymbol` when
+                the annotation refers to a child symbol from a previous run that is no
+                longer valid (e.g. after compilation was suspended and the child class
+                has been re-typechecked in the current run; see tests/pos/i24414).
+            """
             def unapply(ann: Annotation)(using Context): Option[Symbol] =
                 try: Child.unapply(ann)
                 except Denotations.StaleSymbol: `None`
 
     @sharable val EmptyAnnotation = ConcreteAnnotation(EmptyTree)
-    """An annotation that is used as a result of mapping annotations
-to indicate that the resulting typemap should drop the annotation
-(in derivedAnnotatedType)."""
+    """ An annotation that is used as a result of mapping annotations
+        to indicate that the resulting typemap should drop the annotation
+        (in derivedAnnotatedType).
+    """
 
     def ThrowsAnnotation(cls: ClassSymbol)(using Context): Annotation =
         val tref = cls.typeRef
         Annotation(defn.ThrowsAnnot.typeRef.appliedTo(tref), Ident(tref), cls.span)
 
     object ThrownException:
-        """Extracts the type of the thrown exception from an annotation.
+        """ Extracts the type of the thrown exception from an annotation.
 
-Supports both "old-style" `@throws(classOf[Exception])`
-as well as "new-style" `@throws[Exception]("cause")` annotations."""
+            Supports both "old-style" `@throws(classOf[Exception])`
+            as well as "new-style" `@throws[Exception]("cause")` annotations.
+        """
         def unapply(a: Annotation)(using Context): Option[Type] =
             if (a.symbol `ne` defn.ThrowsAnnot): `None`
             else:
@@ -384,29 +391,32 @@ as well as "new-style" `@throws[Exception]("cause")` annotations."""
     object ExperimentalAnnotation:
         def apply(msg: String, span: Span)(using Context): Annotation =
             Annotation(defn.ExperimentalAnnot, Literal(Constant(msg)), span)
-        """Create an instance of `@experimental(<msg>)`"""
+        """ Create an instance of `@experimental(<msg>)`"""
 
         def unapply(a: Annotation)(using Context): Option[String] =
+            """ Matches and extracts the message from an instance of `@experimental(msg)`
+                Returns `Some("")` for `@experimental` with no message.
+            """
             if a.symbol `ne` defn.ExperimentalAnnot: `None`
             else:
                 match a.argumentConstant(0):
                 case Some(Constant(msg: String)): Some(msg)
                 case _: Some("")
-        """Matches and extracts the message from an instance of `@experimental(msg)`
-Returns `Some("")` for `@experimental` with no message."""
 
         def copy(sym: Symbol)(using Context): Option[Annotation] =
+            """ Makes a copy of the `@experimental(msg)` annotation on `sym`
+                None is returned if the symbol does not have an `@experimental` annotation.
+            """
             sym.getAnnotation(defn.ExperimentalAnnot).map:
                 case ExperimentalAnnotation(msg) as annot: ExperimentalAnnotation(msg, annot.tree.span)
-        """Makes a copy of the `@experimental(msg)` annotation on `sym`
-None is returned if the symbol does not have an `@experimental` annotation."""
 
     object PreviewAnnotation:
         def unapply(a: Annotation)(using Context): Option[String] =
+            """ Matches and extracts the message from an instance of `@preview(msg)`
+                Returns `Some("")` for `@preview` with no message.
+            """
             if a.symbol `ne` defn.PreviewAnnot: `None`
             else:
                 match a.argumentConstant(0):
                 case Some(Constant(msg: String)): Some(msg)
                 case _: Some("")
-        """Matches and extracts the message from an instance of `@preview(msg)`
-Returns `Some("")` for `@preview` with no message."""

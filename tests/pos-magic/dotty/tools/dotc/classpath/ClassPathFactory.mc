@@ -13,22 +13,23 @@ from java.util.jar import Attributes, JarInputStream
 
 object ClassPathFactory:
     """Provides factory methods for classpath. When creating classpath instances for a given path,
-it uses proper type of classpath depending on a types of particular files containing sources or classes."""
+       it uses proper type of classpath depending on a types of particular files containing sources or classes.
+    """
     def sourcesInPath(path: String, precomputedSourcePackages: Option[LogicalPackage])(using Context): List[ClassPath] =
+        """Creators for sub classpaths which preserve this context."""
         match precomputedSourcePackages:
         # We also accept files in case of YlogicalPackageLoading
         case Some(rootPackage) if ctx.settings.YlogicalPackageLoading.value:
             List(new LogicalSourcePath(path, rootPackage))
         case _:
             [newSourcePath(dir) for file in ClassPath.expandPath(path, expandStar = False) for dir in Option(AbstractFile.getDirectory(file, ctx.settings.javaOutputVersion.value))]
-    """Creators for sub classpaths which preserve this context."""
 
     private def expandDir(extdir: String)(using Context): List[String] =
+        """ Expand dir out to contents, a la extdir"""
         match AbstractFile.getDirectory(extdir, ctx.settings.javaOutputVersion.value):
         case None: Nil
         case dir:
             dir.iterator.filter(_.isClassContainer).map(x => new java.io.File(dir.file, x.name).getPath).toList
-    """Expand dir out to contents, a la extdir"""
 
     def contentsOfDirsInPath(path: String)(using Context): List[ClassPath] =
         [newClassPath(entry) for dir in ClassPath.expandPath(path, expandStar = False) for name in expandDir(dir) for entry in Option(AbstractFile.getDirectory(name, ctx.settings.javaOutputVersion.value))]
@@ -45,8 +46,9 @@ it uses proper type of classpath depending on a types of particular files contai
         files.map(newClassPath) ++ expanded
 
     private def expandManifestPath(jarPath: String): List[Path] =
-        """Expand manifest jar classpath entries: these are either urls, or paths
-relative to the location of the jar."""
+        """ Expand manifest jar classpath entries: these are either urls, or paths
+            relative to the location of the jar.
+        """
         def resolve(entry: String, baseDir: Directory): Option[Path] =
             # Class-Path may only contain relative URLs, except for the 'file' scheme for compatibility reasons, per
             # https://docs.oracle.com/en/java/javase/17/docs/specs/jar/jar.html#class-path-attribute
@@ -55,7 +57,7 @@ relative to the location of the jar."""
                 except URISyntaxException: return `None`
 
             if uri.getScheme == None: Some(baseDir.resolve(Path(uri.getPath)))
-            elif uri.getScheme.toLowerCase(Locale.ROOT) == "file": Some(Path(java.nio.file.Path.of(uri)))
+            else if uri.getScheme.toLowerCase(Locale.ROOT) == "file": Some(Path(java.nio.file.Path.of(uri)))
             else: `None`
 
         val file = File(jarPath)
@@ -81,10 +83,10 @@ relative to the location of the jar."""
         case (vd: VirtualDirectory): VirtualDirectoryClassPath(vd)
         case _:
             if (file.ext.isJarOrZip): ZipAndJarClassPathFactory.create(file)
-            elif (file.isDirectory): new DirectoryClassPath(file.file.nn)
+            else if (file.isDirectory): new DirectoryClassPath(file.file.nn)
             else: sys.error(s"Unsupported classpath element: {file}")
 
     def newSourcePath(file: AbstractFile)(using Context): ClassPath =
         if (file.ext.isJarOrZip): ZipAndJarSourcePathFactory.create(file)
-        elif (file.isDirectory): new DirectorySourcePath(file.file.nn)
+        else if (file.isDirectory): new DirectorySourcePath(file.file.nn)
         else: sys.error(s"Unsupported sourcepath element: {file}")

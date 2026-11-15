@@ -11,11 +11,12 @@ import printing.SyntaxHighlighting
 import scala.collection.mutable
 
 object Trace:
-    """Logic related to evaluation trace for showing friendly error messages
+    """ Logic related to evaluation trace for showing friendly error messages
 
-A trace is a sequence of program positions which tells the evaluation order
-that leads to an error. It is usually more informative than the stack trace
-by tracking the exact sub-expression in the trace instead of only methods."""
+        A trace is a sequence of program positions which tells the evaluation order
+        that leads to an error. It is usually more informative than the stack trace
+        by tracking the exact sub-expression in the trace instead of only methods.
+    """
     opaque type Trace = Vector[Tree]
     val empty: Trace = Vector.empty
     val EMPTY_PADDING = "    "
@@ -39,12 +40,13 @@ by tracking the exact sub-expression in the trace instead of only methods."""
     def fileExists(source: SourceFile): Boolean = source.textContent().nonEmpty
     """Returns whether the source file exists
 
-The method SourceFile#exists always return true thus cannot be used."""
+       The method SourceFile#exists always return true thus cannot be used.
+    """
 
     def buildStacktrace(trace: Trace, preamble: String)(using Context): String =
         if trace.isEmpty: ""
         else:
-            preamble + locally:
+            preamble + local:
                 var lastLineNum := -1
                 val lines: mutable.ArrayBuffer[String] = new mutable.ArrayBuffer
                 trace.foreach: tree =>
@@ -81,8 +83,9 @@ The method SourceFile#exists always return true thus cannot be used."""
                 sb.toString
 
     private def positionMarker(pos: SourcePosition): String =
-        """Used to underline source positions in the stack trace
-pos.source must exist"""
+        """ Used to underline source positions in the stack trace
+            pos.source must exist
+        """
         val trimmed = pos.source.lineContent(pos.start).takeWhile(c => c.isWhitespace).length
         val padding = pos.startColumnPadding.substring(trimmed)
 

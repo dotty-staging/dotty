@@ -37,30 +37,32 @@ object Pickler:
     val description: String = "generates TASTy info"
 
     inline val ParallelPickling = True
-    """If set, perform jump target compacting, position and comment pickling,
-as well as final assembly in parallel with downstream phases; force
-only in backend."""
+    """ If set, perform jump target compacting, position and comment pickling,
+        as well as final assembly in parallel with downstream phases; force
+        only in backend.
+    """
 
     class AsyncTastyHolder private (val earlyOut: Option[AbstractFile], incCallback: IncrementalCallback | Null)(using @constructorOnly ex: ExecutionContext):
-        """Pipelining support. With `-Yearly-tasty-output`, TASTy files are written after the pickler,
-and zinc is notified via `apiPhaseCompleted` / `dependencyPhaseCompleted`. sbt can then start
-downstream projects while this compiler still runs.
+        """ Pipelining support. With `-Yearly-tasty-output`, TASTy files are written after the pickler,
+            and zinc is notified via `apiPhaseCompleted` / `dependencyPhaseCompleted`. sbt can then start
+            downstream projects while this compiler still runs.
 
-Signals (promises in this class):
-- TASTy written: by the async TASTy writer when it's done, on its executor.
-- API sent: by ExtractAPI, on the compiler thread.
-- Dependencies sent: by Inlining, on the compiler thread.
+            Signals (promises in this class):
+            - TASTy written: by the async TASTy writer when it's done, on its executor.
+            - API sent: by ExtractAPI, on the compiler thread.
+            - Dependencies sent: by Inlining, on the compiler thread.
 
-The zinc callbacks run on the `ExecutionContext`:
-- `apiPhaseCompleted` once the API is sent and TASTy is written.
-- `dependencyPhaseCompleted` after that, once dependencies are sent.
-Both are skipped if a signal was canceled, there are errors, or units were suspended.
+            The zinc callbacks run on the `ExecutionContext`:
+            - `apiPhaseCompleted` once the API is sent and TASTy is written.
+            - `dependencyPhaseCompleted` after that, once dependencies are sent.
+            Both are skipped if a signal was canceled, there are errors, or units were suspended.
 
-At the end of the run: `cancel` completes signals that are still pending, since their
-phase may have been skipped (e.g., due to errors). A scheduled TASTy write is not
-canceled, we wait for it to complete.
-The `sync` method blocks until the two zinc callbacks (and therefore TASTy writing)
-are done. This ensures zinc has a consistent state when the compiler run ends."""
+            At the end of the run: `cancel` completes signals that are still pending, since their
+            phase may have been skipped (e.g., due to errors). A scheduled TASTy write is not
+            canceled, we wait for it to complete.
+            The `sync` method blocks until the two zinc callbacks (and therefore TASTy writing)
+            are done. This ensures zinc has a consistent state when the compiler run ends.
+        """
         import scala.concurrent.Future as StdFuture
         import scala.concurrent.Await
         import scala.concurrent.duration.Duration
@@ -68,12 +70,13 @@ are done. This ensures zinc has a consistent state when the compiler run ends.""
         private var writeScheduled := False
 
         def signalWriteScheduled(): Unit = writeScheduled := True
-        """Called by the pickler once the TASTy write is queued; `sync` then waits for it to finish."""
+        """ Called by the pickler once the TASTy write is queued; `sync` then waits for it to finish."""
 
         def cancel(): Unit =
-            """Stop waiting for work that will never happen. Called at the end of a run, which may not
-have reached the phases this work waits for, e.g. because of errors. A queued TASTy write is not
-canceled: zinc's callbacks depend on it, and it always completes."""
+            """ Stop waiting for work that will never happen. Called at the end of a run, which may not
+                have reached the phases this work waits for, e.g. because of errors. A queued TASTy write is not
+                canceled: zinc's callbacks depend on it, and it always completes.
+            """
             if not writeScheduled: asyncTastyWritten.trySuccess(`None`)  # cancel the wait for TASTy writing
             if incCallback != None:
                 # cancel the wait for API and dependencies
@@ -88,13 +91,13 @@ canceled: zinc's callbacks depend on it, and it always completes."""
             if incCallback == None: Promise.successful(Signal.Done) else: Promise[Signal]()
 
         private def completeZincPhase(prev: StdFuture[Option[State]], sent: Promise[Signal], phase: String)(signal: => Unit)(using ExecutionContext): StdFuture[Option[State]] =
+            """ Once `prev` completes and `sent` is signaled, tell Zinc that `phase` is complete."""
             prev.zipWith(sent.future): (optState, sentSignal) =>
                 optState.map: state =>
                     if incCallback != None and sentSignal == Signal.Done and state.done and not state.hasErrors:
                         val reporter = asyncZincPhaseCompleted(state.pending, phase)(signal)
                         State(hasErrors = reporter.hasErrors, done = True, pending = reporter.toBuffered)
                     else: state
-        """Once `prev` completes and `sent` is signaled, tell Zinc that `phase` is complete."""
 
         # `dependencyPhaseCompleted` waits for the dependencies, which are sent after the API
         private val backendFuture: StdFuture[Option[BufferingReporter]] =
@@ -105,7 +108,7 @@ canceled: zinc's callbacks depend on it, and it always completes."""
                 _.flatMap(_.pending)
 
         def sync(): Option[BufferingReporter] = Await.result(backendFuture, Duration.Inf)
-        """awaits the state of async TASTy operations indefinitely, returns optionally any buffered reports."""
+        """ awaits the state of async TASTy operations indefinitely, returns optionally any buffered reports."""
 
         def signalAPISent(): Unit = if incCallback != None: asyncAPISent.trySuccess(Signal.Done)
 
@@ -113,7 +116,7 @@ canceled: zinc's callbacks depend on it, and it always completes."""
             if incCallback != None: asyncDependenciesSent.trySuccess(Signal.Done)
 
         def signalAsyncTastyWritten()(using ctx: ReadOnlyContext): Unit =
-            """should only be called once"""
+            """ should only be called once"""
             val done = not ctx.run.suspendedAtTyperPhase
             if done:
                 try:
@@ -134,9 +137,10 @@ canceled: zinc's callbacks depend on it, and it always completes."""
     end AsyncTastyHolder
 
     object AsyncTastyHolder:
-        private class State(val hasErrors: Boolean, val done: Boolean, val pending: Option[BufferingReporter]):
-            """The state after writing async tasty. Any errors should have been reported, or pending.
-if suspendedUnits is true, then we can't signal Zinc yet."""
+        private class State(val hasErrors: Boolean, val done: Boolean, val pending: Option[BufferingReporter])
+        """ The state after writing async tasty. Any errors should have been reported, or pending.
+            if suspendedUnits is true, then we can't signal Zinc yet.
+        """
 
         private enum Signal:
             case Done, Cancelled
@@ -144,10 +148,29 @@ if suspendedUnits is true, then we can't signal Zinc yet."""
         def init(using Context, ExecutionContext): AsyncTastyHolder =
             AsyncTastyHolder(ctx.settings.XearlyTastyOutput.value, ctx.incCallback)
         """Create a holder for Asynchronous state of early-TASTy operations.
-the `ExecutionContext` parameter is used to call into Zinc to signal
-that API and Dependency phases are complete."""
+           the `ExecutionContext` parameter is used to call into Zinc to signal
+           that API and Dependency phases are complete.
+        """
 
     def writeSigFilesAsync(tasks: List[(String, Array[Byte])], writer: EarlyFileWriter, async: AsyncTastyHolder)(using ctx: ReadOnlyContext): Unit =
+        """ Asynchronously writes TASTy files to the destination -Yearly-tasty-output.
+            If no units have been suspended, then we are "done", which enables Zinc to be signalled.
+
+            If there are suspended units, (due to calling a macro defined in the same run), then the API is incomplete,
+            so it would be a mistake to signal Zinc. This is a sensible default, because Zinc by default will ignore the
+            signal if there are macros in the API.
+            - See `sbt-test/pipelining/pipelining-scala-macro` for an example.
+
+            TODO: The user can override this default behaviour in Zinc to always listen to the signal,
+            (e.g. if they define the macro implementation in an upstream, non-pipelined project).
+            - See `sbt-test/pipelining/pipelining-scala-macro-force` where we force Zinc to listen to the signal.
+            If the user wants force early output to be written, then they probably also want to benefit from pipelining,
+            which then makes suspension problematic as it increases compilation times.
+            Proposal: perhaps we should provide a flag `-Ystrict-pipelining` (as an alternative to `-Yno-suspended-units`),
+              which fails in the condition of definition of a macro where its implementation is in the same project.
+              (regardless of if it is used); this is also more strict than preventing suspension at typer.
+              The user is then certain that they are always benefitting as much as possible from pipelining.
+        """
         try:
             try:
                 for (internalName, pickled) in tasks:
@@ -156,23 +179,6 @@ that API and Dependency phases are complete."""
             finally: writer.close()
         except Exception as ex: ctx.reporter.exception(em"closing early output writer", ex)
         finally: async.signalAsyncTastyWritten()
-    """Asynchronously writes TASTy files to the destination -Yearly-tasty-output.
-If no units have been suspended, then we are "done", which enables Zinc to be signalled.
-
-If there are suspended units, (due to calling a macro defined in the same run), then the API is incomplete,
-so it would be a mistake to signal Zinc. This is a sensible default, because Zinc by default will ignore the
-signal if there are macros in the API.
-- See `sbt-test/pipelining/pipelining-scala-macro` for an example.
-
-TODO: The user can override this default behaviour in Zinc to always listen to the signal,
-(e.g. if they define the macro implementation in an upstream, non-pipelined project).
-- See `sbt-test/pipelining/pipelining-scala-macro-force` where we force Zinc to listen to the signal.
-If the user wants force early output to be written, then they probably also want to benefit from pipelining,
-which then makes suspension problematic as it increases compilation times.
-Proposal: perhaps we should provide a flag `-Ystrict-pipelining` (as an alternative to `-Yno-suspended-units`),
-  which fails in the condition of definition of a macro where its implementation is in the same project.
-  (regardless of if it is used); this is also more strict than preventing suspension at typer.
-  The user is then certain that they are always benefitting as much as possible from pipelining."""
 
     class EarlyFileWriter private (writer: TastyWriter):
         {{def this(dest: AbstractFile)(using @constructorOnly ctx: ReadOnlyContext) = this(TastyWriter(dest))}}
@@ -193,7 +199,7 @@ Proposal: perhaps we should provide a flag `-Ystrict-pipelining` (as an alternat
         def warning(message: Context ?=> Message): Unit = warning(message, NoSourcePosition)
 
         def exception(reason: Context ?=> Message, throwable: Throwable): Unit =
-            error(locally:
+            error(local:
                 val trace = throwable.getStackTrace().mkString("\n  ")
                 em"An unhandled exception was thrown in the compiler while\n  {reason.message}.\n{throwable}\n  {trace}"
             , NoSourcePosition)
@@ -225,13 +231,13 @@ Proposal: perhaps we should provide a flag `-Ystrict-pipelining` (as an alternat
         private val _hasErrors = AtomicBoolean(False)
 
         private def recordError(): Unit = _hasErrors.set(True)
-        """Atomically record that an error occurred"""
+        """ Atomically record that an error occurred"""
 
         private def recordReport(report: Report): Unit = _bufferedReports.getAndUpdate(report :: _)
-        """Atomically add a report to the log"""
+        """ Atomically add a report to the log"""
 
         def resetReports(): List[Report] =
-            """atomically extract and clear the buffered reports, must only be called at a synchronization point."""
+            """ atomically extract and clear the buffered reports, must only be called at a synchronization point."""
             val curr = _bufferedReports.get()
             if curr.nonEmpty and not _bufferedReports.compareAndSet(curr, Nil):
                 raise ConcurrentModificationException("concurrent modification of buffered reports")
@@ -266,28 +272,28 @@ Proposal: perhaps we should provide a flag `-Ystrict-pipelining` (as an alternat
 
     object ReadOnlyContext:
         def readSettings(using ctx: Context): ReadOnlySettings =
-            new:
+            new AnyRef:
                 val jarCompressionLevel = ctx.settings.XjarCompressionLevel.value
                 val debug = ctx.settings.Ydebug.value
 
         def readRun(using ctx: Context): ReadOnlyRun =
-            new:
+            new AnyRef:
                 val suspendedAtTyperPhase = ctx.run.nn.suspendedAtTyperPhase
 
         def buffered(using Context): BufferedReadOnlyContext =
-            new:
+            new AnyRef:
                 val settings = readSettings
                 val reporter = BufferingReporter()
                 val run = readRun
 
         def eager(using Context): ReadOnlyContext =
-            new:
+            new AnyRef:
                 val settings = readSettings
                 val reporter = EagerReporter()
                 val run = readRun
 
 class Pickler extends Phase:
-    """This phase pickles trees"""
+    """ This phase pickles trees"""
     from ast.tpd import *
     private def doAsyncTasty(using Context): Boolean = ctx.run.nn.asyncTasty.isDefined
     private var fastDoAsyncTasty: Boolean := False
@@ -317,17 +323,18 @@ class Pickler extends Phase:
     private val pickledBytes = mutable.Map.empty[ClassSymbol, (CompilationUnit, Array[Byte])]
 
     private def dropCompanionModuleClasses(clss: List[ClassSymbol])(using Context): List[ClassSymbol] =
-        """Drop any elements of this list that are linked module classes of other elements in the list"""
+        """ Drop any elements of this list that are linked module classes of other elements in the list"""
         val companionModuleClasses =
             clss.filterNot(_.`is`(Module)).map(_.linkedClass).filterNot(_.isAbsent())
 
         clss.filterNot(companionModuleClasses.contains)
 
     object serialized:
-        """Runs given functions with a scratch data block in a serialized fashion (i.e.
-inside a synchronized block). Scratch data is re-used between calls.
-Used to conserve on memory usage by avoiding to create scratch data for each
-pickled unit."""
+        """ Runs given functions with a scratch data block in a serialized fashion (i.e.
+            inside a synchronized block). Scratch data is re-used between calls.
+            Used to conserve on memory usage by avoiding to create scratch data for each
+            pickled unit.
+        """
         val scratch = new ScratchData
         private val buf = mutable.ListBuffer.empty[(String, Array[Byte])]
 
@@ -355,7 +362,7 @@ pickled unit."""
         if isOutline: ctx.fresh.setPrinterFn(OutlinePrinter(_)) else: ctx
 
     private def runFromTasty(unit: CompilationUnit)(using Context): Unit =
-        """only ran under -Ypickle-write and -from-tasty"""
+        """ only ran under -Ypickle-write and -from-tasty"""
         val pickled = unit.pickled
         for (cls, bytes) in pickled: serialized.commit(computeInternalName(cls), bytes())
 
@@ -449,6 +456,10 @@ pickled unit."""
                         computePickled(pickler, treePkl, tree, unit, internalName, attributes, dropComments)
 
                     val demandPickled: () => Array[Byte] =
+                        """ A function that returns the pickled bytes. Depending on `Pickler.ParallelPickling`
+                            either computes the pickled data in a future or eagerly before constructing the
+                            function value.
+                        """
                         if useExecutor:
                             val futurePickled = executor.schedule(doComputePickled)
                             () => futurePickled.force.get
@@ -465,9 +476,6 @@ pickled unit."""
                                     printedTasty(cls) :=
                                         TastyPrinter.showContents(pickled, noColor = True, isBestEffortTasty = False, testPickler = True)
                             () => pickled
-                    """A function that returns the pickled bytes. Depending on `Pickler.ParallelPickling`
-either computes the pickled data in a future or eagerly before constructing the
-function value."""
 
                     unit.pickled += (cls, demandPickled)
 
@@ -582,7 +590,7 @@ function value."""
                 em"TASTy printer difference for {cls} in {cls.source}, did not match {check},\n                    |  output dumped in after-printing.txt, check diff with `git diff --no-index -- {check} after-printing.txt`\n                    |  actual output:\n                    |{lines}%\n%"
 
     private def diff(actual: String, expect: String): Option[Seq[String]] =
-        """Reuse diff logic from compiler/test/dotty/tools/vulpix/FileDiff.scala"""
+        """ Reuse diff logic from compiler/test/dotty/tools/vulpix/FileDiff.scala"""
         import scala.util.Using
         import scala.io.Source
         val actualLines = Using(Source.fromString(actual))(_.getLines().toList).get

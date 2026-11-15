@@ -24,35 +24,37 @@ object PickledQuotes:
     from tpd import *
 
     def pickleQuote(tree: Tree)(using Context): List[String] =
+        """ Pickle the tree of the quote into strings"""
         if (ctx.reporter.hasErrors): Nil
         else:
             assert(not tree.isInstanceOf[Hole])  # Should not be pickled as it represents `'{$x}` which should be optimized to `x`
             val pickled = pickle(tree)
             TastyString.pickle(pickled)
-    """Pickle the tree of the quote into strings"""
 
     def quotedExprToTree[T](expr: quoted.Expr[T])(using Context): Tree =
-        """Transform the expression into its fully spliced Tree"""
+        """ Transform the expression into its fully spliced Tree"""
         val expr1 = expr.asInstanceOf[ExprImpl]
         ScopeException.checkInCorrectScope(expr1.scope, SpliceScope.getCurrent, expr1.tree, "Expr")
         changeOwnerOfTree(expr1.tree, ctx.owner)
 
     def quotedTypeToTree(tpe: quoted.Type[?])(using Context): Tree =
-        """Transform the expression into its fully spliced TypeTree"""
+        """ Transform the expression into its fully spliced TypeTree"""
         val tpe1 = tpe.asInstanceOf[TypeImpl]
         ScopeException.checkInCorrectScope(tpe1.scope, SpliceScope.getCurrent, tpe1.typeTree, "Type")
         changeOwnerOfTree(tpe1.typeTree, ctx.owner)
 
     enum TypeHole:
-        """`typeHole`/`types` argument of `QuoteUnpickler.{unpickleExpr,unpickleExprV2,unpickleType,unpickleTypeV2}`"""
+        """ `typeHole`/`types` argument of `QuoteUnpickler.{unpickleExpr,unpickleExprV2,unpickleType,unpickleTypeV2}`"""
         case V1(evalHole: Null | ((Int, Seq[scala.quoted.Type[?]]) => scala.quoted.Type[?]))
-        """`termHole` argument of `QuoteUnpickler.{unpickleExpr, unpickleType}`.
-From code compiled with Scala 3.0.x and 3.1.x.
-Note: For `unpickleType` it will always be `null`."""
+        """ `termHole` argument of `QuoteUnpickler.{unpickleExpr, unpickleType}`.
+            From code compiled with Scala 3.0.x and 3.1.x.
+            Note: For `unpickleType` it will always be `null`.
+        """
 
         case V2(types: Null | Seq[scala.quoted.Type[?]])
-        """`termHole` argument of `QuoteUnpickler.unpickleExprV2`
-From code compiled with Scala 3.2.0+"""
+        """ `termHole` argument of `QuoteUnpickler.unpickleExprV2`
+            From code compiled with Scala 3.2.0+
+        """
 
         def isEmpty: Boolean =
             match self:
@@ -61,19 +63,22 @@ From code compiled with Scala 3.2.0+"""
 
     enum ExprHole:
         case V1(evalHole: Null | ((Int, Seq[ExprHole.ArgV1], scala.quoted.Quotes) => scala.quoted.Expr[?]))
-        """`termHole` argument of `QuoteUnpickler.{unpickleExpr, unpickleType}`.
-From code compiled with Scala 3.0.x and 3.1.x.
-Note: For `unpickleType` it will always be `null`."""
+        """ `termHole` argument of `QuoteUnpickler.{unpickleExpr, unpickleType}`.
+            From code compiled with Scala 3.0.x and 3.1.x.
+            Note: For `unpickleType` it will always be `null`.
+        """
 
         case V2(evalHole: Null | ((Int, Seq[ExprHole.ArgV2], scala.quoted.Quotes) => scala.quoted.Expr[?]))
-        """`termHole` argument of `QuoteUnpickler.unpickleExprV2`
-From code compiled with Scala 3.2.0+"""
+        """ `termHole` argument of `QuoteUnpickler.unpickleExprV2`
+            From code compiled with Scala 3.2.0+
+        """
 
     object ExprHole:
         type ArgV1 = scala.quoted.Type[?] | (Quotes ?=> scala.quoted.Expr[Any])
         type ArgV2 = scala.quoted.Type[?] | scala.quoted.Expr[Any]
 
     def unpickleTerm(pickled: String | List[String], typeHole: TypeHole, termHole: ExprHole)(using Context): Tree =
+        """ Unpickle the tree contained in the TastyExpr"""
         ctx.handleRecursive("unpickling term", () =>
             match pickled:
             case (s: String): s
@@ -85,15 +90,14 @@ From code compiled with Scala 3.2.0+"""
                 val expansion1 = spliceTypes(expansion, typeHole)(using inlineCtx)
                 val expansion2 = spliceTerms(expansion1, typeHole, termHole)(using inlineCtx)
                 cpy.Inlined(tree)(call, Nil, expansion2)
-    """Unpickle the tree contained in the TastyExpr"""
 
     def unpickleTypeTree(pickled: String | List[String], typeHole: TypeHole)(using Context): Tree =
-        """Unpickle the tree contained in the TastyType"""
+        """ Unpickle the tree contained in the TastyType"""
         val unpickled = withMode(Mode.ReadPositions)(unpickle(pickled, isType = True))
         spliceTypes(unpickled, typeHole)
 
     private def spliceTerms(tree: Tree, typeHole: TypeHole, termHole: ExprHole)(using Context): Tree =
-        """Replace all term holes with the spliced terms"""
+        """ Replace all term holes with the spliced terms"""
         def evaluateHoles =
             new TreeMapWithImplicits:
                 override def transform(tree: tpd.Tree)(using Context): tpd.Tree =
@@ -145,6 +149,7 @@ From code compiled with Scala 3.2.0+"""
         tree1
 
     private def spliceTypes(tree: Tree, typeHole: TypeHole)(using Context): Tree =
+        """ Replace all type holes generated with the spliced types"""
         if typeHole.isEmpty: tree
         else:
             match tree:
@@ -198,7 +203,6 @@ From code compiled with Scala 3.2.0+"""
                 quotePickling.println(i"**** typed quote\n{expansion2.show}")
                 expansion2
             case _: tree
-    """Replace all type holes generated with the spliced types"""
 
     def reifyTypeHoleArgs(args: List[Tree])(using Context): List[scala.quoted.Type[?]] =
         args.map(arg => new TypeImpl(arg, SpliceScope.getCurrent))
@@ -216,7 +220,7 @@ From code compiled with Scala 3.2.0+"""
     # TASTY picklingtests/pos/quoteTest.scala
 
     private def pickle(tree: Tree)(using Context): Array[Byte] =
-        """Pickle tree into it's TASTY bytes s"""
+        """ Pickle tree into it's TASTY bytes s"""
         quotePickling.println(i"**** pickling quote of\n{tree}")
         val pickler = new TastyPickler(defn.RootClass, isBestEffortTasty = False)
         val treePkl = new TreePickler(pickler, Attributes.empty)
@@ -237,6 +241,7 @@ From code compiled with Scala 3.2.0+"""
         pickled
 
     private def unpickle(pickled: String | List[String], isType: Boolean)(using Context): Tree =
+        """ Unpickle TASTY bytes into it's tree"""
         match QuotesCache.getTree(pickled):
         case Some(tree):
             quotePickling.println(s"**** Using cached quote for TASTY\n{tree}")
@@ -280,4 +285,3 @@ From code compiled with Scala 3.2.0+"""
                 tree.foreachSubTree(identity)
                 quotePickling.println(i"**** unpickled quote\n{tree}")
                 tree
-    """Unpickle TASTY bytes into it's tree"""

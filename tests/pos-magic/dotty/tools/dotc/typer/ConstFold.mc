@@ -75,13 +75,13 @@ object ConstFold:
         else: tree
 
     def apply[T <: Tree](tree: T)(using Context): T =
+        """ If tree is a constant operation, replace with result."""
         match tree:
         case (tree: Apply): Apply(tree)
         case (tree: Select): Select(tree)
         case TypeApply(_, targ :: Nil) if tree.symbol `eq` defn.Predef_classOf:
             tree.withFoldedType(Constant(targ.tpe))
         case _: tree
-    """If tree is a constant operation, replace with result."""
 
     private object ConstantTree:
         def unapply(tree: Tree)(using Context): Option[Constant] =
@@ -119,6 +119,9 @@ object ConstFold:
         case _: None
 
     private def foldBooleanOp(op: Name, x: Constant, y: Constant): Constant | Null =
+        """ These are local helpers to keep foldBinop from overly taxing the
+            optimizer.
+        """
         match op:
         case nme.ZOR: Constant(x.booleanValue | y.booleanValue)
         case nme.OR: Constant(x.booleanValue | y.booleanValue)
@@ -128,8 +131,6 @@ object ConstFold:
         case nme.EQ: Constant(x.booleanValue == y.booleanValue)
         case nme.NE: Constant(x.booleanValue != y.booleanValue)
         case _: None
-    """These are local helpers to keep foldBinop from overly taxing the
-optimizer."""
 
     private def foldSubrangeOp(op: Name, x: Constant, y: Constant): Constant | Null =
         match op:
@@ -226,8 +227,8 @@ optimizer."""
     private def foldBinop(op: Name, x: Constant, y: Constant): Constant | Null =
         val optag =
             if (x.tag == y.tag): x.tag
-            elif (x.isNumeric and y.isNumeric): math.max(x.tag, y.tag)
-            elif (x.tag == NullTag or y.tag == NullTag): NullTag
+            else if (x.isNumeric and y.isNumeric): math.max(x.tag, y.tag)
+            else if (x.tag == NullTag or y.tag == NullTag): NullTag
             else: NoTag
 
         try:

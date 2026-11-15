@@ -4,7 +4,7 @@ from Contexts import *
 from Phases import *
 
 class GenSJSIR extends Phase:
-    """Generates Scala.js IR files for the compilation unit."""
+    """ Generates Scala.js IR files for the compilation unit."""
     override def phaseName: String = GenSJSIR.name
     override def description: String = GenSJSIR.description
     override def isEnabled(using Context): Boolean = ctx.settings.scalajs.value

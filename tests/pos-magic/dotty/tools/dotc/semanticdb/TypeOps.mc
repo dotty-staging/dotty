@@ -438,7 +438,7 @@ private[semanticdb] class TypeOps:
             loop(tpe)
 
         private def hasTrivialPrefix(using Context): Boolean =
-            """Return true if the prefix is like `_root_.this`"""
+            """ Return true if the prefix is like `_root_.this`"""
             def checkTrivialPrefix(pre: Type, sym: Symbol)(using Context): Boolean = pre =:= sym.owner.thisType
             match tpe:
             case TypeRef(pre, sym: Symbol): checkTrivialPrefix(pre, sym)

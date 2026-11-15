@@ -967,10 +967,14 @@ object ConstantType extends SemanticdbGeneratedMessageCompanion[dotty.tools.dotc
                         __constant.fold(LiteParser.readMessage[dotty.tools.dotc.semanticdb.ConstantMessage](_input__)):
                             LiteParser.readMessage(_input__, _)
             case tag: _input__.skipField(tag)
-        dotty.tools.dotc.semanticdb.ConstantType(constant = dotty.tools.dotc.semanticdb.ConstantType._typemapper_constant.toCustom(__constant.getOrElse(dotty.tools.dotc.semanticdb.ConstantMessage.defaultInstance)))
+        dotty.tools.dotc.semanticdb.ConstantType(constant =
+            dotty.tools.dotc.semanticdb.ConstantType._typemapper_constant.toCustom:
+                __constant.getOrElse(dotty.tools.dotc.semanticdb.ConstantMessage.defaultInstance))
 
     lazy val defaultInstance =
-        dotty.tools.dotc.semanticdb.ConstantType(constant = dotty.tools.dotc.semanticdb.ConstantType._typemapper_constant.toCustom(dotty.tools.dotc.semanticdb.ConstantMessage.defaultInstance))
+        dotty.tools.dotc.semanticdb.ConstantType(constant =
+            dotty.tools.dotc.semanticdb.ConstantType._typemapper_constant.toCustom:
+                dotty.tools.dotc.semanticdb.ConstantMessage.defaultInstance)
 
     val CONSTANT_FIELD_NUMBER = 1
 
@@ -1564,10 +1568,14 @@ object ByNameType extends SemanticdbGeneratedMessageCompanion[dotty.tools.dotc.s
                         __tpe.fold(LiteParser.readMessage[dotty.tools.dotc.semanticdb.TypeMessage](_input__)):
                             LiteParser.readMessage(_input__, _)
             case tag: _input__.skipField(tag)
-        dotty.tools.dotc.semanticdb.ByNameType(tpe = dotty.tools.dotc.semanticdb.ByNameType._typemapper_tpe.toCustom(__tpe.getOrElse(dotty.tools.dotc.semanticdb.TypeMessage.defaultInstance)))
+        dotty.tools.dotc.semanticdb.ByNameType(tpe =
+            dotty.tools.dotc.semanticdb.ByNameType._typemapper_tpe.toCustom:
+                __tpe.getOrElse(dotty.tools.dotc.semanticdb.TypeMessage.defaultInstance))
 
     lazy val defaultInstance =
-        dotty.tools.dotc.semanticdb.ByNameType(tpe = dotty.tools.dotc.semanticdb.ByNameType._typemapper_tpe.toCustom(dotty.tools.dotc.semanticdb.TypeMessage.defaultInstance))
+        dotty.tools.dotc.semanticdb.ByNameType(tpe =
+            dotty.tools.dotc.semanticdb.ByNameType._typemapper_tpe.toCustom:
+                dotty.tools.dotc.semanticdb.TypeMessage.defaultInstance)
 
     val TPE_FIELD_NUMBER = 1
 
@@ -1622,10 +1630,14 @@ object RepeatedType extends SemanticdbGeneratedMessageCompanion[dotty.tools.dotc
                         __tpe.fold(LiteParser.readMessage[dotty.tools.dotc.semanticdb.TypeMessage](_input__)):
                             LiteParser.readMessage(_input__, _)
             case tag: _input__.skipField(tag)
-        dotty.tools.dotc.semanticdb.RepeatedType(tpe = dotty.tools.dotc.semanticdb.RepeatedType._typemapper_tpe.toCustom(__tpe.getOrElse(dotty.tools.dotc.semanticdb.TypeMessage.defaultInstance)))
+        dotty.tools.dotc.semanticdb.RepeatedType(tpe =
+            dotty.tools.dotc.semanticdb.RepeatedType._typemapper_tpe.toCustom:
+                __tpe.getOrElse(dotty.tools.dotc.semanticdb.TypeMessage.defaultInstance))
 
     lazy val defaultInstance =
-        dotty.tools.dotc.semanticdb.RepeatedType(tpe = dotty.tools.dotc.semanticdb.RepeatedType._typemapper_tpe.toCustom(dotty.tools.dotc.semanticdb.TypeMessage.defaultInstance))
+        dotty.tools.dotc.semanticdb.RepeatedType(tpe =
+            dotty.tools.dotc.semanticdb.RepeatedType._typemapper_tpe.toCustom:
+                dotty.tools.dotc.semanticdb.TypeMessage.defaultInstance)
 
     val TPE_FIELD_NUMBER = 1
 

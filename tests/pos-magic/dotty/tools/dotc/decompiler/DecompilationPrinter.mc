@@ -9,9 +9,10 @@ import dotty.tools.io.File
 import scala.quoted.runtime.impl.QuotesImpl
 
 class DecompilationPrinter extends Phase:
-    """Phase that prints the trees in all loaded compilation units.
+    """ Phase that prints the trees in all loaded compilation units.
 
-@author Nicolas Stucki"""
+        @author Nicolas Stucki
+    """
     override def phaseName: String = "decompilationPrinter"
 
     override #[protected]# def run(using Context): Unit =

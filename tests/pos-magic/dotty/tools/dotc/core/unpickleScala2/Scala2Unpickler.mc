@@ -43,17 +43,18 @@ import scala.annotation.switch
 from reporting import *
 
 object Scala2Unpickler:
-    class BadSignature(msg: String) extends RuntimeException(msg):
-        """Exception thrown if classfile is corrupted"""
+    class BadSignature(msg: String) extends RuntimeException(msg)
+    """ Exception thrown if classfile is corrupted"""
 
     case class TempPolyType(tparams: List[TypeSymbol], tpe: Type) extends UncachedGroundType:
         override def fallbackToText(printer: Printer): Text =
             "[" ~ printer.dclsText(tparams, ", ") ~ "]" ~ printer.toText(tpe)
 
-    case class TempClassInfoType(parentTypes: List[Type], decls: Scope, clazz: Symbol) extends UncachedGroundType:
-        """Temporary type for classinfos, will be decomposed on completion of the class"""
+    case class TempClassInfoType(parentTypes: List[Type], decls: Scope, clazz: Symbol) extends UncachedGroundType
+    """ Temporary type for classinfos, will be decomposed on completion of the class"""
 
     def translateTempPoly(tp: Type)(using Context): Type =
+        """ Convert temp poly type to poly type and leave other types alone."""
         match tp:
         case TempPolyType(tparams, restpe):
             # This check used to read `owner.isTerm` but that wasn't always correct,
@@ -62,7 +63,6 @@ object Scala2Unpickler:
             # for more information.
             (if (tparams.head.owner.`is`(Method)): PolyType else: HKTypeLambda).fromParams(tparams, restpe)
         case tp: tp
-    """Convert temp poly type to poly type and leave other types alone."""
 
     def addConstructorTypeParams(denot: SymDenotation)(using Context): Unit =
         assert(denot.isConstructor)
@@ -136,11 +136,12 @@ object Scala2Unpickler:
         denot.ensureTypeParamsInCorrectOrder()
 
 class Scala2Unpickler(bytes: Array[Byte], classRoot: ClassDenotation, moduleClassRoot: ClassDenotation)(ictx: Context) extends PickleBuffer(bytes, 0, -1), ClassfileParser.Embedded:
-    """Unpickle symbol table information descending from a class and/or module root
-from an array of bytes.
-@param bytes      bytearray from which we unpickle
-@param classRoot  the top-level class which is unpickled, or NoSymbol if inapplicable
-@param moduleClassRoot the top-level module class which is unpickled, or NoSymbol if inapplicable"""
+    """ Unpickle symbol table information descending from a class and/or module root
+        from an array of bytes.
+        @param bytes      bytearray from which we unpickle
+        @param classRoot  the top-level class which is unpickled, or NoSymbol if inapplicable
+        @param moduleClassRoot the top-level module class which is unpickled, or NoSymbol if inapplicable
+    """
     def showPickled(): Unit =
         atReadPos(0, () =>
             println(s"classRoot = {classRoot.debugString}, moduleClassRoot = {moduleClassRoot.debugString}")
@@ -156,16 +157,16 @@ from an array of bytes.
     private val loadingMirror = defn(using ictx)  # was: mirrorThatLoaded(classRoot)
 
     private val index = createIndex
-    """A map from entry numbers to array offsets"""
+    """ A map from entry numbers to array offsets"""
 
     private val entries = new Array[AnyRef](index.length)
-    """A map from entry numbers to symbols, types, or annotations"""
+    """ A map from entry numbers to symbols, types, or annotations"""
 
     private val symScopes = mutable.Map.empty[Symbol, Scope]
-    """A map from symbols to their associated `decls` scopes"""
+    """ A map from symbols to their associated `decls` scopes"""
 
     private val paramsOfMethodType = new java.util.IdentityHashMap[MethodType, List[Symbol]]
-    """A mapping from method types to the parameters used in constructing them"""
+    """ A mapping from method types to the parameters used in constructing them"""
 
     #[protected]# def errorBadSignature(msg: String, original: Option[RuntimeException] = `None`)(using Context): Nothing =
         val ex =
@@ -203,7 +204,7 @@ from an array of bytes.
                         readIndex := index(i)
                         readSymbolAnnotation()
                         readIndex := savedIndex
-                    elif (isChildrenEntry(i)):
+                    else if (isChildrenEntry(i)):
                         val savedIndex = readIndex
                         readIndex := index(i)
                         readChildren()
@@ -227,36 +228,37 @@ from an array of bytes.
                 new IOException("Scala signature " + classRoot.fullName + " has wrong version\n expected: " + MajorVersion + "." + MinorVersion + "\n found: " + major + "." + minor + " in " + source)
 
     #[protected]# def symScope(sym: Symbol): Scope = symScopes.getOrElseUpdate(sym, newScope(0))
-    """The `decls` scope associated with given symbol"""
+    """ The `decls` scope associated with given symbol"""
 
     #[protected]# def isSymbolEntry(i: Int)(using Context): Boolean =
-        """Does entry represent an (internal) symbol"""
+        """ Does entry represent an (internal) symbol"""
         val tag = bytes(index(i)).toInt
         (firstSymTag <= tag and tag <= lastSymTag and (tag != CLASSsym or not isRefinementSymbolEntry(i)))
 
     #[protected]# def isSymbolRef(i: Int): Boolean =
-        """Does entry represent an (internal or external) symbol"""
+        """ Does entry represent an (internal or external) symbol"""
         val tag = bytes(index(i))
         (firstSymTag <= tag and tag <= lastExtSymTag)
 
     #[protected]# def isNameEntry(i: Int): Boolean =
-        """Does entry represent a name?"""
+        """ Does entry represent a name?"""
         val tag = bytes(index(i)).toInt
         tag == TERMname or tag == TYPEname
 
     #[protected]# def isSymbolAnnotationEntry(i: Int): Boolean =
-        """Does entry represent a symbol annotation?"""
+        """ Does entry represent a symbol annotation?"""
         val tag = bytes(index(i)).toInt
         tag == SYMANNOT
 
     #[protected]# def isChildrenEntry(i: Int): Boolean =
-        """Does the entry represent children of a symbol?"""
+        """ Does the entry represent children of a symbol?"""
         val tag = bytes(index(i)).toInt
         tag == CHILDREN
 
     #[protected]# def isRefinementSymbolEntry(i: Int)(using Context): Boolean =
-        """Does entry represent a refinement symbol?
-pre: Entry is a class symbol"""
+        """ Does entry represent a refinement symbol?
+            pre: Entry is a class symbol
+        """
         val savedIndex = readIndex
         readIndex := index(i)
         val tag = readByte().toInt
@@ -276,9 +278,10 @@ pre: Entry is a class symbol"""
         d == moduleRoot or d == moduleClassRoot or d == classRoot
 
     #[protected]# def at[T <: AnyRef](i: Int, op: () => T): T =
-        """If entry at <code>i</code> is undefined, define it by performing
-operation <code>op</code> with <code>readIndex at start of i'th
-entry. Restore <code>readIndex</code> afterwards."""
+        """ If entry at <code>i</code> is undefined, define it by performing
+            operation <code>op</code> with <code>readIndex at start of i'th
+            entry. Restore <code>readIndex</code> afterwards.
+        """
         var r := entries(i)
         if (r `eq` None):
             r := atReadPos(index(i), op)
@@ -293,7 +296,7 @@ entry. Restore <code>readIndex</code> afterwards."""
         finally: readIndex := savedIndex
 
     #[protected]# def readName()(using Context): Name =
-        """Read a name"""
+        """ Read a name"""
         val tag = readByte()
         val len = readNat()
         match tag:
@@ -305,10 +308,10 @@ entry. Restore <code>readIndex</code> afterwards."""
     #[protected]# def readTypeName()(using Context): TypeName = readName().toTypeName
 
     #[protected]# def readSymbol()(using Context): Symbol = readDisambiguatedSymbol(alwaysTrue)()
-    """Read a symbol"""
+    """ Read a symbol"""
 
     #[protected]# def readDisambiguatedSymbol(p: Symbol => Boolean)()(using Context): Symbol =
-        """Read a symbol, with possible disambiguation"""
+        """ Read a symbol, with possible disambiguation"""
         val start = indexCoord(readIndex)
         val tag = readByte()
         val end = readNat() + readIndex
@@ -379,10 +382,10 @@ entry. Restore <code>readIndex</code> afterwards."""
             # (3) Try as a nested object symbol.
 
             # (4) Call the mirror's "missing" hook.
-            fromName(name) `orElse` locally:
-                fromName(name.toTermName.expandedName(owner)) `orElse` locally:
-                    nestedObjectSymbol `orElse` locally:
-                        adjust(missingHook(owner, name)) `orElse` locally:
+            fromName(name) `orElse` local:
+                fromName(name.toTermName.expandedName(owner)) `orElse` local:
+                    nestedObjectSymbol `orElse` local:
+                        adjust(missingHook(owner, name)) `orElse` local:
                             # println(owner.info.decls.toList.map(_.debugString).mkString("\n  ")) // !!! DEBUG
                             #              }
                             # (5) Create a stub symbol to defer hard failure a little longer.
@@ -521,7 +524,7 @@ entry. Restore <code>readIndex</code> afterwards."""
                         rootClassUnpickler(start, classRoot.symbol, NoSymbol, infoRef),
                         privateWithin,
                     )
-                elif (isModuleClassRoot):
+                else if (isModuleClassRoot):
                     completeRoot(
                         moduleClassRoot,
                         rootClassUnpickler(start, moduleClassRoot.symbol, moduleClassRoot.sourceModule, infoRef),
@@ -602,8 +605,8 @@ entry. Restore <code>readIndex</code> afterwards."""
                         # we need the checkNonCyclic call to insert LazyRefs for F-bounded cycles
                         denot.info :=
                             if (tag == ALIASsym): TypeAlias(tp1)
-                            elif (denot.isType): checkNonCyclic(denot.symbol, tp1, reportErrors = False)
-                            elif (not denot.`is`(Param)): tp1.translateFromRepeated(toArray = False)
+                            else if (denot.isType): checkNonCyclic(denot.symbol, tp1, reportErrors = False)
+                            else if (not denot.`is`(Param)): tp1.translateFromRepeated(toArray = False)
                             else: tp1
                         if (denot.isConstructor):
                             denot.owner.setStableConstructor()
@@ -644,10 +647,10 @@ entry. Restore <code>readIndex</code> afterwards."""
             atReadPos(index(infoRef), () => readTypeParams()(using ctx))
 
         def areParamsInitialized: Boolean = myTypeParams `ne` None
-        """Have the type params of this class already been unpickled?"""
+        """ Have the type params of this class already been unpickled?"""
 
         def init()(using Context): List[TypeSymbol] =
-            """Force reading type params early, we need them in setClassInfo of subclasses."""
+            """ Force reading type params early, we need them in setClassInfo of subclasses."""
             if not areParamsInitialized: loadTypeParams()
             myTypeParams.nn
 
@@ -659,14 +662,15 @@ entry. Restore <code>readIndex</code> afterwards."""
         }}}).withDecls(symScope(cls)).withSourceModule(module)
 
     def elimExistentials(boundSyms: List[Symbol], tp: Type)(using Context): Type =
-        """Convert
-  tp { type name = sym } forSome { sym >: L <: H }
-to
-  tp { name >: L <: H }
-and
-  tp { name: sym } forSome { sym <: T with Singleton }
-to
-  tp { name: T }"""
+        """ Convert
+              tp { type name = sym } forSome { sym >: L <: H }
+            to
+              tp { name >: L <: H }
+            and
+              tp { name: sym } forSome { sym <: T with Singleton }
+            to
+              tp { name: T }
+        """
         # Need to be careful not to run into cyclic references here (observed when
         # compiling t247.scala). That's why we avoid taking `symbol` of a TypeRef
         # unless names match up.
@@ -730,19 +734,21 @@ to
         else: tp1
 
     private def readPrefix()(using Context): Type =
+        """ Read type ref, mapping a TypeRef to a package to the package's ThisType
+            Package references should be TermRefs or ThisTypes but it was observed that
+            nsc sometimes pickles them as TypeRefs instead.
+        """
         match readTypeRef():
         case (pre: TypeRef) if pre.symbol.`is`(Package): pre.symbol.thisType
         case pre: pre
-    """Read type ref, mapping a TypeRef to a package to the package's ThisType
-Package references should be TermRefs or ThisTypes but it was observed that
-nsc sometimes pickles them as TypeRefs instead."""
 
     #[protected]# def readType()(using Context): Type =
-        """Read a type
+        """ Read a type
 
-@param forceProperType is used to ease the transition to NullaryMethodTypes (commentmarker: NMT_TRANSITION)
-      the flag say that a type of kind * is expected, so that PolyType(tps, restpe) can be disambiguated to PolyType(tps, NullaryMethodType(restpe))
-      (if restpe is not a ClassInfoType, a MethodType or a NullaryMethodType, which leaves TypeRef/SingletonType -- the latter would make the polytype a type constructor)"""
+            @param forceProperType is used to ease the transition to NullaryMethodTypes (commentmarker: NMT_TRANSITION)
+                  the flag say that a type of kind * is expected, so that PolyType(tps, restpe) can be disambiguated to PolyType(tps, NullaryMethodType(restpe))
+                  (if restpe is not a ClassInfoType, a MethodType or a NullaryMethodType, which leaves TypeRef/SingletonType -- the latter would make the polytype a type constructor)
+        """
         def select(pre: Type, sym: Symbol): Type =
             # structural members need to be selected by name, their symbols are only
             # valid in the synthetic refinement class that defines them.
@@ -788,12 +794,13 @@ nsc sometimes pickles them as TypeRefs instead."""
             val tycon = select(pre, sym)
             val args = until(end, () => readTypeRef())
             if (sym == defn.ByNameParamClass2x): ExprType(args.head)
-            elif (ctx.settings.scalajs.value and args.length == 2 and sym.owner == JSDefinitions.jsdefn.ScalaJSJSPackageClass and sym.name == tpnme.raw.BAR):
+            else if (ctx.settings.scalajs.value and args.length == 2 and sym.owner == JSDefinitions.jsdefn.ScalaJSJSPackageClass and sym.name == tpnme.raw.BAR):
                 # Treat Scala.js pseudo-unions as real unions, this requires a
                 # special-case in erasure, see TypeErasure#eraseInfo.
                 OrType(args(0), args(1), soft = False)
-            elif args.nonEmpty: tycon.safeAppliedTo(EtaExpandIfHK(sym.typeParams, args.map(translateTempPoly)))
-            elif (sym.typeParams.nonEmpty): tycon.etaExpand
+            else if args.nonEmpty:
+                tycon.safeAppliedTo(EtaExpandIfHK(sym.typeParams, args.map(translateTempPoly)))
+            else if (sym.typeParams.nonEmpty): tycon.etaExpand
             else: tycon
         case TYPEBOUNDStpe:
             val lo = readTypeRef()
@@ -853,7 +860,7 @@ nsc sometimes pickles them as TypeRefs instead."""
         errorBadSignature("bad type tag: " + tag)
 
     #[protected]# def readConstant()(using Context): Constant | TermRef =
-        """Read a constant"""
+        """ Read a constant"""
         val tag = readByte().toInt
         val len = readNat()
         match (tag: @switch):
@@ -876,7 +883,7 @@ nsc sometimes pickles them as TypeRefs instead."""
         errorBadSignature("bad constant tag: " + tag)
 
     #[protected]# def readChildren()(using Context): Unit =
-        """Read children and store them into the corresponding symbol."""
+        """ Read children and store them into the corresponding symbol."""
         val tag = readByte()
         assert(tag == CHILDREN)
         val end = readNat() + readIndex
@@ -920,6 +927,14 @@ nsc sometimes pickles them as TypeRefs instead."""
     #[protected]# def readTreeRef()(using Context): Tree = at(readNat(), () => readTree())
 
     #[protected]# def readAnnotArg(i: Int)(using Context): untpd.Tree =
+        """ Read an annotation argument, which is pickled either
+            as a Constant or a Tree.
+
+            A constant entry can also be referenced from elsewhere in the pickle
+            (e.g. by a `LITERALtree` or a `CONSTANTtpe`), so we must cache the
+            constant itself in `entries`, as `readConstantRef` does, not the
+            `Literal` wrapping it.
+        """
         untpd.TypedSplice:
             match bytes(index(i)):
             case TREE: at(i, () => readTree())
@@ -927,16 +942,9 @@ nsc sometimes pickles them as TypeRefs instead."""
                 match at(i, () => readConstant()):
                 case (c: Constant): Literal(c)
                 case (tp: TermRef): ref(tp)
-    """Read an annotation argument, which is pickled either
-as a Constant or a Tree.
-
-A constant entry can also be referenced from elsewhere in the pickle
-(e.g. by a `LITERALtree` or a `CONSTANTtpe`), so we must cache the
-constant itself in `entries`, as `readConstantRef` does, not the
-`Literal` wrapping it."""
 
     private def readArrayAnnotArg()(using Context): untpd.Tree =
-        """Read a ClassfileAnnotArg (argument to a classfile annotation)"""
+        """ Read a ClassfileAnnotArg (argument to a classfile annotation)"""
         readByte()  # skip the `annotargarray` tag
         val end = readNat() + readIndex
         # array elements are trees representing instances of scala.annotation.Annotation
@@ -955,15 +963,16 @@ constant itself in `entries`, as `readConstantRef` does, not the
         case _: readAnnotArg(i)
 
     #[protected]# def readAnnotationContents(end: Int)(using Context): Tree =
-        """Read an annotation's contents. Not to be called directly, use
-readAnnotation, readSymbolAnnotation, or readAnnotInfoArg"""
+        """ Read an annotation's contents. Not to be called directly, use
+            readAnnotation, readSymbolAnnotation, or readAnnotInfoArg
+        """
         val atp = readTypeRef()
 
         val args =
             val t = new ListBuffer[untpd.Tree]
             while (readIndex != end):
                 val argref = readNat()
-                t += locally:
+                t += local:
                     if (isNameEntry(argref)):
                         val name = at(argref, () => readName())
                         val arg = readClassfileAnnotArg(readNat())
@@ -974,9 +983,10 @@ readAnnotation, readSymbolAnnotation, or readAnnotInfoArg"""
         untpd.resolveConstructor(atp, args)
 
     #[protected]# def readSymbolAnnotation()(using Context): Unit =
-        """Read an annotation and as a side effect store it into
-the symbol it requests. Called at top-level, for all
-(symbol, annotInfo) entries."""
+        """ Read an annotation and as a side effect store it into
+            the symbol it requests. Called at top-level, for all
+            (symbol, annotInfo) entries.
+        """
         val tag = readByte()
         if (tag != SYMANNOT): errorBadSignature("symbol annotation expected (" + tag + ")")
         val end = readNat() + readIndex
@@ -984,16 +994,18 @@ the symbol it requests. Called at top-level, for all
         target.addAnnotation(deferredAnnot(end))
 
     #[protected]# def readAnnotation()(using Context): Annotation =
-        """Read an annotation and return it. Used when unpickling
-an ANNOTATED(WSELF)tpe or a NestedAnnotArg"""
+        """ Read an annotation and return it. Used when unpickling
+            an ANNOTATED(WSELF)tpe or a NestedAnnotArg
+        """
         val tag = readByte()
         if (tag != ANNOTINFO): errorBadSignature("annotation expected (" + tag + ")")
         val end = readNat() + readIndex
         deferredAnnot(end)
 
     #[protected]# def deferredAnnot(end: Int)(using Context): Annotation =
-        """A deferred annotation that can be completed by reading
-the bytes between `readIndex` and `end`."""
+        """ A deferred annotation that can be completed by reading
+            the bytes between `readIndex` and `end`.
+        """
         val start = readIndex
         val phase = ctx.phase
         Annotation.deferredSymAndTree(atReadPos(start, () => atPhase(phase)(readTypeRef().typeSymbol))):
@@ -1008,20 +1020,20 @@ the bytes between `readIndex` and `end`."""
         val tpe = if (tag == EMPTYtree): NoType else: readTypeRef()
 
         def setSymModsName(): Symbol =
-            """Read a Symbol, Modifiers, and a Name"""
+            """ Read a Symbol, Modifiers, and a Name"""
             val symbol = readSymbolRef()
             readModifiersRef(symbol.isType)
             readNameRef()
             symbol
 
         def setSymName(): Symbol =
-            """Read a Symbol and a Name"""
+            """ Read a Symbol and a Name"""
             val symbol = readSymbolRef()
             readNameRef()
             symbol
 
         def setSym(): Symbol = readSymbolRef()
-        """Read a Symbol"""
+        """ Read a Symbol"""
 
         #[implicit]# val span: Span = NoSpan
         match tag:

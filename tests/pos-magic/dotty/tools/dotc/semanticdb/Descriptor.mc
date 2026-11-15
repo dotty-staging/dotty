@@ -53,18 +53,18 @@ private[semanticdb] class DescriptorParser(s: String):
                 val value = parseValue()
                 d.Method(value, disambiguator)
             else: d.Term(parseValue())
-        elif (currChar == "#"):
+        else if (currChar == "#"):
             readChar()
             d.Type(parseValue())
-        elif (currChar == "/"):
+        else if (currChar == "/"):
             readChar()
             d.Package(parseValue())
-        elif (currChar == ")"):
+        else if (currChar == ")"):
             readChar()
             val value = parseValue()
             if (currChar != "("): fail() else: readChar()
             d.Parameter(value)
-        elif (currChar == "]"):
+        else if (currChar == "]"):
             readChar()
             val value = parseValue()
             if (currChar != "["): fail() else: readChar()

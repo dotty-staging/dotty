@@ -7,9 +7,10 @@
 #////////////////////////////////////////////////////////////////////////
 
 enum ErrorMessageID(val isActive: Boolean = True) extends java.lang.Enum[ErrorMessageID]:
-    """Unique IDs identifying the messages, this will be used to reference documentation online.
+    """ Unique IDs identifying the messages, this will be used to reference documentation online.
 
-@param isActive Whether or not the compile still emits this ErrorMessageID"""
+        @param isActive Whether or not the compile still emits this ErrorMessageID
+    """
     case NoExplanationID  # errorNumber: -1
     case EmptyCatchOrFinallyBlockID extends ErrorMessageID(isActive = False)  # errorNumber: 0
     case EmptyCatchBlockID  # errorNumber: 1

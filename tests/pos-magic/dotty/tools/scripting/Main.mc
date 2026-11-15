@@ -7,10 +7,11 @@ from dotty.tools.io import FileWriters, JarArchive
 import java.util.jar.Attributes.Name
 
 object Main:
-    """Main entry point to the Scripting execution engine"""
+    """ Main entry point to the Scripting execution engine"""
     private def distinguishArgs(args: Array[String]): (Array[String], File, Array[String], Boolean, Boolean) =
-        """All arguments before -script <target_script> are compiler arguments.
-All arguments afterwards are script arguments."""
+        """ All arguments before -script <target_script> are compiler arguments.
+           All arguments afterwards are script arguments.
+        """
         val (leftArgs, rest) = args.splitAt(args.indexOf("-script"))
         assert(rest.size >= 2, s"internal error: rest == Array({rest.mkString(",")})")
         val file = File(rest(1))

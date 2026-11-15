@@ -23,19 +23,22 @@ object MacroAnnotations:
     extension (annot: Annotation):
         def isMacroAnnotation(using Context): Boolean =
             annot.symbol.exists and annot.tree.symbol.maybeOwner.derivesFrom(defn.MacroAnnotationClass)
-        """Is this an annotation that implements `scala.annation.MacroAnnotation`"""
+        """ Is this an annotation that implements `scala.annation.MacroAnnotation`"""
 
     extension (sym: Symbol):
         def hasMacroAnnotation(using Context): Boolean =
             sym.getAnnotation(defn.MacroAnnotationClass).isDefined
-        """Is this symbol annotated with an annotation that implements `scala.annation.MacroAnnotation`"""
+        """ Is this symbol annotated with an annotation that implements `scala.annation.MacroAnnotation`"""
 
     def expandAnnotations(tree: MemberDef, companion: Option[MemberDef])(using Context): (List[MemberDef], Option[MemberDef]) =
+        """ Expands every macro annotation that is on this tree.
+            Returns a list with transformed definition and any added definitions.
+        """
         if not tree.symbol.hasMacroAnnotation: (List(tree), companion)
-        elif tree.symbol.`is`(ModuleVal):
+        else if tree.symbol.`is`(ModuleVal):
             # only module classes are transformed
             (List(tree), companion)
-        elif tree.symbol.isType and not tree.symbol.isClass:
+        else if tree.symbol.isType and not tree.symbol.isClass:
             report.error("macro annotations are not supported on type", tree)
             (List(tree), companion)
         else:
@@ -73,12 +76,10 @@ object MacroAnnotations:
             val result = prefixedTrees.result() ::: transformedTree :: suffixed
             debug.println(result.map(_.show).mkString("expanded to:\n", "\n", ""))
             (result, transformedCompanion)
-    """Expands every macro annotation that is on this tree.
-Returns a list with transformed definition and any added definitions."""
     end expandAnnotations
 
     private def callMacro(interpreter: Interpreter, tree: MemberDef, companion: Option[MemberDef], annot: Annotation)(using Context): (List[MemberDef], Option[MemberDef]) =
-        """Interpret the code `new annot(..).transform(using <Quotes(ctx)>)(<tree>, <companion>)`"""
+        """ Interpret the code `new annot(..).transform(using <Quotes(ctx)>)(<tree>, <companion>)`"""
         # TODO: Remove when scala.annotation.MacroAnnotation is no longer experimental
         import scala.reflect.Selectable.reflectiveSelectable
         type MacroAnnotation = {_: AnyRef with def transform(using Quotes)(tree: Object #[Erased type of quotes.reflect.Definition]#, companion: Option[Object #[Erased type of quotes.reflect.Definition]#]): List[MemberDef #[quotes.refelct.Definition known to be MemberDef in QuotesImpl]#]}
@@ -91,7 +92,9 @@ Returns a list with transformed definition and any added definitions."""
                 annotInstance
 
         val quotes =
-            QuotesImpl()(using SpliceScope.contextWithNewSpliceScope(tree.symbol.sourcePos)(using MacroExpansion.context(tree)).withOwner(tree.symbol.owner))
+            QuotesImpl()(using local:
+                SpliceScope.contextWithNewSpliceScope(tree.symbol.sourcePos)(using MacroExpansion.context(tree)).withOwner:
+                    tree.symbol.owner)
 
         try:
             val result = annotInstance.transform(using quotes)(tree, companion)
@@ -139,18 +142,18 @@ Returns a list with transformed definition and any added definitions."""
     end callMacro
 
     private def checkMacroDef(newTree: DefTree, annotatedTree: Tree, annot: Annotation)(using Context) =
-        """Check that this tree can be added by the macro annotation"""
+        """ Check that this tree can be added by the macro annotation"""
         TreeChecker.checkMacroGeneratedTree(annotatedTree, newTree)
         val sym = newTree.symbol
         val annotated = annotatedTree.symbol
         if sym.isType and not sym.isClass:
             report.error(i"macro annotation cannot return a `type`. {annot} tried to add {sym}", annot.tree)
-        elif sym.owner != annotated.owner and not (annotated.owner.isPackageObject and (sym.isClass or sym.`is`(Module)) and sym.owner == annotated.owner.owner):
+        else if sym.owner != annotated.owner and not (annotated.owner.isPackageObject and (sym.isClass or sym.`is`(Module)) and sym.owner == annotated.owner.owner):
             report.error(
                 i"macro annotation {annot} added {sym} with an inconsistent owner. Expected it to be owned by {annotated.owner} but was owned by {sym.owner}.",
                 annot.tree,
             )
-        elif annotated.isClass and annotated.owner.`is`(Package) #[&& !sym.isClass]#:
+        else if annotated.isClass and annotated.owner.`is`(Package) #[&& !sym.isClass]#:
             report.error(
                 i"macro annotation can not add top-level {sym.showKind}. {annot} tried to add {sym}.",
                 annot.tree,
@@ -158,6 +161,7 @@ Returns a list with transformed definition and any added definitions."""
     end checkMacroDef
 
     def enterMissingSymbols(tree: MemberDef, phase: DenotTransformer)(using Context) =
+        """ Enter the symbols generated by MacroAnnotations"""
         new TreeTraverser:
             def traverse(tree: tpd.Tree)(using Context): Unit =
                 match tree:
@@ -170,9 +174,8 @@ Returns a list with transformed definition and any added definitions."""
                                     em"Macro added a definition with the wrong owner - {tree.symbol.owner} - {tdef.symbol} in {tree.source}",
                                     tree.srcPos,
                                 )
-                            elif not isSymbolInDecls(tree.symbol): tree.symbol.enteredAfter(phase)
+                            else if not isSymbolInDecls(tree.symbol): tree.symbol.enteredAfter(phase)
                     traverseChildren(tree)
                 case _: traverseChildren(tree)
         .traverse(tree)
-    """Enter the symbols generated by MacroAnnotations"""
 end MacroAnnotations

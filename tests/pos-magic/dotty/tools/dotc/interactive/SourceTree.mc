@@ -13,11 +13,13 @@ from util.Spans import *
 case class SourceTree(tree: tpd.Import | tpd.NameTree, source: SourceFile):
     """A `tree` coming from `source`
 
-`tree` can be either an `Import` or a `NameTree`."""
+       `tree` can be either an `Import` or a `NameTree`.
+    """
     def pos(using Context): SourcePosition = source.atSpan(tree.span)
-    """The position of `tree`"""
+    """ The position of `tree`"""
 
     def namePos(using Context): SourcePosition =
+        """ The position of the name in `tree`"""
         match tree:
         case (tree: tpd.NameTree):
             # FIXME: Merge with NameTree#namePos ?
@@ -47,7 +49,6 @@ case class SourceTree(tree: tpd.Import | tpd.NameTree, source: SourceFile):
                 val span1 = if treeSpan.contains(position): position else: treeSpan
                 source.atSpan(span1)
         case _: NoSourcePosition
-    """The position of the name in `tree`"""
 
 object SourceTree:
     def fromSymbol(sym: ClassSymbol, id: String = "")(using Context): List[SourceTree] =

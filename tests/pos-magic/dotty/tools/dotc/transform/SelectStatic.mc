@@ -9,37 +9,38 @@ from dotty.tools.dotc.core import *
 from dotty.tools.dotc.transform.MegaPhase import *
 
 class SelectStatic extends MiniPhase, IdentityDenotTransformer:
-    """Removes `Select`s that would be compiled into `GetStatic`.
+    """ Removes `Select`s that would be compiled into `GetStatic`.
 
-Otherwise, the backend needs to be aware that some qualifiers need to be
-dropped.
+        Otherwise, the backend needs to be aware that some qualifiers need to be
+        dropped.
 
-A transformation similar to what this phase does seems to be performed by
-flatten in nsc.
+        A transformation similar to what this phase does seems to be performed by
+        flatten in nsc.
 
-The side effects of the qualifier of a dropped `Select` is normally
-retained. As an exception, the qualifier is completely dropped if it is
-a reference to a static owner (see `isStaticOwnerRef`). Concretely, this
-means that in
+        The side effects of the qualifier of a dropped `Select` is normally
+        retained. As an exception, the qualifier is completely dropped if it is
+        a reference to a static owner (see `isStaticOwnerRef`). Concretely, this
+        means that in
 
-{{{
-object Foo {
-  println("side effects")
+        {{{
+        object Foo {
+          println("side effects")
 
-  object Bar
-  class Baz
-}
+          object Bar
+          class Baz
+        }
 
-Foo.Bar
-new Foo.Baz()
-}}}
+        Foo.Bar
+        new Foo.Baz()
+        }}}
 
-the `Foo` qualifiers will be dropped, since it is a static object. The
-`println("side effects")` will therefore not be executed.
+        the `Foo` qualifiers will be dropped, since it is a static object. The
+        `println("side effects")` will therefore not be executed.
 
-This intended behavior is equivalent to what scalac does.
+        This intended behavior is equivalent to what scalac does.
 
-@author Dmytro Petrashko"""
+        @author Dmytro Petrashko
+    """
     from ast.tpd import *
     override def phaseName: String = SelectStatic.name
     override def description: String = SelectStatic.description

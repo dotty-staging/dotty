@@ -13,7 +13,8 @@ import scala.io.Codec
 
 class LogicalPackagesProvider(sourcePath: String):
     """A compiler component that adds support for parsing Scala and Java source files and finding out
-the logical package structure of the whole source path."""
+       the logical package structure of the whole source path.
+    """
     def root(using Context): LogicalPackage =
         """Parse all source files in the sourcepath and build the logical package structure."""
         val pkg: ParsedLogicalPackage = newPackage()
@@ -33,7 +34,7 @@ the logical package structure of the whole source path."""
     private def parseSourceFile(sourceFile: SourceFile, rootPackage: ParsedLogicalPackage)(using Context): Unit =
         val fileName = sourceFile.path
         if sourceFile.ext == FileExtension.Scala: parseScalaSourceFile(sourceFile, rootPackage)
-        elif sourceFile.ext == FileExtension.Java: parseJavaSourceFile(sourceFile, rootPackage)
+        else if sourceFile.ext == FileExtension.Java: parseJavaSourceFile(sourceFile, rootPackage)
 
     private def parseScalaSourceFile(sourceFile: SourceFile, rootPackage: ParsedLogicalPackage)(using Context): Unit =
         try:
@@ -112,8 +113,8 @@ the logical package structure of the whole source path."""
         )
 
     private def sourcesIn(dir: AbstractFile, extensions: *String)(using Context): Seq[AbstractFile] =
+        """Recursively find all source files with given extensions in a directory."""
         dir.iterator.toSeq.flatMap: file =>
             if (file.isDirectory): sourcesIn(file, *extensions)
-            elif (extensions.exists(ext => file.name.endsWith(s".{ext}"))): Seq(file)
+            else if (extensions.exists(ext => file.name.endsWith(s".{ext}"))): Seq(file)
             else: Seq.empty[AbstractFile]
-    """Recursively find all source files with given extensions in a directory."""

@@ -4,24 +4,26 @@ import scala.compiletime.uninitialized
 
 object GenericHashMap:
     inline val DenseLimit = 8
-    """The number of elements up to which dense packing is used.
-If the number of elements reaches `DenseLimit` a hash table is used instead"""
+    """ The number of elements up to which dense packing is used.
+        If the number of elements reaches `DenseLimit` a hash table is used instead
+    """
 
 trait GenericHashMap[Key, Value](initialCapacity: Int, capacityMultiple: Int) extends ReadOnlyMap[Key, Value]:
-    """A hash table using open hashing with linear scan which is also very space efficient
-at small sizes. The implementations of `hash` and `isEqual` are left open. They have
-to be provided by subclasses.
+    """ A hash table using open hashing with linear scan which is also very space efficient
+        at small sizes. The implementations of `hash` and `isEqual` are left open. They have
+        to be provided by subclasses.
 
-@param  initialCapacity  Indicates the initial number of slots in the hash table.
-                         The actual number of slots is always a power of 2, so the
-                         initial size of the table will be the smallest power of two
-                         that is equal or greater than the given `initialCapacity`.
-                         Minimum value is 4.
-@param  capacityMultiple The minimum multiple of capacity relative to used elements.
-                         The hash table will be re-sized once the number of elements
-                         multiplied by capacityMultiple exceeds the current size of the hash table.
-                         However, a table of size up to DenseLimit will be re-sized only
-                         once the number of elements reaches the table's size."""
+        @param  initialCapacity  Indicates the initial number of slots in the hash table.
+                                 The actual number of slots is always a power of 2, so the
+                                 initial size of the table will be the smallest power of two
+                                 that is equal or greater than the given `initialCapacity`.
+                                 Minimum value is 4.
+        @param  capacityMultiple The minimum multiple of capacity relative to used elements.
+                                 The hash table will be re-sized once the number of elements
+                                 multiplied by capacityMultiple exceeds the current size of the hash table.
+                                 However, a table of size up to DenseLimit will be re-sized only
+                                 once the number of elements reaches the table's size.
+    """
     import GenericHashMap.DenseLimit
     #[protected]# var used: Int := uninitialized
     #[protected]# var limit: Int := uninitialized
@@ -34,30 +36,31 @@ to be provided by subclasses.
 
     private def roundToPower(n: Int) =
         if n < 4: 4
-        elif Integer.bitCount(n) == 1: n
+        else if Integer.bitCount(n) == 1: n
         else: 1 << (32 - Integer.numberOfLeadingZeros(n))
 
     def clear(resetToInitial: Boolean = True): Unit =
-        """Remove all bindings from this map.
+        """ Remove all bindings from this map.
 
-@param resetToInitial If true, set back to initial configuration, which includes
-                      reallocating tables."""
+           @param resetToInitial If true, set back to initial configuration, which includes
+                                 reallocating tables.
+        """
         used := 0
         if resetToInitial: allocate(roundToPower(initialCapacity)) else: java.util.Arrays.fill(table, None)
 
     def size: Int = used
-    """The number of elements in the set"""
+    """ The number of elements in the set"""
 
     #[protected]# def isDense = limit < DenseLimit
 
     #[protected]# def hash(x: Key): Int
-    """Hashcode, to be implemented in subclass"""
+    """ Hashcode, to be implemented in subclass"""
 
     #[protected]# def isEqual(x: Key, y: Key): Boolean
-    """Equality, to be implemented in subclass"""
+    """ Equality, to be implemented in subclass"""
 
     private def index(x: Int): Int = x & (table.length - 2)
-    """Turn successor index or hash code `x` into a table index"""
+    """ Turn successor index or hash code `x` into a table index"""
 
     private def firstIndex(key: Key) = if isDense: 0 else: index(hash(key))
 

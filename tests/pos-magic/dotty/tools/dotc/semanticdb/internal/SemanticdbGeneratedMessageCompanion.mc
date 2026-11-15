@@ -14,7 +14,7 @@ trait SemanticdbGeneratedMessage extends Any, Product, Serializable:
     def writeTo(output: SemanticdbOutputStream): Unit
 
     def toByteArray: Array[Byte] =
-        """Serializes the messgae and returns a byte array containing its raw bytes"""
+        """ Serializes the messgae and returns a byte array containing its raw bytes"""
         val a = new Array[Byte](serializedSize)
         val outputStream = SemanticdbOutputStream.newInstance(a)
         writeTo(outputStream)
@@ -45,10 +45,10 @@ trait SemanticdbGeneratedMessageCompanion[A <: SemanticdbGeneratedMessage] exten
     type ValueType = A
 
     def parseFrom(input: SemanticdbInputStream): A
-    """Parses a message from a CodedInputStream."""
+    """ Parses a message from a CodedInputStream."""
 
     def parseFrom(input: Array[Byte]): A = parseFrom(SemanticdbInputStream.newInstance(input))
 
     def merge(a: A, input: SemanticdbInputStream): A =
         parseFrom(a.toByteArray ++ parseFrom(input).toByteArray)
-    """Merges the given message with the additional fields in the steam."""
+    """ Merges the given message with the additional fields in the steam."""

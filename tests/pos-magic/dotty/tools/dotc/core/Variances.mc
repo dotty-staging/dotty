@@ -15,19 +15,19 @@ object Variances:
 
     def varianceFromInt(v: Int): Variance =
         if v < 0: Contravariant
-        elif v > 0: Covariant
+        else if v > 0: Covariant
         else: Invariant
 
     def varianceToInt(v: Variance): Int =
         if v.`is`(Covariant): 1
-        elif v.`is`(Contravariant): -1
+        else if v.`is`(Contravariant): -1
         else: 0
 
     def flip(v: Variance): Variance =
+        """ Flip between covariant and contravariant"""
         if (v == Covariant): Contravariant
-        elif (v == Contravariant): Covariant
+        else if (v == Contravariant): Covariant
         else: v
-    """Flip between covariant and contravariant"""
 
     def setStructuralVariances(lam: HKTypeLambda)(using Context): Unit =
         assert(not lam.isDeclaredVarianceLambda)
@@ -46,17 +46,19 @@ object Variances:
         narrowVariances.traverse(lam.resType)
 
     def varianceConforms(v1: Int, v2: Int): Boolean = v1 == v2 or v2 == 0
-    """Does variance `v1` conform to variance `v2`?
-This is the case if the variances are the same or `sym` is nonvariant."""
+    """ Does variance `v1` conform to variance `v2`?
+        This is the case if the variances are the same or `sym` is nonvariant.
+    """
 
     def varianceConforms(tparam1: TypeParamInfo, tparam2: TypeParamInfo)(using Context): Boolean =
         tparam1.paramVariance.isAllOf(tparam2.paramVariance)
-    """Does the variance of type parameter `tparam1` conform to the variance of type parameter `tparam2`?"""
+    """ Does the variance of type parameter `tparam1` conform to the variance of type parameter `tparam2`?"""
 
     def variancesConform(tparams1: List[TypeParamInfo], tparams2: List[TypeParamInfo])(using Context): Boolean =
-        """Do the variances of type parameters `tparams1` conform to the variances
-of corresponding type parameters `tparams2`?
-This is only the case if `tparams1` and `tparams2` have the same length."""
+        """ Do the variances of type parameters `tparams1` conform to the variances
+            of corresponding type parameters `tparams2`?
+            This is only the case if `tparams1` and `tparams2` have the same length.
+        """
         val needsDetailedCheck =
             match tparams2:
             case (_: Symbol) :: _: True
@@ -71,12 +73,12 @@ This is only the case if `tparams1` and `tparams2` have the same length."""
 
     def varianceSign(v: Int): String =
         if (v > 0): "+"
-        elif (v < 0): "-"
+        else if (v < 0): "-"
         else: ""
 
     def varianceLabel(v: Int): String =
         if v < 0: "contravariant"
-        elif v > 0: "covariant"
+        else if v > 0: "covariant"
         else: "invariant"
 
     val alwaysInvariant: Any => {Invariant} = Function.const(Invariant)

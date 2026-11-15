@@ -13,13 +13,14 @@ from TreeExtractors import *
 from ValueClasses import *
 
 class VCElideAllocations extends MiniPhase, IdentityDenotTransformer:
-    """This phase elides unnecessary value class allocations
+    """ This phase elides unnecessary value class allocations
 
-For a value class V defined as:
-  class V(val underlying: U) extends AnyVal
-we avoid unnecessary allocations:
-   new V(u1) == new V(u2) => u1 == u2   provided V does not redefine `equals`
-  (new V(u)).underlying() => u"""
+        For a value class V defined as:
+          class V(val underlying: U) extends AnyVal
+        we avoid unnecessary allocations:
+           new V(u1) == new V(u2) => u1 == u2   provided V does not redefine `equals`
+          (new V(u)).underlying() => u
+    """
     from tpd import *
     override def phaseName: String = VCElideAllocations.name
     override def description: String = VCElideAllocations.description

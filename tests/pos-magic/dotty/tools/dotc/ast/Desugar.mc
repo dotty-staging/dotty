@@ -37,62 +37,70 @@ object desugar:
     from DesugarEnums import *
 
     val DerivingCompanion: Property.Key[SourcePosition] = Property.Key()
-    """An attachment for companion modules of classes that have a `derives` clause.
-The position value indicates the start position of the template of the
-deriving class."""
+    """ An attachment for companion modules of classes that have a `derives` clause.
+        The position value indicates the start position of the template of the
+        deriving class.
+    """
 
     val CheckIrrefutable: Property.Key[MatchCheck] = Property.StickyKey()
-    """An attachment for match expressions generated from a PatDef or GenFrom.
-Value of key == one of IrrefutablePatDef, IrrefutableGenFrom"""
+    """ An attachment for match expressions generated from a PatDef or GenFrom.
+        Value of key == one of IrrefutablePatDef, IrrefutableGenFrom
+    """
 
     val MultiLineInfix: Property.Key[Unit] = Property.StickyKey()
-    """A multi-line infix operation with the infix operator starting a new line.
-Used for explaining potential errors."""
+    """ A multi-line infix operation with the infix operator starting a new line.
+        Used for explaining potential errors.
+    """
 
     val UntupledParam: Property.Key[Unit] = Property.StickyKey()
-    """An attachment key to indicate that a ValDef originated from parameter untupling."""
+    """ An attachment key to indicate that a ValDef originated from parameter untupling."""
 
     val PatternVar: Property.Key[Unit] = Property.StickyKey()
-    """An attachment key to indicate that a ValDef originated from a pattern."""
+    """ An attachment key to indicate that a ValDef originated from a pattern."""
 
     val ForArtifact: Property.Key[Unit] = Property.StickyKey()
-    """An attachment key for Trees originating in for-comprehension, such as tupling of assignments.
-(In practice it's also used for general pattern definitions, e.g., `val (a, _, (b, _)) = foo()`)"""
+    """ An attachment key for Trees originating in for-comprehension, such as tupling of assignments.
+       (In practice it's also used for general pattern definitions, e.g., `val (a, _, (b, _)) = foo()`)
+    """
 
     val ContextBoundParam: Property.Key[Unit] = Property.StickyKey()
-    """An attachment key to indicate that a ValDef is an evidence parameter
-for a context bound."""
+    """ An attachment key to indicate that a ValDef is an evidence parameter
+        for a context bound.
+    """
 
     val PolyFunctionApply: Property.Key[Unit] = Property.StickyKey()
-    """Marks a poly function apply method, so that we can handle adding evidence parameters to them in a special way"""
+    """ Marks a poly function apply method, so that we can handle adding evidence parameters to them in a special way"""
 
     val TrailingForMap: Property.Key[Unit] = Property.StickyKey()
-    """An attachment key to indicate that an Apply is created as a last `map`
-call in a for-comprehension."""
+    """ An attachment key to indicate that an Apply is created as a last `map`
+        call in a for-comprehension.
+    """
 
     val TuplingMigrationForMap: Property.Key[Unit] = Property.StickyKey()
-    """An attachment key to indicate that an Apply (`map` or `flatMap`)
-in a for-comprehension has a nested tupling operation that no longer
-generates an extra `map` call. That call would select the other overload
-of `Map#map` and change the result to `List`. `DropForMap` warns about it."""
+    """ An attachment key to indicate that an Apply (`map` or `flatMap`)
+        in a for-comprehension has a nested tupling operation that no longer
+        generates an extra `map` call. That call would select the other overload
+        of `Map#map` and change the result to `List`. `DropForMap` warns about it.
+    """
 
     val WasTypedInfix: Property.Key[Unit] = Property.StickyKey()
 
     enum MatchCheck:
-        """What static check should be applied to a Match?"""
         case `None`, Exhaustive, IrrefutablePatDef, IrrefutableGenFrom
+    """ What static check should be applied to a Match?"""
 
     def isRetractableCaseClassMethodName(name: Name)(using Context): Boolean =
+        """ Is `name` the name of a method that can be invalidated as a compiler-generated
+            case class method if it clashes with a user-defined method?
+        """
         match name:
         case nme.apply | nme.unapply | nme.unapplySeq | nme.copy: True
         case DefaultGetterName(nme.copy, _): True
         case _: False
-    """Is `name` the name of a method that can be invalidated as a compiler-generated
-case class method if it clashes with a user-defined method?"""
 
     def isDesugaredCaseClassMethodName(name: Name)(using Context): Boolean =
         isRetractableCaseClassMethodName(name) or name.isSelectorName
-    """Is `name` the name of a method that is added unconditionally to case classes?"""
+    """ Is `name` the name of a method that is added unconditionally to case classes?"""
 
     # ----- DerivedTypeTrees -----------------------------------
 
@@ -106,10 +114,11 @@ case class method if it clashes with a user-defined method?"""
         def derivedTree(sym: Symbol)(using Context): tpd.Tree = tpd.ref(sym)
 
     class DerivedFromParamTree()(@constructorOnly #[implicit]# src: SourceFile) extends DerivedTypeTree:
-        """A type tree that computes its type from an existing parameter."""
+        """ A type tree that computes its type from an existing parameter."""
         override def ensureCompletions(using Context): Unit =
-            """Complete the appropriate constructors so that OriginalSymbol attachments are
-pushed to DerivedTypeTrees."""
+            """ Complete the appropriate constructors so that OriginalSymbol attachments are
+                pushed to DerivedTypeTrees.
+            """
             def completeConstructor(sym: Symbol) =
                 match sym.infoOrCompleter:
                 case (completer: {{Namer#ClassCompleter}}) if not sym.isCompleting:
@@ -140,14 +149,15 @@ pushed to DerivedTypeTrees."""
                 else: ensureCompletions(using ctx.outer)
 
         def derivedTree(sym: Symbol)(using Context): tpd.TypeTree =
-            """Return info of original symbol, where all references to siblings of the
-original symbol (i.e. sibling and original symbol have the same owner)
-are rewired to same-named parameters or accessors in the scope enclosing
-the current scope. The current scope is the scope owned by the defined symbol
-itself, that's why we have to look one scope further out. If the resulting
-type is an alias type, dealias it. This is necessary because the
-accessor of a type parameter is a private type alias that cannot be accessed
-from subclasses."""
+            """ Return info of original symbol, where all references to siblings of the
+                original symbol (i.e. sibling and original symbol have the same owner)
+                are rewired to same-named parameters or accessors in the scope enclosing
+                the current scope. The current scope is the scope owned by the defined symbol
+                itself, that's why we have to look one scope further out. If the resulting
+                type is an alias type, dealias it. This is necessary because the
+                accessor of a type parameter is a private type alias that cannot be accessed
+                from subclasses.
+            """
             val relocate =
                 new TypeMap:
                     val originalOwner = sym.owner
@@ -169,15 +179,15 @@ from subclasses."""
 
     def derivedTypeParam(tdef: TypeDef)(using Context): TypeDef =
         cpy.TypeDef(tdef)(rhs = DerivedFromParamTree().withSpan(tdef.rhs.span).watching(tdef))
-    """A type definition copied from `tdef` with a rhs typetree derived from it"""
+    """ A type definition copied from `tdef` with a rhs typetree derived from it"""
 
     def derivedTypeParamWithVariance(sym: TypeSymbol)(using Context): TypeDef =
-        """A derived type definition watching `sym`"""
+        """ A derived type definition watching `sym`"""
         val variance = VarianceFlags & sym.flags
         TypeDef(sym.name, DerivedFromParamTree().watching(sym)).withFlags(TypeParam | Synthetic | variance)
 
     def derivedTermParam(vdef: ValDef)(using Context): ValDef = derivedTermParam(vdef, vdef.unforcedRhs)
-    """A value definition copied from `vdef` with a tpt typetree derived from it"""
+    """ A value definition copied from `vdef` with a tpt typetree derived from it"""
 
     def derivedTermParam(vdef: ValDef, rhs: LazyTree)(using Context): ValDef =
         cpy.ValDef(vdef)(tpt = DerivedFromParamTree().withSpan(vdef.tpt.span).watching(vdef), rhs = rhs)
@@ -185,22 +195,24 @@ from subclasses."""
     # ----- Desugar methods -------------------------------------------------
 
     def isSetterNeeded(valDef: ValDef)(using Context): Boolean =
-        """Setter generation is needed for:
-- non-private class members
-- all trait members
-- all package object members"""
+        """ Setter generation is needed for:
+              - non-private class members
+              - all trait members
+              - all package object members
+        """
         val mods = valDef.mods
         mods.`is`(Mutable) and ctx.owner.isClass
         and (not mods.`is`(Private) or ctx.owner.`is`(Trait) or ctx.owner.isPackageObject)
 
     def valDef(vdef0: ValDef)(using Context): Tree =
-        """Normalize the member name and generate a setter where needed.
-```
-  var x: Int = expr
-==>
-  def x: Int = expr
-  def x_=($1: <TypeTree()>): Unit = ()
-```"""
+        """ Normalize the member name and generate a setter where needed.
+            ```
+              var x: Int = expr
+            ==>
+              def x: Int = expr
+              def x_=($1: <TypeTree()>): Unit = ()
+            ```
+        """
         val ValDef(_, tpt, rhs) as vdef = vdef0
         val valName = normalizeName(vdef, tpt).asTermName
         val vdef1 = cpy.ValDef(vdef)(name = valName).withMods(vdef.mods)
@@ -225,19 +237,33 @@ from subclasses."""
 
     private def defDef(meth: DefDef, isPrimaryConstructor: Boolean = False)(using Context): Tree =
         addDefaultGetters(elimContextBounds(meth, isPrimaryConstructor).asInstanceOf[DefDef])
-    "1. Expand context bounds to evidence params. E.g.,\n\n    def f[T >: L <: H : B](params)\n==>\n    def f[T >: L <: H](params)(implicit evidence$0: B[T])\n\n2. Expand default arguments to default getters. E.g,\n\n    def f[T: B](x: Int = 1)(y: String = x + \"m\") = ...\n==>\n    def f[T](x: Int)(y: String)(implicit evidence$0: B[T]) = ...\n    def f$default$1[T] = 1\n    def f$default$2[T](x: Int) = x + \"m\""
+    """ 1. Expand context bounds to evidence params. E.g.,
+
+            def f[T >: L <: H : B](params)
+        ==>
+            def f[T >: L <: H](params)(implicit evidence$0: B[T])
+
+        2. Expand default arguments to default getters. E.g,
+
+            def f[T: B](x: Int = 1)(y: String = x + "m") = ...
+        ==>
+            def f[T](x: Int)(y: String)(implicit evidence$0: B[T]) = ...
+            def f$default$1[T] = 1
+            def f$default$2[T](x: Int) = x + "m"
+    """
 
     private def desugarContextBounds(tdef: TypeDef, evidenceBuf: ListBuffer[ValDef], evidenceFlags: FlagSet, freshName: untpd.Tree => TermName, allParamss: List[ParamClause])(using Context): TypeDef =
-        """Drop context bounds in given TypeDef, replacing them with evidence ValDefs that
-get added to a buffer.
-@param tdef          The given TypeDef
-@param evidenceBuf   The buffer to which evidence gets added. This buffer
-                     is shared between desugarings of different type parameters
-                     of the same method.
-@param evidenceFlags The flags to use for evidence definitions
-@param freshName     A function to generate fresh names for evidence definitions
-@param allParamss    If `tdef` is a type parameter, all parameters of the owning method,
-                     otherwise the empty list."""
+        """ Drop context bounds in given TypeDef, replacing them with evidence ValDefs that
+            get added to a buffer.
+            @param tdef          The given TypeDef
+            @param evidenceBuf   The buffer to which evidence gets added. This buffer
+                                 is shared between desugarings of different type parameters
+                                 of the same method.
+            @param evidenceFlags The flags to use for evidence definitions
+            @param freshName     A function to generate fresh names for evidence definitions
+            @param allParamss    If `tdef` is a type parameter, all parameters of the owning method,
+                                 otherwise the empty list.
+        """
         val evidenceNames = ListBuffer.empty[TermName]
 
         def desugarRHS(rhs: Tree): Tree =
@@ -318,14 +344,15 @@ get added to a buffer.
 
     def addDefaultGetters(meth: DefDef)(using Context): Tree =
         def takeUpTo(paramss: List[ParamClause], n: Int): List[ParamClause] =
+            """ The longest prefix of parameter lists in paramss whose total number of
+                ValDefs does not exceed `n`
+            """
             match paramss:
             case ValDefs(vparams) :: paramss1:
                 val len = vparams.length
                 if len <= n: vparams :: takeUpTo(paramss1, n - len) else: Nil
             case TypeDefs(tparams) :: paramss1: tparams :: takeUpTo(paramss1, n)
             case _: Nil
-        """The longest prefix of parameter lists in paramss whose total number of
-ValDefs does not exceed `n`"""
 
         def dropContextBounds(tparam: TypeDef): TypeDef =
             def dropInRhs(rhs: Tree): Tree =
@@ -362,13 +389,14 @@ ValDefs does not exceed `n`"""
     end addDefaultGetters
 
     def quotedPattern(tree: untpd.Tree, expectedTpt: untpd.Tree)(using Context): untpd.Tree =
-        """Add an explicit ascription to the `expectedTpt` to every tail splice.
+        """ Add an explicit ascription to the `expectedTpt` to every tail splice.
 
-- `'{ x }` -> `'{ x }`
-- `'{ $x }` -> `'{ $x: T }`
-- `'{ if (...) $x else $y }` -> `'{ if (...) ($x: T) else ($y: T) }`
+            - `'{ x }` -> `'{ x }`
+            - `'{ $x }` -> `'{ $x: T }`
+            - `'{ if (...) $x else $y }` -> `'{ if (...) ($x: T) else ($y: T) }`
 
-Note that the splice `$t: T` will be typed as `${t: Expr[T]}`"""
+            Note that the splice `$t: T` will be typed as `${t: Expr[T]}`
+        """
         def adaptToExpectedTpt(tree: untpd.Tree): untpd.Tree =
             match tree:
             # Add the expected type as an ascription
@@ -391,6 +419,19 @@ Note that the splice `$t: T` will be typed as `${t: Expr[T]}`"""
         adaptToExpectedTpt(tree)
 
     def quotedPatternTypeVariables(tree: untpd.Tree)(using Context): (List[untpd.TypeDef], untpd.Tree) =
+        """ Split out the quoted pattern type variable definition from the pattern.
+
+            Type variable definitions are all the `type t` defined at the start of a quoted pattern.
+            Where name `t` is a pattern type variable name (i.e. lower case letters).
+
+            ```
+             type t1; ...; type tn; <pattern>
+            ```
+            is split into
+            ```
+             (List(<type t1>; ...; <type tn>), <pattern>)
+            ```
+        """
         match tree:
         case untpd.Block(stats, expr):
             val (untpdTypeVariables, otherStats) =
@@ -404,18 +445,6 @@ Note that the splice `$t: T` will be typed as `${t: Expr[T]}`"""
             val pattern = if otherStats.isEmpty: expr else: untpd.cpy.Block(tree)(otherStats, expr)
             (untpdCaseTypeVariables, pattern)
         case _: (Nil, tree)
-    """Split out the quoted pattern type variable definition from the pattern.
-
-Type variable definitions are all the `type t` defined at the start of a quoted pattern.
-Where name `t` is a pattern type variable name (i.e. lower case letters).
-
-```
- type t1; ...; type tn; <pattern>
-```
-is split into
-```
- (List(<type t1>; ...; <type tn>), <pattern>)
-```"""
 
     private def referencesName(vdef: ValDef, names: Set[TermName])(using Context): Boolean =
         vdef.tpt.existsSubTree:
@@ -423,6 +452,16 @@ is split into
             case _: False
 
     private def fitEvidenceParams(params: List[ValDef], methName: Name, boundNames: Set[TermName])(mparamss: List[ParamClause])(using Context): List[ParamClause] =
+        """ Fit evidence `params` into the `mparamss` parameter lists, making sure
+           that all parameters referencing `params` are after them.
+
+           @param params the evidence parameters list that should fit into `mparamss`
+           @param methName the name of the method that `mparamss` belongs to
+           @param boundNames the names of the evidence parameters
+           @param mparamss the original parameter lists of the method
+           @return the parameter lists containing all parameter lists in a
+           reference-correct order
+        """
         match mparamss:
         case ValDefs(mparams) :: _ if mparams.exists(referencesName(_, boundNames)): params :: mparamss
         case ValDefs((mparam :: _) as mparams) :: Nil if mparam.mods.isOneOf(GivenOrImplicit):
@@ -439,17 +478,9 @@ is split into
             (normParams ++ mparams) :: Nil
         case mparams :: mparamss1: mparams :: fitEvidenceParams(params, methName, boundNames)(mparamss1)
         case Nil: params :: Nil
-    """Fit evidence `params` into the `mparamss` parameter lists, making sure
-that all parameters referencing `params` are after them.
-
-@param params the evidence parameters list that should fit into `mparamss`
-@param methName the name of the method that `mparamss` belongs to
-@param boundNames the names of the evidence parameters
-@param mparamss the original parameter lists of the method
-@return the parameter lists containing all parameter lists in a
-reference-correct order"""
 
     private def functionsOf(paramss: List[ParamClause], rhs: Tree)(using Context): Tree =
+        """ Create a chain of possibly contextual functions from the parameter lists"""
         match paramss:
         case Nil: rhs
         case ValDefs((fst :: _) as head) :: rest if fst.mods.isOneOf(GivenOrImplicit):
@@ -461,12 +492,12 @@ reference-correct order"""
         case _:
             assert(False, i"unexpected paramss {paramss}")
             EmptyTree
-    """Create a chain of possibly contextual functions from the parameter lists"""
 
     private def paramsOf(fn: Function)(using Context): List[ValDef] =
-        """The parameters of a function type or literal `fn` as a value parameter clause.
-Parameters given as types are turned into synthetic parameters, and the
-parameters of a contextual function are marked as `Given`."""
+        """ The parameters of a function type or literal `fn` as a value parameter clause.
+            Parameters given as types are turned into synthetic parameters, and the
+            parameters of a contextual function are marked as `Given`.
+        """
         val vparams =
             match fn.args:
             case (_: ValDef) :: _: fn.args.asInstanceOf[List[ValDef]]
@@ -477,6 +508,20 @@ parameters of a contextual function are marked as `Given`."""
         case _: vparams
 
     private def insertEvidenceParams(tparams: List[TypeDef], body: Tree, params: List[ValDef])(using Context): Tree =
+        """ Insert evidence parameters `params` as a context function into the body
+            of a polymorphic function type or literal with type parameters `tparams`.
+            If `body` is a function `(args) => res`, its parameters are treated like
+            the value parameter clause of a method `def apply[tparams](args): res`, and
+            the evidence parameters are fitted around them with `fitEvidenceParams`,
+            where a using clause corresponds to a context function:
+
+             - `(params) ?=> (args) => res` if `args` refers to an evidence parameter
+               or one of its context bound proxies,
+             - `(params, args) ?=> res` if the function is contextual,
+             - `(args) => (params) ?=> res` otherwise.
+
+            If `body` is not a function, the result is `(params) ?=> body`.
+        """
         if params.isEmpty: body
         else:
             val boundNames = getBoundNames(params, tparams :: Nil)
@@ -486,26 +531,14 @@ parameters of a contextual function are marked as `Given`."""
                 case merged :: Nil: cpy.Function(fn)(merged, res)  # (params, args) ?=> res
                 case params1 :: params2 :: Nil:  # (params) ?=> (args) => res  # (args) => (params) ?=> res
                     if params `eq` params1: functionsOf(params :: Nil, body)
-                    elif params `eq` params2: cpy.Function(fn)(args, functionsOf(params :: Nil, res))
+                    else if params `eq` params2: cpy.Function(fn)(args, functionsOf(params :: Nil, res))
                     else: assert(False, "unexpected fitted parameers")
             case _: functionsOf(params :: Nil, body)
-    """Insert evidence parameters `params` as a context function into the body
-of a polymorphic function type or literal with type parameters `tparams`.
-If `body` is a function `(args) => res`, its parameters are treated like
-the value parameter clause of a method `def apply[tparams](args): res`, and
-the evidence parameters are fitted around them with `fitEvidenceParams`,
-where a using clause corresponds to a context function:
-
- - `(params) ?=> (args) => res` if `args` refers to an evidence parameter
-   or one of its context bound proxies,
- - `(params, args) ?=> res` if the function is contextual,
- - `(args) => (params) ?=> res` otherwise.
-
-If `body` is not a function, the result is `(params) ?=> body`."""
 
     private def getBoundNames(params: List[ValDef], paramss: List[ParamClause])(using Context): Set[TermName] =
-        """The names of all `params`, plus a witness term name `T` for any type parameter `T`
-in `paramss` that is annotated with a WitnessName annotation."""
+        """ The names of all `params`, plus a witness term name `T` for any type parameter `T`
+            in `paramss` that is annotated with a WitnessName annotation.
+        """
         var boundNames := params.map(_.name).toSet  # all evidence parameter + context bound proxy names
         for mparams in paramss:
             for mparam in mparams:
@@ -516,16 +549,17 @@ in `paramss` that is annotated with a WitnessName annotation."""
         boundNames
 
     private def addEvidenceParams(meth: DefDef, params: List[ValDef])(using Context): DefDef =
-        """Add all evidence parameters in `params` as implicit parameters to `meth`.
-The position of the added parameters is determined as follows:
+        """  Add all evidence parameters in `params` as implicit parameters to `meth`.
+             The position of the added parameters is determined as follows:
 
-  - If there is an existing parameter list that refers to one of the added
-    parameters or their future context bound proxies in one of its parameter
-    types, add the new parameters in front of the first such parameter list.
-  - Otherwise, if the last parameter list consists of implicit or using parameters,
-    join the new parameters in front of this parameter list, creating one
-    parameter list (this is equivalent to Scala 2's scheme).
-  - Otherwise, add the new parameter list at the end as a separate parameter clause."""
+               - If there is an existing parameter list that refers to one of the added
+                 parameters or their future context bound proxies in one of its parameter
+                 types, add the new parameters in front of the first such parameter list.
+               - Otherwise, if the last parameter list consists of implicit or using parameters,
+                 join the new parameters in front of this parameter list, creating one
+                 parameter list (this is equivalent to Scala 2's scheme).
+               - Otherwise, add the new parameter list at the end as a separate parameter clause.
+        """
         if params.isEmpty: return meth
         if meth.removeAttachment(PolyFunctionApply).isDefined:
             val tparams = meth.leadingTypeParams
@@ -538,15 +572,16 @@ The position of the added parameters is determined as follows:
 
     private def evidenceParams(meth: DefDef)(using Context): List[ValDef] =
         [param for case ValDefs((vparam :: _) as vparams) in meth.paramss if vparam.mods.isOneOf(GivenOrImplicit) for param in vparams.takeWhile(_.hasAttachment(ContextBoundParam))]
-    """The parameters generated from the contextual bounds of `meth`, as generated by `desugar.defDef`"""
+    """ The parameters generated from the contextual bounds of `meth`, as generated by `desugar.defDef`"""
 
     @sharable private val synthetic = Modifiers(Synthetic)
 
     private enum KeepAnnotations:
-        """Which annotations to keep in derived parameters"""
         case `None`, All, WitnessOnly
+    """ Which annotations to keep in derived parameters"""
 
     private def filterAnnots(mods: Modifiers, keep: KeepAnnotations)(using Context) =
+        """ Filter annotations in `mods` according to `keep`"""
         match keep:
         case KeepAnnotations.`None`: mods.withAnnotations(Nil)
         case KeepAnnotations.All: mods
@@ -555,15 +590,14 @@ The position of the added parameters is determined as follows:
                 mods.annotations.filter:
                     case WitnessNamesAnnot(_): True
                     case _: False
-    """Filter annotations in `mods` according to `keep`"""
 
     private def toMethParam(tparam: TypeDef, keep: KeepAnnotations)(using Context): TypeDef =
-        """Map type parameter accessor to corresponding method (i.e. constructor) parameter"""
+        """ Map type parameter accessor to corresponding method (i.e. constructor) parameter"""
         val mods = filterAnnots(tparam.rawMods, keep)
         tparam.withMods(mods & EmptyFlags | Param)
 
     private def toMethParam(vparam: ValDef, keep: KeepAnnotations, keepDefault: Boolean)(using Context): ValDef =
-        """Map term parameter accessor to corresponding method (i.e. constructor) parameter"""
+        """ Map term parameter accessor to corresponding method (i.e. constructor) parameter"""
         val mods = filterAnnots(vparam.rawMods, keep)
         val hasDefault = if keepDefault: HasDefault else: EmptyFlags
         # Need to ensure that tree is duplicated since term parameters can be watched
@@ -573,9 +607,10 @@ The position of the added parameters is determined as follows:
             mods & (GivenOrImplicit | Erased | hasDefault | Tracked) | Param
 
     def typeDef(tdef: TypeDef)(using Context): Tree =
-        """Desugar type def (not param): Under x.modularity this can expand
-context bounds, which are expanded to evidence ValDefs. These will
-ultimately map to deferred givens."""
+        """ Desugar type def (not param): Under x.modularity this can expand
+            context bounds, which are expanded to evidence ValDefs. These will
+            ultimately map to deferred givens.
+        """
         val evidenceBuf = ListBuffer.empty[ValDef]
 
         val result =
@@ -592,7 +627,8 @@ ultimately map to deferred givens."""
         if evidenceBuf.isEmpty: result else: Thicket(result :: evidenceBuf.toList)
 
     def classDef(cdef: TypeDef)(using Context): Tree =
-        locally:
+        """ The expansion of a class definition. See inline comments for what is involved"""
+        local:
             val Template(constr0, _, _self_, _) as impl = (cdef.rhs: @unchecked)
             val className = normalizeName(cdef, impl).asTypeName
             val parents = impl.parents
@@ -606,8 +642,9 @@ ultimately map to deferred givens."""
             var defaultGetters: List[Tree] := Nil
 
             def addImplUse(mods: Modifiers, initially: Boolean): Modifiers =
-                """If there is a uses clause, collect the references with matching `initially`
-and, if there are some, turn them to a @retains annotation and add it to `mods`."""
+                """ If there is a uses clause, collect the references with matching `initially`
+                    and, if there are some, turn them to a @retains annotation and add it to `mods`.
+                """
                 val `uses` =
                     implUses.collect:
                         case UseRef(ref, `initially`): ref
@@ -629,11 +666,11 @@ and, if there are some, turn them to a @retains annotation and add it to `mods`.
             # go in `constr`, the constructor after desugaring.
 
             def isAnyVal(tree: Tree): Boolean =
+                """ Does `tree' look like a reference to AnyVal? Temporary test before we have inline classes"""
                 match tree:
                 case Ident(tpnme.AnyVal): True
                 case Select(qual, tpnme.AnyVal): isScala(qual)
                 case _: False
-            """Does `tree' look like a reference to AnyVal? Temporary test before we have inline classes"""
 
             def isScala(tree: Tree): Boolean =
                 match tree:
@@ -680,7 +717,7 @@ and, if there are some, turn them to a @retains annotation and add it to `mods`.
                 if (originalVparamss.isEmpty):
                     if (isCaseClass): report.error(CaseClassMissingParamList(cdef), namePos)
                     ListOfNil
-                elif (isCaseClass and originalVparamss.head.exists(_.mods.isOneOf(GivenOrImplicit))):
+                else if (isCaseClass and originalVparamss.head.exists(_.mods.isOneOf(GivenOrImplicit))):
                     report.error(CaseClassMissingNonImplicitParamList(cdef), namePos)
                     ListOfNil
                 else: originalVparamss.nestedMap(toMethParam(_, KeepAnnotations.All, keepDefault = True))
@@ -765,10 +802,10 @@ and, if there are some, turn them to a @retains annotation and add it to `mods`.
                 case _: False
 
             def isRepeated(tree: Tree): Boolean =
+                """ Is this a repeated argument x* (using a spread operator)?"""
                 match stripByNameType(tree):
                 case PostfixOp(_, Ident(tpnme.raw.STAR)): True
                 case _: False
-            """Is this a repeated argument x* (using a spread operator)?"""
 
             def appliedRef(tycon: Tree, tparams: List[TypeDef] = constrTparams, widenHK: Boolean = False) =
                 val targs =
@@ -793,7 +830,7 @@ and, if there are some, turn them to a @retains annotation and add it to `mods`.
             # a reference to `enumClass`, with type parameters coming from the case constructor
             lazy val enumClassTypeRef =
                 if (enumClass.typeParams.isEmpty): enumClassRef
-                elif (originalTparams.isEmpty): appliedRef(enumClassRef)
+                else if (originalTparams.isEmpty): appliedRef(enumClassRef)
                 else:
                     report.error(TypedCaseDoesNotExplicitlyExtendTypedEnum(enumClass, cdef), cdef.srcPos.startPos)
                     appliedTypeTree(enumClassRef, constrTparams `map` (_ => anyRef))
@@ -941,7 +978,7 @@ and, if there are some, turn them to a @retains annotation and add it to `mods`.
 
                         val unapplyRHS =
                             if (arity == 0): Literal(Constant(True))
-                            elif caseClassInScala2Library: scala2LibCompatUnapplyRhs(unapplyParam.name)
+                            else if caseClassInScala2Library: scala2LibCompatUnapplyRhs(unapplyParam.name)
                             else: Ident(unapplyParam.name)
 
                         val unapplyResTp = if (arity == 0): Literal(Constant(True)) else: TypeTree()
@@ -953,9 +990,9 @@ and, if there are some, turn them to a @retains annotation and add it to `mods`.
                             Modifiers(Override | Synthetic)
 
                     companionDefs(anyRef, applyMeths ::: unapplyMeth :: toStringMeth :: companionMembers)
-                elif (companionMembers.nonEmpty or companionDerived.nonEmpty or isEnum):
+                else if (companionMembers.nonEmpty or companionDerived.nonEmpty or isEnum):
                     companionDefs(anyRef, companionMembers)
-                elif isValueClass and not isObject: companionDefs(anyRef, Nil)
+                else if isValueClass and not isObject: companionDefs(anyRef, Nil)
                 else: Nil
 
             match enumCompanionRef:
@@ -969,16 +1006,16 @@ and, if there are some, turn them to a @retains annotation and add it to `mods`.
             #       new C[Ts](p11, ..., p1N) ... (pM1, ..., pMN) =
             val implicitWrappers =
                 if (not mods.isOneOf(GivenOrImplicit)): Nil
-                elif (ctx.owner.`is`(Package)):
+                else if (ctx.owner.`is`(Package)):
                     report.error(TopLevelImplicitClass(cdef), cdef.srcPos)
                     Nil
-                elif (mods.`is`(Trait)):
+                else if (mods.`is`(Trait)):
                     report.error(TypesAndTraitsCantBeImplicit(), cdef.srcPos)
                     Nil
-                elif (isCaseClass):
+                else if (isCaseClass):
                     report.error(ImplicitCaseClass(cdef), cdef.srcPos)
                     Nil
-                elif (arity != 1 and not mods.`is`(Given)):
+                else if (arity != 1 and not mods.`is`(Given)):
                     report.error(ImplicitClassPrimaryConstructorArity(), cdef.srcPos)
                     Nil
                 else:
@@ -1031,18 +1068,18 @@ and, if there are some, turn them to a @retains annotation and add it to `mods`.
             case _: ()
             flatTree(cdef1 :: companions ::: implicitWrappers ::: enumScaffolding)
         .showing(i"desugared: {cdef} --> {result}", Printers.desugar)
-    """The expansion of a class definition. See inline comments for what is involved"""
 
     def packageModuleDef(mdef: ModuleDef)(using Context): Tree =
-        """Expand
+        """ Expand
 
-  package object name { body }
+              package object name { body }
 
-to:
+            to:
 
-  package name {
-    object `package` { body }
-  }"""
+              package name {
+                object `package` { body }
+              }
+        """
         val impl = mdef.impl
         val mods = mdef.mods
         val moduleName = normalizeName(mdef, impl).asTermName
@@ -1055,21 +1092,22 @@ to:
         else: mdef
 
     def moduleDef(mdef: ModuleDef)(using Context): Tree =
-        """Expand
+        """ Expand
 
-  object name extends parents { self => body }
+              object name extends parents { self => body }
 
-to:
+            to:
 
-  <module> val name: name$ = New(name$)
-  <module> final class name$ extends parents { self: name.type => body }"""
+              <module> val name: name$ = New(name$)
+              <module> final class name$ extends parents { self: name.type => body }
+        """
         val impl = mdef.impl
         val mods = mdef.mods
         val moduleName = normalizeName(mdef, impl).asTermName
         def isEnumCase = mods.isEnumCase
         Checking.checkWellFormedModule(mdef)
         if (mods.`is`(Package)): packageModuleDef(mdef)
-        elif (isEnumCase):
+        else if (isEnumCase):
             typeParamIsReferenced(enumClass.typeParams, Nil, Nil, impl.parents)
             # used to check there are no illegal references to enum's type parameters in parents
             expandEnumModule(moduleName, impl, mods, definesEnumLookupMethods(mdef), mdef.span)
@@ -1145,21 +1183,22 @@ to:
     end extMethod
 
     def extMethods(ext: ExtMethods)(using Context): Tree =
+        """ Transform extension construct to list of extension methods"""
         flatTree:
             ext.methods.map:
                 case (exp: Export): exp
                 case (mdef: DefDef): defDef(extMethod(mdef, ext.paramss))
                 case _: EmptyTree  # we ignore all the other trees. Error was reported during parsing.
-    """Transform extension construct to list of extension methods"""
 
     def quotedPatternTypeDef(tree: TypeDef)(using Context): TypeDef =
-        """Type pattern variables get an annotation `@patternType`.
-```
-  <mods> type t >: Low <: Hi
-==>
-  @patternType <mods> type t >: Low <: Hi
-```
-if the type `t` has a pattern variable name."""
+        """ Type pattern variables get an annotation `@patternType`.
+            ```
+              <mods> type t >: Low <: Hi
+            ==>
+              @patternType <mods> type t >: Low <: Hi
+            ```
+            if the type `t` has a pattern variable name.
+        """
         assert(ctx.mode.isQuotedPattern)
         if tree.name.isVarPattern and not tree.isBackquoted:
             val patternTypeAnnot =
@@ -1167,7 +1206,7 @@ if the type `t` has a pattern variable name."""
 
             val mods = tree.mods.withAddedAnnotation(patternTypeAnnot)
             tree.withMods(mods)
-        elif tree.name.startsWith("$") and not tree.isBackquoted:
+        else if tree.name.startsWith("$") and not tree.isBackquoted:
             report.error(
                 "Quoted pattern variable names starting with $ are not supported anymore.\n          |Use lower cases type pattern name instead.\n          |".stripMargin,
                 tree.srcPos,
@@ -1201,12 +1240,13 @@ if the type `t` has a pattern variable name."""
         case _: ()
 
     def normalizeName(mdef: MemberDef, impl: Tree)(using Context): Name =
-        """The normalized name of `mdef`. This means
-1. Check that the name does not redefine a Scala core class.
-   If it does redefine, issue an error and return a mangled name instead
-   of the original one.
-2. If the name is missing (this can be the case for instance definitions),
-   invent one instead."""
+        """ The normalized name of `mdef`. This means
+             1. Check that the name does not redefine a Scala core class.
+                If it does redefine, issue an error and return a mangled name instead
+                of the original one.
+             2. If the name is missing (this can be the case for instance definitions),
+                invent one instead.
+        """
         var name := mdef.name
         if (name.isEmpty): name := name.likeSpaced(inventGivenName(impl))
         def errPos = mdef.source.atSpan(mdef.nameSpan)
@@ -1217,7 +1257,7 @@ if the type `t` has a pattern variable name."""
         name
 
     def normalizePolyFunction(tree: PolyFunction)(using Context): PolyFunction =
-        """Strip parens and empty blocks around the body of `tree`."""
+        """ Strip parens and empty blocks around the body of `tree`."""
         def stripped(body: Tree): Tree =
             match body:
             case Parens(body1): stripped(body1)
@@ -1227,19 +1267,20 @@ if the type `t` has a pattern variable name."""
         cpy.PolyFunction(tree)(tree.targs, stripped(tree.body)).asInstanceOf[PolyFunction]
 
     def makePolyFunctionType(tree: PolyFunction)(using Context): RefinedTypeTree =
+        """ Desugar a `PolyFunction` to a type with the corresponding `apply` member.
+            ```
+              [T_1, ..., T_M] => R
+            ==>
+              scala.PolyFunction { def apply[T_1, ..., T_M]: R }
+            ```
+        """
         match (tree: @unchecked):
         case PolyFunction(tparams: List[untpd.TypeDef] @unchecked, res):
             RefinedTypeTree(ref(defn.PolyFunctionType), List(DefDef(nme.apply, tparams :: Nil, res, EmptyTree).withFlags(Synthetic).withAttachment(PolyFunctionApply, ()))).withSpan:
                 tree.span
-    """Desugar a `PolyFunction` to a type with the corresponding `apply` member.
-```
-  [T_1, ..., T_M] => R
-==>
-  scala.PolyFunction { def apply[T_1, ..., T_M]: R }
-```"""
 
     def inventGivenName(impl: Tree)(using Context): SimpleName =
-        """Invent a name for an anonymous given of type or template `impl`."""
+        """ Invent a name for an anonymous given of type or template `impl`."""
         val str =
             match impl:
             case (impl: Template):
@@ -1252,9 +1293,10 @@ if the type `t` has a pattern variable name."""
         str.toTermName.asSimpleName
 
     private class NameExtractor(followArgs: Boolean) extends UntypedTreeAccumulator[String]:
-        """Extract a synthesized given name from a type tree. This is used for
-both anonymous givens and deferred givens.
-@param followArgs   if true include argument types in the name"""
+        """ Extract a synthesized given name from a type tree. This is used for
+            both anonymous givens and deferred givens.
+            @param followArgs   if true include argument types in the name
+        """
         private def extractArgs(args: List[Tree])(using Context): String =
             args.map(argNameExtractor.apply("", _)).mkString("_")
 
@@ -1283,9 +1325,18 @@ both anonymous givens and deferred givens.
     private def definesEnumLookupMethods(ddef: DefTree): Boolean =
         ddef.removeAttachment(DefinesEnumLookupMethods).isDefined
     """This will check if this def tree is marked to define enum lookup methods,
-this is not recommended to call more than once per tree"""
+       this is not recommended to call more than once per tree
+    """
 
     def patDef(pdef: PatDef)(using Context): Tree =
+        """     val p1, ..., pN: T = E
+            ==>
+                makePatDef(val p1: T1 = E); ...; makePatDef(val pN: TN = E)
+
+                case e1, ..., eN
+            ==>
+                expandSimpleEnumCase([case e1]); ...; expandSimpleEnumCase([case eN])
+        """
         flatTree:
             val PatDef(mods, pats, tpt, rhs) = pdef
             if mods.isEnumCase:
@@ -1303,22 +1354,16 @@ this is not recommended to call more than once per tree"""
             else:
                 val pats1 = if (tpt.isEmpty): pats else: pats `map` (Typed(_, tpt))
                 pats1.map(pat => makePatDef(pdef, pat, rhs))
-    """val p1, ..., pN: T = E
-==>
-    makePatDef(val p1: T1 = E); ...; makePatDef(val pN: TN = E)
-
-    case e1, ..., eN
-==>
-    expandSimpleEnumCase([case e1]); ...; expandSimpleEnumCase([case eN])"""
 
     def makeSelector(sel: Tree, checkMode: MatchCheck)(using Context): Tree =
-        """The selector of a match, which depends on the given `checkMode`.
-@param  sel  the original selector
-@return if `checkMode` is
-         - None              :  sel @unchecked
-         - Exhaustive        :  sel
-         - IrrefutablePatDef,
-           IrrefutableGenFrom:  sel with attachment `CheckIrrefutable -> checkMode`"""
+        """ The selector of a match, which depends on the given `checkMode`.
+            @param  sel  the original selector
+            @return if `checkMode` is
+                     - None              :  sel @unchecked
+                     - Exhaustive        :  sel
+                     - IrrefutablePatDef,
+                       IrrefutableGenFrom:  sel with attachment `CheckIrrefutable -> checkMode`
+        """
         from MatchCheck import *
         match checkMode:
         case `None`: Annotated(sel, New(ref(defn.UncheckedAnnot.typeRef)))
@@ -1328,30 +1373,31 @@ this is not recommended to call more than once per tree"""
     # TODO: use `pushAttachment` and investigate duplicate attachment
 
     def makePatDef(original: PatDef | GenAlias, pat: Tree, rhs: Tree)(using Context): Tree =
-        """Desugars `pat = rhs` where `pat` is a pattern.
+        """ Desugars `pat = rhs` where `pat` is a pattern.
 
-The `original` tree determines the `span` of the overall pattern def.
-`given` patterns are allowed if it is a `GenAlias` but not a `PatDef`.
-Modifiers derive from a `PatDef`, or from the pattern if it is a definition.
+            The `original` tree determines the `span` of the overall pattern def.
+            `given` patterns are allowed if it is a `GenAlias` but not a `PatDef`.
+            Modifiers derive from a `PatDef`, or from the pattern if it is a definition.
 
-Outputs simpler desugaring if possible, e.g.,
-`(a, b) = (x, y)` does not need the full generalizability of `(a, _, c) = foo()`.
+            Outputs simpler desugaring if possible, e.g.,
+            `(a, b) = (x, y)` does not need the full generalizability of `(a, _, c) = foo()`.
 
-If `pat` is a variable pattern,
+            If `pat` is a variable pattern,
 
-  val/var/lazy val p = e
+              val/var/lazy val p = e
 
-Otherwise, in case there is exactly one variable x_1 in pattern
- val/var/lazy val p = e  ==>  val/var/lazy val x_1 = (e: @unchecked) match (case p => (x_1))
+            Otherwise, in case there is exactly one variable x_1 in pattern
+             val/var/lazy val p = e  ==>  val/var/lazy val x_1 = (e: @unchecked) match (case p => (x_1))
 
- in case there are zero or more than one variables in pattern
- val/var/lazy p = e  ==>
-   private[this] synthetic [lazy] val t$ = (e: @unchecked) match (case p => (x_1, ..., x_N))
-                 val/var/def x_1 = t$._1
-                 ...
-                 val/var/def x_N = t$._N
-If the original pattern variable carries a type annotation, so does the corresponding
-ValDef or DefDef."""
+             in case there are zero or more than one variables in pattern
+             val/var/lazy p = e  ==>
+               private[this] synthetic [lazy] val t$ = (e: @unchecked) match (case p => (x_1, ..., x_N))
+                             val/var/def x_1 = t$._1
+                             ...
+                             val/var/def x_N = t$._N
+            If the original pattern variable carries a type annotation, so does the corresponding
+            ValDef or DefDef.
+        """
         # First, get the modifiers from the tree, or none if the tree doesn't have any
         val mods =
             match original:
@@ -1439,7 +1485,7 @@ ValDef or DefDef."""
                             case _: False
 
                         if forallResults(rhs, isMatchingTuple): (Optimization.SimpleTuple, allVariables)
-                        elif not mayBeUnchecked(rhs): (Optimization.MatchableTuple, allVariables)
+                        else if not mayBeUnchecked(rhs): (Optimization.MatchableTuple, allVariables)
                         else: (Optimization.`None`, generalGetVariables)
                     else: (Optimization.`None`, generalGetVariables)
                 case _: (Optimization.`None`, generalGetVariables)
@@ -1534,13 +1580,14 @@ ValDef or DefDef."""
                 flatTree(firstDef ++ restDefs)
 
     def patternVar(tree: Tree)(using Context): Bind =
-        """Expand variable identifier x to x @ _"""
+        """ Expand variable identifier x to x @ _"""
         val Ident(name) = (unsplice(tree): @unchecked)
         Bind(name, Ident(nme.WILDCARD)).withSpan(tree.span)
 
     type MemberDefTest = PartialFunction[MemberDef, Boolean]
-    """The type of tests that check whether a MemberDef is OK for some flag.
-The test succeeds if the partial function is defined and returns true."""
+    """ The type of tests that check whether a MemberDef is OK for some flag.
+        The test succeeds if the partial function is defined and returns true.
+    """
 
     val legalOpaque: MemberDefTest =
         case TypeDef(_, rhs):
@@ -1575,6 +1622,9 @@ The test succeeds if the partial function is defined and returns true."""
             case _: tree
 
     def checkModifiers(tree: Tree)(using Context): Tree =
+        """ Check that modifiers are legal for the definition `tree`.
+            Right now, we only check for `opaque`. TODO: Move other modifier checks here.
+        """
         match tree:
         case (tree: MemberDef):
             var tested: MemberDef := tree
@@ -1590,21 +1640,23 @@ The test succeeds if the partial function is defined and returns true."""
             tested := checkApplicable(Tracked, legalTracked)
             tested
         case _: tree
-    """Check that modifiers are legal for the definition `tree`.
-Right now, we only check for `opaque`. TODO: Move other modifier checks here."""
 
     def defTree(tree: Tree)(using Context): Tree =
         match checkModifiers(tree):
         case (tree: ValDef): valDef(tree)
         case (tree: TypeDef):
             if (tree.isClassDef): classDef(tree)
-            elif (ctx.mode.isQuotedPattern): quotedPatternTypeDef(tree)
+            else if (ctx.mode.isQuotedPattern): quotedPatternTypeDef(tree)
             else: typeDef(tree)
         case (tree: DefDef): if (tree.name.isConstructorName): tree else: defDef(tree)  # was already handled by enclosing classDef
         case (tree: ModuleDef): moduleDef(tree)
         case (tree: PatDef): patDef(tree)
 
     def block(tree: Block)(using Context): Block =
+        """     { stats; <empty > }
+            ==>
+                { stats; () }
+        """
         match tree.expr:
         case EmptyTree:
             cpy.Block(tree)(
@@ -1612,15 +1664,13 @@ Right now, we only check for `opaque`. TODO: Move other modifier checks here."""
                 syntheticUnitLiteral.withSpan(if (tree.stats.isEmpty): tree.span else: tree.span.endPos),
             )
         case _: tree
-    """{ stats; <empty > }
-==>
-    { stats; () }"""
 
     def binop(left: Tree, op: Ident, right: Tree)(using Context): Apply =
-        """Translate infix operation expression
+        """ Translate infix operation expression
 
-l op r     ==>    l.op(r)  if op is left-associative
-           ==>    r.op(l)  if op is right-associative"""
+               l op r     ==>    l.op(r)  if op is left-associative
+                          ==>    r.op(l)  if op is right-associative
+        """
         def assignToNamedArg(arg: Tree) =
             match arg:
             case Assign(Ident(name), rhs): cpy.NamedArg(arg)(name, rhs)
@@ -1644,16 +1694,17 @@ l op r     ==>    l.op(r)  if op is left-associative
         return apply
 
     def throws(tpt: Tree, op: Ident, excepts: Tree)(using Context): AppliedTypeTree =
+        """ Translate throws type to `runtime.$throws`.
+            ```
+              A throws E1 | ... | En
+            ==>
+              $throws[... $throws[A, E1] ... , En].
+            ```
+        """
         match excepts:
         case Parens(excepts1): throws(tpt, op, excepts1)
         case InfixOp(l, Ident(tpnme.raw.BAR) as bar, r): throws(throws(tpt, op, l), bar, r)
         case e: AppliedTypeTree(TypeTree(defn.throwsAlias.typeRef).withSpan(op.span), tpt :: excepts :: Nil)
-    """Translate throws type to `runtime.$throws`.
-```
-  A throws E1 | ... | En
-==>
-  $throws[... $throws[A, E1] ... , En].
-```"""
 
     def checkWellFormedTupleElems(elems: List[Tree])(using Context): List[Tree] =
         val seen = mutable.Set.empty[Name]
@@ -1679,12 +1730,13 @@ l op r     ==>    l.op(r)  if op is left-associative
     end checkWellFormedTupleElems
 
     def tuple(tree: Tuple, pt: Type)(using Context): Tree =
-        """Translate tuple expressions
+        """ Translate tuple expressions
 
-()                       ==>   ()
-(t)                      ==>   t
-(t1, ..., tN)            ==>   TupleN(t1, ..., tN)
-(n1 = t1, ..., nN = tN)  ==>   NamedTuple.build[(n1, ..., nN)]()(TupleN(t1, ..., tN))"""
+               ()                       ==>   ()
+               (t)                      ==>   t
+               (t1, ..., tN)            ==>   TupleN(t1, ..., tN)
+               (n1 = t1, ..., nN = tN)  ==>   NamedTuple.build[(n1, ..., nN)]()(TupleN(t1, ..., tN))
+        """
         # Don't adapt pattern args in Type mode (e.g., a typed pattern such as `case _: (a: Int, b: String)`)
         val modePatternNotType = (ctx.mode & Mode.PatternOrTypeBits) == Mode.Pattern
 
@@ -1702,7 +1754,7 @@ l op r     ==>    l.op(r)  if op is left-associative
                 val tree1 =
                     if ctx.mode `is` Mode.Type:
                         if arity == 0: TypeTree(defn.UnitType) else: AppliedTypeTree(ref(tupleTypeRef), elemValues)
-                    elif arity == 0: unitLiteral
+                    else if arity == 0: unitLiteral
                     else: Apply(ref(tupleTypeRef.classSymbol.companionModule.termRef), elemValues)
 
                 tree1.withSpan(tree.span)
@@ -1730,10 +1782,11 @@ l op r     ==>    l.op(r)  if op is left-associative
             # .++ ((values...))
 
     def adaptPatternArgs(elems: List[Tree], pt: Type, pos: SrcPos)(using Context): List[Tree] =
-        """When desugaring a list pattern arguments `elems` adapt them and the
-expected type `pt` to each other. This means:
- - If `elems` are named pattern elements, rearrange them to match `pt`.
-   This requires all names in `elems` to be also present in `pt`."""
+        """ When desugaring a list pattern arguments `elems` adapt them and the
+            expected type `pt` to each other. This means:
+             - If `elems` are named pattern elements, rearrange them to match `pt`.
+               This requires all names in `elems` to be also present in `pt`.
+        """
         def reorderedNamedArgs(wildcardSpan: Span): List[untpd.Tree] =
             inline def isCaseClass = pt.classSymbol.`is`(CaseClass) and not defn.isTupleClass(pt.classSymbol)
             if not isCaseClass and not pt.isNamedTupleType:
@@ -1768,22 +1821,24 @@ expected type `pt` to each other. This means:
         case _: False
 
     def packageObjectName(src: SourceFile): TermName =
-        """Assuming `src` contains top-level definition, returns the name that should
-be using for the package object that will wrap them."""
+        """ Assuming `src` contains top-level definition, returns the name that should
+            be using for the package object that will wrap them.
+        """
         val fileName = src.name
         val sourceName = fileName.take(fileName.lastIndexOf("."))
         (sourceName ++ str.TOPLEVEL_SUFFIX).toTermName
 
     def packageDef(pdef: PackageDef)(using Context): PackageDef =
-        """Group all definitions that can't be at the toplevel in
-an object named `<source>$package` where `<source>` is the name of the source file.
-Definitions that can't be at the toplevel are:
+        """ Group all definitions that can't be at the toplevel in
+            an object named `<source>$package` where `<source>` is the name of the source file.
+            Definitions that can't be at the toplevel are:
 
- - all pattern, value and method definitions
- - non-class type definitions
- - implicit classes and objects
- - "companion objects" of wrapped type definitions
-   (i.e. objects having the same name as a wrapped type)"""
+             - all pattern, value and method definitions
+             - non-class type definitions
+             - implicit classes and objects
+             - "companion objects" of wrapped type definitions
+               (i.e. objects having the same name as a wrapped type)
+        """
         checkPackageName(pdef)
 
         val wrappedTypeNames =
@@ -1808,63 +1863,66 @@ Definitions that can't be at the toplevel are:
             cpy.PackageDef(pdef)(pdef.pid, topStats :+ grouped)
 
     def makeClosure(params: ParamClause, body: Tree, tpt: Tree | Null = None, span: Span)(using Context): Block =
+        """ Make closure corresponding to a function or polymorphic function literal.
+            ```
+                params => body
+            ==>
+                def $anonfun(params) = body
+                Closure($anonfun)
+            ```
+        """
         Block(
             DefDef(nme.ANON_FUN, params :: Nil, if (tpt == None): TypeTree() else: tpt, body).withSpan(span).withMods(synthetic | Artifact),
             Closure(Nil, Ident(nme.ANON_FUN), EmptyTree).withSpan(span),
         )
-    """Make closure corresponding to a function or polymorphic function literal.
-```
-    params => body
-==>
-    def $anonfun(params) = body
-    Closure($anonfun)
-```"""
 
     def makeCaseLambda(cases: List[CaseDef], checkMode: MatchCheck, nparams: Int = 1)(using Context): Function =
-        """Expand a pattern matching anonymous function to a function with match body.
+        """ Expand a pattern matching anonymous function to a function with match body.
 
-If `nparams` == 1, expand partial function
-```
-     { cases }
-==>
-     x$1 => (x$1 @unchecked?) match { cases }
-```
+            If `nparams` == 1, expand partial function
+            ```
+                 { cases }
+            ==>
+                 x$1 => (x$1 @unchecked?) match { cases }
+            ```
 
-If `nparams` != 1, expand instead to
-```
-     (x$1, ..., x$n) => (x$0, ..., x${n-1} @unchecked?) match { cases }
-```"""
+            If `nparams` != 1, expand instead to
+            ```
+                 (x$1, ..., x$n) => (x$0, ..., x${n-1} @unchecked?) match { cases }
+            ```
+        """
         val params = (1 `to` nparams).toList.map(makeSyntheticParameter(_))
         val selector = makeTuple(params.map(p => Ident(p.name)))
         Function(params, Match(makeSelector(selector, checkMode), cases))
 
     def makeTupledFunction(params: List[ValDef], body: Tree, isGenericTuple: Boolean)(using Context): Tree =
-        """Map an n-ary function to a unary function.
+        """ Map an n-ary function to a unary function.
 
-Map n-ary function `(x1: T1, ..., xn: Tn) => body` where n != 1 to unary function as follows:
+            Map n-ary function `(x1: T1, ..., xn: Tn) => body` where n != 1 to unary function as follows:
 
-```
-  (x$1: (T1, ..., Tn)) => {
-    val x1: T1 = x$1._1
-    ...
-    val xn: Tn = x$1._n
-    body
-  }
-```
+            ```
+              (x$1: (T1, ..., Tn)) => {
+                val x1: T1 = x$1._1
+                ...
+                val xn: Tn = x$1._n
+                body
+              }
+            ```
 
-or if `isGenericTuple`
+            or if `isGenericTuple`
 
-```
-  (x$1: (T1, ... Tn)) => {
-    val x1: T1 = x$1.apply(0)
-    ...
-    val xn: Tn = x$1.apply(n-1)
-    body
-  }
-```
+            ```
+              (x$1: (T1, ... Tn)) => {
+                val x1: T1 = x$1.apply(0)
+                ...
+                val xn: Tn = x$1.apply(n-1)
+                body
+              }
+            ```
 
-If some of the Ti's are absent, omit the : (T1, ..., Tn) type ascription
-in the selector."""
+            If some of the Ti's are absent, omit the : (T1, ..., Tn) type ascription
+            in the selector.
+        """
         val param =
             makeSyntheticParameter(
                 tpt = if params.exists(_.tpt.isEmpty): TypeTree() else: Tuple(params.map(_.tpt)),
@@ -1895,8 +1953,9 @@ in the selector."""
         Function(param :: Nil, Block(vdefs, body))
 
     def patternsToParams(elems: List[Tree])(using Context): List[ValDef] =
-        """Convert a tuple pattern with given `elems` to a sequence of `ValDefs`,
-skipping elements that are not convertible."""
+        """ Convert a tuple pattern with given `elems` to a sequence of `ValDefs`,
+            skipping elements that are not convertible.
+        """
         def toParam(elem: Tree, tpt: Tree, span: Span): Tree =
             match elem:
             case Annotated(elem1, _): toParam(elem1, tpt, span)
@@ -1933,10 +1992,112 @@ skipping elements that are not convertible."""
         mayNeedSetter
 
     def apply(tree: Tree, pt: Type = NoType)(using Context): Tree =
-        """Main desugaring method"""
+        """ Main desugaring method"""
         def makeFor(mapName: TermName, flatMapName: TermName, enums: List[Tree], body: Tree): Tree =
+            """ Create tree for for-comprehension `<for (enums) do body>` or
+                 `<for (enums) yield body>` where mapName and flatMapName are chosen
+                corresponding to whether this is a for-do or a for-yield.
+                If betterFors are enabled, the creation performs the following rewrite rules:
+
+                1. if betterFors is enabled:
+
+                ```
+                  for () do E  ==>  E
+                ```
+                    or
+                ```
+                  for () yield E  ==>  E
+                ```
+
+                  (Where empty for-comprehensions are excluded by the parser)
+
+                2.
+
+                ```
+                  for (P <- G) do E   ==>   G.foreach (P => E)
+                ```
+
+                  Here and in the following (P => E) is interpreted as the function (P => E)
+                  if P is a variable pattern and as the partial function { case P => E } otherwise.
+
+                3.
+
+                ```
+                  for (P <- G) yield E  ==>  G.map (P => E)
+                ```
+
+                4.
+
+                ```
+                  for (P_1 <- G_1; P_2 <- G_2; ...) ...
+                    ==>
+                  G_1.flatMap (P_1 => for (P_2 <- G_2; ...) ...)
+                ```
+
+                5.
+
+                ```
+                  for (P <- G; if E; ...) ...
+                    ==>
+                  for (P <- G.withFilter (P => E); ...) ...
+                ```
+
+                6. For any N, if betterFors is enabled:
+
+                ```
+                  for (P <- G; P_1 = E_1; ... P_N = E_N; P1 <- G1; ...) ...
+                    ==>
+                  G.flatMap (P => for (P_1 = E_1; ... P_N = E_N; ...))
+                ```
+
+                7. For any N, if betterFors is enabled:
+
+                ```
+                  for (P <- G; P_1 = E_1; ... P_N = E_N) ...
+                    ==>
+                  G.map (P => for (P_1 = E_1; ... P_N = E_N) ...)
+                ```
+
+                8. For any N:
+
+                ```
+                  for (P <- G; P_1 = E_1; ... P_N = E_N; ...)
+                    ==>
+                  for (TupleN(P, P_1, ... P_N) <-
+                    for (x @ P <- G) yield {
+                      val x_1 @ P_1 = E_2
+                      ...
+                      val x_N @ P_N = E_N
+                      TupleN(x, x_1, ..., x_N)
+                    }; if E; ...)
+                ```
+
+                  If any of the P_i are variable patterns, the corresponding `x_i @ P_i` is not generated
+                  and the variable constituting P_i is used instead of x_i
+
+                9. For any N, if betterFors is enabled:
+
+                ```
+                  for (P_1 = E_1; ... P_N = E_N; ...)
+                    ==>
+                  {
+                    val x_N @ P_N = E_N
+                    for (...)
+                  }
+                ```
+
+                @param mapName      The name to be used for maps (either map or foreach)
+                @param flatMapName  The name to be used for flatMaps (either flatMap or foreach)
+                @param enums        The enumerators in the for expression
+                @param body         The body of the for expression
+            """
             trace(i"make for {ForYield(enums, body)}", show = True):
                 def makeLambda(gen: GenFrom, body: Tree): Tree =
+                    """ Let `pat` be `gen`'s pattern. Make a function value `pat => body`.
+                        If `pat` is a var pattern `id: T` then this gives `(id: T) => body`.
+                        Otherwise this gives `{ case pat => body }`, where `pat` is checked to be
+                        irrefutable if `gen`'s checkMode is GenCheckMode.Check.
+                    """
                     match gen.pat:
                     case IdPattern(named, tpt) if gen.checkMode != GenCheckMode.FilterAlways:
                         Function(derivedValDef(gen.pat.span, named, tpt, EmptyTree, Modifiers(Param)) :: Nil, body)
@@ -1961,10 +2122,6 @@ skipping elements that are not convertible."""
                                 case _: gen.pat
 
                         makeCaseLambda(CaseDef(pat, EmptyTree, body) :: Nil, matchCheckMode)
-                """Let `pat` be `gen`'s pattern. Make a function value `pat => body`.
-If `pat` is a var pattern `id: T` then this gives `(id: T) => body`.
-Otherwise this gives `{ case pat => body }`, where `pat` is checked to be
-irrefutable if `gen`'s checkMode is GenCheckMode.Check."""
 
                 def hasGivenBind(pat: Tree): Boolean =
                     pat.existsSubTree:
@@ -1972,12 +2129,17 @@ irrefutable if `gen`'s checkMode is GenCheckMode.Check."""
                         case _: False
 
                 def isNestedGivenPattern(pat: Tree): Boolean =
+                    """ Does this pattern define any given bindings"""
                     match pat:
                     case Bind(_, pat1) as pat: hasGivenBind(pat1)
                     case _: hasGivenBind(pat)
-                """Does this pattern define any given bindings"""
 
                 def makeIdPat(pat: Tree): (Tree, Ident) =
+                    """ If `pat` is not an Identifier, a Typed(Ident, _), or a Bind, wrap
+                        it in a Bind with a fresh name. Return the transformed pattern, and the identifier
+                        that refers to the bound variable for the pattern. Wildcard Binds are
+                        also replaced by Binds with fresh names.
+                    """
                     match pat:
                     case Bind(nme.WILDCARD, body) as pat:
                         val name =
@@ -1992,47 +2154,44 @@ irrefutable if `gen`'s checkMode is GenCheckMode.Check."""
                     case _:
                         val name = UniqueName.fresh()
                         (Bind(name, pat), Ident(name))
-                """If `pat` is not an Identifier, a Typed(Ident, _), or a Bind, wrap
-it in a Bind with a fresh name. Return the transformed pattern, and the identifier
-that refers to the bound variable for the pattern. Wildcard Binds are
-also replaced by Binds with fresh names."""
 
                 def makePatFilter(rhs: Tree, pat: Tree): Tree =
-                    """Make a pattern filter:
-```
-  rhs.withFilter { case pat => true case _ => false }
-```
+                    """ Make a pattern filter:
+                        ```
+                          rhs.withFilter { case pat => true case _ => false }
+                        ```
 
-On handling irrefutable patterns:
-The idea is to wait until the pattern matcher sees a call
+                        On handling irrefutable patterns:
+                        The idea is to wait until the pattern matcher sees a call
 
-```
-    xs withFilter { cases }
-```
+                        ```
+                            xs withFilter { cases }
+                        ```
 
-where cases can be proven to be refutable i.e. cases would be
-equivalent to  { case _ => true }
+                        where cases can be proven to be refutable i.e. cases would be
+                        equivalent to  { case _ => true }
 
-In that case, compile to
+                        In that case, compile to
 
-```
-    xs withFilter alwaysTrue
-```
+                        ```
+                            xs withFilter alwaysTrue
+                        ```
 
-where `alwaysTrue` is a predefined function value:
+                        where `alwaysTrue` is a predefined function value:
 
-```
-    val alwaysTrue: Any => Boolean = true
-```
+                        ```
+                            val alwaysTrue: Any => Boolean = true
+                        ```
 
-In the libraries operations can take advantage of alwaysTrue to shortcircuit the
-withFilter call.
+                        In the libraries operations can take advantage of alwaysTrue to shortcircuit the
+                        withFilter call.
 
-```
-def withFilter(f: Elem => Boolean) =
-  if (f eq alwaysTrue) this // or rather identity filter monadic applied to this
-  else real withFilter
-```"""
+                        ```
+                        def withFilter(f: Elem => Boolean) =
+                          if (f eq alwaysTrue) this // or rather identity filter monadic applied to this
+                          else real withFilter
+                        ```
+                    """
                     val cases =
                         List(
                             CaseDef(pat, EmptyTree, Literal(Constant(True))),
@@ -2042,9 +2201,10 @@ def withFilter(f: Elem => Boolean) =
                     Apply(Select(rhs, nme.withFilter), makeCaseLambda(cases, MatchCheck.`None`))
 
                 def isIrrefutable(pat: Tree, rhs: Tree): Boolean =
-                    """Is pattern `pat` irrefutable when matched against `rhs`?
-We only can do a simple syntactic check here; a more refined check
-is done later in the pattern matcher (see discussion in [makePatFilter])."""
+                    """ Is pattern `pat` irrefutable when matched against `rhs`?
+                        We only can do a simple syntactic check here; a more refined check
+                        is done later in the pattern matcher (see discussion in [makePatFilter]).
+                    """
                     def matchesTuple(pats: List[Tree], rhs: Tree): Boolean =
                         match rhs:
                         case Tuple(trees): (pats `corresponds` trees)(isIrrefutable)
@@ -2063,12 +2223,13 @@ is done later in the pattern matcher (see discussion in [makePatFilter])."""
                     case _: isVarPattern(pat)
 
                 def isVarBinding(pat: Tree): Boolean =
+                    """ Is `pat` of the form `x`, `x T`, or `given T`? when used as the lhs of a generator,
+                        these are all considered irrefutable.
+                    """
                     match pat:
                     case Bind(_, pat1) as pat if pat.mods.`is`(Given): isVarBinding(pat1)
                     case IdPattern(_): True
                     case _: False
-                """Is `pat` of the form `x`, `x T`, or `given T`? when used as the lhs of a generator,
-these are all considered irrefutable."""
 
                 def needsNoFilter(gen: GenFrom): Boolean =
                     match gen.checkMode:
@@ -2079,8 +2240,9 @@ these are all considered irrefutable."""
                     case GenCheckMode.Ignore | GenCheckMode.Filtered: True
 
                 def rhsSelect(gen: GenFrom, name: TermName) =
-                    """rhs.name with a pattern filter on rhs unless `pat` is irrefutable when
-matched against `rhs`."""
+                    """ rhs.name with a pattern filter on rhs unless `pat` is irrefutable when
+                        matched against `rhs`.
+                    """
                     val rhs = if (needsNoFilter(gen)): gen.expr else: makePatFilter(gen.expr, gen.pat)
                     Select(rhs, name)
 
@@ -2155,102 +2317,6 @@ matched against `rhs`."""
 
                     Block(pdefs, makeFor(mapName, flatMapName, enums = suffix, body))
                 case _: EmptyTree  #may happen for erroneous input
-        """Create tree for for-comprehension `<for (enums) do body>` or
- `<for (enums) yield body>` where mapName and flatMapName are chosen
-corresponding to whether this is a for-do or a for-yield.
-If betterFors are enabled, the creation performs the following rewrite rules:
-
-1. if betterFors is enabled:
-
-```
-  for () do E  ==>  E
-```
-    or
-```
-  for () yield E  ==>  E
-```
-
-  (Where empty for-comprehensions are excluded by the parser)
-
-2.
-
-```
-  for (P <- G) do E   ==>   G.foreach (P => E)
-```
-
-  Here and in the following (P => E) is interpreted as the function (P => E)
-  if P is a variable pattern and as the partial function { case P => E } otherwise.
-
-3.
-
-```
-  for (P <- G) yield E  ==>  G.map (P => E)
-```
-
-4.
-
-```
-  for (P_1 <- G_1; P_2 <- G_2; ...) ...
-    ==>
-  G_1.flatMap (P_1 => for (P_2 <- G_2; ...) ...)
-```
-
-5.
-
-```
-  for (P <- G; if E; ...) ...
-    ==>
-  for (P <- G.withFilter (P => E); ...) ...
-```
-
-6. For any N, if betterFors is enabled:
-
-```
-  for (P <- G; P_1 = E_1; ... P_N = E_N; P1 <- G1; ...) ...
-    ==>
-  G.flatMap (P => for (P_1 = E_1; ... P_N = E_N; ...))
-```
-
-7. For any N, if betterFors is enabled:
-
-```
-  for (P <- G; P_1 = E_1; ... P_N = E_N) ...
-    ==>
-  G.map (P => for (P_1 = E_1; ... P_N = E_N) ...)
-```
-
-8. For any N:
-
-```
-  for (P <- G; P_1 = E_1; ... P_N = E_N; ...)
-    ==>
-  for (TupleN(P, P_1, ... P_N) <-
-    for (x @ P <- G) yield {
-      val x_1 @ P_1 = E_2
-      ...
-      val x_N @ P_N = E_N
-      TupleN(x, x_1, ..., x_N)
-    }; if E; ...)
-```
-
-  If any of the P_i are variable patterns, the corresponding `x_i @ P_i` is not generated
-  and the variable constituting P_i is used instead of x_i
-
-9. For any N, if betterFors is enabled:
-
-```
-  for (P_1 = E_1; ... P_N = E_N; ...)
-    ==>
-  {
-    val x_N @ P_N = E_N
-    for (...)
-  }
-```
-
-@param mapName      The name to be used for maps (either map or foreach)
-@param flatMapName  The name to be used for flatMaps (either flatMap or foreach)
-@param enums        The enumerators in the for expression
-@param body         The body of the for expression"""
 
         # begin desugar
 
@@ -2272,7 +2338,7 @@ If betterFors are enabled, the creation performs the following rewrite rules:
                         case t: t
 
                 val elems =
-                    locally:
+                    local:
                         segments.flatMap:
                             case (ts: Thicket): ts.trees.tail
                             case t: Nil
@@ -2307,21 +2373,22 @@ If betterFors are enabled, the creation performs the following rewrite rules:
         desugared.withSpan(tree.span)
 
     def makeTryCase(handlerFun: tpd.Tree)(using Context): CaseDef =
-        """Turn a function value `handlerFun` into a catch case for a try.
+        """ Turn a function value `handlerFun` into a catch case for a try.
 
-If `handlerFun` is a partial function, translate to
+            If `handlerFun` is a partial function, translate to
 
-```
-  case ex =>
-    val ev$1 = handlerFun
-    if ev$1.isDefinedAt(ex) then ev$1.apply(ex) else throw ex
-```
+            ```
+              case ex =>
+                val ev$1 = handlerFun
+                if ev$1.isDefinedAt(ex) then ev$1.apply(ex) else throw ex
+            ```
 
-Otherwise translate to
+            Otherwise translate to
 
-```
-   case ex => handlerFun.apply(ex)
-```"""
+            ```
+               case ex => handlerFun.apply(ex)
+            ```
+        """
         val handler = TypedSplice(handlerFun)
         val excId = Ident(nme.DEFAULT_EXCEPTION_NAME)
 
@@ -2344,39 +2411,40 @@ Otherwise translate to
         CaseDef(excId, EmptyTree, rhs)
 
     def refinedTypeToClass(parent: tpd.Tree, refinements: List[Tree])(using Context): TypeDef =
-        """Create a class definition with the same info as the refined type given by `parent`
-and `refinements`.
+        """ Create a class definition with the same info as the refined type given by `parent`
+            and `refinements`.
 
-```
-    parent { refinements }
-==>
-    trait <refinement> extends core { this: self => refinements }
-```
+            ```
+                parent { refinements }
+            ==>
+                trait <refinement> extends core { this: self => refinements }
+            ```
 
-Here, `core` is the (possibly parameterized) class part of `parent`.
-If `parent` is the same as `core`, self is empty. Otherwise `self` is `parent`.
+            Here, `core` is the (possibly parameterized) class part of `parent`.
+            If `parent` is the same as `core`, self is empty. Otherwise `self` is `parent`.
 
-Example: Given
+            Example: Given
 
-```
-    class C
-    type T1 = C { type T <: A }
-```
+            ```
+                class C
+                type T1 = C { type T <: A }
+            ```
 
-the refined type
+            the refined type
 
-```
-    T1 { type T <: B }
-```
+            ```
+                T1 { type T <: B }
+            ```
 
-is expanded to
+            is expanded to
 
-```
-    trait <refinement> extends C { this: T1 => type T <: A }
-```
+            ```
+                trait <refinement> extends C { this: T1 => type T <: A }
+            ```
 
-The result of this method is used for validity checking, is thrown away afterwards.
-@param parent  The type of `parent`"""
+            The result of this method is used for validity checking, is thrown away afterwards.
+            @param parent  The type of `parent`
+        """
         def stripToCore(tp: Type): List[Type] =
             match tp:
             case (tp: AppliedType): tp :: Nil
@@ -2412,15 +2480,16 @@ The result of this method is used for validity checking, is thrown away afterwar
         TypeDef(tpnme.REFINE_CLASS, impl).withFlags(Trait)
 
     def makeFunctionWithValDefs(tree: Function)(using Context): Function =
-        """Ensure the given function tree use only ValDefs for parameters.
-For example,
-```
-    FunctionWithMods(List(TypeTree(A), TypeTree(B)), body, mods, erasedParams)
-```
-gets converted to
-```
-    FunctionWithMods(List(ValDef(x$1, A), ValDef(x$2, B)), body, mods, erasedParams)
-```"""
+        """ Ensure the given function tree use only ValDefs for parameters.
+            For example,
+            ```
+                FunctionWithMods(List(TypeTree(A), TypeTree(B)), body, mods, erasedParams)
+            ```
+            gets converted to
+            ```
+                FunctionWithMods(List(ValDef(x$1, A), ValDef(x$2, B)), body, mods, erasedParams)
+            ```
+        """
         val Function(args, result) = tree
         match args:
         case (_: ValDef) :: _: tree  # ValDef case can be easily handled
@@ -2433,8 +2502,9 @@ gets converted to
             cpy.Function(tree)(applyVParams, result).asInstanceOf[untpd.Function]
 
     private def getVariables(tree: Tree, shouldAddGiven: Context ?=> Bind => Boolean)(using Context): List[VarInfo] =
-        """Returns list of all pattern variables, possibly with their types,
-without duplicates."""
+        """ Returns list of all pattern variables, possibly with their types,
+            without duplicates.
+        """
         val buf = ListBuffer.empty[VarInfo]
         def seenName(name: Name) = buf `exists` (_._1.name == name)
 

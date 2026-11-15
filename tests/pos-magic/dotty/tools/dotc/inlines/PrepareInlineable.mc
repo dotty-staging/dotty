@@ -41,32 +41,34 @@ object PrepareInlineable:
 
     class InlineAccessors extends AccessProxies:
         override def passReceiverAsArg(name: Name)(using Context): Boolean =
+            """ If an inline accessor name wraps a unique inline name, this is taken as indication
+                that the inline accessor takes its receiver as first parameter. Such accessors
+                are created by MakeInlineablePassing.
+            """
             match name:
             case InlineAccessorName(UniqueInlineName(_, _)): True
             case _: False
-        """If an inline accessor name wraps a unique inline name, this is taken as indication
-that the inline accessor takes its receiver as first parameter. Such accessors
-are created by MakeInlineablePassing."""
 
         trait MakeInlineableMap(val inlineSym: Symbol) extends TreeMap, Insert:
-            """A tree map which inserts accessors for non-public term members accessed from inlined code."""
+            """ A tree map which inserts accessors for non-public term members accessed from inlined code."""
             def accessorNameOf(name: TermName, site: Symbol)(using Context): TermName =
                 val accName = InlineAccessorName(name)
                 if site.isExtensibleClass: accName.expandedName(site) else: accName
 
             def needsAccessor(refTree: RefTree | TypeApply | Apply)(using Context): Boolean =
-                """A definition needs an accessor if it is private, protected, or qualified private
-and it is not part of the tree that gets inlined. The latter test is implemented
-by excluding all symbols properly contained in the inline method.
+                """ A definition needs an accessor if it is private, protected, or qualified private
+                    and it is not part of the tree that gets inlined. The latter test is implemented
+                    by excluding all symbols properly contained in the inline method.
 
-Protected definitions do not need an accessor if they refer to symbols
-inherited by a class defined inside of the inline method.
+                    Protected definitions do not need an accessor if they refer to symbols
+                    inherited by a class defined inside of the inline method.
 
-Constant vals don't need accessors since they are inlined in FirstTransform.
-Inline methods don't need accessors since they are inlined in Typer.
+                    Constant vals don't need accessors since they are inlined in FirstTransform.
+                    Inline methods don't need accessors since they are inlined in Typer.
 
-When creating accessors for staged/quoted code we only need to create accessors
-for the code that is staged. This excludes code at level 0 (except if it is inlined)."""
+                    When creating accessors for staged/quoted code we only need to create accessors
+                    for the code that is staged. This excludes code at level 0 (except if it is inlined).
+                """
                 def referencesInlineContainedClassDef(tree: Tree): Boolean =
                     match tree:
                     case Apply(qual, _): referencesInlineContainedClassDef(qual)
@@ -95,10 +97,11 @@ for the code that is staged. This excludes code at level 0 (except if it is inli
                     report.warning(reporting.UnstableInlineAccessor(accessedTree.symbol, accessorTree), accessedTree)
 
         class MakeInlineableDirect(inlineSym: Symbol) extends MakeInlineableMap(inlineSym):
-            """Direct approach: place the accessor with the accessed symbol. This has the
-advantage that we can re-use the receiver as is. But it is only
-possible if the receiver is essentially this or an outer this, which is indicated
-by the test that we can find a host for the accessor."""
+            """ Direct approach: place the accessor with the accessed symbol. This has the
+                advantage that we can re-use the receiver as is. But it is only
+                possible if the receiver is essentially this or an outer this, which is indicated
+                by the test that we can find a host for the accessor.
+            """
             def preTransform(tree: Tree)(using Context): Tree =
                 match tree:
                 case (tree: RefTree) if needsAccessor(tree):
@@ -120,38 +123,39 @@ by the test that we can find a host for the accessor."""
             override def ifNoHost(reference: RefTree)(using Context): Tree = reference
 
         class MakeInlineablePassing(inlineSym: Symbol) extends MakeInlineableMap(inlineSym):
-            """Fallback approach if the direct approach does not work: Place the accessor method
-in the same class as the inline method, and let it take the receiver as parameter.
-This is tricky, since we have to find a suitable type for the parameter, which might
-require additional type parameters for the inline accessor. An example is in the
-`TestPassing` class in test `run/inline/inlines_1`:
+            """ Fallback approach if the direct approach does not work: Place the accessor method
+                in the same class as the inline method, and let it take the receiver as parameter.
+                This is tricky, since we have to find a suitable type for the parameter, which might
+                require additional type parameters for the inline accessor. An example is in the
+                `TestPassing` class in test `run/inline/inlines_1`:
 
-```
-  class C[T](x: T) {
-    private[inlines] def next[U](y: U): (T, U) = (x, y)
-  }
-  class TestPassing {
-    inline def foo[A](x: A): (A, Int) = {
-    val c = new C[A](x)
-    c.next(1)
-  }
-  inline def bar[A](x: A): (A, String) = {
-    val c = new C[A](x)
-    c.next("")
-  }
-```
+                ```
+                  class C[T](x: T) {
+                    private[inlines] def next[U](y: U): (T, U) = (x, y)
+                  }
+                  class TestPassing {
+                    inline def foo[A](x: A): (A, Int) = {
+                    val c = new C[A](x)
+                    c.next(1)
+                  }
+                  inline def bar[A](x: A): (A, String) = {
+                    val c = new C[A](x)
+                    c.next("")
+                  }
+                ```
 
-`C` could be compiled separately, so we cannot place the inline accessor in it.
-Instead, the inline accessor goes into `TestPassing` and takes the actual receiver
-type as argument:
+                `C` could be compiled separately, so we cannot place the inline accessor in it.
+                Instead, the inline accessor goes into `TestPassing` and takes the actual receiver
+                type as argument:
 
-```
-  def inline$next$i1[A, U](x$0: C[A])(y: U): (A, U) =
-    x$0.next[U](y)
-```
+                ```
+                  def inline$next$i1[A, U](x$0: C[A])(y: U): (A, U) =
+                    x$0.next[U](y)
+                ```
 
-Since different calls might have different receiver types, we need to generate one
-such accessor per call, so they need to have unique names."""
+                Since different calls might have different receiver types, we need to generate one
+                such accessor per call, so they need to have unique names.
+            """
             def preTransform(tree: Tree)(using Context): Tree =
                 match tree:
                 case (tree: (Apply | TypeApply | RefTree)) if needsAccessor(tree) and tree.isTerm and not tree.symbol.isConstructor:
@@ -224,13 +228,14 @@ such accessor per call, so they need to have unique names."""
                 case _: tree
 
         def makeInlineable(tree: Tree)(using Context): Tree =
-            """Adds accessors for all non-public term members accessed
-from `tree`. Non-public type members are currently left as they are.
-This means that references to a private type will lead to typing failures
-on the code when it is inlined. Less than ideal, but hard to do better (see below).
+            """ Adds accessors for all non-public term members accessed
+                from `tree`. Non-public type members are currently left as they are.
+                This means that references to a private type will lead to typing failures
+                on the code when it is inlined. Less than ideal, but hard to do better (see below).
 
-@return If there are accessors generated, a thicket consisting of the rewritten `tree`
-        and all accessors, otherwise the original tree."""
+                @return If there are accessors generated, a thicket consisting of the rewritten `tree`
+                        and all accessors, otherwise the original tree.
+            """
             val inlineSym = ctx.owner
             if (inlineSym.owner.isTerm):
                 # Inlineable methods in local scopes can only be called in the scope they are defined,
@@ -246,7 +251,7 @@ on the code when it is inlined. Less than ideal, but hard to do better (see belo
         isLocalOrParam(sym, inlineMethod) and not (sym.`is`(Param) and sym.owner == inlineMethod)
 
     def wrapRHS(original: untpd.DefDef, tpt: Tree, rhs: Tree)(using Context): Tree =
-        """The type ascription `rhs: tpt`, unless `original` is `transparent`."""
+        """ The type ascription `rhs: tpt`, unless `original` is `transparent`."""
         val isInferred =
             match tpt:
             case (tpt: TypeTree): tpt.isInferred
@@ -256,8 +261,9 @@ on the code when it is inlined. Less than ideal, but hard to do better (see belo
         else: Typed(rhs, TypeTree(tpt.tpe, inferred = isInferred).withSpan(tpt.span))
 
     def dropInlineIfError(sym: Symbol, op: => Tree)(using Context): Tree =
-        """Return result of evaluating `op`, but drop `Inline` flag and `Body` annotation
-of `sym` in case that leads to errors."""
+        """ Return result of evaluating `op`, but drop `Inline` flag and `Body` annotation
+            of `sym` in case that leads to errors.
+        """
         val initialErrorCount = ctx.reporter.errorCount
         try: op
         finally:
@@ -267,6 +273,14 @@ of `sym` in case that leads to errors."""
                 sym.removeAnnotation(defn.BodyAnnot)
 
     def registerInlineInfo(inlined: Symbol, treeExpr: Context ?=> Tree)(using Context): Unit =
+        """ Register inline info for given inlineable method `sym`.
+
+            @param inlined     The symbol denotation of the inlineable method for which info is registered
+            @param treeExpr    A function that computes the tree to be inlined, given a context
+                               This tree may still refer to non-public members.
+            @param ctx         The context to use for evaluating `treeExpr`. It needs
+                               to have the inline method as owner.
+        """
         match inlined.unforcedAnnotation(defn.BodyAnnot):
         case Some(ann: ConcreteBodyAnnotation): ()
         case Some(ann: LazyBodyAnnotation) if ann.isEvaluated or ann.isEvaluating: ()
@@ -285,13 +299,6 @@ of `sym` in case that leads to errors."""
                                 )
                         inlining.println(i"Body to inline for {inlined}: {inlinedBody}")
                         inlinedBody
-    """Register inline info for given inlineable method `sym`.
-
-@param inlined     The symbol denotation of the inlineable method for which info is registered
-@param treeExpr    A function that computes the tree to be inlined, given a context
-                   This tree may still refer to non-public members.
-@param ctx         The context to use for evaluating `treeExpr`. It needs
-                   to have the inline method as owner."""
 
     private def checkInlineMethod(inlined: Symbol, body: Tree)(using Context): {body} =
         if Inlines.inInlineMethod(using ctx.outer):

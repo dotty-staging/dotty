@@ -32,12 +32,13 @@ object ElimErasedValueType:
         case _: tp
 
 class ElimErasedValueType extends MiniPhase, InfoTransformer:
-    """This phase erases ErasedValueType to their underlying type.
-It also removes the synthetic cast methods u2evt$ and evt2u$ which are
-no longer needed afterwards.
-Finally, it checks that we don't introduce "double definitions" of pairs
-of methods that now have the same signature but were not considered matching
-before erasure."""
+    """ This phase erases ErasedValueType to their underlying type.
+        It also removes the synthetic cast methods u2evt$ and evt2u$ which are
+        no longer needed afterwards.
+        Finally, it checks that we don't introduce "double definitions" of pairs
+        of methods that now have the same signature but were not considered matching
+        before erasure.
+    """
     private val thisPhase: {self} = self
     from tpd import *
     import ElimErasedValueType.elimEVT
@@ -70,8 +71,9 @@ before erasure."""
         transformTypeOfTree(t)
 
     private def checkNoClashes(root: Symbol)(using Context) =
-        """Check that we don't have pairs of methods that override each other after
-this phase, yet do not have matching types before erasure."""
+        """ Check that we don't have pairs of methods that override each other after
+            this phase, yet do not have matching types before erasure.
+        """
         val opc =
             atPhase(thisPhase):
                 new OverridingPairs.Cursor(root):

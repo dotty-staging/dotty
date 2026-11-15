@@ -16,18 +16,19 @@ import dotty.tools.dotc.transform.ValueClasses
 
 private class ResolveReflectEval(config: ExpressionCompilerConfig, expressionStore: ExpressionStore) extends MiniPhase:
     """This phase transforms every reflectEval call to an actual method call that performs reflection.
-Specifically it does:
-  - encode symbols to Java
-  - box and unbox value classes where necessary
-  - box and unbox captured variables where necessary
-  - evaluate by-name params where necessary
-  - resolve captured variables and check they are available (they may not be captured at runtime)
+       Specifically it does:
+         - encode symbols to Java
+         - box and unbox value classes where necessary
+         - box and unbox captured variables where necessary
+         - evaluate by-name params where necessary
+         - resolve captured variables and check they are available (they may not be captured at runtime)
 
-Before:
-  this.reflectEval(a, "ReflectEvalStrategy.MethodCall(m)", args)
+       Before:
+         this.reflectEval(a, "ReflectEvalStrategy.MethodCall(m)", args)
 
-After:
-  this.callMethod(a, "example.A", "m", ["ArgType1", "ArgType2"], "ResType", args)"""
+       After:
+         this.callMethod(a, "example.A", "m", ["ArgType1", "ArgType2"], "ResType", args)
+    """
     private val reflectEvalName = termName("reflectEval")
     private val elemName = termName("elem")
     override def phaseName: String = ResolveReflectEval.name
@@ -41,7 +42,10 @@ After:
             case (tree: DefDef) if tree.symbol == config.evaluateMethod:
                 # unbox the result of the `evaluate` method if it is a value class
                 val gen =
-                    new Gen(Apply(Select(This(config.expressionClass), reflectEvalName), List(nullLiteral, nullLiteral, nullLiteral)))
+                    new Gen(Apply(
+                        Select(This(config.expressionClass), reflectEvalName),
+                        List(nullLiteral, nullLiteral, nullLiteral),
+                    ))
 
                 val rhs = gen.unboxIfValueClass(expressionStore.symbol.nn, transform(tree.rhs))
                 cpy.DefDef(tree)(rhs = rhs)
@@ -300,7 +304,7 @@ After:
         private def capturedValue(tree: Tree)(sym: Symbol, originalName: TermName): Option[Tree] =
             val encodedName = JavaEncoding.encode(originalName)
             if expressionStore.classOwners.contains(sym): capturedByClass(tree: Tree)(sym.asClass, originalName)
-            elif config.localVariables.contains(encodedName): Some(getLocalValue(encodedName))
+            else if config.localVariables.contains(encodedName): Some(getLocalValue(encodedName))
             else:
                 # if the captured value is not a local variables
                 # then it must have been captured by the outer method

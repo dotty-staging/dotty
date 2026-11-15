@@ -9,14 +9,15 @@ import StdNames.nme
 import ast.tpd
 
 class UninitializedDefs extends MiniPhase:
-    """This phase replaces `compiletime.uninitialized` on the right hand side of a mutable field definition by `_`.
-This avoids a
-```scala
-"@compileTimeOnly("`uninitialized` can only be used as the right hand side of a mutable field definition")`
-```
-error in Erasure and communicates to Constructors that the variable does not have an initializer.
+    """ This phase replaces `compiletime.uninitialized` on the right hand side of a mutable field definition by `_`.
+        This avoids a
+        ```scala
+        "@compileTimeOnly("`uninitialized` can only be used as the right hand side of a mutable field definition")`
+        ```
+        error in Erasure and communicates to Constructors that the variable does not have an initializer.
 
-@syntax markdown"""
+        @syntax markdown
+    """
     from tpd import *
     override def phaseName: String = UninitializedDefs.name
     override def description: String = UninitializedDefs.description

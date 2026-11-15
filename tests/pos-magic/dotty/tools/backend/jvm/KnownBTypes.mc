@@ -98,8 +98,8 @@ class KnownBTypes(loader: BTypeLoader)(using @constructorOnly initctx: Context):
     private val _boxedClassesOfPrimitive = mutable.Map.empty[PrimitiveBType, ClassBType]
 
     def boxedClassOfPrimitive(bType: PrimitiveBType)(using Context): ClassBType =
+        """Map from primitive types to their boxed class type."""
         _boxedClassesOfPrimitive.getOrElseUpdate(
             bType,
             loader.classBTypeFromSymbol(requiredClass(bType.boxedClass.getName)),
         )
-    """Map from primitive types to their boxed class type."""

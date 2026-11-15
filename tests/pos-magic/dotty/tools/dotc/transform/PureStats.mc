@@ -17,7 +17,7 @@ object PureStats:
     val description: String = "remove pure statements in blocks"
 
 class PureStats extends MiniPhase:
-    """Remove pure statements in blocks"""
+    """ Remove pure statements in blocks"""
     from tpd import *
     override def phaseName: String = PureStats.name
     override def description: String = PureStats.description

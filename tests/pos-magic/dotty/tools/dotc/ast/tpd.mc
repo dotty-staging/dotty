@@ -25,7 +25,7 @@ import scala.annotation.tailrec
 from scala.collection import immutable, mutable
 
 object tpd extends Trees.Instance[Type], TypedTreeInfo:
-    """Some creators for typed trees"""
+    """ Some creators for typed trees"""
     private def ta(using Context) = ctx.typeAssigner
     def Ident(tp: NamedType)(using Context): Ident = ta.assignType(untpd.Ident(tp.name), tp)
 
@@ -80,6 +80,7 @@ object tpd extends Trees.Instance[Type], TypedTreeInfo:
         ta.assignType(untpd.Block(stats, expr), stats, expr)
 
     def seq(stats: List[Tree], expr: Tree)(using Context): Tree =
+        """ Join `stats` in front of `expr` creating a new block if necessary"""
         if (stats.isEmpty): expr
         else:
             match expr:
@@ -87,7 +88,6 @@ object tpd extends Trees.Instance[Type], TypedTreeInfo:
             case Block(estats, eexpr):
                 cpy.Block(expr)(stats ::: estats, eexpr).withType(ta.avoidingType(eexpr, stats))
             case _: Block(stats, expr)
-    """Join `stats` in front of `expr` creating a new block if necessary"""
 
     def If(cond: Tree, thenp: Tree, elsep: Tree)(using Context): If =
         ta.assignType(untpd.If(cond, thenp, elsep), thenp, elsep)
@@ -99,20 +99,21 @@ object tpd extends Trees.Instance[Type], TypedTreeInfo:
         ta.assignType(untpd.Closure(env, meth, tpt), meth, tpt)
 
     def Closure(meth: TermSymbol, rhsFn: List[List[Tree]] => Tree, targs: List[Tree] = Nil, targetType: Type = NoType)(using Context): Block =
-        """A function def
+        """ A function def
 
-```
-  vparams => expr
-```
+            ```
+              vparams => expr
+            ```
 
-gets expanded to
+            gets expanded to
 
-```
-  { def $anonfun(vparams) = expr; Closure($anonfun) }
-```
+            ```
+              { def $anonfun(vparams) = expr; Closure($anonfun) }
+            ```
 
-where the closure's type is the target type of the expression (FunctionN, unless
-otherwise specified)."""
+            where the closure's type is the target type of the expression (FunctionN, unless
+            otherwise specified).
+        """
         val targetTpt = if (targetType.exists): TypeTree(targetType, inferred = True) else: EmptyTree
 
         val call =
@@ -124,7 +125,7 @@ otherwise specified)."""
         Block(mdef :: Nil, Closure(Nil, call, targetTpt))
 
     def Lambda(tpe: MethodType, rhsFn: List[Tree] => Tree)(using Context): Block =
-        """A closure whose anonymous function has the given method type"""
+        """ A closure whose anonymous function has the given method type"""
         val meth = newAnonFun(ctx.owner, tpe)
         Closure(meth, tss => rhsFn(tss.head).changeOwner(ctx.owner, meth))
 
@@ -210,7 +211,7 @@ otherwise specified)."""
 
     def BindTyped(sym: TermSymbol, tpe: Type)(using Context): Bind =
         Bind(sym, Typed(Underscore(tpe), TypeTree(tpe)))
-    """A pattern corresponding to `sym: tpe`"""
+    """ A pattern corresponding to `sym: tpe`"""
 
     def Alternative(trees: List[Tree])(using Context): Alternative =
         ta.assignType(untpd.Alternative(trees), trees)
@@ -227,24 +228,23 @@ otherwise specified)."""
 
     def DefDef(sym: TermSymbol, paramss: List[List[Symbol]], resultType: Type, rhs: Tree)(using Context): DefDef =
         sym.setParamss(paramss)
-        ta.assignType(locally:
-            untpd.DefDef(sym.name, locally:
-                paramss.map:
-                    case TypeSymbols(params): params.map(param => TypeDef(param).withSpan(param.span))
-                    case TermSymbols(params): params.map(param => ValDef(param).withSpan(param.span))
-                    case _: unreachable()
-            , TypeTree(resultType), rhs)
-        , sym)
+        ta.assignType(untpd.DefDef(sym.name, local:
+            paramss.map:
+                case TypeSymbols(params): params.map(param => TypeDef(param).withSpan(param.span))
+                case TermSymbols(params): params.map(param => ValDef(param).withSpan(param.span))
+                case _: unreachable()
+        , TypeTree(resultType), rhs), sym)
 
     def DefDef(sym: TermSymbol, rhs: Tree = EmptyTree)(using Context): DefDef =
         ta.assignType(DefDef(sym, Function.const(rhs)), sym)
 
     def DefDef(sym: TermSymbol, rhsFn: List[List[Tree]] => Tree)(using Context): DefDef =
-        """A DefDef with given method symbol `sym`.
-@rhsFn  A function from parameter references
-        to the method's right-hand side.
-Parameter symbols are taken from the `rawParamss` field of `sym`, or
-are freshly generated if `rawParamss` is empty."""
+        """ A DefDef with given method symbol `sym`.
+            @rhsFn  A function from parameter references
+                    to the method's right-hand side.
+            Parameter symbols are taken from the `rawParamss` field of `sym`, or
+            are freshly generated if `rawParamss` is empty.
+        """
         # Map method type `tp` with remaining parameters stored in rawParamss to
         # final result type and all (given or synthesized) parameters
         def recur(tp: Type, remaining: List[List[Symbol]]): (Type, List[List[Symbol]]) =
@@ -265,7 +265,7 @@ are freshly generated if `rawParamss` is empty."""
                 def valueParam(name: TermName, origInfo: Type, isErased: Boolean): TermSymbol =
                     val maybeImplicit =
                         if tp.isContextualMethod: Given
-                        elif tp.isImplicitMethod: Implicit
+                        else if tp.isImplicitMethod: Implicit
                         else: EmptyFlags
 
                     val maybeErased = if isErased: Erased else: EmptyFlags
@@ -304,14 +304,15 @@ are freshly generated if `rawParamss` is empty."""
         ta.assignType(untpd.TypeDef(sym.name, TypeTree(sym.info)), sym)
 
     def ClassDef(cls: ClassSymbol, constr: DefDef, body: List[Tree], superArgs: List[Tree] = Nil, adaptVarargs: Boolean = False)(using Context): TypeDef =
-        """Create a class definition
-@param cls          the class symbol of the created class
-@param constr       its primary constructor
-@param body         the statements in its template
-@param superArgs    the arguments to pass to the superclass constructor
-@param adaptVarargs if true, allow matching a vararg superclass constructor
-                    with a missing argument in superArgs, and synthesize an
-                    empty repeated parameter in the supercall in this case"""
+        """ Create a class definition
+            @param cls          the class symbol of the created class
+            @param constr       its primary constructor
+            @param body         the statements in its template
+            @param superArgs    the arguments to pass to the superclass constructor
+            @param adaptVarargs if true, allow matching a vararg superclass constructor
+                                with a missing argument in superArgs, and synthesize an
+                                empty repeated parameter in the supercall in this case
+        """
         val firstParent :: otherParents = (cls.info.parents: @unchecked)
 
         def adaptedSuperArgs(ctpe: Type): List[Tree] =
@@ -364,6 +365,21 @@ are freshly generated if `rawParamss` is empty."""
         ta.assignType(untpd.TypeDef(cls.name, impl), cls)
 
     def AnonClass(parents: List[Type], termForwarders: List[(TermName, TermSymbol)], typeMembers: List[(TypeName, TypeBounds)], adaptVarargs: Boolean)(using Context): Block =
+        """ An anonymous class
+
+                new parents { termForwarders; typeAliases }
+
+            @param parents        a non-empty list of class types
+            @param termForwarders a non-empty list of forwarding definitions specified by their name
+                                  and the definition they forward to.
+            @param typeMembers    a possibly-empty list of type members specified by their name and their right hand side.
+            @param adaptVarargs   if true, allow matching a vararg superclass constructor
+                                  with a missing argument in superArgs, and synthesize an
+                                  empty repeated parameter in the supercall in this case
+
+            The class has the same owner as the first function in `termForwarders`.
+            Its position is the union of all symbols in `termForwarders`.
+        """
         AnonClass(termForwarders.head._2.owner, parents, termForwarders.map(_._2.span).reduceLeft(_ `union` _), adaptVarargs): cls =>
             def forwarder(name: TermName, fn: TermSymbol) =
                 val fwdMeth = fn.copy(cls, name, Synthetic | Method | Final).entered.asTerm
@@ -376,28 +392,15 @@ are freshly generated if `rawParamss` is empty."""
                 typeMembers.map((name, info) => TypeDef(newSymbol(cls, name, Synthetic, info).entered))
 
             termForwarders.map((name, sym) => forwarder(name, sym)) ++ typeDefs
-    """An anonymous class
-
-    new parents { termForwarders; typeAliases }
-
-@param parents        a non-empty list of class types
-@param termForwarders a non-empty list of forwarding definitions specified by their name
-                      and the definition they forward to.
-@param typeMembers    a possibly-empty list of type members specified by their name and their right hand side.
-@param adaptVarargs   if true, allow matching a vararg superclass constructor
-                      with a missing argument in superArgs, and synthesize an
-                      empty repeated parameter in the supercall in this case
-
-The class has the same owner as the first function in `termForwarders`.
-Its position is the union of all symbols in `termForwarders`."""
 
     def AnonClass(owner: Symbol, parents: List[Type], coord: Coord)(body: ClassSymbol => List[Tree])(using Context): Block =
         AnonClass(owner, parents, coord, adaptVarargs = False)(body)
-    """An anonymous class
+    """ An anonymous class
 
-     new parents { body }
+            new parents { body }
 
-with the specified owner and position."""
+       with the specified owner and position.
+    """
 
     private def AnonClass(owner: Symbol, parents: List[Type], coord: Coord, adaptVarargs: Boolean)(body: ClassSymbol => List[Tree])(using Context): Block =
         val parents1 =
@@ -454,11 +457,12 @@ with the specified owner and position."""
         case _: False
 
     def ref(tp: NamedType, needLoad: Boolean = True)(using Context): Tree =
+        """ A tree representing the same reference as the given type"""
         if tp.isType: TypeTree(tp)
-        elif prefixIsElidable(tp): Ident(tp)
-        elif tp.symbol.`is`(Module) and ctx.owner.isContainedIn(tp.symbol.moduleClass):
+        else if prefixIsElidable(tp): Ident(tp)
+        else if tp.symbol.`is`(Module) and ctx.owner.isContainedIn(tp.symbol.moduleClass):
             followOuterLinks(This(tp.symbol.moduleClass.asClass))
-        elif tp.symbol.hasAnnotation(defn.ScalaStaticAnnot): Ident(tp)
+        else if tp.symbol.hasAnnotation(defn.ScalaStaticAnnot): Ident(tp)
         else:
             # Throw an error here if we detect a skolem to improve the error message in tests/neg/i8623.scala
             def checkNoSkolemInPrefix(pre: Type): Unit =
@@ -475,7 +479,6 @@ with the specified owner and position."""
                 val res = Select(TypeTree(pre), tp)
                 if needLoad and not res.symbol.isStatic: raise TypeError(em"cannot establish a reference to {res}")
                 res
-    """A tree representing the same reference as the given type"""
 
     def ref(sym: Symbol)(using Context): Tree = ref(NamedType(sym.owner.thisType, sym.name, sym.denot))
 
@@ -509,9 +512,10 @@ with the specified owner and position."""
         case (tp: SkolemType): raise TypeError(em"cannot construct a tree referring to skolem {tp}")
 
     def newArray(elemTpe: Type, returnTpe: Type, span: Span, dims: JavaSeqLiteral)(using Context): Tree =
-        """A tree representing a `newXYZArray` operation of the right
-kind for the given element type in `elemTpe`. No type arguments or
-`length` arguments are given."""
+        """ A tree representing a `newXYZArray` operation of the right
+            kind for the given element type in `elemTpe`. No type arguments or
+            `length` arguments are given.
+        """
         val elemClass = elemTpe.classSymbol
         def newArr = ref(defn.DottyArraysModule).select(defn.newArrayMethod).withSpan(span)
         if (not ctx.erasedTypes):
@@ -521,15 +525,16 @@ kind for the given element type in `elemTpe`. No type arguments or
         else: #[ after erasure ]# newArr.appliedToTermArgs(clsOf(elemTpe) :: clsOf(returnTpe) :: dims :: Nil).withSpan(span)
 
     def wrapArrayMethodName(elemtp: Type)(using Context): TermName =
-        """The wrapped array method name for an array of type elemtp"""
+        """ The wrapped array method name for an array of type elemtp"""
         val elemCls = elemtp.classSymbol
         if (elemCls.isPrimitiveValueClass): nme.wrapXArray(elemCls.name)
-        elif (elemCls.derivesFrom(defn.ObjectClass) and not elemCls.isNotRuntimeClass): nme.wrapRefArray
+        else if (elemCls.derivesFrom(defn.ObjectClass) and not elemCls.isNotRuntimeClass): nme.wrapRefArray
         else: nme.genericWrapArray
 
     def wrapArray(tree: Tree, elemtp: Type)(using Context): Tree =
-        """A tree representing a `wrapXYZArray(tree)` operation of the right
-kind for the given element type in `elemTpe`."""
+        """ A tree representing a `wrapXYZArray(tree)` operation of the right
+            kind for the given element type in `elemTpe`.
+        """
         val wrapper =
             ref(defn.getWrapVarargsArrayModule).select(wrapArrayMethodName(elemtp)).appliedToTypes:
                 if elemtp.classSymbol.isPrimitiveValueClass: Nil else: elemtp :: Nil
@@ -541,40 +546,41 @@ kind for the given element type in `elemTpe`."""
 
     def New(tp: Type, args: List[Tree])(using Context): Apply =
         New(tp, tp.dealias.typeSymbol.primaryConstructor.asTerm, args)
-    """new C(args), calling the primary constructor of C"""
+    """ new C(args), calling the primary constructor of C"""
 
     def New(tp: Type, constr: TermSymbol, args: List[Tree])(using Context): Apply =
-        """new C(args), calling given constructor `constr` of C"""
+        """ new C(args), calling given constructor `constr` of C"""
         val targs = tp.argTypes
         val tycon = tp.typeConstructor
         New(tycon).select(TermRef(tycon, constr)).appliedToTypes(targs).appliedToTermArgs(args)
 
     def ModuleDef(sym: TermSymbol, body: List[Tree])(using Context): tpd.Thicket =
-        """An object def
+        """ An object def
 
-   object obs extends parents { decls }
+               object obs extends parents { decls }
 
-gets expanded to
+            gets expanded to
 
-   <module> val obj = new obj$
-   <module> class obj$ extends parents { this: obj.type => decls }
+               <module> val obj = new obj$
+               <module> class obj$ extends parents { this: obj.type => decls }
 
-(The following no longer applies:
-What's interesting here is that the block is well typed
-(because class obj$ is hoistable), but the type of the `obj` val is
-not expressible. What needs to happen in general when
-inferring the type of a val from its RHS, is: if the type contains
-a class that has the val itself as owner, then that class
-is remapped to have the val's owner as owner. Remapping could be
-done by cloning the class with the new owner and substituting
-everywhere in the tree. We know that remapping is safe
-because the only way a local class can appear in the RHS of a val is
-by being hoisted outside of a block, and the necessary checks are
-done at this point already.
+            (The following no longer applies:
+            What's interesting here is that the block is well typed
+            (because class obj$ is hoistable), but the type of the `obj` val is
+            not expressible. What needs to happen in general when
+            inferring the type of a val from its RHS, is: if the type contains
+            a class that has the val itself as owner, then that class
+            is remapped to have the val's owner as owner. Remapping could be
+            done by cloning the class with the new owner and substituting
+            everywhere in the tree. We know that remapping is safe
+            because the only way a local class can appear in the RHS of a val is
+            by being hoisted outside of a block, and the necessary checks are
+            done at this point already.
 
-On the other hand, for method result type inference, if the type of
-the RHS of a method contains a class owned by the method, this would be
-an error.)"""
+            On the other hand, for method result type inference, if the type of
+            the RHS of a method contains a class owned by the method, this would be
+            an error.)
+        """
         val modcls = sym.moduleClass.asClass
         val constrSym = modcls.primaryConstructor `orElse` newDefaultConstructor(modcls).entered
         val constr = DefDef(constrSym.asTerm, EmptyTree)
@@ -583,37 +589,37 @@ an error.)"""
         Thicket(valdef, clsdef)
 
     def Underscore(tp: Type)(using Context): Ident = untpd.Ident(nme.WILDCARD).withType(tp)
-    """A `_` with given type"""
+    """ A `_` with given type"""
 
     def defaultValue(tpe: Type)(using Context): Tree =
         val tpw = tpe.widen
         if tpw.isRef(defn.IntClass): Literal(Constant(0))
-        elif tpw.isRef(defn.LongClass): Literal(Constant(0))
-        elif tpw.isRef(defn.BooleanClass): Literal(Constant(False))
-        elif tpw.isRef(defn.CharClass): Literal(Constant("\u0000"))
-        elif tpw.isRef(defn.FloatClass): Literal(Constant((0.0: Float)))
-        elif tpw.isRef(defn.DoubleClass): Literal(Constant(0.0))
-        elif tpw.isRef(defn.ByteClass): Literal(Constant(0.toByte))
-        elif tpw.isRef(defn.ShortClass): Literal(Constant(0.toShort))
+        else if tpw.isRef(defn.LongClass): Literal(Constant(0))
+        else if tpw.isRef(defn.BooleanClass): Literal(Constant(False))
+        else if tpw.isRef(defn.CharClass): Literal(Constant("\u0000"))
+        else if tpw.isRef(defn.FloatClass): Literal(Constant((0.0: Float)))
+        else if tpw.isRef(defn.DoubleClass): Literal(Constant(0.0))
+        else if tpw.isRef(defn.ByteClass): Literal(Constant(0.toByte))
+        else if tpw.isRef(defn.ShortClass): Literal(Constant(0.toShort))
         else: nullLiteral.select(defn.Any_asInstanceOf).appliedToType(tpe)
 
     private class FindLocalDummyAccumulator(cls: ClassSymbol)(using Context) extends TreeAccumulator[Symbol]:
         def apply(sym: Symbol, tree: Tree)(using Context) =
             if (sym.exists): sym
-            elif (tree.isDef):
+            else if (tree.isDef):
                 val owner = tree.symbol.owner
                 if (owner.isLocalDummy and owner.owner == cls): owner
-                elif (owner == cls): foldOver(sym, tree)
+                else if (owner == cls): foldOver(sym, tree)
                 else: sym
             else: foldOver(sym, tree)
 
     def localOwner(tree: Tree)(using Context): Symbol =
-        """The owner to be used in a local context when traversing a tree"""
+        """ The owner to be used in a local context when traversing a tree"""
         val sym = tree.symbol
         (if sym.`is`(PackageVal): sym.moduleClass else: sym).orElse(ctx.owner)
 
     def localCtx(tree: Tree)(using Context): Context = ctx.withOwner(localOwner(tree))
-    """The local context to use when traversing trees"""
+    """ The local context to use when traversing trees"""
 
     override val cpy: TypedTreeCopier = #[ Type ascription needed to pick up any new members in TreeCopier (currently there are none) ]# TypedTreeCopier()
     val cpyBetweenPhases: TimeTravellingTreeCopier = TimeTravellingTreeCopier()
@@ -817,8 +823,9 @@ an error.)"""
             TreeTypeMap(substFrom = `from`, substTo = to).apply(tree)
 
         def changeOwner(`from`: Symbol, to: Symbol)(using Context): ThisTree =
-            """Change owner from `from` to `to`. If `from` is a weak owner, also change its
-owner to `to`, and continue until a non-weak owner is reached."""
+            """ Change owner from `from` to `to`. If `from` is a weak owner, also change its
+                owner to `to`, and continue until a non-weak owner is reached.
+            """
             @tailrec def loop(`from`: Symbol, froms: List[Symbol], tos: List[Symbol]): ThisTree =
                 if (`from`.isWeakOwner and not `from`.owner.isClass): loop(`from`.owner, `from` :: froms, to :: tos)
                 else:
@@ -829,7 +836,8 @@ owner to `to`, and continue until a non-weak owner is reached."""
 
         def changeNonLocalOwners(newOwner: Symbol)(using Context): Tree =
             """Set the owner of every definition in this tree which is not itself contained in this
-tree to be `newowner`"""
+               tree to be `newowner`
+            """
             val ownerAcc =
                 new TreeAccumulator[immutable.Set[Symbol]]:
                     def apply(ss: immutable.Set[Symbol], tree: Tree)(using Context) =
@@ -844,6 +852,9 @@ tree to be `newowner`"""
             TreeTypeMap(oldOwners = owners, newOwners = newOwners).apply(tree)
 
         def changeOwnerAfter(`from`: Symbol, to: Symbol, trans: DenotTransformer)(using Context): ThisTree =
+            """ After phase `trans`, set the owner of every definition in this tree that was formerly
+                owned by `from` to `to`.
+            """
             if (ctx.phase == trans.next):
                 val traverser =
                     new TreeTraverser:
@@ -862,24 +873,24 @@ tree to be `newowner`"""
                 traverser.traverse(tree)
                 tree
             else: atPhase(trans.next)(changeOwnerAfter(`from`, to, trans))
-        """After phase `trans`, set the owner of every definition in this tree that was formerly
-owned by `from` to `to`."""
 
         def select(name: Name)(using Context): Select = Select(tree, name)
-        """A select node with the given selector name and a computed type"""
+        """ A select node with the given selector name and a computed type"""
 
         def select(name: Name, p: Symbol => Boolean)(using Context): Select =
             select(tree.tpe.member(name).suchThat(p).symbol)
-        """A select node with the given selector name such that the designated
-member satisfies predicate `p`. Useful for disambiguating overloaded members."""
+        """ A select node with the given selector name such that the designated
+            member satisfies predicate `p`. Useful for disambiguating overloaded members.
+        """
 
         def select(tp: NamedType)(using Context): Select = untpd.Select(tree, tp.name).withType(tp)
-        """A select node with the given type"""
+        """ A select node with the given type"""
 
         def select(sym: Symbol)(using Context): Select =
-            """A select node that selects the given symbol. Note: Need to make sure this
-is in fact the symbol you would get when you select with the symbol's name,
-otherwise a data race may occur which would be flagged by -Yno-double-bindings."""
+            """ A select node that selects the given symbol. Note: Need to make sure this
+                is in fact the symbol you would get when you select with the symbol's name,
+                otherwise a data race may occur which would be flagged by -Yno-double-bindings.
+            """
             val tp =
                 if (sym.isType):
                     assert(not sym.`is`(TypeParam))
@@ -890,70 +901,73 @@ otherwise a data race may occur which would be flagged by -Yno-double-bindings."
 
         def selectWithSig(name: Name, sig: Signature, target: Name)(using Context): Tree =
             untpd.SelectWithSig(tree, name, sig).withType(tree.tpe.select(name.asTermName, sig, target))
-        """A select node with the given selector name and signature and a computed type"""
+        """ A select node with the given selector name and signature and a computed type"""
 
         def selectWithSig(sym: Symbol)(using Context): Tree =
             selectWithSig(sym.name, sym.signature, sym.targetName)
-        """A select node with selector name and signature taken from `sym`.
-Note: Use this method instead of select(sym) if the referenced symbol
-might be overridden in the type of the qualifier prefix. See note
-on select(sym: Symbol)."""
+        """ A select node with selector name and signature taken from `sym`.
+            Note: Use this method instead of select(sym) if the referenced symbol
+            might be overridden in the type of the qualifier prefix. See note
+            on select(sym: Symbol).
+        """
 
         def appliedTo(arg: Tree)(using Context): Apply = appliedToTermArgs(arg :: Nil)
-        """A unary apply node with given argument: `tree(arg)`"""
+        """ A unary apply node with given argument: `tree(arg)`"""
 
         def appliedTo(arg: Tree, args: *Tree)(using Context): Apply = appliedToTermArgs(arg :: args.toList)
-        """An apply node with given arguments: `tree(arg, args0, ..., argsN)`"""
+        """ An apply node with given arguments: `tree(arg, args0, ..., argsN)`"""
 
         def appliedToTermArgs(args: List[Tree])(using Context): Apply = Apply(tree, args)
-        """An apply node with given argument list `tree(args(0), ..., args(args.length - 1))`"""
+        """ An apply node with given argument list `tree(args(0), ..., args(args.length - 1))`"""
 
         def appliedToVarargs(args: List[Tree], tpt: Tree)(using Context): Apply =
             appliedTo(repeated(args, tpt))
-        """An applied node that accepts only varargs as arguments"""
+        """ An applied node that accepts only varargs as arguments"""
 
         def appliedToArgs(args: List[Tree])(using Context): GenericApply =
+            """ An apply or type apply node with given argument list"""
             match args:
             case arg :: args1 if arg.isType: TypeApply(tree, args)
             case _: Apply(tree, args)
-        """An apply or type apply node with given argument list"""
 
         def appliedToArgss(argss: List[List[Tree]])(using Context): Tree =
             argss.foldLeft(tree: Tree)(_.appliedToArgs(_))
-        """The current tree applied to given argument lists:
-`tree (argss(0)) ... (argss(argss.length -1))`"""
+        """ The current tree applied to given argument lists:
+            `tree (argss(0)) ... (argss(argss.length -1))`
+        """
 
         def appliedToNone(using Context): Apply = Apply(tree, Nil)
-        """The current tree applied to (): `tree()`"""
+        """ The current tree applied to (): `tree()`"""
 
         def appliedToType(targ: Type)(using Context): Tree = appliedToTypes(targ :: Nil)
-        """The current tree applied to given type argument: `tree[targ]`"""
+        """ The current tree applied to given type argument: `tree[targ]`"""
 
         def appliedToTypes(targs: List[Type])(using Context): Tree =
             appliedToTypeTrees(targs `map` (TypeTree(_)))
-        """The current tree applied to given type arguments: `tree[targ0, ..., targN]`"""
+        """ The current tree applied to given type arguments: `tree[targ0, ..., targN]`"""
 
         def appliedToTypeTree(targ: Tree)(using Context): Tree = appliedToTypeTrees(targ :: Nil)
-        """The current tree applied to given type argument: `tree[targ]`"""
+        """ The current tree applied to given type argument: `tree[targ]`"""
 
         def appliedToTypeTrees(targs: List[Tree])(using Context): Tree =
+            """ The current tree applied to given type argument list: `tree[targs(0), ..., targs(targs.length - 1)]`"""
             if targs.isEmpty: tree
             else:
                 match tree:
                 case Block(stmts, expr) if stmts.nonEmpty: Block(stmts, TypeApply(expr, targs))
                 case _: TypeApply(tree, targs)
-        """The current tree applied to given type argument list: `tree[targs(0), ..., targs(targs.length - 1)]`"""
 
         def ensureApplied(using Context): Tree =
             if (tree.tpe.widen.isParameterless): tree else: tree.appliedToNone
-        """Apply to `()` unless tree's widened type is parameterless"""
+        """ Apply to `()` unless tree's widened type is parameterless"""
 
         def equal(that: Tree)(using Context): Tree =
+            """ `tree == that`"""
             if (that.tpe.widen.isRef(defn.NothingClass)): Literal(Constant(False))
             else: applyOverloaded(tree, nme.EQ, that :: Nil, Nil, defn.BooleanType)
-        """`tree == that`"""
 
         def isInstance(tp: Type)(using Context): Tree =
+            """ `tree.isInstanceOf[tp]`, with special treatment of singleton types"""
             match tp.dealias:
             case ConstantType(c) if c.tag == StringTag: singleton(tp).equal(tree)
             case (tp: SingletonType):
@@ -961,32 +975,32 @@ on select(sym: Symbol)."""
                     tree.ensureConforms(defn.ObjectType).select(defn.Object_eq).appliedTo(singleton(tp))
                 else: singleton(tp).equal(tree)
             case _: tree.select(defn.Any_isInstanceOf).appliedToType(tp)
-        """`tree.isInstanceOf[tp]`, with special treatment of singleton types"""
 
         def asInstance(tp: Type)(using Context): Tree =
-            """tree.asInstanceOf[`tp`]"""
+            """ tree.asInstanceOf[`tp`]"""
             assert(tp.isValueType, i"bad cast: {tree}.asInstanceOf[{tp}]")
             tree.select(defn.Any_asInstanceOf).appliedToType(tp)
 
         def cast(tp: Type)(using Context): Tree = cast(TypeTree(tp))
-        """cast tree to `tp`, assuming no exception is raised, i.e the operation is pure"""
+        """ cast tree to `tp`, assuming no exception is raised, i.e the operation is pure"""
 
         def cast(tpt: TypeTree)(using Context): Tree =
-            """cast tree to `tp`, assuming no exception is raised, i.e the operation is pure"""
+            """ cast tree to `tp`, assuming no exception is raised, i.e the operation is pure"""
             assert(tpt.tpe.isValueType, i"bad cast: {tree}.asInstanceOf[{tpt}]")
             tree.select(if (ctx.erasedTypes): defn.Any_asInstanceOf else: defn.Any_typeCast).appliedToTypeTree:
                 tpt
 
         def ensureConforms(tp: Type)(using Context): Tree =
+            """ cast `tree` to `tp` (or its box/unbox/cast equivalent when after
+                erasure and value and non-value types are mixed),
+                unless tree's type already conforms to `tp`.
+            """
             if (tree.tpe <:< tp): tree
-            elif (not ctx.erasedTypes): cast(tp)
+            else if (not ctx.erasedTypes): cast(tp)
             else: Erasure.Boxing.adaptToType(tree, tp)
-        """cast `tree` to `tp` (or its box/unbox/cast equivalent when after
-erasure and value and non-value types are mixed),
-unless tree's type already conforms to `tp`."""
 
         def testNotNull(using Context): Tree =
-            """`tree ne null` (might need a cast to be type correct)"""
+            """ `tree ne null` (might need a cast to be type correct)"""
             # If the receiver is of type `Nothing` or `Null`, add an ascription or cast
             # so that the selection succeeds.
             # e.g. `null.ne(null)` doesn't type, but `(null: AnyRef).ne(null)` does.
@@ -1002,18 +1016,20 @@ unless tree's type already conforms to `tp`."""
 
         def wildcardToDefault(using Context): Tree =
             if (isWildcardArg(tree)): defaultValue(tree.tpe) else: tree
-        """If inititializer tree is `_`, the default value of its type,
-otherwise the tree itself."""
+        """ If inititializer tree is `_`, the default value of its type,
+            otherwise the tree itself.
+        """
 
         def `and`(that: Tree)(using Context): Tree = tree.select(defn.Boolean_&&).appliedTo(that)
-        """`this && that`, for boolean trees `this`, `that`"""
+        """ `this && that`, for boolean trees `this`, `that`"""
 
         def `or`(that: Tree)(using Context): Tree = tree.select(defn.Boolean_||).appliedTo(that)
-        """`this || that`, for boolean trees `this`, `that`"""
+        """ `this || that`, for boolean trees `this`, `that`"""
 
         def becomes(rhs: Tree)(using Context): Tree =
-            """The translation of `tree = rhs`.
-This is either the tree as an assignment, or a setter call."""
+            """ The translation of `tree = rhs`.
+                This is either the tree as an assignment, or a setter call.
+            """
             val sym = tree.symbol
             if (sym.`is`(Method)):
                 val setter =
@@ -1033,40 +1049,43 @@ This is either the tree as an assignment, or a setter call."""
             qual.select(setter).appliedTo(rhs)
 
         def annotated(annot: Tree)(using Context): Tree =
+            """ tree @annot
+
+                works differently for type trees and term trees
+            """
             if (tree.isTerm): Typed(tree, TypeTree(AnnotatedType(tree.tpe.widenIfUnstable, Annotation(annot))))
             else: Annotated(tree, annot)
-        """tree @annot
-
-works differently for type trees and term trees"""
 
         def outerSelect(levels: Int, tp: Type)(using Context): Tree =
             untpd.Select(tree, OuterSelectName(EmptyTermName, levels)).withType(SkolemType(tp))
-        """A synthetic select with that will be turned into an outer path by ExplicitOuter.
-@param levels  How many outer levels to select
-@param tp      The type of the destination of the outer path."""
+        """ A synthetic select with that will be turned into an outer path by ExplicitOuter.
+            @param levels  How many outer levels to select
+            @param tp      The type of the destination of the outer path.
+        """
 
         def underlyingArgument(using Context): Tree =
-            """Replace Inlined nodes and InlineProxy references to underlying arguments"""
+            """ Replace Inlined nodes and InlineProxy references to underlying arguments"""
             val mapToUnderlying =
                 new MapToUnderlying:
                     override #[protected]# def skipLocal(sym: Symbol): Boolean = sym.isOneOf(InlineProxy | Synthetic)
-                    """Should get the rhs of this binding
-Returns true if the symbol is a val or def generated by eta-expansion/inline"""
+                    """ Should get the rhs of this binding
+                        Returns true if the symbol is a val or def generated by eta-expansion/inline
+                    """
 
             mapToUnderlying.transform(tree)
 
         def underlying(using Context): Tree = MapToUnderlying().transform(tree)
-        """Replace Ident nodes references to the underlying tree that defined them"""
+        """ Replace Ident nodes references to the underlying tree that defined them"""
 
         def bindTypeSymbols(using Context): List[TypeSymbol] =
+            """ Collect all the TypeSymbol's of the type Bind nodes in the tree."""
             tree.collectSubTrees:
                 case (b: Bind) if b.isType: b.symbol.asType
-        """Collect all the TypeSymbol's of the type Bind nodes in the tree."""
 
         # --- Higher order traversal methods -------------------------------
 
         def foreachSubTree(f: Tree => Unit)(using Context): Unit =
-            """Apply `f` to each subtree of this tree"""
+            """ Apply `f` to each subtree of this tree"""
             val traverser =
                 new TreeTraverser:
                     def traverse(tree: Tree)(using Context) = foldOver(f(tree), tree)
@@ -1074,7 +1093,7 @@ Returns true if the symbol is a val or def generated by eta-expansion/inline"""
             traverser.traverse(tree)
 
         def existsSubTree(p: Tree => Boolean)(using Context): Boolean =
-            """Is there a subtree of this tree that satisfies predicate `p`?"""
+            """ Is there a subtree of this tree that satisfies predicate `p`?"""
             val acc =
                 new TreeAccumulator[Boolean]:
                     def apply(x: Boolean, t: Tree)(using Context) = x or p(t) or foldOver(x, t)
@@ -1082,7 +1101,7 @@ Returns true if the symbol is a val or def generated by eta-expansion/inline"""
             acc(False, tree)
 
         def filterSubTrees(f: Tree => Boolean)(using Context): List[Tree] =
-            """All subtrees of this tree that satisfy predicate `p`."""
+            """ All subtrees of this tree that satisfy predicate `p`."""
             val buf = mutable.ListBuffer[Tree]()
             foreachSubTree(tree => if (f(tree)): buf += tree)
             buf.toList
@@ -1093,27 +1112,28 @@ Returns true if the symbol is a val or def generated by eta-expansion/inline"""
             buf.toList
 
         def setDefTree(using Context): ThisTree =
-            """Set this tree as the `defTree` of its symbol and return this tree"""
+            """ Set this tree as the `defTree` of its symbol and return this tree"""
             val sym = tree.symbol
             if (sym.exists): sym.defTree := tree
             tree
 
         def setDefTree(sym: Symbol)(using Context): ThisTree =
-            """Same as above, but when you already have `tree.symbol`"""
+            """ Same as above, but when you already have `tree.symbol`"""
             if (sym.exists): sym.defTree := tree
             tree
 
         def ensureHasSym(sym: Symbol)(using Context): Symbol =
-            """Make sure tree has given symbol. This is called when typing or unpickling
-a ValDef or DefDef. It turns out that under very rare circumstances the symbol
-computed for a tree is not correct. The only known test case is i21755.scala.
-Here we have a self type that mentions a supertype as well as a type parameter
-upper-bounded by the current class and it turns out that we compute the symbol
-for a member method (named `root` in this case) in a subclass to be the
-corresponding symbol in the superclass. It is not known what are the precise
-conditions where this happens, but my guess would be that it's connected to the
-recursion in the self type.
-As an optimization, returns the symbol."""
+            """ Make sure tree has given symbol. This is called when typing or unpickling
+                a ValDef or DefDef. It turns out that under very rare circumstances the symbol
+                computed for a tree is not correct. The only known test case is i21755.scala.
+                Here we have a self type that mentions a supertype as well as a type parameter
+                upper-bounded by the current class and it turns out that we compute the symbol
+                for a member method (named `root` in this case) in a subclass to be the
+                corresponding symbol in the superclass. It is not known what are the precise
+                conditions where this happens, but my guess would be that it's connected to the
+                recursion in the self type.
+                As an optimization, returns the symbol.
+            """
             val treeSym = tree.symbol
             if sym.exists and sym != treeSym:
                 typr.println(i"correcting definition symbol from {treeSym.showLocated} to {sym.showLocated}")
@@ -1141,11 +1161,12 @@ As an optimization, returns the symbol."""
 
     extension (trees: List[Tree]):
         inline def flattenedMapConserve(inline f: Tree => Tree): List[Tree] =
-            """Equivalent (but faster) to
+            """ Equivalent (but faster) to
 
-  flatten(trees.mapConserve(op))
+                  flatten(trees.mapConserve(op))
 
-assuming that `trees` does not contain `Thicket`s to start with."""
+                assuming that `trees` does not contain `Thicket`s to start with.
+            """
             @tailrec def loop(mapped: mutable.ListBuffer[Tree] | Null, unchanged: List[Tree], pending: List[Tree]): List[Tree] =
                 if pending.isEmpty: if mapped == None: unchanged else: mapped.prependToList(unchanged)
                 else:
@@ -1167,10 +1188,11 @@ assuming that `trees` does not contain `Thicket`s to start with."""
             loop(None, trees, trees)
 
         inline def mapStatements[T](exprOwner: Symbol, inline op: Tree => Context ?=> Tree, inline wrapResult: List[Tree] => Context ?=> T)(using Context): T =
-            """Transform statements while maintaining import contexts and expression contexts
-in the same way as Typer does. The code addresses additional concerns:
- - be tail-recursive where possible
- - don't re-allocate trees where nothing has changed"""
+            """ Transform statements while maintaining import contexts and expression contexts
+                in the same way as Typer does. The code addresses additional concerns:
+                 - be tail-recursive where possible
+                 - don't re-allocate trees where nothing has changed
+            """
             @tailrec def loop(mapped: mutable.ListBuffer[Tree] | Null, unchanged: List[Tree], pending: List[Tree])(using Context): T =
                 match pending:
                 case stat :: rest:
@@ -1203,10 +1225,11 @@ in the same way as Typer does. The code addresses additional concerns:
         end mapStatements
 
     class TreeMapWithPreciseStatContexts(cpy: TreeCopier = tpd.cpy) extends TreeMap(cpy):
-        """A treemap that generates the same contexts as the original typer for statements.
-This means:
-  - statements that are not definitions get the exprOwner as owner
-  - imports are reflected in the contexts of subsequent statements"""
+        """ A treemap that generates the same contexts as the original typer for statements.
+            This means:
+              - statements that are not definitions get the exprOwner as owner
+              - imports are reflected in the contexts of subsequent statements
+        """
         def transformStats[T](trees: List[Tree], exprOwner: Symbol, wrapResult: List[Tree] => Context ?=> T)(using Context): T =
             trees.mapStatements(exprOwner, transform(_), wrapResult)
 
@@ -1219,8 +1242,9 @@ This means:
     val sameStats: List[Tree] => Context ?=> List[Tree] = stats => stats
 
     private class MapToUnderlying extends TreeMap:
-        """Map Inlined nodes, NamedArgs, Blocks with no statements and local references to underlying arguments.
-Also drops Inline and Block with no statements."""
+        """ Map Inlined nodes, NamedArgs, Blocks with no statements and local references to underlying arguments.
+            Also drops Inline and Block with no statements.
+        """
         override def transform(tree: Tree)(using Context): Tree =
             match tree:
             case (tree: Ident) if isBinding(tree.symbol) and skipLocal(tree.symbol) and not tree.symbol.`is`(Module):
@@ -1236,17 +1260,18 @@ Also drops Inline and Block with no statements."""
             case tree: super.transform(tree)
 
         #[protected]# def skipLocal(sym: Symbol): Boolean = True
-        """Should get the rhs of this binding"""
+        """ Should get the rhs of this binding"""
 
         private def isBinding(sym: Symbol)(using Context): Boolean =
+            """ Is this a symbol that of a local val or parameterless def for which we could get the rhs"""
             sym.isTerm and not sym.`is`(Param) and not sym.owner.isClass
             and not (sym.`is`(Method) and sym.info.isInstanceOf[MethodOrPoly])
-        """Is this a symbol that of a local val or parameterless def for which we could get the rhs"""
         # if is a method it is parameterless
 
     trait TreeTraverserWithPreciseImportContexts extends TreeTraverser:
-        """A tree traverser that generates the same import contexts as original typer for statements.
-TODO: Should we align TreeMapWithPreciseStatContexts and also keep track of exprOwners?"""
+        """ A tree traverser that generates the same import contexts as original typer for statements.
+            TODO: Should we align TreeMapWithPreciseStatContexts and also keep track of exprOwners?
+        """
         override def apply(x: Unit, trees: List[Tree])(using Context): Unit =
             def recur(trees: List[Tree]): Unit =
                 match trees:
@@ -1266,66 +1291,67 @@ TODO: Should we align TreeMapWithPreciseStatContexts and also keep track of expr
             case nil: Nil
 
     trait TreeProvider:
-        """A trait for loaders that compute trees. Currently implemented just by DottyUnpickler."""
+        """ A trait for loaders that compute trees. Currently implemented just by DottyUnpickler."""
         #[protected]# def computeRootTrees(using Context): List[Tree]
         private var myTrees: List[Tree] | Null := None
 
         def rootTrees(using Context): List[Tree] =
+            """ Get trees defined by this provider. Cache them if -Yretain-trees is set."""
             if (ctx.settings.YretainTrees.value): initialize(myTrees, myTrees := _, computeRootTrees)
             else: computeRootTrees
-        """Get trees defined by this provider. Cache them if -Yretain-trees is set."""
 
         def tree(using Context): Tree = rootTrees.headOption.getOrElse(EmptyTree)
-        """Get first tree defined by this provider, or EmptyTree if none exists"""
+        """ Get first tree defined by this provider, or EmptyTree if none exists"""
 
         def mightContain(id: String)(using Context): Boolean = True
-        """Is it possible that the tree to load contains a definition of or reference to `id`?"""
+        """ Is it possible that the tree to load contains a definition of or reference to `id`?"""
 
     # convert a numeric with a toXXX method
     def primitiveConversion(tree: Tree, numericCls: Symbol)(using Context): Tree =
         val mname = termName("to" + numericCls.name.toString)
         val conversion = tree.tpe.member(mname)
         if conversion.symbol.exists: tree.select(conversion.symbol.termRef).ensureApplied
-        elif tree.tpe.widen.isRef(numericCls): tree
+        else if tree.tpe.widen.isRef(numericCls): tree
         else:
             report.warning:
                 em"conversion from {tree.tpe.widen} to {numericCls.typeRef} will always fail at runtime."
             Throw(New(defn.ClassCastExceptionClass.typeRef, Nil)).withSpan(tree.span)
 
     def clsOf(tp: Type)(using Context): Tree =
+        """ A tree that corresponds to `Predef.classOf[$tp]` in source"""
         if ctx.erasedTypes and not tp.isRef(defn.UnitClass): Literal(Constant(TypeErasure.erasure(tp)))
         else: Literal(Constant(tp))
-    """A tree that corresponds to `Predef.classOf[$tp]` in source"""
 
     @tailrec def sameTypes(trees: List[tpd.Tree], trees1: List[tpd.Tree]): Boolean =
         if trees `eq` trees1: True
-        elif trees.isEmpty: trees1.isEmpty
-        elif trees1.isEmpty: trees.isEmpty
+        else if trees.isEmpty: trees1.isEmpty
+        else if trees1.isEmpty: trees.isEmpty
         else: (trees.head.tpe `eq` trees1.head.tpe) and sameTypes(trees.tail, trees1.tail)
 
     def letBindUnless(level: TreeInfo.PurityLevel, tree: Tree)(within: Tree => Tree)(using Context): Tree =
+        """ If `tree`'s purity level is less than `level`, let-bind it so that it gets evaluated
+            only once. I.e. produce a
+
+               { val x = 'tree ;  ~within('x) }
+
+            instead of otherwise
+
+               ~within('tree)
+        """
         if (exprPurity(tree) >= level): within(tree)
         else:
             val vdef = SyntheticValDef(TempResultName.fresh(), tree)
             Block(vdef :: Nil, within(Ident(vdef.namedType)))
-    """If `tree`'s purity level is less than `level`, let-bind it so that it gets evaluated
-only once. I.e. produce a
-
-   { val x = 'tree ;  ~within('x) }
-
-instead of otherwise
-
-   ~within('tree)"""
 
     def evalOnce(tree: Tree)(within: Tree => Tree)(using Context): Tree =
         letBindUnless(TreeInfo.Idempotent, tree)(within)
-    """Let bind `tree` unless `tree` is at least idempotent"""
+    """ Let bind `tree` unless `tree` is at least idempotent"""
 
     def runtimeCall(name: TermName, args: List[Tree])(using Context): Tree =
         Ident(defn.ScalaRuntimeModule.requiredMethod(name).termRef).appliedToTermArgs(args)
 
     object MaybePoly:
-        """An extractor that pulls out type arguments"""
+        """ An extractor that pulls out type arguments"""
         def unapply(tree: Tree): Option[(Tree, List[Tree])] =
             match tree:
             case TypeApply(tree, targs): Some(tree, targs)
@@ -1336,28 +1362,30 @@ instead of otherwise
             if ts.nonEmpty and ts.head.isType: Some(ts) else: `None`
 
     def splitArgs(argss: List[List[Tree]]): (List[Tree], List[List[Tree]]) =
+        """ Split argument clauses into a leading type argument clause if it exists and
+            remaining clauses
+        """
         match argss:
         case TypeArgs(targs) :: argss1: (targs, argss1)
         case _: (Nil, argss)
-    """Split argument clauses into a leading type argument clause if it exists and
-remaining clauses"""
 
     def joinArgs(targs: List[Tree], argss: List[List[Tree]]): List[List[Tree]] =
         if targs.isEmpty: argss else: targs :: argss
 
     private val InlinedCalls = Property.Key[List[Tree]]()
-    """A key to be used in a context property that tracks enclosing inlined calls"""
+    """ A key to be used in a context property that tracks enclosing inlined calls"""
 
     private val InlinedTrees = Property.Key[Counter]()
-    """A key to be used in a context property that tracks the number of inlined trees"""
+    """ A key to be used in a context property that tracks the number of inlined trees"""
 
     class Counter:
         var count: Int := 0
 
     override def inlineContext(tree: Inlined)(using Context): Context =
-        """Record an enclosing inlined call.
-EmptyTree calls (for parameters) cancel the next-enclosing call in the list instead of being added to it.
-We assume parameters are never nested inside parameters."""
+        """ Record an enclosing inlined call.
+            EmptyTree calls (for parameters) cancel the next-enclosing call in the list instead of being added to it.
+            We assume parameters are never nested inside parameters.
+        """
         # We assume enclosingInlineds is already normalized, and only process the new call with the head.
         val oldIC = enclosingInlineds
 
@@ -1372,27 +1400,29 @@ We assume parameters are never nested inside parameters."""
         if oldIC.isEmpty: ctx1.setProperty(InlinedTrees, new Counter) else: ctx1
 
     def enclosingInlineds(using Context): List[Tree] = ctx.property(InlinedCalls).getOrElse(Nil)
-    """All enclosing calls that are currently inlined, from innermost to outermost."""
+    """ All enclosing calls that are currently inlined, from innermost to outermost."""
 
     def addInlinedTrees(n: Int)(using Context): Unit = ctx.property(InlinedTrees).foreach(_.count += n)
-    """Record inlined trees"""
+    """ Record inlined trees"""
 
     def reachedInlinedTreesLimit(using Context): Boolean =
+        """ Check if the limit on the number of inlined trees has been reached"""
         match ctx.property(InlinedTrees):
         case Some(c): c.count > ctx.settings.XmaxInlinedTrees.value
         case `None`: False
-    """Check if the limit on the number of inlined trees has been reached"""
 
     def sourceFile(call: Tree)(using Context): SourceFile = call.symbol.source
-    """The source file where the symbol of the `inline` method referred to by `call`
-is defined"""
+    """ The source file where the symbol of the `inline` method referred to by `call`
+        is defined
+    """
 
     def desugarIdent(tree: Ident)(using Context): RefTree =
-        """Desugar identifier into a select node. Return the tree itself if not possible"""
+        """ Desugar identifier into a select node. Return the tree itself if not possible"""
         val qual = desugarIdentPrefix(tree)
         if (qual.isEmpty): tree else: qual.select(tree.symbol)
 
     def desugarIdentPrefix(tree: Ident)(using Context): Tree =
+        """ Recover identifier prefix (e.g. this) if it exists"""
         match tree.tpe:
         case TermRef(prefix: TermRef, _):
             match prefix.info:
@@ -1413,14 +1443,14 @@ is defined"""
                 else: ref(prefix)
         case TermRef(prefix: ThisType, _): This(prefix.cls)
         case _: EmptyTree
-    """Recover identifier prefix (e.g. this) if it exists"""
 
     def importedSymbols(expr: Tree, name: Name)(using Context): List[Symbol] =
         """The symbols that are imported with `expr.name`
 
-@param expr The base of the import statement
-@param name The name that is being imported.
-@return All the symbols that would be imported with `expr.name`."""
+           @param expr The base of the import statement
+           @param name The name that is being imported.
+           @return All the symbols that would be imported with `expr.name`.
+        """
         def lookup(name: Name): Symbol = expr.tpe.member(name).symbol
 
         val symbols =
@@ -1434,19 +1464,21 @@ is defined"""
         symbols.map(_.sourceSymbol).filter(_.exists).distinct
 
     def importedSymbols(imp: ImportOrExport, selectorPredicate: untpd.ImportSelector => Boolean = util.common.alwaysTrue)(using Context): List[Symbol] =
+        """All the symbols that are imported by the first selector of `imp` that matches
+           `selectorPredicate`.
+
+           @param imp The import statement to analyze
+           @param selectorPredicate A test to find the selector to use.
+           @return The symbols imported.
+        """
         match imp.selectors.find(selectorPredicate):
         case Some(sel): importedSymbols(imp.expr, sel.name)
         case _: Nil
-    """All the symbols that are imported by the first selector of `imp` that matches
-`selectorPredicate`.
-
-@param imp The import statement to analyze
-@param selectorPredicate A test to find the selector to use.
-@return The symbols imported."""
 
     def importSelections(imp: Import)(using Context): List[Select] =
         """The list of select trees that resolve to the same symbols as the ones that are imported
-by `imp`."""
+           by `imp`.
+        """
         def imported(sym: Symbol, id: untpd.Ident, rename: Option[untpd.Ident]): List[Select] =
             # Give a zero-extent position to the qualifier to prevent it from being included several
             # times in results in the language server.
@@ -1473,10 +1505,10 @@ by `imp`."""
                 importedSymbols(imp.expr, sel.name).flatMap(sym => imported(sym, sel.imported, renamedOpt))
 
     def tupleTree(elems: List[Tree])(using Context): Tree =
-        """Creates the tuple containing the given elements"""
+        """ Creates the tuple containing the given elements"""
         val arity = elems.length
         if arity == 0: ref(defn.EmptyTupleModule)
-        elif arity <= Definitions.MaxTupleArity:
+        else if arity <= Definitions.MaxTupleArity:
             # TupleN[elem1Tpe, ...](elem1, ...)
             ref(defn.TupleType(arity).nn.typeSymbol.companionModule).select(nme.apply).appliedToTypes(elems.map(_.tpe.widenIfUnstable)).appliedToArgs:
                 elems
@@ -1486,7 +1518,7 @@ by `imp`."""
                 defn.tupleType(elems.map(elem => elem.tpe.widenIfUnstable))
 
     def tupleTypeTree(elems: List[Tree])(using Context): Tree =
-        """Creates the tuple type tree representation of the type trees in `ts`"""
+        """ Creates the tuple type tree representation of the type trees in `ts`"""
         val arity = elems.length
         if arity <= Definitions.MaxTupleArity:
             val tupleTp = defn.TupleType(arity)
@@ -1494,17 +1526,17 @@ by `imp`."""
         else: nestedPairsTypeTree(elems)
 
     def nestedPairsTypeTree(ts: List[Tree])(using Context): Tree =
+        """ Creates the nested pairs type tree representation of the type trees in `ts`"""
         ts.foldRight[Tree](TypeTree(defn.EmptyTupleModule.termRef)): (x, acc) =>
             AppliedTypeTree(TypeTree(defn.PairClass.typeRef), x :: acc :: Nil)
-    """Creates the nested pairs type tree representation of the type trees in `ts`"""
 
     def hkNestedPairsTypeTree(ts: List[Tree])(using Context): Tree =
+        """ Creates the nested higher-kinded pairs type tree representation of the type trees in `ts`"""
         ts.foldRight[Tree](TypeTree(defn.QuoteMatching_KNil.typeRef)): (x, acc) =>
             AppliedTypeTree(TypeTree(defn.QuoteMatching_KCons.typeRef), x :: acc :: Nil)
-    """Creates the nested higher-kinded pairs type tree representation of the type trees in `ts`"""
 
     private def focusPositions(tree: Tree)(using Context): Tree =
-        """Replaces all positions in `tree` with zero-extent positions"""
+        """ Replaces all positions in `tree` with zero-extent positions"""
         val transformer =
             new tpd.TreeMap:
                 override def transform(tree: Tree)(using Context): Tree =
@@ -1514,22 +1546,24 @@ by `imp`."""
 
     def repeated(trees: List[Tree], tpt: Tree)(using Context): Tree =
         ctx.typeAssigner.arrayToRepeated(JavaSeqLiteral(trees, tpt))
-    """Convert a list of trees to a vararg-compatible tree.
-Used to make arguments for methods that accept varargs."""
+    """ Convert a list of trees to a vararg-compatible tree.
+        Used to make arguments for methods that accept varargs.
+    """
 
     def repeatedSeq(trees: List[Tree], tpt: Tree)(using Context): Tree =
         ctx.typeAssigner.seqToRepeated(SeqLiteral(trees, tpt))
-    """Convert a list of trees to a vararg-compatible tree represented as SeqLiteral."""
+    """ Convert a list of trees to a vararg-compatible tree represented as SeqLiteral."""
 
     def mkList(trees: List[Tree], tpt: Tree)(using Context): Tree =
         ref(defn.ListModule).select(nme.apply).appliedToTypeTree(tpt).appliedToVarargs(trees, tpt)
-    """Create a tree representing a list containing all
-the elements of the argument list. A "list of tree to
-tree of list" conversion.
+    """ Create a tree representing a list containing all
+        the elements of the argument list. A "list of tree to
+        tree of list" conversion.
 
-@param trees  the elements the list represented by
-              the resulting tree should contain.
-@param tpt    the type of the elements of the resulting list."""
+        @param trees  the elements the list represented by
+                      the resulting tree should contain.
+        @param tpt    the type of the elements of the resulting list.
+    """
 
     #[protected]# def FunProto(args: List[Tree], resType: Type)(using Context) =
         ProtoTypes.FunProtoTyped(args, resType)(ctx.typer, ApplyKind.Regular)

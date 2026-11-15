@@ -20,11 +20,12 @@ object Constructors:
     val description: String = "collect initialization code in primary constructors"
 
 class Constructors extends MiniPhase, IdentityDenotTransformer:
-    """This transform
-- moves initializers from body to constructor.
-- makes all supercalls explicit
-- also moves private fields that are accessed only from constructor
-  into the constructor if possible."""
+    """ This transform
+         - moves initializers from body to constructor.
+         - makes all supercalls explicit
+         - also moves private fields that are accessed only from constructor
+           into the constructor if possible.
+    """
     private val thisPhase: {self} = self
     from tpd import *
     override def phaseName: String = Constructors.name
@@ -40,10 +41,10 @@ class Constructors extends MiniPhase, IdentityDenotTransformer:
     # to more symbols being retained as parameters. Test case in run/capturing.scala.
 
     private val retainedPrivateVals = mutable.Set.empty[Symbol]
-    """The private vals that are known to be retained as class fields"""
+    """ The private vals that are known to be retained as class fields"""
 
     private val seenPrivateVals = mutable.Set.empty[Symbol]
-    """The private vals whose definition comes before the current focus"""
+    """ The private vals whose definition comes before the current focus"""
 
     # Collect all private parameter accessors and value definitions that need
     # to be retained. There are several reasons why a parameter accessor or
@@ -93,9 +94,10 @@ class Constructors extends MiniPhase, IdentityDenotTransformer:
         tree
 
     override def checkPostCondition(tree: tpd.Tree)(using Context): Unit =
-        """All initializers for non-lazy fields should be moved into constructor.
-All non-abstract methods should be implemented (this is assured for constructors
-in this phase and for other methods in memoize)."""
+        """ All initializers for non-lazy fields should be moved into constructor.
+            All non-abstract methods should be implemented (this is assured for constructors
+            in this phase and for other methods in memoize).
+        """
         def emptyRhsOK(sym: Symbol) =
             sym.isOneOf(DeferredOrLazy) or sym.isConstructor and sym.owner.isAllOf(NoInitsTrait)
 
@@ -107,13 +109,15 @@ in this phase and for other methods in memoize)."""
         case _: ()
 
     private def noDirectRefsFrom(tree: Tree)(using Context) = tree.isDef and tree.symbol.isClass
-    """@return true  if after ExplicitOuter, all references from this tree go via an
-outer link, so no parameter accessors need to be rewired to parameters"""
+    """ @return true  if after ExplicitOuter, all references from this tree go via an
+                      outer link, so no parameter accessors need to be rewired to parameters
+    """
 
     private def mightBeDropped(sym: Symbol)(using Context) =
         sym.`is`(Private, butNot = MethodOrLazy) and not sym.isAllOf(MutableParamAccessor)
-    """Class members that can be eliminated if referenced only from their own
-constructor."""
+    """ Class members that can be eliminated if referenced only from their own
+        constructor.
+    """
 
     private val MutableParamAccessor = Mutable | ParamAccessor
 
@@ -177,6 +181,7 @@ constructor."""
         val clsStats = new mutable.ListBuffer[Tree]
 
         def mapOuter(outerParam: Symbol) =
+            """ Map outer getters $outer and outer accessors $A$B$$$outer to the given outer parameter."""
             new TreeMap:
                 override def transform(tree: Tree)(using Context) =
                     match tree:
@@ -187,7 +192,6 @@ constructor."""
                     case (tree: RefTree) if tree.symbol.`is`(ParamAccessor) and tree.symbol.name == nme.OUTER:
                         ref(outerParam)
                     case _: super.transform(tree)
-        """Map outer getters $outer and outer accessors $A$B$$$outer to the given outer parameter."""
 
         val dropped = mutable.Set.empty[Symbol]
 
@@ -203,7 +207,7 @@ constructor."""
                         if (not stat.rhs.isEmpty and not isWildcardArg(stat.rhs)):
                             constrStats += Assign(ref(sym), intoConstr(stat.rhs, sym)).withSpan(stat.span)
                         clsStats += cpy.ValDef(stat)(rhs = EmptyTree)
-                    elif (not stat.rhs.isEmpty):
+                    else if (not stat.rhs.isEmpty):
                         dropped += sym
                         sym.copySymDenotation(initFlags = sym.flags &~ Private, owner = constr.symbol).installAfter:
                             thisPhase
@@ -217,7 +221,7 @@ constructor."""
                         else:
                             constrStats += intoConstr(stat.rhs, sym)
                             clsStats += cpy.DefDef(stat)(rhs = Literal(sym.constExprFinalValConstantType.value).withSpan(stat.span))
-                    elif not sym.owner.`is`(Trait): clsStats += stat
+                    else if not sym.owner.`is`(Trait): clsStats += stat
                     else:
                         if not stat.rhs.isEmpty and not isWildcardArg(stat.rhs):
                             #[ !!! Work around #9390
@@ -248,10 +252,11 @@ constructor."""
             case Nil: ()
 
         def checkNoFieldClashes() =
-            """Check that we do not have both a private field with name `x` and a private field
-with name `FieldName(x)`. These will map to the same JVM name and therefore cause
-a duplicate field error. If that case arises (as in i13862.scala), use an explicit
-name `x$field` instead of `FieldName(x)."""
+            """ Check that we do not have both a private field with name `x` and a private field
+                with name `FieldName(x)`. These will map to the same JVM name and therefore cause
+                a duplicate field error. If that case arises (as in i13862.scala), use an explicit
+                name `x$field` instead of `FieldName(x).
+            """
             val fieldNames = mutable.Set.empty[Name]
             for case (field: ValDef) in clsStats:
                 match field.symbol.name:
@@ -270,12 +275,12 @@ name `x$field` instead of `FieldName(x)."""
 
         # The initializers for the retained accessors */
         val copyParams =
-            accessors `flatMap` locally:
+            accessors `flatMap` local:
                 acc =>
                     if (not isRetained(acc)):
                         dropped += acc
                         Nil
-                    elif (not isRetained(acc.field)):
+                    else if (not isRetained(acc.field)):
                         # It may happen for unit fields, tests/run/i6987.scala
                         dropped += acc.field
                         Nil

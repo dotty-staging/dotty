@@ -29,18 +29,20 @@ from Capabilities import *
 
 class PlainPrinter(_ctx: Context) extends Printer:
     def printerContext: Context = _ctx.addMode(Mode.Printing)
-    """The context of all public methods in Printer and subclasses.
-Overridden in RefinedPrinter."""
+    """ The context of all public methods in Printer and subclasses.
+        Overridden in RefinedPrinter.
+    """
 
     #[protected]# witness def _anonymous_[DummyToEnforceDef]: Context = printerContext
     #[protected]# def printDebug = ctx.settings.YprintDebug.value
 
     #[protected]# def ccVerbose = ctx.settings.YccVerbose.value
-    """Print local roots as <any hiding ...>"""
+    """ Print local roots as <any hiding ...>"""
 
     private var elideCapabilityCaps := False
-    """Elide redundant ^ and ^{any.rd} when printing instances of Capability
-classes. Gets set when singletons are printed as `(x: T)` to reduce verbosity."""
+    """ Elide redundant ^ and ^{any.rd} when printing instances of Capability
+        classes. Gets set when singletons are printed as `(x: T)` to reduce verbosity.
+    """
 
     private var openRecs: List[RecType] := Nil
     #[protected]# def maxToTextRecursions: Int = 100
@@ -56,7 +58,7 @@ classes. Gets set when singletons are printed as `(x: T)` to reduce verbosity.""
     witness val stringToText: Conversion[String, Text] = Str(_)
 
     #[protected]# def homogenizedView: Boolean = ctx.settings.YtestPickler.value
-    """If true, tweak output so it is the same before and after pickling"""
+    """ If true, tweak output so it is the same before and after pickling"""
 
     #[protected]# def debugPos: Boolean = ctx.settings.YdebugPos.value
 
@@ -74,7 +76,7 @@ classes. Gets set when singletons are printed as `(x: T)` to reduce verbosity.""
             case (tp: LazyRef): homogenize(tp.ref)
             case AppliedType(tycon, args) as tp:
                 if (defn.isCompiletimeAppliedType(tycon.typeSymbol)): tp.tryCompiletimeConstantFold
-                elif not tycon.typeSymbol.isOpaqueAlias: tycon.dealias.appliedTo(args)
+                else if not tycon.typeSymbol.isOpaqueAlias: tycon.dealias.appliedTo(args)
                 else: tp
             case (tp: NamedType): tp.reduceProjection
             case _: tp
@@ -93,11 +95,12 @@ classes. Gets set when singletons are printed as `(x: T)` to reduce verbosity.""
 
     #[protected]# def hasMeaninglessName(sym: Symbol): Boolean =  # x$1  # this  # package
         (sym.`is`(Param) and sym.owner.isSetter or sym.isClassConstructor or (sym.name == nme.PACKAGE))
-    """If the name of the symbol's owner should be used when you care about
-seeing an interesting name: in such cases this symbol is e.g. a method
-parameter with a synthetic name, a constructor named "this", an object
-"package", etc.  The kind string, if non-empty, will be phrased relative
-to the name of the owner."""
+    """ If the name of the symbol's owner should be used when you care about
+        seeing an interesting name: in such cases this symbol is e.g. a method
+        parameter with a synthetic name, a constructor named "this", an object
+        "package", etc.  The kind string, if non-empty, will be phrased relative
+        to the name of the owner.
+    """
 
     def nameString(name: Name): String =
         if (name `eq` tpnme.FromJavaObject) and not printDebug: nameString(tpnme.Object) else: name.toString
@@ -105,11 +108,12 @@ to the name of the owner."""
     def toText(name: Name): Text = Str(nameString(name))
 
     #[protected]# def refinementNameString(tp: RefinedType): String = nameString(tp.refinedName)
-    """String representation of a name used in a refinement
-In refined printing this undoes type parameter expansion"""
+    """ String representation of a name used in a refinement
+        In refined printing this undoes type parameter expansion
+    """
 
     def toTextRefinement(rt: RefinedType): Text =
-        """String representation of a refinement"""
+        """ String representation of a refinement"""
         val keyword =
             match rt.refinedInfo:
             case (_: ExprType) | (_: MethodOrPoly): "def "
@@ -126,26 +130,28 @@ In refined printing this undoes type parameter expansion"""
 
     #[protected]# def argsText(args: List[Type]): Text =
         atPrec(GlobalPrec)(Text(args.map(argText(_)), ", "))
-    """Pretty-print comma-separated type arguments for a constructor to be inserted among parentheses or brackets
-(hence with `GlobalPrec` precedence)."""
+    """ Pretty-print comma-separated type arguments for a constructor to be inserted among parentheses or brackets
+       (hence with `GlobalPrec` precedence).
+    """
 
     private def refinementChain(tp: Type): List[Type] =
-        tp :: locally:
-            match tp:
+        """ The longest sequence of refinement types, starting at given type
+            and following parents.
+        """
+        tp :: tp.matchWith:
             case (tp: RefinedType): refinementChain(tp.parent.stripTypeVar)
             case _: Nil
-    """The longest sequence of refinement types, starting at given type
-and following parents."""
 
     private lazy val printWithoutPrefix: Set[Symbol] =
         (defn.ScalaPredefModule.termRef.typeAliasMembers ++ defn.ScalaPackageObject.termRef.typeAliasMembers).map(_.info.classSymbol).toSet + defn.ObjectClass + defn.FromJavaObjectSymbol
-    """Direct references to these symbols are printed without their prefix for convenience.
-They are either aliased in scala.Predef or in the scala package object, as well as `Object`"""
+    """ Direct references to these symbols are printed without their prefix for convenience.
+        They are either aliased in scala.Predef or in the scala package object, as well as `Object`
+    """
 
     def toTextCaptureSet(cs: CaptureSet): Text =  #HiddenSets can be cyclic
         if printDebug and ctx.settings.YccDebug.value and not cs.isConst and not cs.isInstanceOf[CaptureSet.HiddenSet]:
             cs.toString
-        elif cs == CaptureSet.Fluid: "<fluid>"
+        else if cs == CaptureSet.Fluid: "<fluid>"
         else:
             val idTxt = Str(s"#{cs.asVar.id}").provided(showUniqueIds and not cs.isConst)
 
@@ -185,10 +191,11 @@ They are either aliased in scala.Predef or in the scala package object, as well 
         case (refs: List[Type]): toTextRetainedElems(refs)
 
     #[protected]# def toTextCapturing(parent: Type, refs: GeneralCaptureSet, boxText: Text): Text =
+        """ Print capturing type, overridden in RefinedPrinter to account for
+            capturing function types.
+        """
         changePrec(InfixPrec):
             boxText ~ toTextLocal(parent) ~ "^" ~ toTextGeneralCaptureSet(refs).provided(not isElidableUniversal(refs) or ccVerbose)
-    """Print capturing type, overridden in RefinedPrinter to account for
-capturing function types."""
 
     def toText(tp: Type): Text =
         controlled:
@@ -285,7 +292,7 @@ capturing function types."""
                         else: TypeBounds.empty
 
                     if (bounds.isTypeAlias): toTextCaret(bounds.lo)
-                    elif (ctx.settings.YshowVarBounds.value): "(" ~ toText(tp.origin) ~ "?" ~ toText(bounds) ~ ")"
+                    else if (ctx.settings.YshowVarBounds.value): "(" ~ toText(tp.origin) ~ "?" ~ toText(bounds) ~ ")"
                     else: toText(tp.origin)
             case (tp: LazyRef):
                 def refTxt =
@@ -307,8 +314,9 @@ capturing function types."""
 
     #[protected]# def specialAnnotText(sym: ClassSymbol, tp: Type): Text =
         Str(s"@{sym.name} ").provided(tp.hasAnnotation(sym))
-    """Print the annotation that are meant to be on the parameter symbol but was moved
-to parameter types. Examples are `@use` and `@consume`."""
+    """ Print the annotation that are meant to be on the parameter symbol but was moved
+       to parameter types. Examples are `@use` and `@consume`.
+    """
 
     def paramsText(lam: LambdaType): Text =
         def paramText(ref: ParamRef) =
@@ -323,22 +331,23 @@ to parameter types. Examples are `@use` and `@consume`."""
         ParamRefNameString(param.binder.paramNames(param.paramNum))
 
     #[protected]# def simpleNameString(sym: Symbol): String = nameString(sym.name)
-    """The name of the symbol without a unique id."""
+    """ The name of the symbol without a unique id."""
 
     #[protected]# def hashStr(tp: Type): String = if showUniqueIds: "#" + tp.hashCode else: ""
-    """If -uniqid is set, the hashcode of the type, after a #"""
+    """ If -uniqid is set, the hashcode of the type, after a #"""
 
     #[protected]# def idString(sym: Symbol): String =
         (if (showUniqueIds or Printer.debugPrintUnique): "#" + sym.id else: "") + (if showNestingLevel: "%" + sym.nestingLevel else: "")
-    """A string to append to a symbol composed of:
-- if -uniqid is set, its unique id after a #.
-- if -Yprint-level, its nesting level after a %."""
+    """ A string to append to a symbol composed of:
+        - if -uniqid is set, its unique id after a #.
+        - if -Yprint-level, its nesting level after a %.
+    """
 
     def nameString(sym: Symbol): String = simpleNameString(sym) + idString(sym)  # + "<" + (if (sym.exists) sym.owner else "") + ">"
 
     def fullNameString(sym: Symbol): String =
         if (sym `eq` defn.FromJavaObjectSymbol) and not printDebug: fullNameString(defn.ObjectClass)
-        elif sym.isRoot or sym == NoSymbol or sym.owner.isEffectiveRoot: nameString(sym)
+        else if sym.isRoot or sym == NoSymbol or sym.owner.isEffectiveRoot: nameString(sym)
         else: fullNameString(fullNameOwner(sym)) + "." + nameString(sym)
 
     #[protected]# def fullNameOwner(sym: Symbol): Symbol = sym.effectiveOwner.enclosingClass
@@ -353,6 +362,7 @@ to parameter types. Examples are `@use` and `@consume`."""
         if (sym.exists): nameString(sym) else: nameString(tp.name)
 
     def toTextRef(tp: SingletonType): Text =
+        """ The string representation of this type used as a prefix"""
         controlled:
             match tp:
             case (tp: TermRef): toTextPrefixOf(tp) ~ selectionString(tp)
@@ -367,9 +377,8 @@ to parameter types. Examples are `@use` and `@consume`."""
             case (tp: SkolemType):
                 def reprStr = toText(tp.repr) ~ hashStr(tp)
                 if homogenizedView: toText(tp.info)
-                elif ctx.settings.XprintTypes.value: "<" ~ reprStr ~ ":" ~ toText(tp.info) ~ ">"
+                else if ctx.settings.XprintTypes.value: "<" ~ reprStr ~ ":" ~ toText(tp.info) ~ ">"
                 else: reprStr
-    """The string representation of this type used as a prefix"""
 
     def toTextCapability(c: Capability): Text =
         match c:
@@ -427,6 +436,7 @@ to parameter types. Examples are `@use` and `@consume`."""
         defn.unqualifiedOwnerTypes.exists(_.symbol == sym) or isEmptyPrefix(sym)
 
     def toTextPrefixOf(tp: NamedType): Text =
+        """ The string representation of type prefix, including separator"""
         controlled:
             match homogenize(tp.prefix):
             case NoPrefix: ""
@@ -436,23 +446,23 @@ to parameter types. Examples are `@use` and `@consume`."""
                 # Use "#" for Scala type projections (e.g., Outer#Inner)
                 val separator = if (isJavaNestedClass(tp)): "." else: "#"
                 trimPrefix(toTextLocal(prefix)) ~ separator
-    """The string representation of type prefix, including separator"""
 
     #[protected]# def isEmptyPrefix(sym: Symbol): Boolean =
         sym.isEffectiveRoot or sym.isAnonymousClass or sym.name.isReplWrapperName
 
     #[protected]# def isJavaNestedClass(tp: NamedType)(using Context): Boolean =
-        """Check if tp represents a Java nested class that should use "." separator."""
+        """ Check if tp represents a Java nested class that should use "." separator."""
         val sym = tp.symbol
         sym.exists and sym.`is`(JavaDefined) and sym.isClass and sym.owner.exists and sym.owner.`is`(JavaDefined)
         and sym.owner.isClass
 
     #[protected]# def toTextRHS(optType: Option[Type]): Text =
+        """ String representation of a definition's type following its name,
+            if symbol is completed, ": ?" otherwise.
+        """
         match optType:
         case Some(tp): toTextRHS(tp)
         case `None`: ": ?"
-    """String representation of a definition's type following its name,
-if symbol is completed, ": ?" otherwise."""
 
     #[protected]# def decomposeLambdas(bounds: TypeBounds): (Text, TypeBounds) =
         def decompose(tp: Type): (Text, Type) =
@@ -479,15 +489,16 @@ if symbol is completed, ": ?" otherwise."""
     end decomposeLambdas
 
     private def isCaptureVarBounds(lo: Type, hi: Type): Boolean =
+        """ Is this a capture variable's bounds? i.e. lo and hi are both CapSet-based."""
         lo.derivesFromCapSet and:
             match hi:
             case CapturingType(parent, _): parent.derivesFromCapSet
             case hi: hi.derivesFromCapSet
-    """Is this a capture variable's bounds? i.e. lo and hi are both CapSet-based."""
 
     private def toTextCaptureVarBounds(lo: Type, hi: Type): Text =
-        """Print capture variable bounds using `^` syntax.
-Plain CapSet lower bound, empty lower bound, and universal upper bound are elided."""
+        """ Print capture variable bounds using `^` syntax.
+            Plain CapSet lower bound, empty lower bound, and universal upper bound are elided.
+        """
         val loText =
             match lo:
             case CapturingType(_, refs: CaptureSet) if refs.elems.isEmpty and not ccVerbose: Text()  # empty lower bound
@@ -503,6 +514,7 @@ Plain CapSet lower bound, empty lower bound, and universal upper bound are elide
         Str("^") ~ loText ~ hiText
 
     #[protected]# def toTextRHS(tp: Type, isParameter: Boolean = False): Text =
+        """ String representation of a definition's type following its name"""
         controlled:
             match homogenize(tp):
             case (tp: TypeBounds):
@@ -541,7 +553,6 @@ Plain CapSet lower bound, empty lower bound, and universal upper bound are elide
             case (tp: PolyType):
                 "[" ~ paramsText(tp) ~ "]" ~ (Str(": ") `provided` (not tp.resultType.isInstanceOf[MethodOrPoly])) ~ toTextGlobal(tp.resultType)
             case tp: ": " ~ toTextGlobal(tp)
-    """String representation of a definition's type following its name"""
 
     #[protected]# def toTextParents(parents: List[Type]): Text =
         Text(parents.map(toTextLocal), " with ")
@@ -550,41 +561,41 @@ Plain CapSet lower bound, empty lower bound, and universal upper bound are elide
     #[protected]# def treatAsTypeArg(sym: Symbol): Boolean = False
 
     def kindString(sym: Symbol): String =
-        """String representation of symbol's kind."""
+        """ String representation of symbol's kind."""
         val flags = sym.flagsUNSAFE
         if (flags.`is`(PackageClass)): "package class"
-        elif (flags.`is`(PackageVal)): "package"
-        elif (sym.isPackageObject): if (sym.isClass): "package object class" else: "package object"
-        elif (sym.isAnonymousClass): "anonymous class"
-        elif (flags.`is`(ModuleClass)): "object class"
-        elif (flags.`is`(ModuleVal)): "object"
-        elif (flags.`is`(Trait)): "trait"
-        elif (sym.isClass): "class"
-        elif (sym.isType): "type"
-        elif (sym.isGetter): "getter"
-        elif (sym.isSetter): "setter"
-        elif sym.`is`(Param): "parameter"
-        elif sym.`is`(Given): "given instance"
-        elif (flags.`is`(Lazy)): "lazy value"
-        elif (sym.isMutableVar): "variable"
-        elif (sym.isClassConstructor and sym.isPrimaryConstructor): "primary constructor"
-        elif (sym.isClassConstructor): "constructor"
-        elif (sym.`is`(Method)): "method"
-        elif (sym.isTerm): "value"
+        else if (flags.`is`(PackageVal)): "package"
+        else if (sym.isPackageObject): if (sym.isClass): "package object class" else: "package object"
+        else if (sym.isAnonymousClass): "anonymous class"
+        else if (flags.`is`(ModuleClass)): "object class"
+        else if (flags.`is`(ModuleVal)): "object"
+        else if (flags.`is`(Trait)): "trait"
+        else if (sym.isClass): "class"
+        else if (sym.isType): "type"
+        else if (sym.isGetter): "getter"
+        else if (sym.isSetter): "setter"
+        else if sym.`is`(Param): "parameter"
+        else if sym.`is`(Given): "given instance"
+        else if (flags.`is`(Lazy)): "lazy value"
+        else if (sym.isMutableVar): "variable"
+        else if (sym.isClassConstructor and sym.isPrimaryConstructor): "primary constructor"
+        else if (sym.isClassConstructor): "constructor"
+        else if (sym.`is`(Method)): "method"
+        else if (sym.isTerm): "value"
         else: ""
 
     #[protected]# def keyString(sym: Symbol): String =
-        """String representation of symbol's definition keyword"""
+        """ String representation of symbol's definition keyword"""
         val flags = sym.flagsUNSAFE
         if (flags.isAllOf(JavaInterface)): "interface"
-        elif (flags.`is`(Trait)): "trait"
-        elif (flags.`is`(Module)): "object"
-        elif (sym.isClass): "class"
-        elif (sym.isType): "type"
-        elif (sym.isMutableVarOrAccessor): "var"
-        elif (flags.`is`(Package)): "package"
-        elif (sym.`is`(Method)): "def"
-        elif (sym.isTerm and not flags.`is`(Param)): "val"
+        else if (flags.`is`(Trait)): "trait"
+        else if (flags.`is`(Module)): "object"
+        else if (sym.isClass): "class"
+        else if (sym.isType): "type"
+        else if (sym.isMutableVarOrAccessor): "var"
+        else if (flags.`is`(Package)): "package"
+        else if (sym.`is`(Method)): "def"
+        else if (sym.isTerm and not flags.`is`(Param)): "val"
         else: ""
 
     #[protected]# def privateWithinString(sym: Symbol): String =
@@ -593,7 +604,7 @@ Plain CapSet lower bound, empty lower bound, and universal upper bound are elide
         else: ""
 
     #[protected]# def toTextFlags(sym: Symbol): Text = toTextFlags(sym, sym.flagsUNSAFE)
-    """String representation of symbol's flags"""
+    """ String representation of symbol's flags"""
 
     #[protected]# def toTextFlags(sym: Symbol, flags: FlagSet): Text =
         Text(flags.flagStrings(privateWithinString(sym)).map(flag => stringToText(keywordStr(flag))), " ")
@@ -606,11 +617,11 @@ Plain CapSet lower bound, empty lower bound, and universal upper bound are elide
         (toTextFlags(sym) ~~ keyString(sym) ~~ (varianceSign(sym.variance) ~ nameString(sym)) ~ toTextRHS(info)).close
 
     def toText(sym: Symbol): Text =
-        locally:
-            kindString(sym) ~~ locally:
+        local:
+            kindString(sym) ~~ local:
                 if (sym.isAnonymousClass): toTextParents(sym.info.parents) ~~ "{...}"
-                elif (hasMeaninglessName(sym) and not printDebug): simpleNameString(sym.owner) + idString(sym)
-                elif sym.`is`(Package): fullNameString(sym)
+                else if (hasMeaninglessName(sym) and not printDebug): simpleNameString(sym.owner) + idString(sym)
+                else if sym.`is`(Package): fullNameString(sym)
                 else: nameString(sym)
         .close
 
@@ -624,7 +635,7 @@ Plain CapSet lower bound, empty lower bound, and universal upper bound are elide
 
     def extendedLocationText(sym: Symbol): Text =
         if (not sym.exists): ""
-        elif isEmptyPrefix(sym.owner): " in the empty package"
+        else if isEmptyPrefix(sym.owner): " in the empty package"
         else:
             def recur(ownr: Symbol, innerLocation: String): Text =
                 def nextOuter(innerKind: String): Text =
@@ -637,10 +648,10 @@ Plain CapSet lower bound, empty lower bound, and universal upper bound are elide
                     innerLocation ~ " " ~ where ~ " " ~ toText(ownr)
 
                 if (ownr.isAnonymousClass): nextOuter("class")
-                elif (ownr.isAnonymousFunction): nextOuter("function")
-                elif (isEmptyPrefix(ownr)): ""
-                elif (ownr.isLocalDummy): showLocation(ownr.owner, "locally defined in")
-                elif (ownr.isTerm and not ownr.isOneOf(Module | Method)):
+                else if (ownr.isAnonymousFunction): nextOuter("function")
+                else if (isEmptyPrefix(ownr)): ""
+                else if (ownr.isLocalDummy): showLocation(ownr.owner, "locally defined in")
+                else if (ownr.isTerm and not ownr.isOneOf(Module | Method)):
                     showLocation(ownr, "in the initializer of")
                 else: showLocation(ownr, "in")
 
@@ -659,8 +670,9 @@ Plain CapSet lower bound, empty lower bound, and universal upper bound are elide
         case _: literalText(String.valueOf(const.value))
 
     override def annotText(annot: Annotation): Text = annotText(annot.symbol)
-    """Usual target for `Annotation#toText`, overridden in RefinedPrinter, which also
-looks at trees."""
+    """ Usual target for `Annotation#toText`, overridden in RefinedPrinter, which also
+        looks at trees.
+    """
 
     #[protected]# def annotText(sym: Symbol): Text = s"@{sym.name}"
     def toText(annot: Annotation): Text = annot.toText(self)
@@ -673,7 +685,7 @@ looks at trees."""
     def toText(sc: Scope): Text = ("Scope{" ~ dclsText(sc.toList) ~ "}").close
 
     def toText[T <: Untyped](tree: Tree[T]): Text =
-        locally:
+        local:
             def toTextElem(elem: Any): Text =
                 match elem:
                 case (elem: Showable): elem.toText(self)
@@ -691,7 +703,7 @@ looks at trees."""
 
     def toText(pos: SourcePosition): Text =
         if (not pos.exists): "<no position>"
-        elif (pos.source.exists): s"{pos.source.name}:{pos.line + 1}"
+        else if (pos.source.exists): s"{pos.source.name}:{pos.line + 1}"
         else: s"(no source file, offset = {pos.span.point})"
 
     def toText(cand: Candidate): Text =
@@ -736,14 +748,14 @@ looks at trees."""
             val constrainedText = " constrained types: " ~ Text(c.domainLambdas.map(toText), ", ")
 
             val boundsText =
-                " bounds: " ~ locally:
+                " bounds: " ~ local:
                     val assocs =
                         [(" " * indent) ~ toText(param) ~ entryText(c.entry(param)) for param in c.domainParams]
 
                     Text(assocs, "\n")
 
             val orderingText =
-                " ordering: " ~ locally:
+                " ordering: " ~ local:
                     val deps =
                         [(" " * indent) ~ toText(param) ~ " <: " ~ Text(ups.map(toText), ", ") for param in c.domainParams for ups = c.minUpper(param) if ups.nonEmpty]
 

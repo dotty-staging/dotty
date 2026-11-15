@@ -40,24 +40,29 @@ import dotty.tools.dotc.core.NameKinds.DefaultGetterName
 import dotty.tools.dotc.core.Phases.Phase
 
 object Inlines:
-    """Support for querying inlineable methods and for inlining calls to such methods"""
+    """ Support for querying inlineable methods and for inlining calls to such methods"""
     from tpd import *
 
     private[dotc] val TransparentInlinedCall: Property.Key[String] = new Property.Key
-    """Method name of the transparent inline call.
+    """ Method name of the transparent inline call.
 
-Used for reporting type errors on the expansion, to add a note that
-precise type isn't available in transparent inline call inside an inline method."""
+        Used for reporting type errors on the expansion, to add a note that
+        precise type isn't available in transparent inline call inside an inline method.
+    """
 
-    private[dotc] class MissingInlineInfo extends Exception:
-        """An exception signalling that an inline info cannot be computed due to a
-cyclic reference. i14772.scala shows a case where this happens."""
+    private[dotc] class MissingInlineInfo extends Exception
+    """ An exception signalling that an inline info cannot be computed due to a
+        cyclic reference. i14772.scala shows a case where this happens.
+    """
 
     def hasBodyToInline(sym: SymDenotation)(using Context): Boolean =
         (sym.isInlineMethod or sym.isInlineTrait) and sym.hasAnnotation(defn.BodyAnnot)
-    """`sym` is an inline method with a known body to inline."""
+    """ `sym` is an inline method with a known body to inline."""
 
     def bodyToInline(sym: SymDenotation)(using Context): Tree =
+        """ The body to inline for method `sym`, or `EmptyTree` if none exists.
+            @pre  hasBodyToInline(sym)
+        """
         if hasBodyToInline(sym):
             sym.getAnnotation(defn.BodyAnnot).get.tree.tap: body =>
                 for annot in sym.getAnnotation(defn.NowarnAnnot):
@@ -65,8 +70,6 @@ cyclic reference. i14772.scala shows a case where this happens."""
                     val conf = annot.argumentConstantString(0).getOrElse("")
                     ctx.run.nn.suppressions.registerNowarn(annot.tree.sourcePos, body.span)(conf, argPos)
         else: EmptyTree
-    """The body to inline for method `sym`, or `EmptyTree` if none exists.
-@pre  hasBodyToInline(sym)"""
 
     def defsToInline(traitSym: SymDenotation)(using Context): List[Tree] =
         match bodyToInline(traitSym):
@@ -74,21 +77,21 @@ cyclic reference. i14772.scala shows a case where this happens."""
         case _: Nil
 
     def inInlineMethod(using Context): Boolean = ctx.owner.ownersIterator.exists(_.isInlineMethod)
-    """Are we in an inline method body?"""
+    """ Are we in an inline method body?"""
 
     def inInlineContext(using Context): Boolean =
         ctx.owner.ownersIterator.exists(sym => sym.isInlineMethod or sym.isInlineTrait)
 
     def isInlineable(meth: Symbol)(using Context): Boolean =
         meth.isInlineMethod and meth.hasAnnotation(defn.BodyAnnot) and not inInlineMethod
-    """Can a call to method `meth` be inlined?"""
+    """ Can a call to method `meth` be inlined?"""
 
     def isInlineableFromInlineTrait(inlinedTraitSym: ClassSymbol, member: tpd.Tree)(using Context): Boolean =
         not (member.isInstanceOf[tpd.TypeDef] and inlinedTraitSym.typeParams.contains(member.symbol))
         and not member.symbol.isAllOf(Inline)
 
     def needsInlining(tree: Tree)(using Context): Boolean =
-        """Should call be inlined in this context?"""
+        """ Should call be inlined in this context?"""
         def isInlineableInCtx =
             StagingLevel.level == 0 and (ctx.phase == Phases.inliningPhase or (ctx.phase == Phases.typerPhase and needsTransparentInlining(tree)) or (ctx.inlineTraitState.inlineTraitsPhase == InlineTraitState.InlineContext.InlineTraits and not tree.symbol.`is`(Macro) and not (tree.symbol.isSpecializedTraitImplementationClass or tree.symbol.isSpecializedTraitInterface)) or (ctx.inlineTraitState.inlineTraitsPhase == InlineTraitState.InlineContext.SpecializedTraits and not tree.symbol.`is`(Macro) and (tree.symbol.isSpecializedTraitImplementationClass or tree.symbol.isSpecializedTraitInterface))) and not ctx.typer.hasInliningErrors
             and not ctx.base.stopInlining
@@ -161,12 +164,19 @@ cyclic reference. i14772.scala shows a case where this happens."""
         tree.symbol.`is`(Transparent) or ctx.mode.`is`(Mode.ForceInline)
 
     def inlineCall(tree: Tree)(using Context): Tree =
+        """ Try to inline a call to an inline method. Fail with error if the maximal
+            inline depth is exceeded.
+
+            @param tree   The call to inline
+            @return   An `Inlined` node that refers to the original call and the inlined bindings
+                      and body that replace it.
+        """
         ctx.profiler.onInlineCall(tree.symbol):
             val stripRetains = CleanupRetains()
-            """Strip @retains annotations from inferred types in the call tree"""
+            """ Strip @retains annotations from inferred types in the call tree"""
 
             val stripper =
-                new TreeTypeMap(treeMap = locally:
+                new TreeTypeMap(treeMap =
                     case (tree: InferredTypeTree):
                         val stripped = stripRetains(tree.tpe)
                         if stripped `ne` tree.tpe: tree.withType(stripped) else: tree
@@ -185,6 +195,10 @@ cyclic reference. i14772.scala shows a case where this happens."""
             if symbol0.isConstructor: return tree  # error already reported for the inline constructor definition
 
             def liftFromInlined(call: Tree) =
+                """ Set the position of all trees logically contained in the expansion of
+                    inlined call `call` to the position of `call`. This transform is necessary
+                    when lifting bindings from the expansion to the outside of the call.
+                """
                 new TreeMap:
                     override def transform(t: Tree)(using Context) =
                         if call.span.exists:
@@ -193,14 +207,15 @@ cyclic reference. i14772.scala shows a case where this happens."""
                             case _ if t.isEmpty: t
                             case _: super.transform(t.withSpan(call.span))
                         else: t
-            """Set the position of all trees logically contained in the expansion of
-inlined call `call` to the position of `call`. This transform is necessary
-when lifting bindings from the expansion to the outside of the call."""
             end liftFromInlined
 
             val bindings = new mutable.ListBuffer[Tree]
 
             def liftBindings(tree: Tree, liftPos: Tree => Tree): Tree =
+                """ Lift bindings around inline call or in its function part to
+                    the `bindings` buffer. This is done as an optimization to keep
+                    inline call expansions smaller.
+                """
                 match tree:
                 case Block(stats, expr):
                     bindings ++= stats.map(liftPos)
@@ -223,16 +238,13 @@ when lifting bindings from the expansion to the outside of the call."""
                     cpy.TypeApply(tree)(liftBindings(fn, liftPos), args)
                 case Select(qual, name): cpy.Select(tree)(liftBindings(qual, liftPos), name)
                 case _: tree
-            """Lift bindings around inline call or in its function part to
-the `bindings` buffer. This is done as an optimization to keep
-inline call expansions smaller."""
 
             # assertAllPositioned(tree0)   // debug
             val tree1 = liftBindings(tree0, identity)
 
             val tree2 =
                 if bindings.nonEmpty: cpy.Block(tree0)(bindings.toList, inlineCall(tree1))
-                elif enclosingInlineds.length < ctx.settings.XmaxInlines.value and not reachedInlinedTreesLimit:
+                else if enclosingInlineds.length < ctx.settings.XmaxInlines.value and not reachedInlinedTreesLimit:
                     val body =  # can typecheck the tree and thereby produce errors
                         try: bodyToInline(symbol0)
                         except MissingInlineInfo: raise CyclicReference(ctx.owner)
@@ -258,12 +270,6 @@ inline call expansions smaller."""
             # we have completely backed out of the call that overflowed;
             # reset so that further inline calls can be expanded
             tree3
-    """Try to inline a call to an inline method. Fail with error if the maximal
-inline depth is exceeded.
-
-@param tree   The call to inline
-@return   An `Inlined` node that refers to the original call and the inlined bindings
-          and body that replace it."""
     end inlineCall
 
     private def updateFlagsFromInlinedParent(child: FlagSet, parent: FlagSet): FlagSet =
@@ -306,7 +312,7 @@ inline depth is exceeded.
                     OverrideError("needs `override` modifier", other.info, member, other, NoType, NoType),
                     member.srcPos,
                 )
-            elif member.owner != clsSym and other.owner != clsSym and not other.owner.derivesFrom(member.owner) and not (member.isAnyOverride or member.hasAnnotation(defn.UncheckedOverrideAnnot)) and (not other.`is`(Deferred) or other.isAllOf(Given | HasDefault)) and not member.`is`(Deferred) and not other.name.`is`(DefaultGetterName):
+            else if member.owner != clsSym and other.owner != clsSym and not other.owner.derivesFrom(member.owner) and not (member.isAnyOverride or member.hasAnnotation(defn.UncheckedOverrideAnnot)) and (not other.`is`(Deferred) or other.isAllOf(Given | HasDefault)) and not member.`is`(Deferred) and not other.name.`is`(DefaultGetterName):
                 report.error(
                     OverrideError(s"{clsSym} inherits conflicting members:\n  " + err.infoString(other, clsSym.asClass.thisType, showLocation = True) + "  and\n  " + err.infoString(member, clsSym.thisType, showLocation = True) + "\n(Note: this can be resolved by declaring an override in " + clsSym + ".)", other.info, member, other, NoType, NoType),
                     clsSym.srcPos,
@@ -337,7 +343,7 @@ inline depth is exceeded.
                         # Trying to inline into the tree which defines parentSym (need to catch this separately
                         # as need to catch it before we inline the second time to avoid tripping an assertion)
                         if cls.symbol.ownersIterator.contains(parentSym): Some(cls.srcPos)
-                        elif ctx.inlineTraitState.inlineOrigins(cls.symbol).contains(parentSym):
+                        else if ctx.inlineTraitState.inlineOrigins(cls.symbol).contains(parentSym):
                             # Select the user code that caused this error so we get two errors if there are two problematic inlines, not one
                             val userPos = tpd.enclosingInlineds.last.srcPos
                             # Trying to inline into the inlined body of parentSym not in the defn tree
@@ -383,11 +389,12 @@ inline depth is exceeded.
         case _: cls
 
     def inlinedUnapplyFun(fun: tpd.Tree)(using Context): Tree =
-        """Try to inline a pattern with an inline unapply method. Fail with error if the maximal
-inline depth is exceeded.
+        """ Try to inline a pattern with an inline unapply method. Fail with error if the maximal
+            inline depth is exceeded.
 
-@param fun The function of an Unapply node
-@return   An `Unapply` with a `fun` containing the inlined call to the unapply"""
+            @param fun The function of an Unapply node
+            @return   An `Unapply` with a `fun` containing the inlined call to the unapply
+        """
         # We cannot inline the unapply directly, since the pattern matcher relies on unapply applications
         # as signposts what to do. On the other hand, we can do the inlining only in typer, not afterwards.
         # So the trick is to create a "wrapper" unapply in an anonymous class that has the inlined unapply
@@ -433,21 +440,22 @@ inline depth is exceeded.
     end inlinedUnapplyFun
 
     def bodyRetainer(mdef: DefDef)(using Context): DefDef =
-        """For a retained inline method, another method that keeps track of
-the body that is kept at runtime. For instance, an inline method
+        """ For a retained inline method, another method that keeps track of
+            the body that is kept at runtime. For instance, an inline method
 
-```
-    inline override def f(x: T) = b
-```
+            ```
+                inline override def f(x: T) = b
+            ```
 
-is complemented by the body retainer method
+            is complemented by the body retainer method
 
-```
-    private def f$retainedBody(x: T) = f(x)
-```
+            ```
+                private def f$retainedBody(x: T) = f(x)
+            ```
 
-where the call `f(x)` is inline-expanded. This body is then transferred
-back to `f` at erasure, using method addRetainedInlineBodies."""
+            where the call `f(x)` is inline-expanded. This body is then transferred
+            back to `f` at erasure, using method addRetainedInlineBodies.
+        """
         val meth = mdef.symbol.asTerm
 
         val retainer =
@@ -460,17 +468,18 @@ back to `f` at erasure, using method addRetainedInlineBodies."""
         )
 
     def indirectBodyRetainer(sym: Symbol, impl: Symbol, cls: ClassSymbol)(using Context): DefDef =
-        """Similar to `bodyRetainer`, a method that keeps track of the body that is kept at runtime,
- except synthesised for indirect overrides, and put into a downstream class, e.g. in:
+        """ Similar to `bodyRetainer`, a method that keeps track of the body that is kept at runtime,
+            except synthesised for indirect overrides, and put into a downstream class, e.g. in:
 
-   class Foo:
-     inline def bar = True
-   class Bar:
-     def bar
-     def test = bar
-   class Test extends Foo, Bar
+              class Foo:
+                inline def bar = True
+              class Bar:
+                def bar
+                def test = bar
+              class Test extends Foo, Bar
 
-`bar$indirectRetainedBody` is added to `Test`, and rewritten to `bar` in erasure."""
+           `bar$indirectRetainedBody` is added to `Test`, and rewritten to `bar` in erasure.
+        """
         val retainer =
             impl.asTerm.copy(owner = cls, name = NameKinds.indirectRetainerName(sym.name.asTermName), flags = (impl.flags &~ (Inline | Macro | Override | AbsOverride)) | Private, info = sym.info.asSeenFrom(cls.thisType, sym.owner), coord = cls.coord).asTerm.entered
 
@@ -480,7 +489,7 @@ back to `f` at erasure, using method addRetainedInlineBodies."""
         )
 
     def dropInlined(inlined: Inlined)(using Context): Tree =
-        """Replace `Inlined` node by a block that contains its bindings and expansion"""
+        """ Replace `Inlined` node by a block that contains its bindings and expansion"""
         val tree1 =
             if inlined.bindings.isEmpty: inlined.expansion
             else: cpy.Block(inlined)(inlined.bindings, inlined.expansion)
@@ -503,12 +512,13 @@ back to `f` at erasure, using method addRetainedInlineBodies."""
                         override #[protected]# def sourceFile(tree: untpd.Tree): SourceFile = curSource
 
         class Reposition extends TreeMap(cpyWithNewSource):
-            """Removes all Inlined trees, replacing them with blocks.
-Repositions all trees directly inside an inlined expansion of a non empty call to the position of the call.
-Any tree directly inside an empty call (inlined in the inlined code) retains their position.
+            """ Removes all Inlined trees, replacing them with blocks.
+                Repositions all trees directly inside an inlined expansion of a non empty call to the position of the call.
+                Any tree directly inside an empty call (inlined in the inlined code) retains their position.
 
-Until we implement JSR-45, we cannot represent in output positions in other source files.
-So, reposition inlined code from other files with the call position."""
+                Until we implement JSR-45, we cannot represent in output positions in other source files.
+                So, reposition inlined code from other files with the call position.
+            """
             override def transform(tree: Tree)(using Context): Tree =
                 def fixSpan[T <: untpd.Tree](copied: T): T =
                     copied.withSpan(if tree.source == curSource: tree.span else: callSpan)
@@ -535,12 +545,13 @@ So, reposition inlined code from other files with the call position."""
     end reposition
 
     def inlineCallTrace(callSym: Symbol, pos: SourcePosition)(using Context): Tree =
-        """Leave only a call trace consisting of
-- a reference to the top-level class from which the call was inlined,
-- the call's position
-in the call field of an Inlined node.
-The trace has enough info to completely reconstruct positions.
-Note: For macros it returns a Select and for other inline methods it returns an Ident (this distinction is only temporary to be able to run YCheckPositions)"""
+        """ Leave only a call trace consisting of
+            - a reference to the top-level class from which the call was inlined,
+            - the call's position
+            in the call field of an Inlined node.
+            The trace has enough info to completely reconstruct positions.
+            Note: For macros it returns a Select and for other inline methods it returns an Ident (this distinction is only temporary to be able to run YCheckPositions)
+        """
         assert(ctx.source == pos.source)
         val topLevelCls = callSym.topLevelClass
         if (callSym.`is`(Macro)):
@@ -677,30 +688,31 @@ Note: For macros it returns a Select and for other inline methods it returns an 
             mkList(individualErrors, errorTpt)
 
         def typeChecks(tree: Tree)(using Context): Tree =
-            """Expand call to scala.compiletime.testing.typeChecks"""
+            """ Expand call to scala.compiletime.testing.typeChecks"""
             val errors = compileForErrors(tree)
             Literal(Constant(errors.isEmpty)).withSpan(tree.span)
 
         def typeCheckErrors(tree: Tree)(using Context): Tree =
-            """Expand call to scala.compiletime.testing.typeCheckErrors"""
+            """ Expand call to scala.compiletime.testing.typeCheckErrors"""
             val errors = compileForErrors(tree)
             packErrors(errors, tree)
 
         def codeOf(arg: Tree, pos: SrcPos)(using Context): Tree =
             Literal(Constant(arg.show(using ctx.withoutColors))).withSpan(pos.span)
-        """Expand call to scala.compiletime.codeOf"""
+        """ Expand call to scala.compiletime.codeOf"""
     end Intrinsics
 
     private class InlineCall(call: tpd.Tree)(using Context) extends Inliner(call):
-        """Produces an inlined version of `call` via its `inlined` method.
+        """ Produces an inlined version of `call` via its `inlined` method.
 
-@param  call         the original call to an inlineable method
-@param  rhsToInline  the body of the inlineable method that replaces the call."""
+            @param  call         the original call to an inlineable method
+            @param  rhsToInline  the body of the inlineable method that replaces the call.
+        """
         from tpd import *
         from Inlines import *
 
         def expand(rhsToInline: Tree): Tree =
-            """The Inlined node representing the inlined call"""
+            """ The Inlined node representing the inlined call"""
             # Special handling of `requireConst` and `codeOf`
             match callValueArgss:
             case (arg :: Nil) :: Nil:
@@ -709,7 +721,7 @@ Note: For macros it returns a Select and for other inline methods it returns an 
                     case ConstantValue(_) | Inlined(_, Nil, Typed(ConstantValue(_), _)): ()  # ok
                     case _: report.error(em"expected a constant value but found: {arg}", arg.srcPos)
                     return unitLiteral.withSpan(call.span)
-                elif inlinedMethod == defn.Compiletime_codeOf: return Intrinsics.codeOf(arg, call.srcPos)
+                else if inlinedMethod == defn.Compiletime_codeOf: return Intrinsics.codeOf(arg, call.srcPos)
             case _: ()
             # Special handling of `constValue[T]`, `constValueOpt[T]`, `constValueTuple[T]`, `summonInline[T]` and `summonAll[T]`
             if callTypeArgs.length == 1:
@@ -740,20 +752,20 @@ Note: For macros it returns a Select and for other inline methods it returns an 
                     case _: `None`
 
                 if (inlinedMethod == defn.Compiletime_constValue): return constValueOrError(callTypeArgs.head.tpe)
-                elif (inlinedMethod == defn.Compiletime_constValueOpt):
+                else if (inlinedMethod == defn.Compiletime_constValueOpt):
                     val constVal = tryConstValue(callTypeArgs.head.tpe)
                     return:
                         if (constVal.isEmpty): ref(defn.NoneModule.termRef)
                         else: New(defn.SomeClass.typeRef.appliedTo(constVal.tpe), constVal :: Nil)
-                elif (inlinedMethod == defn.Compiletime_constValueTuple):
+                else if (inlinedMethod == defn.Compiletime_constValueTuple):
                     match unrollTupleTypes(callTypeArgs.head.tpe):
                     case Some(types):
                         val constants = types.map(constValueOrError)
                         return Typed(tpd.tupleTree(constants), TypeTree(callTypeArgs.head.tpe)).withSpan(call.span)
                     case _: return errorTree(call, em"Tuple element types must be known at compile time")
-                elif (inlinedMethod == defn.Compiletime_summonInline):
+                else if (inlinedMethod == defn.Compiletime_summonInline):
                     return searchImplicitOrError(callTypeArgs.head.tpe)
-                elif (inlinedMethod == defn.Compiletime_summonAll):
+                else if (inlinedMethod == defn.Compiletime_summonAll):
                     match unrollTupleTypes(callTypeArgs.head.tpe):
                     case Some(types):
                         val implicits = types.map(searchImplicitOrError)
@@ -770,33 +782,36 @@ Note: For macros it returns a Select and for other inline methods it returns an 
                     part.typeSymbol.`is`(Opaque) and owners.contains(part.typeSymbol.owner)
 
             def fixThisTypeModuleClassReferences(tpe: Type): Type =
-                """Remap ThisType nodes that are incorrect in the inlined context.
-Incorrect ThisType nodes can cause unwanted opaque type dealiasing later.
-E.g. if inlined in a `<root>.Foo` package (but outside of <root>.Foo.Bar object) we will map
-  `TermRef(ThisType(TypeRef(ThisType(TypeRef(TermRef(ThisType(TypeRef(NoPrefix,module class <root>)),object Foo),Bar$)),MyOpaque$)),one)`
-into
-  `TermRef(TermRef(TermRef(TermRef(ThisType(TypeRef(NoPrefix,module class <root>)),object Foo),object Bar),object MyOpaque),val one)`
-See test i13461-d"""
+                """ Remap ThisType nodes that are incorrect in the inlined context.
+                   Incorrect ThisType nodes can cause unwanted opaque type dealiasing later.
+                   E.g. if inlined in a `<root>.Foo` package (but outside of <root>.Foo.Bar object) we will map
+                     `TermRef(ThisType(TypeRef(ThisType(TypeRef(TermRef(ThisType(TypeRef(NoPrefix,module class <root>)),object Foo),Bar$)),MyOpaque$)),one)`
+                   into
+                     `TermRef(TermRef(TermRef(TermRef(ThisType(TypeRef(NoPrefix,module class <root>)),object Foo),object Bar),object MyOpaque),val one)`
+                   See test i13461-d
+                """
                 val owners = ctx.owner.ownersIterator.toSet
-                TreeTypeMap:
-                    typeMap = {{new TypeMap:
-                    override def stopAt = StopAt.Package
-                    def apply(t: Type) =
-                    t match
-                    case ThisType(tref @ TypeRef(prefix, _)) if tref.symbol.flags.is(Module) && !owners.contains(tref.symbol) =>
-                    TermRef(apply(prefix), tref.symbol.companionModule)
-                    case _ => mapOver(t)}}
-                .typeMap(tpe)
+                TreeTypeMap(typeMap =
+                    new TypeMap:
+                        override def stopAt = StopAt.Package
+
+                        def apply(t: Type) =
+                            match t:
+                            case ThisType(TypeRef(prefix, _) as tref) if tref.symbol.flags.`is`(Module) and not owners.contains(tref.symbol):
+                                TermRef(apply(prefix), tref.symbol.companionModule)
+                            case _: mapOver(t)
+                ).typeMap(tpe)
 
             val inlined =
-                """Argument proxies may be typed with skolems from the call tree (see
-Inliner#callValueSkolemss). However, TASTy pickles skolems as their underlying
-types, so the expansion's type may change after unpickling, which break the TASTy
-roundtrip checked by `-Ytest-pickler`.
+                """ Argument proxies may be typed with skolems from the call tree (see
+                    Inliner#callValueSkolemss). However, TASTy pickles skolems as their underlying
+                    types, so the expansion's type may change after unpickling, which break the TASTy
+                    roundtrip checked by `-Ytest-pickler`.
 
-To avoid this, insert the expansion with a no-op cast. This makes the pickled
-underlying type to prevent `TypeOps.avoid` from generating a different
-result type after unpickling."""
+                    To avoid this, insert the expansion with a no-op cast. This makes the pickled
+                    underlying type to prevent `TypeOps.avoid` from generating a different
+                    result type after unpickling.
+                """
                 val proxySkolems = bindings.flatMap(b => b.getAttachment(TypeAssigner.InlineProxySkolem))
                 if proxySkolems.nonEmpty and inlined0.tpe.existsPart(proxySkolems.contains):
                     val sealedExpansion =
@@ -826,7 +841,7 @@ result type after unpickling."""
                     #  * RefinedTypes are skipped when looking for implicits, so we want to avoid
                     #    the ones with generated RefinedType prefixes if we can
                     inlined.cast(resultType)
-                elif not (inlined.tpe <:< target):
+                else if not (inlined.tpe <:< target):
                     # Make sure that the sealing with the declared type
                     # is type correct. Without it we might get problems since the
                     # expression's type is the opaque alias but the call's type is
@@ -875,16 +890,18 @@ result type after unpickling."""
 
         def adaptSuperCalls(defs: List[Tree]) =
             val ttmap =
-                TreeTypeMap:
-                    treeMap = {{{
-                    // We go through all ancestor inline traits so eventually we will find the one with matching parentSym
-                    case sel@Select(Super(qual, mix), name) if sel.symbol.owner == parentSym =>
-                    // At that point either the method is overridden so needs mangling (and we just copied and mangled it in this inlining phase),
-                    // or not, in which case call directly by original name. In both cases we are calling the method resulting from inlining, on the
-                    // inline receiver class.
-                    Select(This(ctx.owner.asClass), paramAccessorsMapper.getParamAccessorName(sel.symbol.owner, name).getOrElse(name))
-                    case tree => tree
-                    }}}
+                TreeTypeMap(treeMap =
+                    # We go through all ancestor inline traits so eventually we will find the one with matching parentSym
+                    case Select(Super(qual, mix), name) as sel if sel.symbol.owner == parentSym:
+                        # At that point either the method is overridden so needs mangling (and we just copied and mangled it in this inlining phase),
+                        # or not, in which case call directly by original name. In both cases we are calling the method resulting from inlining, on the
+                        # inline receiver class.
+                        Select(
+                            This(ctx.owner.asClass),
+                            paramAccessorsMapper.getParamAccessorName(sel.symbol.owner, name).getOrElse(name),
+                        )
+                    case tree: tree
+                )
 
             defs.map(ttmap(_))
 
@@ -1013,50 +1030,50 @@ result type after unpickling."""
                 # body inlined misses nested expansion, but we have the symbols for the items that should be there
                 # Remove them so that they can be inlined properly later.
                 val ttmap =
-                    TreeTypeMap:
-                        treeMap = {{{
-                        case tree@TypeDef(name, tmpl: Template) if Inlines.needsInlining(tree) =>
-                        val newSym = tree.symbol.copy(coord = spanCoord(tree.span))  // Coord should correspond to original location because we will inline from there.
-                        newSym.info = ClassInfo(tree.symbol.owner.thisType, newSym.asClass, tree.symbol.asClass.parentTypes, Scopes.newScope)
+                    TreeTypeMap(treeMap =
+                        case TypeDef(name, tmpl: Template) as tree if Inlines.needsInlining(tree):
+                            val newSym = tree.symbol.copy(coord = spanCoord(tree.span))  # Coord should correspond to original location because we will inline from there.
+                            newSym.info :=
+                                ClassInfo(
+                                    tree.symbol.owner.thisType,
+                                    newSym.asClass,
+                                    tree.symbol.asClass.parentTypes,
+                                    Scopes.newScope,
+                                )
+                            val newConstructorSymbol = tree.symbol.primaryConstructor.copy(owner = newSym)
+                            val rt = newSym.typeRef.appliedTo(newSym.typeParams.map(_.typeRef))
 
-                        val newConstructorSymbol = tree.symbol.primaryConstructor.copy(owner = newSym)
-                        val rt = newSym.typeRef.appliedTo(newSym.typeParams.map(_.typeRef))
-                        def resultType(tpe: Type): Type = tpe match {
-                        case mt @ MethodType(paramNames) => mt.derivedLambdaType(paramNames, mt.paramInfos, rt)
-                        case pt : PolyType => pt.derivedLambdaType(pt.paramNames, pt.paramInfos, resultType(pt.resType))
-                        }
-                        newConstructorSymbol.info = resultType(newConstructorSymbol.info)
-                        newConstructorSymbol.info = PolyType.fromParams(newConstructorSymbol.owner.typeParams, newConstructorSymbol.info)
+                            def resultType(tpe: Type): Type =
+                                match tpe:
+                                case MethodType(paramNames) as mt: mt.derivedLambdaType(paramNames, mt.paramInfos, rt)
+                                case (pt: PolyType): pt.derivedLambdaType(pt.paramNames, pt.paramInfos, resultType(pt.resType))
 
-                        symbolMap(tree.symbol.primaryConstructor) = newConstructorSymbol
+                            newConstructorSymbol.info := resultType(newConstructorSymbol.info)
+                            newConstructorSymbol.info :=
+                                PolyType.fromParams(newConstructorSymbol.owner.typeParams, newConstructorSymbol.info)
+                            symbolMap(tree.symbol.primaryConstructor) := newConstructorSymbol
 
-                        val childSyms = tree.symbol.info.decls
-                        .filter(sym => tmpl.body.exists(vddef => vddef.symbol == sym))
-                        .tapEach(sym => symbolMap(sym) = sym.copy(owner = newSym, coord=sym.coord))
-                        .map(symbolMap)
+                            val childSyms =
+                                tree.symbol.info.decls.filter(sym => tmpl.body.exists(vddef => vddef.symbol == sym)).tapEach(sym => symbolMap(sym) := sym.copy(owner = newSym, coord = sym.coord)).map:
+                                    symbolMap
 
-                        childSyms.foreach(p => p.entered)
-                        newConstructorSymbol.entered
+                            childSyms.foreach(p => p.entered)
+                            newConstructorSymbol.entered
+                            val tmpl1 = tmpl.changeOwner(tree.symbol, newSym)
 
-                        val tmpl1 = tmpl.changeOwner(tree.symbol, newSym)
+                            val rhsFun: List[List[Tree]] => Tree =
+                                paramss =>
+                                    val oldParamSyms = tmpl1.constr.paramss.flatten.map(_.symbol)
+                                    val newParamSyms = paramss.flatten.map(_.symbol)
+                                    tmpl1.constr.rhs.subst(oldParamSyms, newParamSyms)
 
-                        val rhsFun: List[List[Tree]] => Tree =
-                        paramss =>
-                        val oldParamSyms = tmpl1.constr.paramss.flatten.map(_.symbol)
-                        val newParamSyms = paramss.flatten.map(_.symbol)
-                        tmpl1.constr.rhs.subst(oldParamSyms, newParamSyms)
-
-                        val ctor = tpd.DefDef(newConstructorSymbol.asTerm, rhsFun)
-                        symbolMap(tree.symbol) = newSym
-
-                        ctx.inlineTraitState.registerInlineOrigin(newSym, child, parentSym)
-
-                        tpd.ClassDefWithParents(newSym.asClass, ctor, tmpl1.parents, tmpl1.body)
-                        case tree @ Return(expr, from)
-                        if ctx.owner.is(Method) && ctx.owner.overriddenSymbol(from.symbol.enclosingClass.asClass) == from.symbol =>
-                        cpy.Return(tree)(expr = expr, from = Ident(ctx.owner.termRef))
-                        case tree => tree
-                        }}}
+                            val ctor = tpd.DefDef(newConstructorSymbol.asTerm, rhsFun)
+                            symbolMap(tree.symbol) := newSym
+                            ctx.inlineTraitState.registerInlineOrigin(newSym, child, parentSym)
+                            tpd.ClassDefWithParents(newSym.asClass, ctor, tmpl1.parents, tmpl1.body)
+                        case Return(expr, `from`) as tree if ctx.owner.`is`(Method) and ctx.owner.overriddenSymbol(`from`.symbol.enclosingClass.asClass) == `from`.symbol: cpy.Return(tree)(expr = expr, `from` = Ident(ctx.owner.termRef))
+                        case tree: tree
+                    )
 
                 val rhs2 = ttmap(rhs1)
                 TreeTypeMap(substFrom = symbolMap.keys.toList, substTo = symbolMap.values.toList, oldOwners = symbolMap.keys.toList, newOwners = symbolMap.values.toList):

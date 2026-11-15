@@ -12,11 +12,11 @@ import config.Printers.init as printer
 from Trace import *
 
 object Util:
-    case class TastyTreeException(msg: String) extends RuntimeException(msg):
-        """Exception used for errors encountered when reading TASTy."""
+    case class TastyTreeException(msg: String) extends RuntimeException(msg)
+    """ Exception used for errors encountered when reading TASTy."""
 
-    case class TraceValue[T](value: T, trace: Trace):
-        """Utility definition used for better error-reporting of argument errors"""
+    case class TraceValue[T](value: T, trace: Trace)
+    """ Utility definition used for better error-reporting of argument errors"""
 
     def typeRefOf(tp: Type)(using Context): TypeRef =
         match tp.dealias.typeConstructor:
@@ -109,6 +109,6 @@ object Util:
         instantiable
 
     def isMutable(cls: ClassSymbol)(using Context): Boolean =
+        """ Whether the class or its super class/trait contains any mutable fields?"""
         cls.classInfo.decls.exists(_.isMutableVarOrAccessor)
         or cls.parentSyms.exists(parentCls => isMutable(parentCls.asClass))
-    """Whether the class or its super class/trait contains any mutable fields?"""

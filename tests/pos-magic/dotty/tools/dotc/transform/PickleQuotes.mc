@@ -21,47 +21,48 @@ import scala.annotation.constructorOnly
 import scala.collection.mutable
 
 class PickleQuotes extends MacroTransform:
-    """Translates quoted terms and types to `unpickleExprV2` or `unpickleType` method calls.
+    """ Translates quoted terms and types to `unpickleExprV2` or `unpickleType` method calls.
 
-Transforms top level quote
- ```
- '<a,b>{ ...
-    val x1: U1 = ???
-    val x2: U2 = ???
-    ...
-    {{{ 3 | x1 | holeContents0 | T0 }}} // hole
-    ...
-    {{{ 4 | x2 | holeContents1 | T1 }}} // hole
-    ...
-    {{{ 5 | x1, x2 | holeContents2 | T2 }}} // hole
-    ...
-  }
-  ```
-to
-  ```
-   unpickleExprV2(
-     pickled = [[ // PICKLED TASTY
-       @TypeSplice type A // with bounds that do not contain captured types
-       @TypeSplice type B // with bounds that do not contain captured types
-       val x1 = ???
-       val x2 = ???
-       ...
-       {{{ 0 | x1 | | T0 }}} // hole
-       ...
-       {{{ 1 | x2 | | T1 }}} // hole
-       ...
-       {{{ 2 | x1, x2 | | T2 }}} // hole
-       ...
-     ]],
-     typeHole = Seq(a, b),
-     termHole = (idx: Int, args: List[Any], quotes: Quotes) => idx match {
-       case 3 => holeContents0.apply(args(0).asInstanceOf[Expr[U1]]).apply(quotes) // beta reduced
-       case 4 => holeContents1.apply(args(0).asInstanceOf[Expr[U2]]).apply(quotes) // beta reduced
-       case 5 => holeContents2.apply(args(0).asInstanceOf[Expr[U1]], args(1).asInstanceOf[Expr[U2]]).apply(quotes) // beta reduced
-     },
-   )
-  ```
-and then performs the same transformation on any quote contained in the `content`s."""
+        Transforms top level quote
+         ```
+         '<a,b>{ ...
+            val x1: U1 = ???
+            val x2: U2 = ???
+            ...
+            {{{ 3 | x1 | holeContents0 | T0 }}} // hole
+            ...
+            {{{ 4 | x2 | holeContents1 | T1 }}} // hole
+            ...
+            {{{ 5 | x1, x2 | holeContents2 | T2 }}} // hole
+            ...
+          }
+          ```
+        to
+          ```
+           unpickleExprV2(
+             pickled = [[ // PICKLED TASTY
+               @TypeSplice type A // with bounds that do not contain captured types
+               @TypeSplice type B // with bounds that do not contain captured types
+               val x1 = ???
+               val x2 = ???
+               ...
+               {{{ 0 | x1 | | T0 }}} // hole
+               ...
+               {{{ 1 | x2 | | T1 }}} // hole
+               ...
+               {{{ 2 | x1, x2 | | T2 }}} // hole
+               ...
+             ]],
+             typeHole = Seq(a, b),
+             termHole = (idx: Int, args: List[Any], quotes: Quotes) => idx match {
+               case 3 => holeContents0.apply(args(0).asInstanceOf[Expr[U1]]).apply(quotes) // beta reduced
+               case 4 => holeContents1.apply(args(0).asInstanceOf[Expr[U2]]).apply(quotes) // beta reduced
+               case 5 => holeContents2.apply(args(0).asInstanceOf[Expr[U1]], args(1).asInstanceOf[Expr[U2]]).apply(quotes) // beta reduced
+             },
+           )
+          ```
+        and then performs the same transformation on any quote contained in the `content`s.
+    """
     from PickleQuotes import *
     from tpd import *
     override def phaseName: String = PickleQuotes.name
@@ -124,7 +125,7 @@ and then performs the same transformation on any quote contained in the `content
                         case _: mapOver(tp)
 
             def getContents() =
-                """Get the holeContents of the transformed tree"""
+                """ Get the holeContents of the transformed tree"""
                 val res = holeContents.result()
                 holeContents.clear()
                 res
@@ -137,6 +138,20 @@ and then performs the same transformation on any quote contained in the `content
     end extractHolesContents
 
     private def encodeTypeArgs(quote: tpd.Quote)(using Context): tpd.Quote =
+        """ Encode quote tags as holes in the quote body.
+
+            ```scala
+              '<t, u>{ ... t.Underlying ... u.Underlying ... }
+            ```
+            becomes
+           ```scala
+            '<t, u>{
+              type T = {{ 0 | .. | .. | .. }}
+              type U = {{ 1 | .. | .. | .. }}
+              ... T ... U ...
+            }
+           ```
+        """
         if quote.tags.isEmpty: quote
         else:
             val tdefs = quote.tags.zipWithIndex.map(mkTagSymbolAndAssignType)
@@ -160,19 +175,6 @@ and then performs the same transformation on any quote contained in the `content
 
             val body1 = new TreeTypeMap(typeMap, treeMap).transform(quote.body)
             cpy.Quote(quote)(Block(tdefs, body1), quote.tags)
-    """Encode quote tags as holes in the quote body.
-
- ```scala
-   '<t, u>{ ... t.Underlying ... u.Underlying ... }
- ```
- becomes
-```scala
- '<t, u>{
-   type T = {{ 0 | .. | .. | .. }}
-   type U = {{ 1 | .. | .. | .. }}
-   ... T ... U ...
- }
-```"""
 
     private def mkTagSymbolAndAssignType(typeArg: Tree, idx: Int)(using Context): TypeDef =
         val holeType = getPicklableHoleType(typeArg.tpe.select(tpnme.Underlying), _ => False)
@@ -185,10 +187,10 @@ and then performs the same transformation on any quote contained in the `content
         ctx.typeAssigner.assignType(untpd.TypeDef(local.name, hole), local).withSpan(typeArg.span)
 
     private def getPicklableHoleType(tpe: Type, isStagedClasses: Symbol => Boolean)(using Context) =
+        """ Avoid all non-static types except those defined in the quote."""
         new TypeOps.AvoidMap:
             def toAvoid(tp: NamedType) = not isStagedClasses(tp.typeSymbol) and not isStaticPrefix(tp)
         .apply(tpe)
-    """Avoid all non-static types except those defined in the quote."""
 
 object PickleQuotes:
     from tpd import *
@@ -200,19 +202,20 @@ object PickleQuotes:
         val bodyType = quote.bodyType
 
         object reflect extends ReifiedReflect:
-            """Helper methods to construct trees calling methods in `Quotes.reflect` based on the current `quotes` tree"""
             val quotesTree = quotes
+        """ Helper methods to construct trees calling methods in `Quotes.reflect` based on the current `quotes` tree"""
 
         def pickleAsLiteral(lit: Literal) =
-            """Encode quote using Reflection.Literal
+            """ Encode quote using Reflection.Literal
 
-Generate the code
-```scala
-  quotes => quotes.reflect.TreeMethods.asExpr(
-    quotes.reflect.Literal.apply(x$1.reflect.Constant.<typeName>.apply(<literalValue>))
-  ).asInstanceOf[scala.quoted.Expr[<body.type>]]
-```
-this closure is always applied directly to the actual context and the BetaReduce phase removes it."""
+                Generate the code
+                ```scala
+                  quotes => quotes.reflect.TreeMethods.asExpr(
+                    quotes.reflect.Literal.apply(x$1.reflect.Constant.<typeName>.apply(<literalValue>))
+                  ).asInstanceOf[scala.quoted.Expr[<body.type>]]
+                ```
+                this closure is always applied directly to the actual context and the BetaReduce phase removes it.
+            """
             val typeName = body.tpe.typeSymbol.name
 
             val literalValue =
@@ -238,13 +241,14 @@ this closure is always applied directly to the actual context and the BetaReduce
                     reflect._self_.select(constModule).select(nme.apply).appliedToTermArgs(literalValue)
 
         def liftedValue(lit: Literal, lifter: Symbol) =
-            """Encode quote using Reflection.Literal
+            """ Encode quote using Reflection.Literal
 
-Generate the code
-```scala
-  quotes => scala.quoted.ToExpr.{BooleanToExpr,ShortToExpr, ...}.apply(<literalValue>)(quotes)
-```
-this closure is always applied directly to the actual context and the BetaReduce phase removes it."""
+                Generate the code
+                ```scala
+                  quotes => scala.quoted.ToExpr.{BooleanToExpr,ShortToExpr, ...}.apply(<literalValue>)(quotes)
+                ```
+                this closure is always applied directly to the actual context and the BetaReduce phase removes it.
+            """
             val exprType = defn.QuotedExprClass.typeRef.appliedTo(body.tpe)
             ref(lifter).appliedToType(bodyType).select(nme.apply).appliedTo(lit).appliedTo(quotes)
 
@@ -265,17 +269,18 @@ this closure is always applied directly to the actual context and the BetaReduce
             case Constants.StringTag: liftedValue(lit, defn.ToExprModule_StringToExpr)
 
         def pickleAsTasty() =
-            """Encode quote using QuoteUnpickler.{unpickleExpr, unpickleType}
+            """ Encode quote using QuoteUnpickler.{unpickleExpr, unpickleType}
 
-Generate the code
-```scala
-  quotes => quotes.asInstanceOf[QuoteUnpickler].<unpickleExpr|unpickleType>[<type>](
-    <pickledQuote>,
-    <typeHole>,
-    <termHole>,
-  )
-```
-this closure is always applied directly to the actual context and the BetaReduce phase removes it."""
+                Generate the code
+                ```scala
+                  quotes => quotes.asInstanceOf[QuoteUnpickler].<unpickleExpr|unpickleType>[<type>](
+                    <pickledQuote>,
+                    <typeHole>,
+                    <termHole>,
+                  )
+                ```
+                this closure is always applied directly to the actual context and the BetaReduce phase removes it.
+            """
             val body1 =
                 if body.isType: body else: Inlined(Inlines.inlineCallTrace(ctx.owner, quote.sourcePos), Nil, body)
 
@@ -334,17 +339,18 @@ this closure is always applied directly to the actual context and the BetaReduce
                 body.span
 
         def taggedType() =
+            """ Encode quote using Reflection.TypeRepr.typeConstructorOf
+
+                Generate the code
+                ```scala
+                  quotes.reflect.TypeReprMethods.asType(
+                    quotes.reflect.TypeRepr.typeConstructorOf(classOf[<type>]])
+                  ).asInstanceOf[scala.quoted.Type[<type>]]
+                ```
+                this closure is always applied directly to the actual context and the BetaReduce phase removes it.
+            """
             reflect.asType(body.tpe):
                 reflect.TypeRepr_typeConstructorOf(TypeApply(ref(defn.Predef_classOf.termRef), body :: Nil))
-        """Encode quote using Reflection.TypeRepr.typeConstructorOf
-
-Generate the code
-```scala
-  quotes.reflect.TypeReprMethods.asType(
-    quotes.reflect.TypeRepr.typeConstructorOf(classOf[<type>]])
-  ).asInstanceOf[scala.quoted.Type[<type>]]
-```
-this closure is always applied directly to the actual context and the BetaReduce phase removes it."""
 
         def getLiteral(tree: tpd.Tree): Option[Literal] =
             match tree:

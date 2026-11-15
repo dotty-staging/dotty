@@ -16,25 +16,25 @@ from core.Decorators import em, toMessage
 
 object Reporter:
     def fromSimpleReporter(simple: interfaces.SimpleReporter): Reporter =
+        """ Convert a SimpleReporter into a real Reporter"""
         {{new Reporter with UniqueMessagePositions with HideNonSensicalMessages {
           override def doReport(dia: Diagnostic)(using Context): Unit = simple.report(dia)
         }}}
-    """Convert a SimpleReporter into a real Reporter"""
 
     @sharable object NoReporter extends Reporter:
-        """A reporter that ignores reports, and doesn't record errors"""
+        """ A reporter that ignores reports, and doesn't record errors"""
         def doReport(dia: Diagnostic)(using Context): Unit = ()
         override def report(dia: Diagnostic)(using Context): Unit = ()
 
     class SilentReporter extends Reporter:
-        """A silent reporter for testing"""
         def doReport(dia: Diagnostic)(using Context): Unit = ()
+    """ A silent reporter for testing"""
 
     type ErrorHandler = (Diagnostic, Context) => Unit
     private val defaultIncompleteHandler: ErrorHandler = (mc, ctx) => ctx.reporter.report(mc)(using ctx)
 
     def displayPrompt(reader: BufferedReader | Null, writer: PrintWriter): Unit =
-        """Show prompt if `-Xprompt` is passed as a flag to the compiler"""
+        """ Show prompt if `-Xprompt` is passed as a flag to the compiler"""
         writer.println()
         writer.print("a)bort, s)tack, r)esume: ")
         writer.flush()
@@ -55,16 +55,18 @@ object Reporter:
 
 trait Reporter extends interfaces.ReporterResult:
     """This interface provides methods to issue information, warning and
-error messages."""
+       error messages.
+    """
     from Reporter import *
 
     def doReport(dia: Diagnostic)(using Context): Unit
-    """Report a diagnostic"""
+    """ Report a diagnostic"""
 
     private var _truncationOK: Boolean := True
-    """Whether very long lines can be truncated.  This exists so important
-debugging information (like printing the classpath) is not rendered
-invisible due to the max message length."""
+    """ Whether very long lines can be truncated.  This exists so important
+        debugging information (like printing the classpath) is not rendered
+        invisible due to the max message length.
+    """
 
     def truncationOK: Boolean = _truncationOK
 
@@ -100,39 +102,40 @@ invisible due to the max message length."""
     #[protected]# def clearReportedLoadingFailures(): Unit = reportedLoadingFailures := None
 
     def errorCount: Int = _errorCount
-    """The number of errors reported by this reporter (ignoring outer reporters)"""
+    """ The number of errors reported by this reporter (ignoring outer reporters)"""
 
     def warningCount: Int = _warningCount
-    """The number of warnings reported by this reporter (ignoring outer reporters)"""
+    """ The number of warnings reported by this reporter (ignoring outer reporters)"""
 
     def hasErrors: Boolean = errorCount > 0
-    """Have errors been reported by this reporter (ignoring outer reporters)?"""
+    """ Have errors been reported by this reporter (ignoring outer reporters)?"""
 
     def hasWarnings: Boolean = warningCount > 0
-    """Have warnings been reported by this reporter (ignoring outer reporters)?"""
+    """ Have warnings been reported by this reporter (ignoring outer reporters)?"""
 
     private var errors: List[Error] := Nil
     private var warnings: List[Warning] := Nil
     private var infos: List[Info] := Nil
 
     def allErrors: List[Error] = errors
-    """All errors reported by this reporter (ignoring outer reporters)"""
+    """ All errors reported by this reporter (ignoring outer reporters)"""
 
     def allWarnings: List[Warning] = warnings
-    """All warnings reported by this reporter (ignoring outer reporters)"""
+    """ All warnings reported by this reporter (ignoring outer reporters)"""
 
     def allInfos: List[Info] = infos
-    """All infos reported by this reporter (ignoring outer reporters)"""
+    """ All infos reported by this reporter (ignoring outer reporters)"""
 
     def hasStickyErrors: Boolean = False
-    """Were sticky errors reported? Overridden in StoreReporter."""
+    """ Were sticky errors reported? Overridden in StoreReporter."""
 
     def errorsReported: Boolean = hasErrors
-    """Have errors been reported by this reporter, or in the
-case where this is a StoreReporter, by an outer reporter?"""
+    """ Have errors been reported by this reporter, or in the
+        case where this is a StoreReporter, by an outer reporter?
+    """
 
     def reportsErrorsFor(op: Context ?=> Unit)(using Context): Boolean =
-        """Run `op` and return `true` if errors were reported by this reporter."""
+        """ Run `op` and return `true` if errors were reported by this reporter."""
         val initial = errorCount
         op
         errorCount > initial
@@ -150,6 +153,12 @@ case where this is a StoreReporter, by an outer reporter?"""
         unreportedWarnings := unreportedWarnings.updated(key, count + n)
 
     def issueUnconfigured(dia: Diagnostic, forced: Boolean = False)(using Context): Unit =
+        """ Issue the diagnostic, ignoring `-Wconf` and `@nowarn` configurations,
+            but still honouring `-nowarn`, `-Werror`, and conditional warnings.
+
+            Avoid forcing elaboration of the message, but if already `forced`,
+            then do issue the diagnostic with usual `isHidden` check.
+        """
         match dia:
         case (w: Warning) if ctx.settings.silentWarnings.value: ()
         case (w: ConditionalWarning) if not forced and w.isSummarizedConditional:
@@ -172,11 +181,6 @@ case where this is a StoreReporter, by an outer reporter?"""
                     _infoCount += 1
                 # match error if d is something else
                 markReported(dia)
-    """Issue the diagnostic, ignoring `-Wconf` and `@nowarn` configurations,
-but still honouring `-nowarn`, `-Werror`, and conditional warnings.
-
-Avoid forcing elaboration of the message, but if already `forced`,
-then do issue the diagnostic with usual `isHidden` check."""
     end issueUnconfigured
 
     def issueIfNotSuppressed(dia: Diagnostic)(using Context): Unit =
@@ -207,7 +211,7 @@ then do issue the diagnostic with usual `isHidden` check."""
                     w.setVerbose()
                     go()
                 case Action.Silent: ()
-            elif not isIncompleteChecking: sup.addSuspendedMessage(w)
+            else if not isIncompleteChecking: sup.addSuspendedMessage(w)
             # ParseResult.isIncomplete creates a new source file and reporter to check if the input is complete.
             # The reporter's warnings are discarded, and we should not add them to the run's suspended messages,
             # otherwise they are later reported.
@@ -223,7 +227,7 @@ then do issue the diagnostic with usual `isHidden` check."""
             report(Error("No warnings can be incurred under -Werror", NoSourcePosition))
 
     def summary: String =
-        """Summary of warnings and errors"""
+        """ Summary of warnings and errors"""
         val b = ListBuffer.empty[String]
         if (warningCount > 0): b += countString(warningCount, "warning") + " found"
         if (errorCount > 0): b += countString(errorCount, "error") + " found"
@@ -239,25 +243,25 @@ then do issue the diagnostic with usual `isHidden` check."""
         if not warned: werror()
 
     def printSummary()(using Context): Unit =
-        """Print the summary of warnings and errors"""
+        """ Print the summary of warnings and errors"""
         val s = summary
         if not s.isEmpty: doReport(Warning(s.toMessage, NoSourcePosition))
 
     #[protected]# def countString(n: Int, elements: String): String =
+        """ Returns a string meaning "n elements"."""
         match n:
         case 0: s"no {elements}s"
         case 1: s"1 {elements}"
         case _: s"{n} {elements}s"
-    """Returns a string meaning "n elements"."""
 
     def isHidden(dia: Diagnostic)(using Context): Boolean =
+        """ Should this diagnostic not be reported at all?"""
         ctx.mode.`is`(Mode.Printing) or:
             match dia:
             case (error: LoadingError):
                 val reported = reportedLoadingFailures
                 reported != None and reported.get(error.failure).contains(ctx.runId)
             case _: False
-    """Should this diagnostic not be reported at all?"""
 
     def markReported(dia: Diagnostic)(using Context): Unit =
         match dia:
@@ -265,26 +269,28 @@ then do issue the diagnostic with usual `isHidden` check."""
         case _: ()
 
     def hasUnreportedErrors: Boolean = False
-    """Does this reporter contain errors that have yet to be reported by its outer reporter ?
-Note: this is always false when there is no outer reporter."""
+    """ Does this reporter contain errors that have yet to be reported by its outer reporter ?
+        Note: this is always false when there is no outer reporter.
+    """
 
     def hasUnreportedMessages: Boolean = pendingMessages.nonEmpty or unreportedWarnings.nonEmpty
-    """Does this reporter contain any message that have yet to be reported by its outer reporter ?
-This includes any warning stored in `unreportedWarnings` which need to be propagated to
-get an accurate count of unreported warnings in the outer reporter."""
+    """ Does this reporter contain any message that have yet to be reported by its outer reporter ?
+        This includes any warning stored in `unreportedWarnings` which need to be propagated to
+        get an accurate count of unreported warnings in the outer reporter.
+    """
 
     def removeBufferedMessages: List[Diagnostic] = Nil
-    """If this reporter buffers messages, remove and return all buffered messages."""
+    """ If this reporter buffers messages, remove and return all buffered messages."""
 
     def mapBufferedMessages(f: Diagnostic => Diagnostic): Unit = ()
-    """If this reporter buffers messages, apply `f` to all buffered messages."""
+    """ If this reporter buffers messages, apply `f` to all buffered messages."""
 
     def flush()(using Context): Unit =
-        """Issue all messages in this reporter to next outer one, or make sure they are written."""
+        """ Issue all messages in this reporter to next outer one, or make sure they are written."""
         val msgs = removeBufferedMessages
         if msgs.nonEmpty: msgs.foreach(ctx.reporter.report)
         for (key, count) in unreportedWarnings: ctx.reporter.addUnreported(key, count)
         unreportedWarnings := Map.empty
 
     def pendingMessages: List[Diagnostic] = Nil
-    """If this reporter buffers messages, all buffered messages, otherwise Nil"""
+    """ If this reporter buffers messages, all buffered messages, otherwise Nil"""

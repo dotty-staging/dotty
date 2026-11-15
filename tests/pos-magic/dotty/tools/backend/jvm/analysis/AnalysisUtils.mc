@@ -105,9 +105,9 @@ object AnalysisUtils:
                         if (isStatic):
                             val paramTypes = indyParamTypes ++ instantiatedMethodArgTypes
                             (`None`, asm.Type.getMethodType(instantiatedMethodType.getReturnType, *paramTypes))
-                        elif (implMethod.getTag == Opcodes.H_NEWINVOKESPECIAL):
+                        else if (implMethod.getTag == Opcodes.H_NEWINVOKESPECIAL):
                             (Some(instantiatedMethodType.getReturnType), asm.Type.getMethodType(asm.Type.VOID_TYPE, *instantiatedMethodArgTypes))
-                        elif (indyParamTypes.nonEmpty):
+                        else if (indyParamTypes.nonEmpty):
                             val paramTypes = indyParamTypes.tail ++ instantiatedMethodArgTypes
                             (Some(indyParamTypes(0)), asm.Type.getMethodType(instantiatedMethodType.getReturnType, *paramTypes))
                         else:

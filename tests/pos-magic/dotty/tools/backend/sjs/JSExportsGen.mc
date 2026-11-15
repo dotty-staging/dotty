@@ -29,8 +29,8 @@ class JSExportsGen(jsCodeGen: JSCodeGen)(using Context):
     from positionConversions import *
 
     sealed trait ExportInfo:
-        """Info for a non-member export."""
         val pos: SourcePosition
+    """ Info for a non-member export."""
 
     case class TopLevelExportInfo(moduleID: String, jsName: String)(val pos: SourcePosition) extends ExportInfo
     case class StaticExportInfo(jsName: String)(val pos: SourcePosition) extends ExportInfo
@@ -46,10 +46,10 @@ class JSExportsGen(jsCodeGen: JSCodeGen)(using Context):
 
         def apply(sym: Symbol): ExportKind =
             if (sym.`is`(Flags.Module) and sym.isStatic): Module
-            elif (sym.isClass): JSClass
-            elif (sym.isConstructor): Constructor
-            elif (not sym.`is`(Flags.Method)): Field
-            elif (sym.isJSProperty): Property
+            else if (sym.isClass): JSClass
+            else if (sym.isConstructor): Constructor
+            else if (not sym.`is`(Flags.Method)): Field
+            else if (sym.isJSProperty): Property
             else: Method
 
     private def topLevelExportsOf(sym: Symbol): List[TopLevelExportInfo] =
@@ -59,7 +59,7 @@ class JSExportsGen(jsCodeGen: JSCodeGen)(using Context):
         if (isScalaClass(sym)):
             # Scala classes are never exported; their constructors are
             Nil
-        elif (sym.`is`(Accessor) or sym.`is`(Module, butNot = ModuleClass)):
+        else if (sym.`is`(Accessor) or sym.`is`(Module, butNot = ModuleClass)):
             #[ - Accessors receive the `@JSExportTopLevel` annotation of their associated field,
              *   but only the field is really exported.
              * - Module values are not exported; their module class takes care of the export.
@@ -110,7 +110,7 @@ class JSExportsGen(jsCodeGen: JSCodeGen)(using Context):
         val exports =
             [(info, sym) for sym in classSym :: classSym.info.decls.toList for info in topLevelExportsOf(sym)]
 
-        locally:
+        local:
             exports.groupBy(_._1).traverse:
                 case (info, tups):
                     for kind in checkSameKind(tups):
@@ -160,9 +160,10 @@ class JSExportsGen(jsCodeGen: JSCodeGen)(using Context):
         (fields.result(), methodProps.result())
 
     def genMemberExports(classSym: ClassSymbol): List[js.JSMethodPropDef] =
-        """Generates exported methods and properties for a class.
+        """ Generates exported methods and properties for a class.
 
-@param classSym symbol of the class we export for"""
+            @param classSym symbol of the class we export for
+        """
         val classInfo = classSym.info
 
         val allExports =
@@ -353,7 +354,7 @@ class JSExportsGen(jsCodeGen: JSCodeGen)(using Context):
 
         val body =
             if (cases.isEmpty): defaultCase
-            elif (cases.tail.isEmpty and altsWithVarArgs.isEmpty): cases.head._2
+            else if (cases.tail.isEmpty and altsWithVarArgs.isEmpty): cases.head._2
             else:
                 val restArgRef = formalArgsRegistry.genRestArgRef()
                 js.Match(js.AsInstanceOf(js.JSSelect(restArgRef, js.StringLiteral("length")), jstpe.IntType), cases, defaultCase):
@@ -363,37 +364,39 @@ class JSExportsGen(jsCodeGen: JSCodeGen)(using Context):
 
     private def genOverloadDispatchSameArgc(jsName: JSName, formalArgsRegistry: FormalArgsRegistry, alts: List[Exported], tpe: jstpe.Type, maxArgc: Option[Int]): js.Tree =
         genOverloadDispatchSameArgcRec(jsName, formalArgsRegistry, alts, tpe, paramIndex = 0, maxArgc)
-    """Resolves method calls to [[alts]] while assuming they have the same parameter count.
+    """ Resolves method calls to [[alts]] while assuming they have the same parameter count.
 
-@param jsName
-  The JS name of the method, for error reporting
-@param formalArgsRegistry
-  The registry of all the formal arguments
-@param alts
-  Alternative methods
-@param tpe
-  Result type
-@param maxArgc
-  Maximum number of arguments to use for disambiguation"""
+        @param jsName
+          The JS name of the method, for error reporting
+        @param formalArgsRegistry
+          The registry of all the formal arguments
+        @param alts
+          Alternative methods
+        @param tpe
+          Result type
+        @param maxArgc
+          Maximum number of arguments to use for disambiguation
+    """
 
     private def genOverloadDispatchSameArgcRec(jsName: JSName, formalArgsRegistry: FormalArgsRegistry, alts: List[Exported], tpe: jstpe.Type, paramIndex: Int, maxArgc: Option[Int]): js.Tree =
-        """Resolves method calls to [[alts]] while assuming they have the same parameter count.
+        """ Resolves method calls to [[alts]] while assuming they have the same parameter count.
 
-@param jsName
-  The JS name of the method, for error reporting
-@param formalArgsRegistry
-  The registry of all the formal arguments
-@param alts
-  Alternative methods
-@param tpe
-  Result type
-@param paramIndex
-  Index where to start disambiguation (starts at 0, increases through recursion)
-@param maxArgc
-  Maximum number of arguments to use for disambiguation"""
+            @param jsName
+              The JS name of the method, for error reporting
+            @param formalArgsRegistry
+              The registry of all the formal arguments
+            @param alts
+              Alternative methods
+            @param tpe
+              Result type
+            @param paramIndex
+              Index where to start disambiguation (starts at 0, increases through recursion)
+            @param maxArgc
+              Maximum number of arguments to use for disambiguation
+        """
         #[implicit]# val pos = alts.head.pos
         if (alts.sizeIs == 1): alts.head.genBody(formalArgsRegistry)
-        elif (maxArgc.exists(_ <= paramIndex) or not alts.exists(_.params.size > paramIndex)):
+        else if (maxArgc.exists(_ <= paramIndex) or not alts.exists(_.params.size > paramIndex)):
             # We reach here in three cases:
             # 1. The parameter list has been exhausted
             # 2. The optional argument count restriction has triggered
@@ -464,7 +467,7 @@ class JSExportsGen(jsCodeGen: JSCodeGen)(using Context):
 
         val kind =
             if (alts.head.isJSGetter): "getter"
-            elif (alts.head.isJSSetter): "setter"
+            else if (alts.head.isJSSetter): "setter"
             else: "method"
 
         val fullKind = if (currentClass.isJSType): kind else: "exported " + kind
@@ -476,14 +479,15 @@ class JSExportsGen(jsCodeGen: JSCodeGen)(using Context):
         )
 
     private def genApplyForSingleExported(formalArgsRegistry: FormalArgsRegistry, exported: Exported, static: Boolean): js.Tree =
+        """ Generates a call to the method represented by the given `exported` while using the formalArguments
+            and potentially the argument array.
+
+            Also inserts default parameters if required.
+        """
         if (currentClassSym.isJSType and exported.sym.owner != currentClassSym.get):
             assert(not static, s"nonsensical JS super call in static export of {exported.sym}")
             genApplyForSingleExportedJSSuperCall(formalArgsRegistry, exported)
         else: genApplyForSingleExportedNonJSSuperCall(formalArgsRegistry, exported, static)
-    """Generates a call to the method represented by the given `exported` while using the formalArguments
-and potentially the argument array.
-
-Also inserts default parameters if required."""
 
     private def genApplyForSingleExportedJSSuperCall(formalArgsRegistry: FormalArgsRegistry, exported: Exported): js.Tree =
         #[implicit]# val pos = exported.pos
@@ -504,7 +508,7 @@ Also inserts default parameters if required."""
         if (sym.isJSGetter):
             assert(allArgs.isEmpty, s"getter symbol {sym} does not have a getter signature")
             js.JSSuperSelect(superClass, receiver, nameTree)
-        elif (sym.isJSSetter):
+        else if (sym.isJSSetter):
             assert(
                 allArgs.size == 1 and allArgs.head.isInstanceOf[js.Tree],
                 s"setter symbol {sym} does not have a setter signature",
@@ -526,6 +530,9 @@ Also inserts default parameters if required."""
         js.Block(builtVarDefs :+ jsResult)
 
     def genScalaArg(exported: Exported, paramIndex: Int, formalArgsRegistry: FormalArgsRegistry, param: JSParamInfo, static: Boolean, captures: List[js.Tree])(previousArgsValues: Int => List[js.Tree])(#[implicit]# pos: SourcePosition): js.Tree =
+        """ Generates a Scala argument from dispatched JavaScript arguments
+            (unboxing and default parameter handling).
+        """
         if (param.repeated): genJSArrayToVarArgs(formalArgsRegistry.genVarargRef(paramIndex))
         else:
             val jsArg = formalArgsRegistry.genArgRef(paramIndex)
@@ -538,8 +545,6 @@ Also inserts default parameters if required."""
             else:
                 # Otherwise, it is always the unboxed argument
                 unboxedArg
-    """Generates a Scala argument from dispatched JavaScript arguments
-(unboxing and default parameter handling)."""
 
     def genCallDefaultGetter(sym: Symbol, paramIndex: Int, static: Boolean, captures: List[js.Tree])(previousArgsValues: Int => List[js.Tree])(#[implicit]# pos: SourcePosition): js.Tree =
         val targetSym = targetSymForDefaultGetter(sym)
@@ -575,7 +580,7 @@ Also inserts default parameters if required."""
                 if (defaultGetter.owner.isNonNativeJSClass):
                     if (defaultGetter.hasAnnotation(jsdefn.JSOptionalAnnot)): js.Undefined()
                     else: genApplyJSClassMethod(targetTree, defaultGetter, defaultGetterArgs)
-                elif (defaultGetter.owner == targetSym):
+                else if (defaultGetter.owner == targetSym):
                     #[ We get here if a non-native constructor has a native companion.
                      * This is reported on a per-class level.
                     ]#
@@ -608,7 +613,7 @@ Also inserts default parameters if required."""
         defaultGetterDenot(targetSymForDefaultGetter(sym), sym, paramIndex)
 
     private def genResult(exported: Exported, args: List[js.Tree], static: Boolean)(#[implicit]# pos: SourcePosition): js.Tree =
-        """Generate the final forwarding call to the exported method."""
+        """ Generate the final forwarding call to the exported method."""
         val sym = exported.sym
         val currentClass = currentClassSym.get
         def receiver = if (static): genLoadModule(sym.owner) else: js.This()(currentThisType)
@@ -619,8 +624,8 @@ Also inserts default parameters if required."""
         if (currentClass.isNonNativeJSClass):
             assert(sym.owner == currentClass, sym.fullName)
             boxIfNeeded(genApplyJSClassMethod(receiver, sym, args))
-        elif (sym.isClassConstructor): js.New(encodeClassName(currentClass), encodeMethodSym(sym), args)
-        elif (sym.`is`(Private)): boxIfNeeded(genApplyMethodStatically(receiver, sym, args))
+        else if (sym.isClassConstructor): js.New(encodeClassName(currentClass), encodeMethodSym(sym), args)
+        else if (sym.`is`(Private)): boxIfNeeded(genApplyMethodStatically(receiver, sym, args))
         else: boxIfNeeded(genApplyMethod(receiver, sym, args))
 
     private def genThrowTypeError(msg: String = "No matching overload")(#[implicit]# pos: Position): js.Tree =
@@ -675,10 +680,10 @@ Also inserts default parameters if required."""
     private case object NoTypeTest extends RTTypeTest
 
     private def topoSortDistinctsWith[A <: AnyRef](coll: List[A])(lteq: (A, A) => Boolean): List[A] =
-        """Very simple O(n²) topological sort for elements assumed to be distinct."""
+        """ Very simple O(n²) topological sort for elements assumed to be distinct."""
         @tailrec def loop(coll: List[A], acc: List[A]): List[A] =
             if (coll.isEmpty): acc
-            elif (coll.tail.isEmpty): coll.head :: acc
+            else if (coll.tail.isEmpty): coll.head :: acc
             else:
                 val (lhs, rhs) = coll.span(x => not coll.forall(y => (x `eq` y) or not lteq(x, y)))
                 assert(not rhs.isEmpty, s"cycle while ordering {coll}")

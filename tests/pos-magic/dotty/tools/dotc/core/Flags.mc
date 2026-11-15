@@ -3,16 +3,17 @@
 object Flags:
     object opaques:
         opaque type FlagSet = Long
-        """A FlagSet represents a set of flags. Flags are encoded as follows:
-The first two bits indicate whether a flag set applies to terms,
-to types, or to both.  Bits 2..63 are available for properties
-and can be doubly used for terms and types."""
+        """ A FlagSet represents a set of flags. Flags are encoded as follows:
+            The first two bits indicate whether a flag set applies to terms,
+            to types, or to both.  Bits 2..63 are available for properties
+            and can be doubly used for terms and types.
+        """
 
         def FlagSet(bits: Long): FlagSet = bits
         def toBits(fs: FlagSet): Long = fs
 
         opaque type Flag <: FlagSet = Long
-        """A flag set consisting of a single flag"""
+        """ A flag set consisting of a single flag"""
 
         private[Flags] def Flag(bits: Long): Flag = bits
 
@@ -23,85 +24,93 @@ and can be doubly used for terms and types."""
         inline def bits: Long = opaques.toBits(x)
 
         def |(y: FlagSet): FlagSet =
+            """ The union of the given flag sets.
+                Combining two FlagSets with `|` will give a FlagSet
+                that has the intersection of the applicability to terms/types
+                of the two flag sets. It is checked that the intersection is not empty.
+            """
             if (x.bits == 0): y
-            elif (y.bits == 0): x
+            else if (y.bits == 0): x
             else:
                 val tbits = x.bits & y.bits & KINDFLAGS
                 if (tbits == 0): assert(False, s"illegal flagset combination: {x.flagsString} and {y.flagsString}")
                 FlagSet(tbits | ((x.bits | y.bits) & ~KINDFLAGS))
-        """The union of the given flag sets.
-Combining two FlagSets with `|` will give a FlagSet
-that has the intersection of the applicability to terms/types
-of the two flag sets. It is checked that the intersection is not empty."""
 
         def &(y: FlagSet): FlagSet = FlagSet(x.bits & y.bits)
-        """The intersection of the given flag sets"""
+        """ The intersection of the given flag sets"""
 
         def &~(y: FlagSet): FlagSet =
-            """The intersection of a flag set with the complement of another flag set"""
+            """ The intersection of a flag set with the complement of another flag set"""
             val tbits = x.bits & KINDFLAGS
             if ((tbits & y.bits) == 0): x else: FlagSet(tbits | ((x.bits & ~y.bits) & ~KINDFLAGS))
 
         def ^(y: FlagSet) = FlagSet((x.bits | y.bits) & KINDFLAGS | (x.bits ^ y.bits) & ~KINDFLAGS)
 
         def `is`(flag: Flag): Boolean =
-            """Does the given flag set contain the given flag?
-This means that both the kind flags and the carrier bits have non-empty intersection."""
+            """ Does the given flag set contain the given flag?
+                This means that both the kind flags and the carrier bits have non-empty intersection.
+            """
             val fs = x.bits & flag.bits
             (fs & KINDFLAGS) != 0 and (fs & ~KINDFLAGS) != 0
 
         def `is`(flag: Flag, butNot: FlagSet): Boolean = x.`is`(flag) and not x.isOneOf(butNot)
-        """Does the given flag set contain the given flag
-and at the same time contain none of the flags in the `butNot` set?"""
+        """ Does the given flag set contain the given flag
+            and at the same time contain none of the flags in the `butNot` set?
+        """
 
         def isOneOf(flags: FlagSet): Boolean =
-            """Does the given flag set have a non-empty intersection with another flag set?
-This means that both the kind flags and the carrier bits have non-empty intersection."""
+            """ Does the given flag set have a non-empty intersection with another flag set?
+                This means that both the kind flags and the carrier bits have non-empty intersection.
+            """
             val fs = x.bits & flags.bits
             (fs & KINDFLAGS) != 0 and (fs & ~KINDFLAGS) != 0
 
         def isOneOf(flags: FlagSet, butNot: FlagSet): Boolean = x.isOneOf(flags) and not x.isOneOf(butNot)
-        """Does the given flag set have a non-empty intersection with another flag set,
-and at the same time contain none of the flags in the `butNot` set?"""
+        """ Does the given flag set have a non-empty intersection with another flag set,
+            and at the same time contain none of the flags in the `butNot` set?
+        """
 
         def isAllOf(flags: FlagSet): Boolean =
-            """Does a given flag set have all of the flags of another flag set?
-Pre: The intersection of the term/type flags of both sets must be non-empty."""
+            """ Does a given flag set have all of the flags of another flag set?
+                Pre: The intersection of the term/type flags of both sets must be non-empty.
+            """
             val fs = x.bits & flags.bits
             ((fs & KINDFLAGS) != 0 or flags.bits == 0) and (fs >>> TYPESHIFT) == (flags.bits >>> TYPESHIFT)
 
         def isAllOf(flags: FlagSet, butNot: FlagSet): Boolean = x.isAllOf(flags) and not x.isOneOf(butNot)
-        """Does a given flag set have all of the flags in another flag set
-and at the same time contain none of the flags in the `butNot` set?
-Pre: The intersection of the term/type flags of both sets must be non-empty."""
+        """ Does a given flag set have all of the flags in another flag set
+            and at the same time contain none of the flags in the `butNot` set?
+            Pre: The intersection of the term/type flags of both sets must be non-empty.
+        """
 
         def isEmpty: Boolean = (x.bits & ~KINDFLAGS) == 0
 
         def <=(y: FlagSet): Boolean = (x.bits & y.bits) == x.bits
-        """Is a given flag set a subset of another flag set?"""
+        """ Is a given flag set a subset of another flag set?"""
 
         def isTermFlags: Boolean = (x.bits & TERMS) != 0
-        """Does the given flag set apply to terms?"""
+        """ Does the given flag set apply to terms?"""
 
         def isTypeFlags: Boolean = (x.bits & TYPES) != 0
-        """Does the given flag set apply to terms?"""
+        """ Does the given flag set apply to terms?"""
 
         def toTypeFlags: FlagSet = if (x.bits == 0): x else: FlagSet(x.bits & ~KINDFLAGS | TYPES)
-        """The given flag set with all flags transposed to be type flags"""
+        """ The given flag set with all flags transposed to be type flags"""
 
         def toTermFlags: FlagSet = if (x.bits == 0): x else: FlagSet(x.bits & ~KINDFLAGS | TERMS)
-        """The given flag set with all flags transposed to be term flags"""
+        """ The given flag set with all flags transposed to be term flags"""
 
         def toCommonFlags: FlagSet = if (x.bits == 0): x else: FlagSet(x.bits | KINDFLAGS)
-        """The given flag set with all flags transposed to be common flags"""
+        """ The given flag set with all flags transposed to be common flags"""
 
         def numFlags: Int = java.lang.Long.bitCount(x.bits & ~KINDFLAGS)
-        """The number of non-kind flags in the given flag set"""
+        """ The number of non-kind flags in the given flag set"""
 
         def firstBit: Int = java.lang.Long.numberOfTrailingZeros(x.bits & ~KINDFLAGS)
-        """The lowest non-kind bit set in the given flag set"""
+        """ The lowest non-kind bit set in the given flag set"""
 
         private def flagString(idx: Int): List[String] =
+            """ The  list of non-empty names of flags with given index idx that are set in the given flag set"""
             if ((x.bits & (1 << idx)) == 0): Nil
             else:
                 def halfString(kind: Int) = if ((x.bits & (1 << kind)) != 0): flagName(idx)(kind) else: ""
@@ -109,10 +118,9 @@ Pre: The intersection of the term/type flags of both sets must be non-empty."""
                 val typeFS = halfString(TYPEindex)
                 val strs = termFS :: (if (termFS == typeFS): Nil else: typeFS :: Nil)
                 strs `filter` (_.nonEmpty)
-        """The  list of non-empty names of flags with given index idx that are set in the given flag set"""
 
         def flagStrings(privateWithin: String = ""): Seq[String] =
-            """The list of non-empty names of flags that are set in the given flag set"""
+            """ The list of non-empty names of flags that are set in the given flag set"""
             var rawStrings := (2 `to` MaxFlag).flatMap(x.flagString(_))  # DOTTY problem: cannot drop with (_)
             if (not privateWithin.isEmpty and not x.`is`(Protected)): rawStrings :+= "private"
             val scopeStr = if (x.`is`(Local)): "this" else: privateWithin
@@ -124,7 +132,7 @@ Pre: The intersection of the term/type flags of both sets must be non-empty."""
             else: rawStrings
 
         def flagsString: String = x.flagStrings("").mkString(" ")
-        """The string representation of the given flag set"""
+        """ The string representation of the given flag set"""
 
     # Temporary while extension names are in flux
     def `or`(x1: FlagSet, x2: FlagSet) = x1 | x2
@@ -143,14 +151,15 @@ Pre: The intersection of the term/type flags of both sets must be non-empty."""
     private def isDefinedAsFlag(idx: Int) = flagName(idx).exists(_.nonEmpty)
 
     private def flagRange(start: Int, end: Int) =
+        """ The flag set containing all defined flags of either kind whose bits
+            lie in the given range
+        """
         FlagSet:
             (start `until` end).foldLeft(KINDFLAGS.toLong): (bits, idx) =>
                 if (isDefinedAsFlag(idx)): bits | (1 << idx) else: bits
-    """The flag set containing all defined flags of either kind whose bits
-lie in the given range"""
 
     def union(flagss: *FlagSet): FlagSet =
-        """The union of all flags in given flag set"""
+        """ The union of all flags in given flag set"""
         var flag := EmptyFlags
         for f in flagss: flag |= f
         flag
@@ -158,17 +167,18 @@ lie in the given range"""
     def commonFlags(flagss: *FlagSet): FlagSet = union(*flagss.map(_.toCommonFlags))
 
     val EmptyFlags: FlagSet = FlagSet(0)
-    """The empty flag set"""
+    """ The empty flag set"""
 
     val UndefinedFlags: FlagSet = FlagSet(~KINDFLAGS)
-    """The undefined flag set"""
+    """ The undefined flag set"""
 
     private def newFlags(index: Int, name: String, typeName: String = ""): (Flag, Flag, Flag) =
-        """Three flags with given index between 2 and 63.
-The first applies to both terms and types. the second is a term flag, and
-the third is a type flag. Installs given name(s) as the name(s) of the flags.
-@param name     The name to be used for the term flag
-@param typeName The name to be used for the type flag, if it is different from `name`."""
+        """ Three flags with given index between 2 and 63.
+            The first applies to both terms and types. the second is a term flag, and
+            the third is a type flag. Installs given name(s) as the name(s) of the flags.
+            @param name     The name to be used for the term flag
+            @param typeName The name to be used for the type flag, if it is different from `name`.
+        """
         flagName(index)(TERMindex) := name
         flagName(index)(TYPEindex) := if (typeName.isEmpty): name else: typeName
         val bits = 1 << index
@@ -359,15 +369,16 @@ the third is a type flag. Installs given name(s) as the name(s) of the flags.
     # --------- Combined Flag Sets and Conjunctions ----------------------
 
     val AnyFlags: FlagSet = flagRange(FirstFlag, MaxFlag)
-    """All possible flags"""
+    """ All possible flags"""
 
     val PickledFlags: FlagSet = flagRange(FirstFlag, FirstNotPickledFlag)
-    """These flags are pickled"""
+    """ These flags are pickled"""
 
     val AccessFlags: FlagSet = Local | Private | Protected
-    """Flags representing access rights"""
+    """ Flags representing access rights"""
 
     private val CommonSourceModifierFlags: FlagSet =
+        """ Flags representing source modifiers"""
         commonFlags(
             Private,
             Protected,
@@ -382,7 +393,6 @@ the third is a type flag. Installs given name(s) as the name(s) of the flags.
             Synchronized,
             Inline,
         )
-    """Flags representing source modifiers"""
 
     val TypeSourceModifierFlags: FlagSet =
         CommonSourceModifierFlags.toTypeFlags | Abstract | Sealed | Opaque | Open | Into
@@ -392,10 +402,10 @@ the third is a type flag. Installs given name(s) as the name(s) of the flags.
 
     val ModifierFlags: FlagSet =
         TypeSourceModifierFlags.toCommonFlags | TermSourceModifierFlags.toCommonFlags | commonFlags(Module, Param, Synthetic, Package, Local, Mutable, Trait)
-    """Flags representing modifiers that can appear in trees"""
+    """ Flags representing modifiers that can appear in trees"""
 
     val MagicClsParamModifierFlags: FlagSet = MagicDefParamModifierFlags | Private | Override
-    """Flag sets needed in the Magic parser"""
+    """ Flag sets needed in the Magic parser"""
 
     val MagicDefParamModifierFlags: FlagSet = commonFlags(Inline, Erased, MagicConsume)
 
@@ -417,6 +427,9 @@ the third is a type flag. Installs given name(s) as the name(s) of the flags.
     val MagicModifierFlags: FlagSet = MagicLocalModifierFlags | commonFlags(Private, Opaque, Override)
 
     val FromStartFlags: FlagSet =
+        """ Flags that are not (re)set when completing the denotation
+            TODO: Should check that FromStartFlags do not change in completion
+        """
         commonFlags(
             Module,
             Package,
@@ -448,10 +461,13 @@ the third is a type flag. Installs given name(s) as the name(s) of the flags.
             PhantomSymbol,
             Invisible,
         )
-    """Flags that are not (re)set when completing the denotation
-TODO: Should check that FromStartFlags do not change in completion"""
 
     val AfterLoadFlags: FlagSet =
+        """ Flags that are not (re)set when completing the denotation, or, if symbol is
+            a top-level class or object, when completing the denotation once the class
+            file defining the symbol is loaded (which is generally before the denotation
+            is completed)
+        """
         commonFlags(
             FromStartFlags,
             AccessFlags,
@@ -464,72 +480,70 @@ TODO: Should check that FromStartFlags do not change in completion"""
             JavaAnnotation,
             Transparent,
         )
-    """Flags that are not (re)set when completing the denotation, or, if symbol is
-a top-level class or object, when completing the denotation once the class
-file defining the symbol is loaded (which is generally before the denotation
-is completed)"""
 
     val UnstableValueFlags: FlagSet = Mutable | Method
-    """A value that's unstable unless complemented with a Stable flag"""
+    """ A value that's unstable unless complemented with a Stable flag"""
 
     val VarianceFlags: FlagSet = Covariant | Contravariant
-    """Flags that express the variance of a type parameter."""
+    """ Flags that express the variance of a type parameter."""
 
     # ----- Creation flag sets ----------------------------------
 
     val ModuleValCreationFlags: FlagSet = ModuleVal | Lazy | Final | StableRealizable
-    """Modules always have these flags set"""
+    """ Modules always have these flags set"""
 
     val ModuleClassCreationFlags: FlagSet = ModuleClass | Final
-    """Module classes always have these flags set"""
+    """ Module classes always have these flags set"""
 
     val AccessorCreationFlags: FlagSet = Method | Accessor
-    """Accessors always have these flags set"""
+    """ Accessors always have these flags set"""
 
     val PureInterfaceCreationFlags: FlagSet = Trait | NoInits | PureInterface
-    """Pure interfaces always have these flags"""
+    """ Pure interfaces always have these flags"""
 
     val SelfSymFlags: FlagSet = Private | Local | Deferred
-    """The flags of the self symbol"""
+    """ The flags of the self symbol"""
 
     val ClassTypeParamCreationFlags: FlagSet = TypeParam | Deferred | Private | Local
-    """The flags of a class type parameter"""
+    """ The flags of a class type parameter"""
 
     val PackageCreationFlags: FlagSet = Module | Package | Final | JavaDefined
-    """Packages and package classes always have these flags set"""
+    """ Packages and package classes always have these flags set"""
 
     # ----- Retained flag sets ----------------------------------
 
     val RetainedTypeArgFlags: FlagSet = VarianceFlags | Protected | Local
-    """Flags that are passed from a type parameter of a class to a refinement symbol
-that sets the type parameter"""
+    """ Flags that are passed from a type parameter of a class to a refinement symbol
+       that sets the type parameter
+    """
 
     val RetainedModuleValAndClassFlags: FlagSet =
         AccessFlags | Package | Case | Synthetic | JavaDefined | JavaStatic | Artifact | Lifted | MixedIn | Specialized | PhantomSymbol | Invisible
-    """Flags that can apply to both a module val and a module class, except those that
-are added at creation anyway"""
+    """ Flags that can apply to both a module val and a module class, except those that
+        are added at creation anyway
+    """
 
     val RetainedModuleValFlags: FlagSet =
         RetainedModuleValAndClassFlags | Override | Final | Method | Implicit | Given | Lazy | Erased | Accessor | AbsOverride | StableRealizable | Captured | Synchronized | Transparent
-    """Flags that can apply to a module val"""
+    """ Flags that can apply to a module val"""
 
     val RetainedModuleClassFlags: FlagSet = RetainedModuleValAndClassFlags | Enum
-    """Flags that can apply to a module class"""
+    """ Flags that can apply to a module class"""
 
     val RetainedExportTermFlags =
         Infix | Given | Implicit | Inline | Transparent | HasDefaultParams | NoDefaultParams | ExtensionMethod
-    """Flags retained in term export forwarders"""
+    """ Flags retained in term export forwarders"""
 
     val RetainedExportTermParamFlags = Given | Implicit | Erased | HasDefault | Inline
-    """Flags retained in parameters of term export forwarders"""
+    """ Flags retained in parameters of term export forwarders"""
 
     val MandatoryExportTermFlags = Exported | Method | Final
 
     val RetainedExportTypeFlags = Infix
-    """Flags retained in type export forwarders"""
+    """ Flags retained in type export forwarders"""
 
     val ClassOnlyFlags = Sealed | Open | Abstract.toTypeFlags
-    """Flags that apply only to classes"""
+    """ Flags that apply only to classes"""
 
     # ------- Other flag sets -------------------------------------
 

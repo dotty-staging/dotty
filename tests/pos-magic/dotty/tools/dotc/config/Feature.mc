@@ -45,10 +45,11 @@ object Feature:
     val nonViralExperimentalFeatures: Set[TermName] = Set(captureChecking, separationChecking, safe)
 
     def experimentalAutoEnableFeatures(using Context): List[TermName] =
+        """ Experimental language imports that imply that the importing unit
+            is experimental.
+        """
         defn.languageExperimentalFeatures.map(sym => experimental(sym.name)).filterNot:
             nonViralExperimentalFeatures.contains(_)
-    """Experimental language imports that imply that the importing unit
-is experimental."""
 
     val values =
         List(
@@ -85,6 +86,9 @@ is experimental."""
         )
 
     val deprecatedFeatures: List[(TermName, String)] =
+        """ Features that are now standard; the language import / -language choice is
+            still accepted but deprecated and has no effect. name -> deprecation message.
+        """
         List(
             (strictEqualityPatternMatching, "`strictEqualityPatternMatching` is now standard, no language import is needed"),
             (experimental("fewerBraces"), "`fewerBraces` is now standard, no language import is needed"),
@@ -97,25 +101,23 @@ is experimental."""
             (experimental("packageObjectValues"), "The `experimental.packageObjectValues` language import is no longer needed; the feature is now in preview and can be enabled with the -preview flag"),
             (experimental("relaxedLambdaSyntax"), "The `experimental.relaxedLambdaSyntax` language import is no longer needed; the feature is now in preview and can be enabled with the -preview flag"),
         )
-    """Features that are now standard; the language import / -language choice is
-still accepted but deprecated and has no effect. name -> deprecation message."""
 
     def deprecatedSettingFeatures(using Context): List[(TermName, String)] =
         deprecatedFeatures.filter((n, _) => enabledBySetting(n))
-    """Deprecated features that were enabled via the -language command-line setting."""
+    """ Deprecated features that were enabled via the -language command-line setting."""
 
     def checkDeprecatedSettingFeatures(using Context): Unit =
+        """ Emit a deprecation warning for each deprecated feature enabled via -language."""
         for (name, msg) in deprecatedSettingFeatures:
             report.deprecationWarning(em"Option -language:{name} is deprecated: {msg}", NoSourcePosition)
-    """Emit a deprecation warning for each deprecated feature enabled via -language."""
 
     def warnDeprecatedLanguageImports(prefix: TermName, selectors: List[untpd.ImportSelector])(using Context): Unit =
+        """ Warn when a deprecated language feature is imported."""
         for sel in selectors:
             if not sel.isWildcard and not sel.isUnimport:
                 val feature = QualifiedName(prefix, sel.name)
                 deprecatedFeatures.collectFirst:
                     case (`feature`, msg): report.deprecationWarning(em"{msg}", sel.srcPos)
-    """Warn when a deprecated language feature is imported."""
 
     # legacy language features from Scala 2 that are no longer supported.
     val legacyFeatures = List("higherKinds", "existentials", "reflectiveCalls")
@@ -125,22 +127,24 @@ still accepted but deprecated and has no effect. name -> deprecation message."""
 
     def enabledBySetting(feature: TermName)(using Context): Boolean =
         enabledLanguageFeaturesBySetting.contains(feature.toString)
-    """Is `feature` enabled by by a command-line setting? The enabling setting is
+    """ Is `feature` enabled by by a command-line setting? The enabling setting is
 
-     -language:<prefix>feature
+             -language:<prefix>feature
 
-where <prefix> is the fully qualified name of `owner`, followed by a ".",
-but subtracting the prefix `scala.language.` at the front."""
+        where <prefix> is the fully qualified name of `owner`, followed by a ".",
+        but subtracting the prefix `scala.language.` at the front.
+    """
 
     def enabledByImport(feature: TermName)(using Context): Boolean =
-        """Is `feature` enabled by by an import? This is the case if the feature
-is imported by a named import
+        """ Is `feature` enabled by by an import? This is the case if the feature
+            is imported by a named import
 
-     import owner.feature
+                 import owner.feature
 
-and there is no visible nested import that excludes the feature, as in
+            and there is no visible nested import that excludes the feature, as in
 
-     import owner.{ feature => _ }"""
+                 import owner.{ feature => _ }
+        """
         #atPhase(typerPhase) {
         val info = ctx.importInfo
         info != None and info.featureImported(feature)
@@ -149,13 +153,14 @@ and there is no visible nested import that excludes the feature, as in
 
     def enabled(feature: TermName)(using Context): Boolean =
         enabledBySetting(feature) or enabledByImport(feature)
-    """Is `feature` enabled by either a command line setting or an import?
-@param  feature   The name of the feature
-@param  owner     The prefix symbol (nested in `scala.language`) where the
-                  feature is defined."""
+    """ Is `feature` enabled by either a command line setting or an import?
+        @param  feature   The name of the feature
+        @param  owner     The prefix symbol (nested in `scala.language`) where the
+                          feature is defined.
+    """
 
     def autoTuplingEnabled(using Context): Boolean = not enabled(nme.noAutoTupling)
-    """Is auto-tupling enabled?"""
+    """ Is auto-tupling enabled?"""
 
     def dynamicsEnabled(using Context): Boolean = enabled(nme.dynamics)
     def dependentEnabled(using Context) = enabled(dependent)
@@ -172,39 +177,39 @@ and there is no visible nested import that excludes the feature, as in
 
     def pureFunsEnabled(using Context) =
         enabledBySetting(pureFunctions) or ctx.compilationUnit.knowsPureFuns or ccEnabled
-    """Is pureFunctions enabled for this compilation unit?"""
+    """ Is pureFunctions enabled for this compilation unit?"""
 
     def ccEnabledBySetting(using Context): Boolean =
         enabledBySetting(captureChecking) or enabledBySetting(separationChecking) or enabledBySetting(safe)
-    """Is capture checking enabled by a command-line setting?"""
+    """ Is capture checking enabled by a command-line setting?"""
 
     def ccEnabled(using Context) =
         ccEnabledBySetting or ctx.originalCompilationUnit.needsCaptureChecking
-    """Is capture checking enabled for this compilation unit?"""
+    """ Is capture checking enabled for this compilation unit?"""
 
     def sepChecksEnabled(using Context) =
         enabledBySetting(separationChecking) or ctx.originalCompilationUnit.needsSeparationChecking
-    """Is separation checking enabled for this compilation unit?"""
+    """ Is separation checking enabled for this compilation unit?"""
 
     def safeEnabled(using Context) = enabledBySetting(safe) or ctx.originalCompilationUnit.safeMode
-    """Is safe mode set for this compilation unit?"""
+    """ Is safe mode set for this compilation unit?"""
 
     def magicEnabled(using Context) = enabledBySetting(magic) or ctx.originalCompilationUnit.magic
-    """Is magic enabled for this compilation unit?"""
+    """ Is magic enabled for this compilation unit?"""
 
     def inlineTraitsEnabledSomewhere(using Context) =
+        """ Are inline traits enabled for this compilation unit"""
         enabledBySetting(inlineTraits) or enabledBySetting(specializedTraits)
         or ctx.run != None and ctx.run.nn.inlineTraitsImportEncountered
-    """Are inline traits enabled for this compilation unit"""
 
     def pureFunsEnabledSomewhere(using Context) =
+        """ Is pureFunctions enabled for any of the currently compiled compilation units?"""
         enabledBySetting(pureFunctions) or ctx.run != None and ctx.run.nn.pureFunsImportEncountered
         or ccEnabledSomewhere
-    """Is pureFunctions enabled for any of the currently compiled compilation units?"""
 
     def ccEnabledSomewhere(using Context) =
         if ctx.run != None: ctx.run.nn.ccEnabledSomewhere else: ccEnabled
-    """Is captureChecking enabled for any of the currently compiled compilation units?"""
+    """ Is captureChecking enabled for any of the currently compiled compilation units?"""
 
     def sourceVersionSetting(using Context): SourceVersion =
         SourceVersion.valueOf(ctx.settings.source.value)
@@ -219,12 +224,13 @@ and there is no visible nested import that excludes the feature, as in
     def migrateTo3(using Context): Boolean = sourceVersion == `3.0-migration`
 
     def warnOnMigration(msg: Message, pos: SrcPos, version: SourceVersion)(using Context): Boolean =
+        """ If current source migrates to `version`, issue given warning message
+            and return `true`, otherwise return `false`.
+        """
         if sourceVersion.isMigrating and sourceVersion.stable == version or (version == `3.0` or version == `3.1`) and migrateTo3:
             report.migrationWarning(msg, pos)
             True
         else: False
-    """If current source migrates to `version`, issue given warning message
-and return `true`, otherwise return `false`."""
 
     def checkExperimentalFeature(which: String, srcPos: SrcPos, note: => String = "")(using Context) =
         if not isExperimentalEnabled: report.error(experimentalUseSite(which) + note, srcPos)
@@ -236,7 +242,7 @@ and return `true`, otherwise return `false`."""
     def checkExperimentalDef(sym: Symbol, srcPos: SrcPos)(using Context) =
         val experimentalSym =
             if sym.hasAnnotation(defn.ExperimentalAnnot): sym
-            elif sym.owner.hasAnnotation(defn.ExperimentalAnnot): sym.owner
+            else if sym.owner.hasAnnotation(defn.ExperimentalAnnot): sym.owner
             else: NoSymbol
 
         if not isExperimentalEnabled and not ccException(experimentalSym):
@@ -266,12 +272,17 @@ and return `true`, otherwise return `false`."""
 
     val globalLanguageImports: Set[TermName] =
         Set(pureFunctions, captureChecking, separationChecking, safe, inlineTraits)
-    """Global language imports that affect parsing and must be handled specially.
-These need per-compilation-unit flags (set in `handleGlobalLanguageImport`)
-and also require propagation to rootCtx in the REPL and hoisting in the
-snippet compiler so they take effect across inputs (i16250)."""
+    """ Global language imports that affect parsing and must be handled specially.
+        These need per-compilation-unit flags (set in `handleGlobalLanguageImport`)
+        and also require propagation to rootCtx in the REPL and hoisting in the
+        snippet compiler so they take effect across inputs (i16250).
+    """
 
     def handleGlobalLanguageImport(prefix: TermName, imported: Name)(using Context): Boolean =
+        """ Handle a global language import `import language.<prefix>.<imported>`.
+            Sets the compilation unit's and current run's fields accordingly.
+            @return true iff the import was handled
+        """
         match QualifiedName(prefix, imported.asTermName):
         case `pureFunctions`:
             ctx.compilationUnit.knowsPureFuns := True
@@ -299,9 +310,6 @@ snippet compiler so they take effect across inputs (i16250)."""
             if ctx.run != None: ctx.run.nn.inlineTraitsImportEncountered := True
             True
         case _: False
-    """Handle a global language import `import language.<prefix>.<imported>`.
-Sets the compilation unit's and current run's fields accordingly.
-@return true iff the import was handled"""
 
     def isPreviewEnabled(using Context): Boolean = ctx.settings.preview.value
 
@@ -312,7 +320,7 @@ Sets the compilation unit's and current run's fields accordingly.
         if not isPreviewEnabled:
             val previewSym =
                 if sym.hasAnnotation(defn.PreviewAnnot): sym
-                elif sym.owner.hasAnnotation(defn.PreviewAnnot): sym.owner
+                else if sym.owner.hasAnnotation(defn.PreviewAnnot): sym.owner
                 else: NoSymbol
 
             val msg =

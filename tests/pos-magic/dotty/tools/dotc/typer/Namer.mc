@@ -45,25 +45,26 @@ import rewrites.Rewrites.patch
 import scala.compiletime.uninitialized
 
 class Namer:
-    """This class creates symbols from definitions and imports and gives them
-lazy types.
+    """ This class creates symbols from definitions and imports and gives them
+        lazy types.
 
-Timeline:
+        Timeline:
 
-During enter, trees are expanded as necessary, populating the expandedTree map.
-Symbols are created, and the symOfTree map is set up.
+        During enter, trees are expanded as necessary, populating the expandedTree map.
+        Symbols are created, and the symOfTree map is set up.
 
-Symbol completion causes some trees to be already typechecked and typedTree
-entries are created to associate the typed trees with the untyped expanded originals.
+        Symbol completion causes some trees to be already typechecked and typedTree
+        entries are created to associate the typed trees with the untyped expanded originals.
 
-During typer, original trees are first expanded using expandedTree. For each
-expanded member definition or import we extract and remove the corresponding symbol
-from the symOfTree map and complete it. We then consult the typedTree map to see
-whether a typed tree exists already. If yes, the typed tree is returned as result.
-Otherwise, we proceed with regular type checking.
+        During typer, original trees are first expanded using expandedTree. For each
+        expanded member definition or import we extract and remove the corresponding symbol
+        from the symOfTree map and complete it. We then consult the typedTree map to see
+        whether a typed tree exists already. If yes, the typed tree is returned as result.
+        Otherwise, we proceed with regular type checking.
 
-The scheme is designed to allow sharing of nodes, as long as each duplicate appears
-in a different method."""
+        The scheme is designed to allow sharing of nodes, as long as each duplicate appears
+        in a different method.
+    """
     val self: Typer
     private val typer: {self} = self
     from untpd import *
@@ -97,17 +98,18 @@ in a different method."""
     # lazy val typedTree = mutable.Map.empty[Tree, tpd.Tree]
 
     lazy val nestedTyper: mutable.Map[Symbol, Typer] = mutable.Map.empty
-    """A map from method symbols to nested typers.
-Populated when methods are completed. Emptied when they are typechecked.
-The nested typer contains new versions of the four maps above including this
-one, so that trees that are shared between different DefDefs can be independently
-used as indices. It also contains a scope that contains nested parameters."""
+    """ A map from method symbols to nested typers.
+        Populated when methods are completed. Emptied when they are typechecked.
+        The nested typer contains new versions of the four maps above including this
+        one, so that trees that are shared between different DefDefs can be independently
+        used as indices. It also contains a scope that contains nested parameters.
+    """
 
     private var lateCompile := False
-    """We are entering symbols coming from a SourceLoader"""
+    """ We are entering symbols coming from a SourceLoader"""
 
     def symbolOfTree(tree: Tree)(using Context): Symbol =
-        """The symbol of the given expanded tree."""
+        """ The symbol of the given expanded tree."""
         val xtree = expanded(tree)
         match xtree.getAttachment(TypedAhead):
         case Some(ttree): ttree.symbol
@@ -121,26 +123,27 @@ used as indices. It also contains a scope that contains nested parameters."""
         xtree.hasAttachment(TypedAhead) or xtree.hasAttachment(SymOfTree)
 
     def enclosingClassNamed(name: TypeName, span: Span)(using Context): Symbol =
+        """ The enclosing class with given name; error if none exists"""
         if (name.isEmpty): NoSymbol
         else:
             val cls = ctx.owner.enclosingClassNamed(name)
             if (not cls.exists): report.error(UnknownNamedEnclosingClassOrObject(name), ctx.source.atSpan(span))
             cls
-    """The enclosing class with given name; error if none exists"""
 
     def recordSym(sym: Symbol, tree: Tree)(using Context): Symbol =
-        """Record `sym` as the symbol defined by `tree`"""
+        """ Record `sym` as the symbol defined by `tree`"""
         for refs in tree.removeAttachment(References):
             for ref in refs: ref.watching(sym)
         tree.pushAttachment(SymOfTree, sym)
         sym
 
     def checkNoConflict(name: Name, span: Span)(using Context): Name =
-        """Check that a new definition with given name and privacy status
-in current context would not conflict with existing currently
-compiled definitions.
-The logic here is very subtle and fragile due to the fact that
-we are not allowed to force anything."""
+        """ Check that a new definition with given name and privacy status
+            in current context would not conflict with existing currently
+            compiled definitions.
+            The logic here is very subtle and fragile due to the fact that
+            we are not allowed to force anything.
+        """
         val owner = ctx.owner
         var conflictsDetected := False
 
@@ -168,7 +171,7 @@ we are not allowed to force anything."""
         else:
             def preExisting = ctx.effectiveScope.lookup(name)
             if (not owner.isClass or name.isTypeName) and preExisting.exists: conflict(preExisting)
-            elif owner.isPackageObject and name != nme.CONSTRUCTOR:
+            else if owner.isPackageObject and name != nme.CONSTRUCTOR:
                 checkNoConflictIn(owner.owner)
                 for pkgObj in pkgObjs(owner.owner):
                     if pkgObj != owner: checkNoConflictIn(pkgObj)
@@ -219,11 +222,19 @@ we are not allowed to force anything."""
                 report.errorOrMigrationWarning(IllegalIdentifier(name), errPos, MigrationVersion.IdentifierDollars)
 
     def createSymbol(tree: Tree)(using Context): Symbol =
-        """If this tree is a member def or an import, create a symbol of it
-and store in symOfTree map."""
+        """ If this tree is a member def or an import, create a symbol of it
+            and store in symOfTree map.
+        """
         def privateWithinClass(mods: Modifiers) = enclosingClassNamed(mods.privateWithin, tree.span)
 
         def checkFlags(flags: FlagSet) =
+            """ Check that flags are OK for symbol. This is done early to avoid
+                catastrophic failure when we create a TermSymbol with TypeFlags, or vice versa.
+                A more complete check is done in checkWellFormed.
+                Also, speculatively add a Local flag to private members that can be Local if
+                referred to exclusively from their owner's this-type. The Local flag is retracted in
+                `isAccessibleFrom` if the access not from such a this-type.
+            """
             if (flags.isEmpty): flags
             else:
                 val (ok, adapted, kind) =
@@ -239,21 +250,15 @@ and store in symOfTree map."""
                 if not ok:
                     report.error(em"modifier(s) `{flags.flagsString}` incompatible with {kind} definition", tree.srcPos)
                 if adapted.`is`(Private) and canBeLocal: adapted | Local else: adapted
-        """Check that flags are OK for symbol. This is done early to avoid
-catastrophic failure when we create a TermSymbol with TypeFlags, or vice versa.
-A more complete check is done in checkWellFormed.
-Also, speculatively add a Local flag to private members that can be Local if
-referred to exclusively from their owner's this-type. The Local flag is retracted in
-`isAccessibleFrom` if the access not from such a this-type."""
 
         def adjustIfModule(completer: LazyType, tree: MemberDef) =
             if (tree.mods.`is`(Module)): adjustModuleCompleter(completer, tree.name) else: completer
-        """Add moduleClass/sourceModule to completer if it is for a module val or class"""
+        """ Add moduleClass/sourceModule to completer if it is for a module val or class"""
 
         typr.println(i"creating symbol for {tree} in {ctx.mode}")
 
         def createOrRefine[S <: Symbol](tree: MemberDef, name: Name, flags: FlagSet, owner: Symbol, infoFn: S => Type, symFn: (FlagSet, S => Type, Symbol) => S): Symbol =
-            """Create new symbol or redefine existing symbol under lateCompile."""
+            """ Create new symbol or redefine existing symbol under lateCompile."""
             val prev =
                 if (lateCompile and ctx.owner.`is`(Package)): ctx.effectiveScope.lookup(name) else: NoSymbol
 
@@ -306,7 +311,7 @@ referred to exclusively from their owner's this-type. The Local flag is retracte
                 if tree.unforcedRhs == EmptyTree and not flags.isOneOf(TermParamOrAccessor) and not tree.name.isConstructorName:
                     flags |= Deferred
                 if (tree.isInstanceOf[DefDef]): flags |= Method
-                elif flags.isAllOf(EnumValue) and ctx.owner.isStaticOwner: flags |= JavaStatic
+                else if flags.isAllOf(EnumValue) and ctx.owner.isStaticOwner: flags |= JavaStatic
             case (tree: TypeDef):
                 def analyzeRHS(rhs: Tree): Unit =
                     match rhs:
@@ -347,15 +352,16 @@ referred to exclusively from their owner's this-type. The Local flag is retracte
         newImportSymbol(ctx.owner, Completer(imp)(ctx), imp.span)
 
     def enterSymbol(sym: Symbol)(using Context): Unit =
+        """ If `sym` exists, enter it in effective scope. Check that
+            package members are not entered twice in the same run.
+        """
         # We do not enter Scala 2 macros defined in Scala 3 as they have an equivalent Scala 3 inline method.
         if sym.exists and not sym.isScala2MacroInScala3:
             typr.println(s"entered: {sym} in {ctx.owner}")
             ctx.enter(sym)
-    """If `sym` exists, enter it in effective scope. Check that
-package members are not entered twice in the same run."""
 
     private def createPackageSymbol(pid: RefTree)(using Context): Symbol =
-        """Create package if it does not yet exist."""
+        """ Create package if it does not yet exist."""
         val pkgOwner =
             match pid:
             case Ident(_): if (ctx.owner `eq` defn.EmptyPackageClass): defn.RootClass else: ctx.owner
@@ -372,7 +378,7 @@ package members are not entered twice in the same run."""
             existing
         else:
             val existingType = pkgOwner.info.decls.lookup(pid.name.toTypeName)
-            """If there's already an existing type, then the package is a dup of this type"""
+            """ If there's already an existing type, then the package is a dup of this type"""
 
             if (existingType.exists):
                 report.error(PkgDuplicateSymbol(existingType), pid.srcPos)
@@ -383,7 +389,7 @@ package members are not entered twice in the same run."""
                 newCompletePackageSymbol(pkgOwner, pname).entered
 
     def expand(tree: Tree)(using Context): Unit =
-        """Expand tree and store in `expandedTree`"""
+        """ Expand tree and store in `expandedTree`"""
         def record(expanded: Tree) =
             if (expanded `ne` tree):
                 typr.println(i"Expansion: {tree} expands to {expanded}")
@@ -396,15 +402,16 @@ package members are not entered twice in the same run."""
         case _: ()
 
     def expanded(tree: Tree)(using Context): Tree =
+        """ The expanded version of this tree, or tree itself if not expanded"""
         match tree:
         case (_: DefTree) | (_: PackageDef) | (_: ExtMethods): tree.attachmentOrElse(ExpandedTree, tree)
         case _: tree
-    """The expanded version of this tree, or tree itself if not expanded"""
 
     def invalidateCompanions(pkg: Symbol, xstats: List[untpd.Tree])(using Context): Unit =
-        """For all class definitions `stat` in `xstats`: If the companion class is
-not also defined in `xstats`, invalidate it by setting its info to
-NoType."""
+        """ For all class definitions `stat` in `xstats`: If the companion class is
+           not also defined in `xstats`, invalidate it by setting its info to
+           NoType.
+        """
         val definedNames =
             xstats.collect:
                 case (stat: NameTree): stat.name
@@ -419,13 +426,14 @@ NoType."""
             case _: ()
 
     def index(stat: Tree)(using Context): Context =
-        """Expand tree and create top-level symbols for statement and enter them into symbol table"""
+        """ Expand tree and create top-level symbols for statement and enter them into symbol table"""
         expand(stat)
         indexExpanded(stat)
 
     def indexExpanded(origStat: Tree)(using Context): Context =
-        """Create top-level symbols for all statements in the expansion of this statement and
-enter them into symbol table"""
+        """ Create top-level symbols for all statements in the expansion of this statement and
+            enter them into symbol table
+        """
         def recur(stat: Tree): Context =
             match stat:
             case (pcl: PackageDef):
@@ -454,36 +462,37 @@ enter them into symbol table"""
         recur(expanded(origStat))
 
     def isEnumConstant(vd: ValDef)(using Context): Boolean = vd.mods.isAllOf(JavaEnumValue)
-    """Determines whether this field holds an enum constant."""
+    """ Determines whether this field holds an enum constant."""
 
     def ensureFirstIsClass(cls: ClassSymbol, parents: List[Type])(using Context): List[Type] =
-        """Ensure that the first type in a list of parent types Ps points to a non-trait class.
- If that's not already the case, add one. The added class type CT is determined as follows.
- First, let C be the unique class such that
- - there is a parent P_i such that P_i derives from C, and
- - for every class D: If some parent P_j, j <= i derives from D, then C derives from D.
- Then, let CT be the smallest type which
- - has C as its class symbol, and
- - for all parents P_i: If P_i derives from C then P_i <:< CT.
+        """ Ensure that the first type in a list of parent types Ps points to a non-trait class.
+            If that's not already the case, add one. The added class type CT is determined as follows.
+            First, let C be the unique class such that
+            - there is a parent P_i such that P_i derives from C, and
+            - for every class D: If some parent P_j, j <= i derives from D, then C derives from D.
+            Then, let CT be the smallest type which
+            - has C as its class symbol, and
+            - for all parents P_i: If P_i derives from C then P_i <:< CT.
 
-Tweak: It could be that at the point where the method is called, some superclass
-is still missing its parents. Parents are set to Nil when completion starts and are
-set to the actual parents later. If a superclass completes a subclass in one
-of its parents, the parents of the superclass or some intervening class might
-not yet be set. This situation can be detected by asking for the baseType of Any -
-if that type does not exist, one of the base classes of this class misses its parents.
-If this situation arises, the computation of the superclass might be imprecise.
-For instance, in i12722.scala, the superclass of `IPersonalCoinOps` is computed
-as `Object`, where `JsObject` would be correct. The problem cannot be solved locally,
-but we detect the situaton and mark the superclass with a `@ProvisionalSuperClass`
-annotation in this case. When typechecking the class, we then run ensureFirstIsClass
-again and possibly improve the computed super class.
-An alternatiev fix would compute superclasses at typer instead at completion. But
-that breaks too many invariants. For instance, we rely on correct @Child annotations
-after completion, and these in turn need the superclass."""
+           Tweak: It could be that at the point where the method is called, some superclass
+           is still missing its parents. Parents are set to Nil when completion starts and are
+           set to the actual parents later. If a superclass completes a subclass in one
+           of its parents, the parents of the superclass or some intervening class might
+           not yet be set. This situation can be detected by asking for the baseType of Any -
+           if that type does not exist, one of the base classes of this class misses its parents.
+           If this situation arises, the computation of the superclass might be imprecise.
+           For instance, in i12722.scala, the superclass of `IPersonalCoinOps` is computed
+           as `Object`, where `JsObject` would be correct. The problem cannot be solved locally,
+           but we detect the situaton and mark the superclass with a `@ProvisionalSuperClass`
+           annotation in this case. When typechecking the class, we then run ensureFirstIsClass
+           again and possibly improve the computed super class.
+           An alternatiev fix would compute superclasses at typer instead at completion. But
+           that breaks too many invariants. For instance, we rely on correct @Child annotations
+           after completion, and these in turn need the superclass.
+        """
         def realClassParent(sym: Symbol): ClassSymbol =
             if not sym.isClass: defn.ObjectClass
-            elif not sym.`is`(Trait): sym.asClass
+            else if not sym.`is`(Trait): sym.asClass
             else:
                 match sym.info.parents:
                 case parentRef :: _: realClassParent(parentRef.typeSymbol)
@@ -508,10 +517,11 @@ after completion, and these in turn need the superclass."""
     end ensureFirstIsClass
 
     def addChild(cls: Symbol, child: Symbol)(using Context): Unit =
-        """Add child annotation for `child` to annotations of `cls`. The annotation
-is added at the correct insertion point, so that Child annotations appear
-in reverse order of their start positions.
-@pre `child` must have a position."""
+        """ Add child annotation for `child` to annotations of `cls`. The annotation
+            is added at the correct insertion point, so that Child annotations appear
+            in reverse order of their start positions.
+            @pre `child` must have a position.
+        """
         val childStart = if (child.span.exists): child.span.start else: -1
         # A Child annotation that is currently being forced cannot be safely
         # inspected here (forcing it again would trigger an assertion in
@@ -537,13 +547,13 @@ in reverse order of their start positions.
         cls.annotations := insertInto(cls.annotations)
 
     def addEnumConstants(mdef: DefTree, sym: Symbol)(using Context): Unit =
+        """ Add java enum constants"""
         match mdef:
         case (vdef: ValDef) if (isEnumConstant(vdef)):
             val enumClass = sym.owner.linkedClass
             if (not enumClass.`is`(Sealed)): enumClass.setFlag(Flags.AbstractSealed)
             addChild(enumClass, sym)
         case _: ()
-    """Add java enum constants"""
 
     def setDocstring(sym: Symbol, tree: Tree)(using Context): Unit =
         match tree:
@@ -553,24 +563,26 @@ in reverse order of their start positions.
         case _: ()
 
     def index(stats: List[Tree])(using Context): Context =
-        """Create top-level symbols for statements and enter them into symbol table
-@return A context that reflects all imports in `stats`."""
+        """ Create top-level symbols for statements and enter them into symbol table
+            @return A context that reflects all imports in `stats`.
+        """
         # module name -> (stat, moduleCls | moduleVal)
         val moduleClsDef = mutable.Map.empty[TypeName, (Tree, TypeDef)]
         val moduleValDef = mutable.Map.empty[TermName, (Tree, ValDef)]
 
         def removeInExpanded(mdef: Tree, tree: Tree): Unit =
-            """Remove the subtree `tree` from the expanded tree of `mdef`"""
+            """ Remove the subtree `tree` from the expanded tree of `mdef`"""
             val Thicket(trees) = (expanded(mdef): @unchecked)
             mdef.putAttachment(ExpandedTree, Thicket(trees.filter(_ != tree)))
 
         def transferReferences(`from`: ValDef, to: ValDef): Unit =
             for ref in `from`.removeAttachment(References).getOrElse(Nil): ref.watching(to)
-        """Transfer all references to `from` to `to`"""
+        """ Transfer all references to `from` to `to`"""
 
         def mergeModuleClass(mdef: Tree, modCls: TypeDef, fromCls: TypeDef): TypeDef =
-            """Merge the module class `modCls` in the expanded tree of `mdef` with the
-body and derived clause of the synthetic module class `fromCls`."""
+            """ Merge the module class `modCls` in the expanded tree of `mdef` with the
+                body and derived clause of the synthetic module class `fromCls`.
+            """
             var res: TypeDef | Null := None
             val Thicket(trees) = (expanded(mdef): @unchecked)
 
@@ -581,14 +593,13 @@ body and derived clause of the synthetic module class `fromCls`."""
                         val modTempl = modCls.rhs.asInstanceOf[Template]
 
                         val r =
-                            cpy.TypeDef(modCls):
-                                rhs = {{cpy.Template(modTempl)(
-                                derived = if (fromTempl.derived.nonEmpty) fromTempl.derived else modTempl.derived,
-                                body = fromTempl.body.filter {
-                                case stat: DefDef => stat.name != nme.toString_
-                                  // toString should only be generated if explicit companion is missing
-                                case _ => true
-                                } ++ modTempl.body)}}
+                            cpy.TypeDef(modCls)(rhs = cpy.Template(modTempl)(derived = if (fromTempl.derived.nonEmpty): fromTempl.derived else: modTempl.derived, body =
+                                fromTempl.body.filter:
+                                    case (stat: DefDef): stat.name != nme.toString_
+                                    # toString should only be generated if explicit companion is missing
+                                    case _: True
+                                ++ modTempl.body
+                            ))
 
                         if (fromTempl.derived.nonEmpty):
                             if (modTempl.derived.nonEmpty):
@@ -602,21 +613,23 @@ body and derived clause of the synthetic module class `fromCls`."""
             res.nn
 
         def mergeIfSynthetic(fromStat: Tree, fromCls: TypeDef, toStat: Tree, toCls: TypeDef): Unit =
+            """ Merge `fromCls` of `fromStat` into `toCls` of `toStat`
+                if the former is synthetic and the latter not.
+
+                Note:
+                  1. `fromStat` and `toStat` could be the same stat
+                  2. `fromCls` and `toCls` are necessarily different
+            """
             if (fromCls.mods.`is`(Synthetic) and not toCls.mods.`is`(Synthetic)):
                 removeInExpanded(fromStat, fromCls)
                 val mcls = mergeModuleClass(toStat, toCls, fromCls)
                 mcls.setMods(toCls.mods)
                 moduleClsDef(fromCls.name) := (toStat, mcls)
-        """Merge `fromCls` of `fromStat` into `toCls` of `toStat`
-if the former is synthetic and the latter not.
-
-Note:
-  1. `fromStat` and `toStat` could be the same stat
-  2. `fromCls` and `toCls` are necessarily different"""
 
         def mergeCompanionDefs() =
-            """Merge the definitions of a synthetic companion generated by a case class
-and the real companion, if both exist."""
+            """ Merge the definitions of a synthetic companion generated by a case class
+                and the real companion, if both exist.
+            """
             def valid(mdef: MemberDef): Boolean = mdef.mods.`is`(Module, butNot = Package)
             for stat in stats:
                 match expanded(stat):
@@ -634,7 +647,7 @@ and the real companion, if both exist."""
                                 if (vdef.mods.`is`(Synthetic) and not vdef1.mods.`is`(Synthetic)):
                                     transferReferences(vdef, vdef1)
                                     removeInExpanded(stat, vdef)
-                                elif (not vdef.mods.`is`(Synthetic) and vdef1.mods.`is`(Synthetic)):
+                                else if (not vdef.mods.`is`(Synthetic) and vdef1.mods.`is`(Synthetic)):
                                     transferReferences(vdef1, vdef)
                                     removeInExpanded(stat1, vdef1)
                                     moduleValDef(name) := (stat, vdef)
@@ -648,8 +661,9 @@ and the real companion, if both exist."""
         val moduleDef = mutable.Map.empty[TypeName, TypeDef]
 
         def createCompanionLinks()(using Context): Unit =
-            """Create links between companion object and companion class.
-Populate `moduleDef` and `classDef` as a side effect."""
+            """ Create links between companion object and companion class.
+                Populate `moduleDef` and `classDef` as a side effect.
+            """
             def updateCache(cdef: TypeDef): Unit =
                 if (cdef.isClassDef and not cdef.mods.`is`(Package)):
                     if (cdef.mods.`is`(ModuleClass)): moduleDef(cdef.name) := cdef else: classDef(cdef.name) := cdef
@@ -674,13 +688,22 @@ Populate `moduleDef` and `classDef` as a side effect."""
                 case EmptyTree: ()
 
         def addAbsentCompanions()(using Context): Unit =
+            """ If a top-level object or class has no companion in the current run, we
+                enter a dummy companion (`denot.isAbsent` returns true) or constructor
+                proxy in scope. This ensures that we never use a companion from a previous
+                run or from thenclass path. See tests/pos/false-companion for an example
+                where this matters.
+                Also: We add constructor proxies for classes in some local scope, i.e.
+                that are not members of other classes. Constructor proxies for member
+                classes are added in addConstructorProxies.
+            """
             if ctx.owner.isTerm:
                 for case TypeDef(className, _) as cdef in classDef.values:
                     val classSym = ctx.effectiveScope.lookup(className)
                     val moduleName = className.toTermName
                     if needsConstructorProxies(classSym) and ctx.effectiveScope.lookupEntry(moduleName) == None:
                         enterSymbol(classConstructorCompanion(classSym.asClass))
-            elif ctx.owner.`is`(PackageClass):
+            else if ctx.owner.`is`(PackageClass):
                 for case TypeDef(moduleName, _) as cdef in moduleDef.values:
                     val moduleSym = ctx.effectiveScope.lookup(moduleName)
                     if moduleSym.isDefinedInCurrentRun:
@@ -710,17 +733,12 @@ Populate `moduleDef` and `classDef` as a side effect."""
                                         else: newModuleSymbol(ctx.owner, moduleName, EmptyFlags, EmptyFlags, (_, _) => NoType)
 
                                     enterSymbol(companion)
-        """If a top-level object or class has no companion in the current run, we
-enter a dummy companion (`denot.isAbsent` returns true) or constructor
-proxy in scope. This ensures that we never use a companion from a previous
-run or from thenclass path. See tests/pos/false-companion for an example
-where this matters.
-Also: We add constructor proxies for classes in some local scope, i.e.
-that are not members of other classes. Constructor proxies for member
-classes are added in addConstructorProxies."""
         end addAbsentCompanions
 
         def expandTopLevel(stats: List[Tree])(using Context): Unit =
+            """ Expand each statement, keeping track of language imports in the context. This is
+                necessary since desugaring might depend on language imports.
+            """
             match stats:
             case (Import(qual, _) as imp) :: stats1 if untpd.languageImport(qual).isDefined:
                 expandTopLevel(stats1)(using ctx.importContext(imp, importSymbol(imp)))
@@ -728,8 +746,6 @@ classes are added in addConstructorProxies."""
                 expand(stat)
                 expandTopLevel(stats1)
             case Nil: ()
-        """Expand each statement, keeping track of language imports in the context. This is
-necessary since desugaring might depend on language imports."""
 
         expandTopLevel(stats)
         mergeCompanionDefs()
@@ -740,17 +756,18 @@ necessary since desugaring might depend on language imports."""
         ctxWithStats
 
     def lateEnterUnit(typeCheck: Boolean)(typeCheckCB: (() => Unit) => Unit)(using Context) =
-        """Parse the source and index symbols in the compilation unit's untpdTree
-while asserting the `lateCompile` flag. This will cause any old
-top-level symbol with the same fully qualified name as a newly created
-symbol to be replaced.
+        """ Parse the source and index symbols in the compilation unit's untpdTree
+            while asserting the `lateCompile` flag. This will cause any old
+            top-level symbol with the same fully qualified name as a newly created
+            symbol to be replaced.
 
-Will call the callback with an implementation of type checking
-That will set the tpdTree and root tree for the compilation unit."""
+            Will call the callback with an implementation of type checking
+            That will set the tpdTree and root tree for the compilation unit.
+        """
         val unit = ctx.compilationUnit
 
         def lateEnter()(using Context): Context =
-            """Index symbols in unit.untpdTree with lateCompile flag = true"""
+            """ Index symbols in unit.untpdTree with lateCompile flag = true"""
             val saved = lateCompile
             lateCompile := True
             try: index(unit.untpdTree :: Nil)
@@ -759,12 +776,12 @@ That will set the tpdTree and root tree for the compilation unit."""
                 if not typeCheck: ctx.run.advanceLate()
 
         def lateTypeCheck()(using Context) =
+            """ Set the tpdTree and root tree of the compilation unit"""
             try:
                 unit.tpdTree := typer.typedExpr(unit.untpdTree)
                 val phase = new transform.SetRootTree
                 phase.run
             finally: if typeCheck: ctx.run.advanceLate()
-        """Set the tpdTree and root tree of the compilation unit"""
 
         unit.untpdTree :=
             if (unit.isJava): new JavaParser(unit.source).parse() else: new Parser(unit.source).parse()
@@ -777,37 +794,39 @@ That will set the tpdTree and root tree for the compilation unit."""
     end lateEnterUnit
 
     def importBound(sels: List[untpd.ImportSelector], isGiven: Boolean)(using Context): Type =
+        """ The type bound on wildcard imports of an import list, with special values
+              Nothing  if no wildcard imports of this kind exist
+              Any      if there are unbounded wildcard imports of this kind
+        """
         sels.foldLeft(defn.NothingType: Type): (bound, sel) =>
             if sel.isWildcard and sel.isGiven == isGiven:
                 if sel.bound.isEmpty: defn.AnyType else: bound | typedAheadType(sel.bound).tpe
             else: bound
-    """The type bound on wildcard imports of an import list, with special values
-Nothing  if no wildcard imports of this kind exist
-Any      if there are unbounded wildcard imports of this kind"""
 
     def missingType(sym: Symbol, modifier: String)(using Context): Unit =
         report.error(em"{modifier}type of implicit definition needs to be given explicitly", sym.srcPos)
         sym.resetFlag(GivenOrImplicit)
 
     class Completer(val original: Tree)(ictx: Context) extends LazyType, SymbolLoaders.SecondCompleter:
-        """The completer of a symbol defined by a member def or import (except ClassSymbols)"""
+        """ The completer of a symbol defined by a member def or import (except ClassSymbols)"""
         #[protected]# def localContext(owner: Symbol): FreshContext =
             ctx.fresh.setOwner(owner).setTree(original)
 
         private var myNotNullInfos: List[NotNullInfo] | Null := None
-        """Stores the latest NotNullInfos (updated by `setNotNullInfos`)"""
+        """ Stores the latest NotNullInfos (updated by `setNotNullInfos`)"""
 
         witness def creationContext[Dummy_so_its_a_def]: Context =
             if myNotNullInfos == None: ictx else: ictx.withNotNullInfos(myNotNullInfos.nn)
-        """The context with which this completer was created"""
+        """ The context with which this completer was created"""
 
         # make sure testing contexts are not captured by completers
         assert(not ictx.reporter.isInstanceOf[ExploringReporter])
         def setNotNullInfos(infos: List[NotNullInfo]): Unit = myNotNullInfos := infos
 
         private var knownTypeSig: Type := NoType
-        """Cache for type signature if computed without forcing annotations
-by `typeSigOnly`"""
+        """ Cache for type signature if computed without forcing annotations
+            by `typeSigOnly`
+        """
 
         #[protected]# def typeSig(sym: Symbol): Type =
             match original:
@@ -832,7 +851,7 @@ by `typeSigOnly`"""
                     raise ex
 
         def indexConstructor(constr: DefDef, sym: Symbol): Unit =
-            """Context setup for indexing the constructor."""
+            """ Context setup for indexing the constructor."""
             val typer1 = ctx.typer.newLikeThis(ctx.nestingLevel + 1)
             nestedTyper(sym) := typer1
             typer1.indexConstructor(constr, sym)(using localContext(sym).setTyper(typer1))
@@ -841,7 +860,7 @@ by `typeSigOnly`"""
             if (Config.showCompletions and ctx.typerState != creationContext.typerState):
                 def levels(c: Context): Int =
                     if (c.typerState `eq` creationContext.typerState): 0
-                    elif (c.outer.typerState == c.typerState): levels(c.outer)
+                    else if (c.outer.typerState == c.typerState): levels(c.outer)
                     else: levels(c.outer) + 1
 
                 println(s"!!!completing {denot.symbol.showLocated} in buried typerState, gap = {levels(ctx)}")
@@ -900,9 +919,10 @@ by `typeSigOnly`"""
             case _: ()
 
         private def invalidateIfClashingSynthetic(denot: SymDenotation): Unit =
-            """Invalidate `denot` by overwriting its info with `NoType` if
-`denot` is a compiler generated case class method that clashes
-with a user-defined method in the same scope with a matching type."""
+            """ Invalidate `denot` by overwriting its info with `NoType` if
+                `denot` is a compiler generated case class method that clashes
+                with a user-defined method in the same scope with a matching type.
+            """
             def isCaseClassOrCompanion(owner: Symbol) =
                 owner.isClass
                 and (if (owner.`is`(Module)): owner.linkedClass.`is`(CaseClass) else: owner.`is`(CaseClass))
@@ -926,17 +946,18 @@ with a user-defined method in the same scope with a matching type."""
         end invalidateIfClashingSynthetic
 
         def registerIfChildInCreationContext(denot: SymDenotation): Unit =
-            """Intentionally left without `using Context` parameter.
-This action should be performed in the context of where the completer was created.
-If completed symbol is an enum value or a named class, register it as a child
-in all direct parent classes which are sealed."""
+            """ Intentionally left without `using Context` parameter.
+                This action should be performed in the context of where the completer was created.
+                If completed symbol is an enum value or a named class, register it as a child
+                in all direct parent classes which are sealed.
+            """
             val sym = denot.symbol
 
             def register(child: Symbol, parentCls: ClassSymbol) =
                 if (parentCls.`is`(Sealed) and not (child.isAnonymousClass and parentCls.isSpecializedTrait)):
                     if ((child.isInaccessibleChildOf(parentCls) or child.isAnonymousClass) and not sym.hasAnonymousChild):
                         addChild(parentCls, parentCls)
-                    elif (not parentCls.`is`(ChildrenQueried)): addChild(parentCls, child)
+                    else if (not parentCls.`is`(ChildrenQueried)): addChild(parentCls, child)
                     else:
                         report.error(
                             em"children of {parentCls} were already queried before {sym} was discovered.\n                          |As a remedy, you could move {sym} on the same nesting level as {parentCls}.",
@@ -946,19 +967,21 @@ in all direct parent classes which are sealed."""
             if denot.isClass and not sym.isEnumAnonymClass and not sym.isRefinementClass:
                 val child = if (denot.`is`(Module)): denot.sourceModule else: denot.symbol
                 denot.info.parents.foreach(parent => register(child, parent.classSymbol.asClass))
-            elif denot.`is`(CaseVal, butNot = MethodOrModule):
+            else if denot.`is`(CaseVal, butNot = MethodOrModule):
                 assert(denot.`is`(Enum), denot)
                 denot.info.classSymbols.foreach(parent => register(denot.symbol, parent))
 
         private def normalizeFlags(denot: SymDenotation)(using Context): Unit =
+            """ Add an implicit Mutable flag to consume methods in Mutable classes. This
+                turns the method into an update method.
+            """
             if denot.`is`(Method) and denot.hasAnnotation(defn.ConsumeAnnot) and denot.owner.derivesFrom(defn.Caps_Stateful):
                 denot.setFlag(Mutable)
-        """Add an implicit Mutable flag to consume methods in Mutable classes. This
-turns the method into an update method."""
 
         def completeInCreationContext(denot: SymDenotation): Unit =
-            """Intentionally left without `using Context` parameter. We need
-to pick up the context at the point where the completer was created."""
+            """ Intentionally left without `using Context` parameter. We need
+                to pick up the context at the point where the completer was created.
+            """
             val sym = denot.symbol
             addAnnotations(sym)
             addInlineInfo(sym)
@@ -969,8 +992,9 @@ to pick up the context at the point where the completer was created."""
             denot.info := avoidPrivateLeaks(sym)
 
         def typeSigOnly(sym: Symbol): Type =
-            """Just the type signature without forcing any of the other parts of
-this denotation. The denotation will still be completed later."""
+            """ Just the type signature without forcing any of the other parts of
+                this denotation. The denotation will still be completed later.
+            """
             if not knownTypeSig.exists: knownTypeSig := typeSig(sym)
             knownTypeSig
 
@@ -980,10 +1004,11 @@ this denotation. The denotation will still be completed later."""
         assert(not original.isClassDef)
 
         override def needsCompletion(symd: SymDenotation)(using Context): Boolean =
-            """If completion of the owner of the to be completed symbol has not yet started,
-complete the owner first and check again. This prevents cyclic references
-where we need to complete a type parameter that has an owner that is not
-yet completed. Test case is pos/i10967.scala."""
+            """ If completion of the owner of the to be completed symbol has not yet started,
+                complete the owner first and check again. This prevents cyclic references
+                where we need to complete a type parameter that has an owner that is not
+                yet completed. Test case is pos/i10967.scala.
+            """
             val owner = symd.owner
             not owner.exists or owner.`is`(Touched) or:
                 # Only complete the owner if it's a type (eg. the class that owns a type parameter)
@@ -993,7 +1018,7 @@ yet completed. Test case is pos/i10967.scala."""
                 not symd.isCompleted
 
         override def completerTypeParams(sym: Symbol)(using Context): List[TypeSymbol] =
-            initialize(myTypeParams, myTypeParams := _, locally:
+            initialize(myTypeParams, myTypeParams := _, local:
                 #println(i"completing type params of $sym in ${sym.owner}")
                 val newScope = localContext(sym).setNewScope
                 nestedCtx := newScope
@@ -1104,7 +1129,7 @@ yet completed. Test case is pos/i10967.scala."""
         private var localCtx: Context := uninitialized
 
         private var tempInfo: TempClassInfo | Null := None
-        """info to be used temporarily while completing the class, to avoid cyclic references."""
+        """ info to be used temporarily while completing the class, to avoid cyclic references."""
 
         val TypeDef(name, Template(constr, _, _self_, _) as impl) = (original: @unchecked)
         private val (params: List[Tree], rest: List[Tree]) =
@@ -1115,10 +1140,11 @@ yet completed. Test case is pos/i10967.scala."""
         def init(): Context = index(params)
 
         private def exportForwarders(exp: Export, pathMethod: Symbol)(using Context): List[tpd.MemberDef] =
-            """The forwarders defined by export `exp`
-@param  pathMethod  If it exists, the symbol referenced by the path of an export
-                    in an extension clause. That symbol is always a companion
-                    extension method."""
+            """ The forwarders defined by export `exp`
+                @param  pathMethod  If it exists, the symbol referenced by the path of an export
+                                    in an extension clause. That symbol is always a companion
+                                    extension method.
+            """
             val buf = ListBuffer.empty[tpd.MemberDef]
             val Export(expr, selectors) = exp
             if expr.isEmpty:
@@ -1145,13 +1171,14 @@ yet completed. Test case is pos/i10967.scala."""
                 val sym = mbr.symbol
 
                 def isCurrentClassMember: Boolean =
+                    """The export selects a member of the current class (issue #22147).
+                       Assumes that cls.classInfo.selfType.derivesFrom(sym.owner) is true.
+                    """
                     match expr:
                     #[ Given the usage context below, where cls's self type is a subtype of sym.owner,
                        it suffices to check if symbol is the same class. ]#
                     case (id: (Ident | This)): #[ Access through self type or this ]# cls == id.symbol
                     case _: False
-                """The export selects a member of the current class (issue #22147).
-Assumes that cls.classInfo.selfType.derivesFrom(sym.owner) is true."""
 
                 # if the cls is a subclass or mixes in the owner of the symbol
                 # and either
@@ -1159,16 +1186,17 @@ Assumes that cls.classInfo.selfType.derivesFrom(sym.owner) is true."""
                 # * the symbol is not a deferred symbol
                 # * the symbol is a member of the current class (#22147)
                 if mbr.info.isInstanceOf[ErrorType]: No("already has an error")
-                elif not sym.isAccessibleFrom(pathType): No("is not accessible")
-                elif sym.isConstructor or sym.`is`(ModuleClass) or sym.`is`(Bridge) or sym.`is`(PhantomSymbol) or sym.isAllOf(JavaModule):
+                else if not sym.isAccessibleFrom(pathType): No("is not accessible")
+                else if sym.isConstructor or sym.`is`(ModuleClass) or sym.`is`(Bridge) or sym.`is`(PhantomSymbol) or sym.isAllOf(JavaModule):
                     Skip
-                elif cls.classInfo.selfType.derivesFrom(sym.owner) and (sym.owner == cls or not sym.`is`(Deferred) or isCurrentClassMember):
+                else if cls.classInfo.selfType.derivesFrom(sym.owner) and (sym.owner == cls or not sym.`is`(Deferred) or isCurrentClassMember):
                     No(i"is already a member of {cls}")
-                elif pathMethod.exists and mbr.isType: No("is a type, so it cannot be exported as extension method")
-                elif pathMethod.exists and sym.`is`(ExtensionMethod):
+                else if pathMethod.exists and mbr.isType:
+                    No("is a type, so it cannot be exported as extension method")
+                else if pathMethod.exists and sym.`is`(ExtensionMethod):
                     No("is already an extension method, cannot be exported into another one")
-                elif targets.contains(alias): No(i"clashes with another export in the same export clause")
-                elif sym.`is`(Override) or sym.`is`(JavaDefined):
+                else if targets.contains(alias): No(i"clashes with another export in the same export clause")
+                else if sym.`is`(Override) or sym.`is`(JavaDefined):
                     # The tests above are used to avoid futile searches of `allOverriddenSymbols`.
                     # Scala defined symbols can override concrete symbols only if declared override.
                     # For Java defined symbols, this does not hold, so we have to search anyway.
@@ -1199,8 +1227,9 @@ Assumes that cls.classInfo.selfType.derivesFrom(sym.owner) is true."""
                             n += 1
 
             def addForwarder(alias: TermName, mbr: SingleDenotation, span: Span): Unit =
-                """Add a forwarder with name `alias` or its type name equivalent to `mbr`,
-provided `mbr` is accessible and of the right implicit/non-implicit kind."""
+                """ Add a forwarder with name `alias` or its type name equivalent to `mbr`,
+                    provided `mbr` is accessible and of the right implicit/non-implicit kind.
+                """
                 def adaptForwarderParams(acc: List[List[tpd.Tree]], tp: Type, prefss: List[List[tpd.Tree]]): List[List[tpd.Tree]] =
                     match tp:
                     case (mt: MethodType) if mt.paramInfos.nonEmpty and mt.paramInfos.last.isRepeatedParam:
@@ -1360,7 +1389,7 @@ provided `mbr` is accessible and of the right implicit/non-implicit kind."""
                         val alias = mbr.name.toTermName
                         if mbr.symbol.`is`(Given):
                             if not seen.contains(alias) and mbr.matchesImportBound(givenBound): addForwarder(alias, mbr, span)
-                        elif not nonContextual.contains(alias) and mbr.matchesImportBound(wildcardBound):
+                        else if not nonContextual.contains(alias) and mbr.matchesImportBound(wildcardBound):
                             nonContextual += alias
                             addWildcardForwardersNamed(alias, span)
 
@@ -1374,10 +1403,11 @@ provided `mbr` is accessible and of the right implicit/non-implicit kind."""
                 case _: ()
 
             def avoidClashWith(forwarder: tpd.DefDef, forwarders: List[tpd.MemberDef]): (tpd.DefDef, List[tpd.MemberDef]) =
-                """Avoid a clash of export forwarder `forwarder` with other forwarders in `forwarders`.
-@return If `forwarder` clashes, a new leading forwarder and trailing forwarders list
-        that avoids the clash according to the scheme described in `avoidClashes`.
-        If there's no clash, the inputs as they are in a pair."""
+                """ Avoid a clash of export forwarder `forwarder` with other forwarders in `forwarders`.
+                    @return If `forwarder` clashes, a new leading forwarder and trailing forwarders list
+                            that avoids the clash according to the scheme described in `avoidClashes`.
+                            If there's no clash, the inputs as they are in a pair.
+                """
                 def clashes(fwd1: Symbol, fwd2: Symbol) =
                     fwd1.targetName == fwd2.targetName and erasure(fwd1.info).signature == erasure(fwd2.info).signature
 
@@ -1408,6 +1438,18 @@ provided `mbr` is accessible and of the right implicit/non-implicit kind."""
             end avoidClashWith
 
             def avoidClashes(forwarders: List[tpd.MemberDef]): List[tpd.MemberDef] =
+                """ Avoid clashes of any two export forwarders in `forwarders`.
+                    A clash is if two forwarders f1 and f2 have the same name and signatures after erasure.
+                    We try to avoid a clash by dropping one of f1 and f2, keeping the one whose right hand
+                    side reference would be preferred by overloading resolution.
+                    If neither of f1 or f2 is preferred over the other, report an error.
+
+                    The idea is that this simulates the hypothetical case where export forwarders
+                    are not generated and we treat an export instead more like an import where we
+                    expand the use site reference. Test cases in {neg,pos}/i14966.scala.
+
+                    @pre Forwarders with the same name are consecutive in `forwarders`.
+                """
                 match forwarders:
                 case (forwarder :: forwarders1) as forwarders:
                     val (forwarder2, forwarders2) =
@@ -1416,17 +1458,6 @@ provided `mbr` is accessible and of the right implicit/non-implicit kind."""
                         case _: (forwarder, forwarders1)
                     forwarders.derivedCons(forwarder2, avoidClashes(forwarders2))
                 case Nil: forwarders
-            """Avoid clashes of any two export forwarders in `forwarders`.
-A clash is if two forwarders f1 and f2 have the same name and signatures after erasure.
-We try to avoid a clash by dropping one of f1 and f2, keeping the one whose right hand
-side reference would be preferred by overloading resolution.
-If neither of f1 or f2 is preferred over the other, report an error.
-
-The idea is that this simulates the hypothetical case where export forwarders
-are not generated and we treat an export instead more like an import where we
-expand the use site reference. Test cases in {neg,pos}/i14966.scala.
-
-@pre Forwarders with the same name are consecutive in `forwarders`."""
 
             exp.getAttachment(ExportForwarders).getOrElse:
                 addForwarders(selectors, Nil)
@@ -1436,8 +1467,9 @@ expand the use site reference. Test cases in {neg,pos}/i14966.scala.
         end exportForwarders
 
         private def processExports(using Context): Boolean =
-            """Add forwarders as required by the export statements in this class.
-@return true if forwarders were added"""
+            """ Add forwarders as required by the export statements in this class.
+                @return true if forwarders were added
+            """
             var exported := False
 
             def processExport(exp: Export, pathSym: Symbol)(using Context): Unit =
@@ -1491,17 +1523,18 @@ expand the use site reference. Test cases in {neg,pos}/i14966.scala.
         end processExports
 
         def completeConstructor(denot: SymDenotation): Unit =
-            """Ensure constructor is completed so that any parameter accessors
-which have type trees deriving from its parameters can be
-completed in turn. Note that parent types access such parameter
-accessors, that's why the constructor needs to be completed before
-the parent types are elaborated."""
+            """ Ensure constructor is completed so that any parameter accessors
+                which have type trees deriving from its parameters can be
+                completed in turn. Note that parent types access such parameter
+                accessors, that's why the constructor needs to be completed before
+                the parent types are elaborated.
+            """
             if (tempInfo != None): #[ Constructor has been completed already ]# return
             addAnnotations(denot.symbol)
 
             val selfInfo: TypeOrSymbol =
                 if (_self_.isEmpty): NoType
-                elif (cls.`is`(Module)):
+                else if (cls.`is`(Module)):
                     val moduleType = cls.owner.thisType.select(sourceModule)
                     if (_self_.name == nme.WILDCARD): moduleType
                     else:
@@ -1521,7 +1554,7 @@ the parent types are elaborated."""
             denot.info := savedInfo
 
         override def completeInCreationContext(denot: SymDenotation): Unit =
-            """The type signature of a ClassDef with given symbol"""
+            """ The type signature of a ClassDef with given symbol"""
             val parents = impl.parents
             val parentRefinements = new mutable.LinkedHashMap[Name, Type]
 
@@ -1561,14 +1594,15 @@ the parent types are elaborated."""
             end parentType
 
             def checkedParentType(parent: untpd.Tree, isJava: Boolean): Type =
-                """Check parent type tree `parent` for the following well-formedness conditions:
- (1) It must be a class type with a stable prefix (unless `isJava`) (@see checkClassTypeWithStablePrefix)
- (2) If may not derive from itself
- (3) The class is not final
- (4) If the class is sealed, it is defined in the same compilation unit as the current class
-     (unless defined in Java. See JEP-409)
+                """ Check parent type tree `parent` for the following well-formedness conditions:
+                    (1) It must be a class type with a stable prefix (unless `isJava`) (@see checkClassTypeWithStablePrefix)
+                    (2) If may not derive from itself
+                    (3) The class is not final
+                    (4) If the class is sealed, it is defined in the same compilation unit as the current class
+                        (unless defined in Java. See JEP-409)
 
-@param isJava  If true, the parent type is in Java mode, and we do not require a stable prefix"""
+                   @param isJava  If true, the parent type is in Java mode, and we do not require a stable prefix
+                """
                 val ptype = parentType(parent)(using completerCtx.superCallContext).dealiasKeepAnnots
                 if (cls.isRefinementClass): ptype
                 else:
@@ -1594,10 +1628,10 @@ the parent types are elaborated."""
                         # The second condition avoids generating a useless message (See #22236 for more details)
                         if pclazz.`is`(Final) and not (pclazz.`is`(Enum) and pclazz.isDerivedValueClass):
                             report.error(ExtendFinalClass(cls, pclazz), cls.srcPos)
-                        elif pclazz.isEffectivelySealed and pclazz.associatedFile != cls.associatedFile:
+                        else if pclazz.isEffectivelySealed and pclazz.associatedFile != cls.associatedFile:
                             if pclazz.`is`(Sealed) and not pclazz.`is`(JavaDefined):
                                 report.error(UnableToExtendSealedClass(pclazz), cls.srcPos)
-                            elif sourceVersion.isAtLeast(future):
+                            else if sourceVersion.isAtLeast(future):
                                 checkFeature(
                                     nme.adhocExtensions,
                                     i"Unless {pclazz} is declared 'open', its extension in a separate file",
@@ -1607,9 +1641,10 @@ the parent types are elaborated."""
                         pt
 
             def enterParentRefinementSyms(refinements: List[(Name, Type)]) =
-                """Enter all parent refinements as public class members, unless a definition
-with the same name already exists in the class. Remember the refining symbols
-as an attachment on the ClassDef tree."""
+                """ Enter all parent refinements as public class members, unless a definition
+                    with the same name already exists in the class. Remember the refining symbols
+                    as an attachment on the ClassDef tree.
+                """
                 val refinedSyms = mutable.ListBuffer.empty[Symbol]
                 for (name, tp) in refinements:
                     if decls.lookupEntry(name) == None:
@@ -1625,20 +1660,21 @@ as an attachment on the ClassDef tree."""
                     original.pushAttachment(ParentRefinements, refinedSyms.toList)
 
             def addUsingTraits(parents: List[Type]): List[Type] =
-                """If `parents` contains references to traits that have supertraits with implicit parameters
-add those supertraits in linearization order unless they are already covered by other
-parent types. For instance, in
+                """ If `parents` contains references to traits that have supertraits with implicit parameters
+                    add those supertraits in linearization order unless they are already covered by other
+                    parent types. For instance, in
 
-  class A
-  trait B(using I) extends A
-  trait C extends B
-  class D extends A, C
+                      class A
+                      trait B(using I) extends A
+                      trait C extends B
+                      class D extends A, C
 
-the class declaration of `D` is augmented to
+                    the class declaration of `D` is augmented to
 
-  class D extends A, B, C
+                      class D extends A, B, C
 
-so that an implicit `I` can be passed to `B`. See i7613.scala for more examples."""
+                    so that an implicit `I` can be passed to `B`. See i7613.scala for more examples.
+                """
                 lazy val existing = parents.map(_.classSymbol).toSet
 
                 def recur(parents: List[Type]): List[Type] =
@@ -1667,13 +1703,11 @@ so that an implicit `I` can be passed to `B`. See i7613.scala for more examples.
             denot.info := tempInfo.nn
 
             val parentTypes =
-                defn.adjustForTuple(cls, cls.typeParams, locally:
-                    defn.adjustForBoxedUnit(cls, locally:
-                        addUsingTraits:
-                            val isJava = ctx.isJava
-                            ensureFirstIsClass(cls, parents.map(checkedParentType(_, isJava)))
-                    )
-                )
+                defn.adjustForTuple(cls, cls.typeParams, defn.adjustForBoxedUnit(cls, local:
+                    addUsingTraits:
+                        val isJava = ctx.isJava
+                        ensureFirstIsClass(cls, parents.map(checkedParentType(_, isJava)))
+                ))
 
             typr.println(i"completing {denot}, parents = {parents}%, %, parentTypes = {parentTypes}%, %")
             if (impl.derived.nonEmpty):
@@ -1700,7 +1734,7 @@ so that an implicit `I` can be passed to `B`. See i7613.scala for more examples.
             cleanup()
 
     private enum CanForward:
-        """Possible actions to perform when deciding on a forwarder for a member"""
+        """ Possible actions to perform when deciding on a forwarder for a member"""
         case Yes
         case No(whyNot: String)
         case Skip  # for members that never have forwarders
@@ -1711,7 +1745,7 @@ so that an implicit `I` can be passed to `B`. See i7613.scala for more examples.
             ctx.compilationUnit.suspend(i"reset {denot}")
 
     def typedAhead(tree: Tree, typed: untpd.Tree => tpd.Tree)(using Context): tpd.Tree =
-        """Typecheck `tree` during completion using `typed`, and remember result in TypedAhead map"""
+        """ Typecheck `tree` during completion using `typed`, and remember result in TypedAhead map"""
         val xtree = expanded(tree)
         match xtree.getAttachment(TypedAhead):
         case Some(ttree): ttree
@@ -1737,19 +1771,21 @@ so that an implicit `I` can be passed to `B`. See i7613.scala for more examples.
             if sym.isConstructor: sym.owner else: sym
 
     def indexConstructor(constr: DefDef, sym: Symbol)(using Context): Unit =
-        """Index the primary constructor of a class, as a part of completing that class.
-This allows the rest of the constructor completion to be deferred,
-which avoids non-cyclic classes failing, e.g. pos/i15177."""
+        """ Index the primary constructor of a class, as a part of completing that class.
+            This allows the rest of the constructor completion to be deferred,
+            which avoids non-cyclic classes failing, e.g. pos/i15177.
+        """
         index(constr.leadingTypeParams)
         sym.owner.typeParams.foreach(_.ensureCompleted())
         completeTrailingParamss(constr, sym, indexingCtor = True)
         if Feature.enabled(modularity): constr.termParamss.foreach(_.foreach(setTrackedConstrParam))
 
     def moduleValSig(sym: Symbol)(using Context): Type =
-        """The signature of a module valdef.
-This will compute the corresponding module class TypeRef immediately
-without going through the defined type of the ValDef. This is necessary
-to avoid cyclic references involving imports and module val defs."""
+        """ The signature of a module valdef.
+            This will compute the corresponding module class TypeRef immediately
+            without going through the defined type of the ValDef. This is necessary
+            to avoid cyclic references involving imports and module val defs.
+        """
         val clsName = sym.name.moduleClassName
 
         val cls =
@@ -1759,11 +1795,12 @@ to avoid cyclic references involving imports and module val defs."""
         ctx.owner.thisType.select(clsName, cls)
 
     def valOrDefDefSig(mdef: ValOrDefDef, sym: Symbol, paramss: List[List[Symbol]], paramFn: Type => Type)(using Context): Type =
-        """The type signature of a ValDef or DefDef
-@param mdef     The definition
-@param sym      Its symbol
-@param paramFn  A wrapping function that produces the type of the
-                defined symbol, given its final return type"""
+        """ The type signature of a ValDef or DefDef
+            @param mdef     The definition
+            @param sym      Its symbol
+            @param paramFn  A wrapping function that produces the type of the
+                            defined symbol, given its final return type
+        """
         def inferredType = inferredResultType(mdef, sym, paramss, paramFn, WildcardType)
 
         val tptProto =
@@ -1840,7 +1877,7 @@ to avoid cyclic references involving imports and module val defs."""
     private inline val testTrackedInference = False
 
     def defDefSig(ddef: DefDef, sym: Symbol, completer: {{Namer#Completer}})(using Context): Type =
-        """The type signature of a DefDef with given symbol"""
+        """ The type signature of a DefDef with given symbol"""
         # Beware: ddef.name need not match sym.name if sym was freshened!
         val isConstructor = sym.name == nme.CONSTRUCTOR
         # The following 3 lines replace what was previously just completeParams(tparams).
@@ -1909,9 +1946,10 @@ to avoid cyclic references involving imports and module val defs."""
     end defDefSig
 
     def completeTrailingParamss(ddef: DefDef, sym: Symbol, indexingCtor: Boolean)(using Context): Unit =
-        """Complete the trailing parameters of a DefDef,
-as a part of indexing the primary constructor or
-as a part of completing a DefDef, including the primary constructor."""
+        """ Complete the trailing parameters of a DefDef,
+            as a part of indexing the primary constructor or
+            as a part of completing a DefDef, including the primary constructor.
+        """
         # A map from context-bounded type parameters to associated evidence parameter names
         val witnessNamesOfParam = mutable.Map.empty[TypeDef, List[TermName]]
         if not ddef.name.`is`(DefaultGetterName) and not sym.`is`(Synthetic) and (indexingCtor or not sym.isPrimaryConstructor):
@@ -1921,12 +1959,13 @@ as a part of completing a DefDef, including the primary constructor."""
 
         def allParamsSeen(wnames: List[TermName], prevParams: Set[Name]) =
             (wnames.toSet[Name] -- prevParams).isEmpty
-        """Is each name in `wnames` defined somewhere in the previous parameters?"""
+        """ Is each name in `wnames` defined somewhere in the previous parameters?"""
 
         def completeParams(params: List[MemberDef])(using Context): Unit =
-            """Enter and typecheck parameter list.
-Once all witness parameters for a context bound are seen, create a
-context bound companion for it."""
+            """ Enter and typecheck parameter list.
+                Once all witness parameters for a context bound are seen, create a
+                context bound companion for it.
+            """
             if indexingCtor or not sym.isPrimaryConstructor: index(params)
             var prevParams := Set.empty[Name]
             for param in params:
@@ -1947,10 +1986,11 @@ context bound companion for it."""
                 acc.setFlag(Tracked)
 
     def needsTracked(psym: Symbol, param: ValDef, owningSym: Symbol)(using Context) =
-        """`psym` needs an inferred tracked if
-- it is a val parameter of a class or
-  an evidence parameter of a context bound witness, and
-- its type contains an abstract type member."""
+        """ `psym` needs an inferred tracked if
+              - it is a val parameter of a class or
+                an evidence parameter of a context bound witness, and
+              - its type contains an abstract type member.
+        """
         lazy val accessorSyms = maybeParamAccessors(owningSym, psym)
 
         def infoDontForceAnnots =
@@ -1968,10 +2008,11 @@ context bound companion for it."""
         case _: List(sym)
 
     def setTrackedConstrParam(param: ValDef)(using Context): Unit =
-        """Under x.modularity, set every context bound evidence parameter or public
-using parameter of a class to be tracked, provided it has a type that has
-an abstract type member. Reset private and local flags so that the
-parameter becomes a `val`."""
+        """ Under x.modularity, set every context bound evidence parameter or public
+            using parameter of a class to be tracked, provided it has a type that has
+            an abstract type member. Reset private and local flags so that the
+            parameter becomes a `val`.
+        """
         val sym = symbolOfTree(param)
         match sym.maybeOwner.maybeOwner.infoOrCompleter:
         case (info: ClassInfo) if needsTracked(sym, param, sym.maybeOwner.maybeOwner):
@@ -1982,11 +2023,18 @@ parameter becomes a `val`."""
 
     def inferredResultType(mdef: ValOrDefDef, sym: Symbol, paramss: List[List[Symbol]], paramFn: Type => Type, fallbackProto: Type)(using Context): Type =
         var isTracked: Boolean := sym.`is`(Tracked)
-        """Is this member tracked? This is true if it is marked as `tracked` or if
-it overrides a `tracked` member. To account for the later, `isTracked`
-is overridden to `true` as a side-effect of computing `inherited`."""
+        """ Is this member tracked? This is true if it is marked as `tracked` or if
+            it overrides a `tracked` member. To account for the later, `isTracked`
+            is overridden to `true` as a side-effect of computing `inherited`.
+        """
 
         val inherited =
+            """ A type for this definition that might be inherited from elsewhere:
+                If this is a setter parameter, the corresponding getter type.
+                If this is a class member, the conjunction of all result types
+                of overridden methods.
+                NoType if neither case holds.
+            """
             if (sym.owner.isTerm): NoType
             else:
                 # TODO: Look only at member of supertype instead?
@@ -2020,14 +2068,12 @@ is overridden to `true` as a side-effect of computing `inherited`."""
                         if (iResType.exists):
                             typr.println(i"using inherited type for {mdef.name}; raw: {iRawInfo}, inherited: {iResType}")
                         tp & iResType
-        """A type for this definition that might be inherited from elsewhere:
-If this is a setter parameter, the corresponding getter type.
-If this is a class member, the conjunction of all result types
-of overridden methods.
-NoType if neither case holds."""
         end inherited
 
         def defaultParamType =
+            """ If this is a default getter, the type of the corresponding method parameter,
+                otherwise NoType.
+            """
             match sym.name:
             case DefaultGetterName(original, idx):
                 val meth: Denotation =
@@ -2044,22 +2090,21 @@ NoType if neither case holds."""
                 val defaultAlts = meth.altsWith(_.hasDefaultParams)
                 if (defaultAlts.length == 1): paramProto(defaultAlts.head.info.widen.paramInfoss, idx) else: NoType
             case _: NoType
-        """If this is a default getter, the type of the corresponding method parameter,
-otherwise NoType."""
 
         def expectedDefaultArgType =
-            """The expected type for a default argument. This is normally the `defaultParamType`
-with references to internal parameters replaced by wildcards. This replacement
-makes it possible that the default argument can have a more specific type than the
-parameter. For instance, we allow
+            """ The expected type for a default argument. This is normally the `defaultParamType`
+                with references to internal parameters replaced by wildcards. This replacement
+                makes it possible that the default argument can have a more specific type than the
+                parameter. For instance, we allow
 
-    class C[A](a: A) { def copy[B](x: B = a): C[B] = C(x) }
+                    class C[A](a: A) { def copy[B](x: B = a): C[B] = C(x) }
 
-However, if the default parameter type is a context function type, we
-have to make sure that wildcard types do not leak into the implicitly
-generated closure's result type. Test case is pos/i12019.scala. If there
-would be a leakage with the wildcard approximation, we pick the original
-default parameter type as expected type."""
+                However, if the default parameter type is a context function type, we
+                have to make sure that wildcard types do not leak into the implicitly
+                generated closure's result type. Test case is pos/i12019.scala. If there
+                would be a leakage with the wildcard approximation, we pick the original
+                default parameter type as expected type.
+            """
             val originalTp = defaultParamType
             # assert TypevarsMissContext so that TyperState does not leak into approximation
             # We approximate precisely because we want to unlink the type variable. Test case is i18795.scala.
@@ -2127,7 +2172,7 @@ default parameter type as expected type."""
     end inferredResultType
 
     def prepareRhsCtx(rhsCtx: FreshContext, paramss: List[List[Symbol]])(using Context): FreshContext =
-        """Prepare a GADT-aware context used to type the RHS of a ValOrDefDef."""
+        """ Prepare a GADT-aware context used to type the RHS of a ValOrDefDef."""
         val typeParams =
             paramss.collect:
                 case TypeSymbols(tparams): tparams

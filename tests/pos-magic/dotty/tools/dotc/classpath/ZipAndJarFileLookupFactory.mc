@@ -12,8 +12,9 @@ from FileUtils import *
 
 private sealed trait ZipAndJarFileLookupFactory:
     """A trait providing an optional cache for classpath entries obtained from zip and jar files.
-It allows us to e.g. reduce significantly memory used by PresentationCompilers in Scala IDE
-when there are a lot of projects having a lot of common dependencies."""
+       It allows us to e.g. reduce significantly memory used by PresentationCompilers in Scala IDE
+       when there are a lot of projects having a lot of common dependencies.
+    """
     private val cache = new FileBasedCache[ClassPath]
 
     def create(zipFile: AbstractFile)(using Context): ClassPath =
@@ -27,7 +28,8 @@ when there are a lot of projects having a lot of common dependencies."""
 
 private object ZipAndJarClassPathFactory extends ZipAndJarFileLookupFactory:
     """Manages creation of classpath for class files placed in zip and jar files.
-It should be the only way of creating them as it provides caching."""
+       It should be the only way of creating them as it provides caching.
+    """
     private class ZipArchiveClassPath(#[protected]# override val zipFile: File, #[protected]# override val release: String) extends ZipArchiveFileLookup[BinaryFileEntry]:
         override def findClassFile(className: String): Option[AbstractFile] = file(className).map(_.file)
         override def classes(inPackage: String): Iterable[BinaryFileEntry] = files(inPackage)
@@ -46,7 +48,8 @@ It should be the only way of creating them as it provides caching."""
 
 private object ZipAndJarSourcePathFactory extends ZipAndJarFileLookupFactory:
     """Manages creation of classpath for source files placed in zip and jar files.
-It should be the only way of creating them as it provides caching."""
+       It should be the only way of creating them as it provides caching.
+    """
     private class ZipArchiveSourcePath(#[protected]# override val zipFile: File, #[protected]# override val release: String) extends ZipArchiveFileLookup[SourceFileEntry]:
         override def sources(inPackage: String): Iterable[SourceFileEntry] = files(inPackage)
 

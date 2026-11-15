@@ -25,23 +25,25 @@ object PrepJSExports:
     private sealed trait ExportDestination
 
     private object ExportDestination:
-        case object Normal extends ExportDestination:
-            """Export in the "normal" way: as an instance member, or at the top-level
-for naturally top-level things (classes and modules)."""
+        case object Normal extends ExportDestination
+        """ Export in the "normal" way: as an instance member, or at the top-level
+            for naturally top-level things (classes and modules).
+        """
 
-        case class TopLevel(moduleID: String) extends ExportDestination:
-            """Export at the top-level."""
+        case class TopLevel(moduleID: String) extends ExportDestination
+        """ Export at the top-level."""
 
-        case object Static extends ExportDestination:
-            """Export as a static member of the companion class."""
+        case object Static extends ExportDestination
+        """ Export as a static member of the companion class."""
 
     private case class ExportInfo(jsName: String, destination: ExportDestination)(val pos: SrcPos)
 
     def genExport(sym: Symbol)(using Context): List[Tree] =
-        """Generate exports for the given Symbol.
+        """ Generate exports for the given Symbol.
 
-- Registers top-level and static exports.
-- Returns (non-static) exporters for this symbol."""
+            - Registers top-level and static exports.
+            - Returns (non-static) exporters for this symbol.
+        """
         # Scala classes are never exported: Their constructors are.
         val isScalaClass = sym.isClass and not sym.isOneOf(Trait | Module) and not isJSAny(sym)
         # Filter constructors of module classes: The module classes themselves will be exported.
@@ -56,7 +58,7 @@ for naturally top-level things (classes and modules)."""
         normalExports.flatMap(exp => genExportDefs(sym, exp.jsName, exp.pos.span))
 
     private def exportsOf(sym: Symbol)(using Context): List[ExportInfo] =
-        """Computes the ExportInfos for sym from its annotations."""
+        """ Computes the ExportInfos for sym from its annotations."""
         val trgSym =
             def isOwnerScalaClass = not sym.owner.`is`(ModuleClass) and not isJSAny(sym.owner)
             # For primary Scala class constructors, look on the class itself
@@ -129,7 +131,7 @@ for naturally top-level things (classes and modules)."""
                                         DefaultModuleID
 
                             ExportDestination.TopLevel(moduleID)
-                        elif (isStaticExport): ExportDestination.Static
+                        else if (isStaticExport): ExportDestination.Static
                         else: ExportDestination.Normal
 
                     # Enforce no __ in name
@@ -173,7 +175,7 @@ for naturally top-level things (classes and modules)."""
                                 )
                     case (_: ExportDestination.TopLevel):
                         if (sym.`is`(Lazy)): report.error("You may not export a lazy val to the top level", exportPos)
-                        elif (sym.`is`(Method, butNot = Accessor) and sym.isJSProperty):
+                        else if (sym.`is`(Method, butNot = Accessor) and sym.isJSProperty):
                             report.error("You may not export a getter or a setter to the top level", exportPos)
                         # Disallow non-static definitions.
                         if (not symOwner.isStatic or not symOwner.`is`(ModuleClass)):
@@ -231,15 +233,16 @@ for naturally top-level things (classes and modules)."""
         allExportInfos.distinct
 
     private def checkExportTarget(sym: Symbol, errPos: SrcPos)(using Context): Boolean =
-        """Checks whether the given target is suitable for export and exporting
-should be performed.
+        """ Checks whether the given target is suitable for export and exporting
+            should be performed.
 
-Reports any errors for unsuitable targets.
-@returns a boolean indicating whether exporting should be performed. Note:
-    a result of true is not a guarantee that no error was emitted. But it is
-    a guarantee that the target is not "too broken" to run the rest of
-    the generation. This approximation is done to avoid having to complicate
-    shared code verifying conditions."""
+            Reports any errors for unsuitable targets.
+            @returns a boolean indicating whether exporting should be performed. Note:
+                a result of true is not a guarantee that no error was emitted. But it is
+                a guarantee that the target is not "too broken" to run the rest of
+                the generation. This approximation is done to avoid having to complicate
+                shared code verifying conditions.
+        """
         def err(msg: String): Boolean =
             report.error(msg, errPos)
             False
@@ -262,24 +265,24 @@ Reports any errors for unsuitable targets.
             sym.info.member(nme.CONSTRUCTOR).hasAltWith(d => not isPrivateMaybeWithin(d.symbol))
 
         if (sym.`is`(Trait)): err("You may not export a trait")
-        elif (sym.hasAnnotation(jsdefn.JSNativeAnnot)): err("You may not export a native JS definition")
-        elif (not hasLegalExportVisibility(sym)):
+        else if (sym.hasAnnotation(jsdefn.JSNativeAnnot)): err("You may not export a native JS definition")
+        else if (not hasLegalExportVisibility(sym)):
             err("You may only export public and protected definitions")
-        elif (sym.isConstructor and not hasLegalExportVisibility(sym.owner)):
+        else if (sym.isConstructor and not hasLegalExportVisibility(sym.owner)):
             err("You may only export constructors of public and protected classes")
-        elif (sym.`is`(Macro)): err("You may not export a macro")
-        elif (isMemberOfJSAny): err("You may not export a member of a subclass of js.Any")
-        elif (sym.isLocalToBlock): err("You may not export a local definition")
-        elif (sym.isConstructor and sym.owner.isLocalToBlock):
+        else if (sym.`is`(Macro)): err("You may not export a macro")
+        else if (isMemberOfJSAny): err("You may not export a member of a subclass of js.Any")
+        else if (sym.isLocalToBlock): err("You may not export a local definition")
+        else if (sym.isConstructor and sym.owner.isLocalToBlock):
             err("You may not export constructors of local classes")
-        elif (hasIllegalRepeatedParam):
+        else if (hasIllegalRepeatedParam):
             err:
                 "In an exported method or constructor, a *-parameter must come last " + "(through all parameter lists)"
-        elif (hasIllegalDefaultParam):
+        else if (hasIllegalDefaultParam):
             err("In an exported method or constructor, all parameters with " + "defaults must be at the end")
-        elif (sym.isConstructor and sym.owner.`is`(Abstract, butNot = Trait) and not isJSAny(sym)):
+        else if (sym.isConstructor and sym.owner.`is`(Abstract, butNot = Trait) and not isJSAny(sym)):
             err("You may not export an abstract class")
-        elif (sym.isClass and not sym.`is`(ModuleClass) and isJSAny(sym) and not hasAnyNonPrivateCtor):
+        else if (sym.isClass and not sym.`is`(ModuleClass) and isJSAny(sym) and not hasAnyNonPrivateCtor):
             #[ This test is only relevant for JS classes: We'll complain on the
              * individual exported constructors in case of a Scala class.
             ]#
@@ -289,7 +292,7 @@ Reports any errors for unsuitable targets.
             True  # ok even if a setter has the wrong signature.
 
     private def genExportDefs(sym: Symbol, jsName: String, span: Span)(using Context): List[Tree] =
-        """Generates an exporter for a DefDef including default parameter methods."""
+        """ Generates an exporter for a DefDef including default parameter methods."""
         val siblingSym = if (sym.isConstructor): sym.owner else: sym
         val clsSym = siblingSym.owner.asClass
         val isProperty = sym.`is`(ModuleClass) or isJSAny(sym) or sym.isJSProperty
@@ -304,7 +307,7 @@ Reports any errors for unsuitable targets.
 
         val info =
             if (sym.isConstructor): sym.info
-            elif (sym.`is`(Method)): finalResultTypeToAny(sym.info)
+            else if (sym.`is`(Method)): finalResultTypeToAny(sym.info)
             else: ExprType(defn.AnyType)
 
         val expSym = newSymbol(clsSym, scalaName, flags, info, sym.privateWithin, span).entered
@@ -339,17 +342,18 @@ Reports any errors for unsuitable targets.
         targetSym.info.member(DefaultGetterName(sym.name.asTermName, paramIndex))
 
     private def genProxyDefDef(clsSym: ClassSymbol, trgSym: Symbol, proxySym: TermSymbol, span: Span)(using Context): Tree =
+        """ generate a DefDef tree (from [[proxySym]]) that calls [[trgSym]]"""
         DefDef(proxySym, argss =>
             if (trgSym.isConstructor):
                 val tycon = trgSym.owner.typeRef
                 New(tycon).select(TermRef(tycon, trgSym)).appliedToArgss(argss)
-            elif (trgSym.`is`(ModuleClass)):
+            else if (trgSym.`is`(ModuleClass)):
                 assert(
                     argss.isEmpty,
                     s"got a module export with non-empty paramss. target: {trgSym}, proxy: {proxySym} at {span}",
                 )
                 ref(trgSym.sourceModule)
-            elif (trgSym.isClass):
+            else if (trgSym.isClass):
                 assert(isJSAny(trgSym), s"got a class export for a non-JS class ({trgSym}) at {span}")
 
                 val tpe =
@@ -364,9 +368,9 @@ Reports any errors for unsuitable targets.
                 ref(jsdefn.JSPackage_constructorOf).appliedToType(tpe)
             else: This(clsSym).select(trgSym).appliedToArgss(argss)
         ).withSpan(span)
-    """generate a DefDef tree (from [[proxySym]]) that calls [[trgSym]]"""
 
     private def finalResultTypeToAny(tpe: Type)(using Context): Type =
+        """ Changes the final result type of a type `tpe` to Any."""
         match tpe:
         case (tpe: MethodType):
             MethodType(tpe.paramNames, tpe.paramInfos, finalResultTypeToAny(tpe.resultType))
@@ -377,4 +381,3 @@ Reports any errors for unsuitable targets.
                 x => finalResultTypeToAny(tpe.resultType.subst(tpe, x)),
             )
         case _: defn.AnyType
-    """Changes the final result type of a type `tpe` to Any."""

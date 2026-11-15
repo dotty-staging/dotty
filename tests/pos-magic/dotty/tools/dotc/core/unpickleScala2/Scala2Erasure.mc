@@ -13,8 +13,31 @@ from Decorators import *
 import scala.collection.mutable.ListBuffer
 
 object Scala2Erasure:
-    """Erasure logic specific to Scala 2 symbols."""
+    """ Erasure logic specific to Scala 2 symbols."""
     def checkSupported(tp: Type)(using Context): Unit =
+        """ Is this a supported Scala 2 refinement or parent of such a type?
+
+            We do not allow types that look like:
+              ((A with B) @foo) with C
+            or:
+              (A { type X <: ... })#X with C`
+
+            as it would make our implementation of Scala 2 intersection erasure
+            significantly more complicated. The problem is that each textual
+            appearance of an intersection or refinement in a parent corresponds to a
+            fresh instance of RefinedType (because Scala 2 does not hash-cons these
+            types) with a fresh synthetic class symbol, thus affecting the result of
+            `isNonBottomSubClass`. To complicate the matter, the Scala 2 UnCurry phase
+            will also recursively dealias parent types, thus creating distinct class
+            symbols even in situations where the same type alias is used to refer to a
+            given refinement. Note that types like `(A with B) with C` do not run into
+            these issues because they get flattened into a single RefinedType with
+            three parents, cf `flattenedParents`.
+
+            See sbt-test/scala2-compat/erasure/changes/Main.scala for examples.
+
+            @throws TypeError if this type is unsupported.
+        """
         match tp:
         case AndType(tp1, tp2):
             checkSupported(tp1)
@@ -27,53 +50,39 @@ object Scala2Erasure:
                 TypeError:
                     em"Unsupported Scala 2 type: Prefix {prefix} of intersection component is an intersection or refinement."
         case _: ()
-    """Is this a supported Scala 2 refinement or parent of such a type?
-
-We do not allow types that look like:
-  ((A with B) @foo) with C
-or:
-  (A { type X <: ... })#X with C`
-
-as it would make our implementation of Scala 2 intersection erasure
-significantly more complicated. The problem is that each textual
-appearance of an intersection or refinement in a parent corresponds to a
-fresh instance of RefinedType (because Scala 2 does not hash-cons these
-types) with a fresh synthetic class symbol, thus affecting the result of
-`isNonBottomSubClass`. To complicate the matter, the Scala 2 UnCurry phase
-will also recursively dealias parent types, thus creating distinct class
-symbols even in situations where the same type alias is used to refer to a
-given refinement. Note that types like `(A with B) with C` do not run into
-these issues because they get flattened into a single RefinedType with
-three parents, cf `flattenedParents`.
-
-See sbt-test/scala2-compat/erasure/changes/Main.scala for examples.
-
-@throws TypeError if this type is unsupported."""
 
     type Scala2RefinedType = RefinedType | AndType
-    """A type that would be represented as a RefinedType in Scala 2.
+    """ A type that would be represented as a RefinedType in Scala 2.
 
-The `RefinedType` of Scala 2 contains both a list of parents
-and a list of refinements, intersections are represented as a RefinedType
-with no refinements."""
+        The `RefinedType` of Scala 2 contains both a list of parents
+        and a list of refinements, intersections are represented as a RefinedType
+        with no refinements.
+    """
 
     type StructuralRef = TypeRef
-    """A TypeRef that is known to represent a member of a structural type."""
+    """ A TypeRef that is known to represent a member of a structural type."""
 
     type PseudoSymbol = Symbol | StructuralRef | Scala2RefinedType
-    """The equivalent of a Scala 2 type symbol.
+    """ The equivalent of a Scala 2 type symbol.
 
-In some situations, nsc will create a symbol for a type where we wouldn't:
+        In some situations, nsc will create a symbol for a type where we wouldn't:
 
-- `A with B with C { ... }` is represented with a RefinedType whose
-  symbol is a fresh class symbol whose parents are `A`, `B`, `C`.
-- Structural members also get their own symbols.
+        - `A with B with C { ... }` is represented with a RefinedType whose
+          symbol is a fresh class symbol whose parents are `A`, `B`, `C`.
+        - Structural members also get their own symbols.
 
-To emulate this, we simply use the type itself as a stand-in for its symbol.
+        To emulate this, we simply use the type itself as a stand-in for its symbol.
 
-See also `sameSymbol` which determines if two pseudo-symbols are really the same."""
+        See also `sameSymbol` which determines if two pseudo-symbols are really the same.
+    """
 
     def pseudoSymbol(tp: Type)(using Context): PseudoSymbol =
+        """ The pseudo symbol of `tp`, see `PseudoSymbol`.
+
+            The pseudo-symbol representation of a given type is chosen such that
+            `isNonBottomSubClass` behaves like it would in Scala 2, in particular
+            this lets us strip all aliases.
+        """
         match tp.widenDealias:
         case (tpw: Scala2RefinedType):
             checkSupported(tpw)
@@ -93,14 +102,10 @@ See also `sameSymbol` which determines if two pseudo-symbols are really the same
         case tpw:
             raise:
                 new Error(s"Internal error: unhandled class {tpw.getClass} for type {tpw} in pseudoSymbol({tp})")
-    """The pseudo symbol of `tp`, see `PseudoSymbol`.
-
-The pseudo-symbol representation of a given type is chosen such that
-`isNonBottomSubClass` behaves like it would in Scala 2, in particular
-this lets us strip all aliases."""
 
     extension (psym: PseudoSymbol)(using Context):
         def sameSymbol(other: PseudoSymbol): Boolean =
+            """ Would these two pseudo-symbols be represented with the same symbol in Scala 2?"""
             # Pattern match on (psym1, psym2) desugared by hand to avoid allocating a tuple
             if psym.isInstanceOf[StructuralRef] and other.isInstanceOf[StructuralRef]:
                 val tp1 = psym.asInstanceOf[StructuralRef]
@@ -115,46 +120,48 @@ this lets us strip all aliases."""
                 # create fresh symbols for each appearance of an intersection type in
                 # source code.
                 psym `eq` other
-        """Would these two pseudo-symbols be represented with the same symbol in Scala 2?"""
 
         def isClass: Boolean =
+            """ Is this a class symbol? Also returns true for refinements
+                since they get a class symbol in Scala 2.
+            """
             match psym:
             case (sym: Symbol): sym.isClass
             case (_: Scala2RefinedType): True
             case _: False
-        """Is this a class symbol? Also returns true for refinements
-since they get a class symbol in Scala 2."""
 
         def isTrait: Boolean =
+            """ Is this a trait symbol?"""
             match psym:
             case (sym: Symbol): sym.`is`(Trait)
             case _: False
-        """Is this a trait symbol?"""
 
         def isNonBottomSubClass(that: PseudoSymbol): Boolean =
-            """An emulation of `Symbol#isNonBottomSubClass` from Scala 2.
+            """ An emulation of `Symbol#isNonBottomSubClass` from Scala 2.
 
-The documentation of the original method is:
+                The documentation of the original method is:
 
-> Is this class symbol a subclass of that symbol,
-> and is this class symbol also different from Null or Nothing?
+                > Is this class symbol a subclass of that symbol,
+                > and is this class symbol also different from Null or Nothing?
 
-Which sounds fine, except that it is also used with non-class symbols,
-so what does it do then? Its implementation delegates to `Type#baseTypeSeq`
-whose documentation states:
+                Which sounds fine, except that it is also used with non-class symbols,
+                so what does it do then? Its implementation delegates to `Type#baseTypeSeq`
+                whose documentation states:
 
-> The base type sequence of T is the smallest set of [...] class types Ti, so that [...]
+                > The base type sequence of T is the smallest set of [...] class types Ti, so that [...]
 
-But this is also wrong: the sequence returned by `baseTypeSeq` can
-contain non-class symbols.
+                But this is also wrong: the sequence returned by `baseTypeSeq` can
+                contain non-class symbols.
 
-Given that we cannot rely on the documentation and that the
-implementation is extremely complex, this reimplementation is mostly
-based on reverse-engineering rules derived from the observed behavior of
-the original method."""
+                Given that we cannot rely on the documentation and that the
+                implementation is extremely complex, this reimplementation is mostly
+                based on reverse-engineering rules derived from the observed behavior of
+                the original method.
+            """
             def goUpperBound(psym: Symbol | StructuralRef): Boolean =
-                """Recurse on the upper-bound of `psym`: an abstract type is a sub of a
-pseudo-symbol, if its upper-bound is a sub of that pseudo-symbol."""
+                """ Recurse on the upper-bound of `psym`: an abstract type is a sub of a
+                    pseudo-symbol, if its upper-bound is a sub of that pseudo-symbol.
+                """
                 val info =
                     match psym:
                     case (sym: Symbol): sym.info
@@ -175,7 +182,7 @@ pseudo-symbol, if its upper-bound is a sub of that pseudo-symbol."""
                         match that:
                         case (sym2: Symbol):
                             if sym1.isClass and sym2.isClass: sym1.derivesFrom(sym2)
-                            elif not sym1.isClass: goUpperBound(sym1)
+                            else if not sym1.isClass: goUpperBound(sym1)
                             else:
                                 # sym2 is an abstract type, return false because
                                 # `isNonBottomSubClass` in Scala 2 never considers a class C to
@@ -192,20 +199,21 @@ pseudo-symbol, if its upper-bound is a sub of that pseudo-symbol."""
         end isNonBottomSubClass
 
     def intersectionDominator(parents: List[Type])(using Context): Type =
-        """An emulation of `Erasure#intersectionDominator` from Scala 2.
+        """ An emulation of `Erasure#intersectionDominator` from Scala 2.
 
-Accurately reproducing the behavior of this method is extremely difficult
-because it operates on the symbols of the _non-erased_ parent types, an
-implementation detail of the compiler. Furthermore, these non-class
-symbols are passed to methods such as `isNonBottomSubClass` whose behavior
-is only specified for class symbols. Therefore, the accuracy of this
-method cannot be guaranteed, the best we can do is make sure it works on
-as many test cases as possible which can be run from sbt using:
-> sbt-test/scripted scala2-compat/erasure
+            Accurately reproducing the behavior of this method is extremely difficult
+            because it operates on the symbols of the _non-erased_ parent types, an
+            implementation detail of the compiler. Furthermore, these non-class
+            symbols are passed to methods such as `isNonBottomSubClass` whose behavior
+            is only specified for class symbols. Therefore, the accuracy of this
+            method cannot be guaranteed, the best we can do is make sure it works on
+            as many test cases as possible which can be run from sbt using:
+            > sbt-test/scripted scala2-compat/erasure
 
-The body of this method is made to look as much as the Scala 2 version as
-possible to make them easier to compare, cf:
-https://github.com/scala/scala/blob/v2.13.5/src/reflect/scala/reflect/internal/transform/Erasure.scala#L356-L389"""
+            The body of this method is made to look as much as the Scala 2 version as
+            possible to make them easier to compare, cf:
+            https://github.com/scala/scala/blob/v2.13.5/src/reflect/scala/reflect/internal/transform/Erasure.scala#L356-L389
+        """
         val psyms = parents.map(pseudoSymbol)
         if (psyms.contains(defn.ArrayClass)):
             defn.ArrayOf:
@@ -224,10 +232,11 @@ https://github.com/scala/scala/blob/v2.13.5/src/reflect/scala/reflect/internal/t
             (if (cs.hasNext): cs else: parents.iterator.filter(p => isUnshadowed(pseudoSymbol(p)))).next()
 
     def flattenedParents(tp: AndType)(using Context): List[Type] =
-        """A flattened list of parents of this intersection.
+        """ A flattened list of parents of this intersection.
 
-Mimic what Scala 2 does: intersections like `A with (B with C)` are
-flattened to three parents."""
+            Mimic what Scala 2 does: intersections like `A with (B with C)` are
+            flattened to three parents.
+        """
         val parents = ListBuffer.empty[Type]
 
         def collect(parent: Type, parents: ListBuffer[Type]): Unit =

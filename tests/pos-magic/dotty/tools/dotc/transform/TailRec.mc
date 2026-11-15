@@ -16,96 +16,97 @@ import scala.collection.immutable
 import dotty.tools.initialize
 
 class TailRec extends MiniPhase:
-    """A Tail Rec Transformer.
+    """ A Tail Rec Transformer.
 
-What it does:
+        What it does:
 
-Finds method calls in tail-position and replaces them with jumps.
-A call is in a tail-position if it is the last instruction to be
-executed in the body of a method. This includes being in
-tail-position of a `return` from a `Labeled` block which is itself
-in tail-position (which is critical for tail-recursive calls in the
-cases of a `match`). To identify tail positions, we recurse over
-the trees that may contain calls in tail-position (trees that can't
-contain such calls are not transformed).
+        Finds method calls in tail-position and replaces them with jumps.
+        A call is in a tail-position if it is the last instruction to be
+        executed in the body of a method. This includes being in
+        tail-position of a `return` from a `Labeled` block which is itself
+        in tail-position (which is critical for tail-recursive calls in the
+        cases of a `match`). To identify tail positions, we recurse over
+        the trees that may contain calls in tail-position (trees that can't
+        contain such calls are not transformed).
 
-When a method contains at least one tail-recursive call, its rhs
-is wrapped in the following structure:
+        When a method contains at least one tail-recursive call, its rhs
+        is wrapped in the following structure:
 
-```
-var localForParam1: T1 = param1
-...
-while (<empty>) {
-  tailResult[ResultType]: {
-    return {
-      // original rhs with tail recursive calls transformed (see below)
-    }
-  }
-}
-```
-
-Self-recursive calls in tail-position are then replaced by (a)
-reassigning the local `var`s substituting formal parameters and
-(b) a `return` from the `tailResult` labeled block, which has the
-net effect of looping back to the beginning of the method.
-If the receiver is modifed in a recursive call, an additional `var`
-is used to replace `this`.
-
-As a complete example of the transformation, the classical `fact`
-function, defined as:
-
-```
-def fact(n: Int, acc: Int): Int =
-  if (n == 0) acc
-  else fact(n - 1, acc * n)
-```
-
-is rewritten as:
-
-```
-def fact(n: Int, acc: Int): Int = {
-  var acc$tailLocal1: Int = acc
-  var n$tailLocal1: Int = n
-  while (<empty>) {
-    tailLabel1[Unit]: {
-      return {
-        if (n$tailLocal1 == 0)
-          acc$tailLocal1
-        else {
-          val n$tailLocal1$tmp1: Int = n$tailLocal1 - 1
-          val acc$tailLocal1$tmp1: Int = acc$tailLocal1 * n$tailLocal1
-          n$tailLocal1 = n$tailLocal1$tmp1
-          acc$tailLocal1 = acc$tailLocal1$tmp1
-          (return[tailLabel1] ()): Int
+        ```
+        var localForParam1: T1 = param1
+        ...
+        while (<empty>) {
+          tailResult[ResultType]: {
+            return {
+              // original rhs with tail recursive calls transformed (see below)
+            }
+          }
         }
-      }
-    }
-  }
-}
-```
+        ```
 
-As the JVM provides no way to jump from a method to another one,
-non-recursive calls in tail-position are not optimized.
+        Self-recursive calls in tail-position are then replaced by (a)
+        reassigning the local `var`s substituting formal parameters and
+        (b) a `return` from the `tailResult` labeled block, which has the
+        net effect of looping back to the beginning of the method.
+        If the receiver is modifed in a recursive call, an additional `var`
+        is used to replace `this`.
 
-A method call is self-recursive if it calls the current method and
-the method is final (otherwise, it could be a call to an overridden
-method in a subclass). Recursive calls on a different instance are
-optimized.
+        As a complete example of the transformation, the classical `fact`
+        function, defined as:
 
-This phase has been moved after erasure to allow the use of vars
-for the parameters combined with a `WhileDo`. This is also
-beneficial to support polymorphic tail-recursive calls.
+        ```
+        def fact(n: Int, acc: Int): Int =
+          if (n == 0) acc
+          else fact(n - 1, acc * n)
+        ```
 
-In scalac, if the method had type parameters, the call must contain
-the same parameters as type arguments. This is no longer the case in
-dotc thanks to being located after erasure.
-In scalac, this is named tailCall but it does only provide optimization for
-self recursive functions, that's why it's renamed to tailrec.
+        is rewritten as:
 
-@author
-  Erik Stenman, Iulian Dragos,
-  ported and heavily modified for dotty by Dmitry Petrashko
-  moved after erasure and adapted to emit `Labeled` blocks by Sébastien Doeraene"""
+        ```
+        def fact(n: Int, acc: Int): Int = {
+          var acc$tailLocal1: Int = acc
+          var n$tailLocal1: Int = n
+          while (<empty>) {
+            tailLabel1[Unit]: {
+              return {
+                if (n$tailLocal1 == 0)
+                  acc$tailLocal1
+                else {
+                  val n$tailLocal1$tmp1: Int = n$tailLocal1 - 1
+                  val acc$tailLocal1$tmp1: Int = acc$tailLocal1 * n$tailLocal1
+                  n$tailLocal1 = n$tailLocal1$tmp1
+                  acc$tailLocal1 = acc$tailLocal1$tmp1
+                  (return[tailLabel1] ()): Int
+                }
+              }
+            }
+          }
+        }
+        ```
+
+        As the JVM provides no way to jump from a method to another one,
+        non-recursive calls in tail-position are not optimized.
+
+        A method call is self-recursive if it calls the current method and
+        the method is final (otherwise, it could be a call to an overridden
+        method in a subclass). Recursive calls on a different instance are
+        optimized.
+
+        This phase has been moved after erasure to allow the use of vars
+        for the parameters combined with a `WhileDo`. This is also
+        beneficial to support polymorphic tail-recursive calls.
+
+        In scalac, if the method had type parameters, the call must contain
+        the same parameters as type arguments. This is no longer the case in
+        dotc thanks to being located after erasure.
+        In scalac, this is named tailCall but it does only provide optimization for
+        self recursive functions, that's why it's renamed to tailrec.
+
+        @author
+          Erik Stenman, Iulian Dragos,
+          ported and heavily modified for dotty by Dmitry Petrashko
+          moved after erasure and adapted to emit `Labeled` blocks by Sébastien Doeraene
+    """
     from tpd import *
     override def phaseName: String = TailRec.name
     override def description: String = TailRec.description
@@ -158,7 +159,7 @@ self recursive functions, that's why it's renamed to tailrec.
                         val thisRef = localThisSym.termRef
 
                         val substitute =
-                            new TreeTypeMap(typeMap = _.substThisUnlessStatic(enclosingClass, thisRef).subst(rewrittenParamSyms, varsForRewrittenParamSyms.map(_.termRef)), treeMap = locally:
+                            new TreeTypeMap(typeMap = _.substThisUnlessStatic(enclosingClass, thisRef).subst(rewrittenParamSyms, varsForRewrittenParamSyms.map(_.termRef)), treeMap =
                                 case (tree: This) if tree.symbol == enclosingClass: Ident(thisRef)
                                 case tree: tree
                             )
@@ -182,11 +183,12 @@ self recursive functions, that's why it's renamed to tailrec.
                             rhsSemiTransformed
 
                 def isInfiniteRecCall(tree: Tree): Boolean =
-                    """Is the RHS a direct recursive tailcall, possibly with swapped arguments or modified pure arguments.
-```
-def f(<params>): T = f(<args>)
-```
-where `<args>` are pure arguments or references to parameters in `<params>`."""
+                    """ Is the RHS a direct recursive tailcall, possibly with swapped arguments or modified pure arguments.
+                        ```
+                        def f(<params>): T = f(<args>)
+                        ```
+                        where `<args>` are pure arguments or references to parameters in `<params>`.
+                    """
                     def tailArgOrPureExpr(stat: Tree): Boolean =
                         match stat:
                         case stat if InstrumentCoverage.isCoverageProbe(stat): True
@@ -205,15 +207,10 @@ where `<args>` are pure arguments or references to parameters in `<params>`."""
                     case _: False
 
                 if isInfiniteRecCall(rhsFullyTransformed): report.warning("Infinite recursive call", tree.srcPos)
-                cpy.DefDef(tree):
-                    rhs = {{Block(
-                      initialVarDefs,
-                      WhileDo(EmptyTree, {
-                        Labeled(transformer.continueLabel.asTerm, {
-                          Return(rhsFullyTransformed, method)
-                        })
-                      })
-                    )}}
+                cpy.DefDef(tree)(rhs = Block(
+                    initialVarDefs,
+                    WhileDo(EmptyTree, Labeled(transformer.continueLabel.asTerm, Return(rhsFullyTransformed, method))),
+                ))
             else: noTailTransform(failureReported = transformer.failureReported)
         else: noTailTransform(failureReported = False)
 
@@ -222,7 +219,7 @@ where `<args>` are pure arguments or references to parameters in `<params>`."""
         var failureReported: Boolean := False
 
         private var myContinueLabel: Symbol | Null := None
-        """The `tailLabelN` label symbol, used to encode a `continue` from the infinite `while` loop."""
+        """ The `tailLabelN` label symbol, used to encode a `continue` from the infinite `while` loop."""
 
         def continueLabel(using Context): Symbol =
             initialize(
@@ -232,13 +229,13 @@ where `<args>` are pure arguments or references to parameters in `<params>`."""
             )
 
         var varForRewrittenThis: Option[Symbol] := `None`
-        """The local `var` that replaces `this`, if it is modified in at least one recursive call."""
+        """ The local `var` that replaces `this`, if it is modified in at least one recursive call."""
 
         var rewrittenParamSyms: List[Symbol] := Nil
-        """The subset of `paramSyms` that are modified in at least one recursive call, and which therefore need a replacement `var`."""
+        """ The subset of `paramSyms` that are modified in at least one recursive call, and which therefore need a replacement `var`."""
 
         var varsForRewrittenParamSyms: List[Symbol] := Nil
-        """The replacement `var`s for the params in `rewrittenParamSyms`."""
+        """ The replacement `var`s for the params in `rewrittenParamSyms`."""
 
         private def getVarForRewrittenThis()(using Context): Symbol =
             match varForRewrittenThis:
@@ -263,18 +260,18 @@ where `<args>` are pure arguments or references to parameters in `<params>`."""
             case index: varsForRewrittenParamSyms(index)
 
         private var tailPositionLabeledSyms := immutable.Set.empty[Symbol]
-        """Symbols of Labeled blocks that are in tail position."""
+        """ Symbols of Labeled blocks that are in tail position."""
 
         private var inTailPosition := True
 
         def transform(tree: Tree, tailPosition: Boolean)(using Context): Tree =
+            """ Rewrite this tree to contain no tail recursive calls"""
             if (inTailPosition == tailPosition): transform(tree)
             else:
                 val saved = inTailPosition
                 inTailPosition := tailPosition
                 try: transform(tree)
                 finally: inTailPosition := saved
-        """Rewrite this tree to contain no tail recursive calls"""
 
         def yesTailTransform(tree: Tree)(using Context): Tree = transform(tree, tailPosition = True)
         def noTailTransform(tree: Tree)(using Context): Tree = transform(tree, tailPosition = False)
@@ -359,7 +356,7 @@ where `<args>` are pure arguments or references to parameters in `<params>`."""
                             case (lhs, rhs) :: Nil: Assign(ref(lhs), rhs) :: Nil
                             case _ :: _:
                                 val (tempValDefs, assigns) =
-                                    locally:
+                                    local:
                                         assignThisAndParamPairs.traverse:
                                             case (lhs, rhs):
                                                 yield:
@@ -376,7 +373,7 @@ where `<args>` are pure arguments or references to parameters in `<params>`."""
                         val tpt = TypeTree(method.info.resultType)
                         seq(assignments, Typed(Return(unitLiteral.withSpan(tree.span), continueLabel), tpt))
                     else: fail("it is not in tail position")
-                elif (isRecursiveSuperCall): fail("it targets a supertype")
+                else if (isRecursiveSuperCall): fail("it targets a supertype")
                 else: `continue`
 
             match tree:

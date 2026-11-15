@@ -14,21 +14,23 @@ import config.Printers.transforms
 import Annotations.ExperimentalAnnotation
 
 trait AccessProxies:
-    """A utility class for generating access proxies. Currently used for
-inline accessors and protected accessors."""
+    """ A utility class for generating access proxies. Currently used for
+        inline accessors and protected accessors.
+    """
     from ast.tpd import *
     from AccessProxies import *
 
     private val accessedBy = MutableSymbolMap[Symbol]()
-    """accessor -> accessed"""
+    """ accessor -> accessed"""
 
     #[protected]# def passReceiverAsArg(accessorName: Name)(using Context): Boolean = False
-    """Given the name of an accessor, is the receiver of the call to accessed obtained
-as a parameterer?"""
+    """ Given the name of an accessor, is the receiver of the call to accessed obtained
+        as a parameterer?
+    """
 
     private def accessorDefs(cls: Symbol)(using Context): Iterator[DefDef] =
         [accessorDef(accessor, accessed) for accessor in cls.info.decls.iterator for accessed in accessedBy.get(accessor)]
-    """The accessor definitions that need to be added to class `cls`"""
+    """ The accessor definitions that need to be added to class `cls`"""
 
     #[protected]# def accessorDef(accessor: Symbol, accessed: Symbol)(using Context): DefDef =
         DefDef(accessor.asTerm, prefss =>
@@ -56,7 +58,7 @@ as a parameterer?"""
         )
 
     def addAccessorDefs(cls: Symbol, body: List[Tree])(using Context): List[Tree] =
-        """Add all needed accessors to the `body` of class `cls`"""
+        """ Add all needed accessors to the `body` of class `cls`"""
         val accDefs = accessorDefs(cls).toList
         transforms.println(i"add accessors for {cls}: {accDefs}%, %")
         if (accDefs.isEmpty): body else: body ++ accDefs
@@ -65,7 +67,7 @@ as a parameterer?"""
         from ast.tpd import *
 
         def accessorNameOf(name: TermName, site: Symbol)(using Context): TermName
-        """The name of the accessor for definition with given `name` in given `site`"""
+        """ The name of the accessor for definition with given `name` in given `site`"""
 
         def needsAccessor(refTree: RefTree | Apply | TypeApply)(using Context): Boolean
 
@@ -74,16 +76,16 @@ as a parameterer?"""
             reference
 
         private def newAccessorSymbol(owner: Symbol, name: TermName, info: Type, accessed: Symbol)(using Context): TermSymbol =
-            """A fresh accessor symbol"""
+            """ A fresh accessor symbol"""
             val sym = newSymbol(owner, name, Synthetic | Method, info, coord = accessed.span).entered
             if accessed.`is`(Private): sym.setFlag(Final)
-            elif sym.allOverriddenSymbols.exists(not _.`is`(Deferred)): sym.setFlag(Override)
+            else if sym.allOverriddenSymbols.exists(not _.`is`(Deferred)): sym.setFlag(Override)
             if accessed.`is`(Erased): sym.setFlag(Erased)
             ExperimentalAnnotation.copy(accessed).foreach(sym.addAnnotation)
             sym
 
         #[protected]# def accessorSymbol(owner: Symbol, accessorName: TermName, accessorInfo: Type, accessed: Symbol)(using Context): Symbol =
-            """An accessor symbol, create a fresh one unless one exists already"""
+            """ An accessor symbol, create a fresh one unless one exists already"""
             def refersToAccessed(sym: Symbol) = accessedBy.get(sym).contains(accessed)
             owner.info.decl(accessorName).suchThat(refersToAccessed).symbol.orElse:
                 val acc = newAccessorSymbol(owner, accessorName, accessorInfo, accessed)
@@ -91,14 +93,14 @@ as a parameterer?"""
                 acc
 
         private def rewire(reference: RefTree, accessor: Symbol)(using Context): Tree =
-            locally:
-                match reference:
+            """ Rewire reference to refer to `accessor` symbol"""
+            reference.matchWith:
                 case Select(qual, _) if qual.tpe.derivesFrom(accessor.owner): qual.select(accessor)
                 case _: ref(accessor)
             .withSpan(reference.span)
-        """Rewire reference to refer to `accessor` symbol"""
 
         def useSetter(getterRef: Tree)(using Context): Tree =
+            """ Given a reference to a getter accessor, the corresponding setter reference"""
             match getterRef:
             case (getterRef: RefTree):
                 val getter = getterRef.symbol.asTerm
@@ -116,13 +118,13 @@ as a parameterer?"""
                 rewire(getterRef, setter)
             case Apply(fn, args): cpy.Apply(getterRef)(useSetter(fn), args)
             case TypeApply(fn, args): cpy.TypeApply(getterRef)(useSetter(fn), args)
-        """Given a reference to a getter accessor, the corresponding setter reference"""
 
         def useAccessor(reference: RefTree)(using Context): Tree =
-            """Create an accessor unless one exists already, and replace the original
-access with a reference to the accessor.
+            """ Create an accessor unless one exists already, and replace the original
+                access with a reference to the accessor.
 
-@param reference    The original reference to the non-public symbol"""
+                @param reference    The original reference to the non-public symbol
+            """
             val accessed = reference.symbol.asTerm
             var accessorClass := hostForAccessorOf(accessed: Symbol)
             if (accessorClass.exists):
@@ -134,6 +136,7 @@ access with a reference to the accessor.
             else: ifNoHost(reference)
 
         def accessorIfNeeded(tree: Tree)(using Context): Tree =
+            """ Replace tree with a reference to an accessor if needed"""
             match tree:
             case (tree: RefTree) if needsAccessor(tree):
                 if (tree.symbol.isConstructor):
@@ -144,15 +147,15 @@ access with a reference to the accessor.
                     tree  # TODO: create a proper accessor for the private constructor
                 else: useAccessor(tree)
             case _: tree
-        """Replace tree with a reference to an accessor if needed"""
 
 object AccessProxies:
     def hostForAccessorOf(accessed: Symbol)(using Context): Symbol =
-        """Where an accessor for the `accessed` symbol should be placed.
-This is the closest enclosing class that has `accessed` as a member."""
+        """ Where an accessor for the `accessed` symbol should be placed.
+            This is the closest enclosing class that has `accessed` as a member.
+        """
         def recur(cls: Symbol): Symbol =
             if (not cls.exists): NoSymbol
-            elif ((cls.derivesFrom(accessed.protectedOwner) and not (accessed.`is`(Private) and (cls `ne` accessed.owner))) or cls.companionModule.moduleClass == accessed.owner):
+            else if ((cls.derivesFrom(accessed.protectedOwner) and not (accessed.`is`(Private) and (cls `ne` accessed.owner))) or cls.companionModule.moduleClass == accessed.owner):
                 cls
             else: recur(cls.owner)
 

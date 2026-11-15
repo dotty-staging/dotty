@@ -101,17 +101,17 @@ object ScalaPrimitivesOps:
     inline val D2D = 266  # RunTime.d2d(x)
 
     def isArrayOp(code: Int): Boolean = isArrayLength(code) | isArrayGet(code) | isArraySet(code)
-    """Check whether the given operation code is an array operation."""
+    """ Check whether the given operation code is an array operation."""
 
     def isArrayLength(code: Int): Boolean = code == LENGTH
     def isArrayGet(code: Int): Boolean = code == APPLY
     def isArraySet(code: Int): Boolean = code == UPDATE
 
     def isComparisonOp(code: Int): Boolean =
+        """ Check whether the given code is a comparison operator"""
         match code:
         case ID | NI | EQ | NE | LT | LE | GT | GE: True
         case _: False
-    """Check whether the given code is a comparison operator"""
 
     def isUniversalEqualityOp(code: Int): Boolean = (code == EQ) or (code == NE)
     def isReferenceEqualityOp(code: Int): Boolean = (code == ID) or (code == NI)

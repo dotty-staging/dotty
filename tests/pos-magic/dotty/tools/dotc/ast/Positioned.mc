@@ -14,14 +14,15 @@ import annotation.internal.sharable
 import scala.compiletime.uninitialized
 
 trait Positioned(@constructorOnly #[implicit]# src: SourceFile) extends SrcPos, Product, Cloneable:
-    """A base class for things that have positions (currently: modifiers and trees)"""
+    """ A base class for things that have positions (currently: modifiers and trees)"""
     from Positioned import ids, nextId, debugId
     private var mySpan: Span := uninitialized
     private var mySource: SourceFile := src
 
     def uniqueId: Int = if ids != None and ids.nn.containsKey(self): ids.nn.get(self).nn else: -1
-    """A unique identifier in case -Yshow-tree-ids, or -Ydebug-tree-with-id
-is set, -1 otherwise."""
+    """ A unique identifier in case -Yshow-tree-ids, or -Ydebug-tree-with-id
+        is set, -1 otherwise.
+    """
 
     private def allocateId() =
         if ids != None:
@@ -35,7 +36,7 @@ is set, -1 otherwise."""
     allocateId()
 
     def span: Span = mySpan
-    """The span part of the item's position"""
+    """ The span part of the item's position"""
 
     def span_=(span: Span): Unit = mySpan := span
     span := envelope(src)
@@ -43,10 +44,16 @@ is set, -1 otherwise."""
     def sourcePos(using Context): SourcePosition = WrappedSourceFile.sourcePos(source, span)
 
     def srcPos: SrcPos = self
-    """This positioned item, widened to `SrcPos`. Used to make clear we only need the
-position, typically for error reporting."""
+    """ This positioned item, widened to `SrcPos`. Used to make clear we only need the
+        position, typically for error reporting.
+    """
 
     def withSpan(span: Span): {self} =
+        """ A positioned item like this one with given `span`.
+            If the positioned item is source-derived, a clone is returned.
+            If the positioned item is synthetic, the position is updated
+            destructively and the item itself is returned.
+        """
         if (span == mySpan): self
         else:
             val newpd: {self} =
@@ -57,12 +64,17 @@ position, typically for error reporting."""
 
             newpd.span := span
             newpd
-    """A positioned item like this one with given `span`.
-If the positioned item is source-derived, a clone is returned.
-If the positioned item is synthetic, the position is updated
-destructively and the item itself is returned."""
 
     def envelope(src: SourceFile, startSpan: Span = NoSpan): Span =
+        """ The union of startSpan and the spans of all positioned children that
+            have the same source as this node, except that Inlined nodes only
+            consider their `call` child.
+
+            Side effect: Any descendants without spans have but with the same source as this
+            node have their span set to the end position of the envelope of all children to
+            the left, or, if that one does not exist, to the start position of the envelope
+            of all children to the right.
+        """
         match (self: @unchecked):
         case Trees.Inlined(call, _, _): call.span
         case _:
@@ -70,8 +82,8 @@ destructively and the item itself is returned."""
                 match x:
                 case (p: Positioned):
                     if (p.source != src): span
-                    elif (p.span.exists): span.union(p.span)
-                    elif (span.exists):
+                    else if (p.span.exists): span.union(p.span)
+                    else if (span.exists):
                         if (span.end != MaxOffset): p.span := p.envelope(src, span.endPos)
                         span
                     else: #[ No span available to assign yet, signal this by returning a span with MaxOffset end ]# Span(MaxOffset, MaxOffset)
@@ -88,7 +100,7 @@ destructively and the item itself is returned."""
 
             val span2 =
                 if (not span1.exists or span1.end != MaxOffset): span1
-                elif (span1.start == MaxOffset):
+                else if (span1.start == MaxOffset):
                     # No positioned child was found
                     NoSpan
                 else:
@@ -98,17 +110,9 @@ destructively and the item itself is returned."""
                     includeChildren(span1.startPos, 0)
 
             span2.toSynthetic
-    """The union of startSpan and the spans of all positioned children that
-have the same source as this node, except that Inlined nodes only
-consider their `call` child.
-
-Side effect: Any descendants without spans have but with the same source as this
-node have their span set to the end position of the envelope of all children to
-the left, or, if that one does not exist, to the start position of the envelope
-of all children to the right."""
 
     def cloneIn(src: SourceFile): {self} =
-        """Clone this node but assign it a fresh id which marks it as a node in `file`."""
+        """ Clone this node but assign it a fresh id which marks it as a node in `file`."""
         val newpd: {self} = clone.asInstanceOf[{self}]
         newpd.allocateId()
         newpd.mySource := src
@@ -136,6 +140,10 @@ of all children to the right."""
         var span := NoSpan
 
     def checkPos(nonOverlapping: Boolean)(using Context): Unit =
+        """ Check that all positioned items in this tree satisfy the following conditions:
+            - Parent spans contain child spans
+            - If item is a non-empty tree, it has a position
+        """
         printOnAssertionError(i"error while checking {self}"):
             from untpd import *
             val last = LastPosRef()
@@ -191,9 +199,6 @@ of all children to the right."""
                 while (n < end):
                     check(productElement(n))
                     n += 1
-    """Check that all positioned items in this tree satisfy the following conditions:
-- Parent spans contain child spans
-- If item is a non-empty tree, it has a position"""
 
 object Positioned:
     @sharable private var debugId := Int.MinValue

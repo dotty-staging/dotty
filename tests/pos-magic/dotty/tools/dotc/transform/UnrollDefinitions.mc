@@ -19,9 +19,10 @@ import dotty.tools.unreachable
 
 class UnrollDefinitions extends MacroTransform, IdentityDenotTransformer:
     """Implementation of SIP-61.
-Runs when `@unroll` annotations are found in a compilation unit, installing new definitions
+       Runs when `@unroll` annotations are found in a compilation unit, installing new definitions
 
-Note that it only generates `Invisible` methods, so no interactions with Zinc/SemanticDB"""
+       Note that it only generates `Invisible` methods, so no interactions with Zinc/SemanticDB
+    """
     private val _self_ : {self} = self
     from tpd import *
 
@@ -50,7 +51,7 @@ Note that it only generates `Invisible` methods, so no interactions with Zinc/Se
         private val unrolledDefs = initializeUnrolledDefs()
 
         def computeIndices(annotated: Symbol)(using Context): ComputedIndices =
-            unrolledDefs.getOrElseUpdate(annotated, locally:
+            unrolledDefs.getOrElseUpdate(annotated, local:
                 if annotated.name.`is`(DefaultGetterName):
                     # happens in curried methods, where default argument occurs in parameter list
                     # after the unrolled parameter list.
@@ -100,17 +101,18 @@ Note that it only generates `Invisible` methods, so no interactions with Zinc/Se
     private def isTypeClause(p: ParamClause) = p.headOption.exists(_.isInstanceOf[TypeDef])
 
     private def generateSingleForwarder(defdef: DefDef, paramIndex: Int, paramCount: Int, nextParamIndex: Int, annotatedParamListIndex: Int, isCaseApply: Boolean)(using Context): DefDef =
-        """Generate a forwarder that calls the next one in a "chain" of forwarders
+        """ Generate a forwarder that calls the next one in a "chain" of forwarders
 
-@param defdef the original unrolled def that the forwarder is derived from
-@param paramIndex index of the unrolled parameter (in the parameter list) that we stop at
-@param paramCount number of parameters in the annotated parameter list
-@param nextParamIndex index of next unrolled parameter - to fetch default argument
-@param annotatedParamListIndex index of the parameter list that contains unrolled parameters
-@param isCaseApply if `defdef` is a case class apply/constructor - used for selection of default arguments"""
+           @param defdef the original unrolled def that the forwarder is derived from
+           @param paramIndex index of the unrolled parameter (in the parameter list) that we stop at
+           @param paramCount number of parameters in the annotated parameter list
+           @param nextParamIndex index of next unrolled parameter - to fetch default argument
+           @param annotatedParamListIndex index of the parameter list that contains unrolled parameters
+           @param isCaseApply if `defdef` is a case class apply/constructor - used for selection of default arguments
+        """
         def initNewForwarder()(using Context): (TermSymbol, List[List[Symbol]]) =
-            val forwarderDefSymbol0 =
-                Symbols.newSymbol(defdef.symbol.owner, defdef.name, defdef.symbol.flags &~ HasDefaultParams | Invisible | Synthetic, NoType, #[ fill in later ]# coord = defdef.span).entered
+            val forwarderDefSymbol0 =  # fill in later
+                Symbols.newSymbol(defdef.symbol.owner, defdef.name, defdef.symbol.flags &~ HasDefaultParams | Invisible | Synthetic, NoType, coord = defdef.span).entered
 
             val newParamSymMappings = extractParamSymss(copyParamSym(_, forwarderDefSymbol0))
             val (oldParams, newParams) = newParamSymMappings.flatten.unzip
@@ -157,7 +159,7 @@ Note that it only generates `Invisible` methods, so no interactions with Zinc/Se
                                 ref(defdef.symbol.owner.companionModule),
                                 DefaultGetterName(defdef.name, n + defaultOffset),
                             )
-                        elif (isCaseApply):
+                        else if (isCaseApply):
                             makeSelect(
                                 ref(defdef.symbol.owner.companionModule),
                                 DefaultGetterName(termName("<init>"), n + defaultOffset),
@@ -197,7 +199,7 @@ Note that it only generates `Invisible` methods, so no interactions with Zinc/Se
 
             val annotated =
                 if (isCaseCopy): defdef.symbol.owner.primaryConstructor
-                elif (isCaseApply): defdef.symbol.owner.companionClass.primaryConstructor
+                else if (isCaseApply): defdef.symbol.owner.companionClass.primaryConstructor
                 else: defdef.symbol
 
             match compute(annotated):

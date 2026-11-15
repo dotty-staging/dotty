@@ -18,15 +18,16 @@ import util.Spans.Span
 from reporting import *
 
 object Signatures:
-    case class Signature(name: String, paramss: List[List[Param]], returnType: Option[String], doc: Option[String] = `None`, denot: Option[SingleDenotation] = `None`):
-        """Represent a method signature.
+    case class Signature(name: String, paramss: List[List[Param]], returnType: Option[String], doc: Option[String] = `None`, denot: Option[SingleDenotation] = `None`)
+    """Represent a method signature.
 
-@param name       The name of the method
-@param tparams    The type parameters and their bounds
-@param paramss    The parameter lists of this method
-@param returnType The return type of this method, if this is not a constructor.
-@param doc        The documentation for this method.
-@param denot      The function denotation"""
+       @param name       The name of the method
+       @param tparams    The type parameters and their bounds
+       @param paramss    The parameter lists of this method
+       @param returnType The return type of this method, if this is not a constructor.
+       @param doc        The documentation for this method.
+       @param denot      The function denotation
+    """
 
     sealed trait Param:
         def show: String
@@ -35,34 +36,45 @@ object Signatures:
     case class MethodParam(name: String, tpe: String, override doc: Option[String] = `None`, isImplicit: Boolean = False, isReordered: Boolean = False) extends Param:
         """Represent a method's parameter.
 
-@param name        The name of the parameter
-@param tpe         The type of the parameter
-@param doc         The documentation of this parameter
-@param isImplicit  Is this parameter implicit?
-@param isReordered Is the parameter reordered in its parameter list?"""
+           @param name        The name of the parameter
+           @param tpe         The type of the parameter
+           @param doc         The documentation of this parameter
+           @param isImplicit  Is this parameter implicit?
+           @param isReordered Is the parameter reordered in its parameter list?
+        """
         def show: String =
             if name.nonEmpty and not isReordered: s"{name}: {tpe}"
-            elif name.nonEmpty: s"[{name}: {tpe}]"
+            else if name.nonEmpty: s"[{name}: {tpe}]"
             else: tpe
 
     case class TypeParam(tpe: String, override doc: Option[String] = `None`) extends Param:
-        """Represent a type parameter.
-
-@param tpe         The type of the parameter
-@param doc         The documentation of this parameter"""
         def show = tpe
+    """Represent a type parameter.
+
+       @param tpe         The type of the parameter
+       @param doc         The documentation of this parameter
+    """
 
     def signatureHelp(path: List[tpd.Tree], pos: Span)(using Context): (Int, Int, List[Signature]) =
         computeSignatureHelp(path, pos)
     """Extract (current parameter index, function index, functions) method call for given position.
 
-@param path The path to the function application
-@param pos  The position of the cursor
+       @param path The path to the function application
+       @param pos  The position of the cursor
 
-@return     A triple containing the index of the parameter being edited, the index of function
-        being called, the list of overloads of this function)."""
+       @return     A triple containing the index of the parameter being edited, the index of function
+               being called, the list of overloads of this function).
+    """
 
     def computeSignatureHelp(path: List[tpd.Tree], span: Span)(using Context): (Int, Int, List[Signature]) =
+        """Computes call info (current parameter index, function index, functions) for a method call.
+
+           @param path The path to the function application
+           @param span The position of the cursor
+
+           @return A triple containing the index of the parameter being edited, the index of the function
+                   being called, the list of overloads of this function).
+        """
         match findEnclosingApply(path, span):
         case Apply(fun, params): applyCallInfo(span, params, fun, False)
         case UnApply(fun, _, patterns): unapplyCallInfo(span, fun, patterns)
@@ -70,13 +82,6 @@ object Signatures:
             appliedTypeTreeCallInfo(span, appliedTypeTree, types)
         case TypeApply(fun, types) as tp: applyCallInfo(span, types, fun, isTypeApply = True)
         case _: (0, 0, Nil)
-    """Computes call info (current parameter index, function index, functions) for a method call.
-
-@param path The path to the function application
-@param span The position of the cursor
-
-@return A triple containing the index of the parameter being edited, the index of the function
-        being called, the list of overloads of this function)."""
 
     def isEnclosingApply(tree: tpd.Tree, span: Span)(using Context): Boolean =
         match tree:
@@ -92,12 +97,13 @@ object Signatures:
     private def findEnclosingApply(path: List[tpd.Tree], span: Span)(using Context): tpd.Tree =
         """Finds enclosing application from given `path` for `span`.
 
-@param path The path to the function application
-@param span The position of the cursor
+           @param path The path to the function application
+           @param span The position of the cursor
 
-@return Tree which encloses closest application containing span.
-        In case if cursor is pointing on closing parenthesis and
-        next subsequent application exists, it returns the latter"""
+           @return Tree which encloses closest application containing span.
+                   In case if cursor is pointing on closing parenthesis and
+                   next subsequent application exists, it returns the latter
+        """
         import tpd.TreeOps
 
         val filteredPath =
@@ -129,8 +135,9 @@ object Signatures:
     private def appliedTypeTreeCallInfo(span: Span, fun: tpd.Tree, types: List[tpd.Tree])(using Context): (Int, Int, List[Signature]) =
         """Extracts call information for applied type tree:
 
-@param types Currently applied function type parameters
-@param fun   Function tree which is being applied"""
+           @param types Currently applied function type parameters
+           @param fun   Function tree which is being applied
+        """
         val typeName = fun.symbol.name.show
         val typeParams = fun.symbol.typeRef.typeParams.map(_.paramName.show).map(TypeParam.apply(_))
         val denot = fun.denot.asSingleDenotation
@@ -157,12 +164,13 @@ object Signatures:
     private def applyCallInfo(span: Span, params: List[tpd.Tree], fun: tpd.Tree, isTypeApply: Boolean = False)(using Context): (Int, Int, List[Signature]) =
         """Extracts call information for a function application and type application.
 
-@param span        The position of the cursor
-@param params      Current function parameters
-@param fun         Function tree which is being applied
-@param isTypeApply Is a type application
-@return A triple containing the index of the parameter being edited, the index of the function
-        being called, the list of overloads of this function)."""
+           @param span        The position of the cursor
+           @param params      Current function parameters
+           @param fun         Function tree which is being applied
+           @param isTypeApply Is a type application
+           @return A triple containing the index of the parameter being edited, the index of the function
+                   being called, the list of overloads of this function).
+        """
         def treeQualifier(tree: tpd.Tree): tpd.Tree =
             match tree:
             case Apply(qual, _): treeQualifier(qual)
@@ -237,8 +245,14 @@ object Signatures:
         else: (0, 0, Nil)
 
     private def findCurrentParamIndex(args: List[Positioned], span: Span, maxIndex: Int)(using Context): Int =
-        locally:
-            match args.indexWhere(_.span.contains(span)):
+        """ Finds current parameter index
+            @param args      List of currently applied arguments
+            @param span      The position of the cursor
+            @param maxIndex  The maximum index of the parameter in the current apply list
+
+            @return Index of the current parameter
+        """
+        args.indexWhere(_.span.contains(span)).matchWith:
             case -1 if args.isEmpty: 0
             case -1:
                 match commaIndex(args, span):
@@ -250,19 +264,14 @@ object Signatures:
                 case `None`: if args.head.span.start >= span.end: 0 else: args.length - 1 `max` 0
             case n: n
         `min` maxIndex
-    """Finds current parameter index
-@param args      List of currently applied arguments
-@param span      The position of the cursor
-@param maxIndex  The maximum index of the parameter in the current apply list
-
-@return Index of the current parameter"""
 
     private def commaIndex(untpdArgs: List[Positioned], span: Span)(using Context): Option[Int] =
-        """Parser ignores chars between arguments, we have to manually find the index of comma
-@param untpdArgs List of applied untyped arguments
-@param span      The position of the cursor
+        """ Parser ignores chars between arguments, we have to manually find the index of comma
+            @param untpdArgs List of applied untyped arguments
+            @param span      The position of the cursor
 
-@return None if we are in first or last parameter, comma index otherwise"""
+            @return None if we are in first or last parameter, comma index otherwise
+        """
         val previousArgIndex = untpdArgs.lastIndexWhere(_.span.end < span.end)
         # unfortunately there's no indexOf with both from and to indices,
         # and we don't want to potentially iterate a very large string
@@ -272,12 +281,13 @@ object Signatures:
     private def unapplyCallInfo(span: Span, fun: tpd.Tree, patterns: List[tpd.Tree])(using Context): (Int, Int, List[Signature]) =
         """Extracts call information for function in unapply context.
 
-@param span   The position of the cursor
-@param params Current function parameters
-@param fun    Unapply function tree
+           @param span   The position of the cursor
+           @param params Current function parameters
+           @param fun    Unapply function tree
 
-@return A triple containing the index of the parameter being edited, the index of the function
-        being called, the list of overloads of this function)."""
+           @return A triple containing the index of the parameter being edited, the index of the function
+                   being called, the list of overloads of this function).
+        """
         val resultType = unapplyMethodResult(fun)
         val denot = fun.denot.mapInfo(_ => resultType)
         val paramTypes = extractParamTypess(resultType, denot, patterns.size).flatten.map(stripAllAnnots)
@@ -294,17 +304,26 @@ object Signatures:
         denot.name == core.Names.termName("unapplySeq")
 
     private def extractParamNamess(resultType: Type, denot: Denotation)(using Context): List[List[Name]] =
+        """Extract parameter names from `resultType` only if `resultType` is case class and `denot` is synthetic.
+
+           @param resultType Function result type
+           @param denot      Function denotation
+
+           @return List of lists of names of parameters if `resultType` is case class without overridden unapply
+        """
         if resultType.typeSymbol.flags.`is`(Flags.CaseClass) and denot.symbol.flags.`is`(Flags.Synthetic):
             resultType.typeSymbol.primaryConstructor.paramInfo.paramNamess
         else: Nil
-    """Extract parameter names from `resultType` only if `resultType` is case class and `denot` is synthetic.
-
-@param resultType Function result type
-@param denot      Function denotation
-
-@return List of lists of names of parameters if `resultType` is case class without overridden unapply"""
 
     private def extractParamTypess(resultType: Type, denot: Denotation, patternsSize: Int)(using Context): List[List[Type]] =
+        """Extract parameter types from `resultType` in unapply context.
+
+           @param resultType   Function result type
+           @param denot        Function denotation
+           @param patternsSize Number of pattern trees present in function tree
+
+           @return List of lists of types present in unapply clause
+        """
         match resultType:
         # unapply(_$1: Any): CustomClass
         case (ref: TypeRef) if not ref.symbol.isPrimitiveValueClass:
@@ -319,27 +338,22 @@ object Signatures:
         case (appliedType: AppliedType):
             mapOptionLessUnapply(appliedType, patternsSize, isUnapplySeq(denot))
         case _: Nil
-    """Extract parameter types from `resultType` in unapply context.
-
-@param resultType   Function result type
-@param denot        Function denotation
-@param patternsSize Number of pattern trees present in function tree
-
-@return List of lists of types present in unapply clause"""
 
     private def stripAllAnnots(tpe: Type)(using Context): Type =
+        """Recursively strips annotations from given type
+
+           @param tpe Type to strip annotations from
+           @return Type with stripped annotations
+        """
         match tpe:
         case AppliedType(t, args): AppliedType(stripAllAnnots(t), args.map(stripAllAnnots))
         case other: other.stripAnnots
-    """Recursively strips annotations from given type
-
-@param tpe Type to strip annotations from
-@return Type with stripped annotations"""
 
     private def isValid(tree: tpd.Tree)(using Context): Boolean =
         """Checks if tree is valid for signatureHelp. Skips tuple apply trees
 
-@param tree tree to validate"""
+           @param tree tree to validate
+        """
         val isTupleApply =
             tree.symbol.name == nme.apply and tree.symbol.exists
             and ctx.definitions.isTupleClass(tree.symbol.owner.companionClass)
@@ -349,9 +363,10 @@ object Signatures:
     private def unapplyMethodResult(fun: tpd.Tree)(using Context): Type =
         """Get unapply method result type omiting unknown types and another method calls.
 
-@param fun Unapply tree
+           @param fun Unapply tree
 
-@return Proper unapply method type after extracting result from method types and omiting unknown types."""
+           @return Proper unapply method type after extracting result from method types and omiting unknown types.
+        """
         val typeWithoutBinds =
             match fun:
             case TypeApply(_, Bind(_, _) :: _): fun.symbol.asSingleDenotation.info
@@ -362,21 +377,22 @@ object Signatures:
         case other: other
 
     private def mapOptionLessUnapply(resultType: Type, patternCount: Int, isUnapplySeq: Boolean)(using Context): List[List[Type]] =
-        """Maps type by checking if given match is single match, name-based match, sequence match or product sequence match.
-The precedence in higher priority - higher index order for fixed-arity extractors is:
-  1. Single match
-  2. Name based match
-For variadic extractors:
-  1. Sequence match
-  2. Product sequence match
+        """ Maps type by checking if given match is single match, name-based match, sequence match or product sequence match.
+            The precedence in higher priority - higher index order for fixed-arity extractors is:
+              1. Single match
+              2. Name based match
+            For variadic extractors:
+              1. Sequence match
+              2. Product sequence match
 
-@see [[https://docs.scala-lang.org/scala3/reference/changed-features/pattern-matching.html]]
+            @see [[https://docs.scala-lang.org/scala3/reference/changed-features/pattern-matching.html]]
 
-@param resultType   Final result type for unapply
-@param patternCount Currently applied patterns to unapply function
-@param isUnapplySeq true if unapply name equals "unapplySeq", false otherwise
+            @param resultType   Final result type for unapply
+            @param patternCount Currently applied patterns to unapply function
+            @param isUnapplySeq true if unapply name equals "unapplySeq", false otherwise
 
-@return List of List of types dependent on option less extractor type."""
+            @return List of List of types dependent on option less extractor type.
+        """
         val productAccessors =
             resultType.memberDenots(
                 underscoreMembersFilter,
@@ -388,7 +404,7 @@ For variadic extractors:
 
         val availableExtractors =
             if isUnapplySeq and dropMethod.exists: List(dropMethod)
-            elif getMethod.exists and patternCount <= 1: List(getMethod)
+            else if getMethod.exists and patternCount <= 1: List(getMethod)
             else: productAccessors
 
         List(availableExtractors.map(_.info.finalResultType).toList)
@@ -403,9 +419,10 @@ For variadic extractors:
     private def toApplySignature(denot: SingleDenotation, untpdFun: Option[untpd.GenericApply], paramssIndex: Int)(using Context): Option[Signature] =
         """Creates signature for apply method.
 
-@param denot Function denotation for which apply signature is returned.
+           @param denot Function denotation for which apply signature is returned.
 
-@return Signature if denot is a function, None otherwise"""
+           @return Signature if denot is a function, None otherwise
+        """
         val symbol = denot.symbol
         val docComment = ParsedComment.docOf(symbol)
 
@@ -533,16 +550,17 @@ For variadic extractors:
 
     private def toUnapplySignature(denot: SingleDenotation, paramNames: List[Name], paramTypes: List[Type])(using Context): Option[Signature] =
         """Creates signature for unapply method. It is different from apply one as it should not show function name,
-return type and type parameters. Instead we show function in the following pattern (_$1: T1, _$2: T2, _$n: Tn),
-where _$n is only present for synthetic product extractors such as case classes.
-In rest of cases signature skips them resulting in pattern (T1, T2, T3, Tn)
+           return type and type parameters. Instead we show function in the following pattern (_$1: T1, _$2: T2, _$n: Tn),
+           where _$n is only present for synthetic product extractors such as case classes.
+           In rest of cases signature skips them resulting in pattern (T1, T2, T3, Tn)
 
-@param denot      Unapply denotation
-@param paramNames Parameter names for unapply final result type.
-                    It non empty only when unapply returns synthetic product as for case classes.
-@param paramTypes Parameter types for unapply final result type.
+           @param denot      Unapply denotation
+           @param paramNames Parameter names for unapply final result type.
+                               It non empty only when unapply returns synthetic product as for case classes.
+           @param paramTypes Parameter types for unapply final result type.
 
-@return Signature if paramTypes is non empty, None otherwise"""
+           @return Signature if paramTypes is non empty, None otherwise
+        """
         val params =
             if paramNames.length == paramTypes.length:
                 (paramNames `zip` paramTypes).map((name, info) => MethodParam(name.show, info.show))
@@ -553,34 +571,36 @@ In rest of cases signature skips them resulting in pattern (T1, T2, T3, Tn)
         if params.nonEmpty: Some(Signature("", List(params), `None`, `None`, Some(denot))) else: `None`
 
     private def findParamssIndex(tree: tpd.Tree, alreadyCurried: Int = 0)(using Context): Int =
+        """The number of params lists before `tree` application.
+           It handles currying, so for an application such as `foo(1, 2)(3)`, the result of
+           `findParamssIndex` should be 1.
+
+           @param tree           The tree to inspect.
+           @param alreadyCurried Number of subsequent Apply trees before current tree
+
+           @return The index of paramss we are currently in.
+        """
         match tree:
         case GenericApply(fun, params) if params.nonEmpty and params.forall(_.isInstanceOf[untpd.SearchFailureIdent]):
             findParamssIndex(fun, alreadyCurried)
         case GenericApply(fun, params): findParamssIndex(fun, alreadyCurried + 1)
         case _: alreadyCurried
-    """The number of params lists before `tree` application.
-It handles currying, so for an application such as `foo(1, 2)(3)`, the result of
-`findParamssIndex` should be 1.
-
-@param tree           The tree to inspect.
-@param alreadyCurried Number of subsequent Apply trees before current tree
-
-@return The index of paramss we are currently in."""
 
     private def alternativesFromError(err: ErrorType, params: List[tpd.Tree], paramssIndex: Int)(using Context): (Int, List[SingleDenotation]) =
         """Inspect `err` to determine, if it is an error related to application of an overloaded
-function, what were the possible alternatives.
+           function, what were the possible alternatives.
 
-If several alternatives are found, determines what is the best suited alternatives
-given the parameters `params`: The alternative that has the most formal parameters
-matching the given arguments is chosen.
+           If several alternatives are found, determines what is the best suited alternatives
+           given the parameters `params`: The alternative that has the most formal parameters
+           matching the given arguments is chosen.
 
-@param err            The error message to inspect.
-@param params         The parameters that were given at the call site.
-@param paramssIndex   Index of paramss we are currently in.
+           @param err            The error message to inspect.
+           @param params         The parameters that were given at the call site.
+           @param paramssIndex   Index of paramss we are currently in.
 
-@return A pair composed of the index of the best alternative (0 if no alternatives
-        were found), and the list of alternatives."""
+           @return A pair composed of the index of the best alternative (0 if no alternatives
+                   were found), and the list of alternatives.
+        """
         val alternatives =
             match err.msg:
             case (msg: AmbiguousOverload): msg.alternatives
@@ -594,14 +614,15 @@ matching the given arguments is chosen.
 
     private def bestAlternative(alternatives: List[SingleDenotation], params: List[tpd.Tree], paramssIndex: Int)(using Context): Int =
         """Given a list of alternatives, and a list of parameters, returns the index of the best
-alternative, i.e. the alternative that has the most formal parameters matching the given
-arguments and the least number of formal parameters.
+           alternative, i.e. the alternative that has the most formal parameters matching the given
+           arguments and the least number of formal parameters.
 
-@param alternatives  The list of alternatives to inspect.
-@param params        The parameters that were given at the call site.
-@param paramssIndex  Index of paramss we are currently in.
+           @param alternatives  The list of alternatives to inspect.
+           @param params        The parameters that were given at the call site.
+           @param paramssIndex  Index of paramss we are currently in.
 
-@return The index of the best alternative."""
+           @return The index of the best alternative.
+        """
         val userParamsTypes =
             params.map: _ =>
                 match _.tpe:

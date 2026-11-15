@@ -12,7 +12,7 @@ import typer.ProtoTypes.SelectionProto
 import collection.mutable
 
 object DidYouMean:
-    """A utility object to support "did you mean" hinting"""
+    """ A utility object to support "did you mean" hinting"""
     def kindOK(sym: Symbol, isType: Boolean, isApplied: Boolean)(using Context): Boolean =
         if isType: sym.isType else: sym.isTerm or isApplied and sym.isClass and not sym.`is`(ModuleClass)
 
@@ -22,19 +22,21 @@ object DidYouMean:
     # we run into trouble if we ask whether a symbol is a legal value.
 
     def memberCandidates(site: Type, isType: Boolean, isApplied: Boolean)(using Context): collection.Set[Symbol] =
+        """ The names of all non-synthetic, non-private members of `site`
+            that are of the same type/term kind as the missing member.
+        """
         [sym for bc in site.widen.baseClasses.toSet for sym in {{bc.info.decls.filter(sym =>
         kindOK(sym, isType, isApplied)
         && !sym.isConstructor
         && !sym.flagsUNSAFE.isOneOf(Synthetic | Private))}}]
-    """The names of all non-synthetic, non-private members of `site`
-that are of the same type/term kind as the missing member."""
 
     case class Binding(name: Name, sym: Symbol, site: Type)
 
     def inScopeCandidates(isType: Boolean, isApplied: Boolean, rootImportOK: Boolean)(using Context): collection.Set[Binding] =
-        """The name, symbol, and prefix type of all non-synthetic declarations that are
-defined or imported in some enclosing scope and that are of the same type/term
-kind as the missing member."""
+        """ The name, symbol, and prefix type of all non-synthetic declarations that are
+            defined or imported in some enclosing scope and that are of the same type/term
+            kind as the missing member.
+        """
         val acc = collection.mutable.Set[Binding]()
 
         def nextInteresting(ctx: Context): Context =
@@ -60,14 +62,14 @@ kind as the missing member."""
                             if sel.name == sel.rename:
                                 for cand in candidates:
                                     if cand.name.toTermName.show == selStr: acc += Binding(cand.name, cand, expr.tpe)
-                            elif not sel.isUnimport:
+                            else if not sel.isUnimport:
                                 for cand in candidates:
                                     if cand.name.toTermName.show == selStr:
                                         acc += Binding(sel.rename.likeSpaced(cand.name), cand, expr.tpe)
                         if imp.unimported.exists: ignoredRootImports += imp.unimported
                     case _: ()
                 recur()(using nextInteresting(ctx))
-            elif ctx `ne` NoContext:
+            else if ctx `ne` NoContext:
                 if ctx.owner.isClass:
                     for sym in memberCandidates(ctx.owner.typeRef, isType, isApplied):
                         acc += Binding(sym.name, sym, ctx.owner.thisType)
@@ -83,25 +85,26 @@ kind as the missing member."""
     end inScopeCandidates
 
     def distance(s1: String, s2: String): Int =
-        """The Levenshtein distance between two strings"""
+        """ The Levenshtein distance between two strings"""
         val dist = Array.ofDim[Int](s2.length + 1, s1.length + 1)
         for j in 0 `to` s2.length:
             for i in 0 `to` s1.length:
                 dist(j)(i) :=
                     if j == 0: i
-                    elif i == 0: j
-                    elif s2(j - 1) == s1(i - 1): dist(j - 1)(i - 1)
+                    else if i == 0: j
+                    else if s2(j - 1) == s1(i - 1): dist(j - 1)(i - 1)
                     else: (dist(j - 1)(i) `min` dist(j)(i - 1) `min` dist(j - 1)(i - 1)) + 1
         dist(s2.length)(s1.length)
 
     extension [S <: Symbol | Binding](candidates: collection.Set[S]):
         def closestTo(str: String, maxDist: Int = 3)(using Context): List[(Int, S)] =
-            """List of possible candidate names with their Levenshtein distances
-to the name `from` of the missing member.
-@param maxDist  Maximal number of differences to be considered for a hint
-                A distance qualifies if it is at most `maxDist`, shorter than
-                the lengths of both the candidate name and the missing member name
-                and not greater than half the average of those lengths."""
+            """ List of possible candidate names with their Levenshtein distances
+                to the name `from` of the missing member.
+                @param maxDist  Maximal number of differences to be considered for a hint
+                                A distance qualifies if it is at most `maxDist`, shorter than
+                                the lengths of both the candidate name and the missing member name
+                                and not greater than half the average of those lengths.
+            """
             def nameStr(cand: S): String =
                 match cand:
                 case (sym: Symbol): sym.name.show

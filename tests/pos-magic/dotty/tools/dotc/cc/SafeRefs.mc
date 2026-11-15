@@ -18,7 +18,7 @@ import NameOps.isReplWrapperName
 import config.Printers.capt
 
 object SafeRefs:
-    """Check whether references from safe mode should be allowed"""
+    """ Check whether references from safe mode should be allowed"""
     val assumedSafePackages =
         List(
             "scala",
@@ -59,11 +59,12 @@ object SafeRefs:
         rejectSafe(requiredModule(name))
 
     def init()(using Context): Unit =
-        """Declare some classes and methods @assumeSafe or @rejectSafe. We can't (currently) put in
-annotations directly since some of these come from Java and others first need a bootstrapped
-compiler that updates Feature.ccException to allow experimental @assumeSafe and @rejectSafe.
-Once we have an updated ccException in the bootstrap compiler, we could add annotations
-to library classes manually, as long as these library classes are capture checked."""
+        """ Declare some classes and methods @assumeSafe or @rejectSafe. We can't (currently) put in
+            annotations directly since some of these come from Java and others first need a bootstrapped
+            compiler that updates Feature.ccException to allow experimental @assumeSafe and @rejectSafe.
+            Once we have an updated ccException in the bootstrap compiler, we could add annotations
+            to library classes manually, as long as these library classes are capture checked.
+        """
         assumeSafe("scala.Predef", `except` = List("print", "println", "printf"))
         assumeSafe("scala.runtime.coverage.Invoker")
         assumeSafe("scala.reflect.ClassTag")
@@ -172,7 +173,7 @@ to library classes manually, as long as these library classes are capture checke
 
     def allowDollarIn(name: Name)(using Context): Boolean =
         name.isReplWrapperName and ctx.mode.`is`(Mode.Interactive)
-    """Allow name in safe mode even though it contains `$` characters"""
+    """ Allow name in safe mode even though it contains `$` characters"""
 
     private def fail(sym: Symbol, reason: String, pos: SrcPos)(using Context) =
         report.error(
@@ -189,12 +190,13 @@ to library classes manually, as long as these library classes are capture checke
             case _: checkNotRejected(sym.owner, pos)
 
     object checker extends TreeTraverser:
-        """Check that all nodes of given tree for the following conditions.
-- No reference to a symbol under a @rejectSafe annotation
-- All references to static symbols are assumed safe: This means
-  they have been compiled in safe mode, or have an @assumeSafe
-  annotation or are owned by a symbol with an @assumeSafe annotation.
-- No reference to a user-defined annotation which is marked @rejectSafe"""
+        """ Check that all nodes of given tree for the following conditions.
+             - No reference to a symbol under a @rejectSafe annotation
+             - All references to static symbols are assumed safe: This means
+               they have been compiled in safe mode, or have an @assumeSafe
+               annotation or are owned by a symbol with an @assumeSafe annotation.
+             - No reference to a user-defined annotation which is marked @rejectSafe
+        """
         private var checkTypes := False
 
         def traverse(tree: Tree)(using Context) =
@@ -240,7 +242,7 @@ to library classes manually, as long as these library classes are capture checke
     def checkSafe(sym: Symbol, tree: Tree)(using Context): Unit =
         def isSafe(sym: Symbol): Boolean =
             if not sym.exists: False
-            elif sym.`is`(Package): defn.assumedSafePackages.contains(sym)
+            else if sym.`is`(Package): defn.assumedSafePackages.contains(sym)
             else:
                 sym.hasAnnotation(defn.AssumeSafeAnnot)
                 or isSafe(if sym.`is`(ModuleVal): sym.moduleClass else: sym.owner)

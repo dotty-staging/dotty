@@ -8,10 +8,11 @@ import Phases.unfusedPhases
 
 object Periods:
     def currentStablePeriod(using Context): Period =
-        """The period containing the current period where denotations do not change.
-We compute this by taking as first phase the first phase less or equal to
-the current phase that has the same "nextTransformerId". As last phase
-we take the next transformer id following the current phase."""
+        """ The period containing the current period where denotations do not change.
+            We compute this by taking as first phase the first phase less or equal to
+            the current phase that has the same "nextTransformerId". As last phase
+            we take the next transformer id following the current phase.
+        """
         var first := ctx.phaseId
         val nxTrans = ctx.base.nextDenotTransformerId(first)
         while (first - 1 > NoPhaseId and (ctx.base.nextDenotTransformerId(first - 1) == nxTrans)):
@@ -19,20 +20,21 @@ we take the next transformer id following the current phase."""
         Period(ctx.runId, first, nxTrans)
 
     def currentHasSameBaseTypesAs(p: Period)(using Context): Boolean =
-        """Are all base types in the current period guaranteed to be the same as in period `p`?"""
+        """ Are all base types in the current period guaranteed to be the same as in period `p`?"""
         val period = ctx.period
         period == p
         or period.runId == p.runId and unfusedPhases(period.lastPhaseId).sameBaseTypesStartId == unfusedPhases(p.lastPhaseId).sameBaseTypesStartId
 
     class Period private[Periods] (private val code: Int) extends AnyVal, Showable:
-        """A period is a contiguous sequence of phase ids in some run.
-It is coded as follows:
+        """ A period is a contiguous sequence of phase ids in some run.
+            It is coded as follows:
 
-   run id:          16 bits
-   last phase id:   8 bits
-   duration:        8 bits (a.k.a. #phases before last)
+               run id:          16 bits
+               last phase id:   8 bits
+               duration:        8 bits (a.k.a. #phases before last)
 
-This encoding ensures the < and > operators can be delegated as-is to `code`, making them cheap."""
+            This encoding ensures the < and > operators can be delegated as-is to `code`, making them cheap.
+        """
         #[ VERIFYING CORRECTNESS:
          * `Period` is very performance sensitive, so low-level tricks are useful, but they have to be correct.
          * To avoid introducing incorrect "optimizations", use your favorite SMT solver to check them.
@@ -61,17 +63,17 @@ This encoding ensures the < and > operators can be delegated as-is to `code`, ma
         ]#
 
         def runId: RunId = code >>> (PhaseWidth * 2)
-        """The run identifier of this period."""
+        """ The run identifier of this period."""
 
         def withLastPhaseId(pid: PhaseId): Period =
             new Period(code + (pid - lastPhaseId) * ((1 << PhaseWidth) + 1))
-        """This period with its last phase moved to `pid`: same run, same first phase"""
+        """ This period with its last phase moved to `pid`: same run, same first phase"""
 
         def inRun(rid: RunId): Period = new Period(code | (rid << (PhaseWidth * 2)))
-        """This period's phases in run `rid`, for a period of `NoRunId`"""
+        """ This period's phases in run `rid`, for a period of `NoRunId`"""
 
         def lastPhaseId: PhaseId = (code >>> PhaseWidth) & PhaseMask
-        """The last phase of this period"""
+        """ The last phase of this period"""
 
         def firstPhaseId: PhaseId =
             #[ More obvious version with one more bitmask: (lastPhaseId - (code & PhaseMask))
@@ -87,7 +89,7 @@ This encoding ensures the < and > operators can be delegated as-is to `code`, ma
                This returns UNSAT, thus `opt` is always equal to `simple`.
             ]#
             ((code >>> PhaseWidth) - code) & PhaseMask
-        """The first phase of this period"""
+        """ The first phase of this period"""
 
         def containsPhaseId(id: PhaseId): Boolean =
             #[ More obvious version: firstPhaseId <= id && id <= lastPhaseId
@@ -114,7 +116,7 @@ This encoding ensures the < and > operators can be delegated as-is to `code`, ma
             ((id + diff - lastPhaseId) ^ Int.MinValue) <= (diff ^ Int.MinValue)
 
         def containsPhaseIdNotFirst(id: PhaseId): Boolean = firstPhaseId < id and id <= lastPhaseId
-        """Same as `containsPhaseId`, except the first phase of this period isn't included in the range being tested"""
+        """ Same as `containsPhaseId`, except the first phase of this period isn't included in the range being tested"""
         # not yet optimized
 
         def contains(that: Period): Boolean =
@@ -137,14 +139,15 @@ This encoding ensures the < and > operators can be delegated as-is to `code`, ma
                This returns UNSAT, thus the simple and complex versions are equivalent.
             ]#
             (((self.code ^ that.code) & (-1 << (PhaseWidth * 2))) | (((that.firstPhaseId - self.firstPhaseId) | (self.lastPhaseId - that.lastPhaseId)) & Int.MinValue)) == 0
-        """Does this period contain the given period? i.e., (run1 == run2) & (last1 >= last2) & (first1 <= first2)"""
+        """ Does this period contain the given period? i.e., (run1 == run2) & (last1 >= last2) & (first1 <= first2)"""
 
         def overlaps(that: Period): Boolean =
+            """ Does this period overlap with given period?"""
             self.runId == that.runId and self.firstPhaseId <= that.lastPhaseId
             and that.firstPhaseId <= self.lastPhaseId
-        """Does this period overlap with given period?"""
 
         def &(that: Period): Period =
+            """ The intersection of two periods"""
             if self `overlaps` that:
                 Period(
                     self.runId,
@@ -152,15 +155,14 @@ This encoding ensures the < and > operators can be delegated as-is to `code`, ma
                     self.lastPhaseId `min` that.lastPhaseId,
                 )
             else: Nowhere
-        """The intersection of two periods"""
 
         def |(that: Period): Period =
+            """ The smallest period containing two periods"""
             Period(
                 self.runId,
                 self.firstPhaseId `min` that.firstPhaseId,
                 self.lastPhaseId `max` that.lastPhaseId,
             )
-        """The smallest period containing two periods"""
 
         inline def <(that: Period): Boolean = Integer.compareUnsigned(self.code, that.code) < 0
         inline def >(that: Period): Boolean = Integer.compareUnsigned(self.code, that.code) > 0
@@ -190,14 +192,14 @@ This encoding ensures the < and > operators can be delegated as-is to `code`, ma
 
     object Period:
         def apply(rid: RunId, pid: PhaseId): Period = new Period(((rid << PhaseWidth) | pid) << PhaseWidth)
-        """The single-phase period consisting of given run id and phase id"""
+        """ The single-phase period consisting of given run id and phase id"""
 
         def apply(rid: RunId, loPid: PhaseId, hiPid: PhaseId): Period =
             new Period((((rid << PhaseWidth) | hiPid) << PhaseWidth) | (hiPid - loPid))
-        """The period consisting of given run id, and lo/hi phase ids"""
+        """ The period consisting of given run id, and lo/hi phase ids"""
 
         def allInRun(rid: RunId): Period = apply(rid, FirstPhaseId, MaxPossiblePhaseId)
-        """The interval consisting of all periods of given run id"""
+        """ The interval consisting of all periods of given run id"""
 
         def unapply(p: Period): Extractor = new Extractor(p.code)
 
@@ -210,7 +212,7 @@ This encoding ensures the < and > operators can be delegated as-is to `code`, ma
             def _3 = p.lastPhaseId
 
     type RunId = Int
-    """An ordinal number for compiler runs. First run has number 1."""
+    """ An ordinal number for compiler runs. First run has number 1."""
 
     inline val NoRunId = 0
     inline val InitialRunId = 1
@@ -218,13 +220,13 @@ This encoding ensures the < and > operators can be delegated as-is to `code`, ma
     inline val MaxPossibleRunId = (1 << RunWidth) - 1
 
     type PhaseId = Int
-    """An ordinal number for phases. First phase has number 1."""
+    """ An ordinal number for phases. First phase has number 1."""
 
     inline val NoPhaseId = 0
     inline val FirstPhaseId = 1
 
     inline val PhaseWidth = 8
-    """The number of bits needed to encode a phase identifier."""
+    """ The number of bits needed to encode a phase identifier."""
 
     private inline val PhaseMask = (1 << PhaseWidth) - 1
     inline val MaxPossiblePhaseId = PhaseMask

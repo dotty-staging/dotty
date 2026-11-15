@@ -12,7 +12,7 @@ private object FileUtils:
         def isPackage: Boolean = file.isDirectory and mayBeValidPackage(file.name)
 
         def isClassContainer: Boolean = file.isDirectory or file.ext.isJarOrZip
-        """Does this abstract file represent something which can contain classfiles?"""
+        """ Does this abstract file represent something which can contain classfiles?"""
 
         def hasSiblingTasty: Boolean =
             """Returns if there is an existing sibling `.tasty` file."""

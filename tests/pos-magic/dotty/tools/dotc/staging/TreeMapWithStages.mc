@@ -9,7 +9,7 @@ from dotty.tools.dotc.staging.StagingLevel import *
 import scala.collection.mutable
 
 trait TreeMapWithStages extends TreeMapWithImplicits:
-    """TreeMap that keeps track of staging levels using StagingLevel."""
+    """ TreeMap that keeps track of staging levels using StagingLevel."""
     from tpd import *
 
     override def transform(tree: Tree)(using Context): Tree =

@@ -6,9 +6,10 @@ import scala.annotation.internal.sharable
 from scala.util import Try, Success, Failure
 
 sealed trait ScalaVersion extends Ordered[ScalaVersion]:
-    """Represents a single Scala version in a manner that
-supports easy comparison and sorting."""
     def unparse: String
+"""Represents a single Scala version in a manner that
+   supports easy comparison and sorting.
+"""
 
 @sharable case object NoScalaVersion extends ScalaVersion:
     """A scala version that sorts higher than all actual versions"""
@@ -21,9 +22,10 @@ supports easy comparison and sorting."""
 
 case class SpecificScalaVersion(major: Int, minor: Int, rev: Int, build: ScalaBuild) extends ScalaVersion:
     """A specific Scala version, not one of the magic min/max versions. An SpecificScalaVersion
-may or may not be a released version - i.e. this same class is used to represent
-final, release candidate, milestone, and development builds. The build argument is used
-to segregate builds"""
+       may or may not be a released version - i.e. this same class is used to represent
+       final, release candidate, milestone, and development builds. The build argument is used
+       to segregate builds
+    """
     def unparse: String = s"{major}.{minor}.{rev}.{build.unparse}"
 
     def compare(that: ScalaVersion): Int =
@@ -32,11 +34,11 @@ to segregate builds"""
             # this could be done more cleanly by importing scala.math.Ordering.Implicits, but we have to do these
             # comparisons a lot so I'm using brute force direct style code
             if (major < thatMajor): -1
-            elif (major > thatMajor): 1
-            elif (minor < thatMinor): -1
-            elif (minor > thatMinor): 1
-            elif (rev < thatRev): -1
-            elif (rev > thatRev): 1
+            else if (major > thatMajor): 1
+            else if (minor < thatMinor): -1
+            else if (minor > thatMinor): 1
+            else if (rev < thatRev): -1
+            else if (rev > thatRev): 1
             else: build `compare` thatBuild
         case AnyScalaVersion: 1
         case NoScalaVersion: -1
@@ -94,11 +96,12 @@ trait ScalaBuild extends Ordered[ScalaBuild]:
     """Represents the data after the dash in major.minor.rev-build"""
     def unparse: String
     """Return a version of this build information that can be parsed back into the
-same ScalaBuild"""
+       same ScalaBuild
+    """
 
 object ScalaBuild:
     case class Development(id: String) extends ScalaBuild:
-        """A development, test, nightly, snapshot or other "unofficial" build"""
+        """ A development, test, nightly, snapshot or other "unofficial" build"""
         def unparse: String = s"-{id}"
 
         def compare(that: ScalaBuild): Int =
@@ -112,7 +115,7 @@ object ScalaBuild:
             case _: 1
 
     case object Final extends ScalaBuild:
-        """A final build"""
+        """ A final build"""
         def unparse: String = ""
 
         def compare(that: ScalaBuild): Int =
@@ -123,7 +126,7 @@ object ScalaBuild:
             case _: 1
 
     case class RC(n: Int) extends ScalaBuild:
-        """A candidate for final release"""
+        """ A candidate for final release"""
         def unparse: String = s"-RC{n}"
 
         def compare(that: ScalaBuild): Int =
@@ -135,7 +138,7 @@ object ScalaBuild:
             case _: -1
 
     case class Milestone(n: Int) extends ScalaBuild:
-        """An intermediate release"""
+        """ An intermediate release"""
         def unparse: String = s"-M{n}"
 
         def compare(that: ScalaBuild): Int =

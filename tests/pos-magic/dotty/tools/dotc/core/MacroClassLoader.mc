@@ -8,19 +8,19 @@ import dotty.tools.dotc.classpath.ClassPath
 
 object MacroClassLoader:
     private val MacroClassLoaderKey = new Property.Key[ClassLoader]
-    """A key to be used in a context property that caches the class loader used for macro expansion"""
+    """ A key to be used in a context property that caches the class loader used for macro expansion"""
 
     def fromContext(using Context): ClassLoader =
+        """ Get the macro class loader"""
         if ctx.mode.`is`(Mode.Interactive):
             # In interactive mode (:dep/:jar), classpath can change during the session.
             # Recompute on demand from the current platform classpath.
             makeMacroClassLoader
         else: ctx.property(MacroClassLoaderKey).getOrElse(makeMacroClassLoader)
-    """Get the macro class loader"""
 
     def init(ctx: FreshContext): {ctx} =
         ctx.setProperty(MacroClassLoaderKey, makeMacroClassLoader(using ctx))
-    """Context with a cached macro class loader that can be accessed with `macroClassLoader`"""
+    """ Context with a cached macro class loader that can be accessed with `macroClassLoader`"""
 
     private def makeMacroClassLoader(using Context): ClassLoader =
         trace("new macro class loader"):

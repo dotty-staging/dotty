@@ -18,7 +18,7 @@ class TreeBuffer extends TastyBuffer(50000):
     private var numOffsets := 0
 
     private val treeAddrs = util.IntMap[Tree](initialCapacity = 8192)
-    """A map from trees to the address at which a tree is pickled."""
+    """ A map from trees to the address at which a tree is pickled."""
 
     def registerTreeAddr(tree: Tree): Addr =
         val idx = treeAddrs(tree)
@@ -42,36 +42,37 @@ class TreeBuffer extends TastyBuffer(50000):
         numOffsets += 1
 
     def reserveRef(relative: Boolean): Addr =
-        """Reserve space for a reference, to be adjusted later"""
+        """ Reserve space for a reference, to be adjusted later"""
         val addr = currentAddr
         keepOffset(relative)
         reserveAddr()
         addr
 
     def writeRef(target: Addr): Unit =
-        """Write reference right adjusted into freshly reserved field."""
+        """ Write reference right adjusted into freshly reserved field."""
         keepOffset(relative = False)
         fillAddr(reserveAddr(), target)
 
     def fillRef(at: Addr, target: Addr, relative: Boolean): Unit =
-        """Fill previously reserved field with a reference"""
+        """ Fill previously reserved field with a reference"""
         val addr = if (relative): target.relativeTo(at) else: target
         fillAddr(at, addr)
 
     def deltaAt(at: Addr, scratch: ScratchData): Int =
-        """The amount by which the bytes at the given address are shifted under compression"""
+        """ The amount by which the bytes at the given address are shifted under compression"""
         val idx = bestFit(offsets, numOffsets, at.index - 1)
         if (idx < 0): 0 else: scratch.delta(idx)
 
     def adjusted(x: Addr, scratch: ScratchData): Addr = x - deltaAt(x, scratch)
-    """The address to which `x` is translated under compression"""
+    """ The address to which `x` is translated under compression"""
 
     def compactify(scratch: ScratchData): Unit =
-        """Final assembly, involving the following steps:
-- compute deltas
-- adjust deltas until additional savings are < 1% of total
-- adjust offsets according to the adjusted deltas
-- shrink buffer, skipping zeroes."""
+        """ Final assembly, involving the following steps:
+             - compute deltas
+             - adjust deltas until additional savings are < 1% of total
+             - adjust offsets according to the adjusted deltas
+             - shrink buffer, skipping zeroes.
+        """
         def reserve(arr: Array[Int]) =
             if arr.length < numOffsets: new Array[Int](numOffsets)
             else:
@@ -79,7 +80,7 @@ class TreeBuffer extends TastyBuffer(50000):
                 arr
 
         def computeDeltas() =
-            """Compute all shift-deltas"""
+            """ Compute all shift-deltas"""
             scratch.delta := reserve(scratch.delta)
             var lastDelta := 0
             var i := 0
@@ -93,7 +94,7 @@ class TreeBuffer extends TastyBuffer(50000):
                 i += 1
 
         def adjustedOffset(i: Int): Addr =
-            """The absolute or relative adjusted address at index `i` of `offsets` array"""
+            """ The absolute or relative adjusted address at index `i` of `offsets` array"""
             val at = offset(i)
             val original = getAddr(at)
             if (isRelative(i)):
@@ -108,7 +109,7 @@ class TreeBuffer extends TastyBuffer(50000):
             else: adjusted(original, scratch)
 
         def adjustOffsets(): Unit =
-            """Adjust all offsets according to previously computed deltas"""
+            """ Adjust all offsets according to previously computed deltas"""
             var i := 0
             while i < numOffsets:
                 val corrected = adjustedOffset(i)
@@ -116,9 +117,10 @@ class TreeBuffer extends TastyBuffer(50000):
                 i += 1
 
         def adjustDeltas(): Int =
-            """Adjust deltas to also take account references that will shrink (and thereby
-generate additional zeroes that can be skipped) due to previously
-computed adjustments."""
+            """ Adjust deltas to also take account references that will shrink (and thereby
+                generate additional zeroes that can be skipped) due to previously
+                computed adjustments.
+            """
             scratch.delta1 := reserve(scratch.delta1)
             var lastDelta := 0
             var i := 0
@@ -137,7 +139,7 @@ computed adjustments."""
             saved
 
         def compress(): Int =
-            """Compress pickle buffer, shifting bytes to close all skipped zeroes."""
+            """ Compress pickle buffer, shifting bytes to close all skipped zeroes."""
             var lastDelta := 0
             var start := 0
             var i := 0

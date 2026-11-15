@@ -12,11 +12,12 @@ type RecursiveOperationDetails = Showable | (() => String)
 class RecursiveOperation(var title: String, var details: RecursiveOperationDetails, var pos: SrcPos | Null):
     """Operation that may cause unbounded recursion depending on user input.
 
-Mutable so that this object can be reused without allocating, since it is changed a lot.
+       Mutable so that this object can be reused without allocating, since it is changed a lot.
 
-@param title the operation title
-@param details the operation details
-@param pos the operation position"""
+       @param title the operation title
+       @param details the operation details
+       @param pos the operation position
+    """
     def explanation(using Context): String =
         try:
             ctx.handleRecursive("displaying error for", () => title):
@@ -33,10 +34,11 @@ object RecursiveOperation:
 class RecursionOverflow(ops: List[RecursiveOperation])(using val ctx: Context) extends Throwable:
     """Thrown when recursing too deep, as an alternative to triggering a stack overflow.
 
-This is _not_ a TypeError because otherwise it would get caught early and there wouldn't be enough stack
-to properly display which operations caused it.
+       This is _not_ a TypeError because otherwise it would get caught early and there wouldn't be enough stack
+       to properly display which operations caused it.
 
-@param ops the recursive operations, most recent first"""
+       @param ops the recursive operations, most recent first
+    """
     # We aren't going to show the stack trace anyway so might as well save the perf cost of throwing
     override def fillInStackTrace(): Throwable = self
 
@@ -60,8 +62,9 @@ object RecursionOverflow:
     def apply(rawOps: Array[RecursiveOperation], rawOverflowTitle: String, rawOverflowDetails: RecursiveOperationDetails, rawOverflowPosition: SrcPos | Null)(using Context): Throwable =
         """Creates a RecursionOverflow for the given operations + overflowing operation
 
-@param rawOps the recursive operations, most recent last
-rawOverflow* = The op that caused an overflow"""
+           @param rawOps the recursive operations, most recent last
+           rawOverflow* = The op that caused an overflow
+        """
         val ops =
             RecursiveOperation(rawOverflowTitle, rawOverflowDetails, rawOverflowPosition) :: rawOps.map(_.copy()).reverse.toList
 

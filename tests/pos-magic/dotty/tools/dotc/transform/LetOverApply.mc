@@ -8,10 +8,11 @@ from Decorators import *
 from MegaPhase import *
 
 class LetOverApply extends MiniPhase:
-    """Rewrite `{ stats; expr}.f(args)` to `{ stats; expr.f(args) }` and
-`{ stats; expr }(args)` to `{ stats; expr(args) }` before proceeding,
-but leave closures alone. This is necessary to be able to
-collapse applies of IFTs (this is done in Erasure)."""
+    """ Rewrite `{ stats; expr}.f(args)` to `{ stats; expr.f(args) }` and
+        `{ stats; expr }(args)` to `{ stats; expr(args) }` before proceeding,
+        but leave closures alone. This is necessary to be able to
+        collapse applies of IFTs (this is done in Erasure).
+    """
     from ast.tpd import *
     override def phaseName: String = LetOverApply.name
     override def description: String = LetOverApply.description

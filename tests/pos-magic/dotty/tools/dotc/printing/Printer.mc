@@ -20,26 +20,28 @@ import cc.Capabilities.Capability
 import scala.annotation.internal.sharable
 
 trait Printer:
-    """The base class of all printers"""
+    """ The base class of all printers"""
     private var prec: Precedence := GlobalPrec
 
     def currentPrecedence: Precedence = prec
-    """The current precedence level.
-When pretty-printing arguments of operator `op`, `currentPrecedence` must equal `op`'s precedence level,
-so that pretty-printing expressions using lower-precedence operators can insert parentheses automatically
-by calling `changePrec`."""
+    """ The current precedence level.
+        When pretty-printing arguments of operator `op`, `currentPrecedence` must equal `op`'s precedence level,
+        so that pretty-printing expressions using lower-precedence operators can insert parentheses automatically
+        by calling `changePrec`.
+    """
 
     def atPrec(prec: Precedence)(op: => Text): Text =
-        """Generate text using `op`, assuming a given precedence level `prec`.
+        """ Generate text using `op`, assuming a given precedence level `prec`.
 
-### `atPrec` vs `changePrec`
+            ### `atPrec` vs `changePrec`
 
-This is to be used when changing precedence inside some sort of parentheses:
-for instance, to print `T[A]` use
-`toText(T) ~ '[' ~ atPrec(GlobalPrec) { toText(A) } ~ ']'`.
+            This is to be used when changing precedence inside some sort of parentheses:
+            for instance, to print `T[A]` use
+            `toText(T) ~ '[' ~ atPrec(GlobalPrec) { toText(A) } ~ ']'`.
 
-If the presence of the parentheses depends on precedence, inserting them manually is most certainly a bug.
-Use `changePrec` instead to generate them exactly when needed."""
+            If the presence of the parentheses depends on precedence, inserting them manually is most certainly a bug.
+            Use `changePrec` instead to generate them exactly when needed.
+        """
         val outerPrec = self.prec
         self.prec := prec
         try: op
@@ -47,151 +49,156 @@ Use `changePrec` instead to generate them exactly when needed."""
 
     def changePrec(prec: Precedence)(op: => Text): Text =
         if (prec < self.prec): atPrec(prec)("(" ~ op ~ ")") else: atPrec(prec)(op)
-    """Generate text using `op`, assuming a given precedence level `prec`.
-If new level `prec` is lower than previous level, put text in parentheses.
+    """ Generate text using `op`, assuming a given precedence level `prec`.
+        If new level `prec` is lower than previous level, put text in parentheses.
 
-### `atPrec` vs `changePrec`
+        ### `atPrec` vs `changePrec`
 
-To pretty-print `A op B`, you need something like
-`changePrec(parsing.precedence(op, isType)) { toText(a) ~ op ~ toText(b) }` // BUGGY
-that will insert parentheses around `A op B` if, for instance, the
-preceding operator has higher precedence.
+        To pretty-print `A op B`, you need something like
+        `changePrec(parsing.precedence(op, isType)) { toText(a) ~ op ~ toText(b) }` // BUGGY
+        that will insert parentheses around `A op B` if, for instance, the
+        preceding operator has higher precedence.
 
-But that does not handle infix operators with left- or right- associativity.
+        But that does not handle infix operators with left- or right- associativity.
 
-If op and op' have the same precedence and associativity,
-A op B op' C parses as (A op B) op' C if op and op' are left-associative, and as
-A op (B op' C) if they're right-associative, so we need respectively
-```scala
-val prec = parsing.precedence(op)
-// either:
-changePrec(prec) { toText(a) ~ op ~ atPrec(prec + 1) { toText(b) } } // for left-associative op and op'
-// or:
-changePrec(prec) { atPrec(prec + 1) { toText(a) } ~ op ~ toText(b) } // for right-associative op and op'
-```"""
+        If op and op' have the same precedence and associativity,
+        A op B op' C parses as (A op B) op' C if op and op' are left-associative, and as
+        A op (B op' C) if they're right-associative, so we need respectively
+        ```scala
+        val prec = parsing.precedence(op)
+        // either:
+        changePrec(prec) { toText(a) ~ op ~ atPrec(prec + 1) { toText(b) } } // for left-associative op and op'
+        // or:
+        changePrec(prec) { atPrec(prec + 1) { toText(a) } ~ op ~ toText(b) } // for right-associative op and op'
+        ```
+    """
 
     def nameString(name: Name): String
-    """The name, possibly with namespace suffix if debugNames is set:
-/L for local names, /V for other term names, /T for type names"""
+    """ The name, possibly with namespace suffix if debugNames is set:
+        /L for local names, /V for other term names, /T for type names
+    """
 
     def nameString(sym: Symbol): String
-    "The name of the given symbol.\nIf !settings.debug, the original name where\nexpansions of operators are translated back to operator symbol.\nE.g. \\$eq => =.\nIf settings.uniqid, adds id."
+    " The name of the given symbol.\n If !settings.debug, the original name where\n expansions of operators are translated back to operator symbol.\n E.g. \\$eq => =.\n If settings.uniqid, adds id."
 
     def fullNameString(sym: Symbol): String
-    """The fully qualified name of the symbol"""
+    """ The fully qualified name of the symbol"""
 
     def kindString(sym: Symbol): String
-    """The kind of the symbol"""
+    """ The kind of the symbol"""
 
     def toText(name: Name): Text
-    """The name as a text"""
+    """ The name as a text"""
 
     def toText(sym: Symbol): Text
-    """Textual representation, including symbol's kind e.g., "class Foo", "method Bar".
-If hasMeaninglessName is true, uses the owner's name to disambiguate identity."""
+    """ Textual representation, including symbol's kind e.g., "class Foo", "method Bar".
+        If hasMeaninglessName is true, uses the owner's name to disambiguate identity.
+    """
 
     def toTextRef(tp: SingletonType): Text
-    """Textual representation of singleton type reference"""
+    """ Textual representation of singleton type reference"""
 
     def toTextPrefixOf(tp: NamedType): Text
-    """Textual representation of a prefix of some reference, ending in `.` or `#`"""
+    """ Textual representation of a prefix of some reference, ending in `.` or `#`"""
 
     def toTextRefinement(rt: RefinedType): Text
-    """textual representation of a refinement, with no enclosing {...}"""
+    """ textual representation of a refinement, with no enclosing {...}"""
 
     def toTextCapability(ref: Capability): Text
-    """Textual representation of a reference in a capture set"""
+    """ Textual representation of a reference in a capture set"""
 
     def toTextCaptureSet(cs: CaptureSet): Text
-    """Textual representation of a reference in a capture set"""
+    """ Textual representation of a reference in a capture set"""
 
     def dclText(sym: Symbol): Text
-    """Textual representation of symbol's declaration"""
+    """ Textual representation of symbol's declaration"""
 
     def dclText(sd: SingleDenotation): Text
-    """Textual representation of single denotation's declaration"""
+    """ Textual representation of single denotation's declaration"""
 
     def locationText(sym: Symbol): Text
-    "If symbol's owner is a printable class C, the text \"in C\", otherwise \"\""
+    " If symbol's owner is a printable class C, the text \"in C\", otherwise \"\""
 
     def locatedText(sym: Symbol): Text
-    """Textual representation of symbol and its location"""
+    """ Textual representation of symbol and its location"""
 
     def extendedLocationText(sym: Symbol): Text
-    """A description of sym's location"""
+    """ A description of sym's location"""
 
     def annotText(annot: Annotation): Text
-    """Textual description of regular annotation in terms of its tree"""
+    """ Textual description of regular annotation in terms of its tree"""
 
     def toText(denot: Denotation): Text
-    """Textual representation of denotation"""
+    """ Textual representation of denotation"""
 
     def toText(const: Constant): Text
-    """Textual representation of constant"""
+    """ Textual representation of constant"""
 
     def toText(annot: Annotation): Text
-    """Textual representation of annotation"""
+    """ Textual representation of annotation"""
 
     def toText(tp: Type): Text
-    """Textual representation of type"""
+    """ Textual representation of type"""
 
     def toText(tree: LambdaParam): Text
-    """Textual representation of lambda param"""
+    """ Textual representation of lambda param"""
 
     def paramsText(lam: LambdaType): Text
-    """textual representation of parameters of function type"""
+    """ textual representation of parameters of function type"""
 
     def dclsText(syms: List[Symbol], sep: String = "\n"): Text
-    """Textual representation of all symbols in given list,
-using `dclText` for displaying each."""
+    """ Textual representation of all symbols in given list,
+        using `dclText` for displaying each.
+    """
 
     def toText(sc: Scope): Text
-    """Textual representation of all definitions in a scope using `dclText` for each"""
+    """ Textual representation of all definitions in a scope using `dclText` for each"""
 
     def toText[T <: Untyped](tree: Tree[T]): Text
-    """Textual representation of tree"""
+    """ Textual representation of tree"""
 
     def toText(pos: SourcePosition): Text
-    """Textual representation of source position"""
+    """ Textual representation of source position"""
 
     def toText(cand: Candidate): Text
-    """Textual representation of implicit candidates."""
+    """ Textual representation of implicit candidates."""
 
     def toText(result: SearchResult): Text
-    """Textual representation of implicit search result"""
+    """ Textual representation of implicit search result"""
 
     def toText(result: ImportInfo): Text
-    """Textual representation of info relating to an import clause"""
+    """ Textual representation of info relating to an import clause"""
 
     def toText(c: OrderingConstraint): Text
-    """Textual representation of a constraint"""
+    """ Textual representation of a constraint"""
 
     def toText(c: GadtConstraint): Text
-    """Textual representation of a GADT constraint"""
+    """ Textual representation of a GADT constraint"""
 
     def toTextLocal(elem: Showable): Text = atPrec(DotPrec)(elem.toText(self))
-    """Render element within highest precedence"""
+    """ Render element within highest precedence"""
 
     def toTextGlobal(elem: Showable): Text = atPrec(GlobalPrec)(elem.toText(self))
-    """Render element within lowest precedence"""
+    """ Render element within lowest precedence"""
 
     def toText(elems: Iterable[Showable], sep: String): Text = Text(elems.map(_.toText(self)), sep)
-    """Render elements alternating with `sep` string"""
+    """ Render elements alternating with `sep` string"""
 
     def toTextLocal(elems: Iterable[Showable], sep: String): Text = atPrec(DotPrec)(toText(elems, sep))
-    """Render elements within highest precedence"""
+    """ Render elements within highest precedence"""
 
     def toTextGlobal(elems: Iterable[Showable], sep: String): Text =
         atPrec(GlobalPrec)(toText(elems, sep))
-    """Render elements within lowest precedence"""
+    """ Render elements within lowest precedence"""
 
     def plain: Printer
-    """A plain printer without any embellishments"""
+    """ A plain printer without any embellishments"""
 
     def printerContext: Context
-    """The context in which this printer operates"""
+    """ The context in which this printer operates"""
 
 object Printer:
     @sharable var debugPrintUnique: Boolean := False
-    """Debug hook; set to true if you want to see unique ids but cannot run with option
--uniqid. A typical use case is for further exploration after a -Ytest-pickler failure."""
+    """ Debug hook; set to true if you want to see unique ids but cannot run with option
+        -uniqid. A typical use case is for further exploration after a -Ytest-pickler failure.
+    """

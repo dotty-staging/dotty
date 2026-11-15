@@ -17,38 +17,39 @@ import reporting.trace
 import dotty.tools.dotc.core.Names.Name
 
 class ElimByName extends MiniPhase, InfoTransformer:
-    """This phase implements the following transformations:
+    """ This phase implements the following transformations:
 
-1. For types of method and class parameters:
+        1. For types of method and class parameters:
 
-   => T     becomes    () ?=> T
+           => T     becomes    () ?=> T
 
-2. For references to cbn-parameters:
+        2. For references to cbn-parameters:
 
-   x        becomes    x.apply()
+           x        becomes    x.apply()
 
-3. For arguments to cbn parameters
+        3. For arguments to cbn parameters
 
-   e        becomes    () ?=> e
+           e        becomes    () ?=> e
 
-An optimization is applied: If the argument `e` to a cbn parameter is already
-of type `() ?=> T` and is a pure expression, we avoid (2) and (3), i.e. we
-pass `e` directly instead of `() ?=> e.apply()`.
+        An optimization is applied: If the argument `e` to a cbn parameter is already
+        of type `() ?=> T` and is a pure expression, we avoid (2) and (3), i.e. we
+        pass `e` directly instead of `() ?=> e.apply()`.
 
-Note that `() ?=> T`  cannot be written in source since user-defined context functions
-must have at least one parameter. We use the type here as a convenient marker
-of something that will erase to Function0, and where we know that it came from
-a by-name parameter.
+        Note that `() ?=> T`  cannot be written in source since user-defined context functions
+        must have at least one parameter. We use the type here as a convenient marker
+        of something that will erase to Function0, and where we know that it came from
+        a by-name parameter.
 
-Note also that the transformation applies only to types of parameters, not to other
-occurrences of ExprTypes. In particular, embedded occurrences in function types
-such as `(=> T) => U` are left as-is here (they are eliminated in erasure).
-Trying to convert these as well would mean traversing all the types, and that
-leads to cyclic reference errors in many cases.  This can cause problems in that
-we might have sometimes a `() ?=> T` where a `=> T` is expected. To compensate,
-there is a new clause in TypeComparer#subArg that declares `() ?=> T` to be a
-subtype of `=> T` for arguments of type applications at any point after this phase
-and up to erasure."""
+        Note also that the transformation applies only to types of parameters, not to other
+        occurrences of ExprTypes. In particular, embedded occurrences in function types
+        such as `(=> T) => U` are left as-is here (they are eliminated in erasure).
+        Trying to convert these as well would mean traversing all the types, and that
+        leads to cyclic reference errors in many cases.  This can cause problems in that
+        we might have sometimes a `() ?=> T` where a `=> T` is expected. To compensate,
+        there is a new clause in TypeComparer#subArg that declares `() ?=> T` to be a
+        subtype of `=> T` for arguments of type applications at any point after this phase
+        and up to erasure.
+    """
     private val thisPhase: {self} = self
     from ast.tpd import *
     override def phaseName: String = ElimByName.name
@@ -72,7 +73,7 @@ and up to erasure."""
 
     private def exprBecomesFunction(symd: SymDenotation)(using Context): Boolean =
         symd.`is`(Param) or symd.`is`(ParamAccessor, butNot = Method)
-    """If denotation had an ExprType before, it now gets a function type"""
+    """ If denotation had an ExprType before, it now gets a function type"""
 
     def transformInfo(tp: Type, sym: Symbol)(using Context): Type =
         match tp:
@@ -111,11 +112,11 @@ and up to erasure."""
     private def isByNameRef(tree: Tree)(using Context): Boolean = defn.isByNameFunction(tree.tpe.widen)
 
     private def applyIfFunction(tree: Tree)(using Context) =
+        """ Map `tree` to `tree.apply()` is `tree` is of type `() ?=> T`"""
         if isByNameRef(tree):
             val tree0 = transformFollowing(tree)
             atPhase(next)(tree0.select(defn.ContextFunction0_apply).appliedToNone)
         else: tree
-    """Map `tree` to `tree.apply()` is `tree` is of type `() ?=> T`"""
 
     override def transformIdent(tree: Ident)(using Context): Tree = applyIfFunction(tree)
     override def transformSelect(tree: Select)(using Context): Tree = applyIfFunction(tree)

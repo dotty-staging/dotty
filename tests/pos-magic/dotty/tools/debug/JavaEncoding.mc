@@ -20,7 +20,7 @@ private object JavaEncoding:
          * signatures, e.g. `def apply(i: Int): T`. A TypeRef to T is replaced by ObjectReference.
         ]#
         if not sym.isClass: "java.lang.Object"
-        elif sym.isPrimitiveValueClass: primitiveName(sym)
+        else if sym.isPrimitiveValueClass: primitiveName(sym)
         else: className(sym)
 
     def encode(name: TermName)(using Context): String =
@@ -36,25 +36,25 @@ private object JavaEncoding:
 
     private def primitiveName(sym: Symbol)(using Context): String =
         if sym == defn.UnitClass: "void"
-        elif sym == defn.BooleanClass: "boolean"
-        elif sym == defn.CharClass: "char"
-        elif sym == defn.ByteClass: "byte"
-        elif sym == defn.ShortClass: "short"
-        elif sym == defn.IntClass: "int"
-        elif sym == defn.LongClass: "long"
-        elif sym == defn.FloatClass: "float"
-        elif sym == defn.DoubleClass: "double"
+        else if sym == defn.BooleanClass: "boolean"
+        else if sym == defn.CharClass: "char"
+        else if sym == defn.ByteClass: "byte"
+        else if sym == defn.ShortClass: "short"
+        else if sym == defn.IntClass: "int"
+        else if sym == defn.LongClass: "long"
+        else if sym == defn.FloatClass: "float"
+        else if sym == defn.DoubleClass: "double"
         else: raise new Exception(s"Unknown primitive value class {sym}")
 
     private def primitiveBinaryName(sym: Symbol)(using Context): String =
         if sym == defn.BooleanClass: "Z"
-        elif sym == defn.CharClass: "C"
-        elif sym == defn.ByteClass: "B"
-        elif sym == defn.ShortClass: "S"
-        elif sym == defn.IntClass: "I"
-        elif sym == defn.LongClass: "J"
-        elif sym == defn.FloatClass: "F"
-        elif sym == defn.DoubleClass: "D"
+        else if sym == defn.CharClass: "C"
+        else if sym == defn.ByteClass: "B"
+        else if sym == defn.ShortClass: "S"
+        else if sym == defn.IntClass: "I"
+        else if sym == defn.LongClass: "J"
+        else if sym == defn.FloatClass: "F"
+        else if sym == defn.DoubleClass: "D"
         else: raise new Exception(s"Unknown primitive value class {sym}")
 
     private def className(sym: Symbol)(using Context): String =
@@ -64,7 +64,7 @@ private object JavaEncoding:
          * - scala.Null to scala.runtime.Null$.
         ]#
         if sym1 == defn.NothingClass: "scala.runtime.Nothing$"
-        elif sym1 == defn.NullClass: "scala.runtime.Null$"
+        else if sym1 == defn.NullClass: "scala.runtime.Null$"
         else: sym1.javaClassName
 
     private def classBinaryName(sym: Symbol)(using Context): String = s"L{className(sym)};"

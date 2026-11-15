@@ -17,15 +17,16 @@ from NameKinds import *
 import MegaPhase.MiniPhase
 
 class SpecializeFunctions extends MiniPhase:
-    """Specializes classes that inherit from `FunctionN` where there exists a
-specialized form."""
+    """ Specializes classes that inherit from `FunctionN` where there exists a
+        specialized form.
+    """
     from ast.tpd import *
     override def phaseName: String = SpecializeFunctions.name
     override def description: String = SpecializeFunctions.description
     override def runsAfter = Set(ElimByName.name)
 
     override def transformDefDef(ddef: DefDef)(using Context) =
-        """Create forwarders from the generic applys to the specialized ones."""
+        """ Create forwarders from the generic applys to the specialized ones."""
         # Note on special case for inline `apply`s:
         #   `apply` and `apply$retainedBody` are specialized in this transformation.
         #   `apply$retainedBody` have the name kind `BodyRetainerName`, these contain
@@ -75,6 +76,7 @@ specialized form."""
         Thicket(ddef1, specializedDecl)
 
     override def transformApply(tree: Apply)(using Context) =
+        """ Dispatch to specialized `apply`s in user code when available"""
         match tree:
         case Apply(fun: NameTree, args) if fun.name == nme.apply and args.size <= 3 and fun.symbol.maybeOwner.isType:
             val argTypes = fun.tpe.widen.firstParamTypes.map(_.widenSingleton.dealias)
@@ -104,7 +106,6 @@ specialized form."""
                 newSel.appliedToTermArgs(args)
             else: tree
         case _: tree
-    """Dispatch to specialized `apply`s in user code when available"""
 
     private def derivesFromFn012(cls: ClassSymbol)(using Context): Boolean =
         cls.baseClasses.exists(p => p == defn.Function0 or p == defn.Function1 or p == defn.Function2)

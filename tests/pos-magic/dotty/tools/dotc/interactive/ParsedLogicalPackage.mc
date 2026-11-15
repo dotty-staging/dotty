@@ -6,11 +6,12 @@ from scala.jdk.CollectionConverters import *
 class ParsedLogicalPackage(val name: String, val parent: Option[ParsedLogicalPackage]) extends LogicalPackage:
     """Represent a package and its contents in a way that's close to the file system.
 
-A package contains any number of nested packages and source files. It is mutable in order to allow adding
-members at any level, as they are discovered by parsing source files.
+       A package contains any number of nested packages and source files. It is mutable in order to allow adding
+       members at any level, as they are discovered by parsing source files.
 
-@param name simple name of the package
-@note This class is not thread safe"""
+       @param name simple name of the package
+       @note This class is not thread safe
+    """
     require(
         (name.trim.isEmpty and parent.isEmpty) or (name.trim.nonEmpty and parent.nonEmpty),
         s"Unexpected package name `{name}` and parent `{parent}`.",
@@ -30,6 +31,7 @@ members at any level, as they are discovered by parsing source files.
         if subpackages.isEmpty and directSources.isEmpty: parent.foreach(_.subpackages.remove(name))
 
     def enterPackage(name: String): ParsedLogicalPackage =
+        """Return the existing member package, or create a new one and add it to this package."""
         synchronized:
             match subpackages.get(name):
             case Some(p): p
@@ -37,7 +39,6 @@ members at any level, as they are discovered by parsing source files.
                 val p = new ParsedLogicalPackage(name, self)
                 subpackages(name) := p
                 p
-    """Return the existing member package, or create a new one and add it to this package."""
 
     def getPackage(name: String): Option[ParsedLogicalPackage] = subpackages.get(name)
 
@@ -47,12 +48,13 @@ members at any level, as they are discovered by parsing source files.
             self
 
     def packages: Seq[ParsedLogicalPackage] = subpackages.values.toList
-    """Return all member packages. Only direct members are returned."""
+    """ Return all member packages. Only direct members are returned."""
 
     def sources: Seq[AbstractFile] = directSources.toSeq.distinct
     """Return all sources contained by this package. Only direct members are returned, and there are no duplicates.
 
-The return type is a sequence and not a Set in order to have deterministic runs"""
+       The return type is a sequence and not a Set in order to have deterministic runs
+    """
 
     override def toString(): String =
         s"package {name}({packages.size} packages and {sources.size} files)"

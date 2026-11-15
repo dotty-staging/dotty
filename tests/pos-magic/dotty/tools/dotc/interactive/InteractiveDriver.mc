@@ -32,7 +32,7 @@ object CachedLogicalPackage:
     val none: CachedLogicalPackage = CachedLogicalPackage(_ ?=> `None`)
 
 class InteractiveDriver(val settings: List[String], logicalRootPackage: CachedLogicalPackage) extends Driver:
-    """A Driver subclass designed to be used from IDEs"""
+    """ A Driver subclass designed to be used from IDEs"""
     from tpd import *
 
     override #[protected]# def initCtx: Context =
@@ -118,10 +118,11 @@ class InteractiveDriver(val settings: List[String], logicalRootPackage: CachedLo
         trees.toList
 
     private def cleanup(tree: tpd.Tree)(using Context): Unit =
-        """Remove attachments and error out completers. The goal is to avoid
-having a completer hanging in a typed tree which can capture the context
-of a previous run. Note that typed trees can have untyped or partially
-typed children if the source contains errors."""
+        """ Remove attachments and error out completers. The goal is to avoid
+            having a completer hanging in a typed tree which can capture the context
+            of a previous run. Note that typed trees can have untyped or partially
+            typed children if the source contains errors.
+        """
         val seen = mutable.Set.empty[tpd.Tree]
 
         def cleanupTree(tree: tpd.Tree): Unit =
@@ -144,10 +145,11 @@ typed children if the source contains errors."""
     private def initialize(): Unit =
         """Initialize this driver and compiler.
 
-This is necessary because an `InteractiveDriver` can be put to work without having
-compiled anything (for instance, resolving a symbol coming from a different compiler in
-this compiler). In those cases, an un-initialized compiler may crash (for instance if
-late-compilation is needed)."""
+           This is necessary because an `InteractiveDriver` can be put to work without having
+           compiled anything (for instance, resolving a symbol coming from a different compiler in
+           this compiler). In those cases, an un-initialized compiler may crash (for instance if
+           late-compilation is needed).
+        """
         val run = compiler.newRun(using myInitCtx.fresh)
         myCtx := run.runContext
         run.compileUnits(Nil, myCtx)

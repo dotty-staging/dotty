@@ -38,7 +38,7 @@ private[semanticdb] object Scala3:
             val nameInSource =
                 if content.lift(span.end - 1).contains("`"):
                     if span.start + 1 < span.end - 1: content.substring(span.start + 1, span.end - 1) else: ""
-                elif span.end <= content.length: content.substring(span.start, span.end)
+                else if span.end <= content.length: content.substring(span.start, span.end)
                 else: ""
             # span.end > content.length happens in, e.g., tests/pos/i23897.scala
 
@@ -57,11 +57,12 @@ private[semanticdb] object Scala3:
     sealed trait FakeSymbol:
         private[Scala3] var sname: Option[String] := `None`
 
-    case class WildcardTypeSymbol(owner: Symbol, bounds: TypeBounds) extends FakeSymbol:
-        """Fake symbol that represents wildcard symbol which will be converted to
-semanticdb symbol with
-- name: local...
-- SymbolInformation with signature TypeSignature of given type bound."""
+    case class WildcardTypeSymbol(owner: Symbol, bounds: TypeBounds) extends FakeSymbol
+    """ Fake symbol that represents wildcard symbol which will be converted to
+       semanticdb symbol with
+       - name: local...
+       - SymbolInformation with signature TypeSignature of given type bound.
+    """
 
     case class TermParamRefSymbol(owner: Symbol, name: Name, tp: Type) extends FakeSymbol
     case class TypeParamRefSymbol(owner: Symbol, name: Name, tp: TypeBounds) extends FakeSymbol
@@ -184,9 +185,9 @@ semanticdb symbol with
 
         def displaySymbol(symbol: Symbol)(using Context): String =
             if symbol.isPackageObject: displaySymbol(symbol.owner)
-            elif symbol.`is`(ModuleClass): displaySymbol(symbol.sourceModule)
-            elif symbol == defn.RootPackage: RootPackageName
-            elif symbol.isEmptyPackage: EmptyPackageName
+            else if symbol.`is`(ModuleClass): displaySymbol(symbol.sourceModule)
+            else if symbol == defn.RootPackage: RootPackageName
+            else if symbol.isEmptyPackage: EmptyPackageName
             else: symbol.name.show
     end Symbols
 
@@ -245,40 +246,40 @@ semanticdb symbol with
 
             # Needed for refinement symbols, which are accessible in global scope
             def isGlobal(using Context): Boolean =
+                """ Is symbol global? Non-global symbols get localN names"""
                 sym.exists
                 and (sym.`is`(Package) or not sym.isSelfSym and (sym.`is`(Param) and sym.owner.isGlobal or sym.owner.isClass or sym.owner.isType and not sym.owner.info.hiBound.isMatch) and sym.owner.isGlobal)
-            """Is symbol global? Non-global symbols get localN names"""
 
             def isLocalWithinSameName(using Context): Boolean =
                 sym.exists and not sym.isGlobal and sym.name == sym.owner.name
 
             def isSyntheticWithIdent(using Context): Boolean =
                 sym.`is`(Synthetic) and not sym.isAnonymous and not sym.name.isEmptyNumbered
-            """Synthetic symbols that are not anonymous or numbered empty ident"""
+            """ Synthetic symbols that are not anonymous or numbered empty ident"""
 
             def symbolName(using builder: SemanticSymbolBuilder)(using Context): String =
                 builder.symbolName(sym)
-            """The semanticdb name of the given symbol"""
+            """ The semanticdb name of the given symbol"""
 
             def funParamSymbol(using builder: SemanticSymbolBuilder)(using Context): Name => Option[String] =
                 builder.funParamSymbol(sym)
 
             def symbolKind(symkinds: Set[SymbolKind])(using Context): SymbolInformation.Kind =
                 if sym.isTypeParam: SymbolInformation.Kind.TYPE_PARAMETER
-                elif sym.`is`(TermParam): SymbolInformation.Kind.PARAMETER
-                elif sym.isTerm and sym.owner.isTerm: SymbolInformation.Kind.LOCAL
-                elif sym.isInlineMethod or sym.`is`(Macro): SymbolInformation.Kind.MACRO
-                elif sym.isConstructor: SymbolInformation.Kind.CONSTRUCTOR
-                elif sym.isSelfSym: SymbolInformation.Kind.SELF_PARAMETER
-                elif sym.isOneOf(Method) or symkinds.exists(_.isVarOrVal): SymbolInformation.Kind.METHOD
-                elif sym.isPackageObject: SymbolInformation.Kind.PACKAGE_OBJECT
-                elif sym.`is`(Module): SymbolInformation.Kind.OBJECT
-                elif sym.`is`(Package): SymbolInformation.Kind.PACKAGE
-                elif sym.isAllOf(JavaInterface): SymbolInformation.Kind.INTERFACE
-                elif sym.`is`(Trait): SymbolInformation.Kind.TRAIT
-                elif sym.isClass: SymbolInformation.Kind.CLASS
-                elif sym.isType: SymbolInformation.Kind.TYPE
-                elif sym.`is`(ParamAccessor): SymbolInformation.Kind.FIELD
+                else if sym.`is`(TermParam): SymbolInformation.Kind.PARAMETER
+                else if sym.isTerm and sym.owner.isTerm: SymbolInformation.Kind.LOCAL
+                else if sym.isInlineMethod or sym.`is`(Macro): SymbolInformation.Kind.MACRO
+                else if sym.isConstructor: SymbolInformation.Kind.CONSTRUCTOR
+                else if sym.isSelfSym: SymbolInformation.Kind.SELF_PARAMETER
+                else if sym.isOneOf(Method) or symkinds.exists(_.isVarOrVal): SymbolInformation.Kind.METHOD
+                else if sym.isPackageObject: SymbolInformation.Kind.PACKAGE_OBJECT
+                else if sym.`is`(Module): SymbolInformation.Kind.OBJECT
+                else if sym.`is`(Package): SymbolInformation.Kind.PACKAGE
+                else if sym.isAllOf(JavaInterface): SymbolInformation.Kind.INTERFACE
+                else if sym.`is`(Trait): SymbolInformation.Kind.TRAIT
+                else if sym.isClass: SymbolInformation.Kind.CLASS
+                else if sym.isType: SymbolInformation.Kind.TYPE
+                else if sym.`is`(ParamAccessor): SymbolInformation.Kind.FIELD
                 else: SymbolInformation.Kind.UNKNOWN_KIND
 
             def symbolProps(symkinds: Set[SymbolKind])(using Context): Int =
@@ -317,9 +318,9 @@ semanticdb symbol with
                 case _:
                     if (sym.privateWithin == NoSymbol):
                         if (sym.isAllOf(PrivateLocal)): PrivateThisAccess()
-                        elif (sym.`is`(Private)): PrivateAccess()
-                        elif (sym.isAllOf(ProtectedLocal)): ProtectedThisAccess()
-                        elif (sym.`is`(Protected)): ProtectedAccess()
+                        else if (sym.`is`(Private)): PrivateAccess()
+                        else if (sym.isAllOf(ProtectedLocal)): ProtectedThisAccess()
+                        else if (sym.`is`(Protected)): ProtectedAccess()
                         else: PublicAccess()
                     else:
                         val ssym = sym.privateWithin.symbolName
@@ -425,7 +426,7 @@ semanticdb symbol with
             if (byLine != 0): byLine else: #[ byCharacter ]# Integer.compare(a.startCharacter, b.startCharacter)
 
     witness val _anonymous_ : Ordering[SymbolOccurrence] = (x, y) => compareRange(x.range, y.range)
-    """Sort symbol occurrences by their start position."""
+    """ Sort symbol occurrences by their start position."""
 
     witness val _anonymous_ : Ordering[SymbolInformation] =
         Ordering.by[SymbolInformation, String](_.symbol)(using IdentifierOrdering())
@@ -436,12 +437,13 @@ semanticdb symbol with
     private class IdentifierOrdering extends Ordering[String]:
         """A comparator for identifier like "Predef" or "Function10".
 
-Difference from the default string comparator:
-- orders numbers by their numerical value instead of lexicographical
-  - Good: `Function1`, `Function2`,  `Function10`
-  - Bad:  `Function1`, `Function10`, `Function2`
+           Difference from the default string comparator:
+           - orders numbers by their numerical value instead of lexicographical
+             - Good: `Function1`, `Function2`,  `Function10`
+             - Bad:  `Function1`, `Function10`, `Function2`
 
-taken from https://github.com/scalameta/scalameta/blob/master/semanticdb/metap/src/main/scala/scala/meta/internal/metap/IdentifierOrdering.scala"""
+           taken from https://github.com/scalameta/scalameta/blob/master/semanticdb/metap/src/main/scala/scala/meta/internal/metap/IdentifierOrdering.scala
+        """
         override def compare(o1: String, o2: String): Int =
             val len = math.min(o1.length, o2.length)
             var i := 0

@@ -23,11 +23,17 @@ from scala.quoted.runtime.impl import *
 import dotty.tools.dotc.core.NameKinds
 
 object Splicer:
-    """Utility class to splice quoted expressions"""
+    """ Utility class to splice quoted expressions"""
     from tpd import *
     from Interpreter import *
 
     def splice(tree: Tree, splicePos: SrcPos, spliceExpansionPos: SrcPos, classLoader: ClassLoader)(using Context): Tree =
+        """ Splice the Tree for a Quoted expression. `${'{xyz}}` becomes `xyz`
+            and for `$xyz` the tree of `xyz` is interpreted for which the
+            resulting expression is returned as a `Tree`
+
+            See: `Staging`
+        """
         match tree:
         case Quote(quotedTree, Nil): quotedTree
         case _:
@@ -68,16 +74,12 @@ object Splicer:
 
                 report.error(msg, spliceExpansionPos)
                 ref(defn.Predef_undefined).withType(ErrorType(msg))
-    """Splice the Tree for a Quoted expression. `${'{xyz}}` becomes `xyz`
-and for `$xyz` the tree of `xyz` is interpreted for which the
-resulting expression is returned as a `Tree`
-
-See: `Staging`"""
 
     def checkEscapedVariables(tree: Tree, expansionOwner: Symbol)(using Context): {tree} =
-        """Checks that no symbol that was generated within the macro expansion has an out of scope reference
-and that a class's primary constructor parameter is not referenced outside of that primary constructor
-within the macro expansion."""
+        """ Checks that no symbol that was generated within the macro expansion has an out of scope reference
+            and that a class's primary constructor parameter is not referenced outside of that primary constructor
+            within the macro expansion.
+        """
         new TreeTraverser:
             private var locals := Set.empty[Symbol]
             private def markSymbol(sym: Symbol)(using Context): Unit = locals := locals + sym
@@ -136,6 +138,12 @@ within the macro expansion."""
         tree
 
     def checkValidMacroBody(tree: Tree)(using Context): Unit =
+        """ Check that the Tree can be spliced. `${'{xyz}}` becomes `xyz`
+            and for `$xyz` the tree of `xyz` is interpreted for which the
+            resulting expression is returned as a `Tree`
+
+            See: `Staging`
+        """
         match tree:
         case Quote(_, Nil): ()  # ok
         case _:
@@ -212,22 +220,18 @@ within the macro expansion."""
                     )
 
             checkIfValidStaticCall(tree)(using Set.empty)
-    """Check that the Tree can be spliced. `${'{xyz}}` becomes `xyz`
-and for `$xyz` the tree of `xyz` is interpreted for which the
-resulting expression is returned as a `Tree`
-
-See: `Staging`"""
 
     def isMacroOwner(sym: Symbol)(using Context): Boolean =
         sym.`is`(Macro, butNot = Method) and sym.name == nme.MACROkw
-    """Is this the dummy owner of a macro expansion"""
+    """ Is this the dummy owner of a macro expansion"""
 
     def inMacroExpansion(using Context) = ctx.owner.ownersIterator.exists(isMacroOwner)
-    """Is this the dummy owner of a macro expansion"""
+    """ Is this the dummy owner of a macro expansion"""
 
     private class SpliceInterpreter(pos: SrcPos, classLoader: ClassLoader)(using Context) extends Interpreter(pos, classLoader):
-        """Tree interpreter that evaluates the tree.
-Interpreter is assumed to start at quotation level -1."""
+        """ Tree interpreter that evaluates the tree.
+            Interpreter is assumed to start at quotation level -1.
+        """
         override #[protected]# def interpretTree(tree: Tree)(#[implicit]# env: Env): Object =
             match tree:
             # Interpret level -1 quoted code `'{...}` (assumed without level 0 splices)

@@ -23,8 +23,9 @@ import scala.collection.mutable
 class Inlining extends MacroTransform, IdentityDenotTransformer:
     """Inlines all calls to inline methods that are not in an inline method or a quote.
 
-The following flags affect this phase:
-  -Ydump-sbt-inc"""
+       The following flags affect this phase:
+         -Ydump-sbt-inc
+    """
     private val _self_ : {self} = self
     from tpd import *
     override def phaseName: String = Inlining.name
@@ -65,22 +66,25 @@ The following flags affect this phase:
 
     private class ExtractInlineDependenciesCollector(rec: DependencyRecorder) extends AbstractExtractDependenciesCollector(rec):
         override def traverse(tree: Tree)(using Context): Unit =
-            """Traverse the tree of a source file and record the dependencies and used names which
-can be retrieved using `rec`."""
+            """ Traverse the tree of a source file and record the dependencies and used names which
+                can be retrieved using `rec`.
+            """
             recordTree(tree)
             traverseChildren(tree)
     end ExtractInlineDependenciesCollector
 
     private class InliningTreeMap(collector: Option[ExtractInlineDependenciesCollector]) extends TreeMapWithTrackedStats:
         private val newTopClasses = MutableSymbolMap[mutable.ListBuffer[Tree]]()
-        """List of top level classes added by macro annotation in a package object.
-These are added to the PackageDef that owns this particular package object."""
+        """ List of top level classes added by macro annotation in a package object.
+            These are added to the PackageDef that owns this particular package object.
+        """
 
         private var transformDepth: Int := 0
-        """Depth of the recursive `transform` invocation. The post-walk that records
-inline dependencies only needs to run on the outermost call: inner calls
-produce subtrees that are already contained in the outer result, and
-walking them per-level makes the traversal O(n*d) instead of O(n)."""
+        """ Depth of the recursive `transform` invocation. The post-walk that records
+            inline dependencies only needs to run on the outermost call: inner calls
+            produce subtrees that are already contained in the outer result, and
+            walking them per-level makes the traversal O(n*d) instead of O(n).
+        """
 
         private val inlineFinder =
             new tpd.TreeTraverser:
@@ -119,7 +123,7 @@ walking them per-level makes the traversal O(n*d) instead of O(n)."""
                         case tree1: tree1
                     case _:
                         if tree.isType: tree
-                        elif Inlines.needsInlining(tree):
+                        else if Inlines.needsInlining(tree):
                             match tree:
                             case (tree: UnApply):
                                 val fun1 = Inlines.inlinedUnapplyFun(tree.fun)
@@ -135,12 +139,12 @@ walking them per-level makes the traversal O(n*d) instead of O(n)."""
 
         private def transformMemberDef(tree: MemberDef)(using Context): Tree =
             if tree.symbol.`is`(Inline): tree
-            elif tree.symbol.`is`(Param): super.transform(tree)
-            elif not tree.symbol.isPrimaryConstructor and StagingLevel.level == 0 and tree.symbol.hasMacroAnnotation:
+            else if tree.symbol.`is`(Param): super.transform(tree)
+            else if not tree.symbol.isPrimaryConstructor and StagingLevel.level == 0 and tree.symbol.hasMacroAnnotation:
                 # Fetch the companion's tree
                 val companionSym =
                     if tree.symbol.`is`(ModuleClass): tree.symbol.companionClass
-                    elif tree.symbol.`is`(ModuleVal): NoSymbol
+                    else if tree.symbol.`is`(ModuleVal): NoSymbol
                     else: tree.symbol.companionModule.moduleClass
 
                 # Expand and process MacroAnnotations

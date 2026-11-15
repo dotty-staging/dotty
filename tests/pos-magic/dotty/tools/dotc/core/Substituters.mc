@@ -7,8 +7,9 @@ import Decorators.i
 from cc.Capabilities import Capability, ResultCap
 
 object Substituters:
-    """Substitution operations on types. See the corresponding `subst` and
-`substThis` methods on class Type for an explanation."""
+    """ Substitution operations on types. See the corresponding `subst` and
+        `substThis` methods on class Type for an explanation.
+    """
     def subst[BT <: BindingType](tp: Type, `from`: BT, to: BT, theMap: SubstBindingMap[BT] | Null)(using Context): Type =
         match tp:
         case (tp: BoundType): if (tp.binder `eq` `from`): tp.copyBoundType(to.asInstanceOf[tp.BT]) else: tp
@@ -181,7 +182,7 @@ object Substituters:
         def apply(tp: Type): Type = substParams(tp, `from`, to, self)(using mapCtx)
 
     class SubstApproxMap(`from`: List[Symbol], to: List[Type])(using Context) extends ApproximatingTypeMap:
-        """An approximating substitution that can handle wildcards in the `to` list"""
+        """ An approximating substitution that can handle wildcards in the `to` list"""
         def apply(tp: Type): Type =
             match tp:
             case (tp: NamedType):

@@ -3,15 +3,16 @@
 # package analysis
 from org.objectweb.asm.tree import *
 
-private[analysis] case class MethodFingerprint private (hash: Long):
-    """Identifies the code of a method at some point, to check that it has not been changed in between two
-points. It covers the instruction list (node identities and order, opcodes and operands), the try-catch
-blocks, the local variable table, and `maxLocals` / `maxStack`; so it changes whether instructions are
-added, removed or replaced, or edited in place. Computed in one pass over the method."""
+private[analysis] case class MethodFingerprint private (hash: Long)
+"""Identifies the code of a method at some point, to check that it has not been changed in between two
+   points. It covers the instruction list (node identities and order, opcodes and operands), the try-catch
+   blocks, the local variable table, and `maxLocals` / `maxStack`; so it changes whether instructions are
+   added, removed or replaced, or edited in place. Computed in one pass over the method.
+"""
 
 private[analysis] object MethodFingerprint:
     val NoFingerprint: MethodFingerprint = new MethodFingerprint(0)
-    """Not the fingerprint of any method."""
+    """ Not the fingerprint of any method."""
 
     def apply(method: MethodNode): MethodFingerprint =
         var h := 17

@@ -20,32 +20,33 @@ import scala.compiletime.uninitialized
 
 object OrderingConstraint:
     private val optimizeReplace = True
-    """If true, use reverse dependencies in `replace` to avoid checking the bounds
-of all parameters in the constraint. This can speed things up, but there are some
-rare corner cases where reverse dependencies miss a parameter. Specifically,
-if a constraint contains a free reference to TypeParam P and afterwards the
-same P is added as a bound variable to the constraint, a backwards link would
-then become necessary at this point but is missing. This causes two CB projects
-to fail when reverse dependencies are checked (parboiled2 and perspective).
-In these rare cases `replace` could behave differently when optimized. However,
-no deviation was found in the two projects. It is not clear what the "right"
-behavior of `replace` should be in these cases. Normally, PolyTypes added
-to constraints are supposed to be fresh, so that would mean that the behavior
-with optimizeReplace = true would be correct. But the previous behavior without
-reverse dependency checking corresponds to `optimizeReplace = false`. This behavior
-makes sense if we assume that the added polytype was simply added too late, so we
-want to establish the link between newly bound variable and pre-existing reference."""
+    """ If true, use reverse dependencies in `replace` to avoid checking the bounds
+        of all parameters in the constraint. This can speed things up, but there are some
+        rare corner cases where reverse dependencies miss a parameter. Specifically,
+        if a constraint contains a free reference to TypeParam P and afterwards the
+        same P is added as a bound variable to the constraint, a backwards link would
+        then become necessary at this point but is missing. This causes two CB projects
+        to fail when reverse dependencies are checked (parboiled2 and perspective).
+        In these rare cases `replace` could behave differently when optimized. However,
+        no deviation was found in the two projects. It is not clear what the "right"
+        behavior of `replace` should be in these cases. Normally, PolyTypes added
+        to constraints are supposed to be fresh, so that would mean that the behavior
+        with optimizeReplace = true would be correct. But the previous behavior without
+        reverse dependency checking corresponds to `optimizeReplace = false`. This behavior
+        makes sense if we assume that the added polytype was simply added too late, so we
+        want to establish the link between newly bound variable and pre-existing reference.
+    """
 
     private type ArrayValuedMap[T] = SimpleIdentityMap[TypeLambda, Array[T]]
 
     private type ParamBounds = ArrayValuedMap[Type]
-    """The type of `OrderingConstraint#boundsMap`"""
+    """ The type of `OrderingConstraint#boundsMap`"""
 
     private type ParamOrdering = ArrayValuedMap[List[TypeParamRef]]
-    """The type of `OrderingConstraint#lowerMap`, `OrderingConstraint#upperMap`"""
+    """ The type of `OrderingConstraint#lowerMap`, `OrderingConstraint#upperMap`"""
 
     private trait ConstraintLens[T <: AnyRef: ClassTag]:
-        """A lens for updating a single entry array in one of the three constraint maps"""
+        """ A lens for updating a single entry array in one of the three constraint maps"""
         def entries(c: OrderingConstraint, poly: TypeLambda): Array[T] | Null
         def updateEntries(c: OrderingConstraint, poly: TypeLambda, entries: Array[T])(using Context): OrderingConstraint
         def initial: T
@@ -55,10 +56,11 @@ want to establish the link between newly bound variable and pre-existing referen
             if (es == None): initial else: es(idx)
 
         def update(prev: OrderingConstraint, current: OrderingConstraint, poly: TypeLambda, idx: Int, entry: T)(using Context): OrderingConstraint =
-            """The `current` constraint but with the entry for `param` updated to `entry`.
-`current` is used linearly. If it is different from `prev` then `current` is
-known to be dead after the call. Hence it is OK to update destructively
-parts of `current` which are not shared by `prev`."""
+            """ The `current` constraint but with the entry for `param` updated to `entry`.
+                `current` is used linearly. If it is different from `prev` then `current` is
+                known to be dead after the call. Hence it is OK to update destructively
+                parts of `current` which are not shared by `prev`.
+            """
             var es := entries(current, poly)
             # TODO: investigate why flow typing is not working on `es`
             if (es != None and (es.nn(idx) `eq` entry)): current
@@ -126,30 +128,32 @@ parts of `current` which are not shared by `prev`."""
 from OrderingConstraint import *
 
 class OrderingConstraint(private val boundsMap: ParamBounds, private val lowerMap: ParamOrdering, private val upperMap: ParamOrdering, private val hardVars: TypeVars) extends Constraint:
-    """Constraint over undetermined type parameters that keeps separate maps to
-reflect parameter orderings.
-@param boundsMap a map from TypeLambda to arrays.
-             Each array contains twice the number of entries as there a type parameters
-             in the TypeLambda. The first half of the array contains the type bounds that constrain the
-             lambda's type parameters. The second half might contain type variables that
-             track the corresponding parameters, or is left empty (filled with nulls).
-             An instantiated type parameter is represented by having its instance type in
-             the corresponding array entry. The dual use of arrays for poly params
-             and typevars is to save space and hopefully gain some speed.
+    """ Constraint over undetermined type parameters that keeps separate maps to
+        reflect parameter orderings.
+        @param boundsMap a map from TypeLambda to arrays.
+                     Each array contains twice the number of entries as there a type parameters
+                     in the TypeLambda. The first half of the array contains the type bounds that constrain the
+                     lambda's type parameters. The second half might contain type variables that
+                     track the corresponding parameters, or is left empty (filled with nulls).
+                     An instantiated type parameter is represented by having its instance type in
+                     the corresponding array entry. The dual use of arrays for poly params
+                     and typevars is to save space and hopefully gain some speed.
 
-@param lowerMap a map from TypeLambdas to arrays. Each array entry corresponds
-             to a parameter P of the type lambda; it contains all constrained parameters
-             Q that are known to be smaller than P, i.e. Q <: P.
-@param upperMap a map from TypeLambdas to arrays. Each array entry corresponds
-             to a parameter P of the type lambda; it contains all constrained parameters
-             Q that are known to be greater than P, i.e. P <: Q.
-@param hardVars a set of type variables that are marked as hard and therefore will not
-             undergo a `widenUnion` when instantiated to their lower bound."""
+        @param lowerMap a map from TypeLambdas to arrays. Each array entry corresponds
+                     to a parameter P of the type lambda; it contains all constrained parameters
+                     Q that are known to be smaller than P, i.e. Q <: P.
+        @param upperMap a map from TypeLambdas to arrays. Each array entry corresponds
+                     to a parameter P of the type lambda; it contains all constrained parameters
+                     Q that are known to be greater than P, i.e. P <: Q.
+        @param hardVars a set of type variables that are marked as hard and therefore will not
+                     undergo a `widenUnion` when instantiated to their lower bound.
+    """
     private val thisConstraint: {self} = self
     from UnificationDirection import *
     type This = OrderingConstraint
 
     private def newConstraint(boundsMap: ParamBounds = self.boundsMap, lowerMap: ParamOrdering = self.lowerMap, upperMap: ParamOrdering = self.upperMap, hardVars: TypeVars = self.hardVars)(using Context): OrderingConstraint =
+        """ A new constraint with given maps and given set of hard typevars"""
         if boundsMap.isEmpty and lowerMap.isEmpty and upperMap.isEmpty: empty
         else:
             val result = new OrderingConstraint(boundsMap, lowerMap, upperMap, hardVars)
@@ -157,18 +161,17 @@ reflect parameter orderings.
             result.coDeps := self.coDeps
             result.contraDeps := self.contraDeps
             result
-    """A new constraint with given maps and given set of hard typevars"""
 
     # ----------- Basic indices --------------------------------------------------
 
     private def paramCount(entries: Array[Type]) = entries.length >> 1
-    """The number of type parameters in the given entry array"""
+    """ The number of type parameters in the given entry array"""
 
     private def typeVar(entries: Array[Type], n: Int): Type | Null = entries(paramCount(entries) + n)
-    """The type variable corresponding to parameter numbered `n`, null if none was created"""
+    """ The type variable corresponding to parameter numbered `n`, null if none was created"""
 
     def entry(param: TypeParamRef): Type =
-        """The `boundsMap` entry corresponding to `param`"""
+        """ The `boundsMap` entry corresponding to `param`"""
         val entries = boundsMap(param.binder)
         if (entries == None): NoType else: entries(param.paramNum)
 
@@ -226,20 +229,22 @@ reflect parameter orderings.
     private type ReverseDeps = SimpleIdentityMap[TypeParamRef, SimpleIdentitySet[TypeParamRef]]
 
     private var coDeps: ReverseDeps := SimpleIdentityMap.empty
-    """A map that associates type parameters of this constraint with all other type
-parameters that refer to them in their bounds covariantly, such that, if the
-type parameter is instantiated to a larger type, the constraint would be narrowed
-(i.e. solution set changes other than simply being made larger)."""
+    """ A map that associates type parameters of this constraint with all other type
+        parameters that refer to them in their bounds covariantly, such that, if the
+        type parameter is instantiated to a larger type, the constraint would be narrowed
+        (i.e. solution set changes other than simply being made larger).
+    """
 
     private var contraDeps: ReverseDeps := SimpleIdentityMap.empty
-    """A map that associates type parameters of this constraint with all other type
-parameters that refer to them in their bounds contravariantly, such that, if the
-type parameter is instantiated to a smaller type, the constraint would be narrowed.
-(i.e. solution set changes other than simply being made smaller)."""
+    """ A map that associates type parameters of this constraint with all other type
+        parameters that refer to them in their bounds contravariantly, such that, if the
+        type parameter is instantiated to a smaller type, the constraint would be narrowed.
+        (i.e. solution set changes other than simply being made smaller).
+    """
 
     extension (deps: ReverseDeps):
         def at(param: TypeParamRef): SimpleIdentitySet[TypeParamRef] =
-            """Null-safe indexing"""
+            """ Null-safe indexing"""
             val result = deps(param)
             if None == result: SimpleIdentitySet.empty else: result  # swapped operand order important since `==` is overloaded in `SimpleIdentitySet`
 
@@ -259,25 +264,26 @@ type parameter is instantiated to a smaller type, the constraint would be narrow
         if co: test(coDeps, upperLens) else: test(contraDeps, lowerLens)
 
     private trait ConstraintAwareTraversal[T] extends TypeAccumulator[T]:
-        """Modify traversals in two respects:
-- when encountering an application C[Ts], where C is a type variable or parameter
-  that has an instantiation in this constraint, assume the type parameters of
-  the instantiation instead of the type parameters of C when traversing the
-  arguments Ts. That can make a difference for the variance in which an argument
-  is traversed. Example constraint:
+        """ Modify traversals in two respects:
+             - when encountering an application C[Ts], where C is a type variable or parameter
+               that has an instantiation in this constraint, assume the type parameters of
+               the instantiation instead of the type parameters of C when traversing the
+               arguments Ts. That can make a difference for the variance in which an argument
+               is traversed. Example constraint:
 
-      constrained types: C[X], A
-      A >: C[B]
-      C := Option
+                   constrained types: C[X], A
+                   A >: C[B]
+                   C := Option
 
-  Here, B is traversed with variance +1 instead of 0. Test case: pos/t3152.scala
+               Here, B is traversed with variance +1 instead of 0. Test case: pos/t3152.scala
 
-- When typing a prefx, don't avoid negative variances. This matters only for the
-  corner case where a parameter is instantiated to Nothing (see comment in
-  TypeAccumulator#applyToPrefix). When determining instantiation directions in
-  interpolations (which is what dependency variances are for), it can be ignored."""
+             - When typing a prefx, don't avoid negative variances. This matters only for the
+               corner case where a parameter is instantiated to Nothing (see comment in
+               TypeAccumulator#applyToPrefix). When determining instantiation directions in
+               interpolations (which is what dependency variances are for), it can be ignored.
+        """
         #[protected]# def hasBounds(param: TypeParamRef): Boolean = entry(param).isInstanceOf[TypeBounds]
-        """Does `param` have bounds in the current constraint?"""
+        """ Does `param` have bounds in the current constraint?"""
 
         override def tyconTypeParams(tp: AppliedType)(using Context): List[ParamInfo] =
             def tparams(tycon: Type): List[ParamInfo] =
@@ -294,9 +300,10 @@ type parameter is instantiated to a smaller type, the constraint would be narrow
     end ConstraintAwareTraversal
 
     private class Adjuster(srcParam: TypeParamRef, ignoreBinding: TypeParamRef | Null)(using Context) extends TypeTraverser, ConstraintAwareTraversal[Unit]:
-        """A type traverser that adjust dependencies originating from a given type
-@param ignoreBinding  if not null, a parameter that is assumed to be still uninstantiated.
-                      This is necessary to handle replacements."""
+        """ A type traverser that adjust dependencies originating from a given type
+            @param ignoreBinding  if not null, a parameter that is assumed to be still uninstantiated.
+                                  This is necessary to handle replacements.
+        """
         var add: Boolean := compiletime.uninitialized
         val seen = mutable.Set.empty[LazyRef]
 
@@ -324,20 +331,29 @@ type parameter is instantiated to a smaller type, the constraint would be narrow
     end Adjuster
 
     def adjustDeps(entry: Type | Null, prevEntry: Type | Null, srcParam: TypeParamRef, ignoreBinding: TypeParamRef | Null = None)(using Context): {self} =
-        """Adjust dependencies to account for the delta of previous entry `prevEntry`
-and the new bound `entry` for the type parameter `srcParam`."""
+        """ Adjust dependencies to account for the delta of previous entry `prevEntry`
+            and the new bound `entry` for the type parameter `srcParam`.
+        """
         val adjuster = new Adjuster(srcParam, ignoreBinding)
 
         def adjustReferenced(bound: Type, isLower: Boolean, add: Boolean) =
-            """Adjust reverse dependencies of all type parameters referenced by `bound`
-@param  isLower `bound` is a lower bound
-@param  add     if true, add referenced variables to dependencies, otherwise drop them."""
+            """ Adjust reverse dependencies of all type parameters referenced by `bound`
+                @param  isLower `bound` is a lower bound
+                @param  add     if true, add referenced variables to dependencies, otherwise drop them.
+            """
             adjuster.variance := if isLower: 1 else: -1
             adjuster.add := add
             adjuster.seen.clear()
             adjuster.traverse(bound)
 
         def adjustDelta(bound: Type, prevBound: Type, isLower: Boolean, baseCase: => Boolean): Boolean =
+            """ Use an optimized strategy to adjust dependencies to account for the delta
+                of previous bound `prevBound` and new bound `bound`: If `prevBound` is some
+                and/or prefix of `bound`, and `baseCase` is true, just add the new parts of `bound`.
+                @param  isLower `bound` and `prevBound` are lower bounds
+                @return true iff the delta strategy succeeded, false if it failed in which case
+                        the constraint is left unchanged.
+            """
             if bound `eq` prevBound: baseCase
             else:
                 match bound:
@@ -346,16 +362,11 @@ and the new bound `entry` for the type parameter `srcParam`."""
                         adjustReferenced(bound.tp2, isLower, add = True)
                         True
                 case _: False
-        """Use an optimized strategy to adjust dependencies to account for the delta
-of previous bound `prevBound` and new bound `bound`: If `prevBound` is some
-and/or prefix of `bound`, and `baseCase` is true, just add the new parts of `bound`.
-@param  isLower `bound` and `prevBound` are lower bounds
-@return true iff the delta strategy succeeded, false if it failed in which case
-        the constraint is left unchanged."""
 
         def adjustBounds(bounds: TypeBounds, add: Boolean) =
-            """Add or remove dependencies referenced in `bounds`.
-@param add   if true, dependencies are added, otherwise they are removed"""
+            """ Add or remove dependencies referenced in `bounds`.
+                @param add   if true, dependencies are added, otherwise they are removed
+            """
             adjustReferenced(bounds.lo, isLower = True, add)
             adjustReferenced(bounds.hi, isLower = False, add)
 
@@ -376,21 +387,22 @@ and/or prefix of `bound`, and `baseCase` is true, just add the new parts of `bou
     end adjustDeps
 
     def adjustDeps(poly: TypeLambda, entries: Array[Type], add: Boolean)(using Context): {self} =
-        """Adjust dependencies to account for adding or dropping all `entries` associated
-with `poly`.
-@param add   if true, entries is added, otherwise it is dropped"""
+        """ Adjust dependencies to account for adding or dropping all `entries` associated
+            with `poly`.
+            @param add   if true, entries is added, otherwise it is dropped
+        """
         for n in 0 `until` paramCount(entries):
             if add: adjustDeps(entries(n), NoType, poly.paramRefs(n))
             else: adjustDeps(NoType, entries(n), poly.paramRefs(n))
         self
 
     def dropDeps(param: TypeParamRef)(using Context): Unit =
-        """Remove all reverse dependencies of `param`"""
+        """ Remove all reverse dependencies of `param`"""
         coDeps := coDeps.remove(param)
         contraDeps := contraDeps.remove(param)
 
     def depsToString(using Context): String =
-        """A string representing the two dependency maps"""
+        """ A string representing the two dependency maps"""
         def depsStr(deps: ReverseDeps): String =
             def depStr(param: TypeParamRef) = i"{param} --> {deps.at(param).toList}%, %"
             if deps.isEmpty: "" else: i"\n     {deps.toList.map((k, v) => depStr(k))}%\n     %"
@@ -400,6 +412,34 @@ with `poly`.
     # ---------- Adding TypeLambdas --------------------------------------------------
 
     private def stripParams(tp: Type, todos: mutable.ListBuffer[(OrderingConstraint, TypeParamRef) => OrderingConstraint], isUpper: Boolean)(using Context): Type =
+        """ The bound type `tp` without constrained parameters which are clearly
+            dependent. A parameter in an upper bound is clearly dependent if it appears
+            in a hole of a context H given by:
+
+                H = []
+                    H & T
+                    T & H
+
+            (the idea is that a parameter P in a H context is guaranteed to be a supertype of the
+             bounded parameter.)
+            Analogously, a parameter in a lower bound is clearly dependent if it appears
+            in a hole of a context H given by:
+
+                L = []
+                    L | T
+                    T | L
+
+            "Clearly dependent" is not synonymous with "dependent" in the sense
+            it is defined in `dependentParams`. Dependent parameters are handled
+            in `updateEntry`. The idea of stripping off clearly dependent parameters
+            and to handle them separately is for efficiency, so that type expressions
+            used as bounds become smaller.
+
+            TODO: try to do without stripping? It would mean it is more efficient
+            to pull out full bounds from a constraint.
+
+            @param isUpper   If true, `bound` is an upper bound, else a lower bound.
+        """
         match tp:
         case (param: TypeParamRef) if contains(param):
             todos += (if isUpper: order(_, _, param) else: order(_, param, _))
@@ -417,33 +457,6 @@ with `poly`.
             val tp2 = stripParams(tp.tp2, todos, isUpper)
             if (tp1.exists): if (tp2.exists): tp.derivedOrType(tp1, tp2) else: tp1 else: tp2
         case _: tp
-    """The bound type `tp` without constrained parameters which are clearly
-dependent. A parameter in an upper bound is clearly dependent if it appears
-in a hole of a context H given by:
-
-    H = []
-        H & T
-        T & H
-
-(the idea is that a parameter P in a H context is guaranteed to be a supertype of the
- bounded parameter.)
-Analogously, a parameter in a lower bound is clearly dependent if it appears
-in a hole of a context H given by:
-
-    L = []
-        L | T
-        T | L
-
-"Clearly dependent" is not synonymous with "dependent" in the sense
-it is defined in `dependentParams`. Dependent parameters are handled
-in `updateEntry`. The idea of stripping off clearly dependent parameters
-and to handle them separately is for efficiency, so that type expressions
-used as bounds become smaller.
-
-TODO: try to do without stripping? It would mean it is more efficient
-to pull out full bounds from a constraint.
-
-@param isUpper   If true, `bound` is an upper bound, else a lower bound."""
 
     def add(poly: TypeLambda, tvars: List[TypeVar])(using Context): This =
         assert(not contains(poly))
@@ -454,9 +467,10 @@ to pull out full bounds from a constraint.
         newConstraint(boundsMap = self.boundsMap.updated(poly, entries1)).init(poly)
 
     private def init(poly: TypeLambda)(using Context): This =
-        """Split dependent parameters off the bounds for parameters in `poly`.
-Update all bounds to be normalized and update ordering to account for
-dependent parameters."""
+        """ Split dependent parameters off the bounds for parameters in `poly`.
+            Update all bounds to be normalized and update ordering to account for
+            dependent parameters.
+        """
         var current := self
         val todos = new mutable.ListBuffer[(OrderingConstraint, TypeParamRef) => OrderingConstraint]
         var i := 0
@@ -515,6 +529,9 @@ dependent parameters."""
         )
 
     def order(current: This, param1: TypeParamRef, param2: TypeParamRef, direction: UnificationDirection = NoUnification)(using Context): This =
+        """ Add the fact `param1 <: param2` to the constraint `current` and propagate
+            `<:<` relationships between parameters ("edges") but not bounds.
+        """
         # /!\ Careful here: we're adding constraints on `current`, not `this`, so
         # think twice when using an instance method! We only need to pass `this` as
         # the `prev` argument in methods on `ConstraintLens`.
@@ -549,11 +566,14 @@ dependent parameters."""
             val current1 = newLower.foldLeft(current)(upperLens.map(self, _, _, newUpper ::: _))
             val current2 = newUpper.foldLeft(current1)(lowerLens.map(self, _, _, newLower ::: _))
             current2
-    """Add the fact `param1 <: param2` to the constraint `current` and propagate
-`<:<` relationships between parameters ("edges") but not bounds."""
     end order
 
     private def dependentParams(tp: Type, isUpper: Boolean)(using Context): List[TypeParamRef] =
+        """ The list of parameters P such that, for a fresh type parameter Q:
+
+              Q <: tp  implies  Q <: P      and isUpper = true, or
+              tp <: Q  implies  P <: Q      and isUpper = false
+        """
         match tp:
         case (param: TypeParamRef) if contains(param):
             param :: (if (isUpper): upper(param) else: lower(param))
@@ -563,10 +583,6 @@ dependent parameters."""
             dependentParams(tp.tp1, isUpper).intersect(dependentParams(tp.tp2, isUpper))
         case EtaExpansion(tycon): dependentParams(tycon, isUpper)
         case _: Nil
-    """The list of parameters P such that, for a fresh type parameter Q:
-
-Q <: tp  implies  Q <: P      and isUpper = true, or
-tp <: Q  implies  P <: Q      and isUpper = false"""
 
     private def updateEntry(current: This, param: TypeParamRef, newEntry: Type)(using Context): This =
         if Config.checkNoWildcardsInConstraint: assert(not newEntry.containsWildcardTypes)
@@ -591,9 +607,10 @@ tp <: Q  implies  P <: Q      and isUpper = false"""
     # ---------- Replacements and Removals -------------------------------------
 
     def replace(param: TypeParamRef, tp: Type)(using Context): OrderingConstraint =
-        """A new constraint which is derived from this constraint by removing
-the type parameter `param` from the domain and replacing all top-level occurrences
-of the parameter elsewhere in the constraint by type `tp`."""
+        """ A new constraint which is derived from this constraint by removing
+            the type parameter `param` from the domain and replacing all top-level occurrences
+            of the parameter elsewhere in the constraint by type `tp`.
+        """
         val replacement = tp.dealiasKeepAnnots.stripTypeVar
         if param == replacement: self.checkWellFormed()
         else:
@@ -793,6 +810,7 @@ of the parameter elsewhere in the constraint by type `tp`."""
     private var myUninstVars: mutable.ArrayBuffer[TypeVar] | Null := None
 
     def uninstVars: collection.Seq[TypeVar] =
+        """ The uninstantiated typevars of this constraint"""
         match myUninstVars:
         case (uv: mutable.ArrayBuffer[TypeVar]) if not uv.exists(_.isPermanentlyInstantiated): uv
         case _:
@@ -804,22 +822,25 @@ of the parameter elsewhere in the constraint by type `tp`."""
                     case (tv: TypeVar) if not tv.isPermanentlyInstantiated and isBounds(entries(i)): res += tv
                     case _: ()
             res
-    """The uninstantiated typevars of this constraint"""
 
     # ---------- Checking -----------------------------------------------
 
     def checkWellFormed()(using Context): {self} =
         def checkBackward(deps: ReverseDeps, depsName: String, v: Int)(using Context): Unit =
+            """ Check that each dependency A -> B in coDeps and contraDeps corresponds to
+                a reference to A at the right variance in the entry of B.
+            """
             deps.foreachBinding: (param, params) =>
                 for srcParam in params:
                     assert(
                         contains(srcParam) and occursAtVariance(param, v, `in` = entry(srcParam)),
                         i"wrong {depsName} backwards reference {param} -> {srcParam} in {thisConstraint}",
                     )
-        """Check that each dependency A -> B in coDeps and contraDeps corresponds to
-a reference to A at the right variance in the entry of B."""
 
         def checkForward(srcParam: TypeParamRef)(using Context) =
+            """ A type traverser that checks that all references bound in the constraint
+                are accounted for in coDeps and/or contraDeps.
+            """
             {{new TypeTraverser with ConstraintAwareTraversal[Unit]:
               val seen = mutable.Set.empty[LazyRef]
               def traverse(t: Type): Unit = t match
@@ -838,11 +859,9 @@ a reference to A at the right variance in the entry of B."""
                     seen += tp
                     traverse(tp.ref)
                 case _ => traverseChildren(t)}}
-        """A type traverser that checks that all references bound in the constraint
-are accounted for in coDeps and/or contraDeps."""
 
         def occursAtVariance(param: TypeParamRef, v: Int, `in`: Type)(using Context): Boolean =
-            """Does `param` occur at variance `v` or else at variance 0 in entry `in`?"""
+            """ Does `param` occur at variance `v` or else at variance 0 in entry `in`?"""
             val test =
                 {{new TypeAccumulator[Boolean] with ConstraintAwareTraversal[Boolean]:
                 def apply(x: Boolean, t: Type): Boolean =
@@ -905,7 +924,7 @@ are accounted for in coDeps and/or contraDeps."""
         val constrainedText = " constrained types = " + domainLambdas.mkString("\n")
 
         val boundsText =
-            "\n bounds = " + locally:
+            "\n bounds = " + local:
                 val assocs =
                     [s"{param.binder.paramNames(param.paramNum)}: {entryText(entry(param))}" for param in domainParams]
 

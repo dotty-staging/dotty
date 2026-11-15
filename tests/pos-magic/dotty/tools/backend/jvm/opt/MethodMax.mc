@@ -14,10 +14,26 @@ object MethodMax:
         method.maxStack
 
     private def computeMaxLocalsMaxStack(method: MethodNode): Unit =
+        """In order to run an Analyzer, the maxLocals / maxStack fields need to be available. The ASM
+           framework only computes these values during bytecode generation.
+
+           NOTE 1: as explained in the `analysis` package object, the maxStack value used by the Analyzer
+           may be smaller than the correct maxStack value in the classfile (Analyzers only use a single
+           slot for long / double values). The maxStack computed here are correct for running an analyzer,
+           but not for writing in the classfile. We let the ClassWriter recompute max's.
+
+           NOTE 2: the maxStack value computed here may be larger than the smallest correct value
+           that would allow running an analyzer, see `InstructionStackEffect.forAsmAnalysis` and
+           `InstructionStackEffect.maxStackGrowth`.
+
+           NOTE 3: the implementation doesn't look at instructions that cannot be reached, it computes
+           the max local / stack size in the reachable code. These max's work just fine for running an
+           Analyzer: its implementation also skips over unreachable code in the same way.
+        """
         if (BCodeUtils.isAbstractMethod(method) or BCodeUtils.isNativeMethod(method)):
             method.maxLocals := 0
             method.maxStack := 0
-        elif (not isMaxsComputed(method)):
+        else if (not isMaxsComputed(method)):
             val size = method.instructions.size
             var maxLocals := BCodeUtils.parametersSize(method)
             var maxStack := 0
@@ -115,35 +131,21 @@ object MethodMax:
             method.maxLocals := maxLocals
             method.maxStack := maxStack
             setMaxsComputed(method)
-    """In order to run an Analyzer, the maxLocals / maxStack fields need to be available. The ASM
-framework only computes these values during bytecode generation.
-
-NOTE 1: as explained in the `analysis` package object, the maxStack value used by the Analyzer
-may be smaller than the correct maxStack value in the classfile (Analyzers only use a single
-slot for long / double values). The maxStack computed here are correct for running an analyzer,
-but not for writing in the classfile. We let the ClassWriter recompute max's.
-
-NOTE 2: the maxStack value computed here may be larger than the smallest correct value
-that would allow running an analyzer, see `InstructionStackEffect.forAsmAnalysis` and
-`InstructionStackEffect.maxStackGrowth`.
-
-NOTE 3: the implementation doesn't look at instructions that cannot be reached, it computes
-the max local / stack size in the reachable code. These max's work just fine for running an
-Analyzer: its implementation also skips over unreachable code in the same way."""
 
     private val ACC_MAXS_COMPUTED = 0x1000000
     """A pseudo-flag, added MethodNodes whose maxLocals / maxStack are computed. This allows invoking
-`computeMaxLocalsMaxStack` whenever running an analyzer but performing the actual computation
-only when necessary.
+       `computeMaxLocalsMaxStack` whenever running an analyzer but performing the actual computation
+       only when necessary.
 
-The largest JVM flag (as of JDK 8) is ACC_MANDATED (0x8000), however the asm framework uses
-the same trick and defines some pseudo flags
-  - ACC_DEPRECATED = 0x20000
-  - ACC_SYNTHETIC_ATTRIBUTE = 0x40000
-  - ACC_CONSTRUCTOR = 0x80000
+       The largest JVM flag (as of JDK 8) is ACC_MANDATED (0x8000), however the asm framework uses
+       the same trick and defines some pseudo flags
+         - ACC_DEPRECATED = 0x20000
+         - ACC_SYNTHETIC_ATTRIBUTE = 0x40000
+         - ACC_CONSTRUCTOR = 0x80000
 
-I haven't seen the value picked here in use anywhere. We make sure to remove the flag when
-it's no longer needed."""
+       I haven't seen the value picked here in use anywhere. We make sure to remove the flag when
+       it's no longer needed.
+    """
 
     private def isMaxsComputed(method: MethodNode): Boolean = (method.access & ACC_MAXS_COMPUTED) != 0
     private def setMaxsComputed(method: MethodNode): Unit = method.access |= ACC_MAXS_COMPUTED

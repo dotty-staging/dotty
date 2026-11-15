@@ -9,9 +9,10 @@ from java.io import InputStream, OutputStream
 class VirtualDirectory private[io] (val name: String, maybeContainer: Option[VirtualDirectory] = `None`) extends AbstractFile:
     """An in-memory directory.
 
-@author Lex Spoon
+       @author Lex Spoon
 
-''Note:  This library is considered experimental and should not be used unless you know what you are doing.''"""
+       ''Note:  This library is considered experimental and should not be used unless you know what you are doing.''
+    """
     override def path: String =
         match maybeContainer:
         case `None`: name
@@ -33,13 +34,13 @@ class VirtualDirectory private[io] (val name: String, maybeContainer: Option[Vir
         (files `get` name `filter` (_.isDirectory == directory)).orNull
 
     override def fileNamed(name: String): AbstractFile =
-        Option(lookupName(name, directory = False)) `getOrElse` locally:
+        Option(lookupName(name, directory = False)) `getOrElse` local:
             val newFile = new VirtualFile(s"{path}/{name}", Array.emptyByteArray)
             files(name) := newFile
             newFile
 
     override def subdirectoryNamed(name: String): AbstractFile =
-        Option(lookupName(name, directory = True)) `getOrElse` locally:
+        Option(lookupName(name, directory = True)) `getOrElse` local:
             val dir = new VirtualDirectory(name, Some(self))
             files(name) := dir
             dir

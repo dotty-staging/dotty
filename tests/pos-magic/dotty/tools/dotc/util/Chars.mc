@@ -6,7 +6,7 @@ from Character import isISOControl as isControl, isJavaIdentifierPart, isUnicode
 import java.lang.StringBuilder
 
 object Chars:
-    """Contains constants and classifier methods for characters"""
+    """ Contains constants and classifier methods for characters"""
     inline val LF = "\n"
     inline val FF = "\f"
     inline val CR = "\r"
@@ -14,21 +14,22 @@ object Chars:
     type CodePoint = Int
 
     def digit2int(ch: Char, base: Int): Int =
-        """Convert a character digit to an Int according to given base,
--1 if no success"""
+        """ Convert a character digit to an Int according to given base,
+            -1 if no success
+        """
         val num =
             if (ch <= "9"): ch - "0"
-            elif ("a" <= ch and ch <= "z"): ch - "a" + 10
-            elif ("A" <= ch and ch <= "Z"): ch - "A" + 10
+            else if ("a" <= ch and ch <= "z"): ch - "a" + 10
+            else if ("A" <= ch and ch <= "Z"): ch - "A" + 10
             else: -1
 
         if (0 <= num and num < base): num else: -1
 
     private val char2uescapeArray = Array[Char]("\\", "u", 0, 0, 0, 0)
-    "Buffer for creating '\\ u XXXX' strings."
+    " Buffer for creating '\\ u XXXX' strings."
 
     def char2uescape(c: Char): String =
-        """Convert a character to a backslash-u escape"""
+        """ Convert a character to a backslash-u escape"""
         inline def hexChar(ch: Int): Char = ((if (ch < 10): "0" else: "A" - 10) + ch).toChar
         char2uescapeArray(2) := hexChar((c >> 12))
         char2uescapeArray(3) := hexChar((c >> 8) % 16)
@@ -37,31 +38,31 @@ object Chars:
         new String(char2uescapeArray)
 
     def isLineBreakChar(c: Char): Boolean =
+        """ Is character a line break?"""
         match (c: @switch):
         case LF | FF | CR | SU: True
         case _: False
-    """Is character a line break?"""
 
     inline def isWhitespace(c: Char): Boolean = c == " " or c == "\t" or c == CR
-    """Is character a whitespace character (but not a new line)?"""
+    """ Is character a whitespace character (but not a new line)?"""
 
     def isVarPart(c: Char): Boolean =
         "0" <= c and c <= "9" or "A" <= c and c <= "Z" or "a" <= c and c <= "z"
-    "Can character form part of a doc comment variable \\$xxx?"
+    " Can character form part of a doc comment variable \\$xxx?"
 
     def isIdentifierStart(c: Char): Boolean = (c == "_") or (c == "$") or isUnicodeIdentifierStart(c)
-    """Can character start an alphanumeric Scala identifier?"""
+    """ Can character start an alphanumeric Scala identifier?"""
 
     def isIdentifierStart(c: CodePoint): Boolean =
         (c == "_") or (c == "$") or isUnicodeIdentifierStart(c)
 
     def isIdentifierPart(c: Char): Boolean = (c == "$") or isUnicodeIdentifierPart(c)
-    """Can character form part of an alphanumeric Scala identifier?"""
+    """ Can character form part of an alphanumeric Scala identifier?"""
 
     def isIdentifierPart(c: CodePoint) = (c == "$") or isUnicodeIdentifierPart(c)
 
     def isSpecial(c: Char): Boolean =
-        """Is character a math or other symbol in Unicode?"""
+        """ Is character a math or other symbol in Unicode?"""
         val chtp = Character.getType(c)
         chtp == MATH_SYMBOL.toInt or chtp == OTHER_SYMBOL.toInt
 
@@ -85,11 +86,11 @@ object Chars:
         case _: c == "$" or c == "_"
 
     def isOperatorPart(c: Char): Boolean =
+        """ Can character form part of a Scala operator name?"""
         match (c: @switch):
         case "~" | "!" | "@" | "#" | "%" | "^" | "*" | "+" | "-" | "<" | ">" | "?" | ":" | "=" | "&" | "|" | "/" | "\\":
             True
         case c: isSpecial(c)
-    """Can character form part of a Scala operator name?"""
 
     def isOperatorPart(c: CodePoint): Boolean =
         match (c: @switch):
@@ -98,7 +99,7 @@ object Chars:
         case c: isSpecial(c)
 
     def willBeEncoded(c: Char): Boolean = not isJavaIdentifierPart(c)
-    """Would the character be encoded by `NameTransformer.encode`?"""
+    """ Would the character be encoded by `NameTransformer.encode`?"""
 
     private inline def requiresFormat(c: Char): Boolean =
         match (c: @switch):

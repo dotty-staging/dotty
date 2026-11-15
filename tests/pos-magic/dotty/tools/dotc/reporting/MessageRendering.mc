@@ -18,20 +18,23 @@ trait MessageRendering:
     from Offsets import *
 
     private inline val maxRenderedLinesAfterPoint = 3
-    """The maximal number of lines of code that are shown in a message after the
-`^` and error message."""
+    """ The maximal number of lines of code that are shown in a message after the
+        `^` and error message.
+    """
 
     def stripColor(str: String): String = str.replaceAll("\u001b\\[.*?m", "")
-    """Remove ANSI coloring from `str`, useful for getting real length of
-strings
+    """ Remove ANSI coloring from `str`, useful for getting real length of
+       strings
 
-@return string stripped of ANSI escape codes"""
+       @return string stripped of ANSI escape codes
+    """
 
     private def sourceLines(pos: SourcePosition)(using Context, Level, Offset): (List[String], List[String], Int) =
-        """Get the sourcelines before and after the position, as well as the offset
-for rendering line numbers
+        """ Get the sourcelines before and after the position, as well as the offset
+           for rendering line numbers
 
-@return (lines before error, lines after error, line numbers offset)"""
+           @return (lines before error, lines after error, line numbers offset)
+        """
         assert(pos.exists and pos.source.file != None and pos.source.file.exists)
         var maxLen := Int.MinValue
 
@@ -74,21 +77,23 @@ for rendering line numbers
         (before.zip(lines).map(render), compress(after.zip(lines.drop(before.length))).map(render), maxLen)
 
     private def boxTitle(title: String)(using Context, Level, Offset): String =
-        """Generate box containing the report title
+        """ Generate box containing the report title
 
-```
--- Error: source.scala ---------------------
-```"""
+            ```
+            -- Error: source.scala ---------------------
+            ```
+        """
         val pageWidth = ctx.settings.pageWidth.value
         val line = "-" * (pageWidth - title.length - 4)
         hl(s"-- {title} {line}")
 
     private def positionMarker(pos: SourcePosition)(using Context, Level, Offset): String =
-        """The position markers aligned under the error
+        """ The position markers aligned under the error
 
-```
-  |         ^^^^^
-```"""
+            ```
+              |         ^^^^^
+            ```
+        """
         val padding = pos.startColumnPadding
 
         val carets =
@@ -97,24 +102,26 @@ for rendering line numbers
         hl(s"{offsetBox}{padding}{carets}")
 
     private def offsetBox(using Context, Level, Offset): String =
-        """The horizontal line with the given offset
+        """ The horizontal line with the given offset
 
-```
-  |
-```"""
+            ```
+              |
+            ```
+        """
         val prefix = " " * (offset - 1)
         hl(s"{prefix}|")
 
     private def newBox(soft: Boolean = False)(using Context, Level, Offset): String =
-        """The end of a box section
+        """ The end of a box section
 
-```
-  |---------------
-```
-Or if there `soft` is true,
-```
-  |- - - - - - - -
-```"""
+            ```
+              |---------------
+            ```
+            Or if there `soft` is true,
+            ```
+              |- - - - - - - -
+            ```
+        """
         val pageWidth = ctx.settings.pageWidth.value
         val prefix = " " * (offset - 1)
         val lineWidth = (pageWidth - offset)
@@ -122,20 +129,22 @@ Or if there `soft` is true,
         hl(s"{prefix}|{line}")
 
     private def endBox(using Context, Level, Offset): String =
-        """The end of a box section
+        """ The end of a box section
 
-```
-   ----------------
-```"""
+            ```
+               ----------------
+            ```
+        """
         val pageWidth = ctx.settings.pageWidth.value
         val prefix = " " * (offset - 1)
         val line = "-" * (pageWidth - offset)
         hl(s"{prefix} {line}")
 
     private def errorMsg(pos: SourcePosition, msg: String, addLine: Boolean)(using Context, Level, Offset): String =
-        """The error message (`msg`) aligned under `pos`
+        """ The error message (`msg`) aligned under `pos`
 
-@return aligned error message"""
+           @return aligned error message
+        """
         val padding =
             msg.linesIterator.foldLeft(pos.startColumnPadding): (pad, line) =>
                 val lineLength = stripColor(line).length
@@ -151,14 +160,15 @@ Or if there `soft` is true,
     #[protected]# def renderPath(path: String): String = path
 
     #[protected]# def posFileStr(pos: SourcePosition): String =
-        """The source file path, line and column numbers from the given SourcePosition"""
+        """ The source file path, line and column numbers from the given SourcePosition"""
         val path = renderPath(pos.source.path)
         if pos.exists: s"{path}:{pos.line + 1}:{pos.column}" else: path
 
     private def posStr(pos: SourcePosition, message: Message, diagnosticString: String)(using Context, Level, Offset): String =
-        """The separator between errors containing the source file and error type
+        """ The separator between errors containing the source file and error type
 
-@return separator containing error location and kind"""
+           @return separator containing error location and kind
+        """
         assert(
             message.errorId.isActive,
             "|Attempting to use an ErrorMessageID that is marked as inactive.\n         |The ID either needs to be marked as active or you need to use another.".stripMargin,
@@ -184,7 +194,7 @@ Or if there `soft` is true,
     end posStr
 
     def explanation(m: Message)(using Context): String =
-        """Explanation rendered under "Explanation" header"""
+        """ Explanation rendered under "Explanation" header"""
         val sb =
             new StringBuilder(s"|\n          |{Blue("Explanation").show}\n          |{Blue("===========").show}".stripMargin)
 
@@ -218,23 +228,24 @@ Or if there `soft` is true,
         if origin.nonEmpty: addHelp("origin=")(origin)
 
     def messageAndPos(dia: Diagnostic)(using Context): String =
-        """The whole message rendered from `dia.msg`.
+        """ The whole message rendered from `dia.msg`.
 
-For a position in an inline expansion, choose `pos1`
-which is the most specific position in the call written
-by the user. For a diagnostic at EOF, where the last char
-of source text is a newline, adjust the position to render
-before the newline, at the end of the last line of text.
+            For a position in an inline expansion, choose `pos1`
+            which is the most specific position in the call written
+            by the user. For a diagnostic at EOF, where the last char
+            of source text is a newline, adjust the position to render
+            before the newline, at the end of the last line of text.
 
-The rendering begins with a label and position (`posString`).
-Then `sourceLines` with embedded caret `positionMarker`
-and rendered message.
+            The rendering begins with a label and position (`posString`).
+            Then `sourceLines` with embedded caret `positionMarker`
+            and rendered message.
 
-Then an `Inline stack trace` showing context for inlined code.
-Inlined positions are taken which don't contain `pos1`.
-(That should probably be positions not contained by outermost.)
-Note that position equality includes `outer` position;
-usually we intend to test `contains` or `coincidesWith`."""
+            Then an `Inline stack trace` showing context for inlined code.
+            Inlined positions are taken which don't contain `pos1`.
+            (That should probably be positions not contained by outermost.)
+            Note that position equality includes `outer` position;
+            usually we intend to test `contains` or `coincidesWith`.
+        """
         # adjust a pos at EOF if preceded by newline
         def adjust(pos: SourcePosition): SourcePosition =
             if pos.span.isSynthetic and pos.span.isZeroExtent and pos.span.exists and pos.span.start == pos.source.length and pos.span.start > 0 and pos.source(pos.span.start - 1) == "\n":
@@ -280,7 +291,7 @@ usually we intend to test `contains` or `coincidesWith`."""
             dia.msg.explanation.split({{raw"\R"}}).foreach: line =>
                 sb.append(EOL).append(offsetBox).append(if line.isEmpty: "" else: " ").append(line)
             sb.append(EOL).append(endBox)
-        elif dia.msg.canExplain:
+        else if dia.msg.canExplain:
             sb.append(EOL).append(offsetBox)
             sb.append(EOL).append(offsetBox).append:
                 " longer explanation available when compiling with `-explain`"
@@ -313,14 +324,15 @@ private object Highlight:
         def apply(level: Int): Level = level
 
 private object Offsets:
-    """Size of the left offset added by the box
+    """ Size of the left offset added by the box
 
-```
--- Error: ... ------------
-4 |  foo
-  |  ^^^
-^^^ // size of this offset
-```"""
+        ```
+        -- Error: ... ------------
+        4 |  foo
+          |  ^^^
+        ^^^ // size of this offset
+        ```
+    """
     opaque type Offset = Int
     def offset(using o: Offset): Int = o
 

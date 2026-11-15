@@ -51,10 +51,10 @@ object Constants:
             case ClazzTag: defn.ClassType(typeValue)
 
         override def equals(other: Any): Boolean =
+            """ We need the equals method to take account of tags as well as values."""
             match other:
             case (that: Constant): self.tag == that.tag and equalHashValue == that.equalHashValue
             case _: False
-        """We need the equals method to take account of tags as well as values."""
 
         def isNaN: Boolean =
             match value:
@@ -144,7 +144,7 @@ object Constants:
             case _: raise new Error("value " + value + " is not a Double")
 
         def convertTo(pt: Type)(using Context): Constant | Null =
-            """Convert constant value to conform to given type."""
+            """ Convert constant value to conform to given type."""
             def classBound(pt: Type): Type =
                 match pt.dealias.stripTypeVar.stripNull():
                 case (tref: TypeRef) if not tref.symbol.isClass and tref.info.exists:
@@ -162,13 +162,13 @@ object Constants:
             case _:
                 val target = classBound(pt).typeSymbol
                 if (target == tpe.typeSymbol): self
-                elif ((target == defn.ByteClass) and isByteRange): Constant(byteValue)
-                elif (target == defn.ShortClass and isShortRange): Constant(shortValue)
-                elif (target == defn.CharClass and isCharRange): Constant(charValue)
-                elif (target == defn.IntClass and isIntRange): Constant(intValue)
-                elif (target == defn.LongClass and isLongRange): Constant(longValue)
-                elif (target == defn.FloatClass and isFloatRange): Constant(floatValue)
-                elif (target == defn.DoubleClass and isNumeric): Constant(doubleValue)
+                else if ((target == defn.ByteClass) and isByteRange): Constant(byteValue)
+                else if (target == defn.ShortClass and isShortRange): Constant(shortValue)
+                else if (target == defn.CharClass and isCharRange): Constant(charValue)
+                else if (target == defn.IntClass and isIntRange): Constant(intValue)
+                else if (target == defn.LongClass and isLongRange): Constant(longValue)
+                else if (target == defn.FloatClass and isFloatRange): Constant(floatValue)
+                else if (target == defn.DoubleClass and isNumeric): Constant(doubleValue)
                 else: None
 
         def stringValue: String = value.toString
@@ -176,18 +176,19 @@ object Constants:
         def typeValue: Type = value.asInstanceOf[Type]
 
         private def equalHashValue: Any =
+            """Consider two `NaN`s to be identical, despite non-equality
+               Consider -0d to be distinct from 0d, despite equality
+
+               We use the raw versions (i.e. `floatToRawIntBits` rather than `floatToIntBits`)
+               to avoid treating different encodings of `NaN` as the same constant.
+               You probably can't express different `NaN` varieties as compile time
+               constants in regular Scala code, but it is conceivable that you could
+               conjure them with a macro.
+            """
             match value:
             case (f: Float): floatToRawIntBits(f)
             case (d: Double): doubleToRawLongBits(d)
             case v: v
-        """Consider two `NaN`s to be identical, despite non-equality
-Consider -0d to be distinct from 0d, despite equality
-
-We use the raw versions (i.e. `floatToRawIntBits` rather than `floatToIntBits`)
-to avoid treating different encodings of `NaN` as the same constant.
-You probably can't express different `NaN` varieties as compile time
-constants in regular Scala code, but it is conceivable that you could
-conjure them with a macro."""
 
         override def hashCode: Int =
             from scala.util.hashing.MurmurHash3 import *

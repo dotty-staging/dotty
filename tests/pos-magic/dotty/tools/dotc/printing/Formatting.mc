@@ -14,22 +14,24 @@ from Highlighting import *
 
 object Formatting:
     trait Delay[T]:
-        """Essentially, a function Context => T, which can be created with `delay`"""
         def apply(c: Context): T
+    """ Essentially, a function Context => T, which can be created with `delay`"""
 
     def delay[T](fn: Context ?=> T): Delay[T] =
+        """ Delay a Context => T computation so that it is generated from the embedded
+            context of a string formatter instead of the enclosing context. This is needed
+            to make disambiguation work for such embedded computations.
+        """
         new Delay[T]:
             def apply(c: Context) = fn(using c)
-    """Delay a Context => T computation so that it is generated from the embedded
-context of a string formatter instead of the enclosing context. This is needed
-to make disambiguation work for such embedded computations."""
 
     object ShownDef:
         opaque type Shown = Any
-        """Represents a value that has been "shown" and can be consumed by StringFormatter.
-Not just a string because it may be a Seq that StringFormatter will intersperse with the trailing separator.
-It may also be a CtxShow, which allows the Show instance to finish showing the value with the string
-interpolator's correct context, that is with non-sensical tagging, message limiting, explanations, etc."""
+        """ Represents a value that has been "shown" and can be consumed by StringFormatter.
+            Not just a string because it may be a Seq that StringFormatter will intersperse with the trailing separator.
+            It may also be a CtxShow, which allows the Show instance to finish showing the value with the string
+            interpolator's correct context, that is with non-sensical tagging, message limiting, explanations, etc.
+        """
 
         object Shown:
             witness def _anonymous_[A: Show]: Conversion[A, Shown] = Show[A].show(_)
@@ -49,7 +51,7 @@ interpolator's correct context, that is with non-sensical tagging, message limit
 
         sealed trait Show[-T]:
             def show(x: T): Shown
-            """Show a value T by returning a "shown" result."""
+            """ Show a value T by returning a "shown" result."""
 
         trait CtxShow:
             def run(using Context): Shown
@@ -64,8 +66,8 @@ interpolator's correct context, that is with non-sensical tagging, message limit
         private def toShown[A: Show](x: A)(using Context): Shown = Show[A].show(x).runCtxShow
 
         object ShowAny extends Show[Any]:
-            """The base implementation, passing the argument to StringFormatter which will try to `.show` it."""
             def show(x: Any): Shown = x
+        """ The base implementation, passing the argument to StringFormatter which will try to `.show` it."""
 
         class ShowImplicits4:
             witness class _anonymous_[X: Show] extends Show[X | Null]:
@@ -169,14 +171,15 @@ interpolator's correct context, that is with non-sensical tagging, message limit
     from ShownDef export Show, Shown
 
     class StringFormatter(#[protected]# val sc: StringContext):
-        """General purpose string formatter, with the following features:
+        """ General purpose string formatter, with the following features:
 
-1. Invokes the `show` extension method on the interpolated arguments.
-2. Sequences can be formatted using the desired separator between two `%` signs,
-   eg `i"myList = (${myList}%, %)"`
-3. Safe handling of multi-line margins. Left margins are stripped on the parts
-   of the string context *before* inserting the arguments. That way, we guard
-   against accidentally treating an interpolated value as a margin."""
+            1. Invokes the `show` extension method on the interpolated arguments.
+            2. Sequences can be formatted using the desired separator between two `%` signs,
+               eg `i"myList = (${myList}%, %)"`
+            3. Safe handling of multi-line margins. Left margins are stripped on the parts
+               of the string context *before* inserting the arguments. That way, we guard
+               against accidentally treating an interpolated value as a margin.
+        """
         #[protected]# def showArg(arg: Any)(using Context): String = arg.tryToShow
 
         private def treatArg(arg: Shown, suffix: String)(using Context): (String, String) =
@@ -204,16 +207,17 @@ interpolator's correct context, that is with non-sensical tagging, message limit
             new StringContext(*(prefix :: suffixes1.toList)).s(*args1)
 
     def typeDiff(found: Type, expected: Type)(using Context): (String, String) =
-        """This method will produce a colored type diff from the given arguments.
-The idea is to do this for known cases that are useful and then fall back
-on regular syntax highlighting for the cases which are unhandled.
+        """ This method will produce a colored type diff from the given arguments.
+           The idea is to do this for known cases that are useful and then fall back
+           on regular syntax highlighting for the cases which are unhandled.
 
-Please note that if used in combination with `disambiguateTypes` the
-correct `Context` for printing should also be passed when calling the
-method.
+           Please note that if used in combination with `disambiguateTypes` the
+           correct `Context` for printing should also be passed when calling the
+           method.
 
-@return the (found, expected, changePercentage) with coloring to
-        highlight the difference"""
+           @return the (found, expected, changePercentage) with coloring to
+                   highlight the difference
+        """
         val fnd = found.show
         val exp = expected.show
         match DiffUtil.mkColoredTypeDiff(fnd, exp):
@@ -221,9 +225,9 @@ method.
         case _: (fnd, exp)
 
     def hl(s: String)(using Context): String = SyntaxHighlighting.highlight(s)
-    """Explicit syntax highlighting"""
+    """ Explicit syntax highlighting"""
 
     def hlAsKeyword(str: String)(using Context): String =
+        """ Explicitly highlight a string with the same formatting as used for keywords"""
         if str.isEmpty or ctx.settings.color.value == "never": str
         else: s"{SyntaxHighlighting.KeywordColor}{str}{SyntaxHighlighting.NoColor}"
-    """Explicitly highlight a string with the same formatting as used for keywords"""

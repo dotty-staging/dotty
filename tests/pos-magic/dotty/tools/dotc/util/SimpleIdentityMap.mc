@@ -2,8 +2,9 @@
 import scala.collection.mutable.ListBuffer
 
 class SimpleIdentityMap[K <: AnyRef, +V <: AnyRef](bindings: Array[AnyRef]) extends AnyVal:
-    """A simple linked map with `eq` as the key comparison, optimized for small maps.
-It has linear complexity for `apply`, `updated`, and `remove`."""
+    """ A simple linked map with `eq` as the key comparison, optimized for small maps.
+       It has linear complexity for `apply`, `updated`, and `remove`.
+    """
     private def key(i: Int): K = bindings(i).asInstanceOf[K]
     private def value(i: Int): V = bindings(i + 1).asInstanceOf[V]
     def isEmpty: Boolean = bindings.length == 0
@@ -11,9 +12,10 @@ It has linear complexity for `apply`, `updated`, and `remove`."""
 
     def sameBindings[K2 <: AnyRef, V2 <: AnyRef](that: SimpleIdentityMap[K2, V2]): Boolean =
         bindings `eq` that.repr
-    """Is `this` backed by the same underlying storage as `that`? If so, they are
-guaranteed to hold the same bindings (the converse need not hold: two maps
-with equal bindings might still be backed by different storage)."""
+    """ Is `this` backed by the same underlying storage as `that`? If so, they are
+        guaranteed to hold the same bindings (the converse need not hold: two maps
+        with equal bindings might still be backed by different storage).
+    """
 
     def size: Int = bindings.length / 2
 

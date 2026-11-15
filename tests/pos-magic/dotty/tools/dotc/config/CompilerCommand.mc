@@ -11,12 +11,12 @@ trait CompilerCommand extends CliCommand:
         case Some(s): availableOptionsMsg(_ == s, shortDescription = False, showArgFileMsg = False)
         case _:
             if (settings.help.value): usageMessage
-            elif (settings.Vhelp.value): vusageMessage
-            elif (settings.Whelp.value): wusageMessage
-            elif (settings.Xhelp.value): xusageMessage
-            elif (settings.Yhelp.value): yusageMessage
-            elif (settings.showPlugins.value): ctx.base.pluginDescriptions
-            elif (settings.XshowPhases.value): phasesMessage
+            else if (settings.Vhelp.value): vusageMessage
+            else if (settings.Whelp.value): wusageMessage
+            else if (settings.Xhelp.value): xusageMessage
+            else if (settings.Yhelp.value): yusageMessage
+            else if (settings.showPlugins.value): ctx.base.pluginDescriptions
+            else if (settings.XshowPhases.value): phasesMessage
             else: ""
 
     def isHelpFlag(using settings: ConcreteSettings)(using SettingsState): Boolean =

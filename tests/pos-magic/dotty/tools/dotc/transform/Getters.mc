@@ -13,47 +13,48 @@ from NameOps import *
 import scala.collection.mutable
 
 class Getters extends MiniPhase, SymTransformer:
-    """Performs the following rewritings for fields of a class:
+    """ Performs the following rewritings for fields of a class:
 
-  <mods> val x: T = e
-    -->  <mods> <stable> <accessor> def x: T = e
-  <mods> var x: T = e
-    -->  <mods> <accessor> def x: T = e
+          <mods> val x: T = e
+            -->  <mods> <stable> <accessor> def x: T = e
+          <mods> var x: T = e
+            -->  <mods> <accessor> def x: T = e
 
-  <mods> val x: T
-    -->  <mods> <stable> <accessor> def x: T
+          <mods> val x: T
+            -->  <mods> <stable> <accessor> def x: T
 
-  <mods> lazy val x: T = e
-    -->  <mods> <accessor> lazy def x: T =e
+          <mods> lazy val x: T = e
+            -->  <mods> <accessor> lazy def x: T =e
 
-  <mods> var x: T
-    -->  <mods> <accessor> def x: T
+          <mods> var x: T
+            -->  <mods> <accessor> def x: T
 
-  <mods> non-static <module> val x$ = e
-    -->  <mods> <module> <accessor> def x$ = e
+          <mods> non-static <module> val x$ = e
+            -->  <mods> <module> <accessor> def x$ = e
 
-Also, generate setters for fields that are private but not private[this]
-The form of a setter is
+        Also, generate setters for fields that are private but not private[this]
+        The form of a setter is
 
-   <mods> def x_=(init: T): Unit = ()
+           <mods> def x_=(init: T): Unit = ()
 
-Omitted from the rewritings are
+        Omitted from the rewritings are
 
- - private[this] fields in classes (excluding traits, value classes)
- - fields generated for static modules (TODO: needed?)
- - parameters, static fields, and fields coming from Java
+         - private[this] fields in classes (excluding traits, value classes)
+         - fields generated for static modules (TODO: needed?)
+         - parameters, static fields, and fields coming from Java
 
-The rhs is computed later, in phase Memoize.
+        The rhs is computed later, in phase Memoize.
 
-Furthermore, assignments to mutable vars with setters are replaced by setter calls
+        Furthermore, assignments to mutable vars with setters are replaced by setter calls
 
-   p.x = e
-    -->  p.x_=(e)
+           p.x = e
+            -->  p.x_=(e)
 
-No fields are generated yet. This is done later in phase Memoize.
+        No fields are generated yet. This is done later in phase Memoize.
 
-Also, drop the Local flag from all private[this] and protected[this] members.
-This allows subsequent code motions in Flatten."""
+        Also, drop the Local flag from all private[this] and protected[this] members.
+        This allows subsequent code motions in Flatten.
+    """
     private val thisPhase: {self} = self
     from ast.tpd import *
     override def phaseName: String = Getters.name

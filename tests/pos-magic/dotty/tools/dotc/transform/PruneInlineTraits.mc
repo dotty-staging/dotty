@@ -19,7 +19,7 @@ class PruneInlineTraits extends MiniPhase, SymTransformer:
 
     override def transformSym(sym: SymDenotation)(using Context): SymDenotation =
         if isEraseable(sym): sym.copySymDenotation(initFlags = sym.flags | Deferred)
-        elif sym.isInlineTrait:
+        else if sym.isInlineTrait:
             val clsInfo = sym.asClass.classInfo
             val clsInfo2 = clsInfo.derivedClassInfo(decls = clsInfo.decls.filteredScope(not isDeletable(_)))
             sym.copySymDenotation(initFlags = sym.flags | PureInterface | NoInits, info = clsInfo2)
@@ -28,13 +28,13 @@ class PruneInlineTraits extends MiniPhase, SymTransformer:
     override def transformTemplate(tree: Template)(using Context): Tree =
         if not ctx.compilationUnit.hasSpecializations: tree
         else:
-            cpy.Template(tree):
-                body = {{tree.body.flatMap({
-                case stmt: ValDef if isEraseable(stmt.symbol) => Some(cpy.ValDef(stmt)(rhs = EmptyTree))
-                case stmt: DefDef if isEraseable(stmt.symbol) => Some(cpy.DefDef(stmt)(rhs = EmptyTree))
-                case stmt: (ValDef | DefDef) if isDeletable(stmt.symbol) => None
-                case stmt => Some(stmt)
-                })}}
+            cpy.Template(tree)(body =
+                tree.body.flatMap:
+                    case (stmt: ValDef) if isEraseable(stmt.symbol): Some(cpy.ValDef(stmt)(rhs = EmptyTree))
+                    case (stmt: DefDef) if isEraseable(stmt.symbol): Some(cpy.DefDef(stmt)(rhs = EmptyTree))
+                    case (stmt: (ValDef | DefDef)) if isDeletable(stmt.symbol): `None`
+                    case stmt: Some(stmt)
+            )
 
     private def isEraseable(sym: SymDenotation)(using Context): Boolean =
         sym.exists and not sym.isType and sym.owner.isInlineTrait and not sym.isConstructor and not sym.`is`(Param) and not sym.`is`(ParamAccessor) and not sym.`is`(Local)

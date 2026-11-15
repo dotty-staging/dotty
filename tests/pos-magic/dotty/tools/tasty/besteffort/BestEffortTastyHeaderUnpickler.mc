@@ -3,23 +3,24 @@ import java.util.UUID
 from BestEffortTastyFormat import MajorVersion, MinorVersion, ExperimentalVersion, bestEffortHeader, header
 from dotty.tools.tasty import UnpicklerConfig, TastyHeaderUnpickler, TastyReader, UnpickleException, TastyFormat, TastyVersion
 
-sealed #[abstract]# case class BestEffortTastyHeader(uuid: UUID, majorVersion: Int, minorVersion: Int, patchVersion: Option[Int], experimentalVersion: Int, toolingVersion: String):
-    """The Best Effort Tasty Header consists of six fields:
-- uuid
-  - contains a hash of the sections of the Best Effort TASTy file
-- majorVersion
-  - matching the TASTy format version that last broke backwards compatibility
-- minorVersion
-  - matching the TASTy format version that last broke forward compatibility
-- patchVersion
-  - specyfing the best effort TASTy version. Currently unused, kept as a reserved space.
-    Empty if it was serialized as a regular TASTy file with reagular tasty header.
-- experimentalVersion
-  - 0 for final compiler version
-  - positive for between minor versions and forward compatibility
-    is broken since the previous stable version.
-- toolingVersion
-  - arbitrary string representing the tooling that produced the Best Effort TASTy"""
+sealed #[abstract]# case class BestEffortTastyHeader(uuid: UUID, majorVersion: Int, minorVersion: Int, patchVersion: Option[Int], experimentalVersion: Int, toolingVersion: String)
+"""The Best Effort Tasty Header consists of six fields:
+   - uuid
+     - contains a hash of the sections of the Best Effort TASTy file
+   - majorVersion
+     - matching the TASTy format version that last broke backwards compatibility
+   - minorVersion
+     - matching the TASTy format version that last broke forward compatibility
+   - patchVersion
+     - specyfing the best effort TASTy version. Currently unused, kept as a reserved space.
+       Empty if it was serialized as a regular TASTy file with reagular tasty header.
+   - experimentalVersion
+     - 0 for final compiler version
+     - positive for between minor versions and forward compatibility
+       is broken since the previous stable version.
+   - toolingVersion
+     - arbitrary string representing the tooling that produced the Best Effort TASTy
+"""
 
 class BestEffortTastyHeaderUnpickler(config: UnpicklerConfig, reader: TastyReader):
     from BestEffortTastyHeaderUnpickler import *
@@ -31,7 +32,7 @@ class BestEffortTastyHeaderUnpickler(config: UnpicklerConfig, reader: TastyReade
         val hasBestEffortHeader =
             val readHeader = ([readByte() for i in 0 `until` header.length]).toArray
             if (readHeader.sameElements(header)): False
-            elif (readHeader.sameElements(bestEffortHeader)): True
+            else if (readHeader.sameElements(bestEffortHeader)): True
             else: raise new UnpickleException("not a TASTy or Best Effort TASTy file")
 
         val fileMajor = readNat()
@@ -73,7 +74,7 @@ object BestEffortTastyHeaderUnpickler:
                 compilerExperimental = toolExperimental,
             )
 
-        check(validVersion, locally:
+        check(validVersion, local:
             # failure means that the TASTy file cannot be read, therefore it is either:
             # - backwards incompatible major, in which case the library should be recompiled by the minimum stable minor
             #   version supported by this compiler
@@ -92,7 +93,7 @@ object BestEffortTastyHeaderUnpickler:
                 if (compat < 0):
                     val newCompiler =
                         if (compat == Compatibility.BackwardIncompatibleMajor): toolVersion.minStable
-                        elif (compat == Compatibility.BackwardIncompatibleExperimental): fileVersion.nextStable
+                        else if (compat == Compatibility.BackwardIncompatibleExperimental): fileVersion.nextStable
                         else: toolVersion
                     # recompile the experimental library with the current experimental compiler
 
@@ -127,11 +128,11 @@ object BestEffortTastyHeaderUnpickler:
         val ForwardIncompatible = 2
 
         def failReason(file: TastyVersion, read: TastyVersion): Int =  # recompile library as compiler is too new  # they should upgrade compiler as library is too new  # pre 3.0.0
+            """ Given that file can't be read, extract the reason"""
             if (file.major == read.major and file.minor == read.minor and file.isExperimental and read.isExperimental):
                 if (file.experimental < read.experimental): ExperimentalRecompile else: ExperimentalUpgrade
-            elif (file.major < read.major): BackwardIncompatibleMajor
-            elif (file.isExperimental and file.major == read.major and file.minor <= read.minor):
+            else if (file.major < read.major): BackwardIncompatibleMajor
+            else if (file.isExperimental and file.major == read.major and file.minor <= read.minor):
                 # e.g. 3.4.0 reading 3.4.0-RC1-NIGHTLY, or 3.3.0 reading 3.0.2-RC1-NIGHTLY
                 BackwardIncompatibleExperimental
             else: ForwardIncompatible
-        """Given that file can't be read, extract the reason"""

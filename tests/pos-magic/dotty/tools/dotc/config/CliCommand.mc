@@ -13,7 +13,7 @@ trait CliCommand:
     def ifErrorsMsg: String
 
     def cmdName: String
-    """The name of the command"""
+    """ The name of the command"""
 
     def isHelpFlag(using settings: ConcreteSettings)(using SettingsState): Boolean
     def helpMsg(using settings: ConcreteSettings)(using SettingsState, Context): String
@@ -22,7 +22,7 @@ trait CliCommand:
         "\n    |-- Notes on option parsing --\n    |Boolean settings are always false unless set.\n    |Where multiple values are accepted, they should be comma-separated.\n    |  example: -Xplugin:plugin1,plugin2\n    |<phases> means one or a comma-separated list of:\n    |  - (partial) phase names with an optional \"+\" suffix to include the next phase\n    |  - the string \"all\"\n    |  example: -Vprint:all prints all phases.\n    |  example: -Vprint:typer,mixin prints the typer and mixin phases.\n    |  example: -Ylog:erasure+ logs the erasure phase and the phase after the erasure phase.\n    |           This is useful because during the tree transform of phase X, we often\n    |           already are in phase X + 1.\n  "
 
     def distill(args: Array[String], sg: Settings.SettingGroup)(ss: SettingsState = sg.defaultState): ArgsSummary =
-        """Distill arguments into summary detailing settings, errors and files to main"""
+        """ Distill arguments into summary detailing settings, errors and files to main"""
         # expand out @filename to the contents of that filename
         def expandedArguments =
             args.toList.flatMap:
@@ -33,7 +33,7 @@ trait CliCommand:
     end distill
 
     #[protected]# def availableOptionsMsg(p: Setting[?] => Boolean, shortDescription: Boolean = True, showArgFileMsg: Boolean = True)(using settings: ConcreteSettings)(using SettingsState): String =
-        """Creates a help message for a subset of options based on cond"""
+        """ Creates a help message for a subset of options based on cond"""
         # result is (Option Name, descrption\ndefault: value\nchoices: x, y, z
         def help(s: Setting[?]): (String, String) =
             val defaultValue = s.defaultValueToDisplay
@@ -90,7 +90,7 @@ trait CliCommand:
 
     #[protected]# def usageMessage(using settings: ConcreteSettings)(using SettingsState) =
         createUsageMsg("where possible standard", shouldExplain = False, isStandard)
-    """Messages explaining usage and options"""
+    """ Messages explaining usage and options"""
 
     #[protected]# def vusageMessage(using settings: ConcreteSettings)(using SettingsState) =
         createUsageMsg("Possible verbose", shouldExplain = True, isVerbose)
@@ -105,15 +105,16 @@ trait CliCommand:
         createUsageMsg("Possible private", shouldExplain = True, isPrivate)
 
     #[protected]# def phasesMessage(using Context): String =
-        """Used for the formatted output of -Xshow-phases"""
+        """ Used for the formatted output of -Xshow-phases"""
         val phases = new Compiler.phases
         val formatter = Columnator("phase name", "description", maxField = 25)
         formatter(phases.map(mega => mega.map(p => (p.phaseName, p.description))))
 
     def checkUsage(summary: ArgsSummary, sourcesRequired: Boolean)(using settings: ConcreteSettings)(using SettingsState, Context): Option[List[String]] =
-        """Provide usage feedback on argument summary, assuming that all settings
-are already applied in context.
-@return  Either Some list of files passed as arguments or None if further processing should be interrupted."""
+        """ Provide usage feedback on argument summary, assuming that all settings
+            are already applied in context.
+            @return  Either Some list of files passed as arguments or None if further processing should be interrupted.
+        """
         # Print all warnings encountered during arguments parsing
         for warning in summary.warnings:
             val message = NoExplanation(warning)
@@ -122,13 +123,13 @@ are already applied in context.
             summary.errors `foreach` (report.error(_))
             report.echo(ifErrorsMsg)
             `None`
-        elif settings.version.value:
+        else if settings.version.value:
             report.echo(versionMsg)
             `None`
-        elif isHelpFlag:
+        else if isHelpFlag:
             report.echo(helpMsg)
             `None`
-        elif (sourcesRequired and summary.arguments.isEmpty):
+        else if (sourcesRequired and summary.arguments.isEmpty):
             report.echo(usageMessage)
             `None`
         else: Some(summary.arguments)

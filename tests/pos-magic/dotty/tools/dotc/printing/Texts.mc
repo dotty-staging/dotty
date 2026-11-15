@@ -8,7 +8,7 @@ object Texts:
 
     sealed trait Text:
         def relems: List[Text]
-        """The sub-elements of this text in reverse order"""
+        """ The sub-elements of this text in reverse order"""
 
         def isEmpty: Boolean =
             match self:
@@ -58,11 +58,11 @@ object Texts:
 
         private def append(width: Int)(that: Text): Text =
             if self.isEmpty: that.layout(width)
-            elif that.isEmpty: self
-            elif that.isVertical: appendIndented(that)(width)
-            elif self.isVertical: Fluid(that.layout(width) :: self.relems)
-            elif that.remaining(width - lengthWithoutAnsi(lastLine)) >= 0: appendToLastLine(that)
-            elif that.isSplittable: that.relems.reverse.foldLeft(self)(_.append(width)(_))
+            else if that.isEmpty: self
+            else if that.isVertical: appendIndented(that)(width)
+            else if self.isVertical: Fluid(that.layout(width) :: self.relems)
+            else if that.remaining(width - lengthWithoutAnsi(lastLine)) >= 0: appendToLastLine(that)
+            else if that.isSplittable: that.relems.reverse.foldLeft(self)(_.append(width)(_))
             else: appendIndented(that)(width)
 
         private def lengthWithoutAnsi(str: String): Int = ansi.matcher(str).replaceAll("").length
@@ -120,7 +120,7 @@ object Texts:
 
         def ~(that: Text): Text =
             if self.isEmpty: that
-            elif that.isEmpty: self
+            else if that.isEmpty: self
             else:
                 match self:
                 case Fluid(relems1) if not isClosed:
@@ -134,7 +134,7 @@ object Texts:
 
         def ~~(that: Text): Text =
             if self.isEmpty: that
-            elif that.isEmpty: self
+            else if that.isEmpty: self
             else: Fluid(that :: Str(" ") :: self :: Nil)
 
         def over(that: Text): Vertical =
@@ -142,18 +142,19 @@ object Texts:
 
     object Text:
         def apply(): Text = Str("")
-        """The empty text"""
+        """ The empty text"""
 
         def apply(xs: Iterable[Text], sep: String = " "): Text =
+            """ A concatenation of elements in `xs` and interspersed with
+                separator strings `sep`.
+            """
             if sep == "\n": lines(xs)
             else:
                 val ys = xs.filterNot(_.isEmpty)
                 if ys.isEmpty: Str("") else: ys.reduceRight((a, b) => (a ~ sep).close ~ b)
-        """A concatenation of elements in `xs` and interspersed with
-separator strings `sep`."""
 
         def lines(xs: Iterable[Text]): Vertical = Vertical(xs.toList.reverse)
-        """The given texts `xs`, each on a separate line"""
+        """ The given texts `xs`, each on a separate line"""
 
         extension (text: => Text) def provided(cond: Boolean): Text = if (cond): text else: Str("")
 

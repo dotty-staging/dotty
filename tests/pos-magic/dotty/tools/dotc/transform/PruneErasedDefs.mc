@@ -10,10 +10,11 @@ import typer.RefChecks
 import MegaPhase.MiniPhase
 
 class PruneErasedDefs extends MiniPhase, SymTransformer:
-    """This phase makes all erased term members of classes private so that they cannot
-conflict with non-erased members. This is needed so that subsequent phases like
-ResolveSuper that inspect class members work correctly and so that we do not
-generate bridges for such members. See pos/i23451.scala for a test case."""
+    """ This phase makes all erased term members of classes private so that they cannot
+        conflict with non-erased members. This is needed so that subsequent phases like
+        ResolveSuper that inspect class members work correctly and so that we do not
+        generate bridges for such members. See pos/i23451.scala for a test case.
+    """
     override def phaseName: String = PruneErasedDefs.name
     override def description: String = PruneErasedDefs.description
     override def changesMembers: Boolean = True  # makes erased members private

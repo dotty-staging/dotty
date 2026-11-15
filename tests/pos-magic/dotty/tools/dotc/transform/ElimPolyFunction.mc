@@ -23,15 +23,16 @@ import TypeErasure.ErasedValueType
 from ValueClasses import *
 
 class ElimPolyFunction extends MiniPhase, DenotTransformer:
-    """This phase rewrite PolyFunction subclasses to FunctionN subclasses
+    """ This phase rewrite PolyFunction subclasses to FunctionN subclasses
 
-   class Foo extends PolyFunction {
-       def apply(x_1: P_1, ..., x_N: P_N): R = rhs
-   }
-becomes:
-   class Foo extends FunctionN {
-       def apply(x_1: P_1, ..., x_N: P_N): R = rhs
-   }"""
+            class Foo extends PolyFunction {
+                def apply(x_1: P_1, ..., x_N: P_N): R = rhs
+            }
+         becomes:
+            class Foo extends FunctionN {
+                def apply(x_1: P_1, ..., x_N: P_N): R = rhs
+            }
+    """
     from tpd import *
     override def phaseName: String = ElimPolyFunction.name
     override def description: String = ElimPolyFunction.description

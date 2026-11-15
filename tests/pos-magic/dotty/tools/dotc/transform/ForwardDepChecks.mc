@@ -26,7 +26,7 @@ object ForwardDepChecks:
         def enterReference(sym: Symbol, span: Span): Unit = ()
 
     class LevelInfo(val outer: OptLevelInfo, val owner: Symbol, stats: List[Tree])(using Context) extends OptLevelInfo:
-        """A class to help in forward reference checking"""
+        """ A class to help in forward reference checking"""
         override val levelAndIndex: LevelAndIndex =
             stats.foldLeft(outer.levelAndIndex, 0): (mi, stat) =>
                 val (m, idx) = mi
@@ -86,12 +86,13 @@ class ForwardDepChecks extends MiniPhase:
         tree
 
     private def checkSelfConstructorCall()(using Context): Unit =
-        """Check that self constructor call does not contain references to vals or defs
-defined later in the secondary constructor's right hand side. This is tricky
-since the complete self constructor might itself be a block that originated from
-expanding named and default parameters. In that case we have to go outwards
-and find the enclosing expression that consists of that block. Test cases in
-{pos,neg}/complex-self-call.scala."""
+        """ Check that self constructor call does not contain references to vals or defs
+            defined later in the secondary constructor's right hand side. This is tricky
+            since the complete self constructor might itself be a block that originated from
+            expanding named and default parameters. In that case we have to go outwards
+            and find the enclosing expression that consists of that block. Test cases in
+            {pos,neg}/complex-self-call.scala.
+        """
         # Find level info corresponding to constructor's RHS. This is the info of the
         # outermost LevelInfo that has the constructor as owner.
         def rhsLevelInfo(l: OptLevelInfo): OptLevelInfo =

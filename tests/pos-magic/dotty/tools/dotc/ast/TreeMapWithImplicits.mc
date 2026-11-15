@@ -8,10 +8,11 @@ from core.Symbols import *
 import core.TypeError
 
 class TreeMapWithImplicits extends tpd.TreeMapWithPreciseStatContexts:
-    """A TreeMap that maintains the necessary infrastructure to support
-contextual implicit searches (type-scope implicits are supported anyway).
+    """ A TreeMap that maintains the necessary infrastructure to support
+        contextual implicit searches (type-scope implicits are supported anyway).
 
-This incudes implicits defined in scope as well as imported implicits."""
+        This incudes implicits defined in scope as well as imported implicits.
+    """
     from tpd import *
     def transformSelf(vd: ValDef)(using Context): ValDef = cpy.ValDef(vd)(tpt = transform(vd.tpt))
 

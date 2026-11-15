@@ -19,31 +19,32 @@ object HoistSuperArgs:
     val description: String = "hoist complex arguments of supercalls to enclosing scope"
 
 class HoistSuperArgs extends MiniPhase, IdentityDenotTransformer:
-    """This phase hoists complex arguments of supercalls and this-calls out of the enclosing class.
-Example:
+    """ This phase hoists complex arguments of supercalls and this-calls out of the enclosing class.
+        Example:
 
-```
-    class B(y: Int) extends A({ def f(x: Int) = x * x; f(y)})
-```
+        ```
+            class B(y: Int) extends A({ def f(x: Int) = x * x; f(y)})
+        ```
 
-is translated to
+        is translated to
 
-```
-    class B(y: Int) extends A(B#B$superArg$1(this.y)) {
-      private <static> def B$superArg$1(y: Int): Int = {
-        def f(x: Int): Int = x.*(x); f(y)
-      }
-    }
-```
+        ```
+            class B(y: Int) extends A(B#B$superArg$1(this.y)) {
+              private <static> def B$superArg$1(y: Int): Int = {
+                def f(x: Int): Int = x.*(x); f(y)
+              }
+            }
+        ```
 
-An argument is complex if it contains a method or template definition, a this or a new,
-or it contains an identifier which needs a `this` prefix to be accessed. This is the case
-if the identifier has neither a global reference nor a reference to a parameter of the enclosing class.
-@see needsHoist for an implementation.
+        An argument is complex if it contains a method or template definition, a this or a new,
+        or it contains an identifier which needs a `this` prefix to be accessed. This is the case
+        if the identifier has neither a global reference nor a reference to a parameter of the enclosing class.
+        @see needsHoist for an implementation.
 
-A hoisted argument definition gets the parameters of the class it is hoisted from
-as method parameters. The definition is installed in the scope enclosing the class,
-or, if that is a package, it is made a static method of the class itself."""
+        A hoisted argument definition gets the parameters of the class it is hoisted from
+        as method parameters. The definition is installed in the scope enclosing the class,
+        or, if that is a package, it is made a static method of the class itself.
+    """
     private val thisPhase: {self} = self
     from ast.tpd import *
     override def phaseName: String = HoistSuperArgs.name
@@ -53,18 +54,20 @@ or, if that is a package, it is made a static method of the class itself."""
     # By name closures need to be introduced first in order to be hoisted out here.
 
     class Hoister(cls: Symbol)(using Context):
-        """Defines methods for hoisting complex supercall arguments out of
-parent super calls and constructor definitions.
-Hoisted superarg methods are collected in `superArgDefs`"""
+        """ Defines methods for hoisting complex supercall arguments out of
+            parent super calls and constructor definitions.
+            Hoisted superarg methods are collected in `superArgDefs`
+        """
         val superArgDefs: mutable.ListBuffer[DefDef] = new mutable.ListBuffer
 
         private def hoistSuperArg(arg: Tree, cdef: DefDef, lifted: List[Symbol]): Tree =
-            """If argument is complex, hoist it out into its own method and refer to the
-method instead.
-@param   arg    The argument that might be hoisted
-@param   cdef   The definition of the constructor from which the call is made
-@param   lifted Argument definitions that were lifted out in a call prefix
-@return  The argument after possible hoisting"""
+            """ If argument is complex, hoist it out into its own method and refer to the
+                method instead.
+                @param   arg    The argument that might be hoisted
+                @param   cdef   The definition of the constructor from which the call is made
+                @param   lifted Argument definitions that were lifted out in a call prefix
+                @return  The argument after possible hoisting
+            """
             val constr = cdef.symbol
 
             lazy val origParams =
@@ -73,19 +76,19 @@ method instead.
                 else: allParamSyms(cdef)
 
             def allParamRefs(tp: Type): List[ParamRef] =
+                """ The parameter references defined by the constructor info"""
                 match tp:
                 case (tp: LambdaType): tp.paramRefs ++ allParamRefs(tp.resultType)
                 case _: Nil
-            """The parameter references defined by the constructor info"""
 
             def replaceResult(tp: Type, restpe: Type): Type =
+                """ Splice `restpe` in final result type position of `tp`"""
                 match tp:
                 case (tp: LambdaType): tp.derivedLambdaType(resType = replaceResult(tp.resultType, restpe))
                 case _: restpe
-            """Splice `restpe` in final result type position of `tp`"""
 
             def newSuperArgMethod(argType: Type) =
-                """A method representing a hoisted supercall argument"""
+                """ A method representing a hoisted supercall argument"""
                 val (staticFlag, methOwner) =
                     if (cls.owner.`is`(Package)): (JavaStatic, cls) else: (EmptyFlags, cls.owner)
                 val argTypeWrtConstr = argType.widenTermRefExpr.subst(origParams, allParamRefs(constr.info))
@@ -99,28 +102,28 @@ method instead.
                     thisPhase
 
             def refNeedsHoist(tp: Type): Boolean =
+                """ Type of a reference implies that it needs to be hoisted"""
                 match tp:
                 case (tp: ThisType): not tp.cls.isStaticOwner and not cls.isContainedIn(tp.cls)
                 case (tp: TermRef): refNeedsHoist(tp.prefix)
                 case _: False
-            """Type of a reference implies that it needs to be hoisted"""
 
             def needsHoist(tree: Tree) =
+                """ Super call argument is complex, needs to be hoisted"""
                 match tree:
                 case (_: DefDef): True
                 case (_: Template): True
                 case (_: New): not tree.tpe.typeSymbol.isStatic
                 case (_: RefTree) | (_: This): refNeedsHoist(tree.tpe)
                 case _: False
-            """Super call argument is complex, needs to be hoisted"""
 
             def needsRewire(tp: Type) =
+                """ Only rewire types that are owned by the current Hoister and is an param or accessor"""
                 match tp:
                 case (ntp: NamedType):
                     val owner = ntp.symbol.maybeOwner
                     (owner == cls or owner == constr) and ntp.symbol.isParamOrAccessor or lifted.contains(ntp.symbol)
                 case _: False
-            """Only rewire types that are owned by the current Hoister and is an param or accessor"""
 
             # begin hoistSuperArg
             match arg:
@@ -132,7 +135,7 @@ method instead.
                         val paramSyms = prefss.flatten.map(pref => if pref.isType: pref.tpe.typeSymbol else: pref.symbol)
 
                         val tmap =
-                            new TreeTypeMap(typeMap = locally:
+                            new TreeTypeMap(typeMap =
                                 new TypeMap:
                                     lazy val origToParam = (origParams ::: lifted).zip(paramSyms).toMap
 
@@ -143,7 +146,7 @@ method instead.
                                             case Some(mappedSym): if (tp.symbol.isType): mappedSym.typeRef else: mappedSym.termRef
                                             case `None`: mapOver(tp)
                                         case _: mapOver(tp)
-                            , treeMap = locally:
+                            , treeMap =
                                 case (tree: RefTree) if needsRewire(tree.tpe): cpy.Ident(tree)(tree.name).withType(tree.tpe)
                                 case tree: tree
                             )
@@ -175,11 +178,12 @@ method instead.
             case _: arg
 
         def hoistSuperArgsFromCall(superCall: Tree, cdef: DefDef, lifted: mutable.ListBuffer[Symbol]): Tree =
+            """ Hoist complex arguments in super call out of the class."""
             match superCall:
             case Block(defs, expr) if not expr.symbol.owner.`is`(Scala2x):
                 # MO: The guard avoids the crash for #16351.
                 # It would be good to dig deeper, but I won't have the time myself to do it.
-                cpy.Block(superCall)(stats = locally:
+                cpy.Block(superCall)(stats =
                     defs.mapconserve:
                         case (vdef: ValDef):
                             try: cpy.ValDef(vdef)(rhs = hoistSuperArg(vdef.rhs, cdef, lifted.toList))
@@ -195,22 +199,21 @@ method instead.
                     args.mapconserve(hoistSuperArg(_, cdef, lifted.toList)),
                 )
             case _: superCall
-        """Hoist complex arguments in super call out of the class."""
 
         def hoistSuperArgsFromConstr(stat: Tree): Tree =
+            """ Hoist complex arguments in this-constructor call of secondary constructor out of the class."""
             match stat:
             case (constr: DefDef) if constr.symbol.isClassConstructor:
                 val lifted = new mutable.ListBuffer[Symbol]
-                cpy.DefDef(constr):
-                    rhs = {{constr.rhs match
-                      case Block(stats @ (superCall :: stats1), expr: Literal) =>
+                cpy.DefDef(constr)(rhs = match constr.rhs:
+                    case Block((superCall :: stats1) as stats, expr: Literal):
                         cpy.Block(constr.rhs)(
-                          stats.derivedCons(hoistSuperArgsFromCall(superCall, constr, lifted), stats1),
-                          expr)
-                      case _ =>
-                        hoistSuperArgsFromCall(constr.rhs, constr, lifted)}}
+                            stats.derivedCons(hoistSuperArgsFromCall(superCall, constr, lifted), stats1),
+                            expr,
+                        )
+                    case _: hoistSuperArgsFromCall(constr.rhs, constr, lifted)
+                )
             case _: stat
-        """Hoist complex arguments in this-constructor call of secondary constructor out of the class."""
 
     override def transformTypeDef(tdef: TypeDef)(using Context): Tree =
         match tdef.rhs:

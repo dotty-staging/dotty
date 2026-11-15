@@ -43,7 +43,7 @@ class Erasure extends Phase, DenotTransformer:
     override def description: String = Erasure.description
 
     override def runsAfter: Set[String] = Set(InterceptedMethods.name, ElimRepeated.name)
-    """List of names of phases that should precede this phase"""
+    """ List of names of phases that should precede this phase"""
 
     override def changesMembers: Boolean = True  # the phase adds bridges
     override def changesParents: Boolean = True  # the phase drops Any
@@ -131,11 +131,11 @@ class Erasure extends Phase, DenotTransformer:
         unit.tpdTree := eraser.typedExpr(unit.tpdTree)(using ctx.fresh.setTyper(eraser).setPhase(self.next))
 
     private def erasedClassInfo(cls: ClassSymbol)(using Context) =
+        """ erased classes get erased to empty traits with Object as parent and an empty constructor"""
         cls.classInfo.derivedClassInfo(
             declaredParents = defn.ObjectClass.typeRef :: Nil,
             decls = newScopeWith(newConstructor(cls, Flags.EmptyFlags, Nil, Nil)),
         )
-    """erased classes get erased to empty traits with Object as parent and an empty constructor"""
 
     override def checkPostCondition(tree: tpd.Tree)(using Context): Unit =
         assertErased(tree)
@@ -158,10 +158,11 @@ class Erasure extends Phase, DenotTransformer:
         case _: ()
 
     def assertErased(tree: tpd.Tree)(using Context): Unit =
-        """Assert that tree type and its widened underlying type are erased.
-Also assert that term refs have fixed symbols (so we are sure
-they need not be reloaded using member; this would likely fail as signatures
-may change after erasure)."""
+        """ Assert that tree type and its widened underlying type are erased.
+            Also assert that term refs have fixed symbols (so we are sure
+            they need not be reloaded using member; this would likely fail as signatures
+            may change after erasure).
+        """
         assertErased(tree.typeOpt, tree)
         if (not defn.isPolymorphicAfterErasure(tree.symbol)): assertErased(tree.typeOpt.widen, tree)
         if (ctx.mode.isExpr):
@@ -189,20 +190,26 @@ object Erasure:
     val description: String = "rewrite types to JVM model"
 
     private val BunchedArgs = new Property.Key[Unit]
-    """An attachment on Apply nodes indicating that multiple arguments
-are passed in a single array. This occurs only if the function
-implements a FunctionXXL apply."""
+    """ An attachment on Apply nodes indicating that multiple arguments
+        are passed in a single array. This occurs only if the function
+        implements a FunctionXXL apply.
+    """
 
     def partialApply(fn: Tree, args: List[Tree])(using Context): Tree =
         untpd.Apply(fn, args.toList).withType(applyResultType(fn.tpe.widen.asInstanceOf[MethodType], args))
-    """An Apply node which might still be missing some arguments"""
+    """ An Apply node which might still be missing some arguments"""
 
     private def applyResultType(mt: MethodType, args: List[Tree])(using Context): Type =
+        """ The type of an Apply node which might still be missing some arguments"""
         if mt.paramInfos.length <= args.length: mt.resultType
         else: MethodType(mt.paramInfos.drop(args.length), mt.resultType)
-    """The type of an Apply node which might still be missing some arguments"""
 
     def expandedMethodType(mt: MethodType, origFun: Tree)(using Context): MethodType =
+        """ The method type corresponding to `mt`, except that bunched parameters
+            are expanded. The expansion is determined using the original function
+            tree `origFun` which has a type that is not yet converted to a type
+            with bunched arguments.
+        """
         match mt.paramInfos:
         case JavaArrayType(elemType) :: Nil if elemType.isRef(defn.ObjectClass):
             val origArity = totalParamCount(origFun.symbol)(using preErasureCtx)
@@ -210,10 +217,6 @@ implements a FunctionXXL apply."""
                 MethodType(List.fill(origArity)(defn.ObjectType), mt.resultType)
             else: mt
         case _: mt
-    """The method type corresponding to `mt`, except that bunched parameters
-are expanded. The expansion is determined using the original function
-tree `origFun` which has a type that is not yet converted to a type
-with bunched arguments."""
 
     object Boxing:
         def isUnbox(sym: Symbol)(using Context): Boolean =
@@ -228,16 +231,17 @@ with bunched arguments."""
             cls.linkedClass.info.member(nme.unbox).symbol
 
         private def safelyRemovableUnboxArg(tree: Tree)(using Context): Tree =
+            """ Isf this tree is an unbox operation which can be safely removed
+                when enclosed in a box, the unboxed argument, otherwise EmptyTree.
+                Note that one can't always remove a Box(Unbox(x)) combination because the
+                process of unboxing x may lead to throwing an exception.
+                This is important for specialization: calls to the super constructor should not box/unbox specialized
+                fields (see TupleX). (ID)
+            """
             match tree:
             case Apply(fn, arg :: Nil) if isUnbox(fn.symbol) and defn.ScalaBoxedClasses().contains(arg.tpe.typeSymbol):
                 arg
             case _: EmptyTree
-        """Isf this tree is an unbox operation which can be safely removed
-when enclosed in a box, the unboxed argument, otherwise EmptyTree.
-Note that one can't always remove a Box(Unbox(x)) combination because the
-process of unboxing x may lead to throwing an exception.
-This is important for specialization: calls to the super constructor should not box/unbox specialized
-fields (see TupleX). (ID)"""
 
         def constant(tree: Tree, const: Tree)(using Context): Tree =
             (if (isPureExpr(tree)): const else: Block(tree :: Nil, const)).withSpan(tree.span)
@@ -257,7 +261,7 @@ fields (see TupleX). (ID)"""
                 case tp:
                     val cls = tp.classSymbol
                     if (cls `eq` defn.UnitClass): constant(tree, ref(defn.BoxedUnit_UNIT))  # a non-terminating expression doesn't need boxing
-                    elif (cls `eq` defn.NothingClass): tree
+                    else if (cls `eq` defn.NothingClass): tree
                     else:
                         assert(cls `ne` defn.ArrayClass)
                         val arg = safelyRemovableUnboxArg(tree)
@@ -278,7 +282,7 @@ fields (see TupleX). (ID)"""
                     # See tests/pos/valueclasses/nullAsInstanceOfVC.scala for cases where this might happen.
                     val tree1 =
                         if tree.tpe.isRef(defn.NullClass): adaptToType(tree, underlying)
-                        elif not (tree.tpe <:< tycon):
+                        else if not (tree.tpe <:< tycon):
                             assert(not (tree.tpe.typeSymbol.isPrimitiveValueClass))
                             val nullTree = nullLiteral
                             val unboxedNull = adaptToType(nullTree, underlying)
@@ -294,6 +298,11 @@ fields (see TupleX). (ID)"""
                         ref(unboxMethod(cls.asClass)).appliedTo(tree)
 
         def cast(tree: Tree, pt: Type)(using Context): Tree =
+            """ Generate a synthetic cast operation from tree.tpe to pt.
+                Does not do any boxing/unboxing (this is handled upstream).
+                Casts from and to ErasedValueType are special, see the explanation
+                in ExtensionMethods#transform.
+            """
             trace(i"cast {tree.tpe.widen} --> {pt}", show = True):
                 def wrap(tycon: TypeRef) = ref(u2evt(tycon.typeSymbol.asClass)).appliedTo(tree)
                 def unwrap(tycon: TypeRef) = ref(evt2u(tycon.typeSymbol.asClass)).appliedTo(tree)
@@ -321,12 +330,18 @@ fields (see TupleX). (ID)"""
                     case (ErasedValueType(tycon1, _), _): unwrap(tycon1)
                     case _:
                         if (pt.isPrimitiveValueType): primitiveConversion(tree, pt.classSymbol) else: tree.asInstance(pt)
-        """Generate a synthetic cast operation from tree.tpe to pt.
-Does not do any boxing/unboxing (this is handled upstream).
-Casts from and to ErasedValueType are special, see the explanation
-in ExtensionMethods#transform."""
 
         def adaptToType(tree: Tree, pt: Type)(using Context): Tree =
+            """ Adaptation of an expression `e` to an expected type `PT`, applying the following
+                rewritings exhaustively as long as the type of `e` is not a subtype of `PT`.
+
+                  e -> e()           if `e` appears not as the function part of an application
+                  e -> box(e)        if `e` is of erased value type
+                  e -> unbox(e, PT)  otherwise, if `PT` is an erased value type
+                  e -> box(e)        if `e` is of primitive type and `PT` is not a primitive type
+                  e -> unbox(e, PT)  if `PT` is a primitive type and `e` is not of primitive type
+                  e -> cast(e, PT)   otherwise
+            """
             match pt:
             case (_: FunProto) | AnyFunctionProto: tree
             case _:
@@ -336,25 +351,16 @@ in ExtensionMethods#transform."""
                     adaptToType(tree.appliedToNone, pt)
                 case tpw:
                     if (pt.isInstanceOf[ProtoType] or tree.tpe <:< pt): tree
-                    elif (tpw.isErasedValueType):
+                    else if (tpw.isErasedValueType):
                         if (pt.isErasedValueType): tree.asInstance(pt) else: adaptToType(box(tree), pt)
-                    elif (pt.isErasedValueType): adaptToType(unbox(tree, pt), pt)
-                    elif (tpw.isPrimitiveValueType and not pt.isPrimitiveValueType): adaptToType(box(tree), pt)
-                    elif (pt.isPrimitiveValueType and not tpw.isPrimitiveValueType): adaptToType(unbox(tree, pt), pt)
+                    else if (pt.isErasedValueType): adaptToType(unbox(tree, pt), pt)
+                    else if (tpw.isPrimitiveValueType and not pt.isPrimitiveValueType): adaptToType(box(tree), pt)
+                    else if (pt.isPrimitiveValueType and not tpw.isPrimitiveValueType): adaptToType(unbox(tree, pt), pt)
                     else: cast(tree, pt)
-        """Adaptation of an expression `e` to an expected type `PT`, applying the following
-rewritings exhaustively as long as the type of `e` is not a subtype of `PT`.
-
-  e -> e()           if `e` appears not as the function part of an application
-  e -> box(e)        if `e` is of erased value type
-  e -> unbox(e, PT)  otherwise, if `PT` is an erased value type
-  e -> box(e)        if `e` is of primitive type and `PT` is not a primitive type
-  e -> unbox(e, PT)  if `PT` is a primitive type and `e` is not of primitive type
-  e -> cast(e, PT)   otherwise"""
         end adaptToType
 
         def adaptClosure(tree: tpd.Closure)(using Context): Tree =
-            "The following code:\n\n```\n    val f: Function1[Int, Any] = x => ...\n```\n\nresults in the creation of a closure and an implementation method in the typer:\n\n```\n    def \\$anonfun(x: Int): Any = ...\n    val f: Function1[Int, Any] = closure(\\$anonfun)\n```\n\nNotice that `\\$anonfun` takes a primitive as argument, but the SAM (Single Abstract Method)\nof `Function1` after erasure is:\n\n```\n    def apply(x: Object): Object\n```\n\nwhich takes a reference as argument. Hence, some form of adaptation is\nrequired. The most reliable way to do this adaptation is to replace the\nclosure implementation method by a bridge method that forwards to the\noriginal method with appropriate boxing/unboxing. For our example above,\nthis would be:\n\n```\n    def \\$anonfun$adapted(x: Object): Object = \\$anonfun(BoxesRunTime.unboxToInt(x))\n    val f: Function1 = closure(\\$anonfun\\$adapted)\n```\n\nBut in some situations we can avoid generating this bridge, either\nbecause the runtime can perform auto-adaptation, or because we can\nreplace the closure functional interface by a specialized sub-interface,\nsee comments in this method for details.\n\nSee test cases lambda-*.scala and t8017/ for concrete examples."
+            " The following code:\n\n ```\n     val f: Function1[Int, Any] = x => ...\n ```\n\n results in the creation of a closure and an implementation method in the typer:\n\n ```\n     def \\$anonfun(x: Int): Any = ...\n     val f: Function1[Int, Any] = closure(\\$anonfun)\n ```\n\n Notice that `\\$anonfun` takes a primitive as argument, but the SAM (Single Abstract Method)\n of `Function1` after erasure is:\n\n ```\n     def apply(x: Object): Object\n ```\n\n which takes a reference as argument. Hence, some form of adaptation is\n required. The most reliable way to do this adaptation is to replace the\n closure implementation method by a bridge method that forwards to the\n original method with appropriate boxing/unboxing. For our example above,\n this would be:\n\n ```\n     def \\$anonfun$adapted(x: Object): Object = \\$anonfun(BoxesRunTime.unboxToInt(x))\n     val f: Function1 = closure(\\$anonfun\\$adapted)\n ```\n\n But in some situations we can avoid generating this bridge, either\n because the runtime can perform auto-adaptation, or because we can\n replace the closure functional interface by a specialized sub-interface,\n see comments in this method for details.\n\n See test cases lambda-*.scala and t8017/ for concrete examples."
             val Closure(env, meth, tpt) = tree
             assert(env.isEmpty, tree)
             # The type of the lambda expression
@@ -391,7 +397,7 @@ rewritings exhaustively as long as the type of `e` is not a subtype of `PT`.
                             # SAM is a specialized method `apply$mc*$sp` whose default
                             # implementation in FunctionN boxes.
                             tpnme.JFunctionPrefix(arity).specializedFunction(implResultType, implParamTypes)
-                        elif not paramAdaptationNeeded and implReturnsUnit:
+                        else if not paramAdaptationNeeded and implReturnsUnit:
                             # Here, there is no actual boxing to avoid so we could get by
                             # without JProcedureN, but Unit-returning functions are very
                             # common so it seems worth it to not generate bridges for them.
@@ -436,10 +442,11 @@ rewritings exhaustively as long as the type of `e` is not a subtype of `PT`.
             case _: sym.isEffectivelyErased
 
         private def checkNotErased(tree: Tree)(using Context): {tree} =
-            """Check that
-- erased values are not referred to from normal code
-- inline method applications were inlined
-- Java statics and packages can only be used in selections."""
+            """ Check that
+                  - erased values are not referred to from normal code
+                  - inline method applications were inlined
+                  - Java statics and packages can only be used in selections.
+            """
             if not ctx.mode.`is`(Mode.Type):
                 if isErased(tree):
                     val msg =
@@ -469,8 +476,9 @@ rewritings exhaustively as long as the type of `e` is not a subtype of `PT`.
         end checkNotErased
 
         def checkPureErased(tree: untpd.Tree, isArgument: Boolean, isImplicit: Boolean = False)(using Context): Unit =
-            """Check that initializers of erased vals and arguments to erased parameters
-are pure expressions."""
+            """ Check that initializers of erased vals and arguments to erased parameters
+                are pure expressions.
+            """
             val tree1 = tree.asInstanceOf[tpd.Tree]
             inContext(preErasureCtx):
                 if not tpd.isPureExpr(tree1):
@@ -498,12 +506,13 @@ are pure expressions."""
 
         override def typedTypeTree(tree: untpd.TypeTree, pt: Type)(using Context): TypeTree =
             tree.withType(erasure(tree.typeOpt))
-        """When erasing most TypeTrees we should not semi-erase value types.
-This is not the case for `DefDef#tpt`, `ValDef#tpt` and `Typed#tpt`, they
-are handled separately by [[typedDefDef]], [[typedValDef]] and [[typedTyped]]."""
+        """ When erasing most TypeTrees we should not semi-erase value types.
+            This is not the case for `DefDef#tpt`, `ValDef#tpt` and `Typed#tpt`, they
+            are handled separately by [[typedDefDef]], [[typedValDef]] and [[typedTyped]].
+        """
 
         override def typedTyped(tree: untpd.Typed, pt: Type)(using Context): Tree =
-            """This override is only needed to semi-erase type ascriptions"""
+            """ This override is only needed to semi-erase type ascriptions"""
             val Typed(expr, tpt) = tree
             if tpt.typeOpt.typeSymbol == defn.UnitClass: typed(expr, defn.UnitType)
             else:
@@ -518,32 +527,33 @@ are handled separately by [[typedDefDef]], [[typedValDef]] and [[typedTyped]].""
 
         override def typedLiteral(tree: untpd.Literal)(using Context): Tree =
             if (tree.typeOpt.isRef(defn.UnitClass)): tree.withType(tree.typeOpt)
-            elif (tree.const.tag == Constants.ClazzTag): clsOf(tree.const.typeValue)
+            else if (tree.const.tag == Constants.ClazzTag): clsOf(tree.const.typeValue)
             else: super.typedLiteral(tree)
 
         override def typedIdent(tree: untpd.Ident, pt: Type)(using Context): Tree =
             checkNotErased(super.typedIdent(tree, pt))
 
         override def typedSelect(tree: untpd.Select, pt: Type)(using Context): Tree =
-            """Type check select nodes, applying the following rewritings exhaustively
-on selections `e.m`, where `OT` is the type of the owner of `m` and `ET`
-is the erased type of the selection's original qualifier expression.
+            """ Type check select nodes, applying the following rewritings exhaustively
+                on selections `e.m`, where `OT` is the type of the owner of `m` and `ET`
+                is the erased type of the selection's original qualifier expression.
 
-    e.m1 -> e.m2          if `m1` is a member of a class that erases to Object and `m2` is
-                          the same-named member in Object.
-    e.m -> box(e).m       if `e` is primitive and `m` is a member or a reference class
-                          or `e` has an erased value class type.
-    e.m -> unbox(e).m     if `e` is not primitive and `m` is a member of a primtive type.
-    e.m -> cast(e, OT).m  if the type of `e` does not conform to OT and `m`
-                          is not an array operation.
+                    e.m1 -> e.m2          if `m1` is a member of a class that erases to Object and `m2` is
+                                          the same-named member in Object.
+                    e.m -> box(e).m       if `e` is primitive and `m` is a member or a reference class
+                                          or `e` has an erased value class type.
+                    e.m -> unbox(e).m     if `e` is not primitive and `m` is a member of a primtive type.
+                    e.m -> cast(e, OT).m  if the type of `e` does not conform to OT and `m`
+                                          is not an array operation.
 
-If `m` is an array operation, i.e. one of the members apply, update, length, clone, and
-<init> of class Array, we additionally try the following rewritings:
+                If `m` is an array operation, i.e. one of the members apply, update, length, clone, and
+                <init> of class Array, we additionally try the following rewritings:
 
-    e.m -> runtime.array_m(e)   if ET is Object
-    e.m -> cast(e, ET).m        if the type of `e` does not conform to ET
-    e.clone -> e.clone'         where clone' is Object's clone method
-    e.m -> e.[]m                if `m` is an array operation other than `clone`."""
+                    e.m -> runtime.array_m(e)   if ET is Object
+                    e.m -> cast(e, ET).m        if the type of `e` does not conform to ET
+                    e.clone -> e.clone'         where clone' is Object's clone method
+                    e.m -> e.[]m                if `m` is an array operation other than `clone`.
+            """
             if tree.name == nme.apply and integrateSelect(tree): return typed(tree.qualifier, pt)
             var qual1 := typed(tree.qualifier, AnySelectionProto)
             def qual1Type = qual1.tpe.widenDealias
@@ -565,7 +575,7 @@ If `m` is an array operation, i.e. one of the members apply, update, length, clo
                     if defn.specialErasure.contains(owner):
                         assert(sym.isConstructor, s"{sym.showLocated}")
                         defn.specialErasure(owner)
-                    elif defn.isSyntheticFunctionClass(owner): defn.functionTypeErasure(owner).typeSymbol
+                    else if defn.isSyntheticFunctionClass(owner): defn.functionTypeErasure(owner).typeSymbol
                     else: owner
 
             val origSym = tree.symbol
@@ -594,7 +604,7 @@ If `m` is an array operation, i.e. one of the members apply, update, length, clo
             def selectArrayMember(qual: Tree, erasedPre: Type): Tree =
                 if erasedPre.isAnyRef:
                     partialApply(ref(defn.runtimeMethodRef(tree.name.genericArrayOp)), qual :: Nil)
-                elif not (qual.tpe <:< erasedPre): selectArrayMember(cast(qual, erasedPre), erasedPre)
+                else if not (qual.tpe <:< erasedPre): selectArrayMember(cast(qual, erasedPre), erasedPre)
                 else: assignType(untpd.cpy.Select(tree)(qual, tree.name.primitiveArrayOp), qual)
 
             def adaptIfSuper(qual: Tree): Tree =
@@ -610,8 +620,9 @@ If `m` is an array operation, i.e. one of the members apply, update, length, clo
                 # `private` modifier is used, but a non-private class can never
                 # extend a private class, so such a class will never be a cast target.
                 not cls.`is`(Flags.JavaDefined) or cls.isAccessibleFrom(cls.owner.thisType)(using preErasureCtx)
-            """Can we safely use `cls` as a qualifier without getting a runtime error on
-the JVM due to its accessibility checks?"""
+            """ Can we safely use `cls` as a qualifier without getting a runtime error on
+                the JVM due to its accessibility checks?
+            """
 
             @tailrec def recur(qual: Tree): Tree =
                 val qualIsPrimitive = qual.tpe.widen.isPrimitiveValueType
@@ -626,8 +637,8 @@ the JVM due to its accessibility checks?"""
 
                 if qualIsPrimitive and not symIsPrimitive or qual.tpe.widenDealias.isErasedValueType:
                     recur(box(qual))
-                elif not qualIsPrimitive and symIsPrimitive: recur(unbox(qual, sym.owner.typeRef))
-                elif sym.owner `eq` defn.ArrayClass: selectArrayMember(qual, originalQual)
+                else if not qualIsPrimitive and symIsPrimitive: recur(unbox(qual, sym.owner.typeRef))
+                else if sym.owner `eq` defn.ArrayClass: selectArrayMember(qual, originalQual)
                 else:
                     match adaptIfSuper(qual):
                     case (qual1: Super): select(qual1, sym)
@@ -701,6 +712,7 @@ the JVM due to its accessibility checks?"""
             case _: typedExpr(ntree, pt)
 
         override def typedBlock(tree: untpd.Block, pt: Type)(using Context): Tree =
+            " Erase anonymous instances of specialized traits to \\$impl\\$ classes.\n Erase polymorphic closure literals to the erasure of their bodies."
             match tree.asInstanceOf[Block]:
             case AnonymousClassInstance(anon):
                 match:
@@ -727,15 +739,15 @@ the JVM due to its accessibility checks?"""
                 val closureDef(_) as rhs = mdef.rhs.runtimeChecked
                 super.typed(rhs, pt).changeOwnerAfter(mdef.symbol, ctx.owner, erasurePhase)
             case _: super.typedBlock(tree, pt)
-        "Erase anonymous instances of specialized traits to \\$impl\\$ classes.\nErase polymorphic closure literals to the erasure of their bodies."
 
         override def typedBind(tree: untpd.Bind, pt: Type)(using Context): Bind =
             atPhase(erasurePhase)(checkBind(promote(tree)))
             super.typedBind(tree, pt)
 
         override def typedApply(tree: untpd.Apply, pt: Type)(using Context): Tree =
-            """Besides normal typing, this method does uncurrying and collects parameters
-to anonymous functions of arity > 22."""
+            """ Besides normal typing, this method does uncurrying and collects parameters
+                to anonymous functions of arity > 22.
+            """
             val Apply(fun, args) = tree
             val origFun = fun.asInstanceOf[tpd.Tree]
             val origFunType = origFun.tpe.widen(using preErasureCtx)
@@ -802,7 +814,7 @@ to anonymous functions of arity > 22."""
 
         private def adaptProto(tree: untpd.Tree, pt: Type)(using Context) =
             if (pt.isValueType): pt
-            elif (tree.typeOpt.derivesFrom(ctx.definitions.UnitClass)): tree.typeOpt
+            else if (tree.typeOpt.derivesFrom(ctx.definitions.UnitClass)): tree.typeOpt
             else: valueErasure(tree.typeOpt)
 
         override def typedInlined(tree: untpd.Inlined, pt: Type)(using Context): Tree =
@@ -821,7 +833,7 @@ to anonymous functions of arity > 22."""
                     )
 
         override def typedAssign(tree: untpd.Assign, pt: Type)(using Context): Tree =
-            """Type check assignments, erasing those to erased variables."""
+            """ Type check assignments, erasing those to erased variables."""
             val untpd.Assign(lhs, rhs) = tree
             if lhs.symbol.`is`(Flags.Erased):
                 checkPureErased(rhs, isArgument = False)
@@ -829,6 +841,10 @@ to anonymous functions of arity > 22."""
             else: super.typedAssign(tree, pt)
 
         override def typedDefDef(ddef: untpd.DefDef, sym: Symbol)(using Context): Tree =
+            """ Besides normal typing, this function also compacts anonymous functions
+                with more than `MaxImplementedFunctionArity` parameters to use a single
+                parameter of type `[]Object`.
+            """
             if sym.isEffectivelyErased or sym.name.`is`(BodyRetainerName) or sym.name.toString.endsWith(IndirectBodyRetainerSuffix):
                 erasedDef(sym)
             else:
@@ -873,12 +889,10 @@ to anonymous functions of arity > 22."""
                     )
 
                 super.typedDefDef(ddef1, sym)
-        """Besides normal typing, this function also compacts anonymous functions
-with more than `MaxImplementedFunctionArity` parameters to use a single
-parameter of type `[]Object`."""
         end typedDefDef
 
         private def outerParamDefs(constr: Symbol)(using Context): List[ValDef] =
+            """ The outer parameter definition of a constructor if it needs one"""
             if constr.isConstructor and needsOuterParam(constr.owner.asClass):
                 match constr.info:
                 case MethodTpe(outerName :: _, outerType :: _, _):
@@ -897,25 +911,25 @@ parameter of type `[]Object`."""
                         erasurePhase
                     outerParamDefs(constr)
             else: Nil
-        """The outer parameter definition of a constructor if it needs one"""
 
         private def addRetainedInlineBodies(stats: List[untpd.Tree])(using Context): List[untpd.Tree] =
-            """For all statements in stats: given a retained inline method and
-its retainedBody method such as
+            """ For all statements in stats: given a retained inline method and
+                its retainedBody method such as
 
-   inline override def f(x: T) = body1
-   private def f$retainedBody(x: T) = body2
+                   inline override def f(x: T) = body1
+                   private def f$retainedBody(x: T) = body2
 
-return the runtime version of `f` as
+                return the runtime version of `f` as
 
-   override def f(x: T) = body2
+                   override def f(x: T) = body2
 
-Here, the owner of body2 is changed to f and all references
-to parameters of f$retainedBody are changed to references of
-corresponding parameters in f.
+                Here, the owner of body2 is changed to f and all references
+                to parameters of f$retainedBody are changed to references of
+                corresponding parameters in f.
 
-`f$retainedBody` is subsequently mapped to the empty tree in `typedDefDef`
-which is then dropped in `typedStats`."""
+                `f$retainedBody` is subsequently mapped to the empty tree in `typedDefDef`
+                which is then dropped in `typedStats`.
+            """
             lazy val retainerDef: Map[Symbol, DefDef] =
                 stats.collect:
                     case (stat: DefDef @unchecked) if stat.symbol.name.`is`(BodyRetainerName):
@@ -972,7 +986,7 @@ which is then dropped in `typedStats`."""
                 if cls.isSpecializedTraitInterface:
                     val (obj :: originalTrait :: inheritedParents) = (oldParents: @unchecked)
                     obj :: typedType(originalTrait)(using superCtxNoSpec) :: inheritedParents
-                elif cls.isSpecializedTraitImplementationClass and not cls.isRawSpecializedTraitImplementationClass:
+                else if cls.isSpecializedTraitImplementationClass and not cls.isRawSpecializedTraitImplementationClass:
                     # {source: Bar, Foo both specialized traits} class Bar$impl$Int extends Object, Bar$sp$Int, Bar(10)
 
                     val (objectParent :: traitSpParent :: originalTraitSpecializedParent :: Nil) =
@@ -1039,13 +1053,14 @@ which is then dropped in `typedStats`."""
             (stats2.filterConserve(not _.isEmpty), finalCtx)
 
         private def implementIndirectlyOverriddenInlines(stats: List[untpd.Tree])(using Context): List[untpd.Tree] =
-            """For every stat that is a private `$indirectRetainedBody`-named helper, create the actual public,
-concrete override of the abstract member it corresponds to, splicing in the helper's
-already-fully-resolved body. Mirrors `addRetainedInlineBodies`, except the target method
-doesn't exist yet as a statement here and must be created, not just matched by name.
+            """ For every stat that is a private `$indirectRetainedBody`-named helper, create the actual public,
+                concrete override of the abstract member it corresponds to, splicing in the helper's
+                already-fully-resolved body. Mirrors `addRetainedInlineBodies`, except the target method
+                doesn't exist yet as a statement here and must be created, not just matched by name.
 
-The helper itself is subsequently mapped to the empty tree in `typedDefDef`, same as an
-ordinary `$retainedBody` retainer."""
+                The helper itself is subsequently mapped to the empty tree in `typedDefDef`, same as an
+                ordinary `$retainedBody` retainer.
+            """
             val newOverrides =
                 stats.collect:
                     case (stat: DefDef) if stat.symbol.name.toString.endsWith(IndirectBodyRetainerSuffix):
@@ -1080,9 +1095,10 @@ ordinary `$retainedBody` retainer."""
             stats ++ newOverrides
 
         override def typedImport(tree: untpd.Import)(using Context) = EmptyTree
-        """Finally drops all (language-) imports in erasure.
-Since some of the language imports change the subtyping,
-we cannot check the trees before erasure."""
+        """ Finally drops all (language-) imports in erasure.
+            Since some of the language imports change the subtyping,
+            we cannot check the trees before erasure.
+        """
 
         override def adapt(tree: Tree, pt: Type, locked: TypeVars)(using Context): Tree =
             trace(i"adapting {tree.showSummary()}: {tree.tpe} to {pt}", show = True):
@@ -1090,8 +1106,8 @@ we cannot check the trees before erasure."""
                     # this can happen when reading annotations loaded during erasure,
                     # since these are loaded at phase typer.
                     atPhase(erasurePhase.next)(adapt(tree, pt, locked))
-                elif (tree.isEmpty): tree
-                elif (ctx.mode `is` Mode.Pattern): tree
+                else if (tree.isEmpty): tree
+                else if (ctx.mode `is` Mode.Pattern): tree
                 else: adaptToType(tree, pt)
         # TODO: replace with assertion once pattern matcher is active
 

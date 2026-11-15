@@ -18,28 +18,30 @@ import dotty.tools.sjs.ir.UTF8String
 import JSDefinitions.jsdefn
 
 object JSEncoding:
-    """Encoding of symbol names for JavaScript
+    """ Encoding of symbol names for JavaScript
 
-Some issues that this encoding solves:
-* Overloading: encode the full signature in the JS name
-* Same scope for fields and methods of a class
-* Global access to classes and modules (by their full name)
+        Some issues that this encoding solves:
+        * Overloading: encode the full signature in the JS name
+        * Same scope for fields and methods of a class
+        * Global access to classes and modules (by their full name)
 
-@author Sébastien Doeraene"""
+        @author Sébastien Doeraene
+    """
     val JSSuperClassParamName = LocalName("superClass$")
-    """Name of the capture param storing the JS super class.
+    """ Name of the capture param storing the JS super class.
 
-This is used by the dispatchers of exposed JS methods and properties of
-nested JS classes when they need to perform a super call. Other super
-calls (in the actual bodies of the methods, not in the dispatchers) do
-not use this value, since they are implemented as static methods that do
-not have access to it. Instead, they get the JS super class value through
-the magic method inserted by `ExplicitLocalJS`, leveraging `lambdalift`
-to ensure that it is properly captured.
+        This is used by the dispatchers of exposed JS methods and properties of
+        nested JS classes when they need to perform a super call. Other super
+        calls (in the actual bodies of the methods, not in the dispatchers) do
+        not use this value, since they are implemented as static methods that do
+        not have access to it. Instead, they get the JS super class value through
+        the magic method inserted by `ExplicitLocalJS`, leveraging `lambdalift`
+        to ensure that it is properly captured.
 
-Using this identifier is only allowed if it was reserved in the current
-local name scope using `reserveLocalName`. Otherwise, this name can
-clash with another local identifier."""
+        Using this identifier is only allowed if it was reserved in the current
+        local name scope using `reserveLocalName`. Otherwise, this name can
+        clash with another local identifier.
+    """
 
     private val ScalaRuntimeNothingClassName = ClassName("scala.runtime.Nothing$")
     private val ScalaRuntimeNullClassName = ClassName("scala.runtime.Null$")
@@ -87,7 +89,7 @@ clash with another local identifier."""
             freshLocalIdent(base.mangledString)
 
         def localSymbolName(sym: Symbol)(using Context): LocalName =
-            localSymbolNames.getOrElseUpdate(sym, locally:
+            localSymbolNames.getOrElseUpdate(sym, local:
                 #[ The emitter does not like local variables that start with a '$',
                  * because it needs to encode them not to clash with emitter-generated
                  * names. There are two common cases, caused by scalac-generated names:
@@ -143,14 +145,15 @@ clash with another local identifier."""
 
     def anonJSClassFieldIdentToStringLiteral(ident: js.FieldIdent): js.StringLiteral =
         js.StringLiteral(ident.name.simpleName.nameString)(using ident.pos)
-    """Turns a FieldIdent for a private field an anon JS class into a string literal.
+    """ Turns a FieldIdent for a private field an anon JS class into a string literal.
 
-Since we only do that for anon JS classes, which cannot be extended, we
-can ignore the `className` qualifier of the field ident."""
+        Since we only do that for anon JS classes, which cannot be extended, we
+        can ignore the `className` qualifier of the field ident.
+    """
 
     def encodeAnonJSClassFieldSymAsStringLiteral(sym: Symbol)(using ctx: Context, pos: ir.Position): js.StringLiteral =
         js.StringLiteral(encodeFieldSymAsString(sym))
-    """Shortcut for `anonJSClassFieldIdentToStringLiteral(encodeFieldSym(sym))`."""
+    """ Shortcut for `anonJSClassFieldIdentToStringLiteral(encodeFieldSym(sym))`."""
 
     private def encodeFieldSymAsString(sym: Symbol)(using Context): String =
         require(
@@ -174,7 +177,7 @@ can ignore the `className` qualifier of the field ident."""
 
         val methodName =
             if (sym.isClassConstructor): MethodName.constructor(paramTypeRefs)
-            elif (reflProxy): MethodName.reflectiveProxy(simpleName, paramTypeRefs)
+            else if (reflProxy): MethodName.reflectiveProxy(simpleName, paramTypeRefs)
             else: MethodName(simpleName, paramTypeRefs, paramOrResultTypeRef(patchedResultType(sym)))
 
         js.MethodIdent(methodName)
@@ -207,7 +210,7 @@ can ignore the `className` qualifier of the field ident."""
 
     private def paramOrResultTypeRef(tpe: Type)(using Context): jstpe.TypeRef =
         toParamOrResultTypeRef(toTypeRef(tpe))
-    """Computes the type ref for a type, to be used in a method signature."""
+    """ Computes the type ref for a type, to be used in a method signature."""
 
     def encodeLocalSym(sym: Symbol)(using Context, ir.Position, LocalNameGenerator): js.LocalIdent =
         js.LocalIdent(encodeLocalSymName(sym))
@@ -221,7 +224,7 @@ can ignore the `className` qualifier of the field ident."""
 
     def encodeClassType(sym: Symbol)(using Context): jstpe.Type =
         if (sym == defn.ObjectClass): jstpe.AnyType
-        elif (sym.isJSType): jstpe.AnyType
+        else if (sym.isJSType): jstpe.AnyType
         else:
             assert(sym != defn.ArrayClass, "encodeClassType() cannot be called with ArrayClass")
             jstpe.ClassType(encodeClassName(sym), nullable = True, exact = False)
@@ -241,16 +244,16 @@ can ignore the `className` qualifier of the field ident."""
          * - scala.Null to scala.runtime.Null$.
         ]#
         if (sym1 == defn.BoxedUnitClass): jswkn.BoxedUnitClass
-        elif (sym1 == defn.NothingClass): ScalaRuntimeNothingClassName
-        elif (sym1 == defn.NullClass): ScalaRuntimeNullClassName
+        else if (sym1 == defn.NothingClass): ScalaRuntimeNothingClassName
+        else if (sym1 == defn.NullClass): ScalaRuntimeNullClassName
         else: ClassName(sym1.javaClassName)
 
     def toParamOrResultTypeRef(typeRef: jstpe.TypeRef): jstpe.TypeRef =
+        """ Converts a general TypeRef to a TypeRef to be used in a method signature."""
         match typeRef:
         case jstpe.ClassRef(ScalaRuntimeNullClassName): jstpe.NullRef
         case jstpe.ClassRef(ScalaRuntimeNothingClassName): jstpe.NothingRef
         case _: typeRef
-    """Converts a general TypeRef to a TypeRef to be used in a method signature."""
 
     def toIRTypeAndTypeRef(tp: Type)(using Context): (jstpe.Type, jstpe.TypeRef) =
         val typeRefInternal = toTypeRefInternal(tp)
@@ -264,8 +267,8 @@ can ignore the `className` qualifier of the field ident."""
         case (typeRef: jstpe.ClassRef):
             val sym = typeRefInternal._2
             if (sym == defn.ObjectClass or sym.isJSType): jstpe.AnyType
-            elif (sym == defn.NothingClass): jstpe.NothingType
-            elif (sym == defn.NullClass): jstpe.NullType
+            else if (sym == defn.NothingClass): jstpe.NothingType
+            else if (sym == defn.NullClass): jstpe.NullType
             else: jstpe.ClassType(typeRef.className, nullable = True, exact = False)
         case (typeRef: jstpe.ArrayTypeRef): jstpe.ArrayType(typeRef, nullable = True, exact = False)
         case (typeRef: jstpe.TransientTypeRef):
@@ -281,14 +284,14 @@ can ignore the `className` qualifier of the field ident."""
             val typeRef =
                 if (sym.isPrimitiveValueClass):
                     if (sym == defn.UnitClass): jstpe.VoidRef
-                    elif (sym == defn.BooleanClass): jstpe.BooleanRef
-                    elif (sym == defn.CharClass): jstpe.CharRef
-                    elif (sym == defn.ByteClass): jstpe.ByteRef
-                    elif (sym == defn.ShortClass): jstpe.ShortRef
-                    elif (sym == defn.IntClass): jstpe.IntRef
-                    elif (sym == defn.LongClass): jstpe.LongRef
-                    elif (sym == defn.FloatClass): jstpe.FloatRef
-                    elif (sym == defn.DoubleClass): jstpe.DoubleRef
+                    else if (sym == defn.BooleanClass): jstpe.BooleanRef
+                    else if (sym == defn.CharClass): jstpe.CharRef
+                    else if (sym == defn.ByteClass): jstpe.ByteRef
+                    else if (sym == defn.ShortClass): jstpe.ShortRef
+                    else if (sym == defn.IntClass): jstpe.IntRef
+                    else if (sym == defn.LongClass): jstpe.LongRef
+                    else if (sym == defn.FloatClass): jstpe.FloatRef
+                    else if (sym == defn.DoubleClass): jstpe.DoubleRef
                     else: raise new Exception(s"unknown primitive value class {sym}")
                 else: encodeClassRef(sym)
 
@@ -298,7 +301,8 @@ can ignore the `className` qualifier of the field ident."""
             #assert(sym.isType && isCompilingArray, sym)
             (jstpe.ClassRef(jswkn.ObjectClass), defn.ObjectClass)
         """When compiling Array.scala, the type parameter T is not erased and shows up in method
-signatures, e.g. `def apply(i: Int): T`. A TyperRef to T is replaced by ObjectReference."""
+           signatures, e.g. `def apply(i: Int): T`. A TyperRef to T is replaced by ObjectReference.
+        """
 
         match tp.widenDealias:
         # Array type such as Array[Int] (kept by erasure)
@@ -324,14 +328,15 @@ signatures, e.g. `def apply(i: Int): T`. A TyperRef to T is replaced by ObjectRe
 
     def patchedResultType(sym: Symbol)(using Context): Type =
         if (sym.isConstructor): defn.UnitType else: sym.info.resultType
-    """Patches the result type of a method symbol to sanitize it.
+    """ Patches the result type of a method symbol to sanitize it.
 
-For some reason, dotc thinks that the `info.resultType`of an
-`isConstructor` method (for classes or traits) is the enclosing class
-or trait, but the bodies and usages act as if the result type was `Unit`.
+        For some reason, dotc thinks that the `info.resultType`of an
+        `isConstructor` method (for classes or traits) is the enclosing class
+        or trait, but the bodies and usages act as if the result type was `Unit`.
 
-This method returns `UnitType` for constructor methods, and otherwise
-`sym.info.resultType`."""
+        This method returns `UnitType` for constructor methods, and otherwise
+        `sym.info.resultType`.
+    """
 
     def originalNameOfLocal(sym: Symbol)(#[implicit]# ctx: Context, localNames: LocalNameGenerator): OriginalName =
         val irName = localNames.localSymbolName(sym)

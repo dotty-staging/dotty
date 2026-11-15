@@ -8,7 +8,7 @@
 # package core
 # package unpickleScala2
 object Scala2Flags:
-    """Scala2 flags, adapted from https://github.com/scala/scala/blob/2.11.x/src/reflect/scala/reflect/internal/Flags.scala"""
+    """ Scala2 flags, adapted from https://github.com/scala/scala/blob/2.11.x/src/reflect/scala/reflect/internal/Flags.scala"""
     inline val IMPLICIT = 1 << 9
     inline val FINAL = 1 << 5  # May not be overridden. Note that java final implies much more than scala final.
     inline val PRIVATE = 1 << 2

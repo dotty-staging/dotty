@@ -31,7 +31,7 @@ object PositionPickler:
         pickler.newSection(PositionsSection, buf)
 
         def pickleLinesSizes(): Unit =
-            """Pickle the number of lines followed by the size of each line"""
+            """ Pickle the number of lines followed by the size of each line"""
             val content = source.textContent()
             # Inlined and simplified version of `count` because this is hot,
             # and we can't have the optimizer inline the stdlib into the compiler as it may run under a different stdlib.
@@ -76,6 +76,7 @@ object PositionPickler:
             buf.writeInt(pickler.nameBuffer.nameIndex(source.pathRelativeToSourceRoot.toTermName).index)
 
         def alwaysNeedsPos(x: Positioned) =
+            """ True if x's position shouldn't be reconstructed automatically from its initial span"""
             match x:
             # initialSpan is inaccurate for trees with lazy field
 
@@ -91,7 +92,6 @@ object PositionPickler:
             case (_: WithLazyFields) | (_: Trees.DefTree[_]) | (_: Trees.PackageDef[_]) | (_: Trees.Hole[_]):
                 True
             case _: False
-        """True if x's position shouldn't be reconstructed automatically from its initial span"""
 
         def traverse(x: Any, current: SourceFile): Unit =
             match x:
@@ -105,7 +105,7 @@ object PositionPickler:
                             # in order not to miss the source change. Test case is t3232a.scala.
                             pickleDeltas(addr.index, x.span)
                             pickleSource(x.source)
-                        elif (not pickledIndices.contains(addr.index) and (x.span.toSynthetic != x.envelope(x.source) or alwaysNeedsPos(x))):
+                        else if (not pickledIndices.contains(addr.index) and (x.span.toSynthetic != x.envelope(x.source) or alwaysNeedsPos(x))):
                             pickleDeltas(addr.index, x.span)
                 match x:
                 case (x: untpd.MemberDef): traverse(treeAnnots(x), x.source)

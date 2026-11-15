@@ -10,10 +10,11 @@ import dotty.tools.dotc.ast.tpd
 import scala.collection.immutable.::
 
 class ArrayConstructors extends MiniPhase:
-    """This phase rewrites calls to array constructors to newArray method in Dotty.runtime.Arrays module.
+    """ This phase rewrites calls to array constructors to newArray method in Dotty.runtime.Arrays module.
 
-It assummes that generic arrays have already been handled by typer(see Applications.convertNewGenericArray).
-Additionally it optimizes calls to scala.Array.ofDim functions by replacing them with calls to newArray with specific dimensions"""
+       It assummes that generic arrays have already been handled by typer(see Applications.convertNewGenericArray).
+       Additionally it optimizes calls to scala.Array.ofDim functions by replacing them with calls to newArray with specific dimensions
+    """
     from ast.tpd import *
     override def phaseName: String = ArrayConstructors.name
     override def description: String = ArrayConstructors.description
@@ -33,7 +34,7 @@ Additionally it optimizes calls to scala.Array.ofDim functions by replacing them
         if (tree.fun.symbol `eq` defn.ArrayConstructor):
             val TypeApply(tycon, targ :: Nil) = (tree.fun: @unchecked)
             expand(targ.tpe, tree.args)
-        elif ((tree.fun.symbol.maybeOwner `eq` defn.ArrayModuleClass) and (tree.fun.symbol.name `eq` nme.ofDim) and not tree.tpe.isInstanceOf[MethodicType]):
+        else if ((tree.fun.symbol.maybeOwner `eq` defn.ArrayModuleClass) and (tree.fun.symbol.name `eq` nme.ofDim) and not tree.tpe.isInstanceOf[MethodicType]):
             val Apply(Apply(TypeApply(_, List(tp)), _), _) = (tree: @unchecked)
             val cs = tp.tpe.classSymbol
             match tree.fun:

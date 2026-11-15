@@ -26,7 +26,7 @@ import dotty.tools.io.AbstractFileClassLoader
 import dotty.tools.dotc.core.CyclicReference
 
 class Interpreter(pos: SrcPos, classLoader0: ClassLoader)(using Context):
-    """Tree interpreter for metaprogramming constructs"""
+    """ Tree interpreter for metaprogramming constructs"""
     from Interpreter import *
     from tpd import *
 
@@ -40,12 +40,16 @@ class Interpreter(pos: SrcPos, classLoader0: ClassLoader)(using Context):
         else: classLoader0
 
     type Env = Map[Symbol, Object]
-    """Local variable environment"""
+    """ Local variable environment"""
 
     def emptyEnv: Env = Map.empty
     inline def env(using e: Env): {e} = e
 
     def interpret[T](tree: Tree)(using ct: ClassTag[T]): Option[T] =
+        """ Returns the result of interpreting the code in the tree.
+            Return Some of the result or None if the result type is not consistent with the expected type.
+            Throws a StopInterpretation if the tree could not be interpreted or a runtime exception occurred.
+        """
         match interpretTree(tree)(using emptyEnv):
         case (obj: T): Some(obj)
         case obj:
@@ -55,11 +59,11 @@ class Interpreter(pos: SrcPos, classLoader0: ClassLoader)(using Context):
                 pos,
             )
             `None`
-    """Returns the result of interpreting the code in the tree.
-Return Some of the result or None if the result type is not consistent with the expected type.
-Throws a StopInterpretation if the tree could not be interpreted or a runtime exception occurred."""
 
     #[protected]# def interpretTree(tree: Tree)(using Env): Object =
+        """ Returns the result of interpreting the code in the tree.
+            Throws a StopInterpretation if the tree could not be interpreted or a runtime exception occurred.
+        """
         match tree:
         case Literal(Constant(value)): interpretLiteral(value)
         case (tree: Ident) if tree.symbol.`is`(Inline, butNot = Method):
@@ -69,13 +73,13 @@ Throws a StopInterpretation if the tree could not be interpreted or a runtime ex
         # TODO disallow interpreted method calls as arguments
         case Call(fn, args):
             if (fn.symbol.isConstructor): interpretNew(fn.symbol, args.flatten.map(interpretTree))
-            elif (fn.symbol.`is`(Module)): interpretModuleAccess(fn.symbol)
-            elif (fn.symbol.`is`(Method) and fn.symbol.isStatic):
+            else if (fn.symbol.`is`(Module)): interpretModuleAccess(fn.symbol)
+            else if (fn.symbol.`is`(Method) and fn.symbol.isStatic):
                 interpretedStaticMethodCall(fn.symbol.owner, fn.symbol, interpretArgs(args, fn.symbol.info))
-            elif fn.symbol.isStatic:
+            else if fn.symbol.isStatic:
                 assert(args.isEmpty)
                 interpretedStaticFieldAccess(fn.symbol)
-            elif (fn.qualifier.symbol.`is`(Module) and fn.qualifier.symbol.isStatic):
+            else if (fn.qualifier.symbol.`is`(Module) and fn.qualifier.symbol.isStatic):
                 if (fn.name == nme.asInstanceOfPM): interpretModuleAccess(fn.qualifier.symbol)
                 else:
                     interpretedStaticMethodCall(
@@ -83,8 +87,8 @@ Throws a StopInterpretation if the tree could not be interpreted or a runtime ex
                         fn.symbol,
                         interpretArgs(args, fn.symbol.info),
                     )
-            elif (env.contains(fn.symbol)): env(fn.symbol)
-            elif (tree.symbol.`is`(InlineProxy)):
+            else if (env.contains(fn.symbol)): env(fn.symbol)
+            else if (tree.symbol.`is`(InlineProxy)):
                 interpretTree(tree.symbol.defTree.asInstanceOf[ValOrDefDef].rhs)
             else: unexpectedTree(tree)
         case closureDef((DefDef(_, ValDefs(arg :: Nil) :: Nil, _, _) as ddef)):
@@ -97,8 +101,6 @@ Throws a StopInterpretation if the tree could not be interpreted or a runtime ex
         case Typed(expr, _): interpretTree(expr)
         case SeqLiteral(elems, _): interpretVarargs(elems.map(e => interpretTree(e)))
         case _: unexpectedTree(tree)
-    """Returns the result of interpreting the code in the tree.
-Throws a StopInterpretation if the tree could not be interpreted or a runtime exception occurred."""
 
     private def interpretArgs(argss: List[List[Tree]], fnType: Type)(using Env): List[Object] =
         def interpretArgsGroup(args: List[Tree], argTypes: List[Type]): List[Object] =
@@ -250,7 +252,7 @@ Throws a StopInterpretation if the tree could not be interpreted or a runtime ex
                 raise new StopInterpretation(sw.toString.toMessage, pos)
 
     private def paramsSig(sym: Symbol): List[Class[?]] =
-        """List of classes of the parameters of the signature of `sym`"""
+        """ List of classes of the parameters of the signature of `sym`"""
         def paramClass(param: Type): Class[?] =
             def arrayDepth(tpe: Type, depth: Int): (Type, Int) =
                 match tpe:
@@ -263,13 +265,13 @@ Throws a StopInterpretation if the tree could not be interpreted or a runtime ex
 
                 val suffix =
                     if (sym == defn.BooleanClass): "Z"
-                    elif (sym == defn.ByteClass): "B"
-                    elif (sym == defn.ShortClass): "S"
-                    elif (sym == defn.IntClass): "I"
-                    elif (sym == defn.LongClass): "J"
-                    elif (sym == defn.FloatClass): "F"
-                    elif (sym == defn.DoubleClass): "D"
-                    elif (sym == defn.CharClass): "C"
+                    else if (sym == defn.ByteClass): "B"
+                    else if (sym == defn.ShortClass): "S"
+                    else if (sym == defn.IntClass): "I"
+                    else if (sym == defn.LongClass): "J"
+                    else if (sym == defn.FloatClass): "F"
+                    else if (sym == defn.DoubleClass): "D"
+                    else if (sym == defn.CharClass): "C"
                     else: "L" + javaSig(elemType) + ";"
 
                 ("[" * depth) + suffix
@@ -285,13 +287,13 @@ Throws a StopInterpretation if the tree could not be interpreted or a runtime ex
 
             val sym = param.classSymbol
             if (sym == defn.BooleanClass): classOf[Boolean]
-            elif (sym == defn.ByteClass): classOf[Byte]
-            elif (sym == defn.CharClass): classOf[Char]
-            elif (sym == defn.ShortClass): classOf[Short]
-            elif (sym == defn.IntClass): classOf[Int]
-            elif (sym == defn.LongClass): classOf[Long]
-            elif (sym == defn.FloatClass): classOf[Float]
-            elif (sym == defn.DoubleClass): classOf[Double]
+            else if (sym == defn.ByteClass): classOf[Byte]
+            else if (sym == defn.CharClass): classOf[Char]
+            else if (sym == defn.ShortClass): classOf[Short]
+            else if (sym == defn.IntClass): classOf[Int]
+            else if (sym == defn.LongClass): classOf[Long]
+            else if (sym == defn.FloatClass): classOf[Float]
+            else if (sym == defn.DoubleClass): classOf[Double]
             else: java.lang.Class.forName(javaSig(param), False, classLoader)
 
         def getExtraParams(tp: Type): List[Type] =
@@ -312,16 +314,17 @@ Throws a StopInterpretation if the tree could not be interpreted or a runtime ex
 end Interpreter
 
 object Interpreter:
-    class StopInterpretation(val msg: Message, val pos: SrcPos) extends Exception:
-        """Exception that stops interpretation if some issue is found"""
+    class StopInterpretation(val msg: Message, val pos: SrcPos) extends Exception
+    """ Exception that stops interpretation if some issue is found"""
 
     object Call:
         from tpd import *
 
         def unapply(arg: Tree)(using Context): Option[(RefTree, List[List[Tree]])] =
             Call0.unapply(arg).map((fn, args) => (fn, args.reverse))
-        """Matches an expression that is either a field access or an application
-It returns a TermRef containing field accessed or a method reference and the arguments passed to it."""
+        """ Matches an expression that is either a field access or an application
+            It returns a TermRef containing field accessed or a method reference and the arguments passed to it.
+        """
 
         private object Call0:
             def unapply(arg: Tree)(using Context): Option[(RefTree, List[List[Tree]])] =
@@ -359,15 +362,16 @@ It returns a TermRef containing field accessed or a method reference and the arg
                             # i.e. the associated file is `.tasty`, if the macro classloader is not able to find the class,
                             # possibly it indicates that it comes from a pipeline-compiled dependency.
                             Some((sym, ClassOrigin.Classpath))
-                        elif sym.isDefinedInCurrentRun or (sym.exists and not sym.srcPos.span.exists):
+                        else if sym.isDefinedInCurrentRun or (sym.exists and not sym.srcPos.span.exists):
                             # If the symbol does not a a position we assume that it came from the current run and it has an error
                             Some((sym, ClassOrigin.Source))
                         else: `None`
                 case _: `None`
 
         private def nestedClassFromBinaryName(className: String)(using Context): Symbol =
-            """The class whose binary name is `className`, for classes nested in other classes or objects
-(e.g. `pkg.Outer$Inner` or `pkg.package$C`), which `staticRef` cannot resolve."""
+            """ The class whose binary name is `className`, for classes nested in other classes or objects
+                (e.g. `pkg.Outer$Inner` or `pkg.package$C`), which `staticRef` cannot resolve.
+            """
             val lastDot = className.lastIndexOf(".")
 
             val pkg =
@@ -378,7 +382,7 @@ It returns a TermRef containing field accessed or a method reference and the arg
             def search(cls: Symbol): Symbol =
                 val name = cls.binaryClassName
                 if name == className: cls
-                elif not className.startsWith(name): NoSymbol
+                else if not className.startsWith(name): NoSymbol
                 else: cls.info.decls.iterator.filter(_.isClass).map(search).find(_.exists).getOrElse(NoSymbol)
 
             if not pkg.exists: NoSymbol
@@ -397,7 +401,7 @@ It returns a TermRef containing field accessed or a method reference and the arg
                     em"Macro code depends on {sym.showLocated} found on the classpath, but could not be loaded while evaluating the macro.\n              |  This is likely because class files could not be found in the classpath entry for the symbol.\n              |\n              |  A possible cause is if the origin of this symbol was built with pipelined compilation;\n              |  in which case, this problem may go away by disabling pipelining for that origin.\n              |\n              |  {sym} is defined in file {sym.associatedFile}",
                     pos,
                 )
-        elif ctx.settings.YnoSuspendedUnits.value:
+        else if ctx.settings.YnoSuspendedUnits.value:
             raise:
                 StopInterpretation(
                     em"suspension triggered by a dependency on missing {sym.showLocated} not allowed with -Yno-suspended-units",

@@ -13,9 +13,10 @@ import util.Chars.SU
 import scala.collection.BufferedIterator
 
 private[dotty] trait MarkupParserCommon:
-    """This is not a public trait - it contains common code shared
-between the library level XML parser and the compiler's.
-All members should be accessed through those."""
+    """ This is not a public trait - it contains common code shared
+        between the library level XML parser and the compiler's.
+        All members should be accessed through those.
+    """
     #[protected]# def unreachable: Nothing = scala.sys.error("Cannot be reached.")
     # type HandleType       // MarkupHandler, SymbolicXMLBuilder
     type InputType  # Source, CharArrayReader
@@ -27,29 +28,32 @@ All members should be accessed through those."""
     def mkProcInstr(position: PositionType, name: String, text: String): ElementType
 
     #[protected]# def xTag(pscope: NamespaceType): (String, AttributesType) =
-        """parse a start or empty tag.
-[40] STag         ::= '<' Name { S Attribute } [S]
-[44] EmptyElemTag ::= '<' Name { S Attribute } [S]"""
+        """ parse a start or empty tag.
+            [40] STag         ::= '<' Name { S Attribute } [S]
+            [44] EmptyElemTag ::= '<' Name { S Attribute } [S]
+        """
         val name = xName
         xSpaceOpt()
         (name, mkAttributes(name, pscope))
 
     def xProcInstr: ElementType =
-        """'<?' ProcInstr ::= Name [S ({Char} - ({Char}'>?' {Char})]'?>'
+        """ '<?' ProcInstr ::= Name [S ({Char} - ({Char}'>?' {Char})]'?>'
 
-see [15]"""
+           see [15]
+        """
         val n = xName
         xSpaceOpt()
         xTakeUntil(mkProcInstr(_, n, _), () => tmppos, "?>")
 
     def xAttributeValue(endCh: Char): String =
-        """attribute value, terminated by either `'` or `"`. value may not contain `<`.
-@param endCh either `'` or `"`"""
+        """ attribute value, terminated by either `'` or `"`. value may not contain `<`.
+           @param endCh either `'` or `"`
+        """
         val buf = new StringBuilder
         while (ch != endCh):
             # well-formedness constraint
             if (ch == "<"): return errorAndResult("'<' not allowed in attrib value", "")
-            elif (ch == SU): truncatedError("")
+            else if (ch == SU): truncatedError("")
             else: buf `append` ch_returning_nextch
         ch_returning_nextch
         # @todo: normalize attribute value
@@ -69,22 +73,23 @@ see [15]"""
         scala.sys.error("Expected '%s'".format(end))
 
     def xEndTag(startName: String): Unit =
-        """[42]  '<' xmlEndTag ::=  '<' '/' Name S? '>'"""
+        """ [42]  '<' xmlEndTag ::=  '<' '/' Name S? '>'"""
         xToken("/")
         if (xName != startName): errorNoEnd(startName)
         xSpaceOpt()
         xToken(">")
 
     def xName: String =
-        """actually, Name ::= (Letter | '_' | ':') (NameChar)*  but starting with ':' cannot happen
-Name ::= (Letter | '_') (NameChar)*
+        """ actually, Name ::= (Letter | '_' | ':') (NameChar)*  but starting with ':' cannot happen
+            Name ::= (Letter | '_') (NameChar)*
 
-see  [5] of XML 1.0 specification
+            see  [5] of XML 1.0 specification
 
-pre-condition:  ch != ':' // assured by definition of XMLSTART token
-post-condition: name does neither start, nor end in ':'"""
+            pre-condition:  ch != ':' // assured by definition of XMLSTART token
+            post-condition: name does neither start, nor end in ':'
+        """
         if (ch == SU): truncatedError("")
-        elif (not isNameStart(ch)):
+        else if (not isNameStart(ch)):
             return errorAndResult("name expected, but char '%s' cannot start a name" `format` ch, "")
         val buf = new StringBuilder
         while:
@@ -107,13 +112,13 @@ post-condition: name does neither start, nor end in ':'"""
         case _: "&" + s + ";"
 
     private def normalizeAttributeValue(attval: String): String =
-        """Replaces only character references right now.
-see spec 3.3.3"""
+        """ Replaces only character references right now.
+            see spec 3.3.3
+        """
         val buf = new StringBuilder
         val it = attval.iterator.buffered
         while (it.hasNext):
-            buf `append` locally:
-                match it.next():
+            buf `append` it.next().matchWith:
                 case " " | "\t" | "\n" | "\r": " "
                 case "&" if it.head == "#":
                     it.next()
@@ -124,10 +129,11 @@ see spec 3.3.3"""
 
     def xCharRef(ch: () => Char, nextch: () => Unit): String =
         Utility.parseCharRef(ch, nextch, reportSyntaxError(_), truncatedError(_))
-    """CharRef ::= "&#" '0'..'9' {'0'..'9'} ";"
-           | "&#x" '0'..'9'|'A'..'F'|'a'..'f' { hexdigit } ";"
+    """ CharRef ::= "&#" '0'..'9' {'0'..'9'} ";"
+                  | "&#x" '0'..'9'|'A'..'F'|'a'..'f' { hexdigit } ";"
 
-see [66]"""
+       see [66]
+    """
 
     def xCharRef(it: Iterator[Char]): String =
         var c := it.next()
@@ -136,15 +142,16 @@ see [66]"""
     def xCharRef: String = xCharRef(() => ch, () => nextch())
 
     def lookahead(): BufferedIterator[Char]
-    """Create a lookahead reader which does not influence the input"""
+    """ Create a lookahead reader which does not influence the input"""
 
     def ch: Char
-    """The library and compiler parsers had the interesting distinction of
-different behavior for nextch (a function for which there are a total
-of two plausible behaviors, so we know the design space was fully
-explored.) One of them returned the value of nextch before the increment
-and one of them the new value.  So to unify code we have to at least
-temporarily abstract over the nextchs."""
+    """ The library and compiler parsers had the interesting distinction of
+        different behavior for nextch (a function for which there are a total
+        of two plausible behaviors, so we know the design space was fully
+        explored.) One of them returned the value of nextch before the increment
+        and one of them the new value.  So to unify code we have to at least
+        temporarily abstract over the nextchs.
+    """
 
     def nextch(): Unit
     #[protected]# def ch_returning_nextch: Char
@@ -167,53 +174,55 @@ temporarily abstract over the nextchs."""
     def xToken(that: Seq[Char]): Unit = that `foreach` xToken
 
     def xEQ(): Unit =
-        """scan [S] '=' [S]"""
+        """ scan [S] '=' [S]"""
         xSpaceOpt()
         xToken("=")
         xSpaceOpt()
 
     def xSpaceOpt(): Unit = while (isSpace(ch) and not eof): nextch()
-    """skip optional space S?"""
+    """ skip optional space S?"""
 
     def xSpace(): Unit =
+        """ scan [3] S ::= (#x20 | #x9 | #xD | #xA)+"""
         if (isSpace(ch)):
             nextch()
             xSpaceOpt()
         else: xHandleError(ch, "whitespace expected")
-    """scan [3] S ::= (#x20 | #x9 | #xD | #xA)+"""
 
     def returning[T](x: T)(f: T => Unit): T =
-        """Apply a function and return the passed value"""
+        """ Apply a function and return the passed value"""
         f(x)
         x
 
     def saving[A, B](getter: A, setter: A => Unit)(body: => B): B =
-        """Execute body with a variable saved and restored after execution"""
+        """ Execute body with a variable saved and restored after execution"""
         val saved = getter
         try: body
         finally: setter(saved)
 
     #[protected]# def xTakeUntil[T](handler: (PositionType, String) => T, positioner: () => PositionType, until: String): T =
-        """Take characters from input stream until given String "until"
-is seen.  Once seen, the accumulated characters are passed
-along with the current Position to the supplied handler function."""
+        """ Take characters from input stream until given String "until"
+            is seen.  Once seen, the accumulated characters are passed
+            along with the current Position to the supplied handler function.
+        """
         val sb = new StringBuilder
         val head = until.head
         val rest = until.tail
         while (True):
             if (ch == head and peek(rest)): return handler(positioner(), sb.toString)
-            elif (ch == SU): truncatedError("")
+            else if (ch == SU): truncatedError("")
             # throws TruncatedXMLControl in compiler
             sb `append` ch
             nextch()
         unreachable
 
     private def peek(lookingFor: String): Boolean =
+        """ Create a non-destructive lookahead reader and see if the head
+            of the input would match the given String.  If yes, return true
+            and drop the entire String from input; if no, return false
+            and leave input unchanged.
+        """
         (lookahead() `take` lookingFor.length `sameElements` lookingFor.iterator) and:
             # drop the chars from the real reader (all lookahead + orig)
             (0 `to` lookingFor.length) `foreach` (_ => nextch())
             True
-    """Create a non-destructive lookahead reader and see if the head
-of the input would match the given String.  If yes, return true
-and drop the entire String from input; if no, return false
-and leave input unchanged."""

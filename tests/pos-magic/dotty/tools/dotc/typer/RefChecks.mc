@@ -47,7 +47,7 @@ object RefChecks:
             def isStable = True
 
     private def checkOverloadedRestrictions(clazz: Symbol)(using Context): Unit =
-        """Only one overloaded alternative is allowed to define default arguments"""
+        """ Only one overloaded alternative is allowed to define default arguments"""
         # Using the default getters (such as methodName$default$1) as a cheap way of
         # finding methods with default parameters. This way, we can limit the members to
         # those with the DEFAULTPARAM flag, and infer the methods. Looking for the methods
@@ -59,7 +59,7 @@ object RefChecks:
                 val defaultGetterNames = defaultGetterClass.asClass.memberNames(defaultMethodFilter)
 
                 val defaultMethodNames =
-                    defaultGetterNames `map` locally:
+                    defaultGetterNames `map` local:
                         _ =>
                             _.replace:
                                 case DefaultGetterName(methName, _): methName
@@ -84,20 +84,26 @@ object RefChecks:
                 )
 
     private def upwardsThisType(cls: Symbol)(using Context) =
+        """ The this-type of `cls` which should be used when looking at the types of
+            inherited members. If `cls` has a non-trivial self type, this returns a skolem
+            with the class type instead of the `this-type` of the class as usual.
+            This is done because otherwise we want to understand inherited infos
+            as they are written, whereas with the this-type they could be
+            more special. A test where this makes a difference is pos/i1401.scala.
+            This one used to succeed only if forwarding parameters is on.
+            (Forwarding tends to hide problems by binding parameter names).
+        """
         match cls.info:
         case ClassInfo(_, _, _, _, tp: Type) if (tp.stripCapturing `ne` cls.typeRef) and not cls.isOneOf(FinalOrModuleClass):
             SkolemType(cls.appliedRef).withName(nme.this_)
         case _: cls.thisType
-    """The this-type of `cls` which should be used when looking at the types of
-inherited members. If `cls` has a non-trivial self type, this returns a skolem
-with the class type instead of the `this-type` of the class as usual.
-This is done because otherwise we want to understand inherited infos
-as they are written, whereas with the this-type they could be
-more special. A test where this makes a difference is pos/i1401.scala.
-This one used to succeed only if forwarding parameters is on.
-(Forwarding tends to hide problems by binding parameter names)."""
 
     def checkSelfAgainstParents(cls: ClassSymbol, parents: List[Symbol])(using Context): Unit =
+        """  - Check that self type of `cls` conforms to self types of all `parents` as seen from
+               `cls.thisType`
+             - If self type of `cls` is explicit, check that it conforms to the self types
+               of all its class symbols.
+        """
         withMode(Mode.CheckBoundsOrSelfType):
             val cinfo = cls.classInfo
 
@@ -111,13 +117,13 @@ This one used to succeed only if forwarding parameters is on.
                         )
 
             for psym in parents: checkSelfConforms(psym.asClass)
-    """- Check that self type of `cls` conforms to self types of all `parents` as seen from
-  `cls.thisType`
-- If self type of `cls` is explicit, check that it conforms to the self types
-  of all its class symbols."""
     end checkSelfAgainstParents
 
     def checkParents(cls: Symbol, parentTrees: List[Tree])(using Context): Unit =
+        """ Check that self type of this class conforms to self types of parents
+            and required classes. Also check that only `enum` constructs extend
+            `java.lang.Enum` and no user-written class extends ContextFunctionN.
+        """
         match cls.info:
         case (cinfo: ClassInfo):
             val psyms = cls.asClass.parentSyms
@@ -141,9 +147,10 @@ This one used to succeed only if forwarding parameters is on.
                 report.error(CannotExtendContextFunction(cls), cls.sourcePos)
 
             def checkParamInits(app: Apply): Unit =
-                """Check that arguments passed to trait parameters conform to the parameter types
-in the current class. This is necessary since parameter types might be narrowed
-through intersection with other parent traits. See neg/i11018.scala."""
+                """ Check that arguments passed to trait parameters conform to the parameter types
+                    in the current class. This is necessary since parameter types might be narrowed
+                    through intersection with other parent traits. See neg/i11018.scala.
+                """
                 val parentCls = app.tpe.classSymbol
                 if parentCls.`is`(Trait):
                     val params = parentCls.asClass.paramGetters
@@ -160,35 +167,34 @@ through intersection with other parent traits. See neg/i11018.scala."""
 
             for case (app: Apply) in parentTrees: checkParamInits(app)
         case _: ()
-    """Check that self type of this class conforms to self types of parents
-and required classes. Also check that only `enum` constructs extend
-`java.lang.Enum` and no user-written class extends ContextFunctionN."""
 
     private def checkParentPrefix(cls: Symbol, parent: Tree)(using Context): Unit =
+        """ Disallow using trait parameters as prefix for its parents.
+
+            The rationale is to ensure outer-related NPE never happen in Scala.
+            Otherwise, outer NPE may happen, see tests/neg/i5083.scala
+        """
         match parent.tpe.typeConstructor:
         case TypeRef(ref: TermRef, _):
             val paramRefs = ref.namedPartsWith(ntp => ntp.symbol.enclosingClass == cls)
             if (paramRefs.nonEmpty): report.error(TraitParameterUsedAsParentPrefix(cls), parent.srcPos)
         case _: ()
-    """Disallow using trait parameters as prefix for its parents.
-
-The rationale is to ensure outer-related NPE never happen in Scala.
-Otherwise, outer NPE may happen, see tests/neg/i5083.scala"""
 
     private def checkCompanionNameClashes(cls: Symbol)(using Context): Unit =
+        """ Check that a class and its companion object to not both define
+            a class or module with same name
+        """
         if (not cls.owner.`is`(ModuleClass)):
             def clashes(sym: Symbol) =
                 sym.isClass and sym.name.stripModuleClassSuffix == cls.name.stripModuleClassSuffix
 
             val others = cls.owner.linkedClass.info.decls.filter(clashes)
             others.foreach(other => report.error(ClassAndCompanionNameClash(cls, other), cls.srcPos))
-    """Check that a class and its companion object to not both define
-a class or module with same name"""
 
     # Override checking ------------------------------------------------------------
 
     class OverridingPairsChecker(clazz: ClassSymbol, _self_ : Type)(using Context) extends OverridingPairs.Cursor(clazz):
-        """A class for checking all overriding pairs of `class` with a given check function"""
+        """ A class for checking all overriding pairs of `class` with a given check function"""
         override def matches(sym1: Symbol, sym2: Symbol): Boolean = isOverridingPair(sym1, sym2, _self_)
 
         private def inLinearizationOrder(sym1: Symbol, sym2: Symbol, parent: Symbol): Boolean =
@@ -199,38 +205,41 @@ a class or module with same name"""
                 match (bcs: @unchecked):
                 case bc :: bcs1:
                     if owner1 `eq` bc: True
-                    elif owner2 `eq` bc: False
+                    else if owner2 `eq` bc: False
                     else: precedesIn(bcs1)
                 case _: False
 
             precedesIn(parent.asClass.baseClasses)
 
         override def canBeHandledByParent(sym1: Symbol, sym2: Symbol, parent: Symbol): Boolean =
+            """ We can exclude pairs safely from checking only under three additional conditions
+                 - their signatures also match in the parent class.
+                   See neg/i12828.scala for an example where this matters.
+                 - They overriding/overridden appear in linearization order.
+                   See neg/i5094.scala for an example where this matters.
+                 - They overriding/overridden appear in linearization order,
+                   or the parent is a Java class (because linearization does not apply to java classes).
+                   See neg/i5094.scala and pos/i18654.scala for examples where this matters.
+                 - The overridden symbol is not `abstract override`. For such symbols
+                   we need a more extensive test since the virtual super chain depends
+                   on the precise linearization order, which might be different for the
+                   subclass. See neg/i14415.scala.
+            """
             isOverridingPair(sym1, sym2, parent.thisType).showing(i"already handled {sym1.showLocated}: {sym1.asSeenFrom(parent.thisType).signature}, {sym2.showLocated}: {sym2.asSeenFrom(parent.thisType).signature} = {result}", refcheck) and (inLinearizationOrder(sym1, sym2, parent) or parent.`is`(JavaDefined))
             and not sym2.`is`(AbsOverride)
-        """We can exclude pairs safely from checking only under three additional conditions
-- their signatures also match in the parent class.
-  See neg/i12828.scala for an example where this matters.
-- They overriding/overridden appear in linearization order.
-  See neg/i5094.scala for an example where this matters.
-- They overriding/overridden appear in linearization order,
-  or the parent is a Java class (because linearization does not apply to java classes).
-  See neg/i5094.scala and pos/i18654.scala for examples where this matters.
-- The overridden symbol is not `abstract override`. For such symbols
-  we need a more extensive test since the virtual super chain depends
-  on the precise linearization order, which might be different for the
-  subclass. See neg/i14415.scala."""
 
         def needsCheck(overriding: Symbol, overridden: Symbol)(using Context): Boolean = True
-        """A hook that allows to omit override checks between `overriding` and `overridden`.
-Overridden in capture checking to handle non-capture checked classes leniently."""
+        """ A hook that allows to omit override checks between `overriding` and `overridden`.
+            Overridden in capture checking to handle non-capture checked classes leniently.
+        """
 
         def adaptOverridePair(member: Symbol, memberTp: Type, otherTp: Type)(using Context): Option[(Type, Type)] =
             `None`
-        """Adapt member type and other type so that they can be compared with `frozen_<:<`.
-@return  optionally, if adaptation is necessary, the pair of adapted types (memberTp', otherTp')
-Note: we return an Option result to avoid a tuple allocation in the normal case
-where no adaptation is necessary."""
+        """ Adapt member type and other type so that they can be compared with `frozen_<:<`.
+            @return  optionally, if adaptation is necessary, the pair of adapted types (memberTp', otherTp')
+            Note: we return an Option result to avoid a tuple allocation in the normal case
+            where no adaptation is necessary.
+        """
 
         #[protected]# def additionalChecks(overriding: Symbol, overridden: Symbol)(using Context): Unit = ()
 
@@ -278,44 +287,45 @@ where no adaptation is necessary."""
     # refinement since it usually has a wider type.
 
     def checkAllOverrides(clazz: ClassSymbol, makeOverridingPairsChecker: ((ClassSymbol, Type) => Context ?=> OverridingPairsChecker) | Null = None)(using Context): Unit =
-        """1. Check all members of class `clazz` for overriding conditions.
-That is for overriding member M and overridden member O:
+        """ 1. Check all members of class `clazz` for overriding conditions.
+            That is for overriding member M and overridden member O:
 
-  1.1. M must have the same or stronger access privileges as O.
-  1.2. O must not be effectively final.
-  1.3. If M or O are extension methods, they must both be extension methods.
-       (Should be before the check for the need of `override` modifier.)
-  1.4. O is deferred, or M has `override` modifier.
-  1.5. If O is stable, then so is M.
-  1.6. If O is a type alias, then M is an alias of O.
-  1.7. If O is an abstract type then
-     1.7.1 either M is an abstract type, and M's bounds are sharper than O's bounds.
-           or M is a type alias or class which conforms to O's bounds.
-     1.7.2 higher-order type arguments must respect bounds on higher-order type parameters  -- @M
-            (explicit bounds and those implied by variance annotations) -- @see checkKindBounds
-  1.8. If O and M are values, then
-  1.8.1  M's type is a subtype of O's type, or
-  1.8.2  M is of type []S, O is of type ()T and S <: T, or
-  1.8.3  M is of type ()S, O is of type []T and S <: T, or
-  1.9. If M is erased, O is erased. If O is erased, M is erased or inline.
-  1.10.  If O is inline (and deferred, otherwise O would be final), M must be inline
-  1.11.  If O is a Scala-2 macro, M must be a Scala-2 macro.
-  1.12.  Under -source future, if O is a val parameter, M must be a val parameter
-         that passes its value on to O.
-  1.13.  If O is non-experimental, M must be non-experimental.
-  1.14.  If O has @publicInBinary, M must have @publicInBinary.
-  1.15.  If O is non-preview, M must be non-preview
-2. Check that only abstract classes have deferred members
-3. Check that concrete classes do not have deferred definitions
-   that are not implemented in a subclass.
-4. Check that every member with an `override` modifier
-   overrides some other member.
-TODO check that classes are not overridden
-TODO This still needs to be cleaned up; the current version is a straight port of what was there
-     before, but it looks too complicated and method bodies are far too large.
+              1.1. M must have the same or stronger access privileges as O.
+              1.2. O must not be effectively final.
+              1.3. If M or O are extension methods, they must both be extension methods.
+                   (Should be before the check for the need of `override` modifier.)
+              1.4. O is deferred, or M has `override` modifier.
+              1.5. If O is stable, then so is M.
+              1.6. If O is a type alias, then M is an alias of O.
+              1.7. If O is an abstract type then
+                 1.7.1 either M is an abstract type, and M's bounds are sharper than O's bounds.
+                       or M is a type alias or class which conforms to O's bounds.
+                 1.7.2 higher-order type arguments must respect bounds on higher-order type parameters  -- @M
+                        (explicit bounds and those implied by variance annotations) -- @see checkKindBounds
+              1.8. If O and M are values, then
+              1.8.1  M's type is a subtype of O's type, or
+              1.8.2  M is of type []S, O is of type ()T and S <: T, or
+              1.8.3  M is of type ()S, O is of type []T and S <: T, or
+              1.9. If M is erased, O is erased. If O is erased, M is erased or inline.
+              1.10.  If O is inline (and deferred, otherwise O would be final), M must be inline
+              1.11.  If O is a Scala-2 macro, M must be a Scala-2 macro.
+              1.12.  Under -source future, if O is a val parameter, M must be a val parameter
+                     that passes its value on to O.
+              1.13.  If O is non-experimental, M must be non-experimental.
+              1.14.  If O has @publicInBinary, M must have @publicInBinary.
+              1.15.  If O is non-preview, M must be non-preview
+            2. Check that only abstract classes have deferred members
+            3. Check that concrete classes do not have deferred definitions
+               that are not implemented in a subclass.
+            4. Check that every member with an `override` modifier
+               overrides some other member.
+            TODO check that classes are not overridden
+            TODO This still needs to be cleaned up; the current version is a straight port of what was there
+                 before, but it looks too complicated and method bodies are far too large.
 
- @param makeOverridingPairsChecker A function for creating a OverridePairsChecker instance
-                                  from the class symbol and the self type"""
+             @param makeOverridingPairsChecker A function for creating a OverridePairsChecker instance
+                                              from the class symbol and the self type
+        """
         val _self_ = clazz.thisType
         val upwardsSelf = upwardsThisType(clazz)
         var hasErrors := False
@@ -323,31 +333,34 @@ TODO This still needs to be cleaned up; the current version is a straight port o
         val mixinOverrideErrors = new mutable.ListBuffer[MixinOverrideError]
 
         def clazzNamePos =
+            """ Returns a `SourcePosition` containing the full span (with the correct
+                end) of the class name.
+            """
             if clazz.name == tpnme.ANON_CLASS: clazz.srcPos
             else:
                 val clazzNameEnd = clazz.srcPos.span.start + clazz.name.stripModuleClassSuffix.lastPart.length
                 clazz.srcPos.sourcePos.copy(span = clazz.srcPos.span.withEnd(clazzNameEnd))
-        """Returns a `SourcePosition` containing the full span (with the correct
-end) of the class name."""
 
         def isEnumAnonCls =
+            """ True when `clazz` is the synthetic anonymous class generated for an
+                enum case (either a simple case via `$new` or a parameterized one
+                marked with `EnumCase`).
+            """
             #[ courtesy of Checking.checkEnum ]# clazz.isAnonymousClass and clazz.owner.isTerm
             and (clazz.owner.isAllOf(EnumCase) or (clazz.owner.name `eq` nme.DOLLAR_NEW) and clazz.owner.isAllOf(Private | Synthetic))
-        """True when `clazz` is the synthetic anonymous class generated for an
-enum case (either a simple case via `$new` or a parameterized one
-marked with `EnumCase`)."""
 
         def classErrorPositions: List[util.SrcPos] =
+            """ Positions at which to report a "needs to be abstract" / "object creation
+                impossible" error for `clazz`. Normally a single position pointing at
+                the class name; for enum-case anonymous classes the error is moved to
+                the case definition(s) so the user sees it on `case Foo` rather than on
+                the synthetic `$anon`.
+            """
             if not isEnumAnonCls: clazzNamePos :: Nil
-            elif clazz.owner.isAllOf(EnumCase): clazz.owner.srcPos :: Nil
+            else if clazz.owner.isAllOf(EnumCase): clazz.owner.srcPos :: Nil
             else:
                 val e = clazz.parentSyms.head
                 e.children.filter(_.info.typeSymbol == e).map(_.srcPos)
-        """Positions at which to report a "needs to be abstract" / "object creation
-impossible" error for `clazz`. Normally a single position pointing at
-the class name; for enum-case anonymous classes the error is moved to
-the case definition(s) so the user sees it on `case Foo` rather than on
-the synthetic `$anon`."""
 
         def printMixinOverrideErrors(): Unit =
             match mixinOverrideErrors.toList:
@@ -371,7 +384,7 @@ the synthetic `$anon`."""
                 next == other or isInheritedAccessor(next, other)
 
         def incompatibleRepeatedParam(member: Symbol, other: Symbol): Boolean =
-            """Detect any param section where params in last position do not agree isRepeatedParam."""
+            """ Detect any param section where params in last position do not agree isRepeatedParam."""
             def loop(mParamInfoss: List[List[Type]], oParamInfoss: List[List[Type]]): Boolean =
                 match mParamInfoss:
                 case Nil: False
@@ -437,10 +450,11 @@ the synthetic `$anon`."""
             # This should be safe since the compatibility under box adaptation is already
             # checked.
             def trueMatch: Boolean = member.isType or withMode(Mode.IgnoreCaptures)(memberTp.matches(otherTp))
-            """Do types of term members `member` and `other` as seen from `self` match?
-If not we treat them as not a real override and don't issue override
-error messages. Also, bridges are not generated in this case.
-Type members are always assumed to match."""
+            """ Do types of term members `member` and `other` as seen from `self` match?
+                If not we treat them as not a real override and don't issue override
+                error messages. Also, bridges are not generated in this case.
+                Type members are always assumed to match.
+            """
 
             def emitOverrideError(fullmsg: Message) =
                 if not (hasErrors and member.`is`(Synthetic) and member.`is`(Module) or member.isDummyCaptureParam):
@@ -483,7 +497,7 @@ Type members are always assumed to match."""
                 if not isInlinedFromInlineTrait:
                     if member.hasTargetName(member.name):
                         overrideError(i"misses a target name annotation {otherTargetName}")
-                    elif other.hasTargetName(other.name):
+                    else if other.hasTargetName(other.name):
                         overrideError:
                             i"should not have a @targetName annotation since the overridden member hasn't one either"
                     else: overrideError(i"has a different target name annotation; it should be {otherTargetName}")
@@ -520,24 +534,24 @@ Type members are always assumed to match."""
             end isOverrideAccessOK
 
             if not member.hasTargetName(other.targetName): overrideTargetNameError()
-            elif not isOverrideAccessOK: overrideAccessError()
-            elif (other.isClass):
+            else if not isOverrideAccessOK: overrideAccessError()
+            else if (other.isClass):
                 # direct overrides were already checked on completion (see Checking.chckWellFormed)
                 # the test here catches indirect overriddes between two inherited base types.
                 overrideError("cannot be used here - class definitions cannot be overridden")
-            elif (other.isOpaqueAlias and not isInlinedFromInlineTrait):
+            else if (other.isOpaqueAlias and not isInlinedFromInlineTrait):
                 # direct overrides were already checked on completion (see Checking.chckWellFormed)
                 # the test here catches indirect overriddes between two inherited base types.
                 overrideError("cannot be used here - opaque type aliases cannot be overridden")
-            elif (not other.`is`(Deferred) and member.isClass):
+            else if (not other.`is`(Deferred) and member.isClass):
                 overrideError("cannot be used here - classes can only override abstract types")
-            elif (other.isEffectivelyFinal and not isInlinedFromInlineTrait):
+            else if (other.isEffectivelyFinal and not isInlinedFromInlineTrait):
                 #[ (1.2) ]# overrideError(i"cannot override final member {other.showLocated}")
-            elif (member.`is`(ExtensionMethod) and not other.`is`(ExtensionMethod)):
+            else if (member.`is`(ExtensionMethod) and not other.`is`(ExtensionMethod)):
                 #[ (1.3) ]# overrideError("is an extension method, cannot override a normal method")
-            elif (other.`is`(ExtensionMethod) and not member.`is`(ExtensionMethod)):
+            else if (other.`is`(ExtensionMethod) and not member.`is`(ExtensionMethod)):
                 #[ (1.3) ]# overrideError("is a normal method, cannot override an extension method")
-            elif (not other.`is`(Deferred) or other.isAllOf(Given | HasDefault)) and not member.`is`(Deferred) and not other.name.`is`(DefaultGetterName) and not isMarkedOverride(member):
+            else if (not other.`is`(Deferred) or other.isAllOf(Given | HasDefault)) and not member.`is`(Deferred) and not other.name.`is`(DefaultGetterName) and not isMarkedOverride(member):
                 # deferred givens have flags Given, HasDefault and Deferred set. These
                 # need to be checked for overriding as if they were concrete members
 
@@ -547,40 +561,40 @@ Type members are always assumed to match."""
                 # Also excluded under Scala2 mode are overrides of default methods of Java traits.
                 if (autoOverride(member) or other.owner.isAllOf(JavaInterface) and warnOnMigration(em"`override` modifier required when a Java 8 default method is re-implemented", member.srcPos, version = `3.0`)):  # OK, don't complain about type aliases which are equal
                     member.setFlag(Override)
-                elif (member.isType and _self_.memberInfo(member) =:= _self_.memberInfo(other)): ()
-                elif member.owner != clazz and other.owner != clazz and not other.owner.derivesFrom(member.owner):
+                else if (member.isType and _self_.memberInfo(member) =:= _self_.memberInfo(other)): ()
+                else if member.owner != clazz and other.owner != clazz and not other.owner.derivesFrom(member.owner):
                     overrideError:
                         s"{clazz} inherits conflicting members:\n  " + infoStringWithLocation(other) + "  and\n  " + infoStringWithLocation(member) + "\n(Note: this can be resolved by declaring an override in " + clazz + ".)"
-                elif member.`is`(Exported): overrideError("cannot override since it comes from an export")
-                elif incompatibleRepeatedParam(member, other):
+                else if member.`is`(Exported): overrideError("cannot override since it comes from an export")
+                else if incompatibleRepeatedParam(member, other):
                     report.error(DoubleDefinition(member, other, clazz), member.srcPos)
                 else: overrideError("needs `override` modifier")
-            elif (other.`is`(AbsOverride) and other.isIncompleteIn(clazz) and not member.`is`(AbsOverride)):
+            else if (other.`is`(AbsOverride) and other.isIncompleteIn(clazz) and not member.`is`(AbsOverride)):
                 overrideError("needs `abstract override` modifiers")
-            elif isMarkedOverride(member) and other.isMutableVarOrAccessor and not isInlinedFromInlineTrait:
+            else if isMarkedOverride(member) and other.isMutableVarOrAccessor and not isInlinedFromInlineTrait:
                 overrideError("cannot override a mutable variable")
-            elif isMarkedOverride(member) and not (member.owner.thisType.baseClasses.exists(_.isSubClass(other.owner))) and not member.`is`(Deferred) and not other.`is`(Deferred) and intersectionIsEmpty(member.extendedOverriddenSymbols, other.extendedOverriddenSymbols):
+            else if isMarkedOverride(member) and not (member.owner.thisType.baseClasses.exists(_.isSubClass(other.owner))) and not member.`is`(Deferred) and not other.`is`(Deferred) and intersectionIsEmpty(member.extendedOverriddenSymbols, other.extendedOverriddenSymbols):
                 overrideError:
                     "cannot override a concrete member without a third member that's overridden by both " + "(this rule is designed to prevent ``accidental overrides'')"
-            elif (other.isStableMember and not member.isStableMember):
+            else if (other.isStableMember and not member.isStableMember):
                 #[ (1.5) ]# overrideError("needs to be a stable, immutable value")
-            elif (member.`is`(ModuleVal) and not other.isRealMethod and not other.isOneOf(DeferredOrLazy)):
+            else if (member.`is`(ModuleVal) and not other.isRealMethod and not other.isOneOf(DeferredOrLazy)):
                 overrideError("may not override a concrete non-lazy value")
-            elif (member.`is`(Lazy, butNot = Module) and not other.isRealMethod and not other.`is`(Lazy) and not warnOnMigration(overrideErrorMsg("may not override a non-lazy value"), member.srcPos, version = `3.0`)):
+            else if (member.`is`(Lazy, butNot = Module) and not other.isRealMethod and not other.`is`(Lazy) and not warnOnMigration(overrideErrorMsg("may not override a non-lazy value"), member.srcPos, version = `3.0`)):
                 overrideError("may not override a non-lazy value")
-            elif (other.`is`(Lazy) and not other.isRealMethod and not member.`is`(Lazy)):
+            else if (other.`is`(Lazy) and not other.isRealMethod and not member.`is`(Lazy)):
                 overrideError("must be declared lazy to override a lazy value")
-            elif (member.`is`(Erased) and not other.`is`(Erased)):
+            else if (member.`is`(Erased) and not other.`is`(Erased)):
                 #[ (1.9) ]# overrideError("is erased, cannot override non-erased member")
-            elif (other.`is`(Erased) and not member.isOneOf(Erased | Inline)):
+            else if (other.`is`(Erased) and not member.isOneOf(Erased | Inline)):
                 #[ (1.9) ]# overrideError("is not erased, cannot override erased member")
-            elif member.isUpdateMethod and not other.`is`(Mutable):
+            else if member.isUpdateMethod and not other.`is`(Mutable):
                 overrideError(i"is an update method, cannot override a read-only method")
-            elif other.`is`(Inline) and not member.`is`(Inline):
+            else if other.`is`(Inline) and not member.`is`(Inline):
                 #[ (1.10) ]# overrideError("is not inline, cannot implement an inline method")
-            elif (other.isScala2Macro and not member.isScala2Macro):
+            else if (other.isScala2Macro and not member.isScala2Macro):
                 #[ (1.11) ]# overrideError("cannot be used here - only Scala-2 macros can override Scala-2 macros")
-            elif:
+            else if:
                 not compatTypes(memberTp, otherTp) and not member.`is`(Tracked) and:
                     # Tracked members need to be excluded since they are abstract type members with
                     # singleton types. Concrete overrides usually have a wider type.
@@ -595,22 +609,22 @@ Type members are always assumed to match."""
                     case _: ()
                     not compatTypes(memberTpUp, otherTpUp)
             : overrideError("has incompatible type", compareTypes = True)
-            elif (member.targetName != other.targetName):
+            else if (member.targetName != other.targetName):
                 if (other.targetName != other.name):
                     overrideError:
                         i"needs to be declared with @targetName({"\""}{other.targetName}{"\""}) so that external names match"
                 else: overrideError("cannot have a @targetName annotation since external names would be different")
-            elif other.`is`(ParamAccessor) and not isInheritedAccessor(member, other) and not member.`is`(Tracked) and not other.owner.isInlineTrait:
+            else if other.`is`(ParamAccessor) and not isInheritedAccessor(member, other) and not member.`is`(Tracked) and not other.owner.isInlineTrait:
                 #[ (1.12) ]# report.errorOrMigrationWarning(
                     em"cannot override val parameter {other.showLocated}",
                     member.srcPos,
                     MigrationVersion.OverrideValParameter,
                 )
-            elif not other.isExperimental and member.hasAnnotation(defn.ExperimentalAnnot):
+            else if not other.isExperimental and member.hasAnnotation(defn.ExperimentalAnnot):
                 #[ (1.13) ]# overrideError("may not override non-experimental member")
-            elif not member.hasAnnotation(defn.PublicInBinaryAnnot) and other.hasAnnotation(defn.PublicInBinaryAnnot):
+            else if not member.hasAnnotation(defn.PublicInBinaryAnnot) and other.hasAnnotation(defn.PublicInBinaryAnnot):
                 #[ (1.14) ]# overrideError("also needs to be declared with @publicInBinary")
-            elif not other.isPreview and member.hasAnnotation(defn.PreviewAnnot):
+            else if not other.isPreview and member.hasAnnotation(defn.PreviewAnnot):
                 #[ (1.15) ]# overrideError("may not override non-preview member")
             else:
                 other.getAnnotation(defn.DeprecatedOverridingAnnot).foreach(overrideDeprecation(_, member, other))
@@ -632,9 +646,9 @@ Type members are always assumed to match."""
 
             def abstractClassError(msg: String): Unit =
                 def prelude =
-                    locally:
+                    local:
                         if (clazz.isAnonymousClass or clazz.`is`(Module)): "object creation impossible"
-                        elif clazz.`is`(Synthetic): "instance cannot be created"
+                        else if clazz.`is`(Synthetic): "instance cannot be created"
                         else: s"{clazz} needs to be abstract"
                     + ", since"
 
@@ -644,8 +658,9 @@ Type members are always assumed to match."""
             def isImplemented(mbr: Symbol) = implementationOf(clazz, mbr).exists
 
             def lastOverrides(syms: List[Symbol]): List[Symbol] =
-                """Filter out symbols from `syms` that are overridden by a symbol appearing later in the list.
-Symbols that are not overridden are kept."""
+                """ Filter out symbols from `syms` that are overridden by a symbol appearing later in the list.
+                    Symbols that are not overridden are kept.
+                """
                 val deduplicated =
                     syms.foldLeft(List.empty[Symbol]):
                         case (acc, sym) if acc.exists(s => isOverridingPair(s, sym, clazz.thisType)): acc
@@ -654,10 +669,11 @@ Symbols that are not overridden are kept."""
                 deduplicated.reverse
 
             def missingTermSymbols: List[Symbol] =
-                """The term symbols in this class and its baseclasses that are
-abstract in this class. We can't use memberNames for that since
-a concrete member might have the same signature as an abstract
-member in a base class, yet might not override it."""
+                """ The term symbols in this class and its baseclasses that are
+                    abstract in this class. We can't use memberNames for that since
+                    a concrete member might have the same signature as an abstract
+                    member in a base class, yet might not override it.
+                """
                 val buf = new mutable.ListBuffer[Symbol]
                 for bc in clazz.baseClasses:
                     for sym in bc.info.decls.toList:
@@ -713,10 +729,10 @@ member in a base class, yet might not override it."""
                         else:
                             undefined:
                                 if (member.isSetter): "\n(Note that an abstract var requires a setter in addition to the getter)"
-                                elif (member.isGetter and not isMultiple):
+                                else if (member.isGetter and not isMultiple):
                                     "\n(Note that an abstract var requires a getter in addition to the setter)"
                                 else: err.abstractVarMessage(member)
-                    elif (underlying.`is`(Method)):
+                    else if (underlying.`is`(Method)):
                         # If there is a concrete method whose name matches the unimplemented
                         # abstract method, and a cursory examination of the difference reveals
                         # something obvious to us, let's make it more obvious to them.
@@ -749,8 +765,8 @@ member in a base class, yet might not override it."""
                                             if (pre1 =:= pre2): "their type parameters differ"
                                             else: "their prefixes (i.e. enclosing instances) differ"
                                         case _: ""
-                                    elif abstractSym.isSubClass(concreteSym): subclassMsg(abstractSym, concreteSym)
-                                    elif concreteSym.isSubClass(abstractSym): subclassMsg(concreteSym, abstractSym)
+                                    else if abstractSym.isSubClass(concreteSym): subclassMsg(abstractSym, concreteSym)
+                                    else if concreteSym.isSubClass(abstractSym): subclassMsg(concreteSym, abstractSym)
                                     else: ""
 
                                 undefined:
@@ -829,6 +845,10 @@ member in a base class, yet might not override it."""
                                 )
 
             def checkCaseClassInheritanceInvariant() =
+                """ Check that inheriting a case class does not constitute a variant refinement
+                    of a base type of the case class. It is because of this restriction that we
+                    can assume invariant refinement for case classes in `constrainPatternType`.
+                """
                 for caseCls in clazz.info.baseClasses.tail.find(_.`is`(Case)):
                     for baseCls in caseCls.info.baseClasses.tail:
                         if baseCls.typeParams.exists(_.paramVarianceSign != 0):
@@ -836,9 +856,6 @@ member in a base class, yet might not override it."""
                                 val withExplain = problem.appendExplanation:
                                     "Refining a basetype of a case class is not allowed.\n              |This is a limitation that enables better GADT constraints in case class patterns".stripMargin
                                 report.errorOrMigrationWarning(withExplain, clazz.srcPos, MigrationVersion.Scala2to3)
-            """Check that inheriting a case class does not constitute a variant refinement
-of a base type of the case class. It is because of this restriction that we
-can assume invariant refinement for case classes in `constrainPatternType`."""
 
             checkNoAbstractMembers()
             if (abstractErrors.isEmpty and concreteClassUnimplementedMethodError.isEmpty):
@@ -872,12 +889,13 @@ can assume invariant refinement for case classes in `constrainPatternType`."""
             checkParameterizedTraitsOK()
 
         def variantInheritanceProblems(baseCls: Symbol, middle: Symbol, baseStr: String, middleStr: String): Option[Message] =
-            """Check that `site` does not inherit conflicting generic instances of `baseCls`,
-when doing a direct base type or going via intermediate class `middle`. I.e, we require:
+            """ Check that `site` does not inherit conflicting generic instances of `baseCls`,
+                when doing a direct base type or going via intermediate class `middle`. I.e, we require:
 
-   site.baseType(baseCls)  =:=  site.baseType(middle).baseType(baseCls)
+                   site.baseType(baseCls)  =:=  site.baseType(middle).baseType(baseCls)
 
-Return an optional by name error message if this test fails."""
+                Return an optional by name error message if this test fails.
+            """
             val superBT = _self_.baseType(middle)
             val thisBT = _self_.baseType(baseCls)
             val combinedBT = superBT.baseType(baseCls)
@@ -937,6 +955,16 @@ Return an optional by name error message if this test fails."""
                 member.resetFlag(AbsOverride)
 
     def checkNoPrivateOverrides(sym: Symbol)(using Context): Unit =  # in these cases we'll produce a getter later
+        """ Check that we do not "override" anything with a private method
+            or something that becomes a private method. According to the Scala
+            modeling this is non-sensical since private members don't override.
+            But Java and the JVM disagree, if the private member is a method.
+            A test case is neg/i7926b.scala.
+            Note: The compiler could possibly silently rename the offending private
+            instead of flagging it as an error. But that might mean we see some
+            surprising names at runtime. E.g. in neg/i4564a.scala, a private
+            case class `apply` method would have to be renamed to something else.
+        """
         if sym.maybeOwner.isClass and sym.`is`(Private) and (sym.isOneOf(MethodOrLazyOrMutable) or not sym.`is`(Local)) and not sym.isConstructor:
             val cls = sym.owner.asClass
             for bc in cls.baseClasses.tail:
@@ -944,24 +972,17 @@ Return an optional by name error message if this test fails."""
                 if not other.exists and sym.targetName != sym.name:
                     other := sym.matchingDecl(bc, cls.thisType, sym.targetName)
                 if other.exists: report.error(em"private {sym} cannot override {other.showLocated}", sym.srcPos)
-    """Check that we do not "override" anything with a private method
-or something that becomes a private method. According to the Scala
-modeling this is non-sensical since private members don't override.
-But Java and the JVM disagree, if the private member is a method.
-A test case is neg/i7926b.scala.
-Note: The compiler could possibly silently rename the offending private
-instead of flagging it as an error. But that might mean we see some
-surprising names at runtime. E.g. in neg/i4564a.scala, a private
-case class `apply` method would have to be renamed to something else."""
     end checkNoPrivateOverrides
 
     def checkVolatile(sym: Symbol)(using Context): Unit =
         if sym.isVolatile and not sym.`is`(Mutable): report.warning(VolatileOnVal(), sym.srcPos)
 
     def checkUnaryMethods(sym: Symbol)(using Context): Unit =
-        """Check that unary method definition do not receive parameters.
-They can only receive inferred parameters such as type parameters and implicit parameters."""
+        """ Check that unary method definition do not receive parameters.
+            They can only receive inferred parameters such as type parameters and implicit parameters.
+        """
         def checkParameters(tpe: Type): Unit =
+            """ Check that the only term parameters are contextual or implicit"""
             match tpe:
             case (tpe: MethodType):
                 if tpe.isImplicitMethod or tpe.isContextualMethod: checkParameters(tpe.resType)
@@ -973,18 +994,18 @@ They can only receive inferred parameters such as type parameters and implicit p
                     report.warning(s"unary_<op> method cannot take {what}", sym.sourcePos)
             case (tpe: PolyType): checkParameters(tpe.resType)
             case _: ()
-        """Check that the only term parameters are contextual or implicit"""
 
         # ok
 
         def checkExtensionParameters(tpe: Type): Unit =
+            """ Skip leading type and contextual parameters, then skip the
+                self parameter, and finally check the parameter
+            """
             match tpe:
             case (tpe: MethodType):
                 assert(tpe.paramNames.length == 1)
                 if tpe.isContextualMethod: checkExtensionParameters(tpe.resType) else: checkParameters(tpe.resType)
             case (tpe: PolyType): checkExtensionParameters(tpe.resType)
-        """Skip leading type and contextual parameters, then skip the
-self parameter, and finally check the parameter"""
 
         def isUnaryPrefixName(name: Name) =
             match name:
@@ -999,6 +1020,40 @@ self parameter, and finally check the parameter"""
     end checkUnaryMethods
 
     def checkExtensionMethods(sym: Symbol)(using Context): Unit =
+        """ Check that an extension method is not hidden, i.e., that it is callable as an extension method.
+
+            For example, it is not possible to define a type-safe extension `contains` for `Set`,
+            since for any parameter type, the existing `contains` method will compile and would be used.
+
+            An extension method is hidden if it does not offer a parameter that is not subsumed
+            by the corresponding parameter of the member with the same name (or of all alternatives of an overload).
+
+            This check is suppressed if the method is an override of a deferred member
+            (because the type of the receiver in the override may be a concrete type arg).
+
+            If the receiver is an opaque alias, use its upper bound if it is not also opaque.
+            (Member lookup would dealias, and the check must approximate an arbitrary use site.)
+
+            If the extension method is parameterless, it is always hidden by a member of the same name.
+            (Either the member is parameterless, or the reference is taken as the eta-expansion of the member.)
+
+            This check is in lieu of a more expensive use-site check that an application failed to use an extension.
+            That check would account for accessibility and opacity. As a limitation, this check considers
+            only public members for which corresponding method parameters are either both opaque types or both not.
+            It is intended to warn if the receiver type from a third-party library has been augmented with a member
+            that nullifies an existing extension.
+
+            If the member has a leading implicit parameter list, then the extension method must also have
+            a leading implicit parameter list. The reason is that if the implicit arguments are inferred,
+            either the member method is used or typechecking fails. If the implicit arguments are supplied
+            explicitly and the member method is not applicable, the extension is checked, and its parameters
+            must be implicit in order to be applicable.
+
+            If the member does not have a leading implicit parameter list, then the argument cannot be explicitly
+            supplied with `using`, as typechecking would fail. But the extension method may have leading implicit
+            parameters, which are necessarily supplied implicitly in the application. The first non-implicit
+            parameters of the extension method must be distinguishable from the member parameters, as described above.
+        """
         if sym.`is`(Extension):
             atPhase(typerPhase):
                 extension (tp: Type):
@@ -1059,42 +1114,10 @@ self parameter, and finally check the parameter"""
                 if not sym.nextOverriddenSymbol.exists:
                     val target = targetOfHiddenExtension
                     if target.exists: report.warning(ExtensionNullifiedByMember(sym, target), sym.srcPos)
-    """Check that an extension method is not hidden, i.e., that it is callable as an extension method.
-
-For example, it is not possible to define a type-safe extension `contains` for `Set`,
-since for any parameter type, the existing `contains` method will compile and would be used.
-
-An extension method is hidden if it does not offer a parameter that is not subsumed
-by the corresponding parameter of the member with the same name (or of all alternatives of an overload).
-
-This check is suppressed if the method is an override of a deferred member
-(because the type of the receiver in the override may be a concrete type arg).
-
-If the receiver is an opaque alias, use its upper bound if it is not also opaque.
-(Member lookup would dealias, and the check must approximate an arbitrary use site.)
-
-If the extension method is parameterless, it is always hidden by a member of the same name.
-(Either the member is parameterless, or the reference is taken as the eta-expansion of the member.)
-
-This check is in lieu of a more expensive use-site check that an application failed to use an extension.
-That check would account for accessibility and opacity. As a limitation, this check considers
-only public members for which corresponding method parameters are either both opaque types or both not.
-It is intended to warn if the receiver type from a third-party library has been augmented with a member
-that nullifies an existing extension.
-
-If the member has a leading implicit parameter list, then the extension method must also have
-a leading implicit parameter list. The reason is that if the implicit arguments are inferred,
-either the member method is used or typechecking fails. If the implicit arguments are supplied
-explicitly and the member method is not applicable, the extension is checked, and its parameters
-must be implicit in order to be applicable.
-
-If the member does not have a leading implicit parameter list, then the argument cannot be explicitly
-supplied with `using`, as typechecking would fail. But the extension method may have leading implicit
-parameters, which are necessarily supplied implicitly in the application. The first non-implicit
-parameters of the extension method must be distinguishable from the member parameters, as described above."""
     end checkExtensionMethods
 
     def checkPublicFlexibleTypes(sym: Symbol)(using Context): Unit =
+        """ Check that public (and protected) methods/fields do not expose flexible types."""
         if ctx.explicitNulls and not ctx.isJava and sym.exists and sym.owner.isClass and not sym.owner.isAnonymousClass and not sym.owner.name.isReplWrapperName and not sym.isOneOf(JavaOrPrivateOrSynthetic | InlineProxy | Param | Exported):
             val resTp = sym.info.finalResultType
             if resTp.existsPart(FlexibleType.isInstance(_), StopAt.Static):
@@ -1102,21 +1125,23 @@ parameters of the extension method must be distinguishable from the member param
                     em"{sym.show} exposes a flexible type in its inferred result type {resTp}. Consider annotating the type explicitly",
                     sym.srcPos,
                 )
-    """Check that public (and protected) methods/fields do not expose flexible types."""
 
     private object checkImplicitNotFoundAnnotation:
-        """Verify that references in the user-defined `@implicitNotFound` message are valid.
-(i.e. they refer to a type variable that really occurs in the signature of the annotated symbol.)"""
+        """ Verify that references in the user-defined `@implicitNotFound` message are valid.
+            (i.e. they refer to a type variable that really occurs in the signature of the annotated symbol.)
+        """
         def template(sd: SymDenotation)(using Context): Unit = checkReferences(sd)
-        """Warns if the class or trait has an @implicitNotFound annotation
-with invalid type variable references."""
+        """ Warns if the class or trait has an @implicitNotFound annotation
+            with invalid type variable references.
+        """
 
         def defDef(sd: SymDenotation)(using Context): Unit =
+            """ Warns if the def has parameters with an `@implicitNotFound` annotation
+                with invalid type variable references.
+            """
             for paramSymss in sd.paramSymss:
                 for param in paramSymss:
                     if param.isTerm: checkReferences(param.denot)
-        """Warns if the def has parameters with an `@implicitNotFound` annotation
-with invalid type variable references."""
 
         private object PositionedStringLiteralArgument:
             def unapply(tree: Tree): Option[(String, Span)] =
@@ -1136,12 +1161,12 @@ with invalid type variable references."""
                             if not substitutableTypesNames.contains(ref): reportInvalidReference(span, ref, start, sd)
 
         private def reportInvalidReference(span: Span, typeRef: String, variableOffsetinArgumentLiteral: Int, sd: SymDenotation)(using Context) =
-            """Reports an invalid reference to a type variable `typeRef` that was found in `span`"""
+            """ Reports an invalid reference to a type variable `typeRef` that was found in `span`"""
             val typeRefName = s"`{typeRef}`"
 
             val ownerName =
                 if sd.isType: s"type `{sd.name.show}`"
-                elif sd.owner.isConstructor: s"the constructor of `{sd.owner.owner.name.show}`"
+                else if sd.owner.isConstructor: s"the constructor of `{sd.owner.owner.name.show}`"
                 else: s"method `{sd.owner.name.show}`"
 
             val msg = InvalidReferenceInImplicitNotFoundAnnotation(typeRefName, ownerName)
@@ -1150,7 +1175,7 @@ with invalid type variable references."""
             report.warning(msg, pos)
 
         private def forEachTypeVariableReferenceIn(s: String)(f: (String, Int) => Unit) =
-            "Calls the supplied function for each quoted reference to a type variable in <pre>s</pre>.\n The input\n\n ```scala\n    \"This is a ${T}ype re${F}erence\"\n //  ^0          ^12       ^22\n ```\n\n will lead to two invocations of `f`, once with `(T, 12)` and once with `(F, 22)` as argument.\n\n@param s The string to query for type variable references.\n@param f A function to apply to every pair of (\\<type variable>, \\<position in string>)."
+            " Calls the supplied function for each quoted reference to a type variable in <pre>s</pre>.\n The input\n\n ```scala\n    \"This is a ${T}ype re${F}erence\"\n //  ^0          ^12       ^22\n ```\n\n will lead to two invocations of `f`, once with `(T, 12)` and once with `(F, 22)` as argument.\n\n@param s The string to query for type variable references.\n@param f A function to apply to every pair of (\\<type variable>, \\<position in string>)."
             # matches quoted references such as "${A}", "${ Abc }", etc.
             val referencePattern = "\\$\\{\\s*([^}\\s]+)\\s*\\}".r
             val matches = referencePattern.findAllIn(s)
@@ -1183,17 +1208,18 @@ with invalid type variable references."""
         case _: Nil
 
     private def createMakeClassAbstractAction(clazz: ClassSymbol)(using Context): List[CodeAction] =
-        """Code action that prepends the `abstract` modifier to the class declaration.
+        """ Code action that prepends the `abstract` modifier to the class declaration.
 
-Only offered for regular classes that can legally become abstract. We skip:
-  - modules (`object`s are implicitly final),
-  - anonymous classes (no source-level keyword to modify),
-  - case classes (cannot be abstract),
-  - already-final classes (mutually exclusive with abstract),
-  - synthetic classes (enum case singletons, given bodies, etc.).
+            Only offered for regular classes that can legally become abstract. We skip:
+              - modules (`object`s are implicitly final),
+              - anonymous classes (no source-level keyword to modify),
+              - case classes (cannot be abstract),
+              - already-final classes (mutually exclusive with abstract),
+              - synthetic classes (enum case singletons, given bodies, etc.).
 
-As with [[createAddMissingMethodsAction]], if the class has no node in
-the untyped AST (e.g. macro-generated) we skip silently."""
+            As with [[createAddMissingMethodsAction]], if the class has no node in
+            the untyped AST (e.g. macro-generated) we skip silently.
+        """
         import dotty.tools.dotc.rewrites.Rewrites.ActionPatch
 
         val ineligible =
@@ -1241,7 +1267,7 @@ the untyped AST (e.g. macro-generated) we skip silently."""
             val patchText = prefix + formattedMethods + "\n"
             val patch = ActionPatch(insertBeforeBrace, patchText)
             List(CodeAction("Add missing methods", `None`, List(patch)))
-        elif (isBracelessSyntax):
+        else if (isBracelessSyntax):
             val insertAfterLastDef =
                 match untypedTree:
                 case untpd.TypeDef(_, tmpl: untpd.Template) if tmpl.body.nonEmpty:
@@ -1262,35 +1288,36 @@ the untyped AST (e.g. macro-generated) we skip silently."""
 from RefChecks import *
 
 class RefChecks extends MiniPhase:
-    """Post-attribution checking and transformation, which fulfills the following roles
+    """ Post-attribution checking and transformation, which fulfills the following roles
 
-1. This phase performs the following checks.
+        1. This phase performs the following checks.
 
-- only one overloaded alternative defines default arguments
-- applyDynamic methods are not overloaded
-- all overrides conform to rules laid down by `checkAllOverrides`.
-- any value classes conform to rules laid down by `checkDerivedValueClass`.
-- this(...) constructor calls do not forward reference other definitions in their block (not even lazy vals).
-- no forward reference in a local block jumps over a non-lazy val definition.
-- a class and its companion object do not both define a class or module with the same name.
+        - only one overloaded alternative defines default arguments
+        - applyDynamic methods are not overloaded
+        - all overrides conform to rules laid down by `checkAllOverrides`.
+        - any value classes conform to rules laid down by `checkDerivedValueClass`.
+        - this(...) constructor calls do not forward reference other definitions in their block (not even lazy vals).
+        - no forward reference in a local block jumps over a non-lazy val definition.
+        - a class and its companion object do not both define a class or module with the same name.
 
-2. It warns about references to symbols labeled deprecated or migration.
+        2. It warns about references to symbols labeled deprecated or migration.
 
-3. It eliminates macro definitions.
+        3. It eliminates macro definitions.
 
-4. It makes members not private where necessary. The following members
-cannot be private in the Java model:
- - term members of traits
- - the primary constructor of a value class
- - the parameter accessor of a value class
- - members accessed from an inner or companion class.
-All these members are marked as NotJavaPrivate.
-Unlike in Scala 2.x not-private members keep their name. It is
-up to the backend to find a unique expanded name for them. The
-rationale to do name changes that late is that they are very fragile.
+        4. It makes members not private where necessary. The following members
+        cannot be private in the Java model:
+         - term members of traits
+         - the primary constructor of a value class
+         - the parameter accessor of a value class
+         - members accessed from an inner or companion class.
+        All these members are marked as NotJavaPrivate.
+        Unlike in Scala 2.x not-private members keep their name. It is
+        up to the backend to find a unique expanded name for them. The
+        rationale to do name changes that late is that they are very fragile.
 
-todo: But RefChecks is not done yet. It's still a somewhat dirty port from the Scala 2 version.
-todo: move untrivial logic to their own mini-phases"""
+        todo: But RefChecks is not done yet. It's still a somewhat dirty port from the Scala 2 version.
+        todo: move untrivial logic to their own mini-phases
+    """
     private val thisPhase: {self} = self
     from tpd import *
     override def phaseName: String = RefChecks.name

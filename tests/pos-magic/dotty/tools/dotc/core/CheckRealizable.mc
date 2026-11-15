@@ -13,7 +13,7 @@ import config.SourceVersion.future
 import config.Feature.sourceVersion
 
 object CheckRealizable:
-    """Realizability status"""
+    """ Realizability status"""
     sealed trait Realizability(val msg: String):
         def andAlso(other: => Realizability): Realizability = if (self == Realizable): other else: self
 
@@ -37,25 +37,29 @@ object CheckRealizable:
         new CheckRealizable.boundsRealizability(tp)
 
 class CheckRealizable(using Context):
-    """Compute realizability status.
+    """ Compute realizability status.
 
-A type T is realizable iff it is inhabited by non-null values. This ensures that its type members have good bounds
-(in the sense from DOT papers). A type projection T#L is legal if T is realizable, and can be understood as
-Scala 2's `v.L forSome { val v: T }`.
+       A type T is realizable iff it is inhabited by non-null values. This ensures that its type members have good bounds
+       (in the sense from DOT papers). A type projection T#L is legal if T is realizable, and can be understood as
+       Scala 2's `v.L forSome { val v: T }`.
 
-In general, a realizable type can have multiple inhabitants, hence it need not be stable (in the sense of
-Type.isStable)."""
+       In general, a realizable type can have multiple inhabitants, hence it need not be stable (in the sense of
+       Type.isStable).
+    """
     from CheckRealizable import *
 
     private val checkedFields: mutable.Set[Symbol] = mutable.LinkedHashSet.empty[Symbol]
-    """A set of all fields that have already been checked. Used
-to avoid infinite recursions when analyzing recursive types."""
+    """ A set of all fields that have already been checked. Used
+        to avoid infinite recursions when analyzing recursive types.
+    """
 
     private def isLateInitialized(sym: Symbol) = sym.`is`(Lazy, butNot = Module)
-    """Is symbol's definition a lazy or erased val?
-(note we exclude modules here, because their realizability is ensured separately)"""
+    """ Is symbol's definition a lazy or erased val?
+        (note we exclude modules here, because their realizability is ensured separately)
+    """
 
     def realizability(tp: Type): Realizability =
+        """ The realizability status of given type `tp`"""
         match tp.dealias:
         #[
          * A `TermRef` for a path `p` is realizable if
@@ -75,7 +79,7 @@ to avoid infinite recursions when analyzing recursive types."""
                     if (sym.isStableMember and not isLateInitialized(sym)):
                         # it's realizable because we know that a value of type `tp` has been created at run-time
                         Realizable
-                    elif (not sym.isEffectivelyFinal):
+                    else if (not sym.isEffectivelyFinal):
                         # it's potentially not realizable since it might be overridden with a member of nonrealizable type
                         new NotFinal(sym)
                     else:
@@ -83,10 +87,10 @@ to avoid infinite recursions when analyzing recursive types."""
                         # roughly: it's realizable if the info does not have bad bounds
                         tpInfoRealizable.mapError(r => new ProblemInUnderlying(tp, r))
 
-                r `andAlso` locally:
+                r `andAlso` local:
                     if (sym.isStableMember): sym.setFlag(StableRealizable)  # it's known to be stable and realizable
                     realizability(tp.prefix)
-                `mapError` locally:
+                `mapError` local:
                     r =>
                         if (tp.info.isStable and tpInfoRealizable == Realizable):
                             # A mutable path is in fact stable and realizable if it has a realizable singleton type.
@@ -98,7 +102,6 @@ to avoid infinite recursions when analyzing recursive types."""
         case tp:
             if not MatchTypes.isConcrete(tp): NotConcrete
             else: boundsRealizability(tp).andAlso(memberRealizability(tp))
-    """The realizability status of given type `tp`"""
 
     private def refinedNames(tp: Type): Set[Name] =
         match tp.dealias:
@@ -109,16 +112,17 @@ to avoid infinite recursions when analyzing recursive types."""
         case _: Set.empty
 
     private def boundsRealizability(tp: Type) =
-        """`Realizable` if `tp` has good bounds, a `HasProblem...` instance
-pointing to a bad bounds member otherwise. "Has good bounds" means:
+        """ `Realizable` if `tp` has good bounds, a `HasProblem...` instance
+            pointing to a bad bounds member otherwise. "Has good bounds" means:
 
-  - all type members have good bounds
-  - all refinements of the underlying type have good bounds
-  - all base types are class types, and if their arguments are wildcards
-    they have good bounds.
-  - base types do not appear in multiple instances with different arguments.
-    (depending on the simplification scheme for AndTypes employed, this could
-     also lead to base types with bad bounds)."""
+              - all type members have good bounds
+              - all refinements of the underlying type have good bounds
+              - all base types are class types, and if their arguments are wildcards
+                they have good bounds.
+              - base types do not appear in multiple instances with different arguments.
+                (depending on the simplification scheme for AndTypes employed, this could
+                 also lead to base types with bad bounds).
+        """
         val memberProblems =
             withMode(Mode.CheckBoundsOrSelfType):
                 [new HasProblemBounds(mbr.name, mbr.info) for mbr in tp.nonClassTypeMembers if not (mbr.info.loBound <:< mbr.info.hiBound)]
@@ -139,10 +143,11 @@ pointing to a bad bounds member otherwise. "Has good bounds" means:
             _ `andAlso` _
 
     private def memberRealizability(tp: Type) =
-        """`Realizable` if all of `tp`'s non-strict fields have realizable types,
-a `HasProblemField` instance pointing to a bad field otherwise."""
+        """ `Realizable` if all of `tp`'s non-strict fields have realizable types,
+            a `HasProblemField` instance pointing to a bad field otherwise.
+        """
         def checkField(sofar: Realizability, fld: SingleDenotation): Realizability =
-            sofar `andAlso` locally:
+            sofar `andAlso` local:
                 if (checkedFields.contains(fld.symbol) or fld.symbol.isOneOf(Private | Mutable | Lazy)):
                     # if field is private it cannot be part of a visible path
                     # if field is mutable it cannot be part of a path

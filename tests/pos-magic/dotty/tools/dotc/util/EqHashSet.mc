@@ -6,26 +6,27 @@ object EqHashSet:
         set
 
 class EqHashSet[T](initialCapacity: Int = 8, capacityMultiple: Int = 2) extends GenericHashSet[T](initialCapacity, capacityMultiple):
-    """@param  initialCapacity  Indicates the initial number of slots in the hash table.
-                         The actual number of slots is always a power of 2, so the
-                         initial size of the table will be the smallest power of two
-                         that is equal or greater than the given `initialCapacity`.
-                         Minimum value is 4.
-@param  capacityMultiple The minimum multiple of capacity relative to used elements.
-                         The hash table will be re-sized once the number of elements
-                         multiplied by capacityMultiple exceeds the current size of the hash table.
-                         However, a table of size up to DenseLimit will be re-sized only
-                         once the number of elements reaches the table's size."""
+    """ @param  initialCapacity  Indicates the initial number of slots in the hash table.
+                                 The actual number of slots is always a power of 2, so the
+                                 initial size of the table will be the smallest power of two
+                                 that is equal or greater than the given `initialCapacity`.
+                                 Minimum value is 4.
+        @param  capacityMultiple The minimum multiple of capacity relative to used elements.
+                                 The hash table will be re-sized once the number of elements
+                                 multiplied by capacityMultiple exceeds the current size of the hash table.
+                                 However, a table of size up to DenseLimit will be re-sized only
+                                 once the number of elements reaches the table's size.
+    """
     import GenericHashSet.DenseLimit
 
     def hash(key: T): Int = System.identityHashCode(key) << 1
-    """System's identity hashcode left shifted by 1"""
+    """ System's identity hashcode left shifted by 1"""
 
     def isEqual(x: T, y: T): Boolean = x.asInstanceOf[AnyRef] `eq` y.asInstanceOf[AnyRef]
-    """reference equality"""
+    """ reference equality"""
 
     private def index(x: Int): Int = x & (table.length - 1)
-    """Turn hashcode `x` into a table index"""
+    """ Turn hashcode `x` into a table index"""
 
     private def firstIndex(x: T) = if isDense: 0 else: index(hash(x))
 
@@ -47,7 +48,7 @@ class EqHashSet[T](initialCapacity: Int = 8, capacityMultiple: Int = 2) extends 
         None
 
     private def addEntryAt(idx: Int, x: T): T =
-        """Add entry at `x` at index `idx`"""
+        """ Add entry at `x` at index `idx`"""
         Stats.record(statsItem("addEntryAt"))
         setEntry(idx, x)
         used += 1
@@ -55,7 +56,7 @@ class EqHashSet[T](initialCapacity: Int = 8, capacityMultiple: Int = 2) extends 
         x
 
     override def add(x: T): Boolean =
-        """attempts to put `x` in the Set, if it was not entered before, return true, else return false."""
+        """ attempts to put `x` in the Set, if it was not entered before, return true, else return false."""
         Stats.record(statsItem("enter"))
         var idx := firstIndex(x)
         var e: T | Null := entryAt(idx)

@@ -82,21 +82,23 @@ object ErrorReporting:
 
     class Errors(using Context):
         def abstractVarMessage(sym: Symbol): String =
+            """ An explanatory note to be added to error messages
+                when there's a problem with abstract var defs
+            """
             if sym.underlyingSymbol.isMutableVarOrAccessor:
                 "\n(Note that variables need to be initialized to be defined)"
             else: ""
-        """An explanatory note to be added to error messages
-when there's a problem with abstract var defs"""
 
         def revealDeepenedArgs(tp: Type): Type =
+            """ Reveal arguments in FunProtos that are proteted by an IgnoredProto but were
+                revealed during type inference. This gives clearer error messages for overloading
+                resolution errors that need to show argument lists after the first. We do not
+                reveal other kinds of ignored prototypes since these might be misleading because
+                there might be a possible implicit conversion on the result.
+            """
             match tp:
             case IgnoredProto(deepTp: FunProto) as tp if tp.wasDeepened: deepTp
             case _: tp
-        """Reveal arguments in FunProtos that are proteted by an IgnoredProto but were
-revealed during type inference. This gives clearer error messages for overloading
-resolution errors that need to show argument lists after the first. We do not
-reveal other kinds of ignored prototypes since these might be misleading because
-there might be a possible implicit conversion on the result."""
 
         def expectedTypeStr(tp: Type): String =
             match tp:
@@ -135,7 +137,7 @@ there might be a possible implicit conversion on the result."""
 
         def denotStr(denot: Denotation): String =
             if (denot.isOverloaded): overloadedAltsStr(denot.alternatives)
-            elif (denot.symbol.exists): denot.symbol.showLocated
+            else if (denot.symbol.exists): denot.symbol.showLocated
             else: anonymousTypeMemberStr(denot.info)
 
         def refStr(tp: Type): String =
@@ -152,16 +154,17 @@ there might be a possible implicit conversion on the result."""
             case _: anonymousTypeMemberStr(tp)
 
         def infoString(sym: Symbol, base: Type, showLocation: Boolean): String =
-            """Explain info of symbol `sym` as a member of class `base`.
-@param  showLocation  if true also show sym's location."""
+            """ Explain info of symbol `sym` as a member of class `base`.
+                 @param  showLocation  if true also show sym's location.
+            """
             val sym1 = sym.underlyingSymbol
             def info = base.memberInfo(sym1)
 
             val infoStr =
                 if sym1.isAliasType: i", which equals {info.bounds.hi}"
-                elif sym1.isAbstractOrParamType and info != TypeBounds.empty: i" with bounds{info}"
-                elif sym1.`is`(Module): ""
-                elif sym1.isTerm: i" of type {info}"
+                else if sym1.isAbstractOrParamType and info != TypeBounds.empty: i" with bounds{info}"
+                else if sym1.`is`(Module): ""
+                else if sym1.isTerm: i" of type {info}"
                 else: ""
 
             i"{if showLocation: sym1.showLocated else: sym1}{infoStr}"
@@ -225,7 +228,7 @@ there might be a possible implicit conversion on the result."""
             if qual.symbol.`is`(Transparent): transparentInlineExpansionNote(qual.symbol.show).render else: ""
 
         def whyNoMatchStr(found: Type, expected: Type): String =
-            """A subtype log explaining why `found` does not conform to `expected`"""
+            """ A subtype log explaining why `found` does not conform to `expected`"""
             val header =
                 i"I tried to show that\n          |  {found}\n          |conforms to\n          |  {expected}\n          |but none of the attempts shown below succeeded:\n          |"
 
@@ -251,9 +254,9 @@ there might be a possible implicit conversion on the result."""
                     case _: attempts += (failure.tree, "")
             if foundWithoutNull:
                 i".\n          |Since explicit-nulls is enabled, the selection is rejected because\n          |{qualType.widen} could be null at runtime.\n          |If you want to select {tree.name} without checking for a null value,\n          |insert a .nn before .{tree.name} or import scala.language.unsafeNulls."
-            elif qualType.derivesFrom(defn.DynamicClass):
+            else if qualType.derivesFrom(defn.DynamicClass):
                 "\npossible cause: maybe a wrong Dynamic method signature?"
-            elif attempts.nonEmpty:
+            else if attempts.nonEmpty:
                 val attemptStrings =
                     attempts.toList.map((tree, whyFailed) => (tree.showIndented(4), whyFailed)).distinctBy(_._1).map: (treeStr, whyFailed) =>
                         i"\n                 |    {treeStr}{whyFailed}"
@@ -262,11 +265,11 @@ there might be a possible implicit conversion on the result."""
                     if attemptStrings.length > 1: "Extension methods were" else: "An extension method was"
 
                 i".\n           |{extMethods} tried, but could not be fully constructed:\n           |{attemptStrings}%\n%"
-            elif nested.nonEmpty:
+            else if nested.nonEmpty:
                 i".\n           |Extension methods were tried, but the search failed with:\n           |\n           |{nested.head.explanation.indented(4)}"
-            elif tree.hasAttachment(desugar.MultiLineInfix):
+            else if tree.hasAttachment(desugar.MultiLineInfix):
                 i".\n           |Note that `{tree.name}` is treated as an infix operator in Scala 3.\n           |If you do not want that, insert a `;` or empty line in front\n           |or drop any spaces behind the operator."
-            elif qualType.isExactlyNothing: ""
+            else if qualType.isExactlyNothing: ""
             else:
                 val add =
                     suggestImports:

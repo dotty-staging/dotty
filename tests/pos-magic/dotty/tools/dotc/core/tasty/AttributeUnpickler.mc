@@ -16,7 +16,7 @@ class AttributeUnpickler(reader: TastyReader, nameAtRef: NameTable):
         while not isAtEnd:
             val tag = readByte()
             if isBooleanAttrTag(tag): booleanTags += tag
-            elif isStringAttrTag(tag):
+            else if isStringAttrTag(tag):
                 val utf8Ref = readNameRef()
                 val value = nameAtRef(utf8Ref.index).toString
                 stringTagValue += (tag, value)

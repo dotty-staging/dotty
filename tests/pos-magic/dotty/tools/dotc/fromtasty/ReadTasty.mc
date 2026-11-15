@@ -13,7 +13,7 @@ import Phases.Phase
 import core.tasty.Attributes
 
 class ReadTasty extends Phase:
-    """Load trees from TASTY files"""
+    """ Load trees from TASTY files"""
     def phaseName: String = "readTasty"
     override def isRunnable(using Context): Boolean = ctx.settings.fromTasty.value
 
@@ -48,7 +48,7 @@ class ReadTasty extends Phase:
                             if attributes.isJava and not ctx.settings.XjavaTasty.value:
                                 # filter out Java compilation units if -Xjava-tasty is not set
                                 `None`
-                            elif attributes.isOutline and not ctx.settings.XallowOutlineFromTasty.value:
+                            else if attributes.isOutline and not ctx.settings.XallowOutlineFromTasty.value:
                                 cannotUnpickle("it contains outline signatures and -Xallow-outline-from-tasty is not set.")
                             else:
                                 val unit = CompilationUnit(cls, cls.rootTree, forceTrees = True)

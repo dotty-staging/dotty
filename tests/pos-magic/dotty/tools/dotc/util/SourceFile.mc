@@ -26,15 +26,16 @@ object WrappedSourceFile:
     from MagicHeaderInfo import *
 
     def sourcePos(sourceFile: SourceFile, span: Span)(using Context): SourcePosition =
+        """ Convert a (source, span) pair into a SourcePosition, remapping through the
+            magic offset header if applicable.
+        """
         match lookupMagicHeader(sourceFile):
         case HasHeader(offset, originalFile) if span.exists and span.start >= offset:
             originalFile.atSpan(span.shift(-offset))
         case _: sourceFile.atSpan(span)
-    """Convert a (source, span) pair into a SourcePosition, remapping through the
-magic offset header if applicable."""
 
     private def lookupMagicHeader(sourceFile: SourceFile)(using Context): MagicHeaderInfo =
-        ctx.base.magicHeaderCache.getOrElseUpdate(sourceFile, locally:
+        ctx.base.magicHeaderCache.getOrElseUpdate(sourceFile, local:
             val magicHeader = ctx.settings.YmagicOffsetHeader.value
             if magicHeader.isEmpty: NoHeader
             else:
@@ -64,14 +65,15 @@ class SourceFile(val file: AbstractFile | Null, sourceRoot: AbstractFile, codec:
         initialize(cachedCharArrayContent, cachedCharArrayContent := _, textContent().toCharArray)
 
     override def textContent(): String =
+        """ The contents of the original source file. Note that this can be empty, for example when
+           the source is read from Tasty.
+        """
         if file == None: ""
         else:
-            initialize(myContent, myContent := _, locally:
+            initialize(myContent, myContent := _, local:
                 try: new String(file.toByteArray, codec.charSet)
                 except FileSystemException: ""
             )
-    """The contents of the original source file. Note that this can be empty, for example when
-the source is read from Tasty."""
 
     override def name: String = if file `eq` None: "" else: file.name
     val ext: FileExtension = if file `eq` None: FileExtension.Empty else: file.ext
@@ -81,7 +83,7 @@ the source is read from Tasty."""
         if file `eq` None:
             # While this should not happen, it currently does due to known definitions being loaded without a source file
             ""
-        elif file.isVirtual or sourceRoot.isVirtual:
+        else if file.isVirtual or sourceRoot.isVirtual:
             # This can happen when evaluating debug expressions with fake in-memory files
             file.path
         else:
@@ -112,12 +114,13 @@ the source is read from Tasty."""
     def apply(idx: Int): Char = textContent().charAt(idx)
 
     def length: Int = if lineIndicesCache `ne` None: lineIndicesCache.last else: textContent().length
-    """length of the original source file
-Note that when the source is from Tasty, textContent() could be empty even though length > 0.
-Use textContent().length to determine the length of content()."""
+    """ length of the original source file
+       Note that when the source is from Tasty, textContent() could be empty even though length > 0.
+       Use textContent().length to determine the length of content().
+    """
 
     def exists: Boolean = True
-    """true for all source files except `NoSource`"""
+    """ true for all source files except `NoSource`"""
 
     def atSpan(span: Span): SourcePosition =
         if (span.exists): SourcePosition(self, span) else: NoSourcePosition
@@ -159,41 +162,42 @@ Use textContent().length to determine the length of content()."""
         lineIndicesCache := indices
 
     def lineToOffset(index: Int): Int = lineIndices(index)
-    """Map line to offset of first character in line"""
+    """ Map line to offset of first character in line"""
 
     def lineToOffsetOpt(index: Int): Option[Int] =
         if (index < 0 or index >= lineIndices.length): `None` else: Some(lineToOffset(index))
-    """Like `lineToOffset`, but doesn't crash if the index is out of bounds."""
+    """ Like `lineToOffset`, but doesn't crash if the index is out of bounds."""
 
     private var lastLine := 0
-    """A cache to speed up offsetToLine searches to similar lines"""
+    """ A cache to speed up offsetToLine searches to similar lines"""
 
     def offsetToLine(offset: Int): Int =
-        """Convert offset to line in this source file
-Lines are numbered from 0"""
+        """ Convert offset to line in this source file
+            Lines are numbered from 0
+        """
         lastLine := Util.bestFit(lineIndices, lineIndices.length, offset, lastLine)
         if (offset >= length): lastLine -= 1  # compensate for the sentinel
         lastLine
 
     def startOfLine(offset: Int): Int =
-        """The index of the first character of the line containing position `offset`"""
+        """ The index of the first character of the line containing position `offset`"""
         require(offset >= 0)
         lineToOffset(offsetToLine(offset))
 
     def nextLine(offset: Int): Int = lineToOffset(offsetToLine(offset) + 1 `min` lineIndices.length - 1)
-    """The start index of the line following the one containing position `offset`"""
+    """ The start index of the line following the one containing position `offset`"""
 
     def lineContent(offset: Int): String =
         if textContent.isEmpty: "" else: textContent.substring(startOfLine(offset), nextLine(offset))
-    """The content of the line containing position `offset`"""
+    """ The content of the line containing position `offset`"""
 
     def column(offset: Int): Int =
-        """The column corresponding to `offset`, starting at 0"""
+        """ The column corresponding to `offset`, starting at 0"""
         val idx = startOfLine(offset)
         offset - idx
 
     def startColumnPadding(offset: Int): String =
-        """The padding of the column corresponding to `offset`, includes tabs"""
+        """ The padding of the column corresponding to `offset`, includes tabs"""
         var idx := startOfLine(offset)
         val pad = new StringBuilder
         val text = textContent()
@@ -208,14 +212,15 @@ object SourceFile:
     #[implicit]# def fromContext(using Context): SourceFile = ctx.source
 
     def virtual(name: String, content: String, maybeIncomplete: Boolean = False) =
+        """ A source file with an underlying virtual file. The path is taken as a file system path
+            with the local separator converted to "/". The last element of the path will be the simple name of the file.
+        """
         new SourceFile(new VirtualFile(name.replace(separator, "/"), content.getBytes(StandardCharsets.UTF_8)), new VirtualFile("_root_", Array.emptyByteArray), Codec.UTF8).tap:
             _._maybeIncomplete := maybeIncomplete
-    """A source file with an underlying virtual file. The path is taken as a file system path
-with the local separator converted to "/". The last element of the path will be the simple name of the file."""
 
     def virtual(uri: URI, content: String): SourceFile =
         virtual(java.nio.file.Path.of(uri).toString, content)
-    """A helper method to create a virtual source file for given URI."""
+    """ A helper method to create a virtual source file for given URI."""
 
 @sharable object NoSource extends SourceFile(None, new VirtualFile("_root_", Array.emptyByteArray), Codec.UTF8):
     override def exists: Boolean = False

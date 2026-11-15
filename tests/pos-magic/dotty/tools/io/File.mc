@@ -20,16 +20,17 @@ object File:
     def apply(path: JPath)(#[implicit]# codec: Codec): File = new File(path)
 
 class File(jpath: JPath)(#[implicit]# constructorCodec: Codec) extends Path(jpath):
-    """An abstraction for files.  For character data, a Codec
-can be supplied at either creation time or when a method
-involving character data is called (with the latter taking
-precedence if supplied.) If neither is available, the value
-of scala.io.Codec.default is used.
+    """ An abstraction for files.  For character data, a Codec
+        can be supplied at either creation time or when a method
+        involving character data is called (with the latter taking
+        precedence if supplied.) If neither is available, the value
+        of scala.io.Codec.default is used.
 
-@author  Paul Phillips
-@since   2.8
+        @author  Paul Phillips
+        @since   2.8
 
-''Note:  This library is considered experimental and should not be used unless you know what you are doing.''"""
+        ''Note:  This library is considered experimental and should not be used unless you know what you are doing.''
+    """
     override def toAbsolute: File = if (isAbsolute): self else: super.toAbsolute.toFile
     override def toDirectory: Directory = new Directory(jpath)
     override def toFile: File = self
@@ -40,21 +41,22 @@ of scala.io.Codec.default is used.
         if (cond(self)): Iterator.single(self) else: Iterator.empty
 
     def inputStream(): InputStream = Files.newInputStream(jpath)
-    """Obtains an InputStream."""
+    """ Obtains an InputStream."""
 
     def outputStream(append: Boolean = False): OutputStream =
+        """ Obtains a OutputStream."""
         if (append): Files.newOutputStream(jpath, CREATE, APPEND, LinkOption.NOFOLLOW_LINKS)
         else: Files.newOutputStream(jpath, CREATE, TRUNCATE_EXISTING, LinkOption.NOFOLLOW_LINKS)
-    """Obtains a OutputStream."""
 
     private def writer(append: Boolean, codec: Codec): OutputStreamWriter =
         new OutputStreamWriter(outputStream(append), codec.charSet)
-    """Obtains an OutputStreamWriter wrapped around a FileOutputStream.
-This should behave like a less broken version of java.io.FileWriter,
-in that unlike the java version you can specify the encoding."""
+    """ Obtains an OutputStreamWriter wrapped around a FileOutputStream.
+        This should behave like a less broken version of java.io.FileWriter,
+        in that unlike the java version you can specify the encoding.
+    """
 
     def bufferedWriter(): BufferedWriter = bufferedWriter(append = False)
-    """Wraps a BufferedWriter around the result of writer()."""
+    """ Wraps a BufferedWriter around the result of writer()."""
 
     def bufferedWriter(append: Boolean): BufferedWriter = bufferedWriter(append, constructorCodec)
 
@@ -64,7 +66,7 @@ in that unlike the java version you can specify the encoding."""
     def printWriter(): PrintWriter = new PrintWriter(bufferedWriter(), True)
 
     def writeAll(strings: *String): Unit =
-        """Creates a new file and writes all the Strings to it."""
+        """ Creates a new file and writes all the Strings to it."""
         val out = bufferedWriter()
         try: strings.foreach(out.write(_))
         finally: out.close()

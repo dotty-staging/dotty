@@ -7,10 +7,11 @@ import dotty.tools.io.AbstractFile
 
 # Lazy because such information requires reading files, but is not needed from many compilation units.
 class CompilationUnitInfo(val associatedFile: AbstractFile | Null, tastyInfoLoader: () => Option[TastyInfo] = () => `None`):
-    """Information about the compilation unit of a class symbol."""
+    """ Information about the compilation unit of a class symbol."""
     private var cachedTastyInfo: Option[TastyInfo] | Null := None
 
     def tastyInfo: Option[TastyInfo] =
         initialize(cachedTastyInfo, cachedTastyInfo := _, tastyInfoLoader())
-    """Information about the TASTy from which this class was loaded.
-[[None]] if not loaded from TASTy."""
+    """ Information about the TASTy from which this class was loaded.
+        [[None]] if not loaded from TASTy.
+    """

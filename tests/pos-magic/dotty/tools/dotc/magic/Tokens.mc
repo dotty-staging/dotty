@@ -18,7 +18,7 @@ object Tokens:
         debugString(token) := if (debugStr.isEmpty): str else: debugStr
 
     inline val minToken = EMPTY
-    """special tokens"""
+    """ special tokens"""
 
     inline val EMPTY = 0
     enter(EMPTY, "<empty>")  # a missing token, used in lookahead
@@ -28,7 +28,7 @@ object Tokens:
     enter(EOF, "eof")
 
     inline val INTLIT = 4
-    """literals"""
+    """ literals"""
 
     enter(INTLIT, "integer literal")
     inline val DECILIT = 5
@@ -43,14 +43,14 @@ object Tokens:
     enter(INTERPOLATIONID, "string interpolator")
 
     inline val IDENTIFIER = 10
-    """identifiers"""
+    """ identifiers"""
 
     enter(IDENTIFIER, "identifier")
     inline val BACKQUOTED_IDENT = 11
     enter(BACKQUOTED_IDENT, "identifier", "backquoted ident")
 
     inline val COMMA = 13
-    """special symbols"""
+    """ special symbols"""
 
     enter(COMMA, "','")
     inline val SEMI = 14
@@ -61,7 +61,7 @@ object Tokens:
     enter(NEWLINE, "end of statement", "new line")
 
     inline val firstAlphaKW = AND
-    """alphabetic keywords"""
+    """ alphabetic keywords"""
 
     inline val AND = 20
     enter(AND, "and")
@@ -154,7 +154,7 @@ object Tokens:
     inline val lastAlphaKW = WITH
 
     inline val firstSymbolKW = COLON
-    """symbolic keywords"""
+    """ symbolic keywords"""
 
     inline val COLON = 68
     enter(COLON, ":")
@@ -181,7 +181,7 @@ object Tokens:
     inline val lastSymbolKW = AT
 
     inline val firstParen = LPAREN
-    """parentheses"""
+    """ parentheses"""
 
     inline val LPAREN = 80
     enter(LPAREN, "'('")
@@ -238,7 +238,7 @@ object Tokens:
     val modifierFollowers = modifierTokensOrCase | defIntroTokens
 
     val mustStartStatTokens: TokenSet = defIntroTokens | modifierTokens | BitSet(IMPORT, EXPORT, FROM)
-    """Is token only legal as start of statement (eof also included)?"""
+    """ Is token only legal as start of statement (eof also included)?"""
 
     val canEndStatSeqTokens = BitSet(DEDENT, EOF, RPAREN, RBRACE, RBRACKET, ELIF, ELSE, EXCEPT, FINALLY)
 
@@ -256,7 +256,7 @@ object Tokens:
     val closingParens = BitSet(RPAREN, RBRACKET, RBRACE)
 
     val syntheticTokens = BitSet(NEWLINE, INDENT, DEDENT, EOF)
-    """Tokens that are inserted by the scanner and do not correspond to source text"""
+    """ Tokens that are inserted by the scanner and do not correspond to source text"""
 
     val softModifierNames =
         Set(

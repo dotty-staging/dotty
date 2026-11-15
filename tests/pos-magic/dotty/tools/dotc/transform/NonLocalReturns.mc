@@ -22,7 +22,7 @@ object NonLocalReturns:
         and (ret.`from`.symbol != ctx.owner.enclosingMethod or ctx.owner.`is`(Lazy))
 
 class NonLocalReturns extends MiniPhase:
-    """Implement non-local returns using NonLocalReturnControl exceptions."""
+    """ Implement non-local returns using NonLocalReturnControl exceptions."""
     override def phaseName: String = NonLocalReturns.name
     override def description: String = NonLocalReturns.description
     from NonLocalReturns import *
@@ -36,44 +36,46 @@ class NonLocalReturns extends MiniPhase:
 
     private def nonLocalReturnExceptionType(argtype: Type)(using Context) =
         nonLocalReturnControl.appliedTo(argtype)
-    """The type of a non-local return expression with given argument type"""
+    """ The type of a non-local return expression with given argument type"""
 
     private val nonLocalReturnKeys = MutableSymbolMap[TermSymbol]()
-    """A hashmap from method symbols to non-local return keys"""
+    """ A hashmap from method symbols to non-local return keys"""
 
     private def nonLocalReturnKey(meth: Symbol)(using Context) =
+        """ Return non-local return key for given method"""
         nonLocalReturnKeys.getOrElseUpdate(
             meth,
             newSymbol(meth, NonLocalReturnKeyName.fresh(), Synthetic, defn.ObjectType, coord = meth.span),
         )
-    """Return non-local return key for given method"""
 
     private def nonLocalReturnThrow(expr: Tree, meth: Symbol)(using Context) =
+        """ Generate a non-local return throw with given return expression from given method.
+            I.e. for the method's non-local return key, generate:
+
+              throw new NonLocalReturnControl(key, expr)
+            todo: maybe clone a pre-existing exception instead?
+            (but what to do about exceptions that miss their targets?)
+        """
         Throw:
             New(
                 nonLocalReturnControl,
                 ref(nonLocalReturnKey(meth)) :: expr.ensureConforms(defn.ObjectType) :: Nil,
             )
-    """Generate a non-local return throw with given return expression from given method.
-I.e. for the method's non-local return key, generate:
-
-  throw new NonLocalReturnControl(key, expr)
-todo: maybe clone a pre-existing exception instead?
-(but what to do about exceptions that miss their targets?)"""
 
     private def nonLocalReturnTry(body: Tree, key: TermSymbol, meth: Symbol)(using Context) =
-        """Transform (body, key) to:
+        """ Transform (body, key) to:
 
-{
-  val key = new Object()
-  try {
-    body
-  } catch {
-    case ex: NonLocalReturnControl =>
-      if (ex.key().eq(key)) ex.value().asInstanceOf[T]
-      else throw ex
-  }
-}"""
+            {
+              val key = new Object()
+              try {
+                body
+              } catch {
+                case ex: NonLocalReturnControl =>
+                  if (ex.key().eq(key)) ex.value().asInstanceOf[T]
+                  else throw ex
+              }
+            }
+        """
         val keyDef = ValDef(key, New(defn.ObjectType, Nil))
         val ex = newSymbol(meth, nme.ex, Case, nonLocalReturnControl, coord = body.span)
         val pat = BindTyped(ex, nonLocalReturnControl)

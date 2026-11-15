@@ -59,20 +59,20 @@ from SpaceEngine import *
 ]#
 
 private val IsSubspaceCacheKey = new Property.Key[mutable.Map[(Space, Space), Boolean]]
-"""A key to be used in a context property that caches the results of isSubspace checks"""
+""" A key to be used in a context property that caches the results of isSubspace checks"""
 
 private val ExpandingCaseClassesKey = new Property.Key[mutable.Set[Symbol]]
-"""A key to track which case classes are currently being expanded in simplify, to prevent infinite recursion"""
+""" A key to track which case classes are currently being expanded in simplify, to prevent infinite recursion"""
 
 sealed trait Space extends Showable:
-    """space definition"""
+    """ space definition"""
     def isSubspace(b: Space)(using Context): Boolean =
         val a = self
         val a2 = a.simplify
         val b2 = b.simplify
         if (a `ne` a2) or (b `ne` b2): a2.isSubspace(b2)
-        elif a == Empty: True
-        elif b == Empty: False
+        else if a == Empty: True
+        else if b == Empty: False
         else: ctx.property(IsSubspaceCacheKey).get.getOrElseUpdate((a, b), computeIsSubspace(a, b))
 
     @sharable private var mySimplified: Space | Null := None
@@ -94,14 +94,15 @@ sealed trait Space extends Showable:
             case (sp: Or): s"Or({display(sp)})"
 end Space
 
-case object Empty extends Space:
-    """Empty space"""
+case object Empty extends Space
+""" Empty space"""
 
 case class Typ(tp: Type, decomposed: Boolean = True) extends Space:
-    """Space representing the set of all values of a type
+    """ Space representing the set of all values of a type
 
-@param tp: the type this space represents
-@param decomposed: does the space result from decomposition? Used for pretty print"""
+       @param tp: the type this space represents
+       @param decomposed: does the space result from decomposition? Used for pretty print
+    """
     private var myDecompose: List[Typ] | Null := None
     def canDecompose(using Context): Boolean = decompose != ListOfTypNoType
 
@@ -118,11 +119,11 @@ case class Typ(tp: Type, decomposed: Boolean = True) extends Space:
         else: decompose
 end Typ
 
-case class Prod(tp: Type, unappTp: TermRef, params: List[Space]) extends Space:
-    """Space representing an extractor pattern"""
+case class Prod(tp: Type, unappTp: TermRef, params: List[Space]) extends Space
+""" Space representing an extractor pattern"""
 
-case class Or(spaces: Seq[Space]) extends Space:
-    """Union of spaces"""
+case class Or(spaces: Seq[Space]) extends Space
+""" Union of spaces"""
 
 object SpaceEngine:
     def simplify(space: Space)(using Context): Space = space.simplify
@@ -132,19 +133,20 @@ object SpaceEngine:
     def nullSpace(using Context): Space = Typ(ConstantType(Constant(None)), decomposed = False)
 
     def computeSimplify(space: Space)(using Context): Space =
+        """ Simplify space such that a space equal to `Empty` becomes `Empty`"""
         trace(i"simplify({space})"):
             match space:
             case Prod(tp, fun, spaces):
                 val sps = spaces.mapconserve(simplify)
                 if sps.contains(Empty): Empty
-                elif decompose(tp).isEmpty: Empty
-                elif sps `eq` spaces: space
+                else if decompose(tp).isEmpty: Empty
+                else if sps `eq` spaces: space
                 else: Prod(tp, fun, sps)
             case Or(spaces):
                 val spaces2 = spaces.map(simplify).filter(_ != Empty)
                 if spaces2.isEmpty: Empty
-                elif spaces2.lengthIs == 1: spaces2.head
-                elif spaces2.corresponds(spaces)(_ `eq` _): space
+                else if spaces2.lengthIs == 1: spaces2.head
+                else if spaces2.corresponds(spaces)(_ `eq` _): space
                 else: Or(spaces2)
             case (typ: Typ):
                 if decompose(typ).isEmpty: Empty
@@ -160,11 +162,11 @@ object SpaceEngine:
                         finally: expanding -= cls
                     case _: space
             case _: space
-    """Simplify space such that a space equal to `Empty` becomes `Empty`"""
 
     private def expandCaseClass(tp: Type)(using Context): Prod | Null =
-        """Try to expand a case class type into a Prod space with its field types.
-Returns null if the expansion is not possible (no companion, custom unapply, etc)."""
+        """ Try to expand a case class type into a Prod space with its field types.
+            Returns null if the expansion is not possible (no companion, custom unapply, etc).
+        """
         val cls = tp.classSymbol
         val companion = cls.companionModule
         if not companion.exists: return None
@@ -179,6 +181,10 @@ Returns null if the expansion is not possible (no companion, custom unapply, etc
         Prod(tp, fun, sig.map(Typ(_, False)))
 
     def dedup(spaces: Seq[Space])(using Context): Seq[Space] =
+        """ Remove a space if it's a subspace of remaining spaces
+
+            Note: `dedup` will return the same result if the sequence >= 10
+        """
         if (spaces.lengthCompare(1) <= 0 or spaces.lengthCompare(10) >= 0): spaces
         else:
             val res =
@@ -186,11 +192,9 @@ Returns null if the expansion is not possible (no companion, custom unapply, etc
                     case (sp, sps): isSubspace(sp, Or(LazyList(*sps)))
 
             if (res.isEmpty): spaces else: res.get._2
-    """Remove a space if it's a subspace of remaining spaces
-
-Note: `dedup` will return the same result if the sequence >= 10"""
 
     def flatten(space: Space)(using Context): Seq[Space] =
+        """ Flatten space to get rid of `Or` for pretty print"""
         match space:
         case Prod(tp, fun, spaces):
             val ss = LazyList(*spaces).map(flatten)
@@ -198,20 +202,20 @@ Note: `dedup` will return the same result if the sequence >= 10"""
                 Prod(tp, fun, sps)
         case Or(spaces): LazyList(*spaces).flatMap(flatten)
         case _: List(space)
-    """Flatten space to get rid of `Or` for pretty print"""
 
     def computeIsSubspace(a: Space, b: Space)(using Context): Boolean =
+        """ Is `a` a subspace of `b`? Equivalent to `simplify(simplify(a) - simplify(b)) == Empty`, but faster"""
         trace(i"isSubspace({a}, {b})"):
             #[* Is decomposition allowed on the right-hand side of a pattern? ]#
             #[* We only allow decomposition on the right-hand side of a pattern if the type is not a type parameter, a type parameter reference, or a deferred type reference ]#
 
             inline def rhsDecompositionAllowed(tp: Type): Boolean =
+                """ This is because decomposition on the right-hand side of a pattern can lead to false positive warnings"""
                 match tp.dealias:
                 case (_: TypeParamRef): False
                 case (tr: TypeRef) if tr.symbol.`is`(TypeParam) or (tr.symbol.`is`(Deferred) and not tr.symbol.isClass):
                     False
                 case _: True
-            """This is because decomposition on the right-hand side of a pattern can lead to false positive warnings"""
 
             val a2 = simplify(a)
             val b2 = simplify(b)
@@ -233,9 +237,9 @@ Note: `dedup` will return the same result if the sequence >= 10"""
                     or canDecompose(a) and isSubspace(Or(decompose(a)), b)
                 case (Prod(_, fun1, ss1), Prod(_, fun2, ss2)):
                     isSameUnapply(fun1, fun2) and ss1.lazyZip(ss2).forall(isSubspace)
-    """Is `a` a subspace of `b`? Equivalent to `simplify(simplify(a) - simplify(b)) == Empty`, but faster"""
 
     def intersect(a: Space, b: Space)(using Context): Space =
+        """ Intersection of two spaces"""
         trace(i"intersect({a} & {b})"):
             match (a, b):
             case (Empty, _) | (_, Empty): Empty
@@ -243,23 +247,23 @@ Note: `dedup` will return the same result if the sequence >= 10"""
             case (Or(ss), _): Or(ss.map(intersect(_, b)).filter(_ `ne` Empty))
             case (Typ(tp1, _) as a, Typ(tp2, _) as b):
                 if isSubType(tp1, tp2): a
-                elif isSubType(tp2, tp1): b
+                else if isSubType(tp2, tp1): b
                 else: intersectUnrelatedAtomicTypes(tp1, tp2)(a)
             case (Typ(tp1, _) as a, Prod(tp2, fun, ss) as b):  # problematic corner case: inheriting a case class
                 if isSubType(tp2, tp1): b
-                elif isSubType(tp1, tp2): a
+                else if isSubType(tp1, tp2): a
                 else: intersectUnrelatedAtomicTypes(tp1, tp2)(b)
             case (Prod(tp1, fun, ss) as a, Typ(tp2, _) as b):  # problematic corner case: inheriting a case class
                 if isSubType(tp1, tp2): a
-                elif isSubType(tp2, tp1): a
+                else if isSubType(tp2, tp1): a
                 else: intersectUnrelatedAtomicTypes(tp1, tp2)(a)
             case (Prod(tp1, fun1, ss1) as a, Prod(tp2, fun2, ss2)):
                 if not isSameUnapply(fun1, fun2): intersectUnrelatedAtomicTypes(tp1, tp2)(a)
-                elif ss1.lazyZip(ss2).exists((a, b) => simplify(intersect(a, b)) == Empty): Empty
+                else if ss1.lazyZip(ss2).exists((a, b) => simplify(intersect(a, b)) == Empty): Empty
                 else: Prod(tp1, fun1, ss1.lazyZip(ss2).map(intersect))
-    """Intersection of two spaces"""
 
     def minus(a: Space, b: Space)(using Context): Space =
+        """ The space of a not covered by b"""
         trace(i"minus({a} - {b})"):
             match (a, b):
             case (Empty, _): Empty
@@ -268,21 +272,21 @@ Note: `dedup` will return the same result if the sequence >= 10"""
             case (_, Or(ss)): ss.foldLeft(a)(minus)
             case (Typ(tp1, _) as a, Typ(tp2, _) as b):
                 if isSubType(tp1, tp2): Empty
-                elif canDecompose(a): minus(Or(decompose(a)), b)
-                elif canDecompose(b): minus(a, Or(decompose(b)))
+                else if canDecompose(a): minus(Or(decompose(a)), b)
+                else if canDecompose(b): minus(a, Or(decompose(b)))
                 else: a
             case (Typ(tp1, _) as a, Prod(tp2, fun, ss)):
                 # rationale: every instance of `tp1` is covered by `tp2(_)`
                 val applicable = isSubType(tp1.stripNamedTuple, tp2) or tp1.classSymbol == tp2.classSymbol
                 if applicable and covers(fun, tp1, ss.length):
                     minus(Prod(tp1, fun, signature(fun, tp1, ss.length).map(Typ(_, False))), b)
-                elif canDecompose(a): minus(Or(decompose(a)), b)
+                else if canDecompose(a): minus(Or(decompose(a)), b)
                 else: a
             case (Prod(tp1, fun, ss), Typ(tp2, _) as b):
                 # uncovered corner case: tp2 :< tp1, may happen when inheriting case class
                 if isSubType(tp1, tp2): Empty
-                elif simplify(a) == Empty: Empty
-                elif canDecompose(b): minus(a, Or(decompose(b)))
+                else if simplify(a) == Empty: Empty
+                else if canDecompose(b): minus(a, Or(decompose(b)))
                 else: a
             case (Prod(tp1, fun1, ss1), Prod(tp2, fun2, ss2)) if not isSameUnapply(fun1, fun2): a
             case (Prod(tp1, fun1, ss1), Prod(tp2, fun2, ss2)) if fun1.symbol.name == nme.unapply and ss1.length != ss2.length:
@@ -296,47 +300,54 @@ Note: `dedup` will return the same result if the sequence >= 10"""
                     cache(i).nn
 
                 if range.exists(i => isSubspace(ss1(i), sub(i))): a
-                elif cache.forall(sub => isSubspace(sub.nn, Empty)): Empty
+                else if cache.forall(sub => isSubspace(sub.nn, Empty)): Empty
                 else:
                     # `(_, _, _) - (Some, None, _)` becomes `(None, _, _) | (_, Some, _) | (_, _, Empty)`
                     val spaces =
                         LazyList(*range).flatMap(i => flatten(sub(i)).map(s => Prod(tp1, fun1, ss1.updated(i, s))))
 
                     Or(spaces)
-    """The space of a not covered by b"""
 
     private def javaRecordUnapplyParam(unapp: TermRef)(using Context): Option[Type] =
+        """ If `unapp` is the synthetic extractor of a Java record, the record type, otherwise None"""
         if unapp.symbol.`is`(Synthetic):
             unapp.widen.firstParamTypes.headOption.filter(_.classSymbol.isJavaRecord)
         else: `None`
-    """If `unapp` is the synthetic extractor of a Java record, the record type, otherwise None"""
 
     def isIrrefutable(unapp: TermRef, argLen: Int)(using Context): Boolean =
-        """Is the unapply or unapplySeq irrefutable?
-@param  unapp   The unapply function reference"""
+        """ Is the unapply or unapplySeq irrefutable?
+            @param  unapp   The unapply function reference
+        """
         val unappResult = unapp.widen.finalResultType
         unappResult.isRef(defn.SomeClass) or unappResult <:< ConstantType(Constant(True)) or (unapp.symbol.`is`(Synthetic) and unapp.symbol.owner.linkedClass.`is`(Case)) or unapplySeqTypeElemTp(unappResult).exists or isProductMatch(unappResult.stripNamedTuple, argLen) or javaRecordUnapplyParam(unapp).isDefined or extractorMemberType(unappResult, nme.isEmpty, NoSourcePosition) <:< ConstantType(Constant(False)) or unappResult.derivesFrom(defn.NonEmptyTupleClass)  # only for unapply  # scala2 compatibility  # only for unapplySeq  # a Java record's extractor always matches
         or unapp.symbol == defn.TupleXXL_unapplySeq
         # Fixes TupleXXL.unapplySeq which returns Some but declares Option
 
     def isIrrefutable(unapp: Tree, argLen: Int)(using Context): Boolean =
+        """ Is the unapply or unapplySeq irrefutable?
+            @param  unapp   The unapply function tree
+        """
         match funPart(unapp).tpe:
         case (funRef: TermRef): isIrrefutable(funRef, argLen)
         case (_: ErrorType): False
-    """Is the unapply or unapplySeq irrefutable?
-@param  unapp   The unapply function tree"""
 
     def isIrrefutableQuotePattern(pat: QuotePattern, pt: Type)(using Context): Boolean =
+        """ Is this an `'{..}` or `'[..]` irrefutable quoted patterns?
+            @param  body The body of the quoted pattern
+            @param  pt The scrutinee body type
+        """
         if pat.body.isType: pat.bindings.isEmpty and pt =:= pat.tpe
         else:
             match pat.body:
             case (_: SplicePattern) | Typed(_: SplicePattern, _): pat.bindings.isEmpty and pt <:< pat.tpe
             case _: False
-    """Is this an `'{..}` or `'[..]` irrefutable quoted patterns?
-@param  body The body of the quoted pattern
-@param  pt The scrutinee body type"""
 
     def intersectUnrelatedAtomicTypes(tp1: Type, tp2: Type)(sp: Typ | Prod)(using Context): Space =
+        """ Return a space containing the values of both types.
+
+           The types should be atomic (non-decomposable) and unrelated (neither
+           should be a subtype of the other).
+        """
         trace(i"intersectUnrelatedAtomicTypes({tp1}, {tp2})({sp.className})"):
             # Precondition: !isSubType(tp1, tp2) && !isSubType(tp2, tp1).
             def intersection =
@@ -347,18 +358,15 @@ Note: `dedup` will return the same result if the sequence >= 10"""
             if not ctx.mode.`is`(Mode.SafeNulls) and (tp1.isNullType or tp2.isNullType):
                 # Since projections of types don't include null, intersection with null is empty.
                 Empty
-            elif tp1.classSymbol.isNumericValueClass and tp2.classSymbol.isNumericValueClass:
+            else if tp1.classSymbol.isNumericValueClass and tp2.classSymbol.isNumericValueClass:
                 # unrelated numeric value classes can equal each other, so let's not consider type space intersection empty
                 intersection
-            elif isPrimToBox(tp1, tp2) or isPrimToBox(tp2, tp1): intersection
-            elif TypeComparer.provablyDisjoint(tp1, tp2): Empty
+            else if isPrimToBox(tp1, tp2) or isPrimToBox(tp2, tp1): intersection
+            else if TypeComparer.provablyDisjoint(tp1, tp2): Empty
             else: intersection
-    """Return a space containing the values of both types.
-
-The types should be atomic (non-decomposable) and unrelated (neither
-should be a subtype of the other)."""
 
     def project(pat: Tree)(using Context): Space =
+        """ Return the space that represents the pattern `pat`"""
         trace(i"project({pat} {pat.className} {pat.tpe})"):
             match pat:
             case Literal(c):
@@ -382,7 +390,7 @@ should be a subtype of the other)."""
                         # Doing so with a pattern of `case Seq() =>` with a scrutinee of type `Vector()` doesn't work because the
                         # space is then discarded leading to a false positive reachability warning, see #13931.
                         projectSeq(pats)
-                    elif (elemTp.exists):
+                    else if (elemTp.exists):
                         Prod(erase(pat.tpe.stripAnnots, isValue = False), funRef, projectSeq(pats) :: Nil)
                     else:
                         Prod(
@@ -400,7 +408,6 @@ should be a subtype of the other)."""
             case _:
                 # Pattern is an arbitrary expression; assume a skolem (i.e. an unknown value) of the pattern type
                 Typ(pat.tpe.narrow(), decomposed = False)
-    """Return the space that represents the pattern `pat`"""
 
     private def project(tp: Type)(using Context): Space =
         match tp:
@@ -418,41 +425,42 @@ should be a subtype of the other)."""
         (arity, elemTp, resultTp)
 
     private def erase(tp: Type, inArray: Boolean = False, isValue: Boolean = False, isTyped: Boolean = False)(using Context): Type =
-        """Erase pattern bound types with WildcardType
+        """ Erase pattern bound types with WildcardType
 
-For example, the type `C[T$1]` should match any `C[?]`, thus
-`v` should be `WildcardType` instead of `T$1`:
+            For example, the type `C[T$1]` should match any `C[?]`, thus
+            `v` should be `WildcardType` instead of `T$1`:
 
-   sealed trait B
-   case class C[T](v: T) extends B
-   (b: B) match {
-      case C(v) =>      //    case C.unapply[T$1 @ T$1](v @ _):C[T$1]
-   }
+               sealed trait B
+               case class C[T](v: T) extends B
+               (b: B) match {
+                  case C(v) =>      //    case C.unapply[T$1 @ T$1](v @ _):C[T$1]
+               }
 
-However, we cannot use WildcardType for Array[?], due to that
-`Array[WildcardType] <: Array[Array[WildcardType]]`, which may
-cause false unreachable warnings. See tests/patmat/t2425.scala
+            However, we cannot use WildcardType for Array[?], due to that
+            `Array[WildcardType] <: Array[Array[WildcardType]]`, which may
+            cause false unreachable warnings. See tests/patmat/t2425.scala
 
-We cannot use type erasure here, as it would lose the constraints
-involving GADTs. For example, in the following code, type
-erasure would lose the constraint that `x` and `y` must be
-the same type, resulting in false inexhaustive warnings:
+            We cannot use type erasure here, as it would lose the constraints
+            involving GADTs. For example, in the following code, type
+            erasure would lose the constraint that `x` and `y` must be
+            the same type, resulting in false inexhaustive warnings:
 
-   sealed trait Expr[T]
-   case class IntExpr(x: Int) extends Expr[Int]
-   case class BooleanExpr(b: Boolean) extends Expr[Boolean]
+               sealed trait Expr[T]
+               case class IntExpr(x: Int) extends Expr[Int]
+               case class BooleanExpr(b: Boolean) extends Expr[Boolean]
 
-   def foo[T](x: Expr[T], y: Expr[T]) = (x, y) match {
-     case (IntExpr(_), IntExpr(_)) =>
-     case (BooleanExpr(_), BooleanExpr(_)) =>
-   }
+               def foo[T](x: Expr[T], y: Expr[T]) = (x, y) match {
+                 case (IntExpr(_), IntExpr(_)) =>
+                 case (BooleanExpr(_), BooleanExpr(_)) =>
+               }
 
-@param inArray whether `tp` is a type argument to `Array`
-@param isValue whether `tp` is the type which match against values
-@param isTyped whether `tp` is the type from a `Typed` tree
+            @param inArray whether `tp` is a type argument to `Array`
+            @param isValue whether `tp` is the type which match against values
+            @param isTyped whether `tp` is the type from a `Typed` tree
 
-If `isValue` is true, then pattern-bound symbols are erased to its upper bound.
-This is needed to avoid spurious unreachable warnings. See tests/patmat/i6197.scala."""
+            If `isValue` is true, then pattern-bound symbols are erased to its upper bound.
+            This is needed to avoid spurious unreachable warnings. See tests/patmat/i6197.scala.
+        """
         val inArr = if inArray: " inArray" else: ""
         val isVal = if isValue: " isValue" else: ""
         val isTyp = if isTyped: " isTyped" else: ""
@@ -479,12 +487,12 @@ This is needed to avoid spurious unreachable warnings. See tests/patmat/i6197.sc
                 )
             case (tref: TypeRef) if tref.symbol.isPatternBound:
                 if inArray: erase(tref.underlying, inArray, isValue, isTyped)
-                elif isValue: erase(tref.superType, inArray, isValue, isTyped)
+                else if isValue: erase(tref.superType, inArray, isValue, isTyped)
                 else: WildcardType
             case _: tp
 
     def projectSeq(pats: List[Tree])(using Context): Space =
-        """Space of the pattern: unapplySeq(a, b, c*)"""
+        """ Space of the pattern: unapplySeq(a, b, c*)"""
         if (pats.isEmpty): return Typ(defn.NilType, False)
         val (items, zero) =
             if (isWildcardStarArg(pats.last)):
@@ -499,14 +507,20 @@ This is needed to avoid spurious unreachable warnings. See tests/patmat/i6197.sc
         tp.isPrimitiveValueType and (defn.boxedType(tp).classSymbol `eq` pt.classSymbol)
 
     def isSubType(tp1: Type, tp2: Type)(using Context): Boolean =  # See isTupleXXLExtract, fixes TupleXXL parameter type
+        """ Is `tp1` a subtype of `tp2`?"""
         trace(i"{tp1} <:< {tp2}"):
             if tp1 == ConstantType(Constant(None)) and not ctx.mode.`is`(Mode.SafeNulls):
                 tp2 == ConstantType(Constant(None))
-            elif tp1.isTupleXXLExtract(tp2): True
+            else if tp1.isTupleXXLExtract(tp2): True
             else: tp1 <:< tp2
-    """Is `tp1` a subtype of `tp2`?"""
 
     def isSameUnapply(tp1: TermRef, tp2: TermRef)(using Context): Boolean =
+        """ True if we can assume that the two unapply methods are the same.
+            That is, given the same parameter, they return the same result.
+
+            We assume that unapply methods are pure, but the same method may
+            be called with different prefixes, thus behaving differently.
+        """
         trace(i"isSameUnapply({tp1}, {tp2})"):
             def isStable(tp: TermRef) = not tp.symbol.`is`(ExtensionMethod) and tp.prefix.isStable  # The "prefix" of an extension method may be, but the receiver isn't, so exclude
             # The synthetic extractor of a Java record lives in a fresh anonymous class for
@@ -517,13 +531,11 @@ This is needed to avoid spurious unreachable warnings. See tests/patmat/i6197.sc
             case _:
                 # always assume two TypeTest[S, T].unapply are the same if they are equal in types
                 (isStable(tp1) and isStable(tp2) or tp1.symbol == defn.TypeTest_unapply) and tp1 =:= tp2
-    """True if we can assume that the two unapply methods are the same.
-That is, given the same parameter, they return the same result.
-
-We assume that unapply methods are pure, but the same method may
-be called with different prefixes, thus behaving differently."""
 
     def signature(unapp: TermRef, scrutineeTp: Type, argLen: Int)(using Context): List[Type] =
+        """ Return term parameter types of the extractor `unapp`.
+            Parameter types of the case class type `tp`. Adapted from `unapplyPlan` in patternMatcher
+        """
         trace(i"signature({unapp}, {scrutineeTp}, {argLen})"):
             val unappSym = unapp.symbol
 
@@ -602,10 +614,9 @@ be called with different prefixes, thus behaving differently."""
             sig.map:
                 case (tp: WildcardType): tp.bounds.hi
                 case tp: tp
-    """Return term parameter types of the extractor `unapp`.
-Parameter types of the case class type `tp`. Adapted from `unapplyPlan` in patternMatcher"""
 
     def covers(unapp: TermRef, scrutineeTp: Type, argLen: Int)(using Context): Boolean =
+        """ Whether the extractor covers the given type"""
         trace(i"covers({unapp}, {scrutineeTp}, {argLen})"):
             SpaceEngine.isIrrefutable(unapp, argLen) or unapp.symbol == defn.TypeTest_unapply and:
                 val AppliedType(_, _ :: tp :: Nil) = (unapp.prefix.widen.dealias: @unchecked)
@@ -613,9 +624,9 @@ Parameter types of the case class type `tp`. Adapted from `unapplyPlan` in patte
             or unapp.symbol == defn.ClassTagClass_unapply and:
                 val AppliedType(_, tp :: Nil) = (unapp.prefix.widen.dealias: @unchecked)
                 scrutineeTp <:< tp
-    """Whether the extractor covers the given type"""
 
     def decompose(tp: Type)(using Context): List[Type] =
+        """ Decompose a type into subspaces -- assume the type can be decomposed"""
         trace(i"decompose({tp})"):
             def rec(tp: Type, mixins: List[Type]): List[Type] =
                 match tp.dealias:
@@ -677,8 +688,8 @@ Parameter types of the case class type `tp`. Adapted from `unapplyPlan` in patte
                     def getChildren(sym: Symbol): List[Symbol] =  # i3145: sealed trait Baz, val x = new Baz {}, Baz.children returns Baz...  # TupleN and TupleXXL classes are used for Tuple, but they aren't Tuple's children
                         sym.children.flatMap: child =>
                             if child `eq` sym: List(sym)
-                            elif tp.classSymbol == defn.TupleClass or tp.classSymbol == defn.NonEmptyTupleClass: List(child)
-                            elif child.`is`(Sealed) and child.isOneOf(AbstractOrTrait): getChildren(child)
+                            else if tp.classSymbol == defn.TupleClass or tp.classSymbol == defn.NonEmptyTupleClass: List(child)
+                            else if child.`is`(Sealed) and child.isOneOf(AbstractOrTrait): getChildren(child)
                             else: List(child)
 
                     val children = trace(i"getChildren({tp})")(getChildren(tp.classSymbol))
@@ -712,7 +723,6 @@ Parameter types of the case class type `tp`. Adapted from `unapplyPlan` in patte
             end rec
 
             rec(tp, Nil)
-    """Decompose a type into subspaces -- assume the type can be decomposed"""
 
     extension (tp: Type):
         def isDecomposableToChildren(using Context): Boolean =
@@ -742,18 +752,19 @@ Parameter types of the case class type `tp`. Adapted from `unapplyPlan` in patte
             def isEmpty: Boolean = not get.exists
 
     private class LocalPrinter(_ctx: Context) extends RefinedPrinter(_ctx):
-        """Show friendly type name with current scope in mind
+        """ Show friendly type name with current scope in mind
 
-E.g.    C.this.B     -->  B     if current owner is C
-        C.this.x.T   -->  x.T   if current owner is C
-        C            -->  C     if current owner is C !!!"""
+            E.g.    C.this.B     -->  B     if current owner is C
+                    C.this.x.T   -->  x.T   if current owner is C
+                    C            -->  C     if current owner is C !!!
+        """
         val enclosingCls = ctx.owner.enclosingClass
 
         override def isOmittablePrefix(sym: Symbol) =
             super.isOmittablePrefix(sym) or sym == enclosingCls or sym == enclosingCls.sourceModule
 
     def satisfiable(sp: Space)(using Context): Boolean =
-        """Whether the counterexample is satisfiable. The space is flattened and non-empty."""
+        """ Whether the counterexample is satisfiable. The space is flattened and non-empty."""
         def impossible: Nothing = raise new AssertionError("`satisfiable` only accepts flattened space.")
 
         def getLeaves(sp: Space): List[Type] =
@@ -796,7 +807,7 @@ E.g.    C.this.B     -->  B     if current owner is C
                             case (tvar: TypeVar):
                                 val inst = tvar.instanceOpt
                                 if inst.exists: inst
-                                elif constraint.entry(tvar.origin).exists:
+                                else if constraint.entry(tvar.origin).exists:
                                     val bounds = TypeComparer.fullBounds(tvar.origin)
                                     if bounds.lo =:= bounds.hi: bounds.lo else: tvar
                                 else: tvar
@@ -809,11 +820,12 @@ E.g.    C.this.B     -->  B     if current owner is C
         checkConstraint(genConstraint(sp), getLeaves(sp))(using ctx.fresh.setNewTyperState())
 
     def display(s: Space)(using Context): String =
+        """ Display spaces.  Used for printing uncovered spaces in the in-exhaustive error message."""
         inContext(ctx.fresh.setPrinterFn(LocalPrinter(_))):
             def params(tp: Type): List[Type] = tp.classSymbol.primaryConstructor.info.firstParamTypes
 
             def hasCustomUnapply(sym: Symbol): Boolean =
-                """does the companion object of the given symbol have custom unapply"""
+                """ does the companion object of the given symbol have custom unapply"""
                 val companion = sym.companionModule
                 companion.findMember(nme.unapply, NoPrefix, required = EmptyFlags, excluded = Synthetic).exists
                 or companion.findMember(nme.unapplySeq, NoPrefix, required = EmptyFlags, excluded = Synthetic).exists
@@ -827,20 +839,20 @@ E.g.    C.this.B     -->  B     if current owner is C
                     val cls = tp.classSymbol
                     if ctx.definitions.isTupleNType(tp.stripNamedTuple):
                         params(tp.stripNamedTuple).map(_ => "_").mkString("(", ", ", ")")
-                    elif defn.ListType.isRef(cls): if flattenList: "_*" else: "_: List"
-                    elif (defn.ConsType.isRef(cls)): if flattenList: "_, _*" else: "List(_, _*)"
-                    elif cls.hasAnonymousChild: s"_: {tp.typeConstructor.show} (anonymous)"
-                    elif cls.`is`(CaseClass) and not hasCustomUnapply(cls):
+                    else if defn.ListType.isRef(cls): if flattenList: "_*" else: "_: List"
+                    else if (defn.ConsType.isRef(cls)): if flattenList: "_, _*" else: "List(_, _*)"
+                    else if cls.hasAnonymousChild: s"_: {tp.typeConstructor.show} (anonymous)"
+                    else if cls.`is`(CaseClass) and not hasCustomUnapply(cls):
                         # use constructor syntax for case class
                         tp.typeConstructor.show + params(tp).map(_ => "_").mkString("(", ", ", ")")
-                    elif not decomposed: "_"
+                    else if not decomposed: "_"
                     else: "_: " + tp.show
                 case Prod(tp, fun, params):
                     if ctx.definitions.isTupleNType(tp): "(" + params.map(doShow(_)).mkString(", ") + ")"
-                    elif tp.isRef(defn.ConsType.symbol):
+                    else if tp.isRef(defn.ConsType.symbol):
                         val body = params.map(doShow(_, flattenList = True)).filter(_.nonEmpty).mkString(", ")
                         if flattenList: body else: s"List({body})"
-                    elif tp.classSymbol.isJavaRecord:
+                    else if tp.classSymbol.isJavaRecord:
                         tp.typeConstructor.show + params.map(doShow(_)).mkString("(", ", ", ")")
                     else:
                         val isUnapplySeq = fun.symbol.name `eq` nme.unapplySeq
@@ -855,7 +867,6 @@ E.g.    C.this.B     -->  B     if current owner is C
                 case Or(ss): ss.map(doShow(_, flattenList)).mkString(" | ")
 
             doShow(s)
-    """Display spaces.  Used for printing uncovered spaces in the in-exhaustive error message."""
 
     extension (_self_ : Type):
         private def stripUnsafeNulls()(using Context): Type =
@@ -882,15 +893,19 @@ E.g.    C.this.B     -->  B     if current owner is C
             and (ctx.settings.YcheckAllPatmat.value or isCheckable(sel.tpe))
 
     private def shouldCheckExamples(tp: Type)(using Context): Boolean =
+        """ Whether counter-examples should be further checked? True for GADTs."""
         new TypeAccumulator[Boolean]:
             override def apply(b: Boolean, tp: Type): Boolean =
                 match tp:
                 case (tref: TypeRef) if tref.symbol.`is`(TypeParam) and variance != 1: True
                 case tp: b or foldOver(b, tp)
         .apply(False, tp)
-    """Whether counter-examples should be further checked? True for GADTs."""
 
     def toUnderlying(tp: Type)(using Context): Type =
+        """ Return the underlying type of non-module, non-constant, non-enum case singleton types.
+            Also widen ExprType to its result type, and rewrap any annotation wrappers.
+            For example, with `val opt = None`, widen `opt.type` to `None.type`.
+        """
         trace(i"toUnderlying({tp} {tp.className})"):
             match tp:
             case (_: ConstantType): tp
@@ -901,15 +916,13 @@ E.g.    C.this.B     -->  B     if current owner is C
             case AnnotatedType(tp, annot): AnnotatedType(toUnderlying(tp), annot)
             case FlexibleType(hi) as tp: tp.derivedFlexibleType(toUnderlying(hi))
             case _: tp
-    """Return the underlying type of non-module, non-constant, non-enum case singleton types.
-Also widen ExprType to its result type, and rewrap any annotation wrappers.
-For example, with `val opt = None`, widen `opt.type` to `None.type`."""
 
     private object SelectorBoundVar:
-        """Check if the SubMatch selector references the variable bound by the outer pattern.
+        """ Check if the SubMatch selector references the variable bound by the outer pattern.
 
-case x @ _ if x match
-     ^ pat    ^ selector"""
+            case x @ _ if x match
+                 ^ pat    ^ selector
+        """
         def unapply(args: (Tree, Tree))(using Context): Boolean =
             val (selector, pat) = args
             match pat:
@@ -917,10 +930,11 @@ case x @ _ if x match
             case _: False
 
     private object SelectorParamIndex:
-        """Find the index of the parameter in an outer UnApply pattern that directly binds the selector symbol.
+        """ Find the index of the parameter in an outer UnApply pattern that directly binds the selector symbol.
 
-case Wrapper(c) if c match
-             ^ returns Some(0)"""
+            case Wrapper(c) if c match
+                         ^ returns Some(0)
+        """
         def unapply(args: (Tree, Tree))(using Context): Option[Int] =
             val (selector, pat) = args
             match unbind(pat):
@@ -934,10 +948,11 @@ case Wrapper(c) if c match
             case _: `None`
 
     private object SelectorFieldIndex:
-        """Find the constructor parameter index corresponding to a field access on the outer pattern's bound var.
+        """ Find the constructor parameter index corresponding to a field access on the outer pattern's bound var.
 
-case x if x.version match     -- returns Some(1) for Document(title, version)
-          ^^^^^^^^^ selector"""
+            case x if x.version match     -- returns Some(1) for Document(title, version)
+                      ^^^^^^^^^ selector
+        """
         def unapply(args: (Tree, Tree))(using Context): Option[Int] =
             match args:
             case (Select(qual, fieldName), b: Bind) if b.symbol == qual.symbol:
@@ -982,9 +997,10 @@ case x if x.version match     -- returns Some(1) for Document(title, version)
         case _: `None`
 
     private def resolveCaseDef(c: CaseDef, projectPat: Tree => Space)(using Context): (Space, Boolean) =
-        """Resolve the space covered by a case and whether it may be partial.
-@return (space, maybePartial) where maybePartial is true when the case
-        may not fully cover its pattern space (due to a guard or unresolvable SubMatch)."""
+        """ Resolve the space covered by a case and whether it may be partial.
+            @return (space, maybePartial) where maybePartial is true when the case
+                    may not fully cover its pattern space (due to a guard or unresolvable SubMatch).
+        """
         def patSpace = projectPat(c.pat)
         if not c.guard.isEmpty: (patSpace, True)
         else:
@@ -996,7 +1012,7 @@ case x if x.version match     -- returns Some(1) for Document(title, version)
             case _: (patSpace, False)
 
     private def projectCaseDef(c: CaseDef)(using Context): Space =
-        """Project a single CaseDef to the space it definitely covers"""
+        """ Project a single CaseDef to the space it definitely covers"""
         val (space, maybePartial) = resolveCaseDef(c, project)
         if maybePartial: Empty else: space
 
@@ -1062,7 +1078,7 @@ case x if x.version match     -- returns Some(1) for Document(title, version)
                         for deferral in deferred.reverseIterator: report.warning(MatchCaseUnreachable(), deferral.srcPos)
                         if pat != EmptyTree and not pat.symbol.isAllOf(SyntheticCase, butNot = Method):  # rethrow case of catch uses EmptyTree  # ExpandSAMs default cases use SyntheticCase
                             if isSubspace(covered, prev): report.warning(MatchCaseUnreachable(), pat.srcPos)
-                            elif isNullable and (not ctx.mode.`is`(Mode.SafeNulls) or FlexibleType.isInstance(selTyp)) and isWildcardArg(pat) and isSubspace(covered, Or(prev :: nullSpace :: Nil)) and not hadNullOnly:
+                            else if isNullable and (not ctx.mode.`is`(Mode.SafeNulls) or FlexibleType.isInstance(selTyp)) and isWildcardArg(pat) and isSubspace(covered, Or(prev :: nullSpace :: Nil)) and not hadNullOnly:
                                 # Issue OnlyNull warning only if:
                                 # 0. Explicit nulls are disabled or the type of the selector is a flexible type;
                                 # 1. The target space is nullable;
@@ -1080,6 +1096,7 @@ case x if x.version match     -- returns Some(1) for Document(title, version)
     end checkReachability
 
     def checkMatch(m: Match)(using Context): Boolean =
+        """ Returns `true` if the match is definitely exhaustive."""
         # `maximizeType` adds pattern-bound symbols to the GADT state of its context:
         # keep them local to this match rather than the phase (and run) context.
         inContext(ctx.fresh.setFreshGADTBounds.setProperty(IsSubspaceCacheKey, mutable.Map.empty)):
@@ -1089,4 +1106,3 @@ case x if x.version match     -- returns Some(1) for Document(title, version)
 
             if reachabilityCheckable(m.selector): checkReachability(m)
             isExhaustive
-    """Returns `true` if the match is definitely exhaustive."""

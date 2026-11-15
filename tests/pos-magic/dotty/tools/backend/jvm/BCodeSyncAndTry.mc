@@ -23,7 +23,7 @@ trait BCodeSyncAndTry extends BCodeBodyBuilder:
     ]#
     class SyncAndTryBuilder extends PlainBodyBuilder:
         def genSynchronized(tree: Tree, args: List[Tree], expectedType: BType)(using Context): BType =
-            """Precondition: the target of the 'synchronized' call must already be on the stack. (`tree` is only used for positions)"""
+            """ Precondition: the target of the 'synchronized' call must already be on the stack. (`tree` is only used for positions)"""
             val monitor = locals.makeLocal(bTypes.ObjectRef, "monitor", defn.ObjectType, tree.span)
             val monCleanup = new asm.Label
             # if the synchronized block returns a result, store it in a local variable.
@@ -260,24 +260,25 @@ trait BCodeSyncAndTry extends BCodeBodyBuilder:
 
                 def withFreshCleanupScope(body: () => Unit): Unit =
                     """A return within a `try` or `catch` block where a `finally` is present ("early return")
-emits a store of the result to a local, jump to a "cleanup" version of the `finally` block,
-and sets `shouldEmitCleanup = true` (see [[PlainBodyBuilder.genReturn]]).
+                       emits a store of the result to a local, jump to a "cleanup" version of the `finally` block,
+                       and sets `shouldEmitCleanup = true` (see [[PlainBodyBuilder.genReturn]]).
 
-If the try-catch is nested, outer `finally` blocks need to be emitted in a cleanup version
-as well, so the `shouldEmitCleanup` variable remains `true` until the outermost `finally`.
-Nested cleanup `finally` blocks jump to the next enclosing one. For the outermost, we emit
-a read of the local variable, a return, and we set `shouldEmitCleanup = false` (see
-[[pendingCleanups]]).
+                       If the try-catch is nested, outer `finally` blocks need to be emitted in a cleanup version
+                       as well, so the `shouldEmitCleanup` variable remains `true` until the outermost `finally`.
+                       Nested cleanup `finally` blocks jump to the next enclosing one. For the outermost, we emit
+                       a read of the local variable, a return, and we set `shouldEmitCleanup = false` (see
+                       [[pendingCleanups]]).
 
-Now, assume we have
+                       Now, assume we have
 
-    try { return 1 } finally {
-      try { println() } finally { println() }
-    }
+                           try { return 1 } finally {
+                             try { println() } finally { println() }
+                           }
 
-Here, the outer `finally` needs a cleanup version, but the inner one does not. The method
-here makes sure that `shouldEmitCleanup` is only propagated outwards, not inwards to
-nested `finally` blocks."""
+                       Here, the outer `finally` needs a cleanup version, but the inner one does not. The method
+                       here makes sure that `shouldEmitCleanup` is only propagated outwards, not inwards to
+                       nested `finally` blocks.
+                    """
                     val savedShouldEmitCleanup = shouldEmitCleanup
                     shouldEmitCleanup := False
                     body()
@@ -384,7 +385,7 @@ nested `finally` blocks."""
                 if stashLocals != None:
                     val resultLoc =  # reuse the same local
                         if kind == UNIT: None
-                        elif tmp != None: locals(tmp)
+                        else if tmp != None: locals(tmp)
                         else: locals.makeTempLocal(kind)
 
                     if resultLoc != None: bc.store(resultLoc.idx, kind)

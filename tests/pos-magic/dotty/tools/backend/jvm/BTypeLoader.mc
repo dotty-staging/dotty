@@ -28,7 +28,7 @@ class BTypeLoader(primitives: ScalaPrimitives, val cache: ClassBType.Cache, inli
     # It's OK to cache this because all Contexts that go through here share their defns.
     # No locking, it's OK if this map gets initialized twice (though a little inefficient).
     private var specialBTypes: Map[Symbol, BType] | Null := None
-    """Maps special symbols, including primitive types, to their corresponding BType."""
+    """ Maps special symbols, including primitive types, to their corresponding BType."""
 
     def bTypeFromSymbol(sym: Symbol)(using Context): BType =
         match initialize(specialBTypes, specialBTypes := _, Map((defn.UnitClass, UNIT), (defn.BooleanClass, BOOL), (defn.CharClass, CHAR), (defn.ByteClass, BYTE), (defn.ShortClass, SHORT), (defn.IntClass, INT), (defn.LongClass, LONG), (defn.FloatClass, FLOAT), (defn.DoubleClass, DOUBLE), (defn.NothingClass, classBTypeFromSymbol(defn.RuntimeNothingClass)), (defn.NullClass, classBTypeFromSymbol(defn.RuntimeNullClass)))).get(sym):
@@ -36,6 +36,7 @@ class BTypeLoader(primitives: ScalaPrimitives, val cache: ClassBType.Cache, inli
         case `None`: classBTypeFromSymbol(sym)
 
     def classBTypeFromSymbol(classSym0: Symbol)(using Context): ClassBType =
+        """The ClassBType for a class symbol `sym`."""
         match classBTypeCacheBySymbol.get(classSym0):
         case Some(t): t
         case `None`:
@@ -63,7 +64,6 @@ class BTypeLoader(primitives: ScalaPrimitives, val cache: ClassBType.Cache, inli
             val result = cache(classSym.javaBinaryName)(ct => createClassInfo(ct, classSym.asClass))
             classBTypeCacheBySymbol.update(classSym0, result)
             result
-    """The ClassBType for a class symbol `sym`."""
 
     def mirrorClassBTypeFromSymbol(moduleClassSym: Symbol)(using Context): ClassBType =
         assert(moduleClassSym.isTopLevelModuleClass, s"not a top-level module class: {moduleClassSym}")
@@ -90,6 +90,14 @@ class BTypeLoader(primitives: ScalaPrimitives, val cache: ClassBType.Cache, inli
         MethodBType(msym.info.firstParamTypes.map(bTypeFromType), resT)
 
     def bTypeFromType(tp: Type)(using Context): BType =
+        """This method returns the BType for a type reference, for example a parameter type.
+
+           If the result is a ClassBType for a nested class, it is added to the innerClassBufferASM.
+
+           If `t` references a class, toTypeKind ensures that the class is not an implementation class.
+           See also comment on getClassBTypeAndRegisterInnerClass, which is invoked for implementation
+           classes.
+        """
         match tp.widenDealias:
         case JavaArrayType(el): ArrayBType(bTypeFromType(el))  # Array type such as Array[Int] (kept by erasure)
         case (t: TypeRef): bTypeFromSymbol(t.symbol)  # Common reference to a type such as scala.Int or java.lang.String
@@ -97,28 +105,21 @@ class BTypeLoader(primitives: ScalaPrimitives, val cache: ClassBType.Cache, inli
         case tp:
             raise:
                 new AssertionError(s"an unexpected type representation reached the compiler backend while compiling {ctx.compilationUnit}: {tp}.")
-    """This method returns the BType for a type reference, for example a parameter type.
-
-If the result is a ClassBType for a nested class, it is added to the innerClassBufferASM.
-
-If `t` references a class, toTypeKind ensures that the class is not an implementation class.
-See also comment on getClassBTypeAndRegisterInnerClass, which is invoked for implementation
-classes."""
 
     private def createClassInfo(classBType: ClassBType, classSym: Symbol)(using Context): ClassInfo =
         val superClassSym: Symbol =
             val t = classSym.asClass.superClass
             if (t.exists): t
-            elif (classSym.`is`(ModuleClass)):
+            else if (classSym.`is`(ModuleClass)):
                 # workaround #371
 
                 println(s"Warning: mocking up superclass for {classSym}")
                 defn.ObjectClass
             else: t
 
-        assert(locally:
+        assert(local:
             if (classSym == defn.ObjectClass or classSym == defn.AnyKindClass): superClassSym == NoSymbol
-            elif (classSym.`is`(Trait)): superClassSym == defn.ObjectClass
+            else if (classSym.`is`(Trait)): superClassSym == defn.ObjectClass
             else:
                 # A ClassBType for a primitive class (scala.Boolean et al.) is only created when compiling these classes.
                 ((superClassSym != NoSymbol) and not superClassSym.`is`(Trait)) or classSym.isPrimitiveValueClass
@@ -170,12 +171,13 @@ classes."""
         val nestedClassSymbolsNoJavaModuleClasses =
             nestedClassSymbols.filter(s => not (s.`is`(JavaDefined) and s.`is`(ModuleClass)))
         """For nested java classes, the scala compiler creates both a class and a module (and therefore
-a module class) symbol. For example, in `class A { class B {} }`, the nestedClassSymbols
-for A contain both the class B and the module class B.
-Here we get rid of the module class B, making sure that the class B is present.
+           a module class) symbol. For example, in `class A { class B {} }`, the nestedClassSymbols
+           for A contain both the class B and the module class B.
+           Here we get rid of the module class B, making sure that the class B is present.
 
-(In Scala 2, we had an assertion that there must be exactly 2 nested class symbols with the same name and owner,
-but in Dotty there will be B & B$)"""
+           (In Scala 2, we had an assertion that there must be exactly 2 nested class symbols with the same name and owner,
+           but in Dotty there will be B & B$)
+        """
 
         val memberClasses = nestedClassSymbolsNoJavaModuleClasses.map(classBTypeFromSymbol)
         val nestedInfo = buildNestedInfo(classSym)
@@ -189,13 +191,15 @@ but in Dotty there will be B & B$)"""
 
     private def getNestedClasses(sym: Symbol)(using Context): List[Symbol] =
         definedClasses(sym, flattenPhase)
-    """For currently compiled classes: All locally defined classes including local classes.
-The empty list for classes that are not currently compiled."""
+    """ For currently compiled classes: All locally defined classes including local classes.
+       The empty list for classes that are not currently compiled.
+    """
 
     private def getMemberClasses(sym: Symbol)(using Context): List[Symbol] =
         definedClasses(sym, lambdaLiftPhase)
-    """For currently compiled classes: All classes that are declared as members of this class
-(but not inherited ones). The empty list for classes that are not currently compiled."""
+    """ For currently compiled classes: All classes that are declared as members of this class
+       (but not inherited ones). The empty list for classes that are not currently compiled.
+    """
 
     private def definedClasses(sym: Symbol, phase: Phase)(using Context) =
         if (sym.isDefinedInCurrentRun):
@@ -328,15 +332,16 @@ The empty list for classes that are not currently compiled."""
         InlineInfo(classSym.`is`(Final), sam, methodInlineInfos, `None`, isAccessible = True)
 
     @tailrec private def isOriginallyStaticOwner(sym: Symbol)(using Context): Boolean =
+        """This is basically a re-implementation of sym.isStaticOwner, but using the originalOwner chain.
+
+           The problem is that we are interested in a source-level property. Various phases changed the
+           symbol's properties in the meantime, mostly lambdalift modified (destructively) the owner.
+           Therefore, `sym.isStatic` is not what we want. For example, in
+           object T { def f { object U } }
+           the owner of U is T, so UModuleClass.isStatic is true. Phase travel does not help here.
+        """
         sym.`is`(PackageClass)
         or sym.`is`(ModuleClass) and isOriginallyStaticOwner(sym.originalOwner.originalLexicallyEnclosingClass)
-    """This is basically a re-implementation of sym.isStaticOwner, but using the originalOwner chain.
-
-The problem is that we are interested in a source-level property. Various phases changed the
-symbol's properties in the meantime, mostly lambdalift modified (destructively) the owner.
-Therefore, `sym.isStatic` is not what we want. For example, in
-object T { def f { object U } }
-the owner of U is T, so UModuleClass.isStatic is true. Phase travel does not help here."""
 
     private def compilingArray(using Context) = ctx.compilationUnit.source.name == "Array.scala"
 

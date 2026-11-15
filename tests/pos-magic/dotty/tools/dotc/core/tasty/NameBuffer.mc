@@ -92,7 +92,7 @@ class NameBuffer extends TastyBuffer(10000):
         case SignedName(original, Signature(paramsSig, result), target):
             val needsTarget = not original.matchesTargetName(target)
             writeByte(if needsTarget: TARGETSIGNED else: SIGNED)
-            withLength(locally:
+            withLength(local:
                 writeNameRef(original)
                 if needsTarget: writeNameRef(target)
                 writeNameRef(result)

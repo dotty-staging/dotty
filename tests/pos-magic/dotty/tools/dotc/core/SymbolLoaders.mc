@@ -27,9 +27,10 @@ import dotty.tools.tasty.besteffort.BestEffortTastyHeaderUnpickler
 object SymbolLoaders:
     from ast.untpd import *
 
-    trait SecondCompleter:
-        """A marker trait for a completer that replaces the original
-Symbol loader for an unpickled root."""
+    trait SecondCompleter
+    """ A marker trait for a completer that replaces the original
+        Symbol loader for an unpickled root.
+    """
 
     private def enterNew(owner: Symbol, member: Symbol, completer: SymbolLoader, scope: Scope = EmptyScope)(using Context): Symbol =
         val comesFromScan = completer.isInstanceOf[SourcefileLoader]
@@ -41,7 +42,7 @@ Symbol loader for an unpickled root."""
         member
 
     def enterClass(owner: Symbol, name: PreName, completer: SymbolLoader, flags: FlagSet = EmptyFlags, scope: Scope = EmptyScope, privateWithin: Symbol = NoSymbol)(using Context): Symbol =
-        """Enter class with given `name` into scope of `owner`."""
+        """ Enter class with given `name` into scope of `owner`."""
         val cls =
             newClassSymbol(
                 owner,
@@ -55,7 +56,7 @@ Symbol loader for an unpickled root."""
         enterNew(owner, cls, completer, scope)
 
     def enterModule(owner: Symbol, name: PreName, completer: SymbolLoader, modFlags: FlagSet = EmptyFlags, clsFlags: FlagSet = EmptyFlags, scope: Scope = EmptyScope, privateWithin: Symbol = NoSymbol)(using Context): Symbol =
-        """Enter module with given `name` into scope of `owner`."""
+        """ Enter module with given `name` into scope of `owner`."""
         val module =
             newModuleSymbol(
                 owner,
@@ -71,8 +72,9 @@ Symbol loader for an unpickled root."""
         enterNew(owner, module.moduleClass, completer, scope)
 
     def enterPackage(owner: Symbol, pname: TermName, completer: (TermSymbol, ClassSymbol) => PackageLoader)(using Context): Symbol =
-        """Enter package with given `name` into scope of `owner`
-and give them `completer` as type."""
+        """ Enter package with given `name` into scope of `owner`
+            and give them `completer` as type.
+        """
         val preExisting = owner.info.decls.lookup(pname)
         if (preExisting != NoSymbol):
             # Some jars (often, obfuscated ones) include a package and
@@ -84,11 +86,11 @@ and give them `completer` as type."""
                 report.warning:
                     s"Resolving package/object name conflict in favor of package {preExisting.fullName}. The object will be inaccessible."
                 owner.asClass.delete(preExisting)
-            elif (ctx.settings.XtermConflict.value == "object"):
+            else if (ctx.settings.XtermConflict.value == "object"):
                 report.warning:
                     s"Resolving package/object name conflict in favor of object {preExisting.fullName}.  The package will be inaccessible."
                 return NoSymbol
-            elif pname == nme.caps and owner == defn.ScalaPackageClass:
+            else if pname == nme.caps and owner == defn.ScalaPackageClass:
                 # `scala.caps`` was an object until 3.6, it is a package from 3.7. Without special handling
                 # this would cause a TypeError to be thrown below if a build has several versions of the
                 # Scala standard library on the classpath. This was the case for 29 projects in OpenCB.
@@ -105,8 +107,9 @@ and give them `completer` as type."""
         newModuleSymbol(owner, pname, PackageCreationFlags, PackageCreationFlags, completer).entered
 
     def enterClassAndModule(owner: Symbol, name: PreName, completer: SymbolLoader, flags: FlagSet = EmptyFlags, scope: Scope = EmptyScope, privateWithin: Symbol = NoSymbol)(using Context): Unit =
-        """Enter class and module with given `name` into scope of `owner`
-and give them `completer` as type."""
+        """ Enter class and module with given `name` into scope of `owner`
+            and give them `completer` as type.
+        """
         val clazz = enterClass(owner, name, completer, flags, scope, privateWithin)
 
         val module =
@@ -121,6 +124,12 @@ and give them `completer` as type."""
             )
 
     def enterToplevelsFromSource(owner: Symbol, src: AbstractFile, scope: Scope = EmptyScope)(using Context): Unit =
+        """ Enter all toplevel classes and objects in file `src` into package `owner`, provided
+            they are in the right package. Issue a warning if a class or object is in the wrong
+            package, i.e. if the file path differs from the declared package clause.
+
+            All entered symbols are given a source completer of `src` as info.
+        """
         if src.exists and not src.isDirectory:
             val completer = new SourcefileLoader(src)
             val filePath = owner.ownersIterator.takeWhile(not _.isRoot).map(_.name.toTermName).toList
@@ -144,11 +153,11 @@ and give them `completer` as type."""
                     ok
 
                 def simpleDesugar(tree: Tree): Tree =
+                    """ Run the subset of desugaring necessary to record the correct symbols"""
                     match tree:
                     case (tree: PackageDef): desugar.packageDef(tree)
                     case (tree: ModuleDef): desugar.packageModuleDef(tree)
                     case _: tree
-                """Run the subset of desugaring necessary to record the correct symbols"""
 
                 def traverse(tree: Tree, path: List[TermName]): Unit =
                     match simpleDesugar(tree):
@@ -171,23 +180,20 @@ and give them `completer` as type."""
 
             val unit = CompilationUnit(ctx.getSource(src))
             enterScanned(unit)(using ctx.fresh.setCompilationUnit(unit))
-    """Enter all toplevel classes and objects in file `src` into package `owner`, provided
-they are in the right package. Issue a warning if a class or object is in the wrong
-package, i.e. if the file path differs from the declared package clause.
-
-All entered symbols are given a source completer of `src` as info."""
 
     def binaryOnly(owner: Symbol, name: String)(using Context): Boolean =
+        """ The package objects of scala and scala.reflect should always
+            be loaded in binary if classfiles are available, even if sourcefiles
+            are newer. Late-compiling these objects from source leads to compilation
+            order issues.
+            Note: We do a name-base comparison here because the method is called before we even
+            have ReflectPackage defined.
+        """
         name == nme.PACKAGE.toString
         and (owner.name == nme.scala or owner.name == nme.reflect and owner.owner.name == nme.scala)
-    """The package objects of scala and scala.reflect should always
-be loaded in binary if classfiles are available, even if sourcefiles
-are newer. Late-compiling these objects from source leads to compilation
-order issues.
-Note: We do a name-base comparison here because the method is called before we even
-have ReflectPackage defined."""
 
     def initializeFromClassPath(owner: Symbol, classRep: ClassRepresentation)(using Context): Unit =
+        """ Initialize toplevel class and module symbols in `owner` from class path representation `classRep`"""
         # module-info is a special class added by JPMS (Java 9+) that cannot be parsed like a normal class
         if classRep.name != "module-info":
             match ((classRep.binary, classRep.source): @unchecked):
@@ -205,13 +211,12 @@ have ReflectPackage defined."""
                     else: ctx.platform.newClassLoader(bin)
 
                 enterClassAndModule(owner, termName(classRep.name), completer)
-    """Initialize toplevel class and module symbols in `owner` from class path representation `classRep`"""
 
     def needCompile(bin: AbstractFile, src: AbstractFile): Boolean =
         src.lastModified >= bin.lastModified
 
     class PackageLoader(_sourceModule: TermSymbol, classPath: ClassPath) extends SymbolLoader:
-        """Load contents of a package"""
+        """ Load contents of a package"""
         def compilationUnitInfo: CompilationUnitInfo | Null = None
         override def sourceModule(using Context): TermSymbol = _sourceModule
         def description(using Context): String = "package loader " + sourceModule.fullName
@@ -219,8 +224,9 @@ have ReflectPackage defined."""
         Stats.record("package scopes")
 
         class PackageScope extends MutableScope(0):
-            """The scope of a package. This is different from a normal scope
-in that names of scope entries are kept in mangled form."""
+            """ The scope of a package. This is different from a normal scope
+                in that names of scope entries are kept in mangled form.
+            """
             override def newScopeEntry(name: Name, sym: Symbol)(using Context): ScopeEntry =
                 super.newScopeEntry(name.mangled, sym)
 
@@ -228,7 +234,7 @@ in that names of scope entries are kept in mangled form."""
                 val mangled = name.mangled
                 val e = super.lookupEntry(mangled)
                 if (e != None): e
-                elif (isFlatName(mangled.toSimpleName) and enterFlatClasses.isDefined):
+                else if (isFlatName(mangled.toSimpleName) and enterFlatClasses.isDefined):
                     Stats.record("package scopes with flatnames entered")
                     enterFlatClasses.get()
                     lookupEntry(name)
@@ -245,7 +251,7 @@ in that names of scope entries are kept in mangled form."""
             and (idx + str.TOPLEVEL_SUFFIX.length + 1 != name.length or not name.endsWith(str.TOPLEVEL_SUFFIX))
 
         def hasFlatName(classRep: ClassRepresentation): Boolean =
-            """Name of class contains `$`, excepted names ending in `$package`"""
+            """ Name of class contains `$`, excepted names ending in `$package`"""
             val name = classRep.name
             val idx = name.lastIndexOf("$", name.length - 2)
             idx >= 0
@@ -255,14 +261,15 @@ in that names of scope entries are kept in mangled form."""
             classRep.name.nonEmpty and classRep.name.last == "$"
 
         def enterClasses(root: SymDenotation, packageName: String, flat: Boolean, forceAbsentCheck: Boolean = False)(using Context) =
-            """Enter classes from the classpath into the given package.
+            """ Enter classes from the classpath into the given package.
 
-@param root The package denotation to enter classes into
-@param packageName The name of the package
-@param flat Whether to enter flat names (nested classes with $ in name)
-@param forceAbsentCheck If true, always check isAbsent to avoid re-entering existing classes.
-                        This is needed when merging entries from a new JAR (REPL :jar/:dep).
-                        If false, only check isAbsent for flat names (original behavior)."""
+               @param root The package denotation to enter classes into
+               @param packageName The name of the package
+               @param flat Whether to enter flat names (nested classes with $ in name)
+               @param forceAbsentCheck If true, always check isAbsent to avoid re-entering existing classes.
+                                       This is needed when merging entries from a new JAR (REPL :jar/:dep).
+                                       If false, only check isAbsent for flat names (original behavior).
+            """
             def isAbsent(classRep: ClassRepresentation) =
                 not root.unforcedDecls.lookup(classRep.name.toTypeName).exists
 
@@ -309,7 +316,7 @@ in that names of scope entries are kept in mangled form."""
                 val loader = new PackageLoader(packageVal, fullClasspath)
                 loader.enterClasses(defn.EmptyPackageClass, fullPackageName, flat = False, forceAbsentCheck = True)
                 loader.enterClasses(defn.EmptyPackageClass, fullPackageName, flat = True, forceAbsentCheck = True)
-            elif fullClasspath.hasPackage(fullPackageName):
+            else if fullClasspath.hasPackage(fullPackageName):
                 # Enter new classes into the existing scope without replacing the package info
                 # (which would cause cyclic references). Use jarClasspath (not fullClasspath)
                 # to only enter new classes from the JAR.
@@ -340,25 +347,28 @@ in that names of scope entries are kept in mangled form."""
     end mergeNewEntries
 
 trait SymbolLoader extends LazyType:
-    """A lazy type that completes itself by calling parameter doComplete.
-Any linked modules/classes or module classes are also initialized."""
+    """ A lazy type that completes itself by calling parameter doComplete.
+        Any linked modules/classes or module classes are also initialized.
+    """
     private val _self_ : {self} = self
 
     def doComplete(root: SymDenotation)(using Context): Unit
-    """Load source or class file for `root`, return"""
+    """ Load source or class file for `root`, return"""
 
     def compilationUnitInfo: CompilationUnitInfo | Null
 
     def description(using Context): String
-    """Description of the resource (ClassPath, AbstractFile)
-being processed by this loader"""
+    """ Description of the resource (ClassPath, AbstractFile)
+        being processed by this loader
+    """
 
     def proxy: SymbolLoader =
+        """ A proxy to this loader that keeps the doComplete operation
+            but provides fresh slots for scope/sourceModule/moduleClass
+        """
         new SymbolLoader:
             from _self_ export doComplete, compilationUnitInfo
             def description(using Context): String = s"proxy to {_self_.description}"
-    """A proxy to this loader that keeps the doComplete operation
-but provides fresh slots for scope/sourceModule/moduleClass"""
 
     private inline def profileCompletion[T](root: SymDenotation)(inline body: T)(using Context): T =
         val sym = root.symbol
@@ -492,7 +502,7 @@ class SourcefileLoader(srcfile: AbstractFile) extends SymbolLoader:
         ctx.run.nn.lateCompile(srcfile, typeCheck = ctx.settings.YretainTrees.value)
 
 class NoLoader extends SymbolLoader, NoCompleter:
-    """A NoCompleter which is also a SymbolLoader."""
+    """ A NoCompleter which is also a SymbolLoader."""
     def description(using Context): String = "NoLoader"
     def compilationUnitInfo: CompilationUnitInfo | Null = None
     override def complete(root: SymDenotation)(using Context): Unit = super[NoCompleter].complete(root)

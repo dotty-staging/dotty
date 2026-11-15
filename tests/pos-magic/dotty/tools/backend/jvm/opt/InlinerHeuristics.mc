@@ -36,7 +36,8 @@ class InlinerHeuristics(byteCodeRepository: BCodeRepository, callGraph: Optimize
 
     def selectCallsitesForInlining(issueSink: OptimizerIssue => Unit): Map[MethodNode, Set[InlineRequest]] =
         """Select callsites from the call graph that should be inlined, grouped by the containing method.
-Cyclic inlining requests are allowed, the inliner will eliminate requests to break cycles."""
+           Cyclic inlining requests are allowed, the inliner will eliminate requests to break cycles.
+        """
         # We should only create inlining requests for callsites being compiled (not for callsites in
         # classes on the classpath). The call graph may contain callsites of classes parsed from the
         # classpath. In order to get only the callsites being compiled, we start at the map of
@@ -112,13 +113,14 @@ Cyclic inlining requests are allowed, the inliner will eliminate requests to bre
 
     private def earlyCanInlineCheck(callsite: KnownCallsite): Option[CannotInlineWarning] =
         """Check whether an inlining can be performed. This method performs tests that don't change even
-if the body of the callee is changed by the inliner / optimizer, so it can be used early
-(when looking at the call graph and collecting inline requests for the program).
+           if the body of the callee is changed by the inliner / optimizer, so it can be used early
+           (when looking at the call graph and collecting inline requests for the program).
 
-The tests that inspect the callee's instructions are implemented in method `canInlineBody`,
-which is queried when performing an inline.
+           The tests that inspect the callee's instructions are implemented in method `canInlineBody`,
+           which is queried when performing an inline.
 
-@return `Some(message)` if inlining cannot be performed, `None` otherwise"""
+           @return `Some(message)` if inlining cannot be performed, `None` otherwise
+        """
         from callsite import callsiteClass, callsiteMethod
         val callsiteCallee = callsite.callee
         from callsiteCallee import callee, calleeDeclarationClass
@@ -132,7 +134,7 @@ which is queried when performing an inline.
                     callee.desc,
                     callsite.isInlineAnnotated,
                 )
-        elif (callee.instructions.size == 0):
+        else if (callee.instructions.size == 0):
             Some:
                 NoBytecode(
                     calleeDeclarationClass.internalName,
@@ -144,14 +146,15 @@ which is queried when performing an inline.
 
     def inlineRequest(callsite: KnownCallsite): Option[Either[OptimizerWarning, InlineRequest]] =
         """Returns the inline request for a callsite if the callsite should be inlined according to the
-current heuristics (`-Yopt-inline-heuristics`).
+           current heuristics (`-Yopt-inline-heuristics`).
 
-@return `None` if this callsite should not be inlined according to the active heuristic
-        `Some(Left)` if the callsite should be inlined according to the heuristic, but cannot
-          be inlined according to an early, incomplete check (see earlyCanInlineCheck)
-        `Some(Right)` if the callsite should be inlined (it's still possible that the callsite
-          cannot be inlined in the end, for example if it contains instructions that would
-          cause an IllegalAccessError in the new class; this is checked in the inliner)"""
+           @return `None` if this callsite should not be inlined according to the active heuristic
+                   `Some(Left)` if the callsite should be inlined according to the heuristic, but cannot
+                     be inlined according to an early, incomplete check (see earlyCanInlineCheck)
+                   `Some(Right)` if the callsite should be inlined (it's still possible that the callsite
+                     cannot be inlined in the end, for example if it contains instructions that would
+                     cause an IllegalAccessError in the new class; this is checked in the inliner)
+        """
         def requestIfCanInline(callsite: KnownCallsite, reason: InlineReason): Option[Either[OptimizerWarning, InlineRequest]] =
             val callee = callsite.callee
 
@@ -216,7 +219,7 @@ current heuristics (`-Yopt-inline-heuristics`).
                                     case (index, _): Option.option2Iterable(callsite.argInfos.get(index))
 
                             if (samArgs.isEmpty): None
-                            elif (samArgs.exists(_ == FunctionLiteral)): HigherOrderWithLiteral
+                            else if (samArgs.exists(_ == FunctionLiteral)): HigherOrderWithLiteral
                             else: HigherOrderWithForwardedParam
 
                 def shouldInlineRefParam =
@@ -250,7 +253,7 @@ current heuristics (`-Yopt-inline-heuristics`).
                             )
 
                         if (forwarderKind < 0): None
-                        elif (BCodeUtils.isSyntheticMethod(callee.callee) or AnalysisUtils.isMixinForwarder(callee.callee, callee.calleeDeclarationClass)):
+                        else if (BCodeUtils.isSyntheticMethod(callee.callee) or AnalysisUtils.isMixinForwarder(callee.callee, callee.calleeDeclarationClass)):
                             SyntheticForwarder
                         else:
                             match forwarderKind:
@@ -298,7 +301,7 @@ object InlinerHeuristics:
                 match es:
                 case e :: rest:
                     if (answer and e.negated and e.matches(internalName)): answer := False
-                    elif (not answer and not e.negated and e.matches(internalName)): answer := True
+                    else if (not answer and not e.negated and e.matches(internalName)): answer := True
                     if (e.terminal and answer != e.negated): answer else: check(rest)
                 case _: answer
 
@@ -335,7 +338,7 @@ object InlinerHeuristics:
                                     if (allowEmpty): regex.append("(?:.*/|)") else: regex.append(".*/")
                                 else: regex.append(".*")
                             else: regex.append("[^/]*")
-                        elif (current == "."):
+                        else if (current == "."):
                             next()
                             regex.append("/")
                         else:
@@ -355,7 +358,7 @@ case class InlineRequest(callsite: KnownCallsite, reason: InlineReason, logAnyIn
     # non-null if `-Yopt-log-inline` is active, it explains why the callsite was selected for inlining
     def logText: String | Null =
         if (logAnyInline): None
-        elif (inlineEverything): "-Yopt-inline-heuristics:everything is enabled"
+        else if (inlineEverything): "-Yopt-inline-heuristics:everything is enabled"
         else:
             val callee = callsite.callee
             match reason:

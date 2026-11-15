@@ -12,22 +12,23 @@ import java.io.File.separatorChar
 from ValueClasses import *
 
 class ExpandPrivate extends MiniPhase, IdentityDenotTransformer:
-    """Make private term members that are accessed from another class
-non-private by resetting the Private flag and expanding their name.
+    """ Make private term members that are accessed from another class
+        non-private by resetting the Private flag and expanding their name.
 
-Make private accessor in value class not-private. This is necessary to unbox
-the value class when accessing it from separate compilation units
+        Make private accessor in value class not-private. This is necessary to unbox
+        the value class when accessing it from separate compilation units
 
-Make non-private any private parameter forwarders that forward to an inherited
-public or protected parameter accessor with the same name as the forwarder.
-This is necessary since private methods are not allowed to have the same name
-as inherited public ones.
+        Make non-private any private parameter forwarders that forward to an inherited
+        public or protected parameter accessor with the same name as the forwarder.
+        This is necessary since private methods are not allowed to have the same name
+        as inherited public ones.
 
-(See discussion in https://github.com/scala/scala3/pull/784
-and https://github.com/scala/scala3/issues/783)
+        (See discussion in https://github.com/scala/scala3/pull/784
+        and https://github.com/scala/scala3/issues/783)
 
-Also, make non-private any private constructor that is annotated with `@publicInBinary`.
-(See SIP-52)"""
+        Also, make non-private any private constructor that is annotated with `@publicInBinary`.
+        (See SIP-52)
+    """
     private val thisPhase: {self} = self
     from ast.tpd import *
     override def phaseName: String = ExpandPrivate.name
@@ -44,7 +45,7 @@ Also, make non-private any private constructor that is annotated with `@publicIn
             def hasWeakerAccess(other: Symbol) =
                 # public > protected > /* default */ > private
                 if (sym.`is`(Private)): other.`is`(Private)
-                elif (sym.`is`(Protected)): other.isOneOf(Protected | Private)
+                else if (sym.`is`(Protected)): other.isOneOf(Protected | Private)
                 else: True
                 # sym is public
 
@@ -60,13 +61,14 @@ Also, make non-private any private constructor that is annotated with `@publicIn
         d.isTerm and d.isAllOf(PrivateParamAccessor) and isDerivedValueClass(d.owner)
 
     private def ensurePrivateAccessible(tree: Ident | Select)(using Context) =
-        """Make private terms accessed from different classes non-private.
-Note: this happens also for accesses between class and linked module class.
-If we change the scheme at one point to make static module class computations
-static members of the companion class, we should tighten the condition below."""
+        """ Make private terms accessed from different classes non-private.
+            Note: this happens also for accesses between class and linked module class.
+            If we change the scheme at one point to make static module class computations
+            static members of the companion class, we should tighten the condition below.
+        """
         val d = tree.symbol.denot
         if (isVCPrivateParamAccessor(d)): d.ensureNotPrivate.installAfter(thisPhase)
-        elif (d.`is`(PrivateTerm) and not d.owner.`is`(Package) and d.owner != ctx.owner.lexicallyEnclosingClass):
+        else if (d.`is`(PrivateTerm) and not d.owner.`is`(Package) and d.owner != ctx.owner.lexicallyEnclosingClass):
             # Paths `p1` and `p2` are similar if they have a common suffix that follows
             # possibly different directory paths. That is, their common suffix extends
             # in both cases either to the start of the path or to a file separator character.

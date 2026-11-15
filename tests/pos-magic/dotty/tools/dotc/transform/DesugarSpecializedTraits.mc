@@ -70,7 +70,7 @@ class DesugarSpecializedTraits extends MiniPhase, IdentityDenotTransformer:
         # Parents may be specializable and so we need to specialize them as well
         # See ArrayIterator extends Iterator in specialized-trait-collections-example.scala
 
-        inheritedParents `foreach` locally:
+        inheritedParents `foreach` local:
             parent =>
                 match (parent, specialization.span):
                 case Specialization(spec) if spec.isSpecialized: addInterface(spec, cache)
@@ -242,9 +242,9 @@ class DesugarSpecializedTraits extends MiniPhase, IdentityDenotTransformer:
         # We need to map the parameter names to avoid a name clash with val params from parents
         # (see tests/pos/specialized-trait-val-parameter.scala)
         val valueParams =
-            nonTypeParams `map` locally:
+            nonTypeParams `map` local:
                 symbols =>
-                    symbols `map` locally:
+                    symbols `map` local:
                         param =>
                             param.copy(
                                 owner = init,
@@ -257,7 +257,7 @@ class DesugarSpecializedTraits extends MiniPhase, IdentityDenotTransformer:
         # Type Arg if specialized; otherwise we want our type param.
         init.info :=
             specialization.symbol.primaryConstructor.info.appliedTo:
-                specialization.constructorTypeParams `map` locally:
+                specialization.constructorTypeParams `map` local:
                     param =>
                         specialization.specializedConstructorParamToArgumentTypeMap.applyOrElse(
                             param,
@@ -268,7 +268,7 @@ class DesugarSpecializedTraits extends MiniPhase, IdentityDenotTransformer:
         #[ Build param accessors ]#
         val paramAccessorss =
             valueParams.map: params =>
-                params `map` locally:
+                params `map` local:
                     sym =>
                         sym.copy(
                             owner = cls,
@@ -451,7 +451,7 @@ class DesugarSpecializedTraits extends MiniPhase, IdentityDenotTransformer:
                             case (_: WildcardType): True
                             case (_: RealTypeBounds): True
                             case tpe: False
-                        `foreach` locally:
+                        `foreach` local:
                             tpe =>
                                 report.error(
                                     "Wildcard types may not be substituted for Specialized type parameters.",
@@ -462,7 +462,7 @@ class DesugarSpecializedTraits extends MiniPhase, IdentityDenotTransformer:
                         # Check foo[S: Specialized] <= Vec[S: Specialized]
                         # For each type we are using in a Specialized position
                         # Find all type params within that type that are not marked as Specialized so we can error
-                        specialization.specializedTypeArgs `flatMap` locally:
+                        specialization.specializedTypeArgs `flatMap` local:
                             arg =>
                                 arg.widen.dealias.namedPartsWith: part =>
                                     def hasCorrectlyMarkedTypeParam: Boolean =
@@ -477,7 +477,7 @@ class DesugarSpecializedTraits extends MiniPhase, IdentityDenotTransformer:
                                             case _: False
 
                                     part.typeSymbol.isTypeParam and not hasCorrectlyMarkedTypeParam
-                        `foreach` locally:
+                        `foreach` local:
                             tpe =>
                                 if tpe.denot.symbol.srcPos.span.exists:
                                     report.error(

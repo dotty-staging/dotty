@@ -8,23 +8,24 @@ from Symbols import *
 from Decorators import *
 
 class CheckReentrant extends MiniPhase:
-    """A no-op transform that checks whether the compiled sources are re-entrant.
-If -Ycheck:reentrant is set, the phase makes sure that there are no variables
-that are accessible from a global object. It excludes from checking paths that
-are labeled with one of the annotations
+    """ A no-op transform that checks whether the compiled sources are re-entrant.
+        If -Ycheck:reentrant is set, the phase makes sure that there are no variables
+        that are accessible from a global object. It excludes from checking paths that
+        are labeled with one of the annotations
 
-    @sharable   Indicating a class or val can be safely shared
-    @unshared   Indicating an object will not be accessed from multiple threads
+            @sharable   Indicating a class or val can be safely shared
+            @unshared   Indicating an object will not be accessed from multiple threads
 
-Currently the analysis is only intended to check the dotty compiler itself. To make
-it generally useful we'd need to add at least the following:
+        Currently the analysis is only intended to check the dotty compiler itself. To make
+        it generally useful we'd need to add at least the following:
 
- - Handle polymorphic instantiation: We might instantiate a generic class
-   with a type that contains vars. If the class contains fields of the generic
-   type, this may constitute a path to a shared var, which currently goes undetected.
- - Handle arrays: Array elements are currently ignored because they are often used
-   in an immutable way anyway. To do better, it would be helpful to have a type
-   for immutable array."""
+         - Handle polymorphic instantiation: We might instantiate a generic class
+           with a type that contains vars. If the class contains fields of the generic
+           type, this may constitute a path to a shared var, which currently goes undetected.
+         - Handle arrays: Array elements are currently ignored because they are often used
+           in an immutable way anyway. To do better, it would be helpful to have a type
+           for immutable array.
+    """
     from ast.tpd import *
     override def phaseName: String = CheckReentrant.name
     override def description: String = CheckReentrant.description
@@ -58,7 +59,7 @@ it generally useful we'd need to add at least the following:
                             report.error:
                                 em"possible data race involving globally reachable {sym.showLocated}: {sym.info}\n                    |  use -Ylog:checkReentrant+ to find out more about why the variable is reachable."
                             shared += sym
-                        elif (not sym.`is`(Method) or sym.isOneOf(Accessor | ParamAccessor)):
+                        else if (not sym.`is`(Method) or sym.isOneOf(Accessor | ParamAccessor)):
                             scanning(sym)(sym.info.widenExpr.classSymbols.foreach(addVars))
                 for parent in cls.parentSyms: addVars(parent.asClass)
 

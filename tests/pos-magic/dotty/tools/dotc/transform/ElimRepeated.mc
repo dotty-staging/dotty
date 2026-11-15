@@ -20,9 +20,10 @@ object ElimRepeated:
     val description: String = "rewrite vararg parameters and arguments"
 
 class ElimRepeated extends MiniPhase, InfoTransformer:
-    """A transformer that eliminates repeated parameters (T*) from all types, replacing
-them with Seq or Array types and adapting repeated arguments to conform to
-the transformed type if needed."""
+    """ A transformer that eliminates repeated parameters (T*) from all types, replacing
+        them with Seq or Array types and adapting repeated arguments to conform to
+        the transformed type if needed.
+    """
     private val thisPhase: {self} = self
     from ast.tpd import *
     override def phaseName: String = ElimRepeated.name
@@ -33,10 +34,11 @@ the transformed type if needed."""
         elimRepeated(tp, sym.`is`(JavaDefined))
 
     override def transform(ref: SingleDenotation)(using Context): SingleDenotation =
-        """Create forwarder symbols for the methods that are annotated
-with `@varargs` or that override java varargs.
+        """ Create forwarder symbols for the methods that are annotated
+            with `@varargs` or that override java varargs.
 
-The definitions (DefDef) for these symbols are created by transformDefDef."""
+            The definitions (DefDef) for these symbols are created by transformDefDef.
+        """
         def transformVarArgs(sym: Symbol, isJavaVarargsOverride: Boolean): Unit =
             val hasAnnotation = hasVarargsAnnotation(sym)
             val hasRepeatedParam = hasRepeatedParams(sym)
@@ -52,7 +54,7 @@ The definitions (DefDef) for these symbols are created by transformDefDef."""
                             sym.sourcePos,
                         )
                     else: addVarArgsForwarder(sym, isJavaVarargsOverride, hasAnnotation, parentHasAnnotation)
-            elif hasAnnotation:
+            else if hasAnnotation:
                 report.error(
                     "A method without repeated parameters cannot be annotated with @varargs",
                     sym.sourcePos,
@@ -74,17 +76,18 @@ The definitions (DefDef) for these symbols are created by transformDefDef."""
     override def infoMayChange(sym: Symbol)(using Context): Boolean = sym.`is`(Method)
 
     private def overridesJava(sym: Symbol)(using Context) =
+        """ Does `sym` override a symbol defined in a Java class? One might think that
+            this can be expressed as
+
+                sym.allOverriddenSymbols.exists(_.is(JavaDefined))
+
+            but that does not work, since `allOverriddenSymbols` gets confused because the
+            signatures of a Java varargs method and a Scala varargs override are not the same.
+        """
         sym.memberCanMatchInheritedSymbols and sym.owner.info.baseClasses.drop(1).exists: bc =>
             bc.`is`(JavaDefined) and:
                 val other = bc.info.nonPrivateDecl(sym.name)
                 other.hasAltWith(alt => sym.owner.thisType.memberInfo(alt.symbol).matchesLoosely(sym.info))
-    """Does `sym` override a symbol defined in a Java class? One might think that
-this can be expressed as
-
-    sym.allOverriddenSymbols.exists(_.is(JavaDefined))
-
-but that does not work, since `allOverriddenSymbols` gets confused because the
-signatures of a Java varargs method and a Scala varargs override are not the same."""
 
     private def hasVarargsAnnotation(sym: Symbol)(using Context) = sym.hasAnnotation(defn.VarargsAnnot)
 
@@ -96,6 +99,7 @@ signatures of a Java varargs method and a Scala varargs override are not the sam
         or hasRepeatedParams(sym) and (overridesJava(sym) or sym.allOverriddenSymbols.exists(hasVarargsAnnotation))
 
     private def elimRepeated(tp: Type, isJava: Boolean)(using Context): Type =
+        """ Eliminate repeated parameters from method types."""
         match tp.stripTypeVar:
         case MethodTpe(paramNames, paramTypes, resultType) as tp:
             val resultType1 = elimRepeated(resultType, isJava)
@@ -112,7 +116,6 @@ signatures of a Java varargs method and a Scala varargs override are not the sam
         case (tp: PolyType):
             tp.derivedLambdaType(tp.paramNames, tp.paramInfos, elimRepeated(tp.resultType, isJava))
         case tp: tp
-    """Eliminate repeated parameters from method types."""
 
     override def transformApply(tree: Apply)(using Context): Tree =
         val args =
@@ -125,7 +128,7 @@ signatures of a Java varargs method and a Scala varargs override are not the sam
 
                     val isJavaDefined = tree.fun.symbol.`is`(JavaDefined)
                     if isJavaDefined: adaptToArray(expr)
-                    elif expr.tpe.derivesFrom(defn.ArrayClass): arrayToSeq(expr)
+                    else if expr.tpe.derivesFrom(defn.ArrayClass): arrayToSeq(expr)
                     else: expr
                 else: arg
 
@@ -153,10 +156,10 @@ signatures of a Java varargs method and a Scala varargs override are not the sam
             Typed(adapted, TypeTree(defn.ArrayOf(elemTp)))
 
     private def arrayToSeq(tree: Tree)(using Context): Tree = wrapArray(tree, tree.tpe.elemType)
-    """Convert an Array into a scala.Seq"""
+    """ Convert an Array into a scala.Seq"""
 
     override def transformDefDef(tree: DefDef)(using Context): Tree =
-        """Generate the method definitions for the varargs forwarders created in transform"""
+        """ Generate the method definitions for the varargs forwarders created in transform"""
         # If transform reported an error, don't go further
         if ctx.reporter.hasErrors: return tree
         val sym = tree.symbol
@@ -184,9 +187,12 @@ signatures of a Java varargs method and a Scala varargs override are not the sam
 
     private def hasRepeatedParams(sym: Symbol)(using Context): Boolean =
         sym.info.paramInfoss.nestedExists(_.isRepeatedParam)
-    """Is there a repeated parameter in some parameter list?"""
+    """ Is there a repeated parameter in some parameter list?"""
 
     private def isValidJavaVarArgs(tp: Type)(using Context): Boolean =
+        """ Is this the type of a method that has a repeated parameter type as
+            its last parameter in the last parameter list?
+        """
         match tp:
         case (mt: MethodType):
             val initp :+ lastp = (mt.paramInfoss: @unchecked)
@@ -196,24 +202,23 @@ signatures of a Java varargs method and a Scala varargs override are not the sam
         case _:
             raise:
                 new Exception("Match error in @varargs checks. This should not happen, please open an issue " + tp)
-    """Is this the type of a method that has a repeated parameter type as
-its last parameter in the last parameter list?"""
 
     private def addVarArgsForwarder(original: Symbol, isBridge: Boolean, hasAnnotation: Boolean, parentHasAnnotation: Boolean)(using Context): Unit =
-        """Add the symbol of a Java varargs forwarder to the scope.
-It retains the flags of the original method except `Deferred`,
-since the forwarder's body is synthesized in `transformDefDef`.
+        """ Add the symbol of a Java varargs forwarder to the scope.
+            It retains the flags of the original method except `Deferred`,
+            since the forwarder's body is synthesized in `transformDefDef`.
 
-@param original the original method symbol
-@param isBridge true if we are generating a "bridge" (synthetic override forwarder)
-@param hasAnnotation true if the method is annotated with `@varargs`
-@param parentHasAnnotation true if the method overrides a method that is annotated with `@varargs`
+            @param original the original method symbol
+            @param isBridge true if we are generating a "bridge" (synthetic override forwarder)
+            @param hasAnnotation true if the method is annotated with `@varargs`
+            @param parentHasAnnotation true if the method overrides a method that is annotated with `@varargs`
 
-A forwarder is necessary because the following holds:
-  - the varargs in `original` will change from `RepeatedParam[T]` to `Seq[T]` after this phase
-  - _but_ the callers of the method expect its varargs to be changed to `Array[? <: T]`
-The solution is to add a method that converts its argument from `Array[? <: T]` to `Seq[T]` and
-forwards it to the original method."""
+            A forwarder is necessary because the following holds:
+              - the varargs in `original` will change from `RepeatedParam[T]` to `Seq[T]` after this phase
+              - _but_ the callers of the method expect its varargs to be changed to `Array[? <: T]`
+            The solution is to add a method that converts its argument from `Array[? <: T]` to `Seq[T]` and
+            forwards it to the original method.
+        """
         val owner = original.owner
         if not owner.isClass:
             report.error("inner methods cannot be annotated with @varargs", original.sourcePos)
@@ -225,9 +230,9 @@ forwards it to the original method."""
 
         # The java-compatible forwarder symbol
         val forwarder =
-            original.copy(flags = locally:
+            original.copy(flags =
                 if isBridge: flags | Artifact
-                elif hasAnnotation and not parentHasAnnotation: flags &~ Override
+                else if hasAnnotation and not parentHasAnnotation: flags &~ Override
                 else: flags
             , info = toJavaVarArgs(original.info)).asTerm
 
@@ -241,7 +246,7 @@ forwards it to the original method."""
         case conflict :: _:
             val src =
                 if hasAnnotation: "@varargs"
-                elif isBridge: "overriding a java varargs method"
+                else if isBridge: "overriding a java varargs method"
                 else: "@varargs (on overridden method)"
 
             report.error(
@@ -252,6 +257,7 @@ forwards it to the original method."""
     end addVarArgsForwarder
 
     private def toJavaVarArgs(tp: Type)(using Context): Type =
+        """ Convert type from Scala to Java varargs method"""
         match tp:
         case (tp: PolyType):
             tp.derivedLambdaType(tp.paramNames, tp.paramInfos, toJavaVarArgs(tp.resultType))
@@ -262,15 +268,15 @@ forwards it to the original method."""
                 val init :+ last = (tp.paramInfos: @unchecked)
                 val vararg = varargArrayType(last)
                 tp.derivedLambdaType(tp.paramNames, init :+ vararg, tp.resultType)
-    """Convert type from Scala to Java varargs method"""
 
     private def varargArrayType(tp: Type)(using Context): Type =
-        """Translate a repeated type T* to an `Array[? <: Upper]`
-such that it is compatible with java varargs.
+        """ Translate a repeated type T* to an `Array[? <: Upper]`
+            such that it is compatible with java varargs.
 
-When necessary we set `Upper = T & AnyRef`
-to prevent the erasure of `Array[? <: Upper]` to Object,
-which would break the varargs from Java."""
+            When necessary we set `Upper = T & AnyRef`
+            to prevent the erasure of `Array[? <: Upper]` to Object,
+            which would break the varargs from Java.
+        """
         val array = tp.translateFromRepeated(toArray = True)  # Array[? <: T]
         val element = array.elemType.hiBound  # T
         if element <:< defn.AnyRefType or ctx.mode.`is`(Mode.SafeNulls) and element.stripNull() <:< defn.AnyRefType or element.typeSymbol.isPrimitiveValueClass:

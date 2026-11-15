@@ -21,7 +21,8 @@ import org.objectweb.asm.Opcodes
 
 sealed trait BType:
     """A BType is either a primitive type, a ClassBType, an ArrayBType of one of these, or a MethodType
-referring to BTypes."""
+       referring to BTypes.
+    """
     override def toString: String =
         match self:
         case UNIT: "V"
@@ -39,17 +40,18 @@ referring to BTypes."""
 
     def descriptor: String = toString
     """@return The Java descriptor of this type. Examples:
- - int: I
- - java.lang.String: Ljava/lang/String;
- - int[]: [I
- - Object m(String s, double d): (Ljava/lang/String;D)Ljava/lang/Object;"""
+        - int: I
+        - java.lang.String: Ljava/lang/String;
+        - int[]: [I
+        - Object m(String s, double d): (Ljava/lang/String;D)Ljava/lang/Object;
+    """
 
     def size: Int =
+        """@return 0 for void, 2 for long and double, 1 otherwise"""
         match self:
         case UNIT: 0
         case LONG | DOUBLE: 2
         case _: 1
-    """@return 0 for void, 2 for long and double, 1 otherwise"""
 
     def isPrimitive: Boolean = self.isInstanceOf[PrimitiveBType]
     def isRef: Boolean = self.isInstanceOf[RefBType]
@@ -109,6 +111,9 @@ referring to BTypes."""
                 case _: False
 
     def maxType(other: BType, objectRef: BType): BType =
+        """Compute the upper bound of two types.
+           Takes promotions of numeric primitives into account.
+        """
         match self:
         case (pt: PrimitiveBType): pt.maxValueType(other)
         case (_: ArrayBType) | (_: ClassBType):
@@ -119,10 +124,11 @@ referring to BTypes."""
             # Approximate `lub`. The common type of two references is always ObjectReference.
             objectRef
         case (_: MethodBType): raise new IllegalArgumentException("Cannot take the max of a method type")
-    """Compute the upper bound of two types.
-Takes promotions of numeric primitives into account."""
 
     private def loadStoreOpcodeOffset: Int =
+        """See documentation of [[typedOpcode]].
+           The numbers are taken from asm.Type.VOID_TYPE ff., the values are those shifted by << 8.
+        """
         match self:
         case UNIT | INT: 0
         case BOOL | BYTE: 5
@@ -132,10 +138,11 @@ Takes promotions of numeric primitives into account."""
         case LONG: 1
         case DOUBLE: 3
         case _: 4
-    """See documentation of [[typedOpcode]].
-The numbers are taken from asm.Type.VOID_TYPE ff., the values are those shifted by << 8."""
 
     private def typedOpcodeOffset: Int =
+        """See documentation of [[typedOpcode]].
+           The numbers are taken from asm.Type.VOID_TYPE ff., the values are those shifted by << 16.
+        """
         match self:
         case UNIT: 5
         case BOOL | CHAR | BYTE | SHORT | INT: 0
@@ -143,22 +150,31 @@ The numbers are taken from asm.Type.VOID_TYPE ff., the values are those shifted 
         case LONG: 1
         case DOUBLE: 3
         case _: 4
-    """See documentation of [[typedOpcode]].
-The numbers are taken from asm.Type.VOID_TYPE ff., the values are those shifted by << 16."""
 
     def typedOpcode(opcode: Int): Int =
+        """Some JVM opcodes have typed variants. This method returns the correct opcode according to
+           the type.
+
+           @param opcode A JVM instruction opcode. This opcode must be one of ILOAD, ISTORE, IALOAD,
+                         IASTORE, IADD, ISUB, IMUL, IDIV, IREM, INEG, ISHL, ISHR, IUSHR, IAND, IOR
+                         IXOR and IRETURN.
+           @return The opcode adapted to this java type. For example, if this type is `float` and
+                   `opcode` is `IRETURN`, this method returns `FRETURN`.
+        """
         if (opcode == asm.Opcodes.IALOAD or opcode == asm.Opcodes.IASTORE): opcode + loadStoreOpcodeOffset
         else: opcode + typedOpcodeOffset
-    """Some JVM opcodes have typed variants. This method returns the correct opcode according to
-the type.
-
-@param opcode A JVM instruction opcode. This opcode must be one of ILOAD, ISTORE, IALOAD,
-              IASTORE, IADD, ISUB, IMUL, IDIV, IREM, INEG, ISHL, ISHR, IUSHR, IAND, IOR
-              IXOR and IRETURN.
-@return The opcode adapted to this java type. For example, if this type is `float` and
-        `opcode` is `IRETURN`, this method returns `FRETURN`."""
 
     def toASMType: asm.Type =
+        """The asm.Type corresponding to this BType.
+
+           Note about asm.Type.getObjectType (*): For class types, the method expects the internal
+           name, i.e. without the surrounding 'L' and ';'. For array types on the other hand, the
+           method expects a full descriptor, for example "[Ljava/lang/String;".
+
+           See method asm.Type.getType that creates an asm.Type from a type descriptor
+            - for an OBJECT type, the 'L' and ';' are not part of the range of the created Type
+            - for an ARRAY type, the full descriptor is part of the range
+        """
         match self:
         case UNIT: asm.Type.VOID_TYPE
         case BOOL: asm.Type.BOOLEAN_TYPE
@@ -172,15 +188,6 @@ the type.
         case (c: ClassBType): asm.Type.getObjectType(c.internalName)  # see (*) above
         case (a: ArrayBType): asm.Type.getObjectType(a.descriptor)
         case (m: MethodBType): asm.Type.getMethodType(m.descriptor)
-    """The asm.Type corresponding to this BType.
-
-Note about asm.Type.getObjectType (*): For class types, the method expects the internal
-name, i.e. without the surrounding 'L' and ';'. For array types on the other hand, the
-method expects a full descriptor, for example "[Ljava/lang/String;".
-
-See method asm.Type.getType that creates an asm.Type from a type descriptor
- - for an OBJECT type, the 'L' and ';' are not part of the range of the created Type
- - for an ARRAY type, the full descriptor is part of the range"""
 
     def asRefBType: RefBType = self.asInstanceOf[RefBType]
     def asArrayBType: ArrayBType = self.asInstanceOf[ArrayBType]
@@ -193,10 +200,11 @@ sealed trait PrimitiveBType(val name: String, val boxedClass: Class[?]) extends 
 
     def maxValueType(other: BType): BType =
         """The upper bound of two primitive types. The `other` type has to be either a primitive
-type or Nothing.
+           type or Nothing.
 
-The maxValueType of (Char, Byte) and of (Char, Short) is Int, to encompass the negative
-values of Byte and Short. See ticket #2087."""
+           The maxValueType of (Char, Byte) and of (Char, Short) is Int, to encompass the negative
+           values of Byte and Short. See ticket #2087.
+        """
         def uncomparable: Nothing =
             raise new AssertionError(s"Cannot compute maxValueType: {self}, {other}")
 
@@ -208,7 +216,7 @@ values of Byte and Short. See ticket #2087."""
         match self:
         case BYTE:
             if (other == CHAR): INT
-            elif (other.isNumericType): other
+            else if (other.isNumericType): other
             else: uncomparable
         case SHORT:
             match other:
@@ -234,7 +242,7 @@ values of Byte and Short. See ticket #2087."""
             case _: uncomparable
         case FLOAT:
             if (other == DOUBLE): DOUBLE
-            elif (other.isNumericType): FLOAT
+            else if (other.isNumericType): FLOAT
             else: uncomparable
         case DOUBLE: if (other.isNumericType): DOUBLE else: uncomparable
         case UNIT | BOOL: uncomparable
@@ -251,18 +259,19 @@ case object DOUBLE extends PrimitiveBType("Double", classOf[java.lang.Double])
 
 sealed trait RefBType extends BType:
     def classOrArrayType: String =
+        """The class or array type of this reference type. Used for ANEWARRAY, MULTIANEWARRAY,
+           INSTANCEOF and CHECKCAST instructions. Also used for emitting invokevirtual calls to
+           (a: Array[T]).clone() for any T, see genApply.
+
+           In contrast to the descriptor, this string does not contain the surrounding 'L' and ';' for
+           class types, for example "java/lang/String".
+           However, for array types, the full descriptor is used, for example "[Ljava/lang/String;".
+
+           This can be verified for example using javap or ASMifier.
+        """
         match self:
         case (c: ClassBType): c.internalName
         case (a: ArrayBType): a.descriptor
-    """The class or array type of this reference type. Used for ANEWARRAY, MULTIANEWARRAY,
-INSTANCEOF and CHECKCAST instructions. Also used for emitting invokevirtual calls to
-(a: Array[T]).clone() for any T, see genApply.
-
-In contrast to the descriptor, this string does not contain the surrounding 'L' and ';' for
-class types, for example "java/lang/String".
-However, for array types, the full descriptor is used, for example "[Ljava/lang/String;".
-
-This can be verified for example using javap or ASMifier."""
 
 #[*
  * InnerClass and EnclosingMethod attributes (EnclosingMethod is displayed as OUTERCLASS in asm).
@@ -486,52 +495,55 @@ This can be verified for example using javap or ASMifier."""
  * TODO: innerclass attributes on mirror class
 ]#
 
-case class ClassInfo(superClass: Option[ClassBType], interfaces: List[ClassBType], flags: Int, nestedClasses: List[ClassBType], nestedInfo: Option[NestedInfo], inlineInfo: InlineInfo):
-    """The type info for a class. Used for symboltable-independent subtype checks in the backend.
+case class ClassInfo(superClass: Option[ClassBType], interfaces: List[ClassBType], flags: Int, nestedClasses: List[ClassBType], nestedInfo: Option[NestedInfo], inlineInfo: InlineInfo)
+"""The type info for a class. Used for symboltable-independent subtype checks in the backend.
 
-@param superClass    The super class, not defined for class java/lang/Object.
-@param interfaces    All transitively implemented interfaces, except for those inherited
-                     through the superclass.
+   @param superClass    The super class, not defined for class java/lang/Object.
+   @param interfaces    All transitively implemented interfaces, except for those inherited
+                        through the superclass.
 
-@param flags         The java flags, obtained through `javaFlags`. Used also to derive
-                     the flags for InnerClass entries.
+   @param flags         The java flags, obtained through `javaFlags`. Used also to derive
+                        the flags for InnerClass entries.
 
-@param nestedClasses Classes nested in this class. Those need to be added to the
-                     InnerClass table, see the InnerClass spec summary above.
+   @param nestedClasses Classes nested in this class. Those need to be added to the
+                        InnerClass table, see the InnerClass spec summary above.
 
-@param nestedInfo    If this describes a nested class, information for the InnerClass table.
-@param inlineInfo    Inlining information for this class, if requested and available."""
+   @param nestedInfo    If this describes a nested class, information for the InnerClass table.
+   @param inlineInfo    Inlining information for this class, if requested and available.
+"""
 
-case class NestedInfo(enclosingClass: ClassBType, outerName: Option[String], innerName: Option[String], isStaticNestedClass: Boolean):
-    """Information required to add a class to an InnerClass table.
-The spec summary above explains what information is required for the InnerClass entry.
+case class NestedInfo(enclosingClass: ClassBType, outerName: Option[String], innerName: Option[String], isStaticNestedClass: Boolean)
+"""Information required to add a class to an InnerClass table.
+   The spec summary above explains what information is required for the InnerClass entry.
 
-@param enclosingClass      The enclosing class, if it is also nested. When adding a class
-                           to the InnerClass table, enclosing nested classes are also added.
+   @param enclosingClass      The enclosing class, if it is also nested. When adding a class
+                              to the InnerClass table, enclosing nested classes are also added.
 
-@param outerName           The outerName field in the InnerClass entry, may be None.
-@param innerName           The innerName field, may be None.
-@param isStaticNestedClass True if this is a static nested class (not inner class) (*)
+   @param outerName           The outerName field in the InnerClass entry, may be None.
+   @param innerName           The innerName field, may be None.
+   @param isStaticNestedClass True if this is a static nested class (not inner class) (*)
 
-                           (*) Note that the STATIC flag in ClassInfo.flags, obtained through javaFlags(classSym), is not
-                           correct for the InnerClass entry, see javaFlags. The static flag in the InnerClass describes
-                           a source-level propety: if the class is in a static context (does not have an outer pointer).
-                           This is checked when building the NestedInfo."""
+                              (*) Note that the STATIC flag in ClassInfo.flags, obtained through javaFlags(classSym), is not
+                              correct for the InnerClass entry, see javaFlags. The static flag in the InnerClass describes
+                              a source-level propety: if the class is in a static context (does not have an outer pointer).
+                              This is checked when building the NestedInfo.
+"""
 
-case class InnerClassEntry(name: String, outerName: String | Null, innerName: String | Null, flags: Int):
-    """This class holds the data for an entry in the InnerClass table. See the InnerClass summary
-above in this file.
+case class InnerClassEntry(name: String, outerName: String | Null, innerName: String | Null, flags: Int)
+"""This class holds the data for an entry in the InnerClass table. See the InnerClass summary
+   above in this file.
 
-There's some overlap with the class NestedInfo, but it's not exactly the same and cleaner to
-keep separate.
+   There's some overlap with the class NestedInfo, but it's not exactly the same and cleaner to
+   keep separate.
 
-@param name      The internal name of the class.
-@param outerName The internal name of the outer class, may be null.
-@param innerName The simple name of the inner class, may be null.
-@param flags     The flags for this class in the InnerClass entry."""
+   @param name      The internal name of the class.
+   @param outerName The internal name of the outer class, may be null.
+   @param innerName The simple name of the inner class, may be null.
+   @param flags     The flags for this class in the InnerClass entry.
+"""
 
-case class InlineInfo(isEffectivelyFinal: Boolean, sam: Option[String], methodInfos: collection.SortedMap[(String, String), MethodInlineInfo], warning: Option[OptimizerWarning], isAccessible: Boolean):
-    "Metadata about a ClassBType, used by the inliner.\n\nMore information may be added in the future to enable more elaborate inline heuristics.\nNote that this class should contain information that can only be obtained from the ClassSymbol.\nInformation that can be computed from the ClassNode should be added to the call graph instead.\n\n@param isEffectivelyFinal True if the class cannot have subclasses: final classes, module\n                          classes.\n\n@param sam                If this class is a SAM type, the SAM's \"\\$name\\$descriptor\".\n@param methodInfos        The [[MethodInlineInfo]]s for the methods declared in this class.\n                          The map is indexed by the string s\"\\$name\\$descriptor\" (to\n                          disambiguate overloads).\n\n@param warning            Contains a warning message if an error occurred when building this\n                          InlineInfo, for example if some classfile could not be found on\n                          the classpath. This warning can be reported later by the inliner.\n\n@param isAccessible       Whether this class's internals can be inlined into callsites, i.e.,\n                          it is exported from a public module."
+case class InlineInfo(isEffectivelyFinal: Boolean, sam: Option[String], methodInfos: collection.SortedMap[(String, String), MethodInlineInfo], warning: Option[OptimizerWarning], isAccessible: Boolean)
+"Metadata about a ClassBType, used by the inliner.\n\nMore information may be added in the future to enable more elaborate inline heuristics.\nNote that this class should contain information that can only be obtained from the ClassSymbol.\nInformation that can be computed from the ClassNode should be added to the call graph instead.\n\n@param isEffectivelyFinal True if the class cannot have subclasses: final classes, module\n                          classes.\n\n@param sam                If this class is a SAM type, the SAM's \"\\$name\\$descriptor\".\n@param methodInfos        The [[MethodInlineInfo]]s for the methods declared in this class.\n                          The map is indexed by the string s\"\\$name\\$descriptor\" (to\n                          disambiguate overloads).\n\n@param warning            Contains a warning message if an error occurred when building this\n                          InlineInfo, for example if some classfile could not be found on\n                          the classpath. This warning can be reported later by the inliner.\n\n@param isAccessible       Whether this class's internals can be inlined into callsites, i.e.,\n                          it is exported from a public module."
 
 object InlineInfo:
     val empty =
@@ -546,23 +558,26 @@ object InlineInfo:
 trait InlineInfoLoader:
     def loadInlineInfoFor(name: InternalName): InlineInfo
 
-case class MethodInlineInfo(effectivelyFinal: Boolean = False, annotatedInline: Boolean = False, annotatedNoInline: Boolean = False):
-    """Metadata about a method, used by the inliner.
+case class MethodInlineInfo(effectivelyFinal: Boolean = False, annotatedInline: Boolean = False, annotatedNoInline: Boolean = False)
+"""Metadata about a method, used by the inliner.
 
-@param effectivelyFinal  True if the method cannot be overridden (in Scala)
-@param annotatedInline   True if the method is annotated `@inline`
-@param annotatedNoInline True if the method is annotated `@noinline`"""
+   @param effectivelyFinal  True if the method cannot be overridden (in Scala)
+   @param annotatedInline   True if the method is annotated `@inline`
+   @param annotatedNoInline True if the method is annotated `@noinline`
+"""
 
 case class ClassBType private (internalName: String) extends RefBType:
     """A ClassBType represents a class or interface type.
-Because created ClassBTypes need to be cached to ensure we have access to them by name while emitting bytecode (for LUBs),
-a ClassBType can only be created through ClassBType.Cache."""
+       Because created ClassBTypes need to be cached to ensure we have access to them by name while emitting bytecode (for LUBs),
+       a ClassBType can only be created through ClassBType.Cache.
+    """
     private var _info: ClassInfo | Null := None
     """Write-once variable allows initializing a cyclic graph of infos. This is required for
-nested classes. Example: for the definition `class A { class B }` we have
+       nested classes. Example: for the definition `class A { class B }` we have
 
-  B.info.nestedInfo.outerClass == A
-  A.info.memberClasses contains B"""
+         B.info.nestedInfo.outerClass == A
+         A.info.memberClasses contains B
+    """
 
     def info: ClassInfo =
         assert(_info != None, s"ClassBType.info not yet assigned: {self}")
@@ -583,9 +598,9 @@ nested classes. Example: for the definition `class A { class B }` we have
             not ClassBType.isInternalPhantomType(internalName),
             s"Cannot create ClassBType for phantom type {self}",
         )
-        assert(locally:
+        assert(local:
             if (info.superClass.isEmpty): ClassBType.hasNoSuper(internalName)
-            elif (isInterface): isJLO(info.superClass.get)
+            else if (isInterface): isJLO(info.superClass.get)
             else: not isJLO(self) and ifInit(info.superClass.get)(not _.isInterface)
         , s"Invalid superClass in {self}: {info.superClass}")
         assert(
@@ -604,7 +619,7 @@ nested classes. Example: for the definition `class A { class B }` we have
     def isInterface: Boolean = (info.flags & asm.Opcodes.ACC_INTERFACE) != 0
 
     def superClassesChain: List[ClassBType] =
-        """The super class chain of this type, starting with Object, ending with `this`."""
+        """ The super class chain of this type, starting with Object, ending with `this`."""
         var res := List(self)
         var sc := info.superClass
         while (sc.nonEmpty):
@@ -654,10 +669,11 @@ nested classes. Example: for the definition `class A { class B }` we have
 
     def jvmWiseLUB(other: ClassBType, objectRef: ClassBType): ClassBType =
         """Finding the least upper bound in agreement with the bytecode verifier
-Background:
-  http://gallium.inria.fr/~xleroy/publi/bytecode-verification-JAR.pdf
-  the jvm-languages thread gmane.comp.java.vm.languages/2293 (no longer online)
-  https://issues.scala-lang.org/browse/SI-3872"""
+           Background:
+             http://gallium.inria.fr/~xleroy/publi/bytecode-verification-JAR.pdf
+             the jvm-languages thread gmane.comp.java.vm.languages/2293 (no longer online)
+             https://issues.scala-lang.org/browse/SI-3872
+        """
         def isNotNullOrNothing(c: ClassBType) = not c.isNull and not c.isNothing
         assert(
             isNotNullOrNothing(self) and isNotNullOrNothing(other),
@@ -669,7 +685,7 @@ Background:
             case (True, True):
                 # exercised by test/files/run/t4761.scala
                 if (other.isSubtypeOf(self)): self
-                elif (self.isSubtypeOf(other)): other
+                else if (self.isSubtypeOf(other)): other
                 else: objectRef
             case (True, False): if (other.isSubtypeOf(self)): self else: objectRef
             case (False, True): if (self.isSubtypeOf(other)): other else: objectRef
@@ -722,15 +738,16 @@ object ClassBType:
 
         def apply[T](internalName: InternalName)(init: ClassBType => Either[T, ClassInfo]): Either[T, ClassBType] =
             """Retrieve the `ClassBType` for the class with the given internal name, creating the entry if it doesn't
-already exist in the cache
+               already exist in the cache
 
-@param internalName The name of the class
-@param init         Function to initialize the info of this `BType`. During execution of this function,
-                    code _may_ reenter into `apply(internalName, ...)` and retrieve the initializing
-                    `ClassBType`.
+               @param internalName The name of the class
+               @param init         Function to initialize the info of this `BType`. During execution of this function,
+                                   code _may_ reenter into `apply(internalName, ...)` and retrieve the initializing
+                                   `ClassBType`.
 
-@tparam T           The type of the error result.
-@return The `ClassBType`"""
+               @tparam T           The type of the error result.
+               @return The `ClassBType`
+            """
             val cached = cache.get(internalName)
             if cached `ne` None: Right(cached)
             else:
@@ -749,11 +766,11 @@ already exist in the cache
 
         def apply(internalName: InternalName)(init: ClassBType => ClassInfo): ClassBType =
             apply(internalName)(ct => Right(init(ct))).fold(_ => assert(False), identity)
-        """Version of apply that cannot fail."""
+        """ Version of apply that cannot fail."""
 
         def previouslyConstructedClassBType(internalName: InternalName): Option[ClassBType] =
             Option(cache.get(internalName))
-        """Obtain a previously constructed ClassBType for a given internal name, or None if no such ClassBType was constructed."""
+        """ Obtain a previously constructed ClassBType for a given internal name, or None if no such ClassBType was constructed."""
 
 case class ArrayBType(componentType: BType) extends RefBType:
     def isNothing: Boolean = False
@@ -776,8 +793,9 @@ case class MethodBType(argumentTypes: List[BType], returnType: BType) extends BT
 object BTypes:
     type InternalName = String
     """A marker for strings that represent class internal names.
-Ideally the type would be incompatible with String, for example by making it a value class.
-But that would create overhead in a Collection[InternalName]."""
+       Ideally the type would be incompatible with String, for example by making it a value class.
+       But that would create overhead in a Collection[InternalName].
+    """
 
     def methodDescriptor(argumentType: BType, returnType: BType): String =
         s"({argumentType}){returnType}"

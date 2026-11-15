@@ -22,14 +22,18 @@ object FileWriters:
 
     sealed trait TastyWriter:
         """The interface to writing classfiles. GeneratedClassHandler calls these methods to generate the
-directory and files that are created, and eventually calls `close` when the writing is complete.
+           directory and files that are created, and eventually calls `close` when the writing is complete.
 
-The companion object is responsible for constructing an appropriate and optimal implementation for
-the supplied settings.
+           The companion object is responsible for constructing an appropriate and optimal implementation for
+           the supplied settings.
 
-Operations are threadsafe."""
+           Operations are threadsafe.
+        """
         def writeTasty(name: String, bytes: Array[Byte]): AbstractFile
-        "Write a `.tasty` file.\n\n@param name the internal name of the class, e.g. \"scala.Option\""
+        """Write a `.tasty` file.
+
+           @param name the internal name of the class, e.g. "scala.Option"
+        """
 
         def close(): Unit
         """Close the writer. Behavior is undefined after a call to `close`."""
@@ -48,12 +52,13 @@ Operations are threadsafe."""
 
     sealed trait ClassfileWriter extends TastyWriter:
         """The interface to writing classfiles. GeneratedClassHandler calls these methods to generate the
-directory and files that are created, and eventually calls `close` when the writing is complete.
+           directory and files that are created, and eventually calls `close` when the writing is complete.
 
-The companion object is responsible for constructing an appropriate and optimal implementation for
-the supplied settings.
+           The companion object is responsible for constructing an appropriate and optimal implementation for
+           the supplied settings.
 
-Operations are threadsafe."""
+           Operations are threadsafe.
+        """
         def writeClass(name: String, bytes: Array[Byte]): AbstractFile
         """Write a classfile"""
 
@@ -249,5 +254,5 @@ Operations are threadsafe."""
 
         override def close(): Unit = ()
 
-    class FileConflictException(msg: String, cause: Throwable | Null = None) extends IOException(msg, cause):
-        """Can't output a file due to the state of the file system."""
+    class FileConflictException(msg: String, cause: Throwable | Null = None) extends IOException(msg, cause)
+    """ Can't output a file due to the state of the file system."""

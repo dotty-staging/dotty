@@ -11,7 +11,7 @@ import scala.compiletime.uninitialized
 
 object JSDefinitions:
     def jsdefn(using Context): JSDefinitions = ctx.platform.asInstanceOf[SJSPlatform].jsDefinitions
-    """The Scala.js-specific definitions for the current context."""
+    """ The Scala.js-specific definitions for the current context."""
 
 class JSDefinitions():
     private var initCtx: Context := uninitialized
@@ -405,7 +405,7 @@ class JSDefinitions():
         allRefClassesCache
 
     object scalaEnumeration:
-        """Definitions related to scala.Enumeration."""
+        """ Definitions related to scala.Enumeration."""
         val nmeValue = termName("Value")
         val nmeVal = termName("Val")
         val hasNext = termName("hasNext")
@@ -456,7 +456,7 @@ class JSDefinitions():
             isValCtor(sym) and (sym == Enumeration_Val_StringArg or sym == Enumeration_Val_IntStringArg)
 
     object junit:
-        """Definitions related to the treatment of JUnit bootstrappers."""
+        """ Definitions related to the treatment of JUnit bootstrappers."""
         @threadUnsafe lazy val TestAnnotType: TypeRef = requiredClassRef("org.junit.Test")
         def TestAnnotClass(using Context): ClassSymbol = TestAnnotType.symbol.asClass
         @threadUnsafe lazy val BeforeAnnotType: TypeRef = requiredClassRef("org.junit.Before")

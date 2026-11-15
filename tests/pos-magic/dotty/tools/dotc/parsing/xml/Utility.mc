@@ -5,18 +5,20 @@ import scala.collection.mutable
 
 object Utility:
     """The `Utility` object provides utility functions for processing instances
-of bound and not bound XML classes, as well as escaping text nodes.
+       of bound and not bound XML classes, as well as escaping text nodes.
 
-@author Burak Emir"""
+       @author Burak Emir
+    """
     import util.Chars.SU
     private val unescMap = Map(("lt", "<"), ("gt", ">"), ("amp", "&"), ("quot", "\""), ("apos", "'"))
 
     private def unescape(ref: String, s: StringBuilder): StringBuilder | Null =
         ((unescMap `get` ref) `map` (s `append` _)).orNull
     """Appends unescaped string to `s`, `amp` becomes `&amp;`,
-`lt` becomes `&lt;` etc..
+       `lt` becomes `&lt;` etc..
 
-@return    `'''null'''` if `ref` was not a predefined entity."""
+       @return    `'''null'''` if `ref` was not a predefined entity.
+    """
 
     def parseAttributeValue[T](value: String, text: String => T, entityRef: String => T): List[T] =
         val sb = new StringBuilder
@@ -62,10 +64,11 @@ of bound and not bound XML classes, as well as escaping text nodes.
 
     def parseCharRef(ch: () => Char, nextch: () => Unit, reportSyntaxError: String => Unit, reportTruncatedError: String => Unit): String =
         """{{{
-  CharRef ::= "&amp;#" '0'..'9' {'0'..'9'} ";"
-            | "&amp;#x" '0'..'9'|'A'..'F'|'a'..'f' { hexdigit } ";"
-}}}
-See [66]"""
+             CharRef ::= "&amp;#" '0'..'9' {'0'..'9'} ";"
+                       | "&amp;#x" '0'..'9'|'A'..'F'|'a'..'f' { hexdigit } ";"
+           }}}
+           See [66]
+        """
         val hex = ch() == "x"
         if (hex): nextch()
         val base = if (hex): 16 else: 10
@@ -83,24 +86,27 @@ See [66]"""
         new String(Array(i), 0, 1)
 
     def isSpace(ch: Char): Boolean =
+        """ {{{
+            (#x20 | #x9 | #xD | #xA)
+            }}}
+        """
         match ch:
         case "\t" | "\n" | "\r" | " ": True
         case _: False
-    """{{{
-(#x20 | #x9 | #xD | #xA)
-}}}"""
 
     def isSpace(cs: Seq[Char]): Boolean = cs.nonEmpty and (cs `forall` isSpace)
-    """{{{
-(#x20 | #x9 | #xD | #xA)+
-}}}"""
+    """ {{{
+        (#x20 | #x9 | #xD | #xA)+
+        }}}
+    """
 
     def isNameChar(ch: Char): Boolean =
-        """{{{
-NameChar ::= Letter | Digit | '.' | '-' | '_' | ':'
-           | CombiningChar | Extender
-}}}
-See [4] and Appendix B of XML 1.0 specification."""
+        """ {{{
+            NameChar ::= Letter | Digit | '.' | '-' | '_' | ':'
+                       | CombiningChar | Extender
+            }}}
+            See [4] and Appendix B of XML 1.0 specification.
+        """
         from java.lang.Character import *
         # The constants represent groups Mc, Me, Mn, Lm, and Nd.
 
@@ -111,21 +117,23 @@ See [4] and Appendix B of XML 1.0 specification."""
             case _: ".-:" `contains` ch
 
     def isNameStart(ch: Char): Boolean =
-        """{{{
-NameStart ::= ( Letter | '_' )
-}}}
-where Letter means in one of the Unicode general
-categories `{ Ll, Lu, Lo, Lt, Nl }`.
+        """ {{{
+            NameStart ::= ( Letter | '_' )
+            }}}
+            where Letter means in one of the Unicode general
+            categories `{ Ll, Lu, Lo, Lt, Nl }`.
 
-We do not allow a name to start with `:`.
-See [3] and Appendix B of XML 1.0 specification"""
+            We do not allow a name to start with `:`.
+            See [3] and Appendix B of XML 1.0 specification
+        """
         from java.lang.Character import *
         match getType(ch).toByte:
         case LOWERCASE_LETTER | UPPERCASE_LETTER | OTHER_LETTER | TITLECASE_LETTER | LETTER_NUMBER: True
         case _: ch == "_"
 
     def isName(s: String): Boolean = s.nonEmpty and isNameStart(s.head) and (s.tail `forall` isNameChar)
-    """{{{
-Name ::= ( Letter | '_' ) (NameChar)*
-}}}
-See [5] of XML 1.0 specification."""
+    """ {{{
+        Name ::= ( Letter | '_' ) (NameChar)*
+        }}}
+        See [5] of XML 1.0 specification.
+    """

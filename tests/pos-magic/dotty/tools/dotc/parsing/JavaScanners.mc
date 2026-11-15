@@ -18,7 +18,7 @@ object JavaScanners:
         private class JavaTokenData0 extends TokenData
 
         val next: TokenData = new JavaTokenData0
-        """we need one token lookahead"""
+        """ we need one token lookahead"""
 
         val prev: TokenData = new JavaTokenData0
 
@@ -50,7 +50,7 @@ object JavaScanners:
             override #[protected]# def initialize(): Unit = nextChar()
 
         private def fetchToken(): Unit =
-            """read next token"""
+            """ read next token"""
             offset := charOffset - 1
             match ch:
             case " " | "\t" | CR | LF | FF:
@@ -110,13 +110,13 @@ object JavaScanners:
                     if (ch == "="):
                         token := GTEQ
                         nextChar()
-                    elif (ch == ">"):
+                    else if (ch == ">"):
                         token := GTGT
                         nextChar()
                         if (ch == "="):
                             token := GTGTEQ
                             nextChar()
-                        elif (ch == ">"):
+                        else if (ch == ">"):
                             token := GTGTGT
                             nextChar()
                             if (ch == "="):
@@ -128,7 +128,7 @@ object JavaScanners:
                     if (ch == "="):
                         token := LTEQ
                         nextChar()
-                    elif (ch == "<"):
+                    else if (ch == "<"):
                         token := LTLT
                         nextChar()
                         if (ch == "="):
@@ -158,7 +158,7 @@ object JavaScanners:
                     if (ch == "&"):
                         token := AMPAMP
                         nextChar()
-                    elif (ch == "="):
+                    else if (ch == "="):
                         token := AMPEQ
                         nextChar()
                 case "|":
@@ -167,7 +167,7 @@ object JavaScanners:
                     if (ch == "|"):
                         token := BARBAR
                         nextChar()
-                    elif (ch == "="):
+                    else if (ch == "="):
                         token := BAREQ
                         nextChar()
                 case "+":
@@ -176,7 +176,7 @@ object JavaScanners:
                     if (ch == "+"):
                         token := PLUSPLUS
                         nextChar()
-                    elif (ch == "="):
+                    else if (ch == "="):
                         token := PLUSEQ
                         nextChar()
                 case "-":
@@ -185,7 +185,7 @@ object JavaScanners:
                     if (ch == "-"):
                         token := MINUSMINUS
                         nextChar()
-                    elif (ch == "="):
+                    else if (ch == "="):
                         token := MINUSEQ
                         nextChar()
                 case "*":
@@ -221,7 +221,7 @@ object JavaScanners:
                     if ("0" <= ch and ch <= "9"):
                         putChar(".")
                         getFraction()
-                    elif (ch == "."):
+                    else if (ch == "."):
                         nextChar()
                         if (ch == "."):
                             nextChar()
@@ -321,13 +321,14 @@ object JavaScanners:
         # Literals -----------------------------------------------------------------
 
         #[protected]# def getlitch(): Unit = getlitch(scanOnly = False, inTextBlock = False)
-        """Read next character in character or string literal."""
+        """ Read next character in character or string literal."""
 
         def getlitch(scanOnly: Boolean, inTextBlock: Boolean): Unit =
-            """Read next character in character or string literal.
+            """ Read next character in character or string literal.
 
-@param scanOnly skip emitting errors or adding to the literal buffer
-@param inTextBlock is this for a text block?"""
+                @param scanOnly skip emitting errors or adding to the literal buffer
+                @param inTextBlock is this for a text block?
+            """
             def octal: Char =
                 val leadch: Char = ch
                 var oct: Int := digit2int(ch, 8)
@@ -382,7 +383,7 @@ object JavaScanners:
         end getlitch
 
         private def getTextBlock(): Unit =
-            """Read a triple-quote delimited text block, starting after the first three double quotes."""
+            """ Read a triple-quote delimited text block, starting after the first three double quotes."""
             # Open delimiter is followed by optional space, then a newline
             while (ch == " " or ch == "\t" or ch == FF): nextChar()
             if (ch != LF and ch != CR):  # CR-LF is already normalized into LF by `JavaCharArrayReader`
@@ -410,14 +411,14 @@ object JavaScanners:
                             blockEndOffset := `in`.charOffset - 2
                     # Not the end of the block - just a single or double " character
                     if (not blockClosed): lineIsOnlyWhitespace := False
-                elif (`in`.ch == CR or `in`.ch == LF):
+                else if (`in`.ch == CR or `in`.ch == LF):
                     # new line in the block
                     `in`.nextChar()
                     if (not lineIsOnlyWhitespace):
                         commonWhiteSpacePrefix := commonWhiteSpacePrefix `min` lineWhiteSpacePrefix
                     lineWhiteSpacePrefix := 0
                     lineIsOnlyWhitespace := True
-                elif (lineIsOnlyWhitespace and Character.isWhitespace(`in`.ch)):
+                else if (lineIsOnlyWhitespace and Character.isWhitespace(`in`.ch)):
                     # extend white space prefix
                     `in`.nextChar()
                     lineWhiteSpacePrefix += 1
@@ -462,8 +463,9 @@ object JavaScanners:
         end getTextBlock
 
         #[protected]# def getFraction(): Unit =
-            """read fractional part and exponent of floating point number
-if one is present."""
+            """ read fractional part and exponent of floating point number
+               if one is present.
+            """
             token := DOUBLELIT
             while ("0" <= ch and ch <= "9"):
                 putChar(ch)
@@ -486,14 +488,14 @@ if one is present."""
                 putChar(ch)
                 nextChar()
                 token := DOUBLELIT
-            elif (ch == "f" or ch == "F"):
+            else if (ch == "f" or ch == "F"):
                 putChar(ch)
                 nextChar()
                 token := FLOATLIT
             setStrVal()
 
         def intVal(negated: Boolean): Long =
-            """convert name to long value"""
+            """ convert name to long value"""
             val strVal = self.strVal.nn
             if (token == CHARLIT and not negated): if (strVal.length > 0): strVal.charAt(0).toLong else: 0
             else:
@@ -515,7 +517,7 @@ if one is present."""
                 if (negated): -value else: value
 
         def floatVal(negated: Boolean): Double =
-            """convert name, base to double value"""
+            """ convert name, base to double value"""
             val limit: Double = if (token == DOUBLELIT): Double.MaxValue else: Float.MaxValue
             try:
                 val value: Double = java.lang.Double.valueOf(strVal.toString).doubleValue()
@@ -526,7 +528,7 @@ if one is present."""
                 0.0
 
         #[protected]# def getNumber(): Unit =
-            """read a number into name and set base"""
+            """ read a number into name and set base"""
             while (digit2int(ch, if (base < 10): 10 else: base) >= 0):
                 putChar(ch)
                 nextChar()

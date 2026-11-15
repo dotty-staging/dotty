@@ -14,9 +14,10 @@ import dotty.tools.dotc.staging.CrossStageSafety
 import dotty.tools.dotc.staging.HealType
 
 class Staging extends MacroTransform:
-    """Checks that staging level consistency holds and heals types used in higher levels.
+    """ Checks that staging level consistency holds and heals types used in higher levels.
 
-See `CrossStageSafety`"""
+        See `CrossStageSafety`
+    """
     from tpd import *
     override def phaseName: String = Staging.name
     override def description: String = Staging.description

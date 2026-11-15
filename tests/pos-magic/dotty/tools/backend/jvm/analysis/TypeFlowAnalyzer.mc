@@ -27,7 +27,7 @@ trait TypeFlowInterpreter extends BasicInterpreter(org.objectweb.asm.Opcodes.ASM
 
     override def newValue(tp: Type | Null): BasicValue =
         if (tp == None): UninitializedValue
-        elif (isRef(tp)): new SpecialAwareBasicValue(tp)
+        else if (isRef(tp)): new SpecialAwareBasicValue(tp)
         else: super.newValue(tp)
 
     def isRef(tp: Type | Null): Boolean =
@@ -54,9 +54,9 @@ trait TypeFlowInterpreter extends BasicInterpreter(org.objectweb.asm.Opcodes.ASM
 
     @tailrec override def merge(a: BasicValue, b: BasicValue): BasicValue =
         if (a == b): a
-        elif (a.isInstanceOf[SpecialValue] or b.isInstanceOf[SpecialValue]):
+        else if (a.isInstanceOf[SpecialValue] or b.isInstanceOf[SpecialValue]):
             merge(new SpecialAwareBasicValue(a.getType), new SpecialAwareBasicValue(b.getType))
-        elif (isRef(a.getType) and isRef(b.getType)): refLub(a, b)
+        else if (isRef(a.getType) and isRef(b.getType)): refLub(a, b)
         else: UninitializedValue
 
 object TypeFlowInterpreter:
@@ -102,10 +102,11 @@ object TypeFlowInterpreter:
     class ParamValue(val local: Int, tpe: Type) extends SpecialAwareBasicValue(tpe), SpecialValue
 
 class NonLubbingTypeFlowInterpreter extends TypeFlowInterpreter:
-    """A [[TypeFlowInterpreter]] which collapses LUBs of non-equal reference types to Object.
-This could be made more precise by looking up ClassBTypes for the two reference types and using
-the `jvmWiseLUB` method."""
     def refLub(a: BasicValue, b: BasicValue): BasicValue = TypeFlowInterpreter.ObjectValue
+"""A [[TypeFlowInterpreter]] which collapses LUBs of non-equal reference types to Object.
+   This could be made more precise by looking up ClassBTypes for the two reference types and using
+   the `jvmWiseLUB` method.
+"""
 
 class NonLubbingTypeFlowAnalyzer(methodNode: MethodNode, classInternalName: String) extends AsmAnalyzer(methodNode, classInternalName, new Analyzer(new NonLubbingTypeFlowInterpreter)):
     # see [[AaloadValue]]

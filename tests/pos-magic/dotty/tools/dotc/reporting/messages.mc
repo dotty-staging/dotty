@@ -45,18 +45,19 @@ from DidYouMean import *
 from Message import Disambiguation, Note
 
 trait SyntaxMsg(errorId: ErrorMessageID)(using Context) extends Message(errorId):
-    """Messages
-========
-The role of messages is to provide the necessary details for a simple to
-understand diagnostic event. Each message can be turned into a message
-container (one of the above) by calling the appropriate method on them.
-For instance:
-
-```scala
-EmptyCatchBlock(tree).error(pos)   // res: Error
-EmptyCatchBlock(tree).warning(pos) // res: Warning
-```"""
     def kind = MessageKind.Syntax
+"""  Messages
+    ========
+    The role of messages is to provide the necessary details for a simple to
+    understand diagnostic event. Each message can be turned into a message
+    container (one of the above) by calling the appropriate method on them.
+    For instance:
+
+    ```scala
+    EmptyCatchBlock(tree).error(pos)   // res: Error
+    EmptyCatchBlock(tree).warning(pos) // res: Warning
+    ```
+"""
 
 trait TypeMsg(errorId: ErrorMessageID)(using Context) extends Message(errorId):
     def kind = MessageKind.Type
@@ -77,9 +78,10 @@ trait DeclarationMsg(errorId: ErrorMessageID)(using Context) extends Message(err
     def kind = MessageKind.Declaration
 
 trait NotFoundMsg(errorId: ErrorMessageID)(using Context) extends Message(errorId):
-    """A simple not found message (either for idents, or member selection.
-Messages of this class are sometimes dropped in favor of other, more
-specific messages."""
+    """ A simple not found message (either for idents, or member selection.
+        Messages of this class are sometimes dropped in favor of other, more
+        specific messages.
+    """
     def kind = MessageKind.NotFound
     def name: Name
 
@@ -251,7 +253,7 @@ class TypeMismatch(val found: Type, expected: Type, val inTree: Option[untpd.Tre
                         match constraint.entry(tp):
                         case (bounds: TypeBounds):
                             if variance < 0: apply(TypeComparer.fullUpperBound(tp))
-                            elif variance > 0: apply(TypeComparer.fullLowerBound(tp))
+                            else if variance > 0: apply(TypeComparer.fullLowerBound(tp))
                             else: tp
                         case NoType: tp
                         case instType: apply(instType)
@@ -333,8 +335,7 @@ class NotAMember(site: Type, val name: Name, selected: String, proto: Type, adde
             if addendum.nonEmpty: prefixEnumClause(addendum)
             else:
                 val hint =
-                    didYouMean(memberCandidates(site, name.isTypeName, isApplied = proto.isInstanceOf[FunProto]).closestTo(missing).map((d, sym) => (d, Binding(sym.name, sym, site))), proto, prefix = locally:
-                        match site:
+                    didYouMean(memberCandidates(site, name.isTypeName, isApplied = proto.isInstanceOf[FunProto]).closestTo(missing).map((d, sym) => (d, Binding(sym.name, sym, site))), proto, prefix = match site:
                         case (site: NamedType): i"{site.name}."
                         case site: i"{site}."
                     )
@@ -822,9 +823,10 @@ end ConstrProxyShadows
 
 class AmbiguousReference(name: Name, newPrec: BindingPrec, prevPrec: BindingPrec, prevCtx: Context, isExtension: => Boolean = False)(using Context) extends ReferenceMsg(AmbiguousReferenceID), NoDisambiguation:
     private def bindingString(prec: BindingPrec, whereFound: Context, qualifier: String = "")(using Context) =
-        """A string which explains how something was bound; Depending on `prec` this is either
-    imported by <tree>
-or  defined in <symbol>"""
+        """ A string which explains how something was bound; Depending on `prec` this is either
+                imported by <tree>
+            or  defined in <symbol>
+        """
         val howVisible =
             match prec:
             case BindingPrec.Definition: "defined"
@@ -1035,7 +1037,7 @@ class CannotExtendAnyVal(sym: Symbol)(using Context) extends SyntaxMsg(CannotExt
     def explain(using Context) =
         if sym.`is`(Trait):
             i"Only classes (not traits) are allowed to extend {hl("AnyVal")}, but traits may extend\n          |{hl("Any")} to become {Green("\"universal traits\"")} which may only have {hl("def")} members.\n          |Universal traits can be mixed into classes that extend {hl("AnyVal")}.\n          |"
-        elif sym.`is`(Module):
+        else if sym.`is`(Module):
             i"Only classes (not objects) are allowed to extend {hl("AnyVal")}.\n          |"
         else: ""
 
@@ -1196,8 +1198,8 @@ class TailrecNotApplicable(symbol: Symbol)(using Context) extends SyntaxMsg(Tail
     def msg(using Context) =
         val reason =
             if not symbol.`is`(Method): i"{symbol} isn't a method"
-            elif symbol.`is`(Deferred): i"{symbol} is abstract"
-            elif not symbol.isEffectivelyFinal:
+            else if symbol.`is`(Deferred): i"{symbol} is abstract"
+            else if not symbol.isEffectivelyFinal:
                 i"{symbol} is neither {hl("private")} nor {hl("final")} so can be overridden"
             else: i"{symbol} contains no recursive calls"
 
@@ -1293,7 +1295,7 @@ class AlreadyDefined(name: Name, owner: Symbol, conflicting: Symbol, addingCaptu
         def where: String =
             if conflicting.effectiveOwner.`is`(Package) and conflicting.associatedFile != None:
                 i" in {conflicting.associatedFile}"
-            elif conflicting.owner == owner: ""
+            else if conflicting.owner == owner: ""
             else: i" in {conflicting.owner}"
 
         def print(tpe: Type): String =
@@ -1310,7 +1312,7 @@ class AlreadyDefined(name: Name, owner: Symbol, conflicting: Symbol, addingCaptu
         def note =
             if conflicting.`is`(Given) and name.startsWith("given_"):
                 i"|\n            |\n            |Provide an explicit, unique name to given definitions,\n            |since the names assigned to anonymous givens may clash. For example:\n            |\n            |      given myGiven: {print(atPhase(typerPhase)(conflicting.info))}  // define an instance\n            |      given myGiven @ {print(atPhase(typerPhase)(conflicting.info))} // as a pattern variable\n            |"
-            elif owner.`is`(Method) or conflicting.`is`(Method):
+            else if owner.`is`(Method) or conflicting.`is`(Method):
                 "\n\nNote that overloaded methods must all be defined in the same group of toplevel definitions"
             else: ""
 
@@ -1328,11 +1330,11 @@ class AlreadyDefined(name: Name, owner: Symbol, conflicting: Symbol, addingCaptu
 
             val what =
                 if conflicting.`is`(Param): "term parameter"
-                elif conflicting.owner.isClass: i"member {conflicting}"
+                else if conflicting.owner.isClass: i"member {conflicting}"
                 else: "term"
 
             i"{captureKind} {name} clashes with {what} of the same name"
-        elif Feature.ccEnabled and conflicting.isDummyCaptureParam:
+        else if Feature.ccEnabled and conflicting.isDummyCaptureParam:
             i"{name} clashes with capture-set parameter of the same name"
         else: defaultMsg
 
@@ -1491,7 +1493,7 @@ class DoubleDefinition(decl: Symbol, previousDecl: Symbol, base: Symbol)(using C
                         else: ""
 
                     i"have the same{nameAnd} type {erasedType} after erasure.{hint}"
-            elif decl.`is`(CaseAccessor) or previousDecl.`is`(CaseAccessor):
+            else if decl.`is`(CaseAccessor) or previousDecl.`is`(CaseAccessor):
                 val selector = "_(\\d+)".r
                 match decl.name.toString:
                 case selector(n): s"{decl.name} is a case element selector and must name the {n}th element"
@@ -1506,7 +1508,7 @@ class DoubleDefinition(decl: Symbol, previousDecl: Symbol, base: Symbol)(using C
 
         val clashDescription =
             if (decl.owner `eq` previousDecl.owner): "Conflicting definitions"
-            elif ((decl.owner `eq` base) or (previousDecl `eq` base)):
+            else if ((decl.owner `eq` base) or (previousDecl `eq` base)):
                 "Name clash between defined and inherited member"
             else: "Name clash between inherited members"
 
@@ -1835,9 +1837,10 @@ class MissingImplicitArgument(arg: tpd.Tree, pt: Type, where: String, paramSymWi
     case _: ()
 
     def userDefinedErrorString(raw: String, paramNames: List[String], args: List[Type])(using Context): String =
-        """Format `raw` implicitNotFound or implicitAmbiguous argument, replacing
-all occurrences of `${X}` where `X` is in `paramNames` with the
-corresponding shown type in `args`."""
+        """ Format `raw` implicitNotFound or implicitAmbiguous argument, replacing
+            all occurrences of `${X}` where `X` is in `paramNames` with the
+            corresponding shown type in `args`.
+        """
         def translate(name: String): Option[String] =
             val idx = paramNames.indexOf(name)
             if (idx >= 0): Some(i"{args(idx)}") else: `None`
@@ -1848,7 +1851,7 @@ corresponding shown type in `args`."""
         )
 
     def formatAnnotationMessage(rawMsg: String, sym: Symbol, paramNames: List[Name], args: List[Type], substituteType: Type => Type)(using Context): String =
-        "@param rawMsg           Message template with variables, e.g. \"Variable A is \\${A}\"\n@param sym              Symbol of the annotated type or of the method whose parameter was annotated\n@param paramNames       Names of type parameters to substitute with `args` in the message template\n@param args             Resolved type arguments to substitute for `paramNames` in the message template\n@param substituteType   Function substituting specific types for abstract types associated with variables, e.g A -> Int"
+        " @param rawMsg           Message template with variables, e.g. \"Variable A is \\${A}\"\n @param sym              Symbol of the annotated type or of the method whose parameter was annotated\n @param paramNames       Names of type parameters to substitute with `args` in the message template\n @param args             Resolved type arguments to substitute for `paramNames` in the message template\n @param substituteType   Function substituting specific types for abstract types associated with variables, e.g A -> Int"
         val substitutableTypesSymbols = substitutableTypeSymbolsInScope(sym)
         userDefinedErrorString(
             rawMsg,
@@ -1858,8 +1861,9 @@ corresponding shown type in `args`."""
 
     def userDefinedMsg(sym: Symbol, cls: Symbol)(using Context) =
         [msg for ann in sym.getAnnotation(cls) for msg in ann.argumentConstantString(0)]
-    """Extract a user defined error message from a symbol `sym`
-with an annotation matching the given class symbol `cls`."""
+    """ Extract a user defined error message from a symbol `sym`
+        with an annotation matching the given class symbol `cls`.
+    """
 
     # Don't inherit "No implicit view available..." message if subtypes of Function1 are not treated as implicit conversions anymore
     def userDefinedImplicitNotFoundTypeMessageFor(sym: Symbol, params: List[ParamInfo] = Nil, args: List[Type] = Nil)(using Context): Option[String] =
@@ -1870,6 +1874,12 @@ with an annotation matching the given class symbol `cls`."""
                     formatAnnotationMessage(rawMsg, sym, paramNames, args, _.asSeenFrom(pt, sym))
 
     def userDefinedImplicitNotFoundParamMessage(using Context): Option[String] =
+        """ Extracting the message from a method parameter, e.g. in
+
+            trait Foo
+
+            def foo(implicit @annotation.implicitNotFound("Foo is missing") foo: Foo): Any = ???
+        """
         paramSymWithMethodCallTree.flatMap: (sym, applTree) =>
             userDefinedMsg(sym, defn.ImplicitNotFoundAnnot).map: rawMsg =>
                 val fn = tpd.funPart(applTree)
@@ -1885,11 +1895,6 @@ with an annotation matching the given class symbol `cls`."""
                     methodTypeArgs,
                     _.asSeenFrom(methodOwnerType, methodOwner),
                 )
-    """Extracting the message from a method parameter, e.g. in
-
-trait Foo
-
-def foo(implicit @annotation.implicitNotFound("Foo is missing") foo: Foo): Any = ???"""
 
     def userDefinedImplicitNotFoundTypeMessage(using Context): Option[String] =
         def recur(tp: Type, params: List[ParamInfo] = Nil, args: List[Type] = Nil): Option[String] =
@@ -1909,19 +1914,20 @@ def foo(implicit @annotation.implicitNotFound("Foo is missing") foo: Foo): Any =
         recur(pt)
 
     def userDefinedImplicitNotFoundMessage(explain: Boolean)(using Context): Option[String] =
-        """The implicitNotFound annotation on the parameter, or else on the type.
-implicitNotFound message strings starting with `explain=` are intended for
-additional explanations, not the message proper. The leading `explain=` is
-dropped in this case.
-@param explain  The message is used for an additional explanation, not
-                the message proper."""
+        """ The implicitNotFound annotation on the parameter, or else on the type.
+            implicitNotFound message strings starting with `explain=` are intended for
+            additional explanations, not the message proper. The leading `explain=` is
+            dropped in this case.
+            @param explain  The message is used for an additional explanation, not
+                            the message proper.
+        """
         val explainTag = "explain="
 
         def filter(msg: Option[String]) =
             match msg:
             case Some(str):
                 if str.startsWith(explainTag): if explain: Some(str.drop(explainTag.length)) else: `None`
-                elif explain: `None`
+                else if explain: `None`
                 else: msg
             case `None`: `None`
 
@@ -1974,21 +1980,23 @@ dropped in this case.
 
         def defaultAmbiguousImplicitMsg(ambi: AmbiguousImplicits) =
             s"Ambiguous given instances: {ambi.explanation}{location("of")}{ambi.priorityChangeWarningNote}"
-        """Default error message for non-nested ambiguous implicits."""
+        """ Default error message for non-nested ambiguous implicits."""
 
         def defaultImplicitNotFoundMessage =
-            """Default error messages for non-ambiguous implicits, or nested ambiguous
-implicits.
+            """ Default error messages for non-ambiguous implicits, or nested ambiguous
+                implicits.
 
-The default message is shown for ambiguous implicits only if they have
-the `nested` flag set. In this case, we output "no best given instance"
-instead of "no given instance"."""
+                The default message is shown for ambiguous implicits only if they have
+                the `nested` flag set. In this case, we output "no best given instance"
+                instead of "no given instance".
+            """
             val bestStr = if arg.tpe.isInstanceOf[AmbiguousImplicits]: " best" else: ""
             i"No{bestStr} given instance of type {pt} was found{location("for")}"
 
         def userDefinedAmbiguousImplicitMsg(alt: SearchSuccess, raw: String) =
-            """Construct a custom error message given an ambiguous implicit
-candidate `alt` and a user defined message `raw`."""
+            """ Construct a custom error message given an ambiguous implicit
+                candidate `alt` and a user defined message `raw`.
+            """
             val params =
                 match alt.ref.underlying:
                 case (p: PolyType): p.paramNames.map(_.toString)
@@ -2087,7 +2095,7 @@ class CannotBeAccessed(tpe: NamedType, superAccess: Boolean)(using Context) exte
                     if alt.privateWithin.exists and alt.privateWithin != owner:
                         if owner.`is`(Final): alt.privateWithin.showLocated
                         else: s"{alt.privateWithin.showLocated}, or {owner.showLocated} or one of its subclasses"
-                    elif owner.`is`(Final): owner.showLocated
+                    else if owner.`is`(Final): owner.showLocated
                     else: s"{owner.showLocated} or one of its subclasses"
                 else: alt.privateWithin.orElse(owner).showLocated
 
@@ -2163,7 +2171,7 @@ class UnstableInlineAccessor(accessed: Symbol, accessorTree: tpd.Tree)(using Con
 
     private def where =
         if accessor.owner.name.isPackageObjectName: s"package {within}"
-        elif accessor.owner.`is`(Module): s"object {within}"
+        else if accessor.owner.`is`(Module): s"object {within}"
         else: s"class {within}"
 
     private def within =
@@ -2305,9 +2313,9 @@ class IllegalUnrollPlacement(origin: Option[Symbol])(using Context) extends Decl
 
             val prefix = s"Cannot unroll parameters of {what}"
             if method.isLocal: i"{prefix} because it is a local method"
-            elif not method.isEffectivelyFinal: i"{prefix} because it can be overridden"
-            elif isCtor and method.owner.`is`(Trait): i"implementation restriction: {prefix}"
-            elif method.owner.companionClass.`is`(CaseClass):
+            else if not method.isEffectivelyFinal: i"{prefix} because it can be overridden"
+            else if isCtor and method.owner.`is`(Trait): i"implementation restriction: {prefix}"
+            else if method.owner.companionClass.`is`(CaseClass):
                 i"{prefix} of a case class companion object: please annotate the class constructor instead"
             else:
                 assert(method.owner.`is`(CaseClass))
@@ -2355,7 +2363,7 @@ class NamedPatternNotApplicable(selectorType: Type)(using Context) extends Patte
     override #[protected]# def explain(using Context): String = ""
 
 class UnnecessaryNN(reason: String, sourcePosition: SourcePosition)(using Context) extends SyntaxMsg(UnnecessaryNN):
-    "@param reason            The reason for the unnecessary null. The warning given to the user will be i\"\"\"\"Unnecessary .nn: \\$reason\"\"\"\n@param sourcePosition   The sourcePosition of the qualifier"
+    "  @param reason            The reason for the unnecessary null. The warning given to the user will be i\"\"\"\"Unnecessary .nn: \\$reason\"\"\"\n @param sourcePosition   The sourcePosition of the qualifier"
     override def msg(using Context) = i"Unnecessary .nn: {reason}"
     override def explain(using Context) = ""
 
@@ -2460,7 +2468,7 @@ class CannotBeIncluded(added: Capability | CaptureSet, target: CaptureSet, #[ Th
         val shownTarget =
             if provisional or realTarget.description.nonEmpty or target.description.isEmpty and provenance.isEmpty:
                 realTarget
-            elif realTarget.isConst and not target.isConst: target.asVar.withElems(realTarget.elems)
+            else if realTarget.isConst and not target.isConst: target.asVar.withElems(realTarget.elems)
             else: target
 
         val provenanceStr: String = if shownTarget.description.isEmpty: provenance else: ""
@@ -2529,7 +2537,7 @@ class ConcreteClassHasUnimplementedMethods(clazz: ClassSymbol, missingMethods: L
 
     private def prelude(using Context): String =
         if clazz.isAnonymousClass or clazz.`is`(Module): "object creation impossible"
-        elif clazz.`is`(Synthetic): "instance cannot be created"
+        else if clazz.`is`(Synthetic): "instance cannot be created"
         else: s"{clazz} needs to be abstract"
 
     private def renderMissingMethods(using Context): List[String] =
@@ -2565,8 +2573,9 @@ class IllegalUseOfSpecialized(using Context) extends SyntaxMsg(IllegalUseOfSpeci
         i"Specialized allows for a performance improvement by specializing generic type parameters\n        to avoid boxing/unboxing. It should only be used as a context (typeclass) bound on a\n        generic type in inline traits or inline methods:\n\n        inline trait Vec[T: Specialized](val x: T)\n\n        inline def foo[T: Specialized](v: Vec[T]) = v.x\n\n        In this instance it was used in a way which is unsupported, such as\n        trying to create a type synonym or a value with explicit type Specialized[X].\n      "
 
 class IllegalVarianceInSpecializedTraitsNote(using Context) extends Note:
-    """Shows up as a TypeError (in the notes field) if variance is attempted
-in a way which is incompatible with specialized traits."""
+    """ Shows up as a TypeError (in the notes field) if variance is attempted
+        in a way which is incompatible with specialized traits.
+    """
     def render(using Context): String =
         i"\n    This use of variance is incompatible with specialized traits.\n\n    Specialized traits achieve a performance gain through a special erasure.\n    - Primitives are specialized: Foo[Int] erases to Foo$sp$Int\n    - Reference types are specialized to the highest non-top class: Foo[Lion] erases to Foo$sp$Animal\n    - Top classes are erased normally: Foo[Any] / Foo[AnyVal] / Foo[Object] / Foo[AnyRef] erase to Foo.\n    This means that variance patterns that cross these erasure categories will fail at\n    runtime due to a ClassCastException, so they are not permitted.\n\n    Please see the docs for more information on how specialized traits are erased.\n    Suggested fixes:\n      - Make the type of the target site more general e.g. Foo[Object] instead of Foo[Animal].\n      - Reconsider if you really need to use Nothing / Object / Any / AnyRef / AnyVal in your code.\n      - Remove Specialized from the definition of the corresponding parameter.\n    "
 

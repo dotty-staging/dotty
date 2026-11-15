@@ -13,20 +13,21 @@ from Nullables import *
 from staging.StagingLevel import *
 
 class ReTyper(nestingLevel: Int = 0) extends Typer(nestingLevel), ReChecking:
-    """A version of Typer that keeps all symbols defined and referenced in a
-previously typed tree.
+    """ A version of Typer that keeps all symbols defined and referenced in a
+        previously typed tree.
 
-All definition nodes keep their symbols. All leaf nodes for idents, selects,
-and TypeTrees keep their types. Indexing is a no-op.
+        All definition nodes keep their symbols. All leaf nodes for idents, selects,
+        and TypeTrees keep their types. Indexing is a no-op.
 
-Otherwise, everything is as in Typer."""
+        Otherwise, everything is as in Typer.
+    """
     from tpd import *
 
     private def assertTyped(tree: untpd.Tree)(using Context): Unit =
         assert(tree.hasType, i"{tree} {tree.getClass} {tree.uniqueId}")
 
     #[protected]# def promote(tree: untpd.Tree)(using Context): tree.ThisTree[Type] =
-        """Checks that the given tree has been typed"""
+        """ Checks that the given tree has been typed"""
         assertTyped(tree)
         tree.withType(tree.typeOpt)
 
@@ -121,7 +122,7 @@ Otherwise, everything is as in Typer."""
         val patternTpe =
             if not typeargs1.isEmpty:
                 QuotesAndSplices.PolyFunctionOf(typeargs1.map(_.tpe), args1.map(_.tpe), tree.typeOpt)
-            elif args1.isEmpty: tree.typeOpt
+            else if args1.isEmpty: tree.typeOpt
             else: defn.FunctionType(args1.size).appliedTo(args1.map(_.tpe) :+ tree.typeOpt)
 
         val bodyCtx = spliceContext.addMode(Mode.Pattern).retractMode(Mode.QuotedPatternBits)

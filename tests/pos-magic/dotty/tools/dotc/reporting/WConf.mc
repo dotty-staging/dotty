@@ -77,7 +77,7 @@ object WConf:
         # TODO: don't split on escaped \&
         val (parseErrors, filters) = s.split("&").toList.partitionMap(parseFilter)
         if parseErrors.nonEmpty: Left(parseErrors)
-        elif filters.isEmpty: Left(List("no filters or no action defined"))
+        else if filters.isEmpty: Left(List("no filters or no action defined"))
         else: Right(filters)
 
     def parseFilter(s: String): Either[String, MessageFilter] =

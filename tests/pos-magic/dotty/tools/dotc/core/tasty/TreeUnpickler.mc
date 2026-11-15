@@ -44,18 +44,19 @@ import scala.annotation.internal.sharable
 import scala.compiletime.uninitialized
 
 class TreeUnpickler(reader: TastyReader, nameAtRef: NameTable, compilationUnitInfo: CompilationUnitInfo, posUnpicklerOpt: Option[PositionUnpickler], commentUnpicklerOpt: Option[CommentUnpickler], isBestEffortTasty: Boolean = False):
-    """Unpickler for typed trees
-@param reader              the reader from which to unpickle
-@param compilationUnitInfo  the compilation unit info of the TASTy
-@param posUnpicklerOpt     the unpickler for positions, if it exists
-@param commentUnpicklerOpt the unpickler for comments, if it exists
-@param attributeUnpicklerOpt the unpickler for attributes, if it exists
-@param isBestEffortTasty   decides whether to unpickle as a Best Effort TASTy"""
+    """ Unpickler for typed trees
+        @param reader              the reader from which to unpickle
+        @param compilationUnitInfo  the compilation unit info of the TASTy
+        @param posUnpicklerOpt     the unpickler for positions, if it exists
+        @param commentUnpicklerOpt the unpickler for comments, if it exists
+        @param attributeUnpicklerOpt the unpickler for attributes, if it exists
+        @param isBestEffortTasty   decides whether to unpickle as a Best Effort TASTy
+    """
     from TreeUnpickler import *
     from tpd import *
 
     private val symAtAddr = mutable.Map.empty[Addr, Symbol]
-    """A map from addresses of definition entries to the symbols they define"""
+    """ A map from addresses of definition entries to the symbols they define"""
 
     private def addrOfSymbol(sym: Symbol): Option[Addr] =
         symAtAddr.iterator.collectFirst:
@@ -67,55 +68,60 @@ class TreeUnpickler(reader: TastyReader, nameAtRef: NameTable, compilationUnitIn
         case `None`: i"external {sym}"
 
     private val treeAtAddr = mutable.Map.empty[Addr, Tree]
-    """A temporary map from addresses of definition entries to the trees they define.
-Used to remember trees of symbols that are created by a completion. Emptied
-once the tree is inlined into a larger tree."""
+    """ A temporary map from addresses of definition entries to the trees they define.
+        Used to remember trees of symbols that are created by a completion. Emptied
+        once the tree is inlined into a larger tree.
+    """
 
     private val typeAtAddr = mutable.Map.empty[Addr, Type]
-    """A map from addresses of type entries to the types they define.
-Currently only populated for types that might be recursively referenced
-from within themselves (i.e. RecTypes, LambdaTypes)."""
+    """ A map from addresses of type entries to the types they define.
+        Currently only populated for types that might be recursively referenced
+        from within themselves (i.e. RecTypes, LambdaTypes).
+    """
 
     private var rootOwner: Symbol := NoSymbol
-    """If this is a pickled quote, the owner of the quote, otherwise NoSymbol."""
+    """ If this is a pickled quote, the owner of the quote, otherwise NoSymbol."""
 
     private var roots: Set[SymDenotation] := uninitialized
-    """The root symbol denotation which are defined by the Tasty file associated with this
-TreeUnpickler. Set by `enterTopLevel`."""
+    """ The root symbol denotation which are defined by the Tasty file associated with this
+        TreeUnpickler. Set by `enterTopLevel`.
+    """
 
     private var seenRoots: Set[Symbol] := Set.empty
-    """The root symbols that are defined in this Tasty file. This
-is a subset of `roots.map(_.symbol)`."""
+    """ The root symbols that are defined in this Tasty file. This
+        is a subset of `roots.map(_.symbol)`.
+    """
 
     private var ownerTree: OwnerTree := uninitialized
-    """The root owner tree. See `OwnerTree` class definition. Set by `enterTopLevel`."""
+    """ The root owner tree. See `OwnerTree` class definition. Set by `enterTopLevel`."""
 
     private val attributes: Attributes = compilationUnitInfo.tastyInfo.get.attributes
-    """TASTy attributes"""
+    """ TASTy attributes"""
 
     private val withCaptureChecks: Boolean = attributes.captureChecked
-    """Was unpickled class compiled with capture checks?"""
+    """ Was unpickled class compiled with capture checks?"""
 
     private val unpicklingScala2Library = attributes.scala2StandardLibrary
 
     # TODO Use this to tag the symbols of this dependency as compiled with explicit nulls (see use of unpicklingScala2Library).
     private val explicitNulls = attributes.explicitNulls
-    """This dependency was compiled with explicit nulls enabled"""
+    """ This dependency was compiled with explicit nulls enabled"""
 
     private val unpicklingJava = attributes.isJava
     private val isOutline = attributes.isOutline
     private def registerSym(addr: Addr, sym: Symbol) = symAtAddr(addr) := sym
 
     def enter(roots: Set[SymDenotation])(using Context): Unit =
-        """Enter all toplevel classes and objects into their scopes
-@param roots          a set of SymDenotations that should be overwritten by unpickling"""
+        """ Enter all toplevel classes and objects into their scopes
+            @param roots          a set of SymDenotations that should be overwritten by unpickling
+        """
         self.roots := roots
         val rdr = new TreeReader(reader).fork
         ownerTree := new OwnerTree(NoAddr, 0, rdr.fork, reader.endAddr)
         if (rdr.isTopLevel): rdr.indexStats(reader.endAddr)
 
     def unpickle(mode: UnpickleMode)(using Context): List[Tree] =
-        """The unpickled trees"""
+        """ The unpickled trees"""
         if mode != UnpickleMode.TopLevel: rootOwner := ctx.owner
         assert(roots != None, "unpickle without previous enterTopLevel")
         val rdr = new TreeReader(reader)
@@ -154,11 +160,11 @@ is a subset of `roots.map(_.symbol)`."""
 
         def skipTree(tag: Int): Unit =
             if (tag >= firstLengthTreeTag): goto(readEnd())
-            elif (tag >= firstNatASTTreeTag):
+            else if (tag >= firstNatASTTreeTag):
                 readNat()
                 skipTree()
-            elif (tag >= firstASTTreeTag): skipTree()
-            elif (tag >= firstNatTreeTag): readLongInt()
+            else if (tag >= firstASTTreeTag): skipTree()
+            else if (tag >= firstNatTreeTag): readLongInt()
 
         def skipTree(): Unit = skipTree(readByte())
 
@@ -169,11 +175,12 @@ is a subset of `roots.map(_.symbol)`."""
             : skipTree()
 
         def scanTree(buf: ListBuffer[OwnerTree], mode: MemberDefMode = AllDefs): Unit =
-            """Record all directly nested definitions and templates in current tree
-as `OwnerTree`s in `buf`.
-A complication concerns member definitions. These are lexically nested in a
-Template node, but need to be listed separately in the OwnerTree of the enclosing class
-in order not to confuse owner chains."""
+            """ Record all directly nested definitions and templates in current tree
+                as `OwnerTree`s in `buf`.
+                A complication concerns member definitions. These are lexically nested in a
+                Template node, but need to be listed separately in the OwnerTree of the enclosing class
+                in order not to confuse owner chains.
+            """
             val start = currentAddr
             val tag = readByte()
             match tag:
@@ -186,11 +193,11 @@ in order not to confuse owner chains."""
                     val nonMemberReader = fork
                     scanTrees(buf, end, MemberDefsOnly)
                     buf += new OwnerTree(start, tag, nonMemberReader, end)
-                elif (mode != NoMemberDefs): buf += new OwnerTree(start, tag, fork, end)
+                else if (mode != NoMemberDefs): buf += new OwnerTree(start, tag, fork, end)
                 goto(end)
             case tag:
                 if (mode == MemberDefsOnly): skipTree(tag)
-                elif (tag >= firstLengthTreeTag):
+                else if (tag >= firstLengthTreeTag):
                     val end = readEnd()
                     val nrefs = numRefs(tag)
                     if (nrefs < 0):
@@ -202,20 +209,21 @@ in order not to confuse owner chains."""
                             # a Bind is never the owner of anything, so we set `end = start`
                             buf += new OwnerTree(start, tag, fork, end = start)
                         scanTrees(buf, end)
-                elif (tag >= firstNatASTTreeTag):
+                else if (tag >= firstNatASTTreeTag):
                     readNat()
                     scanTree(buf)
-                elif (tag >= firstASTTreeTag): scanTree(buf)
-                elif (tag >= firstNatTreeTag): readLongInt()
+                else if (tag >= firstASTTreeTag): scanTree(buf)
+                else if (tag >= firstNatTreeTag): readLongInt()
 
         def scanTrees(buf: ListBuffer[OwnerTree], end: Addr, mode: MemberDefMode = AllDefs): Unit =
-            """Record all directly nested definitions and templates between current address and `end`
-as `OwnerTree`s in `buf`"""
+            """ Record all directly nested definitions and templates between current address and `end`
+                as `OwnerTree`s in `buf`
+            """
             while (currentAddr.index < end.index): scanTree(buf, mode)
             assert(currentAddr.index == end.index)
 
         def nextUnsharedTag: Int =
-            """The next tag, following through SHARED tags"""
+            """ The next tag, following through SHARED tags"""
             val tag = nextByte
             if (tag == SHAREDtype or tag == SHAREDterm):
                 val lookAhead = fork
@@ -226,16 +234,17 @@ as `OwnerTree`s in `buf`"""
         def readName(): TermName = nameAtRef(readNat())
 
         def isCompactAnnotTypeTag(tag: Int): Boolean =
+            """ Can `tag` start a type argument of a CompactAnnotation?"""
             match tag:
             case APPLIEDtype | SHAREDtype | TYPEREF | TYPEREFdirect | TYPEREFsymbol | TYPEREFin: True
             case _: False
-        """Can `tag` start a type argument of a CompactAnnotation?"""
 
         # ------ Reading types -----------------------------------------------------
 
         def readParamNamesAndMods(end: Addr): (List[Name], FlagSet) =
-            """Read names in an interleaved sequence of types/bounds and (parameter) names,
-possibly followed by a sequence of modifiers."""
+            """ Read names in an interleaved sequence of types/bounds and (parameter) names,
+                possibly followed by a sequence of modifiers.
+            """
             val names =
                 collectWhile(currentAddr != end and not isModifierTag(nextByte)):
                     skipTree()
@@ -249,26 +258,27 @@ possibly followed by a sequence of modifiers."""
             (names, mods)
 
         def readParamTypes[T <: Type](n: Int)(using Context): List[T] =
+            """ Read `n` parameter types or bounds which are interleaved with names"""
             if n == 0: Nil
             else:
                 val t = readType().asInstanceOf[T]
                 readNat()  # skip name
                 t :: readParamTypes(n - 1)
-        """Read `n` parameter types or bounds which are interleaved with names"""
 
         def readSymRef()(using Context): Symbol = symbolAt(readAddr())
-        """Read reference to definition and return symbol created at that definition"""
+        """ Read reference to definition and return symbol created at that definition"""
 
         def symbolAt(addr: Addr)(using Context): Symbol =
+            """ The symbol at given address; create a new one if none exists yet"""
             match symAtAddr.get(addr):
             case Some(sym): sym
             case `None`:
                 val sym = forkAt(addr).createSymbol()(using ctx.withOwner(ownerTree.findOwner(addr)))
                 report.log(i"forward reference to {sym}")
                 sym
-        """The symbol at given address; create a new one if none exists yet"""
 
         def symbolAtCurrent()(using Context): Symbol =
+            """ The symbol defined by current definition"""
             match symAtAddr.get(currentAddr):
             case Some(sym):
                 assert(
@@ -277,7 +287,6 @@ possibly followed by a sequence of modifiers."""
                 )
                 sym
             case `None`: createSymbol()
-        """The symbol defined by current definition"""
 
         def readConstant(tag: Int)(using Context): Constant =
             match (tag: @switch):
@@ -296,7 +305,7 @@ possibly followed by a sequence of modifiers."""
             case CLASSconst: Constant(readType())
 
         def readType()(using Context): Type =
-            """Read a type"""
+            """ Read a type"""
             val start = currentAddr
             val tag = readByte()
             pickling.println(s"reading type {astTagToString(tag)} at {start}, {ctx.source}")
@@ -310,7 +319,7 @@ possibly followed by a sequence of modifiers."""
 
                 def readMethodic[N <: Name, PInfo <: Type, LT <: LambdaType](companionOp: FlagSet => LambdaTypeCompanion[N, PInfo, LT], nameMap: Name => N): LT =
                     val result =
-                        typeAtAddr.getOrElse(start, locally:
+                        typeAtAddr.getOrElse(start, local:
                             val nameReader = fork
                             nameReader.skipTree()  # skip result
                             val paramReader = nameReader.fork
@@ -385,7 +394,7 @@ possibly followed by a sequence of modifiers."""
                     case METHODtype:
                         def methodTypeCompanion(mods: FlagSet): MethodTypeCompanion =
                             if mods.`is`(Implicit): ImplicitMethodType
-                            elif mods.`is`(Given): ContextualMethodType
+                            else if mods.`is`(Given): ContextualMethodType
                             else: MethodType
 
                         readMethodic(methodTypeCompanion, _.toTermName)
@@ -453,7 +462,7 @@ possibly followed by a sequence of modifiers."""
         private def readPackageRef()(using Context): TermSymbol =
             val name = readName()
             if (name == nme.ROOT or name == nme.ROOTPKG): defn.RootPackage
-            elif (name == nme.EMPTY_PACKAGE): defn.EmptyPackageVal
+            else if (name == nme.EMPTY_PACKAGE): defn.EmptyPackageVal
             else: requiredPackage(name)
 
         def readTypeRef(): Type = typeAtAddr(readAddr())
@@ -465,9 +474,10 @@ possibly followed by a sequence of modifiers."""
 
         private def inlinedTreeContext(owner: Symbol)(using Context): Context =
             sourceChangeContext(Addr(0))(using localContext(owner).addMode(Mode.ReadPositions))
-        """The context for reading trees that are inlined elsewhere: inline method bodies and the stats of
-inline traits. They need positions and the unit's source, which the ambient context may lack.
-ReadPositions comes first, as sourceChangeContext needs it to find the source path."""
+        """ The context for reading trees that are inlined elsewhere: inline method bodies and the stats of
+            inline traits. They need positions and the unit's source, which the ambient context may lack.
+            ReadPositions comes first, as sourceChangeContext needs it to find the source path.
+        """
 
         private def normalizeFlags(tag: Int, givenFlags: FlagSet, name: Name, isAbsType: Boolean, rhsIsEmpty: Boolean)(using Context): FlagSet =
             val lacksDefinition =
@@ -483,10 +493,10 @@ ReadPositions comes first, as sourceChangeContext needs it to find the source pa
             if name.isTypeName and withCaptureChecks: flags |= CaptureChecked
             if (ctx.owner.isClass):
                 if (tag == TYPEPARAM): flags |= Param
-                elif (tag == PARAM):
+                else if (tag == PARAM):
                     flags |= ParamAccessor
                     if (not rhsIsEmpty): #[ param alias ]# flags |= Method
-            elif (isParamTag(tag)): flags |= Param
+            else if (isParamTag(tag)): flags |= Param
             flags
 
         def isAbstractType(name: Name)(using Context): Boolean =
@@ -514,6 +524,9 @@ ReadPositions comes first, as sourceChangeContext needs it to find the source pa
             case _: False
 
         def createSymbol()(using Context): Symbol =
+            """ Create symbol of definition node and enter in symAtAddr map
+                @return  the created symbol
+            """
             match nextByte:
             case VALDEF | DEFDEF | TYPEDEF | TYPEPARAM | PARAM: createMemberSymbol()
             case BIND: createBindSymbol()
@@ -522,8 +535,6 @@ ReadPositions comes first, as sourceChangeContext needs it to find the source pa
                 registerSym(currentAddr, localDummy)
                 localDummy
             case tag: raise new Error(s"illegal createSymbol at {currentAddr}, tag = {tag}")
-        """Create symbol of definition node and enter in symAtAddr map
-@return  the created symbol"""
 
         private def createBindSymbol()(using Context): Symbol =
             val start = currentAddr
@@ -542,8 +553,9 @@ ReadPositions comes first, as sourceChangeContext needs it to find the source pa
             sym
 
         def createMemberSymbol()(using Context): Symbol =
-            """Create symbol of member definition or parameter node and enter in symAtAddr map
-@return  the created symbol"""
+            """ Create symbol of member definition or parameter node and enter in symAtAddr map
+                @return  the created symbol
+            """
             val start = currentAddr
             val tag = readByte()
             val end = readEnd()
@@ -567,7 +579,7 @@ ReadPositions comes first, as sourceChangeContext needs it to find the source pa
 
             val givenFlags =
                 if isClass and unpicklingScala2Library: givenFlags0 | Scala2x | Scala2Tasty
-                elif unpicklingJava: givenFlags0 | JavaDefined
+                else if unpicklingJava: givenFlags0 | JavaDefined
                 else: givenFlags0
 
             pickling.println:
@@ -624,7 +636,7 @@ ReadPositions comes first, as sourceChangeContext needs it to find the source pa
                 if sym.owner.`is`(Package) and withCaptureChecks: sym.setFlag(CaptureChecked)
                 sym.completer.withDecls(newScope)
                 forkAt(templateStart).indexTemplateParams()(using localContext(sym))
-            elif (sym.isInlineMethod and not sym.`is`(Deferred)):
+            else if (sym.isInlineMethod and not sym.`is`(Deferred)):
                 sym.addAnnotation:
                     LazyBodyAnnotation: (ctx0: Context) ?=>
                         inContext(inlinedTreeContext(sym)(using ctx0))(forkAt(rhsStart).readTree())
@@ -635,10 +647,11 @@ ReadPositions comes first, as sourceChangeContext needs it to find the source pa
         private var lastPrivateWithin: Symbol := NoSymbol
 
         private def readModifiers(end: Addr, annotFns: ListBuffer[Symbol => Annotation] | Null)(using Context): FlagSet =
-            """Read modifier list flags, and optionally annotations.
-Sets `lastPrivateWithin` if such a modifier is read.
-(This is OK because since we need a Context, this method is single-threaded anyway;
- and it avoids a fair amount of allocations of ObjectRef/Tuple/some other multi-return mechanism)"""
+            """ Read modifier list flags, and optionally annotations.
+               Sets `lastPrivateWithin` if such a modifier is read.
+               (This is OK because since we need a Context, this method is single-threaded anyway;
+                and it avoids a fair amount of allocations of ObjectRef/Tuple/some other multi-return mechanism)
+            """
             lastPrivateWithin := NoSymbol
             var flags: FlagSet := EmptyFlags
             while (currentAddr.index != end.index):
@@ -735,10 +748,11 @@ Sets `lastPrivateWithin` if such a modifier is read.
             )
 
         def indexStats(end: Addr)(using Context): FlagSet =
-            """Create symbols for the definitions in the statement sequence between
-current address and `end`.
-@return  the largest subset of {NoInits, PureInterface} that a
-         trait owning the indexed statements can have as flags."""
+            """ Create symbols for the definitions in the statement sequence between
+                current address and `end`.
+                @return  the largest subset of {NoInits, PureInterface} that a
+                         trait owning the indexed statements can have as flags.
+            """
             var initsFlags := NoInitsInterface
             while (currentAddr.index < end.index):
                 match nextByte:
@@ -746,7 +760,7 @@ current address and `end`.
                     val sym = symbolAtCurrent()
                     skipTree()
                     if (sym.isTerm and not sym.isOneOf(DeferredOrLazyOrMethod)): initsFlags := EmptyFlags
-                    elif (sym.isClass or sym.isOneOf(Lazy | Method, butNot = Deferred) and not sym.isConstructor):
+                    else if (sym.isClass or sym.isOneOf(Lazy | Method, butNot = Deferred) and not sym.isConstructor):
                         initsFlags &= NoInits
                     # i.e. initsFlags &~= PureInterface
                 case IMPORT | EXPORT: skipTree()
@@ -758,10 +772,11 @@ current address and `end`.
             initsFlags
 
         def processPackage[T](op: (RefTree, Addr) => Context ?=> T)(using Context): T =
-            """Process package with given operation `op`. The operation takes as arguments
-- a `RefTree` representing the `pid` of the package,
-- an end address,
-- a context which has the processed package as owner"""
+            """ Process package with given operation `op`. The operation takes as arguments
+                 - a `RefTree` representing the `pid` of the package,
+                 - an end address,
+                 - a context which has the processed package as owner
+            """
             val sctx = sourceChangeContext()
             if (sctx `ne` ctx): return processPackage(op)(using sctx)
             readByte()
@@ -770,21 +785,26 @@ current address and `end`.
             op(pid, end)(using localContext(pid.symbol.moduleClass))
 
         def indexParams(tag: Int)(using Context): Unit =
+            """ Create symbols the longest consecutive sequence of parameters with given
+                `tag` starting at current address.
+            """
             while (nextByte == tag):
                 symbolAtCurrent()
                 skipTree()
-        """Create symbols the longest consecutive sequence of parameters with given
-`tag` starting at current address."""
 
         def indexTemplateParams()(using Context): Unit =
-            """Create symbols for all type and value parameters of template starting
-at current address."""
+            """ Create symbols for all type and value parameters of template starting
+                at current address.
+            """
             assert(readByte() == TEMPLATE)
             readEnd()
             indexParams(TYPEPARAM)
             indexParams(PARAM)
 
         def readIndexedDef()(using Context): Tree =
+            """ If definition was already read by a completer, return the previously read tree
+                or else read definition.
+            """
             match treeAtAddr.remove(currentAddr):
             case Some(tree):
                 assert(
@@ -799,8 +819,6 @@ at current address."""
                 val tree = readNewDef()
                 treeAtAddr.remove(start)
                 tree
-        """If definition was already read by a completer, return the previously read tree
-or else read definition."""
 
         private def readNewDef()(using Context): Tree =
             val sctx = sourceChangeContext()
@@ -827,7 +845,7 @@ or else read definition."""
 
             def readRhs(using Context): LazyTree =
                 if (nothingButMods(end)): EmptyTree
-                elif sym.isInlineMethod and not sym.`is`(Deferred):
+                else if sym.isInlineMethod and not sym.`is`(Deferred):
                     # The body of an inline method is stored in an annotation, so no need to unpickle it again
                     new Trees.Lazy[Tree]:
                         def complete(using Context) = inlines.Inlines.bodyToInline(sym)
@@ -862,7 +880,7 @@ or else read definition."""
 
                     val resType =
                         if name == nme.CONSTRUCTOR: effectiveResultType(sym, normalizedParamss)
-                        elif sym.isAllOf(Given | Method) and Feature.enabled(Feature.modularity):
+                        else if sym.isAllOf(Given | Method) and Feature.enabled(Feature.modularity):
                             addParamRefinements(tpt.tpe, normalizedParamss)
                         else: tpt.tpe
 
@@ -937,6 +955,10 @@ or else read definition."""
             tree.setDefTree(sym1)
 
         private def readParentType()(using Context): Type =
+            """ Read enough of parent to determine its type, without reading arguments
+                of applications. This is necessary to make TreeUnpickler as lazy as Namer
+                in this regard. See i16673 for a test case.
+            """
             match readByte():
             case TYPEAPPLY:
                 val end = readEnd()
@@ -967,11 +989,13 @@ or else read definition."""
             case SELECT if isBestEffortTasty:
                 goto(readEnd())
                 new PreviousErrorType
-        """Read enough of parent to determine its type, without reading arguments
-of applications. This is necessary to make TreeUnpickler as lazy as Namer
-in this regard. See i16673 for a test case."""
 
         def readParents(withArgs: Boolean)(using Context): List[Tree] =
+            """ Read template parents
+                @param  withArgs if false, only read enough of parent trees to determine their type
+                                 but skip constructor arguments. Return any trees that were partially
+                                 parsed in this way as InferredTypeTrees.
+            """
             collectWhile:
                 val tag = nextByte
                 tag != SELFDEF and tag != DEFDEF and tag != SPLITCLAUSE
@@ -980,19 +1004,15 @@ in this regard. See i16673 for a test case."""
                 case APPLY | TYPEAPPLY | BLOCK:
                     if withArgs: readTree() else: InferredTypeTree().withType(readParentType())
                 case _: readTpt()
-        """Read template parents
-@param  withArgs if false, only read enough of parent trees to determine their type
-                 but skip constructor arguments. Return any trees that were partially
-                 parsed in this way as InferredTypeTrees."""
 
         private def templateStatsContext(cls: ClassSymbol)(using Context): Context =
+            """ The context in which the template stats of `cls` are read."""
             if cls.isInlineTrait:
                 # The stats of an inline trait are read eagerly (see `strictOrLazyStats`) and inlined into the
                 # classes extending it, so they need the same context as inline method bodies. The reader captures
                 # mode and source when it is created, so they must be set here.
                 inlinedTreeContext(cls)
             else: ctx
-        """The context in which the template stats of `cls` are read."""
 
         private def readTemplate(using Context): Template =
             val start = currentAddr
@@ -1293,9 +1313,26 @@ in this regard. See i16673 for a test case."""
                 case _: readPathTree()
 
             def constructorApply(fn: Tree, args: List[Tree]): Tree =
+                """ Adapt constructor calls for Java annot constructors and for the new scheme of `using` clauses.
+
+                    #19951 If the `fn` is the constructor of a Java annotation, reorder and refill
+                    arguments against the constructor signature. Only reorder if all the arguments
+                    are `NamedArg`s, which is always the case if the TASTy was produced by 3.5+.
+                    If some arguments are positional, only *add* missing arguments to the right
+                    and hope for the best; this will at least fix #19951 after the fact if the new
+                    annotation fields are added after all the existing ones.
+
+                    Otherwise, adapt calls where class has only using clauses from old to new scheme.
+                    or class has mixed using clauses and other clauses.
+                    Old: leading (), new: nothing, or trailing () if all clauses are using clauses.
+                    This is necessary so that we can read pre-3.2 Tasty correctly. There,
+                    constructor calls use the old scheme, but constructor definitions already
+                    use the new scheme, since they are reconstituted with normalizeIfConstructor.
+                """
                 if fn.symbol.owner.`is`(JavaAnnotation):
                     tpd.Apply(fn, fixArgsToJavaAnnotConstructor(fn.tpe.widen, args))
-                elif fn.tpe.widen.isContextualMethod and args.isEmpty: fn.withAttachment(SuppressedApplyToNone, ())
+                else if fn.tpe.widen.isContextualMethod and args.isEmpty:
+                    fn.withAttachment(SuppressedApplyToNone, ())
                 else:
                     val fn1 =
                         match fn:
@@ -1313,23 +1350,8 @@ in this regard. See i16673 for a test case."""
                             if params.isEmpty:
                                 # Assume it's the final synthesized `()` parameter
                                 res.appliedToNone.withAttachment(InsertedApplyToNone, ())
-                            elif mt.isContextualMethod: res.withAttachment(SuppressedApplyToNone, ())
+                            else if mt.isContextualMethod: res.withAttachment(SuppressedApplyToNone, ())
                             else: res
-            """Adapt constructor calls for Java annot constructors and for the new scheme of `using` clauses.
-
-#19951 If the `fn` is the constructor of a Java annotation, reorder and refill
-arguments against the constructor signature. Only reorder if all the arguments
-are `NamedArg`s, which is always the case if the TASTy was produced by 3.5+.
-If some arguments are positional, only *add* missing arguments to the right
-and hope for the best; this will at least fix #19951 after the fact if the new
-annotation fields are added after all the existing ones.
-
-Otherwise, adapt calls where class has only using clauses from old to new scheme.
-or class has mixed using clauses and other clauses.
-Old: leading (), new: nothing, or trailing () if all clauses are using clauses.
-This is necessary so that we can read pre-3.2 Tasty correctly. There,
-constructor calls use the old scheme, but constructor definitions already
-use the new scheme, since they are reconstituted with normalizeIfConstructor."""
 
             def fixArgsToJavaAnnotConstructor(methType: Type, args: List[Tree]): List[Tree] =
                 match methType:
@@ -1352,10 +1374,10 @@ use the new scheme, since they are reconstituted with normalizeIfConstructor."""
                     if formalNames.isEmpty:
                         # fast path
                         args
-                    elif sizeCmp > 0:
+                    else if sizeCmp > 0:
                         # Something's wrong anyway; don't touch anything
                         args
-                    elif args.exists(not _.isInstanceOf[NamedArg]):
+                    else if args.exists(not _.isInstanceOf[NamedArg]):
                         # Pre 3.5 TASTy -- do our best, assuming that args match as a prefix of the formals
                         val prefixMatch =
                             args.lazyZip(formalNames).forall:
@@ -1423,10 +1445,10 @@ use the new scheme, since they are reconstituted with normalizeIfConstructor."""
                         val sym = fn.symbol
                         val args = until(end)(readTree())
                         if sym.isConstructor: constructorApply(fn, args)  # decode pre 3.5.0 encoding  # decode pre 3.5.0 encoding  # decode pre 3.5.0 encoding
-                        elif sym == defn.QuotedRuntime_exprQuote: quotedExpr(fn, args)
-                        elif sym == defn.QuotedRuntime_exprSplice: splicedExpr(fn, args)
-                        elif sym == defn.QuotedRuntime_exprNestedSplice: nestedSpliceExpr(fn, args)
-                        elif isSpuriousApply(fn, args): fn
+                        else if sym == defn.QuotedRuntime_exprQuote: quotedExpr(fn, args)
+                        else if sym == defn.QuotedRuntime_exprSplice: splicedExpr(fn, args)
+                        else if sym == defn.QuotedRuntime_exprNestedSplice: nestedSpliceExpr(fn, args)
+                        else if isSpuriousApply(fn, args): fn
                         else: tpd.Apply(fn, args)
                     case TYPEAPPLY: tpd.TypeApply(readTree(), until(end)(readTpt()))
                     case APPLYsigpoly:
@@ -1471,10 +1493,10 @@ use the new scheme, since they are reconstituted with normalizeIfConstructor."""
                             if (nextByte == IMPLICIT):
                                 readByte()
                                 InlineMatch(EmptyTree, readCases(end))
-                            elif (nextByte == INLINE):
+                            else if (nextByte == INLINE):
                                 readByte()
                                 InlineMatch(readTree(), readCases(end))
-                            elif nextByte == SUBMATCH:
+                            else if nextByte == SUBMATCH:
                                 readByte()
                                 SubMatch(readTree(), readCases(end))
                             else: Match(readTree(), readCases(end))
@@ -1497,13 +1519,14 @@ use the new scheme, since they are reconstituted with normalizeIfConstructor."""
                         val prefix = ctx.typeAssigner.maybeSkolemizePrefix(qualType, name)
 
                         def lookupInSuper(using Context) =
-                            """Tasty should still be able to resolve a method from another root class,
-even if it has been moved to a super type,
-or an override has been removed.
+                            """ Tasty should still be able to resolve a method from another root class,
+                                even if it has been moved to a super type,
+                                or an override has been removed.
 
-This is tested in
-- sbt-test/tasty-compat/remove-override
-- sbt-test/tasty-compat/move-method"""
+                                This is tested in
+                                - sbt-test/tasty-compat/remove-override
+                                - sbt-test/tasty-compat/move-method
+                            """
                             val cls = ownerTpe.classSymbol
                             if cls.exists:
                                 cls.asClass.classDenot.findMember(name, cls.thisType, EmptyFlags, excluded = Private).atSignature(
@@ -1683,29 +1706,30 @@ This is tested in
         # ------ Setting positions ------------------------------------------------
 
         def spanAt(addr: Addr)(using Context): Span =
+            """ Pickled span for `addr`."""
             if (ctx.mode.`is`(Mode.ReadPositions)):
                 match posUnpicklerOpt:
                 case Some(posUnpickler): posUnpickler.spanAt(addr)
                 case _: NoSpan
             else: NoSpan
-        """Pickled span for `addr`."""
 
         def coordAt(addr: Addr)(using Context): Coord =
-            """Coordinate for the symbol at `addr`."""
+            """ Coordinate for the symbol at `addr`."""
             val span = spanAt(addr)
             if (span.exists): spanCoord(span) else: indexCoord(addr.index)
 
         def sourcePathAt(addr: Addr)(using Context): String =
+            """ Pickled source path at `addr`."""
             if (ctx.mode.`is`(Mode.ReadPositions)):
                 match posUnpicklerOpt:
                 case Some(posUnpickler): posUnpickler.sourcePathAt(addr)
                 case _: ""
             else: ""
-        """Pickled source path at `addr`."""
 
         def sourceChangeContext(addr: Addr = currentAddr)(using Context): Context =
-            """If currentAddr carries a source path, the current context with
-the source of that path, otherwise the current context itself."""
+            """ If currentAddr carries a source path, the current context with
+                the source of that path, otherwise the current context itself.
+            """
             val path = sourcePathAt(addr)
             if (not path.isEmpty):
                 val sourceFile = ctx.getSource(path)
@@ -1718,7 +1742,7 @@ the source of that path, otherwise the current context itself."""
             else: ctx
 
         def setSpan[T <: untpd.Tree](addr: Addr, tree: T)(using Context): {tree} =
-            """Set position of `tree` at given `addr`."""
+            """ Set position of `tree` at given `addr`."""
             val span = spanAt(addr)
             if (span.exists): tree.span := span
             tree
@@ -1730,21 +1754,22 @@ the source of that path, otherwise the current context itself."""
                 op(reader)(using ctx.withOwner(owner).withModeBits(mode).withSource(source))
 
     class OwnerTree(val addr: Addr, tag: Int, reader: TreeReader, val end: Addr):
-        """A lazy datastructure that records how definitions are nested in TASTY data.
-The structure is lazy because it needs to be computed only for forward references
-to symbols that happen before the referenced symbol is created (see `symbolAt`).
-Such forward references are rare.
+        """ A lazy datastructure that records how definitions are nested in TASTY data.
+            The structure is lazy because it needs to be computed only for forward references
+            to symbols that happen before the referenced symbol is created (see `symbolAt`).
+            Such forward references are rare.
 
-@param   addr    The address of tree representing an owning definition, NoAddr for root tree
-@param   tag     The tag at `addr`. Used to determine which subtrees to scan for children
-                 (i.e. if `tag` is template, don't scan member defs, as these belong already
-                  to enclosing class).
-@param   reader  The reader to be used for scanning for children
-@param   end     The end of the owning definition"""
+            @param   addr    The address of tree representing an owning definition, NoAddr for root tree
+            @param   tag     The tag at `addr`. Used to determine which subtrees to scan for children
+                             (i.e. if `tag` is template, don't scan member defs, as these belong already
+                              to enclosing class).
+            @param   reader  The reader to be used for scanning for children
+            @param   end     The end of the owning definition
+        """
         private var myChildren: List[OwnerTree] | Null := None
 
         def children: List[OwnerTree] =
-            """All definitions that have the definition at `addr` as closest enclosing definition"""
+            """ All definitions that have the definition at `addr` as closest enclosing definition"""
             if (myChildren == None):
                 myChildren :=
                     val buf = new ListBuffer[OwnerTree]
@@ -1753,7 +1778,7 @@ Such forward references are rare.
             myChildren.nn
 
         def findOwner(addr: Addr)(using Context): Symbol =
-            """Find the owner of definition at `addr`"""
+            """ Find the owner of definition at `addr`"""
             def search(cs: List[OwnerTree], current: Symbol): Symbol =
                 try:
                     match cs:
@@ -1761,7 +1786,7 @@ Such forward references are rare.
                         if (ot.addr.index == addr.index):
                             assert(current.exists, i"no symbol at {addr}")
                             current
-                        elif (ot.addr.index < addr.index and addr.index < ot.end.index):
+                        else if (ot.addr.index < addr.index and addr.index < ot.end.index):
                             search(ot.children, reader.symbolAt(ot.addr))
                         else: search(cs1, current)
                     case Nil: raise new TreeWithoutOwner
@@ -1779,27 +1804,28 @@ Such forward references are rare.
             s"OwnerTree({addr.index}, {end.index}, {if (children == None): "?" else: children.mkString(" ")})"
 
 object TreeUnpickler:
-    sealed trait UnpickleMode:
-        """Define the expected format of the tasty bytes
-- TopLevel: Tasty that contains a full class nested in its package
-- Term: Tasty that contains only a term tree
-- TypeTree: Tasty that contains only a type tree or a reference to a type"""
+    sealed trait UnpickleMode
+    """ Define the expected format of the tasty bytes
+         - TopLevel: Tasty that contains a full class nested in its package
+         - Term: Tasty that contains only a term tree
+         - TypeTree: Tasty that contains only a type tree or a reference to a type
+    """
 
     object UnpickleMode:
-        object TopLevel extends UnpickleMode:
-            """Unpickle a full class in some package"""
+        object TopLevel extends UnpickleMode
+        """ Unpickle a full class in some package"""
 
-        object Term extends UnpickleMode:
-            """Unpickle as a TermTree"""
+        object Term extends UnpickleMode
+        """ Unpickle as a TermTree"""
 
-        object TypeTree extends UnpickleMode:
-            """Unpickle as a TypeTree"""
+        object TypeTree extends UnpickleMode
+        """ Unpickle as a TypeTree"""
 
     @sharable val PoisonTree: tpd.Tree = new EmptyTree
-    """A marker value used to detect cyclic reference while unpickling definitions."""
+    """ A marker value used to detect cyclic reference while unpickling definitions."""
 
     type MemberDefMode = Int
-    """An enumeration indicating which subtrees should be added to an OwnerTree."""
+    """ An enumeration indicating which subtrees should be added to an OwnerTree."""
 
     inline val MemberDefsOnly = 0  # add only member defs; skip other statements
     inline val NoMemberDefs = 1  # add only statements that are not member defs
@@ -1807,9 +1833,11 @@ object TreeUnpickler:
     class TreeWithoutOwner extends Exception
 
     val SuppressedApplyToNone: Property.Key[Unit] = Property.Key()
-    """An attachment key indicating that an old-style leading () in a constructor
-call that is followed by a using clause was suppressed."""
+    """ An attachment key indicating that an old-style leading () in a constructor
+        call that is followed by a using clause was suppressed.
+    """
 
     val InsertedApplyToNone: Property.Key[Unit] = Property.Key()
-    """An attachment key indicating that a trailing () in a constructor
-call that has otherwise only using clauses was inserted."""
+    """ An attachment key indicating that a trailing () in a constructor
+        call that has otherwise only using clauses was inserted.
+    """

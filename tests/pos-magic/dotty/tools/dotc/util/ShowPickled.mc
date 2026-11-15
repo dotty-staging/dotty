@@ -33,7 +33,7 @@ object ShowPickled:
         def nameAt(idx: Int): String =
             val entry = entries(idx)
             if (entry.isName): entry.readName
-            elif (entry.hasName): entries(entry.nameIndex).readName
+            else if (entry.hasName): entries(entry.nameIndex).readName
             else: "?"
 
     def makeEntryList(buf: PickleBuffer, index: Array[Int]): PickleBufferEntryList =
@@ -93,7 +93,7 @@ object ShowPickled:
         case _: "***BAD TAG***(" + tag + ")"
 
     def readNat(data: Array[Byte], index: Int): Int =
-        """Extremely regrettably, essentially copied from PickleBuffer."""
+        """ Extremely regrettably, essentially copied from PickleBuffer."""
         var idx := index
         var result := 0
         var b := 0
@@ -143,7 +143,7 @@ object ShowPickled:
                 out.print(" %s[%s]".format(toHexString(pflags), flagString))
 
             val x = buf.readNat()
-            """Might be info or privateWithin"""
+            """ Might be info or privateWithin"""
 
             if (buf.readIndex == end):
                 printFlags(`None`)
@@ -153,9 +153,10 @@ object ShowPickled:
                 printTypeRef()
 
         def printEntry(i: Int): Unit =
-            """Note: the entries which require some semantic analysis to be correctly
-interpreted are for the most part going to tell you the wrong thing.
-It's not so easy to duplicate the logic applied in the UnPickler."""
+            """ Note: the entries which require some semantic analysis to be correctly
+                interpreted are for the most part going to tell you the wrong thing.
+                It's not so easy to duplicate the logic applied in the UnPickler.
+            """
             buf.readIndex := index(i)
             p(s"{i},{buf.readIndex}: ")
             val tag = buf.readByte()

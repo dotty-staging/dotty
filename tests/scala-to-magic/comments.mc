@@ -12,7 +12,7 @@ class C(x: Int #[ the x ]#, y: Int):  # C's body
     def f = x + 1  # trailing f
 
     def g(z: Int): Int =
-        """Doc of g"""
+        """ Doc of g"""
         # inside g
         val a = z * 2  # double
         a + 1

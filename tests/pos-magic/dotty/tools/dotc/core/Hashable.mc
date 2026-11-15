@@ -5,31 +5,33 @@ import scala.util.hashing.MurmurHash3 as hashing
 import annotation.tailrec
 
 object Hashable:
-    class SomeBinders(val tp: BindingType, val next: Binders):
-        """A null terminated list of BindingTypes. We use `null` here for efficiency"""
+    class SomeBinders(val tp: BindingType, val next: Binders)
+    """ A null terminated list of BindingTypes. We use `null` here for efficiency"""
 
     type Binders = SomeBinders | Null
 
     class SomeBinderPairs(tp1: BindingType, tp2: BindingType, next: BinderPairs):
-        """A null terminated list of pairs of BindingTypes. Used for isomorphism tests."""
+        """ A null terminated list of pairs of BindingTypes. Used for isomorphism tests."""
         @tailrec def matches(t1: Type, t2: Type): Boolean =
             (t1 `eq` tp1) and (t2 `eq` tp2) or next != None and next.matches(t1, t2)
 
     type BinderPairs = SomeBinderPairs | Null
 
     inline val NotCached = 0
-    """A hash value indicating that the underlying type is not
-cached in uniques."""
+    """ A hash value indicating that the underlying type is not
+        cached in uniques.
+    """
 
     private[core] inline val NotCachedAlt = Int.MinValue
-    """An alternative value returned from `hash` if the
-computed hashCode would be `NotCached`."""
+    """ An alternative value returned from `hash` if the
+        computed hashCode would be `NotCached`.
+    """
 
     private[core] inline val HashUnknown = 1234
-    """A value that indicates that the hash code is unknown"""
+    """ A value that indicates that the hash code is unknown"""
 
     private[core] inline val HashUnknownAlt = 4321
-    """An alternative value if computeHash would otherwise yield HashUnknown"""
+    """ An alternative value if computeHash would otherwise yield HashUnknown"""
 
 trait Hashable:
     from Hashable import *
@@ -102,5 +104,5 @@ trait Hashable:
 
     #[protected]# def avoidSpecialHashes(h: Int): Int =
         if (h == NotCached): NotCachedAlt
-        elif (h == HashUnknown): HashUnknownAlt
+        else if (h == HashUnknown): HashUnknownAlt
         else: h

@@ -10,19 +10,20 @@ from Decorators import *
 from Flags import *
 
 class ExplicitSelf extends MiniPhase:
-    """Transform references of the form
+    """ Transform references of the form
 
-   C.this.m
+           C.this.m
 
-where `C` is a class with explicit self type and `C` is not a
-subclass of the owner of `m` to
+        where `C` is a class with explicit self type and `C` is not a
+        subclass of the owner of `m` to
 
-   C.this.asInstanceOf[S & C.this.type].m
+           C.this.asInstanceOf[S & C.this.type].m
 
-where `S` is the self type of `C`.
-See run/i789.scala for a test case why this is needed.
+        where `S` is the self type of `C`.
+        See run/i789.scala for a test case why this is needed.
 
-Also replaces idents referring to the self type with ThisTypes."""
+        Also replaces idents referring to the self type with ThisTypes.
+    """
     from ast.tpd import *
     override def phaseName: String = ExplicitSelf.name
     override def description: String = ExplicitSelf.description

@@ -13,6 +13,7 @@ object printing:
     val TopLevelPrec: Int = parsing.minPrec - 1
 
     val XprintMode: Key[Unit] = new Key
-    """A property to indicate whether the compiler is currently doing -Xprint
+    """ A property to indicate whether the compiler is currently doing -Xprint
 
--Xprint will print `sym.name` instead of `sym.originalName`"""
+        -Xprint will print `sym.name` instead of `sym.originalName`
+    """

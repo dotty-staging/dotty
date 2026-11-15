@@ -11,27 +11,28 @@ import java.io.IOException
 from scala.jdk.CollectionConverters import *
 
 object Path:
-    """An abstraction for filesystem paths.  The differences between
-Path, File, and Directory are primarily to communicate intent.
-Since the filesystem can change at any time, there is no way to
-reliably associate Files only with files and so on.  Any Path
-can be converted to a File or Directory (and thus gain access to
-the additional entity specific methods) by calling toFile or
-toDirectory, which has no effect on the filesystem.
+    """ An abstraction for filesystem paths.  The differences between
+        Path, File, and Directory are primarily to communicate intent.
+        Since the filesystem can change at any time, there is no way to
+        reliably associate Files only with files and so on.  Any Path
+        can be converted to a File or Directory (and thus gain access to
+        the additional entity specific methods) by calling toFile or
+        toDirectory, which has no effect on the filesystem.
 
-Also available are createFile and createDirectory, which attempt
-to create the path in question.
+        Also available are createFile and createDirectory, which attempt
+        to create the path in question.
 
-@author  Paul Phillips
-@since   2.8
+        @author  Paul Phillips
+        @since   2.8
 
-''Note:  This library is considered experimental and should not be used unless you know what you are doing.''"""
+        ''Note:  This library is considered experimental and should not be used unless you know what you are doing.''
+    """
     def fileExtension(name: String): FileExtension =
         val i = name.lastIndexOf(".")
         if (i < 0): FileExtension.Empty else: FileExtension.`from`(name.substring(i + 1))
 
     def fileName(name: String): String =
-        """strip anything after and including trailing the extension"""
+        """ strip anything after and including trailing the extension"""
         val i = name.lastIndexOf(".")
         if (i < 0): name else: name.substring(0, i)
 
@@ -40,17 +41,18 @@ to create the path in question.
     def apply(jpath: JPath): Path =
         try:
             if (Files.isRegularFile(jpath)): new File(jpath)
-            elif (Files.isDirectory(jpath)): new Directory(jpath)
+            else if (Files.isDirectory(jpath)): new Directory(jpath)
             else: new Path(jpath)
         except SecurityException as ex: new Path(jpath)
 
 from Path import *
 
 class Path private[io] (val jpath: JPath):
-    """The Path constructor is private so we can enforce some
-semantics regarding how a Path might relate to the world.
+    """ The Path constructor is private so we can enforce some
+        semantics regarding how a Path might relate to the world.
 
-''Note:  This library is considered experimental and should not be used unless you know what you are doing.''"""
+        ''Note:  This library is considered experimental and should not be used unless you know what you are doing.''
+    """
     # conversions
     def toFile: File = new File(jpath)
     def toDirectory: Directory = new Directory(jpath)
@@ -60,27 +62,29 @@ semantics regarding how a Path might relate to the world.
     def toURL: URL = toURI.toURL()
 
     def /(child: String): Path = new Path(jpath.resolve(child))
-    """Creates a new Path with the specified path appended.  Assumes
-the type of the new component implies the type of the result."""
+    """ Creates a new Path with the specified path appended.  Assumes
+        the type of the new component implies the type of the result.
+    """
 
     def /(child: Path): Path = resolve(child)
     def /(child: Directory): Directory = /(child: Path).toDirectory
     def /(child: File): File = /(child: Path).toFile
 
     def walkFilter(cond: Path => Boolean): Iterator[Path] =
+        """ If this path is a directory, recursively iterate over its contents.
+            The supplied condition is a filter which is applied to each element,
+            with that branch of the tree being closed off if it is false.
+            So for example if the condition is false for some subdirectory, nothing
+            under that directory will be in the Iterator. If it's true, all files for
+            which the condition holds and are directly in that subdirectory are in the
+            Iterator, and all sub-subdirectories are recursively evaluated
+        """
         if isFile: toFile.walkFilter(cond)
-        elif isDirectory: toDirectory.walkFilter(cond)
+        else if isDirectory: toDirectory.walkFilter(cond)
         else: Iterator.empty
-    """If this path is a directory, recursively iterate over its contents.
-The supplied condition is a filter which is applied to each element,
-with that branch of the tree being closed off if it is false.
-So for example if the condition is false for some subdirectory, nothing
-under that directory will be in the Iterator. If it's true, all files for
-which the condition holds and are directly in that subdirectory are in the
-Iterator, and all sub-subdirectories are recursively evaluated"""
 
     def walk: Iterator[Path] = walkFilter(_ => True)
-    """Equivalent to walkFilter(_ => true)."""
+    """ Equivalent to walkFilter(_ => true)."""
 
     # identity
     def name: String =
@@ -93,6 +97,7 @@ Iterator, and all sub-subdirectories are recursively evaluated"""
     def resolve(other: Path): Path = new Path(jpath.resolve(other.jpath))
 
     def parent: Directory =
+        """@return The path of the parent directory, or root if path is already root"""
         # We don't call JPath#normalize here because it may result in resolving
         # to a different path than intended, such as when the given path contains
         # a `..` component and the preceding name is a symbolic link.
@@ -106,8 +111,8 @@ Iterator, and all sub-subdirectories are recursively evaluated"""
         # path with `..` appended. By contrast, a `.` as the final path element
         # is always redundant and should be removed before computing the parent.
         if path.isEmpty: Directory("..")  # strip the trailing `.` element
-        elif jpath.endsWith(".."): (self / "..").toDirectory
-        elif jpath.endsWith("."):
+        else if jpath.endsWith(".."): (self / "..").toDirectory
+        else if jpath.endsWith("."):
             match jpath.getParent:
             case None: Directory("..")
             case p: new Path(p).parent
@@ -115,7 +120,6 @@ Iterator, and all sub-subdirectories are recursively evaluated"""
             match jpath.getParent:
             case None: if isAbsolute: toDirectory else: Directory(".")  # it should be a root
             case x: Directory(x)
-    """@return The path of the parent directory, or root if path is already root"""
 
     def parents: List[Directory] =
         val p = parent
@@ -166,9 +170,12 @@ Iterator, and all sub-subdirectories are recursively evaluated"""
         except java.io.IOException: ()
 
     def deleteRecursively(): Boolean =
+        """ Deletes the path recursively. Returns false on failure.
+            Use with caution!
+        """
         if (not exists): False
         else:
-            Files.walkFileTree(jpath, locally:
+            Files.walkFileTree(jpath, local:
                 new SimpleFileVisitor[JPath]():
                     override def visitFile(file: JPath, attrs: BasicFileAttributes): FileVisitResult =
                         Files.delete(file)
@@ -179,8 +186,6 @@ Iterator, and all sub-subdirectories are recursively evaluated"""
                         FileVisitResult.CONTINUE
             )
             True
-    """Deletes the path recursively. Returns false on failure.
-Use with caution!"""
 
     override def toString(): String = path
 

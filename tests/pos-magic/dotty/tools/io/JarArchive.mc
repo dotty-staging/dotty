@@ -6,7 +6,8 @@ from scala.jdk.CollectionConverters import *
 
 class JarArchive private (underlying: Path, root: Directory) extends PlainDirectory(root):
     """This class implements an [[AbstractFile]] backed by a jar
-that be can used as the compiler's output directory."""
+       that be can used as the compiler's output directory.
+    """
     def close(): Unit = self.synchronized(jpath.getFileSystem().close())
     override val path: String = underlying.path
     override def ext: FileExtension = underlying.ext
@@ -15,16 +16,16 @@ that be can used as the compiler's output directory."""
 
 object JarArchive:
     def create(path: Path): JarArchive =
-        """Create a new jar file. Overwrite if file already exists"""
+        """ Create a new jar file. Overwrite if file already exists"""
         require(path.ext.isJar)
         path.delete()
         open(path, create = True)
 
     def open(path: Path): JarArchive = open(path, create = False)
-    """Opens a jar file."""
+    """ Opens a jar file."""
 
     private def open(path: Path, create: Boolean): JarArchive =
-        """Opens or creates a jar file."""
+        """ Opens or creates a jar file."""
         require(path.ext.isJar)
         # creating a new zip file system by using the JAR URL syntax:
         # https://docs.oracle.com/javase/7/docs/technotes/guides/io/fsp/zipfilesystemprovider.html

@@ -16,64 +16,71 @@ trait PluginPhase extends MiniPhase:
 
 sealed trait Plugin:
     def name: String
-    """The name of this plugin"""
+    """ The name of this plugin"""
 
     def description: String
-    """A one-line description of the plugin"""
+    """ A one-line description of the plugin"""
 
     def isResearch: Boolean = isInstanceOf[ResearchPlugin]
-    """Is this plugin a research plugin?
+    """ Is this plugin a research plugin?
 
-Research plugin receives a phase plan and return a new phase plan, while
-non-research plugin returns a list of phases to be inserted."""
+        Research plugin receives a phase plan and return a new phase plan, while
+        non-research plugin returns a list of phases to be inserted.
+    """
 
     val optionsHelp: Option[String] = `None`
-    """A description of this plugin's options, suitable as a response
-to the -help command-line option.  Conventionally, the options
-should be listed with the `-P:plugname:` part included."""
+    """ A description of this plugin's options, suitable as a response
+        to the -help command-line option.  Conventionally, the options
+        should be listed with the `-P:plugname:` part included.
+    """
 
 trait StandardPlugin extends Plugin:
-    """A standard plugin can be inserted into the normal compilation pipeline"""
+    """ A standard plugin can be inserted into the normal compilation pipeline"""
     @deprecatedOverriding("Method 'init' does not allow to access 'Context', use 'initialize' instead.", since = "Scala 3.5.0") @deprecated("Use 'initialize' instead.", since = "Scala 3.5.0") def init(options: List[String]): List[PluginPhase] =
         Nil
-    """Non-research plugins should override this method to return the phases
+    """ Non-research plugins should override this method to return the phases
 
-The phases returned must be freshly constructed (not reused
-and returned again on subsequent calls).
+        The phases returned must be freshly constructed (not reused
+        and returned again on subsequent calls).
 
-@param options commandline options to the plugin.
-@return a list of phases to be added to the phase plan"""
+        @param options commandline options to the plugin.
+        @return a list of phases to be added to the phase plan
+    """
 
     @nowarn("cat=deprecation") def initialize(options: List[String])(using Context): List[PluginPhase] =
         init(options)
-    """Non-research plugins should override this method to return the phases
+    """ Non-research plugins should override this method to return the phases
 
-The phases returned must be freshly constructed (not reused
-and returned again on subsequent calls).
+        The phases returned must be freshly constructed (not reused
+        and returned again on subsequent calls).
 
-@param options commandline options to the plugin.
-@return a list of phases to be added to the phase plan"""
+        @param options commandline options to the plugin.
+        @return a list of phases to be added to the phase plan
+    """
 
 trait ResearchPlugin extends Plugin:
-    """A research plugin may customize the compilation pipeline freely
+    """ A research plugin may customize the compilation pipeline freely
 
-@note Research plugins are only supported by nightly or snapshot build of the compiler."""
+        @note Research plugins are only supported by nightly or snapshot build of the compiler.
+    """
     def init(options: List[String], plan: List[List[Phase]])(using Context): List[List[Phase]]
-    """Research plugins should override this method to return the new phase plan
+    """ Research plugins should override this method to return the new phase plan
 
-Any plugin phases included in the plan must be freshly constructed (not reused
-and returned again on subsequent calls).
+        Any plugin phases included in the plan must be freshly constructed (not reused
+        and returned again on subsequent calls).
 
-@param options commandline options to the plugin, `-P:plugname:opt1,opt2` becomes List(opt1, opt2)
-@param plan the given phase plan
-@return the new phase plan"""
+        @param options commandline options to the plugin, `-P:plugname:opt1,opt2` becomes List(opt1, opt2)
+        @param plan the given phase plan
+        @return the new phase plan
+    """
 
 object Plugin:
     private val PluginFile = "plugin.properties"
 
     private def loaderFor(locations: Seq[Path]): ClassLoader =
-        """Create a class loader with the specified locations plus
-the loader that loaded the Scala compiler."""
+        """ Create a class loader with the specified locations plus
+            the loader that loaded the Scala compiler.
+        """
         val compilerLoader = classOf[Plugin].getClassLoader
         # we assume plugins don't use multi-release JARs
         new AbstractFileClassLoader(locations.map(PlainFile(_)), "", compilerLoader)
@@ -81,6 +88,7 @@ the loader that loaded the Scala compiler."""
     type AnyClass = Class[?]
 
     @nowarn("msg=Catching NoClassDefFoundError can lead to unexpected behavior") def load(classname: String, loader: ClassLoader): Try[AnyClass] =  # backwards compat
+        """ Use a class loader to load the plugin class."""
         try: Success[AnyClass](loader.loadClass(classname))
         except Exception as e:
             Failure:
@@ -91,15 +99,15 @@ the loader that loaded the Scala compiler."""
                     classname,
                     s"Error: class not found: {e.getMessage} required by {classname}",
                 )
-    """Use a class loader to load the plugin class."""
 
     def loadAllFrom(paths: List[List[Path]], dirs: List[Path], ignoring: List[String]): List[Try[Plugin]] =
-        """Load all plugins specified by the arguments.
-Each location of `paths` must be a valid plugin archive or exploded archive.
-Each of `paths` must define one plugin.
-Each of `dirs` may be a directory containing arbitrary plugin archives.
-Skips all plugins named in `ignoring`.
-A classloader is created to load each plugin."""
+        """ Load all plugins specified by the arguments.
+            Each location of `paths` must be a valid plugin archive or exploded archive.
+            Each of `paths` must define one plugin.
+            Each of `dirs` may be a directory containing arbitrary plugin archives.
+            Skips all plugins named in `ignoring`.
+            A classloader is created to load each plugin.
+        """
         def fromFile(inputStream: InputStream, path: Path): String =
             val props = new Properties
             props.load(inputStream)
@@ -129,7 +137,7 @@ A classloader is created to load each plugin."""
 
         # scan plugin dirs for jars containing plugins, ignoring dirs with none and other jars
         val fromDirs: PDResults =
-            dirs `filter` (_.isDirectory) `flatMap` locally:
+            dirs `filter` (_.isDirectory) `flatMap` local:
                 d =>
                     scan(d.toDirectory).collect:
                         case (j, Success(pd)): Success((pd, loaderFor(Seq(j))))
@@ -142,13 +150,13 @@ A classloader is created to load each plugin."""
                 case Nil: Failure(new MissingPluginException(ps))
                 case p :: rest:
                     if (p.isDirectory): loadDescriptionFromDir(p.toDirectory) `orElse` loop(rest)
-                    elif (p.isFile): loadDescriptionFromJar(p.toFile) `orElse` loop(rest)
+                    else if (p.isFile): loadDescriptionFromJar(p.toFile) `orElse` loop(rest)
                     else: loop(rest)
 
             loop(ps)
 
         val fromPaths: PDResults =
-            paths `map` locally:
+            paths `map` local:
                 p =>
                     match findDescriptor(p):
                     case Success(classname): Success((classname, loaderFor(p)))
@@ -157,7 +165,7 @@ A classloader is created to load each plugin."""
         val seen = mutable.Set.empty[String]
 
         val enabled =
-            (fromPaths ::: fromDirs) `map` locally:
+            (fromPaths ::: fromDirs) `map` local:
                 _ =>
                     _.flatMap:
                         case (classname, loader):
@@ -166,7 +174,7 @@ A classloader is created to load each plugin."""
                                 if (seen.contains(classname)):
                                     #[ a nod to scala/bug#7494, take the plugin classes distinctly ]# Failure:
                                         new PluginLoadException(plugin.name, s"Ignoring duplicate plugin {plugin.name} ({classname})")
-                                elif (ignoring `contains` plugin.name):
+                                else if (ignoring `contains` plugin.name):
                                     Failure(new PluginLoadException(plugin.name, s"Disabling plugin {plugin.name}"))
                                 else:
                                     seen += classname
@@ -175,8 +183,9 @@ A classloader is created to load each plugin."""
         enabled  # distinct and not disabled
 
     def instantiate(clazz: AnyClass): Plugin = clazz.getConstructor().newInstance().asInstanceOf[Plugin]
-    """Instantiate a plugin class, given the class and
-the compiler it is to be used in."""
+    """ Instantiate a plugin class, given the class and
+        the compiler it is to be used in.
+    """
 
 class PluginLoadException(val path: String, message: String, cause: Exception | Null) extends Exception(message, cause):
     {{def this(path: String, message: String) = this(path, message, null)}}

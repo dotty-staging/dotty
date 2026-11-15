@@ -11,20 +11,22 @@ from dotty.tools.dotc.core.Types import *
 import dotty.tools.dotc.transform.MegaPhase.MiniPhase
 
 class DropForMap extends MiniPhase:
-    """Drop unused trailing map calls in for comprehensions.
+    """ Drop unused trailing map calls in for comprehensions.
 
-We can drop the map call if:
-- it won't change the type of the expression, and
-- the function is an identity function or a const function to unit.
+        We can drop the map call if:
+        - it won't change the type of the expression, and
+        - the function is an identity function or a const function to unit.
 
-The latter condition is checked in `Desugar.scala#makeFor`"""
+        The latter condition is checked in `Desugar.scala#makeFor`
+    """
     override def phaseName: String = DropForMap.name
     override def description: String = DropForMap.description
     from DropForMap import Converted, Unmapped
 
     override def transformApply(tree: Apply)(using Context): Tree =
-        """r.map(x => x)(using y) --> r
-^ TrailingForMap"""
+        """ r.map(x => x)(using y) --> r
+                 ^ TrailingForMap
+        """
         tree.removeAttachment(TuplingMigrationForMap).foreach: _ =>
             def stripApplies(tree: Tree): Tree =
                 match tree:
@@ -53,6 +55,10 @@ The latter condition is checked in `Desugar.scala#makeFor`"""
         case tree: tree
 
     override def transformInlined(tree: Inlined)(using Context): Tree =
+        """ If the map was inlined, fetch the binding for the receiver,
+            then find the tree in the expansion that refers to the binding.
+            That is the expansion of the result Inlined node.
+        """
         match tree:
         case Inlined(call, bindings, expansion) if call.hasAttachment(TrailingForMap):
             val expansion1 =
@@ -75,20 +81,18 @@ The latter condition is checked in `Desugar.scala#makeFor`"""
 
             if expansion1 `ne` expansion: cpy.Inlined(tree)(call, bindings, expansion1) else: tree
         case tree: tree
-    """If the map was inlined, fetch the binding for the receiver,
-then find the tree in the expansion that refers to the binding.
-That is the expansion of the result Inlined node."""
 
 object DropForMap:
     val name: String = "dropForMap"
     val description: String = "drop unused trailing map calls in for comprehensions"
 
     private object Unmapped:
-        """If the tree represents the trailing or terminal `map` of a for comprehension,
-extracts a fun from a possibly nested Apply with lambda and arbitrary implicit args.
-Specifically, an application `r.map(x => x)` is destructured into (r, map, args).
-If the receiver r was adapted, it is unwrapped.
-If `map` is an extension method, the nominal receiver is `args.head`."""
+        """ If the tree represents the trailing or terminal `map` of a for comprehension,
+            extracts a fun from a possibly nested Apply with lambda and arbitrary implicit args.
+            Specifically, an application `r.map(x => x)` is destructured into (r, map, args).
+            If the receiver r was adapted, it is unwrapped.
+            If `map` is an extension method, the nominal receiver is `args.head`.
+        """
         private def loop(tree: Tree)(using Context): Option[(Tree, Symbol, List[Tree])] =
             match tree:
             case Apply(fun, Lambda(_ :: Nil, _) :: Nil as args):

@@ -2,8 +2,9 @@
 import collection.mutable
 
 class SimpleIdentitySet[+Elem <: AnyRef](private val xs: Array[AnyRef]):
-    """A simple linked set with `eq` as the comparison, optimized for small sets.
-It has linear complexity for `contains`, `+`, and `-`."""
+    """ A simple linked set with `eq` as the comparison, optimized for small sets.
+       It has linear complexity for `contains`, `+`, and `-`.
+    """
     def size: Int = xs.length
 
     def +[E >: Elem <: AnyRef](x: E): SimpleIdentitySet[E] =
@@ -18,12 +19,12 @@ It has linear complexity for `contains`, `+`, and `-`."""
         var i := 0
         while (i < size and (xs(i) `ne` x)): i += 1
         if (i == size): self
-        elif (size == 4):
+        else if (size == 4):
             if (i == 0):
                 SimpleIdentitySet(xs(1).asInstanceOf[Elem], xs(2).asInstanceOf[Elem], xs(3).asInstanceOf[Elem])
-            elif (i == 1):
+            else if (i == 1):
                 SimpleIdentitySet(xs(0).asInstanceOf[Elem], xs(2).asInstanceOf[Elem], xs(3).asInstanceOf[Elem])
-            elif (i == 2):
+            else if (i == 2):
                 SimpleIdentitySet(xs(0).asInstanceOf[Elem], xs(1).asInstanceOf[Elem], xs(3).asInstanceOf[Elem])
             else:
                 SimpleIdentitySet(xs(0).asInstanceOf[Elem], xs(1).asInstanceOf[Elem], xs(2).asInstanceOf[Elem])
@@ -124,7 +125,7 @@ It has linear complexity for `contains`, `+`, and `-`."""
 
     def **[E >: Elem <: AnyRef](that: SimpleIdentitySet[E]): SimpleIdentitySet[E] =
         if self.size == 0: self
-        elif that.size == 0: that
+        else if that.size == 0: that
         else: self.filter(that.contains)
 
     def ==[E >: Elem <: AnyRef](that: SimpleIdentitySet[E]): Boolean =

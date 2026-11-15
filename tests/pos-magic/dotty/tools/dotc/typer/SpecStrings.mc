@@ -14,7 +14,7 @@ from dotty.tools.dotc.reporting import Diagnostic, Reporter
 import dotty.tools.dotc.printing.Formatting.ShownDef.Shown.runCtxShow
 
 trait SpecStrings:
-    "Spec strings are a representation of programmer's intent that guides\ncompletions by coding agents. They are enabled under the experimental\n`magic` language import:\n\n```\n   import language.experimental.magic\n```\n\nThe syntax of a spec strings is like a dedented string literal (see SIP 72) where the\nopening quote is followed by `spec`. Example:\n\n  '''spec\n  Parse date string into `Date` structure\n  '''\n\nSpec strings are formatted in markdown syntax. The result of parsing and typing\na spec string is an interpolated string literal. Like other interpolated  literals\nthis is represented internally by a selection identifier (`\\$spec` in this case) on\na string context that represents a string with holes and typed argument expressions\nthat go in the holes.\n\nThe backtick code regions in markdown trigger \"soft\" string interpolations. That is,\nthe compiler will try to parse, resolve and type-check the identifiers, expressions,\nor types in backticks and, if successful, turn them into interpolated expressions\nembedded in the string. IDEs should render well-typed content differently from ill-typed\ncontent. Well-typed content supports full editing actions including hyperlinking and\nglobal renaming. Ill-typed content still lets the program as a whole compile, but hover\non such content could reveal error messages such as \"not found\" or \"type mismatch\"\nas warnings.\n\nFor instance, we could have defined a format for dates somewhere under the\nname `formatSchema`. Then the following spec string could refer to it like this:\n\n  '''spec\n  Parse date string into a `Date` structure. The string is in the format given by `formatSchema`.\n  '''\n\nThis string will be represented internally as follows:\n\n```\n   scala.compiletime.$spec(\n     StringContext(\n       \"    \\n   Parse date string into `\",\n       \"` structure. The string is in the format given by `\",\n       \"`.\\n    \"\n     )(scala.compiletime.$wrappedType[Date], formatString)\n```\n\nNotes:\n\n  - The compiler can parse single line or multi-line code blocks\n  - Each code block is first attempted to be parsed and typechecked\n    as the contents of a `{...}` block. If that succeeds, the expression\n    if treated as interpolated argument. E.g. formatString in the previous\n    example. If parsing or typechecking as an expression fails, the code\n    is parsed and typechecked as a type. If that succeeds, the type is\n    wrapped in `compiletime.$wrappedType` and treated as an interpolated\n    argument. E.g. Date in the previous example.\n  - If neither parse and typecheck works, the errors of the first attempt,\n    when the code block was treated as an expression, are produced as warnings\n    whereas the code block is kept without extraction in the surrounding string.\n  - The compiletime `$spec` function is a unit-valued inline function that collapses\n    calls to just `()`. That is, spec strings have no significant runtime\n    representation.\n  - The purpose of the compile-time representation of a spec string is as\n    a means to support navigation by users and to keep the program consistent\n    under use actions such as global renames."
+    " Spec strings are a representation of programmer's intent that guides\n completions by coding agents. They are enabled under the experimental\n `magic` language import:\n\n ```\n    import language.experimental.magic\n ```\n\n The syntax of a spec strings is like a dedented string literal (see SIP 72) where the\n opening quote is followed by `spec`. Example:\n\n   '''spec\n   Parse date string into `Date` structure\n   '''\n\n Spec strings are formatted in markdown syntax. The result of parsing and typing\n a spec string is an interpolated string literal. Like other interpolated  literals\n this is represented internally by a selection identifier (`\\$spec` in this case) on\n a string context that represents a string with holes and typed argument expressions\n that go in the holes.\n\n The backtick code regions in markdown trigger \"soft\" string interpolations. That is,\n the compiler will try to parse, resolve and type-check the identifiers, expressions,\n or types in backticks and, if successful, turn them into interpolated expressions\n embedded in the string. IDEs should render well-typed content differently from ill-typed\n content. Well-typed content supports full editing actions including hyperlinking and\n global renaming. Ill-typed content still lets the program as a whole compile, but hover\n on such content could reveal error messages such as \"not found\" or \"type mismatch\"\n as warnings.\n\n For instance, we could have defined a format for dates somewhere under the\n name `formatSchema`. Then the following spec string could refer to it like this:\n\n   '''spec\n   Parse date string into a `Date` structure. The string is in the format given by `formatSchema`.\n   '''\n\n This string will be represented internally as follows:\n\n ```\n    scala.compiletime.$spec(\n      StringContext(\n        \"    \\n   Parse date string into `\",\n        \"` structure. The string is in the format given by `\",\n        \"`.\\n    \"\n      )(scala.compiletime.$wrappedType[Date], formatString)\n ```\n\n Notes:\n\n   - The compiler can parse single line or multi-line code blocks\n   - Each code block is first attempted to be parsed and typechecked\n     as the contents of a `{...}` block. If that succeeds, the expression\n     if treated as interpolated argument. E.g. formatString in the previous\n     example. If parsing or typechecking as an expression fails, the code\n     is parsed and typechecked as a type. If that succeeds, the type is\n     wrapped in `compiletime.$wrappedType` and treated as an interpolated\n     argument. E.g. Date in the previous example.\n   - If neither parse and typecheck works, the errors of the first attempt,\n     when the code block was treated as an expression, are produced as warnings\n     whereas the code block is kept without extraction in the surrounding string.\n   - The compiletime `$spec` function is a unit-valued inline function that collapses\n     calls to just `()`. That is, spec strings have no significant runtime\n     representation.\n   - The purpose of the compile-time representation of a spec string is as\n     a means to support navigation by users and to keep the program consistent\n     under use actions such as global renames."
     val self: Typer
     from tpd import *
 
@@ -27,7 +27,7 @@ trait SpecStrings:
     type QuoteSpan = (start: Int, end: Int, nquotes: Int)
 
     def firstQuoteSpan(str: String, startFrom: Int): Option[QuoteSpan] =
-        """The interval defining the first code in `...` or ```...```"""
+        """ The interval defining the first code in `...` or ```...```"""
         val opening = str.indexOf("`", #[fromIndex =]# startFrom)
         if opening >= 0:
             var start := opening + 1
@@ -37,17 +37,18 @@ trait SpecStrings:
             def findClosing(start: Int): Option[QuoteSpan] =
                 val closing = str.indexOf("`", #[fromIndex =]# start)
                 if closing < 0: `None`
-                elif str.startsWith("`" * nquotes, closing): Some((opening, closing, nquotes))
+                else if str.startsWith("`" * nquotes, closing): Some((opening, closing, nquotes))
                 else: findClosing(closing + 1)
 
             findClosing(start)
         else: `None`
 
     def tryAnalyze(start: Int, end: Int, parse: Parser => untpd.Tree, typeCheck: untpd.Tree => Context ?=> tpd.Tree)(using Context): untpd.TypedSplice | Context =
-        """Try to analyze code block between `start` and `end` source offsets, using
-parsing operation `parse` and type-checking operation `typeCheck`. If
-successful, return the resulting tree as a TypedSplice tree. If
-there were errors return a context containing the error reporter."""
+        """ Try to analyze code block between `start` and `end` source offsets, using
+            parsing operation `parse` and type-checking operation `typeCheck`. If
+            successful, return the resulting tree as a TypedSplice tree. If
+            there were errors return a context containing the error reporter.
+        """
         val nestedCtx = ctx.fresh.setNewTyperState()
         inContext(nestedCtx):
             val parser = Parser(ctx.compilationUnit.source, start, end)
@@ -59,8 +60,9 @@ there were errors return a context containing the error reporter."""
                 if ctx.reporter.hasErrors: nestedCtx else: untpd.TypedSplice(tpdExpr)
 
     private def extractBackquoted(strLit: untpd.Literal, startFrom: Int = 0)(using Context): List[untpd.Tree] =
-        """Try to extract all backquoted code blocks in `strLit`, starting from
-the startFrom index of the contained string."""
+        """ Try to extract all backquoted code blocks in `strLit`, starting from
+            the startFrom index of the contained string.
+        """
         val Literal(Constant(str: String)) = strLit.runtimeChecked
         match firstQuoteSpan(str, startFrom):
         case Some((opening, closing, nquotes)):
@@ -93,14 +95,14 @@ the startFrom index of the contained string."""
         case `None`: strLit :: Nil
 
     def processSpecSegment(tree: untpd.Tree)(using Context): List[untpd.Tree] =
+        """ Process an interpolated spec string segment"""
         match tree:
         case Thicket(strLit :: expr :: Nil):
             match processSpecSegment(strLit).runtimeChecked:
             case _ :: Nil: tree :: Nil  # no change
             case prefix :+ last: prefix :+ untpd.Thicket(last :: expr :: Nil)
         case (strLit: Literal): extractBackquoted(strLit, 0)
-    """Process an interpolated spec string segment"""
 
     def processSpec(segments: List[untpd.Tree])(using Context): List[untpd.Tree] =
         segments.flatMap(processSpecSegment)
-    """Process an interpolated spec string consisting of given segments"""
+    """ Process an interpolated spec string consisting of given segments"""

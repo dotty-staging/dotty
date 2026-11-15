@@ -46,15 +46,15 @@ object TastyPrinter:
 
         for arg in args:  # skip  # skip
             if arg == "-color:never": ()
-            elif arg == betastyOpt: ()
-            elif arg.startsWith("-"): println(s"bad option '{arg}' was ignored")
-            elif arg.endsWith(".tasty") or (allowBetasty and arg.endsWith(".betasty")):
+            else if arg == betastyOpt: ()
+            else if arg.startsWith("-"): println(s"bad option '{arg}' was ignored")
+            else if arg.endsWith(".tasty") or (allowBetasty and arg.endsWith(".betasty")):
                 val path = Paths.get(arg)
                 if Files.exists(path): printTasty(arg, Files.readAllBytes(path), arg.endsWith(".betasty"))
                 else:
                     println("File not found: " + arg)
                     System.exit(1)
-            elif arg.endsWith(".jar"):
+            else if arg.endsWith(".jar"):
                 val jar = JarArchive.open(Path(arg))
                 try:
                     for file in jar.deepIterator.filter(_.ext.isTasty):
@@ -182,13 +182,13 @@ class TastyPrinter(bytes: Array[Byte], isBestEffortTasty: Boolean, val testPickl
                     if (currentAddr != end):
                         sb.append(s"incomplete read, current = {currentAddr}, end = {end}\n")
                         goto(end)
-                elif (tag >= firstNatASTTreeTag):
+                else if (tag >= firstNatASTTreeTag):
                     match tag:
                     case IDENT | IDENTtpt | SELECT | SELECTtpt | TERMREF | TYPEREF | SELFDEF: printName()
                     case _: printNat()
                     printTree()
-                elif (tag >= firstASTTreeTag): printTree()
-                elif (tag >= firstNatTreeTag):
+                else if (tag >= firstASTTreeTag): printTree()
+                else if (tag >= firstNatTreeTag):
                     match tag:
                     case TERMREFpkg | TYPEREFpkg | STRINGconst | IMPORTED: printName()
                     case BYTEconst | SHORTconst | INTconst | FLOATconst: printInt()
@@ -252,7 +252,7 @@ class TastyPrinter(bytes: Array[Byte], isBestEffortTasty: Boolean, val testPickl
                 val tag = readByte()
                 sb.append("  ").append(attributeTagToString(tag))
                 if isBooleanAttrTag(tag): ()
-                elif isStringAttrTag(tag):
+                else if isStringAttrTag(tag):
                     val utf8Ref = readNameRef()
                     val value = nameAtRef(utf8Ref.index).toString
                     sb.append(nameStr(s" {utf8Ref.index} [{value}]"))

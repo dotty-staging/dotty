@@ -17,24 +17,25 @@ import typer.ProtoTypes.LhsProto
 import StdNames.nme
 
 object Mutability:
-    """Handling mutability and read-only access"""
+    """ Handling mutability and read-only access"""
     private enum Exclusivity derives CanEqual:
-        """Either OK, or a reason why capture set cannot be exclusive"""
+        """ Either OK, or a reason why capture set cannot be exclusive"""
         case OK
 
         case NotInUpdateMethod(sym: Symbol, cls: Symbol)
-        """Enclosing symbol `sym` is a method of class `cls`, but not an update method"""
+        """ Enclosing symbol `sym` is a method of class `cls`, but not an update method"""
 
         case OutsideClass(cls: Symbol)
-        """Access to `this` from outside its class (not sure this can happen)"""
+        """ Access to `this` from outside its class (not sure this can happen)"""
 
         case ReadOnly(tp: Type)
-        """A prefix type `tp` has a read-only capture set"""
+        """ A prefix type `tp` has a read-only capture set"""
 
         def isOK: Boolean = self == OK
         def andAlso(that: Exclusivity): Exclusivity = if self == OK: that else: self
 
         def description(qualType: Type)(using Context): String =
+            """ A textual description why `qualType` is not exclusive"""
             match self.runtimeChecked:
             case Exclusivity.ReadOnly(tp):
                 if qualType `eq` tp: i"its capture set {qualType.captureSet} is read-only"
@@ -42,50 +43,56 @@ object Mutability:
             case Exclusivity.NotInUpdateMethod(sym: Symbol, cls: Symbol):
                 i"the access is in {sym}, which is not an update method"
             case Exclusivity.OutsideClass(cls: Symbol): i"the access from is from ouside {cls}"
-        """A textual description why `qualType` is not exclusive"""
     end Exclusivity
 
     extension (sym: Symbol):
         def isUpdateMethod(using Context): Boolean =
+            """ An update method is either a method marked with `update` or a setter
+                of a field of a Stateful class that's not annotated with @uncheckedCaptures.
+                `update` is implicit for `consume` methods of Stateful classes.
+            """
             sym.isAllOf(Mutable | Method) and (not sym.`is`(Accessor) or (sym.isSetter and sym.owner.derivesFrom(defn.Caps_Stateful) and not sym.field.hasAnnotation(defn.UntrackedCapturesAnnot)))
             or sym.name == nme.update and sym.owner.isArrayUnderStrictMut
-        """An update method is either a method marked with `update` or a setter
-of a field of a Stateful class that's not annotated with @uncheckedCaptures.
-`update` is implicit for `consume` methods of Stateful classes."""
 
         def isReadOnlyMember(using Context): Boolean = sym.isOneOf(MethodOrLazy) and not sym.isUpdateMethod
-        """A read-only member is a lazy val or a method that is not an update method."""
+        """ A read-only member is a lazy val or a method that is not an update method."""
 
         private def inExclusivePartOf(cls: Symbol)(using Context): Exclusivity =
             from Exclusivity import *
             if sym == cls: OK  # we are directly in `cls` or in one of its constructors
-            elif sym.isUpdateMethod: OK
-            elif sym.owner == cls:
+            else if sym.isUpdateMethod: OK
+            else if sym.owner == cls:
                 if sym.isConstructor or not sym.isOneOf(MethodOrLazy): OK else: NotInUpdateMethod(sym, cls)
-            elif sym.isRoot: OutsideClass(cls)
+            else if sym.isRoot: OutsideClass(cls)
             else: sym.owner.inExclusivePartOf(cls)
 
     extension (tp: Type):
         def isStatefulType(varsOnly: Boolean = False)(using Context): Boolean =
+            """ Is this a type extending `Stateful` that has update methods or mutable fields?
+                Disregard mutable fields with @untrackedCaptures annotations.
+                @param varsOnly if true, disregard all update methods and search only for mutabe fields
+            """
             tp.derivesFromStateful and tp.membersBasedOnFlags(Mutable, EmptyFlags).exists(mbr =>
                 mbr.symbol.isUpdateMethod and not varsOnly
                 or mbr.symbol.isMutableVar and not mbr.symbol.hasAnnotation(defn.UntrackedCapturesAnnot)
             )
-        """Is this a type extending `Stateful` that has update methods or mutable fields?
-Disregard mutable fields with @untrackedCaptures annotations.
-@param varsOnly if true, disregard all update methods and search only for mutabe fields"""
 
         private def exclusivity(required: Boolean)(using Context): Exclusivity =
+            """ OK, except if `tp` extends `Stateful` but `tp`'s capture set is non-exclusive
+                @param required  if true, exclusivity can be obtained by setting the mutability
+                                 status of some capture set variable from Ignored to Writer.
+            """
             if tp.derivesFromStateful:
                 match tp:
                 case (tp: Capability) if tp.isExclusive(required): Exclusivity.OK
                 case _: if tp.captureSet.isExclusive(required): Exclusivity.OK else: Exclusivity.ReadOnly(tp)
             else: Exclusivity.OK
-        """OK, except if `tp` extends `Stateful` but `tp`'s capture set is non-exclusive
-@param required  if true, exclusivity can be obtained by setting the mutability
-                 status of some capture set variable from Ignored to Writer."""
 
         private def exclusivityInContext(required: Boolean = False)(using Context): Exclusivity =
+            """ Test conditions (1) and (2) listed in `adaptReadOnly` below
+                @param required  if true, exclusivity can be obtained by setting the mutability
+                                 status of some capture set variable from Ignored to Writer.
+            """
             match tp:
             case (tp: ThisType):
                 if tp.derivesFromStateful: ctx.owner.inExclusivePartOf(tp.cls) else: Exclusivity.OK
@@ -100,14 +107,12 @@ Disregard mutable fields with @untrackedCaptures annotations.
 
                     preEx.andAlso(tp.exclusivity(required))
             case _: tp.exclusivity(required)
-        """Test conditions (1) and (2) listed in `adaptReadOnly` below
-@param required  if true, exclusivity can be obtained by setting the mutability
-                 status of some capture set variable from Ignored to Writer."""
 
         def captureSetInContext(using Context): CaptureSet =
             if tp.exclusivityInContext().isOK: tp.captureSet else: tp.captureSet.readOnly
-        """The capture set of `tp`, mapped to its read-only version if `tp`
-is not exclusive in the current context."""
+        """ The capture set of `tp`, mapped to its read-only version if `tp`
+            is not exclusive in the current context.
+        """
 
         def expectsReadOnly(using Context): Boolean =
             match tp:
@@ -119,24 +124,36 @@ is not exclusive in the current context."""
 
     extension (ref: TermRef | ThisType):
         def adjustReadOnly(pt: Type)(using Context): Capability =
+            """ Map `ref` to `ref.readOnly` if its type extends Mutable, and one of the
+                following is true:
+                  - it appears in a non-exclusive context,
+                  - the expected type is a value type that is not a stateful type,
+                  - the expected type is a read-only selection
+            """
             if ref.derivesFromStateful and (pt.expectsReadOnly or ref.exclusivityInContext() != Exclusivity.OK): ref.readOnly else: ref.showing(
                 i"Adjust RO {ref} vs {pt} = {result}",
                 capt,
             )
-        """Map `ref` to `ref.readOnly` if its type extends Mutable, and one of the
-following is true:
-  - it appears in a non-exclusive context,
-  - the expected type is a value type that is not a stateful type,
-  - the expected type is a read-only selection"""
 
     def checkUpdate(qualType: Type, pos: SrcPos)(msg: => String)(using Context): Unit =
+        """ Check that we can call an update method of `qualType` or perform an assignment
+            of a field of `qualType`.
+        """
         match qualType.exclusivityInContext(required = True):
         case Exclusivity.OK: ()
         case err: report.error(em"{msg}\nsince {err.description(qualType)}.", pos)
-    """Check that we can call an update method of `qualType` or perform an assignment
-of a field of `qualType`."""
 
     private def adaptReadOnlyToExpected(actual: Type, expected: Type)(using Context): Type =
+        """ Perform step (3) of adaptReadOnly below.
+
+            If actual is a capturing type T^C extending Stateful, and expected is an
+            unboxed non-singleton value type not extending mutable, widen the capture
+            set `C` to `ro(C).reader`.
+            The unboxed condition ensures that the expected type is not a type variable
+            that's upper bounded by a read-only type. In this case it would not be sound
+            to widen to the read-only set, since that set can be propagated
+            by the type variable instantiation.
+        """
         reporting.trace(i"improv ro {actual} vs {expected}"):
             match actual.dealiasKeepAnnots:
             case CapturingType(parent, refs) as actual:
@@ -169,7 +186,7 @@ of a field of `qualType`."""
                 case AppliedType(etycon, eargs):
                     if atycon.typeSymbol == esym:
                         actual.derivedAppliedType(atycon, improveArgs(aargs, eargs, etycon.typeParams))
-                    elif esym.isClass:
+                    else if esym.isClass:
                         # This case is tricky: Try to lift actual to the base type with class `esym`,
                         # improve the resulting arguments, and figure out if anything can be
                         # deduced from that for the original arguments.
@@ -200,18 +217,21 @@ of a field of `qualType`."""
             case AnnotatedType(parent, ann) as actual:
                 actual.derivedAnnotatedType(adaptReadOnlyToExpected(parent, expected), ann)
             case _: actual
-    """Perform step (3) of adaptReadOnly below.
-
-If actual is a capturing type T^C extending Stateful, and expected is an
-unboxed non-singleton value type not extending mutable, widen the capture
-set `C` to `ro(C).reader`.
-The unboxed condition ensures that the expected type is not a type variable
-that's upper bounded by a read-only type. In this case it would not be sound
-to widen to the read-only set, since that set can be propagated
-by the type variable instantiation."""
     end adaptReadOnlyToExpected
 
     def adaptReadOnly(actual: Type, original: Type, expected: Type, tree: Tree)(using Context): Type =
+        """ Adapt type `actual` so that it represents a read-only access
+            if needed. `actual` is the widened version of original with capture
+            set improved by the VAR rule. One of the following conditions must hold for
+            adaptions to be applied (see modularity.md, section "Read-Only Accesses" for context):
+             1. The `original` reference is a `this` of a type extending Stateful and
+                the access is not from an update method of the class of `this`.
+             2. The `original` reference refers to a type extending Stateful and is a path
+                where a prefix of that path has a read-only capture set.
+             3. The expected type corresponding to some part of `actual` that refers
+                to a type extending Stateful is a value type that is not a stateful type.
+                In that case this part is adapted to a read-only capture set.
+        """
         match adaptReadOnlyToExpected(actual, expected):
         case CapturingType(parent, refs) as improved if parent.derivesFromStateful and expected.isValueType and refs.isExclusive() and not original.exclusivityInContext().isOK:
             improved.derivedCapturingType(parent, refs.readOnly).showing(
@@ -219,19 +239,14 @@ by the type variable instantiation."""
                 capt,
             )
         case improved: improved
-    """Adapt type `actual` so that it represents a read-only access
-if needed. `actual` is the widened version of original with capture
-set improved by the VAR rule. One of the following conditions must hold for
-adaptions to be applied (see modularity.md, section "Read-Only Accesses" for context):
- 1. The `original` reference is a `this` of a type extending Stateful and
-    the access is not from an update method of the class of `this`.
- 2. The `original` reference refers to a type extending Stateful and is a path
-    where a prefix of that path has a read-only capture set.
- 3. The expected type corresponding to some part of `actual` that refers
-    to a type extending Stateful is a value type that is not a stateful type.
-    In that case this part is adapted to a read-only capture set."""
 
     def freeze(tp: Type, pos: SrcPos)(using Context): Type =
+        """ Apply `caps.freeze(...)`. Strip all capture sets of covariant Mutable
+            types, turning them into `CaptureSet.emptyOfMutable`. Only Mutable types
+            that contribute to the overall capture set are considered, since that is the
+            set analyzed by consume/use checking. That means that double-flip covariant
+            and boxed capture sets are not dropped.
+        """
         match tp.widen:
         case CapturingType(parent, refs) as tpw if parent.derivesFromCapTrait(defn.Caps_Mutable) and not tpw.isBoxed:
             if not Feature.sepChecksEnabled:
@@ -241,9 +256,4 @@ adaptions to be applied (see modularity.md, section "Read-Only Accesses" for con
                 )
             tpw.derivedCapturingType(parent, CaptureSet.emptyOfStateful)
         case _: tp
-    """Apply `caps.freeze(...)`. Strip all capture sets of covariant Mutable
-types, turning them into `CaptureSet.emptyOfMutable`. Only Mutable types
-that contribute to the overall capture set are considered, since that is the
-set analyzed by consume/use checking. That means that double-flip covariant
-and boxed capture sets are not dropped."""
 end Mutability

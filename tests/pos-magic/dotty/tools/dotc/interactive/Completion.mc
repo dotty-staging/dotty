@@ -33,14 +33,15 @@ import dotty.tools.dotc.core.TypeOps
 import dotty.tools.dotc.core.StdNames
 import java.util.logging.Logger
 
-case class Completion(label: String, description: String, symbols: List[Symbol]):
-    """One of the results of a completion query.
+case class Completion(label: String, description: String, symbols: List[Symbol])
+"""One of the results of a completion query.
 
-@param label         The label of this completion result, or the text that this completion result
-                     should insert in the scope where the completion request happened.
-@param description   The description of this completion result: the fully qualified name for
-                     types, or the type for terms.
-@param symbols       The symbols that are matched by this completion result."""
+   @param label         The label of this completion result, or the text that this completion result
+                        should insert in the scope where the completion request happened.
+   @param description   The description of this completion result: the fully qualified name for
+                        types, or the type for terms.
+   @param symbols       The symbols that are matched by this completion result.
+"""
 
 object Completion:
     private val logger = Logger.getLogger(self.getClass.getName)
@@ -53,9 +54,10 @@ object Completion:
             completer.scopeCompletions
 
     def completions(pos: SourcePosition)(using Context): (Int, List[Completion]) =
-        """Get possible completions from tree at `pos`
+        """ Get possible completions from tree at `pos`
 
-@return offset and list of symbols for possible completions"""
+            @return offset and list of symbols for possible completions
+        """
         val tpdPath = Interactive.pathTo(ctx.compilationUnit.tpdTree, pos.span)
         val completionContext = Interactive.contextOfPath(tpdPath).withPhase(Phases.typerPhase)
         inContext(completionContext):
@@ -66,10 +68,11 @@ object Completion:
             postProcessCompletions(untpdPath, completions, rawPrefix)
 
     def rawCompletions(pos: SourcePosition, mode: Mode, rawPrefix: String, tpdPath: List[tpd.Tree], untpdPath: List[untpd.Tree], customMatcher: Option[Name => Boolean] = `None`, calculatedScopeContext: Option[CompletionResult] = `None`)(using Context): CompletionMap =
-        """Get possible completions from tree at `pos`
-This method requires manually computing the mode, prefix and paths.
+        """ Get possible completions from tree at `pos`
+            This method requires manually computing the mode, prefix and paths.
 
-@return completion map of name to list of denotations"""
+            @return completion map of name to list of denotations
+        """
         val adjustedPath = typeCheckExtensionConstructPath(untpdPath, tpdPath, pos)
         computeCompletions(
             pos,
@@ -82,12 +85,21 @@ This method requires manually computing the mode, prefix and paths.
         )
 
     def completionMode(path: List[untpd.Tree], pos: SourcePosition): Mode =
+        """Inspect `path` to determine what kinds of symbols should be considered.
+
+           If the path starts with:
+            - a `RefTree`, then accept symbols of the same kind as its name;
+            - a renaming import, and the cursor is on the renamee, accept both terms and types;
+            - an import, accept both terms and types;
+
+           Otherwise, provide no completion suggestion.
+        """
         match path:
         # Ignore `package foo@@` and `package foo.bar@@`
         case ((_: tpd.Select) | (_: tpd.Ident)) :: (_: tpd.PackageDef) :: _: Mode.`None`
         case GenericImportSelector(sel):  # import scala.@@
             if sel.imported.span.contains(pos.span): Mode.ImportOrExport
-            elif sel.isGiven and sel.bound.span.contains(pos.span): Mode.ImportOrExport
+            else if sel.isGiven and sel.bound.span.contains(pos.span): Mode.ImportOrExport
             else: Mode.`None`
         # import scala.{util => u@@}
         case GenericImportOrExport(_): Mode.ImportOrExport | Mode.Scope  # import TrieMa@@
@@ -97,30 +109,23 @@ This method requires manually computing the mode, prefix and paths.
         case (ref: untpd.RefTree) :: _:
             val maybeSelectMembers = if ref.isInstanceOf[untpd.Select]: Mode.Member else: Mode.Scope
             if (ref.name.isTermName): Mode.Term | maybeSelectMembers
-            elif (ref.name.isTypeName): Mode.Type | maybeSelectMembers
+            else if (ref.name.isTypeName): Mode.Type | maybeSelectMembers
             else: Mode.`None`
         case _: Mode.`None`
-    """Inspect `path` to determine what kinds of symbols should be considered.
-
-If the path starts with:
- - a `RefTree`, then accept symbols of the same kind as its name;
- - a renaming import, and the cursor is on the renamee, accept both terms and types;
- - an import, accept both terms and types;
-
-Otherwise, provide no completion suggestion."""
 
     private def checkBacktickPrefix(content: String, start: Int, end: Int): String =
+        """ When dealing with <errors> in varios palces we check to see if they are
+            due to incomplete backticks. If so, we ensure we get the full prefix
+            including the backtick.
+
+           @param content The source content that we'll check the positions for the prefix
+           @param start The start position we'll start to look for the prefix at
+           @param end The end position we'll look for the prefix at
+           @return Either the full prefix including the ` or an empty string
+        """
         match content.lift(start):
         case Some(char) if char == "`": content.substring(start, end)
         case _: ""
-    """When dealing with <errors> in varios palces we check to see if they are
- due to incomplete backticks. If so, we ensure we get the full prefix
- including the backtick.
-
-@param content The source content that we'll check the positions for the prefix
-@param start The start position we'll start to look for the prefix at
-@param end The end position we'll look for the prefix at
-@return Either the full prefix including the ` or an empty string"""
 
     def naiveCompletionPrefix(text: String, offset: Int): String =
         var i := offset - 1
@@ -129,10 +134,13 @@ Otherwise, provide no completion suggestion."""
         text.slice(i, offset)
 
     def completionPrefix(path: List[untpd.Tree], pos: SourcePosition)(using Context): String =
+        """Inspect `path` to determine the completion prefix. Only symbols whose name start with the
+           returned prefix should be considered.
+        """
         match path:
         case GenericImportSelector(sel):
             if sel.isGiven: completionPrefix(sel.bound :: Nil, pos)
-            elif sel.isWildcard: pos.source.textContent()(pos.point - 1).toString
+            else if sel.isWildcard: pos.source.textContent()(pos.point - 1).toString
             else: completionPrefix(sel.imported :: Nil, pos)
         # Foo.`se<TAB> will result in Select(Ident(Foo), <error>)
         case (select: untpd.Select) :: _ if select.name == nme.ERROR:
@@ -145,8 +153,6 @@ Otherwise, provide no completion suggestion."""
             val start = if pos.source.textContent().lift(nameStart).contains("`"): nameStart + 1 else: nameStart
             tree.name.toString.take(pos.span.point - start)
         case _: naiveCompletionPrefix(pos.source.textContent(), pos.point)
-    """Inspect `path` to determine the completion prefix. Only symbols whose name start with the
-returned prefix should be considered."""
     end completionPrefix
 
     private object GenericImportSelector:
@@ -178,12 +184,22 @@ returned prefix should be considered."""
             case _: `None`
 
     def completionOffset(untpdPath: List[untpd.Tree]): Int =
+        """ Inspect `path` to determine the offset where the completion result should be inserted."""
         match untpdPath:
         case (ref: untpd.RefTree) :: _: ref.span.point
         case _: 0
-    """Inspect `path` to determine the offset where the completion result should be inserted."""
 
     private def typeCheckExtensionConstructPath(untpdPath: List[untpd.Tree], tpdPath: List[tpd.Tree], pos: SourcePosition)(using Context): List[tpd.Tree] =
+        """ Handle case when cursor position is inside extension method construct.
+            The extension method construct is then desugared into methods, and construct parameters
+            are no longer a part of a typed tree, but instead are prepended to method parameters.
+
+            @param untpdPath The typed or untyped path to the tree that is being completed
+            @param tpdPath The typed path that will be returned if no extension method construct is found
+            @param pos The cursor position
+
+            @return Typed path to the parameter of the extension construct if found or tpdPath
+        """
         untpdPath.collectFirst:
             case untpd.ExtMethods(paramss, _):
                 val enclosingParam =
@@ -196,15 +212,6 @@ returned prefix should be considered."""
                     val typedEnclosingParam = ctx.typer.typed(param)
                     Interactive.pathTo(typedEnclosingParam, pos.span)
         .flatten.getOrElse(tpdPath)
-    """Handle case when cursor position is inside extension method construct.
-The extension method construct is then desugared into methods, and construct parameters
-are no longer a part of a typed tree, but instead are prepended to method parameters.
-
-@param untpdPath The typed or untyped path to the tree that is being completed
-@param tpdPath The typed path that will be returned if no extension method construct is found
-@param pos The cursor position
-
-@return Typed path to the parameter of the extension construct if found or tpdPath"""
 
     private def computeCompletions(pos: SourcePosition, mode: Mode, rawPrefix: String, adjustedPath: List[tpd.Tree], untpdPath: List[untpd.Tree], matches: Option[Name => Boolean], calculatedScopeContext: Option[CompletionResult])(using ctx: Context): CompletionMap =
         val hasBackTick = rawPrefix.headOption.contains("`")
@@ -280,7 +287,8 @@ are no longer a part of a typed tree, but instead are prepended to method parame
     def describeCompletions(completions: CompletionMap)(using Context): List[Completion] =
         [Completion(name.show, description(denot), List(denot.symbol)) for (name, denots) in completions.toList for denot in denots]
     """Return the list of code completions with descriptions based on a mapping from names to the denotations they refer to.
-If several denotations share the same name, each denotation will be transformed into a separate completion item."""
+       If several denotations share the same name, each denotation will be transformed into a separate completion item.
+    """
 
     def description(denot: SingleDenotation)(using Context): String =
         try: if denot.isType: denot.symbol.showFullName else: denot.info.widenTermRefExpr.show
@@ -292,22 +300,23 @@ If several denotations share the same name, each denotation will be transformed 
         case _: False
 
     def isValidCompletionSymbol(sym: Symbol, completionMode: Mode, isNew: Boolean)(using Context): Boolean =
+        """ Include in completion sets only symbols that
+             1. is not absent (info is not NoType)
+             2. are not a primary constructor,
+             3. have an existing source symbol,
+             4. are the module class in case of packages,
+             5. are mutable accessors, to exclude setters for `var`,
+             6. symbol is not a package object
+             7. symbol is not an artifact of the compiler
+             8. symbol is not a constructor proxy module when in type completion mode
+             9. have same term/type kind as name prefix given so far
+        """
         try:
             lazy val isEnum = sym.`is`(Enum) or (sym.companionClass.exists and sym.companionClass.`is`(Enum))
             # running sourceSymbol on ExportedTerm will force a lot of computation from collectSubTrees
             sym.exists and not sym.isAbsent(canForce = False) and not sym.isPrimaryConstructor and (sym.`is`(ExportedTerm) or sym.sourceSymbol.exists) and (not sym.`is`(Package) or sym.`is`(ModuleClass)) and not (sym.`is`(Mutable) and sym.`is`(Accessor)) and not sym.isPackageObject and not sym.`is`(Artifact) and not (completionMode.`is`(Mode.Type) and sym.isAllOf(ConstructorProxyModule)) and not (isNew and isEnum)
             and ((completionMode.`is`(Mode.Term) and (sym.isTerm or sym.`is`(ModuleClass)) or (completionMode.`is`(Mode.Type) and (sym.isType or sym.isStableMember))))
         except Exception as ex: False
-    """Include in completion sets only symbols that
-1. is not absent (info is not NoType)
-2. are not a primary constructor,
-3. have an existing source symbol,
-4. are the module class in case of packages,
-5. are mutable accessors, to exclude setters for `var`,
-6. symbol is not a package object
-7. symbol is not an artifact of the compiler
-8. symbol is not a constructor proxy module when in type completion mode
-9. have same term/type kind as name prefix given so far"""
     end isValidCompletionSymbol
 
     witness class ScopeOrdering(using Context) extends Ordering[Seq[SingleDenotation]]:
@@ -319,29 +328,32 @@ If several denotations share the same name, each denotation will be transformed 
             order.indexOf(owner0) - order.indexOf(owner1)
 
     class Completer(val mode: Mode, pos: SourcePosition, untpdPath: List[untpd.Tree], matches: Name => Boolean)(using Context):
-        """Computes code completions depending on the context in which completion is requested
-@param mode    Should complete names of terms, types or both
-@param pos     Cursor position where completion was requested
-@param matches Function taking name used to filter completions
+        """ Computes code completions depending on the context in which completion is requested
+            @param mode    Should complete names of terms, types or both
+            @param pos     Cursor position where completion was requested
+            @param matches Function taking name used to filter completions
 
-For the results of all `xyzCompletions` methods term names and type names are always treated as different keys in the same map
-and they never conflict with each other."""
+            For the results of all `xyzCompletions` methods term names and type names are always treated as different keys in the same map
+            and they never conflict with each other.
+        """
         lazy val scopeCompletions: CompletionResult =
-            """Completions for terms and types that are currently in scope:
-the members of the current class, local definitions and the symbols that have been imported,
-recursively adding completions from outer scopes.
-In case a name is ambiguous, no completions are returned for it.
-This mimics the logic for deciding what is ambiguous used by the compiler.
-In general in case of a name clash symbols introduced in more deeply nested scopes
-have higher priority and shadow previous definitions with the same name although:
-- imports with the same level of nesting cause an ambiguity if they are in the same name space
-- members and local definitions with the same level of nesting are allowed for overloading
-- an import is ignored if there is a local definition or a member introduced in the same scope
-  (even if the import follows it syntactically)
-- a more deeply nested import shadowing a member or a local definition causes an ambiguity"""
-            case class ScopedDenotations private (denot: CompletionDenotation, ctx: Context):
-                """Temporary data structure representing denotations with the same name introduced in a given scope
-as a member of a type, by a local definition or by an import clause"""
+            """ Completions for terms and types that are currently in scope:
+                the members of the current class, local definitions and the symbols that have been imported,
+                recursively adding completions from outer scopes.
+                In case a name is ambiguous, no completions are returned for it.
+                This mimics the logic for deciding what is ambiguous used by the compiler.
+                In general in case of a name clash symbols introduced in more deeply nested scopes
+                have higher priority and shadow previous definitions with the same name although:
+                - imports with the same level of nesting cause an ambiguity if they are in the same name space
+                - members and local definitions with the same level of nesting are allowed for overloading
+                - an import is ignored if there is a local definition or a member introduced in the same scope
+                  (even if the import follows it syntactically)
+                - a more deeply nested import shadowing a member or a local definition causes an ambiguity
+            """
+            case class ScopedDenotations private (denot: CompletionDenotation, ctx: Context)
+            """ Temporary data structure representing denotations with the same name introduced in a given scope
+                as a member of a type, by a local definition or by an import clause
+            """
 
             object ScopedDenotations:
                 def apply(denot: CompletionDenotation, ctx: Context, includeFn: SingleDenotation => Boolean): ScopedDenotations =
@@ -359,13 +371,13 @@ as a member of a type, by a local definition or by an import clause"""
                         imported.names.foreach: (name, denot) =>
                             addMapping(name, ScopedDenotations(denot, ctx, include(_, name)))
                         imported.renames.foreach((name, newName) => renames(name) := newName)
-                    elif ctx.owner.isClass:
+                    else if ctx.owner.isClass:
                         accessibleMembers(ctx.owner.thisType).groupByName.foreach: (name, denots) =>
                             addMapping(
                                 name,
                                 ScopedDenotations(CompletionDenotation(denots, Some(ctx.owner.thisType)), ctx, include(_, name)),
                             )
-                    elif ctx.scope `ne` EmptyScope:
+                    else if ctx.scope `ne` EmptyScope:
                         ctx.scope.toList.filter(symbol => include(symbol, symbol.name)).flatMap(_.alternatives).groupByName.foreach: (name, denots) =>
                             addMapping(name, ScopedDenotations(CompletionDenotation(denots, `None`), ctx, include(_, name)))
             var resultMappings := Map.empty[Name, CompletionDenotation]
@@ -405,19 +417,20 @@ as a member of a type, by a local definition or by an import clause"""
         end scopeCompletions
 
         def widenQualifier(qual: tpd.Tree)(using Context): tpd.Tree =
+            """ Widen only those types which are applied or are exactly nothing"""
             match qual.typeOpt.widenDealias:
             case widenedType if widenedType.isExactlyNothing: qual.withType(widenedType)
             case (appliedType: AppliedType): qual.withType(appliedType)
             case _: qual
-        """Widen only those types which are applied or are exactly nothing"""
 
         def selectionCompletions(qual: tpd.Tree)(using Context): CompletionMap =
-            """Completions for selections from a term.
-Direct members take priority over members from extensions
-and so do members from extensions over members from implicit conversions"""
+            """ Completions for selections from a term.
+                Direct members take priority over members from extensions
+                and so do members from extensions over members from implicit conversions
+            """
             val adjustedQual = widenQualifier(qual)
             if qual.symbol.`is`(Package): directMemberCompletions(adjustedQual)
-            elif qual.typeOpt.hasSimpleKind:
+            else if qual.typeOpt.hasSimpleKind:
                 def safeExtensionCompletions =
                     try: extensionCompletions(adjustedQual)
                     except TypeError: Map.empty
@@ -429,12 +442,14 @@ and so do members from extensions over members from implicit conversions"""
 
         def directMemberCompletions(qual: tpd.Tree)(using Context): CompletionMap =
             if qual.typeOpt.isExactlyNothing: Map.empty else: accessibleMembers(qual.typeOpt).groupByName
-        """Completions for members of `qual`'s type.
-These include inherited definitions but not members added by extensions or implicit conversions"""
+        """ Completions for members of `qual`'s type.
+            These include inherited definitions but not members added by extensions or implicit conversions
+        """
 
         private def importedCompletions(using Context): CompletionResult =
-            """Completions introduced by imports directly in this context.
-Completions from outer contexts are not included."""
+            """ Completions introduced by imports directly in this context.
+                Completions from outer contexts are not included.
+            """
             val imp = ctx.importInfo
             val renames = collection.mutable.Map.empty[Symbol, Name]
             if imp == None: CompletionResult(Map.empty, Map.empty)
@@ -471,7 +486,7 @@ Completions from outer contexts are not included."""
         end importedCompletions
 
         private def implicitConversionMemberCompletions(qual: tpd.Tree)(using Context): CompletionMap =
-            """Completions from implicit conversions including old style extensions using implicit classes"""
+            """ Completions from implicit conversions including old style extensions using implicit classes"""
             def tryToInstantiateTypeVars(conversionTarget: SearchSuccess): Type =
                 try:
                     val typingCtx = ctx.fresh
@@ -491,7 +506,7 @@ Completions from outer contexts are not included."""
                 implicitConversionTargets(qual)(using ctx.fresh.setExploreTyperState()).flatMap(conversionTarget => accessibleMembers(tryToInstantiateTypeVars(conversionTarget))).toSeq.groupByName
 
         private def namedTupleCompletions(qual: tpd.Tree)(using Context): CompletionMap =
-            """Completions for named tuples"""
+            """ Completions for named tuples"""
             def namedTupleCompletionsFromType(tpe: Type): CompletionMap =
                 val freshCtx = ctx.fresh.setExploreTyperState()
                 inContext(freshCtx):
@@ -503,14 +518,14 @@ Completions from outer contexts are not included."""
 
             val qualTpe = qual.typeOpt
             if qualTpe.isNamedTupleType: namedTupleCompletionsFromType(qualTpe)
-            elif qualTpe.derivesFrom(defn.SelectableClass):
+            else if qualTpe.derivesFrom(defn.SelectableClass):
                 val pre = if not TypeOps.isLegalPrefix(qualTpe): Types.SkolemType(qualTpe) else: qualTpe
                 val fieldsType = pre.select(StdNames.tpnme.Fields).dealias.simplified
                 namedTupleCompletionsFromType(fieldsType)
             else: Map.empty
 
         private def extensionCompletions(qual: tpd.Tree)(using Context): CompletionMap =
-            """Completions from extension methods"""
+            """ Completions from extension methods"""
             def asDefLikeType(tpe: Type): Type =
                 match tpe:
                 case (_: MethodOrPoly): tpe
@@ -577,11 +592,12 @@ Completions from outer contexts are not included."""
         lazy val isNew: Boolean = isInNewContext(untpdPath)
 
         private def include(denot: SingleDenotation, nameInScope: Name)(using Context): Boolean =
+            """ Include in completion sets only symbols that
+                 1. match the filter method,
+                 2. satisfy [[Completion.isValidCompletionSymbol]]
+            """
             matches(nameInScope) and completionsFilter(NoType, nameInScope)
             and (mode.`is`(Mode.Lazy) or isValidCompletionSymbol(denot.symbol, mode, isNew))
-        """Include in completion sets only symbols that
-1. match the filter method,
-2. satisfy [[Completion.isValidCompletionSymbol]]"""
 
         private def extractRefinements(site: Type)(using Context): Seq[SingleDenotation] =
             match site:
@@ -598,8 +614,9 @@ Completions from outer contexts are not included."""
             case _: List.empty
 
         private def accessibleMembers(site: Type)(using Context): Seq[SingleDenotation] =
-            """@param site The type to inspect.
-@return The members of `site` that are accessible and pass the include filter."""
+            """ @param site The type to inspect.
+                @return The members of `site` that are accessible and pass the include filter.
+            """
             def appendMemberSyms(name: Name, buf: mutable.Buffer[SingleDenotation]): Unit =
                 try:
                     val member = site.member(name)
@@ -617,6 +634,12 @@ Completions from outer contexts are not included."""
             members ++ refinements
 
         private def implicitConversionTargets(qual: tpd.Tree)(using Context): Set[SearchSuccess] =
+            """Given `qual` of type T, finds all the types S such that there exists an implicit conversion
+               from T to S. It then applies conversion method for proper type parameter resolution.
+
+               @param qual The argument to which the implicit conversion should be applied.
+               @return The set of types after `qual` implicit conversion.
+            """
             try:
                 val typer = ctx.typer
                 val conversions = new typer.ImplicitSearch(defn.AnyType, qual, pos.span, Set.empty).allImplicits
@@ -626,14 +649,9 @@ Completions from outer contexts are not included."""
                 logger.fine:
                     s"Exception when searching for implicit conversions:\n {ex.getMessage()}\n{ex.getStackTrace().mkString("\n")}"
                 Set.empty
-        """Given `qual` of type T, finds all the types S such that there exists an implicit conversion
-from T to S. It then applies conversion method for proper type parameter resolution.
-
-@param qual The argument to which the implicit conversion should be applied.
-@return The set of types after `qual` implicit conversion."""
 
         private object completionsFilter extends NameFilter:
-            """Filter for names that should appear when looking for completions."""
+            """ Filter for names that should appear when looking for completions."""
             def apply(pre: Type, name: Name)(using Context): Boolean =
                 not name.isConstructorName and name.toTermName.info.kind == SimpleNameKind and matches(name)
 
@@ -665,22 +683,23 @@ from T to S. It then applies conversion method for proper type parameter resolut
 
     class Mode(val bits: Int) extends AnyVal:
         """The completion mode: defines what kinds of symbols should be included in the completion
-results."""
+           results.
+        """
         def `is`(other: Mode): Boolean = (bits & other.bits) == other.bits
         def |(other: Mode): Mode = new Mode(bits | other.bits)
 
     object Mode:
         val `None`: Mode = new Mode(0)
-        """No symbol should be included"""
+        """ No symbol should be included"""
 
         val Term: Mode = new Mode(1)
-        """Term symbols are allowed"""
+        """ Term symbols are allowed"""
 
         val Type: Mode = new Mode(2)
-        """Type and stable term symbols are allowed"""
+        """ Type and stable term symbols are allowed"""
 
         val ImportOrExport: Mode = new Mode(4) | Term | Type
-        """Both term and type symbols are allowed"""
+        """ Both term and type symbols are allowed"""
 
         val Scope: Mode = new Mode(8)
         val Member: Mode = new Mode(16)

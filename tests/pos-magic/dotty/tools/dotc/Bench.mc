@@ -7,9 +7,10 @@ import scala.annotation.internal.sharable
 import scala.compiletime.uninitialized
 
 object Bench extends Driver:
-    """A main class for running compiler benchmarks. Can instantiate a given
-number of compilers and run each (sequentially) a given number of times
-on the same sources."""
+    """ A main class for running compiler benchmarks. Can instantiate a given
+        number of compilers and run each (sequentially) a given number of times
+        on the same sources.
+    """
     @sharable private var numRuns := 1
     @sharable private var numCompilers := 1
     @sharable private var waitAfter := -1

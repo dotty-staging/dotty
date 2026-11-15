@@ -18,12 +18,13 @@ import MegaPhase.MiniPhase
 import inlines.Inliner.isElideableExpr
 
 class SpecializeTuples extends MiniPhase:
-    """Specializes Tuples by replacing tuple construction and selection trees.
+    """ Specializes Tuples by replacing tuple construction and selection trees.
 
-Specifically:
-1. Replaces `(1, 1)` (which is `Tuple2.apply[Int, Int](1, 1)`) and
-   `new Tuple2[Int, Int](1, 1)` with `new Tuple2$mcII$sp(1, 1)`.
-2. Replaces `(_: Tuple2[Int, Int])._1` with `(_: Tuple2[Int, Int])._1$mcI$sp`"""
+       Specifically:
+       1. Replaces `(1, 1)` (which is `Tuple2.apply[Int, Int](1, 1)`) and
+          `new Tuple2[Int, Int](1, 1)` with `new Tuple2$mcII$sp(1, 1)`.
+       2. Replaces `(_: Tuple2[Int, Int])._1` with `(_: Tuple2[Int, Int])._1$mcI$sp`
+    """
     from tpd import *
     override def phaseName: String = SpecializeTuples.name
     override def description: String = SpecializeTuples.description
