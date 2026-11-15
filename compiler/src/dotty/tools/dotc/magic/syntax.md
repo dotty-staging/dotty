@@ -211,7 +211,7 @@ MatchExpr         ::=  'match' SuiteExpr ':' CaseClauses
 CaseClauses       ::=  CaseClause {[nl] CaseClause}
                     |  INDENT CaseClause {[nl] CaseClause} DEDENT
 CaseClause        ::=  ‘case’ Pattern [Guard] (Suite | 'if' MatchExpr)
-Guard             ::=  'if' OrExpr
+Guard             ::=  [nl] 'if' (OrExpr | Suite)
 Assignee          ::=  [SimpleExpr '.'] id
                     |  SimpleExpr Arguments
 TestExpr          ::=  OrExpr ['if' OrExpr 'else' TestExpr]

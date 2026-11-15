@@ -22,22 +22,20 @@ private[semanticdb] class SyntheticsExtractor:
         if visited.contains(tree) or forSynthetic: `None`
         else:
             match tree:
-            case (tree: TypeApply) if {{<tree.span.isSynthetic &&
-            tree.args.forall(arg => !arg.symbol.isDefinedInSource) &&
-            !tree.span.isZeroExtent &&
-            (tree.fun match {
-             // for `Bar[Int]` of `class Foo extends Bar[Int]`
-             // we'll have `TypeTree(Select(New(AppliedTypeTree(...))), List(Int))`
-             // in this case, don't register `*[Int]` to synthetics as we already have `[Int]` in source.
-             case Select(New(AppliedTypeTree(_, _)), _) => false
-
-             // for `new SomeJavaClass[Int]()`
-             // there will be a synthesized default getter
-             // in addition to the source derived one.
-             case Select(_, name) if name.is(NameKinds.DefaultGetterName) => false
-             case Select(fun, _) if fun.symbol.name.isDynamic => false
-             case _ => true
-            })>}}:
+            case (tree: TypeApply) if:
+                tree.span.isSynthetic and tree.args.forall(arg => not arg.symbol.isDefinedInSource) and not tree.span.isZeroExtent and:
+                    match tree.fun:
+                    # for `Bar[Int]` of `class Foo extends Bar[Int]`
+                    # we'll have `TypeTree(Select(New(AppliedTypeTree(...))), List(Int))`
+                    # in this case, don't register `*[Int]` to synthetics as we already have `[Int]` in source.
+                    case Select(New(AppliedTypeTree(_, _)), _): False
+                    # for `new SomeJavaClass[Int]()`
+                    # there will be a synthesized default getter
+                    # in addition to the source derived one.
+                    case Select(_, name) if name.`is`(NameKinds.DefaultGetterName): False
+                    case Select(fun, _) if fun.symbol.name.isDynamic: False
+                    case _: True
+            :
                 visited.add(tree)
 
                 val fnTree =

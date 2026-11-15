@@ -1332,15 +1332,25 @@ class MagicPrinter(scalaPrinter: RefinedPrinter, fromScala: Boolean = False, sou
         head.over(if casesIndented: caseDocs.indented else: caseDocs)
 
     private def caseDef(tree: CaseDef): Doc =
+        """ A case clause. A guard that spans several lines is a suite after `if`,
+            followed by `:` and the body on the line after the suite:
+
+                case (x: B) if:
+                    atPhase(p):
+                        val y = f(x)
+                        y > 0
+                : g(x)
+        """
         val CaseDef(_, guard, body) = tree
-
-        val head =
-            Doc("case ") ~ pat(tree.pat) ~ (if guard.isEmpty: Doc("") else: Doc(" if ") ~ prefixExpr(guard))
-
+        val patDoc = Doc("case ") ~ pat(tree.pat)
+        val guardDoc = if guard.isEmpty: Doc("") else: noBreaks(expr(guard))
         match body:
         case (body: SubMatch):
+            val head = if guard.isEmpty: patDoc else: patDoc ~ " if " ~ singleLine(guard, guardDoc)
             head ~ " if " ~ matchDoc("match", body.selector, body.cases, endOf(body), casesIndented = True)
-        case _: suite(head, body)
+        case _ if guardDoc.isSingleLine:
+            suite(if guard.isEmpty: patDoc else: patDoc ~ " if " ~ guardDoc, body)
+        case _: (patDoc ~ " if:").block(blockDoc(guard)).over(suite(Doc(""), body))
 
     private def typeCaseDef(tree: CaseDef): Doc =
         val CaseDef(pat, _, body) = tree

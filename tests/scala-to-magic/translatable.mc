@@ -536,3 +536,22 @@ object Projections:
     def f(x: (_: A).C): (_: A).B = ???
     type W = (_: {_: A with type B = Int}).B
     type L[X] = (_: {_: AnyRef with type F[Y] = Map[X, Y]}).F
+
+object Guards:
+    def atPhase[T](p: Int)(op: => T): T = op
+
+    def g(x: Any) =
+        match x:
+        case (x: String) if:
+            atPhase(1):
+                val y = x.length
+                y > 0
+        :
+            println(x)
+            x
+        case (x: Int) if:
+            x > 0 and:
+                val y = x + 1
+                y > 2
+        : x
+        case _: 0

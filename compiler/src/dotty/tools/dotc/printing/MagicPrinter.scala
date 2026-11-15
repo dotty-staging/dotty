@@ -1301,15 +1301,27 @@ extends MagicPrinterComments(sourceComments):
     val caseDocs = casesDoc(cases, end)
     head.over(if casesIndented then caseDocs.indented else caseDocs)
 
+  /** A case clause. A guard that spans several lines is a suite after `if`,
+   *  followed by `:` and the body on the line after the suite:
+   *
+   *      case (x: B) if:
+   *          atPhase(p):
+   *              val y = f(x)
+   *              y > 0
+   *      : g(x)
+   */
   private def caseDef(tree: CaseDef): Doc =
     val CaseDef(_, guard, body) = tree
-    val head = Doc("case ") ~ pat(tree.pat)
-      ~ (if guard.isEmpty then Doc("") else Doc(" if ") ~ prefixExpr(guard))
+    val patDoc = Doc("case ") ~ pat(tree.pat)
+    val guardDoc = if guard.isEmpty then Doc("") else noBreaks(expr(guard))
     body match
       case body: SubMatch =>
+        val head = if guard.isEmpty then patDoc else patDoc ~ " if " ~ singleLine(guard, guardDoc)
         head ~ " if " ~ matchDoc("match", body.selector, body.cases, endOf(body), casesIndented = true)
+      case _ if guardDoc.isSingleLine =>
+        suite(if guard.isEmpty then patDoc else patDoc ~ " if " ~ guardDoc, body)
       case _ =>
-        suite(head, body)
+        (patDoc ~ " if:").block(blockDoc(guard)).over(suite(Doc(""), body))
 
   private def typeCaseDef(tree: CaseDef): Doc =
     val CaseDef(pat, _, body) = tree

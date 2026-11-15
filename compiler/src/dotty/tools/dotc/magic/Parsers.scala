@@ -1515,7 +1515,7 @@ object Parsers {
         buf.toList
 
     /** CaseClause     ::=  ‘case’ Pattern [Guard] (Suite | 'if' MatchExpr)
-     *  Guard          ::=  'if' OrExpr
+     *  Guard          ::=  [nl] 'if' (OrExpr | Suite)
      */
     def caseClause(): CaseDef =
       atSpan(accept(CASE)):
@@ -1523,10 +1523,11 @@ object Parsers {
           in.currentRegion.withColonExpected:
             withMode(currentMode | Mode.Pattern):
               pattern()
+        newLineOptWhenFollowedBy(IF)
         val guard =
           if in.token == IF && in.lookahead.token != MATCH then
             in.nextToken()
-            in.currentRegion.withColonExpected(orExpr())
+            in.currentRegion.withColonExpected(suiteOr(orExpr()))
           else EmptyTree
         val rhs =
           if tryAccept(IF) then matchExpr(in.offset, SubMatch)
