@@ -14,9 +14,9 @@ object DiffUtil:
                 if (head == ansiColorToken):
                     val splitIndex = str.indexOf("m") + 1
                     (str.substring(0, splitIndex), str.substring(splitIndex))
-                elif (Character.isAlphabetic(head) or Character.isDigit(head)):
+                else if (Character.isAlphabetic(head) or Character.isDigit(head)):
                     str.span(c => Character.isAlphabetic(c) or Character.isDigit(c) and c != ansiColorToken)
-                elif (Character.isMirrored(head) or Character.isWhitespace(head)): str.splitAt(1)
+                else if (Character.isMirrored(head) or Character.isWhitespace(head)): str.splitAt(1)
                 else:
                     str.span: c =>
                         not Character.isAlphabetic(c) and not Character.isDigit(c) and not Character.isMirrored(c) and not Character.isWhitespace(c)
@@ -24,7 +24,7 @@ object DiffUtil:
             splitTokens(rest, token :: acc)
 
     def mkColoredTypeDiff(found: String, expected: String): (String, String, Double) =
-        """@return a tuple of the (found, expected, changedPercentage) diffs as strings"""
+        """ @return a tuple of the (found, expected, changedPercentage) diffs as strings"""
         var totalChange := 0
         val foundTokens = splitTokens(found, Nil).toArray
         val expectedTokens = splitTokens(expected, Nil).toArray
@@ -51,12 +51,13 @@ object DiffUtil:
 
     def mkColoredLineDiff(expected: Seq[String], actual: Seq[String]): String =
         """Return a colored diff between the tokens of every line in `expected` and `actual`. Each line of
-output contains the expected value on the left and the actual value on the right.
+           output contains the expected value on the left and the actual value on the right.
 
-@param expected The expected lines
-@param actual   The actual lines
-@return A string with one element of `expected` and `actual` on each lines, where
-        differences are highlighted."""
+           @param expected The expected lines
+           @param actual   The actual lines
+           @return A string with one element of `expected` and `actual` on each lines, where
+                   differences are highlighted.
+        """
         val longestExpected = expected.map(_.length).maxOption.getOrElse(0)
         val longestActual = actual.map(_.length).maxOption.getOrElse(0)
         val expectedSize = EOF.length `max` longestActual `max` longestExpected
@@ -98,23 +99,24 @@ output contains the expected value on the left and the actual value on the right
 
     def mkColoredHorizontalLineDiff(expected: String, actual: String): String =
         """Returns a colored diffs by comparison of lines instead of tokens.
-It will automatically group subsequential pairs of `Insert` and `Delete`
-in order to improve the readability
+           It will automatically group subsequential pairs of `Insert` and `Delete`
+           in order to improve the readability
 
-@param expected The expected lines
-@param actual   The actual lines
-@return A string with colored diffs between `expected` and `actual` grouped whenever possible"""
+           @param expected The expected lines
+           @param actual   The actual lines
+           @return A string with colored diffs between `expected` and `actual` grouped whenever possible
+        """
         val indent = 2
         val tab = " " * indent
         val insertIndent = "+" + (" " * (indent - 1))
         val deleteIndent = "-" + (" " * (indent - 1))
         if actual.isEmpty:
             (expected.linesIterator.map(line => added(insertIndent + line)).toList :+ deleted("--- EMPTY OUTPUT ---")).map(ensureLineSeparator).mkString
-        elif expected.isEmpty:
+        else if expected.isEmpty:
             (added("--- NO VALUE EXPECTED ---") +: actual.linesIterator.map(line => deleted(deleteIndent + line)).toList).map(ensureLineSeparator).mkString
         else:
             lazy val diff =
-                locally:
+                local:
                     val expectedTokens = expected.linesWithSeparators.toArray
                     val actualTokens = actual.linesWithSeparators.toArray
                     hirschberg(actualTokens, expectedTokens)
@@ -176,8 +178,8 @@ in order to improve the readability
     private def hirschberg(a: Array[String], b: Array[String]): Array[Patch] =
         def build(x: Array[String], y: Array[String], builder: mutable.ArrayBuilder[Patch]): Unit =
             if (x.isEmpty): builder += Inserted(y.mkString)
-            elif (y.isEmpty): builder += Deleted(x.mkString)
-            elif (x.length == 1 or y.length == 1): needlemanWunsch(x, y, builder)
+            else if (y.isEmpty): builder += Deleted(x.mkString)
+            else if (x.length == 1 or y.length == 1): needlemanWunsch(x, y, builder)
             else:
                 val xlen = x.length
                 val xmid = xlen / 2
@@ -222,7 +224,7 @@ in order to improve the readability
         val score =
             Array.tabulate(x.length + 1, y.length + 1): (i, j) =>
                 if (i == 0): d * j
-                elif (j == 0): d * i
+                else if (j == 0): d * i
                 else: 0
 
         for i in 1 `to` x.length:
@@ -240,7 +242,7 @@ in order to improve the readability
                 alignment := newHead :: alignment
                 i := i - 1
                 j := j - 1
-            elif (i > 0 and score(i)(j) == score(i - 1)(j) + d):
+            else if (i > 0 and score(i)(j) == score(i - 1)(j) + d):
                 alignment := Deleted(x(i - 1)) :: alignment
                 i := i - 1
             else:

@@ -16,8 +16,8 @@ import dotty.tools.tasty.TastyVersion
 import dotty.tools.io.AbstractFile
 
 object DottyUnpickler:
-    class BadSignature(msg: String) extends RuntimeException(msg):
-        """Exception thrown if classfile is corrupted"""
+    class BadSignature(msg: String) extends RuntimeException(msg)
+    """ Exception thrown if classfile is corrupted"""
 
     class TreeSectionUnpickler(compilationUnitInfo: CompilationUnitInfo, posUnpickler: Option[PositionUnpickler], commentUnpickler: Option[CommentUnpickler], isBestEffortTasty: Boolean) extends SectionUnpickler[TreeUnpickler](ASTsSection):
         def unpickle(reader: TastyReader, nameAtRef: NameTable): TreeUnpickler =
@@ -43,10 +43,11 @@ object DottyUnpickler:
             new AttributeUnpickler(reader, nameAtRef)
 
 class DottyUnpickler(tastyFile: AbstractFile, isBestEffortTasty: Boolean, mode: UnpickleMode = UnpickleMode.TopLevel) extends ClassfileParser.Embedded, tpd.TreeProvider:
-    """A class for unpickling Tasty trees and symbols.
-@param tastyFile         tasty file from which we unpickle (used for CompilationUnitInfo)
-@param isBestEffortTasty specifies whether file should be unpickled as a Best Effort TASTy
-@param mode              the tasty file contains package (TopLevel), an expression (Term) or a type (TypeTree)"""
+    """ A class for unpickling Tasty trees and symbols.
+        @param tastyFile         tasty file from which we unpickle (used for CompilationUnitInfo)
+        @param isBestEffortTasty specifies whether file should be unpickled as a Best Effort TASTy
+        @param mode              the tasty file contains package (TopLevel), an expression (Term) or a type (TypeTree)
+    """
     from tpd import *
     from DottyUnpickler import *
     val unpickler: TastyUnpickler = new TastyUnpickler(tastyFile.toByteArray, isBestEffortTasty)
@@ -70,8 +71,9 @@ class DottyUnpickler(tastyFile: AbstractFile, isBestEffortTasty: Boolean, mode: 
         unpickler.unpickle(treeSectionUnpickler(posUnpicklerOpt, commentUnpicklerOpt, isBestEffortTasty)).get
 
     def enter(roots: Set[SymDenotation])(using Context): Unit = treeUnpickler.enter(roots)
-    """Enter all toplevel classes and objects into their scopes
-@param roots          a set of SymDenotations that should be overwritten by unpickling"""
+    """ Enter all toplevel classes and objects into their scopes
+        @param roots          a set of SymDenotations that should be overwritten by unpickling
+    """
 
     #[protected]# def treeSectionUnpickler(posUnpicklerOpt: Option[PositionUnpickler], commentUnpicklerOpt: Option[CommentUnpickler], withBestEffortTasty: Boolean): TreeSectionUnpickler =
         new TreeSectionUnpickler(
@@ -85,7 +87,7 @@ class DottyUnpickler(tastyFile: AbstractFile, isBestEffortTasty: Boolean, mode: 
     private var ids: Array[String] | Null := None
 
     override def mightContain(id: String)(using Context): Boolean =
-        initialize(ids, ids := _, locally:
+        initialize(ids, ids := _, local:
             unpickler.nameAtRef.toArray.collect:
                 case (name: SimpleName): name.toString
             .sorted

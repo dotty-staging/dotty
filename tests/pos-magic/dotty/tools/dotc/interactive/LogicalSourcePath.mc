@@ -10,16 +10,16 @@ class LogicalSourcePath(val sourcepath: String, rootPackage: LogicalPackage) ext
     override def hasPackage(inPackage: String): Boolean = findPackage(inPackage).isDefined
 
     override def packages(inPackage: String): Iterable[String] =
+        """ Return all packages contained inside `inPackage`. Package entries contain the *full name* of the package."""
         match findPackage(inPackage):
         case Some(pkg): packagesIn(pkg, inPackage)
         case `None`: Iterable.empty
-    """Return all packages contained inside `inPackage`. Package entries contain the *full name* of the package."""
 
     override def sources(inPackage: String): Iterable[SourceFileEntry] =
+        """ Return all sources contained directly inside `inPackage`"""
         match findPackage(inPackage):
         case Some(pkg): sourcesIn(pkg)
         case `None`: Iterable.empty
-    """Return all sources contained directly inside `inPackage`"""
 
     private def sourcesIn(pkg: LogicalPackage) = pkg.sources.map(p => SourceFileEntry(p))
 
@@ -31,9 +31,9 @@ class LogicalSourcePath(val sourcepath: String, rootPackage: LogicalPackage) ext
         sourcepath.split(File.pathSeparator).map(s => java.nio.file.Path.of(s).toPlainFile)
 
     private def findPackage(fullName: String): Option[LogicalPackage] =
+        """ Return the package for the given fullName, if any"""
         if fullName == "": Option(rootPackage)
         else:
             fullName.split(".").foldLeft(Option(rootPackage))((pkg, name) => pkg.flatMap(_.getPackage(name)))
-    """Return the package for the given fullName, if any"""
 
     override def toString: String = rootPackage.prettyPrint()

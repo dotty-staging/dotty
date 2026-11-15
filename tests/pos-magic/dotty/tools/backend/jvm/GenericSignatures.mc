@@ -20,18 +20,20 @@ import scala.annotation.tailrec
 import scala.collection.mutable.ListBuffer
 
 object GenericSignatures:
-    """Helper object to generate generic java signatures, as defined in
-the Java Virtual Machine Specification, §4.3.4"""
+    """ Helper object to generate generic java signatures, as defined in
+        the Java Virtual Machine Specification, §4.3.4
+    """
     def javaSig(sym0: Symbol, info: Type, onClassRef: ClassSymbol => Unit)(using Context): StringBuilder | Null =
+        """ Generate the signature for `sym0`, with type `info`, as defined in
+            the Java Virtual Machine Specification, §4.3.4
+
+            @param sym0 The symbol for which to define the signature
+            @param info The type of the symbol
+            @param onClassRef Invoked for every class whose name is written into the signature
+            @return The signature if it could be generated, `null` otherwise.
+        """
         ctx.handleRecursive("generating the generic signature of", sym0, sym0):
             atPhase(erasurePhase)(if mayNeedSignature(sym0, info): javaSig0(sym0, info, onClassRef) else: None)
-    """Generate the signature for `sym0`, with type `info`, as defined in
-the Java Virtual Machine Specification, §4.3.4
-
-@param sym0 The symbol for which to define the signature
-@param info The type of the symbol
-@param onClassRef Invoked for every class whose name is written into the signature
-@return The signature if it could be generated, `null` otherwise."""
 
     private def mayNeedSignature(sym0: Symbol, info: Type)(using Context) =
         def mayNeedSignature(t: Type): Boolean =
@@ -87,16 +89,17 @@ the Java Virtual Machine Specification, §4.3.4
         inline def boxedSig(tp: Type): Unit = jsig(tp.widenDealias, vcBoxing = ValueClassBoxing.Box)
 
         def boundsSig(bounds: List[Type]): Unit =
-            """The signature of the upper-bound of a type parameter.
+            """ The signature of the upper-bound of a type parameter.
 
-@note precondition: none of the bounds are themselves type parameters.
-     TODO: Remove this restriction so we can support things like:
+                @note precondition: none of the bounds are themselves type parameters.
+                     TODO: Remove this restriction so we can support things like:
 
-         class Foo[A]:
-            def foo[S <: A & Object](...): ...
+                         class Foo[A]:
+                            def foo[S <: A & Object](...): ...
 
-      Which should emit a signature `S <: A`. See the handling
-      of `AndType` in `jsig` which already supports `def foo(x: A & Object)`."""
+                      Which should emit a signature `S <: A`. See the handling
+                      of `AndType` in `jsig` which already supports `def foo(x: A & Object)`.
+            """
             val (repr :: _, others) = (splitIntersection(bounds): @unchecked)
             builder.append(":")
             # In Java, intersections always erase to their first member, so put
@@ -112,9 +115,10 @@ the Java Virtual Machine Specification, §4.3.4
                 boxedSig(tp)
 
         def flattenedIntersection(tp: AndType)(using Context): Iterable[Type] =
-            """The parents of this intersection where type parameters
-that cannot appear in the signature have been replaced
-by their upper-bound."""
+            """ The parents of this intersection where type parameters
+                that cannot appear in the signature have been replaced
+                by their upper-bound.
+            """
             val parents = ListBuffer[Type]()
 
             def collect(parent: Type, parents: ListBuffer[Type]): Unit =
@@ -132,9 +136,10 @@ by their upper-bound."""
         end flattenedIntersection
 
         def splitIntersection(parents: Iterable[Type])(using Context): (Iterable[Type], Iterable[Type]) =
-            """Split the `parents` of an intersection into two subsets:
-those whose individual erasure matches the overall erasure
-of the intersection and the others."""
+            """ Split the `parents` of an intersection into two subsets:
+                those whose individual erasure matches the overall erasure
+                of the intersection and the others.
+            """
             val erasedParents = parents.map(erasure)
             val erasedTp = erasedGlb(erasedParents)
             parents.zip(erasedParents).partitionMap: (parent, erasedParent) =>
@@ -175,7 +180,7 @@ of the intersection and the others."""
                     if (not (defn.AnyType <:< bounds.hi)):
                         builder.append("+")
                         boxedSig(bounds.hi)
-                    elif (not (bounds.lo <:< defn.NothingType)):
+                    else if (not (bounds.lo <:< defn.NothingType)):
                         builder.append("-")
                         boxedSig(bounds.lo)
                     else: builder.append("*")
@@ -272,7 +277,7 @@ of the intersection and the others."""
             case RefOrAppliedType(sym, pre, args):
                 if (sym == defn.PairClass and tupleArity(tp) > Definitions.MaxTupleArity):
                     jsig(defn.TupleXXLClass.typeRef)
-                elif isTypeParameterInSig(sym, sym0):
+                else if isTypeParameterInSig(sym, sym0):
                     assert(not sym.isAliasType or sym.info.isLambdaSub, s"Unexpected alias type: {sym}")
                     typeParamSig(sym.targetName.lastPart)
                 else:
@@ -280,13 +285,13 @@ of the intersection and the others."""
                     case Some(special): jsig(special.typeRef)
                     case `None`:  # field generic signatures can only be reference types (JVMS §4.7.9.1)
                         if (sym == defn.UnitClass or sym == defn.BoxedUnitModule): jsig(defn.BoxedUnitClass.typeRef)
-                        elif (sym == defn.NothingClass): builder.append("Lscala/runtime/Nothing$;")
-                        elif (sym == defn.NullClass): builder.append("Lscala/runtime/Null$;")
-                        elif (sym.isPrimitiveValueClass):
+                        else if (sym == defn.NothingClass): builder.append("Lscala/runtime/Nothing$;")
+                        else if (sym == defn.NullClass): builder.append("Lscala/runtime/Null$;")
+                        else if (sym.isPrimitiveValueClass):
                             if (vcBoxing == ValueClassBoxing.Box): jsig(defn.boxedClass(sym).typeRef)
-                            elif (builder.length == 0 and sym0.isField): ()
+                            else if (builder.length == 0 and sym0.isField): ()
                             else: builder.append(defn.typeTag(sym.info))
-                        elif defn.isSyntheticFunctionClass(sym):
+                        else if defn.isSyntheticFunctionClass(sym):
                             match defn.functionTypeErasure(sym).classSymbol:
                             case (classSym: ClassSymbol):
                                 classSig(classSym, pre, if classSym.typeParams.isEmpty: Nil else: args)
@@ -306,7 +311,7 @@ of the intersection and the others."""
                                 val compatibleUnderlying =
                                     if seenUnderlying.isPrimitiveValueType and not underlying.isPrimitiveValueType:
                                         defn.boxedType(seenUnderlying)
-                                    elif underlying.derivesFrom(defn.ArrayClass): erasure(underlying)
+                                    else if underlying.derivesFrom(defn.ArrayClass): erasure(underlying)
                                     else: seenUnderlying
 
                                 jsig(compatibleUnderlying, toplevel = toplevel)
@@ -391,7 +396,7 @@ of the intersection and the others."""
                 val required = not leaves.exists(t => t.typeSymbol.isSubClass(candidateSym))
                 if (required):
                     leaves :=
-                        leaves `filter` locally:
+                        leaves `filter` local:
                             t =>
                                 val ts = t.typeSymbol
                                 not (ts.`is`(Trait) or ts.`is`(PureInterface)) or not candidateSym.isSubClass(ts)
@@ -489,7 +494,7 @@ of the intersection and the others."""
     end collectMethodParams
 
     private def collectUsedTypeParams(types: Iterable[Type], resType: Type, initialSymbol: Symbol)(using Context): (Set[Name], Set[Symbol]) =
-        """Collect type parameters that are actually used in the given types."""
+        """ Collect type parameters that are actually used in the given types."""
         def isTypeParameterInMethSig(sym: Symbol, initialSymbol: Symbol)(using Context) =
             not sym.maybeOwner.isTypeParam and #[ check if it's not higher order type param ]# sym.isTypeParam and sym.owner == initialSymbol
 

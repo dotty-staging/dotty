@@ -9,11 +9,12 @@ from printing.Formatting import *
 from scala.compiletime import *
 
 object trace extends TraceSyntax:
-    """Exposes the {{{ trace("question") { op } }}} syntax.
+    """ Exposes the {{{ trace("question") { op } }}} syntax.
 
-Traced operations will print indented messages if enabled.
-Tracing depends on [[dotty.tools.dotc.config.Config.tracingEnabled]] and [[dotty.tools.dotc.config.ScalaSettings.Ylog]].
-Tracing can be forced by replacing [[trace]] with [[trace.force]] or [[trace.log]] (see below)."""
+       Traced operations will print indented messages if enabled.
+       Tracing depends on [[dotty.tools.dotc.config.Config.tracingEnabled]] and [[dotty.tools.dotc.config.ScalaSettings.Ylog]].
+       Tracing can be forced by replacing [[trace]] with [[trace.force]] or [[trace.log]] (see below).
+    """
     inline def isEnabled = Config.tracingEnabled
     #[protected]# val isForced = False
 
@@ -39,9 +40,10 @@ Tracing can be forced by replacing [[trace]] with [[trace.force]] or [[trace.log
 end trace
 
 trait TraceSyntax:
-    """This module is carefully optimized to give zero overhead if Config.tracingEnabled
-is false. The `trace` operation is called in various hotspots, so every tiny bit
-of overhead is unacceptable: boxing, closures, additional method calls are all out."""
+    """ This module is carefully optimized to give zero overhead if Config.tracingEnabled
+        is false. The `trace` operation is called in various hotspots, so every tiny bit
+        of overhead is unacceptable: boxing, closures, additional method calls are all out.
+    """
     inline def isEnabled: Boolean
     #[protected]# val isForced: Boolean
 
@@ -56,7 +58,7 @@ of overhead is unacceptable: boxing, closures, additional method calls are all o
         inline if isEnabled: doTrace[T](question, printer, showOp)(op) else: op
 
     inline def apply[T](inline question: String, inline printer: Printers.Printer, inline show: Boolean)(inline op: T)(using Context): T =
-        apply(question, printer, locally:
+        apply(question, printer, local:
             val showOp: T => String =
                 inline if show == True:
                     val showT = summonInline[Show[T]]

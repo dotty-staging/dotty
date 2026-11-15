@@ -4,8 +4,9 @@ import scala.annotation.constructorOnly
 
 class OptimizerSettings(using @constructorOnly ctx: Context):
     """Encapsulates settings so that the optimizer can use them without directly depending on a Context,
-since the context outside of settings is single-threaded,
-and it would become tempting to use it for something else."""
+       since the context outside of settings is single-threaded,
+       and it would become tempting to use it for something else.
+    """
     val optUnreachableCode: Boolean = ctx.settings.optUnreachableCode
     val optNullnessTracking: Boolean = ctx.settings.optNullnessTracking
     val optBoxUnbox: Boolean = ctx.settings.optBoxUnbox

@@ -2,10 +2,11 @@
 # package backend
 # package jvm
 enum TestOp:
-    """Test operation."""
+    """ Test operation."""
     case EQ, NE, LT, LE, GT, GE
 
     def negate(): TestOp =
+        """ Returns the negation of this operation."""
         match self:
         case EQ: NE
         case NE: EQ
@@ -13,7 +14,6 @@ enum TestOp:
         case GE: LT
         case LE: GT
         case GT: LE
-    """Returns the negation of this operation."""
 
     def opcodeIF(): Int =
         match self:

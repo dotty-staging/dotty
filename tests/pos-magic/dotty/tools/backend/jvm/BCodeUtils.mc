@@ -40,18 +40,18 @@ object BCodeUtils:
     private val MAX_BYTES_PER_CHAR = 3
 
     def checkConstantStringLength(name: String, other: String = ""): Boolean =
-        """Checks that the given name, or the concatenation of the given two names and descriptor if present, do not exceed the JVM's UTF-8 text size limits."""
+        """ Checks that the given name, or the concatenation of the given two names and descriptor if present, do not exceed the JVM's UTF-8 text size limits."""
         var byteCount := 0
 
         def check(str: String): Boolean =
             var i := 0
             while i < str.length:
                 val c = str.charAt(i)
-                byteCount += locally:
+                byteCount += local:
                     if c == 0x00: 2
-                    elif c <= 0x7F: 1
-                    elif c <= 0x7FF: 2
-                    elif Character.isHighSurrogate(c) or Character.isLowSurrogate(c): 2
+                    else if c <= 0x7F: 1
+                    else if c <= 0x7FF: 2
+                    else if Character.isHighSurrogate(c) or Character.isLowSurrogate(c): 2
                     else: 3
                 if byteCount > MAX_BYTES_PER_UTF8_CONSTANT: return False
                 i += 1
@@ -81,7 +81,7 @@ object BCodeUtils:
     object VarInstruction:
         def unapply(instruction: AbstractInsnNode): Option[(AbstractInsnNode, Int)] =
             if (isLoadStoreOrRet(instruction)): Some((instruction, instruction.asInstanceOf[VarInsnNode].`var`))
-            elif (instruction.getOpcode == IINC):
+            else if (instruction.getOpcode == IINC):
                 Some((instruction, instruction.asInstanceOf[IincInsnNode].`var`))
             else: `None`
 
@@ -153,11 +153,12 @@ object BCodeUtils:
     def isReference(t: Type): Boolean = t.getSort == Type.OBJECT or t.getSort == Type.ARRAY
 
     @tailrec def previousExecutableInstruction(insn: AbstractInsnNode, stopBefore: AbstractInsnNode => Boolean = Set()): Option[AbstractInsnNode] =
-        """Find the nearest preceding node to `insn` which is executable (i.e., not a label / line number)
-and which is not selected by `stopBefore`."""
+        """ Find the nearest preceding node to `insn` which is executable (i.e., not a label / line number)
+           and which is not selected by `stopBefore`.
+        """
         val prev = insn.getPrevious
         if (prev == None or stopBefore(insn)): `None`
-        elif (isExecutable(prev)): Some(prev)
+        else if (isExecutable(prev)): Some(prev)
         else: previousExecutableInstruction(prev, stopBefore)
 
     @tailrec def previousLineNumber(insn: AbstractInsnNode): Option[Int] =
@@ -202,7 +203,7 @@ and which is not selected by `stopBefore`."""
         val op = jump.getOpcode
         if ((op >= IFEQ and op <= IFLE) or op == IFNULL or op == IFNONNULL):
             instructions.insert(jump, getPop(1))
-        elif ((op >= IF_ICMPEQ and op <= IF_ICMPLE) or op == IF_ACMPEQ or op == IF_ACMPNE):
+        else if ((op >= IF_ICMPEQ and op <= IF_ICMPLE) or op == IF_ACMPEQ or op == IF_ACMPNE):
             instructions.insert(jump, getPop(1))
             instructions.insert(jump, getPop(1))
         else:
@@ -322,7 +323,8 @@ and which is not selected by `stopBefore`."""
 
     def cloneLocalVariableNodes(methodNode: MethodNode, labelMap: Map[LabelNode, LabelNode], calleeMethodName: String, localIndexMap: Int => Int): List[LocalVariableNode] =
         """Clone the local variable descriptors of `methodNode` and map their `start` and `end` labels
-according to the `labelMap`."""
+           according to the `labelMap`.
+        """
         val res = mutable.ListBuffer.empty[LocalVariableNode]
         for localVariable in methodNode.localVariables.iterator.asScala:
             val newIdx = localIndexMap(localVariable.index)
@@ -356,6 +358,9 @@ according to the `labelMap`."""
         res.toList
 
     def cloneTryCatchBlockNodes(methodNode: MethodNode, labelMap: Map[LabelNode, LabelNode]): List[TryCatchBlockNode] =
+        """Clone the local try/catch blocks of `methodNode` and map their `start` and `end` and `handler`
+           labels according to the `labelMap`.
+        """
         methodNode.tryCatchBlocks.iterator.asScala.map(tryCatch =>
             new TryCatchBlockNode(
                 labelMap(tryCatch.start),
@@ -364,8 +369,6 @@ according to the `labelMap`."""
                 tryCatch.`type`,
             )
         ).toList
-    """Clone the local try/catch blocks of `methodNode` and map their `start` and `end` and `handler`
-labels according to the `labelMap`."""
 
     #[implicit]# class AnalyzerExtensions[V <: Value](val analyzer: Analyzer[V]) extends AnyVal:
         def frameAt(instruction: AbstractInsnNode, methodNode: MethodNode): Frame[V] =
@@ -388,21 +391,22 @@ labels according to the `labelMap`."""
 
     def javaFlags(sym: Symbol)(using Context): Int =
         """Return the Java modifiers for the given symbol.
-Java modifiers for classes:
- - public, abstract, final, strictfp (not used)
-for interfaces:
- - the same as for classes, without 'final'
-for fields:
- - public, private (*)
- - static, final
-for methods:
- - the same as for fields, plus:
- - abstract, synchronized (not used), strictfp (not used), native (not used)
-for all:
- - deprecated
+           Java modifiers for classes:
+            - public, abstract, final, strictfp (not used)
+           for interfaces:
+            - the same as for classes, without 'final'
+           for fields:
+            - public, private (*)
+            - static, final
+           for methods:
+            - the same as for fields, plus:
+            - abstract, synchronized (not used), strictfp (not used), native (not used)
+           for all:
+            - deprecated
 
- (*) protected cannot be used, since inner classes 'see' protected members,
-     and they would fail verification after lifted."""
+            (*) protected cannot be used, since inner classes 'see' protected members,
+                and they would fail verification after lifted.
+        """
         # Classes are always emitted as public. This matches the behavior of Scala 2
         # and is necessary for object deserialization to work properly, otherwise
         # ModuleSerializationProxy may fail with an accessiblity error (see
@@ -432,9 +436,10 @@ for all:
 
     def isAnonymousOrLocalClass(classSym: Symbol)(using ctx: Context): Boolean =
         """True if `classSym` is an anonymous class or a local class. I.e., false if `classSym` is a
-member class. This method is used to decide if we should emit an EnclosingMethod attribute.
-It is also used to decide whether the "owner" field in the InnerClass attribute should be
-null."""
+           member class. This method is used to decide if we should emit an EnclosingMethod attribute.
+           It is also used to decide whether the "owner" field in the InnerClass attribute should be
+           null.
+        """
         assert(classSym.isClass, s"not a class: {classSym}")
         # Here used to be an `assert(!classSym.isDelambdafyFunction)`: delambdafy lambda classes are
         # always top-level. However, SI-8900 shows an example where the weak name-based implementation
@@ -446,37 +451,39 @@ null."""
     private def enclosingMethodForEnclosingMethodAttribute(classSym: Symbol)(using ctx: Context): Option[Symbol] =
         """Returns the enclosing method for non-member classes. In the following example
 
-class A {
-  def f = {
-    class B {
-      class C
-    }
-  }
-}
+           class A {
+             def f = {
+               class B {
+                 class C
+               }
+             }
+           }
 
-the method returns Some(f) for B, but None for C, because C is a member class. For non-member
-classes that are not enclosed by a method, it returns None:
+           the method returns Some(f) for B, but None for C, because C is a member class. For non-member
+           classes that are not enclosed by a method, it returns None:
 
-class A {
-  { class B }
-}
+           class A {
+             { class B }
+           }
 
-In this case, for B, we return None.
+           In this case, for B, we return None.
 
-The EnclosingMethod attribute needs to be added to non-member classes (see doc in BTypes).
-This is a source-level property, so we need to use the originalOwner chain to reconstruct it."""
+           The EnclosingMethod attribute needs to be added to non-member classes (see doc in BTypes).
+           This is a source-level property, so we need to use the originalOwner chain to reconstruct it.
+        """
         assert(classSym.isClass, classSym)
 
         @tailrec def enclosingMethod(sym: Symbol): Option[Symbol] =
             if (sym.isClass or sym == NoSymbol): `None`
-            elif (sym.`is`(Method, butNot = Synthetic)): Some(sym)
+            else if (sym.`is`(Method, butNot = Synthetic)): Some(sym)
             else: enclosingMethod(sym.originalOwner)
 
         enclosingMethod(classSym.originalOwner)
 
     private def enclosingClassForEnclosingMethodAttribute(classSym: Symbol)(using ctx: Context): Symbol =
         """The enclosing class for emitting the EnclosingMethod attribute. Since this is a source-level
-property, this method looks at the originalOwner chain. See doc in BTypes."""
+           property, this method looks at the originalOwner chain. See doc in BTypes.
+        """
         assert(classSym.isClass, classSym)
 
         @tailrec def enclosingClass(sym: Symbol): Symbol =
@@ -487,6 +494,13 @@ property, this method looks at the originalOwner chain. See doc in BTypes."""
     case class EnclosingMethodEntry(owner: String, name: String | Null, methodDescriptor: String | Null)
 
     def enclosingMethodAttribute(classSym: Symbol, classDesc: Symbol => String, methodDesc: Symbol => String)(using ctx: Context): Option[EnclosingMethodEntry] =
+        """Data for emitting an EnclosingMethod attribute. None if `classSym` is a member class (not
+           an anonymous or local class). See doc in BTypes.
+
+           The class is parametrized by two functions to obtain a bytecode class descriptor for a class
+           symbol, and to obtain a method signature descriptor from a method symbol. These function depend
+           on the implementation of GenASM / GenBCode, so they need to be passed in.
+        """
         if (isAnonymousOrLocalClass(classSym)):
             val methodOpt = enclosingMethodForEnclosingMethodAttribute(classSym)
             report.debuglog:
@@ -498,12 +512,6 @@ property, this method looks at the originalOwner chain. See doc in BTypes."""
                     methodOpt.map(methodDesc).orNull,
                 )
         else: `None`
-    """Data for emitting an EnclosingMethod attribute. None if `classSym` is a member class (not
-an anonymous or local class). See doc in BTypes.
-
-The class is parametrized by two functions to obtain a bytecode class descriptor for a class
-symbol, and to obtain a method signature descriptor from a method symbol. These function depend
-on the implementation of GenASM / GenBCode, so they need to be passed in."""
 
     def createJAttribute(name: String, b: Array[Byte], offset: Int, len: Int): asm.Attribute =
         new asm.Attribute(name):

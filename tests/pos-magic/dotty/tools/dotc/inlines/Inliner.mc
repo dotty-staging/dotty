@@ -31,15 +31,16 @@ from staging.StagingLevel import level, spliceContext
 import scala.annotation.constructorOnly
 
 object Inliner:
-    """General support for inlining"""
+    """ General support for inlining"""
     from tpd import *
     private[inlines] type DefBuffer = mutable.ListBuffer[ValOrDefDef]
 
     object isElideableExpr:
-        """Very similar to TreeInfo.isPureExpr, but with the following inliner-only exceptions:
-- synthetic case class apply methods, when the case class constructor is empty, are
-  elideable but not pure. Elsewhere, accessing the apply method might cause the initialization
-  of a containing object so they are merely idempotent."""
+        """ Very similar to TreeInfo.isPureExpr, but with the following inliner-only exceptions:
+            - synthetic case class apply methods, when the case class constructor is empty, are
+              elideable but not pure. Elsewhere, accessing the apply method might cause the initialization
+              of a containing object so they are merely idempotent.
+        """
         def isStatElideable(tree: Tree)(using Context): Boolean =
             match unsplice(tree):
             case EmptyTree | TypeDef(_, _) | Import(_, _) | DefDef(_, _, _, _): True
@@ -65,8 +66,8 @@ object Inliner:
                         case _: False
 
                 if isPureApply(tree, fn): apply(fn) and args.forall(apply)
-                elif (isCaseClassApply): args.forall(apply)
-                elif (fn.symbol.`is`(Erased)): True
+                else if (isCaseClassApply): args.forall(apply)
+                else if (fn.symbol.`is`(Erased)): True
                 else: False
             case Typed(expr, _): apply(expr)
             case Block(stats, expr): apply(expr) and stats.forall(isStatElideable)
@@ -76,12 +77,13 @@ object Inliner:
     end isElideableExpr
 
     private class InlineCopier() extends TypedTreeCopier:
-        """InlineCopier is a more fault-tolerant copier that does not cause errors in two situations:
-- Function types in applications are undefined. This is necessary since we copy at
-  the same time as establishing the proper context in which the copied tree should
-  be evaluated. This matters for opaque types, see neg/i14653.scala.
-- The application is spurious (in the sense of isSpuriousApply). We leave
-  the application around to be eliminated later by the inline typer."""
+        """ InlineCopier is a more fault-tolerant copier that does not cause errors in two situations:
+             - Function types in applications are undefined. This is necessary since we copy at
+               the same time as establishing the proper context in which the copied tree should
+               be evaluated. This matters for opaque types, see neg/i14653.scala.
+             - The application is spurious (in the sense of isSpuriousApply). We leave
+               the application around to be eliminated later by the inline typer.
+        """
         override def Apply(tree: Tree)(fun: Tree, args: List[Tree])(using Context): Apply =
             if fun.tpe.widen.exists and not isSpuriousApply(fun, args): super.Apply(tree)(fun, args)
             else: untpd.cpy.Apply(tree)(fun, args).withTypeUnchecked(tree.tpe)
@@ -151,6 +153,10 @@ object Inliner:
     end OpaqueProxy
 
     def inlinedConstToLiteral(rootTree: Tree)(using Context): Tree =
+        """ A more powerful version of `constToLiteral` that also can "see through"
+            `Block`, `Inlined` and `Typed` trees that are elidable (see
+            `isElideableExpr`).
+        """
         trace(i"inlinedConstToLiteral({rootTree})", inlining):
             def rec(tree: Tree): Tree =
                 inline def recChild(subTree: Tree): Tree =
@@ -164,19 +170,17 @@ object Inliner:
                 case _: constToLiteral(tree)
 
             if isElideableExpr(rootTree): rec(rootTree) else: constToLiteral(rootTree)
-    """A more powerful version of `constToLiteral` that also can "see through"
-`Block`, `Inlined` and `Typed` trees that are elidable (see
-`isElideableExpr`)."""
 
     private[inlines] def newSym(name: Name, flags: FlagSet, info: Type, span: Span)(using Context): Symbol =
         newSymbol(ctx.owner, name, flags, info, coord = span)
 end Inliner
 
 class Inliner(val call: tpd.Tree)(using Context):
-    """Produces an inlined version of `call` via its `inlined` method.
+    """ Produces an inlined version of `call` via its `inlined` method.
 
-@param  call         the original call to an inlineable method
-@param  rhsToInline  the body of the inlineable method that replaces the call."""
+        @param  call         the original call to an inlineable method
+        @param  rhsToInline  the body of the inlineable method that replaces the call.
+    """
     from tpd import *
     from Inliner import *
     private val methPart = funPart(call)
@@ -188,24 +192,25 @@ class Inliner(val call: tpd.Tree)(using Context):
         qualifier(methPart).orElse(This(inlinedMethod.enclosingClass.asClass))
 
     private val callValueSkolemss: List[List[Option[SkolemType]]] =
-        """Skolems created from typing this call tree.
+        """ Skolems created from typing this call tree.
 
-```
-trait Ctx[F[_]]
-trait Mon[F[_]]:
-  type Context <: Ctx[F]
-inline def async[F[_]](using am: Mon[F]): Wrap[F, am.Context] = ???
-```
+            ```
+            trait Ctx[F[_]]
+            trait Mon[F[_]]:
+              type Context <: Ctx[F]
+            inline def async[F[_]](using am: Mon[F]): Wrap[F, am.Context] = ???
+            ```
 
-When TypeAssigner types `async(...)`, it skolemizes unstable `am` in the
-dependent result type, and the call tree is typed as `Wrap[F, ?1.Context]`.
-Then the inliner expands the method body and replace `am` by a proxy `am$proxy`.
+            When TypeAssigner types `async(...)`, it skolemizes unstable `am` in the
+            dependent result type, and the call tree is typed as `Wrap[F, ?1.Context]`.
+            Then the inliner expands the method body and replace `am` by a proxy `am$proxy`.
 
-Later, when the Inlined node's type avoids that proxy,
-`TypeAssigner.InlineProxySkolem` on the binding recovers `?1` so the result
-matches the call type `Wrap[F, ?1.Context]`
-(instead of `Wrap[F, am$proxy.Context]` avoids to `Wrap[F, ?]`)
-See #26153, #26031, and #26810."""
+            Later, when the Inlined node's type avoids that proxy,
+            `TypeAssigner.InlineProxySkolem` on the binding recovers `?1` so the result
+            matches the call type `Wrap[F, ?1.Context]`
+            (instead of `Wrap[F, am$proxy.Context]` avoids to `Wrap[F, ?]`)
+            See #26153, #26031, and #26810.
+        """
         def loop(tree: Tree, skolemss: List[List[Option[SkolemType]]]): List[List[Option[SkolemType]]] =
             match tree:
             case Apply(fn, args) as app:
@@ -221,53 +226,58 @@ See #26153, #26031, and #26810."""
     for arg in callTypeArgs: isFullyDefined(arg.tpe, ForceDegree.flipBottom)
 
     private val paramBinding = mutable.Map.empty[Name, Type]
-    """A map from parameter names of the inlineable method to references of the actual arguments.
-For a type argument this is the full argument type.
-For a value argument, it is a reference to either the argument value
-(if the argument is a pure expression of singleton type), or to `val` or `def` acting
-as a proxy (if the argument is something else)."""
+    """ A map from parameter names of the inlineable method to references of the actual arguments.
+        For a type argument this is the full argument type.
+        For a value argument, it is a reference to either the argument value
+        (if the argument is a pure expression of singleton type), or to `val` or `def` acting
+        as a proxy (if the argument is something else).
+    """
 
     private val paramSpan = mutable.Map.empty[Name, Span]
-    """A map from parameter names of the inlineable method to spans of the actual arguments"""
+    """ A map from parameter names of the inlineable method to spans of the actual arguments"""
 
     private[inlines] val paramProxy = mutable.Map.empty[Type, Type]
-    """A map from references to (type and value) parameters of the inlineable method
-to their corresponding argument or proxy references, as given by `paramBinding`."""
+    """ A map from references to (type and value) parameters of the inlineable method
+        to their corresponding argument or proxy references, as given by `paramBinding`.
+    """
 
     private val externalParamProxySkolem = mutable.Map.empty[Symbol, SkolemType]
-    """A map from proxy symbols to a skolem their argument already *was*, from
-outside this call (see `callValueSkolemss` for the complementary case)."""
+    """ A map from proxy symbols to a skolem their argument already *was*, from
+        outside this call (see `callValueSkolemss` for the complementary case).
+    """
 
     private val thisProxy = mutable.Map.empty[ClassSymbol, TermRef]
-    """A map from the classes of (direct and outer) this references in `rhsToInline`
-to references of their proxies.
-Note that we can't index by the ThisType itself since there are several
-possible forms to express what is logically the same ThisType. E.g.
+    """ A map from the classes of (direct and outer) this references in `rhsToInline`
+        to references of their proxies.
+        Note that we can't index by the ThisType itself since there are several
+        possible forms to express what is logically the same ThisType. E.g.
 
-   ThisType(TypeRef(ThisType(p), cls))
+           ThisType(TypeRef(ThisType(p), cls))
 
-vs
+        vs
 
-   ThisType(TypeRef(TermRef(ThisType(<root>), p), cls))
+           ThisType(TypeRef(TermRef(ThisType(<root>), p), cls))
 
-These are different (wrt ==) types but represent logically the same key"""
+        These are different (wrt ==) types but represent logically the same key
+    """
 
     private val bindingsBuf = new mutable.ListBuffer[ValOrDefDef]
-    """A buffer for bindings that define proxies for actual arguments"""
+    """ A buffer for bindings that define proxies for actual arguments"""
 
     private[inlines] def newSym(name: Name, flags: FlagSet, info: Type)(using Context): Symbol =
         Inliner.newSym(name, flags, info, call.span)
 
     private[inlines] def paramBindingDef(name: Name, formal: Type, arg0: Tree, buf: DefBuffer, skolem: Option[SkolemType] = `None`)(using Context): ValOrDefDef =
-        """A binding for the parameter of an inline method. This is a `val` def for
-by-value parameters and a `def` def for by-name parameters. `val` defs inherit
-inline annotations from their parameters. The generated `def` is appended
-to `buf`.
-@param name        the name of the parameter
-@param formal      the type of the parameter
-@param arg0        the argument corresponding to the parameter
-@param buf         the buffer to which the definition should be appended
-@param skolem      optional skolem from the call's dependent result type."""
+        """ A binding for the parameter of an inline method. This is a `val` def for
+            by-value parameters and a `def` def for by-name parameters. `val` defs inherit
+            inline annotations from their parameters. The generated `def` is appended
+            to `buf`.
+            @param name        the name of the parameter
+            @param formal      the type of the parameter
+            @param arg0        the argument corresponding to the parameter
+            @param buf         the buffer to which the definition should be appended
+            @param skolem      optional skolem from the call's dependent result type.
+        """
         val isByName = formal.dealias.isInstanceOf[ExprType]
 
         val arg =
@@ -288,7 +298,7 @@ to `buf`.
 
         val bindingType =
             if argIsBottom: formal
-            elif isByName: ExprType(argtpe.widen)
+            else if isByName: ExprType(argtpe.widen)
             else: argtpe.widen
 
         var bindingFlags: FlagSet := InlineProxy
@@ -298,7 +308,7 @@ to `buf`.
         val boundSym = newSym(InlineBinderName.fresh(name.asTermName), bindingFlags, bindingType).asTerm
 
         val binding =
-            locally:
+            local:
                 var newArg := arg.changeOwner(ctx.owner, boundSym)
                 if bindingFlags.`is`(Inline) and argIsBottom: newArg := Typed(newArg, TypeTree(formal.widenExpr))  # type ascribe RHS to avoid type errors in expansion. See i8612.scala
                 if isByName: DefDef(boundSym, newArg) else: ValDef(boundSym, newArg)
@@ -316,16 +326,21 @@ to `buf`.
         binding
 
     private def isReconstructible(tp: Type): Boolean =
+        """ Can `singleton` reconstruct a tree from this type alone?
+            A TermRef such as `C#field` does not retain its receiver, even if the
+            original argument is an idempotent path or the field has a singleton type.
+        """
         match tp.dealias:
         case (tp: TermRef): prefixIsElidable(tp) or isReconstructible(tp.prefix)
         case (_: ThisType) | (_: ConstantType): True
         case SuperType(qual, _): isReconstructible(qual)
         case _: False
-    """Can `singleton` reconstruct a tree from this type alone?
-A TermRef such as `C#field` does not retain its receiver, even if the
-original argument is an idempotent path or the field has a singleton type."""
 
     private def computeParamBindings(tp: Type, targs: List[Tree], argss: List[List[Tree]], formalss: List[List[Type]], skolemss: List[List[Option[SkolemType]]], buf: DefBuffer): Boolean =
+        """ Populate `paramBinding` and `buf` by matching parameters with
+            corresponding arguments. `bindingbuf` will be further extended later by
+            proxies to this-references. Issue an error if some arguments are missing.
+        """
         match tp:
         case (tp: PolyType):
             tp.paramNames.lazyZip(targs).foreach: (name, arg) =>
@@ -357,12 +372,9 @@ original argument is an idempotent path or the field has a singleton type."""
             assert(argss.isEmpty)
             assert(skolemss.isEmpty)
             True
-    """Populate `paramBinding` and `buf` by matching parameters with
-corresponding arguments. `bindingbuf` will be further extended later by
-proxies to this-references. Issue an error if some arguments are missing."""
 
     private def classNestingLevel(cls: Symbol) = cls.ownersIterator.count(_.isClass)
-    """The number of enclosing classes of this class, plus one"""
+    """ The number of enclosing classes of this class, plus one"""
 
     # Compute val-definitions for all this-proxies and append them to `bindingsBuf`
     #[protected]# def computeThisBindings() =
@@ -389,7 +401,7 @@ proxies to this-references. Issue an error if some arguments are missing."""
                 case info:
                     val rhsClsSym = info.widenDealias.classSymbol
                     if rhsClsSym.`is`(Module) and rhsClsSym.isStatic: ref(rhsClsSym.sourceModule)
-                    elif lastSelf.exists: outerSelect(ref(lastSelf), lastCls, lastLevel - level, selfSym.info)
+                    else if lastSelf.exists: outerSelect(ref(lastSelf), lastCls, lastLevel - level, selfSym.info)
                     else:
                         val pre =
                             match inlineCallPrefix:
@@ -413,25 +425,27 @@ proxies to this-references. Issue an error if some arguments are missing."""
             lastCls := cls
 
     private val opaqueProxies = new mutable.ListBuffer[(TermRef, TermRef)]
-    """A list of pairs between TermRefs appearing in thisProxy bindings that
-refer to objects with opaque type aliases and local proxy symbols
-that contain refined versions of these TermRefs where the aliases
-are exposed."""
+    """ A list of pairs between TermRefs appearing in thisProxy bindings that
+        refer to objects with opaque type aliases and local proxy symbols
+        that contain refined versions of these TermRefs where the aliases
+        are exposed.
+    """
 
     #[protected]# def hasOpaqueProxies = opaqueProxies.nonEmpty
 
     private def mapRef(ref: TermRef): Option[TermRef] =
+        """ Map first halves of opaqueProxies pairs to second halves, using =:= as equality"""
         opaqueProxies.collectFirst:
             case (`from`, to) if `from`.symbol == ref.symbol and `from` =:= ref: to
-    """Map first halves of opaqueProxies pairs to second halves, using =:= as equality"""
 
     private def mapRefBack(ref: TermRef): Option[TermRef] =
         opaqueProxies.collectFirst:
             case (`from`, to) if to.symbol == ref.symbol and to =:= ref: `from`
 
     private def addOpaqueProxies(tp: Type, span: Span, forThisProxy: Boolean)(using Context): Unit =
-        """If `tp` contains TermRefs that refer to objects with opaque
-type aliases, add proxy definitions to `opaqueProxies` that expose these aliases."""
+        """ If `tp` contains TermRefs that refer to objects with opaque
+            type aliases, add proxy definitions to `opaqueProxies` that expose these aliases.
+        """
         val foreachTpPart =
             (p: Type => Unit) =>
                 if forThisProxy:
@@ -461,52 +475,59 @@ type aliases, add proxy definitions to `opaqueProxies` that expose these aliases
             case _: ()
 
     private val mapOpaques =
-        TreeTypeMap:
-            typeMap = {{new TypeMap:
-            override def stopAt = StopAt.Package
-            def apply(t: Type) = mapOver {
-            t match
-            case ref: TermRef => mapRef(ref).getOrElse(ref)
-            case _ => t
-            }}}
-    """Map all TermRefs that match left element in `opaqueProxies` to the
-corresponding right element."""
+        """ Map all TermRefs that match left element in `opaqueProxies` to the
+            corresponding right element.
+        """
+        TreeTypeMap(typeMap =
+            new TypeMap:
+                override def stopAt = StopAt.Package
+
+                def apply(t: Type) =
+                    mapOver:
+                        match t:
+                        case (ref: TermRef): mapRef(ref).getOrElse(ref)
+                        case _: t
+        )
 
     #[protected]# val mapBackToOpaques =
-        TreeTypeMap:
-            typeMap = {{new TypeMap:
-            override def stopAt = StopAt.Package
-            def apply(t: Type) = mapOver {
-            t match
-            case ref: TermRef => mapRefBack(ref).getOrElse(ref)
-            case _ => t
-            }}}
-    """Map back all TermRefs that match the right element in `opaqueProxies` to the
-corresponding left element.
-E.g. for a previously created
- `val proxy$1 = Time {type OpaqueInt = Int}` as part of the ongoing inlining
-a `List[proxy$1.OpaqueInt]` will be mapped back into a `List[Time.OpaqueInt]`."""
+        """ Map back all TermRefs that match the right element in `opaqueProxies` to the
+            corresponding left element.
+            E.g. for a previously created
+             `val proxy$1 = Time {type OpaqueInt = Int}` as part of the ongoing inlining
+            a `List[proxy$1.OpaqueInt]` will be mapped back into a `List[Time.OpaqueInt]`.
+        """
+        TreeTypeMap(typeMap =
+            new TypeMap:
+                override def stopAt = StopAt.Package
+
+                def apply(t: Type) =
+                    mapOver:
+                        match t:
+                        case (ref: TermRef): mapRefBack(ref).getOrElse(ref)
+                        case _: t
+        )
 
     private def accountForOpaques(binding: ValDef)(using Context): ValDef =
-        """If `binding` contains TermRefs that refer to objects with opaque
-type aliases, add proxy definitions that expose these aliases
-and substitute such TermRefs with theproxies. Example from pos/opaque-inline1.scala:
+        """ If `binding` contains TermRefs that refer to objects with opaque
+            type aliases, add proxy definitions that expose these aliases
+            and substitute such TermRefs with theproxies. Example from pos/opaque-inline1.scala:
 
-object refined:
-  opaque type Positive = Int
-  inline def Positive(value: Int): Positive = f(value)
-  def f(x: Positive): Positive = x
-def run: Unit = { val x = 9; val nine = refined.Positive(x) }
+            object refined:
+              opaque type Positive = Int
+              inline def Positive(value: Int): Positive = f(value)
+              def f(x: Positive): Positive = x
+            def run: Unit = { val x = 9; val nine = refined.Positive(x) }
 
-This generates the following proxies:
+            This generates the following proxies:
 
-  val $proxy1: refined.type{type Positive = Int} =
-    refined.$asInstanceOf$[refined.type{type Positive = Int}]
-  val refined$_this: ($proxy1 : refined.type{Positive = Int}) =
-    $proxy1
+              val $proxy1: refined.type{type Positive = Int} =
+                refined.$asInstanceOf$[refined.type{type Positive = Int}]
+              val refined$_this: ($proxy1 : refined.type{Positive = Int}) =
+                $proxy1
 
-and every reference to `refined` in the inlined expression is replaced by
-`refined_$this`."""
+            and every reference to `refined` in the inlined expression is replaced by
+            `refined_$this`.
+        """
         addOpaqueProxies(binding.symbol.info, binding.span, forThisProxy = True)
         if opaqueProxies.isEmpty: binding
         else:
@@ -518,8 +539,9 @@ and every reference to `refined` in the inlined expression is replaced by
     end accountForOpaques
 
     private def mapOpaquesInValueArg(arg: Tree)(using Context): Tree =
-        """If value argument contains references to objects that contain opaque types,
-map them to their opaque proxies."""
+        """ If value argument contains references to objects that contain opaque types,
+            map them to their opaque proxies.
+        """
         val argType = arg.tpe.widenDealias
         addOpaqueProxies(argType, arg.span, forThisProxy = False)
         if opaqueProxies.nonEmpty:
@@ -535,46 +557,62 @@ map them to their opaque proxies."""
     def thisTypeProxyExists = not thisProxy.isEmpty
 
     val thisTypeUnpacker =
-        TreeTypeMap:
-            typeMap = {{new TypeMap:
-            override def stopAt = StopAt.Package
-            def apply(t: Type) = mapOver {
-            t match
-            case a: TermRef if thisProxy.values.exists(_ == a) =>
-            a.termSymbol.defTree match
-            case untpd.ValDef(a, tpt, _) => tpt.tpe
-            case _ => t
-            }}}
-    """Maps a type that includes a thisProxy (e.g. `TermRef(NoPrefix,val Foo$_this)`)
-by reading the defTree belonging to that thisProxy (`val Foo$_this: Foo.type = AnotherProxy`)
-back into its original reference (`AnotherProxy`, which is directly or indirectly a refinement on `Foo`)
+        """ Maps a type that includes a thisProxy (e.g. `TermRef(NoPrefix,val Foo$_this)`)
+            by reading the defTree belonging to that thisProxy (`val Foo$_this: Foo.type = AnotherProxy`)
+            back into its original reference (`AnotherProxy`, which is directly or indirectly a refinement on `Foo`)
 
-Usually when we end up with another proxy like this, we will be able to further unwrap it back
-into `Foo` with mapBackToOpaques, but, for nested transparent inline calls, `AnotherProxy` will be
-a proxy created by inlining the outer calls, that we might not be able to further unwrap this way
-(as those proxies will not be a part of opaqueProxies created during this inlining).
-We leave that as it is and treat this behavior as intended (see documentation with an example in
-`Opaque Types in Transparent Inline Methods` section in `opaques-details.md`),
-as we might need those opaques to have visible right hand sides for successful
-typechecking of the outer inline call."""
+            Usually when we end up with another proxy like this, we will be able to further unwrap it back
+            into `Foo` with mapBackToOpaques, but, for nested transparent inline calls, `AnotherProxy` will be
+            a proxy created by inlining the outer calls, that we might not be able to further unwrap this way
+            (as those proxies will not be a part of opaqueProxies created during this inlining).
+            We leave that as it is and treat this behavior as intended (see documentation with an example in
+            `Opaque Types in Transparent Inline Methods` section in `opaques-details.md`),
+            as we might need those opaques to have visible right hand sides for successful
+            typechecking of the outer inline call.
+        """
+        TreeTypeMap(typeMap =
+            new TypeMap:
+                override def stopAt = StopAt.Package
+
+                def apply(t: Type) =
+                    mapOver:
+                        match t:
+                        case (a: TermRef) if thisProxy.values.exists(_ == a):
+                            match a.termSymbol.defTree:
+                            case untpd.ValDef(a, tpt, _): tpt.tpe
+                        case _: t
+        )
 
     def unpackProxiesFromResultType(inlined: Inlined): Type =
+        """ Returns the result type of the Inlined code block after removing thisProxy and opaqueProxy TermRefs.
+            E.g. for an Inlined tree returning Block of type `Option[Foo$_this.OpaqueInt]`,
+            and for proxies:
+            ```
+            val $proxy1: Foo.type{type OpaqueInt = Int} = = ...
+            val Foo$_this: ($proxy1 : Foo.type{type OpaqueInt = Int}) = ...
+            ```
+            the method will return: `Foo.OpaqueInt`
+        """
         if thisTypeProxyExists:
             val unpacked = mapBackToOpaques.typeMap(thisTypeUnpacker.typeMap(inlined.expansion.tpe))
             # base inlined.tpe always avoids bindings in it's type (behavior built-in to the
             # Inlined(...) constructor) so we do that here too
             TypeAssigner.avoidingType(unpacked, inlined.bindings)
         else: inlined.tpe
-    """Returns the result type of the Inlined code block after removing thisProxy and opaqueProxy TermRefs.
-E.g. for an Inlined tree returning Block of type `Option[Foo$_this.OpaqueInt]`,
-and for proxies:
-```
-val $proxy1: Foo.type{type OpaqueInt = Int} = = ...
-val Foo$_this: ($proxy1 : Foo.type{type OpaqueInt = Int}) = ...
-```
-the method will return: `Foo.OpaqueInt`"""
 
     private def registerType(tpe: Type): Unit =
+        """ Populate `thisProxy` and `paramProxy` as follows:
+
+            1a. If given type refers to a static this, thisProxy binds it to corresponding global reference,
+            1b. If given type refers to an instance this to a class that is not contained in the
+                inline method, create a proxy symbol and bind the thistype to refer to the proxy.
+                The proxy is not yet entered in `bindingsBuf`; that will come later.
+            2.  If given type refers to a parameter, make `paramProxy` refer to the entry stored
+                in `paramNames` under the parameter's name. This roundabout way to bind parameter
+                references to proxies is done because  we don't know a priori what the parameter
+                references of a method are (we only know the method's type, but that contains TypeParamRefs
+                and MethodParams, not TypeRefs or TermRefs.
+        """
         match tpe:
         case (tpe: ThisType) if not canElideThis(tpe) and not thisProxy.contains(tpe.cls):
             val proxyName = s"{tpe.cls.name}_this".toTermName
@@ -596,17 +634,6 @@ the method will return: `Foo.OpaqueInt`"""
             # The widened type may contain param types too (see tests/pos/i12379a.scala)
             if tpe.isTerm: registerType(tpe.widenTermRefExpr)
         case _: ()
-    """Populate `thisProxy` and `paramProxy` as follows:
-
-1a. If given type refers to a static this, thisProxy binds it to corresponding global reference,
-1b. If given type refers to an instance this to a class that is not contained in the
-    inline method, create a proxy symbol and bind the thistype to refer to the proxy.
-    The proxy is not yet entered in `bindingsBuf`; that will come later.
-2.  If given type refers to a parameter, make `paramProxy` refer to the entry stored
-    in `paramNames` under the parameter's name. This roundabout way to bind parameter
-    references to proxies is done because  we don't know a priori what the parameter
-    references of a method are (we only know the method's type, but that contains TypeParamRefs
-    and MethodParams, not TypeRefs or TermRefs."""
 
     private val registerTypes =
         new TypeTraverser:
@@ -617,18 +644,19 @@ the method will return: `Foo.OpaqueInt`"""
                 traverseChildren(t)
 
     private def registerLeaf(tree: Tree): Unit =
+        """ Register type of leaf node"""
         match tree:
         case (_: This) | (_: Ident) | (_: TypeTree): registerTypes.traverse(tree.typeOpt)
         case (tree: Quote): registerTypes.traverse(tree.bodyType)
         case _: ()
-    """Register type of leaf node"""
 
     #[protected]# def integrate(tree: Tree, originalOwner: Symbol)(using Context): Tree =
         # assertAllPositioned(tree)   // debug
         tree.changeOwner(originalOwner, ctx.owner)
-    """Make `tree` part of inlined expansion. This means its owner has to be changed
-from its `originalOwner`, and, if it comes from outside the inlined method
-itself, it has to be marked as an inlined argument."""
+    """ Make `tree` part of inlined expansion. This means its owner has to be changed
+        from its `originalOwner`, and, if it comes from outside the inlined method
+        itself, it has to be marked as an inlined argument.
+    """
 
     def tryConstValue(tpe: Type): Tree =
         match TypeComparer.constValue(tpe):
@@ -705,7 +733,7 @@ itself, it has to be marked as an inlined argument."""
         inlineContext(Inlined(call, Nil, ref(defn.Predef_undefined))).fresh.setTyper(inlineTyper).setNewScope
 
     def inlined(rhsToInline: tpd.Tree)(using Context): (List[MemberDef], Tree) =
-        """The Inlined node representing the inlined call"""
+        """ The Inlined node representing the inlined call"""
         inlining.println(i"-----------------------\nInlining {call}\nWith RHS {rhsToInline}")
 
         def paramTypess(call: Tree, acc: List[List[Type]]): List[List[Type]] =
@@ -776,8 +804,9 @@ itself, it has to be marked as an inlined argument."""
             case _: ()
 
         def treeSize(x: Any): Int =
-            """The number of nodes in this tree, excluding code in nested inline
-calls and annotations of definitions."""
+            """ The number of nodes in this tree, excluding code in nested inline
+                calls and annotations of definitions.
+            """
             var siz := 0
             match x:
             case (x: Trees.Inlined[_]): ()
@@ -818,9 +847,10 @@ calls and annotations of definitions."""
     end inlined
 
     private object InlineableArg:
-        """An extractor for references to inlineable arguments. These are :
-- by-value arguments marked with `inline`
-- all by-name arguments"""
+        """ An extractor for references to inlineable arguments. These are :
+             - by-value arguments marked with `inline`
+             - all by-name arguments
+        """
         lazy val paramProxies = paramProxy.values.toSet
 
         def unapply(tree: Trees.Ident[?])(using Context): Option[Tree] =
@@ -839,14 +869,15 @@ calls and annotations of definitions."""
         case _: EmptyTree
 
     class InlineTyper(initialErrorCount: Int, @constructorOnly nestingLevel: Int = ctx.nestingLevel + 1) extends ReTyper(nestingLevel):
-        """A typer for inlined bodies. Beyond standard typing, an inline typer performs
-the following functions:
+        """ A typer for inlined bodies. Beyond standard typing, an inline typer performs
+            the following functions:
 
-1. Implement constant folding over inlined code
-2. Selectively expand ifs with constant conditions
-3. Inline arguments that are by-name closures
-4. Make sure inlined code is type-correct.
-5. Make sure that the tree's typing is idempotent (so that future -Ycheck passes succeed)"""
+            1. Implement constant folding over inlined code
+            2. Selectively expand ifs with constant conditions
+            3. Inline arguments that are by-name closures
+            4. Make sure inlined code is type-correct.
+            5. Make sure that the tree's typing is idempotent (so that future -Ycheck passes succeed)
+        """
         from reducer import *
 
         override def ensureAccessible(tpe: Type, superAccess: Boolean, pos: SrcPos)(using Context): Type =
@@ -860,8 +891,9 @@ the following functions:
             super.ensureAccessible(tpe, superAccess, pos)
 
         override def index(trees: List[untpd.Tree])(using Context): Context =
-            """Enter implicits in scope so that they can be found in implicit search.
-This is important for non-transparent inlines"""
+            """ Enter implicits in scope so that they can be found in implicit search.
+                This is important for non-transparent inlines
+            """
             for case (tree: untpd.MemberDef) in trees:
                 if tree.symbol.isOneOf(Flags.GivenOrImplicit): ctx.scope.openForMutations.enter(tree.symbol)
             ctx
@@ -922,7 +954,7 @@ This is important for non-transparent inlines"""
             else:
                 val res = inlinedConstToLiteral(reducedProjection)
                 if resNoReduce `ne` res: typed(res, pt)  # redo typecheck if reduction changed something
-                elif res.symbol.isInlineMethod: inlineIfNeeded(res, pt, locked)
+                else if res.symbol.isInlineMethod: inlineIfNeeded(res, pt, locked)
                 else:
                     ensureAccessible(res.tpe, tree.qualifier.isInstanceOf[untpd.Super], tree.srcPos)
                     res
@@ -1056,7 +1088,7 @@ This is important for non-transparent inlines"""
                         (retypedSel, retypedSel.tpe)
 
                 def flattenInlineBlock(tree: Tree): Tree =
-                    """Make an Inlined that has no bindings."""
+                    """ Make an Inlined that has no bindings."""
                     def inlineBlock(call: Tree, stats: List[Tree], expr: Tree): Block =
                         def inlinedTree(tree: Tree) = Inlined(call, Nil, tree).withSpan(tree.span)
 
@@ -1120,14 +1152,14 @@ This is important for non-transparent inlines"""
             new InlineTyper(initialErrorCount, nestingLevel)
 
         override def hasInliningErrors(using Context) = ctx.reporter.errorCount > initialErrorCount
-        """True if this inline typer has already issued errors"""
+        """ True if this inline typer has already issued errors"""
 
         private def inlineIfNeeded(tree: Tree, pt: Type, locked: TypeVars)(using Context): Tree =
             ctx.handleRecursive("inlining if needed", tree, tree):
                 val meth = tree.symbol
                 if meth.isAllOf(DeferredInline):
                     errorTree(tree, em"Deferred inline {meth.showLocated} cannot be invoked")
-                elif Inlines.needsInlining(tree):
+                else if Inlines.needsInlining(tree):
                     inlinedConstToLiteral(Inlines.inlineCall(simplify(tree, pt, locked)))
                 else: tree
 
@@ -1175,15 +1207,16 @@ This is important for non-transparent inlines"""
     end InlineTyper
 
     private def dropUnusedDefs(bindings: List[MemberDef], tree: Tree)(using Context): (List[MemberDef], Tree) =
-        """Drop any side-effect-free bindings that are unused in expansion or other reachable bindings.
-Inline def bindings that are used only once."""
+        """ Drop any side-effect-free bindings that are unused in expansion or other reachable bindings.
+            Inline def bindings that are used only once.
+        """
         # inlining.println(i"drop unused $bindings%, % in $tree")
         val (termBindings, typeBindings) = bindings.partition(_.symbol.isTerm)
         if (typeBindings.nonEmpty):
             val typeBindingsSet = SimpleIdentitySet(typeBindings.iterator.map(_.symbol))
 
             val inlineTypeBindings =
-                new TreeTypeMap(typeMap = locally:
+                new TreeTypeMap(typeMap =
                     new TypeMap():
                         override def apply(tp: Type): Type =
                             match tp:
@@ -1191,7 +1224,7 @@ Inline def bindings that are used only once."""
                                 val TypeAlias(res) = (tr.info: @unchecked)
                                 res
                             case tp: mapOver(tp)
-                , treeMap = locally:
+                , treeMap =
                     case (ident: Ident) if ident.isType and typeBindingsSet.contains(ident.symbol):
                         val TypeAlias(r) = (ident.symbol.info: @unchecked)
                         TypeTree(r).withSpan(ident.span)
@@ -1233,8 +1266,7 @@ Inline def bindings that are used only once."""
             for binding in bindings: countRefs(binding)
 
             def retain(boundSym: Symbol) =
-                locally:
-                    match refCount.get(boundSym):
+                refCount.get(boundSym).matchWith:
                     case Some(x): x > 1 or x == 1 and not boundSym.`is`(Method)
                     case none: True
                 and not boundSym.`is`(Inline)
@@ -1279,7 +1311,7 @@ Inline def bindings that are used only once."""
             for sym in dependencies:
                 if ctx.compilationUnit.source.file == sym.associatedFile:
                     report.error(em"Cannot call macro {sym} defined in the same source file", call.srcPos)
-                elif ctx.settings.YnoSuspendedUnits.value:
+                else if ctx.settings.YnoSuspendedUnits.value:
                     val addendum = ", suspension prevented by -Yno-suspended-units"
                     report.error(em"Cannot call macro {sym} defined in the same compilation run{addendum}", call.srcPos)
                 if suspendable and printSuspensions:
@@ -1311,6 +1343,9 @@ Inline def bindings that are used only once."""
         if (normalizedSplice.isEmpty): normalizedSplice else: normalizedSplice.withSpan(splicePos.span)
 
     private def macroDependencies(tree: Tree)(using Context) =
+        """ Return the set of symbols that are referred at level -1 by the tree and defined in the current run.
+            This corresponds to the symbols that will need to be interpreted.
+        """
         new TreeAccumulator[List[Symbol]]:
             override def apply(syms: List[Symbol], tree: tpd.Tree)(using Context): List[Symbol] =
                 match tree:
@@ -1321,6 +1356,4 @@ Inline def bindings that are used only once."""
                 case (_: TypTree): syms
                 case _: foldOver(syms, tree)
         .apply(Nil, tree)
-    """Return the set of symbols that are referred at level -1 by the tree and defined in the current run.
-This corresponds to the symbols that will need to be interpreted."""
 end Inliner

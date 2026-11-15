@@ -16,15 +16,16 @@ class Parser extends Phase:
     override def isCheckable: Boolean = False
 
     private[dotc] var firstXmlPos: SourcePosition := NoSourcePosition
-    """The position of the first XML literal encountered while parsing,
-NoSourcePosition if there were no XML literals."""
+    """ The position of the first XML literal encountered while parsing,
+        NoSourcePosition if there were no XML literals.
+    """
 
     def parse(using Context): Boolean =
         monitor("parser"):
             val unit = ctx.compilationUnit
             unit.untpdTree :=
                 if (unit.isJava): new JavaParsers.JavaParser(unit.source).parse()
-                elif unit.isMagic:
+                else if unit.isMagic:
                     #println(s"Magic PARSE ${unit.source}")
                     val p = new magic.Parsers.Parser(unit.source)
                     val tree = p.parse()
@@ -55,7 +56,7 @@ NoSourcePosition if there were no XML literals."""
         else: unitContexts0.map(_.compilationUnit)
 
     private def printAsMagic(using Context): Unit =
-        """Print the Scala source of the current unit in Magic syntax"""
+        """ Print the Scala source of the current unit in Magic syntax"""
         val unit = ctx.compilationUnit
         if not unit.isJava and not unit.isMagic:
             val scalaPrinter = printing.RefinedPrinter(ctx.fresh.setSetting(ctx.settings.color, "never"))

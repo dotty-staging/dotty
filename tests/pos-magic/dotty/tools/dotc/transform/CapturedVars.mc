@@ -17,8 +17,9 @@ import scala.annotation.threadUnsafe
 import scala.collection.mutable
 
 class CapturedVars extends MiniPhase, IdentityDenotTransformer:
-    """This phase translates variables that are captured in closures to
-heap-allocated refs."""
+    """ This phase translates variables that are captured in closures to
+        heap-allocated refs.
+    """
     private val thisPhase: {self} = self
     override def phaseName: String = CapturedVars.name
     override def description: String = CapturedVars.description
@@ -27,7 +28,7 @@ heap-allocated refs."""
     private class RefInfo(using Context):
         val refClassKeys: collection.Set[Symbol] =
             defn.ScalaNumericValueClasses() `union` Set(defn.BooleanClass, defn.ObjectClass)
-        """The classes for which a Ref type exists."""
+        """ The classes for which a Ref type exists."""
 
         @threadUnsafe lazy val refClass: Map[Symbol, Symbol] =
             refClassKeys.map(rc => (rc, requiredClass(s"scala.runtime.{rc.name}Ref"))).toMap
@@ -44,8 +45,9 @@ heap-allocated refs."""
         ctx
 
     def refClass(cls: Symbol, isVolatile: Boolean)(using Context): Symbol =
-        """The {Volatile|}{Int|Double|...|Object}Ref class corresponding to the class `cls`,
-depending on whether the reference should be @volatile"""
+        """ The {Volatile|}{Int|Double|...|Object}Ref class corresponding to the class `cls`,
+            depending on whether the reference should be @volatile
+        """
         val refMap = if (isVolatile): refInfo.volatileRefClass else: refInfo.refClass
         if (cls.isClass): refMap.getOrElse(cls, refMap(defn.ObjectClass)) else: refMap(defn.ObjectClass)
 
@@ -81,23 +83,24 @@ depending on whether the reference should be @volatile"""
         else: id
 
     override def transformAssign(tree: Assign)(using Context): Tree =
+        """ If assignment is to a boxed ref type, e.g.
+
+                intRef.elem = expr
+
+            the lhs can be followed by a cast as an artifact of nested translation.
+            In that case, drop the cast.
+        """
         match tree.lhs:
         case TypeApply(Select(Select(_, nme.elem) as qual, nme.asInstanceOf_), _):
             cpy.Assign(tree)(qual, tree.rhs)
         case _: tree
-    """If assignment is to a boxed ref type, e.g.
-
-    intRef.elem = expr
-
-the lhs can be followed by a cast as an artifact of nested translation.
-In that case, drop the cast."""
 
 object CapturedVars:
     val name: String = "capturedVars"
     val description: String = "represent vars captured by closures as heap objects"
 
     def collect(captured: mutable.Set[Symbol]): TreeTraverser =
-        new:
+        new AnyRef:
             def traverse(tree: Tree)(using Context) =
                 match tree:
                 case (id: Ident):

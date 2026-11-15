@@ -6,7 +6,7 @@ import core.Contexts.Context
 from Diagnostic import *
 
 class ExploringReporter extends StoreReporter(None, fromTyperState = False):
-    """A re-usable Reporter used in Contexts#explore"""
+    """ A re-usable Reporter used in Contexts#explore"""
     infos := new mutable.ListBuffer[Diagnostic]
     override def hasUnreportedErrors: Boolean = infos.nn.exists(_.isInstanceOf[Error])
 

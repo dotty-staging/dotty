@@ -15,16 +15,17 @@ import util.SimpleIdentitySet
 import NullOpsDecorator.stripNull
 
 trait ConstraintHandling:
-    """Methods for adding constraints and solving them.
+    """ Methods for adding constraints and solving them.
 
-What goes into a Constraint as opposed to a ConstrainHandler?
+       What goes into a Constraint as opposed to a ConstrainHandler?
 
-Constraint code is purely functional: Operations get constraints and produce new ones.
-Constraint code does not have access to a type-comparer. Anything regarding lubs and glbs has to be done
-elsewhere.
+       Constraint code is purely functional: Operations get constraints and produce new ones.
+       Constraint code does not have access to a type-comparer. Anything regarding lubs and glbs has to be done
+       elsewhere.
 
-By comparison: Constraint handlers are parts of type comparers and can use their functionality.
-Constraint handlers update the current constraint as a side effect."""
+       By comparison: Constraint handlers are parts of type comparers and can use their functionality.
+       Constraint handlers update the current constraint as a side effect.
+    """
     def constr: config.Printers.Printer = config.Printers.constr
     #[protected]# def isSub(tp1: Type, tp2: Type)(using Context): Boolean
     #[protected]# def isSame(tp1: Type, tp2: Type)(using Context): Boolean
@@ -33,79 +34,86 @@ Constraint handlers update the current constraint as a side effect."""
     private var addConstraintInvocations := 0
 
     #[protected]# var frozenConstraint: Boolean := False
-    """If the constraint is frozen we cannot add new bounds to the constraint."""
+    """ If the constraint is frozen we cannot add new bounds to the constraint."""
 
     #[protected]# var caseLambda: Type := NoType
-    """Potentially a type lambda that is still instantiatable, even though the constraint
-is generally frozen."""
+    """ Potentially a type lambda that is still instantiatable, even though the constraint
+        is generally frozen.
+    """
 
     #[protected]# var homogenizeArgs: Boolean := False
-    """If set, align arguments `S1`, `S2`when taking the glb
-`T1 { X = S1 } & T2 { X = S2 }` of a constraint upper bound for some type parameter.
-Aligning means computing `S1 =:= S2` which may change the current constraint.
-See note in TypeComparer#distributeAnd."""
+    """ If set, align arguments `S1`, `S2`when taking the glb
+        `T1 { X = S1 } & T2 { X = S2 }` of a constraint upper bound for some type parameter.
+        Aligning means computing `S1 =:= S2` which may change the current constraint.
+        See note in TypeComparer#distributeAnd.
+    """
 
     #[protected]# var comparedTypeLambdas: Set[TypeLambda] := Set.empty
-    """We are currently comparing type lambdas. Used as a flag for
-optimization: when `false`, no need to do an expensive `avoidLambdaParams`"""
+    """ We are currently comparing type lambdas. Used as a flag for
+        optimization: when `false`, no need to do an expensive `avoidLambdaParams`
+    """
 
     #[protected]# var canWidenAbstract: Boolean := True
-    """Used for match type reduction: If false, we don't recognize an abstract type
-to be a subtype type of any of its base classes. This is in place only at the
-toplevel; it is turned on again when we add parts of the scrutinee to the constraint."""
+    """ Used for match type reduction: If false, we don't recognize an abstract type
+        to be a subtype type of any of its base classes. This is in place only at the
+        toplevel; it is turned on again when we add parts of the scrutinee to the constraint.
+    """
 
     #[protected]# var poisoned: Set[TypeParamRef] := Set.empty
     """Used for match type reduction.
-When an abstract type may not be widened, according to `widenAbstractOKFor`,
-we record it in this set, so that we can ultimately fail the reduction, but
-with all the information that comes out from continuing to widen the abstract type."""
+       When an abstract type may not be widened, according to `widenAbstractOKFor`,
+       we record it in this set, so that we can ultimately fail the reduction, but
+       with all the information that comes out from continuing to widen the abstract type.
+    """
 
     #[protected]# var myNecessaryConstraintsOnly := False
 
     #[protected]# def necessaryConstraintsOnly(using Context): Boolean =
         ctx.mode.`is`(Mode.GadtConstraintInference) or myNecessaryConstraintsOnly
-    """When collecting the constraints needed for a particular subtyping
-judgment to be true, we sometimes need to approximate the constraint
-set (see `TypeComparer#either` for example).
+    """ When collecting the constraints needed for a particular subtyping
+        judgment to be true, we sometimes need to approximate the constraint
+        set (see `TypeComparer#either` for example).
 
-Normally, this means adding extra constraints which may not be necessary
-for the subtyping judgment to be true, but if this variable is set to true
-we will instead under-approximate and keep only the constraints that must
-always be present for the subtyping judgment to hold.
+        Normally, this means adding extra constraints which may not be necessary
+        for the subtyping judgment to be true, but if this variable is set to true
+        we will instead under-approximate and keep only the constraints that must
+        always be present for the subtyping judgment to hold.
 
-This is needed for GADT bounds inference to be sound, but it is also used
-when constraining a method call based on its expected type to avoid adding
-constraints that would later prevent us from typechecking method
-arguments, see or-inf.scala and and-inf.scala for examples."""
+        This is needed for GADT bounds inference to be sound, but it is also used
+        when constraining a method call based on its expected type to avoid adding
+        constraints that would later prevent us from typechecking method
+        arguments, see or-inf.scala and and-inf.scala for examples.
+    """
 
     private var myTrustBounds := True
-    """If `trustBounds = false` we perform comparisons in a pessimistic way as follows:
-Given an abstract type `A >: L <: H`, a subtype comparison of any type
-with `A` will compare against both `L` and `H`. E.g.
+    """ If `trustBounds = false` we perform comparisons in a pessimistic way as follows:
+        Given an abstract type `A >: L <: H`, a subtype comparison of any type
+        with `A` will compare against both `L` and `H`. E.g.
 
-   T <:< A   if T <:< L and T <:< H
-   A <:< T   if L <:< T and H <:< T
+           T <:< A   if T <:< L and T <:< H
+           A <:< T   if L <:< T and H <:< T
 
-This restricted form makes sure we don't "forget"  types when forming
-unions and intersections with abstract types that have bad bounds. E.g.
-the following example from neg/i8900.scala that @smarter came up with:
-We have a type variable X with constraints
+        This restricted form makes sure we don't "forget"  types when forming
+        unions and intersections with abstract types that have bad bounds. E.g.
+        the following example from neg/i8900.scala that @smarter came up with:
+        We have a type variable X with constraints
 
-   X >: 1, X >: x.M
+           X >: 1, X >: x.M
 
-where `x` is a locally nested variable and `x.M` has bad bounds
+        where `x` is a locally nested variable and `x.M` has bad bounds
 
-   x.M >: Int | String <: Int & String
+           x.M >: Int | String <: Int & String
 
-If we trust bounds, then the lower bound of `X` is `x.M` since `x.M >: 1`.
-Then even if we correct levels on instantiation to eliminate the local `x`,
-it is already too late, we'd get `Int & String` as instance, which does not
-satisfy the original constraint `X >: 1`.
+        If we trust bounds, then the lower bound of `X` is `x.M` since `x.M >: 1`.
+        Then even if we correct levels on instantiation to eliminate the local `x`,
+        it is already too late, we'd get `Int & String` as instance, which does not
+        satisfy the original constraint `X >: 1`.
 
-But if `trustBounds` is false, we do not conclude the `x.M >: 1` since
-we compare both bounds and the upper bound `Int & String` is not a supertype
-of `1`. So the lower bound is `1 | x.M` and when we level-avoid that we
-get `1 | Int & String`, which simplifies to `Int`."""
+        But if `trustBounds` is false, we do not conclude the `x.M >: 1` since
+        we compare both bounds and the upper bound `Int & String` is not a supertype
+        of `1`. So the lower bound is `1 | x.M` and when we level-avoid that we
+        get `1 | Int & String`, which simplifies to `Int`.
+    """
 
     transparent inline def withUntrustedBounds(op: => Type): Type =
         val saved = myTrustBounds
@@ -133,14 +141,15 @@ get `1 | Int & String`, which simplifies to `Int`."""
             Int.MaxValue
 
     def levelOK(level: Int, maxLevel: Int)(using Context): Boolean =  # Leaks in these cases shouldn't break soundness  # See `nestingLevel` above.
+        """ Is `level` <= `maxLevel` or legal in the current context?"""
         level <= maxLevel or ctx.isAfterTyper or not ctx.typerState.isCommittable or level == Int.MaxValue
         or not Config.checkLevelsOnConstraints
-    """Is `level` <= `maxLevel` or legal in the current context?"""
 
     def atLevel(maxLevel: Int, param: TypeParamRef)(using Context): TypeParamRef =
-        """If `param` is nested deeper than `maxLevel`, try to instantiate it to a
-fresh type variable of level `maxLevel` and return the new variable.
-If this isn't possible, throw a TypeError."""
+        """ If `param` is nested deeper than `maxLevel`, try to instantiate it to a
+            fresh type variable of level `maxLevel` and return the new variable.
+            If this isn't possible, throw a TypeError.
+        """
         if levelOK(nestingLevel(param), maxLevel): return param
         match LevelAvoidMap(0, maxLevel)(param):
         case (freshVar: TypeVar): freshVar.origin
@@ -153,18 +162,19 @@ If this isn't possible, throw a TypeError."""
         constraint.nonParamBounds(param)
 
     def fullLowerBound(param: TypeParamRef)(using Context): Type =
-        """The full lower bound of `param` includes both the `nonParamBounds` and the
-params in the constraint known to be `<: param`, except that
-params with a `nestingLevel` higher than `param` will be instantiated
-to a fresh param at a legal level. See the documentation of `TypeVar`
-for details."""
+        """ The full lower bound of `param` includes both the `nonParamBounds` and the
+            params in the constraint known to be `<: param`, except that
+            params with a `nestingLevel` higher than `param` will be instantiated
+            to a fresh param at a legal level. See the documentation of `TypeVar`
+            for details.
+        """
         val maxLevel = nestingLevel(param)
         var loParams := constraint.minLower(param)
         if maxLevel != Int.MaxValue: loParams := loParams.mapConserve(atLevel(maxLevel, _))
         loParams.foldLeft(nonParamBounds(param).lo)(_ | _)
 
     def fullUpperBound(param: TypeParamRef)(using Context): Type =
-        """The full upper bound of `param`, see the documentation of `fullLowerBounds` above."""
+        """ The full upper bound of `param`, see the documentation of `fullLowerBounds` above."""
         val maxLevel = nestingLevel(param)
         var hiParams := constraint.minUpper(param)
         if maxLevel != Int.MaxValue: hiParams := hiParams.mapConserve(atLevel(maxLevel, _))
@@ -172,37 +182,41 @@ for details."""
 
     def fullBounds(param: TypeParamRef)(using Context): TypeBounds =
         nonParamBounds(param).derivedTypeBounds(fullLowerBound(param), fullUpperBound(param))
-    """Full bounds of `param`, including other lower/upper params.
+    """ Full bounds of `param`, including other lower/upper params.
 
-Note that underlying operations perform subtype checks - for this reason, recursing on `fullBounds`
-of some param when comparing types might lead to infinite recursion. Consider `bounds` instead."""
+       Note that underlying operations perform subtype checks - for this reason, recursing on `fullBounds`
+       of some param when comparing types might lead to infinite recursion. Consider `bounds` instead.
+    """
 
     class LevelAvoidMap(topLevelVariance: Int, maxLevel: Int)(using Context) extends TypeOps.AvoidMap:
-        """An approximating map that prevents types nested deeper than maxLevel as
-well as WildcardTypes from leaking into the constraint."""
+        """ An approximating map that prevents types nested deeper than maxLevel as
+            well as WildcardTypes from leaking into the constraint.
+        """
         variance := topLevelVariance
 
         def toAvoid(tp: NamedType): Boolean =
             tp.prefix == NoPrefix and not tp.symbol.isStatic and not levelOK(tp.symbol.nestingLevel, maxLevel)
 
         def legalVar(tp: TypeVar): Type =
-            """Return a (possibly fresh) type variable of a level no greater than `maxLevel` which is:
-- lower-bounded by `tp` if variance >= 0
-- upper-bounded by `tp` if variance <= 0
-If this isn't possible, return the empty range."""
+            """ Return a (possibly fresh) type variable of a level no greater than `maxLevel` which is:
+                - lower-bounded by `tp` if variance >= 0
+                - upper-bounded by `tp` if variance <= 0
+                If this isn't possible, return the empty range.
+            """
             val oldParam = tp.origin
 
             val nameKind =
                 if variance > 0: AvoidNameKind.UpperBound
-                elif variance < 0: AvoidNameKind.LowerBound
+                else if variance < 0: AvoidNameKind.LowerBound
                 else: AvoidNameKind.BothBounds
 
             def findParam(params: List[TypeParamRef]): Option[TypeParamRef] =
+                """ If it exists, return the first param in the list created in a previous call to `legalVar(tp)`
+                    with the appropriate level and variance.
+                """
                 params.find: p =>
                     nestingLevel(p) <= maxLevel and representedParamRef(p) == oldParam
                     and (p.paramName.`is`(AvoidNameKind.BothBounds) or variance != 0 and p.paramName.`is`(nameKind))
-            """If it exists, return the first param in the list created in a previous call to `legalVar(tp)`
-with the appropriate level and variance."""
 
             # First, check if we can reuse an existing parameter, this is more than an optimization
             # since it avoids an infinite loop in tests/pos/i8900-cycle.scala
@@ -218,7 +232,7 @@ with the appropriate level and variance."""
 
                 val ok =
                     if variance < 0: addLess(freshVar.origin, oldParam)
-                    elif variance > 0: addLess(oldParam, freshVar.origin)
+                    else if variance > 0: addLess(oldParam, freshVar.origin)
                     else: unify(freshVar.origin, oldParam)
 
                 if ok: freshVar else: emptyRange
@@ -242,15 +256,16 @@ with the appropriate level and variance."""
     end LevelAvoidMap
 
     #[protected]# def legalBound(param: TypeParamRef, rawBound: Type, isUpper: Boolean)(using Context): Type =
-        """Approximate `rawBound` if needed to make it a legal bound of `param` by
-avoiding cycles, wildcards and types with a level strictly greater than its
-`nestingLevel`.
+        """ Approximate `rawBound` if needed to make it a legal bound of `param` by
+            avoiding cycles, wildcards and types with a level strictly greater than its
+            `nestingLevel`.
 
-Note that level-checking must be performed here and cannot be delayed
-until instantiation because if we allow level-incorrect bounds, then we
-might end up reasoning with bad bounds outside of the scope where they are
-defined. This can lead to level-correct but unsound instantiations as
-demonstrated by tests/neg/i8900.scala."""
+            Note that level-checking must be performed here and cannot be delayed
+            until instantiation because if we allow level-incorrect bounds, then we
+            might end up reasoning with bad bounds outside of the scope where they are
+            defined. This can lead to level-correct but unsound instantiations as
+            demonstrated by tests/neg/i8900.scala.
+        """
         # Over-approximate for soundness.
         var variance := if isUpper: -1 else: 1
         # ...unless we can only infer necessary constraints, in which case we
@@ -282,7 +297,7 @@ demonstrated by tests/neg/i8900.scala."""
                 case _: bound
 
         if not constraint.contains(param): True
-        elif not isUpper and param.occursIn(rawBound.widen):
+        else if not isUpper and param.occursIn(rawBound.widen):
             val rawBound1 = sanitize(rawBound.widenDealias)
             if param.occursIn(rawBound1):
                 # We don't allow recursive lower bounds when defining a type,
@@ -328,6 +343,16 @@ demonstrated by tests/neg/i8900.scala."""
 
     #[protected]# def addBoundTransitively(param: TypeParamRef, rawBound: Type, isUpper: Boolean)(using Context): Boolean =
         def adjust(tp: Type): Type =
+            """ Adjust the bound `tp` in the following ways:
+
+                 1. Toplevel occurrences of TypeRefs that are instantiated in the current
+                    constraint are also dereferenced.
+                 2. Toplevel occurrences of ExprTypes lead to a `NoType` return, which
+                    causes the addOneBound operation to fail.
+
+                 An occurrence is toplevel if it is the bound itself, or a term in some
+                 combination of `&` or `|` types.
+            """
             match tp:
             case (tp: AndOrType):
                 val p1 = adjust(tp.tp1)
@@ -346,15 +371,6 @@ demonstrated by tests/neg/i8900.scala."""
                 # the resulting types down) and is largely unknown terrain.
                 NoType
             case _: tp
-        """Adjust the bound `tp` in the following ways:
-
-1. Toplevel occurrences of TypeRefs that are instantiated in the current
-   constraint are also dereferenced.
-2. Toplevel occurrences of ExprTypes lead to a `NoType` return, which
-   causes the addOneBound operation to fail.
-
-An occurrence is toplevel if it is the bound itself, or a term in some
-combination of `&` or `|` types."""
 
         def description = i"constraint {param} {if isUpper: "<:" else: ":>"} {rawBound} to\n{constraint}"
         constr.println(i"adding {description}{location}")
@@ -388,12 +404,13 @@ combination of `&` or `|` types."""
     def location(using Context) = ""  # i"in ${ctx.typerState.stateChainStr}" // use for debugging
 
     private def unify(p1: TypeParamRef, p2: TypeParamRef)(using Context): Boolean =
-        """Unify p1 with p2: one parameter will be kept in the constraint, the
-other will be removed and its bounds transferred to the remaining one.
+        """ Unify p1 with p2: one parameter will be kept in the constraint, the
+            other will be removed and its bounds transferred to the remaining one.
 
-If p1 and p2 have different `nestingLevel`, the parameter with the lowest
-level will be kept and the transferred bounds from the other parameter
-will be adjusted for level-correctness."""
+            If p1 and p2 have different `nestingLevel`, the parameter with the lowest
+            level will be kept and the transferred bounds from the other parameter
+            will be adjusted for level-correctness.
+        """
         constr.println(s"unifying {p1} {p2}")
         if not constraint.isLess(p1, p2): constraint := constraint.addLess(p1, p2)
         val level1 = nestingLevel(p1)
@@ -457,24 +474,30 @@ will be adjusted for level-correctness."""
             inFrozenConstraint(isSame(tp1, tp2))
 
     #[protected]# def isSatisfiable(using Context): Boolean =
+        """ Test whether the lower bounds of all parameters in this
+            constraint are a solution to the constraint.
+        """
         constraint.forallParams: param =>
             val TypeBounds(lo, hi) = (constraint.entry(param): @unchecked)
             isSub(lo, hi) or:
                 report.log(i"sub fail {lo} <:< {hi}")
                 False
-    """Test whether the lower bounds of all parameters in this
-constraint are a solution to the constraint."""
 
     private def fixLevels(tp: Type, fromBelow: Boolean, maxLevel: Int, param: TypeParamRef)(using Context) =
-        """Fix instance type `tp` by avoidance  so that it does not contain references
-to types at level > `maxLevel`.
-@param tp         the type to be fixed
-@param fromBelow  whether type was obtained from lower bound
-@param maxLevel   the maximum level of references allowed
-@param param      the parameter that was instantiated"""
+        """ Fix instance type `tp` by avoidance  so that it does not contain references
+            to types at level > `maxLevel`.
+            @param tp         the type to be fixed
+            @param fromBelow  whether type was obtained from lower bound
+            @param maxLevel   the maximum level of references allowed
+            @param param      the parameter that was instantiated
+        """
         def needsFix(tp: NamedType) = (tp.prefix `eq` NoPrefix) and tp.symbol.nestingLevel > maxLevel
 
         def needsLeveling =
+            """ An accumulator that determines whether levels need to be fixed
+                and computes on the side sets of nested type variables that need
+                to be instantiated.
+            """
             new TypeAccumulator[Boolean]:
                 if not fromBelow: variance := -1
 
@@ -484,7 +507,7 @@ to types at level > `maxLevel`.
                         case (tp: TypeVar):
                             val inst = tp.instanceOpt
                             if inst.exists: apply(need, inst)
-                            elif tp.nestingLevel > maxLevel:
+                            else if tp.nestingLevel > maxLevel:
                                 # Change the nesting level of inner type variable to `maxLevel`.
                                 # This means that the type variable will be instantiated later to a
                                 # less nested type. If there are other references to the same type variable
@@ -498,9 +521,6 @@ to types at level > `maxLevel`.
                                 True
                             else: False
                         case _: foldOver(need, tp)
-        """An accumulator that determines whether levels need to be fixed
-and computes on the side sets of nested type variables that need
-to be instantiated."""
         end needsLeveling
 
         def levelAvoid =
@@ -515,6 +535,19 @@ to be instantiated."""
     end fixLevels
 
     def approximation(param: TypeParamRef, fromBelow: Boolean, maxLevel: Int)(using Context): Type =
+        """ Solve constraint set for given type parameter `param`.
+            If `fromBelow` is true the parameter is approximated by its lower bound,
+            otherwise it is approximated by its upper bound, unless the upper bound
+            contains a reference to the parameter itself (such occurrences can arise
+            for F-bounded types, `addOneBound` ensures that they never occur in the
+            lower bound).
+            The solved type is not allowed to contain references to types nested deeper
+            than `maxLevel`.
+            Wildcard types in bounds are approximated by their upper or lower bounds.
+            The constraint is left unchanged.
+            @return the instantiating type
+            @pre `param` is in the constraint's domain.
+        """
         match constraint.entry(param):
         case (entry: TypeBounds):
             val useLowerBound = fromBelow or param.occursIn(entry.hi)
@@ -529,27 +562,16 @@ to be instantiated."""
         case inst:
             assert(inst.exists, i"param = {param}\nconstraint = {constraint}")
             inst
-    """Solve constraint set for given type parameter `param`.
-If `fromBelow` is true the parameter is approximated by its lower bound,
-otherwise it is approximated by its upper bound, unless the upper bound
-contains a reference to the parameter itself (such occurrences can arise
-for F-bounded types, `addOneBound` ensures that they never occur in the
-lower bound).
-The solved type is not allowed to contain references to types nested deeper
-than `maxLevel`.
-Wildcard types in bounds are approximated by their upper or lower bounds.
-The constraint is left unchanged.
-@return the instantiating type
-@pre `param` is in the constraint's domain."""
     end approximation
 
     def dropTransparentTraits(tp: Type, bound: Type)(using Context): Type =
-        """If `tp` is an intersection such that some operands are transparent trait instances
-and others are not, replace as many transparent trait instances as possible with Any
-as long as the result is still a subtype of `bound`. But fall back to the
-original type if the resulting widened type is a supertype of all dropped
-types (since in this case the type was not a true intersection of transparent traits
-and other types to start with)."""
+        """ If `tp` is an intersection such that some operands are transparent trait instances
+            and others are not, replace as many transparent trait instances as possible with Any
+            as long as the result is still a subtype of `bound`. But fall back to the
+            original type if the resulting widened type is a supertype of all dropped
+            types (since in this case the type was not a true intersection of transparent traits
+            and other types to start with).
+        """
         var kept: Set[Type] := Set.empty  # types to keep since otherwise bound would not fit
         var dropped: List[Type] := List.empty  # the types dropped so far, last one on top
 
@@ -570,7 +592,7 @@ and other types to start with)."""
         def recur(tp: Type): Type =
             val tpw = dropOneTransparentTrait(tp)
             if tpw `eq` tp: tp
-            elif tpw <:< bound: recur(tpw)
+            else if tpw <:< bound: recur(tpw)
             else:
                 kept += dropped.head
                 dropped := dropped.tail
@@ -587,39 +609,41 @@ and other types to start with)."""
     end dropTransparentTraits
 
     def widenIrreducible(tp: Type)(using Context): Type =
+        """ If `tp` is an applied match type alias which is also an unreducible application
+            of a higher-kinded type to a wildcard argument, widen to the match type's bound,
+            in order to avoid an unreducible application of higher-kinded type ... in inferred type"
+            error in PostTyper. Fixes #11246.
+        """
         match tp:
         case AppliedType(tycon, _) as tp if tycon.isLambdaSub and tp.hasWildcardArg:
             match tp.superType:
             case MatchType(bound, _, _): bound
             case _: tp
         case _: tp
-    """If `tp` is an applied match type alias which is also an unreducible application
-of a higher-kinded type to a wildcard argument, widen to the match type's bound,
-in order to avoid an unreducible application of higher-kinded type ... in inferred type"
-error in PostTyper. Fixes #11246."""
 
     def widenInferred(inst: Type, bound: Type, widen: Widen)(using Context): Type =
-        """Widen inferred type `inst` with upper `bound`, according to the following rules:
-  1. If `inst` is a singleton type, or a union containing some singleton types,
-     widen (all) the singleton type(s), provided the result is a subtype of `bound`
-     (i.e. `inst.widenSingletons <:< bound` succeeds with satisfiable constraint) and
-     is not transparent according to `isTransparent`.
-  2a. If `inst` is a union type and `widenUnions` is true, approximate the union type
-     from above by an intersection of all common base types, provided the result
-     is a subtype of `bound`.
-  2b. If `inst` is a union type and `widenUnions` is false, turn it into a hard
-     union type (except for unions | Null, which are kept in the state they were).
-  3. Widen some irreducible applications of higher-kinded types to wildcard arguments
-     (see @widenIrreducible).
-  4. Drop transparent traits from intersections (see @dropTransparentTraits).
+        """ Widen inferred type `inst` with upper `bound`, according to the following rules:
+             1. If `inst` is a singleton type, or a union containing some singleton types,
+                widen (all) the singleton type(s), provided the result is a subtype of `bound`
+                (i.e. `inst.widenSingletons <:< bound` succeeds with satisfiable constraint) and
+                is not transparent according to `isTransparent`.
+             2a. If `inst` is a union type and `widenUnions` is true, approximate the union type
+                from above by an intersection of all common base types, provided the result
+                is a subtype of `bound`.
+             2b. If `inst` is a union type and `widenUnions` is false, turn it into a hard
+                union type (except for unions | Null, which are kept in the state they were).
+             3. Widen some irreducible applications of higher-kinded types to wildcard arguments
+                (see @widenIrreducible).
+             4. Drop transparent traits from intersections (see @dropTransparentTraits).
 
- Don't do these widenings if `bound` is a subtype of `scala.Singleton`.
- Also, if the result of these widenings is a TypeRef to a module class,
- and this type ref is different from `inst`, replace by a TermRef to
- its source module instead.
+            Don't do these widenings if `bound` is a subtype of `scala.Singleton`.
+            Also, if the result of these widenings is a TypeRef to a module class,
+            and this type ref is different from `inst`, replace by a TermRef to
+            its source module instead.
 
-At this point we also drop the @Repeated annotation to avoid inferring type arguments with it,
-as those could leak the annotation to users (see run/inferred-repeated-result)."""
+           At this point we also drop the @Repeated annotation to avoid inferring type arguments with it,
+           as those could leak the annotation to users (see run/inferred-repeated-result).
+        """
         def widenOr(tp: Type) =
             if widen == Widen.Unions:
                 val tpw = tp.widenUnion
@@ -630,7 +654,7 @@ as those could leak the annotation to users (see run/inferred-repeated-result)."
                         # are widened or not. This avoids an expensive subtype check in widenSingle,
                         # see i19907_*.scala for test cases.
                         widenSingle(tp, skipSoftUnions = False)
-                    elif tpw <:< bound: tpw
+                    else if tpw <:< bound: tpw
                     else: tp
                 else: tp
             else: tp.hardenUnions
@@ -655,6 +679,7 @@ as those could leak the annotation to users (see run/inferred-repeated-result)."
 
     extension (tp: Type):
         private def hardenUnions(using Context): Type =
+            """ Convert all toplevel union types in `tp` to hard unions"""
             match tp.widen:
             case (tp: AndType): tp.derivedAndType(tp.tp1.hardenUnions, tp.tp2.hardenUnions)
             case (tp: RefinedType): tp.derivedRefinedType(parent = tp.parent.hardenUnions)
@@ -666,16 +691,16 @@ as those could leak the annotation to users (see run/inferred-repeated-result)."
                 if tp1 `ne` tp: tp.derivedOrType(tp1.hardenUnions, defn.NullType, soft = False)
                 else: tp.derivedOrType(tp.tp1.hardenUnions, tp.tp2.hardenUnions, soft = False)
             case _: tp
-        """Convert all toplevel union types in `tp` to hard unions"""
 
     def instanceType(param: TypeParamRef, fromBelow: Boolean, widen: Widen, maxLevel: Int)(using Context): Type =
-        """The instance type of `param` in the current constraint (which contains `param`).
-If `fromBelow` is true, the instance type is the lub of the parameter's
-lower bounds; otherwise it is the glb of its upper bounds. However,
-a lower bound instantiation can be a singleton type only if the upper bound
-is also a singleton type.
-The instance type is not allowed to contain references to types nested deeper
-than `maxLevel`."""
+        """ The instance type of `param` in the current constraint (which contains `param`).
+            If `fromBelow` is true, the instance type is the lub of the parameter's
+            lower bounds; otherwise it is the glb of its upper bounds. However,
+            a lower bound instantiation can be a singleton type only if the upper bound
+            is also a singleton type.
+            The instance type is not allowed to contain references to types nested deeper
+            than `maxLevel`.
+        """
         val approx = approximation(param, fromBelow, maxLevel).simplified
         if fromBelow:
             val widened = widenInferred(approx, param, widen)
@@ -690,8 +715,18 @@ than `maxLevel`."""
         else: approx
 
     #[protected]# def subsumes(c1: Constraint, c2: Constraint, pre: Constraint)(using Context): Boolean =
+        """ Constraint `c1` subsumes constraint `c2`, if under `c2` as constraint we have
+            for all poly params `p` defined in `c2` as `p >: L2 <: U2`:
+
+               c1 defines p with bounds p >: L1 <: U1, and
+               L2 <: L1, and
+               U1 <: U2
+
+            Both `c1` and `c2` are required to derive from constraint `pre`, without adding
+            any new type variables but possibly narrowing already registered ones with further bounds.
+        """
         if (c2 `eq` pre): True
-        elif (c1 `eq` pre): False
+        else if (c1 `eq` pre): False
         else:
             val saved = constraint
             try:
@@ -704,20 +739,15 @@ than `maxLevel`."""
                     c1.entry(p).exists and c2.upper(p).forall(c1.isLess(p, _))
                     and isSubTypeWhenFrozen(c1.nonParamBounds(p), c2.nonParamBounds(p))
             finally: constraint := saved
-    """Constraint `c1` subsumes constraint `c2`, if under `c2` as constraint we have
-for all poly params `p` defined in `c2` as `p >: L2 <: U2`:
-
-   c1 defines p with bounds p >: L1 <: U1, and
-   L2 <: L1, and
-   U1 <: U2
-
-Both `c1` and `c2` are required to derive from constraint `pre`, without adding
-any new type variables but possibly narrowing already registered ones with further bounds."""
 
     def bounds(param: TypeParamRef)(using Context): TypeBounds = constraint.bounds(param)
-    """The current bounds of type parameter `param`"""
+    """ The current bounds of type parameter `param`"""
 
     def addToConstraint(tl: TypeLambda, tvars: List[TypeVar])(using Context): Boolean =
+        """ Add type lambda `tl`, possibly with type variables `tvars`, to current constraint
+            and propagate all bounds.
+            @param tvars   See Constraint#add
+        """
         checkPropagated(i"initialized {tl}"):
             constraint := constraint.add(tl, tvars)
             tl.paramRefs.forall: param =>
@@ -733,27 +763,26 @@ any new type variables but possibly narrowing already registered ones with furth
                     # Happens if param was already solved while processing earlier params of the same TypeLambda.
                     # See #4720.
                     True
-    """Add type lambda `tl`, possibly with type variables `tvars`, to current constraint
-and propagate all bounds.
-@param tvars   See Constraint#add"""
 
     def canConstrain(param: TypeParamRef): Boolean =
         (not frozenConstraint or (caseLambda `eq` param.binder)) and constraint.contains(param)
-    """Can `param` be constrained with new bounds?"""
+    """ Can `param` be constrained with new bounds?"""
 
     def assumedTrue(param: TypeParamRef)(using Context): Boolean =
         ctx.mode.`is`(Mode.TypevarsMissContext) and (caseLambda `ne` param.binder)
-    """Is `param` assumed to be a sub- and super-type of any other type?
-This holds if `TypeVarsMissContext` is set unless `param` is a part
-of a MatchType that is currently normalized."""
+    """ Is `param` assumed to be a sub- and super-type of any other type?
+        This holds if `TypeVarsMissContext` is set unless `param` is a part
+        of a MatchType that is currently normalized.
+    """
 
     #[protected]# def addConstraint(param: TypeParamRef, bound: Type, fromBelow: Boolean)(using Context): Boolean =
-        """Add constraint `param <: bound` if `fromBelow` is false, `param >: bound` otherwise.
-`bound` is assumed to be in normalized form, as specified in `firstTry` and
-`secondTry` of `TypeComparer`. In particular, it should not be an alias type,
-lazy ref, typevar, wildcard type, error type. In addition, upper bounds may
-not be AndTypes and lower bounds may not be OrTypes. This is assured by the
-way isSubType is organized."""
+        """ Add constraint `param <: bound` if `fromBelow` is false, `param >: bound` otherwise.
+            `bound` is assumed to be in normalized form, as specified in `firstTry` and
+            `secondTry` of `TypeComparer`. In particular, it should not be an alias type,
+            lazy ref, typevar, wildcard type, error type. In addition, upper bounds may
+            not be AndTypes and lower bounds may not be OrTypes. This is assured by the
+            way isSubType is organized.
+        """
         if not bound.isValueTypeOrLambda: return False
         # Never infer the `<FlexibleType>` type constructor for a higher-kinded type
         # parameter. A flexible type is an implementation device of explicit nulls that
@@ -765,6 +794,18 @@ way isSubType is organized."""
         if FlexibleType.isTypeConstructor(bound): return False
 
         def avoidLambdaParams(tp: Type) =
+            """ When comparing lambdas we might get constraints such as
+                `A <: X0` or `A = List[X0]` where `A` is a constrained parameter
+                and `X0` is a lambda parameter. The constraint for `A` is not allowed
+                to refer to such a lambda parameter because the lambda parameter is
+                not visible where `A` is defined. Consequently, we need to
+                approximate the bound so that the lambda parameter does not appear in it.
+                If `tp` is an upper bound, we need to approximate with something smaller,
+                otherwise something larger.
+                Test case in pos/i94-nada.scala. This test crashes with an illegal instance
+                error in Test2 when the rest of the SI-2712 fix is applied but `pruneLambdaParams` is
+                missing.
+            """
             if comparedTypeLambdas.nonEmpty:
                 val approx =
                     new ApproximatingTypeMap:
@@ -784,17 +825,6 @@ way isSubType is organized."""
 
                 approx(tp)
             else: tp
-        """When comparing lambdas we might get constraints such as
-`A <: X0` or `A = List[X0]` where `A` is a constrained parameter
-and `X0` is a lambda parameter. The constraint for `A` is not allowed
-to refer to such a lambda parameter because the lambda parameter is
-not visible where `A` is defined. Consequently, we need to
-approximate the bound so that the lambda parameter does not appear in it.
-If `tp` is an upper bound, we need to approximate with something smaller,
-otherwise something larger.
-Test case in pos/i94-nada.scala. This test crashes with an illegal instance
-error in Test2 when the rest of the SI-2712 fix is applied but `pruneLambdaParams` is
-missing."""
 
         def addParamBound(bound: TypeParamRef) =
             match constraint.entry(param):
@@ -826,7 +856,7 @@ missing."""
     end addConstraint
 
     def checkPropagated(msg: => String)(result: Boolean)(using Context): Boolean =
-        """Check that constraint is fully propagated. See comment in Config.checkConstraintsPropagated"""
+        """ Check that constraint is fully propagated. See comment in Config.checkConstraintsPropagated"""
         if (Config.checkConstraintsPropagated and result and addConstraintInvocations == 0):
             inFrozenConstraint:
                 for p in constraint.domainParams:

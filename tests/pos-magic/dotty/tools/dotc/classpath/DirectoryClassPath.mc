@@ -14,10 +14,11 @@ import scala.collection.mutable
 
 private trait DirectoryLookup[FileEntryType] extends ClassPath:
     """A trait allowing to look for classpath entries in directories. It provides common logic for
-classes handling class and source files.
-It makes use of the fact that in the case of nested directories it's easy to find a file
-when we have a name of a package.
-It abstracts over the file representation to work with both JFile and AbstractFile."""
+       classes handling class and source files.
+       It makes use of the fact that in the case of nested directories it's easy to find a file
+       when we have a name of a package.
+       It abstracts over the file representation to work with both JFile and AbstractFile.
+    """
     type F
     #[protected]# val dir: F
     #[protected]# def getSubDir(dirName: String): Option[F]
@@ -72,7 +73,7 @@ private trait JFileDirectoryLookup[FileEntryType] extends DirectoryLookup[FileEn
             #
             # Note this behaviour can be enabled in javac with `javac -XDsortfiles`, but that's only
             # intended to improve determinism of the compiler for compiler hackers.
-            java.util.Arrays.sort(listing, locally:
+            java.util.Arrays.sort(listing, local:
                 new java.util.Comparator[JFile]:
                     def compare(o1: JFile, o2: JFile) = o1.getName.compareTo(o2.getName)
             )
@@ -91,10 +92,11 @@ private trait JFileDirectoryLookup[FileEntryType] extends DirectoryLookup[FileEn
 private class JrtClassPath(fs: java.nio.file.FileSystem) extends ClassPath:
     """Implementation `ClassPath` based on the JDK 9 encapsulated runtime modules (JEP-220)
 
-https://bugs.openjdk.java.net/browse/JDK-8066492 is the most up to date reference
-for the structure of the jrt:// filesystem.
+       https://bugs.openjdk.java.net/browse/JDK-8066492 is the most up to date reference
+       for the structure of the jrt:// filesystem.
 
-The implementation assumes that no classes exist in the empty package."""
+       The implementation assumes that no classes exist in the empty package.
+    """
     import java.nio.file.Path
     private val dir: Path = fs.getPath("/packages")
     # Right now the compiler always asks for those at the root package anyway (inPackage == ""),
@@ -189,7 +191,7 @@ private class CtSymClassPath(ctSym: java.nio.file.Path, release: Int) extends Cl
         index
 
     override def hasPackage(pkg: String) = packageIndex.contains(pkg)
-    """Empty string represents root package"""
+    """ Empty string represents root package"""
 
     override def packages(inPackage: String): Iterable[String] =
         packageIndex.keys.filter(pack => packageContains(inPackage, pack))

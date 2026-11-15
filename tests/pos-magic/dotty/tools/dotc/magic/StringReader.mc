@@ -11,24 +11,24 @@ trait StringReader:
     #[protected]# def startFrom: Int = 0
 
     var ch: Char := uninitialized
-    """the last read character"""
+    """ the last read character"""
 
     var charOffset: Int := startFrom
-    """The offset one past the last read character"""
+    """ The offset one past the last read character"""
 
     var lastCharOffset: Int := startFrom
-    """The offset before the last read character"""
+    """ The offset before the last read character"""
 
     var lineStartOffset: Int := startFrom
-    """The start offset of the current line"""
+    """ The start offset of the current line"""
 
     private var lastUnicodeOffset := -1
 
     def isUnicodeEscape: Boolean = charOffset == lastUnicodeOffset
-    "Is last character a unicode escape \\\\uxxxx?"
+    " Is last character a unicode escape \\\\uxxxx?"
 
     def nextChar(): Unit =
-        """Advance one character; reducing CR;LF pairs to just LF"""
+        """ Advance one character; reducing CR;LF pairs to just LF"""
         nextRawChar()
         if ch == CR and charOffset < endIdx and buf.charAt(charOffset) == LF:
             charOffset += 1
@@ -36,7 +36,7 @@ trait StringReader:
         if ch == LF or ch == FF: lineStartOffset := charOffset
 
     def nextRawChar(): Unit =
-        """Advance one character, no CR;LF reduction"""
+        """ Advance one character, no CR;LF reduction"""
         val idx = charOffset
         lastCharOffset := idx
         charOffset := idx + 1
@@ -49,7 +49,7 @@ trait StringReader:
     def isAtEnd: Boolean = charOffset >= endIdx
 
     def lookaheadReader(): StringLookaheadReader = new StringLookaheadReader
-    """A new reader that takes off at the current character position"""
+    """ A new reader that takes off at the current character position"""
 
     def lookaheadChar(): Char = lookaheadReader().getc()
     def lookaheadRawChar(): Char = if charOffset < endIdx: buf.charAt(charOffset) else: SU

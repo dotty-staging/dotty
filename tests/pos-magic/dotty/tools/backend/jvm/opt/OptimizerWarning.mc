@@ -78,7 +78,7 @@ sealed trait CannotInlineWarning extends OptimizerWarning:
     def descriptor: String
 
     def annotatedInline: Boolean
-    """Either the callee or the callsite is annotated @inline"""
+    """ Either the callee or the callsite is annotated @inline"""
 
     private def calleeMethodSig =
         OptimizerUtils.methodSignature(calleeDeclarationClass, name, descriptor)
@@ -127,7 +127,8 @@ case object UnknownInvokeDynamicInstruction extends OptimizerWarning:
 
 sealed trait RewriteClosureApplyToClosureBodyFailed extends OptimizerWarning:
     """Used in `rewriteClosureApplyInvocations` when a closure apply callsite cannot be rewritten
-to the closure body method."""
+       to the closure body method.
+    """
     def pos: SourcePosition
 
     override def emitWarning(settings: OptimizerSettings): Boolean =

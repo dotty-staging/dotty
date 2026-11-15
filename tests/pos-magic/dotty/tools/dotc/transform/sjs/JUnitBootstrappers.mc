@@ -16,91 +16,92 @@ from dotty.tools.dotc.transform.MegaPhase import *
 import dotty.tools.backend.sjs.JSDefinitions.jsdefn
 
 class JUnitBootstrappers extends MiniPhase:
-    """Generates JUnit bootstrapper objects for Scala.js.
+    """ Generates JUnit bootstrapper objects for Scala.js.
 
-On the JVM, JUnit uses run-time reflection to list and invoke JUnit-related
-methods. They are identified by annotations such as `@Test`, `@Before`,
-etc. In Scala.js, there is no such reflection for methods and annotations,
-so a different strategy is used: this phase performs the necessary
-inspections at compile-time, and generates a so-called bootstrapper object
-where all those metadata have been reified.
+        On the JVM, JUnit uses run-time reflection to list and invoke JUnit-related
+        methods. They are identified by annotations such as `@Test`, `@Before`,
+        etc. In Scala.js, there is no such reflection for methods and annotations,
+        so a different strategy is used: this phase performs the necessary
+        inspections at compile-time, and generates a so-called bootstrapper object
+        where all those metadata have been reified.
 
-With an example: given the following JUnit test class:
+        With an example: given the following JUnit test class:
 
-```
-class MyTest {
-  @Before def myBefore(): Unit = ...
-  @Before def otherBefore(): Unit = ...
+        ```
+        class MyTest {
+          @Before def myBefore(): Unit = ...
+          @Before def otherBefore(): Unit = ...
 
-  @Test def syncTest(): Unit = ...
-  @Test def asyncTest(): Future[Try[Unit]] = ...
+          @Test def syncTest(): Unit = ...
+          @Test def asyncTest(): Future[Try[Unit]] = ...
 
-  @Ignore @Test def ignoredTest(): Unit = ...
-}
+          @Ignore @Test def ignoredTest(): Unit = ...
+        }
 
-object MyTest {
-  @AfterClass def myAfterClass(): Unit = ...
-}
-```
+        object MyTest {
+          @AfterClass def myAfterClass(): Unit = ...
+        }
+        ```
 
-this phase generates the following bootstrapper module class:
+        this phase generates the following bootstrapper module class:
 
-```
-object MyTest$scalajs$junit$bootstrapper extends Object with Bootstrapper {
-  def beforeClass(): Unit = {
-    // nothing, since there is no @BeforeClass method in object MyTest
-  }
+        ```
+        object MyTest$scalajs$junit$bootstrapper extends Object with Bootstrapper {
+          def beforeClass(): Unit = {
+            // nothing, since there is no @BeforeClass method in object MyTest
+          }
 
-  def afterClass(): Unit = {
-    MyTest.myAfterClass()
-  }
+          def afterClass(): Unit = {
+            MyTest.myAfterClass()
+          }
 
-  def before(instance: Object): Unit = {
-    // typically 0 or 1, but also support 2 or more
-    instance.asInstanceOf[MyTest].myBefore()
-    instance.asInstanceOf[MyTest].otherBefore()
-  }
+          def before(instance: Object): Unit = {
+            // typically 0 or 1, but also support 2 or more
+            instance.asInstanceOf[MyTest].myBefore()
+            instance.asInstanceOf[MyTest].otherBefore()
+          }
 
-  def after(instance: Object): Unit = {
-    // nothing, since there is no @After method in class MyTest
-  }
+          def after(instance: Object): Unit = {
+            // nothing, since there is no @After method in class MyTest
+          }
 
-  def tests(): Array[TestMetadata] = Array(
-    new TestMetadata("syncTest", false, new org.junit.Test()),
-    new TestMetadata("asyncTest", false, new org.junit.Test()),
-    new TestMetadata("ignoredTest", true, new org.junit.Test()),
-  )
+          def tests(): Array[TestMetadata] = Array(
+            new TestMetadata("syncTest", false, new org.junit.Test()),
+            new TestMetadata("asyncTest", false, new org.junit.Test()),
+            new TestMetadata("ignoredTest", true, new org.junit.Test()),
+          )
 
-  def invokeTest(instance: Object, name: String): Future[Unit] = {
-    val castInstance: MyTest = instance.asInstanceOf[MyTest]
-    if ("syncTest".equals(name))
-      Future.successful(scala.util.Success(castInstance.syncTest()))
-    else if ("asyncTest".equals(name))
-      castInstance.asyncTest() // asyncTest() already returns a Future[Try[Unit]]
-    else if ("ignoredTest".equals(name))
-      Future.successful(scala.util.Success(castInstance.ignoredTest()))
-    else
-      throw new NoSuchMethodException(name)
-  }
+          def invokeTest(instance: Object, name: String): Future[Unit] = {
+            val castInstance: MyTest = instance.asInstanceOf[MyTest]
+            if ("syncTest".equals(name))
+              Future.successful(scala.util.Success(castInstance.syncTest()))
+            else if ("asyncTest".equals(name))
+              castInstance.asyncTest() // asyncTest() already returns a Future[Try[Unit]]
+            else if ("ignoredTest".equals(name))
+              Future.successful(scala.util.Success(castInstance.ignoredTest()))
+            else
+              throw new NoSuchMethodException(name)
+          }
 
-  def newInstance(): Object = new MyTest()
-}
-```
+          def newInstance(): Object = new MyTest()
+        }
+        ```
 
-Note that the support for test methods returning `Future`s is specific to
-Scala.js, and not advertised as a public feature. It is necessary to test
-some things in Scala.js itself, but outside users should use a testing
-framework with official asynchronous support instead.
+        Note that the support for test methods returning `Future`s is specific to
+        Scala.js, and not advertised as a public feature. It is necessary to test
+        some things in Scala.js itself, but outside users should use a testing
+        framework with official asynchronous support instead.
 
-Because `Booststrapper` is annotated with `@EnableReflectiveInstantiation`,
-the run-time implementation of JUnit for Scala.js can load the bootstrapper
-module using `scala.scalajs.reflect.Reflect`, and then use the methods of
-Bootstrapper, which are implemented in the bootstrapper object, to perform
-test discovery and invocation.
+        Because `Booststrapper` is annotated with `@EnableReflectiveInstantiation`,
+        the run-time implementation of JUnit for Scala.js can load the bootstrapper
+        module using `scala.scalajs.reflect.Reflect`, and then use the methods of
+        Bootstrapper, which are implemented in the bootstrapper object, to perform
+        test discovery and invocation.
 
-TODO At the moment, this phase does not handle `@Test` annotations with
-parameters, notably the expected exception class. This should be handled at
-some point in the future."""
+        TODO At the moment, this phase does not handle `@Test` annotations with
+        parameters, notably the expected exception class. This should be handled at
+        some point in the future.
+    """
     from JUnitBootstrappers import *
     from ast.tpd import *
     override def phaseName: String = JUnitBootstrappers.name
@@ -165,7 +166,7 @@ some point in the future."""
 
     private def genCallOnModule(owner: ClassSymbol, name: TermName, module: Symbol, annot: Symbol)(using Context): DefDef =
         val sym = newSymbol(owner, name, Synthetic | Method, MethodType(Nil, Nil, defn.UnitType)).entered
-        DefDef(sym, locally:
+        DefDef(sym, local:
             if (module.exists):
                 val calls =
                     annotatedMethods(module.moduleClass.asClass, annot).map(m => Apply(ref(module).select(m), Nil))
@@ -194,7 +195,7 @@ some point in the future."""
         val sym =
             newSymbol(owner, junitNme.tests, Synthetic | Method, MethodType(Nil, defn.ArrayOf(junitdefn.TestMetadataType))).entered
 
-        DefDef(sym, locally:
+        DefDef(sym, local:
             val metadata =
                 tests.traverse: test =>
                     yield:
@@ -240,17 +241,16 @@ some point in the future."""
             val castInstanceSym =
                 newSymbol(sym, junitNme.castInstance, Synthetic, testClass.typeRef, coord = owner.span)
 
-            Block(ValDef(castInstanceSym, instanceParamRef.cast(testClass.typeRef)) :: Nil, locally:
-                tests.foldRight[Tree]:
-                    val tp = junitdefn.NoSuchMethodExceptionType
-                    Throw(resolveConstructor(tp, nameParamRef :: Nil))
-                .apply: (test, next) =>
-                    If(
-                        Literal(Constant(test.name.mangledString)).select(defn.Any_equals).appliedTo(nameParamRef),
-                        genTestInvocation(testClass, test, ref(castInstanceSym)),
-                        next,
-                    )
-            )
+            Block(ValDef(castInstanceSym, instanceParamRef.cast(testClass.typeRef)) :: Nil, tests.foldRight[Tree]:
+                val tp = junitdefn.NoSuchMethodExceptionType
+                Throw(resolveConstructor(tp, nameParamRef :: Nil))
+            .apply((test, next) =>
+                If(
+                    Literal(Constant(test.name.mangledString)).select(defn.Any_equals).appliedTo(nameParamRef),
+                    genTestInvocation(testClass, test, ref(castInstanceSym)),
+                    next,
+                )
+            ))
         )
 
     private def genTestInvocation(testClass: ClassSymbol, testMethod: Symbol, instance: Tree)(using Context): Tree =
@@ -262,7 +262,7 @@ some point in the future."""
                 instance.select(testMethod).appliedToNone :: Nil,
                 ref(junitdefn.FutureModule_successful).appliedTo(newSuccess),
             )
-        elif (resultType.isRef(junitdefn.FutureClass)): instance.select(testMethod).appliedToNone
+        else if (resultType.isRef(junitdefn.FutureClass)): instance.select(testMethod).appliedToNone
         else:
             # We lie in the error message to not expose that we support async testing.
             report.error("JUnit test must have Unit return type", testMethod.sourcePos)

@@ -656,10 +656,14 @@ object ValueSignature extends SemanticdbGeneratedMessageCompanion[dotty.tools.do
                         __tpe.fold(LiteParser.readMessage[dotty.tools.dotc.semanticdb.TypeMessage](_input__)):
                             LiteParser.readMessage(_input__, _)
             case tag: _input__.skipField(tag)
-        dotty.tools.dotc.semanticdb.ValueSignature(tpe = dotty.tools.dotc.semanticdb.ValueSignature._typemapper_tpe.toCustom(__tpe.getOrElse(dotty.tools.dotc.semanticdb.TypeMessage.defaultInstance)))
+        dotty.tools.dotc.semanticdb.ValueSignature(tpe =
+            dotty.tools.dotc.semanticdb.ValueSignature._typemapper_tpe.toCustom:
+                __tpe.getOrElse(dotty.tools.dotc.semanticdb.TypeMessage.defaultInstance))
 
     lazy val defaultInstance =
-        dotty.tools.dotc.semanticdb.ValueSignature(tpe = dotty.tools.dotc.semanticdb.ValueSignature._typemapper_tpe.toCustom(dotty.tools.dotc.semanticdb.TypeMessage.defaultInstance))
+        dotty.tools.dotc.semanticdb.ValueSignature(tpe =
+            dotty.tools.dotc.semanticdb.ValueSignature._typemapper_tpe.toCustom:
+                dotty.tools.dotc.semanticdb.TypeMessage.defaultInstance)
 
     val TPE_FIELD_NUMBER = 1
 

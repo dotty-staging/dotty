@@ -17,7 +17,7 @@ object ElimOpaque:
     val description: String = "turn opaque into normal aliases"
 
 class ElimOpaque extends MiniPhase, DenotTransformer:
-    """Rewrites opaque type aliases to normal alias types"""
+    """ Rewrites opaque type aliases to normal alias types"""
     private val thisPhase: {self} = self
     from ast.tpd import *
     override def phaseName: String = ElimOpaque.name
@@ -53,8 +53,9 @@ class ElimOpaque extends MiniPhase, DenotTransformer:
         case _: ref
 
     override def transformApply(tree: Apply)(using Context): Tree =
-        """Resolve overloading of `==` and `!=` methods with the representation
-types in order to avoid boxing."""
+        """ Resolve overloading of `==` and `!=` methods with the representation
+            types in order to avoid boxing.
+        """
         val sym = tree.symbol
         if sym == defn.Any_== or sym == defn.Any_!= :
             match tree:

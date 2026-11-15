@@ -18,16 +18,18 @@ import printing.Formatting.hl
 import scala.compiletime.uninitialized
 
 object VarianceChecker:
-    """Provides `check` method to check that all top-level definitions
-in tree are variance correct. Does not recurse inside methods.
-The method should be invoked once for each Template."""
+    """ Provides `check` method to check that all top-level definitions
+        in tree are variance correct. Does not recurse inside methods.
+        The method should be invoked once for each Template.
+    """
     case class VarianceError(tvar: Symbol, required: Variance)
     def check(tree: tpd.Tree)(using Context): Unit = VarianceChecker().Traverser.traverse(tree)
 
     def checkLambda(tree: tpd.LambdaTypeTree, bounds: TypeBounds)(using Context): Unit =
-        """Check that variances of type lambda correspond to their occurrences in its body.
-Note: this is achieved by a mechanism separate from checking class type parameters.
-Question: Can the two mechanisms be combined in one?"""
+        """ Check that variances of type lambda correspond to their occurrences in its body.
+            Note: this is achieved by a mechanism separate from checking class type parameters.
+            Question: Can the two mechanisms be combined in one?
+        """
         def checkType(tpe: Type): Unit =
             match tpe:
             case (tl: HKTypeLambda) if tl.isDeclaredVarianceLambda:
@@ -70,34 +72,36 @@ class VarianceChecker(using Context):
         private var base: Symbol := uninitialized
 
         def relativeVariance(tvar: Symbol, base: Symbol, v: Variance = Covariant): Variance =
+            """ The variance of a symbol occurrence of `tvar` seen at the level of the definition of `base`.
+                The search proceeds from `base` to the owner of `tvar`.
+                Initially the state is covariant, but it might change along the search.
+            """
             #[trace(i"relative variance of $tvar wrt $base, so far: $v")]# if base == tvar.owner: v
-            elif base.`is`(Param) and base.owner.isTerm and not base.owner.isAllOf(PrivateLocal):
+            else if base.`is`(Param) and base.owner.isTerm and not base.owner.isAllOf(PrivateLocal):
                 relativeVariance(tvar, paramOuter(base.owner), flip(v))
-            elif base.owner.isTerm or base.owner.`is`(Package) or base.isAllOf(PrivateLocal): Bivariant
-            elif base.isAliasType: relativeVariance(tvar, base.owner, Invariant)
+            else if base.owner.isTerm or base.owner.`is`(Package) or base.isAllOf(PrivateLocal): Bivariant
+            else if base.isAliasType: relativeVariance(tvar, base.owner, Invariant)
             else: relativeVariance(tvar, base.owner, v)
-        """The variance of a symbol occurrence of `tvar` seen at the level of the definition of `base`.
-The search proceeds from `base` to the owner of `tvar`.
-Initially the state is covariant, but it might change along the search."""
 
         private def paramOuter(meth: Symbol) = if (meth.isConstructor): meth.owner.owner else: meth.owner
-        """The next level to take into account when determining the
-relative variance with a method parameter as base. The method
-is always skipped. If the method is a constructor, we also skip
-its class owner, because constructors are not checked for variance
-relative to the type parameters of their own class. On the other
-hand constructors do count for checking the variance of type parameters
-of enclosing classes. I believe the Scala 2 rules are too lenient in
-that respect."""
+        """ The next level to take into account when determining the
+            relative variance with a method parameter as base. The method
+            is always skipped. If the method is a constructor, we also skip
+            its class owner, because constructors are not checked for variance
+            relative to the type parameters of their own class. On the other
+            hand constructors do count for checking the variance of type parameters
+            of enclosing classes. I believe the Scala 2 rules are too lenient in
+            that respect.
+        """
 
         private def checkVarianceOfSymbol(tvar: Symbol): Option[VarianceError] =
-            """Check variance of abstract type `tvar` when referred from `base`."""
+            """ Check variance of abstract type `tvar` when referred from `base`."""
             val relative = relativeVariance(tvar, base)
             if (relative == Bivariant): `None`
             else:
                 val required =
                     if variance == 1: relative
-                    elif variance == -1: flip(relative)
+                    else if variance == -1: flip(relative)
                     else: Invariant
 
                 def tvar_s = s"{tvar} ({varianceLabel(tvar.flags)} {tvar.showLocated})"
@@ -115,6 +119,10 @@ that respect."""
             apply(status, tp, NoSourcePosition)
 
         def apply(status: Option[VarianceError], tp: Type, pos: SrcPos): Option[VarianceError] =
+            """ For PolyTypes, type parameters are skipped because they are defined
+                explicitly (their TypeDefs will be passed here.) For MethodTypes, the
+                same is true of the parameters (ValDefs).
+            """
             trace(s"variance checking {tp} of {base} at {variance}", variances):
                 ctx.handleRecursive("variance check of", tp, pos):
                     if (status.isDefined): status
@@ -131,9 +139,6 @@ that respect."""
                         case AnnotatedType(_, annot) if annot.symbol == defn.UncheckedVarianceAnnot: status
                         case (tp: ClassInfo): foldOver(status, tp.parents)
                         case _: foldOver(status, tp)
-        """For PolyTypes, type parameters are skipped because they are defined
-explicitly (their TypeDefs will be passed here.) For MethodTypes, the
-same is true of the parameters (ValDefs)."""
 
         def checkInfo(info: Type, pos: SrcPos): Option[VarianceError] =
             match info:

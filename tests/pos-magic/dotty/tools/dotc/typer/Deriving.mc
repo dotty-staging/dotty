@@ -22,24 +22,25 @@ import ErrorReporting.errorTree
 import config.Feature
 
 trait Deriving:
-    """A typer mixin that implements type class derivation functionality"""
+    """ A typer mixin that implements type class derivation functionality"""
     val self: Typer
 
     class Deriver(cls: ClassSymbol, codePos: SrcPos)(using Context):
-        """A helper class to derive type class instances for one class or object
-@param  cls      The class symbol of the class or object with a `derives` clause
-@param  codePos  The default position that should be given to generic
-                 synthesized infrastructure code that is not connected with a
-                 `derives` instance."""
+        """ A helper class to derive type class instances for one class or object
+            @param  cls      The class symbol of the class or object with a `derives` clause
+            @param  codePos  The default position that should be given to generic
+                             synthesized infrastructure code that is not connected with a
+                             `derives` instance.
+        """
         private val synthetics = ListBuffer.empty[(tpd.Tree, Symbol)]
-        """A buffer for synthesized symbols for type class instances, with what user asked to synthesize."""
+        """ A buffer for synthesized symbols for type class instances, with what user asked to synthesize."""
 
         private enum TypeClassShape:
             case Applied(typeClassType: Type)
-            """`TC[X]`"""
+            """ `TC[X]`"""
 
             case SelfBased(typeClassType: Type)
-            """`X is TC`, i.e. `TC { type Self = X }`"""
+            """ `X is TC`, i.e. `TC { type Self = X }`"""
 
             def paramBounds(using Context): Type =
                 match self:
@@ -52,18 +53,19 @@ trait Deriving:
                 case SelfBased(tc): RefinedType(tc, tpnme.Self, TypeAlias(args.head))
 
         private def underlyingClassRef(tp: Type): Type =
+            """ A version of Type#underlyingClassRef that works also for higher-kinded types"""
             match tp:
             case (tp: TypeRef) if tp.symbol.isClass: tp
             case (tp: TypeRef) if tp.symbol.isAbstractOrParamType: NoType
             case (tp: TermRef): NoType
             case (tp: TypeProxy): underlyingClassRef(tp.superType)
             case _: NoType
-        """A version of Type#underlyingClassRef that works also for higher-kinded types"""
 
         private def addDerivedInstance(derived: tpd.Tree, clsName: Name, info: Type, pos: SrcPos): Unit =
-            """Enter type class instance with given name and info in current scope, provided
-an instance with the same name does not exist already.
-@param  reportErrors  Report an error if an instance with the same name exists already"""
+            """ Enter type class instance with given name and info in current scope, provided
+                an instance with the same name does not exist already.
+                @param  reportErrors  Report an error if an instance with the same name exists already
+            """
             val instanceName = termName("derived$" + clsName.toString)
             if (ctx.denotNamed(instanceName).exists):
                 report.error(em"duplicate type class derivation for {clsName}", pos)
@@ -76,26 +78,27 @@ an instance with the same name does not exist already.
                 synthetics += (derived, sym)
 
         private def processDerivedInstance(derived: untpd.Tree): Unit =
-            """Check derived type tree `derived` for the following well-formedness conditions:
-(1) It must be a class type with a stable prefix (@see checkClassTypeWithStablePrefix)
+            """ Check derived type tree `derived` for the following well-formedness conditions:
+                (1) It must be a class type with a stable prefix (@see checkClassTypeWithStablePrefix)
 
-(2) It must belong to one of the following three categories:
-    (a) a single parameter type class with a parameter which matches the kind of
-        the deriving ADT
-    (b) a single parameter type class with a parameter of kind * and an ADT with
-        one or more type parameter of kind *
-    (c) the CanEqual type class
+                (2) It must belong to one of the following three categories:
+                    (a) a single parameter type class with a parameter which matches the kind of
+                        the deriving ADT
+                    (b) a single parameter type class with a parameter of kind * and an ADT with
+                        one or more type parameter of kind *
+                    (c) the CanEqual type class
 
-    See detailed descriptions in deriveSingleParameter and deriveCanEqual below.
+                    See detailed descriptions in deriveSingleParameter and deriveCanEqual below.
 
-If it passes the checks, enter a type class instance for it in the current scope.
+                If it passes the checks, enter a type class instance for it in the current scope.
 
-See test run/typeclass-derivation2, run/poly-kinded-derives, pos/derive-eq
-and run/self-type-class-derives for examples that spell out what would be generated.
+                See test run/typeclass-derivation2, run/poly-kinded-derives, pos/derive-eq
+                and run/self-type-class-derives for examples that spell out what would be generated.
 
-Note that the name of the derived method contains the name in the derives clause, not
-the underlying class name. This allows one to disambiguate derivations of type classes
-that have the same name but different prefixes through selective aliasing."""
+                Note that the name of the derived method contains the name in the derives clause, not
+                the underlying class name. This allows one to disambiguate derivations of type classes
+                that have the same name but different prefixes through selective aliasing.
+            """
             val originalTypeClassTree = typedAheadType(derived, AnyTypeConstructorProto)
             val originalTypeClassType = originalTypeClassTree.tpe
             val underlyingClassType = underlyingClassRef(originalTypeClassType)
@@ -215,7 +218,7 @@ that have the same name but different prefixes through selective aliasing."""
                             )
 
                     addInstance(derivedParams, Nil, List(instanceType), shape)
-                elif (instanceArity == 0 and not clsParams.exists(_.info.isLambdaSub)):
+                else if (instanceArity == 0 and not clsParams.exists(_.info.isLambdaSub)):
                     # case (b) ... see description above
                     val instanceType = clsType.appliedTo(clsParams.map(_.typeRef))
                     val evidenceParamInfos = clsParams.map(param => List(param.typeRef))
@@ -287,8 +290,8 @@ that have the same name but different prefixes through selective aliasing."""
                 )
 
             if (typeClassArity == 1): deriveSingleParameter(TypeClassShape.Applied(typeClassType))
-            elif (typeClass == defn.CanEqualClass): deriveCanEqual
-            elif (typeClassArity == 0):
+            else if (typeClass == defn.CanEqualClass): deriveCanEqual
+            else if (typeClassArity == 0):
                 if Feature.enabled(Feature.modularity) and typeClassType.member(tpnme.Self).symbol.isAbstractOrParamType:
                     deriveSingleParameter(TypeClassShape.SelfBased(typeClassType))
                 else:
@@ -299,15 +302,17 @@ that have the same name but different prefixes through selective aliasing."""
             else: cannotBeUnified
 
         def enterDerived(derived: List[untpd.Tree]) = derived.foreach(processDerivedInstance(_))
-        """Create symbols for derived instances and infrastructure,
-append them to `synthetics` buffer, and enter them into class scope.
-Also, add generic instances if needed."""
+        """ Create symbols for derived instances and infrastructure,
+            append them to `synthetics` buffer, and enter them into class scope.
+            Also, add generic instances if needed.
+        """
 
         def syntheticDefs: List[tpd.Tree] =
-            """The synthesized type class instance definitions"""
+            """ The synthesized type class instance definitions"""
             from tpd import *
 
             def typeclassInstance(sym: Symbol)(using Context): List[List[tpd.Tree]] => tpd.Tree =
+                """ The type class instance definition with symbol `sym`"""
                 (paramRefss: List[List[tpd.Tree]]) =>
                     val (tparamRefs, vparamRefss) = splitArgs(paramRefss)
                     val tparamTypes = tparamRefs.tpes
@@ -338,13 +343,12 @@ Also, add generic instances if needed."""
                             rhs,
                             em"{resultType} cannot be derived since {resultType.typeSymbol} has no companion object",
                         )
-                    elif hasExplicitParams(derivedMember.symbol):
+                    else if hasExplicitParams(derivedMember.symbol):
                         errorTree(
                             rhs,
                             em"derived instance {resultType} failed to generate:\n            |method `derived` from object {module} takes explicit term parameters",
                         )
                     else: typed(rhs, resultType)
-            """The type class instance definition with symbol `sym`"""
             end typeclassInstance
 
             # checks whether any of the params of 'sym' is explicit
@@ -368,4 +372,4 @@ object Deriving:
     import dotty.tools.dotc.util.Property
 
     val OriginalTypeClass = Property.StickyKey[tpd.Tree]
-    """Attachment holding the name of a type class as written by the user."""
+    """ Attachment holding the name of a type class as written by the user."""

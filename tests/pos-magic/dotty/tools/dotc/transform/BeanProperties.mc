@@ -15,11 +15,12 @@ from DenotTransformers import *
 class BeanProperties(thisPhase: DenotTransformer):
     def addBeanMethods(impl: Template)(using Context): Template =
         val origBody = impl.body
-        cpy.Template(impl):
-            body = {{impl.body.flatMap {
-            case v: ValDef => generateAccessors(v)
-            case _ => Nil
-            } ::: origBody}}
+        cpy.Template(impl)(body =
+            impl.body.flatMap:
+                case (v: ValDef): generateAccessors(v)
+                case _: Nil
+            ::: origBody
+        )
 
     def generateAccessors(valDef: ValDef)(using Context): List[Tree] =
         def generateGetter(valDef: ValDef, annot: Annotation)(using Context): Tree =

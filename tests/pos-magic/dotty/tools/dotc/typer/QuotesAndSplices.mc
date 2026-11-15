@@ -27,15 +27,16 @@ import scala.collection.mutable
 import scala.collection.SeqMap
 
 trait QuotesAndSplices:
-    """Type quotes `'{ ... }` and splices `${ ... }`"""
+    """ Type quotes `'{ ... }` and splices `${ ... }`"""
     val self: Typer
     private val _self_ : {self} = self
     from tpd import *
     from QuotesAndSplices import *
 
     def typedQuote(tree: untpd.Quote, pt: Type)(using Context): Tree =
-        """Translate `'{ e }` into `scala.quoted.Expr.apply(e)` and `'[T]` into `scala.quoted.Type.apply[T]`
-while tracking the quotation level in the context."""
+        """ Translate `'{ e }` into `scala.quoted.Expr.apply(e)` and `'[T]` into `scala.quoted.Type.apply[T]`
+            while tracking the quotation level in the context.
+        """
         record("typedQuote")
         match tree.body:
         case (_: untpd.Splice) if tree.isTerm and not ctx.mode.`is`(Mode.Pattern):
@@ -47,10 +48,10 @@ while tracking the quotation level in the context."""
         val quotes = inferImplicitArg(defn.QuotesClass.typeRef, tree.span)
         if quotes.tpe.isInstanceOf[SearchFailureType]:
             report.error(missingArgMsg(quotes, defn.QuotesClass.typeRef, ""), ctx.source.atSpan(tree.span))
-        elif not quotes.tpe.isStable:
+        else if not quotes.tpe.isStable:
             report.error(em"Quotes require stable Quotes, but found non stable {quotes}", quotes.srcPos)
         if ctx.mode.`is`(Mode.Pattern): typedQuotePattern(tree, pt, quotes).withSpan(tree.span)
-        elif tree.isTypeQuote:
+        else if tree.isTypeQuote:
             val msg =
                 em"Quoted types `'[..]` can only be used in patterns.\n                    |\n                    |Hint: To get a scala.quoted.Type[T] use scala.quoted.Type.of[T] instead.\n                    |"
 
@@ -71,7 +72,7 @@ while tracking the quotation level in the context."""
         inContext(ctx.withOwner(ctx.owner.skipLocalOwners))(PrepareInlineable.makeInlineable(tree))
 
     def typedSplice(tree: untpd.Splice, pt: Type)(using Context): Tree =
-        """Translate `${ t: Expr[T] }` into expression `t.splice` while tracking the quotation level in the context"""
+        """ Translate `${ t: Expr[T] }` into expression `t.splice` while tracking the quotation level in the context"""
         record("typedSplice")
         checkSpliceOutsideQuote(tree)
         assert(not ctx.mode.isQuotedPattern)
@@ -87,8 +88,8 @@ while tracking the quotation level in the context."""
             # Mark the first inline method from the context as a macro
             def markAsMacro(c: Context): Unit =
                 if (c.owner `eq` c.outer.owner): markAsMacro(c.outer)
-                elif (c.owner.isInlineMethod): c.owner.setFlag(Macro)
-                elif (not c.outer.owner.`is`(Package)): markAsMacro(c.outer)
+                else if (c.owner.isInlineMethod): c.owner.setFlag(Macro)
+                else if (not c.outer.owner.`is`(Package)): markAsMacro(c.outer)
                 else: assert(ctx.reporter.hasErrors)
             # Did not find inline def to mark as macro
 
@@ -157,12 +158,13 @@ while tracking the quotation level in the context."""
         raise new UnsupportedOperationException("cannot type check a Hole node")
 
     def typedAppliedSplice(tree: untpd.Apply, pt: Type)(using Context): Tree =
-        """Types a splice applied to some arguments `$f(arg1, ..., argn)` in a quote pattern.
+        """ Types a splice applied to some arguments `$f(arg1, ..., argn)` in a quote pattern.
 
-The tree is desugared into `$f.apply(arg1, ..., argn)` where the expression `$f`
-is expected to type as a function type `(T1, ..., Tn) => R`.
-`Ti` is the type of the argument `argi` and R if the type of the prototype.
-The prototype must be fully defined to be able to infer the type of `R`."""
+            The tree is desugared into `$f.apply(arg1, ..., argn)` where the expression `$f`
+            is expected to type as a function type `(T1, ..., Tn) => R`.
+            `Ti` is the type of the argument `argi` and R if the type of the prototype.
+            The prototype must be fully defined to be able to infer the type of `R`.
+        """
         assert(ctx.mode.isQuotedPattern)
         val untpd.Apply(splice: untpd.SplicePattern, args) = (tree: @unchecked)
         def isInBraces: Boolean = splice.span.end != splice.body.span.end
@@ -177,10 +179,11 @@ The prototype must be fully defined to be able to infer the type of `R`."""
             typedSplicePattern(untpd.cpy.SplicePattern(tree)(splice.body, Nil, args), pt)
 
     def typedAppliedSpliceWithTypes(tree: untpd.Apply, pt: Type)(using Context): Tree =
-        """Types a splice applied to some type arguments and arguments
-  `$f[targs1, ..., targsn](arg1, ..., argn)` in a quote pattern.
+        """ Types a splice applied to some type arguments and arguments
+             `$f[targs1, ..., targsn](arg1, ..., argn)` in a quote pattern.
 
-Refer to: typedAppliedSplice"""
+           Refer to: typedAppliedSplice
+        """
         assert(ctx.mode.isQuotedPattern)
         val untpd.Apply(untpd.TypeApply(splice: untpd.SplicePattern, typeargs) as typeApplyTree, args) =
             (tree: @unchecked)
@@ -205,9 +208,10 @@ Refer to: typedAppliedSplice"""
         typedAppliedSpliceWithTypes(untpd.Apply(tree, Nil), pt)
 
     def typedQuotedTypeVar(tree: untpd.Ident, pt: Type)(using Context): Tree =
-        """Type check a type binding reference in a quoted pattern.
+        """ Type check a type binding reference in a quoted pattern.
 
-If no binding exists with that name, this becomes the definition of a new type binding."""
+            If no binding exists with that name, this becomes the definition of a new type binding.
+        """
         val typeSymInfo =
             match pt:
             case (pt: TypeBounds): pt
@@ -240,22 +244,23 @@ If no binding exists with that name, this becomes the definition of a new type b
     private def checkSpliceOutsideQuote(tree: untpd.Tree)(using Context): Unit =
         if (level == 0 and not ctx.owner.ownersIterator.exists(_.isInlineMethod)):
             report.error("Splice ${...} outside quotes '{...} or inline method", tree.srcPos)
-        elif (level < 0):
+        else if (level < 0):
             report.error(
                 em"Splice ${{...}} at level {level}.\n            |\n            |Inline method may contain a splice at level 0 but the contents of this splice cannot have a splice.\n            |",
                 tree.srcPos,
             )
 
     private def typedQuotePattern(tree: untpd.Quote, pt: Type, quotes: Tree)(using Context): Tree =
-        """Type a quote pattern `case '{ <pattern> } =>` given the a current prototype. Typing the pattern
-will create a QuotePattern tree.
+        """ Type a quote pattern `case '{ <pattern> } =>` given the a current prototype. Typing the pattern
+            will create a QuotePattern tree.
 
-Code directly inside the quote is typed as an expression using Mode.QuotedPattern. Splices
-within the quotes become patterns again and typed accordingly."""
+            Code directly inside the quote is typed as an expression using Mode.QuotedPattern. Splices
+            within the quotes become patterns again and typed accordingly.
+        """
         val quoted = tree.body
         if quoted.isTerm and not pt.derivesFrom(defn.QuotedExprClass):
             report.error("Quote pattern can only match scrutinees of type scala.quoted.Expr", tree.srcPos)
-        elif quoted.isType and not pt.derivesFrom(defn.QuotedTypeClass):
+        else if quoted.isType and not pt.derivesFrom(defn.QuotedTypeClass):
             report.error("Quote pattern can only match scrutinees of type scala.quoted.Type", tree.srcPos)
         val exprPt = pt.baseType(if quoted.isType: defn.QuotedTypeClass else: defn.QuotedExprClass)
 
@@ -325,31 +330,31 @@ object QuotesAndSplices:
     from tpd import *
 
     private val TypeVariableKey = new Property.Key[collection.mutable.Map[TypeName, Symbol]]
-    """Key for mapping from quoted pattern type variable names into their symbol"""
+    """ Key for mapping from quoted pattern type variable names into their symbol"""
 
     def getQuotedPatternTypeVariable(name: TypeName)(using Context): Option[Symbol] =
         ctx.property(TypeVariableKey).get.get(name)
-    """Get the symbol for the quoted pattern type variable if it exists"""
+    """ Get the symbol for the quoted pattern type variable if it exists"""
 
     def addQuotedPatternTypeVariable(sym: Symbol)(using Context): Unit =
         ctx.property(TypeVariableKey).get.update(sym.name.asTypeName, sym)
-    """Get the symbol for the quoted pattern type variable if it exists"""
+    """ Get the symbol for the quoted pattern type variable if it exists"""
 
     def quotePatternContext(isTypePattern: Boolean)(using Context): Context =
+        """ Context used to type the contents of a quote pattern"""
         quoteContext.fresh.setNewScope.retractMode(Mode.Pattern).setProperty(
             TypeVariableKey,
             collection.mutable.Map.empty,
         )
-    """Context used to type the contents of a quote pattern"""
 
     def quotePatternSpliceContext(using Context): Context =
+        """ Context used to type the contents of a quote pattern splice"""
         spliceContext.retractMode(Mode.QuotedPatternBits).addMode(Mode.Pattern).withOwner:
             quotePatternOuterContext(ctx).owner
-    """Context used to type the contents of a quote pattern splice"""
 
     def quotePatternOuterContext(ctx: Context): Context =
         if ctx.mode.isQuotedPattern: quotePatternOuterContext(ctx.outer) else: ctx
-    """First outer context that is outside of a quoted pattern."""
+    """ First outer context that is outside of a quoted pattern."""
 
     private[QuotesAndSplices] class TreeMapWithVariance extends TreeMap:
         private var variance: Int := 1
@@ -378,8 +383,9 @@ object QuotesAndSplices:
 
     object PolyFunctionOf:
         def apply(typeargs: List[Type], args: List[Type], resultType: Type)(using Context): Type =
-            """Return a polymorphic function type `[$typeargs] => ($args) => ($resultType)`
-where typeargs occur in `args` and `resultType`."""
+            """ Return a polymorphic function type `[$typeargs] => ($args) => ($resultType)`
+                where typeargs occur in `args` and `resultType`.
+            """
             val typeargs1 = PolyType.syntheticParamNames(typeargs.length)
             val bounds = typeargs `map` (_ => TypeBounds.empty)
 

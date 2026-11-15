@@ -12,9 +12,10 @@ import Constants.Constant
 import scala.compiletime.uninitialized
 
 class Instrumentation extends MiniPhase:
-    """The phase is enabled if the -Yinstrument option is set.
-If enabled, it counts the number of closures or allocations for each source position.
-It does this by generating a call to dotty.tools.dotc.util.Stats.doRecord."""
+    """ The phase is enabled if the -Yinstrument option is set.
+        If enabled, it counts the number of closures or allocations for each source position.
+        It does this by generating a call to dotty.tools.dotc.util.Stats.doRecord.
+    """
     private val thisPhase: {self} = self
     from ast.tpd import *
     override def phaseName: String = Instrumentation.name

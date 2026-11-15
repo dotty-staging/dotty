@@ -9,7 +9,7 @@ from dotty.tools.dotc.core.Symbols import *
 import dotty.tools.dotc.util.SourceFile
 
 class YCheckPositions extends Phase:
-    """Ycheck inlined positions"""
+    """ Ycheck inlined positions"""
     from tpd import *
     override def phaseName: String = YCheckPositions.name
     override def description: String = YCheckPositions.description

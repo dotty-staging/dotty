@@ -22,29 +22,30 @@ import dotty.tools.sjs.ir.Trees.JSGlobalRef
 import dotty.tools.backend.sjs.JSDefinitions.jsdefn
 
 class PrepJSInterop extends MacroTransform, IdentityDenotTransformer:
-    """A macro transform that runs after typer and before pickler to perform
-additional Scala.js-specific checks and transformations necessary for
-interoperability with JavaScript.
+    """ A macro transform that runs after typer and before pickler to perform
+        additional Scala.js-specific checks and transformations necessary for
+        interoperability with JavaScript.
 
-It performs the following functions:
+        It performs the following functions:
 
-- Sanity checks for the js.Any hierarchy
-- Annotate subclasses of js.Any to be treated specially
-- Create JSExport methods: Dummy methods that are propagated
-  through the whole compiler chain to mark exports. This allows
-  exports to have the same semantics than methods.
+        - Sanity checks for the js.Any hierarchy
+        - Annotate subclasses of js.Any to be treated specially
+        - Create JSExport methods: Dummy methods that are propagated
+          through the whole compiler chain to mark exports. This allows
+          exports to have the same semantics than methods.
 
-This is the equivalent of `PrepJSInterop` in Scala 2, minus the handling
-of `scala.Enumeration`.
+        This is the equivalent of `PrepJSInterop` in Scala 2, minus the handling
+        of `scala.Enumeration`.
 
-The reason for making this a macro transform is that some functions (in particular
-all the checks that behave differently depending on properties of classes in
-the enclosing class chain) are naturally top-down and don't lend themselves to the
-bottom-up approach of a mini phase.
+        The reason for making this a macro transform is that some functions (in particular
+        all the checks that behave differently depending on properties of classes in
+        the enclosing class chain) are naturally top-down and don't lend themselves to the
+        bottom-up approach of a mini phase.
 
-In addition, the addition of export forwarders must be done before pickling to
-be signature-compatible with scalac, and there are only macro transforms before
-pickling."""
+        In addition, the addition of export forwarders must be done before pickling to
+        be signature-compatible with scalac, and there are only macro transforms before
+        pickling.
+    """
     private val thisPhase: {self} = self
     from PrepJSInterop import *
     from tpd import *
@@ -58,13 +59,13 @@ pickling."""
         from PrepJSExports import *
 
         private var enclosingOwner: OwnerKind := OwnerKind.`None`
-        """Kind of the directly enclosing (most nested) owner."""
+        """ Kind of the directly enclosing (most nested) owner."""
 
         private var allEnclosingOwners: OwnerKind := OwnerKind.`None`
-        """Cumulative kinds of all enclosing owners."""
+        """ Cumulative kinds of all enclosing owners."""
 
         private def anyEnclosingOwner: OwnerKind = allEnclosingOwners
-        """Nicer syntax for `allEnclosingOwners is kind`."""
+        """ Nicer syntax for `allEnclosingOwners is kind`."""
 
         private def enterOwner[A](kind: OwnerKind)(body: => A): A =
             require(kind.isBaseKind, kind)
@@ -93,7 +94,7 @@ pickling."""
         end hasImplicitThisPrefixToDynamicImportEnclosingClass
 
         private val exporters = mutable.Map.empty[Symbol, mutable.ListBuffer[Tree]]
-        """DefDefs in class templates that export methods to JavaScript"""
+        """ DefDefs in class templates that export methods to JavaScript"""
 
         override def transform(tree: Tree)(using Context): Tree =
             match tree:
@@ -145,8 +146,8 @@ pickling."""
                     val target = if (sym.isConstructor): sym.owner.owner else: sym.owner
                     exporters.getOrElseUpdate(target, mutable.ListBuffer.empty) ++= exports
                 if (sym.isLocalToBlock): super.transform(tree)
-                elif (isJSNative): transformJSNativeValOrDefDef(tree)
-                elif (enclosingOwner `is` OwnerKind.JSType): transformValOrDefDefInJSType(tree)
+                else if (isJSNative): transformJSNativeValOrDefDef(tree)
+                else if (enclosingOwner `is` OwnerKind.JSType): transformValOrDefDefInJSType(tree)
                 else: transformScalaValOrDefDef(tree)
 
         private def transformScalaClassDef(tree: TypeDef)(using Context): Tree =
@@ -167,9 +168,9 @@ pickling."""
             val kind =
                 if (sym.isSubClass(jsdefn.scalaEnumeration.EnumerationClass)):
                     if (sym.`is`(Module)): OwnerKind.EnumMod
-                    elif (sym == jsdefn.scalaEnumeration.EnumerationClass): OwnerKind.EnumImpl
+                    else if (sym == jsdefn.scalaEnumeration.EnumerationClass): OwnerKind.EnumImpl
                     else: OwnerKind.EnumClass
-                elif (sym.`is`(Module)): OwnerKind.NonEnumScalaMod
+                else if (sym.`is`(Module)): OwnerKind.NonEnumScalaMod
                 else: OwnerKind.NonEnumScalaClass
 
             enterOwner(kind)(super.transform(tree))
@@ -217,9 +218,9 @@ pickling."""
 
                     if (not tpeSym.`is`(Trait) or tpeSym.asClass.superClass != jsdefn.JSFunctionClass):
                         reportError("it is not a trait extending js.Function. " + "Use an anonymous class instead.")
-                    elif (tpeSym.hasAnnotation(jsdefn.JSNativeAnnot)):
+                    else if (tpeSym.hasAnnotation(jsdefn.JSNativeAnnot)):
                         reportError("it is a native JS type. " + "It is not possible to directly implement it.")
-                    elif (not tree.tpe.possibleSamMethods.exists(_.symbol.hasJSCallCallingConvention)):
+                    else if (not tree.tpe.possibleSamMethods.exists(_.symbol.hasJSCallCallingConvention)):
                         reportError("its single abstract method is not named `apply`. " + "Use an anonymous class instead.")
                 super.transform(tree)
             # Validate js.constructorOf[T]
@@ -307,7 +308,7 @@ pickling."""
             case (_: Export):
                 if enclosingOwner `is` OwnerKind.JSNative:
                     report.error("Native JS traits, classes and objects cannot contain exported definitions.", tree)
-                elif enclosingOwner `is` OwnerKind.JSTrait:
+                else if enclosingOwner `is` OwnerKind.JSTrait:
                     report.error("Non-native JS traits cannot contain exported definitions.", tree)
                 super.transform(tree)
             case _: super.transform(tree)
@@ -326,7 +327,7 @@ pickling."""
             # an error was already reported above
 
         private def transformJSClassDef(classDef: TypeDef)(using Context): Tree =
-            """Performs checks and rewrites specific to classes / objects extending `js.Any`."""
+            """ Performs checks and rewrites specific to classes / objects extending `js.Any`."""
             val sym = classDef.symbol.asClass
             val isJSNative = sym.hasAnnotation(jsdefn.JSNativeAnnot)
             sym.addAnnotation(jsdefn.JSTypeAnnot)
@@ -387,7 +388,7 @@ pickling."""
                 if (overriding.isTerm):
                     def errorPos =
                         if (clsSym == overriding.owner): overriding.srcPos
-                        elif (clsSym == overridden.owner): overridden.srcPos
+                        else if (clsSym == overridden.owner): overridden.srcPos
                         else: clsSym.srcPos
 
                     # Some utils inspired by RefChecks
@@ -426,9 +427,9 @@ pickling."""
             val kind =
                 if (not isJSNative):
                     if (sym.`is`(ModuleClass)): OwnerKind.JSMod
-                    elif (sym.`is`(Trait)): OwnerKind.JSTrait
+                    else if (sym.`is`(Trait)): OwnerKind.JSTrait
                     else: OwnerKind.JSNonTraitClass
-                elif (sym.`is`(ModuleClass)): OwnerKind.JSNativeMod
+                else if (sym.`is`(ModuleClass)): OwnerKind.JSNativeMod
                 else: OwnerKind.JSNativeClass
 
             enterOwner(kind)(super.transform(classDef))
@@ -437,18 +438,18 @@ pickling."""
             # Check if we may have a JS native here
             # The symbol can be annotated with @js.native. Now check its JS native loading spec.
             if (sym.isLocalToBlock): report.error("@js.native is not allowed on local definitions", annotPos)
-            elif (not sym.isClass and (anyEnclosingOwner `is` (OwnerKind.ScalaClass | OwnerKind.JSType))):
+            else if (not sym.isClass and (anyEnclosingOwner `is` (OwnerKind.ScalaClass | OwnerKind.JSType))):
                 report.error("@js.native vals and defs can only appear in static Scala objects", annotPos)
-            elif (sym.isClass and not isJSAny(sym)):
+            else if (sym.isClass and not isJSAny(sym)):
                 report.error(
                     "Classes, traits and objects not extending js.Any may not have an @js.native annotation",
                     annotPos,
                 )
-            elif (anyEnclosingOwner `is` OwnerKind.ScalaClass):
+            else if (anyEnclosingOwner `is` OwnerKind.ScalaClass):
                 report.error("Scala traits and classes may not have native JS members", annotPos)
-            elif (enclosingOwner `is` OwnerKind.JSNonNative):
+            else if (enclosingOwner `is` OwnerKind.JSNonNative):
                 report.error("non-native JS classes, traits and objects may not have native JS members", annotPos)
-            elif (sym.`is`(Trait)):
+            else if (sym.`is`(Trait)):
                 for annot in sym.annotations:
                     val annotSym = annot.symbol
                     if (isJSNativeLoadingSpecAnnot(annotSym)):
@@ -509,7 +510,7 @@ pickling."""
                                     "Native JS definitions named 'apply' must have an explicit name in @JSGlobal",
                                     annot.tree,
                                 )
-                            elif (symTermName.isSetterName):
+                            else if (symTermName.isSetterName):
                                 report.error(
                                     "Native JS definitions with a name ending in '_=' must have an explicit name in @JSGlobal",
                                     annot.tree,
@@ -526,7 +527,7 @@ pickling."""
                                 "Native JS definitions named 'apply' must have an explicit name in @JSImport",
                                 annot.tree,
                             )
-                        elif (symTermName.isSetterName):
+                        else if (symTermName.isSetterName):
                             report.error(
                                 "Native JS definitions with a name ending in '_=' must have an explicit name in @JSImport",
                                 annot.tree,
@@ -537,6 +538,7 @@ pickling."""
                     ()
 
         private def transformScalaValOrDefDef(tree: ValOrDefDef)(using Context): Tree =
+            """ Transforms a non-`@js.native` ValDef or DefDef in a Scala class."""
             match tree:
             # Catch ValDefs in enumerations with simple calls to Value
             case (vd: ValDef) if (enclosingOwner `is` OwnerKind.Enum) and jsdefn.scalaEnumeration.isValueMethodNoName(vd.rhs.symbol):
@@ -573,10 +575,9 @@ pickling."""
 
                 cpy.ValDef(vd)(rhs = newRhs)
             case _: super.transform(tree)
-        """Transforms a non-`@js.native` ValDef or DefDef in a Scala class."""
 
         private def transformJSNativeValOrDefDef(tree: ValOrDefDef)(using Context): ValOrDefDef =
-            """Verify a ValOrDefDef that is annotated with `@js.native`."""
+            """ Verify a ValOrDefDef that is annotated with `@js.native`."""
             val sym = tree.symbol
             def annotPos(annotSym: Symbol): SrcPos = sym.getAnnotation(annotSym).get.tree
             if (sym.`is`(Lazy) or sym.isJSSetter):
@@ -584,12 +585,12 @@ pickling."""
                     "@js.native is not allowed on vars, lazy vals and setter defs",
                     annotPos(jsdefn.JSNativeAnnot),
                 )
-            elif (sym.isJSBracketAccess):
+            else if (sym.isJSBracketAccess):
                 report.error(
                     "@JSBracketAccess is not allowed on @js.native vals and defs",
                     annotPos(jsdefn.JSBracketAccessAnnot),
                 )
-            elif (sym.isJSBracketCall):
+            else if (sym.isJSBracketCall):
                 report.error(
                     "@JSBracketCall is not allowed on @js.native vals and defs",
                     annotPos(jsdefn.JSBracketCallAnnot),
@@ -607,7 +608,7 @@ pickling."""
             tree
 
         private def transformValOrDefDefInJSType(tree: ValOrDefDef)(using Context): Tree =
-            """Verify a ValOrDefDef inside a js.Any"""
+            """ Verify a ValOrDefDef inside a js.Any"""
             val sym = tree.symbol
             assert(not sym.isLocalToBlock, i"{tree} at {tree.span}")
             match sym.name:
@@ -683,7 +684,7 @@ pickling."""
                     val paramCount = sym.info.paramNamess.map(_.size).sum
                     if (paramCount != 1 and paramCount != 2):
                         report.error("@JSBracketAccess methods must have one or two parameters", tree)
-                    elif (paramCount == 2 and not sym.info.finalResultType.isRef(defn.UnitClass)):
+                    else if (paramCount == 2 and not sym.info.finalResultType.isRef(defn.UnitClass)):
                         report.error("@JSBracketAccess methods with two parameters must return Unit", tree)
                     checkNoDefaultOrRepeated("@JSBracketAccess methods")
                 case JSCallingConvention.BracketCall:
@@ -705,7 +706,7 @@ pickling."""
                             "Native JS classes may not have private constructors. " + "Use `private[this]` to declare an internal constructor.",
                             sym,
                         )
-                elif (not sym.`is`(ParamAccessor)):
+                else if (not sym.`is`(ParamAccessor)):
                     report.error(
                         "Native JS classes may not have private members. " + "Use a public member in a private facade instead.",
                         tree,
@@ -726,11 +727,11 @@ pickling."""
                 if (sym.owner.`is`(Trait) and sym.isTerm and not sym.isConstructor):
                     if (sym.`is`(Method) and isPrivateMaybeWithin(sym)):
                         report.error("A non-native JS trait cannot contain private members", tree)
-                    elif (sym.`is`(Lazy)): report.error("A non-native JS trait cannot contain lazy vals", tree)
-                    elif (sym.`is`(ParamAccessor)):
+                    else if (sym.`is`(Lazy)): report.error("A non-native JS trait cannot contain lazy vals", tree)
+                    else if (sym.`is`(ParamAccessor)):
                         # #12621
                         report.error("A non-native JS trait cannot have constructor parameters", tree)
-                    elif (not sym.`is`(Deferred)):
+                    else if (not sym.`is`(Deferred)):
                         #[ Tell the back-end not to emit this thing. In fact, this only
                          * matters for mixed-in members created from this member.
                         ]#
@@ -751,9 +752,9 @@ pickling."""
                                     "Members of non-native JS traits must either be abstract, or their right-hand-side must be `js.undefined`.",
                                     tree,
                                 )
-            elif (sym.isPrimaryConstructor or sym.isOneOf(Param | ParamAccessor | Deferred | Synthetic) or sym.name.`is`(DefaultGetterName) or sym.isSetter):
+            else if (sym.isPrimaryConstructor or sym.isOneOf(Param | ParamAccessor | Deferred | Synthetic) or sym.name.`is`(DefaultGetterName) or sym.isSetter):
                 ()
-            elif (sym.isConstructor):
+            else if (sym.isConstructor):
                 # enclosingOwner isnt OwnerKind.JSNonNative
                 # Check that the rhs is valid
 
@@ -782,9 +783,10 @@ pickling."""
             super.transform(tree)
 
         private def stripJSAnnotsOnExported(sym: Symbol)(using Context): Unit =
-            """Removes annotations from exported definitions (e.g. `export foo.bar`):
-- `js.native`
-- `js.annotation.*`"""
+            """ Removes annotations from exported definitions (e.g. `export foo.bar`):
+                - `js.native`
+                - `js.annotation.*`
+            """
             if not sym.`is`(Exported): return  # only remove annotations from exported definitions
             val JSNativeAnnot = jsdefn.JSNativeAnnot
             val JSAnnotPackage = jsdefn.JSAnnotPackage
@@ -830,18 +832,19 @@ pickling."""
                 # Check everything about the first @JSName annotation
                 if (sym.isLocalToBlock or (enclosingOwner `isnt` OwnerKind.JSType)):
                     report.error("@JSName can only be used on members of JS types.", annot.tree)
-                elif (sym.`is`(Trait)): report.error("@JSName cannot be used on traits.", annot.tree)
-                elif (isPrivateMaybeWithin(sym)):
+                else if (sym.`is`(Trait)): report.error("@JSName cannot be used on traits.", annot.tree)
+                else if (isPrivateMaybeWithin(sym)):
                     report.error("@JSName cannot be used on private members.", annot.tree)
                 else: checkJSNameArgument(sym, annot)
                 # Check that there is at most one @JSName annotation.
                 for duplicate in allJSNameAnnots.tail: report.error("Duplicate @JSName annotation.", duplicate.tree)
 
         private def checkJSNameArgument(memberSym: Symbol, annot: Annotation)(using Context): Unit =
-            """Checks that the argument to `@JSName` annotations on `memberSym` is legal.
+            """ Checks that the argument to `@JSName` annotations on `memberSym` is legal.
 
-Reports an error on each annotation where this is not the case.
-One one `@JSName` annotation is allowed, but that is handled somewhere else."""
+                Reports an error on each annotation where this is not the case.
+                One one `@JSName` annotation is allowed, but that is handled somewhere else.
+            """
             val argTree = annot.arguments.head
             if (argTree.tpe.derivesFrom(defn.StringClass)):
                 # We have a String. It must be a literal.
@@ -852,19 +855,20 @@ One one `@JSName` annotation is allowed, but that is handled somewhere else."""
                 val sym = argTree.symbol
                 if (not sym.isStatic or not sym.isStableMember):
                     report.error("A js.Symbol argument to JSName must be a static, stable identifier", argTree)
-                elif ((enclosingOwner `is` OwnerKind.JSNonNative) and sym.owner == memberSym.owner):
+                else if ((enclosingOwner `is` OwnerKind.JSNonNative) and sym.owner == memberSym.owner):
                     report.warning(
                         "This symbol is defined in the same object as the annotation's target. " + "This will cause a stackoverflow at runtime",
                         argTree,
                     )
 
         private def constantFoldJSAnnotations(sym: Symbol)(using Context): Unit =
-            """Constant-folds arguments to `@JSName`, `@JSExportTopLevel` and `@JSExportStatic`.
+            """ Constant-folds arguments to `@JSName`, `@JSExportTopLevel` and `@JSExportStatic`.
 
-Unlike scalac, dotc does not constant-fold expressions in annotations.
-Our back-end needs to have access to the arguments to those two
-annotations as literal strings, so we specifically constant-fold them
-here."""
+                Unlike scalac, dotc does not constant-fold expressions in annotations.
+                Our back-end needs to have access to the arguments to those two
+                annotations as literal strings, so we specifically constant-fold them
+                here.
+            """
             val annots = sym.annotations
 
             val newAnnots =
@@ -888,12 +892,13 @@ here."""
             if (newAnnots `ne` annots): sym.annotations := newAnnots
 
         private def markExposedIfRequired(sym: Symbol)(using Context): Unit =
-            """Mark the symbol as exposed if it is a non-private term member of a
-non-native JS class.
+            """ Mark the symbol as exposed if it is a non-private term member of a
+                non-native JS class.
 
-@param sym
-  The symbol, which must be the module symbol for a module, not its
-  module class symbol."""
+                @param sym
+                  The symbol, which must be the module symbol for a module, not its
+                  module class symbol.
+            """
             val shouldBeExposed: Boolean =
                 # it is a term member
                 # it is a member of a non-native JS class
@@ -923,76 +928,78 @@ object PrepJSInterop:
 
     private object OwnerKind:
         val `None` = new OwnerKind(0x00)
-        """No owner, i.e., we are at the top-level."""
+        """ No owner, i.e., we are at the top-level."""
 
         # Base kinds - those form a partition of all possible enclosing owners
 
         val NonEnumScalaClass = new OwnerKind(0x01)
-        """A Scala class/trait."""
+        """ A Scala class/trait."""
 
         val NonEnumScalaMod = new OwnerKind(0x02)
-        """A Scala object."""
+        """ A Scala object."""
 
         val JSNativeClass = new OwnerKind(0x04)
-        """A native JS class/trait, which extends js.Any."""
+        """ A native JS class/trait, which extends js.Any."""
 
         val JSNativeMod = new OwnerKind(0x08)
-        """A native JS object, which extends js.Any."""
+        """ A native JS object, which extends js.Any."""
 
         val JSNonTraitClass = new OwnerKind(0x10)
-        """A non-native JS class (not a trait)."""
+        """ A non-native JS class (not a trait)."""
 
         val JSTrait = new OwnerKind(0x20)
-        """A non-native JS trait."""
+        """ A non-native JS trait."""
 
         val JSMod = new OwnerKind(0x40)
-        """A non-native JS object."""
+        """ A non-native JS object."""
 
         val EnumClass = new OwnerKind(0x80)
-        """A Scala class/trait that extends Enumeration."""
+        """ A Scala class/trait that extends Enumeration."""
 
         val EnumMod = new OwnerKind(0x100)
-        """A Scala object that extends Enumeration."""
+        """ A Scala object that extends Enumeration."""
 
         val EnumImpl = new OwnerKind(0x200)
-        """The Enumeration class itself."""
+        """ The Enumeration class itself."""
 
         # Compound kinds
 
         val ScalaClass = NonEnumScalaClass | EnumClass | EnumImpl
-        """A Scala class/trait, possibly Enumeration-related."""
+        """ A Scala class/trait, possibly Enumeration-related."""
 
         val ScalaMod = NonEnumScalaMod | EnumMod
-        """A Scala object, possibly Enumeration-related."""
+        """ A Scala object, possibly Enumeration-related."""
 
         val ScalaType = ScalaClass | ScalaMod
-        """A Scala class, trait or object, i.e., anything not extending js.Any."""
+        """ A Scala class, trait or object, i.e., anything not extending js.Any."""
 
         val Enum = EnumClass | EnumMod
-        """A Scala class/trait/object extending Enumeration, but not Enumeration itself."""
+        """ A Scala class/trait/object extending Enumeration, but not Enumeration itself."""
 
         val JSNative = JSNativeClass | JSNativeMod
-        """A native JS class/trait/object."""
+        """ A native JS class/trait/object."""
 
         val JSNonNative = JSNonTraitClass | JSTrait | JSMod
-        """A non-native JS class/trait/object."""
+        """ A non-native JS class/trait/object."""
 
         val JSType = JSNative | JSNonNative
-        """A JS type, i.e., something extending js.Any."""
+        """ A JS type, i.e., something extending js.Any."""
 
         val AnyClass = ScalaClass | JSNativeClass | JSNonTraitClass | JSTrait
-        """Any kind of class/trait, i.e., a Scala or JS class/trait."""
+        """ Any kind of class/trait, i.e., a Scala or JS class/trait."""
 
     def isJSAny(sym: Symbol)(using Context): Boolean = sym.isSubClass(jsdefn.JSAnyClass)
-    """Tests if the symbol extend `js.Any`.
+    """ Tests if the symbol extend `js.Any`.
 
-This is different from `sym.isJSType` because it returns `false` for the
-pseudo-union type."""
+        This is different from `sym.isJSType` because it returns `false` for the
+        pseudo-union type.
+    """
 
     def checkSetterSignature(sym: Symbol, pos: SrcPos, exported: Boolean)(using Context): Unit =
-        """Checks that a setter has the right signature.
+        """ Checks that a setter has the right signature.
 
-Reports error messages otherwise."""
+            Reports error messages otherwise.
+        """
         val typeStr = if (exported): "Exported" else: "JS"
         val tpe = sym.info
         # The result type must be Unit
@@ -1008,27 +1015,30 @@ Reports error messages otherwise."""
 
     def isPrivateMaybeWithin(sym: Symbol)(using Context): Boolean =
         sym.`is`(Private) or (sym.privateWithin.exists and not sym.`is`(Protected))
-    """Tests whether the symbol has `private` in any form, either `private`,
-`private[this]` or `private[Enclosing]`."""
+    """ Tests whether the symbol has `private` in any form, either `private`,
+        `private[this]` or `private[Enclosing]`.
+    """
 
     private def checkJSGlobalLiteral(annot: Annotation)(using Context): Unit =
+        """ Checks that the optional argument to an `@JSGlobal` annotation is a
+            literal.
+
+            Reports an error on the annotation if it is not the case.
+        """
         if (annot.arguments.nonEmpty):
             assert(annot.arguments.size == 1, s"@JSGlobal annotation {annot} has more than 1 argument")
             val argIsValid = annot.argumentConstantString(0).isDefined
             if (not argIsValid):
                 report.error("The argument to @JSGlobal must be a literal string.", annot.arguments.head)
-    """Checks that the optional argument to an `@JSGlobal` annotation is a
-literal.
-
-Reports an error on the annotation if it is not the case."""
 
     private def checkJSImportLiteral(annot: Annotation)(using Context): Unit =
-        """Checks that arguments to an `@JSImport` annotation are literals.
+        """ Checks that arguments to an `@JSImport` annotation are literals.
 
-The second argument can also be the singleton `JSImport.Namespace`
-object.
+            The second argument can also be the singleton `JSImport.Namespace`
+            object.
 
-Reports an error on the annotation if it is not the case."""
+            Reports an error on the annotation if it is not the case.
+        """
         val args = annot.arguments
         val argCount = args.size
         assert(
@@ -1087,9 +1097,9 @@ Reports an error on the annotation if it is not the case."""
 
     private def checkInternalAnnotations(sym: Symbol)(using Context): Unit =
         def isCompilerAnnotation(annotation: Annotation): Boolean =
+            """ Returns true iff it is a compiler annotations."""
             annotation.symbol == jsdefn.ExposedJSMemberAnnot or annotation.symbol == jsdefn.JSTypeAnnot
             or annotation.symbol == jsdefn.JSOptionalAnnot
-        """Returns true iff it is a compiler annotations."""
 
         for annotation in sym.annotations:
             if (isCompilerAnnotation(annotation)):

@@ -14,18 +14,19 @@ object InterceptedMethods:
     val description: String = "rewrite universal `!=`, `##`, `toString()` and `getClass()` methods"
 
 class InterceptedMethods extends MiniPhase:
-    """Replace member references as follows:
+    """ Replace member references as follows:
 
-- `x != y` for != in class Any becomes `!(x == y)` with == in class Any.
-- `x.##` for ## in NullClass becomes `0`
-- `x.##` for ## in Any becomes calls to ScalaRunTime.hash,
-    using the most precise overload available
+       - `x != y` for != in class Any becomes `!(x == y)` with == in class Any.
+       - `x.##` for ## in NullClass becomes `0`
+       - `x.##` for ## in Any becomes calls to ScalaRunTime.hash,
+           using the most precise overload available
 
-Under -Yexplicit-nulls:
+       Under -Yexplicit-nulls:
 
-- `x.toString()` for `toString()` in class Any becomes `java.util.Objects.toString(x)`
-- `x.getClass()` for `x: T` where `T <: AnyRef` is not true becomes `Scala3Runtime.anyGetClass(x)`
-  (for primitives, getClass() has already been replaced when we get here)"""
+       - `x.toString()` for `toString()` in class Any becomes `java.util.Objects.toString(x)`
+       - `x.getClass()` for `x: T` where `T <: AnyRef` is not true becomes `Scala3Runtime.anyGetClass(x)`
+         (for primitives, getClass() has already been replaced when we get here)
+    """
     from tpd import *
     override def phaseName: String = InterceptedMethods.name
     override def description: String = InterceptedMethods.description
@@ -50,9 +51,9 @@ Under -Yexplicit-nulls:
         val s = tree.tpe.typeSymbol
         def staticsCall(methodName: TermName): Tree = ref(defn.staticsMethodRef(methodName)).appliedTo(tree)
         if (s == defn.NullClass): Literal(Constant(0))
-        elif (s == defn.DoubleClass): staticsCall(nme.doubleHash)
-        elif (s == defn.LongClass): staticsCall(nme.longHash)
-        elif (s == defn.FloatClass): staticsCall(nme.floatHash)
+        else if (s == defn.DoubleClass): staticsCall(nme.doubleHash)
+        else if (s == defn.LongClass): staticsCall(nme.longHash)
+        else if (s == defn.FloatClass): staticsCall(nme.floatHash)
         else: staticsCall(nme.anyHash)
 
     override def transformApply(tree: Apply)(using Context): Tree =
@@ -69,9 +70,9 @@ Under -Yexplicit-nulls:
         val sym = tree.fun.symbol
         if sym == defn.Any_!= :
             qual.select(defn.Any_==).appliedToTermArgs(tree.args).select(defn.Boolean_!).withSpan(tree.span)
-        elif ctx.explicitNulls:
+        else if ctx.explicitNulls:
             if sym == defn.Any_toString and not qual.tpe.isNotNull: ref(defn.Objects_toString).appliedTo(qual)
-            elif sym == defn.Any_getClass and not qual.tpe.isNotNull:
+            else if sym == defn.Any_getClass and not qual.tpe.isNotNull:
                 ref(defn.ScalaRuntime_anyClass).appliedToType(qual.tpe).appliedTo(qual)
             else: tree
         else: tree

@@ -26,52 +26,53 @@ object Splicing:
     val name: String = "splicing"
 
 class Splicing extends MacroTransform:
-    """Transforms level 1 splices into holes. To do so it transforms the contents of the splice into
-a lambda that receives all cross-quote references.
+    """ Transforms level 1 splices into holes. To do so it transforms the contents of the splice into
+        a lambda that receives all cross-quote references.
 
-Cross-quote reference is a reference to a definition that is not defined in the current quote.
-Those references appear in quotes that are nested in a splice.
+        Cross-quote reference is a reference to a definition that is not defined in the current quote.
+        Those references appear in quotes that are nested in a splice.
 
-After this phase we have the invariant where all splices have the following shape
-```
-{{{ <holeIdx> | <holeType> | <captures>* | (<capturedTerms>*) => <spliceContent> }}}
-```
-where `<spliceContent>` does not contain any free references to quoted definitions and `<captures>*`
-contains the quotes with references to all cross-quote references. There are some special rules
-for references in the LHS of assignments and cross-quote method references.
+        After this phase we have the invariant where all splices have the following shape
+        ```
+        {{{ <holeIdx> | <holeType> | <captures>* | (<capturedTerms>*) => <spliceContent> }}}
+        ```
+        where `<spliceContent>` does not contain any free references to quoted definitions and `<captures>*`
+        contains the quotes with references to all cross-quote references. There are some special rules
+        for references in the LHS of assignments and cross-quote method references.
 
-In the following code example `x1` and `x2` are cross-quote references.
-```
-'{ ...
-  val x1: T1 = ???
-  val x2: T2 = ???
-  ${ (q: Quotes) ?=> f('{ g(x1, x2) }) }: T3
-}
-```
+        In the following code example `x1` and `x2` are cross-quote references.
+        ```
+        '{ ...
+          val x1: T1 = ???
+          val x2: T2 = ???
+          ${ (q: Quotes) ?=> f('{ g(x1, x2) }) }: T3
+        }
+        ```
 
-This phase identifies cross-quote references such as `x1` and replaces it with an `${x1$}`.
-All cross-quote arguments are directly applied in the lambda.
+        This phase identifies cross-quote references such as `x1` and replaces it with an `${x1$}`.
+        All cross-quote arguments are directly applied in the lambda.
 
-```
-'{ ...
-   val x1: T1 = ???
-   val x2: T2 = ???
-   {{{ 0 | T3 | x1, x2 |
-     (x1$: Expr[T1], x2$: Expr[T2]) => // body of this lambda does not contain references to x1 or x2
-       (q: Quotes) ?=> f('{ g(${x1$}, ${x2$}) })
+        ```
+        '{ ...
+           val x1: T1 = ???
+           val x2: T2 = ???
+           {{{ 0 | T3 | x1, x2 |
+             (x1$: Expr[T1], x2$: Expr[T2]) => // body of this lambda does not contain references to x1 or x2
+               (q: Quotes) ?=> f('{ g(${x1$}, ${x2$}) })
 
-   }}}
- }
- ```
+           }}}
+         }
+         ```
 
-and then performs the same transformation on `'{ g(${x1$}, ${x2$}) }`."""
+        and then performs the same transformation on `'{ g(${x1$}, ${x2$}) }`.
+    """
     from tpd import *
     override def phaseName: String = Splicing.name
     override #[protected]# def run(using Context): Unit = if ctx.compilationUnit.needsStaging: super.run
     #[protected]# def newTransformer(using Context): Transformer = Level0QuoteTransformer
 
     private object Level0QuoteTransformer extends Transformer:
-        """Transforms all quotes at level 0 using the `QuoteTransformer`"""
+        """ Transforms all quotes at level 0 using the `QuoteTransformer`"""
         override def transform(tree: tpd.Tree)(using Context): tpd.Tree =
             assert(level == 0)
             match tree:
@@ -85,15 +86,15 @@ and then performs the same transformation on `'{ g(${x1$}, ${x2$}) }`."""
     end Level0QuoteTransformer
 
     private class QuoteTransformer() extends Transformer:
-        """Transforms all direct splices in the current quote and replace them with holes."""
+        """ Transforms all direct splices in the current quote and replace them with holes."""
         private val quotedDefs = mutable.Set.empty[Symbol]
-        """Set of definitions in the current quote"""
+        """ Set of definitions in the current quote"""
 
         private var numHoles := 0
-        """Number of holes created in this quote. Used for indexing holes."""
+        """ Number of holes created in this quote. Used for indexing holes."""
 
         private val typeHoles = mutable.Map.empty[TermRef, Hole]
-        """Mapping from the term of a `Type[T]` to it's hole. Used to deduplicate type holes."""
+        """ Mapping from the term of a `Type[T]` to it's hole. Used to deduplicate type holes."""
 
         override def transform(tree: tpd.Tree)(using Context): tpd.Tree =
             assert(level > 0)
@@ -122,6 +123,7 @@ and then performs the same transformation on `'{ g(${x1$}, ${x2$}) }`."""
                     if (annot.tree == newAnnotTree): annot else: ConcreteAnnotation(newAnnotTree)
 
         private def transformAnnotTrees(using Context) =
+            """ Transform trees within annotations"""
             new TypeMap:
                 override def apply(tp: Type): Type =
                     match tp:
@@ -129,28 +131,28 @@ and then performs the same transformation on `'{ g(${x1$}, ${x2$}) }`."""
                         val underlying1 = self(underlying)
                         derivedAnnotatedType(tp, underlying1, annot.derivedAnnotation(transform(annot.tree)))
                     case _: mapOver(tp)
-        """Transform trees within annotations"""
     end QuoteTransformer
 
     private class SpliceTransformer(spliceOwner: Symbol, isCaptured: Symbol => Boolean) extends Transformer:
-        """Transforms a splice at level 1 into a hole
+        """ Transforms a splice at level 1 into a hole
 
- Finds all terms and types that are defined in the current quote and used within this splice.
- The resulting hole will contain all of these terms and types as arguments.
- Note that these captured variables are stage correct.
+            Finds all terms and types that are defined in the current quote and used within this splice.
+            The resulting hole will contain all of these terms and types as arguments.
+            Note that these captured variables are stage correct.
 
- For a `x` of type `T1` and a type `X` defined in the current quote
- ```scala
- ${  (using Quotes) ?=> {... x ... X ...} }: T2
- ```
- is transformed into
-```scala
- {{{ <holeIdx++> | T2 | x, X | (x$1: Expr[T1], X$1: Type[X]) => (using Quotes) ?=> '<X$1>{... ${x$1} ...  X$1.Underlying ...}  }}}
- ```"""
+            For a `x` of type `T1` and a type `X` defined in the current quote
+            ```scala
+            ${  (using Quotes) ?=> {... x ... X ...} }: T2
+            ```
+            is transformed into
+           ```scala
+            {{{ <holeIdx++> | T2 | x, X | (x$1: Expr[T1], X$1: Type[X]) => (using Quotes) ?=> '<X$1>{... ${x$1} ...  X$1.Underlying ...}  }}}
+            ```
+        """
         private var refBindingMap := mutable.LinkedHashMap.empty[Symbol, (Tree, Symbol)]
 
         private var quotes: Tree | Null := None
-        """Reference to the `Quotes` instance of the current level 1 splice"""
+        """ Reference to the `Quotes` instance of the current level 1 splice"""
         # TODO: add to the context
 
         def transformSplice(tree: tpd.Tree, tpe: Type, holeIdx: Int)(using Context): tpd.Tree =
@@ -191,7 +193,7 @@ and then performs the same transformation on `'{ g(${x1$}, ${x2$}) }`."""
 
                         spliced(tpe)(capturedTerm(tree))
                     else: super.transform(tree)
-                elif containsCapturedType(tree.tpe):
+                else if containsCapturedType(tree.tpe):
                     if level >= 1: getTagRefFor(tree)
                     else:
                         # tree.isType then
@@ -210,7 +212,7 @@ and then performs the same transformation on `'{ g(${x1$}, ${x2$}) }`."""
                 case _: withCurrentQuote(quotes)(super.transform(tree))
             case (tree: Quote) if level == 0:
                 if tree.body.isTerm: transformLevel0Quote(tree)
-                elif containsCapturedType(tree.body.tpe): capturedPartTypes(tree)
+                else if containsCapturedType(tree.body.tpe): capturedPartTypes(tree)
                 else: tree
             case _: super.transform(tree)
 
@@ -224,25 +226,33 @@ and then performs the same transformation on `'{ g(${x1$}, ${x2$}) }`."""
 
         private object CapturedApplication:
             def unapply(tree: Tree)(using Context): Option[(RefTree, List[ArgsClause])] =
+                """ Matches and application `f(...)` (possibly with several argument clauses) where `f` is captured"""
                 match tree:
                 case GenericApply(fn: RefTree, args) if isCaptured(fn.symbol): Some((fn, ArgsClause(args) :: Nil))
                 case GenericApply(CapturedApplication(fn, argss), args): Some((fn, argss :+ ArgsClause(args)))
                 case _: `None`
-            """Matches and application `f(...)` (possibly with several argument clauses) where `f` is captured"""
 
         private def containsCapturedType(tpe: Type)(using Context): Boolean =
             tpe.existsPart(t => isCaptured(t.typeSymbol) or isCaptured(t.termSymbol), StopAt.Static)
 
         private def transformSplicedAssign(tree: Assign)(using Context): Tree =
+            """ Transform an assignment `x = e` with a captured `x` to
+               `${ Assign(x$1.asTerm, '{e}.asTerm).asExpr.asInstanceOf[Expr[T]] }`
+
+                Registers `x` as a captured variable in the hole and creates an `x$1` `Expr` reference to it.
+            """
             spliced(tree.tpe):
                 reflect.asExpr(tree.tpe):
                     reflect.Assign(reflect.asTerm(capturedTerm(tree.lhs)), reflect.asTerm(quoted(transform(tree.rhs))))
-        """Transform an assignment `x = e` with a captured `x` to
-`${ Assign(x$1.asTerm, '{e}.asTerm).asExpr.asInstanceOf[Expr[T]] }`
-
- Registers `x` as a captured variable in the hole and creates an `x$1` `Expr` reference to it."""
 
         private def transformCapturedApplication(tree: Tree, fn: RefTree, argss: List[ArgsClause])(using Context): Tree =
+            """ Transform an application `f(a1, a2, ...)` with a captured `f` to
+               `${ Apply(f$1.asTerm, List('{a1$}.asTerm, '{a2$}.asTerm, ...)).asExpr.asInstanceOf[Expr[T]] }`
+
+                Registers `f` as a captured variable in the hole and creates an `f$1` `Expr` reference to it.
+
+                It also handles cases with multiple argument clauses using nested `Apply`/`TypeApply`.
+            """
             spliced(tree.tpe):
                 def TermList(args: List[Tree]): List[Tree] =
                     args.map(arg => reflect.asTerm(quoted(transform(arg)(using spliceContext))))
@@ -254,12 +264,6 @@ and then performs the same transformation on `'{ g(${x1$}, ${x2$}) }`."""
                     argss.foldLeft[Tree](reflect.asTerm(capturedTerm(fn, defn.AnyType))): (acc, clause) =>
                         if clause.isTerm: reflect.Apply(acc, TermList(clause.args))
                         else: reflect.TypeApply(acc, TypeTreeList(clause.args))
-        """Transform an application `f(a1, a2, ...)` with a captured `f` to
-`${ Apply(f$1.asTerm, List('{a1$}.asTerm, '{a2$}.asTerm, ...)).asExpr.asInstanceOf[Expr[T]] }`
-
- Registers `f` as a captured variable in the hole and creates an `f$1` `Expr` reference to it.
-
- It also handles cases with multiple argument clauses using nested `Apply`/`TypeApply`."""
 
         private def capturedTerm(tree: Tree)(using Context): Tree =
             val tpe =
@@ -339,7 +343,7 @@ and then performs the same transformation on `'{ g(${x1$}, ${x2$}) }`."""
             tpd.Quote(expr, Nil).select(nme.apply).appliedTo(quotes.nn)
 
         private object reflect extends ReifiedReflect:
-            """Helper methods to construct trees calling methods in `Quotes.reflect` based on the current `quotes` tree"""
             def quotesTree = quotes.nn
+        """ Helper methods to construct trees calling methods in `Quotes.reflect` based on the current `quotes` tree"""
     end SpliceTransformer
 end Splicing

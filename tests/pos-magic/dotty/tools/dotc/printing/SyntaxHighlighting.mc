@@ -12,12 +12,12 @@ import dotty.tools.dotc.util.SourceFile
 import java.util.Arrays
 
 object SyntaxHighlighting:
-    """This object provides functions for syntax highlighting in the REPL"""
+    """ This object provides functions for syntax highlighting in the REPL"""
     val VirtualSourceName = "<highlighting>"
-    """The name of the virtual source file used for highlighting"""
+    """ The name of the virtual source file used for highlighting"""
 
     private inline val debug = True
-    """if true, log erroneous positions being highlighted"""
+    """ if true, log erroneous positions being highlighted"""
 
     # Keep in sync with SyntaxHighlightingTests
     val NoColor: String = Console.RESET

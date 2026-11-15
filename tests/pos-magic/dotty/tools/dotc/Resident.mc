@@ -6,22 +6,23 @@ import java.io.EOFException
 import scala.annotation.tailrec
 
 class Resident extends Driver:
-    """A compiler which stays resident between runs. This is more of a PoC than
-something that's expected to be used often
+    """ A compiler which stays resident between runs. This is more of a PoC than
+        something that's expected to be used often
 
-Usage:
+        Usage:
 
-> scala dotty.tools.dotc.Resident <options> <initial files>
+        > scala dotty.tools.dotc.Resident <options> <initial files>
 
-dotc> "more options and files to compile"
+        dotc> "more options and files to compile"
 
-...
+        ...
 
-dotc> :reset  // reset all options to the ones passed on the command line
+        dotc> :reset  // reset all options to the ones passed on the command line
 
-...
+        ...
 
-dotc> :q     // quit"""
+        dotc> :q     // quit
+    """
     object residentCompiler extends Compiler
     override def sourcesRequired: Boolean = False
     private val quit = ":q"

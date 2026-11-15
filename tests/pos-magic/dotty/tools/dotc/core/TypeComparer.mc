@@ -39,7 +39,7 @@ import dotty.tools.dotc.transform.DesugarSpecializedTraits
 import scala.util.control.NonFatal
 
 class TypeComparer(@constructorOnly initctx: Context) extends ConstraintHandling, PatternTypeConstrainer:
-    """Provides methods to compare types."""
+    """ Provides methods to compare types."""
     from TypeComparer import *
     Stats.record("TypeComparer")
     private var myContext: Context := initctx
@@ -69,9 +69,10 @@ class TypeComparer(@constructorOnly initctx: Context) extends ConstraintHandling
 
     private var pendingAppliedTypeParamRefs: mutable.Set[(TypeParamRef, List[Type], AppliedType, Boolean, Constraint)] | Null :=
         None
-    """Tracks the `(tycon, args, other, fromBelow, constraint)` tuples currently
-being compared by [[compareAppliedTypeParamRef]] to guard against infinite recursion.
-See https://github.com/scala/scala3/issues/24537."""
+    """ Tracks the `(tycon, args, other, fromBelow, constraint)` tuples currently
+        being compared by [[compareAppliedTypeParamRef]] to guard against infinite recursion.
+        See https://github.com/scala/scala3/issues/24537.
+    """
 
     private var appliedRecCount := 0
     private var appliedMonitored := False
@@ -102,19 +103,20 @@ See https://github.com/scala/scala3/issues/24537."""
     private var canCompareAtoms: Boolean := True  # used for internal consistency checking
 
     private var GADTused: Boolean := False
-    """Indicates whether the subtype check used GADT bounds"""
+    """ Indicates whether the subtype check used GADT bounds"""
 
     private var opaquesUsed: Boolean := False
-    """Indicates whether the subtype check used opaque types"""
+    """ Indicates whether the subtype check used opaque types"""
 
     private var myInstance: TypeComparer := self
     def currentInstance: TypeComparer = myInstance
 
     def subtypeCheckInProgress: Boolean =
-        """Is a subtype check in progress? In that case we may not
-permanently instantiate type variables, because the corresponding
-constraint might still be retracted and the instantiation should
-then be reversed."""
+        """ Is a subtype check in progress? In that case we may not
+            permanently instantiate type variables, because the corresponding
+            constraint might still be retracted and the instantiation should
+            then be reversed.
+        """
         val result = recCount > 0
         if (result):
             constr.println("*** needsGC ***")
@@ -122,7 +124,7 @@ then be reversed."""
         result
 
     private var successCount := 0
-    """For statistics: count how many isSubTypes are part of successful comparisons"""
+    """ For statistics: count how many isSubTypes are part of successful comparisons"""
 
     private var totalCount := 0
     #[protected]# val AnyClass = defn.AnyClass
@@ -150,10 +152,11 @@ then be reversed."""
         assert(frozenGadt == False)
 
     private def GADTusage(sym: Symbol): {True} = recordGadtUsageIf(not sym.owner.isConstructor)
-    """Record that GADT bounds of `sym` were used in a subtype check.
-But exclude constructor type parameters, as these are aliased
-to the corresponding class parameters, which does not constitute
-a true usage of a GADT symbol."""
+    """ Record that GADT bounds of `sym` were used in a subtype check.
+        But exclude constructor type parameters, as these are aliased
+        to the corresponding class parameters, which does not constitute
+        a true usage of a GADT symbol.
+    """
 
     private def recordGadtUsageIf(cond: Boolean): {True} =
         if cond: GADTused := True
@@ -188,39 +191,42 @@ a true usage of a GADT symbol."""
         opaquesUsed := False
         errorNotes := Nil
         if not topLevelSubType(tp1, tp2): CompareResult.Fail(errorNotes.map(_._2))  # we cast on GADTused, so handles if both are used
-        elif GADTused: CompareResult.OKwithGADTUsed
-        elif opaquesUsed: CompareResult.OKwithOpaquesUsed
+        else if GADTused: CompareResult.OKwithGADTUsed
+        else if opaquesUsed: CompareResult.OKwithOpaquesUsed
         else: CompareResult.OK
 
     private var approx: ApproxState := ApproxState.Fresh
-    """The current approximation state. See `ApproxState`."""
+    """ The current approximation state. See `ApproxState`."""
 
     #[protected]# def approxState: ApproxState = approx
 
     private var leftRoot: Type | Null := None
-    """The original left-hand type of the comparison. Gets reset
-every time we compare components of the previous pair of types.
-This type is used for capture conversion in `isSubArgs`."""
+    """ The original left-hand type of the comparison. Gets reset
+        every time we compare components of the previous pair of types.
+        This type is used for capture conversion in `isSubArgs`.
+    """
 
     private var frozenGadt := False
-    """Are we forbidden from recording GADT constraints?"""
+    """ Are we forbidden from recording GADT constraints?"""
 
     private inline def inFrozenGadt[T](inline op: T): T = inFrozenGadtIf(True)(op)
 
     private var joined := False
-    """A flag to prevent recursive joins when comparing AndTypes on the left"""
+    """ A flag to prevent recursive joins when comparing AndTypes on the left"""
 
     private var sameLevel := 0
-    """A variable to keep track of number of outstanding isSameType tests"""
+    """ A variable to keep track of number of outstanding isSameType tests"""
 
     private var sames: util.EqHashMap[Type, Type] | Null := None
-    """A map that records successful isSameType comparisons.
-Used together with `sameLevel` to avoid exponential blowUp of isSameType
-comparisons for deeply nested invariant applied types."""
+    """ A map that records successful isSameType comparisons.
+        Used together with `sameLevel` to avoid exponential blowUp of isSameType
+        comparisons for deeply nested invariant applied types.
+    """
 
     val startSameTypeTrackingLevel = 3
-    """The `sameLevel` nesting depth from which on we want to keep track
-of isSameTypes suucesses using `sames`"""
+    """ The `sameLevel` nesting depth from which on we want to keep track
+        of isSameTypes suucesses using `sames`
+    """
 
     private inline def inFrozenGadtIf[T](cond: Boolean)(inline op: T): T =
         val savedFrozenGadt = frozenGadt
@@ -261,6 +267,21 @@ of isSameTypes suucesses using `sames`"""
     override #[protected]# def isSub(tp1: Type, tp2: Type)(using Context): Boolean = isSubType(tp1, tp2)
 
     #[protected]# def recur(tp1: Type, tp2: Type): Boolean =
+        """ The inner loop of the isSubType comparison.
+            Recursive calls from recur should go to recur directly if the two types
+            compared in the callee are essentially the same as the types compared in the
+            caller. "The same" means: represent essentially the same sets of values.
+           `recur` should not be used to compare components of types. In this case
+            one should use `isSubType(_, _)`.
+            `recur` should also not be used to compare approximated versions of the original
+            types (as when we go from an abstract type to one of its bounds). In that case
+            one should use `isSubType(_, _, a)` where `a` defines the kind of approximation.
+
+            Note: Logically, `recur` could be nested in `isSubType`, which would avoid
+            the instance state consisting `approx` and `leftRoot`. But then the implemented
+            code would have two extra parameters for each of the many calls that go from
+            one sub-part of isSubType to another.
+        """
         trace(s"isSubType {traceInfo(tp1, tp2)}{approx.show}", subtyping):
             def monitoredIsSubType =
                 if (pendingSubTypes == None):
@@ -311,10 +332,11 @@ of isSameTypes suucesses using `sames`"""
                         val info2 = tp2.info
 
                         def hasStablePrefix(tp: NamedType) = tp.prefix.isStable
-                        """Does `tp2` have a stable prefix?
-If that's not the case, following an alias via asSeenFrom could be lossy
-so we should not conclude `false` if comparing aliases fails.
-See pos/i17064.scala for a test case"""
+                        """ Does `tp2` have a stable prefix?
+                            If that's not the case, following an alias via asSeenFrom could be lossy
+                            so we should not conclude `false` if comparing aliases fails.
+                            See pos/i17064.scala for a test case
+                        """
 
                         match info2:
                         case (info2: TypeAlias):
@@ -497,7 +519,7 @@ See pos/i17064.scala for a test case"""
                 case CapturingType(parent1, refs1) as tp1:
                     def compareCapturing =
                         if tp2.isAny: True
-                        elif compareCaptures(tp1, refs1, tp2) or not ctx.mode.`is`(Mode.CheckBoundsOrSelfType) and tp1.isAlwaysPure or parent1.isSingleton and refs1.elems.forall(parent1 `eq` _):
+                        else if compareCaptures(tp1, refs1, tp2) or not ctx.mode.`is`(Mode.CheckBoundsOrSelfType) and tp1.isAlwaysPure or parent1.isSingleton and refs1.elems.forall(parent1 `eq` _):
                             def remainsBoxed1 =
                                 parent1.hasBoxedCapset or parent1.dealias.matchWith:
                                     case (parent1: TypeRef): parent1.superType.hasBoxedCapset
@@ -552,11 +574,11 @@ See pos/i17064.scala for a test case"""
                             if cls2 `eq` AnyClass: return True
                             if cls2 == defn.SingletonClass and tp1.isStable: return True
                             return tryBaseType(cls2)
-                        elif (cls2.`is`(JavaDefined)):
+                        else if (cls2.`is`(JavaDefined)):
                             # If `cls2` is parameterized, we are seeing a raw type, so we need to compare only the symbol
                             val base = nonExprBaseType(tp1, cls2)
                             if (base.typeSymbol == cls2): return True
-                        elif tp1.typeParams.nonEmpty and not tp1.isAnyKind: return recur(tp1, tp2.etaExpand)
+                        else if tp1.typeParams.nonEmpty and not tp1.isAnyKind: return recur(tp1, tp2.etaExpand)
                     fourthTry
 
             def compareTypeParamRef(tp2: TypeParamRef): Boolean =
@@ -634,7 +656,7 @@ See pos/i17064.scala for a test case"""
                                     # of an `AndType` can lead to a cascade of subtyping checks
                                     # This twist is needed to make collection/generic/ParFactory.scala compile
                                     fourthTry or compareRefinedSlow
-                            elif tp1.isInstanceOf[HKTypeLambda]:
+                            else if tp1.isInstanceOf[HKTypeLambda]:
                                 # HKTypeLambdas do not have members.
                                 fourthTry
                             else: compareRefinedSlow or fourthTry
@@ -808,15 +830,16 @@ See pos/i17064.scala for a test case"""
                 case _: fourthTry
 
             def widenAbstractOKFor(tp: Type): Boolean =
-                """Can we widen an abstract type when comparing with `tp`?
- This is the case with the following cases:
-  - if `canWidenAbstract` is true.
+                """ Can we widen an abstract type when comparing with `tp`?
+                     This is the case with the following cases:
+                      - if `canWidenAbstract` is true.
 
-Secondly, if `tp` is a type parameter, we can widen if:
-  - if `tp` is not a type parameter of the matched-against case lambda
-  - if `tp` is an invariant or wildcard type parameter
-  - finally, allow widening, but record the type parameter in `poisoned`,
-    so that can be accounted for during the reduction step"""
+                    Secondly, if `tp` is a type parameter, we can widen if:
+                      - if `tp` is not a type parameter of the matched-against case lambda
+                      - if `tp` is an invariant or wildcard type parameter
+                      - finally, allow widening, but record the type parameter in `poisoned`,
+                        so that can be accounted for during the reduction step
+                """
                 val acc =
                     new TypeAccumulator[Boolean]:
                         override def apply(x: Boolean, t: Type) =
@@ -995,33 +1018,34 @@ Secondly, if `tp` is a type parameter, we can widen if:
                 case _: False
 
             def isSubPrefix(pre1: Type, pre2: Type): Boolean =
-                """When called from `pre1.A <:< pre2.A` does `pre1` relate to `pre2` so that
-  the subtype test is true? This is the case if
+                """ When called from `pre1.A <:< pre2.A` does `pre1` relate to `pre2` so that
+                    the subtype test is true? This is the case if
 
-    1. `pre1 <:< pre2`, or
-    2. One of `pre1` and `pre2` refers to a package and the other to a
-       package object in that package, or
-    3. `pre1` and `pre2` are both this-types of related classes.
+                      1. `pre1 <:< pre2`, or
+                      2. One of `pre1` and `pre2` refers to a package and the other to a
+                         package object in that package, or
+                      3. `pre1` and `pre2` are both this-types of related classes.
 
-  Here, two classes are related if each of them has a self type that derives from the other.
-  The third criterion is a bit dubious. I.e. in the test
+                    Here, two classes are related if each of them has a self type that derives from the other.
+                    The third criterion is a bit dubious. I.e. in the test
 
-      A.this.T <:< B.this.T
+                        A.this.T <:< B.this.T
 
-  where `T` is the same type, what relationship must exist between A and B
-  for the test to be guaranteed true? The problem is we can't tell without additional
-  info. One could be an outer this at the point where we do the test, but that
-  location is unknown to us.
+                    where `T` is the same type, what relationship must exist between A and B
+                    for the test to be guaranteed true? The problem is we can't tell without additional
+                    info. One could be an outer this at the point where we do the test, but that
+                    location is unknown to us.
 
-  The conservative choice would be to require A == B, but then some tests involving
-  self types fail. Specifically, t360, t361 and pat_iuli fail the pickling test, and
-  Namer fails to compile. At line 203, we get
+                    The conservative choice would be to require A == B, but then some tests involving
+                    self types fail. Specifically, t360, t361 and pat_iuli fail the pickling test, and
+                    Namer fails to compile. At line 203, we get
 
-    val Deriver         : Property.Key[typer.Deriver]       = new Property.Key
-        ^
-  value Deriver in class Namer is not a legal implementation of `Deriver` in class Namer.
-  its type             dotty.tools.dotc.util.Property.Key[Namer.this.Deriver]
-|*  does not conform to  dotty.tools.dotc.util.Property.Key[Typer.this.Deriver & Namer.this.Deriver]"""
+                      val Deriver         : Property.Key[typer.Deriver]       = new Property.Key
+                          ^
+                    value Deriver in class Namer is not a legal implementation of `Deriver` in class Namer.
+                    its type             dotty.tools.dotc.util.Property.Key[Namer.this.Deriver]
+                   |*  does not conform to  dotty.tools.dotc.util.Property.Key[Typer.this.Deriver & Namer.this.Deriver]
+                """
                 def samePkg(sym1: Symbol, sym2: Symbol) =
                     sym2.`is`(Package) and sym1.isPackageObject and sym1.owner == sym2.moduleClass
                     or sym1.`is`(Package) and sym2.isPackageObject and sym2.owner == sym1.moduleClass
@@ -1046,59 +1070,60 @@ Secondly, if `tp` is a type parameter, we can widen if:
             end isSubPrefix
 
             def compareAppliedTypeParamRef(tycon: TypeParamRef, args: List[Type], other: AppliedType, fromBelow: Boolean): Boolean =
-                """Compare `tycon[args]` with `other := otherTycon[otherArgs]`, via `>:>` if fromBelow is true, `<:<` otherwise
-(we call this relationship `~:~` in the rest of this comment).
+                """ Compare `tycon[args]` with `other := otherTycon[otherArgs]`, via `>:>` if fromBelow is true, `<:<` otherwise
+                    (we call this relationship `~:~` in the rest of this comment).
 
-This method works by:
+                    This method works by:
 
-1. Choosing an appropriate type constructor `adaptedTycon`
-2. Constraining `tycon` such that `tycon ~:~ adaptedTycon`
-3. Recursing on `adaptedTycon[args] ~:~ other`
+                    1. Choosing an appropriate type constructor `adaptedTycon`
+                    2. Constraining `tycon` such that `tycon ~:~ adaptedTycon`
+                    3. Recursing on `adaptedTycon[args] ~:~ other`
 
-So, how do we pick `adaptedTycon`? When `args` and `otherArgs` have the
-same length the answer is simply:
+                    So, how do we pick `adaptedTycon`? When `args` and `otherArgs` have the
+                    same length the answer is simply:
 
-  adaptedTycon := otherTycon
+                      adaptedTycon := otherTycon
 
-But we also handle having `args.length < otherArgs.length`, in which
-case we need to make up a type constructor of the right kind. For
-example, if `fromBelow = false` and we're comparing:
+                    But we also handle having `args.length < otherArgs.length`, in which
+                    case we need to make up a type constructor of the right kind. For
+                    example, if `fromBelow = false` and we're comparing:
 
-  ?F[A] <:< Either[String, B] where `?F <: [X] =>> Any`
+                      ?F[A] <:< Either[String, B] where `?F <: [X] =>> Any`
 
-we will choose:
+                    we will choose:
 
-  adaptedTycon := [X] =>> Either[String, X]
+                      adaptedTycon := [X] =>> Either[String, X]
 
-this allows us to constrain:
+                    this allows us to constrain:
 
-  ?F <: adaptedTycon
+                      ?F <: adaptedTycon
 
-and then recurse on:
+                    and then recurse on:
 
-  adaptedTycon[A] <:< Either[String, B]
+                      adaptedTycon[A] <:< Either[String, B]
 
-In general, given:
+                    In general, given:
 
-- k := args.length
-- d := otherArgs.length - k
-- T_0, ..., T_k-1 fresh type parameters
-- bodyArgs := otherArgs.take(d), T_0, ..., T_k-1
+                    - k := args.length
+                    - d := otherArgs.length - k
+                    - T_0, ..., T_k-1 fresh type parameters
+                    - bodyArgs := otherArgs.take(d), T_0, ..., T_k-1
 
-Then,
+                    Then,
 
-  adaptedTycon := [T_0, ..., T_k-1] =>> otherTycon[bodyArgs]
+                      adaptedTycon := [T_0, ..., T_k-1] =>> otherTycon[bodyArgs]
 
-where the bounds of `T_i` are set based on the bounds of `otherTycon.typeParams(d+i)`
-after substituting type parameter references by the corresponding argument
-in `bodyArgs` (see `adaptedBounds` in the implementation).
+                    where the bounds of `T_i` are set based on the bounds of `otherTycon.typeParams(d+i)`
+                    after substituting type parameter references by the corresponding argument
+                    in `bodyArgs` (see `adaptedBounds` in the implementation).
 
-Historical note: this strategy is known in Scala as "partial unification"
-(even though the type constructor variable isn't actually unified but only
-has one of its bounds constrained), for background see:
-- The infamous SI-2712: https://github.com/scala/bug/issues/2712
-- The PR against Scala 2.12 implementing -Ypartial-unification: https://github.com/scala/scala/pull/5102
-- Some explanations on how this impacts API design: https://gist.github.com/djspiewak/7a81a395c461fd3a09a6941d4cd040f2"""
+                    Historical note: this strategy is known in Scala as "partial unification"
+                    (even though the type constructor variable isn't actually unified but only
+                    has one of its bounds constrained), for background see:
+                    - The infamous SI-2712: https://github.com/scala/bug/issues/2712
+                    - The PR against Scala 2.12 implementing -Ypartial-unification: https://github.com/scala/scala/pull/5102
+                    - Some explanations on how this impacts API design: https://gist.github.com/djspiewak/7a81a395c461fd3a09a6941d4cd040f2
+                """
                 def directionalIsSubType(tp1: Type, tp2: Type): Boolean =
                     if fromBelow: isSubType(tp2, tp1) else: isSubType(tp1, tp2)
 
@@ -1117,10 +1142,10 @@ has one of its bounds constrained), for background see:
                                 val initialArgs = otherArgs.take(d)
 
                                 def bodyArgs(tl: HKTypeLambda) = initialArgs ++ tl.paramRefs
-                                """The arguments passed to `otherTycon` in the body of `tl`"""
+                                """ The arguments passed to `otherTycon` in the body of `tl`"""
 
                                 def adaptedBounds(tl: HKTypeLambda) =
-                                    """The bounds of the type parameters of `tl`"""
+                                    """ The bounds of the type parameters of `tl`"""
                                     val bodyArgsComputed = bodyArgs(tl)
                                     remainingTparams.map(_.paramInfo).mapconserve:
                                         _.substTypeParams(otherTycon, bodyArgsComputed).bounds
@@ -1139,11 +1164,14 @@ has one of its bounds constrained), for background see:
             end compareAppliedTypeParamRef
 
             def compareAppliedType2(tp2: AppliedType, tycon2: Type, args2: List[Type]): Boolean =
-                """Subtype test for the hk application `tp2 = tycon2[args2]`."""
+                """ Subtype test for the hk application `tp2 = tycon2[args2]`."""
                 val tparams = tycon2.typeParams
                 if (tparams.isEmpty): return False  # can happen for ill-typed programs, e.g. neg/tcpoly_overloaded.scala
 
                 def isMatchingApply(tp1: Type): Boolean =
+                    """ True if `tp1` and `tp2` have compatible type constructors and their
+                        corresponding arguments are subtypes relative to their variance (see `isSubArgs`).
+                    """
                     match tp1.widen:
                     case AppliedType(tycon1, args1) as tp1:
                         # We intentionally do not automatically dealias `tycon1` or `tycon2` here.
@@ -1244,13 +1272,12 @@ has one of its bounds constrained), for background see:
 
                         ctx.handleRecursive("check for a matching apply", tp1)(loop(tycon1, args1))
                     case _: False
-                """True if `tp1` and `tp2` have compatible type constructors and their
-corresponding arguments are subtypes relative to their variance (see `isSubArgs`)."""
 
                 def canInstantiate(tycon2: TypeParamRef): Boolean =
-                    """`param2` can be instantiated to a type application prefix of the LHS
-or to a type application prefix of one of the LHS base class instances
-and the resulting type application is a supertype of `tp1`."""
+                    """ `param2` can be instantiated to a type application prefix of the LHS
+                        or to a type application prefix of one of the LHS base class instances
+                        and the resulting type application is a supertype of `tp1`.
+                    """
                     def appOK(tp1base: Type) =
                         match tp1base:
                         case (tp1base: AppliedType): compareAppliedTypeParamRef(tycon2, args2, tp1base, fromBelow = True)
@@ -1270,19 +1297,21 @@ and the resulting type application is a supertype of `tp1`."""
 
                 def fallback(tyconLo: Type) =
                     either(fourthTry, isSubApproxHi(tp1, tyconLo.applyIfParameterized(args2)))
-                """Fall back to comparing either with `fourthTry` or against the lower
-approximation of the rhs.
-@param   tyconLo   The type constructor's lower approximation."""
+                """ Fall back to comparing either with `fourthTry` or against the lower
+                    approximation of the rhs.
+                    @param   tyconLo   The type constructor's lower approximation.
+                """
 
                 def compareLower(tycon2bounds: TypeBounds, tyconIsTypeRef: Boolean): Boolean =
-                    """Let `tycon2bounds` be the bounds of the RHS type constructor `tycon2`.
-Let `app2 = tp2` where the type constructor of `tp2` is replaced by
-`tycon2bounds.lo`.
-If both bounds are the same, continue with `tp1 <:< app2`.
-otherwise continue with either
+                    """ Let `tycon2bounds` be the bounds of the RHS type constructor `tycon2`.
+                        Let `app2 = tp2` where the type constructor of `tp2` is replaced by
+                        `tycon2bounds.lo`.
+                        If both bounds are the same, continue with `tp1 <:< app2`.
+                        otherwise continue with either
 
-  tp1 <:< tp2    using fourthTry (this might instantiate params in tp1)
-  tp1 <:< app2   using isSubType (this might instantiate params in tp2)"""
+                          tp1 <:< tp2    using fourthTry (this might instantiate params in tp1)
+                          tp1 <:< app2   using isSubType (this might instantiate params in tp2)
+                    """
                     val tyconKeepsMatchAlias =
                         if tyconIsTypeRef:
                             match tycon2:
@@ -1297,8 +1326,7 @@ otherwise continue with either
                     else: fallback(tycon2bounds.lo)
 
                 def byGadtBounds: Boolean =
-                    locally:
-                        match tycon2:
+                    tycon2.matchWith:
                         case (tycon2: TypeRef):
                             val tycon2sym = tycon2.symbol
                             tycon2sym.onGadtBounds(bounds2 => inFrozenGadt(compareLower(bounds2, tyconIsTypeRef = False)))
@@ -1324,6 +1352,7 @@ otherwise continue with either
                 case _: False
 
             def compareAppliedType1(tp1: AppliedType, tycon1: Type, args1: List[Type]): Boolean =
+                """ Subtype test for the application `tp1 = tycon1[args1]`."""
                 match tycon1:
                 case (param1: TypeParamRef):
                     def canInstantiate =
@@ -1344,9 +1373,12 @@ otherwise continue with either
                     or byGadtBounds
                 case (tycon1: TypeProxy): recur(tp1.superTypeNormalized, tp2)
                 case _: False
-            """Subtype test for the application `tp1 = tycon1[args1]`."""
 
             def compareS(tp: AppliedType, other: Type, fromBelow: Boolean): Boolean =
+                """ Compare `tp` of form `S[arg]` with `other`, via ">:>" if fromBelow is true, "<:<" otherwise.
+                    If `arg` is a Nat constant `n`, proceed with comparing `n + 1` and `other`.
+                    Otherwise, if `other` is a Nat constant `n`, proceed with comparing `arg` and `n - 1`.
+                """
                 match tp.args:
                 case arg :: Nil:
                     match natValue(arg):
@@ -1360,29 +1392,28 @@ otherwise continue with either
                             if (fromBelow): recur(pred, arg) else: recur(arg, pred)
                         case none: False
                 case _: False
-            """Compare `tp` of form `S[arg]` with `other`, via ">:>" if fromBelow is true, "<:<" otherwise.
-If `arg` is a Nat constant `n`, proceed with comparing `n + 1` and `other`.
-Otherwise, if `other` is a Nat constant `n`, proceed with comparing `arg` and `n - 1`."""
 
             def compareCompiletimeAppliedType(tp: AppliedType, other: Type, fromBelow: Boolean): Boolean =
+                """ Compare `tp` of form `tycon[...args]`, where `tycon` is a scala.compiletime type,
+                    with `other` via ">:>" if fromBelow is true, "<:<" otherwise.
+                    Delegates to compareS if `tycon` is scala.compiletime.S. Otherwise, constant folds if possible.
+                """
                 if (defn.isCompiletime_S(tp.tycon.typeSymbol)): compareS(tp, other, fromBelow)
                 else:
                     val folded = tp.tryCompiletimeConstantFold
                     if (fromBelow): recur(other, folded) else: recur(folded, other)
-            """Compare `tp` of form `tycon[...args]`, where `tycon` is a scala.compiletime type,
-with `other` via ">:>" if fromBelow is true, "<:<" otherwise.
-Delegates to compareS if `tycon` is scala.compiletime.S. Otherwise, constant folds if possible."""
 
             def isNewSubType(tp1: Type): Boolean =
-                """Like tp1 <:< tp2, but returns false immediately if we know that
-the case was covered previously during subtyping.
+                """ Like tp1 <:< tp2, but returns false immediately if we know that
+                    the case was covered previously during subtyping.
 
-A type has been covered previously in subtype checking if it
-is some combination of TypeRefs that point to classes, where the
-combiners are AppliedTypes, RefinedTypes, RecTypes, And/Or-Types or AnnotatedTypes.
+                    A type has been covered previously in subtype checking if it
+                    is some combination of TypeRefs that point to classes, where the
+                    combiners are AppliedTypes, RefinedTypes, RecTypes, And/Or-Types or AnnotatedTypes.
 
-The exception is that if both sides contain OrTypes, the check hasn't been covered.
-See #17465."""
+                    The exception is that if both sides contain OrTypes, the check hasn't been covered.
+                    See #17465.
+                """
                 def isCovered(tp: Type): CoveredStatus =
                     match tp.dealiasKeepRefiningAnnots.stripTypeVar:
                     case (tp: TypeRef):
@@ -1421,7 +1452,7 @@ See #17465."""
 
             # begin recur
             if tp2 `eq` NoType: False
-            elif tp1 `eq` tp2: True
+            else if tp1 `eq` tp2: True
             else:
                 val savedCstr = constraint
                 val savedGadt = ctx.gadt
@@ -1443,7 +1474,7 @@ See #17465."""
                                 if monitored: monitoredIsSubType else: firstTry
 
                     if not result: restore()
-                    elif recCount == 0 and needsGc:
+                    else if recCount == 0 and needsGc:
                         state.gc()
                         needsGc := False
                     if (Stats.monitored): recordStatistics(result, savedSuccessCount)
@@ -1454,23 +1485,9 @@ See #17465."""
                     restore()
                     successCount := savedSuccessCount
                     raise ex
-    """The inner loop of the isSubType comparison.
- Recursive calls from recur should go to recur directly if the two types
- compared in the callee are essentially the same as the types compared in the
- caller. "The same" means: represent essentially the same sets of values.
-`recur` should not be used to compare components of types. In this case
- one should use `isSubType(_, _)`.
- `recur` should also not be used to compare approximated versions of the original
- types (as when we go from an abstract type to one of its bounds). In that case
- one should use `isSubType(_, _, a)` where `a` defines the kind of approximation.
-
- Note: Logically, `recur` could be nested in `isSubType`, which would avoid
- the instance state consisting `approx` and `leftRoot`. But then the implemented
- code would have two extra parameters for each of the many calls that go from
- one sub-part of isSubType to another."""
 
     def rollBack(prevSize: Int): Unit =
-        """Undo all actions in undoLog following prevSize"""
+        """ Undo all actions in undoLog following prevSize"""
         var i := prevSize
         while i < undoLog.size:
             undoLog(i)()
@@ -1478,8 +1495,9 @@ See #17465."""
         undoLog.takeInPlace(prevSize)
 
     def atomicOp(op: => Boolean): Boolean =
-        """Treat `op` as an atomic compare operation. If one part fails, undo
-all previously inclusions of elements in capsets."""
+        """ Treat `op` as an atomic compare operation. If one part fails, undo
+            all previously inclusions of elements in capsets.
+        """
         val savedLogSize = undoLog.size
         if op: True
         else:
@@ -1487,11 +1505,12 @@ all previously inclusions of elements in capsets."""
             False
 
     inline def inNestedLevel(inline op: Boolean): Boolean =
-        """Run `op` in a recursion level (indicated by `recCount`) increased by one.
-This affects when monitoring starts and how error notes are propagated.
-On exit, error notes added at the current level are either
- - promoted to the next outer level (in case of failure),
- - cancelled (in case of success)."""
+        """ Run `op` in a recursion level (indicated by `recCount`) increased by one.
+            This affects when monitoring starts and how error notes are propagated.
+            On exit, error notes added at the current level are either
+             - promoted to the next outer level (in case of failure),
+             - cancelled (in case of success).
+        """
         recCount += 1
         val result = op
         recCount -= 1
@@ -1517,16 +1536,17 @@ On exit, error notes added at the current level are either
         if tp.isInstanceOf[ExprType]: NoType else: tp.baseType(cls)
 
     def liftToThis(tp: Type): Type =
-        """If `tp` is an external reference to an enclosing module M that contains opaque types,
-convert to M.this.
-Note: It would be legal to do the lifting also if M does not contain opaque types,
-but in this case the retries in tryLiftedToThis would be redundant."""
+        """ If `tp` is an external reference to an enclosing module M that contains opaque types,
+            convert to M.this.
+            Note: It would be legal to do the lifting also if M does not contain opaque types,
+            but in this case the retries in tryLiftedToThis would be redundant.
+        """
         def findEnclosingThis(moduleClass: Symbol, `from`: Symbol): Type =
             if ((`from`.owner `eq` moduleClass) and `from`.isPackageObject and `from`.`is`(Opaque)):
                 `from`.thisType
-            elif (`from`.`is`(Package)): tp
-            elif ((`from` `eq` moduleClass) and `from`.`is`(Opaque)): `from`.thisType
-            elif (`from` `eq` NoSymbol): tp
+            else if (`from`.`is`(Package)): tp
+            else if ((`from` `eq` moduleClass) and `from`.`is`(Opaque)): `from`.thisType
+            else if (`from` `eq` NoSymbol): tp
             else: findEnclosingThis(moduleClass, `from`.owner)
 
         match tp:
@@ -1545,13 +1565,13 @@ but in this case the retries in tryLiftedToThis would be redundant."""
         case _: tp
 
     def natValue(tp: Type): Option[Int] =
+        """ Optionally, the `n` such that `tp <:< ConstantType(Constant(n: Int))`"""
         match constValue(tp):
         case Some(Constant(n: Int)) if n >= 0: Some(n)
         case _: `None`
-    """Optionally, the `n` such that `tp <:< ConstantType(Constant(n: Int))`"""
 
     def constValue(tp: Type): Option[Constant] =
-        """Optionally, the constant `c` such that `tp <:< ConstantType(c)`"""
+        """ Optionally, the constant `c` such that `tp <:< ConstantType(c)`"""
         val ct = new AnyConstantType
         if (isSubTypeWhenFrozen(tp, ct)):
             match ct.tpe:
@@ -1560,28 +1580,30 @@ but in this case the retries in tryLiftedToThis would be redundant."""
         else: `None`
 
     def compareAtoms(tp1: Type, tp2: Type, knownSingletons: Boolean = False): Option[Boolean] =
-        """If both `tp1` and `tp2` have atoms information, compare the atoms
-in a Some, otherwise None.
-@param knownSingletons  If true, we are coming from a comparison of two singleton types
-                        This influences the comparison as shown below:
+        """ If both `tp1` and `tp2` have atoms information, compare the atoms
+            in a Some, otherwise None.
+            @param knownSingletons  If true, we are coming from a comparison of two singleton types
+                                    This influences the comparison as shown below:
 
-Say you have singleton types p.type and q.type the atoms of p.type are `{p.type}..{p.type}`,
-and the atoms of `q.type` are `{}..{p.type}`. Normally the atom comparison between p's
-atoms and q's atoms gives false. But in this case we know that `q.type` is an alias of `p.type`
-so we are still allowed to conclude that `p.type <:< q.type`. A situation where this happens
-is in i6635.scala. Here,
+            Say you have singleton types p.type and q.type the atoms of p.type are `{p.type}..{p.type}`,
+            and the atoms of `q.type` are `{}..{p.type}`. Normally the atom comparison between p's
+            atoms and q's atoms gives false. But in this case we know that `q.type` is an alias of `p.type`
+            so we are still allowed to conclude that `p.type <:< q.type`. A situation where this happens
+            is in i6635.scala. Here,
 
-   p: A, q: B & p.type   and we want to conclude that p.type <: q.type."""
+               p: A, q: B & p.type   and we want to conclude that p.type <: q.type.
+        """
         def canCompare(ts: Set[Type]) =
             ctx.phase.isTyper or not ts.exists(_.existsPart(_.isInstanceOf[SkolemType], StopAt.Static))
-        """Check whether we can compare the given set of atoms with another to determine
-a subtype test between OrTypes. There is one situation where this is not
-the case, which has to do with SkolemTypes. TreeChecker sometimes expects two
-types to be equal that have different skolems. To account for this, we identify
-two different skolems in all phases `p`, where `p.isTyper` is false.
-But in that case comparing two sets of atoms that contain skolems
-for equality would give the wrong result, so we should not use the sets
-for comparisons."""
+        """ Check whether we can compare the given set of atoms with another to determine
+            a subtype test between OrTypes. There is one situation where this is not
+            the case, which has to do with SkolemTypes. TreeChecker sometimes expects two
+            types to be equal that have different skolems. To account for this, we identify
+            two different skolems in all phases `p`, where `p.isTyper` is false.
+            But in that case comparing two sets of atoms that contain skolems
+            for equality would give the wrong result, so we should not use the sets
+            for comparisons.
+        """
 
         def verified(result: Boolean): Boolean =
             if Config.checkAtomsComparisons:
@@ -1600,24 +1622,29 @@ for comparisons."""
             match tp1.atoms:
             case Atoms.Range(lo1, hi1):
                 if hi1.subsetOf(lo2) or knownSingletons and hi2.size == 1 and hi1 == hi2: Some(verified(True))
-                elif not lo1.subsetOf(hi2): Some(verified(False))
+                else if not lo1.subsetOf(hi2): Some(verified(False))
                 else: `None`
             case _: Some(verified(recur(tp1, NothingType)))
         case _: `None`
 
     def isSubArgs(args1: List[Type], args2: List[Type], tp1: Type, tparams2: List[ParamInfo]): Boolean =
-        """Subtype test for corresponding arguments in `args1`, `args2` according to
-variances in type parameters `tparams2`.
+        """ Subtype test for corresponding arguments in `args1`, `args2` according to
+            variances in type parameters `tparams2`.
 
-@param  tp1       The applied type containing `args1`
-@param  tparams2  The type parameters of the type constructor applied to `args2`"""
+            @param  tp1       The applied type containing `args1`
+            @param  tparams2  The type parameters of the type constructor applied to `args2`
+        """
         def paramBounds(tparam: Symbol): TypeBounds =
             tparam.info.substApprox(tparams2.asInstanceOf[List[Symbol]], args2).bounds
-        """The bounds of parameter `tparam`, where all references to type paramneters
-are replaced by corresponding arguments (or their approximations in the case of
-wildcard arguments)."""
+        """ The bounds of parameter `tparam`, where all references to type paramneters
+            are replaced by corresponding arguments (or their approximations in the case of
+            wildcard arguments).
+        """
 
         def recurArgs(args1: List[Type], args2: List[Type], tparams2: List[ParamInfo], canDefer: Boolean, deferred1: List[Type], deferred2: List[Type], deferredTparams2: List[ParamInfo]): Boolean =
+            """ Test all arguments. Incomplete argument tests (according to isIncomplete) are deferred in
+                the first run and picked up in the second.
+            """
             if args1.isEmpty:
                 args2.isEmpty
                 and (deferred1.isEmpty or recurArgs(deferred1.reverse, deferred2.reverse, deferredTparams2.reverse, canDefer = False, Nil, Nil, Nil))
@@ -1627,17 +1654,43 @@ wildcard arguments)."""
                     val v = tparam.paramVarianceSign
 
                     def isIncomplete(arg1: Type, arg2: Type): Boolean =
-                        """An argument test is incomplete if it implies a comparison A <: B where
-A is an AndType or B is an OrType. In these cases we need to run an
-either, which can lose solutions if there are type variables involved.
-So we defer such tests to run last, on the chance that some other argument
-comparison will instantiate or constrain type variables first."""
+                        """ An argument test is incomplete if it implies a comparison A <: B where
+                            A is an AndType or B is an OrType. In these cases we need to run an
+                            either, which can lose solutions if there are type variables involved.
+                            So we defer such tests to run last, on the chance that some other argument
+                            comparison will instantiate or constrain type variables first.
+                        """
                         val arg1d = arg1.stripped
                         val arg2d = arg2.stripped
                         (v >= 0) and (arg1d.isInstanceOf[AndType] or arg2d.isInstanceOf[OrType])
                         or (v <= 0) and (arg1d.isInstanceOf[OrType] or arg2d.isInstanceOf[AndType])
 
                     def compareCaptured(arg1: TypeBounds, arg2: Type) =
+                        """ Try a capture conversion:
+                            If the original left-hand type `leftRoot` is a path `p.type`,
+                            and the current widened left type is an application with wildcard arguments
+                            such as `C[?]`, where `X` is `C`'s type parameter corresponding to the `_` argument,
+                            compare with `C[p.X]` instead. Otherwise approximate based on variance.
+                            Also do a capture conversion in either of the following cases:
+
+                             - If we are after typer. We generally relax soundness requirements then.
+                               We need the relaxed condition to correctly compute overriding relationships.
+                               Missing this case led to AbstractMethod errors in the bootstrap.
+
+                             - If we are in mode TypevarsMissContext, which means we test implicits
+                               for eligibility. In this case, we can be more permissive, since it's
+                               just a pre-check. This relaxation is needed since the full
+                               implicit typing might perform an adaptation that skolemizes the
+                               type of a synthesized tree before comparing it with an expected type.
+                               But no such adaptation is applied for implicit eligibility
+                               testing, so we have to compensate.
+
+                            Note: Doing the capture conversion on path types is actually not necessary
+                            since we can already deal with the situation through skolemization in Typer#captureWildcards.
+                            But performance tests indicate that it's better to do it, since we avoid
+                            skolemizations, which are more expensive . And, besides, capture conversion on
+                            paths is less intrusive than skolemization.
+                        """
                         match tparam:
                         case (tparam: Symbol):
                             val leftr = leftRoot.nn
@@ -1648,34 +1701,10 @@ comparison will instantiate or constrain type variables first."""
                                     # The captured reference could be illegal and cause a
                                     # TypeError to be thrown in argDenot
                                     False
-                            elif (v > 0): isSubType(paramBounds(tparam).hi, arg2)
-                            elif (v < 0): isSubType(arg2, paramBounds(tparam).lo)
+                            else if (v > 0): isSubType(paramBounds(tparam).hi, arg2)
+                            else if (v < 0): isSubType(arg2, paramBounds(tparam).lo)
                             else: False
                         case _: False
-                    """Try a capture conversion:
-If the original left-hand type `leftRoot` is a path `p.type`,
-and the current widened left type is an application with wildcard arguments
-such as `C[?]`, where `X` is `C`'s type parameter corresponding to the `_` argument,
-compare with `C[p.X]` instead. Otherwise approximate based on variance.
-Also do a capture conversion in either of the following cases:
-
- - If we are after typer. We generally relax soundness requirements then.
-   We need the relaxed condition to correctly compute overriding relationships.
-   Missing this case led to AbstractMethod errors in the bootstrap.
-
- - If we are in mode TypevarsMissContext, which means we test implicits
-   for eligibility. In this case, we can be more permissive, since it's
-   just a pre-check. This relaxation is needed since the full
-   implicit typing might perform an adaptation that skolemizes the
-   type of a synthesized tree before comparing it with an expected type.
-   But no such adaptation is applied for implicit eligibility
-   testing, so we have to compensate.
-
-Note: Doing the capture conversion on path types is actually not necessary
-since we can already deal with the situation through skolemization in Typer#captureWildcards.
-But performance tests indicate that it's better to do it, since we avoid
-skolemizations, which are more expensive . And, besides, capture conversion on
-paths is less intrusive than skolemization."""
 
                     def isSubArg(arg1: Type, arg2: Type): Boolean =
                         match arg2:
@@ -1713,7 +1742,7 @@ paths is less intrusive than skolemization."""
                                         addErrorNote(IllegalVarianceInSpecializedTraitsNote())
                                         False
                                     else: #[ Normal contravariance case ]# isValidSubtype
-                                elif v > 0:
+                                else if v > 0:
                                     val isValidSubtype = isSubType(arg1, arg2)
                                     # Specialized traits have special variance rules because they have special erasure
                                     if tp1.classSymbol.isSpecializedTrait and Specialization.traitParamIsSpecialized(tp1.classSymbol, tparam.paramRef.typeSymbol) and isValidSubtype and (arg1 `ne` arg2) and (arg1.classSymbol == defn.NothingClass):
@@ -1739,16 +1768,15 @@ paths is less intrusive than skolemization."""
                             arg2 :: deferred2,
                             tparams2.head :: deferredTparams2,
                         )
-        """Test all arguments. Incomplete argument tests (according to isIncomplete) are deferred in
-the first run and picked up in the second."""
 
         recurArgs(args1, args2, tparams2, canDefer = True, Nil, Nil, Nil)
 
     private def testLifted(tp1: Type, tp2: Type, tparams: List[TypeParamInfo], p: Type => Boolean): Boolean =
-        """Test whether `tp1` has a base type of the form `B[T1, ..., Tn]` where
-- `B` derives from one of the class symbols of `tp2`,
-- the type parameters of `B` match one-by-one the variances of `tparams`,
-- `B` satisfies predicate `p`."""
+        """ Test whether `tp1` has a base type of the form `B[T1, ..., Tn]` where
+             - `B` derives from one of the class symbols of `tp2`,
+             - the type parameters of `B` match one-by-one the variances of `tparams`,
+             - `B` satisfies predicate `p`.
+        """
         val classBounds = tp2.classSymbols
 
         def recur(bcs: List[ClassSymbol]): Boolean =
@@ -1761,8 +1789,9 @@ the first run and picked up in the second."""
         recur(tp1.baseClasses)
 
     private def fixRecs(anchor: SingletonType, tp: Type): Type =
-        """Replace any top-level recursive type `{ z => T }` in `tp` with
-`[z := anchor]T`."""
+        """ Replace any top-level recursive type `{ z => T }` in `tp` with
+            `[z := anchor]T`.
+        """
         def fix(tp: Type): Type =
             match tp.stripTypeVar:
             case (tp: RecType): fix(tp.parent).substRecThis(tp, anchor)
@@ -1780,60 +1809,63 @@ the first run and picked up in the second."""
         fix(tp)
 
     #[protected]# def either(op1: => Boolean, op2: => Boolean): Boolean =
-        """Returns true iff the result of evaluating either `op1` or `op2` is true and approximates resulting constraints.
+        """ Returns true iff the result of evaluating either `op1` or `op2` is true and approximates resulting constraints.
 
-If `necessaryConstraintsOnly` is true, we keep the smaller constraint if
-any, or no constraint at all.
+            If `necessaryConstraintsOnly` is true, we keep the smaller constraint if
+            any, or no constraint at all.
 
-Otherwise, we infer _sufficient_ constraints: we try to keep the smaller of
-the two constraints, but if neither is smaller than the other, we just pick
-the first one."""
+            Otherwise, we infer _sufficient_ constraints: we try to keep the smaller of
+            the two constraints, but if neither is smaller than the other, we just pick
+            the first one.
+        """
         Stats.record("TypeComparer.either")
         if necessaryConstraintsOnly: necessaryEither(op1, op2) else: sufficientEither(op1, op2)
 
     private inline def sufficientEither(inline op1: => Boolean, inline op2: => Boolean): Boolean =
-        """Returns true iff the result of evaluating either `op1` or `op2` is true,
-trying at the same time to keep the constraint as wide as possible.
-E.g, if
+        """ Returns true iff the result of evaluating either `op1` or `op2` is true,
+            trying at the same time to keep the constraint as wide as possible.
+            E.g, if
 
-  tp11 <:< tp12 = true   with post-constraint c1
-  tp12 <:< tp22 = true   with post-constraint c2
+              tp11 <:< tp12 = true   with post-constraint c1
+              tp12 <:< tp22 = true   with post-constraint c2
 
-and c1 subsumes c2, then c2 is kept as the post-constraint of the result,
-otherwise c1 is kept.
+            and c1 subsumes c2, then c2 is kept as the post-constraint of the result,
+            otherwise c1 is kept.
 
-This method is used to approximate a solution in one of the following cases
+            This method is used to approximate a solution in one of the following cases
 
-   T1 & T2 <:< T3
-   T1 <:< T2 | T3
+               T1 & T2 <:< T3
+               T1 <:< T2 | T3
 
-In the first case (the second one is analogous), we have a choice whether we
-want to establish the subtyping judgement using
+            In the first case (the second one is analogous), we have a choice whether we
+            want to establish the subtyping judgement using
 
-   T1 <:< T3   or    T2 <:< T3
+               T1 <:< T3   or    T2 <:< T3
 
-as a precondition. Either precondition might constrain type variables.
-The purpose of this method is to pick the precondition that constrains less.
-The method is not complete, because sometimes there is no best solution. Example:
+            as a precondition. Either precondition might constrain type variables.
+            The purpose of this method is to pick the precondition that constrains less.
+            The method is not complete, because sometimes there is no best solution. Example:
 
-   A? & B?  <:  T
+               A? & B?  <:  T
 
-Here, each precondition leads to a different constraint, and neither of
-the two post-constraints subsumes the other.
+            Here, each precondition leads to a different constraint, and neither of
+            the two post-constraints subsumes the other.
 
-Note that to be complete when it comes to typechecking, we would instead need to backtrack
-and attempt to typecheck with the other constraint.
+            Note that to be complete when it comes to typechecking, we would instead need to backtrack
+            and attempt to typecheck with the other constraint.
 
-Method name comes from the notion that we are keeping a constraint which is sufficient to satisfy
-one of subtyping relationships."""
+            Method name comes from the notion that we are keeping a constraint which is sufficient to satisfy
+            one of subtyping relationships.
+        """
         val preConstraint = constraint
         if op1: tryAlso(preConstraint, op2) else: op2
 
     private inline def tryAlso(preConstraint: Constraint, inline op: => Boolean): {True} =
-        """Check whether `op` generates a weaker constraint than the
-current constraint if we run it starting with `preConstraint`.
-If that's the case, replace the current constraint with the
-constraint generated by `op`."""
+        """ Check whether `op` generates a weaker constraint than the
+            current constraint if we run it starting with `preConstraint`.
+            If that's the case, replace the current constraint with the
+            constraint generated by `op`.
+        """
         if constraint `ne` preConstraint:
             # check whether `op2` generates a weaker constraint than `op1`
             val leftConstraint = constraint
@@ -1851,56 +1883,57 @@ constraint generated by `op`."""
         True
 
     private def necessaryEither(op1: => Boolean, op2: => Boolean): Boolean =
-        """Returns true iff the result of evaluating either `op1` or `op2` is true, keeping the smaller constraint if any.
-E.g., if
+        """ Returns true iff the result of evaluating either `op1` or `op2` is true, keeping the smaller constraint if any.
+            E.g., if
 
-  tp11 <:< tp12 = true   with constraint c1 and GADT constraint g1
-  tp12 <:< tp22 = true   with constraint c2 and GADT constraint g2
+              tp11 <:< tp12 = true   with constraint c1 and GADT constraint g1
+              tp12 <:< tp22 = true   with constraint c2 and GADT constraint g2
 
-We keep:
-  - (c1, g1) if c2 subsumes c1 and g2 subsumes g1
-  - (c2, g2) if c1 subsumes c2 and g1 subsumes g2
-  - neither constraint pair otherwise.
+            We keep:
+              - (c1, g1) if c2 subsumes c1 and g2 subsumes g1
+              - (c2, g2) if c1 subsumes c2 and g1 subsumes g2
+              - neither constraint pair otherwise.
 
-Like [[sufficientEither]], this method is used to approximate a solution in one of the following cases:
+            Like [[sufficientEither]], this method is used to approximate a solution in one of the following cases:
 
-   T1 & T2 <:< T3
-   T1 <:< T2 | T3
+               T1 & T2 <:< T3
+               T1 <:< T2 | T3
 
-But this method is used when `useNecessaryEither` is true, like when we are attempting
-to infer GADT constraints that necessarily follow from the subtyping relationship. For instance, if we have
+            But this method is used when `useNecessaryEither` is true, like when we are attempting
+            to infer GADT constraints that necessarily follow from the subtyping relationship. For instance, if we have
 
-   enum Expr[T] {
-     case IntExpr(i: Int) extends Expr[Int]
-     case StrExpr(s: String) extends Expr[String]
-   }
+               enum Expr[T] {
+                 case IntExpr(i: Int) extends Expr[Int]
+                 case StrExpr(s: String) extends Expr[String]
+               }
 
-and `A` is an abstract type and we know that
+            and `A` is an abstract type and we know that
 
-   Expr[A] <: IntExpr | StrExpr
+               Expr[A] <: IntExpr | StrExpr
 
-(the case with &-type is analogous) then this may follow either from
+            (the case with &-type is analogous) then this may follow either from
 
-   Expr[A] <: IntExpr    or    Expr[A] <: StrExpr
+               Expr[A] <: IntExpr    or    Expr[A] <: StrExpr
 
-Since we don't know which branch is true, we need to give up and not keep either constraint. OTOH, if one
-constraint pair is subsumed by the other, we know that it is necessary for both cases and therefore we can
-keep it.
+            Since we don't know which branch is true, we need to give up and not keep either constraint. OTOH, if one
+            constraint pair is subsumed by the other, we know that it is necessary for both cases and therefore we can
+            keep it.
 
-Like [[sufficientEither]], this method is not complete because sometimes, the necessary constraint
-is neither of the pairs. For instance, if
+            Like [[sufficientEither]], this method is not complete because sometimes, the necessary constraint
+            is neither of the pairs. For instance, if
 
-   g1 = { A = Int, B = String }
-   g2 = { A = Int, B = Int }
+               g1 = { A = Int, B = String }
+               g2 = { A = Int, B = Int }
 
-then the necessary constraint is { A = Int }, but correctly inferring that is, as far as we know, too expensive.
+            then the necessary constraint is { A = Int }, but correctly inferring that is, as far as we know, too expensive.
 
-This method is also used in ConstrainResult mode
-to avoid inference getting stuck due to lack of backtracking,
-see or-inf.scala and and-inf.scala for examples.
+            This method is also used in ConstrainResult mode
+            to avoid inference getting stuck due to lack of backtracking,
+            see or-inf.scala and and-inf.scala for examples.
 
-Method name comes from the notion that we are keeping the constraint which is necessary to satisfy both
-subtyping relationships."""
+            Method name comes from the notion that we are keeping the constraint which is necessary to satisfy both
+            subtyping relationships.
+        """
         val preConstraint = constraint
         val preGadt = ctx.gadt
 
@@ -1917,7 +1950,7 @@ subtyping relationships."""
                 if allSubsumes(op1Gadt, ctx.gadt, op1Constraint, constraint):
                     gadts.println(i"GADT CUT - prefer {ctx.gadt} over {op1Gadt}")
                     constr.println(i"CUT - prefer {constraint} over {op1Constraint}")
-                elif allSubsumes(ctx.gadt, op1Gadt, constraint, op1Constraint):
+                else if allSubsumes(ctx.gadt, op1Gadt, constraint, op1Constraint):
                     gadts.println(i"GADT CUT - prefer {op1Gadt} over {ctx.gadt}")
                     constr.println(i"CUT - prefer {op1Constraint} over {constraint}")
                     constraint := op1Constraint
@@ -1935,6 +1968,32 @@ subtyping relationships."""
     end necessaryEither
 
     def necessaryGadtConstraint(constrs: List[GadtConstraint], preGadt: GadtConstraint)(using Context): Option[GadtConstraint] =
+        """ Finds the necessary (the weakest) GADT constraint among a list of them.
+           It returns the one being subsumed by all others if exists, and `None` otherwise.
+
+           This is used when typechecking pattern alternatives, for instance:
+
+             enum Expr[+T]:
+               case I1(x: Int) extends Expr[Int]
+               case I2(x: Int) extends Expr[Int]
+               case B(x: Boolean) extends Expr[Boolean]
+             import Expr.*
+
+           The following function should compile:
+
+             def foo[T](e: Expr[T]): T = e match
+               case I1(_) | I2(_) => 42
+
+           since `T >: Int` is subsumed by both alternatives in the first match clause.
+
+           However, the following should not:
+
+             def foo[T](e: Expr[T]): T = e match
+               case I1(_) | B(_) => 42
+
+           since the `I1(_)` case gives the constraint `T >: Int` while `B(_)` gives `T >: Boolean`.
+           Neither of the constraints is subsumed by the other.
+        """
         boundary:
             match constrs:
             case Nil: `break`(`None`)
@@ -1942,35 +2001,10 @@ subtyping relationships."""
                 var weakest := c0
                 for c in constrs:
                     if subsumes(weakest.constraint, c.constraint, preGadt.constraint): weakest := c
-                    elif not subsumes(c.constraint, weakest.constraint, preGadt.constraint):
+                    else if not subsumes(c.constraint, weakest.constraint, preGadt.constraint):
                         # this two constraints are disjoint
                         `break`(`None`)
                 `break`(Some(weakest))
-    """Finds the necessary (the weakest) GADT constraint among a list of them.
-It returns the one being subsumed by all others if exists, and `None` otherwise.
-
-This is used when typechecking pattern alternatives, for instance:
-
-  enum Expr[+T]:
-    case I1(x: Int) extends Expr[Int]
-    case I2(x: Int) extends Expr[Int]
-    case B(x: Boolean) extends Expr[Boolean]
-  import Expr.*
-
-The following function should compile:
-
-  def foo[T](e: Expr[T]): T = e match
-    case I1(_) | I2(_) => 42
-
-since `T >: Int` is subsumed by both alternatives in the first match clause.
-
-However, the following should not:
-
-  def foo[T](e: Expr[T]): T = e match
-    case I1(_) | B(_) => 42
-
-since the `I1(_)` case gives the constraint `T >: Int` while `B(_)` gives `T >: Boolean`.
-Neither of the constraints is subsumed by the other."""
 
     inline def rollbackConstraintsUnless(inline op: Boolean): Boolean =
         val saved = constraint
@@ -1980,14 +2014,17 @@ Neither of the constraints is subsumed by the other."""
         result
 
     def decomposeRefinements(tp: Type, refines: List[(Name, Type)]): Type =
+        """ Decompose into conjunction of types each of which has only a single refinement"""
         match tp:
         case RefinedType(parent, rname, rinfo): decomposeRefinements(parent, (rname, rinfo) :: refines)
         case AndType(tp1, tp2):
             AndType(decomposeRefinements(tp1, refines), decomposeRefinements(tp2, refines))
         case _: refines.map((RefinedType(tp, _, _): Type)).reduce(AndType(_, _))
-    """Decompose into conjunction of types each of which has only a single refinement"""
 
     def containsAnd(tp: Type): Boolean =
+        """ Can comparing this type on the left lead to an either? This is the case if
+            the type is and AndType or contains embedded occurrences of AndTypes
+        """
         match tp:
         case (tp: AndType): True
         case OrType(tp1, tp2): containsAnd(tp1) or containsAnd(tp2)
@@ -1996,10 +2033,13 @@ Neither of the constraints is subsumed by the other."""
             containsAnd(tp.info.hiBound) or tp.symbol.onGadtBounds(gbounds => containsAnd(gbounds.hi))
         case (tp: TypeProxy): containsAnd(tp.superType)
         case _: False
-    """Can comparing this type on the left lead to an either? This is the case if
-the type is and AndType or contains embedded occurrences of AndTypes"""
 
     def hasMatchingMember(name: Name, tp1: Type, tp2: RefinedType): Boolean =
+        """ Does type `tp1` have a member with name `name` whose normalized type is a subtype of
+            the normalized type of the refinement of `tp2`?
+            Normalization is as follows: If `tp2` contains a skolem to its refinement type,
+            rebase both itself and the member info of `tp` on a freshly created skolem type.
+        """
         trace(i"hasMatchingMember({tp1} . {name} :? {tp2.refinedInfo}), mbr: {tp1.member(name).info}", subtyping):
             # If the member is an abstract type and the prefix is a path, compare the member itself
             # instead of its bounds. This case is needed situations like:
@@ -2081,10 +2121,6 @@ the type is and AndType or contains embedded occurrences of AndTypes"""
             end qualifies
 
             tp1.member(name).hasAltWithInline(qualifies)
-    """Does type `tp1` have a member with name `name` whose normalized type is a subtype of
-the normalized type of the refinement of `tp2`?
-Normalization is as follows: If `tp2` contains a skolem to its refinement type,
-rebase both itself and the member info of `tp` on a freshly created skolem type."""
 
     def ensureStableSingleton(tp: Type): SingletonType =
         match tp.stripTypeVar:
@@ -2096,40 +2132,43 @@ rebase both itself and the member info of `tp` on a freshly created skolem type.
             SkolemType(tp)
 
     private def skipMatching(tp1: Type, tp2: RefinedType): Type =
+        """ Skip refinements in `tp2` which match corresponding refinements in `tp1`.
+            "Match" means:
+             - they appear in the same order,
+             - they refine the same names,
+             - the refinement in `tp1` is an alias type, and
+             - neither refinement refers back to the refined type via a refined this.
+            @return  The parent type of `tp2` after skipping the matching refinements.
+        """
         match tp1:
         case RefinedType(parent1, name1, rinfo1: TypeAlias) as tp1 if name1 == tp2.refinedName:
             match tp2.parent:
             case (parent2: RefinedType): skipMatching(parent1, parent2)
             case parent2: parent2
         case _: tp2
-    """Skip refinements in `tp2` which match corresponding refinements in `tp1`.
-"Match" means:
- - they appear in the same order,
- - they refine the same names,
- - the refinement in `tp1` is an alias type, and
- - neither refinement refers back to the refined type via a refined this.
-@return  The parent type of `tp2` after skipping the matching refinements."""
 
     private def isSubRefinements(tp1: RefinedType, tp2: RefinedType, limit: Type): Boolean =
+        """ Are refinements in `tp1` pairwise subtypes of the refinements of `tp2`
+            up to parent type `limit`?
+            @pre `tp1` has the necessary number of refinements, they are type aliases,
+                 and their names match the corresponding refinements in `tp2`.
+                 Further, no refinement refers back to the refined type via a refined this.
+            The precondition is established by `skipMatching`.
+        """
         isSubType(tp1.refinedInfo, tp2.refinedInfo)
         and ((tp2.parent `eq` limit) or isSubRefinements(tp1.parent.asInstanceOf[RefinedType], tp2.parent.asInstanceOf[RefinedType], limit))
-    """Are refinements in `tp1` pairwise subtypes of the refinements of `tp2`
-up to parent type `limit`?
-@pre `tp1` has the necessary number of refinements, they are type aliases,
-     and their names match the corresponding refinements in `tp2`.
-     Further, no refinement refers back to the refined type via a refined this.
-The precondition is established by `skipMatching`."""
 
     def isMatchedByProto(proto: ProtoType, tp: Type): Boolean =
+        """ Defer constraining type variables when compared against prototypes"""
         match tp.stripTypeVar:
         case (tp: TypeParamRef) if constraint.contains(tp): True
         case _: proto.isMatchedBy(tp, keepConstraint = True)
-    """Defer constraining type variables when compared against prototypes"""
 
     private def narrowGADTBounds(tr: NamedType, bound: Type, approx: ApproxState, isUpper: Boolean): Boolean =
-        """Narrow gadt.bounds for the type parameter referenced by `tr` to include
-`bound` as an upper or lower bound (which depends on `isUpper`).
-Test that the resulting bounds are still satisfiable."""
+        """ Narrow gadt.bounds for the type parameter referenced by `tr` to include
+            `bound` as an upper or lower bound (which depends on `isUpper`).
+            Test that the resulting bounds are still satisfiable.
+        """
         val boundImprecise = approx.high or approx.low
         ctx.mode.`is`(Mode.GadtConstraintInference) and not frozenGadt and not frozenConstraint and not boundImprecise and:
             val tparam = tr.symbol
@@ -2141,6 +2180,7 @@ Test that the resulting bounds are still satisfiable."""
     # Tests around `matches`
 
     def matchesType(tp1: Type, tp2: Type, relaxed: Boolean): Boolean =
+        """ A function implementing `tp1` matches `tp2`."""
         match tp1.widen:
         case (tp1: MethodType):
             match tp2.widen:
@@ -2161,13 +2201,13 @@ Test that the resulting bounds are still satisfiable."""
             case (tp2: MethodType):
                 relaxed and tp2.paramNames.isEmpty and matchesType(tp1, tp2.resultType, relaxed)
             case tp2: relaxed or isSameType(tp1, tp2)
-    """A function implementing `tp1` matches `tp2`."""
 
     def matchingMethodParams(tp1: MethodType, tp2: MethodType, precise: Boolean = True): Boolean =
-        """Do the parameter types of `tp1` and `tp2` match in a way that allows `tp1`
-to override `tp2` ? Two modes: precise or not.
-If `precise` is set (which is the default) this is the case if they're pairwise `=:=`.
-Otherwise parameters in `tp2` must be subtypes of corresponding parameters in `tp1`."""
+        """ Do the parameter types of `tp1` and `tp2` match in a way that allows `tp1`
+            to override `tp2` ? Two modes: precise or not.
+            If `precise` is set (which is the default) this is the case if they're pairwise `=:=`.
+            Otherwise parameters in `tp2` must be subtypes of corresponding parameters in `tp1`.
+        """
         def loop(formals1: List[Type], formals2: List[Type]): Boolean =
             match formals1:
             case formal1 :: rest1:
@@ -2177,7 +2217,7 @@ Otherwise parameters in `tp2` must be subtypes of corresponding parameters in `t
 
                     val paramsMatch =
                         if precise: isSameTypeWhenFrozen(formal1, formal2a)
-                        elif isCaptureCheckingOrSetup:
+                        else if isCaptureCheckingOrSetup:
                             # allow to constrain capture set variables
                             isSubType(formal2a, formal1)
                         else: isSubTypeWhenFrozen(formal2a, formal1)
@@ -2194,8 +2234,9 @@ Otherwise parameters in `tp2` must be subtypes of corresponding parameters in `t
         erasedValid and loop(tp1.paramInfos, tp2.paramInfos)
 
     def matchingPolyParams(tp1: PolyType, tp2: PolyType): Boolean =
-        """Do the parameter types of `tp1` and `tp2` match in a way that allows `tp1`
-to override `tp2` ? This is the case if they're pairwise >:>."""
+        """ Do the parameter types of `tp1` and `tp2` match in a way that allows `tp1`
+            to override `tp2` ? This is the case if they're pairwise >:>.
+        """
         def loop(formals1: List[Type], formals2: List[Type]): Boolean =
             match formals1:
             case formal1 :: rest1:
@@ -2211,9 +2252,14 @@ to override `tp2` ? This is the case if they're pairwise >:>."""
     # Type equality =:=
 
     def isSameType(tp1: Type, tp2: Type): Boolean =
+        """ Two types are the same if they are mutual subtypes of each other.
+            To avoid exponential blowup for deeply nested invariant applied types,
+            we cache successes once the stack of outstanding isSameTypes reaches
+            depth `startSameTypeTrackingLevel`. See pos/i15525.scala, where this matters.
+        """
         if tp1 `eq` NoType: False
-        elif tp1 `eq` tp2: True
-        elif sames != None and (sames.nn.lookup(tp1) `eq` tp2): True
+        else if tp1 `eq` tp2: True
+        else if sames != None and (sames.nn.lookup(tp1) `eq` tp2): True
         else:
             val savedSames = sames
             sameLevel += 1
@@ -2229,15 +2275,14 @@ to override `tp2` ? This is the case if they're pairwise >:>."""
 
             if res and sames != None: sames.nn(tp2) := tp1
             res
-    """Two types are the same if they are mutual subtypes of each other.
-To avoid exponential blowup for deeply nested invariant applied types,
-we cache successes once the stack of outstanding isSameTypes reaches
-depth `startSameTypeTrackingLevel`. See pos/i15525.scala, where this matters."""
 
     override #[protected]# def isSame(tp1: Type, tp2: Type)(using Context): Boolean =
         isSameType(tp1, tp2)
 
     def isSameRef(tp1: Type, tp2: Type): Boolean =
+        """ Same as `isSameType` but also can be applied to overloaded TermRefs, where
+            two overloaded refs are the same if they have pairwise equal alternatives
+        """
         trace(s"isSameRef({tp1}, {tp2}"):
             def isSubRef(tp1: Type, tp2: Type): Boolean =
                 match tp1:
@@ -2248,38 +2293,38 @@ depth `startSameTypeTrackingLevel`. See pos/i15525.scala, where this matters."""
                     case _: isSubType(tp1, tp2)
 
             isSubRef(tp1, tp2) and isSubRef(tp2, tp1)
-    """Same as `isSameType` but also can be applied to overloaded TermRefs, where
-two overloaded refs are the same if they have pairwise equal alternatives"""
 
     def singletonInterval(tp1: Type, tp2: Type): Type =
-        """If the range `tp1..tp2` consist of a single type, that type, otherwise NoType`.
-This is the case if `tp1 =:= tp2`, but also if `tp1 <:< tp2`, `tp1` is a singleton type,
-and `tp2` derives from `scala.Singleton` and `sourceVersion.enablesDistributeAnd` (or vice-versa).
-Examples of the latter case:
+        """ If the range `tp1..tp2` consist of a single type, that type, otherwise NoType`.
+            This is the case if `tp1 =:= tp2`, but also if `tp1 <:< tp2`, `tp1` is a singleton type,
+            and `tp2` derives from `scala.Singleton` and `sourceVersion.enablesDistributeAnd` (or vice-versa).
+            Examples of the latter case:
 
-   "name".type .. Singleton
-   "name".type .. String & Singleton
-   Singleton .. "name".type
-   String & Singleton .. "name".type
+               "name".type .. Singleton
+               "name".type .. String & Singleton
+               Singleton .. "name".type
+               String & Singleton .. "name".type
 
-All consist of the single type `"name".type`."""
+            All consist of the single type `"name".type`.
+        """
         def isSingletonBounds(lo: Type, hi: Type) =
             lo.isSingleton and hi.derivesFrom(defn.SingletonClass) and isSubTypeWhenFrozen(lo, hi)
 
         if (isSameTypeWhenFrozen(tp1, tp2)): tp1
-        elif sourceVersion.enablesDistributeAnd:
+        else if sourceVersion.enablesDistributeAnd:
             if (isSingletonBounds(tp1, tp2)): tp1
-            elif (isSingletonBounds(tp2, tp1)): tp2
+            else if (isSingletonBounds(tp2, tp1)): tp2
             else: NoType
         else: NoType
 
     def glb(tp1: Type, tp2: Type): Type =
+        """ The greatest lower bound of two types"""
         ctx.handleRecursive("find the greatest lower bound of", () => i"{tp1} and {tp2}"):
             #[ trace(s"glb(${tp1.show}, ${tp2.show})", subtyping, show = true): ]# if tp1 `eq` tp2: tp1
-            elif not tp1.exists or (tp1 `eq` WildcardType): tp2
-            elif not tp2.exists or (tp2 `eq` WildcardType): tp1
-            elif tp1.isAny and not tp2.isLambdaSub or tp1.isAnyKind or isBottom(tp2): tp2
-            elif tp2.isAny and not tp1.isLambdaSub or tp2.isAnyKind or isBottom(tp1): tp1
+            else if not tp1.exists or (tp1 `eq` WildcardType): tp2
+            else if not tp2.exists or (tp2 `eq` WildcardType): tp1
+            else if tp1.isAny and not tp2.isLambdaSub or tp1.isAnyKind or isBottom(tp2): tp2
+            else if tp2.isAny and not tp1.isLambdaSub or tp2.isAnyKind or isBottom(tp1): tp1
             else:
                 def mergedGlb(tp1: Type, tp2: Type): Type =
                     val tp1a = dropIfSuper(tp1, tp2)
@@ -2310,17 +2355,20 @@ All consist of the single type `"name".type`."""
                 end mergedGlb
 
                 mergedGlb(dropExpr(tp1.stripLazyRef), dropExpr(tp2.stripLazyRef))
-    """The greatest lower bound of two types"""
     end glb
 
     def widenInUnions(using Context): Boolean = migrateTo3 or ctx.erasedTypes
 
     def lub(tp1: Type, tp2: Type, canConstrain: Boolean = False, isSoft: Boolean = True): Type =
+        """ The least upper bound of two types
+            @param canConstrain  If true, new constraints might be added to simplify the lub.
+            @param isSoft        If the lub is a union, this determines whether it's a soft union.
+        """
         #[ trace(s"lub(${tp1.show}, ${tp2.show}, canConstrain=$canConstrain, isSoft=$isSoft)", subtyping, show = true): ]# if tp1 `eq` tp2: tp1
-        elif not tp1.exists or (tp2 `eq` WildcardType): tp1
-        elif not tp2.exists or (tp1 `eq` WildcardType): tp2
-        elif tp1.isAny and not tp2.isLambdaSub or tp1.isAnyKind or isBottom(tp2): tp1
-        elif tp2.isAny and not tp1.isLambdaSub or tp2.isAnyKind or isBottom(tp1): tp2
+        else if not tp1.exists or (tp2 `eq` WildcardType): tp1
+        else if not tp2.exists or (tp1 `eq` WildcardType): tp2
+        else if tp1.isAny and not tp2.isLambdaSub or tp1.isAnyKind or isBottom(tp2): tp1
+        else if tp2.isAny and not tp1.isLambdaSub or tp2.isAnyKind or isBottom(tp1): tp2
         else:
             def mergedLub(tp1: Type, tp2: Type): Type =
                 # First, if tp1 and tp2 are the same singleton type, return one of them.
@@ -2353,12 +2401,16 @@ All consist of the single type `"name".type`."""
             end mergedLub
 
             mergedLub(dropExpr(tp1.stripLazyRef), dropExpr(tp2.stripLazyRef))
-    """The least upper bound of two types
-@param canConstrain  If true, new constraints might be added to simplify the lub.
-@param isSoft        If the lub is a union, this determines whether it's a soft union."""
     end lub
 
     def lubArgs(args1: List[Type], args2: List[Type], tparams: List[TypeParamInfo], canConstrain: Boolean = False): List[Type] =
+        """ Try to produce joint arguments for a lub `A[T_1, ..., T_n] | A[T_1', ..., T_n']` using
+            the following strategies:
+
+              - if arguments are the same, that argument.
+              - if corresponding parameter variance is co/contra-variant, the lub/glb.
+              - otherwise a TypeBounds containing both arguments
+        """
         match tparams:
         case tparam :: tparamsRest:
             val arg1 :: args1Rest = (args1: @unchecked)
@@ -2368,20 +2420,28 @@ All consist of the single type `"name".type`."""
 
             val lubArg =
                 if (common.exists): common
-                elif (v > 0): lub(arg1.hiBound, arg2.hiBound, canConstrain)
-                elif (v < 0): glb(arg1.loBound, arg2.loBound)
+                else if (v > 0): lub(arg1.hiBound, arg2.hiBound, canConstrain)
+                else if (v < 0): glb(arg1.loBound, arg2.loBound)
                 else: TypeBounds(glb(arg1.loBound, arg2.loBound), lub(arg1.hiBound, arg2.hiBound, canConstrain))
 
             lubArg :: lubArgs(args1Rest, args2Rest, tparamsRest, canConstrain)
         case nil: Nil
-    """Try to produce joint arguments for a lub `A[T_1, ..., T_n] | A[T_1', ..., T_n']` using
-the following strategies:
-
-  - if arguments are the same, that argument.
-  - if corresponding parameter variance is co/contra-variant, the lub/glb.
-  - otherwise a TypeBounds containing both arguments"""
 
     def glbArgs(args1: List[Type], args2: List[Type], tparams: List[TypeParamInfo]): List[Type] =
+        """ Try to produce joint arguments for a glb `A[T_1, ..., T_n] & A[T_1', ..., T_n']` using
+            the following strategies:
+
+              - if arguments are the same, that argument.
+              - if corresponding parameter variance is co/contra-variant, the glb/lub.
+              - if at least one of the arguments if a TypeBounds, the union of
+                the bounds.
+              - if homogenizeArgs is set, and arguments can be unified by instantiating
+                type parameters, the unified argument.
+              - otherwise NoType
+
+            The unification rule is contentious because it cuts the constraint set.
+            Therefore it is subject to Config option `alignArgsInAnd`.
+        """
         match tparams:
         case tparam :: tparamsRest:
             val arg1 :: args1Rest = (args1: @unchecked)
@@ -2391,48 +2451,36 @@ the following strategies:
 
             val glbArg =
                 if (common.exists): common
-                elif (v > 0): glb(arg1.hiBound, arg2.hiBound)
-                elif (v < 0): lub(arg1.loBound, arg2.loBound)
-                elif (isBounds(arg1) or isBounds(arg2)):
+                else if (v > 0): glb(arg1.hiBound, arg2.hiBound)
+                else if (v < 0): lub(arg1.loBound, arg2.loBound)
+                else if (isBounds(arg1) or isBounds(arg2)):
                     TypeBounds(lub(arg1.loBound, arg2.loBound), glb(arg1.hiBound, arg2.hiBound))
-                elif (homogenizeArgs and not frozenConstraint and isSameType(arg1, arg2)): arg1
+                else if (homogenizeArgs and not frozenConstraint and isSameType(arg1, arg2)): arg1
                 else: NoType
 
             glbArg :: glbArgs(args1Rest, args2Rest, tparamsRest)
         case nil: Nil
-    """Try to produce joint arguments for a glb `A[T_1, ..., T_n] & A[T_1', ..., T_n']` using
-the following strategies:
-
-  - if arguments are the same, that argument.
-  - if corresponding parameter variance is co/contra-variant, the glb/lub.
-  - if at least one of the arguments if a TypeBounds, the union of
-    the bounds.
-  - if homogenizeArgs is set, and arguments can be unified by instantiating
-    type parameters, the unified argument.
-  - otherwise NoType
-
-The unification rule is contentious because it cuts the constraint set.
-Therefore it is subject to Config option `alignArgsInAnd`."""
 
     private def recombine(tp1: Type, tp2: Type, rebuild: (Type, Type) => Type): Type =
         if not tp1.exists: tp2
-        elif not tp2.exists: tp1
+        else if not tp2.exists: tp1
         else: rebuild(tp1, tp2)
 
     private def recombine(tp1: Type, tp2: Type, tp: AndOrType): Type =
         recombine(tp1, tp2, tp.derivedAndOrType)
 
     private def dropIfSuper(tp: Type, sub: Type): Type =
+        """ If some (&-operand of) `tp` is a supertype of `sub` replace it with `NoType`."""
         # We need to be careful to check branches of AndTypes and OrTypes in correct order,
         # see discussion in issue #20516.
         match tp:
         case AndType(tp1, tp2) as tp: recombine(dropIfSuper(tp1, sub), dropIfSuper(tp2, sub), tp)
         case (tp: TypeVar) if tp.isInstantiated: dropIfSuper(tp.instanceOpt, sub)
         case _: if isSubTypeWhenFrozen(sub, tp): NoType else: tp
-    """If some (&-operand of) `tp` is a supertype of `sub` replace it with `NoType`."""
     end dropIfSuper
 
     private def dropIfSub(tp: Type, sup: Type, canConstrain: Boolean): Type =
+        """ If some (|-operand of) `tp` is a subtype of `sup` replace it with `NoType`."""
         # We need to be careful to check branches of AndTypes and OrTypes in correct order,
         # see discussion in issue #20516.
         match tp:
@@ -2440,20 +2488,20 @@ Therefore it is subject to Config option `alignArgsInAnd`."""
             recombine(dropIfSub(tp1, sup, canConstrain), dropIfSub(tp2, sup, canConstrain), tp)
         case (tp: TypeVar) if tp.isInstantiated: dropIfSub(tp.instanceOpt, sup, canConstrain)
         case _: if isSubType(tp, sup, whenFrozen = not canConstrain): NoType else: tp
-    """If some (|-operand of) `tp` is a subtype of `sup` replace it with `NoType`."""
     end dropIfSub
 
     private def dropExpr(tp: Type): Type =
+        """ There's a window of vulnerability between ElimByName and Erasure where some
+            ExprTypes `=> T` that appear as parameters of function types are not yet converted
+            to by-name functions `() ?=> T`. These would cause an assertion violation when
+            used as operands of glb or lub. We fix this on the fly here. As explained in
+            ElimByName, we can't fix it beforehand by mapping all occurrences of `=> T` to
+            `() ?=> T` since that could lead to cycles.
+        """
         match tp:
         case ExprType(rt) if (Phases.elimByNamePhase <= ctx.phase) and not ctx.erasedTypes:
             defn.ByNameFunction(rt)
         case _: tp
-    """There's a window of vulnerability between ElimByName and Erasure where some
-ExprTypes `=> T` that appear as parameters of function types are not yet converted
-to by-name functions `() ?=> T`. These would cause an assertion violation when
-used as operands of glb or lub. We fix this on the fly here. As explained in
-ElimByName, we can't fix it beforehand by mapping all occurrences of `=> T` to
-`() ?=> T` since that could lead to cycles."""
 
     private def andTypeGen(tp1: Type, tp2: Type, op: (Type, Type) => Type, original: (Type, Type) => Type = _ & _, isErased: Boolean = ctx.erasedTypes): Type =
         trace(s"andTypeGen({tp1.show}, {tp2.show})", subtyping, show = True):
@@ -2462,7 +2510,7 @@ ElimByName, we can't fix it beforehand by mapping all occurrences of `=> T` to
             else:
                 val t2 = distributeAnd(tp2, tp1)
                 if (t2.exists): t2
-                elif (isErased): erasedGlb(tp1, tp2)
+                else if (isErased): erasedGlb(tp1, tp2)
                 else: liftIfHK(tp1, tp2, op, original, _ | _)
                 # The ` | ` on variances is needed since variances are associated with bounds
                 # not lambdas. Example:
@@ -2476,46 +2524,49 @@ ElimByName, we can't fix it beforehand by mapping all occurrences of `=> T` to
 
     def andType(tp1: Type, tp2: Type, isErased: Boolean = ctx.erasedTypes): Type =
         andTypeGen(tp1, tp2, AndType.balanced(_, _), isErased = isErased)
-    """Form a normalized conjunction of two types.
-Note: For certain types, `&` is distributed inside the type. This holds for
-all types which are not value types (e.g. TypeBounds, ClassInfo,
-ExprType, LambdaType). Also, when forming an `&`,
-instantiated TypeVars are dereferenced and annotations are stripped.
-Finally, refined types with the same refined name are
-opportunistically merged."""
+    """ Form a normalized conjunction of two types.
+        Note: For certain types, `&` is distributed inside the type. This holds for
+        all types which are not value types (e.g. TypeBounds, ClassInfo,
+        ExprType, LambdaType). Also, when forming an `&`,
+        instantiated TypeVars are dereferenced and annotations are stripped.
+        Finally, refined types with the same refined name are
+        opportunistically merged.
+    """
 
     private def trySimplify(tp: AndType): Type = andTypeGen(tp.tp1, tp.tp2, (_, _) => tp)
-    """Try to simplify AndType, or return the type itself if no simplifiying opportunities exist."""
+    """ Try to simplify AndType, or return the type itself if no simplifiying opportunities exist."""
 
     def orType(tp1: Type, tp2: Type, isSoft: Boolean = True, isErased: Boolean = ctx.erasedTypes): Type =
-        """Form a normalized conjunction of two types.
-Note: For certain types, `|` is distributed inside the type. This holds for
-all types which are not value types (e.g. TypeBounds, ClassInfo,
-ExprType, LambdaType). Also, when forming an `|`,
-instantiated TypeVars are dereferenced and annotations are stripped.
+        """ Form a normalized conjunction of two types.
+            Note: For certain types, `|` is distributed inside the type. This holds for
+            all types which are not value types (e.g. TypeBounds, ClassInfo,
+            ExprType, LambdaType). Also, when forming an `|`,
+            instantiated TypeVars are dereferenced and annotations are stripped.
 
-@param isSoft   If the result is a union, this determines whether it's a soft union.
-@param isErased Apply erasure semantics. If erased is true, instead of creating
-                an OrType, the lub will be computed using TypeCreator#erasedLub."""
+            @param isSoft   If the result is a union, this determines whether it's a soft union.
+            @param isErased Apply erasure semantics. If erased is true, instead of creating
+                            an OrType, the lub will be computed using TypeCreator#erasedLub.
+        """
         val t1 = distributeOr(tp1, tp2, isSoft)
         if (t1.exists): t1
         else:
             val t2 = distributeOr(tp2, tp1, isSoft)
             if (t2.exists): t2
-            elif (isErased): erasedLub(tp1, tp2)
+            else if (isErased): erasedLub(tp1, tp2)
             else: liftIfHK(tp1, tp2, OrType.balanced(_, _, soft = isSoft), _ | _, _ & _)
 
     def liftIfHK(tp1: Type, tp2: Type, op: (Type, Type) => Type, original: (Type, Type) => Type, combineVariance: (Variance, Variance) => Variance) =
-        """`op(tp1, tp2)` unless `tp1` and `tp2` are type-constructors.
-In the latter case, combine `tp1` and `tp2` under a type lambda like this:
+        """ `op(tp1, tp2)` unless `tp1` and `tp2` are type-constructors.
+            In the latter case, combine `tp1` and `tp2` under a type lambda like this:
 
-  [X1, ..., Xn] -> op(tp1[X1, ..., Xn], tp2[X1, ..., Xn])"""
+              [X1, ..., Xn] -> op(tp1[X1, ..., Xn], tp2[X1, ..., Xn])
+        """
         val tparams1 = tp1.typeParams
         val tparams2 = tp2.typeParams
         def applied(tp: Type) = tp.appliedTo(tp.typeParams.map(_.paramInfoAsSeenFrom(tp)))
         if (tparams1.isEmpty): if (tparams2.isEmpty): op(tp1, tp2) else: original(tp1, applied(tp2))
-        elif (tparams2.isEmpty): original(applied(tp1), tp2)
-        elif (tparams1.hasSameLengthAs(tparams2)):
+        else if (tparams2.isEmpty): original(applied(tp1), tp2)
+        else if (tparams1.hasSameLengthAs(tparams2)):
             HKTypeLambda(paramNames = HKTypeLambda.syntheticParamNames(tparams1.length), variances = if tp1.isDeclaredVarianceLambda and tp2.isDeclaredVarianceLambda: tparams1.lazyZip(tparams2).map((p1, p2) => combineVariance(p1.paramVariance, p2.paramVariance)) else: Nil)(paramInfosExp = tl =>
                 tparams1.lazyZip(tparams2).map: (tparam1, tparam2) =>
                     tl.integrate(tparams1, tparam1.paramInfoAsSeenFrom(tp1)).bounds & tl.integrate(tparams2, tparam2.paramInfoAsSeenFrom(tp2)).bounds
@@ -2523,6 +2574,9 @@ In the latter case, combine `tp1` and `tp2` under a type lambda like this:
         else: original(applied(tp1), applied(tp2))
 
     private def distributeAnd(tp1: Type, tp2: Type): Type =
+        """ Try to distribute `&` inside type, detect and handle conflicts
+            @pre !(tp1 <: tp2) && !(tp2 <:< tp1) -- these cases were handled before
+        """
         match tp1:
         case AppliedType(tycon1, args1) as tp1 if sourceVersion.enablesDistributeAnd:
             match tp2:
@@ -2549,14 +2603,19 @@ In the latter case, combine `tp1` and `tp2` under a type lambda like this:
         case CapturingType(parent1, refs1):
             val jointRefs = refs1 ** tp2.captureSet
             if jointRefs.isAlwaysEmpty: parent1 & tp2
-            elif tp1.isBoxCompatibleWith(tp2): tp1.derivedCapturingType(parent1 & tp2, jointRefs)
+            else if tp1.isBoxCompatibleWith(tp2): tp1.derivedCapturingType(parent1 & tp2, jointRefs)
             else: NoType
         case (tp1: AnnotatedType) if not tp1.isRefining: tp1.underlying & tp2
         case _: NoType
-    """Try to distribute `&` inside type, detect and handle conflicts
-@pre !(tp1 <: tp2) && !(tp2 <:< tp1) -- these cases were handled before"""
 
     private def distributeOr(tp1: Type, tp2: Type, isSoft: Boolean = True): Type =
+        """ Try to distribute `|` inside type, detect and handle conflicts
+            Note that a disjunction cannot be pushed into a refined or applied type. Example:
+
+               List[T] | List[U] is not the same as List[T | U].
+
+            The rhs is a proper supertype of the lhs.
+        """
         match tp1:
         case ExprType(rt1):
             match tp2:
@@ -2568,14 +2627,9 @@ In the latter case, combine `tp1` and `tp2` under a type lambda like this:
             else: #[ TODO: Analyze cases where they are not box compatible ]# NoType
         case (tp1: AnnotatedType) if not tp1.isRefining: lub(tp1.underlying, tp2, isSoft = isSoft)
         case _: NoType
-    """Try to distribute `|` inside type, detect and handle conflicts
-Note that a disjunction cannot be pushed into a refined or applied type. Example:
-
-   List[T] | List[U] is not the same as List[T | U].
-
-The rhs is a proper supertype of the lhs."""
 
     private def isAsGood(tp1: Type, tp2: Type): Boolean =
+        """ A comparison function to pick a winner in case of a merge conflict"""
         match tp1:
         case (tp1: ClassInfo):
             match tp2:
@@ -2598,7 +2652,6 @@ The rhs is a proper supertype of the lhs."""
                 and (not asGoodParams(tp2.paramInfos, tp1.paramInfos) or isAsGood(tp1.resultType, tp2.resultType))
             case _: False
         case _: False
-    """A comparison function to pick a winner in case of a merge conflict"""
 
     # ----------- Capture checking -----------------------------------------------
 
@@ -2609,11 +2662,12 @@ The rhs is a proper supertype of the lhs."""
         printOnAssertionError(i"fail while subCaptures {refs1} <:< {refs2}")(refs1.subCaptures(refs2, vs))
 
     #[protected]# def compareCaptures(tp1: Type, refs1: CaptureSet, tp2: Type): Boolean =
-        """- Compare capture sets using subCaptures. If the lower type derives from Stateful and the
-  upper type does not, make the lower set read-only.
-- Test whether the boxing status of tp1 and tp2 the same, or alternatively,
-  whether the capture set `refs1` of `tp1` is subcapture of the empty set?
-  In the latter case, boxing status does not matter."""
+        """ - Compare capture sets using subCaptures. If the lower type derives from Stateful and the
+              upper type does not, make the lower set read-only.
+            - Test whether the boxing status of tp1 and tp2 the same, or alternatively,
+              whether the capture set `refs1` of `tp1` is subcapture of the empty set?
+              In the latter case, boxing status does not matter.
+        """
         val refs1Adapted =
             if tp1.derivesFromStateful and not tp2.derivesFromStateful: refs1.readOnly else: refs1
 
@@ -2626,28 +2680,30 @@ The rhs is a proper supertype of the lhs."""
         subc and (tp1.isBoxCompatibleWith(tp2) or healBoxDifference(tp1, tp2))
 
     private def healBoxDifference(tp1: Type, tp2: Type)(using Context): Boolean =
+        """ Try to heal a box difference of `tp1` with another unboxed type `tp2` by forcing
+            all boxed capture capture sets in `tp1` to be empty.
+        """
         match tp1.dealias:
         case CapturingType(parent, refs) as tp1:
-            locally:
+            local:
                 not tp1.isBoxed or tp2.isBoxed or refs.subCaptures(CaptureSet.EmptyOfBoxed(tp1, tp2), makeVarState()) or:
                     capt.println(i"box mismatch for {tp1} <:< {tp2}, {tp1.hasBoxedCapset}")
                     False
             and healBoxDifference(parent, tp2)
         case _: True
-    """Try to heal a box difference of `tp1` with another unboxed type `tp2` by forcing
-all boxed capture capture sets in `tp1` to be empty."""
 
     #[protected]# def logUndoAction(action: () => Unit) = undoLog += action
 
     # ----------- Diagnostics --------------------------------------------------
 
     def traceIndented[T](str: String)(op: => T): T = op
-    """A hook for showing subtype traces. Overridden in ExplainingTypeComparer"""
+    """ A hook for showing subtype traces. Overridden in ExplainingTypeComparer"""
 
     private def traceInfo(tp1: Type, tp2: Type) =
         s"{tp1.show} <:< {tp2.show}" + (if (ctx.settings.verbose.value or Config.verboseExplainSubtype): s" {tp1.getClass}, {tp2.getClass}" + (if (frozenConstraint): " frozen" else: "") + (if (ctx.mode `is` Mode.TypevarsMissContext): " tvars-miss-ctx" else: "") else: "")
 
     def showGoal(tp1: Type, tp2: Type)(using Context): Unit =
+        """ Show subtype goal that led to an assertion failure"""
         try:
             report.echo(i"assertion failure for {show(tp1)} <:< {show(tp2)}, frozen = {frozenConstraint}")
 
@@ -2663,12 +2719,12 @@ all boxed capture capture sets in `tp1` to be empty."""
                 explainPoly(tp1)
                 explainPoly(tp2)
         except Exception as ex: report.echo(s"assertion failure [[cannot display since {ex} was thrown]]")
-    """Show subtype goal that led to an assertion failure"""
 
     def recordStatistics(result: Boolean, prevSuccessCount: Int): Unit =
-        """Record statistics about the total number of subtype checks
-and the number of "successful" subtype checks, i.e. checks
-that form part of a subtype derivation tree that's ultimately successful."""
+        """ Record statistics about the total number of subtype checks
+            and the number of "successful" subtype checks, i.e. checks
+            that form part of a subtype derivation tree that's ultimately successful.
+        """
         # Stats.record(s"isSubType ${tp1.show} <:< ${tp2.show}")
         totalCount += 1
         if (result): successCount += 1 else: successCount := prevSuccessCount
@@ -2679,41 +2735,43 @@ that form part of a subtype derivation tree that's ultimately successful."""
             totalCount := 0
 
     private def typeparamCorrespondsToField(tycon: Type, tparam: TypeParamInfo): Boolean =
+        """ Does `tycon` have a field with type `tparam`? Special cased for `scala.*:`
+            as that type is artificially added to tuples.
+        """
         productSelectorTypes(tycon, NoSourcePosition).exists:
             case (tp: TypeRef): tp.designator.eq(tparam)  # Bingo!
             case _: False
         or tycon.derivesFrom(defn.PairClass)
-    """Does `tycon` have a field with type `tparam`? Special cased for `scala.*:`
-as that type is artificially added to tuples."""
 
     def provablyDisjoint(tp1: Type, tp2: Type)(using Context): Boolean =
         provablyDisjoint(tp1, tp2, None)
-    """Are `tp1` and `tp2` provablyDisjoint types, i.e., is `tp1 ⋔ tp2` true?
+    """ Are `tp1` and `tp2` provablyDisjoint types, i.e., is `tp1 ⋔ tp2` true?
 
-Proofs rely on the following properties of Scala types:
+        Proofs rely on the following properties of Scala types:
 
-1. Single inheritance of classes
-2. Final classes cannot be extended
-3. ConstantTypes with distinct values are non-intersecting
-4. TermRefs with distinct values are non-intersecting
-5. There is no value of type Nothing
+        1. Single inheritance of classes
+        2. Final classes cannot be extended
+        3. ConstantTypes with distinct values are non-intersecting
+        4. TermRefs with distinct values are non-intersecting
+        5. There is no value of type Nothing
 
-Note on soundness: the correctness of match types relies on the
-property that in all possible contexts, the same match type expression
-is either stuck or reduces to the same case.
+        Note on soundness: the correctness of match types relies on the
+        property that in all possible contexts, the same match type expression
+        is either stuck or reduces to the same case.
 
-This method must adhere to the specification of disjointness in SIP-56:
-https://docs.scala-lang.org/sips/match-types-spec.html#disjointness
+        This method must adhere to the specification of disjointness in SIP-56:
+        https://docs.scala-lang.org/sips/match-types-spec.html#disjointness
 
-The pattern matcher reachability test uses it for its own purposes, so we
-generalize it to *also* handle type variables and their GADT bounds.
-This is fine because match type reduction always operates under frozen
-GADT constraints.
+        The pattern matcher reachability test uses it for its own purposes, so we
+        generalize it to *also* handle type variables and their GADT bounds.
+        This is fine because match type reduction always operates under frozen
+        GADT constraints.
 
-Other than that generalization, `provablyDisjoint` must not depart from
-the specified "provably disjoint" relation. In particular, it is not
-allowed to reply `false` instead of "I don't know". It must say `true`
-iff the spec says `true` and must say `false` iff the spec says `false`."""
+        Other than that generalization, `provablyDisjoint` must not depart from
+        the specified "provably disjoint" relation. In particular, it is not
+        allowed to reply `false` instead of "I don't know". It must say `true`
+        iff the spec says `true` and must say `false` iff the spec says `false`.
+    """
 
     private def provablyDisjoint(tp1: Type, tp2: Type, pending: mutable.Set[(Type, Type)] | Null)(using Context): Boolean =
         trace(i"provable disjoint {tp1}, {tp2}", matchTypes):
@@ -2726,7 +2784,7 @@ iff the spec says `true` and must say `false` iff the spec says `false`."""
                     match tp.symbol:
                     case (cls: ClassSymbol):
                         if cls == defn.SingletonClass: defn.AnyType
-                        elif cls.typeParams.nonEmpty: tp.etaExpand
+                        else if cls.typeParams.nonEmpty: tp.etaExpand
                         else: tp
                     case sym:
                         if not ctx.erasedTypes and sym == defn.FromJavaObjectSymbol: defn.AnyType
@@ -2887,10 +2945,11 @@ iff the spec says `true` and must say `false` iff the spec says `false`."""
                 provablyDisjointClasses(cls1, cls2) or existsCommonBaseTypeWithDisjointArguments
 
     private def provablyDisjointClasses(cls1: Symbol, cls2: Symbol)(using Context): Boolean =
-        """Are `cls1` and `cls1` provablyDisjoint classes, i.e., is `cls1 ⋔ cls2` true?
+        """ Are `cls1` and `cls1` provablyDisjoint classes, i.e., is `cls1 ⋔ cls2` true?
 
-Note that "class" where includes traits, module classes, and (in the recursive case)
-enum value term symbols."""
+            Note that "class" where includes traits, module classes, and (in the recursive case)
+            enum value term symbols.
+        """
         def isDecomposable(cls: Symbol): Boolean = cls.`is`(Sealed) and not cls.hasAnonymousChild
 
         def decompose(cls: Symbol): List[Symbol] =
@@ -2918,21 +2977,21 @@ enum value term symbols."""
             classes.find(not _.`is`(Trait)).get
 
         if (eitherDerivesFromOther(cls1, cls2)): False
-        elif (cls1.`is`(Final) or cls2.`is`(Final)):
+        else if (cls1.`is`(Final) or cls2.`is`(Final)):
             # One of these types is final and they are not mutually
             # subtype, so they must be unrelated.
             True
-        elif (not eitherDerivesFromOther(smallestNonTraitBase(cls1), smallestNonTraitBase(cls2))):
+        else if (not eitherDerivesFromOther(smallestNonTraitBase(cls1), smallestNonTraitBase(cls2))):
             # The traits extend a pair of non-trait classes that are not mutually subtypes,
             # so they must be unrelated by single inheritance of classes.
             True
-        elif (isDecomposable(cls1)):
+        else if (isDecomposable(cls1)):
             # At this point, !cls1.derivesFrom(cls2): we know that direct
             # instantiations of `cls1` (terms of the form `new cls1`) are not
             # of type `tp2`. Therefore, we can safely decompose `cls1` using
             # `.children`, even if `cls1` is non abstract.
             decompose(cls1).forall(x => provablyDisjointClasses(x, cls2))
-        elif (isDecomposable(cls2)): decompose(cls2).forall(x => provablyDisjointClasses(cls1, x))
+        else if (isDecomposable(cls2)): decompose(cls2).forall(x => provablyDisjointClasses(cls1, x))
         else: False
     end provablyDisjointClasses
 
@@ -2970,7 +3029,7 @@ enum value term symbols."""
             args1.lazyZip(args2).lazyZip(cls.typeParams).exists: (arg1, arg2, tparam) =>
                 val v = tparam.paramVarianceSign
                 if (v > 0): covariantDisjoint(arg1, arg2, tparam)
-                elif (v < 0):
+                else if (v < 0):
                     # Contravariant case: a value where this type parameter is
                     # instantiated to `Any` belongs to both types.
                     False
@@ -2989,11 +3048,11 @@ enum value term symbols."""
         finally: myInstance := saved
 
     def explained[T](op: ExplainingTypeComparer => T, header: String = "Subtype trace:", short: Boolean)(using Context): String =
+        """ The trace of comparison operations when performing `op`"""
         explaining(cmp =>
             op(cmp)
             cmp.lastTrace(header)
         , short)
-    """The trace of comparison operations when performing `op`"""
 
     def explaining[T](op: ExplainingTypeComparer => T, short: Boolean)(using Context): T =
         inSubComparer(explainingTypeComparer(short))(op)
@@ -3001,12 +3060,13 @@ enum value term symbols."""
     def reduceMatchWith[T](op: MatchReducer => T)(using Context): T = inSubComparer(matchReducer)(op)
 
     def addErrorNote(note: Note)(using Context): Unit =
+        """ Add given note, provided there is not yet an error note that covers `note`
+            If the new note is added, any existing note covered by it is removed first.
+        """
         if not errorNotes.exists(_._2.covers(note)):
             errorNotes := (recCount, note) :: errorNotes.filterConserve(n => not note.covers(n._2))
             assert(maxErrorLevel <= recCount)
             maxErrorLevel := recCount
-    """Add given note, provided there is not yet an error note that covers `note`
-If the new note is added, any existing note covered by it is removed first."""
 
     private[TypeComparer] inline def isolated[T](inline op: Boolean, inline mapResult: Boolean => T)(using Context): T =
         val savedNotes = errorNotes
@@ -3020,26 +3080,28 @@ If the new note is added, any existing note covered by it is removed first."""
 
     def compareResult(op: => Boolean)(using Context): CompareResult =
         isolated(op, res => if res: CompareResult.OK else: CompareResult.Fail(errorNotes.map(_._2)))
-    """Run `op` on current type comparer, maping its Boolean result to
-a CompareResult with possible outcomes OK and Fail(...)`. In case
-of failure pass the accumulated errorNotes of this type comparer to
-in the Fail value."""
+    """ Run `op` on current type comparer, maping its Boolean result to
+        a CompareResult with possible outcomes OK and Fail(...)`. In case
+        of failure pass the accumulated errorNotes of this type comparer to
+        in the Fail value.
+    """
 
 object TypeComparer:
     import util.Property
 
     val ComparingJavaMethods = new Property.Key[Unit]
-    """A property key to indicate we're comparing Java-defined methods.
-When it is set, arrays are treated as covariant for override checking."""
+    """ A property key to indicate we're comparing Java-defined methods.
+        When it is set, arrays are treated as covariant for override checking.
+    """
 
     enum CompareResult:
-        """A richer compare result, returned by `testSubType` and `test`."""
+        """ A richer compare result, returned by `testSubType` and `test`."""
         case OK, OKwithGADTUsed, OKwithOpaquesUsed
         case Fail(errorNotes: List[Note])
 
     private class AnyConstantType extends UncachedGroundType, ValueType:
-        """Class for unification variables used in `natValue`."""
         var tpe: Type := NoType
+    """ Class for unification variables used in `natValue`."""
 
     private[core] def show(res: Any)(using Context): String =
         if ctx.settings.YexplainLowlevel.value: String.valueOf(res).nn
@@ -3051,16 +3113,22 @@ When it is set, arrays are treated as covariant for override checking."""
             case _: String.valueOf(res).nn
 
     object ApproxState:
-        "The approximation state indicates how the pair of types currently compared\nrelates to the types compared originally.\n - `None`    : They are still the same types\n - `LoApprox`: The left type is approximated (i.e widened)\"\n - `HiApprox`: The right type is approximated (i.e narrowed)\""
+        """ The approximation state indicates how the pair of types currently compared
+            relates to the types compared originally.
+             - `None`    : They are still the same types
+             - `LoApprox`: The left type is approximated (i.e widened)"
+             - `HiApprox`: The right type is approximated (i.e narrowed)"
+        """
         opaque type Repr = Int
         val `None`: Repr = 0
         private val LoApprox = 1
         private val HiApprox = 2
 
         val Fresh: Repr = 4
-        """A special approximation state to indicate that this is the first time we
-compare (approximations of) this pair of types. It's converted to `None`
-in `isSubType`, but also leads to `leftRoot` being set there."""
+        """ A special approximation state to indicate that this is the first time we
+            compare (approximations of) this pair of types. It's converted to `None`
+            in `isSubType`, but also leads to `leftRoot` being set there.
+        """
 
         object Repr:
             extension (approx: Repr):
@@ -3078,7 +3146,7 @@ in `isSubType`, but also leads to `leftRoot` being set there."""
     type ApproxState = ApproxState.Repr
 
     private object CoveredStatus:
-        """Result of `isCovered` check."""
+        """ Result of `isCovered` check."""
         type Repr = Int
         val Uncovered: Repr = 1  # The type is not covered
         val CoveredWithOr: Repr = 2  # The type is covered and contains OrTypes
@@ -3120,7 +3188,7 @@ in `isSubType`, but also leads to `leftRoot` being set there."""
         comparing(_.lub(tp1, tp2, canConstrain = canConstrain, isSoft = isSoft))
 
     def lub(tps: List[Type])(using Context): Type = tps.foldLeft(defn.NothingType: Type)(lub(_, _))
-    """The least upper bound of a list of types"""
+    """ The least upper bound of a list of types"""
 
     def lubArgs(args1: List[Type], args2: List[Type], tparams: List[TypeParamInfo], canConstrain: Boolean = False)(using Context): List[Type] =
         comparing(_.lubArgs(args1, args2, tparams, canConstrain))
@@ -3128,7 +3196,7 @@ in `isSubType`, but also leads to `leftRoot` being set there."""
     def glb(tp1: Type, tp2: Type)(using Context): Type = comparing(_.glb(tp1, tp2))
 
     def glb(tps: List[Type])(using Context): Type = tps.foldLeft(defn.AnyType: Type)(glb)
-    """The greatest lower bound of a list types"""
+    """ The greatest lower bound of a list types"""
 
     def orType(using Context)(tp1: Type, tp2: Type, isSoft: Boolean = True, isErased: Boolean = ctx.erasedTypes): Type =
         comparing(_.orType(tp1, tp2, isSoft = isSoft, isErased = isErased))
@@ -3221,10 +3289,11 @@ object MatchReducer:
             case NoInstance(fails): "NoInstance(" ~ Text(fails.map(p.toText(_) ~ p.toText(_)), ", ") ~ ")"
 
 class MatchReducer(initctx: Context) extends TypeComparer(initctx):
-    """A [[TypeComparer]] for reducing match types.
+    """ A [[TypeComparer]] for reducing match types.
 
-This needs to be a [[TypeComparer]] because it mutates the `caseLambda`
-field defined in [[ConstraintHandling]]. See #24488 for more details."""
+        This needs to be a [[TypeComparer]] because it mutates the `caseLambda`
+        field defined in [[ConstraintHandling]]. See #24488 for more details.
+    """
     from MatchReducer import *
     init(initctx)
     override def matchReducer = self
@@ -3286,19 +3355,19 @@ field defined in [[ConstraintHandling]]. See #24488 for more details."""
                         case _: mapOver(t)
 
             def matchCase(cas: MatchTypeCaseSpec): MatchResult =
+                """ Match a single case."""
                 trace(i"{scrut} match {MatchTypeTrace.caseText(cas)}", matchTypes, show = True):
                     match cas:
                     case (cas: MatchTypeCaseSpec.SubTypeTest): matchSubTypeTest(cas)
                     case (cas: MatchTypeCaseSpec.SpeccedPatMat): matchSpeccedPatMat(cas)
                     case (cas: MatchTypeCaseSpec.LegacyPatMat): matchLegacyPatMat(cas)
                     case (cas: MatchTypeCaseSpec.MissingCaptures): matchMissingCaptures(cas)
-            """Match a single case."""
 
             def matchSubTypeTest(spec: MatchTypeCaseSpec.SubTypeTest): MatchResult =
                 val disjoint = provablyDisjoint(scrut, spec.pattern)
                 if necessarySubType(scrut, spec.pattern):
                     if disjoint: MatchResult.ReducedAndDisjoint else: MatchResult.Reduced(spec.body)
-                elif disjoint: MatchResult.Disjoint
+                else if disjoint: MatchResult.Disjoint
                 else: MatchResult.Stuck
             end matchSubTypeTest
 
@@ -3365,13 +3434,14 @@ field defined in [[ConstraintHandling]]. See #24488 for more details."""
                         case _: False
                     case MatchTypeCasePattern.TypeMemberExtractor(typeMemberName, capture):
                         class DropSkolemMap(skolem: SkolemType) extends TypeMap:
-                            """Try to remove references to `skolem` from a type in accordance with the spec.
+                            """ Try to remove references to `skolem` from a type in accordance with the spec.
 
-References to `skolem` occuring are avoided by following aliases and
-singletons.
+                                References to `skolem` occuring are avoided by following aliases and
+                                singletons.
 
-If any reference to `skolem` remains in the result type,
-`refersToSkolem` is set to true."""
+                                If any reference to `skolem` remains in the result type,
+                                `refersToSkolem` is set to true.
+                            """
                             var refersToSkolem := False
 
                             def apply(tp: Type): Type =
@@ -3405,10 +3475,11 @@ If any reference to `skolem` remains in the result type,
                         end DropSkolemMap
 
                         def dropSkolem(u: Type, skolem: SkolemType): Type =
-                            """Try to remove references to `skolem` from `u` in accordance with the spec.
+                            """ Try to remove references to `skolem` from `u` in accordance with the spec.
 
-If any reference to `skolem` remains in the result type, return
-NoType instead."""
+                                If any reference to `skolem` remains in the result type, return
+                                NoType instead.
+                            """
                             val dmap = DropSkolemMap(skolem)
                             val res = dmap(u)
                             if dmap.refersToSkolem: NoType else: res
@@ -3507,8 +3578,8 @@ NoType instead."""
                     case redux: if disjoint: MatchResult.ReducedAndDisjoint else: MatchResult.Reduced(redux)
 
                 if matches(canWidenAbstract = False): redux(canApprox = True)
-                elif matches(canWidenAbstract = True): redux(canApprox = False)
-                elif (disjoint):
+                else if matches(canWidenAbstract = True): redux(canApprox = False)
+                else if (disjoint):
                     # We found a proof that `scrut` and `pat` are incompatible.
                     # The search continues.
                     MatchResult.Disjoint
@@ -3555,9 +3626,10 @@ NoType instead."""
             inFrozenConstraint(recur(cases))
 
 class ExplainingTypeComparer(initctx: Context, short: Boolean) extends TypeComparer(initctx):
-    """A type comparer that can record traces of subtype operations
-@param short  if true print only failing forward traces; never print successful
-              subtraces; never print backtraces starting with `<==`."""
+    """ A type comparer that can record traces of subtype operations
+        @param short  if true print only failing forward traces; never print successful
+                      subtraces; never print backtraces starting with `<==`.
+    """
     from TypeComparer import *
     init(initctx)
 
@@ -3632,6 +3704,6 @@ class ExplainingTypeComparer(initctx: Context, short: Boolean) extends TypeCompa
             super.subCaptures(refs1, refs2, vs)
 
     def lastTrace(header: String): String =
-        header + locally:
+        header + local:
             try: b.toString
             finally: b.clear()

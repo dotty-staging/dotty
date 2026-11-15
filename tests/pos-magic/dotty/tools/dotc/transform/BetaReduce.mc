@@ -14,26 +14,27 @@ import Constants.Constant
 import scala.collection.mutable.ListBuffer
 
 class BetaReduce extends MiniPhase:
-    """Rewrite an application
+    """ Rewrite an application
 
-  (([X1, ..., Xm] => (x1, ..., xn) => b): T)[T1, ..., Tm](y1, ..., yn)
+          (([X1, ..., Xm] => (x1, ..., xn) => b): T)[T1, ..., Tm](y1, ..., yn)
 
-where
+        where
 
-  - all yi are pure references without a prefix
-  - the closure can also be contextual or erased, but cannot be a SAM type
-  - the type parameters Xi and type arguments Ti are optional
-  - the type ascription ...: T is optional
+          - all yi are pure references without a prefix
+          - the closure can also be contextual or erased, but cannot be a SAM type
+          - the type parameters Xi and type arguments Ti are optional
+          - the type ascription ...: T is optional
 
-to
+        to
 
-  [xi := yi]b
+          [xi := yi]b
 
-This is more limited than beta reduction in inlining since it only works for simple variables `yi`.
-It is more general since it also works for type-ascripted closures.
+        This is more limited than beta reduction in inlining since it only works for simple variables `yi`.
+        It is more general since it also works for type-ascripted closures.
 
-A typical use case is eliminating redundant closures for blackbox macros that
-return context functions. See i6375.scala."""
+        A typical use case is eliminating redundant closures for blackbox macros that
+        return context functions. See i6375.scala.
+    """
     from ast.tpd import *
     override def phaseName: String = BetaReduce.name
     override def description: String = BetaReduce.description
@@ -54,26 +55,27 @@ object BetaReduce:
     val description: String = "reduce closure applications"
 
     def apply(tree: Tree)(using Context): Tree =
-        """Rewrite an application
+        """ Rewrite an application
 
-  ((x1, ..., xn) => b)(e1, ..., en)
+              ((x1, ..., xn) => b)(e1, ..., en)
 
-to
+            to
 
-  val/def x1 = e1; ...; val/def xn = en; b
+              val/def x1 = e1; ...; val/def xn = en; b
 
-where `def` is used for call-by-name parameters. However, we shortcut any NoPrefix
-refs among the ei's directly without creating an intermediate binding.
+            where `def` is used for call-by-name parameters. However, we shortcut any NoPrefix
+            refs among the ei's directly without creating an intermediate binding.
 
-Similarly, rewrites type applications
+            Similarly, rewrites type applications
 
-  ([X1, ..., Xm] => b).apply[T1, .., Tm]
+              ([X1, ..., Xm] => b).apply[T1, .., Tm]
 
-to
+            to
 
-  type X1 = T1; ...; type Xm = Tm; b
+              type X1 = T1; ...; type Xm = Tm; b
 
-This beta-reduction preserves the integrity of `Inlined` tree nodes."""
+            This beta-reduction preserves the integrity of `Inlined` tree nodes.
+        """
         val bindingsBuf = new ListBuffer[DefTree]
 
         def recur(fn: Tree, args: List[Tree]): Option[Tree] =
@@ -104,9 +106,10 @@ This beta-reduction preserves the integrity of `Inlined` tree nodes."""
         case _: tree
 
     def reduceApplication(ddef: DefDef, argss: List[List[Tree]], bindings: ListBuffer[DefTree])(using Context): Option[Tree] =
-        """Beta-reduces a call to `ddef` with arguments `args` and registers new bindings.
-@return optionally, the expanded call, or none if the actual argument
-        lists do not match in shape the formal parameters"""
+        """ Beta-reduces a call to `ddef` with arguments `args` and registers new bindings.
+            @return optionally, the expanded call, or none if the actual argument
+                    lists do not match in shape the formal parameters
+        """
         val (targs, args) = argss.flatten.partition(_.isType)
         val tparams = ddef.leadingTypeParams
         val vparams = ddef.termParamss.flatten
@@ -147,7 +150,7 @@ This beta-reduction preserves the integrity of `Inlined` tree nodes."""
 
                             val tpe0 =
                                 if arg.tpe.isBottomType: param.tpe.widenTermRefExpr
-                                elif arg.tpe.dealias.isInstanceOf[ConstantType]: arg.tpe.dealias
+                                else if arg.tpe.dealias.isInstanceOf[ConstantType]: arg.tpe.dealias
                                 else: arg.tpe.widen
 
                             val tpe = if isByNameArg: ExprType(tpe0) else: tpe0

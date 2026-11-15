@@ -11,7 +11,7 @@ import util.Store
 import scala.compiletime.uninitialized
 
 class Flatten extends MiniPhase, SymTransformer:
-    """Lift nested classes to toplevel"""
+    """ Lift nested classes to toplevel"""
     from ast.tpd import *
     override def phaseName: String = Flatten.name
     override def description: String = Flatten.description

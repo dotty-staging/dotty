@@ -1,13 +1,15 @@
 # package dotty.tools.dotc.util
 class EqHashMap[Key, Value](initialCapacity: Int = 8, capacityMultiple: Int = 2) extends GenericHashMap[Key, Value](initialCapacity, capacityMultiple):
-    """A specialized implementation of GenericHashMap with identity hash and `eq`
-as comparison."""
+    """ A specialized implementation of GenericHashMap with identity hash and `eq`
+        as comparison.
+    """
     def hash(x: Key): Int = System.identityHashCode(x) << 1
-    """Hashcode is identityHashCode left-shifted by 1, so lowest bit is not lost
-when taking the index."""
+    """ Hashcode is identityHashCode left-shifted by 1, so lowest bit is not lost
+        when taking the index.
+    """
 
     def isEqual(x: Key, y: Key): Boolean = x.asInstanceOf[AnyRef] `eq` y.asInstanceOf[AnyRef]
-    """Equality, by default `eq`,  but can be overridden"""
+    """ Equality, by default `eq`,  but can be overridden"""
 
     # The following methods are duplicated from GenericHashMap
     # to avoid polymorphic dispatches.

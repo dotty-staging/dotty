@@ -8,9 +8,10 @@ from Scopes import *
 import MegaPhase.MiniPhase
 
 class RestoreScopes extends MiniPhase, IdentityDenotTransformer:
-    """The preceding lambda lift and flatten phases move symbols to different scopes
-and rename them. This miniphase cleans up afterwards and makes sure that all
-class scopes contain the symbols defined in them."""
+    """ The preceding lambda lift and flatten phases move symbols to different scopes
+        and rename them. This miniphase cleans up afterwards and makes sure that all
+        class scopes contain the symbols defined in them.
+    """
     private val thisPhase: {self} = self
     from ast.tpd import *
     override def phaseName: String = RestoreScopes.name

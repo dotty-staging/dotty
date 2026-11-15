@@ -31,7 +31,7 @@ import mutable.ArrayBuilder
 from CheckUnused import *
 
 class CheckUnused private (phaseMode: PhaseMode, suffix: String) extends MiniPhase:
-    """A compiler phase that checks for unused imports or definitions."""
+    """ A compiler phase that checks for unused imports or definitions."""
     override def phaseName: String = s"checkUnused{suffix}"
     override def description: String = "check for unused elements"
 
@@ -82,7 +82,7 @@ class CheckUnused private (phaseMode: PhaseMode, suffix: String) extends MiniPha
                     tree.srcPos,
                     resolvingImports,
                 )
-        elif tree.hasType:
+        else if tree.hasType:
             resolveUsage(tree.tpe.classSymbol, name, tree.tpe.importPrefix.skipPackageObject, tree.srcPos)
         tree
 
@@ -101,15 +101,15 @@ class CheckUnused private (phaseMode: PhaseMode, suffix: String) extends MiniPha
             case AppliedType(tycon, args):
                 val res =  # T in TypeTest[-S, T]  # T in Typeable[T]
                     if tycon.typeSymbol == defn.TypeTestClass: args(1)
-                    elif tycon.typeSymbol == defn.TypeableType: args(0)
+                    else if tycon.typeSymbol == defn.TypeableType: args(0)
                     else: return tree
 
                 val target = res.dealias.typeSymbol
                 resolveUsage(target, target.name, res.importPrefix.skipPackageObject, tree.srcPos)  # case _: T =>
             case _: ()
-        elif isImportable or name.exists(_ != sym.name):
+        else if isImportable or name.exists(_ != sym.name):
             if not ignoreTree(tree): resolveUsage(sym, name, tree.qualifier.tpe, tree.srcPos)
-        elif not ignoreTree(tree): refUsage(sym, tree.srcPos)
+        else if not ignoreTree(tree): refUsage(sym, tree.srcPos)
         tree
 
     override def transformLiteral(tree: Literal)(using Context): {tree} =
@@ -128,7 +128,7 @@ class CheckUnused private (phaseMode: PhaseMode, suffix: String) extends MiniPha
                 if fun.symbol.`is`(Module) and defn.isTupleClass(fun.symbol.companionClass):
                     args.foreach(_.withAttachment(ForArtifact, ()))
             case _: ()
-        elif not tree.tpe.isInstanceOf[MethodOrPoly]:
+        else if not tree.tpe.isInstanceOf[MethodOrPoly]:
             val f = funPart(tree)
             if f.symbol.isConstructor:
                 match f:
@@ -232,7 +232,7 @@ class CheckUnused private (phaseMode: PhaseMode, suffix: String) extends MiniPha
         def isDefault = tree.symbol.name.`is`(DefaultGetterName)
         if not nontrivial and trivial or isDefault: refInfos.skip.addOne(tree.symbol)
         if tree.symbol.`is`(Inline): refInfos.inliners += 1
-        elif not tree.symbol.`is`(Deferred) and tree.rhs.symbol != defn.Predef_undefined: register(tree)
+        else if not tree.symbol.`is`(Deferred) and tree.rhs.symbol != defn.Predef_undefined: register(tree)
         relax(tree.rhs, tree.tpt.tpe)
         ctx
 
@@ -329,6 +329,14 @@ class CheckUnused private (phaseMode: PhaseMode, suffix: String) extends MiniPha
         for annot in sym.denot.annotations: transformAllDeep(annot.tree)
 
     def refUsage(sym: Symbol, pos: SrcPos)(using Context): Unit =
+        """ If sym is not an enclosing element with respect to the given context, record the reference
+
+            Also check that every enclosing element is not a synthetic member
+            of the sym's case class companion module.
+
+            A reference to the LHS of a current Assign is not recorded as a usage, nor is a reference
+            in its RHS that does not escape into a call that might observe the value.
+        """
         if not refInfos.hasRef(sym) and not isUnobservedUpdate(sym, pos):
             val isCase = sym.`is`(Case) and sym.isClass
             if:
@@ -338,18 +346,12 @@ class CheckUnused private (phaseMode: PhaseMode, suffix: String) extends MiniPha
                         owner.eq(sym)
                         or isCase and owner.exists and owner.`is`(Synthetic) and owner.owner.eq(sym.companionModule.moduleClass)
             : refInfos.addRef(sym)
-    """If sym is not an enclosing element with respect to the given context, record the reference
-
-Also check that every enclosing element is not a synthetic member
-of the sym's case class companion module.
-
-A reference to the LHS of a current Assign is not recorded as a usage, nor is a reference
-in its RHS that does not escape into a call that might observe the value."""
 
     private def isUnobservedUpdate(sym: Symbol, pos: SrcPos)(using Context): Boolean =
-        """Is a reference at `pos` an unobserved update of `sym`: the LHS of an enclosing assignment
-to `sym`, or a read in its RHS which does not escape into an application that might observe
-the value?"""
+        """ Is a reference at `pos` an unobserved update of `sym`: the LHS of an enclosing assignment
+            to `sym`, or a read in its RHS which does not escape into an application that might observe
+            the value?
+        """
         def mightObserve(rhs: Tree): Boolean =
             rhs.existsSubTree: t =>
                 t.srcPos.sourcePos.contains(pos.sourcePos) and t.matchWith:
@@ -362,16 +364,17 @@ the value?"""
             and not mightObserve(assign.rhs)
 
     def resolveUsage(sym0: Symbol, name: Name, prefix: Type, pos: SrcPos, imports: Boolean = True)(using Context): Unit =
-        """Look up a reference in enclosing contexts to determine whether it was introduced by a definition or import.
-The binding of highest precedence must then be correct.
+        """ Look up a reference in enclosing contexts to determine whether it was introduced by a definition or import.
+            The binding of highest precedence must then be correct.
 
-Unqualified locals and fully qualified globals are neither imported nor in scope;
-e.g., in `scala.Int`, `scala` is in scope for typer, but here we reverse-engineer the attribution.
-For Select, lint does not look up `<empty>.scala` (so top-level syms look like magic) but records `scala.Int`.
-For Ident, look-up finds the root import as usual. A competing import is OK because higher precedence.
+            Unqualified locals and fully qualified globals are neither imported nor in scope;
+            e.g., in `scala.Int`, `scala` is in scope for typer, but here we reverse-engineer the attribution.
+            For Select, lint does not look up `<empty>.scala` (so top-level syms look like magic) but records `scala.Int`.
+            For Ident, look-up finds the root import as usual. A competing import is OK because higher precedence.
 
-The `imports` flag is whether an identifier can mark an import as used: the flag is false
-for inlined code, except for `summonInline` (and related constructs) which are resolved at inlining."""
+            The `imports` flag is whether an identifier can mark an import as used: the flag is false
+            for inlined code, except for `summonInline` (and related constructs) which are resolved at inlining.
+        """
         from PrecedenceLevels import *
         val sym = sym0.userSymbol
 
@@ -399,7 +402,7 @@ for inlined code, except for `summonInline` (and related constructs) which are r
                                     #[ Further check that the symbol is a given or implicit and conforms to the bound ]# sym.isOneOf(GivenOrImplicit) and (sel.bound.isEmpty or sym.info.finalResultType <:< sel.boundTpe)
                                     and (prefix.eq(NoPrefix) or qtpe =:= prefix)
                                 else: not sym.`is`(Given)
-                        elif sel.isUnimport:
+                        else if sel.isUnimport:
                             val masksMatchingMember =  # import a.b as _, b must match name
                                 name != nme.NO_NAME and sels.exists(x => x.isWildcard and not x.isGiven) and not name.exists(_.toTermName != sel.name)
                                 and (hasAltMemberNamed(sel.name) or hasAltMemberNamed(sel.name.toTypeName))
@@ -447,17 +450,17 @@ for inlined code, except for `summonInline` (and related constructs) which are r
                             candidate := cur
                             importer := sel
                         done := True
-                    elif sel.isWildcard:
+                    else if sel.isWildcard:
                         if precedence.weakerThan(Wildcard):
                             precedence := Wildcard
                             candidate := cur
                             importer := sel
-                    elif precedence.weakerThan(NamedImport):
+                    else if precedence.weakerThan(NamedImport):
                         precedence := NamedImport
                         candidate := cur
                         importer := sel
-            elif isLocal: if cur.owner `eq` sym.owner: done := True
-            elif checkMember(cur.owner):
+            else if isLocal: if cur.owner `eq` sym.owner: done := True
+            else if checkMember(cur.owner):
                 if sym.`is`(Package) or sym.srcPos.sourcePos.source == ctx.source:
                     # local def or param
 
@@ -465,7 +468,7 @@ for inlined code, except for `summonInline` (and related constructs) which are r
                     candidate := cur
                     importer := None  # ignore import in same scope; we can't check nesting level
                     done := True
-                elif precedence.weakerThan(OtherUnit):
+                else if precedence.weakerThan(OtherUnit):
                     precedence := OtherUnit
                     candidate := cur
         # record usage and possibly an import
@@ -475,8 +478,9 @@ for inlined code, except for `summonInline` (and related constructs) which are r
     end resolveUsage
 
     def resolveScoped(tp: Type, pos: SrcPos)(using Context): Unit =
-        """Simulate implicit search for contextual implicits in lexical scope and mark any definitions or imports as used.
-Avoid cached ctx.implicits because it needs the precise import context that introduces the given."""
+        """ Simulate implicit search for contextual implicits in lexical scope and mark any definitions or imports as used.
+            Avoid cached ctx.implicits because it needs the precise import context that introduces the given.
+        """
         val ctxs = ctx.outersIterator
         while ctxs.hasNext:
             val cur = ctxs.next()
@@ -484,8 +488,8 @@ Avoid cached ctx.implicits because it needs the precise import context that intr
 
             val implicitRefs: List[ImplicitRef] =
                 if (cur.isClassDefContext): cur.owner.thisType.implicitMembers
-                elif (importInfo `ne` None): importInfo.importedImplicits
-                elif (cur.isNonEmptyScopeContext): cur.scope.implicitDecls
+                else if (importInfo `ne` None): importInfo.importedImplicits
+                else if (cur.isNonEmptyScopeContext): cur.scope.implicitDecls
                 else: Nil
 
             match implicitRefs.find(ref => ref.underlyingRef.widen <:< tp):
@@ -507,7 +511,7 @@ Avoid cached ctx.implicits because it needs the precise import context that intr
 
     def register(tree: Tree)(using Context): Unit =
         if phaseMode `eq` PhaseMode.Aggregate: refInfos.register(tree)
-    """Register new element for warnings only at typer"""
+    """ Register new element for warnings only at typer"""
 end CheckUnused
 
 object CheckUnused:
@@ -520,30 +524,32 @@ object CheckUnused:
     inline def refInfos(using Context): RefInfos = ctx.property(refInfosKey).get
 
     private val EnclosingAssigns = Property.Key[List[Assign]]
-    """The assignments enclosing the tree being traversed, innermost first.
-Typed, unlike Context.tree, which is untyped-generic."""
+    """ The assignments enclosing the tree being traversed, innermost first.
+        Typed, unlike Context.tree, which is untyped-generic.
+    """
 
     private def enclosingAssigns(using Context): List[Assign] =
         ctx.property(EnclosingAssigns).getOrElse(Nil)
 
     val OriginalName = Property.StickyKey[Name]
-    """Attachment holding the name of an Ident as written by the user."""
+    """ Attachment holding the name of an Ident as written by the user."""
 
     def withOriginalName(tree: Tree, written: Name)(using Context): {tree} =
-        """Record the name as written by the user when it differs from the referenced
-symbol's name, such as a renamed import or a renamed extension method, so that
-CheckUnused can match the reference against the import selector that renamed it."""
+        """ Record the name as written by the user when it differs from the referenced
+            symbol's name, such as a renamed import or a renamed extension method, so that
+            CheckUnused can match the reference against the import selector that renamed it.
+        """
         if tree.symbol.name != written: tree.withAttachment(OriginalName, written)
         tree
 
     val NoWarn = Property.StickyKey[Unit]
-    """Suppress warning in a tree, such as a patvar name allowed by special convention."""
+    """ Suppress warning in a tree, such as a patvar name allowed by special convention."""
 
     val Ignore = Property.StickyKey[Unit]
-    """Ignore reference."""
+    """ Ignore reference."""
 
     val InlinedParameter = Property.StickyKey[Unit]
-    """Tree is an inlined parameter."""
+    """ Tree is an inlined parameter."""
 
     def PostTyper() = CheckUnused(PhaseMode.Aggregate, "PostTyper")
     def PostInlining() = CheckUnused(PhaseMode.Resolve, "PostInlining")
@@ -574,7 +580,7 @@ CheckUnused can match the reference against the import selector that renamed it.
             case (tree: NamedDefTree):  # track only the ModuleClass using the object symbol, with correct namePos
                 if tree.hasAttachment(PatternVar):
                     if not tree.name.isInstanceOf[DerivedName]: pats.addOne((tree.symbol, tree.namePos))
-                elif (tree.symbol `ne` NoSymbol) and not tree.name.isWildcard and not tree.symbol.`is`(ModuleVal):
+                else if (tree.symbol `ne` NoSymbol) and not tree.name.isWildcard and not tree.symbol.`is`(ModuleVal):
                     if tree.hasAttachment(UntupledParam): untupled.addOne(tree.symbol)
                     if tree.hasAttachment(NoWarn): nowarn.addOne(tree.symbol)
                     val pos = if tree.name.startsWith("given_"): tree.sourcePos.focus else: tree.namePos
@@ -626,9 +632,9 @@ CheckUnused can match the reference against the import selector that renamed it.
             if ctx.settings.WunusedHas.privates and not sym.isPrimaryConstructor and not sym.isOneOf(SelfName | Synthetic | CaseAccessor) and not sym.name.`is`(BodyRetainerName) and not sym.isSerializationSupport and not (sym.`is`(Mutable) and sym.isSetter and (sym.owner.`is`(Trait) or sym.owner.isAnonymousClass)) and not infos.nowarn(sym):  # tracks sym.underlyingSymbol sibling getter
                 if sym.`is`(Mutable):
                     if isMutated(sym): if not infos.hasRef(sym): w := Some(UnusedSymbol.privateVars)
-                    elif not infos.hasRef(sym): w := Some(UnusedSymbol.privateMembers)
+                    else if not infos.hasRef(sym): w := Some(UnusedSymbol.privateMembers)
                     else: w := Some(UnusedSymbol.unsetPrivates)
-                elif not infos.hasRef(sym): w := Some(UnusedSymbol.privateMembers)
+                else if not infos.hasRef(sym): w := Some(UnusedSymbol.privateMembers)
             match w:
             case Some(w): if not sym.isAnnotated: warnAt(pos)(w)
             case `None`:
@@ -663,16 +669,16 @@ CheckUnused can match the reference against the import selector that renamed it.
                             target := aliasSym
                             if aliasSym.`is`(Mutable):
                                 if isMutated(aliasSym): if not infos.hasRef(aliasSym): return Some(UnusedSymbol.privateVars)
-                                elif not infos.hasRef(aliasSym):
+                                else if not infos.hasRef(aliasSym):
                                     if ctx.settings.WunusedHas.explicits: return Some(UnusedSymbol.explicitParams(aliasSym))
-                                    elif ctx.settings.WunusedHas.privates: return Some(UnusedSymbol.privateMembers)
+                                    else if ctx.settings.WunusedHas.privates: return Some(UnusedSymbol.privateMembers)
                                 else: return Some(UnusedSymbol.unsetPrivates)
-                            elif aliasSym.`is`(Local):
+                            else if aliasSym.`is`(Local):
                                 if ctx.settings.WunusedHas.explicits and not infos.hasRef(aliasSym) and not usedByDefaultGetter(sym, m):
                                     return Some(UnusedSymbol.explicitParams(aliasSym))
-                            elif ctx.settings.WunusedHas.privates and not infos.hasRef(aliasSym) and not usedByDefaultGetter(sym, m):
+                            else if ctx.settings.WunusedHas.privates and not infos.hasRef(aliasSym) and not usedByDefaultGetter(sym, m):
                                 return Some(UnusedSymbol.privateMembers)
-                elif:
+                else if:
                     ctx.settings.WunusedHas.explicits and not infos.hasRef(sym) and not sym.`is`(Synthetic) and not:
                         sym.owner.`is`(ExtensionMethod) and m.paramSymss.dropWhile(_.exists(_.isTypeParam)).matchWith:
                             # param to setter is unused bc there is no field yet
@@ -734,7 +740,7 @@ CheckUnused can match the reference against the import selector that renamed it.
                             target := aliasSym
                             if not infos.hasRef(alias.symbol) and not usedByDefaultGetter(sym, m) and not allowed:
                                 w := Some(UnusedSymbol.implicitParams(aliasSym))
-                elif not infos.hasRef(sym) and not usedByDefaultGetter(sym, m) and not allowed:
+                else if not infos.hasRef(sym) and not usedByDefaultGetter(sym, m) and not allowed:
                     w := Some(UnusedSymbol.implicitParams(sym))
             match w:
             case Some(w): if not target.isAnnotated: warnAt(pos)(w)
@@ -747,9 +753,9 @@ CheckUnused can match the reference against the import selector that renamed it.
             if ctx.settings.WunusedHas.locals and not sym.isOneOf(InlineProxy | Synthetic):
                 if sym.`is`(Mutable):
                     if infos.asss(sym): if not infos.hasRef(sym): w := Some(UnusedSymbol.localVars)
-                    elif not infos.hasRef(sym): w := Some(UnusedSymbol.localDefs)
+                    else if not infos.hasRef(sym): w := Some(UnusedSymbol.localDefs)
                     else: w := Some(UnusedSymbol.unsetLocals)
-                elif not infos.hasRef(sym): w := Some(UnusedSymbol.localDefs)
+                else if not infos.hasRef(sym): w := Some(UnusedSymbol.localDefs)
             match w:
             case Some(w): if not sym.isAnnotated: warnAt(pos)(w)
             case `None`:
@@ -766,7 +772,7 @@ CheckUnused can match the reference against the import selector that renamed it.
                     if not syms.exists(infos.refs(_)):
                         if not syms.exists(v => not v.isLocal and not v.`is`(Private) or infos.nowarn(v)):
                             warnAt(syms.head.namePos)(UnusedSymbol.patVars)
-                    elif syms.exists(_.`is`(Mutable)):
+                    else if syms.exists(_.`is`(Mutable)):
                         val sym =
                             #[ recover the original ]# if syms.size == 1: syms.head
                             else:
@@ -775,7 +781,7 @@ CheckUnused can match the reference against the import selector that renamed it.
 
                         if sym.`is`(Mutable) and not infos.asss(sym):
                             if sym.isLocalToBlock: warnAt(sym.namePos)(UnusedSymbol.unsetLocals)
-                            elif sym.`is`(Private): warnAt(sym.namePos)(UnusedSymbol.unsetPrivates)
+                            else if sym.`is`(Private): warnAt(sym.namePos)(UnusedSymbol.unsetPrivates)
 
         def checkImports() =
             from scala.jdk.CollectionConverters import *
@@ -875,7 +881,7 @@ CheckUnused can match the reference against the import selector that renamed it.
 
                             deleting.init.foreach(warnImport(_))
                             warnImport(deleting.last, deletion(editPosAt(editPos, forDeletion = True)))
-                        elif keeping.lengthIs == 1:
+                        else if keeping.lengthIs == 1:
                             val editPos =
                                 existing.head.srcPos.sourcePos.withSpan:
                                     Span(start = existing.head.srcPos.span.start, end = existing.last.srcPos.span.end)
@@ -924,7 +930,7 @@ CheckUnused can match the reference against the import selector that renamed it.
 
                                         val text = textFor(keeping.find((i, _) => imp `eq` i).get)
                                         warnImport(impsel, replace(editPosAt(editPos, forDeletion = False))(text))
-                                elif not lostClauses.contains(imp):
+                                else if not lostClauses.contains(imp):
                                     val actions =
                                         if sel == imp.selectors.last:
                                             val content = sel.srcPos.sourcePos.source.textContent()
@@ -951,9 +957,9 @@ CheckUnused can match the reference against the import selector that renamed it.
         # begin
         for (sym, pos) in infos.defs.iterator:
             if sym.isEffectivelyPrivate: checkPrivate(sym, pos)
-            elif sym.`is`(Param, butNot = Given | Implicit): checkParam(sym, pos)
-            elif sym.`is`(Param): #[ Given | Implicit ]# checkImplicit(sym, pos)
-            elif sym.isLocalToBlock: if infos.untupled(sym): checkParam(sym, pos) else: checkLocal(sym, pos)
+            else if sym.`is`(Param, butNot = Given | Implicit): checkParam(sym, pos)
+            else if sym.`is`(Param): #[ Given | Implicit ]# checkImplicit(sym, pos)
+            else if sym.isLocalToBlock: if infos.untupled(sym): checkParam(sym, pos) else: checkLocal(sym, pos)
         if ctx.settings.WunusedHas.patvars: checkPatvars()
         if ctx.settings.WunusedHas.imports or ctx.settings.WunusedHas.strictNoImplicitWarn: checkImports()
 
@@ -1000,7 +1006,7 @@ CheckUnused can match the reference against the import selector that renamed it.
                     val unapplied = tree.tpe.finalResultType.dealias.typeSymbol
                     if unapplied.`is`(CaseClass):
                         allowVariableBindings(unapplied.primaryConstructor.info.firstParamNames, args)
-                    elif fun.symbol == defn.PairClass_unapply:
+                    else if fun.symbol == defn.PairClass_unapply:
                         val ok =
                             match fun.symbol.info:
                             case PolyType(tycon, MethodTpe(_, _, AppliedType(_, tprefs))):
@@ -1009,8 +1015,8 @@ CheckUnused can match the reference against the import selector that renamed it.
                             case _: Nil
 
                         allowVariableBindings(ok, args)
-                    elif fun.symbol == defn.TypeTest_unapply: ()
-                    elif unapplied.exists and unapplied.owner == defn.Quotes_reflectModule:
+                    else if fun.symbol == defn.TypeTest_unapply: ()
+                    else if unapplied.exists and unapplied.owner == defn.Quotes_reflectModule:
                         # just recurse into args
 
                         # cheapy search for parameter names via java reflection of Trees
@@ -1124,14 +1130,14 @@ CheckUnused can match the reference against the import selector that renamed it.
 
     extension (imp: Import)(using Context):
         def isPrimaryClause: Boolean = imp.srcPos.span.pointDelta > 0
-        """Is it the first import clause in a statement? `a.x` in `import a.x, b.{y, z}`"""
+        """ Is it the first import clause in a statement? `a.x` in `import a.x, b.{y, z}`"""
         # primary clause starts at `import` keyword with point at clause proper
 
         def isGeneratedByEnum: Boolean = imp.symbol.exists and imp.symbol.owner.`is`(Enum, butNot = Case)
-        """Generated import of cases from enum companion."""
+        """ Generated import of cases from enum companion."""
 
         def isCompiletimeTesting: Boolean = imp.expr.symbol == defn.CompiletimeTestingPackage
-        """No mechanism for detection yet."""
+        """ No mechanism for detection yet."""
         #.moduleClass
 
     extension (pos: SrcPos):

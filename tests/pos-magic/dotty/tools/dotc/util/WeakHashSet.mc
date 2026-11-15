@@ -7,27 +7,30 @@ from dotty.tools import *
 
 trait WeakHashSet[A <: AnyRef](initialCapacity: Int = 8, loadFactor: Double = 0.5) extends MutableSet[A]:
     """A HashSet where the elements are stored weakly. Elements in this set are eligible for GC if no other
-hard references are associated with them. Its primary use case is as a canonical reference
-identity holder (aka "hash-consing") via findEntryOrUpdate
+       hard references are associated with them. Its primary use case is as a canonical reference
+       identity holder (aka "hash-consing") via findEntryOrUpdate
 
-This Set implementation cannot hold null. Any attempt to put a null in it will result in a NullPointerException
+       This Set implementation cannot hold null. Any attempt to put a null in it will result in a NullPointerException
 
-This set implementation is not in general thread safe without external concurrency control. However it behaves
-properly when GC concurrently collects elements in this set."""
+       This set implementation is not in general thread safe without external concurrency control. However it behaves
+       properly when GC concurrently collects elements in this set.
+    """
     from WeakHashSet import *
     type This = WeakHashSet[A]
 
     #[protected]# val queue = new ReferenceQueue[A]
     """queue of Entries that hold elements scheduled for GC
-the removeStaleEntries() method works through the queue to remove
-stale entries from the table"""
+       the removeStaleEntries() method works through the queue to remove
+       stale entries from the table
+    """
 
     #[protected]# var count := 0
     """the number of elements in this set"""
 
     private def computeCapacity =
         """from a specified initial capacity compute the capacity we'll use as being the next
-power of two equal to or greater than the specified initial capacity"""
+           power of two equal to or greater than the specified initial capacity
+        """
         if (initialCapacity < 0):
             raise new IllegalArgumentException("initial capacity cannot be less than 0")
         var candidate := 1
@@ -45,7 +48,7 @@ power of two equal to or greater than the specified initial capacity"""
     #[protected]# def isEqual(x: A, y: A): Boolean = x.equals(y)
 
     #[protected]# def index(x: Int): Int = x & (table.length - 1)
-    """Turn hashcode `x` into a table index"""
+    """ Turn hashcode `x` into a table index"""
 
     private def remove(bucket: Int, prevEntry: Entry[A] | Null, entry: Entry[A]): Unit =
         """remove a single entry from a linked list in a given bucket"""
@@ -211,12 +214,14 @@ power of two equal to or greater than the specified initial capacity"""
 
     private[util] class Diagnostics:
         """Diagnostic information about the internals of this set. Not normally
-needed by ordinary code, but may be useful for diagnosing performance problems"""
+           needed by ordinary code, but may be useful for diagnosing performance problems
+        """
         def fullyValidate(): Unit =
             """Verify that the internal structure of this hash set is fully consistent.
-Throws an assertion error on any problem. In order for it to be reliable
-the entries must be stable. If any are garbage collected during validation
-then an assertion may inappropriately fire."""
+               Throws an assertion error on any problem. In order for it to be reliable
+               the entries must be stable. If any are garbage collected during validation
+               then an assertion may inappropriately fire.
+            """
             var computedCount := 0
             var bucket := 0
             while (bucket < table.size):
@@ -246,7 +251,7 @@ then an assertion may inappropriately fire."""
             )
 
         def dump: String = java.util.Arrays.toString(table.asInstanceOf[Array[AnyRef | Null]])
-        """Produces a diagnostic dump of the table that underlies this hash set."""
+        """ Produces a diagnostic dump of the table that underlies this hash set."""
 
         def collisionBucketsCount: Int = (table `count` (entry => entry != None and entry.tail != None))
         """Number of buckets that hold collisions. Useful for diagnosing performance issues."""
@@ -255,12 +260,13 @@ then an assertion may inappropriately fire."""
         """Number of buckets that are occupied in this hash table."""
 
         def bucketsCount: Int = table.size
-        """Number of buckets in the table"""
+        """ Number of buckets in the table"""
 
     private[util] def diagnostics: Diagnostics = new Diagnostics
 
 object WeakHashSet:
     """Companion object for WeakHashSet"""
-    class Entry[A](@constructorOnly element: A, val hash: Int, var tail: Entry[A] | Null, @constructorOnly queue: ReferenceQueue[A]) extends WeakReference[A](element, queue):
-        """A single entry in a WeakHashSet. It's a WeakReference plus a cached hash code and
-a link to the next Entry in the same bucket"""
+    class Entry[A](@constructorOnly element: A, val hash: Int, var tail: Entry[A] | Null, @constructorOnly queue: ReferenceQueue[A]) extends WeakReference[A](element, queue)
+    """A single entry in a WeakHashSet. It's a WeakReference plus a cached hash code and
+       a link to the next Entry in the same bucket
+    """

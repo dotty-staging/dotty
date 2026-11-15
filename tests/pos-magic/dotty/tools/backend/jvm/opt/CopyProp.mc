@@ -31,6 +31,11 @@ class CopyProp(callGraph: CallGraph, inliner: Inliner, ts: OptimizerKnownBTypes,
         else: Set.empty
 
     def copyPropagation(method: MethodNode, owner: InternalName): Boolean =
+        """For every `xLOAD n`, find all local variable slots that are aliases of `n` using an
+           AliasingAnalyzer and change the instruction to `xLOAD m` where `m` is the smallest alias.
+           This leaves behind potentially stale `xSTORE n` instructions, which are then eliminated
+           by [[eliminateStaleStoresAndRewriteSomeIntrinsics]].
+        """
         Limits.sizeOKForAliasing(method) and:
             var changed := False
             val numParams = parametersSize(method)
@@ -70,10 +75,6 @@ class CopyProp(callGraph: CallGraph, inliner: Inliner, ts: OptimizerKnownBTypes,
                     knownUsed(vi.`var`) := True
                 case _: ()
             changed
-    """For every `xLOAD n`, find all local variable slots that are aliases of `n` using an
-AliasingAnalyzer and change the instruction to `xLOAD m` where `m` is the smallest alias.
-This leaves behind potentially stale `xSTORE n` instructions, which are then eliminated
-by [[eliminateStaleStoresAndRewriteSomeIntrinsics]]."""
 
     private def classTagNewArrayInstr(mi: MethodInsnNode, prodCons: ProdConsAnalyzer): AbstractInsnNode | Null =
         if (mi.name == "newArray" and mi.owner == "scala/reflect/ClassTag" and mi.desc == "(I)Ljava/lang/Object;"):
@@ -107,6 +108,25 @@ by [[eliminateStaleStoresAndRewriteSomeIntrinsics]]."""
         None
 
     def eliminateStaleStoresAndRewriteSomeIntrinsics(method: MethodNode, owner: InternalName, budget: AnalysisBudget): (Boolean, Boolean, Boolean) =
+        """Eliminate `xSTORE` instructions that have no consumer. If the instruction can be completely
+           eliminated, it is replaced by a POP. The [[eliminatePushPop]] cleans up unnecessary POPs.
+
+           Also rewrites some intrinsics (done here because a ProdCons analysis is available):
+             - `ClassTag(classOf[X]).newArray` is rewritten to `new Array[X]`
+
+           Finally, there's an interesting special case that complements the inliner heuristics. After
+           the rewrite above, if the `new Array[X]` is used in a `ScalaRuntime.array_apply/update` call,
+           inline that method. These methods have a big pattern match for all primitive array types, and
+           we only inline them if we statically know the array type. In this case, all the non-matching
+           branches are later eliminated by `eliminateRedundantCastsAndRewriteSomeIntrinsics`.
+
+           Note that an `ASTORE` can not always be eliminated: it removes a reference to the object that
+           is currently stored in that local, which potentially frees it for GC (scala/bug#5313). Therefore,
+           we replace such stores by `POP; ACONST_NULL; ASTORE x` - except if the store precedes an
+           `xRETURN`, in which case it can be removed.
+
+           Returns (staleStoreRemoved, intrinsicRewritten, callInlined).
+        """
         if (not Limits.sizeOKForSourceValue(method)): (False, False, False)
         else:
             val prodCons = budget.prodConsAnalyzer(method, owner)
@@ -199,39 +219,34 @@ by [[eliminateStaleStoresAndRewriteSomeIntrinsics]]."""
                     if (ni `eq` i):
                         insertBefore := None
                         insertAfter := i
-                    elif (insertBefore != None): method.instructions.insertBefore(insertBefore, ni)
+                    else if (insertBefore != None): method.instructions.insertBefore(insertBefore, ni)
                     else:
                         method.instructions.insert(insertAfter, ni)
                         insertAfter := ni
                 if (insertBefore != None): method.instructions.remove(i)
             for (vi, isStoreNull) in toNullOut:  # can drop `ASTORE x` where x has only dead stores
                 if (not liveRefVars(vi.`var`)): method.instructions.set(vi, popFor(vi))
-                elif (not isStoreNull):
+                else if (not isStoreNull):
                     val prev = vi.getPrevious
                     method.instructions.insert(prev, new InsnNode(ACONST_NULL))
                     method.instructions.insert(prev, getPop(1))
             inliner.inlineCallsites(method, toInline)
             (staleStoreRemoved, intrinsicRewritten, callInlined)
-    """Eliminate `xSTORE` instructions that have no consumer. If the instruction can be completely
-eliminated, it is replaced by a POP. The [[eliminatePushPop]] cleans up unnecessary POPs.
-
-Also rewrites some intrinsics (done here because a ProdCons analysis is available):
-  - `ClassTag(classOf[X]).newArray` is rewritten to `new Array[X]`
-
-Finally, there's an interesting special case that complements the inliner heuristics. After
-the rewrite above, if the `new Array[X]` is used in a `ScalaRuntime.array_apply/update` call,
-inline that method. These methods have a big pattern match for all primitive array types, and
-we only inline them if we statically know the array type. In this case, all the non-matching
-branches are later eliminated by `eliminateRedundantCastsAndRewriteSomeIntrinsics`.
-
-Note that an `ASTORE` can not always be eliminated: it removes a reference to the object that
-is currently stored in that local, which potentially frees it for GC (scala/bug#5313). Therefore,
-we replace such stores by `POP; ACONST_NULL; ASTORE x` - except if the store precedes an
-`xRETURN`, in which case it can be removed.
-
-Returns (staleStoreRemoved, intrinsicRewritten, callInlined)."""
 
     def eliminatePushPop(method: MethodNode, owner: InternalName, budget: AnalysisBudget): (Boolean, Boolean, Boolean) =
+        """When a POP instruction has a single producer, remove the POP and eliminate the producer by
+           bubbling up the POPs. For example, given
+             ILOAD 1; ILOAD 2; IADD; POP
+           we first eliminate the POP, then the IADD, then its inputs, so the entire sequence goes away.
+           If a producer cannot be eliminated (need to keep side effects), a POP is inserted.
+
+           A special case eliminates the creation of unused objects with side-effect-free constructors:
+             NEW scala/Tuple1; DUP; ALOAD 0; INVOKESPECIAL scala/Tuple1.<init>; POP
+           The POP has a single producer (the DUP), it's easy to eliminate these two. A special case
+           is needed to eliminate the INVOKESPECIAL and NEW.
+
+           Returns (pushPopChanged, castAdded, nullCheckAdded)
+        """
         if (not Limits.sizeOKForSourceValue(method)): (False, False, False)
         else:
             # A queue of instructions producing a value that has to be eliminated. If possible, the
@@ -286,7 +301,7 @@ Returns (staleStoreRemoved, intrinsicRewritten, callInlined)."""
                 val prods = prodCons.producersForValueAt(cons, inputSlot)
 
                 val singleConsumer =
-                    prods `forall` locally:
+                    prods `forall` local:
                         prod =>
                             producerHasSingleOutput(prod) and:
                                 # for DUP / DUP2, we only consider the value that is actually consumed by cons
@@ -390,7 +405,7 @@ Returns (staleStoreRemoved, intrinsicRewritten, callInlined)."""
                             callGraph.removeCallsite(methodInsn, method)
                             val receiver = if (methodInsn.getOpcode == INVOKESTATIC): 0 else: 1
                             handleInputs(prod, Type.getArgumentTypes(methodInsn.desc).length + receiver)
-                        elif (ts.isScalaUnbox(methodInsn)):
+                        else if (ts.isScalaUnbox(methodInsn)):
                             val tp = OptimizerUtils.primitiveAsmTypeSortToBType(Type.getReturnType(methodInsn.desc).getSort)
                             val boxTp = ts.boxedClassOfPrimitive(tp)
                             toInsertBefore(methodInsn) :=
@@ -398,7 +413,7 @@ Returns (staleStoreRemoved, intrinsicRewritten, callInlined)."""
                             toRemove += prod
                             callGraph.removeCallsite(methodInsn, method)
                             castAdded := True
-                        elif (ts.isJavaUnbox(methodInsn)):
+                        else if (ts.isJavaUnbox(methodInsn)):
                             val nullCheck = mutable.ListBuffer.empty[AbstractInsnNode]
                             val nonNullLabel = newLabelNode
                             nullCheck += new JumpInsnNode(IFNONNULL, nonNullLabel)
@@ -456,7 +471,7 @@ Returns (staleStoreRemoved, intrinsicRewritten, callInlined)."""
                         if (receiverProd.getOpcode == NEW):
                             removeConstructorCall(mi)
                             handleInputs(mi, numArgs + 1)  # removes the producers of args and receiver
-                        elif (receiverProd.getOpcode == DUP and toRemove.contains(receiverProd)):
+                        else if (receiverProd.getOpcode == DUP and toRemove.contains(receiverProd)):
                             val dupProds = producersIfSingleConsumer(receiverProd, prodCons.frameAt(receiverProd).stackTop)
                             if (dupProds.size == 1 and dupProds.head.getOpcode == NEW):
                                 removeConstructorCall(mi)
@@ -487,50 +502,39 @@ Returns (staleStoreRemoved, intrinsicRewritten, callInlined)."""
                 case (target, insns):
                     changed := True
                     insns.foreach(method.instructions.insertBefore(target, _))
-            toRemove `foreach` locally:
+            toRemove `foreach` local:
                 insn =>
                     changed := True
                     method.instructions.remove(insn)
             (changed, castAdded, nullCheckAdded)
-    """When a POP instruction has a single producer, remove the POP and eliminate the producer by
-bubbling up the POPs. For example, given
-  ILOAD 1; ILOAD 2; IADD; POP
-we first eliminate the POP, then the IADD, then its inputs, so the entire sequence goes away.
-If a producer cannot be eliminated (need to keep side effects), a POP is inserted.
-
-A special case eliminates the creation of unused objects with side-effect-free constructors:
-  NEW scala/Tuple1; DUP; ALOAD 0; INVOKESPECIAL scala/Tuple1.<init>; POP
-The POP has a single producer (the DUP), it's easy to eliminate these two. A special case
-is needed to eliminate the INVOKESPECIAL and NEW.
-
-Returns (pushPopChanged, castAdded, nullCheckAdded)"""
 
     private case class ProducedValue(producer: AbstractInsnNode, size: Int):
         override def toString = s"<{LogUtils.textify(producer)}>"
 
     def eliminateStoreLoad(method: MethodNode): Boolean =
         """Remove `xSTORE n; xLOAD n` pairs if
-  - the local variable n is not used anywhere else in the method (1), and
-  - there are no executable instructions and no live labels (jump targets) between the two (2)
+             - the local variable n is not used anywhere else in the method (1), and
+             - there are no executable instructions and no live labels (jump targets) between the two (2)
 
-Note: store-load pairs that cannot be eliminated could be replaced by `DUP; xSTORE n`, but
-that's just cosmetic and doesn't help for anything.
+           Note: store-load pairs that cannot be eliminated could be replaced by `DUP; xSTORE n`, but
+           that's just cosmetic and doesn't help for anything.
 
-(1) This could be made more precise by running a prodCons analysis and checking that the load
-is the only user of the store. Then we could eliminate the pair even if the variable is live
-(except for ASTORE, scala/bug#5313). Not needing an analyzer is more efficient, and catches most
-cases.
+           (1) This could be made more precise by running a prodCons analysis and checking that the load
+           is the only user of the store. Then we could eliminate the pair even if the variable is live
+           (except for ASTORE, scala/bug#5313). Not needing an analyzer is more efficient, and catches most
+           cases.
 
-(2) The implementation uses a conservative estimation for liveness (if some instruction uses
-local n, then n is considered live in the entire method). In return, it doesn't need to run an
-Analyzer on the method, making it more efficient.
+           (2) The implementation uses a conservative estimation for liveness (if some instruction uses
+           local n, then n is considered live in the entire method). In return, it doesn't need to run an
+           Analyzer on the method, making it more efficient.
 
-This method also removes `ACONST_NULL; ASTORE n` if the local n is not live. This pattern is
-introduced by [[eliminateStaleStoresAndRewriteSomeIntrinsics]].
+           This method also removes `ACONST_NULL; ASTORE n` if the local n is not live. This pattern is
+           introduced by [[eliminateStaleStoresAndRewriteSomeIntrinsics]].
 
-The implementation is a little tricky to support the following case:
-  ISTORE 1; ISTORE 2; ILOAD 2; ACONST_NULL; ASTORE 3; ILOAD 1
-The outer store-load pair can be removed if two the inner pairs can be."""
+           The implementation is a little tricky to support the following case:
+             ISTORE 1; ISTORE 2; ILOAD 2; ACONST_NULL; ASTORE 3; ILOAD 1
+           The outer store-load pair can be removed if two the inner pairs can be.
+        """
         # TODO: use copyProp once we have cached analyses? or is the analysis invalidated anyway because instructions are deleted / changed?
         # if we cache them anyway, we can use an analysis if it exists in the cache, and skip otherwise.
         val removePairs = mutable.Set.empty[RemovePair]
@@ -586,7 +590,7 @@ The outer store-load pair can be removed if two the inner pairs can be."""
                 if (completesStackTop(insn)):
                     val (store: VarInsnNode, depends) = (pairStartStack.pop(): @unchecked)
                     addDepends(mkRemovePair(store, insn, depends.toList))
-                elif (pairStartStack.nonEmpty):
+                else if (pairStartStack.nonEmpty):
                     val (top, topDepends) = pairStartStack.pop()
                     if (pairStartStack.nonEmpty):
                         match (pairStartStack.top, top):

@@ -364,11 +364,11 @@ trait BCodeHelpers(val bTypeLoader: BTypeLoader) extends BCodeIdiomatic:
                 if (m == NoSymbol):
                     report.log:
                         s"{m0} is a bridge method that overrides nothing, something went wrong in a previous phase."
-                elif (m.isType or m.`is`(Deferred) or (m.owner `eq` defn.ObjectClass) or m.isConstructor or m.name.`is`(ExpandedName)):
+                else if (m.isType or m.`is`(Deferred) or (m.owner `eq` defn.ObjectClass) or m.isConstructor or m.name.`is`(ExpandedName)):
                     report.debuglog(s"No forwarder for '{m}' from {jclassName} to '{moduleClass}'")
-                elif (conflictingNames(m.name)):
+                else if (conflictingNames(m.name)):
                     report.log(s"No forwarder for {m} due to conflict with {linkedClass.info.member(m.name)}")
-                elif (m.accessBoundary(defn.RootClass) `ne` defn.RootClass):
+                else if (m.accessBoundary(defn.RootClass) `ne` defn.RootClass):
                     report.log(s"No forwarder for non-public member {m}")
                 else:
                     report.log(s"Adding static forwarder for '{m}' from {jclassName} to '{moduleClass}'")
@@ -379,8 +379,9 @@ trait BCodeHelpers(val bTypeLoader: BTypeLoader) extends BCodeIdiomatic:
                     addForwarder(jclass, moduleClass, m, isSynthetic)
 
         private def sortedMembersBasedOnFlags(tp: Type, required: Flag, excluded: FlagSet)(using Context): Seq[Symbol] =
-            """The members of this type that have all of `required` flags but none of `excluded` flags set.
-The members are sorted by name and signature to guarantee a stable ordering."""
+            """ The members of this type that have all of `required` flags but none of `excluded` flags set.
+                The members are sorted by name and signature to guarantee a stable ordering.
+            """
             # The output of `memberNames` is a Set, sort it to guarantee a stable ordering.
             val names = tp.memberNames(takeAllFilter).toSeq.sorted
             names.flatMap: name =>
@@ -407,7 +408,7 @@ The members are sorted by name and signature to guarantee a stable ordering."""
 
         def genMirrorClassIfNeeded(moduleClass: Symbol)(using Context): asm.tree.ClassNode | Null =
             if not moduleClass.isTopLevelModuleClass: None
-            elif moduleClass.companionClass == NoSymbol: genMirrorClass(moduleClass)
+            else if moduleClass.companionClass == NoSymbol: genMirrorClass(moduleClass)
             else:
                 report.log(
                     s"No mirror class for module with linked class: {moduleClass.fullName}",
@@ -454,12 +455,13 @@ The members are sorted by name and signature to guarantee a stable ordering."""
         def getGenericSignature(sym: Symbol, descriptor: String | Null)(using Context): String | Null =
             """Generates the generic signature for `sym` before erasure.
 
-@param sym        The symbol for which to generate a signature.
-@param descriptor The descriptor of the symbol; the signature is unnecessary if they are equal.
-@return The generic signature of `sym` before erasure, as specified in the Java Virtual
-        Machine Specification, §4.3.4, or `null` if `sym` doesn't need a generic signature.
+               @param sym        The symbol for which to generate a signature.
+               @param descriptor The descriptor of the symbol; the signature is unnecessary if they are equal.
+               @return The generic signature of `sym` before erasure, as specified in the Java Virtual
+                       Machine Specification, §4.3.4, or `null` if `sym` doesn't need a generic signature.
 
-@see    https://docs.oracle.com/javase/specs/jvms/se7/html/jvms-4.html#jvms-4.3.4"""
+               @see    https://docs.oracle.com/javase/specs/jvms/se7/html/jvms-4.html#jvms-4.3.4
+            """
             # Finding the member's type is nontrivial because of erasure and how it interacts with other phases.
             def computeMemberType(): Type =
                 atPhase(erasurePhase):
@@ -522,7 +524,7 @@ The members are sorted by name and signature to guarantee a stable ordering."""
 
             wrap:
                 if (sym.`is`(Method)): CheckClassAdapter.checkMethodSignature(sig)
-                elif (sym.isTerm): CheckClassAdapter.checkFieldSignature(sig)
+                else if (sym.isTerm): CheckClassAdapter.checkFieldSignature(sig)
                 else: CheckClassAdapter.checkClassSignature(sig)
 
         def getStaticForwarderGenericSignature(sym: Symbol, moduleClass: Symbol, descriptor: String | Null)(using Context): String | Null =
@@ -559,12 +561,14 @@ object BCodeHelpers:
         val Super = new InvokeStyle(3)  # InvokeSpecial (super calls)
 
     val UseInvokeSpecial = new dotc.util.Property.Key[Unit]
-    """An attachment on Apply nodes indicating that it should be compiled with
-`invokespecial` instead of `invokevirtual`. This is used for static
-forwarders.
-See BCodeSkelBuilder.makeStaticForwarder for more details."""
+    """ An attachment on Apply nodes indicating that it should be compiled with
+        `invokespecial` instead of `invokevirtual`. This is used for static
+        forwarders.
+        See BCodeSkelBuilder.makeStaticForwarder for more details.
+    """
 
     val INNER_CLASSES_FLAGS =
         asm.Opcodes.ACC_PUBLIC | asm.Opcodes.ACC_PRIVATE | asm.Opcodes.ACC_PROTECTED | asm.Opcodes.ACC_STATIC | asm.Opcodes.ACC_FINAL | asm.Opcodes.ACC_INTERFACE | asm.Opcodes.ACC_ABSTRACT | asm.Opcodes.ACC_SYNTHETIC | asm.Opcodes.ACC_ANNOTATION | asm.Opcodes.ACC_ENUM
     """Valid flags for InnerClass attribute entry.
-See https://docs.oracle.com/javase/specs/jvms/se8/html/jvms-4.html#jvms-4.7.6"""
+       See https://docs.oracle.com/javase/specs/jvms/se8/html/jvms-4.html#jvms-4.7.6
+    """

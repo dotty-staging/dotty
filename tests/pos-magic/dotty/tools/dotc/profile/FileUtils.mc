@@ -109,7 +109,7 @@ private[profile] object FileUtils:
         def newLine(): Unit = write(scala.util.Properties.lineSeparator)
 
         override def flush(): Unit = flushAsync()
-        """slightly breaks the flush contract in that the flush is not complete when the method returns"""
+        """ slightly breaks the flush contract in that the flush is not complete when the method returns"""
 
         override def close(): Unit =
             background.ensureProcessed(current)
@@ -140,7 +140,7 @@ private[profile] object FileUtils:
                     while (not pending.isEmpty):
                         val next = pending.poll()
                         if (next `eq` AsyncBufferedWriter.Flush): underlying.flush()
-                        elif (next `eq` AsyncBufferedWriter.Close):
+                        else if (next `eq` AsyncBufferedWriter.Close):
                             underlying.flush()
                             underlying.close()
                             asyncStatus.trySuccess(())

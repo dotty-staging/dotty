@@ -9,7 +9,7 @@ import dotty.tools.dotc.ast.tpd
 from reporting import *
 
 class CheckStatic extends MiniPhase:
-    "A transformer that check that requirements of Static fields\\methods are implemented:\n1. Only objects can have members annotated with `@static`\n2. The fields annotated with `@static` should precede any non-`@static` fields.\n   This ensures that we do not introduce surprises for users in initialization order.\n3. If a member `foo` of an `object C` is annotated with `@static`,\n   the companion class `C` is not allowed to define term members with name `foo`.\n4. If a member `foo` of an `object C` is annotated with `@static`, the companion class `C`\n   is not allowed to inherit classes that define a term member with name `foo`.\n5. Only `@static` methods and vals are supported in companions of traits.\n   Java8 supports those, but not vars, and JavaScript does not have interfaces at all.\n6. `@static` Lazy vals are currently unsupported."
+    " A transformer that check that requirements of Static fields\\methods are implemented:\n 1. Only objects can have members annotated with `@static`\n 2. The fields annotated with `@static` should precede any non-`@static` fields.\n    This ensures that we do not introduce surprises for users in initialization order.\n 3. If a member `foo` of an `object C` is annotated with `@static`,\n    the companion class `C` is not allowed to define term members with name `foo`.\n 4. If a member `foo` of an `object C` is annotated with `@static`, the companion class `C`\n    is not allowed to inherit classes that define a term member with name `foo`.\n 5. Only `@static` methods and vals are supported in companions of traits.\n    Java8 supports those, but not vars, and JavaScript does not have interfaces at all.\n 6. `@static` Lazy vals are currently unsupported."
     from ast.tpd import *
     override def phaseName: String = CheckStatic.name
     override def description: String = CheckStatic.description
@@ -33,11 +33,11 @@ class CheckStatic extends MiniPhase:
                 val companion = ctx.owner.companionClass
                 def clashes = companion.asClass.membersNamed(defn.name)
                 if (not companion.exists): report.error(MissingCompanionForStatic(defn.symbol), defn.srcPos)
-                elif (clashes.exists): report.error(MemberWithSameNameAsStatic(), defn.srcPos)
-                elif (defn.symbol.isMutableVarOrAccessor and companion.`is`(Flags.Trait)):
+                else if (clashes.exists): report.error(MemberWithSameNameAsStatic(), defn.srcPos)
+                else if (defn.symbol.isMutableVarOrAccessor and companion.`is`(Flags.Trait)):
                     report.error(TraitCompanionWithMutableStatic(), defn.srcPos)
-                elif (defn.symbol.`is`(Flags.Lazy)): report.error(LazyStaticField(), defn.srcPos)
-                elif (defn.symbol.allOverriddenSymbols.nonEmpty):
+                else if (defn.symbol.`is`(Flags.Lazy)): report.error(LazyStaticField(), defn.srcPos)
+                else if (defn.symbol.allOverriddenSymbols.nonEmpty):
                     report.error(StaticOverridingNonStaticMembers(), defn.srcPos)
             else: hadNonStaticField := hadNonStaticField or defn.isInstanceOf[ValDef]
         tree

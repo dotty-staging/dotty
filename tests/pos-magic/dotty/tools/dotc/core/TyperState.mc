@@ -44,7 +44,7 @@ class TyperState():
     def reporter: Reporter = myReporter
 
     def setReporter(reporter: Reporter): {self} =
-        """A fresh type state with the same constraint as this one and the given reporter"""
+        """ A fresh type state with the same constraint as this one and the given reporter"""
         myReporter := reporter
         self
 
@@ -73,19 +73,21 @@ class TyperState():
     private var isCommitted: Boolean := uninitialized
 
     private var myOwnedVars: TypeVars := uninitialized
-    """The set of uninstantiated type variables which have this state as their owning state.
+    """ The set of uninstantiated type variables which have this state as their owning state.
 
-Invariant:
- if `tstate.isCommittable` then
-   `tstate.ownedVars.contains(tvar)` iff `tvar.owningState.get eq tstate`"""
+        Invariant:
+         if `tstate.isCommittable` then
+           `tstate.ownedVars.contains(tvar)` iff `tvar.owningState.get eq tstate`
+    """
 
     def ownedVars: TypeVars = myOwnedVars
     def ownedVars_=(vs: TypeVars): Unit = myOwnedVars := vs
     private var upLevels: LevelMap := uninitialized
 
     private[core] def init(previous: TyperState | Null, constraint: Constraint): {self} =
-        """Initializes all fields except reporter, isCommittable, which need to be
-set separately."""
+        """ Initializes all fields except reporter, isCommittable, which need to be
+            set separately.
+        """
         self.myId := TyperState.nextId
         TyperState.nextId += 1
         self.previous := previous
@@ -97,53 +99,56 @@ set separately."""
         self
 
     def fresh(reporter: Reporter = StoreReporter(self.reporter, fromTyperState = True), committable: Boolean = self.isCommittable): TyperState =
-        """A fresh typer state with the same constraint as this one."""
+        """ A fresh typer state with the same constraint as this one."""
         util.Stats.record("TyperState.fresh")
         val ts = TyperState().init(self, self.constraint).setReporter(reporter).setCommittable(committable)
         ts.upLevels := upLevels
         ts
 
     def uninstVars: collection.Seq[TypeVar] = constraint.uninstVars
-    """The uninstantiated variables"""
+    """ The uninstantiated variables"""
 
     def nestingLevel(tv: TypeVar): Int =
-        """The nestingLevel of `tv` in this typer state"""
+        """ The nestingLevel of `tv` in this typer state"""
         val own = upLevels(tv)
         if own == None: tv.initNestingLevel else: own.intValue()
 
     def setNestingLevel(tv: TypeVar, level: Int) =
-        """Set the nestingLevel of `tv` in this typer state
-@pre this level must be smaller than `tv.initNestingLevel`"""
+        """ Set the nestingLevel of `tv` in this typer state
+            @pre this level must be smaller than `tv.initNestingLevel`
+        """
         assert(level < tv.initNestingLevel)
         upLevels := upLevels.updated(tv, level)
 
     def uncommittedAncestor: TyperState =
+        """ The closest ancestor of this typer state (including possibly this typer state itself)
+            which is not yet committed, or which does not have a parent.
+        """
         match previous:
         case None: self
         case p if isCommitted: p.uncommittedAncestor
         case _: self
-    """The closest ancestor of this typer state (including possibly this typer state itself)
-which is not yet committed, or which does not have a parent."""
 
     def commit()(using Context): Unit =
-        """Commit `this` typer state by copying information into the current typer state,
- where "current" means contextual, so meaning `ctx.typerState`.
- In addition (1) the owning state of undetermined or temporarily instantiated
- type variables changes from this typer state to the current one. (2) Variables
- that were temporarily instantiated in the current typer state are permanently
- instantiated instead.
+        """ Commit `this` typer state by copying information into the current typer state,
+            where "current" means contextual, so meaning `ctx.typerState`.
+            In addition (1) the owning state of undetermined or temporarily instantiated
+            type variables changes from this typer state to the current one. (2) Variables
+            that were temporarily instantiated in the current typer state are permanently
+            instantiated instead.
 
- A note on merging: An interesting test case is isApplicableSafe.scala. It turns out that this
- requires a context merge using the new `&` operator. Sequence of actions:
- 1) Typecheck argument in typerstate 1.
- 2) Cache argument.
- 3) Evolve same typer state (to typecheck other arguments, say)
-    leading to a different constraint.
- 4) Take typechecked argument in same state.
+            A note on merging: An interesting test case is isApplicableSafe.scala. It turns out that this
+            requires a context merge using the new `&` operator. Sequence of actions:
+            1) Typecheck argument in typerstate 1.
+            2) Cache argument.
+            3) Evolve same typer state (to typecheck other arguments, say)
+               leading to a different constraint.
+            4) Take typechecked argument in same state.
 
-It turns out that the merge is needed not just for
-isApplicableSafe but also for (e.g. erased-lubs.scala) as well as
-many parts of dotty itself."""
+           It turns out that the merge is needed not just for
+           isApplicableSafe but also for (e.g. erased-lubs.scala) as well as
+           many parts of dotty itself.
+        """
         Stats.record("typerState.commit")
         assert(isCommittable, s"{self} is not committable")
         assert(not isCommitted, s"{self} is already committed")
@@ -189,9 +194,10 @@ many parts of dotty itself."""
         ownedVars := SimpleIdentitySet.empty
 
     def ensureNotConflicting(other: Constraint)(using Context): Unit =
-        """Ensure that this constraint does not associate different TypeVars for the
-same type lambda than the `other` constraint. Do this by renaming type lambdas
-in this constraint and its predecessors where necessary."""
+        """ Ensure that this constraint does not associate different TypeVars for the
+            same type lambda than the `other` constraint. Do this by renaming type lambdas
+            in this constraint and its predecessors where necessary.
+        """
         val conflicting = constraint.domainLambdas.filter(constraint.hasConflictingTypeVarsFor(_, other))
         for tl in conflicting:
             val tl1 = constraint.ensureFresh(tl)
@@ -203,11 +209,12 @@ in this constraint and its predecessors where necessary."""
                 ts := ts.previous.nn
 
     def mergeConstraintWith(that: TyperState)(using Context): {self} =
-        """Integrate the constraints from `that` into this TyperState.
+        """ Integrate the constraints from `that` into this TyperState.
 
-@pre If `this` and `that` are committable, `that` must not contain any type variable which
-     does not exist in `this` (in other words, all its type variables must
-     be owned by a common parent of `this` and `that`)."""
+            @pre If `this` and `that` are committable, `that` must not contain any type variable which
+                 does not exist in `this` (in other words, all its type variables must
+                 be owned by a common parent of `this` and `that`).
+        """
         if self `eq` that: return self
         that.ensureNotConflicting(constraint)
         val comparingCtx = ctx.withTyperState(self)
@@ -249,10 +256,11 @@ in this constraint and its predecessors where necessary."""
     end mergeConstraintWith
 
     private def includeVar(tvar: TypeVar)(using Context): Unit =
-        """Take ownership of `tvar`.
+        """ Take ownership of `tvar`.
 
-@pre `tvar` is not owned by a committable TyperState. This ensures
-     each tvar can only be instantiated by one TyperState."""
+            @pre `tvar` is not owned by a committable TyperState. This ensures
+                 each tvar can only be instantiated by one TyperState.
+        """
         val oldState = tvar.owningState.nn.get
         if oldState != None and oldState.isCommittable:
             raise:
@@ -268,6 +276,10 @@ in this constraint and its predecessors where necessary."""
             case tp: isOwnedAnywhere(tp, tvar)
 
     def gc()(using Context): Unit =
+        """ Make type variable instances permanent by assigning to `inst` field if
+            type variable instantiation cannot be retracted anymore. Then, remove
+            no-longer needed constraint entries.
+        """
         if not ownedVars.isEmpty:
             Stats.record("typerState.gc")
             val toCollect = new mutable.ListBuffer[TypeLambda]
@@ -287,14 +299,10 @@ in this constraint and its predecessors where necessary."""
                     val tl = tvar.origin.binder
                     if constraint.isRemovable(tl): toCollect += tl
             for tl in toCollect: constraint := constraint.remove(tl)
-    """Make type variable instances permanent by assigning to `inst` field if
-type variable instantiation cannot be retracted anymore. Then, remove
-no-longer needed constraint entries."""
 
     override def toString: String =
         def ids(state: TyperState): List[String] =
-            s"{state.id}{if (state.isCommittable): "" else: "X"}" :: locally:
-                match state.previous:
+            s"{state.id}{if (state.isCommittable): "" else: "X"}" :: state.previous.matchWith:
                 case None: Nil
                 case sp: ids(sp)
 

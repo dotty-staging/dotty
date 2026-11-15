@@ -26,20 +26,21 @@ import scala.util.hashing.MurmurHash3
 from dotty.tools.dotc.util.chaining import *
 
 class ExtractAPI extends Phase:
-    """This phase sends a representation of the API of classes to sbt via callbacks.
+    """ This phase sends a representation of the API of classes to sbt via callbacks.
 
-This is used by sbt for incremental recompilation.
+        This is used by sbt for incremental recompilation.
 
-See the documentation of `ExtractAPICollector`, `ExtractDependencies`,
-`ExtractDependenciesCollector` and
-http://www.scala-sbt.org/1.x/docs/Understanding-Recompilation.html for more
-information on incremental recompilation.
+        See the documentation of `ExtractAPICollector`, `ExtractDependencies`,
+        `ExtractDependenciesCollector` and
+        http://www.scala-sbt.org/1.x/docs/Understanding-Recompilation.html for more
+        information on incremental recompilation.
 
-The following flags affect this phase:
- -Yforce-sbt-phases
- -Ydump-sbt-inc
+        The following flags affect this phase:
+         -Yforce-sbt-phases
+         -Ydump-sbt-inc
 
-@see ExtractDependencies"""
+        @see ExtractDependencies
+    """
     override def phaseName: String = ExtractAPI.name
     override def description: String = ExtractAPI.description
 
@@ -138,71 +139,76 @@ object ExtractAPI:
     private val NonLocalClassSymbolsInCurrentUnits: Property.Key[mutable.Set[Symbol]] = Property.Key()
 
 private class ExtractAPICollector(nonLocalClassSymbols: mutable.Set[Symbol])(using Context) extends ThunkHolder:
-    """Extracts full (including private members) API representation out of Symbols and Types.
+    """ Extracts full (including private members) API representation out of Symbols and Types.
 
-The exact representation used for each type is not important: the only thing
-that matters is that a binary-incompatible or source-incompatible change to
-the API (for example, changing the signature of a method, or adding a parent
-to a class) should result in a change to the API representation so that sbt
-can recompile files that depend on this API.
+        The exact representation used for each type is not important: the only thing
+        that matters is that a binary-incompatible or source-incompatible change to
+        the API (for example, changing the signature of a method, or adding a parent
+        to a class) should result in a change to the API representation so that sbt
+        can recompile files that depend on this API.
 
-Note that we only records types as they are defined and never "as seen from"
-some other prefix because `Types#asSeenFrom` is a complex operation and
-doing it for every inherited member would be slow, and because the number
-of prefixes can be enormous in some cases:
+        Note that we only records types as they are defined and never "as seen from"
+        some other prefix because `Types#asSeenFrom` is a complex operation and
+        doing it for every inherited member would be slow, and because the number
+        of prefixes can be enormous in some cases:
 
-  class Outer {
-    type T <: S
-    type S
-    class A extends Outer { /*...*/ }
-    class B extends Outer { /*...*/ }
-    class C extends Outer { /*...*/ }
-    class D extends Outer { /*...*/ }
-    class E extends Outer { /*...*/ }
-  }
+          class Outer {
+            type T <: S
+            type S
+            class A extends Outer { /*...*/ }
+            class B extends Outer { /*...*/ }
+            class C extends Outer { /*...*/ }
+            class D extends Outer { /*...*/ }
+            class E extends Outer { /*...*/ }
+          }
 
-`S` might be refined in an arbitrary way inside `A` for example, this
-affects the type of `T` as seen from `Outer#A`, so we could record that, but
-the class `A` also contains itself as a member, so `Outer#A#A#A#...` is a
-valid prefix for `T`. Even if we avoid loops, we still have a combinatorial
-explosion of possible prefixes, like `Outer#A#B#C#D#E`.
+        `S` might be refined in an arbitrary way inside `A` for example, this
+        affects the type of `T` as seen from `Outer#A`, so we could record that, but
+        the class `A` also contains itself as a member, so `Outer#A#A#A#...` is a
+        valid prefix for `T`. Even if we avoid loops, we still have a combinatorial
+        explosion of possible prefixes, like `Outer#A#B#C#D#E`.
 
-It is much simpler to record `T` once where it is defined, but that means
-that the API representation of `T` may not change even though `T` as seen
-from some prefix has changed. This is why in `ExtractDependencies` we need
-to traverse used types to not miss dependencies, see the documentation of
-`ExtractDependencies#usedTypeTraverser`.
+        It is much simpler to record `T` once where it is defined, but that means
+        that the API representation of `T` may not change even though `T` as seen
+        from some prefix has changed. This is why in `ExtractDependencies` we need
+        to traverse used types to not miss dependencies, see the documentation of
+        `ExtractDependencies#usedTypeTraverser`.
 
-TODO: sbt does not store the full representation that we compute, instead it
-hashes parts of it to reduce memory usage, then to see if something changed,
-it compares the hashes instead of comparing the representations. We should
-investigate whether we can just directly compute hashes in this phase
-without going through an intermediate representation, see
-http://www.scala-sbt.org/0.13/docs/Understanding-Recompilation.html#Hashing+an+API+representation"""
+        TODO: sbt does not store the full representation that we compute, instead it
+        hashes parts of it to reduce memory usage, then to see if something changed,
+        it compares the hashes instead of comparing the representations. We should
+        investigate whether we can just directly compute hashes in this phase
+        without going through an intermediate representation, see
+        http://www.scala-sbt.org/0.13/docs/Understanding-Recompilation.html#Hashing+an+API+representation
+    """
     from tpd import *
     import xsbti.api
 
     private val classLikeCache = mutable.Map.empty[ClassSymbol, api.ClassLikeDef]
-    """This cache is necessary for correctness, see the comment about inherited
-members in `apiClassStructure`"""
+    """ This cache is necessary for correctness, see the comment about inherited
+        members in `apiClassStructure`
+    """
 
     private val typeCache = mutable.Map.empty[Type, api.Type]
-    """This cache is optional, it avoids recomputing representations"""
+    """ This cache is optional, it avoids recomputing representations"""
 
     private val refinedTypeCache = mutable.Map.empty[(api.Type, api.Definition | Null), api.Structure]
-    """This cache is necessary to avoid unstable name hashing when `typeCache` is present,
-see the comment in the `RefinedType` case in `computeType`
-The cache key is (api of RefinedType#parent, api of RefinedType#refinedInfo)."""
+    """ This cache is necessary to avoid unstable name hashing when `typeCache` is present,
+        see the comment in the `RefinedType` case in `computeType`
+        The cache key is (api of RefinedType#parent, api of RefinedType#refinedInfo).
+    """
 
     private val seenInlineCache = mutable.Set.empty[Symbol]
-    """This cache is necessary to avoid infinite loops when hashing an inline "Body" annotation.
-Its values are transitively seen inline references within a call chain starting from a single "origin" inline
-definition. Avoid hashing an inline "Body" annotation if its associated definition is already in the cache.
-Precondition: the cache is empty whenever we hash a new "origin" inline "Body" annotation."""
+    """ This cache is necessary to avoid infinite loops when hashing an inline "Body" annotation.
+        Its values are transitively seen inline references within a call chain starting from a single "origin" inline
+        definition. Avoid hashing an inline "Body" annotation if its associated definition is already in the cache.
+        Precondition: the cache is empty whenever we hash a new "origin" inline "Body" annotation.
+    """
 
     private val inlineBodyCache = mutable.Map.empty[Symbol, Int]
-    """This cache is optional, it avoids recomputing hashes of inline "Body" annotations,
-e.g. when a concrete inline method is inherited by a subclass."""
+    """ This cache is optional, it avoids recomputing hashes of inline "Body" annotations,
+        e.g. when a concrete inline method is inherited by a subclass.
+    """
 
     private val allNonLocalClassesInSrc = mutable.Set.empty[xsbti.api.ClassLike]
     private val _mainClasses = mutable.Set.empty[String]
@@ -219,13 +225,14 @@ e.g. when a concrete inline method is inherited by a subclass."""
         val emptyModifiers = new api.Modifiers(False, False, False, False, False, False, False, False)
 
     private def withMarker(tp: api.Type, marker: api.Annotation) = api.Annotated.of(tp, Array(marker))
-    """Some Dotty types do not have a corresponding type in xsbti.api.* that
-represents them. Until this is fixed we can workaround this by using
-special annotations that can never appear in the source code to
-represent these types.
+    """ Some Dotty types do not have a corresponding type in xsbti.api.* that
+        represents them. Until this is fixed we can workaround this by using
+        special annotations that can never appear in the source code to
+        represent these types.
 
-@param tp      An approximation of the type we're trying to represent
-@param marker  A special annotation to differentiate our type"""
+        @param tp      An approximation of the type we're trying to represent
+        @param marker  A special annotation to differentiate our type
+    """
 
     private def marker(name: String) =
         api.Annotation.of(api.Constant.of(Constants.emptyType, name), Array())
@@ -236,7 +243,7 @@ represent these types.
     private val superMarker = marker("Super")
 
     def apiSource(tree: Tree): Seq[api.ClassLike] =
-        """Extract the API representation of a source file"""
+        """ Extract the API representation of a source file"""
         def apiClasses(tree: Tree): Unit =
             match tree:
             case PackageDef(_, stats): stats.foreach(apiClasses)
@@ -259,7 +266,7 @@ represent these types.
 
         val defType =
             if (sym.`is`(Trait)): dt.Trait
-            elif (sym.`is`(ModuleClass)): if (sym.`is`(PackageClass)): dt.PackageModule else: dt.Module
+            else if (sym.`is`(ModuleClass)): if (sym.`is`(PackageClass)): dt.PackageModule else: dt.Module
             else: dt.ClassDef
 
         val selfType = apiType(sym.givenSelfType)
@@ -358,19 +365,23 @@ represent these types.
             if (aIsClass == bIsClass):
                 if (aIsClass):
                     if (a.`is`(Module) == b.`is`(Module)): a.fullName.toString.compareTo(b.fullName.toString)
-                    elif (a.`is`(Module)): -1
+                    else if (a.`is`(Module)): -1
                     else: 1
                 else: 0
-            elif (aIsClass): -1
+            else if (aIsClass): -1
             else: 1
 
     def apiDefinitions(defs: List[Symbol]): List[api.ClassDefinition] =
         defs.sorted(using classFirstSort).map(apiDefinition(_, inlineOrigin = NoSymbol))
 
     def apiDefinition(sym: Symbol, inlineOrigin: Symbol): api.ClassDefinition =
+        """ `inlineOrigin` denotes an optional inline method that we are
+            currently hashing the body of. If it exists, include extra information
+            that is missing after erasure
+        """
         if (sym.isClass): apiClass(sym.asClass)
-        elif (sym.isType): apiTypeMember(sym.asType)
-        elif (sym.isMutableVar):
+        else if (sym.isType): apiTypeMember(sym.asType)
+        else if (sym.isMutableVar):
             api.Var.of(
                 sym.name.toString,
                 apiAccess(sym),
@@ -378,7 +389,7 @@ represent these types.
                 apiAnnotations(sym, inlineOrigin).toArray,
                 apiType(sym.info),
             )
-        elif (sym.isStableMember and not sym.isRealMethod):
+        else if (sym.isStableMember and not sym.isRealMethod):
             api.Val.of(
                 sym.name.toString,
                 apiAccess(sym),
@@ -387,14 +398,12 @@ represent these types.
                 apiType(sym.info),
             )
         else: apiDef(sym.asTerm, inlineOrigin)
-    """`inlineOrigin` denotes an optional inline method that we are
-currently hashing the body of. If it exists, include extra information
-that is missing after erasure"""
 
     def apiDef(sym: TermSymbol, inlineOrigin: Symbol): api.Def =
-        """`inlineOrigin` denotes an optional inline method that we are
-currently hashing the body of. If it exists, include extra information
-that is missing after erasure"""
+        """ `inlineOrigin` denotes an optional inline method that we are
+            currently hashing the body of. If it exists, include extra information
+            that is missing after erasure
+        """
         var seenInlineExtras := False
         var inlineExtras := 41
 
@@ -436,11 +445,11 @@ that is missing after erasure"""
             case _: Nil
 
         def tparamLists(t: Type, index: Int): List[(Int, List[api.TypeParameter])] =
+            """ returns list of pairs of 1: the position in all parameter lists, and 2: a type parameter list"""
             match t:
             case (pt: TypeLambda): (index, tparamList(pt)) :: tparamLists(pt.resultType, index + 1)
             case (mt: MethodType): tparamLists(mt.resultType, index + 1)
             case _: Nil
-        """returns list of pairs of 1: the position in all parameter lists, and 2: a type parameter list"""
 
         val (tparams, tparamsExtras) =
             match sym.info:
@@ -586,7 +595,7 @@ that is missing after erasure"""
             # name hash of `Bla` will be unstable, unless we make sure that
             # `apiFoo == apiBar` always imply `apiFoo eq apiBar`. This is what
             # `refinedTypeCache` is for.
-            refinedTypeCache.getOrElseUpdate((parent, decl), locally:
+            refinedTypeCache.getOrElseUpdate((parent, decl), local:
                 val adecl: Array[api.ClassDefinition] = if (decl == None): Array() else: Array(decl)
                 api.Structure.of(
                     api.SafeLazy.strict(Array(parent)),
@@ -650,15 +659,15 @@ that is missing after erasure"""
     def apiVariance(v: Int): api.Variance =
         from api.Variance import *
         if (v < 0): Contravariant
-        elif (v > 0): Covariant
+        else if (v > 0): Covariant
         else: Invariant
 
     def apiAccess(sym: Symbol): api.Access =
         # Symbols which are private[foo] do not have the flag Private set,
         # but their `privateWithin` exists, see `Parsers#ParserCommon#normalize`.
         if (not sym.isOneOf(Protected | Private) and not sym.privateWithin.exists): Constants.public
-        elif (sym.isAllOf(PrivateLocal)): Constants.privateLocal
-        elif (sym.isAllOf(ProtectedLocal)): Constants.protectedLocal
+        else if (sym.isAllOf(PrivateLocal)): Constants.privateLocal
+        else if (sym.isAllOf(ProtectedLocal)): Constants.protectedLocal
         else:
             val qualifier =
                 if (sym.privateWithin `eq` NoSymbol): Constants.unqualified
@@ -683,8 +692,9 @@ that is missing after erasure"""
         )
 
     def apiAnnotations(s: Symbol, inlineOrigin: Symbol): List[api.Annotation] =
-        """`inlineOrigin` denotes an optional inline method that we are
-currently hashing the body of."""
+        """ `inlineOrigin` denotes an optional inline method that we are
+            currently hashing the body of.
+        """
         val annots = new mutable.ListBuffer[api.Annotation]
         val inlineBody = Inlines.bodyToInline(s)
         if not inlineBody.isEmpty:
@@ -721,14 +731,15 @@ currently hashing the body of."""
         annots.toList
 
     def treeHash(tree: Tree, inlineOrigin: Symbol): Int =
-        """Produce a hash for a tree that is as stable as possible:
- it should stay the same across compiler runs, compiler instances,
- JVMs, etc.
+        """ Produce a hash for a tree that is as stable as possible:
+            it should stay the same across compiler runs, compiler instances,
+            JVMs, etc.
 
-`inlineOrigin` denotes an optional inline method that we are hashing the body of, where `tree` could be
-its body, or the body of another method referenced in a call chain leading to `inlineOrigin`.
+           `inlineOrigin` denotes an optional inline method that we are hashing the body of, where `tree` could be
+           its body, or the body of another method referenced in a call chain leading to `inlineOrigin`.
 
-If `inlineOrigin` is NoSymbol, then tree is the tree of an annotation."""
+           If `inlineOrigin` is NoSymbol, then tree is the tree of an annotation.
+        """
         from core.Constants import *
 
         def nameHash(n: Name, initHash: Int): Int =
@@ -809,8 +820,9 @@ If `inlineOrigin` is NoSymbol, then tree is the tree of an annotation."""
 
     private def hashInlineParam(p: Symbol, h: Int) =
         MurmurHash3.mix(p.name.toString.hashCode, MurmurHash3.mix(h, InlineParamHash))
-    """Mix in the name hash also because otherwise switching which
-parameter is inline will not affect the hash."""
+    """ Mix in the name hash also because otherwise switching which
+        parameter is inline will not affect the hash.
+    """
 
     def apiAnnotation(annot: Annotation): api.Annotation =
         # Like with inline defs, the whole body of the annotation and not just its

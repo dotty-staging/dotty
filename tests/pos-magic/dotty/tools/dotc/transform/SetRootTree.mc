@@ -4,7 +4,7 @@ from dotty.tools.dotc.core.Contexts import *
 import dotty.tools.dotc.core.Phases.Phase
 
 class SetRootTree extends Phase:
-    """Set the `rootTreeOrProvider` property of class symbols."""
+    """ Set the `rootTreeOrProvider` property of class symbols."""
     override val phaseName: String = SetRootTree.name
     override val description: String = SetRootTree.description
     override def isRunnable(using Context) = super.isRunnable and ctx.settings.YretainTrees.value

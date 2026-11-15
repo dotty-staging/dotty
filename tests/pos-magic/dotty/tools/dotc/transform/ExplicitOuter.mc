@@ -19,19 +19,20 @@ import scala.annotation.tailrec
 import scala.collection.mutable
 
 class ExplicitOuter extends MiniPhase, InfoTransformer:
-    """This phase adds outer accessors to classes and traits that need them.
-Compared to Scala 2.x, it tries to minimize the set of classes
-that take outer accessors by scanning class implementations for
-outer references.
+    """ This phase adds outer accessors to classes and traits that need them.
+        Compared to Scala 2.x, it tries to minimize the set of classes
+        that take outer accessors by scanning class implementations for
+        outer references.
 
-The following things are delayed until erasure and are performed
-by class OuterOps:
+        The following things are delayed until erasure and are performed
+        by class OuterOps:
 
- - add outer parameters to constructors
- - pass outer arguments in constructor calls
+         - add outer parameters to constructors
+         - pass outer arguments in constructor calls
 
- replacement of outer this by outer paths is done in Erasure.
- needs to run after pattern matcher as it can add outer checks and force creation of `$outer`."""
+         replacement of outer this by outer paths is done in Erasure.
+         needs to run after pattern matcher as it can add outer checks and force creation of `$outer`.
+    """
     private val thisPhase: {self} = self
     from ExplicitOuter import *
     override def phaseName: String = ExplicitOuter.name
@@ -41,28 +42,29 @@ by class OuterOps:
     override def changesMembers: Boolean = True  # the phase adds outer accessors
 
     override def transformInfo(tp: Type, sym: Symbol)(using Context): Type =
+        """ Add outer accessors if a class always needs an outer pointer"""
         match tp:
         case ClassInfo(_, cls, _, decls, _) as tp if needsOuterAlways(cls):
             val newDecls = decls.cloneScope
             newOuterAccessors(cls).foreach(newDecls.enter)
             tp.derivedClassInfo(decls = newDecls)
         case _: tp
-    """Add outer accessors if a class always needs an outer pointer"""
 
     override def infoMayChange(sym: Symbol)(using Context): Boolean =
         sym.isClass and not sym.`is`(JavaDefined)
 
     override def transformTemplate(impl: Template)(using Context): Tree =
-        """First, add outer accessors if a class does not have them yet and it references an outer this.
-If the class has outer accessors, implement them.
-Furthermore, if a parent trait might have an outer accessor,
-provide an implementation for the outer accessor by computing the parent's
-outer from the parent type prefix. If the trait ends up not having an outer accessor
-after all, the implementation is redundant, but does no harm.
-The same logic is not done for non-trait parent classes because for them the outer
-pointer is passed in the super constructor, which will be implemented later in
-a separate phase which needs to run after erasure. However, we make sure here
-that the super class constructor is indeed a New, and not just a type."""
+        """ First, add outer accessors if a class does not have them yet and it references an outer this.
+            If the class has outer accessors, implement them.
+            Furthermore, if a parent trait might have an outer accessor,
+            provide an implementation for the outer accessor by computing the parent's
+            outer from the parent type prefix. If the trait ends up not having an outer accessor
+            after all, the implementation is redundant, but does no harm.
+            The same logic is not done for non-trait parent classes because for them the outer
+            pointer is passed in the super constructor, which will be implemented later in
+            a separate phase which needs to run after erasure. However, we make sure here
+            that the super class constructor is indeed a New, and not just a type.
+        """
         val cls = ctx.owner.asClass
         val isTrait = cls.`is`(Trait)
         if needsOuterIfReferenced(cls) and not needsOuterAlways(cls) and referencesOuter(cls, impl):
@@ -108,18 +110,19 @@ object ExplicitOuter:
     val description: String = "add accessors to outer classes from nested ones"
 
     def ensureOuterAccessors(cls: ClassSymbol)(using Context): Unit =
+        """ Ensure that class `cls` has outer accessors"""
         atPhase(explicitOuterPhase.next):
             if (not hasOuter(cls)):
                 newOuterAccessors(cls).foreach(_.enteredAfter(explicitOuterPhase.asInstanceOf[DenotTransformer]))
-    """Ensure that class `cls` has outer accessors"""
 
     private def newOuterAccessors(cls: ClassSymbol)(using Context) =
         newOuterAccessor(cls, cls) :: (if (cls.`is`(Trait)): Nil else: newOuterParamAccessor(cls) :: Nil)
-    """The outer accessor and potentially outer param accessor needed for class `cls`"""
+    """ The outer accessor and potentially outer param accessor needed for class `cls`"""
 
     private def outerClass(cls: ClassSymbol)(using Context): Symbol =
-        """Scala 2.x and Dotty don't always agree on what should be the type of the outer parameter,
-so we replicate the old behavior when passing arguments to methods coming from Scala 2.x."""
+        """ Scala 2.x and Dotty don't always agree on what should be the type of the outer parameter,
+            so we replicate the old behavior when passing arguments to methods coming from Scala 2.x.
+        """
         val encl = cls.owner.enclosingClass
         if (cls.`is`(Scala2x)):
             match encl.asClass.classInfo.selfInfo:
@@ -129,18 +132,19 @@ so we replicate the old behavior when passing arguments to methods coming from S
         else: encl
 
     private def newOuterSym(owner: ClassSymbol, cls: ClassSymbol, name: TermName, flags: FlagSet)(using Context) =
-        """A new outer accessor or param accessor.
- @param  owner  The class where the outer accessor is located
- @param  cls    The class relative to which the outer is computed (can be a base class of owner)
- @param  name   The name of the outer access
- @param  flags  The flags of the outer accessor
+        """ A new outer accessor or param accessor.
+            @param  owner  The class where the outer accessor is located
+            @param  cls    The class relative to which the outer is computed (can be a base class of owner)
+            @param  name   The name of the outer access
+            @param  flags  The flags of the outer accessor
 
-The type of the outer accessor is computed as follows:
-Let O[X1, .., Xn] be the class enclosing `cls`.
- - if owner == cls, O[X1, ..., Xn]
- - otherwise, if the class P enclosing `owner` derives from O, the
-   base type of P.this wrt class O
- - otherwise O[?, ..., ?]"""
+           The type of the outer accessor is computed as follows:
+           Let O[X1, .., Xn] be the class enclosing `cls`.
+            - if owner == cls, O[X1, ..., Xn]
+            - otherwise, if the class P enclosing `owner` derives from O, the
+              base type of P.this wrt class O
+            - otherwise O[?, ..., ?]
+        """
         val outerThis = owner.owner.enclosingClass.thisType
         val outerCls = outerClass(cls)
         val prefix = owner.thisType.baseType(cls).normalizedPrefix
@@ -166,10 +170,10 @@ Let O[X1, .., Xn] be the class enclosing `cls`.
 
     private def newOuterParamAccessor(cls: ClassSymbol)(using Context) =
         newOuterSym(cls, cls, nme.OUTER, LocalParamAccessor)
-    """A new param accessor for the outer field in class `cls`"""
+    """ A new param accessor for the outer field in class `cls`"""
 
     private def newOuterAccessor(owner: ClassSymbol, cls: ClassSymbol)(using Context) =
-        """A new outer accessor for class `cls` which is a member of `owner`"""
+        """ A new outer accessor for class `cls` which is a member of `owner`"""
         val deferredIfTrait = if (owner.`is`(Trait)): Deferred else: EmptyFlags
         val outerAccIfOwn = if (owner == cls): OuterAccessor else: EmptyFlags
         newOuterSym(owner, cls, outerAccName(cls), Final | StableMethod | outerAccIfOwn | deferredIfTrait)
@@ -182,64 +186,67 @@ Let O[X1, .., Xn] be the class enclosing `cls`.
 
     def needsOuterIfReferenced(cls: ClassSymbol)(using Context): Boolean =
         not (cls.isStatic or outerOwner(cls).isStaticOwner or cls.`is`(PureInterface))
-    """Class needs an outer pointer, provided there is a reference to an outer this in it."""
+    """ Class needs an outer pointer, provided there is a reference to an outer this in it."""
 
     private def needsOuterAlways(cls: ClassSymbol)(using Context): Boolean =  # needs outer because we might not know whether outer is referenced or not  # needs outer for parent traits  # needs outer to be reachable from inlined references in other units
+        """ Class unconditionally needs an outer pointer. This is the case if
+            the class needs an outer pointer if referenced and one of the following holds:
+            - we might not know at all instantiation sites whether outer is referenced or not
+            - we need to potentially pass along outer to a parent class or trait
+            - it is a module whose inline members reference its outer (see below)
+        """
         needsOuterIfReferenced(cls)
         and (not hasOnlyLocalInstantiation(cls) or cls.mixins.exists(needsOuterIfReferenced) or cls.info.parents.exists(parent => #[ needs outer to potentially pass along to parent ]# needsOuterIfReferenced(parent.classSymbol.asClass) or referencesOuterViaInlineMembers(cls)))
-    """Class unconditionally needs an outer pointer. This is the case if
-the class needs an outer pointer if referenced and one of the following holds:
-- we might not know at all instantiation sites whether outer is referenced or not
-- we need to potentially pass along outer to a parent class or trait
-- it is a module whose inline members reference its outer (see below)"""
 
     private def hasOnlyLocalInstantiation(cls: ClassSymbol)(using Context): Boolean =
         # Modules are normally locally instantiated, except if they are declared in a trait,
         # in which case they will be instantiated in the classes that mix in the trait.
         if cls.`is`(Module): not cls.owner.`is`(Trait) else: cls.isLocalToCompilationUnit
-    """Class is only instantiated in the compilation unit where it is defined"""
+    """ Class is only instantiated in the compilation unit where it is defined"""
 
     private def referencesOuterViaInlineMembers(cls: ClassSymbol)(using Context): Boolean =
+        """ Does a module `cls` have an inline member whose body references its outer this?
+
+            Inline method bodies can be expanded in downstream units.
+            If that body needs an access to outer, the module's outer
+            accessor must be reconstructed in the downstream unit as well.
+        """
         cls.`is`(Module) and cls.info.decls.toList.exists(mbr =>
             mbr.isInlineMethod and Inlines.hasBodyToInline(mbr)
             and referencesOuter(cls, Inlines.bodyToInline(mbr))
         )
-    """Does a module `cls` have an inline member whose body references its outer this?
-
-Inline method bodies can be expanded in downstream units.
-If that body needs an access to outer, the module's outer
-accessor must be reconstructed in the downstream unit as well."""
 
     private def outerParamAccessor(cls: ClassSymbol)(using Context): TermSymbol =
-        """The outer parameter accessor of cass `cls`"""
+        """ The outer parameter accessor of cass `cls`"""
         val outer = cls.info.decl(nme.OUTER).symbol
         assert(outer.isTerm, i"missing outer accessor in {cls}")
         outer.asTerm
 
     def outerAccessor(cls: ClassSymbol)(using Context): Symbol =  # fast return to avoid scanning package decls
+        """ The outer accessor of class `cls`. To find it is a bit tricky. The
+            class might have been moved with new owners between ExplicitOuter and Erasure,
+            where the method is also called. For instance, it might have been part
+            of a by-name argument, and therefore be moved under a closure method
+            by ElimByName. In that case looking up the method again at Erasure with the
+            fully qualified name `outerAccName` will fail, because the `outerAccName`'s
+            result is phase dependent. In that case we use a backup strategy where we search all
+            definitions in the class to find the one with the OuterAccessor flag.
+        """
         if (cls.isStatic): NoSymbol
         else:
             cls.info.member(outerAccName(cls)).suchThat(_.`is`(OuterAccessor)).symbol `orElse` cls.info.decls.find(_.`is`(OuterAccessor))
-    """The outer accessor of class `cls`. To find it is a bit tricky. The
-class might have been moved with new owners between ExplicitOuter and Erasure,
-where the method is also called. For instance, it might have been part
-of a by-name argument, and therefore be moved under a closure method
-by ElimByName. In that case looking up the method again at Erasure with the
-fully qualified name `outerAccName` will fail, because the `outerAccName`'s
-result is phase dependent. In that case we use a backup strategy where we search all
-definitions in the class to find the one with the OuterAccessor flag."""
 
     private def hasOuter(cls: ClassSymbol)(using Context): Boolean =
         needsOuterIfReferenced(cls) and outerAccessor(cls).exists
-    """Class has an outer accessor. Can be called only after phase ExplicitOuter."""
+    """ Class has an outer accessor. Can be called only after phase ExplicitOuter."""
 
     def needsOuterParam(cls: ClassSymbol)(using Context): Boolean =
+        """ Class constructor needs an outer argument. Can be called only after phase ExplicitOuter."""
         not cls.`is`(Trait) and needsOuterIfReferenced(cls)
         and (cls.`is`(JavaDefined) or #[ java inner class doesn't has outer accessor ]# outerAccessor(cls).exists)
-    """Class constructor needs an outer argument. Can be called only after phase ExplicitOuter."""
 
     def referencesOuter(cls: Symbol, tree: Tree)(using Context): Boolean =
-        """Tree references an outer class of `cls` which is not a static owner."""
+        """ Tree references an outer class of `cls` which is not a static owner."""
         val test =
             new TreeAccumulator[Boolean]:
                 private var inInline := False
@@ -276,8 +283,7 @@ definitions in the class to find the one with the OuterAccessor flag."""
 
                 def containsOuterRefsAnywhere(tp: Type): Boolean =
                     def hasOuterRef(t: Type) =
-                        locally:
-                            match t:
+                        t.matchWith:
                             case (t: SingletonType): isOuterRef(t)
                             case _: False
                         or:
@@ -322,59 +328,64 @@ definitions in the class to find the one with the OuterAccessor flag."""
     private val HoistableFlags = Method | Lazy | Module
 
     private def outerPrefix(tpe: Type)(using Context): Type =
+        """ The outer prefix implied by type `tpe`"""
         match tpe:
         case (tpe: TypeRef) if tpe.symbol.isClass:
             if tpe.prefix `eq` NoPrefix: tpe.symbol.owner.enclosingClass.thisType else: tpe.prefix
         case (tpe: TypeProxy): atPhaseNoLater(erasurePhase)(outerPrefix(tpe.superType))
-    """The outer prefix implied by type `tpe`"""
 
     private def fixThis(tpe: Type)(using Context): Type =
+        """ It's possible (i1755.scala gives an example) that the type
+            given by outerPrefix contains a This-reference to a module outside
+            the context where that module is defined. This needs to be translated
+            to an access to the module object from the enclosing class or object.
+
+            This solution is a bit of a hack; it would be better to avoid
+            such references to the This of a module from outside the module
+            in the first place. I was not yet able to find out how such references
+            arise and how to avoid them.
+        """
         match tpe:
         case (tpe: ThisType) if tpe.cls.`is`(Module) and not ctx.owner.isContainedIn(tpe.cls):
             fixThis(tpe.cls.owner.thisType.select(tpe.cls.sourceModule.asTerm))
         case (tpe: TermRef): tpe.derivedSelect(fixThis(tpe.prefix))
         case _: tpe
-    """It's possible (i1755.scala gives an example) that the type
-given by outerPrefix contains a This-reference to a module outside
-the context where that module is defined. This needs to be translated
-to an access to the module object from the enclosing class or object.
-
-This solution is a bit of a hack; it would be better to avoid
-such references to the This of a module from outside the module
-in the first place. I was not yet able to find out how such references
-arise and how to avoid them."""
 
     extension (sym: Symbol) def isOuterParamAccessor(using Context): Boolean = sym.`is`(ParamAccessor) and sym.name == nme.OUTER
     def outer(using Context): OuterOps = new OuterOps(ctx)
 
     class OuterOps(val ictx: Context) extends AnyVal:
-        """The operations in this class
- - add outer parameters
- - pass outer arguments to these parameters
- - replace outer this references by outer paths.
-They are called from erasure. There are two constraints which
-suggest these operations should be done in erasure.
- - Replacing this references with outer paths loses aliasing information,
-   so programs will not typecheck with unerased types unless a lot of type
-   refinements are added. Therefore, outer paths should be computed no
-   earlier than erasure.
- - outer parameters should not show up in signatures, so again
-   they cannot be added before erasure.
- - outer arguments need access to outer parameters as well as to the
-   original type prefixes of types in New expressions. These prefixes
-   get erased during erasure. Therefore, outer arguments have to be passed
-   no later than erasure."""
+        """ The operations in this class
+             - add outer parameters
+             - pass outer arguments to these parameters
+             - replace outer this references by outer paths.
+            They are called from erasure. There are two constraints which
+            suggest these operations should be done in erasure.
+             - Replacing this references with outer paths loses aliasing information,
+               so programs will not typecheck with unerased types unless a lot of type
+               refinements are added. Therefore, outer paths should be computed no
+               earlier than erasure.
+             - outer parameters should not show up in signatures, so again
+               they cannot be added before erasure.
+             - outer arguments need access to outer parameters as well as to the
+               original type prefixes of types in New expressions. These prefixes
+               get erased during erasure. Therefore, outer arguments have to be passed
+               no later than erasure.
+        """
         witness def _anonymous_[Dummy]: Context = ictx
-        """The context of all operations of this class"""
+        """ The context of all operations of this class"""
 
         def addParam(cls: ClassSymbol, tp: Type): Type =
+            """ If `cls` has an outer parameter add one to the method type `tp`."""
             if (needsOuterParam(cls)):
                 val MethodTpe(pnames, ptypes, restpe) as mt = (tp: @unchecked)
                 mt.derivedLambdaType(nme.OUTER :: pnames, outerClass(cls).typeRef :: ptypes, restpe)
             else: tp
-        """If `cls` has an outer parameter add one to the method type `tp`."""
 
         def args(fun: Tree): List[Tree] =
+            """ If function in an apply node is a constructor that needs to be passed an
+                outer argument, the singleton list with the argument, otherwise Nil.
+            """
             if (fun.symbol.isConstructor):
                 val cls = fun.symbol.owner.asClass
 
@@ -389,15 +400,23 @@ suggest these operations should be done in erasure.
                     case Select(receiver, _): outerArg(receiver).withSpan(fun.span) :: Nil
                 else: Nil
             else: Nil
-        """If function in an apply node is a constructor that needs to be passed an
-outer argument, the singleton list with the argument, otherwise Nil."""
 
         def argsForNew(cls: ClassSymbol, tpe: Type): List[Tree] =
             if (needsOuterParam(cls)): singleton(fixThis(outerPrefix(tpe))) :: Nil else: Nil
-        """If the constructors of the given `cls` need to be passed an outer
-argument, the singleton list with the argument, otherwise Nil."""
+        """ If the constructors of the given `cls` need to be passed an outer
+            argument, the singleton list with the argument, otherwise Nil.
+        """
 
         def path(start: Tree = This(ctx.owner.lexicallyEnclosingClass.asClass), toCls: Symbol = NoSymbol, count: Int = -1): Tree =
+            """ A path of outer accessors starting from node `start`. `start` defaults to the
+                context owner's this node. There are two alternative conditions that determine
+                where the path ends:
+
+                 - if the initial `count` parameter is non-negative: where the number of
+                   outer accessors reaches count.
+                 - if the initial `count` parameter is negative: where the class symbol of
+                   the type of the reached tree matches `toCls`.
+            """
             try:
                 @tailrec def loop(tree: Tree, count: Int): Tree =
                     val treeCls = tree.tpe.classSymbol
@@ -426,11 +445,3 @@ argument, the singleton list with the argument, otherwise Nil."""
                 loop(start, count)
             except ClassCastException as ex:
                 raise new ClassCastException(i"no path exists from {ctx.owner.enclosingClass} to {toCls}")
-        """A path of outer accessors starting from node `start`. `start` defaults to the
-context owner's this node. There are two alternative conditions that determine
-where the path ends:
-
- - if the initial `count` parameter is non-negative: where the number of
-   outer accessors reaches count.
- - if the initial `count` parameter is negative: where the class symbol of
-   the type of the reached tree matches `toCls`."""

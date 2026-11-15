@@ -5,14 +5,15 @@ from dotty.tools.dotc.transform.MegaPhase import *
 from Contexts import *
 
 class SeqLiterals extends MiniPhase:
-    """A transformer that eliminates SeqLiteral's, transforming `SeqLiteral(elems)` to an operation
-equivalent to
+    """ A transformer that eliminates SeqLiteral's, transforming `SeqLiteral(elems)` to an operation
+        equivalent to
 
-    JavaSeqLiteral(elems).toSeq
+            JavaSeqLiteral(elems).toSeq
 
-Instead of `toSeq`, which takes an implicit, the appropriate "wrapArray" method
-is called directly. The reason for this step is that JavaSeqLiterals, being arrays
-keep a precise type after erasure, whereas SeqLiterals only get the erased type `Seq`,"""
+        Instead of `toSeq`, which takes an implicit, the appropriate "wrapArray" method
+        is called directly. The reason for this step is that JavaSeqLiterals, being arrays
+        keep a precise type after erasure, whereas SeqLiterals only get the erased type `Seq`,
+    """
     from ast.tpd import *
     override def phaseName: String = SeqLiterals.name
     override def description: String = SeqLiterals.description

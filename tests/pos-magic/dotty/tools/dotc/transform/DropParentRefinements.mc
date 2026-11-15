@@ -10,9 +10,10 @@ object DropParentRefinements:
     val description: String = "drop parent refinements from a template"
 
 class DropParentRefinements extends MiniPhase, IdentityDenotTransformer:
-    """Drop parent refinements from a template, as they are generated without
-an implementation. These refinements are unusally required for tracked
-members with more specific types."""
+    """ Drop parent refinements from a template, as they are generated without
+       an implementation. These refinements are unusally required for tracked
+       members with more specific types.
+    """
     private val thisPhase: {self} = self
     from tpd import *
     override def phaseName: String = DropParentRefinements.name

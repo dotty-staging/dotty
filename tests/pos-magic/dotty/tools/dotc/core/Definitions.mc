@@ -32,16 +32,18 @@ import scala.compiletime.uninitialized
 
 object Definitions:
     val MaxTupleArity: Int = 22
-    """The maximum number of elements in a tuple or product.
-This should be removed once we go to hlists."""
+    """ The maximum number of elements in a tuple or product.
+        This should be removed once we go to hlists.
+    """
 
     val MaxImplementedFunctionArity: Int = MaxTupleArity
-    """The maximum arity N of a function type that's implemented
-as a trait `scala.FunctionN`. Functions of higher arity are possible,
-but are mapped in erasure to functions taking a single parameter of type
-Object[].
-The limit 22 is chosen for Scala2x interop. It could be something
-else without affecting the set of programs that can be compiled."""
+    """ The maximum arity N of a function type that's implemented
+        as a trait `scala.FunctionN`. Functions of higher arity are possible,
+        but are mapped in erasure to functions taking a single parameter of type
+        Object[].
+        The limit 22 is chosen for Scala2x interop. It could be something
+        else without affecting the set of programs that can be compiled.
+    """
 
     #[
      * RuntimeNothingClass and RuntimeNullClass exist at run-time only.
@@ -53,7 +55,7 @@ else without affecting the set of programs that can be compiled."""
     val RuntimeNullName: String = "scala.runtime.Null$"
 
 class Definitions:
-    """A class defining symbols and types of standard definitions"""
+    """ A class defining symbols and types of standard definitions"""
     from Definitions import *
     private var initCtx: Context := uninitialized
     private witness def currentContext[Dummy_so_its_a_def]: Context = initCtx
@@ -99,27 +101,28 @@ class Definitions:
         newPermanentClassSymbol(ScalaPackageClass, name, Artifact, completer).entered
 
     private def newFunctionNType(name: TypeName): Symbol =
-        """The trait FunctionN and ContextFunctionN for some N
-@param  name   The name of the trait to be created
+        """ The trait FunctionN and ContextFunctionN for some N
+            @param  name   The name of the trait to be created
 
-FunctionN traits follow this template:
+            FunctionN traits follow this template:
 
-    trait FunctionN[-T0,...-T{N-1}, +R] extends Object {
-      def apply($x0: T0, ..., $x{N_1}: T{N-1}): R
-    }
+                trait FunctionN[-T0,...-T{N-1}, +R] extends Object {
+                  def apply($x0: T0, ..., $x{N_1}: T{N-1}): R
+                }
 
-That is, they follow the template given for Function2..Function22 in the
-standard library, but without `tupled` and `curried` methods and without
-a `toString`.
+            That is, they follow the template given for Function2..Function22 in the
+            standard library, but without `tupled` and `curried` methods and without
+            a `toString`.
 
-ContextFunctionN traits follow this template:
+            ContextFunctionN traits follow this template:
 
-    trait ContextFunctionN[-T0,...,-T{N-1}, +R] extends Object {
-      def apply(using $x0: T0, ..., $x{N_1}: T{N-1}): R
-    }
-ImpureXYZFunctionN follow this template:
+                trait ContextFunctionN[-T0,...,-T{N-1}, +R] extends Object {
+                  def apply(using $x0: T0, ..., $x{N_1}: T{N-1}): R
+                }
+            ImpureXYZFunctionN follow this template:
 
-    type ImpureXYZFunctionN[-T0,...,-T{N-1}, +R] = XYZFunctionN[T0,...,T{N-1}, R]^{any}"""
+                type ImpureXYZFunctionN[-T0,...,-T{N-1}, +R] = XYZFunctionN[T0,...,T{N-1}, R]^{any}
+        """
         val impure = name.startsWith("Impure")
 
         val completer =
@@ -215,7 +218,7 @@ ImpureXYZFunctionN follow this template:
 
     @tu lazy val OpsPackageVal: TermSymbol =
         newCompletePackageSymbol(RootClass, nme.OPS_PACKAGE).entered
-    """A package in which we can place all methods and types that are interpreted specially by the compiler"""
+    """ A package in which we can place all methods and types that are interpreted specially by the compiler"""
 
     @tu lazy val OpsPackageClass: ClassSymbol = OpsPackageVal.moduleClass.asClass
     @tu lazy val ScalaPackageVal: TermSymbol = requiredPackage(nme.scala)
@@ -224,7 +227,7 @@ ImpureXYZFunctionN follow this template:
         val cls = ScalaPackageVal.moduleClass.asClass
         cls.info.decls.openForMutations.useSynthesizer: name =>
             if (name.isTypeName and name.isSyntheticFunction): newFunctionNType(name.asTypeName)
-            elif (name == tpnme.Null): synthesizeNullClass()
+            else if (name == tpnme.Null): synthesizeNullClass()
             else: NoSymbol
         cls
 
@@ -332,20 +335,21 @@ ImpureXYZFunctionN follow this template:
     @tu lazy val ErasedClass: ClassSymbol = requiredClass("scala.compiletime.Erased")
 
     @tu lazy val AnyClass: ClassSymbol =
+        """ Note: We cannot have same named methods defined in Object and Any (and AnyVal, for that matter)
+            because after erasure the Any and AnyVal references get remapped to the Object methods
+            which would result in a double binding assertion failure.
+           Instead we do the following:
+
+            - Have some methods exist only in Any, and remap them with the Erasure denotation
+              transformer to be owned by Object.
+            - Have other methods exist only in Object.
+           To achieve this, we synthesize all Any and Object methods; Object methods no longer get
+           loaded from a classfile.
+        """
         completeClass(
             enterCompleteClassSymbol(ScalaPackageClass, tpnme.Any, Abstract | TransparentType, Nil),
             ensureCtor = False,
         )
-    """Note: We cannot have same named methods defined in Object and Any (and AnyVal, for that matter)
- because after erasure the Any and AnyVal references get remapped to the Object methods
- which would result in a double binding assertion failure.
-Instead we do the following:
-
- - Have some methods exist only in Any, and remap them with the Erasure denotation
-   transformer to be owned by Object.
- - Have other methods exist only in Object.
-To achieve this, we synthesize all Any and Object methods; Object methods no longer get
-loaded from a classfile."""
 
     def AnyType: TypeRef = AnyClass.typeRef
 
@@ -416,6 +420,7 @@ loaded from a classfile."""
     # generated by pattern matcher and explicit nulls, eliminated by erasure
 
     @tu lazy val Any_getClass: TermSymbol =
+        """ def getClass[A >: this.type](): Class[? <: A]"""
         enterPolyMethod(
             AnyClass,
             nme.getClass_,
@@ -424,7 +429,6 @@ loaded from a classfile."""
             Final,
             bounds = TypeBounds.lower(AnyClass.thisType),
         )
-    """def getClass[A >: this.type](): Class[? <: A]"""
 
     def AnyMethods: List[TermSymbol] =
         List(
@@ -455,106 +459,107 @@ loaded from a classfile."""
 
     @tu lazy val FromJavaObjectSymbol: TypeSymbol =
         newPermanentSymbol(OpsPackageClass, tpnme.FromJavaObject, JavaDefined, TypeAlias(ObjectType)).entered
-    """A type alias of Object used to represent any reference to Object in a Java
-signature, the secret sauce is that subtype checking treats it specially:
+    """ A type alias of Object used to represent any reference to Object in a Java
+        signature, the secret sauce is that subtype checking treats it specially:
 
-  tp <:< FromJavaObject
+          tp <:< FromJavaObject
 
-is equivalent to:
+        is equivalent to:
 
-  tp <:< Any
+          tp <:< Any
 
-This is useful to avoid usability problems when interacting with Java
-code where Object is the top type. This is safe because this type will
-only appear in signatures of Java definitions in positions where `Object`
-might appear, let's enumerate all possible cases this gives us:
+        This is useful to avoid usability problems when interacting with Java
+        code where Object is the top type. This is safe because this type will
+        only appear in signatures of Java definitions in positions where `Object`
+        might appear, let's enumerate all possible cases this gives us:
 
-1. At the top level:
+        1. At the top level:
 
-     ```
-     // A.java
-     void meth1(Object arg) {}
-     <T> void meth2(T arg) {} // T implicitly extends Object
+             ```
+             // A.java
+             void meth1(Object arg) {}
+             <T> void meth2(T arg) {} // T implicitly extends Object
 
-     // B.scala
-     meth1(1) // OK
-     meth2(1) // OK
-     ```
+             // B.scala
+             meth1(1) // OK
+             meth2(1) // OK
+             ```
 
-   This is safe even though Int is not a subtype of Object, because Erasure
-   will detect the mismatch and box the value type.
+           This is safe even though Int is not a subtype of Object, because Erasure
+           will detect the mismatch and box the value type.
 
-2. In a class type parameter:
+        2. In a class type parameter:
 
-     ```
-     // A.java
-     void meth3(scala.List<Object> arg) {}
-     <T> void meth4(scala.List<T> arg) {}
+             ```
+             // A.java
+             void meth3(scala.List<Object> arg) {}
+             <T> void meth4(scala.List<T> arg) {}
 
-     // B.scala
-     meth3(List[Int](1)) // OK
-     meth4(List[Int](1)) // OK
-     ```
+             // B.scala
+             meth3(List[Int](1)) // OK
+             meth4(List[Int](1)) // OK
+             ```
 
-   At erasure, type parameters are removed and value types are boxed.
+           At erasure, type parameters are removed and value types are boxed.
 
-3. As the type parameter of an array:
+        3. As the type parameter of an array:
 
-     ```
-     // A.java
-     void meth5(Object[] arg) {}
-     <T> void meth6(T[] arg) {}
+             ```
+             // A.java
+             void meth5(Object[] arg) {}
+             <T> void meth6(T[] arg) {}
 
-     // B.scala
-     meth5(Array[Int](1)) // error: Array[Int] is not a subtype of Array[Object]
-     meth6(Array[Int](1)) // error: Array[Int] is not a subtype of Array[T & Object]
-     ```
-
-
-   This is a bit more subtle: at erasure, Arrays keep their type parameter,
-   and primitive Arrays are not subtypes of reference Arrays on the JVM,
-   so we can't pass an Array of Int where a reference Array is expected.
-   Array is invariant in Scala, so `meth5` is safe even if we use `FromJavaObject`,
-   but generic Arrays are treated specially: we always add `& Object` (and here
-   we mean the normal java.lang.Object type) to these types when they come from
-   Java signatures (see `translateJavaArrayElementType`), this ensure that `meth6`
-   is safe to use.
-
-4. As the repeated argument of a varargs method:
-
-     ```
-     // A.java
-     void meth7(Object... args) {}
-     <T> void meth8(T... args) {}
-
-     // B.scala
-     meth7(1) // OK (creates a reference array)
-     meth8(1) // OK (creates a primitive array and copies it into a reference array at Erasure)
-     val ai = Array[Int](1)
-     meth7(ai: _*) // OK (will copy the array at Erasure)
-     meth8(ai*) // OK (will copy the array at Erasure)
-     ```
-
-   Java repeated arguments are erased to arrays, so it would be safe to treat
-   them in the same way: add an `& Object` to the parameter type to disallow
-   passing primitives, but that would be very inconvenient as it is common to
-   want to pass a primitive to an Object repeated argument (e.g.
-   `String.format("foo: %d", 1)`). So instead we type them _without_ adding the
-   `& Object` and let `ElimRepeated` and `Erasure` take care of doing any necessary adaptation
-   (note that adapting a primitive array to a reference array requires
-   copying the whole array, so this transformation only preserves semantics
-   if the callee does not try to mutate the varargs array which is a reasonable
-   assumption to make).
+             // B.scala
+             meth5(Array[Int](1)) // error: Array[Int] is not a subtype of Array[Object]
+             meth6(Array[Int](1)) // error: Array[Int] is not a subtype of Array[T & Object]
+             ```
 
 
-This mechanism is similar to `ObjectTpeJavaRef` in Scala 2, except that we
-create a new symbol with its own name, this is needed because this type
-can show up in inferred types and therefore needs to be preserved when
-pickling so that unpickled trees pass `-Ycheck`.
+           This is a bit more subtle: at erasure, Arrays keep their type parameter,
+           and primitive Arrays are not subtypes of reference Arrays on the JVM,
+           so we can't pass an Array of Int where a reference Array is expected.
+           Array is invariant in Scala, so `meth5` is safe even if we use `FromJavaObject`,
+           but generic Arrays are treated specially: we always add `& Object` (and here
+           we mean the normal java.lang.Object type) to these types when they come from
+           Java signatures (see `translateJavaArrayElementType`), this ensure that `meth6`
+           is safe to use.
 
-Note that by default we pretty-print `FromJavaObject` as `Object` or simply omit it
-if it's the sole upper-bound of a type parameter, use `-Yprint-debug` to explicitly
-display it."""
+        4. As the repeated argument of a varargs method:
+
+             ```
+             // A.java
+             void meth7(Object... args) {}
+             <T> void meth8(T... args) {}
+
+             // B.scala
+             meth7(1) // OK (creates a reference array)
+             meth8(1) // OK (creates a primitive array and copies it into a reference array at Erasure)
+             val ai = Array[Int](1)
+             meth7(ai: _*) // OK (will copy the array at Erasure)
+             meth8(ai*) // OK (will copy the array at Erasure)
+             ```
+
+           Java repeated arguments are erased to arrays, so it would be safe to treat
+           them in the same way: add an `& Object` to the parameter type to disallow
+           passing primitives, but that would be very inconvenient as it is common to
+           want to pass a primitive to an Object repeated argument (e.g.
+           `String.format("foo: %d", 1)`). So instead we type them _without_ adding the
+           `& Object` and let `ElimRepeated` and `Erasure` take care of doing any necessary adaptation
+           (note that adapting a primitive array to a reference array requires
+           copying the whole array, so this transformation only preserves semantics
+           if the callee does not try to mutate the varargs array which is a reasonable
+           assumption to make).
+
+
+        This mechanism is similar to `ObjectTpeJavaRef` in Scala 2, except that we
+        create a new symbol with its own name, this is needed because this type
+        can show up in inferred types and therefore needs to be preserved when
+        pickling so that unpickled trees pass `-Ycheck`.
+
+        Note that by default we pretty-print `FromJavaObject` as `Object` or simply omit it
+        if it's the sole upper-bound of a type parameter, use `-Yprint-debug` to explicitly
+        display it.
+    """
 
     def FromJavaObjectType: TypeRef = FromJavaObjectSymbol.typeRef
 
@@ -625,6 +630,7 @@ display it."""
         )
 
     @tu lazy val pureMethods: List[TermSymbol] =
+        """ Methods in Object and Any that do not have a side effect"""
         List(
             Any_==,
             Any_!=,
@@ -638,7 +644,6 @@ display it."""
             Object_eq,
             Object_ne,
         )
-    """Methods in Object and Any that do not have a side effect"""
 
     @tu lazy val AnyKindClass: ClassSymbol =
         val cls =
@@ -661,7 +666,7 @@ display it."""
 
     @tu lazy val throwMethod: TermSymbol =
         enterMethod(OpsPackageClass, nme.THROWkw, MethodType(List(ThrowableType), NothingType))
-    """Method representing a throw"""
+    """ Method representing a throw"""
 
     @tu lazy val spreadMethod =
         enterMethod(
@@ -740,7 +745,7 @@ display it."""
 
     # The set of all wrap{X, Ref}Array methods, where X is a value type
     val WrapArrayMethods: PerRun[collection.Set[Symbol]] =
-        new PerRun(locally:
+        new PerRun(local:
             val methodNames = ScalaValueTypes.map(ast.tpd.wrapArrayMethodName) `union` Set(nme.wrapRefArray)
             methodNames.map(getWrapVarargsArrayModule.requiredMethod(_))
         )
@@ -1635,10 +1640,13 @@ display it."""
         #  - .owner: the ModuleClassSymbol of the enumeration (object E)
         #  - .linkedClass: the ClassSymbol of the enumeration (class E)
         sym.owner.linkedClass.typeRef
-    """The enumeration type, goven a value of the enumeration"""
+    """ The enumeration type, goven a value of the enumeration"""
 
     object FunctionTypeOfMethod:
         def unapply(ft: Type)(using Context): Option[MethodOrPoly] =
+            """ Matches a `FunctionN[...]`/`ContextFunctionN[...]` or refined `PolyFunction`/`FunctionN[...]`/`ContextFunctionN[...]`.
+                Extracts the method type type and apply info.
+            """
             match ft:
             case RefinedType(parent, nme.apply, mt: MethodOrPoly) if parent.derivesFrom(PolyFunctionClass) or (mt.isInstanceOf[MethodType] and isFunctionNType(parent)):
                 Some(mt)
@@ -1647,8 +1655,6 @@ display it."""
                 val methodType = if isContextual: ContextualMethodType else: MethodType
                 Some(methodType(targs.init, targs.last))
             case _: `None`
-        """Matches a `FunctionN[...]`/`ContextFunctionN[...]` or refined `PolyFunction`/`FunctionN[...]`/`ContextFunctionN[...]`.
-Extracts the method type type and apply info."""
 
     object FunctionOf:
         def apply(args: List[Type], resultType: Type, isContextual: Boolean = False)(using Context): Type =
@@ -1668,37 +1674,40 @@ Extracts the method type type and apply info."""
     object FunctionNOf:
         def apply(args: List[Type], resultType: Type, isContextual: Boolean = False)(using Context): Type =
             FunctionType(args.length, isContextual).appliedTo(args ::: resultType :: Nil)
-        """Create a `FunctionN` or `ContextFunctionN` type applied to the arguments and result type"""
+        """ Create a `FunctionN` or `ContextFunctionN` type applied to the arguments and result type"""
 
         def unapply(tpe: AppliedType)(using Context): Option[(List[Type], Type, Boolean)] =
+            """ Matches a (possibly aliased) `FunctionN[...]` or `ContextFunctionN[...]`.
+                Extracts the list of function argument types, the result type and whether function is contextual.
+            """
             if not isFunctionNType(tpe): `None`
             else: Some(tpe.args.init, tpe.args.last, tpe.typeSymbol.name.isContextFunction)
-        """Matches a (possibly aliased) `FunctionN[...]` or `ContextFunctionN[...]`.
-Extracts the list of function argument types, the result type and whether function is contextual."""
 
     object RefinedFunctionOf:
         def unapply(tpe: RefinedType)(using Context): Option[MethodOrPoly] =
+            """ Matches a refined `PolyFunction`/`FunctionN[...]`/`ContextFunctionN[...]`.
+                Extracts the method type type and apply info.
+                Will NOT math an existential type encoded as a dependent function.
+            """
             match tpe.refinedInfo:
             case (mt: MethodOrPoly) if tpe.refinedName == nme.apply and isFunctionType(tpe.parent): Some(mt)
             case _: `None`
-        """Matches a refined `PolyFunction`/`FunctionN[...]`/`ContextFunctionN[...]`.
-Extracts the method type type and apply info.
-Will NOT math an existential type encoded as a dependent function."""
     end RefinedFunctionOf
 
     object PolyFunctionOf:
         def apply(mt: MethodOrPoly)(using Context): Type =
             RefinedType(PolyFunctionClass.typeRef, nme.apply, mt)
-        """Creates a refined `PolyFunction` with an `apply` method with the given info."""
+        """ Creates a refined `PolyFunction` with an `apply` method with the given info."""
 
         def unapply(tpe: RefinedType)(using Context): Option[MethodOrPoly] =
+            """ Matches a refined `PolyFunction` type and extracts the apply info.
+
+                Pattern: `PolyFunction { def apply: $mt }`
+            """
             match tpe.refinedInfo:
             case (mt: MethodOrPoly) if tpe.refinedName == nme.apply and tpe.parent.derivesFrom(defn.PolyFunctionClass):
                 Some(mt)
             case _: `None`
-        """Matches a refined `PolyFunction` type and extracts the apply info.
-
-Pattern: `PolyFunction { def apply: $mt }`"""
 
     object PartialFunctionOf:
         def apply(arg: Type, result: Type)(using Context): Type =
@@ -1734,15 +1743,16 @@ Pattern: `PolyFunction { def apply: $mt }`"""
             case _: False
 
     object MultiArrayOf:
-        """An extractor for multi-dimensional arrays.
-Note that this will also extract the high bound if an
-element type is a wildcard upper-bounded by an array. E.g.
+        """ An extractor for multi-dimensional arrays.
+            Note that this will also extract the high bound if an
+            element type is a wildcard upper-bounded by an array. E.g.
 
-   Array[? <: Array[? <: Number]]
+               Array[? <: Array[? <: Number]]
 
-would match
+            would match
 
-   MultiArrayOf(<? <: Number>, 2)"""
+               MultiArrayOf(<? <: Number>, 2)
+        """
         def apply(elem: Type, ndims: Int)(using Context): Type =
             if (ndims == 0): elem else: ArrayOf(apply(elem, ndims - 1))
 
@@ -1759,9 +1769,10 @@ would match
             case _: `None`
 
     object ByNameFunction:
-        """Extractor for context function types representing by-name parameters, of the form
-`() ?=> T`.
-Under purefunctions, this becomes `() ?-> T` or `{r1, ..., rN} () ?-> T`."""
+        """ Extractor for context function types representing by-name parameters, of the form
+            `() ?=> T`.
+            Under purefunctions, this becomes `() ?-> T` or `{r1, ..., rN} () ?-> T`.
+        """
         def apply(tp: Type)(using Context): Type =
             match tp:
             case AnnotatedType(tp1, ann: RetainingAnnotation) as tp if ann.symbol == RetainsByNameAnnot:
@@ -1882,15 +1893,17 @@ Under purefunctions, this becomes `() ?-> T` or `{r1, ..., rN} () ?-> T`."""
     @tu lazy val untestableClasses: Set[Symbol] = Set(NothingClass, NullClass, SingletonClass)
 
     @tu lazy val unpicklableAnnotations: Set[Symbol] = Set(BodyAnnot)
-    """Annotations which do not need to be pickled since they are reconstituted automatically
-when unpickling."""
+    """ Annotations which do not need to be pickled since they are reconstituted automatically
+        when unpickling.
+    """
 
     @tu lazy val pureBaseClasses = Set(ThrowableClass, PureClass)
-    """Base classes that are assumed to be pure for the purposes of capture checking.
-Every class inheriting from a pure baseclass is pure."""
+    """ Base classes that are assumed to be pure for the purposes of capture checking.
+        Every class inheriting from a pure baseclass is pure.
+    """
 
     @tu lazy val pureSimpleClasses = Set(StringClass, NothingClass, NullClass) ++ ScalaValueClasses()
-    """Non-inheritable lasses that are assumed to be pure for the purposes of capture checking,"""
+    """ Non-inheritable lasses that are assumed to be pure for the purposes of capture checking,"""
 
     @tu lazy val assumedSafePackages: Set[Symbol] =
         SafeRefs.assumedSafePackages.map(requiredPackage).filter(not _.info.isInstanceOf[StubInfo]).map(_.moduleClass).toSet + OpsPackageClass
@@ -1920,7 +1933,7 @@ Every class inheriting from a pure baseclass is pure."""
         )
 
     val LazyHolder: PerRun[Map[Symbol, Symbol]] =
-        new PerRun(locally:
+        new PerRun(local:
             def holderImpl(holderType: String) = requiredClass("scala.runtime." + holderType)
             Map[Symbol, Symbol]((IntClass, holderImpl("LazyInt")), (LongClass, holderImpl("LazyLong")), (BooleanClass, holderImpl("LazyBoolean")), (FloatClass, holderImpl("LazyFloat")), (DoubleClass, holderImpl("LazyDouble")), (ByteClass, holderImpl("LazyByte")), (CharClass, holderImpl("LazyChar")), (ShortClass, holderImpl("LazyShort"))).withDefaultValue:
                 holderImpl("LazyRef")
@@ -1936,9 +1949,10 @@ Every class inheriting from a pure baseclass is pure."""
         base.owner.requiredClass(base.name.specializedName(args))
 
     private class FunType(prefix: String):
-        """Cached function types of arbitary arities.
-Function types are created on demand with newFunctionNTrait, which is
-called from a synthesizer installed in ScalaPackageClass."""
+        """ Cached function types of arbitary arities.
+            Function types are created on demand with newFunctionNTrait, which is
+            called from a synthesizer installed in ScalaPackageClass.
+        """
         private var classRefs: Array[TypeRef | Null] := new Array(22)
 
         def apply(n: Int): TypeRef =
@@ -1982,13 +1996,13 @@ called from a synthesizer installed in ScalaPackageClass."""
     def PolyFunctionType = PolyFunctionClass.typeRef
 
     def scalaClassName(cls: Symbol)(using Context): TypeName =
+        """ If `cls` is a class in the scala package, its name, otherwise EmptyTypeName"""
         match cls.denot:
         case (clsd: ClassDenotation) if clsd.owner `eq` ScalaPackageClass: clsd.name.asInstanceOf[TypeName]
         case _: EmptyTypeName
-    """If `cls` is a class in the scala package, its name, otherwise EmptyTypeName"""
 
     def scalaClassName(ref: Type)(using Context): TypeName = scalaClassName(ref.classSymbol)
-    """If type `ref` refers to a class in the scala package, its name, otherwise EmptyTypeName"""
+    """ If type `ref` refers to a class in the scala package, its name, otherwise EmptyTypeName"""
 
     private def isVarArityClass(cls: Symbol, prefix: String) =
         cls.isClass and cls.owner.eq(ScalaPackageClass)
@@ -2004,35 +2018,40 @@ called from a synthesizer installed in ScalaPackageClass."""
     def isBottomClassAfterErasure(cls: Symbol): Boolean = cls == NothingClass or cls == NullClass
 
     def isFunctionClass(cls: Symbol): Boolean = scalaClassName(cls).isFunction
-    """Is any function class where
-- FunctionXXL
-- FunctionN for N >= 0
-- ContextFunctionN for N >= 0"""
+    """ Is any function class where
+         - FunctionXXL
+         - FunctionN for N >= 0
+         - ContextFunctionN for N >= 0
+    """
 
     def isFunctionSymbol(sym: Symbol): Boolean =
         sym.isType and (sym.owner `eq` ScalaPackageClass) and sym.name.isFunction
-    """Is a function class, or an impure function type alias"""
+    """ Is a function class, or an impure function type alias"""
 
     def isPlainFunctionClass(cls: Symbol) = isVarArityClass(cls, str.Function)
-    """Is a function class where
-- FunctionN for N >= 0 and N != XXL"""
+    """ Is a function class where
+          - FunctionN for N >= 0 and N != XXL
+    """
 
     def isContextFunctionClass(cls: Symbol): Boolean = scalaClassName(cls).isContextFunction
-    """Is an context function class.
-- ContextFunctionN for N >= 0"""
+    """ Is an context function class.
+         - ContextFunctionN for N >= 0
+    """
 
     def isXXLFunctionClass(cls: Symbol): Boolean =
-        """Is either FunctionXXL or  a class that will be erased to FunctionXXL
-- FunctionXXL
-- FunctionN for N >= 22
-- ContextFunctionN for N >= 22"""
+        """ Is either FunctionXXL or  a class that will be erased to FunctionXXL
+             - FunctionXXL
+             - FunctionN for N >= 22
+             - ContextFunctionN for N >= 22
+        """
         val name = scalaClassName(cls)
         (name `eq` tpnme.FunctionXXL) or name.functionArity > MaxImplementedFunctionArity
 
     def isSyntheticFunctionClass(cls: Symbol): Boolean = scalaClassName(cls).isSyntheticFunction
-    """Is a synthetic function class
-- FunctionN for N > 22
-- ContextFunctionN for N >= 0"""
+    """ Is a synthetic function class
+          - FunctionN for N > 22
+          - ContextFunctionN for N >= 0
+    """
 
     def isAbstractFunctionClass(cls: Symbol): Boolean = isVarArityClass(cls, str.AbstractFunction)
     def isTupleClass(cls: Symbol): Boolean = isVarArityClass(cls, str.Tuple)
@@ -2042,15 +2061,16 @@ called from a synthesizer installed in ScalaPackageClass."""
         cls.isClass and (cls.owner `eq` ScalaRuntimePackageClass) and cls.name == tpnme.BoxedUnit
 
     def functionTypeErasure(cls: Symbol): Type =
-        """Returns the erased type of the function class `cls`
-- FunctionN for N > 22 becomes FunctionXXL
-- FunctionN for 22 > N >= 0 remains as FunctionN
-- ContextFunctionN for N > 22 becomes FunctionXXL
-- ContextFunctionN for N <= 22 becomes FunctionN
-- anything else becomes a NoType"""
+        """ Returns the erased type of the function class `cls`
+              - FunctionN for N > 22 becomes FunctionXXL
+              - FunctionN for 22 > N >= 0 remains as FunctionN
+              - ContextFunctionN for N > 22 becomes FunctionXXL
+              - ContextFunctionN for N <= 22 becomes FunctionN
+              - anything else becomes a NoType
+        """
         val arity = scalaClassName(cls).functionArity
         if arity > 22: FunctionXXLClass.typeRef
-        elif arity >= 0: FunctionType(arity)
+        else if arity >= 0: FunctionType(arity)
         else: NoType
 
     private val JavaImportFns: List[RootRef] = List(RootRef(() => JavaLangPackageVal.termRef))
@@ -2074,8 +2094,8 @@ called from a synthesizer installed in ScalaPackageClass."""
 
     @tu private lazy val ScalaRootImportFns: List[RootRef] =
         if not ctx.settings.Yimports.isDefault: YimportsImportFns
-        elif ctx.settings.YnoImports.value: Nil
-        elif ctx.settings.YnoPredef.value: ScalaImportFns :+ SpecializeImportFns
+        else if ctx.settings.YnoImports.value: Nil
+        else if ctx.settings.YnoPredef.value: ScalaImportFns :+ SpecializeImportFns
         else: ScalaImportFns :+ SpecializeImportFns :+ PredefImportFns
 
     @tu private lazy val JavaRootImportTypes: List[TermRef] = JavaRootImportFns.map(_.refFn())
@@ -2088,7 +2108,7 @@ called from a synthesizer installed in ScalaPackageClass."""
         unqualifiedTypes(ScalaRootImportTypes)
 
     private def isJavaContext(using Context): Boolean = ctx.compilationUnit.isJava
-    """Are we compiling a java source file?"""
+    """ Are we compiling a java source file?"""
 
     private def unqualifiedTypes(refs: List[TermRef]) =
         val types = refs.toSet[NamedType]
@@ -2096,22 +2116,22 @@ called from a synthesizer installed in ScalaPackageClass."""
 
     def rootImportFns(using Context): List[RootRef] =
         if isJavaContext: JavaRootImportFns else: ScalaRootImportFns
-    """Lazy references to the root imports"""
+    """ Lazy references to the root imports"""
 
     def rootImportTypes(using Context): List[TermRef] =
         if isJavaContext: JavaRootImportTypes else: ScalaRootImportTypes
-    """Root types imported by default"""
+    """ Root types imported by default"""
 
     def unqualifiedOwnerTypes(using Context): Set[NamedType] =
         if isJavaContext: JavaUnqualifiedOwnerTypes else: ScalaUnqualifiedOwnerTypes
-    """Modules whose members are in the default namespace and their module classes"""
+    """ Modules whose members are in the default namespace and their module classes"""
 
     @tu lazy val ShadowableImportNames: Set[TermName] = Set("Predef".toTermName)
-    """Names of the root import symbols that can be hidden by other imports"""
+    """ Names of the root import symbols that can be hidden by other imports"""
 
     @tu lazy val NotRuntimeClasses: Set[Symbol] =
         Set(AnyClass, MatchableClass, AnyValClass, NullClass, NothingClass)
-    """Class symbols for which no class exist at runtime"""
+    """ Class symbols for which no class exist at runtime"""
 
     @tu lazy val SpecialClassTagClasses: Set[Symbol] = Set(UnitClass, AnyClass, AnyValClass)
 
@@ -2119,15 +2139,16 @@ called from a synthesizer installed in ScalaPackageClass."""
         Set(AnyClass, AnyValClass, ObjectClass, NullClass, NothingClass)
 
     @tu lazy val NoInitClasses: Set[Symbol] = NotRuntimeClasses + FunctionXXLClass
-    """Classes that are known not to have an initializer irrespective of
-whether NoInits is set. Note: FunctionXXLClass is in this set
-because if it is compiled by Scala2, it does not get a NoInit flag.
-But since it is introduced only at erasure, there's no chance
-for augmentScala2Traits to do anything on a class that inherits it. So
-it also misses an implementation class, which means that the usual scheme
-of calling a superclass init in the implementation class of a Scala2
-trait gets screwed up. Therefore, it is mandatory that FunctionXXL
-is treated as a NoInit trait."""
+    """ Classes that are known not to have an initializer irrespective of
+        whether NoInits is set. Note: FunctionXXLClass is in this set
+        because if it is compiled by Scala2, it does not get a NoInit flag.
+        But since it is introduced only at erasure, there's no chance
+        for augmentScala2Traits to do anything on a class that inherits it. So
+        it also misses an implementation class, which means that the usual scheme
+        of calling a superclass init in the implementation class of a Scala2
+        trait gets screwed up. Therefore, it is mandatory that FunctionXXL
+        is treated as a NoInit trait.
+    """
 
     def isPolymorphicAfterErasure(sym: Symbol): Boolean =
         (sym `eq` Any_isInstanceOf) or (sym `eq` Any_asInstanceOf) or (sym `eq` Object_synchronized)
@@ -2137,18 +2158,20 @@ is treated as a NoInit trait."""
         or (sym `eq` Any_typeCast)
 
     def isDirectTupleNType(tp: Type)(using Context): Boolean =
-        """Is `tp` a `TupleN` type?
+        """ Is `tp` a `TupleN` type?
 
-@return true if the type of `tp` is `TupleN[T1, T2, ..., Tn]`"""
+           @return true if the type of `tp` is `TupleN[T1, T2, ..., Tn]`
+        """
         val arity = tp.argInfos.length
         arity <= MaxTupleArity and:
             val tupletp = TupleType(arity)
             tupletp != None and tp.isRef(tupletp.symbol)
 
     def isTupleNType(tp: Type)(using Context): Boolean =
-        """Is `tp` (an alias of) a `TupleN` type?
+        """ Is `tp` (an alias of) a `TupleN` type?
 
-@return true if the dealiased type of `tp` is `TupleN[T1, T2, ..., Tn]`"""
+           @return true if the dealiased type of `tp` is `TupleN[T1, T2, ..., Tn]`
+        """
         val tp1 = tp.dealias
         isDirectTupleNType(tp1)
 
@@ -2162,28 +2185,31 @@ is treated as a NoInit trait."""
     def isProductSubType(tp: Type)(using Context): Boolean = tp.derivesFrom(ProductClass)
 
     def isNonRefinedFunction(tp: Type)(using Context): Boolean =
-        """Is `tp` (an alias) of either a scala.FunctionN or a scala.ContextFunctionN
-instance?"""
+        """ Is `tp` (an alias) of either a scala.FunctionN or a scala.ContextFunctionN
+            instance?
+        """
         val arity = functionArity(tp)
         val sym = tp.dealias.typeSymbol
         arity >= 0 and isFunctionClass(sym)
         and tp.isRef(FunctionType(arity, sym.name.isContextFunction).typeSymbol, skipRefined = False)
 
     def isRefinedFunction(tp: Type)(using Context): Boolean = tp.dropFunctionRefinement `ne` tp
-    """Is a dependent function type represented as a RefinedType?"""
+    """ Is a dependent function type represented as a RefinedType?"""
 
     def isFunctionNType(tp: Type)(using Context): Boolean =
         isNonRefinedFunction(tp.dropFunctionRefinement)
-    """Returns whether `tp` is an instance or a refined instance of:
-- scala.FunctionN
-- scala.ContextFunctionN"""
+    """ Returns whether `tp` is an instance or a refined instance of:
+        - scala.FunctionN
+        - scala.ContextFunctionN
+    """
 
     def isFunctionType(tp: Type)(using Context): Boolean =
         isFunctionNType(tp) or tp.derivesFrom(defn.PolyFunctionClass)
-    """Returns whether `tp` is an instance or a refined instance of:
-- scala.FunctionN
-- scala.ContextFunctionN
-- PolyFunction"""
+    """ Returns whether `tp` is an instance or a refined instance of:
+        - scala.FunctionN
+        - scala.ContextFunctionN
+        - PolyFunction
+    """
     # TODO check for refinement?
 
     private def withSpecMethods(cls: ClassSymbol, bases: List[Name], paramTypes: Set[TypeRef]) =
@@ -2257,6 +2283,7 @@ instance?"""
         and isSpecializableFunctionSAM(paramTypes, retType)
 
     def isSpecializableFunctionSAM(paramTypes: List[Type], retType: Type)(using Context): Boolean =
+        """ If the Single Abstract Method of a Function class has this type, is it specializable?"""
         paramTypes.length <= 2 and:
             match paramTypes:
             case Nil: Function0SpecializedReturnClasses().contains(retType.typeSymbol)
@@ -2268,7 +2295,6 @@ instance?"""
                 and Function2SpecializedReturnClasses().contains(retType.typeSymbol)
             case _: False
         and not Feature.shouldBehaveAsScala2
-    """If the Single Abstract Method of a Function class has this type, is it specializable?"""
     # We do not add the specilized FunctionN methods/classes when compiling the stdlib
 
     @tu lazy val Function0SpecializedApplyNames: List[TermName] =
@@ -2290,25 +2316,27 @@ instance?"""
     def functionArity(tp: Type)(using Context): Int = tp.functionArgInfos.length - 1
 
     def asContextFunctionType(tp: Type)(using Context): Type =
+        """ Return underlying context function type (i.e. instance of an ContextFunctionN class)
+            or NoType if none exists. The following types are considered as underlying types:
+             - the alias of an alias type
+             - the instance or origin of a TypeVar (i.e. the result of a stripTypeVar)
+             - the upper bound of a TypeParamRef in the current constraint
+        """
         match tp.stripTypeVar.dealias:
         case (tp1: TypeParamRef) if ctx.typerState.constraint.contains(tp1):
             asContextFunctionType(TypeComparer.bounds(tp1).hiBound)
         case PolyFunctionOf(mt: MethodType) as tp1 if mt.isContextualMethod: tp1
         case FlexibleType(hi): asContextFunctionType(hi)
         case tp1: if tp1.typeSymbol.name.isContextFunction and isFunctionNType(tp1): tp1 else: NoType
-    """Return underlying context function type (i.e. instance of an ContextFunctionN class)
-or NoType if none exists. The following types are considered as underlying types:
- - the alias of an alias type
- - the instance or origin of a TypeVar (i.e. the result of a stripTypeVar)
- - the upper bound of a TypeParamRef in the current constraint"""
 
     def isContextFunctionType(tp: Type)(using Context): Boolean = asContextFunctionType(tp).exists
-    """Is `tp` an context function type?"""
+    """ Is `tp` an context function type?"""
 
     object ContextFunctionType:
-        """An extractor for context function types `As ?=> B`, possibly with
-dependent refinements. Optionally returns a triple consisting of the argument
-types `As`, the result type `B` and a whether the type is an erased context function."""
+        """ An extractor for context function types `As ?=> B`, possibly with
+            dependent refinements. Optionally returns a triple consisting of the argument
+            types `As`, the result type `B` and a whether the type is an erased context function.
+        """
         def unapply(tp: Type)(using Context): Option[(List[Type], Type)] =
             match asContextFunctionType(tp):
             case PolyFunctionOf(mt: MethodType): Some((mt.paramInfos, mt.resType))
@@ -2318,21 +2346,21 @@ types `As`, the result type `B` and a whether the type is an erased context func
             case _: `None`
 
     def isAssuredNoInits(sym: Symbol): Boolean =
+        """ A allowlist of Scala-2 classes that are known to be pure"""
         (sym `eq` SomeClass) or isTupleClass(sym)
         or sym.`is`(Module) and isAssuredNoInits(sym.companionClass)
-    """A allowlist of Scala-2 classes that are known to be pure"""
 
     def adjustForTuple(cls: ClassSymbol, tparams: List[TypeSymbol], parents: List[Type]): List[Type] =
+        """ If `cls` is Tuple1..Tuple22, add the corresponding *: type as last parent to `parents`"""
         if not isTupleClass(cls): parents
-        elif tparams.isEmpty: parents :+ TupleTypeRef
+        else if tparams.isEmpty: parents :+ TupleTypeRef
         else:
             assert(parents.head.typeSymbol == ObjectClass)
             TypeOps.nestedPairs(tparams.map(_.typeRef)) :: parents.tail
-    """If `cls` is Tuple1..Tuple22, add the corresponding *: type as last parent to `parents`"""
 
     def adjustForBoxedUnit(cls: ClassSymbol, parents: List[Type]): List[Type] =
         if (isBoxedUnitClass(cls)): parents.filter(_.typeSymbol != JavaSerializableClass) else: parents
-    """If it is BoxedUnit, remove `java.io.Serializable` from `parents`."""
+    """ If it is BoxedUnit, remove `java.io.Serializable` from `parents`."""
 
     @tu lazy val assumedTransparentNames: Map[Name, Set[Symbol]] =
         # we should do a more through sweep through it then.
@@ -2348,6 +2376,9 @@ types `As`, the result type `B` and a whether the type is an erased context func
 
     #[ Caps_Classifier, Caps_SharedCapability, Caps_Control, -- already stable ]#
     @tu lazy val ccExperimental: Set[Symbol] =
+        """ Experimental definitions that can nevertheless be accessed from a stable
+            compiler if capture checking is enabled.
+        """
         Set(
             CapsModule,
             CapsModule.moduleClass,
@@ -2377,15 +2408,14 @@ types `As`, the result type `B` and a whether the type is an erased context func
             RetainsCapAnnot,
             RetainsByNameAnnot,
         )
-    """Experimental definitions that can nevertheless be accessed from a stable
-compiler if capture checking is enabled."""
 
     @tu lazy val languageExperimentalFeatures: List[TermSymbol] =
+        """ Experimental language features defined in `scala.runtime.stdLibPatches.language.experimental`.
+
+            This list does not include `scala.language.experimental.macros`.
+        """
         LanguageExperimentalModule.moduleClass.info.decls.toList.filter(_.isAllOf(Lazy | Module)).map:
             _.asTerm
-    """Experimental language features defined in `scala.runtime.stdLibPatches.language.experimental`.
-
-This list does not include `scala.language.experimental.macros`."""
 
     # ----- primitive value class machinery ------------------------------------------
 
@@ -2420,7 +2450,15 @@ This list does not include `scala.language.experimental.macros`."""
         new PerRun(ScalaValueTypesNoUnit.map(_.symbol))
 
     val ScalaNumericBoxedClasses: PerRun[collection.Set[Symbol]] =
-        new PerRun(Set(BoxedByteClass, BoxedShortClass, BoxedCharClass, BoxedIntClass, BoxedLongClass, BoxedFloatClass, BoxedDoubleClass))
+        new PerRun(Set(
+            BoxedByteClass,
+            BoxedShortClass,
+            BoxedCharClass,
+            BoxedIntClass,
+            BoxedLongClass,
+            BoxedFloatClass,
+            BoxedDoubleClass,
+        ))
 
     val ScalaBoxedClasses: PerRun[collection.Set[Symbol]] =
         new PerRun(ScalaNumericBoxedClasses() `union` Set(BoxedUnitClass, BoxedBooleanClass))
@@ -2445,34 +2483,34 @@ This list does not include `scala.language.experimental.macros`."""
 
     def boxedClass(cls: Symbol): ClassSymbol =
         if cls `eq` ByteClass: BoxedByteClass
-        elif cls `eq` ShortClass: BoxedShortClass
-        elif cls `eq` CharClass: BoxedCharClass
-        elif cls `eq` IntClass: BoxedIntClass
-        elif cls `eq` LongClass: BoxedLongClass
-        elif cls `eq` FloatClass: BoxedFloatClass
-        elif cls `eq` DoubleClass: BoxedDoubleClass
-        elif cls `eq` UnitClass: BoxedUnitClass
-        elif cls `eq` BooleanClass: BoxedBooleanClass
+        else if cls `eq` ShortClass: BoxedShortClass
+        else if cls `eq` CharClass: BoxedCharClass
+        else if cls `eq` IntClass: BoxedIntClass
+        else if cls `eq` LongClass: BoxedLongClass
+        else if cls `eq` FloatClass: BoxedFloatClass
+        else if cls `eq` DoubleClass: BoxedDoubleClass
+        else if cls `eq` UnitClass: BoxedUnitClass
+        else if cls `eq` BooleanClass: BoxedBooleanClass
         else: sys.error(s"Not a primitive value type: {cls}")
 
     def boxedType(tp: Type)(using Context): TypeRef = boxedClass(tp.classSymbol).typeRef
-    """The type of the boxed class corresponding to primitive value type `tp`."""
+    """ The type of the boxed class corresponding to primitive value type `tp`."""
 
     def unboxedType(tp: Type)(using Context): TypeRef =
         val cls = tp.classSymbol
         if (cls `eq` BoxedByteClass): ByteType
-        elif (cls `eq` BoxedShortClass): ShortType
-        elif (cls `eq` BoxedCharClass): CharType
-        elif (cls `eq` BoxedIntClass): IntType
-        elif (cls `eq` BoxedLongClass): LongType
-        elif (cls `eq` BoxedFloatClass): FloatType
-        elif (cls `eq` BoxedDoubleClass): DoubleType
-        elif (cls `eq` BoxedUnitClass): UnitType
-        elif (cls `eq` BoxedBooleanClass): BooleanType
+        else if (cls `eq` BoxedShortClass): ShortType
+        else if (cls `eq` BoxedCharClass): CharType
+        else if (cls `eq` BoxedIntClass): IntType
+        else if (cls `eq` BoxedLongClass): LongType
+        else if (cls `eq` BoxedFloatClass): FloatType
+        else if (cls `eq` BoxedDoubleClass): DoubleType
+        else if (cls `eq` BoxedUnitClass): UnitType
+        else if (cls `eq` BoxedBooleanClass): BooleanType
         else: sys.error(s"Not a boxed primitive value type: {tp}")
 
     def typeTag(tp: Type)(using Context): Name = typeTags(scalaClassName(tp))
-    """The JVM tag for `tp` if it's a primitive, `java.lang.Object` otherwise."""
+    """ The JVM tag for `tp` if it's a primitive, `java.lang.Object` otherwise."""
 
     #  /** The `Class[?]` of a primitive value type name */
     #  def valueTypeNameToJavaType(name: TypeName)(using Context): Option[Class[?]] =
@@ -2510,6 +2548,7 @@ This list does not include `scala.language.experimental.macros`."""
     # ----- Initialization ---------------------------------------------------
 
     @tu lazy val syntheticScalaClasses: List[TypeSymbol] =
+        """ Lists core classes that don't have underlying bytecode, but are synthesized on-the-fly in every reflection universe"""
         List(
             AnyClass,
             MatchableClass,
@@ -2524,14 +2563,13 @@ This list does not include `scala.language.experimental.macros`."""
             CBCompanion,
             MaybeCapabilityAnnot,
         )
-    """Lists core classes that don't have underlying bytecode, but are synthesized on-the-fly in every reflection universe"""
 
     @tu lazy val syntheticCoreClasses: List[Symbol] =
         syntheticScalaClasses ++ List(EmptyPackageVal, OpsPackageClass)
 
     @tu lazy val syntheticCoreMethods: List[TermSymbol] =
         AnyMethods ++ ObjectMethods ++ List(String_+, throwMethod, spreadMethod)
-    """Lists core methods that don't have underlying bytecode, but are synthesized on-the-fly in every reflection universe"""
+    """ Lists core methods that don't have underlying bytecode, but are synthesized on-the-fly in every reflection universe"""
 
     @tu lazy val reservedScalaClassNames: Set[Name] =
         syntheticScalaClasses.map(_.name).toSet + tpnme.Null
@@ -2551,7 +2589,7 @@ This list does not include `scala.language.experimental.macros`."""
         addSyntheticSymbolsComments
 
     val LazyValsModuleName = "scala.runtime.LazyVals"
-    """Definitions used in Lazy Vals implementation"""
+    """ Definitions used in Lazy Vals implementation"""
 
     @tu lazy val LazyValsModule = requiredModule(LazyValsModuleName)
     @tu lazy val LazyValsWaitingState = requiredClass(s"{LazyValsModuleName}.Waiting")

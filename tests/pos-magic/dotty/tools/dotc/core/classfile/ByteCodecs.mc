@@ -38,7 +38,7 @@ object ByteCodecs:
             if (`in` == 0xc0 and (src(i + 1) & 0xff) == 0x80):
                 src(j) := 0x7f
                 i += 2
-            elif (`in` == 0):
+            else if (`in` == 0):
                 src(j) := 0x7f
                 i += 1
             else:
@@ -179,17 +179,18 @@ object ByteCodecs:
     def decode(xs: Array[Byte]): Int =
         """Destructively decodes array xs and returns the length of the decoded array.
 
-Sometimes returns (length + 1) of the decoded array. Example:
+           Sometimes returns (length + 1) of the decoded array. Example:
 
-  scala> val enc = reflect.generic.ByteCodecs.encode(Array(1,2,3))
-  enc: Array[Byte] = Array(2, 5, 13, 1)
+             scala> val enc = reflect.generic.ByteCodecs.encode(Array(1,2,3))
+             enc: Array[Byte] = Array(2, 5, 13, 1)
 
-  scala> reflect.generic.ByteCodecs.decode(enc)
-  res43: Int = 4
+             scala> reflect.generic.ByteCodecs.decode(enc)
+             res43: Int = 4
 
-  scala> enc
-  res44: Array[Byte] = Array(1, 2, 3, 0)
+             scala> enc
+             res44: Array[Byte] = Array(1, 2, 3, 0)
 
-However, this does not always happen."""
+           However, this does not always happen.
+        """
         val len = regenerateZero(xs)
         decode7to8(xs, len)

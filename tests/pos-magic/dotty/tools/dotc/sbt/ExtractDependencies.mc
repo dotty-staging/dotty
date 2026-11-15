@@ -25,24 +25,25 @@ import scala.collection.mutable
 import scala.io.Codec
 
 class ExtractDependencies extends Phase:
-    """This phase collects information on classes' dependencies for sbt.
-For Scala sources, they are sent in `Inlining`, after the dependencies of inlined code are added.
+    """ This phase collects information on classes' dependencies for sbt.
+        For Scala sources, they are sent in `Inlining`, after the dependencies of inlined code are added.
 
-This is used by sbt for incremental recompilation. Briefly, when a file
-changes sbt will recompile it, if its API has changed (determined by what
-`ExtractAPI` sent) then sbt will determine which reverse-dependencies
-(determined by what `ExtractDependencies` sent) of the API have to be
-recompiled depending on what changed.
+        This is used by sbt for incremental recompilation. Briefly, when a file
+        changes sbt will recompile it, if its API has changed (determined by what
+        `ExtractAPI` sent) then sbt will determine which reverse-dependencies
+        (determined by what `ExtractDependencies` sent) of the API have to be
+        recompiled depending on what changed.
 
-See the documentation of `ExtractDependenciesCollector`, `ExtractAPI`,
-`ExtractAPICollector` and
-http://www.scala-sbt.org/0.13/docs/Understanding-Recompilation.html for more
-information on how sbt incremental compilation works.
+        See the documentation of `ExtractDependenciesCollector`, `ExtractAPI`,
+        `ExtractAPICollector` and
+        http://www.scala-sbt.org/0.13/docs/Understanding-Recompilation.html for more
+        information on how sbt incremental compilation works.
 
-The following flags affect this phase:
- -Yforce-sbt-phases
+        The following flags affect this phase:
+         -Yforce-sbt-phases
 
-@see ExtractAPI"""
+        @see ExtractAPI
+    """
     from ExtractDependencies import *
     override def phaseName: String = ExtractDependencies.name
     override def description: String = ExtractDependencies.description
@@ -72,10 +73,11 @@ object ExtractDependencies:
     val description: String = "collects information on classes' dependencies for sbt"
 
     def classNameAsString(sym: Symbol)(using Context): String =
-        """Construct String name for the given sym.
-See https://github.com/sbt/zinc/blob/v1.9.6/internal/zinc-apiinfo/src/main/scala/sbt/internal/inc/ClassToAPI.scala#L86-L99
+        """ Construct String name for the given sym.
+           See https://github.com/sbt/zinc/blob/v1.9.6/internal/zinc-apiinfo/src/main/scala/sbt/internal/inc/ClassToAPI.scala#L86-L99
 
-For a Java nested class M of a class C returns C's canonical name + "." + M's simple name."""
+           For a Java nested class M of a class C returns C's canonical name + "." + M's simple name.
+        """
         def isJava(sym: Symbol)(using Context): Boolean =
             match Option(sym.source):
             case Some(src): src.toString.endsWith(".java")
@@ -92,26 +94,30 @@ For a Java nested class M of a class C returns C's canonical name + "." + M's si
         if isJava(sym): javaClassNameAsString(sym) else: classNameAsString0(sym)
 
     def internalError(msg: => String, pos: SrcPos = NoSourcePosition)(using Context): Unit =
+        """ Report an internal error in incremental compilation."""
         report.error(
             em"Internal error in the incremental compiler while compiling {ctx.compilationUnit.source}: {msg}",
             pos,
         )
-    """Report an internal error in incremental compilation."""
 
 private class ExtractDependenciesCollector(rec: DependencyRecorder) extends AbstractExtractDependenciesCollector(rec):
-    """Extract the dependency information of a compilation unit.
+    """ Extract the dependency information of a compilation unit.
 
-This extracts the symbol dependencies in the written code.
-There are further extractions performed in the Inlining phase later.
+        This extracts the symbol dependencies in the written code.
+        There are further extractions performed in the Inlining phase later.
 
-To understand why we track the used names see the section "Name hashing
-algorithm" in http://www.scala-sbt.org/0.13/docs/Understanding-Recompilation.html
-To understand why we need to track dependencies introduced by inheritance
-specially, see the subsection "Dependencies introduced by member reference and
-inheritance" in the "Name hashing algorithm" section."""
+        To understand why we track the used names see the section "Name hashing
+        algorithm" in http://www.scala-sbt.org/0.13/docs/Understanding-Recompilation.html
+        To understand why we need to track dependencies introduced by inheritance
+        specially, see the subsection "Dependencies introduced by member reference and
+        inheritance" in the "Name hashing algorithm" section.
+    """
     from tpd import *
 
     override def traverse(tree: Tree)(using Context): Unit =
+        """ Traverse the tree of a source file and record the dependencies and used names which
+            can be retrieved using DependencyRecorder.
+        """
         printOnAssertionError(i"assertion failed while traversing {tree}"):
             recordTree(tree)
             recordInlineCallArgs(tree)
@@ -129,18 +135,17 @@ inheritance" in the "Name hashing algorithm" section."""
                 t.parents.foreach(traverse)
                 t.body.foreach(traverse)
             case _: traverseChildren(tree)
-    """Traverse the tree of a source file and record the dependencies and used names which
-can be retrieved using DependencyRecorder."""
 end ExtractDependenciesCollector
 
 trait AbstractExtractDependenciesCollector(rec: DependencyRecorder) extends tpd.TreeTraverser:
-    """Extract the dependency information of a compilation unit.
+    """ Extract the dependency information of a compilation unit.
 
-To understand why we track the used names see the section "Name hashing
-algorithm" in http://www.scala-sbt.org/0.13/docs/Understanding-Recompilation.html
-To understand why we need to track dependencies introduced by inheritance
-specially, see the subsection "Dependencies introduced by member reference and
-inheritance" in the "Name hashing algorithm" section."""
+        To understand why we track the used names see the section "Name hashing
+        algorithm" in http://www.scala-sbt.org/0.13/docs/Understanding-Recompilation.html
+        To understand why we need to track dependencies introduced by inheritance
+        specially, see the subsection "Dependencies introduced by member reference and
+        inheritance" in the "Name hashing algorithm" section.
+    """
     private val thisTreeTraverser: {self} = self
     from tpd import *
 
@@ -266,43 +271,45 @@ inheritance" in the "Name hashing algorithm" section."""
 
     private val scratchSeen = new util.EqHashSet[Symbol | Type](128)
     """Reused EqHashSet, safe to use as each TypeDependencyTraverser is used atomically
-Avoid cycles by remembering both the types (testcase:
-tests/run/enum-values.scala) and the symbols of named types (testcase:
-tests/pos-java-interop/i13575) we've seen before."""
+       Avoid cycles by remembering both the types (testcase:
+       tests/run/enum-values.scala) and the symbols of named types (testcase:
+       tests/pos-java-interop/i13575) we've seen before.
+    """
 
     private trait TypeDependencyTraverser(using Context) extends TypeTraverser():
-        """Traverse a used type and record all the dependencies we need to keep track
-of for incremental recompilation.
+        """ Traverse a used type and record all the dependencies we need to keep track
+            of for incremental recompilation.
 
-As a motivating example, given a type `T` defined as:
+            As a motivating example, given a type `T` defined as:
 
-  type T >: L <: H
-  type L <: A1
-  type H <: B1
-  class A1 extends A0
-  class B1 extends B0
+              type T >: L <: H
+              type L <: A1
+              type H <: B1
+              class A1 extends A0
+              class B1 extends B0
 
-We need to record a dependency on `T`, `L`, `H`, `A1`, `B1`. This is
-necessary because the API representation that `ExtractAPI` produces for
-`T` just refers to the strings "L" and "H", it does not contain their API
-representation. Therefore, the name hash of `T` does not change if for
-example the definition of `L` changes.
+            We need to record a dependency on `T`, `L`, `H`, `A1`, `B1`. This is
+            necessary because the API representation that `ExtractAPI` produces for
+            `T` just refers to the strings "L" and "H", it does not contain their API
+            representation. Therefore, the name hash of `T` does not change if for
+            example the definition of `L` changes.
 
-We do not need to keep track of superclasses like `A0` and `B0` because
-the API representation of a class (and therefore its name hash) already
-contains all necessary information on superclasses.
+            We do not need to keep track of superclasses like `A0` and `B0` because
+            the API representation of a class (and therefore its name hash) already
+            contains all necessary information on superclasses.
 
-A natural question to ask is: Since traversing all referenced types to
-find all these names is costly, why not change the API representation
-produced by `ExtractAPI` to contain that information? This way the name
-hash of `T` would change if any of the types it depends on change, and we
-would only need to record a dependency on `T`. Unfortunately there is no
-simple answer to the question "what does T depend on?" because it depends
-on the prefix and `ExtractAPI` does not compute types as seen from every
-possible prefix, the documentation of `ExtractAPI` explains why.
+            A natural question to ask is: Since traversing all referenced types to
+            find all these names is costly, why not change the API representation
+            produced by `ExtractAPI` to contain that information? This way the name
+            hash of `T` would change if any of the types it depends on change, and we
+            would only need to record a dependency on `T`. Unfortunately there is no
+            simple answer to the question "what does T depend on?" because it depends
+            on the prefix and `ExtractAPI` does not compute types as seen from every
+            possible prefix, the documentation of `ExtractAPI` explains why.
 
-The tests in sbt `types-in-used-names-a`, `types-in-used-names-b`,
-`as-seen-from-a` and `as-seen-from-b` rely on this."""
+            The tests in sbt `types-in-used-names-a`, `types-in-used-names-b`,
+            `as-seen-from-a` and `as-seen-from-b` rely on this.
+        """
         #[protected]# def addDependency(symbol: Symbol): Unit
         scratchSeen.clear(resetToInitial = False)
 
@@ -337,48 +344,52 @@ The tests in sbt `types-in-used-names-a`, `types-in-used-names-b`,
         traverser.traverse(tpe)
 
 class DependencyRecorder:
-    """Record dependencies using `addUsedName`/`addClassDependency` and inform Zinc using `sendToZinc()`.
+    """ Record dependencies using `addUsedName`/`addClassDependency` and inform Zinc using `sendToZinc()`.
 
-Note: As an alternative design choice, we could directly call the appropriate
-callback as we record each dependency, this way we wouldn't need to record
-them locally and we could get rid of `sendToZinc()`, but this may be less
-efficient since it would mean calling `classNameAsString` on each call
-to `addUsedName` rather than once per class."""
+        Note: As an alternative design choice, we could directly call the appropriate
+        callback as we record each dependency, this way we wouldn't need to record
+        them locally and we could get rid of `sendToZinc()`, but this may be less
+        efficient since it would mean calling `classNameAsString` on each call
+        to `addUsedName` rather than once per class.
+    """
     from ExtractDependencies import *
 
     def foundDeps: util.ReadOnlyMap[Symbol, FoundDepsInClass] = _foundDeps
-    """A map from a non-local class to the names and classes it uses, this does not include
-names which are only defined and not referenced."""
+    """ A map from a non-local class to the names and classes it uses, this does not include
+        names which are only defined and not referenced.
+    """
 
     def addUsedName(sym: Symbol, includeSealedChildren: Boolean = False)(using Context): Unit =
         addUsedRawName(sym.zincMangledName, includeSealedChildren)
-    """Record a reference to the name of `sym` from the current non-local
-enclosing class.
+    """ Record a reference to the name of `sym` from the current non-local
+        enclosing class.
 
-@param includeSealedChildren  See documentation of `addUsedRawName`."""
+        @param includeSealedChildren  See documentation of `addUsedRawName`.
+    """
 
     def addUsedRawName(name: Name, includeSealedChildren: Boolean = False)(using Context): Unit =
-        """Record a reference to `name` from the current non-local enclosing class (aka, "from class").
+        """ Record a reference to `name` from the current non-local enclosing class (aka, "from class").
 
-Most of the time, prefer to use `addUsedName` which takes
-care of name mangling.
+            Most of the time, prefer to use `addUsedName` which takes
+            care of name mangling.
 
-Zinc will use this information to invalidate the current non-local
-enclosing class if something changes in the set of definitions named
-`name` among the possible dependencies of the from class.
+            Zinc will use this information to invalidate the current non-local
+            enclosing class if something changes in the set of definitions named
+            `name` among the possible dependencies of the from class.
 
-@param includeSealedChildren  If true, the addition or removal of children
-                              to a sealed class called `name` will also
-                              invalidate the from class.
-                              Note that this only has an effect if zinc's
-                              `IncOptions.useOptimizedSealed` is enabled,
-                              otherwise the addition or removal of children
-                              always lead to invalidation.
+            @param includeSealedChildren  If true, the addition or removal of children
+                                          to a sealed class called `name` will also
+                                          invalidate the from class.
+                                          Note that this only has an effect if zinc's
+                                          `IncOptions.useOptimizedSealed` is enabled,
+                                          otherwise the addition or removal of children
+                                          always lead to invalidation.
 
-TODO: If the compiler reported to zinc all usages of
-`SymDenotation#{children,sealedDescendants}` (including from macro code),
-we should be able to turn `IncOptions.useOptimizedSealed` on by default
-safely."""
+            TODO: If the compiler reported to zinc all usages of
+            `SymDenotation#{children,sealedDescendants}` (including from macro code),
+            we should be able to turn `IncOptions.useOptimizedSealed` on by default
+            safely.
+        """
         val lastFoundCache = resolveDependencyFromClass
         if (lastFoundCache != None): lastFoundCache.recordName(name, includeSealedChildren)
 
@@ -388,14 +399,15 @@ safely."""
     private val PatMatScopes = EnumSet.of(UseScope.Default, UseScope.PatMatTarget)
 
     class FoundDepsInClass:
-        """An object that maintain the set of used names and class dependencies from within a class"""
+        """ An object that maintain the set of used names and class dependencies from within a class"""
         private val _names = mutable.Map.empty[Name, {DefaultScopes} | {PatMatScopes}]
-        """Each key corresponds to a name used in the class. To understand the meaning
-of the associated value, see the documentation of parameter `includeSealedChildren`
-of `addUsedRawName`."""
+        """ Each key corresponds to a name used in the class. To understand the meaning
+            of the associated value, see the documentation of parameter `includeSealedChildren`
+            of `addUsedRawName`.
+        """
 
         private val _classes = util.EqHashMap[Symbol, EnumSet[DependencyContext]]()
-        """Each key corresponds to a class dependency used in the class."""
+        """ Each key corresponds to a class dependency used in the class."""
 
         def addDependency(fromClass: Symbol, context: DependencyContext): Unit =
             val set = _classes.getOrElseUpdate(fromClass, EnumSet.noneOf(classOf[DependencyContext]))
@@ -439,15 +451,16 @@ of `addUsedRawName`."""
             builder.toString()
 
     def addClassDependency(toClass: Symbol, context: DependencyContext)(using Context): Unit =
-        """Record a dependency to the class `to` in a given `context`
-from the current non-local enclosing class."""
+        """ Record a dependency to the class `to` in a given `context`
+            from the current non-local enclosing class.
+        """
         val lastFoundCache = resolveDependencyFromClass
         if (lastFoundCache != None): lastFoundCache.addDependency(toClass, context)
 
     private val _foundDeps = new util.EqHashMap[Symbol, FoundDepsInClass]
 
     def sendToZinc()(using Context): Unit =
-        """Send the collected dependency information to Zinc and clear the local caches."""
+        """ Send the collected dependency information to Zinc and clear the local caches."""
         if ctx.settings.YdumpSbtInc.value: dumpInc()
         ctx.withIncCallback: cb =>
             val siblingClassfiles = mutable.Map.empty[AbstractFile, Path]
@@ -460,6 +473,7 @@ from the current non-local enclosing class."""
         clear()
 
     private def dumpInc()(using Context): Unit =
+        """ Write the dependencies to a `.inc` file next to the source, for `-Ydump-sbt-inc`."""
         ctx.compilationUnit.source.jfile.ifPresent: jpath =>
             val sortedDeps =
                 _foundDeps.iterator.map:
@@ -480,10 +494,9 @@ from the current non-local enclosing class."""
                 sortedDeps.foreach:
                     case (clazz, found): pw.println(s"{clazz}: {found.namesString}")
             finally: pw.close()
-    """Write the dependencies to a `.inc` file next to the source, for `-Ydump-sbt-inc`."""
 
     def clear(): Unit =
-        """Clear all state."""
+        """ Clear all state."""
         _foundDeps.clear()
         lastOwner := NoSymbol
         lastDepSource := NoSymbol
@@ -491,33 +504,35 @@ from the current non-local enclosing class."""
         _responsibleForImports := NoSymbol
 
     private def recordClassDependency(cb: interfaces.IncrementalCallback, fromClass: Symbol, toClass: Symbol, depCtx: DependencyContext, siblingClassfiles: mutable.Map[AbstractFile, Path])(using Context): Unit =
-        """Handles dependency on given symbol by trying to figure out if represents a term
-that is coming from either source code (not necessarily compiled in this compilation
-run) or from class file and calls respective callback method."""
+        """ Handles dependency on given symbol by trying to figure out if represents a term
+            that is coming from either source code (not necessarily compiled in this compilation
+            run) or from class file and calls respective callback method.
+        """
         val fromClassName = classNameAsString(fromClass)
         val sourceFile = ctx.compilationUnit.source
 
         def cachedSiblingClass(pf: AbstractFile): Path =
-            siblingClassfiles.getOrElseUpdate(pf, locally:
+            """For a `.tasty` file, constructs a sibling class to the `jpath`.
+               Does not validate if it exists as a real file.
+
+               Because classpath scanning looks for tasty files first, `dep.fromClass` will be
+               associated to a `.tasty` file. However Zinc records all dependencies either based on `.jar` or `.class` files,
+               where classes are in directories on the filesystem.
+
+               So if the dependency comes from an upstream `.tasty` file and it was not packaged in a jar, then
+               we need to call this to resolve the classfile that will eventually exist at runtime.
+
+               The way this works is that by the end of compilation analysis,
+               we should have called `cb.generatedNonLocalClass` with the same class file name.
+
+               FIXME: we still need a way to resolve the correct classfile when we split tasty and classes between
+               different outputs (e.g. scala2-library-bootstrapped).
+            """
+            siblingClassfiles.getOrElseUpdate(pf, local:
                 val jpath = pf.jpath.nn
                 val moduleSuffix = if fromClass.`is`(Module): str.MODULE_SUFFIX else: ""
                 jpath.getParent.resolve(jpath.getFileName.toString.stripSuffix(".tasty") + moduleSuffix + ".class")
             )
-        """For a `.tasty` file, constructs a sibling class to the `jpath`.
-Does not validate if it exists as a real file.
-
-Because classpath scanning looks for tasty files first, `dep.fromClass` will be
-associated to a `.tasty` file. However Zinc records all dependencies either based on `.jar` or `.class` files,
-where classes are in directories on the filesystem.
-
-So if the dependency comes from an upstream `.tasty` file and it was not packaged in a jar, then
-we need to call this to resolve the classfile that will eventually exist at runtime.
-
-The way this works is that by the end of compilation analysis,
-we should have called `cb.generatedNonLocalClass` with the same class file name.
-
-FIXME: we still need a way to resolve the correct classfile when we split tasty and classes between
-different outputs (e.g. scala2-library-bootstrapped)."""
 
         def binaryDependency(path: Path, binaryClassName: String): Unit =
             cb.binaryDependency(path, binaryClassName, fromClassName, sourceFile, depCtx)
@@ -542,7 +557,7 @@ different outputs (e.g. scala2-library-bootstrapped)."""
                     )
 
             if isTasty or depFile.ext.isClass or depFile.ext.isSig: processExternalDependency()
-            elif allowLocal or depFile != sourceFile.file:
+            else if allowLocal or depFile != sourceFile.file:
                 # We cannot ignore dependencies coming from the same source file because
                 # the dependency info needs to propagate. See source-dependencies/trait-trait-211.
                 val toClassName = classNameAsString(depClass)
@@ -553,10 +568,11 @@ different outputs (e.g. scala2-library-bootstrapped)."""
     private var lastFoundCache: FoundDepsInClass | Null := None
 
     private def resolveDependencyFromClass(using Context): FoundDepsInClass | Null =
-        """The source of the dependency according to `nonLocalEnclosingClass`
-if it exists, otherwise fall back to `responsibleForImports`.
+        """ The source of the dependency according to `nonLocalEnclosingClass`
+            if it exists, otherwise fall back to `responsibleForImports`.
 
-This is backed by a cache which is invalidated when `ctx.owner` changes."""
+            This is backed by a cache which is invalidated when `ctx.owner` changes.
+        """
         if (lastOwner != ctx.owner):
             lastOwner := ctx.owner
             val source = nonLocalEnclosingClass
@@ -567,7 +583,7 @@ This is backed by a cache which is invalidated when `ctx.owner` changes."""
         if lastDepSource != None and lastDepSource.nn.exists: lastFoundCache else: None
 
     private def nonLocalEnclosingClass(using Context): Symbol =
-        """The closest non-local enclosing class from `ctx.owner`."""
+        """ The closest non-local enclosing class from `ctx.owner`."""
         var clazz := ctx.owner.enclosingClass
         var owner := clazz
         while (not owner.`is`(PackageClass)):
@@ -580,8 +596,9 @@ This is backed by a cache which is invalidated when `ctx.owner` changes."""
     private[dotc] var _responsibleForImports: Symbol | Null := None
 
     private def responsibleForImports(using Context): Symbol =
-        """Top level import dependencies are registered as coming from a first top level
-class/trait/object declared in the compilation unit. If none exists, issue a warning and return NoSymbol."""
+        """ Top level import dependencies are registered as coming from a first top level
+            class/trait/object declared in the compilation unit. If none exists, issue a warning and return NoSymbol.
+        """
         from tpd import *
 
         def firstClassOrModule(tree: Tree) =

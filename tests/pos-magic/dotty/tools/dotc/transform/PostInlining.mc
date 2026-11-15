@@ -7,7 +7,7 @@ from SyntheticMembers import *
 from ast.tpd import *
 
 class PostInlining extends MacroTransform, IdentityDenotTransformer:
-    """A phase that adds mirror support for anonymous mirrors created at inlining."""
+    """ A phase that adds mirror support for anonymous mirrors created at inlining."""
     private val thisPhase: {self} = self
     override def phaseName: String = PostInlining.name
     override def description: String = PostInlining.description

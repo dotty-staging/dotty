@@ -9,20 +9,21 @@ import dotty.tools.dotc.semanticdb.internal.SemanticdbOutputStream
 object semanticdb:
     """Public API of the SemanticDB package.
 
-The `generated` package is NOT a public API, and neither is the `internal` package.
-(However, in practice `internal` is used by the presentation-compiler to avoid depending on a protobuf runtime... see `replaceProtobuf` in project/Build.scala)"""
+       The `generated` package is NOT a public API, and neither is the `internal` package.
+       (However, in practice `internal` is used by the presentation-compiler to avoid depending on a protobuf runtime... see `replaceProtobuf` in project/Build.scala)
+    """
     type ExtractSemanticInfo = ExtractSemanticDB.ExtractSemanticInfo
-    """Compiler pass to write SemanticDB information about code."""
+    """ Compiler pass to write SemanticDB information about code."""
 
     type AppendDiagnostics = ExtractSemanticDB.AppendDiagnostics
-    """Compiler pass to write SemanticDB information about compiler diagnostics."""
+    """ Compiler pass to write SemanticDB information about compiler diagnostics."""
 
     def textDocumentBytes(tree: tpd.Tree, path: String, sourceCode: String)(using Context): Array[Byte] =
         textDocument(tree, path, sourceCode).toByteArray
-    """Serializes a SemanticDB text document as bytes for the given tree, path, and textual source code."""
+    """ Serializes a SemanticDB text document as bytes for the given tree, path, and textual source code."""
 
     def textDocument(tree: tpd.Tree, path: String, sourceCode: String)(using Context): TextDocument =
-        """Creates a SemanticDB text document for the given tree, path, and textual source code."""
+        """ Creates a SemanticDB text document for the given tree, path, and textual source code."""
         val extractor = ExtractSemanticDB.Extractor()
         extractor.traverse(tree)
         TextDocument(
@@ -37,7 +38,7 @@ The `generated` package is NOT a public API, and neither is the `internal` packa
 
     def symbolsFromName(sym: String)(using ctx: Context): List[Symbol] =
         SemanticSymbolBuilder.inverseSymbol(sym)
-    """Gets SemanticDB symbols from the given name."""
+    """ Gets SemanticDB symbols from the given name."""
 
     def symbolToName(sym: Symbol)(using Context): String = SemanticSymbolBuilder.symbolName(sym)
-    """Gets the SemanticDB name of the given symbol."""
+    """ Gets the SemanticDB name of the given symbol."""

@@ -47,23 +47,25 @@ object Checking:
     from tpd import *
 
     private def showInferred(msg: Message, app: Type, tpt: Tree)(using Context): Message =
+        """ Add further information for error messages involving applied types if the
+            type is inferred:
+             1. the full inferred type is a TypeTree node
+             2. the applied type causing the error, if different from (1)
+        """
         if tpt.isInstanceOf[TypeTree]:
             def subPart = if app `eq` tpt.tpe: "" else: i" subpart {app} of"
             msg.append(i" in{subPart} inferred type {tpt}").appendExplanation:
                 "\n\nTo fix the problem, provide an explicit type."
         else: msg
-    """Add further information for error messages involving applied types if the
-type is inferred:
- 1. the full inferred type is a TypeTree node
- 2. the applied type causing the error, if different from (1)"""
 
     def checkBounds(args: List[tpd.Tree], boundss: List[TypeBounds], instantiate: (Type, List[Type]) => Type, app: Type = NoType, tpt: Tree = EmptyTree)(using Context): Unit =
-        """A general checkBounds method that can be used for TypeApply nodes as
-well as for AppliedTypeTree nodes. Also checks that type arguments to
-*-type parameters are fully applied.
-@param tpt  If bounds are checked for an AppliedType, the type tree representing
-            or (in case it is inferred) containing the type.
-See TypeOps.boundsViolations for an explanation of the first four parameters."""
+        """ A general checkBounds method that can be used for TypeApply nodes as
+            well as for AppliedTypeTree nodes. Also checks that type arguments to
+            *-type parameters are fully applied.
+            @param tpt  If bounds are checked for an AppliedType, the type tree representing
+                        or (in case it is inferred) containing the type.
+            See TypeOps.boundsViolations for an explanation of the first four parameters.
+        """
         if not isCaptureChecking:
             args.lazyZip(boundss).foreach: (arg, bound) =>
                 if not bound.isLambdaSub and not arg.tpe.hasSimpleKind:
@@ -73,9 +75,10 @@ See TypeOps.boundsViolations for an explanation of the first four parameters."""
 
     def checkBounds(args: List[tpd.Tree], tl: TypeLambda)(using Context): Unit =
         checkBounds(args, tl.paramInfos, _.substParams(tl, _))
-    """Check that type arguments `args` conform to corresponding bounds in `tl`
-Note: This does not check the bounds of AppliedTypeTrees. These
-are handled by method checkAppliedType below."""
+    """ Check that type arguments `args` conform to corresponding bounds in `tl`
+        Note: This does not check the bounds of AppliedTypeTrees. These
+        are handled by method checkAppliedType below.
+    """
 
     def checkGoodBounds(sym: Symbol)(using Context): Boolean =
         val bad = findBadBounds(sym.typeRef)
@@ -83,23 +86,25 @@ are handled by method checkAppliedType below."""
         not bad.exists
 
     private def findBadBounds(tp: Type)(using Context): Type =
+        """ If `tp` dealiases to a typebounds L..H where not L <:< H
+            return the potentially conflicting bounds, otherwise return NoType.
+        """
         match tp.dealias:
         case (tp: TypeRef): findBadBounds(tp.info)
         case TypeBounds(lo, hi) as tp if not (lo <:< hi): tp
         case _: NoType
-    """If `tp` dealiases to a typebounds L..H where not L <:< H
-return the potentially conflicting bounds, otherwise return NoType."""
 
     def checkAppliedType(tree: AppliedTypeTree, tpt: Tree = EmptyTree)(using Context): Unit =
-        """Check applied type trees for well-formedness. This means
- - all arguments are within their corresponding bounds
- - if type is a higher-kinded application with wildcard arguments,
-   check that it or one of its supertypes can be reduced to a normal application.
-   Unreducible applications correspond to general existentials, and we
-   cannot handle those.
-@param tree The applied type tree to check
-@param tpt  If `tree` is synthesized from a type in a TypeTree,
-            the original TypeTree, or EmptyTree otherwise."""
+        """ Check applied type trees for well-formedness. This means
+             - all arguments are within their corresponding bounds
+             - if type is a higher-kinded application with wildcard arguments,
+               check that it or one of its supertypes can be reduced to a normal application.
+               Unreducible applications correspond to general existentials, and we
+               cannot handle those.
+            @param tree The applied type tree to check
+            @param tpt  If `tree` is synthesized from a type in a TypeTree,
+                        the original TypeTree, or EmptyTree otherwise.
+        """
         val AppliedTypeTree(tycon, args) = tree
         # If `args` is a list of named arguments, return corresponding type parameters,
         # otherwise return type parameters unchanged
@@ -132,6 +137,7 @@ return the potentially conflicting bounds, otherwise return NoType."""
         withMode(Mode.AllowLambdaWildcardApply)(checkValidIfApply)
 
     def checkAppliedTypesIn(tpt: TypeTree)(using Context): Unit =
+        """ Check all applied type trees in inferred type `tpt` for well-formedness"""
         ctx.handleRecursive("checking applied types in", tpt, tpt):
             val checker =
                 new TypeTraverser:
@@ -160,7 +166,6 @@ return the potentially conflicting bounds, otherwise return NoType."""
                         case _: traverseChildren(tp)
 
             checker.traverse(tpt.tpe)
-    """Check all applied type trees in inferred type `tpt` for well-formedness"""
 
     def checkNoWildcard(tree: Tree)(using Context): Tree =
         match tree.tpe:
@@ -168,19 +173,20 @@ return the potentially conflicting bounds, otherwise return NoType."""
         case _: tree
 
     def preCheckKind(arg: Tree, paramBounds: Type)(using Context): Tree =
+        """ Check that kind of `arg` has the same outline as the kind of paramBounds.
+            E.g. if `paramBounds` has kind * -> *, `arg` must have that kind as well,
+            and analogously for all other kinds. This kind checking does not take into account
+            variances or bounds. The more detailed kind checking is done as part of checkBounds in PostTyper.
+            The purpose of preCheckKind is to do a rough test earlier in Typer,
+            in order to prevent scenarios that lead to self application of
+            types. Self application needs to be avoided since it can lead to stack overflows.
+            Test cases are neg/i2771.scala and neg/i2771b.scala.
+            A NoType paramBounds is used as a sign that checking should be suppressed.
+        """
         if (arg.tpe.widen.isRef(defn.NothingClass) or not paramBounds.exists or arg.tpe.hasSameKindAs(paramBounds.bounds.hi)):
             arg
         else:
             errorTree(arg, em"Type argument {arg.tpe} does not have the same kind as its bound {paramBounds}")
-    """Check that kind of `arg` has the same outline as the kind of paramBounds.
-E.g. if `paramBounds` has kind * -> *, `arg` must have that kind as well,
-and analogously for all other kinds. This kind checking does not take into account
-variances or bounds. The more detailed kind checking is done as part of checkBounds in PostTyper.
-The purpose of preCheckKind is to do a rough test earlier in Typer,
-in order to prevent scenarios that lead to self application of
-types. Self application needs to be avoided since it can lead to stack overflows.
-Test cases are neg/i2771.scala and neg/i2771b.scala.
-A NoType paramBounds is used as a sign that checking should be suppressed."""
 
     def preCheckKinds(args: List[Tree], paramBoundss: List[Type])(using Context): List[Tree] =
         val args1 = args.zipWithConserve(paramBoundss)(preCheckKind)
@@ -189,6 +195,9 @@ A NoType paramBounds is used as a sign that checking should be suppressed."""
         # so the wrong number of parameters is reported afterwards.
 
     def checkInstantiable(tp: Type, srcTp: Type, pos: SrcPos)(using Context): Unit =
+        """ Check that `tp` refers to a nonAbstract class
+            and that the instance conforms to the self type of the created class.
+        """
         match tp.underlyingClassRef(refinementOK = Feature.enabled(modularity)):
         case (tref: TypeRef):
             val cls = tref.symbol
@@ -203,11 +212,9 @@ A NoType paramBounds is used as a sign that checking should be suppressed."""
                 if selfType.exists and not (stp <:< selfType):
                     report.error(DoesNotConformToSelfTypeCantBeInstantiated(tp, selfType), pos)
         case _: ()
-    """Check that `tp` refers to a nonAbstract class
-and that the instance conforms to the self type of the created class."""
 
     def checkRealizable(tp: Type, pos: SrcPos, what: String = "path")(using Context): Unit =
-        """Check that type `tp` is realizable."""
+        """ Check that type `tp` is realizable."""
         val rstatus = realizability(tp)
         if (rstatus `ne` Realizable):
             report.errorOrMigrationWarning(
@@ -217,6 +224,17 @@ and that the instance conforms to the self type of the created class."""
             )
 
     def checkTraitInheritance(parent: Symbol, cls: ClassSymbol, pos: SrcPos)(using Context): Unit =
+        """ Given a parent `parent` of a class `cls`, if `parent` is a trait check that
+            the superclass of `cls` derived from the superclass of `parent`.
+
+            An exception is made if `cls` extends `Any`, and `parent` is `java.io.Serializable`
+            or `java.lang.Comparable`. These two classes are treated by Scala as universal
+            traits. E.g. the following is OK:
+
+                ... extends Any with java.io.Serializable
+
+            The standard library relies on this idiom.
+        """
         match parent:
         case (parent: ClassSymbol) if parent.`is`(Trait):
             val psuper = parent.superClass
@@ -232,36 +250,28 @@ and that the instance conforms to the self type of the created class."""
                     pos,
                 )
         case _: ()
-    """Given a parent `parent` of a class `cls`, if `parent` is a trait check that
-the superclass of `cls` derived from the superclass of `parent`.
-
-An exception is made if `cls` extends `Any`, and `parent` is `java.io.Serializable`
-or `java.lang.Comparable`. These two classes are treated by Scala as universal
-traits. E.g. the following is OK:
-
-    ... extends Any with java.io.Serializable
-
-The standard library relies on this idiom."""
 
     class CheckNonCyclicMap(sym: Symbol, reportErrors: Boolean)(using Context) extends TypeMap:
-        """A type map which checks that the only cycles in a type are F-bounds
-and that protects all F-bounded references by LazyRefs."""
+        """ A type map which checks that the only cycles in a type are F-bounds
+            and that protects all F-bounded references by LazyRefs.
+        """
         private val locked = mutable.Set.empty[TypeRef]
-        """Set of type references whose info is currently checked"""
+        """ Set of type references whose info is currently checked"""
 
         private var nestedCycleOK := False
-        """Are cycles allowed within nested refinedInfos of currently checked type?"""
+        """ Are cycles allowed within nested refinedInfos of currently checked type?"""
 
         private var cycleOK := False
-        """Are cycles allowed within currently checked type?"""
+        """ Are cycles allowed within currently checked type?"""
 
         var where: String := ""
-        """A diagnostic output string that indicates the position of the last
-part of a type bounds checked by checkInfo. Possible choices:
-alias, lower bound, upper bound."""
+        """ A diagnostic output string that indicates the position of the last
+            part of a type bounds checked by checkInfo. Possible choices:
+            alias, lower bound, upper bound.
+        """
 
         var lastChecked: Type := NoType
-        """The last type top-level type checked when a CyclicReference occurs."""
+        """ The last type top-level type checked when a CyclicReference occurs."""
 
         private def checkPart(tp: Type, w: String) =
             try: apply(tp)
@@ -276,6 +286,9 @@ alias, lower bound, upper bound."""
             finally: nestedCycleOK := saved
 
         def checkInfo(tp: Type): Type =
+            """ Check info `tp` for cycles. Throw CyclicReference for illegal cycles,
+                break direct cycle with a LazyRef for legal, F-bounded cycles.
+            """
             match tp:
             case TypeAlias(alias) as tp:
                 val lo1 = atVariance(-1)(checkPart(alias, "alias"))
@@ -285,8 +298,6 @@ alias, lower bound, upper bound."""
             case TypeBounds(lo, hi) as tp:
                 tp.derivedTypeBounds(atVariance(-1)(checkPart(lo, "lower bound")), checkUpper(hi, "upper bound"))
             case _: tp
-        """Check info `tp` for cycles. Throw CyclicReference for illegal cycles,
-break direct cycle with a LazyRef for legal, F-bounded cycles."""
 
         private def apply(tp: Type, cycleOK: Boolean, nestedCycleOK: Boolean): Type =
             val savedCycleOK = self.cycleOK
@@ -343,15 +354,15 @@ break direct cycle with a LazyRef for legal, F-bounded cycles."""
                             locked += tp
                             try:  # skip checking info (and avoid forcing the symbol with .isOpaqueAlias/etc)
                                 if tp.symbol.infoOrCompleter.isInstanceOf[NoCompleter]: ()
-                                elif tp.symbol.isOpaqueAlias: checkInfo(TypeAlias(tp.translucentSuperType))
-                                elif not tp.symbol.isClass: checkInfo(tp.info)
+                                else if tp.symbol.isOpaqueAlias: checkInfo(TypeAlias(tp.translucentSuperType))
+                                else if not tp.symbol.isClass: checkInfo(tp.info)
                             finally: locked -= tp
                             tp.withPrefix(pre1)
                     else: tp
                 except CyclicReference as ex:
                     report.debuglog(i"cycle detected for {tp}, {nestedCycleOK}, {cycleOK}")
                     if (cycleOK): LazyRef.of(tp)
-                    elif (reportErrors): raise ex
+                    else if (reportErrors): raise ex
                     else: tp
             case _: mapOver(tp)
 
@@ -366,6 +377,9 @@ break direct cycle with a LazyRef for legal, F-bounded cycles."""
                 self(arg, nestedCycleOK, nestedCycleOK1)
 
     def checkValidOperator(sym: Symbol)(using Context): Unit =
+        """ Under -Yrequire-targetName, if `sym` has an operator name, check that it has a
+            @targetName annotation.
+        """
         if ctx.settings.YrequireTargetName.value:
             match sym.name.toTermName:
             case (name: SimpleName) if name.isOperatorName and not name.isSetterName and not name.isConstructorName and not sym.getAnnotation(defn.TargetNameAnnot).isDefined and not sym.`is`(Synthetic):
@@ -374,14 +388,13 @@ break direct cycle with a LazyRef for legal, F-bounded cycles."""
                     sym.srcPos,
                 )
             case _: ()
-    """Under -Yrequire-targetName, if `sym` has an operator name, check that it has a
-@targetName annotation."""
 
     def checkNonCyclic(sym: Symbol, info: Type, reportErrors: Boolean)(using Context): Type =
-        """Check that `info` of symbol `sym` is not cyclic.
-@pre     sym is not yet initialized (i.e. its type is a Completer).
-@return  `info` where every legal F-bounded reference is protected
-                by a `LazyRef`, or `ErrorType` if a cycle was detected and reported."""
+        """ Check that `info` of symbol `sym` is not cyclic.
+            @pre     sym is not yet initialized (i.e. its type is a Completer).
+            @return  `info` where every legal F-bounded reference is protected
+                            by a `LazyRef`, or `ErrorType` if a cycle was detected and reported.
+        """
         val checker = withMode(Mode.CheckCyclic)(new CheckNonCyclicMap(sym, reportErrors))
         try:
             val toCheck =
@@ -396,14 +409,15 @@ break direct cycle with a LazyRef for legal, F-bounded cycles."""
             else: info
 
     def checkRefinementNonCyclic(refinement: Tree, refineCls: ClassSymbol, seen: mutable.Set[Symbol])(using Context): Unit =
-        """Check that refinement satisfies the following two conditions
-1. No part of it refers to a symbol that's defined in the same refinement
-   at a textually later point.
-2. All references to the refinement itself via `this` are followed by
-   selections.
-Note: It's not yet clear what exactly we want to allow and what we want to rule out.
-This depends also on firming up the DOT calculus. For the moment we only issue
-deprecated warnings, not errors."""
+        """ Check that refinement satisfies the following two conditions
+            1. No part of it refers to a symbol that's defined in the same refinement
+               at a textually later point.
+            2. All references to the refinement itself via `this` are followed by
+               selections.
+            Note: It's not yet clear what exactly we want to allow and what we want to rule out.
+            This depends also on firming up the DOT calculus. For the moment we only issue
+            deprecated warnings, not errors.
+        """
         def flag(what: String, tree: Tree) =
             report.warning(i"{what} reference in refinement is deprecated", tree.srcPos)
 
@@ -444,8 +458,9 @@ deprecated warnings, not errors."""
         checkTree((), refinement)
 
     def checkNonCyclicInherited(joint: Type, parents: List[Type], decls: Scope, pos: SrcPos)(using Context): Unit =
-        """Check type members inherited from different `parents` of `joint` type for cycles,
-unless a type with the same name already appears in `decls`."""
+        """ Check type members inherited from different `parents` of `joint` type for cycles,
+            unless a type with the same name already appears in `decls`.
+        """
         # If we don't have more than one parent, then there's nothing to check
         if (parents.lengthCompare(1) <= 0): return
         def qualifies(sym: Symbol) = sym.name.isTypeName and not sym.`is`(Private)
@@ -492,14 +507,14 @@ unless a type with the same name already appears in `decls`."""
         if sym.isClass:
             migration:
                 em"`implicit` classes are no longer supported. They can usually be replaced\n            |by extension methods. Example:\n            |\n            |    extension ({paramName}: {paramTypeStr})\n            |      // class methods go here, replace `this` by `{paramName}`\n            |\n            |Alternatively, convert to a regular class and define\n            |a given `Conversion` instance into that class. Example:\n            |\n            |    class {sym.name} ...\n            |    given Conversion[{paramTypeStr}, {sym.name}] = {sym.name}({paramName})\n            |\n            |"
-        elif sym.isOldStyleImplicitConversion(directOnly = True):
+        else if sym.isOldStyleImplicitConversion(directOnly = True):
             migration:
                 em"`implicit` conversion methods are no longer supported. They can usually be\n            |replaced by given instances of class `Conversion`. Example:\n            |\n            |    given Conversion[{paramTypeStr}, {sym.info.finalResultType}] = {paramName} => ...\n            |\n            |"
-        elif sym.`is`(Method):
+        else if sym.`is`(Method):
             if not sym.isOldStyleImplicitConversion(forImplicitClassOnly = True):
                 migration:
                     em"`implicit` defs are no longer supported, use a `given` clause instead. Example:\n              |\n              |   given {sym.name}: {toFunctionStr(sym.info)} = ...\n              |\n              |"
-        elif sym.isTerm and not sym.isOneOf(TermParamOrAccessor):
+        else if sym.isTerm and not sym.isOneOf(TermParamOrAccessor):
             def note =
                 if sym.`is`(Lazy): ""
                 else:
@@ -514,7 +529,7 @@ unless a type with the same name already appears in `decls`."""
             report.error(IllegalErasedDef(sym), sym.srcPos)
 
     def checkWellFormed(sym: Symbol)(using Context): Unit =
-        """Check that symbol's definition is well-formed."""
+        """ Check that symbol's definition is well-formed."""
         def fail(msg: Message) = report.error(msg, sym.srcPos)
         def warn(msg: Message) = report.warning(msg, sym.srcPos)
 
@@ -549,7 +564,7 @@ unless a type with the same name already appears in `decls`."""
             if sym.isType:
                 if not sym.isExtensibleClass:
                     fail(em"`transparent` can only be used for extensible classes and traits")
-            elif sym.isMutableVar and sym.owner.isClass and Feature.ccEnabled or sym.isInlineMethod: ()
+            else if sym.isMutableVar and sym.owner.isClass and Feature.ccEnabled or sym.isInlineMethod: ()
             else:
                 def ccAdd = if Feature.ccEnabled: i" and mutable fields" else: ""
                 fail(em"`transparent` can only be used for inline methods{ccAdd}")
@@ -563,30 +578,30 @@ unless a type with the same name already appears in `decls`."""
         if (sym.`is`(AbsOverride) and not sym.owner.`is`(Trait)): fail(AbstractOverrideOnlyInTraits(sym))
         if sym.`is`(Trait):
             if sym.`is`(Final): fail(TraitsMayNotBeFinal(sym))
-            elif sym.`is`(Open): warn(RedundantModifier(Open))
+            else if sym.`is`(Open): warn(RedundantModifier(Open))
         if sym.isAllOf(Abstract | Open): warn(RedundantModifier(Open))
         if sym.`is`(Open) and sym.isLocal: warn(RedundantModifier(Open))
         # Skip ModuleVal since the annotation will also be on the ModuleClass
         if sym.hasAnnotation(defn.TailrecAnnot):
             if not sym.isOneOf(Method | ModuleVal): fail(TailrecNotApplicable(sym))
-            elif sym.`is`(Inline): fail(em"Inline methods cannot be @tailrec")
+            else if sym.`is`(Inline): fail(em"Inline methods cannot be @tailrec")
         if sym.hasAnnotation(defn.TargetNameAnnot) and sym.isClass and sym.isTopLevelClass:
             fail(TargetNameOnTopLevelClass(sym))
         if sym.hasAnnotation(defn.PublicInBinaryAnnot):
             if sym.`is`(Enum): fail(em"@publicInBinary cannot be used on enum definitions")
-            elif sym.isType and not sym.`is`(Module) and not (sym.`is`(Given) or sym.companionModule.`is`(Given)):
+            else if sym.isType and not sym.`is`(Module) and not (sym.`is`(Given) or sym.companionModule.`is`(Given)):
                 fail(em"@publicInBinary cannot be used on {sym.showKind} definitions")
-            elif not sym.owner.isClass and not (sym.`is`(Param) and sym.owner.isConstructor):
+            else if not sym.owner.isClass and not (sym.`is`(Param) and sym.owner.isConstructor):
                 fail(em"@publicInBinary cannot be used on local definitions")
-            elif sym.`is`(ParamAccessor) and sym.`is`(Private):
+            else if sym.`is`(ParamAccessor) and sym.`is`(Private):
                 fail(em"@publicInBinary cannot be non `val` constructor parameters")
-            elif sym.`is`(Private) and not sym.privateWithin.exists and not sym.isConstructor:
+            else if sym.`is`(Private) and not sym.privateWithin.exists and not sym.isConstructor:
                 fail:
                     em"@publicInBinary cannot be used on private definitions\n\nConsider using `private[{sym.owner.name}]` or `protected` instead"
         if (sym.hasAnnotation(defn.NativeAnnot)):
             if (not sym.`is`(Deferred)): fail(NativeMembersMayNotHaveImplementation(sym))
-            elif (sym.owner.`is`(Trait)): fail(TraitMayNotDefineNativeMethod(sym))
-        elif (sym.`is`(Deferred, butNot = Param) and not sym.isType and not sym.isSelfSym):
+            else if (sym.owner.`is`(Trait)): fail(TraitMayNotDefineNativeMethod(sym))
+        else if (sym.`is`(Deferred, butNot = Param) and not sym.isType and not sym.isSelfSym):
             if (not sym.owner.isClass or sym.owner.`is`(Module) or sym.owner.isAnonymousClass):
                 fail(OnlyClassesCanHaveDeclaredButUndefinedMembers(sym))
             checkWithDeferred(Private)
@@ -627,8 +642,9 @@ unless a type with the same name already appears in `decls`."""
         checkNoConflict(Lazy, ParamAccessor, em"parameter may not be `lazy`")
 
     def checkWellFormedModule(mdef: untpd.ModuleDef)(using Context) =
-        """Check for illegal or redundant modifiers on modules. This is done separately
-from checkWellformed, since the original module modifiers don't surivive desugaring"""
+        """ Check for illegal or redundant modifiers on modules. This is done separately
+            from checkWellformed, since the original module modifiers don't surivive desugaring
+        """
         val mods = mdef.mods
         def flagSourcePos(flag: Flag) = untpd.flagSourcePos(mdef, flag)
         if mods.`is`(Open): report.error(ModifierNotAllowedForDefinition(Open), flagSourcePos(Open))
@@ -641,45 +657,47 @@ from checkWellformed, since the original module modifiers don't surivive desugar
         if mods.`is`(Infix): report.error(ModifierNotAllowedForDefinition(Infix), flagSourcePos(Infix))
 
     def checkNoPrivateLeaks(sym: Symbol)(using Context): Type =
-        """Check the type signature of the symbol `M` defined by `tree` does not refer
-to a private type or value which is invisible at a point where `M` is still
-visible.
+        """ Check the type signature of the symbol `M` defined by `tree` does not refer
+            to a private type or value which is invisible at a point where `M` is still
+            visible.
 
-As an exception, we allow references to type aliases if the underlying
-type of the alias is not a leak, and if `sym` is not a type. The rationale
-for this is that the inferred type of a term symbol might contain leaky
-aliases which should be removed (see leak-inferred.scala for an example),
-but a type symbol definition will not contain leaky aliases unless the
-user wrote them, so we can ask the user to change his definition. The more
-practical reason for not transforming types is that `checkNoPrivateLeaks`
-can force a lot of denotations, and this restriction means that we never
-need to run `TypeAssigner#avoidPrivateLeaks` on type symbols when
-unpickling, which avoids some issues related to forcing order.
+            As an exception, we allow references to type aliases if the underlying
+            type of the alias is not a leak, and if `sym` is not a type. The rationale
+            for this is that the inferred type of a term symbol might contain leaky
+            aliases which should be removed (see leak-inferred.scala for an example),
+            but a type symbol definition will not contain leaky aliases unless the
+            user wrote them, so we can ask the user to change his definition. The more
+            practical reason for not transforming types is that `checkNoPrivateLeaks`
+            can force a lot of denotations, and this restriction means that we never
+            need to run `TypeAssigner#avoidPrivateLeaks` on type symbols when
+            unpickling, which avoids some issues related to forcing order.
 
-See i997.scala for negative tests, and i1130.scala for a case where it
-matters that we transform leaky aliases away.
+            See i997.scala for negative tests, and i1130.scala for a case where it
+            matters that we transform leaky aliases away.
 
-@return The `info` of `sym`, with problematic aliases expanded away."""
+            @return The `info` of `sym`, with problematic aliases expanded away.
+        """
         class NotPrivate extends TypeMap:
             var errors: List[Message] := Nil
             private var inCaptureSet: Boolean := False
 
             def accessBoundary(sym: Symbol): Symbol =
                 if (sym.`is`(Private) or not sym.owner.isClass): sym.owner
-                elif (sym.privateWithin.exists): sym.privateWithin
-                elif (sym.`is`(Package)): sym
+                else if (sym.privateWithin.exists): sym.privateWithin
+                else if (sym.`is`(Package)): sym
                 else: accessBoundary(sym.owner)
 
             val symBoundary = accessBoundary(sym)
 
             def isLeaked(other: Symbol) =
+                """ Is `other` leaked outside its access boundary ?
+                    @pre  The signature of `sym` refers to `other`
+                """
                 other.`is`(Private, butNot = TypeParam) and:
                     val otherBoundary = other.owner
                     val otherLinkedBoundary = otherBoundary.linkedClass
                     not (symBoundary.isContainedIn(otherBoundary) or otherLinkedBoundary.exists and symBoundary.isContainedIn(otherLinkedBoundary))
                 and not (inCaptureSet and (not Feature.ccEnabled or other.isAllOf(LocalParamAccessor)))
-            """Is `other` leaked outside its access boundary ?
-@pre  The signature of `sym` refers to `other`"""
 
             # All references are skipped in capture sets when CC is not enabled.
             # Class parameters in capture sets are not treated as leaked since in
@@ -731,7 +749,7 @@ matters that we transform leaky aliases away.
         info
 
     def checkDerivedValueClass(cdef: untpd.TypeDef, clazz: Symbol, stats: List[Tree])(using Context): Unit =
-        """Verify classes extending AnyVal meet the requirements"""
+        """ Verify classes extending AnyVal meet the requirements"""
         def checkValueClassMember(stat: Tree) =
             match stat:
             case (_: TypeDef) if stat.symbol.isClass:
@@ -785,7 +803,7 @@ matters that we transform leaky aliases away.
             stats.foreach(checkValueClassMember)
 
     def checkInlineOverrideParameters(sym: Symbol)(using Context): Unit =
-        """Check the inline override methods only use inline parameters if they override an inline parameter."""
+        """ Check the inline override methods only use inline parameters if they override an inline parameter."""
         lazy val params = sym.paramSymss.flatten
         for sym2 in sym.allOverriddenSymbols:
             for (p1, p2) in sym.paramSymss.flatten.lazyZip(sym2.paramSymss.flatten):
@@ -796,10 +814,11 @@ matters that we transform leaky aliases away.
                     )
 
     def checkAndAdaptExperimentalImports(trees: List[Tree])(using Context): Unit =
-        """Check that experimental language imports in `trees`
-are done only in experimental scopes. For top-level
-experimental imports, all top-level definitions are transformed
-to @experimental definitions."""
+        """ Check that experimental language imports in `trees`
+            are done only in experimental scopes. For top-level
+            experimental imports, all top-level definitions are transformed
+            to @experimental definitions.
+        """
         def nonExperimentalTopLevelDefs(): List[Symbol] =
             new TreeAccumulator[List[Symbol]]:
                 override def apply(x: List[Symbol], tree: tpd.Tree)(using Context): List[Symbol] =
@@ -843,6 +862,9 @@ to @experimental definitions."""
     end checkAndAdaptExperimentalImports
 
     def checkPolyFunctionExtension(templ: Template)(using Context): Unit =
+        """ Check that users do not extend the `PolyFunction` trait.
+            We only allow compiler generated `PolyFunction`s.
+        """
         match templ.parents.find(_.tpe.derivesFrom(defn.PolyFunctionClass)):
         case Some(parent):
             report.error(
@@ -850,11 +872,9 @@ to @experimental definitions."""
                 parent.srcPos,
             )
         case `None`: ()
-    """Check that users do not extend the `PolyFunction` trait.
-We only allow compiler generated `PolyFunction`s."""
 
     def checkNamedArgumentForJavaAnnotation(annot: untpd.Tree, sym: ClassSymbol)(using Context): untpd.Tree =
-        """check that parameters of a java defined annotations are all named arguments if we have more than one parameter"""
+        """ check that parameters of a java defined annotations are all named arguments if we have more than one parameter"""
         assert(sym.`is`(JavaDefined))
         def annotationHasValueField: Boolean = sym.info.decls.exists(_.name == nme.value)
 
@@ -889,7 +909,7 @@ trait Checking:
         Checking.checkNonCyclicInherited(joint, parents, decls, pos)
 
     def checkStable(tp: Type, pos: SrcPos, kind: String)(using Context): Unit =
-        """Check that type `tp` is stable."""
+        """ Check that type `tp` is stable."""
         def captureSetException =
             match tp:
             case (tp: TermRef) if ctx.mode.`is`(Mode.InCaptureSet):
@@ -900,17 +920,18 @@ trait Checking:
             report.error(NotAPath(tp, kind), pos)
 
     def checkRealizableBounds(cls: Symbol, pos: SrcPos)(using Context): Unit =
-        """Check that all type members of `tp` have realizable bounds"""
+        """ Check that all type members of `tp` have realizable bounds"""
         val rstatus = boundsRealizability(cls.thisType)
         if (rstatus `ne` Realizable):
             report.error(em"{cls} cannot be instantiated since it{rstatus.msg}", pos)
 
     def checkIrrefutable(sel: Tree, pat: Tree, isPatDef: Boolean)(using Context): Boolean =
-        """Check that pattern `pat` is irrefutable for scrutinee type `sel.tpe`.
-This means `sel` is either marked `: @RuntimeChecked`, `: @unchecked` (old style),
-or `sel.tpe` conforms to the pattern's type. If pattern is an Unapply,
-also check that the extractor is
-irrefutable, and do the check recursively."""
+        """ Check that pattern `pat` is irrefutable for scrutinee type `sel.tpe`.
+            This means `sel` is either marked `: @RuntimeChecked`, `: @unchecked` (old style),
+            or `sel.tpe` conforms to the pattern's type. If pattern is an Unapply,
+            also check that the extractor is
+            irrefutable, and do the check recursively.
+        """
         val pt = sel.tpe
 
         enum Reason:
@@ -1019,13 +1040,13 @@ irrefutable, and do the check recursively."""
             report.error(em"import prefix is not a pure expression", path.srcPos)
 
     def checkLegalImportPath(path: Tree)(using Context): Unit =
-        """Check that `path` is a legal prefix for an import clause"""
+        """ Check that `path` is a legal prefix for an import clause"""
         checkLegalImportOrExportPath(path, "import prefix")
         match languageImport(path):
         case Some(prefix):
             val required =
                 if prefix == nme.experimental: defn.LanguageExperimentalModule
-                elif prefix == nme.deprecated: defn.LanguageDeprecatedModule
+                else if prefix == nme.deprecated: defn.LanguageDeprecatedModule
                 else: defn.LanguageModule
 
             if path.symbol != required:
@@ -1039,8 +1060,9 @@ irrefutable, and do the check recursively."""
                 report.error(em"no aliases can be used to refer to a language import", path.srcPos)
 
     def checkLegalExportPath(path: Tree, selectors: List[untpd.ImportSelector])(using Context): Boolean =
-        """Check that `path` is a legal prefix for an export clause.
-@return whether the path itself is legal"""
+        """ Check that `path` is a legal prefix for an export clause.
+            @return whether the path itself is legal
+        """
         val isLegalPath =
             not ctx.reporter.reportsErrorsFor(checkLegalImportOrExportPath(path, "export prefix"))
 
@@ -1054,13 +1076,14 @@ irrefutable, and do the check recursively."""
         isLegalPath
 
     def checkNonRootName(name: Name, nameSpan: Span)(using Context): Unit =
+        """ Check that the definition name isn't root."""
         if name == nme.ROOTPKG:
             report.error(em"Illegal use of root package name.", ctx.source.atSpan(nameSpan))
-    """Check that the definition name isn't root."""
 
     def checkNoModuleClash(sym: Symbol)(using Context): Unit =
-        """Check that module `sym` does not clash with a class of the same name
-that is concurrently compiled in another source file."""
+        """ Check that module `sym` does not clash with a class of the same name
+            that is concurrently compiled in another source file.
+        """
         val effectiveOwner = sym.effectiveOwner
         if effectiveOwner.`is`(Package) and effectiveOwner.info.member(sym.name.moduleClassName).symbol.isAbsent():
             val conflicting = effectiveOwner.info.member(sym.name.toTypeName).symbol
@@ -1068,6 +1091,12 @@ that is concurrently compiled in another source file."""
                 report.error(AlreadyDefined(sym.name, effectiveOwner, conflicting), sym.srcPos)
 
     def checkClassType(tp: Type, pos: SrcPos, traitReq: Boolean, stablePrefixReq: Boolean, refinementOK: Boolean = False)(using Context): Type =
+        """  Check that `tp` is a class type.
+             Also, if `traitReq` is true, check that `tp` is a trait.
+             Also, if `stablePrefixReq` is true and phase is not after RefChecks,
+             check that class prefix is stable.
+            @return  `tp` itself if it is a class or trait ref, ObjectType if not.
+        """
         match tp.underlyingClassRef(refinementOK):
         case (tref: TypeRef):
             if (traitReq and not tref.symbol.`is`(Trait)): report.error(TraitIsExpected(tref.symbol), pos)
@@ -1076,13 +1105,11 @@ that is concurrently compiled in another source file."""
         case _:
             report.error(NotClassType(tp), pos)
             defn.ObjectType
-    """Check that `tp` is a class type.
- Also, if `traitReq` is true, check that `tp` is a trait.
- Also, if `stablePrefixReq` is true and phase is not after RefChecks,
- check that class prefix is stable.
-@return  `tp` itself if it is a class or trait ref, ObjectType if not."""
 
     def checkImplicitConversionDefOK(sym: Symbol)(using Context): Unit =
+        """ If `sym` is an old-style implicit conversion, check that implicit conversions are enabled.
+            @pre  sym.is(GivenOrImplicit)
+        """
         if sym.isOldStyleImplicitConversion(directOnly = True):
             checkFeature(
                 nme.implicitConversions,
@@ -1090,11 +1117,9 @@ that is concurrently compiled in another source file."""
                 ctx.owner.topLevelClass,
                 sym.srcPos,
             )
-    """If `sym` is an old-style implicit conversion, check that implicit conversions are enabled.
-@pre  sym.is(GivenOrImplicit)"""
 
     def checkImplicitConversionUseOK(tree: Tree, expected: Type)(using Context): Unit =
-        "If `tree` is an application of a new-style implicit conversion (using the apply\nmethod of a `scala.Conversion` instance), check that the expected type is\nannotated with @\\$into or that implicit conversions are enabled."
+        " If `tree` is an application of a new-style implicit conversion (using the apply\n method of a `scala.Conversion` instance), check that the expected type is\n annotated with @\\$into or that implicit conversions are enabled."
         val sym = tree.symbol
         if sym.name == nme.apply and sym.owner.derivesFrom(defn.ConversionClass) and not sym.info.isErroneous and not expected.isConversionTargetType:
             def conv =
@@ -1102,9 +1127,9 @@ that is concurrently compiled in another source file."""
                 case Select(qual, _): qual.symbol.orElse(sym.owner)
                 case _: sym.owner
 
-            checkFeature(nme.implicitConversions, i"Implicit conversion to type {expected} is not to an `into[...]` type.\n           |Therefore, the use of the implicit conversion {conv.showLocated}", NoSymbol, tree.srcPos, severity = locally:
+            checkFeature(nme.implicitConversions, i"Implicit conversion to type {expected} is not to an `into[...]` type.\n           |Therefore, the use of the implicit conversion {conv.showLocated}", NoSymbol, tree.srcPos, severity =
                 if sourceVersion.errorOnConversion: Severity.Error
-                elif sourceVersion.warnOnConversion: Severity.WarningThenError
+                else if sourceVersion.warnOnConversion: Severity.WarningThenError
                 else: Severity.FeatureWarning
             )
 
@@ -1114,6 +1139,9 @@ that is concurrently compiled in another source file."""
         case _: False
 
     def checkValidInfix(tree: untpd.InfixOp, meth: Symbol)(using Context): Unit =
+        """ Check that `tree` is a valid infix operation. That is, if the
+            operator is alphanumeric, it must be declared `infix`.
+        """
         match tree.op:
         case Ident(name: Name) as id:
             def methCompiledBeforeDeprecation =
@@ -1125,7 +1153,7 @@ that is concurrently compiled in another source file."""
             case (name: SimpleName) if not untpd.isBackquoted(id) and not name.isOperatorName and not meth.isDeclaredInfix and not meth.maybeOwner.`is`(Scala2x) and not methCompiledBeforeDeprecation and not infixOKSinceFollowedBy(tree.right):
                 val (kind, alternative) =
                     if (ctx.mode.`is`(Mode.Type)): ("type", (n: Name) => s"prefix syntax {n}[...]")
-                    elif (ctx.mode.`is`(Mode.Pattern)): ("extractor", (n: Name) => s"prefix syntax {n}(...)")
+                    else if (ctx.mode.`is`(Mode.Pattern)): ("extractor", (n: Name) => s"prefix syntax {n}(...)")
                     else: ("method", (n: Name) => s"method syntax .{n}(...)")
                 def rewriteMsg = Message.rewriteNotice("The latter", version = `3.4-migration`)
                 report.errorOrMigrationWarning(
@@ -1137,18 +1165,17 @@ that is concurrently compiled in another source file."""
                     patch(Span(tree.op.span.start, tree.op.span.start), "`")
                     patch(Span(tree.op.span.end, tree.op.span.end), "`")
             case _: ()
-    """Check that `tree` is a valid infix operation. That is, if the
-operator is alphanumeric, it must be declared `infix`."""
 
     def checkFeature(name: TermName, description: => String, featureUseSite: Symbol, pos: SrcPos, severity: Severity = Severity.FeatureWarning)(using Context): Unit =
+        """ Issue a feature warning if feature is not enabled"""
         if not Feature.enabled(name):
             report.featureWarning(name.toString, description, featureUseSite, severity, pos)
-    """Issue a feature warning if feature is not enabled"""
 
     def checkFeasibleParent(tp: Type, pos: SrcPos, where: => String = "")(using Context): Type =
-        """Check that `tp` is a class type and that any top-level type arguments in this type
-are feasible, i.e. that their lower bound conforms to their upper bound. If a type
-argument is infeasible, issue and error and continue with upper bound."""
+        """ Check that `tp` is a class type and that any top-level type arguments in this type
+            are feasible, i.e. that their lower bound conforms to their upper bound. If a type
+            argument is infeasible, issue and error and continue with upper bound.
+        """
         def checkGoodBounds(tp: Type) =
             match tp:
             case TypeBounds(lo, hi) as tp if not (lo <:< hi):
@@ -1165,14 +1192,14 @@ argument is infeasible, issue and error and continue with upper bound."""
         case _: tp
 
     def excludeFromDoubleDeclCheck(sym: Symbol)(using Context): Boolean = False
-    """A hook to exclude selected symbols from double declaration check"""
+    """ A hook to exclude selected symbols from double declaration check"""
 
     def matchesSameStatic(decl: Symbol, other: Symbol)(using Context): Boolean =
         def staticNonStaticPair = decl.isScalaStatic != other.isScalaStatic
         decl.matches(other) and not staticNonStaticPair
 
     def checkNoDoubleDeclaration(cls: Symbol)(using Context): Unit =
-        """Check that class does not declare same symbol twice"""
+        """ Check that class does not declare same symbol twice"""
         val seen = mutable.Map.empty[Name, List[Symbol]].withDefaultValue(Nil)
         typr.println(i"check no double declarations {cls}")
 
@@ -1190,7 +1217,7 @@ argument is infeasible, issue and error and continue with upper bound."""
                                 report.error(DoubleDefinition(decl, other, cls), decl.srcPos)
 
                         if decl.name.`is`(DefaultGetterName) and ctx.reporter.errorsReported: ()  # do nothing; we already have reported an error that overloaded variants cannot have default arguments
-                        elif decl.`is`(Synthetic): doubleDefError(other, decl)
+                        else if decl.`is`(Synthetic): doubleDefError(other, decl)
                         else: doubleDefError(decl, other)
                     if decl.hasDefaultParams and other.hasDefaultParams:
                         report.error(em"two or more overloaded variants of {decl} have default arguments", decl.srcPos)
@@ -1213,7 +1240,7 @@ argument is infeasible, issue and error and continue with upper bound."""
                 )
             if (caller.`is`(Trait)):
                 report.error(em"{caller} may not call constructor of {called}", call.srcPos)
-            elif (called.`is`(Trait) and not caller.mixins.contains(called)):
+            else if (called.`is`(Trait) and not caller.mixins.contains(called)):
                 report.error(
                     em"{called} is already implemented by super{caller.superClass},\n                   |its constructor cannot be called again",
                     call.srcPos,
@@ -1233,18 +1260,19 @@ argument is infeasible, issue and error and continue with upper bound."""
             case _: ()
 
     def checkSimpleKinded(tpt: Tree)(using Context): Tree =
+        """ Check that `tpt` does not define a higher-kinded type"""
         if (not tpt.tpe.hasSimpleKind and not ctx.isJava):
             # be more lenient with missing type params in Java,
             # needed to make pos/java-interop/t1196 work.
             errorTree(tpt, MissingTypeParameterFor(tpt.tpe))
         else: tpt
-    """Check that `tpt` does not define a higher-kinded type"""
 
     def checkDerivedValueClass(cdef: untpd.TypeDef, clazz: Symbol, stats: List[Tree])(using Context): Unit =
         Checking.checkDerivedValueClass(cdef, clazz, stats)
-    """Verify classes extending AnyVal meet the requirements"""
+    """ Verify classes extending AnyVal meet the requirements"""
 
     def checkCaseInheritance(parent: Symbol, caseCls: ClassSymbol, pos: SrcPos)(using Context): Unit =
+        """ Check that case classes are not inherited by case classes."""
         match parent:
         case (parent: ClassSymbol):
             if (parent.`is`(Case)):
@@ -1254,9 +1282,11 @@ argument is infeasible, issue and error and continue with upper bound."""
                 )
             else: checkCaseInheritance(parent.superClass, caseCls, pos)
         case _: ()
-    """Check that case classes are not inherited by case classes."""
 
     def checkNoForwardDependencies(vparams: List[ValDef])(using Context): Unit =
+        """ Check that method parameter types do not reference their own parameter
+            or later parameters in the same parameter section.
+        """
         match vparams:
         case vparam :: vparams1:
             vparam.tpt.foreachSubTree:
@@ -1265,15 +1295,14 @@ argument is infeasible, issue and error and continue with upper bound."""
                 case _: ()
             checkNoForwardDependencies(vparams1)
         case Nil: ()
-    """Check that method parameter types do not reference their own parameter
-or later parameters in the same parameter section."""
 
     def checkMembersOK(tp: Type, pos: SrcPos)(using Context): Type =
-        """Check that all named types that form part of this type have a denotation.
-Called on inferred (result) types of ValDefs and DefDefs.
-This could fail for types where the member was originally available as part
-of the self type, yet is no longer visible once the `this` has been replaced
-by some other prefix. See neg/i3083.scala"""
+        """ Check that all named types that form part of this type have a denotation.
+            Called on inferred (result) types of ValDefs and DefDefs.
+            This could fail for types where the member was originally available as part
+            of the self type, yet is no longer visible once the `this` has been replaced
+            by some other prefix. See neg/i3083.scala
+        """
         var ok := True
 
         val check: Type => Unit =
@@ -1291,10 +1320,11 @@ by some other prefix. See neg/i3083.scala"""
         if (ok): tp else: UnspecifiedErrorType
 
     def checkRefsLegal(tree: tpd.Tree, badOwner: Symbol, allowed: (Name, Symbol) => Boolean, where: String)(using Context): Unit =
-        """Check that all non-synthetic references of the form `<ident>` or
-`this.<ident>` in `tree` that refer to a member of `badOwner` are
-`allowed`. Also check that there are no other explicit `this` references
-to `badOwner`."""
+        """ Check that all non-synthetic references of the form `<ident>` or
+            `this.<ident>` in `tree` that refer to a member of `badOwner` are
+            `allowed`. Also check that there are no other explicit `this` references
+            to `badOwner`.
+        """
         val checker =
             new TreeTraverser:
                 def traverse(t: Tree)(using Context) =
@@ -1313,6 +1343,7 @@ to `badOwner`."""
         checker.traverse(tree)
 
     def checkFullyAppliedType(tree: Tree, prefix: String)(using Context): Unit =
+        """ Check that user-defined (result) type is fully applied"""
         match tree:
         case TypeBoundsTree(lo, hi, alias):
             checkFullyAppliedType(lo, prefix)
@@ -1325,35 +1356,35 @@ to `badOwner`."""
             if tree.tpe.typeParams.nonEmpty:
                 val what = if tree.symbol.exists: tree.symbol.show else: i"type {tree}"
                 report.error(em"{prefix}{what} takes type parameters", tree.srcPos)
-    """Check that user-defined (result) type is fully applied"""
 
     def checkInInlineContext(what: String, pos: SrcPos)(using Context): Unit =
+        """ Check that we are in an inline context (inside an inline method or in inline code)"""
         if not Inlines.inInlineMethod and not ctx.isInlineContext:
             report.error(em"{what} can only be used in an inline method", pos)
-    """Check that we are in an inline context (inside an inline method or in inline code)"""
 
     def checkAnnotClass(tree: Tree)(using Context): Tree =
-        """Check that the class corresponding to this tree is either a Scala or Java annotation.
+        """ Check that the class corresponding to this tree is either a Scala or Java annotation.
 
-@return The original tree or an error tree in case `tree` isn't a valid
-        annotation or already an error tree."""
+            @return The original tree or an error tree in case `tree` isn't a valid
+                    annotation or already an error tree.
+        """
         if tree.tpe.isError: return tree
         val cls = Annotations.annotClass(tree)
         if cls.`is`(JavaDefined):
             if not cls.`is`(JavaAnnotation):
                 errorTree(tree, em"{cls} is not a valid Java annotation: it was not declared with `@interface`")
             else: tree
-        elif not cls.derivesFrom(defn.AnnotationClass):
+        else if not cls.derivesFrom(defn.AnnotationClass):
             errorTree(
                 tree,
                 em"{cls} is not a valid Scala annotation: it does not extend `scala.annotation.Annotation`",
             )
-        elif cls == defn.AssumeSafeAnnot and Feature.safeEnabled:
+        else if cls == defn.AssumeSafeAnnot and Feature.safeEnabled:
             errorTree(tree, em"@assumeSafe cannot be used in safe mode")
         else: tree
 
     def checkAnnotArgs(tree: Tree)(using Context): {tree} =
-        """Check arguments of compiler-defined annotations"""
+        """ Check arguments of compiler-defined annotations"""
         val cls = Annotations.annotClass(tree)
         match tree:
         case Apply(tycon, arg :: Nil) if cls == defn.TargetNameAnnot:
@@ -1369,12 +1400,13 @@ to `badOwner`."""
         tree
 
     def checkEnum(cdef: untpd.TypeDef, cls: Symbol, firstParent: Symbol)(using Context): Unit =
-        """1. Check that all case classes that extend `scala.reflect.Enum` are `enum` cases
-2. Check that parameterised `enum` cases do not extend java.lang.Enum.
-3. Check that only a static `enum` base class can extend java.lang.Enum.
-4. Check that user does not implement an `ordinal` method in the body of an enum class.
-5. Check that an enum extending java.lang.Enum has no type parameters and
-   uses itself as the type argument to java.lang.Enum."""
+        """ 1. Check that all case classes that extend `scala.reflect.Enum` are `enum` cases
+            2. Check that parameterised `enum` cases do not extend java.lang.Enum.
+            3. Check that only a static `enum` base class can extend java.lang.Enum.
+            4. Check that user does not implement an `ordinal` method in the body of an enum class.
+            5. Check that an enum extending java.lang.Enum has no type parameters and
+               uses itself as the type argument to java.lang.Enum.
+        """
         def existingDef(sym: Symbol, clazz: ClassSymbol)(using Context): Symbol =  # adapted from SyntheticMembers
             val existing = sym.matchingMember(clazz.thisType)
             if existing != sym and not existing.`is`(Deferred): existing else: NoSymbol
@@ -1419,7 +1451,7 @@ to `badOwner`."""
                         em"parameterized case is not allowed in an enum that extends java.lang.Enum",
                         cdef.srcPos,
                     )
-            elif cls.`is`(Case) or firstParent.`is`(Enum):
+            else if cls.`is`(Case) or firstParent.`is`(Enum):
                 # Since enums are classes and Namer checks that classes don't extend multiple classes, we only check the class
                 # parent.
                 #
@@ -1429,10 +1461,11 @@ to `badOwner`."""
         if cls.isEnumClass and not isJavaEnum: checkExistingOrdinal
 
     def checkEnumParent(cls: Symbol, firstParent: Symbol)(using Context): Unit =
-        """Check that the firstParent for an enum case derives from the declaring enum class, if not, adds it as a parent
-after emitting an error.
+        """ Check that the firstParent for an enum case derives from the declaring enum class, if not, adds it as a parent
+            after emitting an error.
 
-This check will have no effect on simple enum cases as their parents are inferred by the compiler."""
+            This check will have no effect on simple enum cases as their parents are inferred by the compiler.
+        """
         extension (sym: Symbol) def typeRefApplied(using Context): Type = sym.typeRef.appliedTo(sym.typeParams.map(_.info.loBound))
 
         def ensureParentDerivesFrom(enumCase: Symbol)(using Context) =
@@ -1446,17 +1479,18 @@ This check will have no effect on simple enum cases as their parents are inferre
 
         val enumCase =
             if cls.flagsUNSAFE.isAllOf(EnumCase): cls
-            elif cls.isAnonymousClass and cls.owner.flagsUNSAFE.isAllOf(EnumCase): cls.owner
+            else if cls.isAnonymousClass and cls.owner.flagsUNSAFE.isAllOf(EnumCase): cls.owner
             else: NoSymbol
 
         if enumCase.exists: ensureParentDerivesFrom(enumCase)
     end checkEnumParent
 
     def checkEnumCaseRefsLegal(cdef: TypeDef, enumCtx: Context)(using Context): Unit =
-        """Check that all references coming from enum cases in an enum companion object
-are legal.
-@param  cdef     the enum companion object class
-@param  enumCtx  the context immediately enclosing the corresponding enum"""
+        """ Check that all references coming from enum cases in an enum companion object
+            are legal.
+            @param  cdef     the enum companion object class
+            @param  enumCtx  the context immediately enclosing the corresponding enum
+        """
         def checkEnumCaseOrDefault(stat: Tree, caseCtx: Context) =
             def check(tree: Tree) =
                 # allow access to `sym` if a typedIdent just outside the enclosing enum
@@ -1479,7 +1513,7 @@ are legal.
                         impl.parents.foreach(check)
                     case _: ()
                 case _: ()
-            elif (stat.symbol.`is`(Module) and stat.symbol.linkedClass.isAllOf(EnumCase)):
+            else if (stat.symbol.`is`(Module) and stat.symbol.linkedClass.isAllOf(EnumCase)):
                 match stat:
                 case TypeDef(_, impl: Template):
                     for case (DefDef(DefaultGetterName(nme.CONSTRUCTOR, _), _, _, _) as defaultGetter) in impl.body:
@@ -1502,6 +1536,7 @@ are legal.
         case _: ()
 
     def checkAnnotApplicable(annot: Tree, sym: Symbol)(using Context): Boolean =
+        """ check that annotation `annot` is applicable to symbol `sym`"""
         not:
             ctx.reporter.reportsErrorsFor:
                 val annotCls = Annotations.annotClass(annot)
@@ -1511,13 +1546,12 @@ are legal.
                     if (not sym.isRealMethod): report.error(em"main annotation cannot be applied to {sym}", pos)
                     if (not sym.owner.`is`(Module) or not sym.owner.isStatic):
                         report.error(em"{sym} cannot be a main method since it cannot be accessed statically", pos)
-                elif (annotCls == defn.ThrowsAnnot and not sym.`is`(Method) and not sym.isConstructor):
+                else if (annotCls == defn.ThrowsAnnot and not sym.`is`(Method) and not sym.isConstructor):
                     report.error(em"`@throws` only allowed for methods and constructors", pos)
                 # TODO: Add more checks here
-    """check that annotation `annot` is applicable to symbol `sym`"""
 
     def checkNoTargetNameConflict(stats: List[Tree])(using Context): Unit =
-        """Check that symbol's external name does not clash with symbols defined in the same scope"""
+        """ Check that symbol's external name does not clash with symbols defined in the same scope"""
         var seen := Set.empty[Name]
         for stat in stats:
             val sym = stat.symbol
@@ -1536,14 +1570,16 @@ are legal.
             report.warning(MatchableWarning(tp, pattern), pos)
 
     def checkCanThrow(tp: Type, span: Span)(using Context): Tree =
+        """ Check that there is an implicit capability to throw a checked exception
+            if the saferExceptions feature is turned on. Return that capability is it exists,
+            EmptyTree otherwise.
+        """
         if Feature.enabled(Feature.saferExceptions) and tp.isCheckedException:
             ctx.typer.implicitArgTree(defn.CanThrowClass.typeRef.appliedTo(tp), span)
         else: EmptyTree
-    """Check that there is an implicit capability to throw a checked exception
-if the saferExceptions feature is turned on. Return that capability is it exists,
-EmptyTree otherwise."""
 
     def checkCatch(pat: Tree, guard: Tree)(using Context): Unit =
+        """ Check that catch can generate a good CanThrow exception"""
         match pat:
         case Typed(_: Ident, tpt) if isFullyDefined(tpt.tpe, ForceDegree.none) and guard.isEmpty: ()
         # OK
@@ -1557,10 +1593,9 @@ EmptyTree otherwise."""
                 em"Implementation restriction: cannot generate CanThrow capability for this kind of catch.\n            |CanThrow capabilities can only be generated {req}.",
                 pat.srcPos,
             )
-    """Check that catch can generate a good CanThrow exception"""
 
     def checkNoContextFunctionType(tree: Tree)(using Context): Unit =
-        """Check that tree does not define a context function type"""
+        """ Check that tree does not define a context function type"""
         def recur(tp: Type): Unit =
             match tp.dealias:
             case (tp: HKTypeLambda): recur(tp.resType)
@@ -1571,9 +1606,10 @@ EmptyTree otherwise."""
         recur(tree.tpe)
 
     def checkImportSelectors(qualType: Type, selectors: List[untpd.ImportSelector])(using Context): Unit =
-        """(1) Check that every named import selector refers to a type or value member of the
-qualifier type.
-(2) Check that no import selector is renamed more than once."""
+        """ (1) Check that every named import selector refers to a type or value member of the
+            qualifier type.
+            (2) Check that no import selector is renamed more than once.
+        """
         val originals = mutable.Set.empty[Name]
         val targets = mutable.Set.empty[Name]
 

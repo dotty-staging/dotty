@@ -8,25 +8,26 @@ import scala.collection.mutable
 
 trait TreeMapWithTrackedStats extends TreeMapWithImplicits:
     """It is safe to assume that the companion of a tree is in the same scope.
-Therefore, when expanding MacroAnnotations, we will only keep track of
-the trees in the same scope as the current transformed tree"""
+       Therefore, when expanding MacroAnnotations, we will only keep track of
+       the trees in the same scope as the current transformed tree
+    """
     from TreeMapWithTrackedStats import *
 
     #[protected]# def getTracked(sym: Symbol)(using Context): Option[MemberDef] =
         [tree for trees in ctx.property(TrackedTrees) for tree in trees.get(sym)]
-    """Fetch the corresponding tracked tree for a given symbol"""
+    """ Fetch the corresponding tracked tree for a given symbol"""
 
     #[protected]# def updateTracked(tree: Tree)(using Context): Tree =
+        """ Update the tracked trees"""
         match tree:
         case (tree: MemberDef):
             trackedTrees.update(tree.symbol, tree)
             tree
         case _: tree
-    """Update the tracked trees"""
     end updateTracked
 
     private def withUpdatedTrackedTrees(stats: List[Tree])(using Context) =
-        """Process a list of trees and give the priority to tracked trees"""
+        """ Process a list of trees and give the priority to tracked trees"""
         val trackedTrees = TreeMapWithTrackedStats.trackedTrees
         stats.mapConserve:
             case (tree: MemberDef) if trackedTrees.contains(tree.symbol): trackedTrees(tree.symbol)
@@ -60,10 +61,10 @@ object TreeMapWithTrackedStats:
 
     private def trackedTrees(using Context): mutable.Map[Symbol, MemberDef] =
         ctx.property(TrackedTrees).get
-    """Fetch the tracked trees in the current context"""
+    """ Fetch the tracked trees in the current context"""
 
     private def trackedDefinitionsCtx(stats: List[Tree])(using Context): Context =
-        """Build a context and track the provided MemberDef trees"""
+        """ Build a context and track the provided MemberDef trees"""
         val treesToTrack =
             stats.collect:
                 case (m: MemberDef): (m.symbol, m)

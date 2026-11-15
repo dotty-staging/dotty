@@ -9,7 +9,7 @@ import dotty.tools.dotc.util.Spans.Span
 import dotty.tools.sjs.ir
 
 class JSPositions()(using Context):
-    """Conversion utilities from dotty Positions to IR Positions."""
+    """ Conversion utilities from dotty Positions to IR Positions."""
     from JSPositions import *
 
     private val sourceURIMaps: List[URIMap] =
@@ -39,14 +39,14 @@ class JSPositions()(using Context):
 
     #[implicit]# def span2irPos(span: Span): ir.Position =
         sourceAndSpan2irPos(ctx.compilationUnit.source, span)
-    """Implicit conversion from dotty Span to ir.Position."""
+    """ Implicit conversion from dotty Span to ir.Position."""
 
     #[implicit]# def implicitSpan2irPos(#[implicit]# span: Span): ir.Position = span2irPos(span)
-    """Implicitly materializes an ir.Position from an implicit dotty Span."""
+    """ Implicitly materializes an ir.Position from an implicit dotty Span."""
 
     #[implicit]# def implicitSourcePos2irPos(#[implicit]# sourcePos: SourcePosition): ir.Position =
         sourceAndSpan2irPos(sourcePos.source, sourcePos.span)
-    """Implicitly materializes an ir.Position from an implicit dotty SourcePosition."""
+    """ Implicitly materializes an ir.Position from an implicit dotty SourcePosition."""
 
     private object span2irPosCache:
         private var lastDotcSource: SourceFile | Null := None

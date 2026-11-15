@@ -8,23 +8,24 @@ import scala.io.Source
 
 object Serializer:
     """Serializes scoverage data.
-@see https://github.com/scoverage/scalac-scoverage-plugin/blob/main/serializer/src/main/scala/scoverage/serialize/Serializer.scala"""
+       @see https://github.com/scoverage/scalac-scoverage-plugin/blob/main/serializer/src/main/scala/scoverage/serialize/Serializer.scala
+    """
     private val CoverageFileName = "scoverage.coverage"
     private val CoverageDataFormatVersion = "3.0"
     def coverageFilePath(dataDir: String): Path = Paths.get(dataDir, CoverageFileName)
 
     def serialize(coverage: Coverage, dataDir: String): Unit =
         serialize(coverage, coverageFilePath(dataDir))
-    """Write out coverage data to the given data directory, using the default coverage filename"""
+    """ Write out coverage data to the given data directory, using the default coverage filename"""
 
     def serialize(coverage: Coverage, file: Path): Unit =
-        """Write out coverage data to a file."""
+        """ Write out coverage data to a file."""
         val writer = Files.newBufferedWriter(file)
         try: serialize(coverage, writer)
         finally: writer.close()
 
     def serialize(coverage: Coverage, writer: Writer): Unit =
-        """Write out coverage data (info about each statement that can be covered) to a writer."""
+        """ Write out coverage data (info about each statement that can be covered) to a writer."""
         def writeHeader(writer: Writer): Unit =
             writer.write:
                 s"# Coverage data, format version: {CoverageDataFormatVersion}\n                      |# Statement data:\n                      |# - id\n                      |# - source path\n                      |# - package name\n                      |# - class name\n                      |# - class type (Class, Object or Trait)\n                      |# - full class name\n                      |# - method name\n                      |# - start offset\n                      |# - end offset\n                      |# - line number\n                      |# - symbol name\n                      |# - tree name\n                      |# - is branch\n                      |# - invocations count\n                      |# - is ignored\n                      |# - description (can be multi-line)\n                      |# '\f' sign\n                      |# ------------------------------------------\n                      |".stripMargin
@@ -77,7 +78,7 @@ object Serializer:
 
     extension (str: String):
         private def escaped: String =
-            "Makes a String suitable for output in the coverage statement data as a single line.\nEscaped characters: '\\\\' (backslash), '\\n', '\\r', '\\f'"
+            " Makes a String suitable for output in the coverage statement data as a single line.\nEscaped characters: '\\\\' (backslash), '\\n', '\\r', '\\f'"
             val builder = StringBuilder(str.length)
             var i := 0
             while i < str.length:
@@ -92,7 +93,7 @@ object Serializer:
 
     extension (str: String):
         private def unescaped: String =
-            """Reverses `escaped`"""
+            """ Reverses `escaped`"""
             val builder = StringBuilder(str.length)
             var isEscape := False
             var i := 0
@@ -106,7 +107,7 @@ object Serializer:
                     case "r": builder ++= "\r"
                     case "f": builder ++= "\f"
                     case _: builder += c
-                elif c == "\\": isEscape := True
+                else if c == "\\": isEscape := True
                 else:
                     isEscape := False
                     builder += c

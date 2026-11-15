@@ -11,12 +11,12 @@ from TastyUnpickler import *
 import dotty.tools.tasty.TastyFormat.ASTsSection
 
 class TastyClassName(bytes: Array[Byte], isBestEffortTasty: Boolean = False):
-    """Reads the package and class name of the class contained in this TASTy"""
+    """ Reads the package and class name of the class contained in this TASTy"""
     val unpickler: TastyUnpickler = new TastyUnpickler(bytes, isBestEffortTasty)
     from unpickler import nameAtRef, unpickle
 
     def readName(): Option[(TermName, TermName)] = unpickle(new TreeSectionUnpickler)
-    """Returns a tuple with the package and class names"""
+    """ Returns a tuple with the package and class names"""
 
     class TreeSectionUnpickler extends SectionUnpickler[(TermName, TermName)](ASTsSection):
         from dotty.tools.tasty.TastyFormat import *

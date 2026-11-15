@@ -2,49 +2,51 @@
 # package dotc
 # package printing
 private[printing] sealed trait Doc:
-    """A sequence of lines, with indentation levels relative to the first line, which is
-how `MagicPrinter` lays out its output. Docs are trees that are flattened into
-lines only when rendered, so that combining and indenting docs takes constant
-time. Each node caches the properties of its last line that are needed for
-further combinations."""
+    """ A sequence of lines, with indentation levels relative to the first line, which is
+        how `MagicPrinter` lays out its output. Docs are trees that are flattened into
+        lines only when rendered, so that combining and indenting docs takes constant
+        time. Each node caches the properties of its last line that are needed for
+        further combinations.
+    """
     from Doc import *
     def isSingleLine: Boolean
 
     def lastIndent: Int
-    """The indentation level of the last line, 0 if that line is raw"""
+    """ The indentation level of the last line, 0 if that line is raw"""
 
     def lastIsRaw: Boolean
-    """Is the last line raw, i.e. printed without indentation?"""
+    """ Is the last line raw, i.e. printed without indentation?"""
 
     def lastWidth: Int
-    """The length of the last line, not counting indentation"""
+    """ The length of the last line, not counting indentation"""
 
     def isEmpty: Boolean = isSingleLine and lastWidth == 0
 
     def text: String = flatten.map(_.text).mkString("; ")
-    """The text of a single-line doc. Multi-line docs are joined with `; `."""
+    """ The text of a single-line doc. Multi-line docs are joined with `; `."""
 
     def ~(that: Doc): Doc = Beside(self, that)
-    """Append `that` to the last line of this doc"""
+    """ Append `that` to the last line of this doc"""
 
     def ~(that: String): Doc = self ~ Doc(that)
     def over(that: Doc): Doc = Above(self, that)
 
     def block(body: Doc): Doc = Above(self, Shift(lastIndent + 1, body))
-    """`body` on the following lines, indented relative to the last line of this doc"""
+    """ `body` on the following lines, indented relative to the last line of this doc"""
 
     def indented: Doc = Shift(1, self)
 
     def render: Vector[String] =
         flatten.map: line =>
             if line.isRaw: line.text.toString
-            elif line.text.isEmpty: ""
+            else if line.text.isEmpty: ""
             else: "    " * line.indent + line.text
 
     private def flatten: Vector[OutLine] =
-        """The lines of this doc. Docs of long sequences of statements are deeply
-nested, so the traversal uses an explicit stack of pending docs, each
-with its shift and whether it is joined to the previous line."""
+        """ The lines of this doc. Docs of long sequences of statements are deeply
+            nested, so the traversal uses an explicit stack of pending docs, each
+            with its shift and whether it is joined to the previous line.
+        """
         val buf = collection.mutable.ArrayBuffer[OutLine]()
         val pending = collection.mutable.Stack[(Doc, Int, Boolean) | Action]((self, 0, False))
         while pending.nonEmpty:
@@ -68,12 +70,13 @@ with its shift and whether it is joined to the previous line."""
         buf.toVector
 
     private def pushCommented(doc: Commented, shift: Int, join: Boolean, buf: collection.mutable.ArrayBuffer[OutLine], pending: collection.mutable.Stack[(Doc, Int, Boolean) | Action]): Unit =
-        """Push the lines of `doc` and its comments onto `pending`, so that they are
-printed in this order: the comments before the body, the body, and the
-comments after it. Single-line header comments are printed at the end of the
-first line of the body, and a trailing comment at the end of a single-line
-body. If the first line of the body starts a multi-line string, the header
-comments are printed on the line before it instead."""
+        """ Push the lines of `doc` and its comments onto `pending`, so that they are
+            printed in this order: the comments before the body, the body, and the
+            comments after it. Single-line header comments are printed at the end of the
+            first line of the body, and a trailing comment at the end of a single-line
+            body. If the first line of the body starts a multi-line string, the header
+            comments are printed on the line before it instead.
+        """
         val hasBody =
             not doc.body.isEmpty or doc.before.isEmpty and doc.header.isEmpty and doc.after.isEmpty
 
@@ -87,7 +90,7 @@ comments are printed on the line before it instead."""
                 val suffix = inlineHeader ++ doc.trailing.toList
                 val main = if suffix.isEmpty: doc.body else: Beside(doc.body, Doc(commentSuffix(suffix)))
                 pending.push((main, shift, bodyJoin))
-            elif inlineHeader.isEmpty: pending.push((doc.body, shift, bodyJoin))
+            else if inlineHeader.isEmpty: pending.push((doc.body, shift, bodyJoin))
             else:
                 var first := 0
 
@@ -103,8 +106,9 @@ comments are printed on the line before it instead."""
         for (d, i) in lines.zipWithIndex.reverse: pending.push((d, shift, join and i == 0))
 
     def traverseSlots(enter: Slot => Unit, exit: Slot => Unit): Unit =
-        """Visit the `Slot` nodes of this doc in the order in which they are printed.
-`enter` is called before the nested nodes of a node are visited, `exit` after."""
+        """ Visit the `Slot` nodes of this doc in the order in which they are printed.
+            `enter` is called before the nested nodes of a node are visited, `exit` after.
+        """
         val pending = collection.mutable.Stack[Doc | Exit](self)
         while pending.nonEmpty:
             match pending.pop():
@@ -127,12 +131,12 @@ end Doc
 
 private[printing] object Doc:
     val NoEnd = -1
-    """An unknown source offset"""
+    """ An unknown source offset"""
 
     def apply(str: String): Doc = Single(str, isRaw = False)
 
     def raw(str: String): Doc = Single(str, isRaw = True)
-    """A line that is printed as is, without indentation"""
+    """ A line that is printed as is, without indentation"""
 
     def lines(docs: List[Doc]): Doc =
         val nonEmpty = docs.filterNot(_.isEmpty)
@@ -153,70 +157,73 @@ private[printing] object Doc:
         val lastWidth = bottom.lastWidth
 
     private case class Beside(left: Doc, right: Doc) extends Doc:
-        """The first line of `right` appended to the last line of `left`. The other lines
-of `right` are indented relative to the last line of `left`."""
+        """ The first line of `right` appended to the last line of `left`. The other lines
+            of `right` are indented relative to the last line of `left`.
+        """
         val isSingleLine = left.isSingleLine and right.isSingleLine
         val lastIsRaw = if right.isSingleLine: left.lastIsRaw else: right.lastIsRaw
 
         val lastIndent =
             if right.isSingleLine: left.lastIndent
-            elif right.lastIsRaw: 0
+            else if right.lastIsRaw: 0
             else: left.lastIndent + right.lastIndent
 
         val lastWidth = if right.isSingleLine: left.lastWidth + right.lastWidth else: right.lastWidth
 
     sealed trait Slot(val start: Int, val end: Int, val body: Doc) extends Doc:
-        """`body`, the printed tree that spans `start` to `end` in the source, together
-with the source comments that are assigned to it after the complete doc is built.
-The layout properties are those of `body`."""
+        """ `body`, the printed tree that spans `start` to `end` in the source, together
+            with the source comments that are assigned to it after the complete doc is built.
+            The layout properties are those of `body`.
+        """
         def isSingleLine = body.isSingleLine
         def lastIndent = body.lastIndent
         def lastIsRaw = body.lastIsRaw
         def lastWidth = body.lastWidth
 
         var visited := False
-        """Has this node been visited by `traverseSlots`?"""
+        """ Has this node been visited by `traverseSlots`?"""
 
     class Commented(start: Int, end: Int, val limit: Int, val endOfSeq: Int, body: Doc) extends Slot(start, end, body):
-        """A statement or case clause, which receives comments on the lines around it.
-The other parameters are explained at `MagicPrinterComments.commented`."""
+        """ A statement or case clause, which receives comments on the lines around it.
+            The other parameters are explained at `MagicPrinterComments.commented`.
+        """
         var firstNested: Int := NoEnd
-        """The start of the first nested node, or `NoEnd` if there is none"""
+        """ The start of the first nested node, or `NoEnd` if there is none"""
 
         var before: List[Doc] := Nil
-        """Comments on the lines before `body`"""
+        """ Comments on the lines before `body`"""
 
         var trailing: Option[Doc] := `None`
-        """A comment at the end of the last line of `body`"""
+        """ A comment at the end of the last line of `body`"""
 
         var after: List[Doc] := Nil
-        """Comments on the lines after `body`"""
+        """ Comments on the lines after `body`"""
 
         var header: List[Doc] := Nil
-        """Comments in the header of the tree, i.e. the part before its nested nodes"""
+        """ Comments in the header of the tree, i.e. the part before its nested nodes"""
 
-    class Verbatim(start: Int, end: Int, body: Doc) extends Slot(start, end, body):
-        """The source text of a tree, which already contains the comments inside the tree"""
+    class Verbatim(start: Int, end: Int, body: Doc) extends Slot(start, end, body)
+    """ The source text of a tree, which already contains the comments inside the tree"""
 
     class Anchored(start: Int, end: Int, body: Doc) extends Slot(start, end, body):
-        """A tree inside a statement, which receives comments on the same line"""
+        """ A tree inside a statement, which receives comments on the same line"""
         var before: List[String] := Nil
-        """Comments printed before `body`"""
+        """ Comments printed before `body`"""
 
         var after: List[String] := Nil
-        """Comments printed after `body`"""
+        """ Comments printed after `body`"""
 
         def expanded: Doc =
             val withBefore = if before.isEmpty: body else: Beside(Doc(before.map(_ + " ").mkString), body)
             if after.isEmpty: withBefore else: Beside(withBefore, Doc(after.map(" " + _).mkString))
 
     private def commentSuffix(comments: List[Doc]): String = comments.map("  " + _.text).mkString
-    """Single-line comments, as text that is appended to a line"""
+    """ Single-line comments, as text that is appended to a line"""
 
     private case class Exit(doc: Slot)
 
-    private class Action(val run: () => Unit):
-        """An action to perform during `flatten`"""
+    private class Action(val run: () => Unit)
+    """ An action to perform during `flatten`"""
 
     private case class Shift(n: Int, doc: Doc) extends Doc:
         def isSingleLine = doc.isSingleLine
@@ -224,6 +231,6 @@ The other parameters are explained at `MagicPrinterComments.commented`."""
         val lastIndent = if doc.lastIsRaw: 0 else: n + doc.lastIndent
         def lastWidth = doc.lastWidth
 
-    private class OutLine(val indent: Int, val isRaw: Boolean, val text: StringBuilder):
-        """A line of rendered output, with an absolute indentation level"""
+    private class OutLine(val indent: Int, val isRaw: Boolean, val text: StringBuilder)
+    """ A line of rendered output, with an absolute indentation level"""
 end Doc

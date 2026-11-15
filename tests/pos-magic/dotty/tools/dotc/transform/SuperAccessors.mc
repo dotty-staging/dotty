@@ -19,35 +19,37 @@ from Decorators import *
 from NameKinds import SuperAccessorName, ExpandPrefixName
 
 class SuperAccessors(thisPhase: DenotTransformer):
-    """This class adds super accessors for all super calls that either
-appear in a trait or have as a target a member of some outer class.
+    """ This class adds super accessors for all super calls that either
+        appear in a trait or have as a target a member of some outer class.
 
-It also checks that:
+        It also checks that:
 
-(1) Symbols accessed from super are not abstract, or are overridden by
-an abstract override.
+        (1) Symbols accessed from super are not abstract, or are overridden by
+        an abstract override.
 
-(2) If a symbol accessed from super is defined in a real class (not a trait),
-there are no abstract members which override this member in Java's rules
-(see SI-4989; such an access would lead to illegal bytecode)
+        (2) If a symbol accessed from super is defined in a real class (not a trait),
+        there are no abstract members which override this member in Java's rules
+        (see SI-4989; such an access would lead to illegal bytecode)
 
-(3) Super calls do not go to some synthetic members of Any (see isDisallowed)
+        (3) Super calls do not go to some synthetic members of Any (see isDisallowed)
 
-(4) Super calls do not go to synthetic field accessors"""
+        (4) Super calls do not go to synthetic field accessors
+    """
     from tpd import *
 
     private var invalidEnclClass: Symbol := NoSymbol
-    """Some parts of trees will get a new owner in subsequent phases.
-These are value class methods, which will become extension methods.
-(By-name arguments used to be included also, but these
-don't get a new class anymore, they are just wrapped in a new method).
+    """ Some parts of trees will get a new owner in subsequent phases.
+        These are value class methods, which will become extension methods.
+        (By-name arguments used to be included also, but these
+        don't get a new class anymore, they are just wrapped in a new method).
 
-These regions will have to be treated specially for the purpose
-of adding accessors. For instance, super calls from these regions
-always have to go through an accessor.
+        These regions will have to be treated specially for the purpose
+        of adding accessors. For instance, super calls from these regions
+        always have to go through an accessor.
 
-The `invalidEnclClass` field, if different from NoSymbol,
-contains the symbol that is not a valid owner."""
+        The `invalidEnclClass` field, if different from NoSymbol,
+        contains the symbol that is not a valid owner.
+    """
 
     def withInvalidCurrentClass[A](trans: => A)(using Context): A =
         val saved = invalidEnclClass
@@ -58,10 +60,10 @@ contains the symbol that is not a valid owner."""
     private def validCurrentClass(using Context): Boolean = ctx.owner.enclosingClass != invalidEnclClass
 
     private val accDefs = MutableSymbolMap[mutable.ListBuffer[Tree]]()
-    """List buffers for new accessor definitions, indexed by class"""
+    """ List buffers for new accessor definitions, indexed by class"""
 
     private def superAccessorCall(sel: Select, mixName: Name = nme.EMPTY)(using Context) =
-        """A super accessor call corresponding to `sel`"""
+        """ A super accessor call corresponding to `sel`"""
         val Select(qual, name) = sel
         val sym = sel.symbol
         val clazz = qual.symbol.asClass
@@ -100,8 +102,9 @@ contains the symbol that is not a valid owner."""
         This(clazz).select(superAcc).withSpan(sel.span)
 
     private def transformSuperSelect(sel: Select)(using Context): Tree =
-        """Check selection `super.f` for conforming to rules. If necessary,
-replace by a super accessor call."""
+        """ Check selection `super.f` for conforming to rules. If necessary,
+            replace by a super accessor call.
+        """
         val Select(Super(_, mix) as sup, name) = (sel: @unchecked)
         val sym = sel.symbol
         assert(sup.symbol.exists, s"missing symbol in {sel}: {sup.tpe}")
@@ -110,9 +113,9 @@ replace by a super accessor call."""
         if (sym.isTerm and not sym.`is`(Method, butNot = Accessor) and not ctx.owner.isAllOf(ParamForwarder)):
             # ParamForwaders as installed ParamForwarding.scala do use super calls to vals
             report.error(em"super may be not be used on {sym.underlyingSymbol}", sel.srcPos)
-        elif (isDisallowed(sym)):
+        else if (isDisallowed(sym)):
             report.error(em"super not allowed here: use this.{sel.name} instead", sel.srcPos)
-        elif (sym.`is`(Deferred)):
+        else if (sym.`is`(Deferred)):
             val member = sym.overridingSymbol(clazz.asClass)
             if (not mix.name.isEmpty or not member.exists or not (member.`is`(AbsOverride) and member.isIncompleteIn(clazz))):
                 report.error(
@@ -141,7 +144,7 @@ replace by a super accessor call."""
                     #   We allow this if there are statically no intervening overrides.
                     def hasClassOverride(member: Symbol, subCls: ClassSymbol): Boolean =
                         if (subCls == defn.ObjectClass or subCls == member.owner): False
-                        elif (member.overridingSymbol(subCls).exists): True
+                        else if (member.overridingSymbol(subCls).exists): True
                         else: hasClassOverride(member, subCls.superClass.asClass)
 
                     val superCls = clazz.asClass.superClass.asClass
@@ -159,11 +162,12 @@ replace by a super accessor call."""
 
     private def isDisallowed(sym: Symbol)(using Context) =
         sym.isTypeTestOrCast or (sym `eq` defn.Any_==) or (sym `eq` defn.Any_!=) or (sym `eq` defn.`Any_##`)
-    """Disallow some super.XX calls targeting Any methods which would
-otherwise lead to either a compiler crash or runtime failure."""
+    """ Disallow some super.XX calls targeting Any methods which would
+        otherwise lead to either a compiler crash or runtime failure.
+    """
 
     def transformSelect(tree: Tree, targs: List[Tree])(using Context): Tree =
-        """Transform select node, adding super and protected accessors as needed"""
+        """ Transform select node, adding super and protected accessors as needed"""
         val Select(qual, name) as sel = (tree: @unchecked)
         val sym = sel.symbol
 
@@ -198,7 +202,7 @@ otherwise lead to either a compiler crash or runtime failure."""
         case _: sel
 
     def wrapTemplate(tree: Template)(op: Template => Template)(using Context): Template =
-        """Wrap template to template transform `op` with needed initialization and finalization"""
+        """ Wrap template to template transform `op` with needed initialization and finalization"""
         accDefs(currentClass) := new mutable.ListBuffer[Tree]
         val impl = op(tree)
         val accessors = accDefs.remove(currentClass).nn
@@ -213,4 +217,4 @@ otherwise lead to either a compiler crash or runtime failure."""
 
     def wrapDefDef(ddef: DefDef)(op: => DefDef)(using Context): DefDef =
         if (isMethodWithExtension(ddef.symbol)): withInvalidCurrentClass(op) else: op
-    """Wrap `DefDef` producing operation `op`, potentially setting `invalidClass` info"""
+    """ Wrap `DefDef` producing operation `op`, potentially setting `invalidClass` info"""

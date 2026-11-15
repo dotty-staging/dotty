@@ -15,21 +15,22 @@ from ResolveSuper import *
 import reporting.IllegalSuperAccessor
 
 class ResolveSuper extends MiniPhase, IdentityDenotTransformer:
-    """This phase implements super accessors in classes that need them.
+    """ This phase implements super accessors in classes that need them.
 
-For every trait M directly implemented by the class (see SymUtils.mixin), in
-reverse linearization order, add the following definitions to C:
+        For every trait M directly implemented by the class (see SymUtils.mixin), in
+        reverse linearization order, add the following definitions to C:
 
-For every superAccessor `<mods> def super$f[Ts](ps1)...(psN): U` in M:
+        For every superAccessor `<mods> def super$f[Ts](ps1)...(psN): U` in M:
 
-```
-     <mods> def super$f[Ts](ps1)...(psN): U = super[S].f[Ts](ps1)...(psN)
-```
+        ```
+             <mods> def super$f[Ts](ps1)...(psN): U = super[S].f[Ts](ps1)...(psN)
+        ```
 
-where `S` is the superclass of `M` in the linearization of `C`.
+        where `S` is the superclass of `M` in the linearization of `C`.
 
-This is the first part of what was the mixin phase. It is complemented by
-Mixin, which runs after erasure."""
+        This is the first part of what was the mixin phase. It is complemented by
+        Mixin, which runs after erasure.
+    """
     private val thisPhase: {self} = self
     from ast.tpd import *
     override def phaseName: String = ResolveSuper.name
@@ -70,10 +71,11 @@ object ResolveSuper:
     val description: String = "implement super accessors"
 
     def rebindSuper(base: Symbol, acc: Symbol)(using Context): Symbol =
-        """Returns the symbol that is accessed by a super-accessor in a mixin composition.
+        """ Returns the symbol that is accessed by a super-accessor in a mixin composition.
 
-@param base       The class in which everything is mixed together
-@param acc        The symbol statically referred to by the superaccessor in the trait"""
+            @param base       The class in which everything is mixed together
+            @param acc        The symbol statically referred to by the superaccessor in the trait
+        """
         var bcs := base.info.baseClasses.dropWhile(acc.owner != _).tail
         var sym: Symbol := NoSymbol
 

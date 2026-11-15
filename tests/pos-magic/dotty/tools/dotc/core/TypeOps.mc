@@ -32,8 +32,9 @@ object TypeOps:
     @sharable var track: Boolean := False  # for debugging
 
     def asSeenFrom(tp: Type, pre: Type, cls: Symbol)(using Context): Type =
-        """The type `tp` as seen from prefix `pre` and owner `cls`. See the spec
-for what this means."""
+        """ The type `tp` as seen from prefix `pre` and owner `cls`. See the spec
+            for what this means.
+        """
         # we only include 'tp' in the handleRecursive details because if we make it a fancy display,
         # the implementing closure is responsible for ~0.5% of all compiler allocations
         match pre:
@@ -54,17 +55,24 @@ for what this means."""
         new AsSeenFromMap(pre, cls).apply(tp)
 
     class AsSeenFromMap(pre: Type, cls: Symbol)(using Context) extends ApproximatingTypeMap:
-        """The TypeMap handling the asSeenFrom"""
+        """ The TypeMap handling the asSeenFrom"""
         private[TypeOps] var approxCount: Int := 0
-        """The number of range approximations in invariant or contravariant positions
-performed by this TypeMap.
- - Incremented each time we produce a range.
- - Decremented each time we drop a prefix range by forwarding to a type alias
-   or singleton type."""
+        """ The number of range approximations in invariant or contravariant positions
+            performed by this TypeMap.
+             - Incremented each time we produce a range.
+             - Decremented each time we drop a prefix range by forwarding to a type alias
+               or singleton type.
+        """
 
         def apply(tp: Type): Type =
             ctx.handleRecursive("checking 'as seen from' for", tp):
                 def toPrefix(pre: Type, cls: Symbol, thiscls: ClassSymbol): Type =
+                    """ Map a `C.this` type to the right prefix. If the prefix is unstable, and
+                        the current variance is <= 0, return a range.
+                        @param  pre     The prefix
+                        @param  cls     The class in which the `C.this` type occurs
+                        @param  thiscls The prefix `C` of the `C.this` type.
+                    """
                     #[>|>]# trace.conditionally(track, s"toPrefix({pre}, {cls}, {thiscls})", show = True) #[<|<]#:
                         if ((pre `eq` NoType) or (pre `eq` NoPrefix) or cls.`is`(PackageClass)): tp
                         else:
@@ -76,14 +84,9 @@ performed by this TypeMap.
                                         approxCount += 1
                                         range(defn.NothingType, pre)
                                     else: pre
-                                elif (pre.termSymbol.`is`(Package) and not thiscls.`is`(Package)):
+                                else if (pre.termSymbol.`is`(Package) and not thiscls.`is`(Package)):
                                     toPrefix(pre.select(nme.PACKAGE), cls, thiscls)
                                 else: toPrefix(pre.baseType(cls).normalizedPrefix, cls.owner, thiscls)
-                """Map a `C.this` type to the right prefix. If the prefix is unstable, and
-the current variance is <= 0, return a range.
-@param  pre     The prefix
-@param  cls     The class in which the `C.this` type occurs
-@param  thiscls The prefix `C` of the `C.this` type."""
 
                 # All cases except for ThisType are the same as in Map. Inlined for performance
                 # TODO: generalize the inlining trick?
@@ -113,7 +116,7 @@ the current variance is <= 0, return a range.
         pre.isStable or not ctx.phase.isTyper and ctx.mode.`is`(Mode.ImplicitsEnabled)
 
     def simplify(tp: Type, theMap: SimplifyMap | Null)(using Context): Type =
-        """Implementation of Types#simplified"""
+        """ Implementation of Types#simplified"""
         def mapOver = (if (theMap != None): theMap else: new SimplifyMap).mapOver(tp)
         match tp:
         case (tp: NamedType):
@@ -181,36 +184,38 @@ the current variance is <= 0, return a range.
     class SimplifyKeepUnchecked(using Context) extends SimplifyMap
 
     def orDominator(tp: Type)(using Context): Type =
-        """Approximate union type by intersection of its dominators.
-That is, replace a union type Tn | ... | Tn
-by the smallest intersection type of accessible base-class instances of T1,...,Tn.
-Example: Given
+        """ Approximate union type by intersection of its dominators.
+            That is, replace a union type Tn | ... | Tn
+            by the smallest intersection type of accessible base-class instances of T1,...,Tn.
+            Example: Given
 
-    trait C[+T]
-    trait D
-    class A extends C[A] with D
-    class B extends C[B] with D with E
+                trait C[+T]
+                trait D
+                class A extends C[A] with D
+                class B extends C[B] with D with E
 
-we approximate `A | B` by `C[A | B] with D`.
+            we approximate `A | B` by `C[A | B] with D`.
 
-Before we do that, we try to find a common non-class supertype of T1 | ... | Tn
-in a "best effort", ad-hoc way by selectively widening types in `T1, ..., Tn`
-and stopping if the resulting union simplifies to a type that is not a disjunction."""
+            Before we do that, we try to find a common non-class supertype of T1 | ... | Tn
+            in a "best effort", ad-hoc way by selectively widening types in `T1, ..., Tn`
+            and stopping if the resulting union simplifies to a type that is not a disjunction.
+        """
         def intersect(cs1: List[ClassSymbol], cs2: List[ClassSymbol]): List[ClassSymbol] =
-            """a faster version of cs1 intersect cs2"""
+            """ a faster version of cs1 intersect cs2"""
             val cs2AsSet = BaseClassSet(cs2)
             cs1.filter(cs2AsSet.contains)
 
         def orBaseClasses(tp: Type): List[ClassSymbol] =
+            """ a version of Type#baseClasses that treats bottom types correctly"""
             match tp.stripTypeVar:
             case OrType(tp1, tp2):
                 if tp1.isBottomType and (tp1 `frozen_<:<` tp2): orBaseClasses(tp2)
-                elif tp2.isBottomType and (tp2 `frozen_<:<` tp1): orBaseClasses(tp1)
+                else if tp2.isBottomType and (tp2 `frozen_<:<` tp1): orBaseClasses(tp1)
                 else: intersect(orBaseClasses(tp1), orBaseClasses(tp2))
             case _: tp.baseClasses
-        """a version of Type#baseClasses that treats bottom types correctly"""
 
         def dominators(cs: List[ClassSymbol], accu: List[ClassSymbol]): List[ClassSymbol] =
+            """ The minimal set of classes in `cs` which derive all other classes in `cs`"""
             match (cs: @unchecked):
             case c :: rest:
                 val accu1 = if accu.exists(_.derivesFrom(c)): accu else: c :: accu
@@ -218,7 +223,6 @@ and stopping if the resulting union simplifies to a type that is not a disjuncti
             case Nil:  # this case can happen because after erasure we do not have a top class anymore
                 assert(ctx.erasedTypes or ctx.reporter.errorsReported)
                 defn.ObjectClass :: Nil
-        """The minimal set of classes in `cs` which derive all other classes in `cs`"""
 
         def mergeRefinedOrApplied(tp1: Type, tp2: Type): Type =
             def fail = raise new AssertionError(i"Failure to join alternatives {tp1} and {tp2}")
@@ -332,13 +336,13 @@ and stopping if the resulting union simplifies to a type that is not a disjuncti
                 val isSingle2 = tp2.isInstanceOf[SingletonType]
                 return:  # 2.1  # 2.1  # 2.2  # 2.2  # 2.3  # 2.3  # 2.4  # 2.5  # 2.6
                     if (tp2w `eq` tp2): orDominator(tp1w | tp2)
-                    elif (tp1w `eq` tp1): orDominator(tp1 | tp2w)
-                    elif (tp1w `frozen_<:<` tp2w): orDominator(tp1w | tp2)
-                    elif (tp2w `frozen_<:<` tp1w): orDominator(tp1 | tp2w)
-                    elif (isSingle1 and not isSingle2): orDominator(tp1w | tp2)
-                    elif (isSingle2 and not isSingle1): orDominator(tp1 | tp2w)
-                    elif (tp1 `frozen_<:<` tp2w): tp2w
-                    elif (tp2 `frozen_<:<` tp1w): tp1w
+                    else if (tp1w `eq` tp1): orDominator(tp1 | tp2w)
+                    else if (tp1w `frozen_<:<` tp2w): orDominator(tp1w | tp2)
+                    else if (tp2w `frozen_<:<` tp1w): orDominator(tp1 | tp2w)
+                    else if (isSingle1 and not isSingle2): orDominator(tp1w | tp2)
+                    else if (isSingle2 and not isSingle1): orDominator(tp1 | tp2w)
+                    else if (tp1 `frozen_<:<` tp2w): tp2w
+                    else if (tp2 `frozen_<:<` tp1w): tp1w
                     else: orDominator(tp1w | tp2)
 
             def isAccessible(cls: ClassSymbol) =
@@ -366,11 +370,12 @@ and stopping if the resulting union simplifies to a type that is not a disjuncti
         case _: tp
 
     def classBound(info: ClassInfo)(using Context): Type =
-        """An abstraction of a class info, consisting of
-- the intersection of its parents,
-- refined by all non-private fields, methods, and type members,
-- abstracted over all type parameters (into a type lambda)
-- where all references to `this` of the class are closed over in a RecType."""
+        """ An abstraction of a class info, consisting of
+             - the intersection of its parents,
+             - refined by all non-private fields, methods, and type members,
+             - abstracted over all type parameters (into a type lambda)
+             - where all references to `this` of the class are closed over in a RecType.
+        """
         val cls = info.cls
         val parentType = info.parents.reduceLeft(TypeComparer.andType(_, _))
         def isRefinable(sym: Symbol) = not sym.`is`(Private) and not sym.isConstructor and not sym.isClass
@@ -402,17 +407,17 @@ and stopping if the resulting union simplifies to a type that is not a disjuncti
         case tp: close(tp)
 
     trait AvoidMap(using Context) extends AvoidWildcardsMap:
-        """An approximating map that drops NamedTypes matching `toAvoid` and wildcard types."""
+        """ An approximating map that drops NamedTypes matching `toAvoid` and wildcard types."""
         @threadUnsafe lazy val localParamRefs = mutable.Set.empty[Type]
         def toAvoid(tp: NamedType): Boolean
 
         override def isStaticPrefix(pre: Type)(using Context): Boolean =
+            """ True iff all NamedTypes on this prefix are static"""
             match pre:
             case (pre: NamedType):
                 val sym = pre.currentSymbol
                 sym.`is`(Package) or sym.isStatic and isStaticPrefix(pre.prefix)
             case _: True
-        """True iff all NamedTypes on this prefix are static"""
 
         override def apply(tp: Type): Type =
             match tp:
@@ -433,7 +438,7 @@ and stopping if the resulting union simplifies to a type that is not a disjuncti
                 tp
             case (tp: LazyRef):
                 if localParamRefs.contains(tp.ref): tp
-                elif isExpandingBounds: emptyRange
+                else if isExpandingBounds: emptyRange
                 else: mapOver(tp)
             case (tl: HKTypeLambda):
                 localParamRefs ++= tl.paramRefs
@@ -442,6 +447,15 @@ and stopping if the resulting union simplifies to a type that is not a disjuncti
         end apply
 
         override def derivedSelect(tp: NamedType, pre: Type) =
+            """ Three deviations from standard derivedSelect:
+                 1. We first try a widening conversion to the type's info with
+                    the original prefix. Since the original prefix is known to
+                    be a subtype of the returned prefix, this can improve results.
+                 2. Then, if the approximation result is a singleton reference C#x.type, we
+                    replace by the widened type, which is usually more natural.
+                 3. Finally, we need to handle the case where the prefix type does not have a member
+                    named `tp.name` anymmore. In that case, we need to fall back to Bot..Top.
+            """
             if (pre `eq` tp.prefix): tp
             else:
                 (if pre.isSingleton: NoType else: tryWiden(tp, tp.prefix)).orElse:
@@ -461,34 +475,27 @@ and stopping if the resulting union simplifies to a type that is not a disjuncti
                             # of `b1.and(..)` b1 doesn't have an unstable prefix.
                             derivedSelect(tp, ref)
                         case _: apply(tp.info.widenExpr)
-                    elif (upper(pre).member(tp.name).exists): super.derivedSelect(tp, pre)
+                    else if (upper(pre).member(tp.name).exists): super.derivedSelect(tp, pre)
                     else: range(defn.NothingType, defn.AnyType)
-        """Three deviations from standard derivedSelect:
-1. We first try a widening conversion to the type's info with
-   the original prefix. Since the original prefix is known to
-   be a subtype of the returned prefix, this can improve results.
-2. Then, if the approximation result is a singleton reference C#x.type, we
-   replace by the widened type, which is usually more natural.
-3. Finally, we need to handle the case where the prefix type does not have a member
-   named `tp.name` anymmore. In that case, we need to fall back to Bot..Top."""
     end AvoidMap
 
     def avoid(tp: Type, symsToAvoid: => List[Symbol], replacements: Map[Symbol, Type] = Map.empty)(using Context): Type =
-        """An upper approximation of the given type `tp` that does not refer to any symbol in `symsToAvoid`
-and does not contain any WildcardType.
-We need to approximate with ranges:
+        """ An upper approximation of the given type `tp` that does not refer to any symbol in `symsToAvoid`
+            and does not contain any WildcardType.
+            We need to approximate with ranges:
 
-  term references to symbols in `symsToAvoid`,
-  type references to symbols in `symsToAvoid`,
+              term references to symbols in `symsToAvoid`,
+              type references to symbols in `symsToAvoid`,
 
-Type variables that would be interpolated to a type that
-needs to be widened are replaced by the widened interpolation instance.
+            Type variables that would be interpolated to a type that
+            needs to be widened are replaced by the widened interpolation instance.
 
-TODO: Could we replace some or all usages of this method by
-`LevelAvoidMap` instead? It would be good to investigate this in details
-but when I tried it, avoidance for inlined trees broke because `TreeMap`
-does not update `ctx.nestingLevel` when entering a block so I'm leaving
-this as Future Work™."""
+            TODO: Could we replace some or all usages of this method by
+            `LevelAvoidMap` instead? It would be good to investigate this in details
+            but when I tried it, avoidance for inlined trees broke because `TreeMap`
+            does not update `ctx.nestingLevel` when entering a block so I'm leaving
+            this as Future Work™.
+        """
         val widenMap =
             new AvoidMap:
                 @threadUnsafe lazy val forbidden = symsToAvoid.toSet
@@ -518,16 +525,32 @@ this as Future Work™."""
         widenMap(tp)
 
     type BoundsViolation = (Tree, String, Type)
-    """An argument bounds violation is a triple consisting of
-- the argument tree
-- a string "upper" or "lower" indicating which bound is violated
-- the violated bound"""
+    """ An argument bounds violation is a triple consisting of
+         - the argument tree
+         - a string "upper" or "lower" indicating which bound is violated
+         - the violated bound
+    """
 
     def boundsViolations(args: List[Tree], boundss: List[TypeBounds], instantiate: (Type, List[Type]) => Type, app: Type)(using Context): List[BoundsViolation] =
+        """ The list of violations where arguments are not within bounds.
+            @param  args          The arguments
+            @param  boundss       The list of type bounds
+            @param  instantiate   A function that maps a bound type and the list of argument types to a resulting type.
+                                  Needed to handle bounds that refer to other bounds.
+            @param  app           The applied type whose arguments are checked, or NoType if
+                                  arguments are for a TypeApply.
+
+            This is particularly difficult for F-bounds that also contain wildcard arguments (see below).
+            In fact the current treatment for this sitiuation can so far only be classified as "not obviously wrong",
+            (maybe it still needs to be revised).
+        """
         withMode(Mode.CheckBoundsOrSelfType):
             val argTypes = args.tpes
 
             def skolemizeWildcardArgs(tps: List[Type], app: Type) =
+                """ Replace all wildcards in `tps` with `<app>#<tparam>` where `<tparam>` is the
+                    type parameter corresponding to the wildcard.
+                """
                 match app:
                 case AppliedType(tycon: TypeRef, args) if tycon.typeSymbol.isClass and not Feature.migrateTo3:
                     tps.zipWithConserve(tycon.typeSymbol.typeParams): (tp, tparam) =>
@@ -535,8 +558,6 @@ this as Future Work™."""
                         case (_: TypeBounds): app.select(tparam)
                         case _: tp
                 case _: tps
-            """Replace all wildcards in `tps` with `<app>#<tparam>` where `<tparam>` is the
-type parameter corresponding to the wildcard."""
 
             # Skolemized argument types are used to substitute in F-bounds.
             val skolemizedArgTypes = skolemizeWildcardArgs(argTypes, app)
@@ -548,7 +569,7 @@ type parameter corresponding to the wildcard."""
                 var checkCtx := ctx  # the context to be used for bounds checking
                 if (argTypes `ne` skolemizedArgTypes):  # some of the arguments are wildcards
                     def isLazyIn(sym: Symbol, tp: Type): Boolean =
-                        """Is there a `LazyRef(TypeRef(_, sym))` reference in `tp`?"""
+                        """ Is there a `LazyRef(TypeRef(_, sym))` reference in `tp`?"""
                         def isReference(tp: Type) =
                             match tp:
                             case (tp: LazyRef): tp.ref.isInstanceOf[TypeRef] and tp.ref.typeSymbol == sym
@@ -557,10 +578,11 @@ type parameter corresponding to the wildcard."""
                         tp.existsPart(isReference, forceLazy = False)
 
                     val lazyRefs =
+                        """ The argument types of the form `TypeRef(_, sym)` which appear as a LazyRef in `bounds`.
+                            This indicates that the application is used as an F-bound for the symbol referred to in the LazyRef.
+                        """
                         skolemizedArgTypes.collect:
                             case (tp: TypeRef) if isLazyIn(tp.symbol, bounds): tp.symbol
-                    """The argument types of the form `TypeRef(_, sym)` which appear as a LazyRef in `bounds`.
-This indicates that the application is used as an F-bound for the symbol referred to in the LazyRef."""
 
                     for sym in lazyRefs:
                         # If symbol `S` has an F-bound such as `C[?, S]` that contains wildcards,
@@ -638,37 +660,27 @@ This indicates that the application is used as an F-bound for the symbol referre
 
             loop(args, boundss)
             violations.toList
-    """The list of violations where arguments are not within bounds.
-@param  args          The arguments
-@param  boundss       The list of type bounds
-@param  instantiate   A function that maps a bound type and the list of argument types to a resulting type.
-                      Needed to handle bounds that refer to other bounds.
-@param  app           The applied type whose arguments are checked, or NoType if
-                      arguments are for a TypeApply.
-
-This is particularly difficult for F-bounds that also contain wildcard arguments (see below).
-In fact the current treatment for this sitiuation can so far only be classified as "not obviously wrong",
-(maybe it still needs to be revised)."""
 
     def refineUsingParent(parent: Type, child: Symbol, mixins: List[Type] = Nil)(using Context): Type =
-        """Refine child based on parent
+        """ Refine child based on parent
 
-In child class definition, we have:
+            In child class definition, we have:
 
-    class Child[Ts] extends path.Parent[Us] with Es
-    object Child extends path.Parent[Us] with Es
-    val child = new path.Parent[Us] with Es           // enum values
+                class Child[Ts] extends path.Parent[Us] with Es
+                object Child extends path.Parent[Us] with Es
+                val child = new path.Parent[Us] with Es           // enum values
 
-Given a parent type `parent` and a child symbol `child`, we infer the prefix
-and type parameters for the child:
+            Given a parent type `parent` and a child symbol `child`, we infer the prefix
+            and type parameters for the child:
 
-    prefix.child[Vs] <:< parent
+                prefix.child[Vs] <:< parent
 
-where `Vs` are fresh type variables and `prefix` is the symbol prefix with all
-non-module and non-package `ThisType` replaced by fresh type variables.
+            where `Vs` are fresh type variables and `prefix` is the symbol prefix with all
+            non-module and non-package `ThisType` replaced by fresh type variables.
 
-If the subtyping is true, the instantiated type `p.child[Vs]` is
-returned. Otherwise, `NoType` is returned."""
+            If the subtyping is true, the instantiated type `p.child[Vs]` is
+            returned. Otherwise, `NoType` is returned.
+        """
         # <local child> is a place holder from Scalac, it is hopeless to instantiate it.
         #
         # Quote from scalac (from nsc/symtab/classfile/Pickler.scala):
@@ -684,9 +696,16 @@ returned. Otherwise, `NoType` is returned."""
             instantiateToSubType(childTp, parent, mixins).dealias
 
     private def instantiateToSubType(tp1: NamedType, tp2: Type, mixins: List[Type])(using Context): Type =
+        """ Instantiate type `tp1` to be a subtype of `tp2`
+
+            Return the instantiated type if type parameters in this type
+            in `tp1` can be instantiated such that `tp1 <:< tp2`.
+
+            Otherwise, return NoType.
+        """
         trace(i"instantiateToSubType({tp1}, {tp2}, {mixins})", typr):
             object TraverseTp2 extends TypeTraverser:
-                """Gather GADT symbols and singletons found in `tp2`, ie. the scrutinee."""
+                """ Gather GADT symbols and singletons found in `tp2`, ie. the scrutinee."""
                 val singletons = mutable.Map.empty[Symbol, SingletonType]
                 val gadtSyms = new mutable.ListBuffer[Symbol]
 
@@ -737,12 +756,13 @@ returned. Otherwise, `NoType` is returned."""
                             val v = singletons(symbol)  # e.g. tests/pos/i16785.scala, keep Outer.this
                             prefixTVar := v
                             v
-                        elif compatibleSingleton.isDefined:
+                        else if compatibleSingleton.isDefined:
                             val v = compatibleSingleton.get
                             prefixTVar := v
                             v
-                        elif symbol.`is`(Module): TermRef(self(tref.prefix), symbol.sourceModule)
-                        elif (prefixTVar != None): self(tref.applyIfParameterized(tref.typeParams.map(_ => WildcardType)))
+                        else if symbol.`is`(Module): TermRef(self(tref.prefix), symbol.sourceModule)
+                        else if (prefixTVar != None):
+                            self(tref.applyIfParameterized(tref.typeParams.map(_ => WildcardType)))
                         else:
                             prefixTVar := WildcardType  # prevent recursive call from assigning it
 
@@ -876,12 +896,6 @@ returned. Otherwise, `NoType` is returned."""
             else:
                 val approxTp2 = approximateParent(tp2)
                 if (protoTp1 <:< approxTp2 or parentQualify(protoTp1, approxTp2)): instantiate() else: NoType
-    """Instantiate type `tp1` to be a subtype of `tp2`
-
-Return the instantiated type if type parameters in this type
-in `tp1` can be instantiated such that `tp1 <:< tp2`.
-
-Otherwise, return NoType."""
 
     def nestedPairs(ts: List[Type])(using Context): Type =
         ts.foldRight(defn.EmptyTupleModule.termRef: Type)(defn.PairClass.typeRef.appliedTo(_, _))
@@ -890,6 +904,7 @@ Otherwise, return NoType."""
         def apply(tp: Type) = mapOver(tp).stripTypeVar
 
     def suppressInto(using Context) =
+        """ Map no-flip covariant occurrences of `into[T]` to `T @$into`"""
         new FollowAliasesMap:
             def apply(t: Type): Type =
                 match t:
@@ -898,9 +913,9 @@ Otherwise, return NoType."""
                 case (_: MatchType) | (_: LazyRef): t
                 case (_: AnnotatedType): mapOver(t)
                 case _: mapFollowingAliases(t)
-    """Map no-flip covariant occurrences of `into[T]` to `T @$into`"""
 
     def revealInto(using Context) =
+        """ Map no-flip covariant occurrences of `T @$into` to `into[T]`"""
         new FollowAliasesMap:
             def apply(t: Type): Type =
                 match t:
@@ -909,15 +924,15 @@ Otherwise, return NoType."""
                 case (_: MatchType) | (_: LazyRef): t
                 case (_: AnnotatedType): mapOver(t)
                 case _: mapFollowingAliases(t)
-    """Map no-flip covariant occurrences of `T @$into` to `into[T]`"""
 
     def stripTypeVars(tp: Type)(using Context): Type = new StripTypeVarsMap.apply(tp)
-    """Apply `Type.stripTypeVar` recursively."""
+    """ Apply `Type.stripTypeVar` recursively."""
 
     def childPrefix(pre: Type, parent: Symbol, child: Symbol)(using Context): Type =
-        """computes a prefix for `child`, derived from its common prefix with `pre`
-- `pre` is assumed to be the prefix of `parent` at a given callsite.
-- `child` is assumed to be the sealed child of `parent`, and reachable according to `whyNotGenericSum`."""
+        """ computes a prefix for `child`, derived from its common prefix with `pre`
+            - `pre` is assumed to be the prefix of `parent` at a given callsite.
+            - `child` is assumed to be the sealed child of `parent`, and reachable according to `whyNotGenericSum`.
+        """
         # Example, given this class hierarchy, we can see how this should work
         # when summoning a mirror for `wrapper.Color`:
         #
@@ -944,8 +959,9 @@ Otherwise, return NoType."""
         #       > childPrefix = example.Outer3.Inner.type // select all symbols in `childRest` from `commonPrefix`
 
         def subPrefixAt(pre: Type, limit: Int): Type =
-            """unwind the prefix into a sequence of sub-prefixes, selecting the one at `limit`
-@return `NoType` if there is an unrecognised prefix type."""
+            """ unwind the prefix into a sequence of sub-prefixes, selecting the one at `limit`
+                @return `NoType` if there is an unrecognised prefix type.
+            """
             def go(pre: Type, limit: Int): Type =  # EXIT: No More prefix
                 if limit == 0: pre
                 else:
@@ -959,9 +975,9 @@ Otherwise, return NoType."""
         end subPrefixAt
 
         def selectAll(pre: Type, suffix: Seq[Symbol]): Type =
+            """ Successively select each symbol in the `suffix` from `pre`, such that they are reachable."""
             suffix.foldLeft(pre): (pre, sym) =>
                 pre.select(if sym.isType and sym.`is`(Module): sym.sourceModule else: sym)
-        """Successively select each symbol in the `suffix` from `pre`, such that they are reachable."""
 
         def stripCommonPrefix(xs: List[Symbol], ys: List[Symbol]): (List[Symbol], List[Symbol]) =
             match (xs, ys):

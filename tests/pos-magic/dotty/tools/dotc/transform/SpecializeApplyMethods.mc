@@ -18,13 +18,14 @@ import config.Feature
 import scala.collection.mutable
 
 class SpecializeApplyMethods extends MiniPhase, InfoTransformer:
-    """This phase synthesizes specialized methods for FunctionN, this is done
-since there are no scala signatures in the bytecode for the specialized
-methods.
+    """ This phase synthesizes specialized methods for FunctionN, this is done
+        since there are no scala signatures in the bytecode for the specialized
+        methods.
 
-We know which specializations exist for the different arities, therefore we
-can hardcode them. This should, however be removed once we're using a
-different standard library."""
+        We know which specializations exist for the different arities, therefore we
+        can hardcode them. This should, however be removed once we're using a
+        different standard library.
+    """
     from ast.tpd import *
     override def phaseName: String = SpecializeApplyMethods.name
     override def description: String = SpecializeApplyMethods.description
@@ -53,26 +54,26 @@ different standard library."""
         sym == defn.Function0 or sym == defn.Function1 or sym == defn.Function2
 
     override def transformInfo(tp: Type, sym: Symbol)(using Context) =
+        """ Add symbols for specialized methods to FunctionN"""
         match tp:
         case (tp: ClassInfo):
             if sym == defn.Function0:
                 val scope = tp.decls.cloneScope
                 specFun0(r => scope.enter(specApplySymbol(sym, Nil, r)))
                 tp.derivedClassInfo(decls = scope)
-            elif sym == defn.Function1:
+            else if sym == defn.Function1:
                 val scope = tp.decls.cloneScope
                 specFun1((t1, r) => scope.enter(specApplySymbol(sym, t1 :: Nil, r)))
                 tp.derivedClassInfo(decls = scope)
-            elif sym == defn.Function2:
+            else if sym == defn.Function2:
                 val scope = tp.decls.cloneScope
                 specFun2((t1, t2, r) => scope.enter(specApplySymbol(sym, t1 :: t2 :: Nil, r)))
                 tp.derivedClassInfo(decls = scope)
             else: tp
         case _: tp
-    """Add symbols for specialized methods to FunctionN"""
 
     override def transformTemplate(tree: Template)(using Context) =
-        """Create bridge methods for FunctionN with specialized applys"""
+        """ Create bridge methods for FunctionN with specialized applys"""
         val cls = tree.symbol.owner.asClass
 
         def synthesizeApply(names: List[TermName]): Tree =
@@ -90,8 +91,8 @@ different standard library."""
             cpy.Template(tree)(body = tree.body ++ applyBuf)
 
         if cls == defn.Function0: synthesizeApply(defn.Function0SpecializedApplyNames)
-        elif cls == defn.Function1: synthesizeApply(defn.Function1SpecializedApplyNames)
-        elif cls == defn.Function2: synthesizeApply(defn.Function2SpecializedApplyNames)
+        else if cls == defn.Function1: synthesizeApply(defn.Function1SpecializedApplyNames)
+        else if cls == defn.Function2: synthesizeApply(defn.Function2SpecializedApplyNames)
         else: tree
 
 object SpecializeApplyMethods:

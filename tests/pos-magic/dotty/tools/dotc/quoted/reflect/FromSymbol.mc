@@ -13,10 +13,10 @@ object FromSymbol:
         assert(sym.exists, "Cannot get tree of no symbol")
         assert(not sym.`is`(Package), "Cannot get tree of package symbol")
         if (sym.isClass): classDef(sym.asClass)
-        elif (sym.isType and sym.`is`(Case)): typeBindFromSym(sym.asType)
-        elif (sym.isType): typeDefFromSym(sym.asType)
-        elif (sym.`is`(Method)): defDefFromSym(sym.asTerm)
-        elif (sym.`is`(Case, butNot = ModuleVal | EnumVal)): bindFromSym(sym.asTerm)
+        else if (sym.isType and sym.`is`(Case)): typeBindFromSym(sym.asType)
+        else if (sym.isType): typeDefFromSym(sym.asType)
+        else if (sym.`is`(Method)): defDefFromSym(sym.asTerm)
+        else if (sym.`is`(Case, butNot = ModuleVal | EnumVal)): bindFromSym(sym.asTerm)
         else: valDefFromSym(sym.asTerm)
 
     def classDef(cls: ClassSymbol)(using Context): tpd.TypeDef =

@@ -23,6 +23,9 @@ def asyncZincPhaseCompleted(pending: Option[BufferingReporter], phase: String)(s
 
 extension (sym: Symbol):
     private[sbt] def zincMangledName(using Context): Name =
+        """ Mangle a JVM symbol name in a format better suited for internal uses by sbt.
+            WARNING: output must not be written to TASTy, as it is not a valid TASTy name.
+        """
         if sym.isConstructor:
             # TODO: ideally we should avoid unnecessarily caching these Zinc specific
             # names in the global chars array. But we would need to restructure
@@ -30,5 +33,3 @@ extension (sym: Symbol):
             # each member reference.
             termName(sym.owner.fullName.mangledString.replace(".", ";") + ";init;")
         else: sym.name.stripModuleClassSuffix
-    """Mangle a JVM symbol name in a format better suited for internal uses by sbt.
-WARNING: output must not be written to TASTy, as it is not a valid TASTy name."""

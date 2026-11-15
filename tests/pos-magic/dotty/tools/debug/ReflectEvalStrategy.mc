@@ -4,10 +4,11 @@ from dotty.tools.dotc.util.Property import *
 
 private enum ReflectEvalStrategy:
     """The [[ExtractExpression]] phase attaches an [[ReflectEvalStrategy]] to each `reflectEval` node
-capturing information about the term that requires evaluation via reflection (because it is
-inaccessible from the evaluation class).
-Subsequently, the [[ResolveReflectEval]] phase converts each evaluation strategy into a method
-call within the expression class."""
+       capturing information about the term that requires evaluation via reflection (because it is
+       inaccessible from the evaluation class).
+       Subsequently, the [[ResolveReflectEval]] phase converts each evaluation strategy into a method
+       call within the expression class.
+    """
     case This(cls: ClassSymbol)
     case Outer(outerCls: ClassSymbol)
     case LocalOuter(outerCls: ClassSymbol)  # the $outer param in a constructor

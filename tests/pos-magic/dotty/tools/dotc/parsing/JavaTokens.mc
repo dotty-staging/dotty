@@ -41,14 +41,14 @@ object JavaTokens extends TokensCommon:
     val keywords: BitSet = sharedKeywords | javaOnlyKeywords | primTypes
 
     inline val INSTANCEOF = 101
-    """keywords"""
+    """ keywords"""
 
     enter(INSTANCEOF, "instanceof")
     inline val CONST = 102
     enter(CONST, "const")
 
     inline val INTERFACE = 105
-    """templates"""
+    """ templates"""
 
     enter(INTERFACE, "interface")
     inline val ENUM = 106
@@ -59,7 +59,7 @@ object JavaTokens extends TokensCommon:
     enter(PERMITS, "permits")
 
     inline val PUBLIC = 110
-    """modifiers"""
+    """ modifiers"""
 
     enter(PUBLIC, "public")
     inline val DEFAULT = 111
@@ -80,7 +80,7 @@ object JavaTokens extends TokensCommon:
     enter(THROWS, "throws")
 
     inline val BREAK = 130
-    """control structures"""
+    """ control structures"""
 
     enter(BREAK, "break")
     inline val CONTINUE = 131
@@ -93,12 +93,12 @@ object JavaTokens extends TokensCommon:
     enter(ASSERT, "assert")
 
     inline val RECORD = 135
-    """contextual keywords (turned into keywords in certain conditions, see JLS 3.9 of Java 9+)"""
+    """ contextual keywords (turned into keywords in certain conditions, see JLS 3.9 of Java 9+)"""
 
     enter(RECORD, "record")
 
     inline val EQEQ = 140
-    """special symbols"""
+    """ special symbols"""
 
     inline val BANGEQ = 141
     inline val LT = 142
@@ -137,7 +137,7 @@ object JavaTokens extends TokensCommon:
     inline val GTGTGTEQ = 175
 
     inline val VOID = 180
-    """primitive types"""
+    """ primitive types"""
 
     enter(VOID, "void")
     inline val BOOLEAN = 181

@@ -46,6 +46,9 @@ class CrossVersionChecks extends MiniPhase:
                     if annot.symbol.isExperimental: Feature.checkExperimentalDef(annot.symbol, annot.tree)
 
     private def checkMigration(sym: Symbol, pos: SrcPos, xMigrationValue: ScalaVersion)(using Context): Unit =
+        """ If @migration is present (indicating that the symbol has changed semantics between versions),
+            emit a warning.
+        """
         for annot in sym.getAnnotation(defn.MigrationAnnot):
             val migrationVersion = ScalaVersion.parse(annot.argumentConstant(1).get.stringValue)
             match migrationVersion:
@@ -54,13 +57,12 @@ class CrossVersionChecks extends MiniPhase:
                 report.warning(SymbolChangedSemanticsInVersion(sym, symVersion, msg), pos)
             case Failure(ex): report.warning(SymbolHasUnparsableVersionNumber(sym, ex.getMessage.nn), pos)
             case _: ()
-    """If @migration is present (indicating that the symbol has changed semantics between versions),
-emit a warning."""
 
     private def checkDeprecatedOvers(tree: Tree)(using Context): Unit =
-        """Check that a deprecated val or def does not override a
-concrete, non-deprecated method.  If it does, then
-deprecation is meaningless."""
+        """ Check that a deprecated val or def does not override a
+            concrete, non-deprecated method.  If it does, then
+            deprecation is meaningless.
+        """
         val symbol = tree.symbol
         if (symbol.isDeprecated):
             val concrOvers =
@@ -73,6 +75,7 @@ deprecation is meaningless."""
                 )
 
     def checkDeprecatedInheritance(parents: List[Tree])(using Context): Unit =
+        """ ???"""
         for parent in parents:
             val psym = parent.tpe.classSymbol
             for annot in psym.getAnnotation(defn.DeprecatedInheritanceAnnot):
@@ -81,7 +84,6 @@ deprecation is meaningless."""
                     val since = annot.argumentConstantString(1).map(version => s" (since: {version})").getOrElse("")
                     val composed = em"inheritance from {psym} is deprecated{since}{msg}"
                     report.deprecationWarning(composed, parent.srcPos, origin = psym.showFullName)
-    """???"""
 
     private def unrollError(pos: SrcPos)(using Context): Unit =
         report.error(IllegalUnrollPlacement(`None`), pos)
@@ -164,6 +166,9 @@ object CrossVersionChecks:
     val description: String = "check issues related to deprecated and experimental"
 
     def checkSignaturePolymorphicCast(tree: tpd.TypeApply)(using Context): Unit =
+        """ In `sigPoly(args).asInstanceOf[T]`, the call returns Object unless the cast's expected type set its
+            result type, which is deprecated. Unlike in Java, the cast itself does not set the result type.
+        """
         match tree:
         case tpd.TypeApply(tpd.Select(tpd.Apply(fn, _) as app, nme.asInstanceOf_), targ :: Nil):
             val sigPoly = fn.symbol.originalSignaturePolymorphic
@@ -176,38 +181,40 @@ object CrossVersionChecks:
                         em"using the cast to set the result type of signature polymorphic method {name} is deprecated;\n                |use a type ascription instead: `(... : {resTp.stripNull()})`",
                         app.srcPos,
                     )
-                elif not erasesToObject(targ.tpe):
+                else if not erasesToObject(targ.tpe):
                     report.warning(
                         em"the cast does not set the result type of signature polymorphic method {name}, the call returns Object;\n                |use a type ascription instead: `(... : {targ.tpe})`",
                         app.srcPos,
                     )
         case _: ()
-    """In `sigPoly(args).asInstanceOf[T]`, the call returns Object unless the cast's expected type set its
-result type, which is deprecated. Unlike in Java, the cast itself does not set the result type."""
 
     def checkRef(sym: Symbol, pos: SrcPos)(using Context): Unit =
-        """Check that a reference to an experimental definition with symbol `sym` meets cross-version constraints
-for `@deprecated`, `@experimental` and `@preview`."""
+        """ Check that a reference to an experimental definition with symbol `sym` meets cross-version constraints
+            for `@deprecated`, `@experimental` and `@preview`.
+        """
         checkDeprecatedRef(sym, pos)
         checkExperimentalRef(sym, pos)
         checkPreviewFeatureRef(sym, pos)
 
     private[CrossVersionChecks] def checkExperimentalRef(sym: Symbol, pos: SrcPos)(using Context): Unit =
+        """ Check that a reference to an experimental definition with symbol `sym` is only
+            used in an experimental scope
+        """
         if sym.isExperimental and not ctx.owner.isInExperimentalScope:
             Feature.checkExperimentalDef(sym, pos)
-    """Check that a reference to an experimental definition with symbol `sym` is only
-used in an experimental scope"""
 
     private[CrossVersionChecks] def checkPreviewFeatureRef(sym: Symbol, pos: SrcPos)(using Context): Unit =
         if sym.isPreview and not ctx.owner.isInPreviewScope: Feature.checkPreviewDef(sym, pos)
-    """Check that a reference to a preview definition with symbol `sym` is only
-used in a preview mode."""
+    """ Check that a reference to a preview definition with symbol `sym` is only
+        used in a preview mode.
+    """
 
     private[CrossVersionChecks] def checkDeprecatedRef(sym: Symbol, pos: SrcPos)(using Context): Unit =
-        """If @deprecated is present, and the point of reference is not enclosed
-in either a deprecated member or a scala bridge method, issue a warning.
+        """ If @deprecated is present, and the point of reference is not enclosed
+            in either a deprecated member or a scala bridge method, issue a warning.
 
-Also check for deprecation of the companion class for synthetic methods in the companion module."""
+            Also check for deprecation of the companion class for synthetic methods in the companion module.
+        """
         def warn(annotee: Symbol, annot: Annotation) =
             val message = annot.argumentConstantString(0).filter(not _.isEmpty).map(": " + _).getOrElse("")
             val since = annot.argumentConstantString(1).filter(not _.isEmpty).map(" since " + _).getOrElse("")
@@ -224,28 +231,29 @@ Also check for deprecation of the companion class for synthetic methods in the c
                         if not skipDeprecation(sym): warn(companion, annot)
 
     def skipDeprecation(sym: Symbol)(using Context): Boolean =
-        """Decide whether the deprecation of `sym` should be ignored in this context.
+        """ Decide whether the deprecation of `sym` should be ignored in this context.
 
-The warning is skipped if any symbol in the context owner chain is deprecated,
-that is, an enclosing scope is associated with a deprecated symbol.
+            The warning is skipped if any symbol in the context owner chain is deprecated,
+            that is, an enclosing scope is associated with a deprecated symbol.
 
-Further exclusions are needed for enums and case classes,
-since they typically need to refer to deprecated members
-even if the enclosing enum or case class is not deprecated.
+            Further exclusions are needed for enums and case classes,
+            since they typically need to refer to deprecated members
+            even if the enclosing enum or case class is not deprecated.
 
-If and only if `sym` is an enum case, the warning is skipped
-if an enclosing scope is either a module that declares `sym`,
-or the companion class of the module that declares `sym`.
+            If and only if `sym` is an enum case, the warning is skipped
+            if an enclosing scope is either a module that declares `sym`,
+            or the companion class of the module that declares `sym`.
 
-For a deprecated case class or case class element,
-the warning is skipped for synthetic sites where the enclosing
-class (or its companion) is either the deprecated case class
-or the case class of the deprecated element."""
+            For a deprecated case class or case class element,
+            the warning is skipped for synthetic sites where the enclosing
+            class (or its companion) is either the deprecated case class
+            or the case class of the deprecated element.
+        """
         # is the owner an enum or its companion and also the owner of sym
         def isEnumOwner(owner: Symbol)(using Context) =
             # pre: sym is an enumcase
             if owner.isEnumClass: owner.companionClass `eq` sym.owner
-            elif owner.`is`(ModuleClass) and owner.companionClass.isEnumClass: owner `eq` sym.owner
+            else if owner.`is`(ModuleClass) and owner.companionClass.isEnumClass: owner `eq` sym.owner
             else: False
 
         def isDeprecatedOrEnum(owner: Symbol)(using Context) =

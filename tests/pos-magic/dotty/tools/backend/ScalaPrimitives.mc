@@ -10,29 +10,32 @@ from dotty.tools.backend.ScalaPrimitivesOps import *
 import scala.annotation.constructorOnly
 
 class ScalaPrimitives(using @constructorOnly initCtx: Context):
-    """Scala primitive operations are represented as methods in `Any` and
- `AnyVal` subclasses. Here we demultiplex them by providing a mapping
- from their symbols to integers. Different methods exist for
- different value types, but with the same meaning (like plus, minus,
- etc.). They will all be mapped to the same int.
+    """ Scala primitive operations are represented as methods in `Any` and
+        `AnyVal` subclasses. Here we demultiplex them by providing a mapping
+        from their symbols to integers. Different methods exist for
+        different value types, but with the same meaning (like plus, minus,
+        etc.). They will all be mapped to the same int.
 
- Note: The three equal methods have the following semantics:
- - `"=="` checks for `null`, and if non-null, calls
-   `java.lang.Object.equals`
-   `(class: Any; modifier: final)`. Primitive: `EQ`
- - `"eq"` usual reference comparison
-   `(class: AnyRef; modifier: final)`. Primitive: `ID`
- - `"equals"` user-defined equality (Java semantics)
-   `(class: Object; modifier: none)`. Primitive: `EQUALS`
+        Note: The three equal methods have the following semantics:
+        - `"=="` checks for `null`, and if non-null, calls
+          `java.lang.Object.equals`
+          `(class: Any; modifier: final)`. Primitive: `EQ`
+        - `"eq"` usual reference comparison
+          `(class: AnyRef; modifier: final)`. Primitive: `ID`
+        - `"equals"` user-defined equality (Java semantics)
+          `(class: Object; modifier: none)`. Primitive: `EQUALS`
 
-Inspired from the `scalac` compiler."""
+       Inspired from the `scalac` compiler.
+    """
     private val primitives: ReadOnlyMap[Symbol, ReadOnlyMap[Name, Int]] = init
 
     def isPrimitive(sym: Symbol)(using Context): Boolean = getPrimitive(sym).isDefined
     """Checks whether the given symbol has an associated primitive code.
-Only use when you do not need the code at all! Otherwise, call `getPrimitive` to avoid a double lookup."""
+       Only use when you do not need the code at all! Otherwise, call `getPrimitive` to avoid a double lookup.
+    """
 
     def getPrimitive(sym: Symbol)(using Context): Option[Int] =
+        """ Returns the primitive code for the given symbol."""
         match primitives.get(sym.owner):
         case `None`: `None`
         case Some(m):
@@ -44,10 +47,9 @@ Only use when you do not need the code at all! Otherwise, call `getPrimitive` to
                     case (tp :: _) :: Nil if tp =:= defn.StringType: Some(CONCAT)
                     case _: Some(code)
                 else: Some(code)
-    """Returns the primitive code for the given symbol."""
 
     def getPrimitive(fun: Tree)(using Context): Option[Int] =
-        """Returns the primitive code for the given tree."""
+        """ Returns the primitive code for the given tree."""
         val sym = fun.symbol
         if sym == NoSymbol:
             # the only trees that do not have a symbol assigned are array.{update,select,length,clone}
@@ -63,7 +65,7 @@ Only use when you do not need the code at all! Otherwise, call `getPrimitive` to
         else: getPrimitive(sym)
 
     private def init(using Context): ReadOnlyMap[Symbol, ReadOnlyMap[Name, Int]] =
-        """Initializes the primitive map"""
+        """ Initializes the primitive map"""
         val primitives = MutableSymbolMap[ReadOnlyMap[Name, Int]]()
         # scala.Any
         val anyPrimitives = EqHashMap[Name, Int]()

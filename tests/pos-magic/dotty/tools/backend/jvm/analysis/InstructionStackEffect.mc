@@ -30,31 +30,34 @@ object InstructionStackEffect:
     def forAsmAnalysis[V <: Value](insn: AbstractInsnNode, frame: Frame[V]): Int =
         computeConsProd(insn, forClassfile = False, conservative = False, frame = frame)
     """Returns the number of stack values consumed and produced by `insn`, encoded in a single `Int`
-(the `cons` / `prod` extract individual values). The returned values are correct for use in
-asm's Analyzer framework. For example, a LLOAD instruction produces one stack value. See also
-doc in `analysis` package object.
+       (the `cons` / `prod` extract individual values). The returned values are correct for use in
+       asm's Analyzer framework. For example, a LLOAD instruction produces one stack value. See also
+       doc in `analysis` package object.
 
-This method requires the `frame` to be in the state **before** executing / interpreting the
-`insn`."""
+       This method requires the `frame` to be in the state **before** executing / interpreting the
+       `insn`.
+    """
 
     def maxStackGrowth(insn: AbstractInsnNode): Int =
         """Returns the maximal possible growth of the stack when executing `insn`. The returned value
-is usually the same as expected by asm's Analyzer framework, but it may be larger. For
-example, consider a POP2 instruction:
-  - if two size-1 values are popped, then the asm Analyzer consumes two values
-  - if a size-2 value is popped, the asm Analyzer consumes only one stack slot (see doc in the
-    `analysis` package object)
+           is usually the same as expected by asm's Analyzer framework, but it may be larger. For
+           example, consider a POP2 instruction:
+             - if two size-1 values are popped, then the asm Analyzer consumes two values
+             - if a size-2 value is popped, the asm Analyzer consumes only one stack slot (see doc in the
+               `analysis` package object)
 
-If a precise result is needed, invoke the `forAsmAnalysis` and provide a `frame` value that
-allows looking up the sizes of values on the stack."""
+           If a precise result is needed, invoke the `forAsmAnalysis` and provide a `frame` value that
+           allows looking up the sizes of values on the stack.
+        """
         val prodCons = computeConsProd(insn, forClassfile = False, conservative = True)
         prod(prodCons) - cons(prodCons)
 
     def forClassfile(insn: AbstractInsnNode): Int =
         computeConsProd(insn, forClassfile = True, conservative = False)
     """Returns the number of stack values consumed and produced by `insn`, encoded in a single `Int`
-(the `cons` / `prod` extract individual values).  The returned values are correct for writing
-into a classfile (see doc on the `analysis` package object)."""
+       (the `cons` / `prod` extract individual values).  The returned values are correct for writing
+       into a classfile (see doc on the `analysis` package object).
+    """
 
     def instructionResultSize(insn: AbstractInsnNode): Int = prod(forClassfile(insn))
 
@@ -99,7 +102,7 @@ into a classfile (see doc on the `analysis` package object)."""
         case POP: t(1, 0)
         case POP2:
             if (forClassfile): t(2, 0)
-            elif (conservative): t(1, 0)
+            else if (conservative): t(1, 0)
             else:
                 val isSize2 = peekStack(0).getSize == 2
                 if (isSize2): t(1, 0) else: t(2, 0)

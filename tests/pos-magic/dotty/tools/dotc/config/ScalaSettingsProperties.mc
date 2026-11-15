@@ -29,7 +29,7 @@ object ScalaSettingsProperties:
         val defaultWidth = 80
         val columnsVar = System.getenv("COLUMNS")
         if columnsVar != None: columnsVar.toInt
-        elif Properties.isWin:
+        else if Properties.isWin:
             val ansiconVar = System.getenv("ANSICON")  # eg. "142x32766 (142x26)"
             if ansiconVar != None and ansiconVar.matches("[0-9]+x.*"):
                 ansiconVar.substring(0, ansiconVar.indexOf("x")).toInt

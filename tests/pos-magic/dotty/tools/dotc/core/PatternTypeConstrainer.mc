@@ -15,6 +15,7 @@ trait PatternTypeConstrainer:
     private val _self_ : {self} = self
 
     def constrainPatternType(pat: Type, scrut: Type, forceInvariantRefinement: Boolean = False): Boolean =
+        " Derive type and GADT constraints that necessarily follow from a pattern with the given type matching\n a scrutinee of the given type.\n\n This function breaks down scrutinee and pattern types into subcomponents between which there must be\n a subtyping relationship, and derives constraints from those relationships. We have the following situation\n in case of a (dynamic) pattern match:\n\n      StaticScrutineeType           PatternType\n                        \\            /\n                     DynamicScrutineeType\n\n In simple cases, it must hold that `PatternType <: StaticScrutineeType`:\n\n           StaticScrutineeType\n                 |         \\\n                 |          PatternType\n                 |         /\n              DynamicScrutineeType\n\n A good example of a situation where the above must hold is when static scrutinee type is the root of an enum,\n and the pattern is an unapply of a case class, or a case object literal (of that enum).\n\n In slightly more complex cases, we may need to upcast `StaticScrutineeType`:\n\n          SharedPatternScrutineeSuperType\n                 /         \\\n  StaticScrutineeType       PatternType\n                 \\         /\n              DynamicScrutineeType\n\n This may be the case if the scrutinee is a singleton type or a path-dependent type. It is also the case\n for the following definitions:\n\n    trait Expr[T]\n    trait IntExpr extends Expr[T]\n    trait Const[T] extends Expr[T]\n\n    StaticScrutineeType = Const[T]\n    PatternType = IntExpr\n\n Union and intersection types are an additional complication - if either scrutinee or pattern are a union type,\n then the above relationships only need to hold for the \"leaves\" of the types.\n\n Finally, if pattern type contains hk-types applied to concrete types (as opposed to type variables),\n or either scrutinee or pattern type contain type member refinements, the above relationships do not need\n to hold at all. Consider (where `T1`, `T2` are unrelated traits):\n\n    StaticScrutineeType = { type T <: T1 }\n    PatternType = { type T <: T2 }\n\n In the above situation, DynamicScrutineeType can equal { type T = T1 & T2 }, but there is no useful relationship\n between StaticScrutineeType and PatternType (nor any of their subcomponents). Similarly:\n\n    StaticScrutineeType = Option[T1]\n    PatternType = Some[T2]\n\n Again, DynamicScrutineeType may equal Some[T1 & T2], and there's no useful relationship between the static\n scrutinee and pattern types. This does not apply if the pattern type is only applied to type variables,\n in which case the subtyping relationship \"heals\" the type."
         trace(i"constrainPatternType({scrut}, {pat})", gadts):
             def classesMayBeCompatible: Boolean =
                 from Flags import *
@@ -22,8 +23,8 @@ trait PatternTypeConstrainer:
                 val scrCls = scrut.classSymbol
                 not patCls.exists or not scrCls.exists or:
                     if (patCls.`is`(Final)): patCls.derivesFrom(scrCls)
-                    elif (scrCls.`is`(Final)): scrCls.derivesFrom(patCls)
-                    elif (not patCls.`is`(Flags.Trait) and not scrCls.`is`(Flags.Trait)):
+                    else if (scrCls.`is`(Final)): scrCls.derivesFrom(patCls)
+                    else if (not patCls.`is`(Flags.Trait) and not scrCls.`is`(Flags.Trait)):
                         patCls.derivesFrom(scrCls) or scrCls.derivesFrom(patCls)
                     else: True
 
@@ -59,7 +60,7 @@ trait PatternTypeConstrainer:
                         def allParentsSharedWithPat(tp: Type, tpClassSym: ClassSymbol): List[Symbol] =
                             var parents := tpClassSym.info.parents
                             if parents.nonEmpty and parents.head.classSymbol == defn.ObjectClass: parents := parents.tail
-                            parents `flatMap` locally:
+                            parents `flatMap` local:
                                 tp =>
                                     val sym = tp.classSymbol.asClass
                                     if patCls.derivesFrom(sym): List(sym) else: allParentsSharedWithPat(tp, sym)
@@ -117,44 +118,44 @@ trait PatternTypeConstrainer:
                 case (pat: RefinedOrRecType): constrainPatternType(pat.stripRefinement, scrut)
                 case pat:
                     tryConstrainSimplePatternType(pat, scrut) or classesMayBeCompatible and constrainUpcasted(scrut)
-    "Derive type and GADT constraints that necessarily follow from a pattern with the given type matching\na scrutinee of the given type.\n\nThis function breaks down scrutinee and pattern types into subcomponents between which there must be\na subtyping relationship, and derives constraints from those relationships. We have the following situation\nin case of a (dynamic) pattern match:\n\n     StaticScrutineeType           PatternType\n                       \\            /\n                    DynamicScrutineeType\n\nIn simple cases, it must hold that `PatternType <: StaticScrutineeType`:\n\n          StaticScrutineeType\n                |         \\\n                |          PatternType\n                |         /\n             DynamicScrutineeType\n\nA good example of a situation where the above must hold is when static scrutinee type is the root of an enum,\nand the pattern is an unapply of a case class, or a case object literal (of that enum).\n\nIn slightly more complex cases, we may need to upcast `StaticScrutineeType`:\n\n         SharedPatternScrutineeSuperType\n                /         \\\n StaticScrutineeType       PatternType\n                \\         /\n             DynamicScrutineeType\n\nThis may be the case if the scrutinee is a singleton type or a path-dependent type. It is also the case\nfor the following definitions:\n\n   trait Expr[T]\n   trait IntExpr extends Expr[T]\n   trait Const[T] extends Expr[T]\n\n   StaticScrutineeType = Const[T]\n   PatternType = IntExpr\n\nUnion and intersection types are an additional complication - if either scrutinee or pattern are a union type,\nthen the above relationships only need to hold for the \"leaves\" of the types.\n\nFinally, if pattern type contains hk-types applied to concrete types (as opposed to type variables),\nor either scrutinee or pattern type contain type member refinements, the above relationships do not need\nto hold at all. Consider (where `T1`, `T2` are unrelated traits):\n\n   StaticScrutineeType = { type T <: T1 }\n   PatternType = { type T <: T2 }\n\nIn the above situation, DynamicScrutineeType can equal { type T = T1 & T2 }, but there is no useful relationship\nbetween StaticScrutineeType and PatternType (nor any of their subcomponents). Similarly:\n\n   StaticScrutineeType = Option[T1]\n   PatternType = Some[T2]\n\nAgain, DynamicScrutineeType may equal Some[T1 & T2], and there's no useful relationship between the static\nscrutinee and pattern types. This does not apply if the pattern type is only applied to type variables,\nin which case the subtyping relationship \"heals\" the type."
 
     def constrainSimplePatternType(patternTp: Type, scrutineeTp: Type, forceInvariantRefinement: Boolean): Boolean =
-        """Constrain "simple" patterns (see `constrainPatternType`).
+        """ Constrain "simple" patterns (see `constrainPatternType`).
 
-This function expects to receive two types (scrutinee and pattern), both
-of which have class symbols, one of which is derived from another. If the
-type "being derived from" is an applied type, it will 1) "upcast" both
-types to an applied type with the same constructor and 2) infer
-constraints for the applied types' arguments that follow from both
-types being inhabited by one value (the scrutinee).
+            This function expects to receive two types (scrutinee and pattern), both
+            of which have class symbols, one of which is derived from another. If the
+            type "being derived from" is an applied type, it will 1) "upcast" both
+            types to an applied type with the same constructor and 2) infer
+            constraints for the applied types' arguments that follow from both
+            types being inhabited by one value (the scrutinee).
 
-Importantly, note that the pattern type may contain type variables, which
-are used to infer type arguments to Unapply trees.
+            Importantly, note that the pattern type may contain type variables, which
+            are used to infer type arguments to Unapply trees.
 
-## Invariant refinement
-Essentially, we say that `D[B] extends C[B]` s.t. refines parameter `A` of `trait C[A]` invariantly if
-when `c: C[T]` and `c` is instance of `D`, then necessarily `c: D[T]`. This is violated if `A` is variant:
+            ## Invariant refinement
+            Essentially, we say that `D[B] extends C[B]` s.t. refines parameter `A` of `trait C[A]` invariantly if
+            when `c: C[T]` and `c` is instance of `D`, then necessarily `c: D[T]`. This is violated if `A` is variant:
 
-   ```
-   trait C[+A]
-   trait D[+B](val b: B) extends C[B]
-   trait E extends D[Any](0) with C[String]
-   ```
+               ```
+               trait C[+A]
+               trait D[+B](val b: B) extends C[B]
+               trait E extends D[Any](0) with C[String]
+               ```
 
-`E` is a counter-example to the above - if `e: E`, then `e: C[String]` and `e` is instance of `D`, but
-it is false that `e: D[String]`! This is a problem if we're constraining a pattern like the below:
+            `E` is a counter-example to the above - if `e: E`, then `e: C[String]` and `e` is instance of `D`, but
+            it is false that `e: D[String]`! This is a problem if we're constraining a pattern like the below:
 
-   def foo[T](c: C[T]): T = c match {
-     case d: D[t] => d.b
-   }
+               def foo[T](c: C[T]): T = c match {
+                 case d: D[t] => d.b
+               }
 
-It'd be unsound for us to say that `t <: T`, even though that follows from `D[t] <: C[T]`.
-Note, however, that if `D` was a final class, we *could* rely on that relationship.
-To support typical case classes, we also assume that this relationship holds for them and their parent traits.
-This is enforced by checking that classes inheriting from case classes do not extend the parent traits of those
-case classes without also appropriately extending the relevant case class
-(see `RefChecks#checkCaseClassInheritanceInvariant`)."""
+            It'd be unsound for us to say that `t <: T`, even though that follows from `D[t] <: C[T]`.
+            Note, however, that if `D` was a final class, we *could* rely on that relationship.
+            To support typical case classes, we also assume that this relationship holds for them and their parent traits.
+            This is enforced by checking that classes inheriting from case classes do not extend the parent traits of those
+            case classes without also appropriately extending the relevant case class
+            (see `RefChecks#checkCaseClassInheritanceInvariant`).
+        """
         def refinementIsInvariant(tp: Type): Boolean =
             match tp:
             case (tp: SingletonType): True

@@ -90,8 +90,8 @@ class ActiveProfile(details: Int) extends Profile:
 
             val explanation =
                 if complexity < 1: "low     "
-                elif complexity < 5: "moderate"
-                elif complexity < 25: "high    "
+                else if complexity < 5: "moderate"
+                else if complexity < 25: "high    "
                 else: "extreme "
 
             report.echo:

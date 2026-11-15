@@ -14,9 +14,10 @@ object CountOuterAccesses:
     val description: String = "identify outer accessors that can be dropped"
 
     def mightBeDropped(sym: Symbol)(using Context) =
-        """Characterizes outer accessors and outer fields that can be dropped
-if there are no references to them from within the toplevel class
-where they are defined."""
+        """ Characterizes outer accessors and outer fields that can be dropped
+            if there are no references to them from within the toplevel class
+            where they are defined.
+        """
         def isLocal(cls: Symbol) =
             cls.isAnonymousClass or cls.owner.isTerm
             or cls.accessBoundary(defn.RootClass).isContainedIn(cls.topLevelClass)
@@ -24,10 +25,11 @@ where they are defined."""
         (sym.`is`(OuterAccessor) or sym.isOuterParamAccessor) and isLocal(sym.owner)
 
 class CountOuterAccesses extends MiniPhase:
-    """Counts number of accesses to outer accessors and outer fields of
-classes that are visible only within one source file. The info
-is collected in `outerAccessCount` and used in the subsequent
-DropOuterAccessors phase"""
+    """ Counts number of accesses to outer accessors and outer fields of
+        classes that are visible only within one source file. The info
+        is collected in `outerAccessCount` and used in the subsequent
+        DropOuterAccessors phase
+    """
     private val thisPhase: {self} = self
     from tpd import *
     override def phaseName: String = CountOuterAccesses.name
@@ -37,7 +39,7 @@ DropOuterAccessors phase"""
     # LambdaLift can create outer paths. These need to be known in this phase.
 
     val outerAccessCount = mutable.Map.empty[Symbol, Int].withDefaultValue(0)
-    """The number of times an outer accessor that might be dropped is accessed"""
+    """ The number of times an outer accessor that might be dropped is accessed"""
 
     private def markAccessed(tree: RefTree)(using Context): Tree =
         val sym = tree.symbol

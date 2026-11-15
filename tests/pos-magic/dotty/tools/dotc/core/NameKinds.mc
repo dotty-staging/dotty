@@ -10,7 +10,7 @@ from Decorators import *
 import scala.annotation.internal.sharable
 
 object NameKinds:
-    """Defines possible kinds of NameInfo of a derived name"""
+    """ Defines possible kinds of NameInfo of a derived name"""
     # These are sharable since all NameKinds are created eagerly at the start of the program
     # before any concurrent threads are forked. for this to work, NameKinds should never
     # be created lazily or in modules that start running after compilers are forked.
@@ -20,42 +20,45 @@ object NameKinds:
     @sharable private val uniqueNameKinds = util.EqHashMap[TermName, UniqueNameKind]()
 
     trait NameInfo:
-        """A class for the info stored in a derived name"""
+        """ A class for the info stored in a derived name"""
         def kind: NameKind
         def mkString(underlying: TermName): String
         def map(f: SimpleName => SimpleName): NameInfo = self
 
     trait NameKind(val tag: Int):
-        """An abstract base class of classes that define the kind of a derived name info"""
+        """ An abstract base class of classes that define the kind of a derived name info"""
         private val _self_ : {self} = self
 
         type ThisInfo <: Info
-        """The info class defined by this kind"""
+        """ The info class defined by this kind"""
 
         class Info extends NameInfo:
-            """A simple info type; some subclasses of Kind define more refined versions"""
+            """ A simple info type; some subclasses of Kind define more refined versions"""
             val self: ThisInfo
             def kind: NameKind = _self_
             def mkString(underlying: TermName): String = _self_.mkString(underlying, self)
             override def toString: String = infoString
 
         def definesNewName: Boolean = False
-        """Does this kind define logically a new name (respectively qualified name)?
-Tested by the `replace` and `collect` combinators of class `Name`."""
+        """ Does this kind define logically a new name (respectively qualified name)?
+            Tested by the `replace` and `collect` combinators of class `Name`.
+        """
 
         def definesQualifiedName: Boolean = False
 
         def unmangle(name: SimpleName): TermName = name
-        """Unmangle simple name `name` into a name of this kind, or return
-original name if this is not possible."""
+        """ Unmangle simple name `name` into a name of this kind, or return
+            original name if this is not possible.
+        """
 
         def mkString(underlying: TermName, info: ThisInfo): String
-        """Turn a name of this kind consisting of an `underlying` prefix
-and the given `info` into a string. Used to turn structured into
-simple name."""
+        """ Turn a name of this kind consisting of an `underlying` prefix
+            and the given `info` into a string. Used to turn structured into
+            simple name.
+        """
 
         def infoString: String
-        """A string used for displaying the structure of a name"""
+        """ A string used for displaying the structure of a name"""
 
     object SimpleNameKind extends NameKind(UTF8):
         private val _self_ : {self} = self
@@ -65,22 +68,22 @@ simple name."""
         def infoString: Nothing = unsupported("infoString")
 
     trait ClassifiedNameKind(tag: Int, val infoString: String) extends NameKind(tag):
-        """The kind of names that add a simple classification to an underlying name."""
+        """ The kind of names that add a simple classification to an underlying name."""
         type ThisInfo = Info
         val info: Info = new Info
 
         def apply(underlying: TermName): TermName = underlying.derived(info)
-        """Build a new name of this kind from an underlying name"""
+        """ Build a new name of this kind from an underlying name"""
 
         def unapply(name: DerivedName): Option[TermName] =
             # `eq` since `Info` has no `equals` override; avoids the virtual dispatch on this hot path
             if name.info `eq` info: Some(name.underlying) else: `None`
-        """Extractor operation for names of this kind"""
+        """ Extractor operation for names of this kind"""
 
         simpleNameKinds(tag) := (self: @unchecked)
 
     class PrefixNameKind(tag: Int, prefix: String, optInfoString: String = "") extends ClassifiedNameKind(tag, if (optInfoString.isEmpty): s"Prefix {prefix}" else: optInfoString):
-        """The kind of names that get formed by adding a prefix to an underlying name"""
+        """ The kind of names that get formed by adding a prefix to an underlying name"""
         def mkString(underlying: TermName, info: ThisInfo): String =
             underlying.qualToString(_.toString, n => prefix + n.toString)
 
@@ -88,7 +91,7 @@ simple name."""
             if (name.startsWith(prefix)): apply(name.drop(prefix.length).asSimpleName) else: name
 
     class SuffixNameKind(tag: Int, suffix: String, optInfoString: String = "") extends ClassifiedNameKind(tag, if (optInfoString.isEmpty): s"Suffix {suffix}" else: optInfoString):
-        """The kind of names that get formed by appending a suffix to an underlying name"""
+        """ The kind of names that get formed by appending a suffix to an underlying name"""
         def mkString(underlying: TermName, info: ThisInfo): String =
             underlying.qualToString(_.toString, n => n.toString + suffix)
 
@@ -96,14 +99,15 @@ simple name."""
             if (name.endsWith(suffix)): apply(name.take(name.length - suffix.length).asSimpleName) else: name
 
     trait QualifiedInfo extends NameInfo:
-        """A base trait for infos that define an additional selector name"""
         val name: SimpleName
+    """ A base trait for infos that define an additional selector name"""
 
     class QualifiedNameKind(tag: Int, val separator: String) extends NameKind(tag):
-        """The kind of qualified names, consisting of an underlying name as a prefix,
-followed by a separator, followed by a simple selector name.
+        """ The kind of qualified names, consisting of an underlying name as a prefix,
+            followed by a separator, followed by a simple selector name.
 
-A qualified name always constitutes a new name, different from its underlying name."""
+            A qualified name always constitutes a new name, different from its underlying name.
+        """
         type ThisInfo = QualInfo
 
         case class QualInfo(name: SimpleName) extends Info, QualifiedInfo:
@@ -114,12 +118,13 @@ A qualified name always constitutes a new name, different from its underlying na
         def apply(qual: TermName, name: SimpleName): TermName = qual.derived(new QualInfo(name))
 
         def apply(qual: TermName, name: TermName): TermName =
+            """ Overloaded version used only for ExpandedName and TraitSetterName.
+                Needed because the suffix of an expanded name may itself be expanded.
+                For example, look at javap of scala.App.initCode
+            """
             name.replace:
                 case (name: SimpleName): apply(qual, name)
                 case AnyQualifiedName(_, _): apply(qual, name.toSimpleName)
-        """Overloaded version used only for ExpandedName and TraitSetterName.
-Needed because the suffix of an expanded name may itself be expanded.
-For example, look at javap of scala.App.initCode"""
 
         def unapply(name: DerivedName): Option[(TermName, SimpleName)] =
             match name:
@@ -133,18 +138,18 @@ For example, look at javap of scala.App.initCode"""
         qualifiedNameKinds(tag) := (self: @unchecked)
 
     object AnyQualifiedName:
-        """An extractor for qualified names of an arbitrary kind"""
+        """ An extractor for qualified names of an arbitrary kind"""
         def unapply(name: DerivedName): Option[(TermName, SimpleName)] =
             match name:
             case DerivedName(qual, info: QualifiedInfo): Some((name.underlying, info.name))
             case _: `None`
 
     trait NumberedInfo extends NameInfo:
-        """A base trait for infos that contain a number"""
         def num: Int
+    """ A base trait for infos that contain a number"""
 
     trait NumberedNameKind(tag: Int, val infoString: String) extends NameKind(tag):
-        """The kind of numbered names consisting of an underlying name and a number"""
+        """ The kind of numbered names consisting of an underlying name and a number"""
         private val _self_ : {self} = self
         type ThisInfo = NumberedInfo
 
@@ -170,17 +175,18 @@ For example, look at javap of scala.App.initCode"""
         numberedNameKinds(tag) := (self: @unchecked)
 
     object AnyNumberedName:
-        """An extractor for numbered names of arbitrary kind"""
+        """ An extractor for numbered names of arbitrary kind"""
         def unapply(name: DerivedName): Option[(TermName, Int)] =
             match name:
             case DerivedName(qual, info: NumberedInfo): Some((qual, info.num))
             case _: `None`
 
     case class UniqueNameKind(separator: String) extends NumberedNameKind(UNIQUE, s"Unique {separator}"):
-        """The kind of unique names that consist of an underlying name (can be empty),
-a separator indicating the class of unique name, and a unique number.
+        """ The kind of unique names that consist of an underlying name (can be empty),
+            a separator indicating the class of unique name, and a unique number.
 
-A unique name always constitutes a new name, different from its underlying name."""
+            A unique name always constitutes a new name, different from its underlying name.
+        """
         override def definesNewName: Boolean = True
         val separatorName = separator.toTermName
 
@@ -190,15 +196,15 @@ A unique name always constitutes a new name, different from its underlying name.
 
         def fresh(prefix: TermName = EmptyTermName)(using Context): TermName =
             ctx.compilationUnit.freshNames.newName(prefix, self)
-        """Generate fresh unique term name of this kind with given prefix name"""
+        """ Generate fresh unique term name of this kind with given prefix name"""
 
         def fresh(prefix: TypeName)(using Context): TypeName = fresh(prefix.toTermName).toTypeName
-        """Generate fresh unique type name of this kind with given prefix name"""
+        """ Generate fresh unique type name of this kind with given prefix name"""
 
         uniqueNameKinds(separatorName) := (self: @unchecked)
 
     object AnyUniqueName:
-        """An extractor for unique names of arbitrary kind"""
+        """ An extractor for unique names of arbitrary kind"""
         def unapply(name: DerivedName): Option[(TermName, TermName, Int)] =
             match name:
             case DerivedName(qual, info: NumberedInfo):
@@ -208,7 +214,7 @@ A unique name always constitutes a new name, different from its underlying name.
             case _: `None`
 
     class UniqueNameKindWithUnmangle(separator: String) extends UniqueNameKind(separator):
-        """Unique names that can be unmangled"""
+        """ Unique names that can be unmangled"""
         override def unmangle(name: SimpleName): TermName =
             val i = skipSeparatorAndNum(name, separator)
             if i > 0:
@@ -218,15 +224,16 @@ A unique name always constitutes a new name, different from its underlying name.
             else: name
 
     val QualifiedName: QualifiedNameKind = new QualifiedNameKind(QUALIFIED, ".")
-    """Names of the form `prefix . name`"""
+    """ Names of the form `prefix . name`"""
 
     val FlatName: QualifiedNameKind = new QualifiedNameKind(FLATTENED, "$")
-    """Names of the form `prefix $ name` that are constructed as a result of flattening"""
+    """ Names of the form `prefix $ name` that are constructed as a result of flattening"""
 
     val ExpandPrefixName: QualifiedNameKind = new QualifiedNameKind(EXPANDPREFIX, "$")
-    """Names of the form `prefix $ name` that are prefixes of expanded names"""
+    """ Names of the form `prefix $ name` that are prefixes of expanded names"""
 
     val ExpandedName: QualifiedNameKind =
+        """ Expanded names of the form `prefix $$ name`."""
         new QualifiedNameKind(EXPANDED, str.EXPAND_SEPARATOR):
             private val FalseSuper = termName("$$super")
             private val FalseSuperLength = FalseSuper.length
@@ -241,53 +248,54 @@ A unique name always constitutes a new name, different from its underlying name.
                     if (i > FalseSuperLength and name.slice(i - FalseSuperLength, i) == FalseSuper):
                         i -= FalseSuper.length
                     apply(name.take(i).asTermName, name.drop(i + str.EXPAND_SEPARATOR.length).asSimpleName)
-    """Expanded names of the form `prefix $$ name`."""
 
     val TraitSetterName: QualifiedNameKind =
         new QualifiedNameKind(TRAITSETTER, str.TRAIT_SETTER_SEPARATOR)
-    """Expanded names of the form `prefix $_setter_$ name`. These only occur in Scala2."""
+    """ Expanded names of the form `prefix $_setter_$ name`. These only occur in Scala2."""
 
     val UniqueName: UniqueNameKind =
+        """ Unique names of the form `prefix $ n` or `$ n $`"""
         new UniqueNameKind("$"):
             override def mkString(underlying: TermName, info: ThisInfo) =
                 if (underlying.isEmpty): "$" + info.num + "$" else: super.mkString(underlying, info)
-    """Unique names of the form `prefix $ n` or `$ n $`"""
 
     val ContextBoundParamName: UniqueNameKind = new UniqueNameKindWithUnmangle("evidence$")
-    """The name of the term parameter generated for a context bound:
+    """ The name of the term parameter generated for a context bound:
 
-```
-    def foo[T: A](...): ...
-```
+        ```
+            def foo[T: A](...): ...
+        ```
 
-becomes:
+        becomes:
 
-```
-    def foo[T](...)(using evidence$1: A[T]): ...
-```
+        ```
+            def foo[T](...)(using evidence$1: A[T]): ...
+        ```
 
-The `evidence$` prefix is a convention copied from Scala 2."""
+        The `evidence$` prefix is a convention copied from Scala 2.
+    """
 
     val ContextFunctionParamName: UniqueNameKind =
+        """ The name of an inferred contextual function parameter:
+
+            ```
+                val x: A ?=> B = b
+                val f: (x: A) ?=> B = b
+            ```
+
+            becomes:
+
+            ```
+                val x: A ?=> B = (contextual$1: A) ?=> b
+                val f: (x: A) ?=> B = (xcontextual$1: A) ?=> b
+            ```
+        """
         new UniqueNameKind("contextual$"):
             override def mkString(underlying: TermName, info: ThisInfo): String =
                 if not underlying.isEmpty: str.sanitize(underlying.toString) else: separator + info.num
-    """The name of an inferred contextual function parameter:
-
-```
-    val x: A ?=> B = b
-    val f: (x: A) ?=> B = b
-```
-
-becomes:
-
-```
-    val x: A ?=> B = (contextual$1: A) ?=> b
-    val f: (x: A) ?=> B = (xcontextual$1: A) ?=> b
-```"""
 
     val CanThrowEvidenceName: UniqueNameKind = new UniqueNameKind("canThrow$")
-    """Other unique names"""
+    """ Other unique names"""
 
     val TryOwnerName: UniqueNameKind = new UniqueNameKind("try$")
     val TempResultName: UniqueNameKind = new UniqueNameKind("ev$")
@@ -315,7 +323,7 @@ becomes:
     val UniqueExtMethName: UniqueNameKind = new UniqueNameKindWithUnmangle("$extension")
 
     val PatMatStdBinderName: UniqueNameKind = new UniqueNameKind("x")
-    """Kinds of unique names generated by the pattern matcher"""
+    """ Kinds of unique names generated by the pattern matcher"""
 
     val PatMatAltsName: UniqueNameKind = new UniqueNameKind("matchAlts")
     val PatMatResultName: UniqueNameKind = new UniqueNameKind("matchResult")
@@ -324,6 +332,7 @@ becomes:
     val BoundaryName: UniqueNameKind = new UniqueNameKind("boundary")
 
     val DefaultGetterName: NumberedNameKind =
+        """ The kind of names of default argument getters"""
         new NumberedNameKind(DEFAULTGETTER, "DefaultGetter"):
             def mkString(underlying: TermName, info: ThisInfo) =
                 val prefix = if (underlying.isConstructorName): nme.DEFAULT_GETTER_INIT else: underlying
@@ -338,15 +347,15 @@ becomes:
                     if (original == nme.DEFAULT_GETTER_INIT): original := nme.CONSTRUCTOR
                     apply(original, index)
                 else: name
-    """The kind of names of default argument getters"""
 
     val OuterSelectName: NumberedNameKind =
+        """ Names of the form N_<outer>. Emitted by inliner, replaced by outer path
+            in ExplicitOuter.
+        """
         new NumberedNameKind(OUTERSELECT, "OuterSelect"):
             def mkString(underlying: TermName, info: ThisInfo) =
                 assert(underlying.isEmpty)
                 s"{info.num}_<outer>"
-    """Names of the form N_<outer>. Emitted by inliner, replaced by outer path
-in ExplicitOuter."""
 
     val SuperAccessorName: PrefixNameKind = new PrefixNameKind(SUPERACCESSOR, "super$")
     val InitializerName: PrefixNameKind = new PrefixNameKind(INITIALIZER, "initial$")
@@ -354,7 +363,7 @@ in ExplicitOuter."""
     val InlineAccessorName: PrefixNameKind = new PrefixNameKind(INLINEACCESSOR, "inline$")
 
     enum AvoidNameKind(tag: Int, prefix: String) extends PrefixNameKind(tag, prefix):
-        """See `ConstraintHandling#LevelAvoidMap`."""
+        """ See `ConstraintHandling#LevelAvoidMap`."""
         override def definesNewName = True
         case UpperBound extends AvoidNameKind(AVOIDUPPER, "(upper)")
         case LowerBound extends AvoidNameKind(AVOIDLOWER, "(lower)")
@@ -390,7 +399,7 @@ in ExplicitOuter."""
     val ReplAssignName: SuffixNameKind = new SuffixNameKind(REPL_ASSIGN, str.REPL_ASSIGN_SUFFIX)
 
     object SignedName extends NameKind(SIGNED):
-        """A name together with a signature. Used in Tasty trees."""
+        """ A name together with a signature. Used in Tasty trees."""
         case class SignedInfo(sig: Signature, target: TermName) extends Info:
             assert(sig `ne` Signature.NotAMethod)
 
@@ -414,9 +423,10 @@ in ExplicitOuter."""
         def infoString: String = "Signed"
 
     val Scala2MethodNameKinds: List[NameKind] = List(DefaultGetterName, ExtMethName, UniqueExtMethName)
-    """Possible name kinds of a method that comes from Scala2 pickling info.
-and that need to be unmangled. Note: Scala2 protected accessors and setters
-can be left mangled, so they are not included in this list."""
+    """ Possible name kinds of a method that comes from Scala2 pickling info.
+        and that need to be unmangled. Note: Scala2 protected accessors and setters
+        can be left mangled, so they are not included in this list.
+    """
 
     def simpleNameKindOfTag: Array[ClassifiedNameKind] = simpleNameKinds
     def qualifiedNameKindOfTag: Array[QualifiedNameKind] = qualifiedNameKinds

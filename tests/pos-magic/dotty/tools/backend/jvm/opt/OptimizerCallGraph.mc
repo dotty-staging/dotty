@@ -30,40 +30,44 @@ class OptimizerCallGraph(byteCodeRepository: BCodeRepository, bTypesFromClassfil
         concurrent.TrieMap.empty `withDefaultValue` Map.empty
     """The call graph contains the callsites in the program being compiled.
 
-Indexing the call graph by the containing MethodNode and the invocation MethodInsnNode allows
-finding callsites efficiently. For example, an inlining heuristic might want to know all
-callsites within a callee method.
+       Indexing the call graph by the containing MethodNode and the invocation MethodInsnNode allows
+       finding callsites efficiently. For example, an inlining heuristic might want to know all
+       callsites within a callee method.
 
-Note that the call graph is not guaranteed to be complete: callsites may be missing. In
-particular, if a method is very large, all of its callsites might not be in the hash map.
-The reason is that adding a method to the call graph requires running an ASM analyzer, which
-can be too slow.
+       Note that the call graph is not guaranteed to be complete: callsites may be missing. In
+       particular, if a method is very large, all of its callsites might not be in the hash map.
+       The reason is that adding a method to the call graph requires running an ASM analyzer, which
+       can be too slow.
 
-Note that call graph entries (Callsite instances) keep a reference to the invocation
-MethodInsnNode, which keeps all AbstractInsnNodes of the method reachable. Adding classes
-from the classpath to the call graph (in addition to classes being compiled) may prevent
-method instruction nodes from being GCd. The BCodeRepository has a fixed size cache for
-parsed ClassNodes - keeping all ClassNodes alive consumed too much memory.
-The call graph is less problematic because only methods being called are kept alive, not entire
-classes. But we should keep an eye on this."""
+       Note that call graph entries (Callsite instances) keep a reference to the invocation
+       MethodInsnNode, which keeps all AbstractInsnNodes of the method reachable. Adding classes
+       from the classpath to the call graph (in addition to classes being compiled) may prevent
+       method instruction nodes from being GCd. The BCodeRepository has a fixed size cache for
+       parsed ClassNodes - keeping all ClassNodes alive consumed too much memory.
+       The call graph is less problematic because only methods being called are kept alive, not entire
+       classes. But we should keep an eye on this.
+    """
 
     private val closureInstantiations: mutable.Map[MethodNode, Map[InvokeDynamicInsnNode, ClosureInstantiation]] =
         concurrent.TrieMap.empty `withDefaultValue` Map.empty
     """Closure instantiations in the program being compiled.
 
-Indexing closure instantiations by the containing MethodNode is beneficial for the closure
-optimizer: finding callsites to re-write requires running a producers-consumers analysis on
-the method. Here the closure instantiations are already grouped by method."""
+       Indexing closure instantiations by the containing MethodNode is beneficial for the closure
+       optimizer: finding callsites to re-write requires running a producers-consumers analysis on
+       the method. Here the closure instantiations are already grouped by method.
+    """
 
     private val callsitePositions: concurrent.Map[MethodInsnNode, SourcePosition] = TrieMap.empty
     """Store the position of every MethodInsnNode during code generation. This allows each callsite
-in the call graph to remember its source position, which is required for inliner warnings."""
+       in the call graph to remember its source position, which is required for inliner warnings.
+    """
 
     #currently single threaded access only
     private val inlineAnnotatedCallsites: mutable.Set[MethodInsnNode] = mutable.Set.empty
     """Stores callsite instructions of invocations annotated `f(): @inline/noinline`.
-Instructions are added during code generation (BCodeBodyBuilder). The maps are then queried
-when building the CallGraph, every Callsite object has an annotated(No)Inline field."""
+       Instructions are added during code generation (BCodeBodyBuilder). The maps are then queried
+       when building the CallGraph, every Callsite object has an annotated(No)Inline field.
+    """
 
     #currently single threaded access only
     private val noInlineAnnotatedCallsites: mutable.Set[MethodInsnNode] = mutable.Set.empty
@@ -144,8 +148,8 @@ when building the CallGraph, every Callsite object has an annotated(No)Inline fi
                     # This is the type where method lookup starts (implemented in byteCodeRepository.methodNode)
                     val preciseOwner =
                         if (isStaticCallsite(call)): call.owner
-                        elif (isSuperCall): definingClass.info.superClass.get.internalName
-                        elif (call.getOpcode == Opcodes.INVOKESPECIAL): call.owner
+                        else if (isSuperCall): definingClass.info.superClass.get.internalName
+                        else if (call.getOpcode == Opcodes.INVOKESPECIAL): call.owner
                         else:
                             # invokevirtual, invokeinterface: start search at the type of the receiver
                             val f = typeAnalyzer.frameAt(call)
@@ -239,14 +243,15 @@ when building the CallGraph, every Callsite object has an annotated(No)Inline fi
 
     def cloneInstructions(methodNode: MethodNode, labelMap: Map[LabelNode, LabelNode], callsitePos: SourcePosition, keepLineNumbers: Boolean): (InsnList, Map[AbstractInsnNode, AbstractInsnNode], mutable.BitSet) =
         """Clone the instructions in `methodNode` into a new `InsnList`, mapping labels according to
-the `labelMap`.
+           the `labelMap`.
 
-For invocation instructions, set the callGraph.callsitePositions to the `callsitePos`.
+           For invocation instructions, set the callGraph.callsitePositions to the `callsitePos`.
 
-Returns
-  - the new instruction list
-  - a map from old to new instructions
-  - a bit set containing local variable indices that are written"""
+           Returns
+             - the new instruction list
+             - a map from old to new instructions
+             - a bit set containing local variable indices that are written
+        """
         val javaLabelMap = labelMap.asJava
         val result = new InsnList
         var map := Map.empty[AbstractInsnNode, AbstractInsnNode]
@@ -261,10 +266,10 @@ Returns
                     if (inlineAnnotatedCallsites(mi)): inlineAnnotatedCallsites += clonedMi
                     if (noInlineAnnotatedCallsites(mi)): noInlineAnnotatedCallsites += clonedMi
                     if (staticallyResolvedInvokespecial(mi)): staticallyResolvedInvokespecial += clonedMi
-                elif (BCodeUtils.isStore(ins)):
+                else if (BCodeUtils.isStore(ins)):
                     val vi = ins.asInstanceOf[VarInsnNode]
                     writtenLocals += vi.`var`
-                elif (ins.getOpcode == Opcodes.IINC): writtenLocals += ins.asInstanceOf[IincInsnNode].`var`
+                else if (ins.getOpcode == Opcodes.IINC): writtenLocals += ins.asInstanceOf[IincInsnNode].`var`
                 result.add(cloned)
                 map += (ins, cloned)
         (result, map, writtenLocals)
@@ -331,8 +336,8 @@ Returns
             case _: ()
         res
 
-    private case class CallsiteInfo(isStaticallyResolved: Boolean = False, sourceFilePath: Option[String] = `None`, annotatedInline: Boolean = False, annotatedNoInline: Boolean = False, samParamTypes: IntMap[ClassBType] = IntMap.empty, warning: Option[CalleeInfoWarning]):
-        """Just a named tuple used as return type of `analyzeCallsite`."""
+    private case class CallsiteInfo(isStaticallyResolved: Boolean = False, sourceFilePath: Option[String] = `None`, annotatedInline: Boolean = False, annotatedNoInline: Boolean = False, samParamTypes: IntMap[ClassBType] = IntMap.empty, warning: Option[CalleeInfoWarning])
+    """Just a named tuple used as return type of `analyzeCallsite`."""
 
     private def analyzeCallsite(calleeMethodNode: MethodNode, calleeDeclarationClassBType: ClassBType, call: MethodInsnNode, paramTps: Array[Type], calleeSourceFilePath: Option[String], callsiteClass: ClassBType): CallsiteInfo =
         """Analyze a callsite and gather meta-data that can be used for inlining decisions."""
@@ -417,16 +422,17 @@ sealed trait Callsite:
 case class KnownCallsite(callsiteInstruction: MethodInsnNode, callsiteMethod: MethodNode, callsiteClass: ClassBType, callee: Callee, argInfos: IntMap[ArgInfo], callsiteStackHeight: Int, receiverKnownNotNull: Boolean, callsitePosition: SourcePosition, annotatedInline: Boolean, annotatedNoInline: Boolean) extends Callsite:
     """A callsite in the call graph.
 
-@param callsiteInstruction The invocation instruction
-@param callsiteMethod      The method containing the callsite
-@param callsiteClass       The class containing the callsite
-@param callee              The callee, as it appears in the invocation instruction. For virtual
-                           calls, an override of the callee might be invoked. Also, the callee
-                           can be abstract. Contains a warning message if the callee MethodNode
-                           cannot be found in the bytecode repository.
-@param argInfos            Information about the invocation receiver and arguments
-@param callsiteStackHeight The stack height at the callsite, required by the inliner
-@param callsitePosition    The source position of the callsite, used for inliner warnings."""
+       @param callsiteInstruction The invocation instruction
+       @param callsiteMethod      The method containing the callsite
+       @param callsiteClass       The class containing the callsite
+       @param callee              The callee, as it appears in the invocation instruction. For virtual
+                                  calls, an override of the callee might be invoked. Also, the callee
+                                  can be abstract. Contains a warning message if the callee MethodNode
+                                  cannot be found in the bytecode repository.
+       @param argInfos            Information about the invocation receiver and arguments
+       @param callsiteStackHeight The stack height at the callsite, required by the inliner
+       @param callsitePosition    The source position of the callsite, used for inliner warnings.
+    """
     # an annotation at the callsite takes precedence over an annotation at the definition site
     def isInlineAnnotated: Boolean =
         annotatedInline or (callee.annotatedInline and not annotatedNoInline)
@@ -439,8 +445,8 @@ case class KnownCallsite(callsiteInstruction: MethodInsnNode, callsiteMethod: Me
 
 case class UnknownCallsite(callsiteInstruction: MethodInsnNode, callsiteMethod: MethodNode, callsiteClass: ClassBType, callsitePosition: SourcePosition, argInfos: IntMap[ArgInfo], warning: OptimizerWarning) extends Callsite
 
-sealed trait ArgInfo:
-    """Information about invocation arguments, obtained through data flow analysis of the callsite method."""
+sealed trait ArgInfo
+"""Information about invocation arguments, obtained through data flow analysis of the callsite method."""
 
 case object FunctionLiteral extends ArgInfo
 case class ForwardedParam(index: Int) extends ArgInfo
@@ -452,16 +458,17 @@ case object StaticallyKnownArray extends ArgInfo
 case class Callee(callee: MethodNode, calleeDeclarationClass: ClassBType, isStaticallyResolved: Boolean, sourceFilePath: Option[String], annotatedInline: Boolean, annotatedNoInline: Boolean, samParamTypes: IntMap[ClassBType], calleeInfoWarning: Option[CalleeInfoWarning]):
     """A callee in the call graph.
 
-@param callee                 The callee, as it appears in the invocation instruction. For
-                              virtual calls, an override of the callee might be invoked. Also,
-                              the callee can be abstract.
-@param calleeDeclarationClass The class in which the callee is declared
-@param isStaticallyResolved   True if the callee cannot be overridden
-@param annotatedInline        True if the callee is annotated @inline
-@param annotatedNoInline      True if the callee is annotated @noinline
-@param samParamTypes          A map from parameter positions to SAM parameter types
-@param calleeInfoWarning      An inliner warning if some information was not available while
-                              gathering the information about this callee."""
+       @param callee                 The callee, as it appears in the invocation instruction. For
+                                     virtual calls, an override of the callee might be invoked. Also,
+                                     the callee can be abstract.
+       @param calleeDeclarationClass The class in which the callee is declared
+       @param isStaticallyResolved   True if the callee cannot be overridden
+       @param annotatedInline        True if the callee is annotated @inline
+       @param annotatedNoInline      True if the callee is annotated @noinline
+       @param samParamTypes          A map from parameter positions to SAM parameter types
+       @param calleeInfoWarning      An inliner warning if some information was not available while
+                                     gathering the information about this callee.
+    """
     override def toString = s"Callee({calleeDeclarationClass}.{callee.name})"
     def isAbstract: Boolean = isAbstractMethod(callee)
 
@@ -471,10 +478,11 @@ case class Callee(callee: MethodNode, calleeDeclarationClass: ClassBType, isStat
 case class ClosureInstantiation(lambdaMetaFactoryCall: LambdaMetaFactoryCall, ownerMethod: MethodNode, ownerClass: ClassBType, capturedArgInfos: IntMap[ArgInfo]):
     """Metadata about a closure instantiation, stored in the call graph
 
-@param lambdaMetaFactoryCall the InvokeDynamic instruction
-@param ownerMethod           the method where the closure is allocated
-@param ownerClass            the class containing the above method
-@param capturedArgInfos      information about captured arguments. Used for updating the call
-                             graph when re-writing a closure invocation to the body method."""
+       @param lambdaMetaFactoryCall the InvokeDynamic instruction
+       @param ownerMethod           the method where the closure is allocated
+       @param ownerClass            the class containing the above method
+       @param capturedArgInfos      information about captured arguments. Used for updating the call
+                                    graph when re-writing a closure invocation to the body method.
+    """
     override def toString =
         s"ClosureInstantiation({lambdaMetaFactoryCall}, {ownerMethod.name + ownerMethod.desc}, {ownerClass})"

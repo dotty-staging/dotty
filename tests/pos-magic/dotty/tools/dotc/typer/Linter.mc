@@ -11,12 +11,13 @@ from reporting import *
 import Decorators.i
 
 object Linter:
-    """A module for linter checks done at typer"""
+    """ A module for linter checks done at typer"""
     from ast.tpd import *
 
     def warnOnInterestingResultInStatement(t: Tree)(using Context): Boolean =
-        """If -Wnonunit-statement is set, warn about statements in blocks that are non-unit expressions.
-@return  true if a warning was issued, false otherwise"""
+        """ If -Wnonunit-statement is set, warn about statements in blocks that are non-unit expressions.
+            @return  true if a warning was issued, false otherwise
+        """
         def isUninterestingSymbol(sym: Symbol): Boolean =
             sym == NoSymbol or sym.isConstructor or sym.`is`(Package) or sym.isPackageObject or sym == defn.BoxedUnitClass or sym == defn.AnyClass or sym == defn.AnyRefAlias
             or sym == defn.AnyValClass
@@ -60,9 +61,10 @@ object Linter:
     end warnOnInterestingResultInStatement
 
     def warnOnImplausiblePattern(pat: Tree, selType: Type)(using Context): Unit =
-        """If -Wimplausible-patterns is set, warn about pattern values that can match the scrutinee
-type only if there would be some user-defined equality method that equates values of the
-two types."""
+        """ If -Wimplausible-patterns is set, warn about pattern values that can match the scrutinee
+            type only if there would be some user-defined equality method that equates values of the
+            two types.
+        """
         # approximate type params with bounds
         def approx =
             new ApproximatingTypeMap:

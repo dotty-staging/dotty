@@ -14,33 +14,34 @@ import MegaPhase.MiniPhase
 import scala.annotation.tailrec
 
 class TryCatchPatterns extends MiniPhase:
-    """Compiles the cases that can not be handled by primitive catch cases as a common pattern match.
-Also emits warnings for cases that are bad ideas, such as catching Throwable or Error.
+    """ Compiles the cases that can not be handled by primitive catch cases as a common pattern match.
+        Also emits warnings for cases that are bad ideas, such as catching Throwable or Error.
 
-The following code:
-  ```
-  try { <code> }
-  catch {
-    <tryCases> // Cases that can be handled by catch
-    <patternMatchCases> // Cases starting with first one that can't be handled by catch
-  }
-  ```
-will become:
-  ```
-  try { <code> }
-  catch {
-    <tryCases>
-    case e => e match {
-      <patternMatchCases>
-    }
-  }
-  ```
+        The following code:
+          ```
+          try { <code> }
+          catch {
+            <tryCases> // Cases that can be handled by catch
+            <patternMatchCases> // Cases starting with first one that can't be handled by catch
+          }
+          ```
+        will become:
+          ```
+          try { <code> }
+          catch {
+            <tryCases>
+            case e => e match {
+              <patternMatchCases>
+            }
+          }
+          ```
 
-Cases that are not supported include:
- - Applies and unapplies
- - Idents
- - Alternatives
- - `case _: T =>` where `T` is not `Throwable`"""
+        Cases that are not supported include:
+         - Applies and unapplies
+         - Idents
+         - Alternatives
+         - `case _: T =>` where `T` is not `Throwable`
+    """
     from ast.tpd import *
     import TryCatchPatterns.SimpleMultiCatch
     override def phaseName: String = TryCatchPatterns.name
@@ -70,6 +71,7 @@ Cases that are not supported include:
             case cdef: cdef
 
     private def isCatchCase(cdef: CaseDef)(using Context): Boolean =
+        """ Is this pattern node a catch-all or type-test pattern?"""
         match cdef:
         case CaseDef(Typed(Ident(nme.WILDCARD), tpt), guard, _):
             warnIfUnreasonableCatch(tpt)
@@ -78,7 +80,6 @@ Cases that are not supported include:
             warnIfUnreasonableCatch(tpt)
             guard == EmptyTree and isSimpleThrowable(tpt)
         case _: isDefaultCase(cdef).tap(if _: warnForUnreasonableCatch(cdef))
-    """Is this pattern node a catch-all or type-test pattern?"""
 
     private def isSimpleThrowable(tpt: Tree)(using Context): Boolean =
         match tpt:

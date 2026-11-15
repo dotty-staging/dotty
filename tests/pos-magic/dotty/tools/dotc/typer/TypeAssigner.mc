@@ -30,8 +30,9 @@ trait TypeAssigner:
     from TypeAssigner import *
 
     def qualifyingClass(tree: untpd.Tree, qual: Name, packageOK: Boolean)(using Context): Symbol =
-        """The qualifying class of a this or super with prefix `qual` (which might be empty).
-@param packageOK   The qualifier may refer to a package."""
+        """ The qualifying class of a this or super with prefix `qual` (which might be empty).
+            @param packageOK   The qualifier may refer to a package.
+        """
         # `this` in a polymorphic function type never refers to the desugared refinement.
         # In other refinements, `this` does refer to the refinement but is deprecated
         # (see `Checking#checkRefinementNonCyclic`).
@@ -67,6 +68,7 @@ trait TypeAssigner:
     def arrayToRepeated(tree: Tree)(using Context): Tree = toRepeated(tree, defn.ArrayClass)
 
     def reallyExists(denot: Denotation)(using Context): Boolean =
+        """ A denotation exists really if it exists and does not point to a stale symbol."""
         try:
             match denot:
             case (denot: SymDenotation): denot.exists and not denot.isAbsent()
@@ -75,9 +77,16 @@ trait TypeAssigner:
                 (sym `eq` NoSymbol) or reallyExists(sym.denot)
             case _: True
         except StaleSymbol as ex: False
-    """A denotation exists really if it exists and does not point to a stale symbol."""
 
     def accessibleType(tpe: Type, superAccess: Boolean)(using Context): Type =
+        """ If `tpe` is a named type, return the type with those alternatives as denotations
+            which are accessible (or NoType, if no alternatives are accessible).
+
+            Also performs the following normalizations on the type `tpe`.
+            (1) if the owner of the denotation is a package object, it is assured
+                that the package object shows up as the prefix.
+            (2) in Java compilation units, `Object` is replaced by `defn.FromJavaObjectType`
+        """
         if ctx.isJava and tpe.isAnyRef: defn.FromJavaObjectType
         else:
             match tpe:
@@ -89,23 +98,16 @@ trait TypeAssigner:
                     val name = tpe.name
                     val d = tpe.denot.accessibleFrom(pre, superAccess)
                     if d `eq` tpe.denot: tpe
-                    elif d.exists: tpe.withDenot(d)
+                    else if d.exists: tpe.withDenot(d)
                     else:
                         # it could be that we found an inaccessible private member, but there is
                         # an inherited non-private member with the same name and signature.
                         val d2 = pre.nonPrivateMember(name).accessibleFrom(pre, superAccess)
                         if reallyExists(d2): tpe.withDenot(d2) else: NoType
             case tpe: tpe
-    """If `tpe` is a named type, return the type with those alternatives as denotations
-which are accessible (or NoType, if no alternatives are accessible).
-
-Also performs the following normalizations on the type `tpe`.
-(1) if the owner of the denotation is a package object, it is assured
-    that the package object shows up as the prefix.
-(2) in Java compilation units, `Object` is replaced by `defn.FromJavaObjectType`"""
 
     def ensureAccessible(tpe: Type, superAccess: Boolean, pos: SrcPos)(using Context): Type =
-        """Try to make `tpe` accessible, emit error if not possible"""
+        """ Try to make `tpe` accessible, emit error if not possible"""
         val tpe1 = accessibleType(tpe, superAccess)
         if tpe1.exists: tpe1
         else:
@@ -116,21 +118,22 @@ Also performs the following normalizations on the type `tpe`.
             case _: tpe
 
     def maybeSkolemizePrefix(qualType: Type, name: Name)(using Context): Type =
+        """ Return a potentially skolemized version of `qualTpe` to be used
+            as a prefix when selecting `name`.
+
+            @see QualSkolemType, TypeOps#asSeenFrom
+        """
         if (name.isTermName and not TypeOps.isLegalPrefix(qualType)): QualSkolemType(qualType)
         else: qualType
-    """Return a potentially skolemized version of `qualTpe` to be used
-as a prefix when selecting `name`.
-
-@see QualSkolemType, TypeOps#asSeenFrom"""
 
     def selectionType(tree: untpd.RefTree, qual1: Tree)(using Context): Type =
-        """The type of the selection `tree`, where `qual1` is the typed qualifier part."""
+        """ The type of the selection `tree`, where `qual1` is the typed qualifier part."""
         val qualType =
             val qualType0 = qual1.tpe.widenIfUnstable
             if not qualType0.hasSimpleKind and tree.name != nme.CONSTRUCTOR:
                 # constructors are selected on type constructor, type arguments are passed afterwards
                 errorType(em"{qualType0} takes type parameters", qual1.srcPos)
-            elif not qualType0.isInstanceOf[TermType] and not qualType0.isError:
+            else if not qualType0.isInstanceOf[TermType] and not qualType0.isError:
                 errorType(em"{qualType0} is illegal as a selection prefix", qual1.srcPos)
             else: qualType0
 
@@ -164,7 +167,7 @@ as a prefix when selecting `name`.
                 else: qualType.findMember(name, pre)
 
             if reallyExists(mbr) and NamedType.validPrefix(qualType): qualType.select(name, mbr)
-            elif qualType.isErroneous or name.toTermName == nme.ERROR: UnspecifiedErrorType
+            else if qualType.isErroneous or name.toTermName == nme.ERROR: UnspecifiedErrorType
             else: NoType
     end selectionType
 
@@ -199,15 +202,16 @@ as a prefix when selecting `name`.
         case AppliedType(tycon, args):
             val constr = tycon.typeSymbol
             if constr == defn.andType: AndType(args(0), args(1))
-            elif constr == defn.orType: OrType(args(0), args(1), soft = False)
+            else if constr == defn.orType: OrType(args(0), args(1), soft = False)
             else: tp
         case _: tp
 
     def assignType(tree: untpd.Ident, tp: Type)(using Context): Ident = tree.withType(tp)
-    """Type assignment method. Each method takes as parameters
-- an untpd.Tree to which it assigns a type,
-- typed child trees it needs to access to compute that type,
-- any further information it needs to access to compute that type."""
+    """ Type assignment method. Each method takes as parameters
+         - an untpd.Tree to which it assigns a type,
+         - typed child trees it needs to access to compute that type,
+         - any further information it needs to access to compute that type.
+    """
 
     def assignType(tree: untpd.Select, tp: Type)(using Context): Select =
         ConstFold.Select(tree.withType(tp))
@@ -219,11 +223,12 @@ as a prefix when selecting `name`.
         assignType(tree, ownType)
 
     def typeOfNew(tpt: Tree)(using Context): Type =
+        """ Normalize type T appearing in a new T by following eta expansions to
+            avoid higher-kinded types.
+        """
         match tpt.tpe.dealias:
         case TypeApplications.EtaExpansion(tycon): tycon
         case t: tpt.tpe
-    """Normalize type T appearing in a new T by following eta expansions to
-avoid higher-kinded types."""
 
     def assignType(tree: untpd.New, tpt: Tree)(using Context): New = tree.withType(typeOfNew(tpt))
 
@@ -255,8 +260,8 @@ avoid higher-kinded types."""
 
             val owntype =
                 if (mixinClass.exists): mixinClass.typeRef
-                elif (not mix.isEmpty): findMixinSuper(cls.info)
-                elif (ctx.erasedTypes): cls.info.firstParent.typeConstructor
+                else if (not mix.isEmpty): findMixinSuper(cls.info)
+                else if (ctx.erasedTypes): cls.info.firstParent.typeConstructor
                 else:
                     val ps = cls.classInfo.parents
                     if ps.isEmpty: defn.AnyType else: ps.reduceLeft(AndType(_, _))
@@ -270,10 +275,11 @@ avoid higher-kinded types."""
     private type SkolemBuffer = mutable.ListBuffer[(Tree, SkolemType)]
 
     def safeSubstParam(tp: Type, pref: ParamRef, argType: Type, recordSkolem: (SkolemType => Unit) | Null = None)(using Context): Type =
-        """Substitute argument type `argType` for parameter `pref` in type `tp`,
-skolemizing the argument type if it is not stable and `pref` occurs in `tp`.
-If skolemization happens the new SkolemType is passed to `recordSkolem`
-provided the latter is non-null."""
+        """ Substitute argument type `argType` for parameter `pref` in type `tp`,
+            skolemizing the argument type if it is not stable and `pref` occurs in `tp`.
+            If skolemization happens the new SkolemType is passed to `recordSkolem`
+            provided the latter is non-null.
+        """
         val tp1 = tp.substParam(pref, argType)
         if (tp1 `eq` tp) or argType.isStable: tp1
         else:
@@ -282,15 +288,16 @@ provided the latter is non-null."""
             tp.substParam(pref, narrowed)
 
     private def safeSubstParams(tp: Type, params: List[ParamRef], args: List[Tree], skolems: SkolemBuffer)(using Context): Type =
+        """ Substitute types of all arguments `args` for corresponding `params` in `tp`.
+            The number of parameters `params` may exceed the number of arguments.
+            In this case, only the common prefix is substituted.
+            Skolems generated by `safeSubstParam` are stored in `skolems`.
+        """
         match args:
         case arg :: args1:
             val tp1 = safeSubstParam(tp, params.head, arg.tpe, sk => skolems += (arg, sk))
             safeSubstParams(tp1, params.tail, args1, skolems)
         case Nil: tp
-    """Substitute types of all arguments `args` for corresponding `params` in `tp`.
-The number of parameters `params` may exceed the number of arguments.
-In this case, only the common prefix is substituted.
-Skolems generated by `safeSubstParam` are stored in `skolems`."""
 
     def assignType(tree: untpd.Apply, fn: Tree, args: List[Tree])(using Context): Apply =
         var skolems: SkolemBuffer | Null := None
@@ -336,7 +343,7 @@ Skolems generated by `safeSubstParam` are stored in `skolems`."""
                         val namedArgMap = mutable.Map.empty[Name, Type]
                         for case NamedArg(name, arg) in args:
                             if (namedArgMap.contains(name)): report.error(DuplicateNamedTypeParameter(name), arg.srcPos)
-                            elif (not paramNames.contains(name)):
+                            else if (not paramNames.contains(name)):
                                 report.error(UndefinedNamedTypeParameter(name, paramNames), arg.srcPos)
                             else: namedArgMap(name) := arg.tpe
                         # Holds indexes of non-named typed arguments in paramNames
@@ -369,7 +376,7 @@ Skolems generated by `safeSubstParam` are stored in `skolems`."""
                                 gaps.map(idx => transform(pt.paramInfos(idx)).bounds),
                                 resultType1,
                             )
-                    elif not args.hasSameLengthAs(paramNames):
+                    else if not args.hasSameLengthAs(paramNames):
                         wrongNumberOfTypeArgs(fn.tpe, pt.typeParams, args, tree.srcPos)
                     else:
                         # Make sure arguments don't contain the type `pt` itself.
@@ -493,13 +500,14 @@ Skolems generated by `safeSubstParam` are stored in `skolems`."""
         tree.withType(ref.tpe)
 
     def assignType(tree: untpd.RefinedTypeTree, parent: Tree, refinements: List[Tree], refineCls: ClassSymbol)(using Context): RefinedTypeTree =
-        """Assign type of RefinedType.
-Refinements are typed as if they were members of refinement class `refineCls`."""
+        """ Assign type of RefinedType.
+            Refinements are typed as if they were members of refinement class `refineCls`.
+        """
         def addRefinement(parent: Type, refinement: Tree): Type =
             val rsym = refinement.symbol
             val rinfo = if (rsym.`is`(Accessor)): rsym.info.resultType else: rsym.info
             if (rinfo.isError): rinfo  # can happen after failure in self type definition
-            elif (not rinfo.exists): parent
+            else if (not rinfo.exists): parent
             else: RefinedType(parent, rsym.name, rinfo.curryPolyFunction(parent.typeSymbol))
 
         val refined = refinements.foldLeft(parent.tpe)(addRefinement)
@@ -534,7 +542,7 @@ Refinements are typed as if they were members of refinement class `refineCls`.""
     def assignType(tree: untpd.TypeBoundsTree, lo: Tree, hi: Tree, alias: Tree)(using Context): TypeBoundsTree =
         tree.withType:
             if not alias.isEmpty: alias.tpe
-            elif lo `eq` hi: AliasingBounds(lo.tpe)
+            else if lo `eq` hi: AliasingBounds(lo.tpe)
             else: TypeBounds(lo.tpe, hi.tpe)
 
     def assignType(tree: untpd.Bind, sym: Symbol)(using Context): Bind =
@@ -584,16 +592,18 @@ Refinements are typed as if they were members of refinement class `refineCls`.""
 
 object TypeAssigner extends TypeAssigner:
     private[dotc] val SkolemizedArgs = new Property.StickyKey[Map[tpd.Tree, SkolemType]]
-    """An attachment on an application indicating a map from arguments to the skolem types
-that were created in safeSubstParams.
-We use StickyKey so the Inlining phase can reuse the
-same skolems for path-dependent types in the expansion (see #26153)."""
+    """ An attachment on an application indicating a map from arguments to the skolem types
+        that were created in safeSubstParams.
+        We use StickyKey so the Inlining phase can reuse the
+        same skolems for path-dependent types in the expansion (see #26153).
+    """
 
     private[dotc] val InlineProxySkolem = new Property.StickyKey[SkolemType]
-    """Sticky attachment on an inline argument proxy ValDef, the typer skolem
-that this proxy stands for (#26153 / #26810). Proxy itself keeps a widened
-type and `avoidingType` recovers the skolem when eliminating the proxy from
-the Inlined result type."""
+    """ Sticky attachment on an inline argument proxy ValDef, the typer skolem
+        that this proxy stands for (#26153 / #26810). Proxy itself keeps a widened
+        type and `avoidingType` recovers the skolem when eliminating the proxy from
+        the Inlined result type.
+    """
 
     def seqLitType(tree: untpd.SeqLiteral, elemType: Type)(using Context) =
         match tree:

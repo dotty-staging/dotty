@@ -61,7 +61,7 @@ class CodeGen(ownerPhase: Phase, gen: BCode, localOpt: Option[LocalOptimizer], g
     private val pendingClassNodes = ListBuffer.empty[(ClassNode, ClassNodeMetadata)]
 
     def addCompilationUnit()(using ctx: Context): Unit =
-        """Adds the context's compilation unit to the work queue of units to be generated."""
+        """ Adds the context's compilation unit to the work queue of units to be generated."""
         def iterateTypeDefs(tree: Tree): List[TypeDef] =
             match tree:
             case (td: TypeDef): List(td)
@@ -84,7 +84,7 @@ class CodeGen(ownerPhase: Phase, gen: BCode, localOpt: Option[LocalOptimizer], g
         case `None`: schedule(generatedClassNodes)
 
     def finish(allUnits: List[CompilationUnit])(using ctx: Context): Unit =
-        """Ensures all work is finished, files have been generated. Only call once per instance."""
+        """ Ensures all work is finished, files have been generated. Only call once per instance."""
         # If we are running global optimizations, we haven't scheduled anything yet; run such optimizations first, then schedule everything.
         # Otherwise, we have scheduled everything already.
         match globalOpt:
@@ -204,7 +204,7 @@ class CodeGen(ownerPhase: Phase, gen: BCode, localOpt: Option[LocalOptimizer], g
 
     private def serializeClassNode(classNode: ClassNode): Array[Byte] =
         def collectNestedClasses(): (Iterable[ClassBType], Iterable[ClassBType]) =
-            """Visit the class node and collect all referenced nested classes."""
+            """ Visit the class node and collect all referenced nested classes."""
             val c =
                 new NestedClassesCollector[ClassBType](nestedOnly = True):
                     override def declaredNestedClasses(internalName: InternalName): List[ClassBType] =
@@ -219,13 +219,14 @@ class CodeGen(ownerPhase: Phase, gen: BCode, localOpt: Option[LocalOptimizer], g
 
         def addInnerClasses(declaredInnerClasses: Iterable[ClassBType], refedInnerClasses: Iterable[ClassBType]): Unit =
             """Populates the InnerClasses JVM attribute with `refedInnerClasses`. See also the doc on inner
-classes in BTypes.scala.
+               classes in BTypes.scala.
 
-`refedInnerClasses` may contain duplicates, need not contain the enclosing inner classes of
-each inner class it lists (those are looked up and included).
+               `refedInnerClasses` may contain duplicates, need not contain the enclosing inner classes of
+               each inner class it lists (those are looked up and included).
 
-This method serializes in the InnerClasses JVM attribute in an appropriate order,
-not necessarily that given by `refedInnerClasses`."""
+               This method serializes in the InnerClasses JVM attribute in an appropriate order,
+               not necessarily that given by `refedInnerClasses`.
+            """
             # sorting ensures nested classes are listed after their enclosing class thus satisfying the Eclipse Java compiler
             val allNestedClasses = new mutable.TreeSet[ClassBType](using Ordering.by(_.internalName))
             allNestedClasses ++= declaredInnerClasses
@@ -273,17 +274,18 @@ not necessarily that given by `refedInnerClasses`."""
 
     private def dotted(name: String): String = name.replace("/", ".")
 
-private class ClassNodeMetadata(val fullName: String, val isLocal: Boolean, val position: SourcePosition, val serializedTasty: Option[Array[Byte]]):
-    """Metadata required for callbacks"""
+private class ClassNodeMetadata(val fullName: String, val isLocal: Boolean, val position: SourcePosition, val serializedTasty: Option[Array[Byte]])
+""" Metadata required for callbacks"""
 
 private class ClassWriterWithBTypeLub(cache: ClassBType.Cache) extends ClassWriter(ClassWriter.COMPUTE_MAXS | ClassWriter.COMPUTE_FRAMES):
     """An `asm.ClassWriter` that uses `jvmWiseLUB()`
-The internal name of the least common ancestor of the types given by inameA and inameB.
-It's what ASM needs to know in order to compute stack map frames, http://asm.ow2.org/doc/developer-guide.html#controlflow
-Background:
-http://gallium.inria.fr/~xleroy/publi/bytecode-verification-JAR.pdf
-the jvm-languages thread gmane.comp.java.vm.languages/2293 (no longer online)
-https://github.com/scala/bug/issues/3872"""
+       The internal name of the least common ancestor of the types given by inameA and inameB.
+       It's what ASM needs to know in order to compute stack map frames, http://asm.ow2.org/doc/developer-guide.html#controlflow
+       Background:
+       http://gallium.inria.fr/~xleroy/publi/bytecode-verification-JAR.pdf
+       the jvm-languages thread gmane.comp.java.vm.languages/2293 (no longer online)
+       https://github.com/scala/bug/issues/3872
+    """
     private val objectBType =
         cache.previouslyConstructedClassBType(ClassBType.javaLangObjectInternalName).get
 

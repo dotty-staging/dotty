@@ -51,7 +51,7 @@ class JavaPlatform(precomputedSourcePackages: Option[LogicalPackage] = `None`) e
 
     private def isInvocableJava25Main(owner: ClassSymbol, main: Symbol)(using Context): Boolean =
         if isEmittedAsStaticMethod(main): True
-        elif owner.`is`(Module): main.isPublic
+        else if owner.`is`(Module): main.isPublic
         else: hasInvocableNoArgConstructor(owner)
 
     private def isEmittedAsStaticMethod(sym: Symbol)(using Context): Boolean =
@@ -67,7 +67,7 @@ class JavaPlatform(precomputedSourcePackages: Option[LogicalPackage] = `None`) e
 
     def updateClassPath(subst: Map[ClassPath, ClassPath]): Unit =
         currentClassPath := Some(ClassPath.replace(currentClassPath.get, subst))
-    """Update classpath with a substituted subentry"""
+    """ Update classpath with a substituted subentry"""
 
     def rootLoader(root: TermSymbol)(using Context): SymbolLoader =
         new SymbolLoaders.PackageLoader(root, classPath)
@@ -76,15 +76,16 @@ class JavaPlatform(precomputedSourcePackages: Option[LogicalPackage] = `None`) e
 
     # Check if the SAM can be implemented via LambdaMetaFactory
     def isSam(cls: ClassSymbol)(using Context): Boolean =
+        """ Is the SAMType `cls` also a SAM under the rules of the JVM?"""
         cls.isAllOf(NoInitsTrait) and cls.superClass == defn.ObjectClass and cls.directlyInheritedTraits.forall(_.`is`(NoInits)) and not ExplicitOuter.needsOuterIfReferenced(cls) and cls.typeRef.fields.isEmpty
         and TypeErasure.samExpansionNotNeeded(cls)
-    """Is the SAMType `cls` also a SAM under the rules of the JVM?"""
 
     def isMaybeBoxed(sym: ClassSymbol)(using Context): Boolean =
-        """We could get away with excluding BoxedBooleanClass for the
-purpose of equality testing since it need not compare equal
-to anything but other booleans, but it should be present in
-case this is put to other uses."""
+        """ We could get away with excluding BoxedBooleanClass for the
+            purpose of equality testing since it need not compare equal
+            to anything but other booleans, but it should be present in
+            case this is put to other uses.
+        """
         val d = defn
         from d import *
         sym == ObjectClass or sym == JavaSerializableClass or sym == ComparableClass or sym.derivesFrom(BoxedNumberClass) or sym.derivesFrom(BoxedCharClass)

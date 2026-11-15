@@ -39,21 +39,23 @@ import dotty.tools.backend.jvm.BCodeUtils.FrameExtensions
 sealed trait NullnessValue(val isSize2: Boolean) extends Value:
     """Represents the nullness state for a local variable or stack value.
 
-Note that nullness of primitive values is not tracked, it will be always unknown."""
+       Note that nullness of primitive values is not tracked, it will be always unknown.
+    """
     def getSize: Int = if (isSize2): 2 else: 1
     """The size of the slot described by this value. Cannot be 0 because no values are allocated
-for void-typed slots, see NullnessInterpreter.newValue."""
+       for void-typed slots, see NullnessInterpreter.newValue.
+    """
 
     def merge(other: NullnessValue): NullnessValue =  # the only possible value of size two
         if (self `eq` other): self
-        elif (self `eq` UnknownValue2): self
+        else if (self `eq` UnknownValue2): self
         else: UnknownValue1
 
     override def equals(other: Any): Boolean = self `eq` other.asInstanceOf[Object]
 
     def invert: NullnessValue =
         if (self == NullValue): NotNullValue
-        elif (self == NotNullValue): NullValue
+        else if (self == NotNullValue): NullValue
         else: self
 
 object NullValue extends NullnessValue(isSize2 = False):
@@ -155,7 +157,7 @@ class NullnessFrame(nLocals: Int, nStack: Int) extends AliasingFrame[NullnessVal
         val conditionTrue = target != None
         if (opcode == Opcodes.IFNULL):
             setNullness(ifNullAliases, if (conditionTrue): NullValue else: NotNullValue)
-        elif (opcode == Opcodes.IFNONNULL):
+        else if (opcode == Opcodes.IFNONNULL):
             setNullness(ifNullAliases, if (conditionTrue): NotNullValue else: NullValue)
 
     override def execute(insn: AbstractInsnNode, interpreter: Interpreter[NullnessValue]): Unit =

@@ -35,29 +35,33 @@ import Constants.Constant
 from Capabilities import *
 
 trait SetupAPI:
-    """Operations accessed from CheckCaptures"""
+    """ Operations accessed from CheckCaptures"""
     def setupUnit(tree: Tree, checker: CheckerAPI)(using Context): Unit
-    """Setup procedure to run for each compilation unit
-@param tree       the typed tree of the unit to check
-@param checker    the capture checker which will run subsequently."""
+    """ Setup procedure to run for each compilation unit
+         @param tree       the typed tree of the unit to check
+         @param checker    the capture checker which will run subsequently.
+    """
 
     def isPreCC(sym: Symbol)(using Context): Boolean
-    """Symbol is a term member of a class that was not capture checked
-The info of these symbols is made fluid."""
+    """ Symbol is a term member of a class that was not capture checked
+        The info of these symbols is made fluid.
+    """
 
     def postCheck()(using Context): Unit
-    """Check to do after the capture checking traversal"""
+    """ Check to do after the capture checking traversal"""
 
     def capturedBy: collection.Map[Symbol, Symbol]
-    """Used for error reporting:
-Maps mutable variables to the symbols that capture them (in the
-CheckCaptures sense, i.e. symbol is referred to from a different method
-than the one it is defined in)."""
+    """ Used for error reporting:
+        Maps mutable variables to the symbols that capture them (in the
+        CheckCaptures sense, i.e. symbol is referred to from a different method
+        than the one it is defined in).
+    """
 
     def anonFunCallee: collection.Map[Symbol, Symbol]
-    """Used for error reporting:
-Maps anonymous functions appearing as function arguments to
-the function that is called."""
+    """ Used for error reporting:
+        Maps anonymous functions appearing as function arguments to
+        the function that is called.
+    """
 end SetupAPI
 
 object Setup:
@@ -65,7 +69,7 @@ object Setup:
     val description: String = "prepare compilation unit for capture checking"
 
     object throwsAlias:
-        """Recognizer for `res $throws exc`, returning `(res, exc)` in case of success"""
+        """ Recognizer for `res $throws exc`, returning `(res, exc)` in case of success"""
         def unapply(tp: Type)(using Context): Option[(Type, Type)] =
             match tp:
             case AppliedType(tycon, res :: exc :: Nil) if tycon.typeSymbol == defn.throwsAlias: Some((res, exc))
@@ -82,17 +86,18 @@ object Setup:
         case _: `None`
 
     def recordParamAliases(constr: Symbol, superCall: Apply)(using Context): Unit =
-        """Add `caps.internal.paramAlias annotation("x")` to secondary constructor
-parameters that get forwarded in the constructor's super call to a primary
-constructor parameter named "x". Example:
+        """ Add `caps.internal.paramAlias annotation("x")` to secondary constructor
+            parameters that get forwarded in the constructor's super call to a primary
+            constructor parameter named "x". Example:
 
-   class A(x: B^, y: Int):
-     def this(xx: B^) = this(xx, 0)
+               class A(x: B^, y: Int):
+                 def this(xx: B^) = this(xx, 0)
 
-Here we add `@caps.internal.paramAlias("x")` s annotation to parameter `xx`.
-The forward could also be indirect, that is the argument gets forwarded
-to a secondary constructor parameter that itself has a @paramAlias annotation.
-In that case the @paramAlias annotation is copied to the argument."""
+            Here we add `@caps.internal.paramAlias("x")` s annotation to parameter `xx`.
+            The forward could also be indirect, that is the argument gets forwarded
+            to a secondary constructor parameter that itself has a @paramAlias annotation.
+            In that case the @paramAlias annotation is copied to the argument.
+        """
         def addParamAlias(param: Symbol, name: String) =
             val ann = Annotation(defn.ParamAliasAnnot, Literal(Constant(name)), param.span)
             param.addAnnotation(ann)
@@ -110,40 +115,43 @@ end Setup
 from Setup import *
 
 class Setup extends PreRecheck, SymTransformer, SetupAPI:
-    """Phase that sets up everything for capture checking.
+    """ Phase that sets up everything for capture checking.
 
-A tree traverser that prepares a compilation unit to be capture checked.
-It does the following:
-  - For every inferred type, drop any retains annotations,
-    add capture sets to all its parts, add refinements to class types and function types.
-    (c.f. mapInferred)
-  - For explicit capturing types, expand throws aliases to the underlying (pure) function,
-    and add some implied capture sets to curried functions (c.f. expandThrowsAlias, expandAbbreviations).
-  - Add capture sets to self types of classes and objects, unless the self type was written explicitly.
-  - Box the types of mutable variables and type arguments to methods (type arguments of types
-    are boxed on access).
-  - Link the external types of val and def symbols with the inferred types based on their parameter symbols."""
+        A tree traverser that prepares a compilation unit to be capture checked.
+        It does the following:
+          - For every inferred type, drop any retains annotations,
+            add capture sets to all its parts, add refinements to class types and function types.
+            (c.f. mapInferred)
+          - For explicit capturing types, expand throws aliases to the underlying (pure) function,
+            and add some implied capture sets to curried functions (c.f. expandThrowsAlias, expandAbbreviations).
+          - Add capture sets to self types of classes and objects, unless the self type was written explicitly.
+          - Box the types of mutable variables and type arguments to methods (type arguments of types
+            are boxed on access).
+          - Link the external types of val and def symbols with the inferred types based on their parameter symbols.
+    """
     private val thisPhase: {self} = self
     override def phaseName: String = Setup.name
     override def description: String = Setup.description
     override def isRunnable(using Context) = super.isRunnable and Feature.ccEnabledSomewhere
 
     private val toBeUpdated = mutable.Set.empty[Symbol]
-    """A set containing symbols whose denotation is in train of being updated
-Used to suppress transforming the denotations of these symbols."""
+    """ A set containing symbols whose denotation is in train of being updated
+        Used to suppress transforming the denotations of these symbols.
+    """
 
     private def newFlagsFor(symd: SymDenotation)(using Context): FlagSet =
-        """Drops `private` from the flags of `symd` provided it is
-a parameter accessor that's not `constructorOnly` or `uncheckedCaptured`
-and that contains at least one @retains in co- or in-variant position.
-The @retains might be implicit for a type deriving from `Capability`.
-`@retainsByName` counts as well."""
+        """ Drops `private` from the flags of `symd` provided it is
+            a parameter accessor that's not `constructorOnly` or `uncheckedCaptured`
+            and that contains at least one @retains in co- or in-variant position.
+            The @retains might be implicit for a type deriving from `Capability`.
+            `@retainsByName` counts as well.
+        """
         object containsCovarRetains extends TypeAccumulator[Boolean]:
             val seen = mutable.Set.empty[Symbol]
 
             def apply(x: Boolean, tp: Type): Boolean =
                 if x: True
-                elif tp.derivesFromCapability and variance >= 0: True
+                else if tp.derivesFromCapability and variance >= 0: True
                 else:
                     match tp.dealiasKeepAnnots:
                     case AnnotatedType(_, ann) if ann.symbol.isRetainsLike and variance >= 0: True
@@ -160,12 +168,20 @@ The @retains might be implicit for a type deriving from `Capability`.
     end newFlagsFor
 
     def isPreCC(sym: Symbol)(using Context): Boolean =
+        """ Symbol is a term member of a class that was not capture checked
+            The info of these symbols is made fluid.
+        """
         sym.isTerm and sym.maybeOwner.isClass and not sym.`is`(Module) and not sym.owner.`is`(CaptureChecked)
         and not defn.isFunctionSymbol(sym.owner)
-    """Symbol is a term member of a class that was not capture checked
-The info of these symbols is made fluid."""
 
     def transformSym(symd: SymDenotation)(using Context): SymDenotation =
+        """ The symbol transformer of this phase.
+             - Resets `private` flags of parameter accessors so that we can refine them
+               in Setup if they have non-empty capture sets.
+             - Special handling of some symbols defined for case classes.
+            Enabled only until recheck is finished, and provided some compilation unit
+            is CC-enabled.
+        """
         if not pastRecheck and Feature.ccEnabledSomewhere:
             val sym = symd.symbol
 
@@ -184,11 +200,11 @@ The info of these symbols is made fluid."""
                     toResultInReturnType(sym)(transformExplicitType(oldInfo, sym)(using symCtx))
 
             if Synthetics.needsTransform(symd): Synthetics.transform(symd, mappedInfo)
-            elif sym.isClass and not sym.`is`(CaptureChecked):
+            else if sym.isClass and not sym.`is`(CaptureChecked):
                 val newInfo = fluidify(sym.info)
                 if newInfo `ne` sym.info: symd.copySymDenotation(info = newInfo) else: symd
-            elif isPreCC(sym): symd.copySymDenotation(info = fluidify(sym.info))
-            elif symd.owner.isTerm or symd.`is`(CaptureChecked) or symd.owner.`is`(CaptureChecked) or symd.`is`(ModuleVal) and symd.moduleClass.`is`(CaptureChecked):
+            else if isPreCC(sym): symd.copySymDenotation(info = fluidify(sym.info))
+            else if symd.owner.isTerm or symd.`is`(CaptureChecked) or symd.owner.`is`(CaptureChecked) or symd.`is`(ModuleVal) and symd.moduleClass.`is`(CaptureChecked):
                 val newFlags = newFlagsFor(symd)
                 val newInfo = mappedInfo
                 if sym.isClass: sym.thisType.asInstanceOf[ThisType].invalidateCaches()
@@ -197,17 +213,12 @@ The info of these symbols is made fluid."""
                 else: symd
             else: symd
         else: symd
-    """The symbol transformer of this phase.
- - Resets `private` flags of parameter accessors so that we can refine them
-   in Setup if they have non-empty capture sets.
- - Special handling of some symbols defined for case classes.
-Enabled only until recheck is finished, and provided some compilation unit
-is CC-enabled."""
     end transformSym
 
     def toResultInReturnType(sym: Symbol)(tp: Type)(using Context): Type =
-        """Apply toResult to the return types of def methods, so that local `any` capabilties
-are mapped to `fresh` in the return type of the resulting methodic types."""
+        """ Apply toResult to the return types of def methods, so that local `any` capabilties
+            are mapped to `fresh` in the return type of the resulting methodic types.
+        """
         val needsConversion =
             sym.`is`(Method, butNot = Accessor) and not sym.name.`is`(DefaultGetterName)
             and not sym.name.isSelectorName
@@ -218,10 +229,9 @@ are mapped to `fresh` in the return type of the resulting methodic types."""
                 # Map the result of parameterless `def` methods.
                 tp.derivedExprType(toResult(tp.resType, tp, sym))
             case (tp: MethodOrPoly):
-                tp.derivedLambdaType:
-                    resType = {{if tp.marksExistentialScope
-                    then toResult(tp.resType, tp, sym)
-                    else toResultInReturnType(sym)(tp.resType)}}
+                tp.derivedLambdaType(resType =
+                    if tp.marksExistentialScope: toResult(tp.resType, tp, sym)
+                    else: toResultInReturnType(sym)(tp.resType))
             case _: tp
         else: tp
 
@@ -246,6 +256,9 @@ are mapped to `fresh` in the return type of the resulting methodic types."""
             super.mapArg(Recheck.mapExprType(arg), tparam)
 
         #[protected]# def normalizeFunctions(tp: Type, original: Type, expandAlways: Boolean = False)(using Context): Type =
+            """ Map parametric functions with results that have a capture set somewhere
+                to dependent functions.
+            """
             match tp:
             case AppliedType(tycon, args) if defn.isNonRefinedFunction(tp) and isTopLevel:
                 # Expand if we have an applied type that underwent some addition of capture sets
@@ -261,10 +274,9 @@ are mapped to `fresh` in the return type of the resulting methodic types."""
                     )
                 else: tp
             case _: tp
-        """Map parametric functions with results that have a capture set somewhere
-to dependent functions."""
 
         def normalizeCaptures(tp: Type)(using Context): Type =
+            """ Pull out an embedded capture set from a part of `tp`"""
             match tp:
             case RefinedType(CapturingType(parent1, refs) as parent, rname, rinfo) as tp:
                 CapturingType(tp.derivedRefinedType(parent1, rname, rinfo), refs, parent.isBoxed)
@@ -290,29 +302,29 @@ to dependent functions."""
             case (tp: RealTypeBounds): tp.derivedTypeBounds(tp.lo, tp.hi.boxDeeply)
             case (tp: LazyRef): normalizeCaptures(tp.ref)
             case _: tp
-        """Pull out an embedded capture set from a part of `tp`"""
     end SetupTypeMap
 
     private def transformInferredType(tp: Type, sym: Symbol, typeArgFormal: Type = NoType, initialVariance: Int = 1)(using Context): Type =
-        """Transform the type of an InferredTypeTree by performing the following transformation
-steps everywhere in the type:
- 1. Drop retains annotations
- 2. Turn plain function types into dependent function types, so that
-    we can refer to their parameters in capture sets. Currently this is
-    only done at the toplevel, i.e. for function types that are not
-    themselves argument types of other function types. Without this restriction
-    pos.../lists.scala and pos/...curried-shorthands.scala fail.
-    Need to figure out why.
- 3. Refine other class types C by adding capture set variables to their parameter getters
-    (see addCaptureRefinements), provided `refine` is true.
- 4. Add capture set variables to all types that can be tracked
- 5. Perform normalizeCaptures
+        """ Transform the type of an InferredTypeTree by performing the following transformation
+           steps everywhere in the type:
+            1. Drop retains annotations
+            2. Turn plain function types into dependent function types, so that
+               we can refer to their parameters in capture sets. Currently this is
+               only done at the toplevel, i.e. for function types that are not
+               themselves argument types of other function types. Without this restriction
+               pos.../lists.scala and pos/...curried-shorthands.scala fail.
+               Need to figure out why.
+            3. Refine other class types C by adding capture set variables to their parameter getters
+               (see addCaptureRefinements), provided `refine` is true.
+            4. Add capture set variables to all types that can be tracked
+            5. Perform normalizeCaptures
 
- Polytype bounds are only cleaned using step 1, but not otherwise transformed.
- @param tp            the type to transform
- @param sym           the definition to which this type belongs
- @param typeArgFormal if `tp` is an an inferred type argument, the formal parameter info,
-                      otherwise NotType"""
+            Polytype bounds are only cleaned using step 1, but not otherwise transformed.
+            @param tp            the type to transform
+            @param sym           the definition to which this type belongs
+            @param typeArgFormal if `tp` is an an inferred type argument, the formal parameter info,
+                                 otherwise NotType
+        """
         def mapInferred(inCaptureRefinement: Boolean): TypeMap =
             {{new TypeMap with SetupTypeMap {
             override def toString = "map inferred"
@@ -379,17 +391,22 @@ steps everywhere in the type:
                 if tp1 `ne` tp: capt.println(i"expanded inferred in {ctx.owner}: {tp}  -->  {tp1}")
 
     private def transformExplicitType(tp: Type, sym: Symbol, tptToCheck: Tree = EmptyTree, initialVariance: Int = 1)(using Context): Type =
-        """Transform an explicitly given type by performing the following transformation
-steps everywhere in the type:
- 1. Expand throws aliases to contextual function type with CanThrow parameters
- 2. Map types with retains annotations to CapturingTypes
- 3. Add universal capture sets to types deriving from Capability
- 4. Map `any` in function result types to existentially bound variables.
- 5. Schedule deferred well-formed tests for types with retains annotations.
- 6. Perform normalizeCaptures"""
+        """ Transform an explicitly given type by performing the following transformation
+            steps everywhere in the type:
+             1. Expand throws aliases to contextual function type with CanThrow parameters
+             2. Map types with retains annotations to CapturingTypes
+             3. Add universal capture sets to types deriving from Capability
+             4. Map `any` in function result types to existentially bound variables.
+             5. Schedule deferred well-formed tests for types with retains annotations.
+             6. Perform normalizeCaptures
+        """
         def fail(msg: Message) = if not tptToCheck.isEmpty: report.error(msg, tptToCheck.srcPos)
 
         def stripImpliedCaptureSet(tp: Type): Type =
+            """ If C derives from Capability and we have a C^cs in source, we leave it as is
+                instead of expanding it to C^{any}^cs. We do this by stripping capability-generated
+                universal capture sets from the parent of a CapturingType.
+            """
             match tp:
             case CapturingType(parent, refs) as tp if refs.isInstanceOf[CaptureSet.CSImpliedByCapability] and not tp.isBoxed:
                 parent
@@ -397,9 +414,6 @@ steps everywhere in the type:
             case (tp: RealTypeBounds):
                 tp.derivedTypeBounds(stripImpliedCaptureSet(tp.lo), stripImpliedCaptureSet(tp.hi))
             case _: tp
-        """If C derives from Capability and we have a C^cs in source, we leave it as is
-instead of expanding it to C^{any}^cs. We do this by stripping capability-generated
-universal capture sets from the parent of a CapturingType."""
 
         object toCapturing extends DeepTypeMap, SetupTypeMap:
             override def toString = "transformExplicitType"
@@ -407,12 +421,13 @@ universal capture sets from the parent of a CapturingType."""
             private var enclMethodType: MethodType | Null := None
 
             private def expandThrowsAlias(res: Type, exc: Type, encl: List[MethodType]): Type =
-                """Expand $throws aliases. This is hard-coded here since $throws aliases in stdlib
-are defined with `?=>` rather than `?->`.
-We also have to add a capture set to the last expanded throws alias. I.e.
-      T $throws E1 $throws E2
-expands to
-      (erased x$0: CanThrow[E1]) ?-> (erased x$1: CanThrow[E1]) ?->{x$0} T"""
+                """ Expand $throws aliases. This is hard-coded here since $throws aliases in stdlib
+                   are defined with `?=>` rather than `?->`.
+                   We also have to add a capture set to the last expanded throws alias. I.e.
+                         T $throws E1 $throws E2
+                   expands to
+                         (erased x$0: CanThrow[E1]) ?-> (erased x$1: CanThrow[E1]) ?->{x$0} T
+                """
                 val paramType =
                     AnnotatedType(
                         defn.CanThrowClass.typeRef.appliedTo(exc),
@@ -436,6 +451,9 @@ expands to
                 else: fntpe
 
             def finalizeCapturing(tp: Type): Type =
+                """ 1. Check that parents of capturing types are not pure.
+                    2. Map GlobalFresh to ResultCap in capturing types
+                """
                 match tp:
                 case CapturingType(parent, refs):
                     if parent.isAlwaysPure and not tptToCheck.span.isZeroExtent:
@@ -454,17 +472,18 @@ expands to
                     val refs1 = if elems1 == refs.elems: refs else: CaptureSet(*elems1.toList)
                     tp.derivedCapturingType(parent, refs1)
                 case tp: tp
-            """1. Check that parents of capturing types are not pure.
-2. Map GlobalFresh to ResultCap in capturing types"""
 
             override def mapFollowingAliases(t: Type) =
+                """ Follow aliases also under newly created capturing types."""
                 match t:
                 case CapturingType(parent, refs) as t1:
                     t1.derivedCapturingType(stripImpliedCaptureSet(mapFollowingAliases(parent)), refs)
                 case t1: super.mapFollowingAliases(t1)
-            """Follow aliases also under newly created capturing types."""
 
             def innerApply(t: Type) =
+                """ Map references to capability classes C to C^{any}, or (if Mutable)
+                    tp C^{any.rd}. Normalize captures and map to dependent functions.
+                """
                 match t:
                 case CapturingType(parent, refs) as t:
                     finalizeCapturing(t.derivedCapturingType(stripImpliedCaptureSet(self(parent)), refs))
@@ -479,7 +498,7 @@ expands to
                 # typeArgFormal is NoType here since we are inferring inside an argument, not at the toplevel
                 case AnnotatedType(parent, ann) as t:
                     if ann.symbol == defn.UncheckedCapturesAnnot: makeUnchecked(self(parent))
-                    elif ann.symbol == defn.InferredAnnot:
+                    else if ann.symbol == defn.InferredAnnot:
                         transformInferredType(parent, sym, initialVariance = variance)
                     else: t.derivedAnnotatedType(self(parent), ann)
                 case throwsAlias(res, exc): self(expandThrowsAlias(res, exc, Nil))
@@ -512,8 +531,6 @@ expands to
                         case CapturingType(_, _) as t1: t1
                         case t1: CapturingType(t1, CaptureSet.CSImpliedByCapability(t1, sym, variance), boxed = False)
                     else: t1
-            """Map references to capability classes C to C^{any}, or (if Mutable)
-tp C^{any.rd}. Normalize captures and map to dependent functions."""
 
         val tp1 = ccState.withNoVarsMapped(toCapturing(tp))
         if tp1 `ne` tp: capt.println(i"expanded explicit in {ctx.owner}: {tp}  -->  {tp1}")
@@ -525,23 +542,27 @@ tp C^{any.rd}. Normalize captures and map to dependent functions."""
     end transformExplicitType
 
     private def updateInfo(sym: Symbol, info: Type, owner: Symbol)(using Context) =
-        """Update info of `sym` for CheckCaptures phase only"""
+        """ Update info of `sym` for CheckCaptures phase only"""
         toBeUpdated += sym
         sym.updateInfo(thisPhase, info, newFlagsFor(sym), owner)
         toBeUpdated -= sym
 
     extension (sym: Symbol):
         def nextInfo(using Context): Type = atPhase(thisPhase.next)(sym.info)
-        """The info of `sym` at the CheckCaptures phase"""
+        """ The info of `sym` at the CheckCaptures phase"""
 
     val capturedBy: mutable.Map[Symbol, Symbol] = mutable.Map.empty
     val anonFunCallee: mutable.Map[Symbol, Symbol] = mutable.Map.empty
 
     def setupTraverser(checker: CheckerAPI) =
+        """ A traverser that adds knownTypes and updates symbol infos"""
         new TreeTraverserWithPreciseImportContexts:
             from checker import *
 
             private def transformTT(tree: TypeTree, sym: Symbol, boxed: Boolean, typeArgFormal: Type = NoType)(using Context): Unit =
+                """ Transform type of tree, and remember the transformed type as the type of the tree
+                    @pre !(boxed && sym.exists)
+                """
                 if not tree.hasNuType:
                     var transformed :=
                         if tree.isInferred or sym.`is`(ModuleVal): transformInferredType(tree.tpe, sym, typeArgFormal)
@@ -550,11 +571,9 @@ tp C^{any.rd}. Normalize captures and map to dependent functions."""
                     if boxed: transformed := transformed.boxDeeply
                     tree.setNuType:
                         if sym.hasAnnotation(defn.UncheckedCapturesAnnot): makeUnchecked(transformed) else: transformed
-            """Transform type of tree, and remember the transformed type as the type of the tree
-@pre !(boxed && sym.exists)"""
 
             def transformResultType(tpt: TypeTree, sym: Symbol)(using Context): Unit =
-                """Transform the type of a val or var or the result type of a def"""
+                """ Transform the type of a val or var or the result type of a def"""
                 # First step: Transform the type and record it as knownType of tpt.
                 try: inContext(ctx.addMode(Mode.CCPreciseOwner))(transformTT(tpt, sym, boxed = False))
                 except IllegalCaptureRef as ex:
@@ -642,6 +661,7 @@ tp C^{any.rd}. Normalize captures and map to dependent functions."""
             end traverse
 
             def postProcess(tree: Tree)(using Context): Unit =
+                """ Processing done on node `tree` after its children are traversed"""
                 match tree:
                 case (tree: TypeTree): transformTT(tree, NoSymbol, boxed = False)
                 case (tree: ValOrDefDef):
@@ -710,7 +730,7 @@ tp C^{any.rd}. Normalize captures and map to dependent functions."""
                                             sym.info := prevInfo  # set info provisionally so we can analyze the symbol in recheck
                                             completeDef(tree, sym, self)
                                             sym.info := newInfo.showing(i"new info of {sym} = {result}", capt)
-                                elif sym.`is`(Method):
+                                else if sym.`is`(Method):
                                     new LazyType:
                                         def complete(denot: SymDenotation)(using Context) =
                                             sym.info := newInfo.showing(i"new info of {sym} = {result}", capt)
@@ -741,10 +761,10 @@ tp C^{any.rd}. Normalize captures and map to dependent functions."""
                             # if selfInfo is explicitly given then use that one, except if
                             # self info applies to a module class, these still need to be inferred
                             selfInfo
-                        elif cls.isPureClass:
+                        else if cls.isPureClass:
                             # is cls is known to be pure, nothing needs to be added to self type
                             selfInfo
-                        elif not cls.isEffectivelySealed and not cls.baseClassHasExplicitNonUniversalSelfType:
+                        else if not cls.isEffectivelySealed and not cls.baseClassHasExplicitNonUniversalSelfType:
                             # assume {caps.any} for completely unconstrained self types of publicly extensible classes
                             CapturingType(cinfo.selfType, CaptureSet.universal)
                         else:
@@ -775,10 +795,12 @@ tp C^{any.rd}. Normalize captures and map to dependent functions."""
                         capt.println(i"update class info of {cls} with parents {ps} selfinfo {selfInfo} to {newInfo}")
                         cls.thisType.asInstanceOf[ThisType].invalidateCaches()
                 case _: ()
-            """Processing done on node `tree` after its children are traversed"""
             end postProcess
 
             def checkProperConsume(tree: Tree)(using Context): Unit =
+                """ Check that @consume annotations only appear on parameters and not on
+                    anonymous function parameters.
+                """
                 match tree:
                 case (tree: MemberDef):
                     val sym = tree.symbol
@@ -795,16 +817,16 @@ tp C^{any.rd}. Normalize captures and map to dependent functions."""
                                     tree.srcPos,
                                 )
                 case _: ()
-            """Check that @consume annotations only appear on parameters and not on
-anonymous function parameters."""
-    """A traverser that adds knownTypes and updates symbol infos"""
     end setupTraverser
 
     # --------------- Adding capture set variables ----------------------------------
 
     private def instanceCanBeImpure(tp: Type)(using Context): Boolean =
-        locally:
-            match tp.dealiasKeepAnnots:
+        """ Checks whether an abstract type or its bound could be impure. If that's the case,
+            the abstract type gets a capture set variable in `decorate`.
+            See also: [[needsVariable]].
+        """
+        tp.dealiasKeepAnnots.matchWith:
             case CapturingOrRetainsType(_, refs): not refs.isAlwaysEmpty
             case (tp: (TypeRef | AppliedType)):
                 val sym = tp.typeSymbol
@@ -815,11 +837,15 @@ anonymous function parameters."""
             case (tp: OrType): instanceCanBeImpure(tp.tp1) and instanceCanBeImpure(tp.tp2)
             case _: False
         .showing(i"instance can be impure {tp} = {result}", capt)
-    """Checks whether an abstract type or its bound could be impure. If that's the case,
-the abstract type gets a capture set variable in `decorate`.
-See also: [[needsVariable]]."""
 
     def needsVariable(tp: Type)(using Context): Boolean =
+        """ Should a capture set variable be added on type `tp`?
+            Notable exceptions are:
+             - If type refers to a class which is Pure, or it is Any, it does not need a variable.
+             - If type is an abstract or parameter type we decide according to `instanceCanBeImpure`
+             - If type is a capturing type that has already a capture set variable or has
+               the universal capture set, it does not need a variable.
+        """
         tp.typeParams.isEmpty and tp.matchWith:
             case (tp: (TypeRef | AppliedType)):
                 val sym = tp.typeSymbol
@@ -833,14 +859,14 @@ See also: [[needsVariable]]."""
             case CapturingOrRetainsType(parent, refs): needsVariable(parent) and refs.isConst and not refs.isUniversal  # if refs is a variable, no need to add another  # if refs is {caps.any}, an added variable would not change anything
             case AnnotatedType(parent, _): needsVariable(parent)
             case _: False
-    """Should a capture set variable be added on type `tp`?
-Notable exceptions are:
- - If type refers to a class which is Pure, or it is Any, it does not need a variable.
- - If type is an abstract or parameter type we decide according to `instanceCanBeImpure`
- - If type is a capturing type that has already a capture set variable or has
-   the universal capture set, it does not need a variable."""
 
     def decorate(tp: Type, added: CaptureSet.Refs => CaptureSet, handleAlias: Type => Type, typeArgFormal: Type = NoType)(using Context): Type =
+        """ Add a capture set variable or <fluid> set to `tp` if necessary.
+            Dealias `tp` (but keep annotations and opaque types) if doing
+            so ends up adding a capture set.
+            @param tp     the type to add a capture set to
+            @param added  A function producing the added capture set from a set of initial elements.
+        """
         if tp.typeSymbol == defn.FromJavaObjectSymbol:
             # For capture checking, we assume Object from Java is the same as Any
             tp
@@ -865,13 +891,14 @@ Notable exceptions are:
                 val transformed = handleAlias(dealiased)
                 maybeAdd(transformed, if transformed `ne` dealiased: transformed else: tp)
             else: maybeAdd(tp, tp)
-    """Add a capture set variable or <fluid> set to `tp` if necessary.
-Dealias `tp` (but keep annotations and opaque types) if doing
-so ends up adding a capture set.
-@param tp     the type to add a capture set to
-@param added  A function producing the added capture set from a set of initial elements."""
 
     private def fluidify(using Context) =
+        """ A map that adds <fluid> capture sets at all contra- and invariant positions
+            in a type where a capture set would be needed. This is used to make types
+            that were not capture checked compatible with types that are capture checked.
+            We don't need to add <fluid> in covariant positions since pure types are
+            anyway compatible with capturing types.
+        """
         new TypeMap:
             def apply(t: Type): Type =
                 match t:
@@ -890,13 +917,9 @@ so ends up adding a capture set.
                         case _: mapOver(t)
 
                     if variance > 0: t1 else: decorate(t1, Function.const(CaptureSet.Fluid), self)
-    """A map that adds <fluid> capture sets at all contra- and invariant positions
-in a type where a capture set would be needed. This is used to make types
-that were not capture checked compatible with types that are capture checked.
-We don't need to add <fluid> in covariant positions since pure types are
-anyway compatible with capturing types."""
 
     private def makeUnchecked(using Context): TypeMap =
+        """ Replace all universal capture sets in this type by <fluid>"""
         {{new TypeMap with FollowAliasesMap:
         def apply(t: Type) = t match
         case t @ CapturingType(parent, refs) =>
@@ -904,12 +927,12 @@ anyway compatible with capturing types."""
         if refs.containsTerminalCapability then t.derivedCapturingType(parent1, CaptureSet.Fluid)
         else t
         case _ => mapFollowingAliases(t)}}
-    """Replace all universal capture sets in this type by <fluid>"""
 
     def setupUnit(tree: Tree, checker: CheckerAPI)(using Context): Unit =
         setupTraverser(checker).traverse(tree)(using ctx.withPhase(thisPhase))
-    """Run setup on a compilation unit with given `tree`.
-@param recheckDef   the function to run for completing a val or def"""
+    """ Run setup on a compilation unit with given `tree`.
+        @param recheckDef   the function to run for completing a val or def
+    """
 
     # ------ Checks to run at Setup ----------------------------------------
 
@@ -928,18 +951,19 @@ anyway compatible with capturing types."""
     # ------ Checks to run after main capture checking --------------------------
 
     private val todoAtPostCheck = new mutable.ListBuffer[Context => Unit]
-    """A list of actions to perform at postCheck"""
+    """ A list of actions to perform at postCheck"""
 
     private def checkWellformed(parent: Type, ann: RetainingAnnotation, tpt: Tree)(using Context): Unit =
-        """If `tp` is a capturing type, check that all references it mentions have non-empty
-capture sets.
-Also: warn about redundant capture annotations.
-This check is performed after capture sets are computed in phase cc.
-Note: We need to perform the check on the original annotation rather than its
-capture set since the conversion to a capture set already eliminates redundant elements.
-@param parent   the parent of the capturing type
-@param ann      the original retains annotation
-@param tpt      the tree for which an error or warning should be reported"""
+        """ If `tp` is a capturing type, check that all references it mentions have non-empty
+            capture sets.
+            Also: warn about redundant capture annotations.
+            This check is performed after capture sets are computed in phase cc.
+            Note: We need to perform the check on the original annotation rather than its
+            capture set since the conversion to a capture set already eliminates redundant elements.
+            @param parent   the parent of the capturing type
+            @param ann      the original retains annotation
+            @param tpt      the tree for which an error or warning should be reported
+        """
         capt.println(i"checkWF post {parent} {ann.retainedType} in {tpt}")
         try:
             val retained = ann.retainedType.retainedElements.toArray
@@ -983,14 +1007,15 @@ capture set since the conversion to a capture set already eliminates redundant e
     end checkWellformed
 
     private def checkWellformedLater(parent: Type, ann: RetainingAnnotation, tpt: Tree)(using Context): Unit =
+        """ Check well formed at post check time. We need to wait until after
+            recheck because we find out only then whether capture sets are empty or
+            capabilities are redundant.
+        """
         if not tpt.span.isZeroExtent and enclosingInlineds.isEmpty:
             todoAtPostCheck += (ctx1 => checkWellformed(parent, ann, tpt)(using ctx1.withOwner(ctx.owner)))
-    """Check well formed at post check time. We need to wait until after
-recheck because we find out only then whether capture sets are empty or
-capabilities are redundant."""
 
     def postCheck()(using Context): Unit =
-        """Run all well formedness tests that were deferred to post check"""
+        """ Run all well formedness tests that were deferred to post check"""
         for chk in todoAtPostCheck: chk(ctx)
         todoAtPostCheck.clear()
 end Setup

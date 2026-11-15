@@ -18,7 +18,7 @@ import transform.SyntheticMembers.ExtendsSingletonMirror
 import scala.annotation.internal.sharable
 
 object DesugarEnums:
-    """Helper methods to desugar enums"""
+    """ Helper methods to desugar enums"""
     from untpd import *
 
     enum CaseKind:
@@ -32,17 +32,20 @@ object DesugarEnums:
     end EnumConstraints
 
     val EnumCaseCount: Property.Key[(Int, CaseKind, CaseKind, List[(Int, TermName)])] = Property.Key()
-    """Attachment containing the number of enum cases, the smallest kind that was seen so far,
-and a list of all the value cases with their ordinals."""
+    """ Attachment containing the number of enum cases, the smallest kind that was seen so far,
+        and a list of all the value cases with their ordinals.
+    """
 
     val DefinesEnumLookupMethods: Property.Key[Unit] = Property.Key()
-    """Attachment signalling that when this definition is desugared, it should add any additional
-lookup methods for enums."""
+    """ Attachment signalling that when this definition is desugared, it should add any additional
+        lookup methods for enums.
+    """
 
     def enumClass(using Context): Symbol =
-        """The enumeration class that belongs to an enum case. This works no matter
-whether the case is still in the enum class or it has been transferred to the
-companion object."""
+        """ The enumeration class that belongs to an enum case. This works no matter
+            whether the case is still in the enum class or it has been transferred to the
+            companion object.
+        """
         val cls = ctx.owner
         if (cls.`is`(Module)): cls.linkedClass else: cls
 
@@ -51,26 +54,27 @@ companion object."""
         if (cls.`is`(Module)): cls.sourceModule else: cls.linkedClass.sourceModule
 
     def isEnumCase(tree: Tree)(using Context): Boolean =
+        """ Is `tree` an (untyped) enum case?"""
         match tree:
         case (tree: MemberDef): tree.mods.isEnumCase
         case PatDef(mods, _, _, _): mods.isEnumCase
         case _: False
-    """Is `tree` an (untyped) enum case?"""
 
     def interpolatedEnumParent(span: Span)(using Context): Tree =
-        """A reference to the enum class `E`, possibly followed by type arguments.
-Each covariant type parameter is approximated by its lower bound.
-Each contravariant type parameter is approximated by its upper bound.
-It is an error if a type parameter is non-variant, or if its approximation
-refers to pther type parameters."""
+        """ A reference to the enum class `E`, possibly followed by type arguments.
+            Each covariant type parameter is approximated by its lower bound.
+            Each contravariant type parameter is approximated by its upper bound.
+            It is an error if a type parameter is non-variant, or if its approximation
+            refers to pther type parameters.
+        """
         val tparams = enumClass.typeParams
         def isGround(tp: Type) = tp.subst(tparams, tparams.map(_ => NoType)) `eq` tp
 
         val targs =
-            tparams `map` locally:
+            tparams `map` local:
                 tparam =>
                     if (tparam.`is`(Covariant) and isGround(tparam.info.bounds.lo)): tparam.info.bounds.lo
-                    elif (tparam.`is`(Contravariant) and isGround(tparam.info.bounds.hi)): tparam.info.bounds.hi
+                    else if (tparam.`is`(Contravariant) and isGround(tparam.info.bounds.hi)): tparam.info.bounds.hi
                     else:
                         def problem =
                             if (not tparam.isOneOf(VarianceFlags)): "is invariant"
@@ -85,13 +89,13 @@ refers to pther type parameters."""
 
     def enumClassRef(using Context): Tree =
         if (enumClass.exists): TypeTree(enumClass.typeRef) else: TypeTree()
-    """A type tree referring to `enumClass`"""
+    """ A type tree referring to `enumClass`"""
 
     def addEnumFlags(cdef: TypeDef)(using Context): TypeDef =
+        """ Add implied flags to an enum class or an enum case"""
         if (cdef.mods.isEnumClass): cdef.withMods(cdef.mods.withAddedFlags(Abstract | Sealed, cdef.span))
-        elif (isEnumCase(cdef)): cdef.withMods(cdef.mods.withAddedFlags(Final, cdef.span))
+        else if (isEnumCase(cdef)): cdef.withMods(cdef.mods.withAddedFlags(Final, cdef.span))
         else: cdef
-    """Add implied flags to an enum class or an enum case"""
 
     private def valuesDot(name: PreName)(#[implicit]# src: SourceFile) =
         Select(Ident(nme.DOLLAR_VALUES), name.toTermName)
@@ -103,16 +107,17 @@ refers to pther type parameters."""
         Apply(Apply(TypeApply(apply, tpt :: Nil), values), ctag :: Nil).setApplyKind(ApplyKind.Using)
 
     private def enumScaffolding(enumValues: List[RefTree])(using Context): List[Tree] =
-        """The following lists of definitions for an enum type E and known value cases e_0, ..., e_n:
+        """  The following lists of definitions for an enum type E and known value cases e_0, ..., e_n:
 
-private val $values = Array[E](this.e_0,...,this.e_n)(ClassTag[E](classOf[E]))
-def values = $values.clone
-def valueOf($name: String) = $name match {
-  case "e_0" => this.e_0
-  ...
-  case "e_n" => this.e_n
-  case _ => throw new IllegalArgumentException("case not found: " + $name)
-}"""
+             private val $values = Array[E](this.e_0,...,this.e_n)(ClassTag[E](classOf[E]))
+             def values = $values.clone
+             def valueOf($name: String) = $name match {
+               case "e_0" => this.e_0
+               ...
+               case "e_n" => this.e_n
+               case _ => throw new IllegalArgumentException("case not found: " + $name)
+             }
+        """
         val rawEnumClassRef = rawRef(enumClass.typeRef)
         extension (tpe: NamedType) def ofRawEnum = AppliedTypeTree(ref(tpe), rawEnumClassRef)
 
@@ -185,11 +190,12 @@ def valueOf($name: String) = $name match {
     end enumLookupMethods
 
     private def enumValueCreator(using Context) =
-        """A creation method for a value of enum type `E`, which is defined as follows:
+        """ A creation method for a value of enum type `E`, which is defined as follows:
 
-private def $new(_$ordinal: Int, $name: String) = new E with scala.runtime.EnumValue {
-  def ordinal = _$ordinal // if `E` does not derive from `java.lang.Enum`
-}"""
+             private def $new(_$ordinal: Int, $name: String) = new E with scala.runtime.EnumValue {
+               def ordinal = _$ordinal // if `E` does not derive from `java.lang.Enum`
+             }
+        """
         val creator =
             New:
                 Template(constr = emptyConstructor, parents = enumClassRef :: scalaRuntimeDot(tpnme.EnumValue) :: Nil, derived = Nil, _self_ = EmptyValDef, body = Nil).withAttachment(
@@ -201,12 +207,13 @@ private def $new(_$ordinal: Int, $name: String) = new E with scala.runtime.EnumV
             Private | Synthetic
 
     def typeParamIsReferenced(enumTypeParams: List[TypeSymbol], caseTypeParams: List[TypeDef], vparamss: List[List[ValDef]], parents: List[Tree])(using Context): Boolean =
-        """Is a type parameter in `enumTypeParams` referenced from an enum class case that has
-given type parameters `caseTypeParams`, value parameters `vparamss` and parents `parents`?
-Issues an error if that is the case but the reference is illegal.
-The reference could be illegal for two reasons:
- - explicit type parameters are given
- - it's a value case, i.e. no value parameters are given"""
+        """ Is a type parameter in `enumTypeParams` referenced from an enum class case that has
+            given type parameters `caseTypeParams`, value parameters `vparamss` and parents `parents`?
+            Issues an error if that is the case but the reference is illegal.
+            The reference could be illegal for two reasons:
+             - explicit type parameters are given
+             - it's a value case, i.e. no value parameters are given
+        """
         object searchRef extends UntypedTreeAccumulator[Boolean]:
             var tparamNames := enumTypeParams.map(_.name).toSet[Name]
 
@@ -249,10 +256,11 @@ The reference could be illegal for two reasons:
         vparamss.nestedExists(valDefHasRef) or parents.exists(parentHasRef)
 
     def nextOrdinal(name: Name, kind: CaseKind, definesLookups: Boolean)(using Context): (Int, List[Tree]) =
-        """A pair consisting of
-- the next enum tag
-- scaffolding containing the necessary definitions for singleton enum cases
-  unless that scaffolding was already generated by a previous call to `nextEnumKind`."""
+        """ A pair consisting of
+             - the next enum tag
+             - scaffolding containing the necessary definitions for singleton enum cases
+               unless that scaffolding was already generated by a previous call to `nextEnumKind`.
+        """
         val (ordinal, seenMinKind, seenMaxKind, seenCases) =
             ctx.tree.removeAttachment(EnumCaseCount).getOrElse((0, CaseKind.Class, CaseKind.Simple, Nil))
         val minKind = if kind.ordinal < seenMinKind.ordinal: kind else: seenMinKind
@@ -286,10 +294,10 @@ The reference could be illegal for two reasons:
             Synthetic
 
     def expandEnumModule(name: TermName, impl: Template, mods: Modifiers, definesLookups: Boolean, span: Span)(using Context): Tree =
-        """Expand a module definition representing a parameterless enum case"""
+        """ Expand a module definition representing a parameterless enum case"""
         assert(impl.body.isEmpty)
         if (not enumClass.exists): EmptyTree
-        elif (impl.parents.isEmpty): expandSimpleEnumCase(name, mods, definesLookups, span)
+        else if (impl.parents.isEmpty): expandSimpleEnumCase(name, mods, definesLookups, span)
         else:
             val (tag, scaffolding) = nextOrdinal(name, CaseKind.Object, definesLookups)
 
@@ -303,8 +311,9 @@ The reference could be illegal for two reasons:
             flatTree(vdef :: scaffolding).withSpan(span)
 
     def expandSimpleEnumCase(name: TermName, mods: Modifiers, definesLookups: Boolean, span: Span)(using Context): Tree =
+        """ Expand a simple enum case"""
         if (not enumClass.exists): EmptyTree
-        elif (enumClass.typeParams.nonEmpty):
+        else if (enumClass.typeParams.nonEmpty):
             val parent = interpolatedEnumParent(span)
             val impl = Template(emptyConstructor, parent :: Nil, Nil, EmptyValDef, Nil)
             expandEnumModule(name, impl, mods, definesLookups, span)
@@ -316,4 +325,3 @@ The reference could be illegal for two reasons:
 
             val vdef = ValDef(name, enumClassRef, creator).withMods(mods.withAddedFlags(EnumValue, span))
             flatTree(vdef :: scaffolding).withSpan(span)
-    """Expand a simple enum case"""

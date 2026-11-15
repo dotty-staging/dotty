@@ -6,8 +6,9 @@ from ast.Trees import *
 from Contexts import *
 
 trait MacroTransform extends Phase:
-    """A base class for transforms.
-A transform contains a compiler phase which applies a tree transformer."""
+    """ A base class for transforms.
+        A transform contains a compiler phase which applies a tree transformer.
+    """
     from ast.tpd import *
     override def isRunnable(using Context) = super.isRunnable and not ctx.usedBestEffortTasty
 
@@ -18,9 +19,10 @@ A transform contains a compiler phase which applies a tree transformer."""
     #[protected]# def newTransformer(using Context): Transformer
 
     #[protected]# def transformPhase(using Context): Phase = self
-    """The phase in which the transformation should be run.
-By default this is the phase given by the this macro transformer,
-but it could be overridden to be the phase following that one."""
+    """ The phase in which the transformation should be run.
+        By default this is the phase given by the this macro transformer,
+        but it could be overridden to be the phase following that one.
+    """
 
     class Transformer extends TreeMapWithPreciseStatContexts(cpy = cpyBetweenPhases):
         #[protected]# def localCtx(tree: Tree)(using Context): FreshContext =

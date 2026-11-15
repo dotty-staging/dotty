@@ -9,15 +9,16 @@ import scala.annotation.stableNull
 
 class GenBCode extends Phase:
     """Code generation has 3 parts:
-1. Translating trees to Java bytecode
-2. Optimizing the bytecode, if the user requested it
-3. Emitting the bytecode to class files.
+       1. Translating trees to Java bytecode
+       2. Optimizing the bytecode, if the user requested it
+       3. Emitting the bytecode to class files.
 
-Part 1 requires a Context, and must therefore be done sequentially.
-Parts 2 and 3 do not require a Context and can be parallelized.
+       Part 1 requires a Context, and must therefore be done sequentially.
+       Parts 2 and 3 do not require a Context and can be parallelized.
 
-It is crucial that parts 2 and 3 do not accidentally depend on a Context,
-which is why we have abstractions to eagerly fetch data from it such as OptimizerSettings."""
+       It is crucial that parts 2 and 3 do not accidentally depend on a Context,
+       which is why we have abstractions to eagerly fetch data from it such as OptimizerSettings.
+    """
     override def phaseName: String = GenBCode.name
     override def description: String = GenBCode.description
 

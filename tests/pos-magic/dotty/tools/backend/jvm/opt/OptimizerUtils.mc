@@ -146,14 +146,14 @@ object OptimizerUtils:
                     # invokespecial has, well, special semantics that depend on the class it's being invoked in, see, e.g., https://stackoverflow.com/a/8950564
                     # allow method calls that return well-known modules, they are removed in `eliminatePushPop`
                     if (isStdLibModuleAlias(mi)): ()  # stop here: don't inline forwarders with a private or super call
-                    elif (not allowPrivateCalls and i.getOpcode == Opcodes.INVOKESPECIAL and mi.name != BCodeUtils.INSTANCE_CONSTRUCTOR_NAME):
+                    else if (not allowPrivateCalls and i.getOpcode == Opcodes.INVOKESPECIAL and mi.name != BCodeUtils.INSTANCE_CONSTRUCTOR_NAME):
                         numCallsOrNew := 2
-                    elif (isScalaBox(mi) or isScalaUnbox(mi) or isPredefAutoBox(mi) or isPredefAutoUnbox(mi) or isJavaBox(mi) or isJavaUnbox(mi)):
+                    else if (isScalaBox(mi) or isScalaUnbox(mi) or isPredefAutoBox(mi) or isPredefAutoUnbox(mi) or isJavaBox(mi) or isJavaUnbox(mi)):
                         numBoxConv += 1
                     else:
                         numCallsOrNew += 1
                         callMi := mi
-                elif (nonForwarderInstructionTypes(t)):
+                else if (nonForwarderInstructionTypes(t)):
                     if (i.getOpcode == Opcodes.GETSTATIC):
                         if (not allowPrivateCalls and owner == i.asInstanceOf[FieldInsnNode].owner): numCallsOrNew := 2
                     else: numCallsOrNew := 2
@@ -161,9 +161,9 @@ object OptimizerUtils:
 
                 # stop here: not forwarder or trivial
             if (numCallsOrNew > 1 or numBoxConv > paramTypes.length + 1): -1  # if numCallsOrNew > 0 then callMi is nonnull
-            elif (numCallsOrNew == 0): if (numBoxConv == 0): 1 else: 3
-            elif (callMi.nn.name == BCodeUtils.INSTANCE_CONSTRUCTOR_NAME): 2
-            elif (numBoxConv > 0): 3
+            else if (numCallsOrNew == 0): if (numBoxConv == 0): 1 else: 3
+            else if (callMi.nn.name == BCodeUtils.INSTANCE_CONSTRUCTOR_NAME): 2
+            else if (numBoxConv > 0): 3
             else: 4
 
     def isPredefLoad(insn: AbstractInsnNode): Boolean =
@@ -184,12 +184,13 @@ object OptimizerUtils:
     private val ACC_DCE_DONE = 0x2000000
     """A pseudo-flag indicating if a MethodNode's unreachable code has been eliminated.
 
-The ASM Analyzer class does not compute any frame information for unreachable instructions.
-Transformations that use an analyzer (including inlining) therefore require unreachable code
-to be eliminated.
+       The ASM Analyzer class does not compute any frame information for unreachable instructions.
+       Transformations that use an analyzer (including inlining) therefore require unreachable code
+       to be eliminated.
 
-This flag allows running dead code elimination whenever an analyzer is used. If the method
-is already optimized, DCE can return early."""
+       This flag allows running dead code elimination whenever an analyzer is used. If the method
+       is already optimized, DCE can return early.
+    """
 
     def isDceDone(method: MethodNode): Boolean = (method.access & ACC_DCE_DONE) != 0
     def setDceDone(method: MethodNode): Unit = method.access |= ACC_DCE_DONE

@@ -16,12 +16,13 @@ import config.Config
 
 object ContextFunctionResults:
     def annotateContextResults(mdef: DefDef)(using Context): Unit =
-        """Annotate methods that have context function result types directly matched by context
-closures on their right-hand side. Parameters to such closures will be integrated
-as additional method parameters in erasure.
+        """ Annotate methods that have context function result types directly matched by context
+            closures on their right-hand side. Parameters to such closures will be integrated
+            as additional method parameters in erasure.
 
-A @ContextResultCount(n) annotation means that the method's result type
-consists of a string of `n` nested context closures."""
+            A @ContextResultCount(n) annotation means that the method's result type
+            consists of a string of `n` nested context closures.
+        """
         def contextResultCount(rhs: Tree, tp: Type): Int =
             match tp:
             case defn.ContextFunctionType(_, resTpe):
@@ -47,17 +48,19 @@ consists of a string of `n` nested context closures."""
     end annotateContextResults
 
     def contextResultCount(sym: Symbol)(using Context): Int =
+        """ The argument of a ContextResultCount annotation, or 0 if none exists.
+            See PostTyper#annotateContextResults.
+        """
         match sym.getAnnotation(defn.ContextResultCountAnnot):
         case Some(annot):
             val ast.Trees.Literal(Constant(crCount: Int)) :: Nil = (annot.arguments: @unchecked)
             crCount
         case none: 0
-    """The argument of a ContextResultCount annotation, or 0 if none exists.
-See PostTyper#annotateContextResults."""
 
     def contextResultsAreErased(sym: Symbol)(using Context): Boolean =
-        """True iff `ContextResultCount` is not zero and all context functions in the result
-type are erased."""
+        """ True iff `ContextResultCount` is not zero and all context functions in the result
+            type are erased.
+        """
         def allErased(tp: Type): Boolean =
             match tp.dealias:
             case defn.FunctionTypeOfMethod(mt: MethodType) as ft if mt.isContextualMethod:
@@ -67,6 +70,9 @@ type are erased."""
         contextResultCount(sym) > 0 and allErased(sym.info.finalResultType)
 
     def integrateContextResults(tp: Type, crCount: Int)(using Context): Type =
+        """ Turn the first `crCount` context function types in the result type of `tp`
+            into the curried method types.
+        """
         if crCount == 0: tp
         else:
             match tp.dealias:
@@ -75,12 +81,11 @@ type are erased."""
                 tp.derivedLambdaType(resType = integrateContextResults(tp.resType, crCount))
             case defn.FunctionTypeOfMethod(mt) if mt.isContextualMethod:
                 mt.derivedLambdaType(resType = integrateContextResults(mt.resType, crCount - 1))
-    """Turn the first `crCount` context function types in the result type of `tp`
-into the curried method types."""
 
     def totalParamCount(sym: Symbol)(using Context): Int =
-        """The total number of parameters of method `sym`, not counting
-erased parameters, but including context result parameters."""
+        """ The total number of parameters of method `sym`, not counting
+            erased parameters, but including context result parameters.
+        """
         def contextParamCount(tp: Type, crCount: Int): Int =
             if crCount == 0: 0
             else:
@@ -98,7 +103,7 @@ erased parameters, but including context result parameters."""
     end totalParamCount
 
     def contextFunctionResultTypeAfter(meth: Symbol, depth: Int)(using Context) =
-        """The `depth` levels nested context function type in the result type of `meth`"""
+        """ The `depth` levels nested context function type in the result type of `meth`"""
         def recur(tp: Type, n: Int): Type =
             if n == 0: tp
             else:
@@ -108,6 +113,11 @@ erased parameters, but including context result parameters."""
         recur(meth.info.finalResultType, depth)
 
     def integrateSelect(tree: untpd.Tree, n: Int = 0)(using Context): Boolean =
+        """ Should selection `tree` be eliminated since it refers to an `apply`
+            node of a context function type whose parameters will end up being
+            integrated in the  preceding method?
+            @param `n` the select nodes seen in previous recursive iterations of this method
+        """
         if ctx.erasedTypes: atPhase(erasurePhase)(integrateSelect(tree, n))
         else:
             match tree:
@@ -123,8 +133,4 @@ erased parameters, but including context result parameters."""
             case Block(_, expr): integrateSelect(expr, n)
             case Inlined(_, _, expr): integrateSelect(expr, n)
             case _: False
-    """Should selection `tree` be eliminated since it refers to an `apply`
-node of a context function type whose parameters will end up being
-integrated in the  preceding method?
-@param `n` the select nodes seen in previous recursive iterations of this method"""
 end ContextFunctionResults

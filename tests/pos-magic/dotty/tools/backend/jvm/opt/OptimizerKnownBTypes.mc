@@ -165,11 +165,11 @@ class OptimizerKnownBTypes(ts: BTypeLoader)(using @constructorOnly initctx: Cont
         val spec1 = List(defn.DoubleClass, defn.IntClass, defn.LongClass)
         val spec2 = List(defn.CharClass, defn.DoubleClass, defn.IntClass, defn.LongClass, defn.BooleanClass)
         Map.`from`:
-            Iterator.concat((1 `to` 22).map(n => ("scala/Tuple" + n, MethodNameAndType(nme.CONSTRUCTOR.toString, MethodBType(List.fill(n)(ObjectRef), UNIT)))), locally:
+            Iterator.concat((1 `to` 22).map(n => ("scala/Tuple" + n, MethodNameAndType(nme.CONSTRUCTOR.toString, MethodBType(List.fill(n)(ObjectRef), UNIT)))), local:
                 spec1.map: sp1 =>
                     val prim = ts.bTypeFromSymbol(sp1)
                     ("scala/Tuple1$mc" + prim.descriptor + "$sp", MethodNameAndType(nme.CONSTRUCTOR.toString, MethodBType(List(), UNIT)))
-            , locally:
+            , local:
                 spec2.traverse: sp2a =>
                     for sp2b in spec2:
                         yield:

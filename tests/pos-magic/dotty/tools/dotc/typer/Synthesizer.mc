@@ -27,9 +27,9 @@ from xsbti.api.DependencyContext import *
 from TypeComparer import fullLowerBound, fullUpperBound
 
 class Synthesizer(typer: Typer)(using @constructorOnly c: Context):
-    """Synthesize terms for special classes"""
+    """ Synthesize terms for special classes"""
     type SpecialHandler = (Type, Span) => Context ?=> TreeWithErrors
-    """Handlers to synthesize implicits for special types"""
+    """ Handlers to synthesize implicits for special types"""
 
     private type SpecialHandlers = List[(ClassSymbol, SpecialHandler)]
 
@@ -65,11 +65,11 @@ class Synthesizer(typer: Typer)(using @constructorOnly c: Context):
                     instArg:
                         if tvar.hasLowerBound:
                             if isGroundConstr(fullLowerBound(tvar.origin)): tvar.instantiate(fromBelow = True)
-                            elif isFullyDefined(tp, ForceDegree.all): tp
+                            else if isFullyDefined(tp, ForceDegree.all): tp
                             else: NoType
-                        elif tvar.hasUpperBound:
+                        else if tvar.hasUpperBound:
                             if isGroundConstr(fullUpperBound(tvar.origin)): tvar.instantiate(fromBelow = False)
-                            elif isFullyDefined(tp, ForceDegree.all): tp
+                            else if isFullyDefined(tp, ForceDegree.all): tp
                             else: NoType
                         else: NoType
                 case _: tp
@@ -113,7 +113,7 @@ class Synthesizer(typer: Typer)(using @constructorOnly c: Context):
                 if tp1 <:< tp2:
                     # optimization when we know the typetest will always succeed
                     withNoErrors(ref(defn.TypeTestModule_identity).appliedToType(tp2).withSpan(span))
-                elif sym2 == defn.AnyValClass or sym2 == defn.AnyRefAlias or sym2 == defn.ObjectClass:
+                else if sym2 == defn.AnyValClass or sym2 == defn.AnyRefAlias or sym2 == defn.ObjectClass:
                     EmptyTreeNoError
                 else:
                     # Generate SAM: (s: <tp1>) => if s.isInstanceOf[<tp2>] then Some(s.asInstanceOf[s.type & <tp2>]) else None
@@ -155,7 +155,7 @@ class Synthesizer(typer: Typer)(using @constructorOnly c: Context):
                             # TupledFunction[(...funArgs...) => funRet, ?]
                             funArgs.size
                         case _: -1
-                    elif defn.isFunctionNType(tupled):
+                    else if defn.isFunctionNType(tupled):
                         # TupledFunction[?, (...) => R]
                         match tupled.functionArgInfos:
                         case tupledArgs :: funRet :: Nil:
@@ -170,7 +170,7 @@ class Synthesizer(typer: Typer)(using @constructorOnly c: Context):
                         -1
 
                 if arity == -1: EmptyTreeNoError
-                elif arity <= Definitions.MaxImplementedFunctionArity:
+                else if arity <= Definitions.MaxImplementedFunctionArity:
                     withNoErrors:
                         ref(defn.RuntimeTupleFunctionsModule).select(s"tupledFunction{arity}".toTermName).appliedToTypes:
                             funArgs
@@ -181,20 +181,24 @@ class Synthesizer(typer: Typer)(using @constructorOnly c: Context):
     end synthesizedTupleFunction
 
     val synthesizedCanEqual: SpecialHandler =
+        """ If `formal` is of the form CanEqual[T, U], try to synthesize an
+            `CanEqual.canEqualAny[T, U]` as solution.
+        """
         (formal, span) =>
             def hasEq(tp: Type)(using Context): Boolean =
-                """Is there an `CanEqual[T, T]` instance, assuming -strictEquality?"""
+                """ Is there an `CanEqual[T, T]` instance, assuming -strictEquality?"""
                 val inst = typer.inferImplicitArg(defn.CanEqualClass.typeRef.appliedTo(tp, tp), span)
                 not inst.isEmpty and not inst.tpe.isError
 
             def validEqAnyArgs(tp1: Type, tp2: Type)(using Context) =
                 typer.assumedCanEqual(tp1, tp2) or withMode(Mode.StrictEquality)(not hasEq(tp1) and not hasEq(tp2))
-            """Can we assume the canEqualAny instance for `tp1`, `tp2`?
-This is the case if assumedCanEqual(tp1, tp2), or
-one of `tp1`, `tp2` has a reflexive `CanEqual` instance."""
+            """ Can we assume the canEqualAny instance for `tp1`, `tp2`?
+                This is the case if assumedCanEqual(tp1, tp2), or
+                one of `tp1`, `tp2` has a reflexive `CanEqual` instance.
+            """
 
             def canComparePredefinedClasses(cls1: ClassSymbol, cls2: ClassSymbol): Boolean =
-                """Is an `CanEqual[cls1, cls2]` instance assumed for predefined classes `cls1`, cls2`?"""
+                """ Is an `CanEqual[cls1, cls2]` instance assumed for predefined classes `cls1`, cls2`?"""
                 def cmpWithBoxed(cls1: ClassSymbol, cls2: ClassSymbol) =
                     cls2 == defn.NothingClass or cls2 == defn.boxedClass(cls1)
                     or cls1.isNumericValueClass and cls2.derivesFrom(defn.BoxedNumberClass)
@@ -202,18 +206,19 @@ one of `tp1`, `tp2` has a reflexive `CanEqual` instance."""
                 if cls1.isPrimitiveValueClass:
                     if cls2.isPrimitiveValueClass: cls1 == cls2 or cls1.isNumericValueClass and cls2.isNumericValueClass
                     else: cmpWithBoxed(cls1, cls2)
-                elif cls2.isPrimitiveValueClass: cmpWithBoxed(cls2, cls1)
-                elif cls1 == defn.NullClass: cls1 == cls2 or cls2.derivesFrom(defn.ObjectClass)
-                elif cls2 == defn.NullClass: cls1.derivesFrom(defn.ObjectClass)
+                else if cls2.isPrimitiveValueClass: cmpWithBoxed(cls2, cls1)
+                else if cls1 == defn.NullClass: cls1 == cls2 or cls2.derivesFrom(defn.ObjectClass)
+                else if cls2 == defn.NullClass: cls1.derivesFrom(defn.ObjectClass)
                 else: cls1 == defn.NothingClass or cls2 == defn.NothingClass
             end canComparePredefinedClasses
 
             def canComparePredefined(tp1: Type, tp2: Type) =
+                """ Some simulated `CanEqual` instances for predefined types. It's more efficient
+                    to do this directly instead of setting up a lot of `CanEqual` instances to
+                    interpret.
+                """
                 tp1.classSymbols.exists: cls1 =>
                     tp2.classSymbols.exists(cls2 => canComparePredefinedClasses(cls1, cls2))
-            """Some simulated `CanEqual` instances for predefined types. It's more efficient
-to do this directly instead of setting up a lot of `CanEqual` instances to
-interpret."""
 
             match formal.argTypes:
             case (arg1 :: arg2 :: Nil) as args:
@@ -222,11 +227,12 @@ interpret."""
                     withNoErrors(ref(defn.CanEqual_canEqualAny).appliedToTypes(args).withSpan(span))
                 else: EmptyTreeNoError
             case _: EmptyTreeNoError
-    """If `formal` is of the form CanEqual[T, U], try to synthesize an
-`CanEqual.canEqualAny[T, U]` as solution."""
     end synthesizedCanEqual
 
     val synthesizedValueOf: SpecialHandler =
+        """ Creates a tree that will produce a ValueOf instance for the requested type.
+           An EmptyTreeNoError is returned if materialization fails.
+        """
         (formal, span) =>
             def success(t: Tree) = New(defn.ValueOfClass.typeRef.appliedTo(t.tpe), t :: Nil).withSpan(span)
             match formal.argInfos:
@@ -238,8 +244,6 @@ interpret."""
                 case (ts: ThisType): withNoErrors(success(This(ts.cls)))
                 case tp: EmptyTreeNoError
             case _: EmptyTreeNoError
-    """Creates a tree that will produce a ValueOf instance for the requested type.
-An EmptyTreeNoError is returned if materialization fails."""
     end synthesizedValueOf
 
     val synthesizedSingleton: SpecialHandler =
@@ -259,8 +263,9 @@ An EmptyTreeNoError is returned if materialization fails."""
             case _: EmptyTreeNoError
 
     private def anonymousMirror(monoType: Type, impl: MirrorImpl, span: Span)(using Context) =
-        """Create an anonymous class `new Object { type MirroredMonoType = ... }`
-and mark it with given attachment so that it is made into a mirror at PostTyper."""
+        """ Create an anonymous class `new Object { type MirroredMonoType = ... }`
+            and mark it with given attachment so that it is made into a mirror at PostTyper.
+        """
         if ctx.isAfterTyper: ctx.compilationUnit.needsMirrorSupport := True
         val monoTypeDef = untpd.TypeDef(tpnme.MirroredMonoType, untpd.TypeTree(monoType))
 
@@ -273,20 +278,21 @@ and mark it with given attachment so that it is made into a mirror at PostTyper.
         typer.typed(untpd.New(newImpl).withSpan(span))
 
     private def mirrorCore(parentClass: ClassSymbol, monoType: Type, mirroredType: Type, label: Name)(using Context) =
+        """ The mirror type
+
+               <parent> {
+                 MirroredMonoType = <monoType>
+                 MirroredType = <mirroredType>
+                 MirroredLabel = <label>
+               }
+        """
         parentClass.typeRef.refinedWith(tpnme.MirroredMonoType, TypeAlias(monoType)).refinedWith(tpnme.MirroredType, TypeAlias(mirroredType)).refinedWith(
             tpnme.MirroredLabel,
             TypeAlias(ConstantType(Constant(label.toString))),
         )
-    """The mirror type
-
-<parent> {
-  MirroredMonoType = <monoType>
-  MirroredType = <mirroredType>
-  MirroredLabel = <label>
-}"""
 
     private def companionPath(pre: Type, cls: Symbol, span: Span)(using Context) =
-        """A path referencing the companion of `cls` with prefix `pre`"""
+        """ A path referencing the companion of `cls` with prefix `pre`"""
         val ref = tpd.ref(TermRef(pre, cls.companionModule))
         assert(ref.symbol.`is`(Module) and (cls.`is`(ModuleClass) or ref.symbol.companionClass == cls))
         ref.withSpan(span)
@@ -307,7 +313,7 @@ and mark it with given attachment so that it is made into a mirror at PostTyper.
 
     extension (formal: Type):
         private def constrained_&(op: Context ?=> Type)(using Context): Type =
-            """`tp := op; tp <:< formal; formal & tp`"""
+            """ `tp := op; tp <:< formal; formal & tp`"""
             val tp = op
             tp <:< formal
             formal & tp
@@ -329,7 +335,7 @@ and mark it with given attachment so that it is made into a mirror at PostTyper.
         case NamedTuple(nameTypePairs: List[(TermName, Type)])
 
         #[infix]# def sameTuple(that: MirrorSource)(using Context): Boolean =
-            """Tests that both sides are tuples of the same arity"""
+            """ Tests that both sides are tuples of the same arity"""
             def arity(msrc: MirrorSource): Int =
                 match msrc:
                 case GenericTuple(tps): tps.size
@@ -340,14 +346,15 @@ and mark it with given attachment so that it is made into a mirror at PostTyper.
             equivalent(arity(self), arity(that))
 
         def isSub(that: MirrorSource)(using Context): Boolean =
+            """ A comparison that chooses the most specific MirrorSource, this is guided by what is necessary for
+               `Mirror.Product.fromProduct`. i.e. its result type should be compatible with the erasure of `mirroredType`.
+            """
             match (self, that):
             case (Singleton(src, _), ClassSymbol(_, cls)): src.info.classSymbol.isSubClass(cls)
             case (ClassSymbol(_, cls1), ClassSymbol(_, cls2)): cls1.isSubClass(cls2)
             case (Singleton(src1, _), Singleton(src2, _)): src1 `eq` src2
             case (_: ClassSymbol, _: Singleton): False
             case _: self `sameTuple` that
-        """A comparison that chooses the most specific MirrorSource, this is guided by what is necessary for
-`Mirror.Product.fromProduct`. i.e. its result type should be compatible with the erasure of `mirroredType`."""
 
         def show(using Context): String =
             match self:
@@ -365,6 +372,10 @@ and mark it with given attachment so that it is made into a mirror at PostTyper.
 
     private[Synthesizer] object MirrorSource:
         def reduce(mirroredType: Type)(using Context): Either[String, MirrorSource] =
+            """ Reduces a mirroredType to either its most specific ClassSymbol,
+                or a TermRef to a singleton value. These are
+                the base elements required to generate a mirror.
+            """
             match mirroredType:
             case (tp: TypeRef):
                 val sym = tp.symbol
@@ -377,15 +388,16 @@ and mark it with given attachment so that it is made into a mirror at PostTyper.
                 else: reduce(tp.superType)
             case (tp: TermRef):
                 def reduceToEnumOrCaseObject(tp: Type)(using Context): Symbol =
+                    """ Dealias a path type to extract the underlying definition when it is either
+                        a singleton enum case or a case object.
+                    """
                     match tp:
                     case (tp: TermRef):
                         val sym = tp.termSymbol
                         if sym.isEnumCase or (sym.isClass and sym.isAllOf(Case | Module)): sym
-                        elif sym.exists and not tp.isOverloaded: reduceToEnumOrCaseObject(tp.underlying.widenExpr)
+                        else if sym.exists and not tp.isOverloaded: reduceToEnumOrCaseObject(tp.underlying.widenExpr)
                         else: NoSymbol
                     case _: NoSymbol
-                """Dealias a path type to extract the underlying definition when it is either
-a singleton enum case or a case object."""
 
                 # capture enum singleton types. Tested in tests/run/i15234.scala
                 val singleton = reduceToEnumOrCaseObject(tp)
@@ -414,16 +426,14 @@ a singleton enum case or a case object."""
                 }}}]
             case (tp: OrType): Left(i"its subpart `{tp}` is a top-level union type.")
             case tp: Left(i"its subpart `{tp}` is an unsupported type.")
-        """Reduces a mirroredType to either its most specific ClassSymbol,
-or a TermRef to a singleton value. These are
-the base elements required to generate a mirror."""
     end MirrorSource
 
     private def productMirror(mirroredType: Type, formal: Type, span: Span)(using Context): TreeWithErrors =
         def newTupleMirror(arity: Int): Tree =
             New(defn.RuntimeTupleMirrorTypeRef, Literal(Constant(arity)) :: Nil)
-        """`new scala.runtime.TupleMirror(arity)`
-using TupleMirror avoids generating anonymous classes for tuple mirrors."""
+        """ `new scala.runtime.TupleMirror(arity)`
+            using TupleMirror avoids generating anonymous classes for tuple mirrors.
+        """
 
         def makeNamedTupleProductMirror(nameTypePairs: List[(TermName, Type)]): TreeWithErrors =
             val (labels, typeElems) = nameTypePairs.unzip
@@ -451,7 +461,7 @@ using TupleMirror avoids generating anonymous classes for tuple mirrors."""
             val mirrorRef =
                 (monoType: Type) =>
                     if cls.useCompanionAsProductMirror: companionPath(pre, cls, span)
-                    elif defn.isTupleClass(cls): newTupleMirror(typeElems.size)
+                    else if defn.isTupleClass(cls): newTupleMirror(typeElems.size)
                     else: anonymousMirror(monoType, MirrorImpl.OfProduct(pre), span)
 
             makeProductMirror(typeElems, elemLabels, cls.name, mirrorRef)
@@ -632,9 +642,9 @@ using TupleMirror avoids generating anonymous classes for tuple mirrors."""
                 else: anonymousMirror(monoType, MirrorImpl.OfSum(childPres), span)
 
             withNoErrors(mirrorRef.cast(mirrorType))
-        elif acceptableMsg.nonEmpty:
+        else if acceptableMsg.nonEmpty:
             withErrors(i"type `{mirroredType}` is not a generic sum because {acceptableMsg}")
-        elif not clsIsGenericSum:
+        else if not clsIsGenericSum:
             withErrors(i"{cls} is not a generic sum because {cls.whyNotGenericSum(pre)}")
         else: EmptyTreeNoError
     end sumMirror
@@ -651,17 +661,20 @@ using TupleMirror avoids generating anonymous classes for tuple mirrors."""
 
     val synthesizedProductMirror: SpecialHandler =
         (formal, span) => makeMirror(productMirror, formal, span)
-    """An implied instance for a type of the form `Mirror.Product { type MirroredType = T }`
-where `T` is a generic product type or a case object or an enum case."""
+    """ An implied instance for a type of the form `Mirror.Product { type MirroredType = T }`
+        where `T` is a generic product type or a case object or an enum case.
+    """
 
     val synthesizedSumMirror: SpecialHandler = (formal, span) => makeMirror(sumMirror, formal, span)
-    """An implied instance for a type of the form `Mirror.Sum { type MirroredType = T }`
-where `T` is a generic sum type."""
+    """ An implied instance for a type of the form `Mirror.Sum { type MirroredType = T }`
+        where `T` is a generic sum type.
+    """
 
     val synthesizedMirror: SpecialHandler =
         (formal, span) => orElse(synthesizedProductMirror(formal, span), synthesizedSumMirror(formal, span))
-    """An implied instance for a type of the form `Mirror { type MirroredType = T }`
-where `T` is a generic sum or product or singleton type."""
+    """ An implied instance for a type of the form `Mirror { type MirroredType = T }`
+        where `T` is a generic sum or product or singleton type.
+    """
 
     val synthesizedSpecialized: SpecialHandler =
         (formal, span) =>
@@ -679,11 +692,20 @@ where `T` is a generic sum or product or singleton type."""
         case Full, Opt, Clss
 
         def arrayElem = if self == Full: self else: Clss
-        """The kind that should be used for an array element, if we are `OptManifest` then this
-prevents wildcards arguments of Arrays being converted to `NoManifest`"""
+        """ The kind that should be used for an array element, if we are `OptManifest` then this
+            prevents wildcards arguments of Arrays being converted to `NoManifest`
+        """
     end ManifestKind
 
     private def manifestFactoryOf(kind: ManifestKind): SpecialHandler =
+        """ Manifest factory that does enough to satisfy the equality semantics for
+            - `scala.reflect.OptManifest` (only runtime class is recorded)
+            - `scala.reflect.Manifest` (runtime class of arguments are recorded, with wildcard upper bounds wrapped)
+            however,`toString` may be different.
+
+           There are some differences to `ClassTag`,
+            e.g. in Scala 2 `manifest[Int @unchecked]` will fail, but `classTag[Int @unchecked]` succeeds.
+        """
         (formal, span) =>
             from ManifestKind import *
 
@@ -703,24 +725,25 @@ prevents wildcards arguments of Arrays being converted to `NoManifest`"""
                 factoryManifest(nme.arrayType, elemTp, synthesize(elemTp, kind.arrayElem, topLevel))
 
             def synthWildcardManifest(tp: Manifestable, hi: Type, topLevel: Boolean): Tree =
+                """ manifests generated from wildcards can not equal Int,Long,Any,AnyRef,AnyVal etc,
+                    so we wrap their upper bound.
+                """
                 factoryManifest(
                     nme.wildcardType,
                     tp,
                     singletonManifest(nme.Nothing),
                     synthesize(hi, Full, topLevel),
                 )
-            """manifests generated from wildcards can not equal Int,Long,Any,AnyRef,AnyVal etc,
-so we wrap their upper bound."""
 
             def synthArgManifests(tp: Manifestable): List[Tree] =
+                """ `Nil` if not full manifest"""
                 match tp:
                 case AppliedType(_, args) if kind == Full and tp.typeSymbol.isClass:
                     args.map(synthesize(_, Full, topLevel = False))
                 case _: Nil
-            """`Nil` if not full manifest"""
 
             type Manifestable = ThisType | TermRef | ConstantType | TypeRef | AppliedType | TypeBounds | RecType | RefinedType | AndType
-            """This type contains all top-level types supported by Scala 2's algorithm"""
+            """ This type contains all top-level types supported by Scala 2's algorithm"""
 
             def canManifest(tp: Manifestable, topLevel: Boolean) =
                 val sym = tp.typeSymbol
@@ -728,6 +751,7 @@ so we wrap their upper bound."""
                 and not (topLevel and defn.isBottomClassAfterErasure(sym))
 
             def synthManifest(tp: Manifestable, kind: ManifestKind, topLevel: Boolean) =
+                """ adapted from `syntheticClassTag`"""
                 match tp:
                 case defn.ArrayOf(elemTp): synthArrayManifest(elemTp, kind, topLevel)
                 case TypeBounds(_, hi) if kind == Full: synthWildcardManifest(tp, hi, topLevel)
@@ -742,7 +766,6 @@ so we wrap their upper bound."""
                             val clsArg = clsOf(etp).asInstance(defn.ClassType(tp))  # cast needed to resolve overloading
                             factoryManifest(nme.classType, tp, *(clsArg :: synthArgManifests(tp)))
                 case _: EmptyTree
-            """adapted from `syntheticClassTag`"""
             end synthManifest
 
             def manifestOfType(tp0: Type, kind: ManifestKind, topLevel: Boolean): Tree =
@@ -771,13 +794,6 @@ so we wrap their upper bound."""
                     )
                 withNoErrors(manifest)
             case _: EmptyTreeNoError
-    """Manifest factory that does enough to satisfy the equality semantics for
- - `scala.reflect.OptManifest` (only runtime class is recorded)
- - `scala.reflect.Manifest` (runtime class of arguments are recorded, with wildcard upper bounds wrapped)
- however,`toString` may be different.
-
-There are some differences to `ClassTag`,
- e.g. in Scala 2 `manifest[Int @unchecked]` will fail, but `classTag[Int @unchecked]` succeeds."""
     end manifestFactoryOf
 
     val synthesizedManifest: SpecialHandler = manifestFactoryOf(ManifestKind.Full)
@@ -826,7 +842,7 @@ end Synthesizer
 
 object Synthesizer:
     type TreeWithErrors = (Tree, List[String])
-    """Tuple used to store the synthesis result with a list of errors."""
+    """ Tuple used to store the synthesis result with a list of errors."""
 
     private inline def withNoErrors(inline tree: => Tree): TreeWithErrors =
         try: (tree, List.empty)

@@ -17,38 +17,39 @@ from dotty.tools.dotc.util.Spans import *
 import dotty.tools.dotc.util.SrcPos
 
 class CrossStageSafety extends TreeMapWithStages:
-    """Checks that staging level consistency holds and heals staged types.
+    """ Checks that staging level consistency holds and heals staged types.
 
-Local term references are level consistent if and only if they are used at the same level as their definition.
+        Local term references are level consistent if and only if they are used at the same level as their definition.
 
-Local type references can be used at the level of their definition or lower. If used used at a higher level,
-it will be healed if possible, otherwise it is inconsistent.
+        Local type references can be used at the level of their definition or lower. If used used at a higher level,
+        it will be healed if possible, otherwise it is inconsistent.
 
-Healing a type consists in replacing locally defined types defined at staging level 0 and used in higher levels.
-For each type local `T` that is defined at level 0 and used in a quote, we summon a tag `t: Type[T]`. This `t`
-tag must be defined at level 0. The tags will be listed in the `tags` of the level 0 quote (`'<t>{ ... }`) and
-each reference to `T` will be replaced by `t.Underlying` in the body of the quote.
+        Healing a type consists in replacing locally defined types defined at staging level 0 and used in higher levels.
+        For each type local `T` that is defined at level 0 and used in a quote, we summon a tag `t: Type[T]`. This `t`
+        tag must be defined at level 0. The tags will be listed in the `tags` of the level 0 quote (`'<t>{ ... }`) and
+        each reference to `T` will be replaced by `t.Underlying` in the body of the quote.
 
-We delay the healing of types in quotes at level 1 or higher until those quotes reach level 0. At this point
-more types will be statically known and fewer types will need to be healed. This also keeps the nested quotes
-in their original form, we do not want macro users to see any artifacts of this phase in quoted expressions
-they might inspect.
+        We delay the healing of types in quotes at level 1 or higher until those quotes reach level 0. At this point
+        more types will be statically known and fewer types will need to be healed. This also keeps the nested quotes
+        in their original form, we do not want macro users to see any artifacts of this phase in quoted expressions
+        they might inspect.
 
-Type heal example:
+        Type heal example:
 
-  '{
-    val x: List[T] = List[T]()
-    '{ .. T .. }
-    ()
-  }
+          '{
+            val x: List[T] = List[T]()
+            '{ .. T .. }
+            ()
+          }
 
-is transformed to
+        is transformed to
 
-  '<t>{ // where `t` is a given term of type `Type[T]`
-    val x: List[t.Underlying] = List[t.Underlying]();
-    '{ .. t.Underlying .. }
-    ()
-   }"""
+          '<t>{ // where `t` is a given term of type `Type[T]`
+            val x: List[t.Underlying] = List[t.Underlying]();
+            '{ .. t.Underlying .. }
+            ()
+           }
+    """
     from tpd import *
     private val InAnnotation = Property.Key[Unit]()
 
@@ -155,6 +156,7 @@ is transformed to
         .apply(tp)
 
     private def checkAnnotations(tree: Tree)(using Context): Unit =
+        """ Check that annotations do not contain quotes and and that splices are valid"""
         match tree:
         case (tree: DefTree):
             lazy val annotCtx = ctx.fresh.setProperty(InAnnotation, True).withOwner(tree.symbol)
@@ -163,28 +165,28 @@ is transformed to
                 case (annot: BodyAnnotation): annot  # already checked in PrepareInlineable before the creation of the BodyAnnotation
                 case annot: transform(annot.tree)(using annotCtx)
         case _: ()
-    """Check that annotations do not contain quotes and and that splices are valid"""
 
     private def healInfo(tree: Tree, pos: SrcPos)(using Context): Unit =
         tree.symbol.info := healType(pos)(tree.symbol.info)
-    """Heal types in the info of the given tree"""
+    """ Heal types in the info of the given tree"""
 
     #[protected]# def healType(pos: SrcPos)(tpe: Type)(using Context) = new HealType(pos).apply(tpe)
-    """If the type refers to a locally defined symbol (either directly, or in a pickled type),
-check that its staging level matches the current level.
-- Static types and term are allowed at any level.
-- If a type reference is used a higher level, then it is inconsistent.
-  Will attempt to heal before failing.
-- If a term reference is used a higher level, then it is inconsistent.
-  It cannot be healed because the term will not exist in any future stage.
+    """ If the type refers to a locally defined symbol (either directly, or in a pickled type),
+        check that its staging level matches the current level.
+        - Static types and term are allowed at any level.
+        - If a type reference is used a higher level, then it is inconsistent.
+          Will attempt to heal before failing.
+        - If a term reference is used a higher level, then it is inconsistent.
+          It cannot be healed because the term will not exist in any future stage.
 
-If `T` is a reference to a type at the wrong level, try to heal it by replacing it with
-a type tag of type `quoted.Type[T]`.
-The tag is generated by an instance of `QuoteTypeTags` directly if the splice is explicit
-or indirectly by `tryHeal`."""
+        If `T` is a reference to a type at the wrong level, try to heal it by replacing it with
+        a type tag of type `quoted.Type[T]`.
+        The tag is generated by an instance of `QuoteTypeTags` directly if the splice is explicit
+        or indirectly by `tryHeal`.
+    """
 
     private def checkLevelConsistency(tree: Ident | This)(using Context): Unit =
-        """Check level consistency of terms references"""
+        """ Check level consistency of terms references"""
         def isStatic(pre: Type)(using Context): Boolean =
             match pre:
             case (pre: NamedType):
@@ -210,13 +212,13 @@ or indirectly by `tryHeal`."""
     private def levelError(sym: Symbol, tp: Type, pos: SrcPos)(using Context): {tp} =
         def symStr =
             if (not tp.isInstanceOf[ThisType]): sym.show
-            elif (sym.`is`(ModuleClass)): sym.sourceModule.show
+            else if (sym.`is`(ModuleClass)): sym.sourceModule.show
             else: i"{sym.name}.this"
 
         val hint =
             if sym.`is`(Inline) and levelOf(sym) < level:
                 "\n\n" + "Hint: Staged references to inline definition in quotes are only inlined after the quote is spliced into level 0 code by a macro. " + "Try moving this inline definition in a statically accessible location such as an object (this definition can be private)."
-            elif level > 0 and sym.info.derivesFrom(defn.QuotesClass):
+            else if level > 0 and sym.info.derivesFrom(defn.QuotesClass):
                 s"\n\n         |Hint: Nested quote needs a local context defined at level {level}.\n         |One way to introduce this context is to give the outer quote the type `Expr[Quotes ?=> Expr[T]]`.".stripMargin
             else: ""
 

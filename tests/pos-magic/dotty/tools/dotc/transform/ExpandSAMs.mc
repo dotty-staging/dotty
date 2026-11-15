@@ -18,23 +18,24 @@ import ast.untpd
 import scala.collection.mutable.ListBuffer
 
 object ExpandSAMs:
-    """Expand SAM closures that cannot be represented by the JVM as lambdas to anonymous classes.
-These fall into five categories
+    """ Expand SAM closures that cannot be represented by the JVM as lambdas to anonymous classes.
+        These fall into five categories
 
- 1. Partial function closures, we need to generate isDefinedAt and applyOrElse methods for these.
- 2. Closures implementing non-trait classes
- 3. Closures implementing classes that inherit from a class other than Object
-    (a lambda cannot be a run-time subtype of such a class)
- 4. Closures that implement traits which run initialization code.
- 5. Closures that get synthesized abstract methods in the transformation pipeline. These methods can be
-    (1) superaccessors, (2) outer references, (3) accessors for fields.
+         1. Partial function closures, we need to generate isDefinedAt and applyOrElse methods for these.
+         2. Closures implementing non-trait classes
+         3. Closures implementing classes that inherit from a class other than Object
+            (a lambda cannot be a run-time subtype of such a class)
+         4. Closures that implement traits which run initialization code.
+         5. Closures that get synthesized abstract methods in the transformation pipeline. These methods can be
+            (1) superaccessors, (2) outer references, (3) accessors for fields.
 
-However, implicit function types do not count as SAM types."""
+        However, implicit function types do not count as SAM types.
+    """
     val name: String = "expandSAMs"
     val description: String = "expand SAM closures to anonymous classes"
 
     def isPlatformSam(cls: ClassSymbol)(using Context): Boolean = ctx.platform.isSam(cls)
-    """Is the SAMType `cls` also a SAM under the rules of the platform?"""
+    """ Is the SAMType `cls` also a SAM under the rules of the platform?"""
 
     def needsWrapperClass(tpe: Type)(using Context): Boolean =
         match tpe.classSymbol:
@@ -113,50 +114,51 @@ class ExpandSAMs extends MiniPhase:
         case _: tree
 
     private def toPartialFunction(tree: Block, tpe: Type)(using Context): Tree =
-        """A pattern-matching anonymous function:
+        """ A pattern-matching anonymous function:
 
-```
-val x: PartialFunction[A, B] = { case C1 => E1; ...; case Cn => En }
-```
-or
-```
-x => e(x) { case C1 => E1; ...; case Cn => En }
-```
-where the expression `e(x)` may be trivially `x`
+            ```
+            val x: PartialFunction[A, B] = { case C1 => E1; ...; case Cn => En }
+            ```
+            or
+            ```
+            x => e(x) { case C1 => E1; ...; case Cn => En }
+            ```
+            where the expression `e(x)` may be trivially `x`
 
-which desugars to:
+            which desugars to:
 
-```
-val x: PartialFunction[A, B] = {
-  def $anonfun(x: A): B = e(x) match { case C1 => E1; ...; case Cn => En }
-  closure($anonfun: PartialFunction[A, B])
-}
-```
-where the expression `e(x)` defaults to `x` for a simple block of cases
+            ```
+            val x: PartialFunction[A, B] = {
+              def $anonfun(x: A): B = e(x) match { case C1 => E1; ...; case Cn => En }
+              closure($anonfun: PartialFunction[A, B])
+            }
+            ```
+            where the expression `e(x)` defaults to `x` for a simple block of cases
 
-is expanded to an anonymous class:
+            is expanded to an anonymous class:
 
-```
-val x: PartialFunction[A, B] = {
-  class $anon extends AbstractPartialFunction[A, B] {
-    final def isDefinedAt(x: A): Boolean = e(x) match {
-      case C1 => true
-      ...
-      case Cn => true
-      case _  => false
-    }
+            ```
+            val x: PartialFunction[A, B] = {
+              class $anon extends AbstractPartialFunction[A, B] {
+                final def isDefinedAt(x: A): Boolean = e(x) match {
+                  case C1 => true
+                  ...
+                  case Cn => true
+                  case _  => false
+                }
 
-    final def applyOrElse[A1 <: A, B1 >: B](x: A1, default: A1 => B1): B1 = e(x) match {
-      case C1 => E1
-      ...
-      case Cn => En
-      case _  => default(x)
-    }
-  }
+                final def applyOrElse[A1 <: A, B1 >: B](x: A1, default: A1 => B1): B1 = e(x) match {
+                  case C1 => E1
+                  ...
+                  case Cn => En
+                  case _  => default(x)
+                }
+              }
 
-  new $anon
-}
-```"""
+              new $anon
+            }
+            ```
+        """
         val closureDef(DefDef(_, List(List(param)), _, _) as anon) = (tree: @unchecked)
 
         # The right hand side from which to construct the partial function. This is always a Match.

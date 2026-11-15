@@ -5,9 +5,10 @@ from dotty.tools.dotc.core.Contexts import *
 import dotty.tools.io.AbstractFile
 
 object Main extends dotc.Driver:
-    """Main class of the `dotc -decompiler` decompiler.
+    """ Main class of the `dotc -decompiler` decompiler.
 
-@author Nicolas Stucki"""
+       @author Nicolas Stucki
+    """
     override #[protected]# def newCompiler(using Context): dotc.Compiler =
         assert(ctx.settings.fromTasty.value)
         if (not ctx.settings.outputDir.isDefault):

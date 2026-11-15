@@ -58,33 +58,34 @@ object Contexts:
     private val initialStore = store12
 
     inline def ctx(using ctx: Context): Context = ctx
-    """The current context"""
+    """ The current context"""
 
     inline def inContext[T](c: Context)(inline op: Context ?=> T): T = op(using c)
-    """Run `op` with given context"""
+    """ Run `op` with given context"""
 
     inline def atPeriod[T](pd: Period)(inline op: Context ?=> T)(using Context): T =
         op(using ctx.fresh.setPeriod(pd))
-    """Execute `op` at given period"""
+    """ Execute `op` at given period"""
 
     inline def atPhase[T](pid: PhaseId)(inline op: Context ?=> T)(using Context): T =
         op(using ctx.withPhase(pid))
-    """Execute `op` at given phase id"""
+    """ Execute `op` at given phase id"""
 
     inline def atPhase[T](phase: Phase)(inline op: Context ?=> T)(using Context): T =
         op(using ctx.withPhase(phase))
-    """Execute `op` at given phase"""
+    """ Execute `op` at given phase"""
 
     inline def atNextPhase[T](inline op: Context ?=> T)(using Context): T = atPhase(ctx.phase.next)(op)
 
     inline def atPhaseBeforeTransforms[T](inline op: Context ?=> T)(using Context): T =
         atPhaseNoLater(firstTransformPhase.prev)(op)
-    """Execute `op` at the current phase if it's before the first transform phase,
-otherwise at the last phase before the first transform phase.
+    """ Execute `op` at the current phase if it's before the first transform phase,
+        otherwise at the last phase before the first transform phase.
 
-Note: this should be used instead of `atPhaseNoLater(ctx.picklerPhase)`
-because the later won't work if the `Pickler` phase is not present (for example,
-when using `QuoteCompiler`)."""
+        Note: this should be used instead of `atPhaseNoLater(ctx.picklerPhase)`
+        because the later won't work if the `Pickler` phase is not present (for example,
+        when using `QuoteCompiler`).
+    """
 
     inline def atPhaseNoLater[T](limit: Phase)(inline op: Context ?=> T)(using Context): T =
         op(using if not limit.exists or ctx.phase <= limit: ctx else: ctx.withPhase(limit))
@@ -102,29 +103,31 @@ when using `QuoteCompiler`)."""
         withModeBits(ctx.mode &~ mode)(op)
 
     trait Context(val base: ContextBase):
-        """A context is passed basically everywhere in dotc.
-This is convenient but carries the risk of captured contexts in
-objects that turn into space leaks. To combat this risk, here are some
-conventions to follow:
+        """ A context is passed basically everywhere in dotc.
+            This is convenient but carries the risk of captured contexts in
+            objects that turn into space leaks. To combat this risk, here are some
+            conventions to follow:
 
-  - Never let an implicit context be an argument of a class whose instances
-    live longer than the context.
-  - Classes that need contexts for their initialization take an explicit parameter
-    named `initctx`. They pass initctx to all positions where it is needed
-    (and these positions should all be part of the intialization sequence of the class).
-  - Classes that need contexts that survive initialization are instead passed
-    a "condensed context", typically named `cctx` (or they create one). Condensed contexts
-    just add some basic information to the context base without the
-    risk of capturing complete trees.
-  - To make sure these rules are kept, it would be good to do a sanity
-    check using bytecode inspection with javap or scalap: Keep track
-    of all class fields of type context; allow them only in allowlisted
-    classes (which should be short-lived)."""
+              - Never let an implicit context be an argument of a class whose instances
+                live longer than the context.
+              - Classes that need contexts for their initialization take an explicit parameter
+                named `initctx`. They pass initctx to all positions where it is needed
+                (and these positions should all be part of the intialization sequence of the class).
+              - Classes that need contexts that survive initialization are instead passed
+                a "condensed context", typically named `cctx` (or they create one). Condensed contexts
+                just add some basic information to the context base without the
+                risk of capturing complete trees.
+              - To make sure these rules are kept, it would be good to do a sanity
+                check using bytecode inspection with javap or scalap: Keep track
+                of all class fields of type context; allow them only in allowlisted
+                classes (which should be short-lived).
+        """
         private val thiscontext: {self} = self
         #[protected]# witness val _anonymous_ : Context = self
         def outer: Context
 
         def outersIterator: Iterator[Context] =
+            """ All outer contexts, ending in `base.initialCtx` and then `NoContext`"""
             new Iterator[Context]:
                 var current := thiscontext
                 def hasNext = current != NoContext
@@ -133,7 +136,6 @@ conventions to follow:
                     val c = current
                     current := current.outer
                     c
-        """All outer contexts, ending in `base.initialCtx` and then `NoContext`"""
 
         def period: Period
         def mode: Mode
@@ -148,30 +150,33 @@ conventions to follow:
         def source: SourceFile
 
         def moreProperties: Map[Key[Any], Any]
-        """A map in which more contextual properties can be stored
-Typically used for attributes that are read and written only in special situations."""
+        """ A map in which more contextual properties can be stored
+            Typically used for attributes that are read and written only in special situations.
+        """
 
         def property[T](key: Key[T]): Option[T] = moreProperties.get(key).asInstanceOf[Option[T]]
 
         def store: Store
-        """A store that can be used by sub-components.
-Typically used for attributes that are defined only once per compilation unit.
-Access to store entries is much faster than access to properties, and only
-slightly slower than a normal field access would be."""
+        """ A store that can be used by sub-components.
+            Typically used for attributes that are defined only once per compilation unit.
+            Access to store entries is much faster than access to properties, and only
+            slightly slower than a normal field access would be.
+        """
 
         private[tools] def retainedSymbolLoadingFailures: mutable.WeakHashMap[Symbol, LoadingFailure] | Null =
             store(retainedSymbolLoadingFailuresLoc)
-        """Failures retained for symbols whose loader has installed `NoType`,
-or `null` when retention is disabled."""
+        """ Failures retained for symbols whose loader has installed `NoType`,
+            or `null` when retention is disabled.
+        """
 
         def compilerCallback: CompilerCallback | Null = store(compilerCallbackLoc)
-        """The compiler callback implementation, or null if no callback will be called."""
+        """ The compiler callback implementation, or null if no callback will be called."""
 
         def incCallback: IncrementalCallback | Null = store(incCallbackLoc)
-        """The Zinc callback implementation if we are run from Zinc, null otherwise"""
+        """ The Zinc callback implementation if we are run from Zinc, null otherwise"""
 
         inline def withIncCallback(inline op: IncrementalCallback => Unit): Unit =
-            """Run `op` if there exists an incremental callback"""
+            """ Run `op` if there exists an incremental callback"""
             val local = incCallback
             if local != None: op(local)
 
@@ -181,44 +186,44 @@ or `null` when retention is disabled."""
             local != None and local.enabled or forceRun
 
         def progressCallback: ProgressCallback | Null = store(progressCallbackLoc)
-        """The Zinc compile progress callback implementation if we are run from Zinc or used by presentation compiler, null otherwise"""
+        """ The Zinc compile progress callback implementation if we are run from Zinc or used by presentation compiler, null otherwise"""
 
         inline def withProgressCallback(inline op: ProgressCallback => Unit): Unit =
-            """Run `op` if there exists a Zinc progress callback"""
+            """ Run `op` if there exists a Zinc progress callback"""
             val local = progressCallback
             if local != None: op(local)
 
         def printerFn: Context => Printer = store(printerFnLoc)
-        """The current plain printer"""
+        """ The current plain printer"""
 
         def printer: Printer =
-            """A function creating a printer"""
+            """ A function creating a printer"""
             val pr = printerFn(self)
             if self.settings.YplainPrinter.value: pr.plain else: pr
 
         def settingsState: SettingsState = store(settingsStateLoc)
-        """The current settings values"""
+        """ The current settings values"""
 
         def compilationUnit: CompilationUnit = store(compilationUnitLoc)
-        """The current compilation unit"""
+        """ The current compilation unit"""
 
         def run: Run | Null = store(runLoc)
-        """The current compiler-run"""
+        """ The current compiler-run"""
 
         def profiler: Profiler = store(profilerLoc)
-        """The current compiler-run profiler"""
+        """  The current compiler-run profiler"""
 
         def notNullInfos: List[NotNullInfo] = store(notNullInfosLoc)
-        """The paths currently known to be not null"""
+        """ The paths currently known to be not null"""
 
         def importInfo: ImportInfo | Null = store(importInfoLoc)
-        """The currently active import info"""
+        """ The currently active import info"""
 
         def typeAssigner: TypeAssigner = store(typeAssignerLoc)
-        """The current type assigner or typer"""
+        """ The current type assigner or typer"""
 
         private var implicitsCache: ContextualImplicits | Null := None
-        """The new implicit references that are introduced by this scope"""
+        """ The new implicit references that are introduced by this scope"""
 
         def implicits: ContextualImplicits =
             if (implicitsCache == None):
@@ -229,8 +234,8 @@ or `null` when retention is disabled."""
                         if (isClassDefContext):
                             try: owner.thisType.implicitMembers
                             except CyclicReference as ex: Nil
-                        elif (infoIfImport `ne` None): infoIfImport.importedImplicits
-                        elif (isNonEmptyScopeContext): scope.implicitDecls
+                        else if (infoIfImport `ne` None): infoIfImport.importedImplicits
+                        else if (isNonEmptyScopeContext): scope.implicitDecls
                         else: Nil
 
                     val outerImplicits =
@@ -243,25 +248,27 @@ or `null` when retention is disabled."""
             implicitsCache.nn
 
         def effectiveScope(using Context): Scope =
-            """Either the current scope, or, if the current context owner is a class,
-the declarations of the current class."""
+            """ Either the current scope, or, if the current context owner is a class,
+                the declarations of the current class.
+            """
             val myOwner: Symbol | Null = owner
             if myOwner != None and myOwner.isClass: myOwner.asClass.unforcedDecls else: scope
 
         def nestingLevel: Int = effectiveScope.nestingLevel
 
         def getSource(file: AbstractFile, codec: => Codec = Codec(settings.encoding.value)) =
-            """Sourcefile corresponding to given abstract file, memoized"""
+            """ Sourcefile corresponding to given abstract file, memoized"""
             util.Stats.record("Context.getSource")
             base.sources.getOrElseUpdate(file, SourceFile(file, settings.sourceroot.value, codec))
 
         def getSource(path: String): SourceFile =
+            """ SourceFile with given path, memoized"""
             match getFile(path):
             case `None`: NoSource
             case Some(file): getSource(file)
-        """SourceFile with given path, memoized"""
 
         def getFile(path: String): Option[AbstractFile] =
+            """ AbstractFile with given path, memoized"""
             base.files.get(path).orElse:
                 try:
                     val file = new PlainFile(Path(path))
@@ -270,7 +277,6 @@ the declarations of the current class."""
                 except InvalidPathException as ex:
                     report.error(em"invalid file path: {ex.getMessage}")
                     `None`
-        """AbstractFile with given path, memoized"""
 
         private var related: SimpleIdentityMap[Phase | SourceFile, Context] | Null := None
 
@@ -336,7 +342,7 @@ the declarations of the current class."""
         ]#
 
         def reporter: Reporter = typerState.reporter
-        """The current reporter"""
+        """ The current reporter"""
 
         def phase: Phase = base.phases(period.firstPhaseId)
         def runId = period.runId
@@ -344,35 +350,35 @@ the declarations of the current class."""
         def lastPhaseId = base.phases.length - 1
 
         def erasedTypes = phase.erasedTypes
-        """Does current phase use an erased types interpretation?"""
+        """ Does current phase use an erased types interpretation?"""
 
         def isJava: Boolean = compilationUnit.isJava
-        """Are we in a Java compilation unit?"""
+        """ Are we in a Java compilation unit?"""
 
         def isAfterTyper = base.isAfterTyper(phase)
-        """Is current phase after TyperPhase?"""
+        """ Is current phase after TyperPhase?"""
 
         def isAfterInlining = base.isAfterInlining(phase)
         def isTyper = base.isTyper(phase)
 
         def isClassDefContext: Boolean = owner.isClass and (owner `ne` outer.owner)
-        """Is this a context for the members of a class definition?"""
+        """ Is this a context for the members of a class definition?"""
 
         def isImportContext: Boolean =
-            """Is this a context that introduces an import clause?"""
+            """ Is this a context that introduces an import clause?"""
             val i = importInfo
             (i `ne` None) and (i `ne` outer.importInfo)
 
         def importInfoIfImportContext: ImportInfo | Null =
-            """If this a context that introduces an import clause, then `importInfo`, else `null`."""
+            """ If this a context that introduces an import clause, then `importInfo`, else `null`."""
             val i = importInfo
             if (i `ne` None) and (i `ne` outer.importInfo): i else: None
 
         def isNonEmptyScopeContext: Boolean = (self.scope `ne` outer.scope) and not self.scope.isEmpty
-        """Is this a context that introduces a non-empty scope?"""
+        """ Is this a context that introduces a non-empty scope?"""
 
         def isInlineContext: Boolean = typer.isInstanceOf[{{Inliner#InlineTyper}}]
-        """Is this a context for typechecking an inlined body?"""
+        """ Is this a context for typechecking an inlined body?"""
 
         #[* The next outer context whose tree is a template or package definition
          *  Note: Currently unused
@@ -384,107 +390,110 @@ the declarations of the current class."""
         }]#
 
         def superCallContext: Context =
-            """The context for a supercall. This context is used for elaborating
-the parents of a class and their arguments.
-The context is computed from the current class context. It has
+            """ The context for a supercall. This context is used for elaborating
+                the parents of a class and their arguments.
+                The context is computed from the current class context. It has
 
-- as owner: The primary constructor of the class
-- as outer context: The context enclosing the class context
-- as scope: type parameters, the parameter accessors,
-  the dummy capture parameters and the context bound companions in the class context,
+                - as owner: The primary constructor of the class
+                - as outer context: The context enclosing the class context
+                - as scope: type parameters, the parameter accessors,
+                  the dummy capture parameters and the context bound companions in the class context,
 
-The reasons for this peculiar choice of attributes are as follows:
+                The reasons for this peculiar choice of attributes are as follows:
 
-- The constructor must be the owner, because that's where any local methods or closures
-  should go.
-- The context may not see any class members (inherited or defined), and should
-  instead see definitions defined in the outer context which might be shadowed by
-  such class members. That's why the outer context must be the outer context of the class.
-- At the same time the context should see the parameter accessors of the current class,
-  that's why they get added to the local scope. An alternative would have been to have the
-  context see the constructor parameters instead, but then we'd need a final substitution step
-  from constructor parameters to class parameter accessors."""
+                - The constructor must be the owner, because that's where any local methods or closures
+                  should go.
+                - The context may not see any class members (inherited or defined), and should
+                  instead see definitions defined in the outer context which might be shadowed by
+                  such class members. That's why the outer context must be the outer context of the class.
+                - At the same time the context should see the parameter accessors of the current class,
+                  that's why they get added to the local scope. An alternative would have been to have the
+                  context see the constructor parameters instead, but then we'd need a final substitution step
+                  from constructor parameters to class parameter accessors.
+            """
             val locals =
                 owner.typeParams ++ owner.asClass.unforcedDecls.filter(sym => sym.`is`(ParamAccessor) or sym.isContextBoundCompanion or sym.isDummyCaptureParam)
 
             superOrThisCallContext(owner.primaryConstructor, newScopeWith(*locals))
 
         def thisCallArgContext: Context =
-            """The context for the arguments of a this(...) constructor call.
-The context is computed from the local auxiliary constructor context.
-It has
+            """ The context for the arguments of a this(...) constructor call.
+                The context is computed from the local auxiliary constructor context.
+                It has
 
- - as owner: The auxiliary constructor
- - as outer context: The context enclosing the enclosing class context
- - as scope: The parameters of the auxiliary constructor."""
+                 - as owner: The auxiliary constructor
+                 - as outer context: The context enclosing the enclosing class context
+                 - as scope: The parameters of the auxiliary constructor.
+            """
             val constrCtx = outersIterator.dropWhile(_.outer.owner == owner).next()
             superOrThisCallContext(owner, constrCtx.scope).setTyperState(typerState).setGadtState(gadtState).setInlineTraitState(inlineTraitState).fresh.setScope:
                 self.scope
 
         def isSuperCallContext: Boolean = owner.isPrimaryConstructor and outer.owner == owner.owner.owner
-        """Is this a super call context?
-This is the case if we are in a primary constructor and
-the outer context has as owner the owner of the enclosing class.
-The enclosing class is `owner.owner`, hence `outer.owner == owner.owner.owner`."""
+        """ Is this a super call context?
+            This is the case if we are in a primary constructor and
+            the outer context has as owner the owner of the enclosing class.
+            The enclosing class is `owner.owner`, hence `outer.owner == owner.owner.owner`.
+        """
 
         private def superOrThisCallContext(owner: Symbol, locals: Scope): FreshContext =
-            """The super- or this-call context with given owner and locals."""
+            """ The super- or this-call context with given owner and locals."""
             val classCtx = outersIterator.dropWhile(not _.isClassDefContext).next()
             classCtx.outer.fresh.setOwner(owner).setScope(locals).setMode(classCtx.mode)
 
         def exprContext(stat: Tree[?], exprOwner: Symbol): Context =
+            """ The context of expression `expr` seen as a member of a statement sequence"""
             if (exprOwner == self.owner): self
-            elif (untpd.isSuperConstrCall(stat) and self.owner.isClass): superCallContext
+            else if (untpd.isSuperConstrCall(stat) and self.owner.isClass): superCallContext
             else: fresh.setOwner(exprOwner)
-        """The context of expression `expr` seen as a member of a statement sequence"""
 
         def importContext(imp: Import[?], sym: Symbol): FreshContext =
             fresh.setImportInfo(ImportInfo(sym, imp.selectors, imp.expr))
-        """A new context that summarizes an import statement"""
+        """ A new context that summarizes an import statement"""
 
         def debug: Boolean = base.settings.Ydebug.value
-        """Is the debug option set?"""
+        """ Is the debug option set?"""
 
         def verbose: Boolean = base.settings.verbose.value
-        """Is the verbose option set?"""
+        """ Is the verbose option set?"""
 
         def useColors: Boolean = base.settings.color.value == "always"
-        """Should use colors when printing?"""
+        """ Should use colors when printing?"""
 
         def withColors: FreshContext = fresh.setSetting(ctx.settings.color, "always")
         def withoutColors: FreshContext = fresh.setSetting(ctx.settings.color, "never")
 
         def explicitNulls: Boolean = base.settings.YexplicitNulls.value
-        """Is the explicit nulls option set?"""
+        """ Is the explicit nulls option set?"""
 
         def flexibleTypes: Boolean =
             base.settings.YexplicitNulls.value and not base.settings.YnoFlexibleTypes.value
-        """Is the flexible types option set?"""
+        """ Is the flexible types option set?"""
 
         def flexifyTasty: Boolean = base.settings.YexplicitNulls.value and base.settings.YflexifyTasty.value
-        """Is the flexify tasty option set?"""
+        """ Is the flexify tasty option set?"""
 
         def isBestEffort: Boolean = base.settings.YbestEffort.value
-        """Is the best-effort option set?"""
+        """ Is the best-effort option set?"""
 
         def withBestEffortTasty: Boolean = base.settings.YwithBestEffortTasty.value
-        """Is the with-best-effort-tasty option set?"""
+        """ Is the with-best-effort-tasty option set?"""
 
         def usedBestEffortTasty: Boolean = base.usedBestEffortTasty
-        """Were any best effort tasty dependencies used during compilation?"""
+        """ Were any best effort tasty dependencies used during compilation?"""
 
         def setUsedBestEffortTasty(): Unit = base.usedBestEffortTasty := True
-        """Confirm that a best effort tasty dependency was used during compilation."""
+        """ Confirm that a best effort tasty dependency was used during compilation."""
 
         def tolerateErrorsForBestEffort = isBestEffort or usedBestEffortTasty
-        """Is either the best-effort option set or .betasty files were used during compilation?"""
+        """ Is either the best-effort option set or .betasty files were used during compilation?"""
 
         def fresh: FreshContext = freshOver(self)
-        """A fresh clone of this context embedded in this context."""
+        """ A fresh clone of this context embedded in this context."""
 
         def freshOver(outer: Context): FreshContext =
             FreshContext(base).init(outer, self).setTyperState(self.typerState)
-        """A fresh clone of this context embedded in the specified `outer` context."""
+        """ A fresh clone of this context embedded in the specified `outer` context."""
 
         def withOwner(owner: Symbol): Context = if (owner `ne` self.owner): fresh.setOwner(owner) else: self
 
@@ -496,9 +505,10 @@ The enclosing class is `owner.owner`, hence `outer.owner == owner.owner.owner`."
         inline def handleRecursive[T](title: String, details: RecursiveOperationDetails, pos: SrcPos | Null = None)(inline block: T): T =
             """Ensures recursive operations obey the fuel limit, and throws user-friendly errors when they do not.
 
-If a position is meaningful, pass one.
-If not, make sure this is called in a stack where a previous call had a meaningful position,
-or the final error won't have one."""
+               If a position is meaningful, pass one.
+               If not, make sure this is called in a stack where a previous call had a meaningful position,
+               or the final error won't have one.
+            """
             # This method is hot, as it must be called every so often in potentially recursive operations
             # to catch stack overflows before they actually happen.
             # Thus, it's important for it not to allocate or do any unnecessary work,
@@ -555,8 +565,9 @@ or the final error won't have one."""
             related := None
 
         def reuseIn(outer: Context): {self}
-        """Reuse this context as a fresh context nested inside `outer`
-But keep the typerstate, this one has to be set explicitly if needed."""
+        """ Reuse this context as a fresh context nested inside `outer`
+            But keep the typerstate, this one has to be set explicitly if needed.
+        """
 
     #[* A condensed context provides only a small memory footprint over
      *  a Context base, and therefore can be stored without problems in
@@ -567,8 +578,9 @@ But keep the typerstate, this one has to be set explicitly if needed."""
     ]#
 
     class FreshContext(base: ContextBase) extends Context(base):
-        """A fresh context allows selective modification
-of its attributes using the with... methods."""
+        """ A fresh context allows selective modification
+            of its attributes using the with... methods.
+        """
         util.Stats.record("Context.fresh")
         private var _outer: Context := uninitialized
         def outer: Context = _outer
@@ -598,9 +610,10 @@ of its attributes using the with... methods."""
         def store: Store = _store
 
         private[Contexts] def init(outer: Context, origin: Context): {self} =
-            """Initialize all context fields, except typerState, which has to be set separately
-@param  outer   The outer context
-@param  origin  The context from which fields are copied"""
+            """ Initialize all context fields, except typerState, which has to be set separately
+                @param  outer   The outer context
+                @param  origin  The context from which fields are copied
+            """
             _outer := outer
             _period := origin.period
             _mode := origin.mode
@@ -754,7 +767,7 @@ of its attributes using the with... methods."""
 
     object FreshContext:
         def initial(base: ContextBase, settingsGroup: SettingGroup): Context =
-            """Defines an initial context with given context base and possible settings."""
+            """ Defines an initial context with given context base and possible settings."""
             val c = new FreshContext(base)
             c._outer := NoContext
             c._period := InitialPeriod
@@ -778,7 +791,7 @@ of its attributes using the with... methods."""
 
     extension (ctx: Context):
         @tailrec def originalCompilationUnit: CompilationUnit =
-            """Get the original compilation unit, ignoring any highlighting wrappers."""
+            """ Get the original compilation unit, ignoring any highlighting wrappers."""
             val cu = ctx.compilationUnit
             if cu.source.name == SyntaxHighlighting.VirtualSourceName: ctx.outer.originalCompilationUnit
             else: cu
@@ -804,10 +817,10 @@ of its attributes using the with... methods."""
         def retractMode(mode: Mode): {c} = c.setMode(c.mode &~ mode)
 
     inline def explore[T](inline op: Context ?=> T)(using Context): T = exploreInFreshCtx(op)
-    """Run `op` with a pool-allocated context that has an ExploreTyperState."""
+    """ Run `op` with a pool-allocated context that has an ExploreTyperState."""
 
     inline def exploreInFreshCtx[T](inline op: FreshContext ?=> T)(using Context): T =
-        """Run `op` with a pool-allocated FreshContext that has an ExploreTyperState."""
+        """ Run `op` with a pool-allocated FreshContext that has an ExploreTyperState."""
         val pool = ctx.base.exploreContextPool
         val nestedCtx = pool.next()
         try: op(using nestedCtx)
@@ -816,8 +829,9 @@ of its attributes using the with... methods."""
             pool.free()
 
     inline def withFreshTyperState[T](inline op: Context ?=> T, inline commit: T => Context ?=> Boolean)(using Context): T =
-        """Run `op` with a pool-allocated context that has a fresh typer state.
-Commit the typer state if `commit` applied to `op`'s result returns true."""
+        """ Run `op` with a pool-allocated context that has a fresh typer state.
+            Commit the typer state if `commit` applied to `op`'s result returns true.
+        """
         val pool = ctx.base.freshTSContextPool
         val nestedCtx = pool.next()
         try:
@@ -829,20 +843,21 @@ Commit the typer state if `commit` applied to `op`'s result returns true."""
         finally: pool.free()
 
     inline def runWithOwner[T](owner: Symbol)(inline op: Context ?=> T)(using Context): T =
+        """ Run `op` with a pool-allocated context that has the given `owner`."""
         if Config.reuseOwnerContexts:
             val pool = ctx.base.generalContextPool
             try: op(using pool.next().setOwner(owner).setTyperState(ctx.typerState))
             finally: pool.free()
         else: op(using ctx.fresh.setOwner(owner))
-    """Run `op` with a pool-allocated context that has the given `owner`."""
 
     def comparer(using Context): TypeComparer =
-        """The type comparer of the kind created by `maker` to be used.
-This is the currently active type comparer CMP if
- - CMP is associated with the current context, and
- - CMP is of the kind created by maker or maker creates a plain type comparer.
-Note: plain TypeComparers always take on the kind of the outer comparer if they are in the same context.
-In other words: tracking or explaining is a sticky property in the same context."""
+        """ The type comparer of the kind created by `maker` to be used.
+            This is the currently active type comparer CMP if
+             - CMP is associated with the current context, and
+             - CMP is of the kind created by maker or maker creates a plain type comparer.
+            Note: plain TypeComparers always take on the kind of the outer comparer if they are in the same context.
+            In other words: tracking or explaining is a sticky property in the same context.
+        """
         util.Stats.record("comparing")
         val base = ctx.base
         if base.comparersInUse > 0 and (base.comparers(base.comparersInUse - 1).comparerContext `eq` ctx):
@@ -879,18 +894,19 @@ In other words: tracking or explaining is a sticky property in the same context.
             setSource(NoSource)
 
     class ContextBase extends ContextState, Phases.PhasesBase, Plugins:
-        """A context base defines state and associated methods that exist once per
-logical compiler instance."""
+        """ A context base defines state and associated methods that exist once per
+            logical compiler instance.
+        """
         val settings: ScalaSettings = ScalaSettings
 
         val initialCtx: Context = FreshContext.initial(self: @unchecked, settings)
-        """The initial context"""
+        """ The initial context"""
 
         private var _platform: Platform | Null := None
-        """The platform, initialized by `initPlatform()`."""
+        """ The platform, initialized by `initPlatform()`."""
 
         def platform: Platform =
-            """The platform"""
+            """ The platform"""
             val p = _platform
             if p == None:
                 raise new IllegalStateException("initialize() must be called before accessing platform")
@@ -900,17 +916,18 @@ logical compiler instance."""
             if (settings.scalajs.value): new SJSPlatform else: new JavaPlatform
 
         def rootLoader(root: TermSymbol)(using Context): SymbolLoader = platform.rootLoader(root)
-        """The loader that loads the members of _root_"""
+        """ The loader that loads the members of _root_"""
 
         val definitions: Definitions = new Definitions
-        """The standard definitions"""
+        """ The standard definitions"""
 
         # Set up some phases to get started */
         usePhases(List(SomePhase), FreshContext(self))
 
         def initialize()(using Context): Unit =
-            """Initializes the `ContextBase` with a starting context.
-This initializes the `platform`, the `recursiveOperations` based on max fuel, and the `definitions`."""
+            """ Initializes the `ContextBase` with a starting context.
+                This initializes the `platform`, the `recursiveOperations` based on max fuel, and the `definitions`.
+            """
             # In interactive mode (REPL/IDE), preserve the existing platform if already initialized.
             # This is important because :dep/:jar commands add JARs to the platform's classpath,
             # and we must not lose those when a new Run is created for each input.
@@ -964,32 +981,34 @@ This initializes the `platform`, the `recursiveOperations` based on max fuel, an
             super.fresh().setTyperState(ts)
 
     class ContextState:
-        """The essential mutable state of a context base, collected into a common class"""
+        """ The essential mutable state of a context base, collected into a common class"""
         # Symbols state
 
         private var _nextSymId: Int := 0
-        """Counter for unique symbol ids"""
+        """ Counter for unique symbol ids"""
 
         def nextSymId: Int =
             _nextSymId += 1
             _nextSymId
 
         val sources: mutable.Map[AbstractFile, SourceFile] = mutable.Map.empty
-        """Sources and Files that were loaded"""
+        """ Sources and Files that were loaded"""
 
         val files: mutable.Map[String, AbstractFile] = mutable.Map.empty
 
         private[dotc] val magicHeaderCache: mutable.Map[SourceFile, WrappedSourceFile.MagicHeaderInfo] =
             mutable.Map.empty
-        """Cache for magic offset header lookups, scoped to this compiler instance
-so that concurrent compilers in the same classloader don't share stale entries."""
+        """ Cache for magic offset header lookups, scoped to this compiler instance
+            so that concurrent compilers in the same classloader don't share stale entries.
+        """
 
         private[core] var usedBestEffortTasty := False
-        """Was best effort file used during compilation?"""
+        """ Was best effort file used during compilation?"""
 
         private[dotc] var coverage: Coverage | Null := None
-        """If coverage option is used, it stores all instrumented statements (for InstrumentCoverage).
-We need this information to be persisted across different runs, so it's stored here."""
+        """ If coverage option is used, it stores all instrumented statements (for InstrumentCoverage).
+           We need this information to be persisted across different runs, so it's stored here.
+        """
 
         # The array will be initialized with a number of slots corresponding to the max fuel,
         # for now give it 10 slots so a few calls to handleRecursive work for trivial things
@@ -1002,70 +1021,77 @@ We need this information to be persisted across different runs, so it's stored h
         # Types state
 
         private[core] val uniques: Uniques = Uniques()
-        """A table for hash consing unique types"""
+        """ A table for hash consing unique types"""
 
         private[dotc] val uniqueAppliedTypes: AppliedUniques = AppliedUniques()
-        """A table for hash consing unique applied types"""
+        """ A table for hash consing unique applied types"""
 
         private[core] val uniqueNamedTypes: NamedTypeUniques = NamedTypeUniques()
-        """A table for hash consing unique named types"""
+        """ A table for hash consing unique named types"""
 
         var emptyTypeBounds: TypeBounds | Null := None
         var emptyWildcardBounds: WildcardType | Null := None
 
         private[core] var findMemberCount: Int := 0
-        """Number of findMember calls on stack"""
+        """ Number of findMember calls on stack"""
 
         private[core] var pendingMemberSearches: List[Name] := Nil
-        """List of names which have a findMemberCall on stack,
-after Config.LogPendingFindMemberThreshold is reached."""
+        """ List of names which have a findMemberCall on stack,
+            after Config.LogPendingFindMemberThreshold is reached.
+        """
 
         private[core] var underlyingRecursions: Int := 0
-        """The number of recursive invocation of underlying on a NamedType
-during a controlled operation."""
+        """ The number of recursive invocation of underlying on a NamedType
+            during a controlled operation.
+        """
 
         private[core] val pendingUnderlying: mutable.Set[Type] = mutable.Set.empty
-        """The set of named types on which a currently active invocation
-of underlying during a controlled operation exists."""
+        """ The set of named types on which a currently active invocation
+            of underlying during a controlled operation exists.
+        """
 
         private[core] val errorTypeMsg: mutable.Map[Types.ErrorType, Message] = mutable.Map.empty
-        """A map from ErrorType to associated message. We use this map
-instead of storing messages directly in ErrorTypes in order
-to avoid space leaks - the message usually captures a context."""
+        """ A map from ErrorType to associated message. We use this map
+            instead of storing messages directly in ErrorTypes in order
+            to avoid space leaks - the message usually captures a context.
+        """
 
         # Phases state
 
         private[core] var phasesPlan: List[List[Phase]] := uninitialized
 
         private[dotc] var phases: Array[Phase] := uninitialized
-        """Phases by id"""
+        """ Phases by id"""
 
         private[core] var fusedPhases: Array[Phase] := Array.empty[Phase]
-        """Phases with consecutive Transforms grouped into a single phase, Empty array if fusion is disabled"""
+        """ Phases with consecutive Transforms grouped into a single phase, Empty array if fusion is disabled"""
 
         private[core] var nextDenotTransformerId: Array[Periods.PhaseId] := uninitialized
-        """Next denotation transformer id"""
+        """ Next denotation transformer id"""
 
         private[core] var denotTransformers: Array[DenotTransformerInfo] := uninitialized
-        """For each phase id with a linked denotation transformer, what `goForward` needs to know about it; null for
-other phase ids"""
+        """ For each phase id with a linked denotation transformer, what `goForward` needs to know about it; null for
+            other phase ids
+        """
 
         private[dotc] var stopInlining: Boolean := False
-        """Flag to suppress inlining, set after overflow"""
+        """ Flag to suppress inlining, set after overflow"""
 
         private[dotc] var checkNoDoubleBindings := False
-        """Cached -Yno-double-bindings setting. This is accessed from `setDenot`, which
-is fairly hot, so we don't want to lookup the setting each time it is called."""
+        """ Cached -Yno-double-bindings setting. This is accessed from `setDenot`, which
+            is fairly hot, so we don't want to lookup the setting each time it is called.
+        """
 
         private[dotc] var errorsToBeReported := False
-        """A variable that records that some error was reported in a globally committable context.
-The error will not necessarlily be emitted, since it could still be that
-the enclosing context will be aborted. The variable is used as a smoke test
-to turn off assertions that might be wrong if the program is erroneous. To
-just test for `ctx.reporter.errorsReported` is not always enough, since it
-could be that the context in which the assertion is tested is a completer context
-that's different from the context where the error was reported. See i13218.scala
-for a test."""
+        """ A variable that records that some error was reported in a globally committable context.
+            The error will not necessarlily be emitted, since it could still be that
+            the enclosing context will be aborted. The variable is used as a smoke test
+            to turn off assertions that might be wrong if the program is erroneous. To
+            just test for `ctx.reporter.errorsReported` is not always enough, since it
+            could be that the context in which the assertion is tested is a completer context
+            that's different from the context where the error was reported. See i13218.scala
+            for a test.
+        """
 
         # Reporters state
         private[dotc] var indent: Int := 0
@@ -1094,9 +1120,9 @@ for a test."""
         # Test that access is single threaded
 
         @sharable private var thread: Thread | Null := None
-        """The thread on which `checkSingleThreaded was invoked last"""
+        """ The thread on which `checkSingleThreaded was invoked last"""
 
         def checkSingleThreaded(): Unit =
+            """ Check that we are on the same thread as before"""
             if (thread == None): thread := Thread.currentThread()
             else: assert(thread == Thread.currentThread(), "illegal multithreaded access to ContextBase")
-        """Check that we are on the same thread as before"""

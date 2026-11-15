@@ -1,34 +1,37 @@
 # package dotty.tools.dotc.util
 trait MutableSet[T]:
-    """A common class for lightweight mutable sets."""
+    """ A common class for lightweight mutable sets."""
     def lookup(x: T): T | Null
-    """The entry in the set such that `isEqual(x, entry)`, or else `null`."""
+    """ The entry in the set such that `isEqual(x, entry)`, or else `null`."""
 
     def size: Int
     def iterator: Iterator[T]
 
     def +=(x: T): Unit
-    """Add element `x` to the set"""
+    """ Add element `x` to the set"""
 
     def add(x: T): Boolean =
+        """ attempts to put `x` in the Set, if it was not entered before, return true, else return false.
+            Overridden in GenericHashSet.
+        """
         if lookup(x) == None:
             self += x
             True
         else: False
-    """attempts to put `x` in the Set, if it was not entered before, return true, else return false.
-Overridden in GenericHashSet."""
 
     def put(x: T): T
-    """Like `+=` but return existing element equal to `x` of it exists,
-`x` itself otherwise."""
+    """ Like `+=` but return existing element equal to `x` of it exists,
+        `x` itself otherwise.
+    """
 
     def -=(x: T): Unit
-    """Remove element `x` from the set"""
+    """ Remove element `x` from the set"""
 
     def clear(resetToInitial: Boolean = True): Unit
-    """Remove all elements from this set.
-@param resetToInitial If true, set back to initial configuration, which includes
-                      reallocating tables."""
+    """ Remove all elements from this set.
+        @param resetToInitial If true, set back to initial configuration, which includes
+                              reallocating tables.
+    """
 
     def ++=(xs: IterableOnce[T]): Unit = xs.iterator.foreach(self += _)
     def --=(xs: IterableOnce[T]): Unit = xs.iterator.foreach(self -= _)

@@ -52,28 +52,28 @@ object Settings:
     extension (summary: ArgsSummary):
         def fail(msg: String, arguments: List[String]): ArgsSummary =
             summary.copy(arguments = arguments, errors = summary.errors :+ msg)
-        """Error and update arguments"""
+        """ Error and update arguments"""
 
         def fail(msg: String): ArgsSummary = summary.copy(errors = summary.errors :+ msg)
-        """Error without updating arguments"""
+        """ Error without updating arguments"""
 
         def warn(msg: String, arguments: List[String]): ArgsSummary =
             summary.copy(arguments = arguments, warnings = summary.warnings :+ msg)
-        """Warn and update arguments"""
+        """ Warn and update arguments"""
 
         def warn(msg: String): ArgsSummary = summary.copy(warnings = summary.warnings :+ msg)
-        """Warn without updating arguments"""
+        """ Warn without updating arguments"""
 
         def updated(sstate: SettingsState, arguments: List[String]): ArgsSummary =
             summary.copy(sstate = sstate, arguments = arguments)
-        """Update state and shift arguments"""
+        """ Update state and shift arguments"""
 
         def shifted(arguments: List[String]): ArgsSummary = summary.copy(arguments = arguments)
-        """Only shift arguments"""
+        """ Only shift arguments"""
 
         def deprecated(msg: String, altArgs: List[String], args: List[String]): ArgsSummary =
             summary.copy(arguments = altArgs ++ args, warnings = summary.warnings :+ msg)
-        """Warn and skip, prepending the alternative arguments as substitution."""
+        """ Warn and skip, prepending the alternative arguments as substitution."""
 
     @unshared private val settingCharacters = "[a-zA-Z0-9_\\-]*".r
 
@@ -87,9 +87,10 @@ object Settings:
         assert(validTags.contains(ct), s"Unsupported option value {ct}")
 
     type SettingDependencies = List[(Setting[?], Any)]
-    """List of setting-value pairs that are required for another setting to be valid.
-For example, `s = Setting(..., depends = List(YprofileEnabled -> true))`
-means that `s` requires `YprofileEnabled` to be set to `true`."""
+    """ List of setting-value pairs that are required for another setting to be valid.
+       For example, `s = Setting(..., depends = List(YprofileEnabled -> true))`
+       means that `s` requires `YprofileEnabled` to be set to `true`.
+    """
 
     case class SettingAlias(name: String, deprecation: Option[Deprecation])
 
@@ -164,23 +165,24 @@ means that `s` requires `YprofileEnabled` to be set to `true`."""
                 else: s.fail(s"incomplete option {name} (requires {depSetting.name})")
 
         def tryToSet(state0: ArgsSummary): ArgsSummary =
-            """Updates the state from the next arg if this setting is applicable."""
+            """ Updates the state from the next arg if this setting is applicable."""
             inline def state(using ArgsSummary) = summon[ArgsSummary]
             inline def sstate(using ArgsSummary) = state.sstate
             inline def changed(using ArgsSummary) = sstate.wasChanged(idx)
             val arg :: args = (state0.arguments: @unchecked)  # there must be an arg
 
             def update(value: => Any, altArg: String, args: List[String])(using ArgsSummary): ArgsSummary =
-                """Updates the value in state.
+                """ Updates the value in state.
 
-If this option is deprecated, add a warning.
-If the option is `replacedBy` another option, instead of applying the value,
-add the reconstructed arg to be applied subsequently.
+                    If this option is deprecated, add a warning.
+                    If the option is `replacedBy` another option, instead of applying the value,
+                    add the reconstructed arg to be applied subsequently.
 
-@param value will be evaluated at most once for side effects
-@param altArg alt string to apply with alt setting if this setting is deprecated
-@param args remaining arguments to process
-@return updated argument state"""
+                    @param value will be evaluated at most once for side effects
+                    @param altArg alt string to apply with alt setting if this setting is deprecated
+                    @param args remaining arguments to process
+                    @return updated argument state
+                """
                 def checkDeprecatedAlias()(using ArgsSummary) =
                     val name = arg.takeWhile(_ != ":")
                     aliases.find(alt => alt.name == name and alt.deprecation.isDefined).map:
@@ -215,7 +217,7 @@ add the reconstructed arg to be applied subsequently.
                     else: update(v, argValue, args)
 
                 if argValue.isEmpty or argValue.equalsIgnoreCase("true"): checkAndSet(True)
-                elif argValue.equalsIgnoreCase("false"): checkAndSet(False)
+                else if argValue.equalsIgnoreCase("false"): checkAndSet(False)
                 else: state.fail(s"{argValue} is not a valid choice for Boolean flag {name}", args)
 
             def setString(argValue: String, args: List[String])(using ArgsSummary) =
@@ -276,11 +278,11 @@ add the reconstructed arg to be applied subsequently.
                             not argInArgRest and args.nonEmpty and (ct == IntTag or not args.head.startsWith("-"))
 
                         if argInArgRest: (argRest, args)
-                        elif useNextArg: (args.head, args.tail)
+                        else if useNextArg: (args.head, args.tail)
                         else: return missingArg
                 if arg1 == "help": update(arg1, arg1, args1)
-                elif ct == BooleanTag: setBoolean(arg1, args1)
-                elif preferPrevious and changed:
+                else if ct == BooleanTag: setBoolean(arg1, args1)
+                else if preferPrevious and changed:
                     if ignoreInvalidArgs: state.shifted(args1)
                     else: state.warn(s"Ignoring update of option {name}", args1)
                 else:
@@ -366,7 +368,8 @@ add the reconstructed arg to be applied subsequently.
         case class ChoiceWithHelp[T](name: T, description: String):
             """A choice with help description.
 
-NOTE : `equals` and `toString` have special behaviors"""
+               NOTE : `equals` and `toString` have special behaviors
+            """
             override def equals(x: Any): Boolean =
                 match x:
                 case (s: String): s == name.toString()
@@ -381,8 +384,8 @@ NOTE : `equals` and `toString` have special behaviors"""
             Setting(RootSetting, name, "internal", default = value)(-1)
     end Setting
 
-    case class Deprecation(msg: String, replacedBy: Option[String] = `None`):
-        "Class used for deprecating purposes.\nIt contains all necessary information to deprecate given option.\nScala Settings are considered deprecated when this object is present at their creation site.\n\n@param msg           deprecation message that will be displayed in following format: s\"Option \\$name is deprecated: \\$msg\"\n@param replacedBy    option that is substituting current option"
+    case class Deprecation(msg: String, replacedBy: Option[String] = `None`)
+    "Class used for deprecating purposes.\nIt contains all necessary information to deprecate given option.\nScala Settings are considered deprecated when this object is present at their creation site.\n\n@param msg           deprecation message that will be displayed in following format: s\"Option \\$name is deprecated: \\$msg\"\n@param replacedBy    option that is substituting current option"
 
     object Deprecation:
         def apply(): Deprecation = Deprecation(msg = "", replacedBy = `None`)
@@ -406,6 +409,21 @@ NOTE : `equals` and `toString` have special behaviors"""
             userSetSettings(state.sstate).foldLeft(state)((st, s) => s.checkDependencies(st))
 
         @tailrec def processArguments(state: ArgsSummary, processAll: Boolean, skipped: List[String]): ArgsSummary =
+            """ Iterates over the arguments applying them to settings where applicable.
+                Then verifies setting dependencies are met.
+
+                This takes a boolean indicating whether to keep
+                processing if an argument is seen which is not a command line option.
+                This is an expedience for the moment so that you can say
+
+                  scalac -d /tmp foo.scala -optimise
+
+                while also allowing
+
+                  scala Program opt opt
+
+                to get their arguments.
+            """
             match state.arguments:
             case Nil: checkDependencies(state.shifted(skipped))
             case "--" :: args: checkDependencies(state.shifted(skipped ++ args))
@@ -421,20 +439,6 @@ NOTE : `equals` and `toString` have special behaviors"""
                 processArguments(loop(allSettings.toList), processAll, skipped)
             case arg :: args:
                 if processAll: processArguments(state.shifted(args), processAll, skipped :+ arg) else: state
-        """Iterates over the arguments applying them to settings where applicable.
-Then verifies setting dependencies are met.
-
-This takes a boolean indicating whether to keep
-processing if an argument is seen which is not a command line option.
-This is an expedience for the moment so that you can say
-
-  scalac -d /tmp foo.scala -optimise
-
-while also allowing
-
-  scala Program opt opt
-
-to get their arguments."""
 
         def processArguments(arguments: List[String], processAll: Boolean, settingsState: SettingsState = defaultState): ArgsSummary =
             processArguments(

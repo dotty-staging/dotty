@@ -27,144 +27,147 @@ from OptimizerUtils import *
 
 class LocalOptimizer(callGraph: CallGraph, inliner: Inliner, ts: OptimizerKnownBTypes, bTypesFromClassfile: BTypesFromClassfile, settings: OptimizerSettings):
     """Optimizations within a single method. Certain optimizations enable others, for example removing
-unreachable code can render a `try` block empty and enable removeEmptyExceptionHandlers. The
-latter in turn enables more unreachable code to be eliminated (the `catch` block), so there is
-a cyclic dependency. Optimizations that depend on each other are therefore executed in a loop
-until reaching a fixpoint.
+       unreachable code can render a `try` block empty and enable removeEmptyExceptionHandlers. The
+       latter in turn enables more unreachable code to be eliminated (the `catch` block), so there is
+       a cyclic dependency. Optimizations that depend on each other are therefore executed in a loop
+       until reaching a fixpoint.
 
-The optimizations marked UPSTREAM enable optimizations that were already executed, so they cause
-another iteration in the fixpoint loop.
+       The optimizations marked UPSTREAM enable optimizations that were already executed, so they cause
+       another iteration in the fixpoint loop.
 
-nullness optimizations: rewrite null-checking branches to GOTO if nullness is known
-  + enables downstream
-    - unreachable code (null / non-null branch becomes unreachable)
-    - box-unbox elimination (may render an escaping consumer of a box unreachable)
-    - stale stores (aload x is replaced by aconst_null if it's known null)
-    - simplify jumps (replaces conditional jumps by goto, so may enable goto chains)
+       nullness optimizations: rewrite null-checking branches to GOTO if nullness is known
+         + enables downstream
+           - unreachable code (null / non-null branch becomes unreachable)
+           - box-unbox elimination (may render an escaping consumer of a box unreachable)
+           - stale stores (aload x is replaced by aconst_null if it's known null)
+           - simplify jumps (replaces conditional jumps by goto, so may enable goto chains)
 
-unreachable code / DCE (removes instructions of basic blocks to which there is no branch)
-  + enables downstream:
-    - stale stores (loads may be eliminated, removing consumers of a store)
-    - empty handlers (try blocks may become empty)
-    - simplify jumps (goto l; [dead code]; l: ...) => remove goto
-    - stale local variable descriptors
-    - (not box-unbox, which is implemented using prod-cons, so it doesn't consider dead code)
+       unreachable code / DCE (removes instructions of basic blocks to which there is no branch)
+         + enables downstream:
+           - stale stores (loads may be eliminated, removing consumers of a store)
+           - empty handlers (try blocks may become empty)
+           - simplify jumps (goto l; [dead code]; l: ...) => remove goto
+           - stale local variable descriptors
+           - (not box-unbox, which is implemented using prod-cons, so it doesn't consider dead code)
 
-  note that eliminating empty handlers and stale local variable descriptors is required for
-  correctness, see the comment in the body of `methodOptimizations`.
+         note that eliminating empty handlers and stale local variable descriptors is required for
+         correctness, see the comment in the body of `methodOptimizations`.
 
-box-unbox elimination (eliminates box-unbox pairs within the same method)
-  + enables UPSTREAM:
-    - nullness optimizations (a box extraction operation (unknown nullness) may be rewritten to
-      a read of a non-null local. example in doc comment of box-unbox implementation)
-    - further box-unbox elimination (e.g. an Integer stored in a Tuple; eliminating the tuple may
-      enable eliminating the Integer)
-  + enables downstream:
-    - copy propagation (new locals are introduced, may be aliases of existing)
-    - stale stores (multi-value boxes where not all values are used)
-    - redundant casts (`("a", "b")._1`: the generic `_1` method returns `Object`, a cast
-      to String is added. The cast is redundant after eliminating the tuple.)
-    - empty local variable descriptors (local variables that were holding the box may become unused)
-   - push-pop (due to artifacts of eliminating runtime type tests on primitives)
+       box-unbox elimination (eliminates box-unbox pairs within the same method)
+         + enables UPSTREAM:
+           - nullness optimizations (a box extraction operation (unknown nullness) may be rewritten to
+             a read of a non-null local. example in doc comment of box-unbox implementation)
+           - further box-unbox elimination (e.g. an Integer stored in a Tuple; eliminating the tuple may
+             enable eliminating the Integer)
+         + enables downstream:
+           - copy propagation (new locals are introduced, may be aliases of existing)
+           - stale stores (multi-value boxes where not all values are used)
+           - redundant casts (`("a", "b")._1`: the generic `_1` method returns `Object`, a cast
+             to String is added. The cast is redundant after eliminating the tuple.)
+           - empty local variable descriptors (local variables that were holding the box may become unused)
+          - push-pop (due to artifacts of eliminating runtime type tests on primitives)
 
-copy propagation (replaces LOAD n to the LOAD m for the smallest m that is an alias of n)
-  + enables downstream:
-    - stale stores (a stored value may not be loaded anymore)
-    - store-load pairs (a load n may now be right after a store n)
+       copy propagation (replaces LOAD n to the LOAD m for the smallest m that is an alias of n)
+         + enables downstream:
+           - stale stores (a stored value may not be loaded anymore)
+           - store-load pairs (a load n may now be right after a store n)
 
-stale stores (replace STORE by POP), rewrites `ClassTag(x).newArray`, inlines `array_apply/update`
-  + enables UPSTREAM:
-    - nullness optimizations (newArray rewrite or inlining may turn things non-null)
-  + enables downstream:
-    - push-pop (the new pop may be the single consumer for an instruction)
-    - redundant casts (because rewrites `newArray`, the array type gets more precise)
+       stale stores (replace STORE by POP), rewrites `ClassTag(x).newArray`, inlines `array_apply/update`
+         + enables UPSTREAM:
+           - nullness optimizations (newArray rewrite or inlining may turn things non-null)
+         + enables downstream:
+           - push-pop (the new pop may be the single consumer for an instruction)
+           - redundant casts (because rewrites `newArray`, the array type gets more precise)
 
-redundant casts and rewrite some intrinsics: eliminates casts that are statically known to
-succeed (uses type propagation), rewrites instanceof checks, rewrites intrinsics.
-  + enables UPSTREAM:
-    - box-unbox elimination (a removed checkcast may be a box consumer)
-    - copy propagation (a removed checkcast may turn an upcasted local variable into an alias)
-  + enables downstream:
-    - push-pop for closure allocation elimination (every indyLambda is followed by a checkcast,
-      see scala/bug#9540)
-    - redundant casts (changing an instanceof to true/false removes branches and can make types
-      of other values more precise)
+       redundant casts and rewrite some intrinsics: eliminates casts that are statically known to
+       succeed (uses type propagation), rewrites instanceof checks, rewrites intrinsics.
+         + enables UPSTREAM:
+           - box-unbox elimination (a removed checkcast may be a box consumer)
+           - copy propagation (a removed checkcast may turn an upcasted local variable into an alias)
+         + enables downstream:
+           - push-pop for closure allocation elimination (every indyLambda is followed by a checkcast,
+             see scala/bug#9540)
+           - redundant casts (changing an instanceof to true/false removes branches and can make types
+             of other values more precise)
 
-push-pop (when a POP is the only consumer of a value, remove the POP and its producer)
-  + enables UPSTREAM:
-    - stale stores (if a LOAD is removed, a corresponding STORE may become stale)
-    - box-unbox elimination (push-pop may eliminate a closure allocation, rendering a captured
-      box non-escaping)
-    - redundant casts (Int.unbox(x) is replaced by `x.asInstanceOf[Integer]; pop`)
-    - nullness (`x.intValue` is replaced by `if (x == null) throw null`)
-  + enables downstream:
-    - store-load pairs (a variable may become non-live)
-    - stale handlers (push-pop removes code)
-    - simplify jumps (push-pop removes code)
+       push-pop (when a POP is the only consumer of a value, remove the POP and its producer)
+         + enables UPSTREAM:
+           - stale stores (if a LOAD is removed, a corresponding STORE may become stale)
+           - box-unbox elimination (push-pop may eliminate a closure allocation, rendering a captured
+             box non-escaping)
+           - redundant casts (Int.unbox(x) is replaced by `x.asInstanceOf[Integer]; pop`)
+           - nullness (`x.intValue` is replaced by `if (x == null) throw null`)
+         + enables downstream:
+           - store-load pairs (a variable may become non-live)
+           - stale handlers (push-pop removes code)
+           - simplify jumps (push-pop removes code)
 
-store-load pairs (remove `STORE x; LOAD x` if x is otherwise not used in the method)
-  + enables downstream:
-    - empty handlers (code is removes, a try block may become empty)
-    - simplify jumps (code is removed, a goto may become redundant for example)
-    - stale local variable descriptors
+       store-load pairs (remove `STORE x; LOAD x` if x is otherwise not used in the method)
+         + enables downstream:
+           - empty handlers (code is removes, a try block may become empty)
+           - simplify jumps (code is removed, a goto may become redundant for example)
+           - stale local variable descriptors
 
-empty handlers (removes exception handlers whose try block is empty)
-  + enables UPSTREAM:
-    - unreachable code (catch block becomes unreachable)
-    - box-unbox (a box may be escape in an operation in a dead handler)
-  + enables downstream:
-    - simplify jumps
+       empty handlers (removes exception handlers whose try block is empty)
+         + enables UPSTREAM:
+           - unreachable code (catch block becomes unreachable)
+           - box-unbox (a box may be escape in an operation in a dead handler)
+         + enables downstream:
+           - simplify jumps
 
-simplify jumps (various, like `GOTO l; l: ...`, see doc comments of individual optimizations)
-  + enables UPSTREAM
-    - unreachable code (`GOTO a; a: GOTO b; b: ...`, the first jump is changed to `GOTO b`, the second becomes unreachable)
-    - store-load pairs (a `GOTO l; l: ...` is removed between store and load)
-    - push-pop (`IFNULL l; l: ...` is replaced by `POP`)
-
-
-The following cleanup optimizations don't enable any upstream optimizations, so they can be
-executed once at the end, when the above optimizations reach a fixpoint.
+       simplify jumps (various, like `GOTO l; l: ...`, see doc comments of individual optimizations)
+         + enables UPSTREAM
+           - unreachable code (`GOTO a; a: GOTO b; b: ...`, the first jump is changed to `GOTO b`, the second becomes unreachable)
+           - store-load pairs (a `GOTO l; l: ...` is removed between store and load)
+           - push-pop (`IFNULL l; l: ...` is replaced by `POP`)
 
 
-empty local variable descriptors (removes unused variables from the local variable table)
-
-empty line numbers (eliminates line number nodes that describe no executable instructions)
-
-At this point, we used to filter out redundant label nodes (sequences of labels without any
-executable instructions in between). However, this operation is relatively expensive, and
-unnecessary: labels don't exist in the classfile, they are lowered to bytecode offsets, so
-redundant labels disappear by design.
+       The following cleanup optimizations don't enable any upstream optimizations, so they can be
+       executed once at the end, when the above optimizations reach a fixpoint.
 
 
-Note on a method's maxLocals / maxStack: the backend only uses those values for running
-Analyzers. The values can be conservative approximations: if an optimization removes code and
-the maximal stack size is now smaller, the larger maxStack value will still work fine for
-running an Analyzer (just that frames allocate more space than required). The correct max
-values written to the bytecode are re-computed during classfile serialization.
-To keep things simpler, we don't update the max values in every optimization:
-  - we do it in `removeUnreachableCodeImpl`, because it's quite straightforward
-  - maxLocals is updated in `compactLocalVariables`, which runs at the end of method optimizations
+       empty local variable descriptors (removes unused variables from the local variable table)
+
+       empty line numbers (eliminates line number nodes that describe no executable instructions)
+
+       At this point, we used to filter out redundant label nodes (sequences of labels without any
+       executable instructions in between). However, this operation is relatively expensive, and
+       unnecessary: labels don't exist in the classfile, they are lowered to bytecode offsets, so
+       redundant labels disappear by design.
 
 
-Note on updating the call graph: whenever an optimization eliminates a callsite or a closure
-instantiation, we eliminate the corresponding entry from the call graph."""
+       Note on a method's maxLocals / maxStack: the backend only uses those values for running
+       Analyzers. The values can be conservative approximations: if an optimization removes code and
+       the maximal stack size is now smaller, the larger maxStack value will still work fine for
+       running an Analyzer (just that frames allocate more space than required). The correct max
+       values written to the bytecode are re-computed during classfile serialization.
+       To keep things simpler, we don't update the max values in every optimization:
+         - we do it in `removeUnreachableCodeImpl`, because it's quite straightforward
+         - maxLocals is updated in `compactLocalVariables`, which runs at the end of method optimizations
+
+
+       Note on updating the call graph: whenever an optimization eliminates a callsite or a closure
+       instantiation, we eliminate the corresponding entry from the call graph.
+    """
     from LocalOptImpls import *
     private val boxUnbox = new BoxUnbox(callGraph, ts)
     private val copyProp = new CopyProp(callGraph, inliner, ts, settings)
 
     def run(clazz: ClassNode): Boolean =
+        """Remove unreachable instructions from all (non-abstract) methods and apply various other
+           cleanups to the bytecode.
+
+           @param clazz The class whose methods are optimized
+           @return      `true` if unreachable code was eliminated in some method, `false` otherwise.
+        """
         clazz.methods.asScala.foldLeft(False):
             case (changed, method): methodOptimizations(method, clazz.name) or changed
-    """Remove unreachable instructions from all (non-abstract) methods and apply various other
-cleanups to the bytecode.
-
-@param clazz The class whose methods are optimized
-@return      `true` if unreachable code was eliminated in some method, `false` otherwise."""
 
     private def methodOptimizations(method: MethodNode, ownerClassName: InternalName): Boolean =
         """Run method-level optimizations, see comment on class [[LocalOpt]].
 
-Returns `true` if the bytecode of `method` was changed."""
+           Returns `true` if the bytecode of `method` was changed.
+        """
         if (method.instructions.size == 0): return False  # fast path for abstract methods
         # unreachable-code also removes unused local variable nodes and empty exception handlers.
         # This is required for correctness, for example:
@@ -350,7 +353,7 @@ Returns `true` if the bytecode of `method` was changed."""
         # (*) Removing stale local variable descriptors is required for correctness, see comment in `methodOptimizations`
         val localsRemoved =  # also removes unused  # (*)
             if (settings.optCompactLocals): compactLocalVariables(method)
-            elif (requireEliminateUnusedLocals): removeUnusedLocalVariableNodes(method)()
+            else if (requireEliminateUnusedLocals): removeUnusedLocalVariableNodes(method)()
             else: False
 
         traceIfChanged("localVariables")
@@ -373,6 +376,15 @@ Returns `true` if the bytecode of `method` was changed."""
         nullnessDceBoxesCastsCopypropPushpopOrJumpsChanged or localsRemoved or lineNumbersRemoved
 
     private def nullnessOptimizations(method: MethodNode, ownerClassName: InternalName): Boolean =
+        """Apply various optimizations based on nullness analysis information.
+             - IFNULL / IFNONNULL are rewritten to GOTO if nullness is known
+             - IF_ACMPEQ / IF_ACMPNE are rewritten to GOTO if the both references are known null, or if
+               one is known null and the other known not-null
+             - ALOAD is replaced by ACONST_NULL if the local is known to hold null
+             - ASTORE of null is removed if the local is known to hold null
+             - INSTANCEOF of null is replaced by `ICONST_0`
+             - scala.runtime.BoxesRunTime.unboxToX(null) is rewritten to a zero-value load
+        """
         Limits.sizeOKForNullness(method) and:
             val nullnessAnalyzer =
                 new NullnessAnalyzer(
@@ -398,7 +410,7 @@ Returns `true` if the bytecode of `method` was changed."""
                 match it.next():
                 case (vi: VarInsnNode) if isNull(vi, vi.`var`):
                     if (vi.getOpcode == ALOAD): toReplace(vi) := List(new InsnNode(ACONST_NULL))
-                    elif (vi.getOpcode == ASTORE):
+                    else if (vi.getOpcode == ASTORE):
                         for frame in frameAt(vi):
                             if frame.peekStack(0) == NullValue: toReplace(vi) := List(getPop(1))
                 case (ji: JumpInsnNode):
@@ -440,13 +452,13 @@ Returns `true` if the bytecode of `method` was changed."""
                         for frame in frameAt(mi):
                             if frame.peekStack(0) == NullValue:
                                 toReplace(mi) := List(getPop(1), loadZeroForTypeSort(Type.getReturnType(mi.desc).getSort))
-                    elif mi.owner == "java/lang/Object" and mi.name == "equals" and mi.desc == "(Ljava/lang/Object;)Z":
+                    else if mi.owner == "java/lang/Object" and mi.name == "equals" and mi.desc == "(Ljava/lang/Object;)Z":
                         frameAt(mi).foreach: frame =>
                             val thisNullness = frame.peekStack(1)
                             val otherNullness = frame.peekStack(0)
                             if thisNullness == NotNullValue and otherNullness == NullValue:
                                 toReplace(mi) := List(getPop(1), getPop(1), new InsnNode(ICONST_0))
-                    elif mi.owner == "java/util/Objects" and mi.name == "equals" and mi.desc == "(Ljava/lang/Object;Ljava/lang/Object;)Z":
+                    else if mi.owner == "java/util/Objects" and mi.name == "equals" and mi.desc == "(Ljava/lang/Object;Ljava/lang/Object;)Z":
                         frameAt(mi).foreach: frame =>
                             # As well as `Objects.equals` (which in Scala can be `x == y`) with `(null, null)`, `(null, nonnull)`, and `(nonnull, null)`
 
@@ -454,7 +466,7 @@ Returns `true` if the bytecode of `method` was changed."""
                             val otherNullness = frame.peekStack(0)
                             if thisNullness == NullValue and otherNullness == NullValue:
                                 toReplace(mi) := List(getPop(1), getPop(1), new InsnNode(ICONST_1))
-                            elif (thisNullness == NullValue and otherNullness == NotNullValue) or (thisNullness == NotNullValue and otherNullness == NullValue):
+                            else if (thisNullness == NullValue and otherNullness == NotNullValue) or (thisNullness == NotNullValue and otherNullness == NullValue):
                                 toReplace(mi) := List(getPop(1), getPop(1), new InsnNode(ICONST_0))
                 case _: ()
 
@@ -470,14 +482,6 @@ Returns `true` if the bytecode of `method` was changed."""
                 removeFromCallGraph(oldOp)
             val changed = toReplace.nonEmpty
             changed
-    """Apply various optimizations based on nullness analysis information.
-  - IFNULL / IFNONNULL are rewritten to GOTO if nullness is known
-  - IF_ACMPEQ / IF_ACMPNE are rewritten to GOTO if the both references are known null, or if
-    one is known null and the other known not-null
-  - ALOAD is replaced by ACONST_NULL if the local is known to hold null
-  - ASTORE of null is removed if the local is known to hold null
-  - INSTANCEOF of null is replaced by `ICONST_0`
-  - scala.runtime.BoxesRunTime.unboxToX(null) is rewritten to a zero-value load"""
 
     # Check for an Array.getLength(x) call where x is statically known to be of array type
     private def isArrayGetLengthOnStaticallyKnownArray(mi: MethodInsnNode, typeAnalyzer: NonLubbingTypeFlowAnalyzer): Boolean =
@@ -493,6 +497,26 @@ Returns `true` if the bytecode of `method` was changed."""
         None
 
     private def eliminateRedundantCastsAndRewriteSomeIntrinsics(method: MethodNode, owner: InternalName): (Boolean, Boolean) =
+        """Eliminate `CHECKCAST` instructions that are statically known to succeed. This is safe if the
+           tested object is null: `null.asInstanceOf` always succeeds.
+
+           Replace `INSTANCEOF` instructions with `ICONST_0/1` if the result is statically known.
+
+           Since this optimization runs a type analysis, we use it to rewrite some intrinsic method calls
+             - `java.lang.reflect.Arrays.getLength(x)` when `x` is statically known to be an array:
+               rewrite to `ARRAYLENGTH`
+             - `x.getClass` when `x` is statically known to be a primitive array. Rewrite to `LDC`.
+
+           The type of the tested object is determined using a NonLubbingTypeFlowAnalyzer. Note that this
+           analysis collapses LUBs of non-equal references types to Object for simplicity. Example:
+           given `B <: A <: Object`, the cast in `(if (...) new B else new A).asInstanceOf[A]` would not
+           be eliminated.
+
+           Note: to rewrite `INSTANCEOF` tests, we also run a nullness analyzer. We need to know nullness
+           because `null.isInstanceOf` is always `false`.
+
+           Returns two booleans (typeInsnChanged, intrinsicRewritten)
+        """
         if (not Limits.sizeOKForNullness(method)): (False, False)
         else:
             def isSubType(aDescOrIntN: String, bDescOrIntN: String): Boolean =
@@ -559,8 +583,8 @@ Returns `true` if the bytecode of `method` was changed."""
                             if valueDesc != "Lnull;":
                                 if (isSubType(valueDesc, ti.desc)):
                                     if (opc == CHECKCAST): toReplace(ti) := Nil
-                                    elif (valueNullness == NotNullValue): toReplace(ti) := List(getPop(1), new InsnNode(ICONST_1))
-                                elif (opc == INSTANCEOF and isUnrelated(valueDesc, ti.desc)):
+                                    else if (valueNullness == NotNullValue): toReplace(ti) := List(getPop(1), new InsnNode(ICONST_1))
+                                else if (opc == INSTANCEOF and isUnrelated(valueDesc, ti.desc)):
                                     # the two types are unrelated, so the instance check is known to fail
                                     toReplace(ti) := List(getPop(1), new InsnNode(ICONST_0))
                 case (mi: MethodInsnNode):
@@ -583,35 +607,17 @@ Returns `true` if the bytecode of `method` was changed."""
                 for n in newOp: method.instructions.insertBefore(oldOp, n)
                 method.instructions.remove(oldOp)
             (typeInsnChanged, intrinsicRewritten)
-    """Eliminate `CHECKCAST` instructions that are statically known to succeed. This is safe if the
-tested object is null: `null.asInstanceOf` always succeeds.
-
-Replace `INSTANCEOF` instructions with `ICONST_0/1` if the result is statically known.
-
-Since this optimization runs a type analysis, we use it to rewrite some intrinsic method calls
-  - `java.lang.reflect.Arrays.getLength(x)` when `x` is statically known to be an array:
-    rewrite to `ARRAYLENGTH`
-  - `x.getClass` when `x` is statically known to be a primitive array. Rewrite to `LDC`.
-
-The type of the tested object is determined using a NonLubbingTypeFlowAnalyzer. Note that this
-analysis collapses LUBs of non-equal references types to Object for simplicity. Example:
-given `B <: A <: Object`, the cast in `(if (...) new B else new A).asInstanceOf[A]` would not
-be eliminated.
-
-Note: to rewrite `INSTANCEOF` tests, we also run a nullness analyzer. We need to know nullness
-because `null.isInstanceOf` is always `false`.
-
-Returns two booleans (typeInsnChanged, intrinsicRewritten)"""
 
 object LocalOptImpls:
     def minimalRemoveUnreachableCode(method: MethodNode, ownerClassName: InternalName, callGraph: CallGraph): Boolean =
         """Remove unreachable code from a method.
 
-This implementation only removes instructions that are unreachable for an ASM analyzer /
-interpreter. This ensures that future analyses will not produce `null` frames. The inliner
-depends on this property.
+           This implementation only removes instructions that are unreachable for an ASM analyzer /
+           interpreter. This ensures that future analyses will not produce `null` frames. The inliner
+           depends on this property.
 
-@return A set containing the eliminated instructions"""
+           @return A set containing the eliminated instructions
+        """
         # In principle, for the inliner, a single removeUnreachableCodeImpl would be enough. But that
         # would potentially leave behind stale handlers (empty try block) which is not legal in the
         # classfile. So we run both removeUnreachableCodeImpl and removeEmptyExceptionHandlers.
@@ -638,8 +644,9 @@ depends on this property.
     def removeUnreachableCodeImpl(method: MethodNode, ownerClassName: InternalName, callGraph: CallGraph): Boolean =
         """Removes unreachable basic blocks, returns `true` if instructions were removed.
 
-When this method returns, each `labelNode.getLabel` has a status set whether the label is live
-or not. This can be queried using `OptimizerUtils.isLabelReachable`."""
+           When this method returns, each `labelNode.getLabel` has a status set whether the label is live
+           or not. This can be queried using `OptimizerUtils.isLabelReachable`.
+        """
         val size = method.instructions.size
         # queue of instruction indices where analysis should start
         var queue := new Array[Int](8)
@@ -748,18 +755,19 @@ or not. This can be queried using `OptimizerUtils.isLabelReachable`."""
 
     def removeEmptyExceptionHandlers(method: MethodNode): RemoveHandlersResult =
         """Remove exception handlers that cover empty code blocks. A block is considered empty if it
-consists only of labels, frames, line numbers, nops and gotos.
+           consists only of labels, frames, line numbers, nops and gotos.
 
-There are no executable instructions that we can assume don't throw (e.g., ILOAD). The JVM spec
-basically says that a VirtualMachineError may be thrown at any time:
-  https://docs.oracle.com/javase/specs/jvms/se8/html/jvms-6.html#jvms-6.3
+           There are no executable instructions that we can assume don't throw (e.g., ILOAD). The JVM spec
+           basically says that a VirtualMachineError may be thrown at any time:
+             https://docs.oracle.com/javase/specs/jvms/se8/html/jvms-6.html#jvms-6.3
 
-Note that no instructions are eliminated.
+           Note that no instructions are eliminated.
 
-Returns a pair of booleans (handlerRemoved, liveHandlerRemoved)
+           Returns a pair of booleans (handlerRemoved, liveHandlerRemoved)
 
-The `liveHandlerRemoved` result depends on `removeUnreachableCode` being executed
-before, so that `OptimizerUtils.isLabelReachable` gives a correct answer."""
+           The `liveHandlerRemoved` result depends on `removeUnreachableCode` being executed
+           before, so that `OptimizerUtils.isLabelReachable` gives a correct answer.
+        """
         #[ True if there exists code between start and end. ]#
         @tailrec def containsExecutableCode(start: AbstractInsnNode, end: LabelNode): Boolean =
             start != end and:
@@ -795,11 +803,12 @@ before, so that `OptimizerUtils.isLabelReachable` gives a correct answer."""
 
     def removeUnusedLocalVariableNodes(method: MethodNode)(firstLocalIndex: Int = parametersSize(method), renumber: Int => Int = identity): Boolean =
         """Remove all non-parameter entries from the local variable table which denote variables that are
-not actually read or written.
+           not actually read or written.
 
-Note that each entry in the local variable table has a start, end and index. Two entries with
-the same index, but distinct start / end ranges are different variables, they may have not the
-same type or name."""
+           Note that each entry in the local variable table has a start, end and index. Two entries with
+           the same index, but distinct start / end ranges are different variables, they may have not the
+           same type or name.
+        """
         @tailrec def variableIsUsed(start: AbstractInsnNode, end: LabelNode, varIndex: Int): Boolean =
             start != end and:
                 match start:
@@ -822,18 +831,19 @@ same type or name."""
                 val storeInsn = previousOrSelf(local.start)  # the start index is after the store, see scala/scala#8897
                 val used = variableIsUsed(storeInsn, local.end, index)
                 if (not used): localsIter.remove()
-                elif (renumber(index) != index): local.index := renumber(index)
+                else if (renumber(index) != index): local.index := renumber(index)
         method.localVariables.size != initialNumVars
 
     def compactLocalVariables(method: MethodNode): Boolean =
         """Compact the local variable slots used in the method's implementation. This prevents having
-unused slots for example after eliminating unreachable code.
+           unused slots for example after eliminating unreachable code.
 
-This transformation reduces the size of the frame for invoking the method. For example, if the
-method has an ISTORE instruction to the local variable 3, the maxLocals of the method is at
-least 4, even if some local variable slots below 3 are not used by any instruction.
+           This transformation reduces the size of the frame for invoking the method. For example, if the
+           method has an ISTORE instruction to the local variable 3, the maxLocals of the method is at
+           least 4, even if some local variable slots below 3 are not used by any instruction.
 
-This could be improved by doing proper register allocation."""
+           This could be improved by doing proper register allocation.
+        """
         # This array is built up to map local variable indices from old to new.
         val renumber = collection.mutable.ArrayBuffer.empty[Int]
 
@@ -887,11 +897,12 @@ This could be improved by doing proper register allocation."""
     def removeEmptyLineNumbers(method: MethodNode): Boolean =
         """Removes LineNumberNodes that don't describe any executable instructions.
 
-As a side effect, this traversal removes the `LABEL_REACHABLE_STATUS` flag from all label's
-`status` fields.
+           As a side effect, this traversal removes the `LABEL_REACHABLE_STATUS` flag from all label's
+           `status` fields.
 
-This method expects (and asserts) that the `start` label of each LineNumberNode is the
-lexically preceding label declaration."""
+           This method expects (and asserts) that the `start` label of each LineNumberNode is the
+           lexically preceding label declaration.
+        """
         @tailrec def isEmpty(node: AbstractInsnNode): Boolean =
             match node.getNext:
             case None: True
@@ -1079,9 +1090,9 @@ lexically preceding label declaration."""
                     val prevOp = prev.getOpcode
                     val isIConst = prevOp >= ICONST_M1 and prevOp <= ICONST_5
                     if jump.getOpcode == IFNULL and prevOp == ACONST_NULL: replace(jump, success = True)
-                    elif jump.getOpcode == IFNONNULL and prevOp == ACONST_NULL: replace(jump, success = False)
-                    elif jump.getOpcode == IFEQ and isIConst: replace(jump, success = prevOp == ICONST_0)
-                    elif jump.getOpcode == IFNE and isIConst: replace(jump, success = prevOp != ICONST_0)
+                    else if jump.getOpcode == IFNONNULL and prevOp == ACONST_NULL: replace(jump, success = False)
+                    else if jump.getOpcode == IFEQ and isIConst: replace(jump, success = prevOp == ICONST_0)
+                    else if jump.getOpcode == IFNE and isIConst: replace(jump, success = prevOp != ICONST_0)
                     else: #[ TODO: we also have IFLE, IF_?CMP* and friends, but how likely are they to be profitably optimizeable? ]# False
                 case _: False
             case _: False

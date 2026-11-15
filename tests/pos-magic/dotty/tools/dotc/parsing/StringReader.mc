@@ -11,30 +11,30 @@ trait StringReader:
     #[protected]# def startFrom: Int = 0
 
     #[protected]# def decodeUni: Boolean = False
-    """Switch whether unicode should be decoded"""
+    """ Switch whether unicode should be decoded"""
 
     #[protected]# def error(msg: String, offset: Int): Unit
-    "An error routine to call on bad unicode escapes \\\\uxxxx."
+    " An error routine to call on bad unicode escapes \\\\uxxxx."
 
     var ch: Char := uninitialized
-    """the last read character"""
+    """ the last read character"""
 
     var charOffset: Int := startFrom
-    """The offset one past the last read character"""
+    """ The offset one past the last read character"""
 
     var lastCharOffset: Int := startFrom
-    """The offset before the last read character"""
+    """ The offset before the last read character"""
 
     var lineStartOffset: Int := startFrom
-    """The start offset of the current line"""
+    """ The start offset of the current line"""
 
     private var lastUnicodeOffset := -1
 
     def isUnicodeEscape: Boolean = charOffset == lastUnicodeOffset
-    "Is last character a unicode escape \\\\uxxxx?"
+    " Is last character a unicode escape \\\\uxxxx?"
 
     def nextChar(): Unit =
-        """Advance one character; reducing CR;LF pairs to just LF"""
+        """ Advance one character; reducing CR;LF pairs to just LF"""
         val idx = charOffset
         lastCharOffset := idx
         charOffset := idx + 1
@@ -43,7 +43,7 @@ trait StringReader:
             val c = buf.charAt(idx)
             ch := c
             if (c == "\\"): potentialUnicode()
-            elif (c < " "):
+            else if (c < " "):
                 skipCR()
                 potentialLineEnd()
 
@@ -52,9 +52,10 @@ trait StringReader:
         ch
 
     def nextRawChar(): Unit =
-        """Advance one character, leaving CR;LF pairs intact.
-This is for use in multi-line strings, so there are no
-"potential line ends" here."""
+        """ Advance one character, leaving CR;LF pairs intact.
+            This is for use in multi-line strings, so there are no
+            "potential line ends" here.
+        """
         val idx = charOffset
         lastCharOffset := idx
         charOffset := idx + 1
@@ -65,7 +66,7 @@ This is for use in multi-line strings, so there are no
             if (c == "\\"): potentialUnicode()
 
     private def potentialUnicode(): Unit =
-        "Interpret \\\\uxxxx escapes"
+        " Interpret \\\\uxxxx escapes"
         def evenSlashPrefix: Boolean =
             var p := charOffset - 2
             while (p >= 0 and buf.charAt(p) == "\\"): p -= 1
@@ -93,19 +94,19 @@ This is for use in multi-line strings, so there are no
             ch := code.toChar
 
     private def skipCR(): Unit =
+        """ replace CR;LF by LF"""
         if (ch == CR):
             if (charOffset < endIdx and buf.charAt(charOffset) == LF):
                 charOffset += 1
                 ch := LF
-    """replace CR;LF by LF"""
 
     private def potentialLineEnd(): Unit = if (ch == LF or ch == FF): lineStartOffset := charOffset
-    """Handle line ends"""
+    """ Handle line ends"""
 
     def isAtEnd: Boolean = charOffset >= endIdx
 
     def lookaheadReader(): StringLookaheadReader = new StringLookaheadReader
-    """A new reader that takes off at the current character position"""
+    """ A new reader that takes off at the current character position"""
 
     def lookaheadChar(): Char = lookaheadReader().getc()
 

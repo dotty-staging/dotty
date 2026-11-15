@@ -9,29 +9,30 @@ from util import SourceFile, NoSource
 import Doc.NoEnd
 
 private[printing] trait MagicPrinterComments(sourceComments: List[Comment])(using Context):
-    """The printing of source comments by `MagicPrinter`. Statements and case clauses
-are printed as `Doc.Commented` nodes, and trees inside them as `Doc.Anchored`
-nodes. Once the complete doc of a source is built, `assignComments` assigns each
-comment to one of these nodes, which prints it on the lines around its tree or
-inline next to it. Since comments are assigned only to the nodes of the final
-doc, docs that are built and then discarded during layout do not lose comments.
+    """ The printing of source comments by `MagicPrinter`. Statements and case clauses
+        are printed as `Doc.Commented` nodes, and trees inside them as `Doc.Anchored`
+        nodes. Once the complete doc of a source is built, `assignComments` assigns each
+        comment to one of these nodes, which prints it on the lines around its tree or
+        inline next to it. Since comments are assigned only to the nodes of the final
+        doc, docs that are built and then discarded during layout do not lose comments.
 
-`sourceComments` are the comments of the source. Doc comments that are attached
-to definitions are not assigned, since they are printed as docstrings."""
+        `sourceComments` are the comments of the source. Doc comments that are attached
+        to definitions are not assigned, since they are printed as docstrings.
+    """
     private var allComments: IndexedSeq[Comment] := IndexedSeq()
-    """All source comments, sorted by position"""
+    """ All source comments, sorted by position"""
 
     private var comments: IndexedSeq[Comment] := IndexedSeq()
-    """The source comments that are not printed as docstrings, sorted by position"""
+    """ The source comments that are not printed as docstrings, sorted by position"""
 
     private var claimed: Array[Boolean] := Array()
-    """Which of the `comments` are assigned to a doc?"""
+    """ Which of the `comments` are assigned to a doc?"""
 
     private var firstUnclaimed := 0
-    """The index of the first comment in `comments` that is not claimed yet"""
+    """ The index of the first comment in `comments` that is not claimed yet"""
 
     private var commentSource: SourceFile := NoSource
-    """The source of the comments"""
+    """ The source of the comments"""
 
     #[protected]# def initComments(tree: Tree): Unit =
         commentSource := tree.source
@@ -55,19 +56,21 @@ to definitions are not assigned, since they are printed as docstrings."""
         firstUnclaimed := 0
 
     private def commented(tree: Tree, doc: Doc, limit: Int, end: Int): Doc =
+        """ `doc`, the printed `tree`, as a node that receives the comments around `tree`.
+            `limit` is the start of the following tree, or `NoEnd` if there is none, see
+            `commentedAll`. If `end` is not `NoEnd`, `tree` is the last of a sequence
+            that ends at `end`, and the comments before `end` are printed after `doc`.
+        """
         if comments.isEmpty or not tree.span.exists: doc
         else: Doc.Commented(tree.span.start, tree.span.end, limit, end, doc)
-    """`doc`, the printed `tree`, as a node that receives the comments around `tree`.
-`limit` is the start of the following tree, or `NoEnd` if there is none, see
-`commentedAll`. If `end` is not `NoEnd`, `tree` is the last of a sequence
-that ends at `end`, and the comments before `end` are printed after `doc`."""
 
     #[protected]# def commentedAll[T <: Tree](trees: List[T], end: Int)(print: T => Doc): List[Doc] =
-        """The printed `trees`, each of which receives the comments around it.
-The comments after the last tree and before `end` are printed after it.
-A comment on the line where the last tree ends belongs to that tree even if
-it comes after `end`, which is the case for Scala's indentation syntax, where
-trees end with their last token."""
+        """ The printed `trees`, each of which receives the comments around it.
+            The comments after the last tree and before `end` are printed after it.
+            A comment on the line where the last tree ends belongs to that tree even if
+            it comes after `end`, which is the case for Scala's indentation syntax, where
+            trees end with their last token.
+        """
         val buf = collection.mutable.ListBuffer[Doc]()
         var rest := trees
         while rest.nonEmpty:
@@ -83,28 +86,40 @@ trees end with their last token."""
         buf.toList
 
     #[protected]# def anchored(tree: Tree, doc: Doc): Doc =
+        """ `doc`, the printed `tree`, as a node that receives the comments next to `tree`
+            on the same line, see `assignComments`.
+        """
         if comments.isEmpty or not tree.span.exists or tree.span.isZeroExtent or doc.isEmpty: doc
         else: Doc.Anchored(tree.span.start, tree.span.end, doc)
-    """`doc`, the printed `tree`, as a node that receives the comments next to `tree`
-on the same line, see `assignComments`."""
 
     #[protected]# def hasOwnLineCommentBefore(tree: Tree): Boolean =
+        """ Is there a comment on its own line between the code before `tree` and `tree`?
+            Such a comment is printed on the line before `tree`, so `tree` cannot be printed
+            on the same line as the code before it, as in `if c: tree`.
+        """
         comments.nonEmpty and tree.span.exists and:
             val `from` = codeEndBefore(tree.span.start)
             val i = comments.indexWhere(_.span.start >= `from`)
             i >= 0 and comments(i).span.end <= tree.span.start and not sharesLineWithCode(comments(i))
-    """Is there a comment on its own line between the code before `tree` and `tree`?
-Such a comment is printed on the line before `tree`, so `tree` cannot be printed
-on the same line as the code before it, as in `if c: tree`."""
+
+    #[protected]# def sourceColumn(offset: Int): Int = commentSource.column(offset)
+    """ The column of `offset` in the source of the comments"""
+
+    #[protected]# def isTripleQuoted(comment: Comment): Boolean =
+        """ Is `comment` a docstring in triple quotes?"""
+        comment.span.exists and commentSource.exists
+        and commentSource.textContent.startsWith("\"\"\"", comment.span.start)
 
     #[protected]# def verbatim(tree: Tree, doc: Doc): Doc =
         if comments.isEmpty: doc else: Doc.Verbatim(tree.span.start, tree.span.end, doc)
-    """`doc`, the original source text of `tree`, as a node that drops the comments
-inside `tree`, since they are part of the text."""
+    """ `doc`, the original source text of `tree`, as a node that drops the comments
+        inside `tree`, since they are part of the text.
+    """
 
     private def claimWhere(offset: Int)(p: Comment => Boolean): List[Comment] =
-        """The unclaimed comments that start before `offset` and satisfy `p`, which are
-claimed by this call."""
+        """ The unclaimed comments that start before `offset` and satisfy `p`, which are
+            claimed by this call.
+        """
         val buf = collection.mutable.ListBuffer[Comment]()
         var i := firstUnclaimed
         while i < comments.length and comments(i).span.start < offset:
@@ -116,25 +131,61 @@ claimed by this call."""
         buf.toList
 
     private def claimBefore(offset: Int): List[Comment] = claimWhere(offset)(_ => True)
-    """The unclaimed comments that start before `offset`, which are claimed by this call"""
+    """ The unclaimed comments that start before `offset`, which are claimed by this call"""
 
     private def claimTrailing(end: Int, limit: Int): Option[Comment] =
+        """ The first unclaimed comment, claimed by this call if it is a single-line comment on
+            the line where the source text that ends at `end` ends, and it ends before `limit`.
+        """
         if firstUnclaimed < comments.length:
             val c = comments(firstUnclaimed)
             if c.span.start >= end and (limit == NoEnd or c.span.end <= limit) and not c.raw.contains("\n") and commentSource.offsetToLine(c.span.start) == commentSource.offsetToLine((end - 1) `max` 0):
                 claimBefore(c.span.end).headOption
             else: `None`
         else: `None`
-    """The first unclaimed comment, claimed by this call if it is a single-line comment on
-the line where the source text that ends at `end` ends, and it ends before `limit`."""
 
     #[protected]# def assignComments(tree: Tree, doc: Doc): Doc =
+        """ `doc`, the printed `tree`, with all source comments assigned to the `Commented`
+            nodes in it. Nodes are visited in the order in which they are printed, and claim
+            the pending comments in source order:
+
+             - A node claims the comments before the start of its tree, which are printed
+               on the lines before it.
+             - Before its first nested node is visited, a node claims the comments in its
+               header, i.e. the comments before the last code before the nested node, and
+               the comments on the line of that code. In `class C(x: Int /* c1 */) { // c2`,
+               these are `c1` and `c2`. Header comments that share a line with code are
+               printed at the end of the first line of the node, the others on the lines
+               before it.
+             - After its nested nodes, a node claims the remaining comments inside its tree.
+               These are comments in parts of the tree that are not statements or cases, or
+               that are printed in Scala syntax. If the node has no nested nodes, they are
+               header comments, otherwise they are printed on the lines after the node.
+             - A comment on the line where the tree ends is printed at the end of the last
+               line of a single-line node, otherwise on the line after it.
+             - The last node of a sequence claims the comments before the end of the enclosing
+               tree, which are printed after it.
+
+            `Anchored` nodes, for trees inside statements, claim the comments that can be
+            printed inline as `#[...]#` on the same line:
+
+             - Before its nested nodes, a node claims the comments between the code before
+               its tree and the start of its tree that share a line with code. These are
+               printed before it.
+             - After its nested nodes, a node claims the block comments between the end of
+               its tree and the following code, provided that code is on the same line.
+               These are printed after it. A comment at the end of a line is left for the
+               enclosing statement, or for the tree that starts on a following line.
+
+            `Verbatim` nodes, for trees printed with their source text, claim the comments
+            inside their trees without printing them, since they are part of the text.
+        """
         if comments.isEmpty: doc
         else:
             val start = if tree.span.exists: tree.span.start else: 0
             val top = Doc.Commented(start, Int.MaxValue, NoEnd, Int.MaxValue, doc)
             val enclosing = collection.mutable.Stack[Doc.Commented]()
-            top.traverseSlots(enter = locally:
+            top.traverseSlots(enter =
                 case (a: Doc.Anchored):
                     val code = codeEndBefore(a.start)
                     a.before :=
@@ -148,7 +199,7 @@ the line where the source text that ends at `end` ends, and it ends before `limi
                             addHeader(outer, claimHeader(outer.start, c.start))
                     enclosing.push(c)
                     c.before := commentDocs(claimBefore(c.start), c.start)
-            , exit = locally:
+            , exit =
                 case (a: Doc.Anchored):
                     val code = codeStartAfter(a.end)
 
@@ -165,43 +216,9 @@ the line where the source text that ends at `end` ends, and it ends before `limi
                     exitCommented(c)
             )
             top
-    """`doc`, the printed `tree`, with all source comments assigned to the `Commented`
-nodes in it. Nodes are visited in the order in which they are printed, and claim
-the pending comments in source order:
-
- - A node claims the comments before the start of its tree, which are printed
-   on the lines before it.
- - Before its first nested node is visited, a node claims the comments in its
-   header, i.e. the comments before the last code before the nested node, and
-   the comments on the line of that code. In `class C(x: Int /* c1 */) { // c2`,
-   these are `c1` and `c2`. Header comments that share a line with code are
-   printed at the end of the first line of the node, the others on the lines
-   before it.
- - After its nested nodes, a node claims the remaining comments inside its tree.
-   These are comments in parts of the tree that are not statements or cases, or
-   that are printed in Scala syntax. If the node has no nested nodes, they are
-   header comments, otherwise they are printed on the lines after the node.
- - A comment on the line where the tree ends is printed at the end of the last
-   line of a single-line node, otherwise on the line after it.
- - The last node of a sequence claims the comments before the end of the enclosing
-   tree, which are printed after it.
-
-`Anchored` nodes, for trees inside statements, claim the comments that can be
-printed inline as `#[...]#` on the same line:
-
- - Before its nested nodes, a node claims the comments between the code before
-   its tree and the start of its tree that share a line with code. These are
-   printed before it.
- - After its nested nodes, a node claims the block comments between the end of
-   its tree and the following code, provided that code is on the same line.
-   These are printed after it. A comment at the end of a line is left for the
-   enclosing statement, or for the tree that starts on a following line.
-
-`Verbatim` nodes, for trees printed with their source text, claim the comments
-inside their trees without printing them, since they are part of the text."""
 
     private def exitCommented(c: Doc.Commented): Unit =
-        """Claim the comments of `c` after its nested nodes, see `assignComments`"""
+        """ Claim the comments of `c` after its nested nodes, see `assignComments`"""
         val inside = claimBefore(c.end)
 
         val late =
@@ -222,14 +239,15 @@ inside their trees without printing them, since they are part of the text."""
         c.after := late ++ trailingLine ++ afterSeq
 
     private def addHeader(c: Doc.Commented, comments: List[Comment]): Unit =
-        """Add the header `comments` to `c`: comments that share a line with code at the
-end of the first line of `c`, the others on the lines before it."""
+        """ Add the header `comments` to `c`: comments that share a line with code at the
+            end of the first line of `c`, the others on the lines before it.
+        """
         val (inline, ownLine) = comments.partition(sharesLineWithCode)
         c.before ++= commentDocs(ownLine)
         c.header := inline.map(commentDoc)
 
     private def sharesLineWithCode(comment: Comment): Boolean =
-        """Is there code before or after `comment` on the lines where it starts or ends?"""
+        """ Is there code before or after `comment` on the lines where it starts or ends?"""
         def line(offset: Int) = commentSource.offsetToLine(offset)
         val codeBefore = codeEndBefore(comment.span.start)
         val codeAfter = codeStartAfter(comment.span.end)
@@ -237,8 +255,9 @@ end of the first line of `c`, the others on the lines before it."""
         or codeAfter < commentSource.length and line(codeAfter) == line(comment.span.end - 1)
 
     private def claimHeader(start: Int, nested: Int): List[Comment] =
-        """The pending comments in the header of a tree that starts at `start` and
-that has a nested node that starts at `nested`, see `assignComments`."""
+        """ The pending comments in the header of a tree that starts at `start` and
+            that has a nested node that starts at `nested`, see `assignComments`.
+        """
         val code = codeEndBefore(nested)
         if code <= start: Nil
         else:
@@ -247,8 +266,9 @@ that has a nested node that starts at `nested`, see `assignComments`."""
             before ++ onLine
 
     private def codeEndBefore(offset: Int): Int =
-        """The offset after the last character before `offset` that is neither whitespace
-nor part of a comment."""
+        """ The offset after the last character before `offset` that is neither whitespace
+            nor part of a comment.
+        """
         val content = commentSource.textContent
         var end := offset
         var done := False
@@ -261,8 +281,9 @@ nor part of a comment."""
         end
 
     private def codeStartAfter(offset: Int): Int =
-        """The offset of the first character at or after `offset` that is neither whitespace
-nor part of a comment."""
+        """ The offset of the first character at or after `offset` that is neither whitespace
+            nor part of a comment.
+        """
         val content = commentSource.textContent
         var start := offset
         var done := False
@@ -276,10 +297,10 @@ nor part of a comment."""
 
     private def isInlineable(comment: Comment): Boolean =
         not comment.raw.contains("\n") and not comment.raw.contains("#[") and not comment.raw.contains("]#")
-    """Can `comment` be printed as an inline block comment `#[...]#`?"""
+    """ Can `comment` be printed as an inline block comment `#[...]#`?"""
 
     private def inlineComment(comment: Comment): String =
-        """`comment` as an inline block comment `#[...]#`"""
+        """ `comment` as an inline block comment `#[...]#`"""
         val text =
             if comment.raw.startsWith("//"): comment.raw.drop(2).stripSuffix("\r")
             else: comment.raw.stripPrefix("/*").stripSuffix("*/")
@@ -288,8 +309,9 @@ nor part of a comment."""
         s"#[{padded}]#"
 
     private def commentDocs(comments: List[Comment], next: Int = NoEnd): List[Doc] =
-        """The `comments` as docs, separated by blank lines where the source has blank lines
-between them, and followed by a blank line if there is one before `next`."""
+        """ The `comments` as docs, separated by blank lines where the source has blank lines
+            between them, and followed by a blank line if there is one before `next`.
+        """
         def blankBetween(`from`: Int, to: Int) =
             to != NoEnd and commentSource.offsetToLine(to) - commentSource.offsetToLine(`from`) > 1
 
@@ -298,10 +320,11 @@ between them, and followed by a blank line if there is one before `next`."""
             commentDoc(comment) :: (if blankBetween(comment.span.end, following): Doc.blank :: Nil else: Nil)
 
     private def commentDoc(comment: Comment): Doc =
-        """A Scala comment as Magic comment lines. Line comments `//...` become `#...` and
-block comments `/*...*/` become `#[...]#`, unless they contain `#[` or `]#`, in
-which case each of their lines becomes a line comment. Lines after the first
-are indented relative to the start of the comment."""
+        """ A Scala comment as Magic comment lines. Line comments `//...` become `#...` and
+            block comments `/*...*/` become `#[...]#`, unless they contain `#[` or `]#`, in
+            which case each of their lines becomes a line comment. Lines after the first
+            are indented relative to the start of the comment.
+        """
         def lineComment(text: String) = if text.startsWith("["): "# " + text else: "#" + text  # `#[` would start a block comment
 
         val lines =

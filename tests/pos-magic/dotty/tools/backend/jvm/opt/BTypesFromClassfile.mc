@@ -23,18 +23,19 @@ from org.objectweb.asm.tree import ClassNode, InnerClassNode, ModuleNode
 
 class BTypesFromClassfile(byteCodeRepository: BCodeRepository, cache: ClassBType.Cache) extends InlineInfoLoader:
     def bTypeForDescriptorOrInternalNameFromClassfile(descOrIntN: String): Either[OptimizerWarning, BType] =
+        """Obtain the BType for a type descriptor or internal name. For class descriptors, the ClassBType
+           is constructed by parsing the corresponding classfile.
+
+           Some JVM operations use either a full descriptor or only an internal name. Example:
+             ANEWARRAY java/lang/String    // a new array of strings (internal name for the String class)
+             ANEWARRAY [Ljava/lang/String; // a new array of arrays of string (full descriptor for the String class)
+
+           This method supports both descriptors and internal names.
+        """
         match (descOrIntN(0): @switch):
         case "[": bTypeForDescriptorFromClassfile(descOrIntN.substring(1)).map(ArrayBType.apply)
         case "L" if descOrIntN.last == ";": bTypeForDescriptorFromClassfile(descOrIntN)
         case _: classBTypeFromParsedClassfile(descOrIntN)
-    """Obtain the BType for a type descriptor or internal name. For class descriptors, the ClassBType
-is constructed by parsing the corresponding classfile.
-
-Some JVM operations use either a full descriptor or only an internal name. Example:
-  ANEWARRAY java/lang/String    // a new array of strings (internal name for the String class)
-  ANEWARRAY [Ljava/lang/String; // a new array of arrays of string (full descriptor for the String class)
-
-This method supports both descriptors and internal names."""
 
     def bTypeForDescriptorFromClassfile(desc: String): Either[OptimizerWarning, BType] =
         match (desc(0): @switch):
@@ -54,12 +55,13 @@ This method supports both descriptors and internal names."""
         case _: raise new IllegalArgumentException(s"Not a descriptor: {desc}")
 
     def classBTypeFromParsedClassfile(internalName: InternalName): Either[OptimizerWarning, ClassBType] =
+        """Parse the classfile for `internalName` and construct the BTypes.ClassBType. If the classfile cannot
+           be found in the `byteCodeRepository`, the `info` of the resulting ClassBType is undefined.
+        """
         cache(internalName): _ =>
             match byteCodeRepository.classNode(internalName):
             case Left(msg): Left(NoClassBTypeInfo(msg))
             case Right(c, m): computeClassInfoFromClassNode(c, m)
-    """Parse the classfile for `internalName` and construct the BTypes.ClassBType. If the classfile cannot
-be found in the `byteCodeRepository`, the `info` of the resulting ClassBType is undefined."""
 
     def classBTypeFromClassNode(classNode: ClassNode, moduleNode: Option[ModuleNode]): Either[OptimizerWarning, ClassBType] =
         cache(classNode.name)(_ => computeClassInfoFromClassNode(classNode, moduleNode))
@@ -91,7 +93,7 @@ be found in the `byteCodeRepository`, the `info` of the resulting ClassBType is 
         ]#
         def nestedInCurrentClass(innerClassNode: InnerClassNode): Either[OptimizerWarning, Boolean] =
             if innerClassNode.outerName != None and innerClassNode.outerName == classNode.name: Right(True)
-            elif innerClassNode.outerName == None:
+            else if innerClassNode.outerName == None:
                 byteCodeRepository.classNode(innerClassNode.name).map:
                     case (classNodeForInnerClass, _): classNodeForInnerClass.outerClass == classNode.name
             else: Right(False)
@@ -150,8 +152,9 @@ be found in the `byteCodeRepository`, the `info` of the resulting ClassBType is 
 
     private def inlineInfoFromClassfile(classNode: ClassNode, moduleNode: Option[ModuleNode]): InlineInfo =
         """Build the InlineInfo for a class. For Scala classes, the information is stored in the
-inline info attribute. If the attribute is missing, the InlineInfo is built using the
-metadata available in the classfile (ACC_FINAL flags, etc.)."""
+           inline info attribute. If the attribute is missing, the InlineInfo is built using the
+           metadata available in the classfile (ACC_FINAL flags, etc.).
+        """
         def fromClassfileAttribute: Option[InlineInfo] =
             if (classNode.attrs == None): `None`
             else:

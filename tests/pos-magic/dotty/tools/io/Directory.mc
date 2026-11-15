@@ -20,25 +20,26 @@ object Directory:
     def apply(path: JPath): Directory = new Directory(path)
 
 class Directory(jpath: JPath) extends Path(jpath):
-    """An abstraction for directories.
+    """ An abstraction for directories.
 
-@author  Paul Phillips
-@since   2.8
+        @author  Paul Phillips
+        @since   2.8
 
-''Note:  This is library is considered experimental and should not be used unless you know what you are doing.''"""
+        ''Note:  This is library is considered experimental and should not be used unless you know what you are doing.''
+    """
     override def toAbsolute: Directory = if (isAbsolute): self else: super.toAbsolute.toDirectory
     override def toDirectory: Directory = self
     override def toFile: File = new File(jpath)
     override def normalize: Directory = super.normalize.toDirectory
 
     def list: Iterator[Path] =
+        """ An iterator over the contents of this directory."""
         if (isDirectory):
             val fileStream = Files.list(jpath)
             val files = fileStream.toArray(size => new Array[JPath](size))
             fileStream.close()
             files.iterator.map(Path.apply)
         else: Iterator.empty
-    """An iterator over the contents of this directory."""
 
     def dirs: Iterator[Directory] =
         list.collect:

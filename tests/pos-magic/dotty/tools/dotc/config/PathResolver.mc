@@ -16,14 +16,14 @@ object PathResolver:
     from AccessControl import *
 
     def ppcp(s: String): String =
+        """ pretty print class path"""
         match ClassPath.split(s):
         case Nil: ""
         case Seq(x): x
         case xs: xs.map("\n" + _).mkString
-    """pretty print class path"""
 
     private object Environment:
-        """Values found solely by inspecting environment or property variables."""
+        """ Values found solely by inspecting environment or property variables."""
         private def searchForBootClasspath =
             from scala.jdk.CollectionConverters import *
             val props = System.getProperties
@@ -37,8 +37,9 @@ object PathResolver:
             `getOrElse` ""
 
         def classPathEnv: String = envOrElse("CLASSPATH", "")
-        """Environment variables which java pays attention to so it
-seems we do as well."""
+        """ Environment variables which java pays attention to so it
+            seems we do as well.
+        """
 
         def sourcePathEnv: String = envOrElse("SOURCEPATH", "")
         def javaBootClassPath: String = propOrElse("sun.boot.class.path", searchForBootClasspath)
@@ -47,7 +48,7 @@ seems we do as well."""
         def scalaExtDirs: String = propOrEmpty("scala.ext.dirs")
 
         def javaUserClassPath: String = propOrElse("java.class.path", "")
-        """The java classpath and whether to use it."""
+        """ The java classpath and whether to use it."""
 
         def useJavaClassPath: Boolean = propOrFalse("scala.usejavacp")
 
@@ -55,8 +56,9 @@ seems we do as well."""
             s"\n      |object Environment {{\n      |  scalaHome          = {scalaHome} (useJavaClassPath = {useJavaClassPath})\n      |  javaBootClassPath  = <{javaBootClassPath.length} chars>\n      |  javaExtDirs        = {ppcp(javaExtDirs)}\n      |  javaUserClassPath  = {ppcp(javaUserClassPath)}\n      |  scalaExtDirs       = {ppcp(scalaExtDirs)}\n      |}}".trim.stripMargin
 
     object Defaults:
-        """Default values based on those in Environment as interpreted according
-to the path resolution specification."""
+        """ Default values based on those in Environment as interpreted according
+            to the path resolution specification.
+        """
         def scalaSourcePath: String = Environment.sourcePathEnv
         def javaBootClassPath: String = Environment.javaBootClassPath
         def javaUserClassPath: String = Environment.javaUserClassPath
@@ -72,12 +74,12 @@ to the path resolution specification."""
 
         def scalaLibDirFound: Option[Directory] =
             if (scalaLibAsJar.isFile): Some(scalaLibDir)
-            elif (scalaLibAsDir.isDirectory): Some(scalaClassesDir)
+            else if (scalaLibAsDir.isDirectory): Some(scalaClassesDir)
             else: `None`
 
         def scalaLibFound: String =
             if (scalaLibAsJar.isFile): scalaLibAsJar.path
-            elif (scalaLibAsDir.isDirectory): scalaLibAsDir.path
+            else if (scalaLibAsDir.isDirectory): scalaLibAsDir.path
             else: ""
 
         # XXX It must be time for someone to figure out what all these things
@@ -107,6 +109,10 @@ to the path resolution specification."""
             )
 
     def main(args: Array[String]): Unit =
+        """ Show values in Environment and Defaults when no argument is provided.
+            Otherwise, show values in Calculated as if those options had been given
+            to a scala runner.
+        """
         if (args.isEmpty):
             println(Environment)
             println(Defaults)
@@ -119,9 +125,6 @@ to the path resolution specification."""
                 println(" COMMAND: 'scala %s'".format(args.mkString(" ")))
                 println("RESIDUAL: 'scala %s'\n".format(rest.mkString(" ")))
                 println(pr.result)
-    """Show values in Environment and Defaults when no argument is provided.
-Otherwise, show values in Calculated as if those options had been given
-to a scala runner."""
 
 from PathResolver import Defaults, ppcp
 
@@ -143,8 +146,9 @@ class PathResolver(precomputedSourcePackages: Option[LogicalPackage] = `None`)(u
             case "sourcepath": settings.sourcepath.value
 
     object Calculated:
-        """Calculated values based on any given command line options, falling back on
-those in Defaults."""
+        """ Calculated values based on any given command line options, falling back on
+            those in Defaults.
+        """
         def scalaHome: String = Defaults.scalaHome
         def useJavaClassPath: Boolean = settings.Yusejavacp.value or Defaults.useJavaClassPath
         def javaBootClassPath: String = cmdLineOrElse("javabootclasspath", Defaults.javaBootClassPath)
@@ -154,12 +158,13 @@ those in Defaults."""
         def scalaExtDirs: String = cmdLineOrElse("extdirs", Defaults.scalaExtDirs)
 
         def sourcePath: String = cmdLineOrElse("sourcepath", Defaults.scalaSourcePath)
-        """Scaladoc doesn't need any bootstrapping, otherwise will create errors such as:
-[scaladoc] ../scala-trunk/src/reflect/scala/reflect/macros/Reifiers.scala:89: error: object api is not a member of package reflect
-[scaladoc] case class ReificationException(val pos: reflect.api.PositionApi, val msg: String) extends Throwable(msg)
-[scaladoc]                                              ^
-Because bootstrapping looks at the sourcepath and creates the package "reflect" in "<root>" it will cause the
-typedIdentifier to pick <root>.reflect instead of the <root>.scala.reflect package.  Thus, no bootstrapping for scaladoc!"""
+        """ Scaladoc doesn't need any bootstrapping, otherwise will create errors such as:
+           [scaladoc] ../scala-trunk/src/reflect/scala/reflect/macros/Reifiers.scala:89: error: object api is not a member of package reflect
+           [scaladoc] case class ReificationException(val pos: reflect.api.PositionApi, val msg: String) extends Throwable(msg)
+           [scaladoc]                                              ^
+           Because bootstrapping looks at the sourcepath and creates the package "reflect" in "<root>" it will cause the
+           typedIdentifier to pick <root>.reflect instead of the <root>.scala.reflect package.  Thus, no bootstrapping for scaladoc!
+        """
 
         def userClassPath: String =
             if (not settings.classpath.isDefault): settings.classpath.value

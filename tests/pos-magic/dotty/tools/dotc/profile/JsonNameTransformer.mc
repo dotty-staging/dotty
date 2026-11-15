@@ -26,11 +26,11 @@ private[profile] object JsonNameTransformer:
                     buf := new java.lang.StringBuilder
                     buf.append(name, 0, i)
                 buf.append(op2code(c.toInt))
-            elif (c <= 0x1F or c >= 0x7F):
+            else if (c <= 0x1F or c >= 0x7F):
                 if (buf `eq` None):
                     buf := new java.lang.StringBuilder
                     buf.append(name, 0, i)
                 buf.append("\\u%04X".format(c.toInt))
-            elif (buf `ne` None): buf.append(c)
+            else if (buf `ne` None): buf.append(c)
             i += 1
         if (buf `eq` None): name else: buf.toString

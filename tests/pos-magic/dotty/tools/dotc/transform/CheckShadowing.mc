@@ -124,8 +124,8 @@ object CheckShadowing:
     val name = "checkShadowing"
     val description = "check for elements shadowing other elements in scope"
 
-    private case class ShadowWarning(pos: SrcPos, msg: Message):
-        """A shadow warning containing a message and its position"""
+    private case class ShadowWarning(pos: SrcPos, msg: Message)
+    """ A shadow warning containing a message and its position"""
 
     private class ShadowingData:
         from collection.mutable import Set as MutSet, Map as MutMap, Stack as MutStack
@@ -145,7 +145,7 @@ object CheckShadowing:
             renamedImports.pop()
 
         def registerRootImports()(using Context) =
-            """Register the Root imports (at once per compilation unit)"""
+            """ Register the Root imports (at once per compilation unit)"""
             val langPackageName = ctx.definitions.JavaLangPackageVal.name.toSimpleName  # excludes lang package
             rootImports.addAll:
                 ctx.definitions.rootImportTypes.withFilter(_.name.toSimpleName != langPackageName).flatMap:
@@ -163,11 +163,12 @@ object CheckShadowing:
             renamedImports.top.addAll(renamedImps)
 
         def registerCandidate(parent: Symbol, typeDef: tpd.TypeDef) =
-            """Register a potential type definition which could shadows a Type already defined"""
+            """ Register a potential type definition which could shadows a Type already defined"""
             val actual = typeParamCandidates.getOrElseUpdate(parent, Seq())
             typeParamCandidates.update(parent, actual.+:(typeDef))
 
         def computeTypeParamShadowsFor(parent: Symbol)(using Context): Unit =
+            """ Compute if there is some TypeParam shadowing and register if it is the case"""
             typeParamCandidates(parent).foreach: typeDef =>
                 val sym = typeDef.symbol
 
@@ -178,7 +179,6 @@ object CheckShadowing:
                 shadowedType.foreach: shadowed =>
                     if not renamedImports.exists(_.contains(shadowed.name.toSimpleName)):
                         typeParamShadowWarnings += ShadowWarning(typeDef.srcPos, TypeParameterShadowsType(typeDef.symbol, parent, shadowed))
-        """Compute if there is some TypeParam shadowing and register if it is the case"""
 
         private def lookForRootShadowedType(symbol: Symbol)(using Context): Option[Symbol] =
             rootImports.find(p => p.name.toSimpleName == symbol.name.toSimpleName).map(_.symbol)
@@ -196,9 +196,9 @@ object CheckShadowing:
                 case _: lookForUnitShadowedType(symbol)(using ctx.outer)
 
         def registerPrivateShadows(valDef: tpd.ValDef)(using Context): Unit =
+            """ Register if the valDef is a private declaration that shadows an inherited field"""
             lookForShadowedField(valDef.symbol).foreach: shadowedField =>
                 privateShadowWarnings += ShadowWarning(valDef.startPos, PrivateShadowsType(valDef.symbol, shadowedField))
-        """Register if the valDef is a private declaration that shadows an inherited field"""
 
         private def lookForShadowedField(symDecl: Symbol)(using Context): Option[Symbol] =
             if symDecl.`is`(Private):
@@ -212,7 +212,7 @@ object CheckShadowing:
             else: `None`
 
         def getShadowingResult(using Context): List[ShadowWarning] =
-            """Get the shadowing analysis's result"""
+            """ Get the shadowing analysis's result"""
             val privateWarnings: List[ShadowWarning] =
                 if ctx.settings.WshadowHas.privateShadow: privateShadowWarnings.toList else: Nil
 
@@ -223,7 +223,7 @@ object CheckShadowing:
 
         extension (sym: Symbol):
             private def isAnImportedType(imp: tpd.Import)(using Context): Option[Symbol] =
-                """Looks after any type import symbol in the given import that matches this symbol"""
+                """ Looks after any type import symbol in the given import that matches this symbol"""
                 val tpd.Import(qual, sels) = imp
                 val hasWildcard = sels.exists(sel => sel.isWildcard and not sel.isGiven)
                 val simpleSelections = if hasWildcard: qual.tpe.member(sym.name).alternatives else: Nil

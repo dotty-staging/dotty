@@ -32,29 +32,32 @@ object ProtoTypes:
     from tpd import *
 
     trait Compatibility:
-        """A trait defining an `isCompatible` method."""
+        """ A trait defining an `isCompatible` method."""
         def viewExists(tp: Type, pt: Type)(using Context): Boolean
-        """Is there an implicit conversion from `tp` to `pt`?"""
+        """ Is there an implicit conversion from `tp` to `pt`?"""
 
         def isCompatible(tp: Type, pt: Type)(using Context): Boolean =
             (tp.widenExpr `relaxed_<:<` pt.widenExpr) or viewExists(tp, pt)
-        """A type `tp` is compatible with a type `pt` if one of the following holds:
-  1. `tp` is a subtype of `pt`
-  2. `pt` is by name parameter type, and `tp` is compatible with its underlying type
-  3. there is an implicit conversion from `tp` to `pt`.
-  4. `tp` is a numeric subtype of `pt` (this case applies even if implicit conversions are disabled)
-If `pt` is a by-name type, we compare against the underlying type instead."""
+        """ A type `tp` is compatible with a type `pt` if one of the following holds:
+              1. `tp` is a subtype of `pt`
+              2. `pt` is by name parameter type, and `tp` is compatible with its underlying type
+              3. there is an implicit conversion from `tp` to `pt`.
+              4. `tp` is a numeric subtype of `pt` (this case applies even if implicit conversions are disabled)
+            If `pt` is a by-name type, we compare against the underlying type instead.
+        """
 
         def necessarilyCompatible(tp: Type, pt: Type)(using Context): Boolean =
-            """Like normalize and then isCompatible, but using a subtype comparison with
-necessary eithers that does not unnecessarily truncate the constraint space,
-returning false instead."""
+            """ Like normalize and then isCompatible, but using a subtype comparison with
+                necessary eithers that does not unnecessarily truncate the constraint space,
+                returning false instead.
+            """
             val tpn = normalize(tp, pt, followIFT = not defn.isContextFunctionType(pt))
             necessarySubType(tpn, pt) or tpn.isValueSubType(pt) or viewExists(tpn, pt)
 
         def normalizedCompatible(tp: Type, pt: Type, keepConstraint: Boolean)(using Context): Boolean =
-            """Test compatibility after normalization.
-If `keepConstraint` is false, the current constraint set will not be modified by this call."""
+            """ Test compatibility after normalization.
+                If `keepConstraint` is false, the current constraint set will not be modified by this call.
+            """
             def testCompat(using Context): Boolean =
                 val normTp = normalize(tp, pt)
                 isCompatible(normTp, pt) or pt.isRef(defn.UnitClass) and normTp.isParameterless
@@ -76,6 +79,9 @@ If `keepConstraint` is false, the current constraint set will not be modified by
         private def disregardProto(pt: Type)(using Context): Boolean = pt.dealias.isRef(defn.UnitClass)
 
         def constrainResult(mt: Type, pt: Type)(using Context): Boolean =
+            """ Check that the result type of the current method
+                fits the given expected result type.
+            """
             trace(i"constrainResult({mt}, {pt})", typr):
                 val savedConstraint = ctx.typerState.constraint
 
@@ -96,18 +102,17 @@ If `keepConstraint` is false, the current constraint set will not be modified by
 
                 if not res: ctx.typerState.constraint := savedConstraint
                 res
-        """Check that the result type of the current method
-fits the given expected result type."""
 
         def constrainResult(meth: Symbol, mt: Type, pt: Type)(using Context): Boolean =
-            """Constrain result with two special cases:
-1. If `meth` is a transparent inlineable method in an inlineable context,
-   we should always succeed and not constrain type parameters in the expected type,
-   because the actual return type can be a subtype of the currently known return type.
-   However, we should constrain parameters of the declared return type. This distinction is
-   achieved by replacing expected type parameters with wildcards.
-2. When constraining the result of a primitive value operation against
-   a precise typevar, don't lower-bound the typevar with a non-singleton type."""
+            """ Constrain result with two special cases:
+                 1. If `meth` is a transparent inlineable method in an inlineable context,
+                    we should always succeed and not constrain type parameters in the expected type,
+                    because the actual return type can be a subtype of the currently known return type.
+                    However, we should constrain parameters of the declared return type. This distinction is
+                    achieved by replacing expected type parameters with wildcards.
+                 2. When constraining the result of a primitive value operation against
+                    a precise typevar, don't lower-bound the typevar with a non-singleton type.
+            """
             def constFoldException(pt: Type): Boolean =
                 match pt.dealias:
                 case (tvar: TypeVar):
@@ -144,17 +149,17 @@ fits the given expected result type."""
         override def viewExists(tp: Type, pt: Type)(using Context): Boolean = False
 
     trait FixedProto extends ProtoType:
-        """A trait for prototypes that map to themselves"""
+        """ A trait for prototypes that map to themselves"""
         def map(tm: TypeMap)(using Context): ProtoType = self
         def fold[T](x: T, ta: TypeAccumulator[T])(using Context): T = x
         override def toString: String = getClass.toString
 
     trait MatchAlways extends FixedProto:
-        """A trait for prototypes that match all types"""
         def isMatchedBy(tp1: Type, keepConstraint: Boolean)(using Context): Boolean = True
+    """ A trait for prototypes that match all types"""
 
     #[abstract]# case class IgnoredProto(ignored: Type) extends CachedGroundType, MatchAlways:
-        """A class marking ignored prototypes that can be revealed by `deepenProto`"""
+        """ A class marking ignored prototypes that can be revealed by `deepenProto`"""
         private var myWasDeepened := False
         override def revealIgnored = ignored
 
@@ -182,8 +187,9 @@ fits the given expected result type."""
             case _: True
 
         def wasDeepened: Boolean = myWasDeepened
-        """Did someone look inside via deepenProto? Used for error deagniostics
-to give a more extensive expected type."""
+        """ Did someone look inside via deepenProto? Used for error deagniostics
+            to give a more extensive expected type.
+        """
 
         override def computeHash(bs: Hashable.Binders): Int = doHash(bs, ignored)
     end IgnoredProto
@@ -197,17 +203,26 @@ to give a more extensive expected type."""
             case _: unique(CachedIgnoredProto(ignored))
 
     #[abstract]# case class SelectionProto(name: Name, memberProto: Type, compat: Compatibility, privateOK: Boolean, nameSpan: Span) extends CachedProxyType, ProtoType, ValueTypeOrProto:
-        """A prototype for expressions [] that are part of a selection operation:
+        """ A prototype for expressions [] that are part of a selection operation:
 
-[ ].name: proto"""
+                 [ ].name: proto
+        """
         private def hasUnknownMembers(tp: Type)(using Context): Boolean =
+            """ Is the set of members of this type unknown, in the sense that we
+                cannot compute a non-trivial upper approximation? This is the case if:
+                  1. The type has Nothing or Wildcard as a prefix or underlying type
+                  2. The type is an abstract type with a lower bound that has a unknown
+                     members and an upper bound that is both provisional and has unknown members.
+                  3. The type is an uninstiated type var with a lower that has unknown members.
+                  4. Type proxies have unknown members if their super types do
+            """
             match tp:
             case (tp: WildcardType): True
             case NoType: True
             case (tp: TypeRef):
                 val sym = tp.symbol
                 sym == defn.NothingClass or not sym.isClass and not sym.isStatic and:
-                    hasUnknownMembers(tp.prefix) or locally:
+                    hasUnknownMembers(tp.prefix) or local:
                         val bound = tp.info.hiBound
                         bound.isProvisional and hasUnknownMembers(bound)
                     and hasUnknownMembers(tp.info.loBound)
@@ -217,13 +232,6 @@ to give a more extensive expected type."""
             # It woukd make sense to also include And/OrTypes, but that leads to
             # infinite recursions, as observed for instance for t2399.scala.
             case _: False
-        """Is the set of members of this type unknown, in the sense that we
-cannot compute a non-trivial upper approximation? This is the case if:
-  1. The type has Nothing or Wildcard as a prefix or underlying type
-  2. The type is an abstract type with a lower bound that has a unknown
-     members and an upper bound that is both provisional and has unknown members.
-  3. The type is an uninstiated type var with a lower that has unknown members.
-  4. Type proxies have unknown members if their super types do"""
 
         override def isMatchedBy(tp1: Type, keepConstraint: Boolean)(using Context): Boolean =
             name == nme.WILDCARD or hasUnknownMembers(tp1) or:
@@ -293,29 +301,31 @@ cannot compute a non-trivial upper approximation? This is the case if:
             if (compat `eq` NoViewsAllowed): unique(selproto) else: selproto
 
     def shallowSelectionProto(name: Name, tp: Type, typer: Typer, nameSpan: Span)(using Context): TermType =
+        """ Create a selection proto-type, but only one level deep;
+            treat constructors specially
+        """
         if (name.isConstructorName): WildcardType
         else:
             match tp:
             case (tp: UnapplyFunProto): new UnapplySelectionProto(name, nameSpan)
             case tp: SelectionProto(name, IgnoredProto(tp), typer, privateOK = True, nameSpan)
-    """Create a selection proto-type, but only one level deep;
-treat constructors specially"""
 
     class WildcardSelectionProto extends SelectionProto(nme.WILDCARD, WildcardType, NoViewsAllowed, True, NoSpan)
 
-    @sharable object AnySelectionProto extends WildcardSelectionProto:
-        """A prototype for expressions [] that are in some unspecified selection operation
+    @sharable object AnySelectionProto extends WildcardSelectionProto
+    """ A prototype for expressions [] that are in some unspecified selection operation
 
-  [].?: ?
+          [].?: ?
 
-Used to indicate that expression is in a context where the only valid
-operation is further selection. In this case, the expression need not be a value.
-@see checkValue"""
+        Used to indicate that expression is in a context where the only valid
+        operation is further selection. In this case, the expression need not be a value.
+        @see checkValue
+    """
 
     @sharable object SingletonTypeProto extends WildcardSelectionProto
 
-    class UnapplySelectionProto(name: Name, nameSpan: Span) extends SelectionProto(name, WildcardType, NoViewsAllowed, True, nameSpan):
-        """A prototype for selections in pattern constructors"""
+    class UnapplySelectionProto(name: Name, nameSpan: Span) extends SelectionProto(name, WildcardType, NoViewsAllowed, True, nameSpan)
+    """ A prototype for selections in pattern constructors"""
 
     trait ApplyingProto extends ProtoType  # common trait of ViewProto and FunProto
 
@@ -324,33 +334,34 @@ operation is further selection. In this case, the expression need not be a value
 
     class FunProtoState:
         var typedArgs: List[Tree] := Nil
-        """The list of typed arguments, if all arguments are typed"""
+        """ The list of typed arguments, if all arguments are typed"""
 
         var typedArg: SimpleIdentityMap[untpd.Tree, Tree] := SimpleIdentityMap.empty
-        """A map in which typed arguments can be stored to be later integrated in `typedArgs`."""
+        """ A map in which typed arguments can be stored to be later integrated in `typedArgs`."""
 
         var errorArgs: SimpleIdentitySet[untpd.Tree] := SimpleIdentitySet.empty
-        """The argument that produced errors during typing"""
+        """ The argument that produced errors during typing"""
 
         var tupledDual: Type := NoType
-        """The tupled or untupled version of this prototype, if it has been computed"""
+        """ The tupled or untupled version of this prototype, if it has been computed"""
 
         var toDrop: Boolean := False
-        """If true, the application of this prototype was canceled."""
+        """ If true, the application of this prototype was canceled."""
 
     case class FunProto(args: List[untpd.Tree], resType: Type)(typer: Typer, override val applyKind: ApplyKind, state: FunProtoState = new FunProtoState, val constrainResultDeep: Boolean = False)(using protoCtx: Context) extends UncachedGroundType, ApplyingProto, FunOrPolyProto:
-        """A prototype for expressions that appear in function position
+        """ A prototype for expressions that appear in function position
 
-`[](args): resultType`
+            `[](args): resultType`
 
-@param  args      The untyped arguments to which the function is applied
-@param  resType   The expeected result type
-@param  typer     The typer to use for typing the arguments
-@param  applyKind The kind of application (regular/using/tupled infix operand)
-@param  state     The state object to use for tracking the changes to this prototype
-@param  constrainResultDeep
-                  A flag to indicate that constrainResult on this prototype
-                  should typecheck and compare the arguments."""
+            @param  args      The untyped arguments to which the function is applied
+            @param  resType   The expeected result type
+            @param  typer     The typer to use for typing the arguments
+            @param  applyKind The kind of application (regular/using/tupled infix operand)
+            @param  state     The state object to use for tracking the changes to this prototype
+            @param  constrainResultDeep
+                              A flag to indicate that constrainResult on this prototype
+                              should typecheck and compare the arguments.
+        """
         override def resultType(using Context): Type = resType
 
         def isMatchedBy(tp: Type, keepConstraint: Boolean)(using Context): Boolean =
@@ -366,7 +377,7 @@ operation is further selection. In this case, the expression need not be a value
             else: new FunProto(args, resultType)(typer, applyKind, constrainResultDeep = constrainResultDeep)
 
         def allArgTypesAreCurrent()(using Context): Boolean = state.typedArg.size == args.length
-        """@return True if all arguments have types."""
+        """ @return True if all arguments have types."""
 
         private def isUndefined(tp: Type): Boolean =
             match tp.dealias:
@@ -375,11 +386,18 @@ operation is further selection. In this case, the expression need not be a value
             case _: False
 
         def hasErrorArg = not state.errorArgs.isEmpty
-        """Did an argument produce an error when typing? This means: an error was reported
-and a tree got an error type. Errors of adaptation whree a tree has a good type
-but that type does not conform to the expected type are not counted."""
+        """ Did an argument produce an error when typing? This means: an error was reported
+            and a tree got an error type. Errors of adaptation whree a tree has a good type
+            but that type does not conform to the expected type are not counted.
+        """
 
         def hasInnerErrors(t: Tree, argType: Type)(using Context): Boolean =
+            """ Does tree have embedded error trees that are not at the outside.
+                A nested tree t1 is "at the outside" relative to a tree t2 if
+                  - t1 and t2 have the same span, or
+                  - t2 is a ascription (t22: T) and t1 is at the outside of t22
+                  - t2 is a closure (...) => t22 and t1 is at the outside of t22
+            """
             match t:
             case Typed(expr, tpe): hasInnerErrors(expr, argType)
             case closureDef(mdef): hasInnerErrors(mdef.rhs, argType)
@@ -396,11 +414,6 @@ but that type does not conform to the expected type are not counted."""
                             argType != typeMismtachMsg.expected
                         case _: True
                     else: False
-        """Does tree have embedded error trees that are not at the outside.
-A nested tree t1 is "at the outside" relative to a tree t2 if
-  - t1 and t2 have the same span, or
-  - t2 is a ascription (t22: T) and t1 is at the outside of t22
-  - t2 is a closure (...) => t22 and t1 is at the outside of t22"""
 
         private def cacheTypedArg(arg: untpd.Tree, typerFn: untpd.Tree => Tree, force: Boolean, argType: Type)(using Context): Tree =
             var targ := state.typedArg(arg)
@@ -426,6 +439,16 @@ A nested tree t1 is "at the outside" relative to a tree t2 if
             targ
 
         def typedArgs(norm: (untpd.Tree, Int) => untpd.Tree = sameTree)(using Context): List[Tree] =
+            """ The typed arguments. This takes any arguments already typed using
+                `typedArg` into account.
+
+                Arguments are typechecked in the typerState where the FunProto was created.
+                However, any constraint changes are also propagated to the currently passed
+                context.
+
+                @param norm   a normalization function that is applied to an untyped argument tree
+                              before it is typed. The second Int parameter is the parameter index.
+            """
             if state.typedArgs.size == args.length: state.typedArgs
             else:
                 val passedCtx = ctx
@@ -467,19 +490,11 @@ A nested tree t1 is "at the outside" relative to a tree t2 if
                                 case _: ()
                         passedTyperState.mergeConstraintWith(protoTyperState)(using passedCtx)
                     args1
-        """The typed arguments. This takes any arguments already typed using
-`typedArg` into account.
-
-Arguments are typechecked in the typerState where the FunProto was created.
-However, any constraint changes are also propagated to the currently passed
-context.
-
-@param norm   a normalization function that is applied to an untyped argument tree
-              before it is typed. The second Int parameter is the parameter index."""
 
         def typedArg(arg: untpd.Tree, formal: Type)(using Context): Tree =
-            """Type single argument and remember the unadapted result in `myTypedArg`.
-used to avoid repeated typings of trees when backtracking."""
+            """ Type single argument and remember the unadapted result in `myTypedArg`.
+                used to avoid repeated typings of trees when backtracking.
+            """
             val wideFormal = formal.widenExpr
 
             val argCtx =
@@ -509,15 +524,17 @@ used to avoid repeated typings of trees when backtracking."""
             else: targ1
 
         private[ProtoTypes] def typeOfArg(arg: untpd.Tree)(using Context): Type =
-            """The type of the argument `arg`, or `NoType` if `arg` has not been typed before
-or if `arg`'s typing produced a type error."""
+            """ The type of the argument `arg`, or `NoType` if `arg` has not been typed before
+                or if `arg`'s typing produced a type error.
+            """
             val t = state.typedArg(arg)
             if (t == None): NoType else: t.tpe
 
         def cacheArg(arg: untpd.Tree, targ: Tree) = state.typedArg := state.typedArg.updated(arg, targ)
-        """Cache the typed argument"""
+        """ Cache the typed argument"""
 
         def tupledDual: FunProto =
+            """ The same proto-type but with all arguments combined in a single tuple"""
             match state.tupledDual:
             case (pt: FunProto): pt
             case _:
@@ -528,17 +545,17 @@ or if `arg`'s typing produced a type error."""
 
                 state.tupledDual := new FunProto(dualArgs, resultType)(typer, applyKind)
                 tupledDual
-        """The same proto-type but with all arguments combined in a single tuple"""
 
         def hasTupledDual: Boolean = state.tupledDual.isInstanceOf[FunProto]
-        """Somebody called the `tupledDual` method of this prototype"""
+        """ Somebody called the `tupledDual` method of this prototype"""
 
         def markAsDropped(): Unit =
-            """Cancel the application of this prototype. This can happen for a nullary
-application `f()` if `f` refers to a symbol that exists both in parameterless
-form `def f` and nullary method form `def f()`. A common example for such
-a method is `toString`. If in that case the type in the denotation is
-parameterless, we compensate by dropping the application."""
+            """ Cancel the application of this prototype. This can happen for a nullary
+                application `f()` if `f` refers to a symbol that exists both in parameterless
+                form `def f` and nullary method form `def f()`. A common example for such
+                a method is `toString`. If in that case the type in the denotation is
+                parameterless, we compensate by dropping the application.
+            """
             assert(args.isEmpty)
             state.toDrop := True
 
@@ -570,9 +587,10 @@ parameterless, we compensate by dropping the application."""
             if applyKind == self.applyKind: self else: new FunProto(args, resType)(typer, applyKind, state)
 
     class FunProtoTyped(args: List[tpd.Tree], resultType: Type)(typer: Typer, applyKind: ApplyKind)(using Context) extends FunProto(args, resultType)(typer, applyKind):
-        """A prototype for expressions that appear in function position
+        """ A prototype for expressions that appear in function position
 
-`[](args): resultType`, where args are known to be typed"""
+            `[](args): resultType`, where args are known to be typed
+        """
         override def typedArgs(norm: (untpd.Tree, Int) => untpd.Tree)(using Context): List[tpd.Tree] = args
 
         override def typedArg(arg: untpd.Tree, formal: Type)(using Context): tpd.Tree =
@@ -582,9 +600,10 @@ parameterless, we compensate by dropping the application."""
         override def withContext(ctx: Context): FunProtoTyped = self
 
     #[abstract]# case class ViewProto(argType: Type, resType: Type) extends CachedGroundType, ApplyingProto:
-        """A prototype for implicitly inferred views:
+        """ A prototype for implicitly inferred views:
 
-[]: argType => resultType"""
+              []: argType => resultType
+        """
         override def resultType(using Context): Type = resType
 
         def isMatchedBy(tp: Type, keepConstraint: Boolean)(using Context): Boolean =
@@ -623,9 +642,10 @@ parameterless, we compensate by dropping the application."""
     class UnapplyFunProto(argType: Type, typer: Typer)(using Context) extends FunProto(untpd.TypedSplice(dummyTreeOfType(argType)(using ctx.source)) :: Nil, WildcardType)(typer, applyKind = ApplyKind.Regular)
 
     case class PolyProto(targs: List[Tree], resType: Type) extends UncachedGroundType, FunOrPolyProto:
-        """A prototype for expressions [] that are type-parameterized:
+        """ A prototype for expressions [] that are type-parameterized:
 
-[] [targs] resultType"""
+              [] [targs] resultType
+        """
         override def resultType(using Context): Type = resType
 
         def canInstantiate(tp: Type)(using Context) =
@@ -655,14 +675,15 @@ parameterless, we compensate by dropping the application."""
             derivedPolyProto(targs, resultType.ignoreSelectionProto)
 
     @sharable object AnyFunctionProto extends UncachedGroundType, MatchAlways:
-        """A prototype for expressions [] that are known to be functions:
-
-[] _"""
         override def toString = "AnyFunctionProto"
+    """ A prototype for expressions [] that are known to be functions:
+
+          [] _
+    """
 
     @sharable object AnyTypeConstructorProto extends UncachedGroundType, MatchAlways:
-        """A prototype for type constructors that are followed by a type application"""
         override def toString = "AnyTypeConstructorProto"
+    """ A prototype for type constructors that are followed by a type application"""
 
     extension (pt: Type):
         def isExtensionApplyProto: Boolean =
@@ -672,27 +693,29 @@ parameterless, we compensate by dropping the application."""
             case _: False
 
     object PreciseConstrained:
-        """An extractor for Singleton and Precise witness types.
+        """ An extractor for Singleton and Precise witness types.
 
-Singleton { type Self = T }     returns Some(T, true)
-Precise { type Self = T }       returns Some(T, false)"""
+                 Singleton { type Self = T }     returns Some(T, true)
+                 Precise { type Self = T }       returns Some(T, false)
+        """
         def unapply(tp: Type)(using Context): Option[(Type, Boolean)] =
             match tp.dealias:
             case RefinedType(parent, tpnme.Self, TypeAlias(tp)):
                 val tsym = parent.typeSymbol
                 if tsym == defn.SingletonClass: Some((tp, True))
-                elif tsym == defn.PreciseClass: Some((tp, False))
+                else if tsym == defn.PreciseClass: Some((tp, False))
                 else: `None`
             case _: `None`
 
     def constrained(using Context)(tl: TypeLambda, owningTree: untpd.Tree, alwaysAddTypeVars: Boolean, nestingLevel: Int = ctx.nestingLevel): (TypeLambda, List[TypeVar]) =
-        """Add all parameters of given type lambda `tl` to the constraint's domain.
-If the constraint contains already some of these parameters in its domain,
-make a copy of the type lambda and add the copy's type parameters instead.
-Return either the original type lambda, or the copy, if one was made.
-Also, if `owningTree` is non-empty or `alwaysAddTypeVars` is true, add a type variable
-for each parameter.
-@return  The added type lambda, and the list of created type variables."""
+        """ Add all parameters of given type lambda `tl` to the constraint's domain.
+            If the constraint contains already some of these parameters in its domain,
+            make a copy of the type lambda and add the copy's type parameters instead.
+            Return either the original type lambda, or the copy, if one was made.
+            Also, if `owningTree` is non-empty or `alwaysAddTypeVars` is true, add a type variable
+            for each parameter.
+            @return  The added type lambda, and the list of created type variables.
+        """
         val state = ctx.typerState
         val addTypeVars = alwaysAddTypeVars or not owningTree.isEmpty
         if (tl.isInstanceOf[PolyType]):
@@ -739,45 +762,50 @@ for each parameter.
 
     def constrained(tl: TypeLambda)(using Context): List[TypeVar] =
         constrained(tl, EmptyTree, alwaysAddTypeVars = True)._2
-    """Same as `constrained(tl, EmptyTree, alwaysAddTypeVars = true)`, but returns just the created type vars."""
+    """  Same as `constrained(tl, EmptyTree, alwaysAddTypeVars = true)`, but returns just the created type vars."""
 
     def instantiateWithTypeVars(tl: TypeLambda)(using Context): Type =
-        """Instantiate `tl` with fresh type variables added to the constraint."""
+        """ Instantiate `tl` with fresh type variables added to the constraint."""
         val tvars = constrained(tl)
         tl.instantiate(tvars)
 
     def newTypeVar(using Context)(bounds: TypeBounds, name: TypeName = DepParamName.fresh().toTypeName, nestingLevel: Int = ctx.nestingLevel, represents: Type = NoType): TypeVar =
-        """A fresh type variable added to the current constraint.
-@param  bounds        The initial bounds of the variable
-@param  name          The name of the variable, defaults a fresh `DepParamName`
-@param  nestingLevel  See `TypeVar#nestingLevel`
-@param  represents    If it exists, a ParamRef that this TypeVar represents,
-                      to be retrieved using `representedParamRef`.
-                      in the substitution generated by `resultTypeApprox`
-If `represents` exists, it is stored in the result type of the PolyType
-that backs the TypeVar, to be retrieved by `representedParamRef`."""
+        """ A fresh type variable added to the current constraint.
+            @param  bounds        The initial bounds of the variable
+            @param  name          The name of the variable, defaults a fresh `DepParamName`
+            @param  nestingLevel  See `TypeVar#nestingLevel`
+            @param  represents    If it exists, a ParamRef that this TypeVar represents,
+                                  to be retrieved using `representedParamRef`.
+                                  in the substitution generated by `resultTypeApprox`
+            If `represents` exists, it is stored in the result type of the PolyType
+            that backs the TypeVar, to be retrieved by `representedParamRef`.
+        """
         val poly = PolyType(name :: Nil)(pt => bounds :: Nil, pt => represents.orElse(defn.AnyType))
         constrained(poly, untpd.EmptyTree, alwaysAddTypeVars = True, nestingLevel)._2.head
 
     def representedParamRef(param: TypeParamRef)(using Context): Type =
+        """ If `param` was created using `newTypeVar(..., represents = X)`, returns X.
+            This is used in:
+            - `Inferencing#constrainIfDependentParamRef` to retrieve the dependent function
+              parameter for which the variable was substituted.
+            - `ConstraintHandling#LevelAvoidMap#legalVar` to retrieve the type variable that was
+              avoided in a previous call to `legalVar`.
+        """
         match param.binder.resultType:
         case (ref: ParamRef): ref
         case _: NoType
-    """If `param` was created using `newTypeVar(..., represents = X)`, returns X.
-This is used in:
-- `Inferencing#constrainIfDependentParamRef` to retrieve the dependent function
-  parameter for which the variable was substituted.
-- `ConstraintHandling#LevelAvoidMap#legalVar` to retrieve the type variable that was
-  avoided in a previous call to `legalVar`."""
 
     def newDepTypeVar(ref: TermParamRef)(using Context): TypeVar =
+        """ Create a new TypeVar that represents a dependent method parameter singleton `ref`"""
         newTypeVar(
             TypeBounds.upper(AndType(ref.underlying.widenExpr, defn.SingletonClass.typeRef)),
             represents = ref,
         )
-    """Create a new TypeVar that represents a dependent method parameter singleton `ref`"""
 
     def resultTypeApprox(mt: MethodType, wildcardOnly: Boolean = False)(using Context): Type =
+        """ The result type of `mt`, where all references to parameters of `mt` are
+            replaced by either wildcards or TypeParamRefs.
+        """
         if mt.isResultDependent:
             def replacement(ref: TermParamRef) =
                 if wildcardOnly or ctx.mode.`is`(Mode.TypevarsMissContext) or not ref.underlying.widenExpr.isValueTypeOrWildcard:
@@ -786,31 +814,30 @@ This is used in:
 
             mt.resultType.substParams(mt, mt.paramRefs.map(replacement))
         else: mt.resultType
-    """The result type of `mt`, where all references to parameters of `mt` are
-replaced by either wildcards or TypeParamRefs."""
 
     def normalize(tp: Type, pt: Type, followIFT: Boolean = True)(using Context): Type =
-        """The normalized form of a type
-  - instantiate polymorphic types with fresh type variables in the current constraint
-  - skips implicit parameters of methods and functions;
-    if result type depends on implicit parameter, replace with wildcard.
-  - converts non-dependent method types to the corresponding function types
-    unless the expected type is an ApplyingProto or IgnoredProto.
-  - dereferences parameterless method types
-  - dereferences nullary method types provided the corresponding function type
-    is not a subtype of the expected type.
-Note: We need to take account of the possibility of inserting a () argument list in normalization. Otherwise, a type with a
-    def toString(): String
-member would not count as a valid solution for ?{toString: String}. This would then lead to an implicit
-insertion, with a nice explosion of inference search because of course every implicit result has some sort
-of toString method. The problem is solved by dereferencing nullary method types if the corresponding
-function type is not compatible with the prototype."""
+        """ The normalized form of a type
+             - instantiate polymorphic types with fresh type variables in the current constraint
+             - skips implicit parameters of methods and functions;
+               if result type depends on implicit parameter, replace with wildcard.
+             - converts non-dependent method types to the corresponding function types
+               unless the expected type is an ApplyingProto or IgnoredProto.
+             - dereferences parameterless method types
+             - dereferences nullary method types provided the corresponding function type
+               is not a subtype of the expected type.
+           Note: We need to take account of the possibility of inserting a () argument list in normalization. Otherwise, a type with a
+               def toString(): String
+           member would not count as a valid solution for ?{toString: String}. This would then lead to an implicit
+           insertion, with a nice explosion of inference search because of course every implicit result has some sort
+           of toString method. The problem is solved by dereferencing nullary method types if the corresponding
+           function type is not compatible with the prototype.
+        """
         Stats.record("normalize")
         match tp.widenSingleton:
         case (poly: PolyType): normalize(instantiateWithTypeVars(poly), pt)
         case (mt: MethodType):
             if (mt.isImplicitMethod): normalize(resultTypeApprox(mt, wildcardOnly = True), pt)
-            elif (mt.isResultDependent): tp
+            else if (mt.isResultDependent): tp
             else:
                 val rt = normalize(mt.resultType, pt)
                 match pt:
@@ -832,6 +859,9 @@ function type is not compatible with the prototype."""
         case _: False
 
     private def wildApprox(tp: Type, theMap: WildApproxMap | Null, seen: Set[TypeParamRef], internal: Set[TypeLambda])(using Context): Type =
+        """ Approximate occurrences of parameter types and uninstantiated typevars
+            by wildcard types.
+        """
         match tp:
         case (tp: NamedType):  # default case, inlined for speed
             val isPatternBoundTypeRef = tp.isInstanceOf[TypeRef] and tp.symbol.isPatternBound
@@ -841,8 +871,8 @@ function type is not compatible with the prototype."""
                 and containsTypeParamRef(tp.superType)
 
             if (isPatternBoundTypeRef): WildcardType(tp.underlying.bounds)
-            elif (isImplicitTermRef): wildApprox(tp.underlying, theMap, seen, internal)
-            elif (tp.symbol.isStatic or (tp.prefix `eq` NoPrefix)): tp
+            else if (isImplicitTermRef): wildApprox(tp.underlying, theMap, seen, internal)
+            else if (tp.symbol.isStatic or (tp.prefix `eq` NoPrefix)): tp
             else: tp.derivedSelect(wildApprox(tp.prefix, theMap, seen, internal))
         case AppliedType(tycon, args) as tp:
             def wildArgs = args.mapConserve(arg => wildApprox(arg, theMap, seen, internal))
@@ -946,8 +976,6 @@ function type is not compatible with the prototype."""
         case _:
             (if (theMap != None and seen.eq(theMap.seen)): theMap else: new WildApproxMap(seen, internal)).mapOver:
                 tp
-    """Approximate occurrences of parameter types and uninstantiated typevars
-by wildcard types."""
 
     def wildApprox(tp: Type)(using Context): Type = wildApprox(tp, None, Set.empty, Set.empty)
     @sharable object LhsProto extends UncachedGroundType, MatchAlways
@@ -956,7 +984,7 @@ by wildcard types."""
         def apply(tp: Type): Type = wildApprox(tp, self, seen, internal)
 
     object dummyTreeOfType:
-        """Dummy tree to be used as an argument of a FunProto or ViewProto type"""
+        """ Dummy tree to be used as an argument of a FunProto or ViewProto type"""
         def apply(tp: Type)(#[implicit]# src: SourceFile): Tree =
             untpd.Literal(Constant(None)).withTypeUnchecked(tp)
 

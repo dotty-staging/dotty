@@ -7,15 +7,16 @@ import config.Printers.typr
 from Diagnostic import *
 
 class StoreReporter(outer: Reporter | Null = Reporter.NoReporter, fromTyperState: Boolean = False) extends Reporter:
-    """This class implements a Reporter that stores all messages
+    """ This class implements a Reporter that stores all messages
 
-Beware that this reporter can leak memory, and force messages in two
-scenarios:
+       Beware that this reporter can leak memory, and force messages in two
+       scenarios:
 
-- During debugging `config.Printers.typr` is set from `noPrinter` to `new
-  Printer`, which forces the message
-- The reporter is not flushed and the message containers capture a
-  `Context` (about 4MB)"""
+       - During debugging `config.Printers.typr` is set from `noPrinter` to `new
+         Printer`, which forces the message
+       - The reporter is not flushed and the message containers capture a
+         `Context` (about 4MB)
+    """
     #[protected]# var infos: mutable.ListBuffer[Diagnostic] | Null := None
 
     override def doReport(dia: Diagnostic)(using Context): Unit =

@@ -11,8 +11,20 @@ import dotty.tools.dotc.core.Types.Type
 
 # TODO: Handle trees with mixed source files
 object NavigateAST:
-    """Utility functions to go from typed to untyped ASTs"""
+    """ Utility functions to go from typed to untyped ASTs"""
     def untypedPath(tree: tpd.Tree, exactMatch: Boolean = False)(using Context): List[Positioned] =
+        """ The reverse path of untyped trees starting with a tree that closest matches
+            `tree` and ending in the untyped tree at the root of the compilation unit
+            specified by `ctx`.
+            @param exactMatch    If `true`, the path must start with a node that exactly
+                                 matches `tree`, or `Nil` is returned.
+                                 If `false` the path might start with a node enclosing
+                                 the logical position of `tree`.
+            Note: A complication concerns member definitions. ValDefs and DefDefs
+            have after desugaring a position that spans just the name of the symbol being
+            defined and nothing else. So we look instead for an untyped tree approximating the
+            envelope of the definition, and declare success if we find another DefTree.
+        """
         match tree:
         case (tree: MemberDef[_]):
             match untypedPath(tree.span):
@@ -23,32 +35,23 @@ object NavigateAST:
             match untypedPath(tree.span):
             case (last :: _ as path) if last.span == tree.span or not exactMatch: path
             case _: Nil
-    """The reverse path of untyped trees starting with a tree that closest matches
-`tree` and ending in the untyped tree at the root of the compilation unit
-specified by `ctx`.
-@param exactMatch    If `true`, the path must start with a node that exactly
-                     matches `tree`, or `Nil` is returned.
-                     If `false` the path might start with a node enclosing
-                     the logical position of `tree`.
-Note: A complication concerns member definitions. ValDefs and DefDefs
-have after desugaring a position that spans just the name of the symbol being
-defined and nothing else. So we look instead for an untyped tree approximating the
-envelope of the definition, and declare success if we find another DefTree."""
 
     def untypedPath(span: Span)(using Context): List[Positioned] =
         pathTo(span, List(ctx.compilationUnit.untpdTree))
-    """The reverse part of the untyped root of the compilation unit of `ctx` to
-the given `span`."""
+    """ The reverse part of the untyped root of the compilation unit of `ctx` to
+        the given `span`.
+    """
 
     def pathTo(span: Span, `from`: List[Positioned], skipZeroExtent: Boolean = False)(using Context): List[Positioned] =
-        """The reverse path from any node in `from` to the node that closest encloses `span`,
-or `Nil` if no such path exists. If a non-empty path is returned it starts with
-the node closest enclosing `span` and ends with one of the nodes in `from`.
+        """ The reverse path from any node in `from` to the node that closest encloses `span`,
+            or `Nil` if no such path exists. If a non-empty path is returned it starts with
+            the node closest enclosing `span` and ends with one of the nodes in `from`.
 
-@param skipZeroExtent  If true, skip over zero-extent nodes in the search. These nodes
-                       do not correspond to code the user wrote since their start and
-                       end point are the same, so this is useful when trying to reconcile
-                       nodes with source code."""
+            @param skipZeroExtent  If true, skip over zero-extent nodes in the search. These nodes
+                                   do not correspond to code the user wrote since their start and
+                                   end point are the same, so this is useful when trying to reconcile
+                                   nodes with source code.
+        """
         def childPath(it: Iterator[Any], path: List[Positioned]): List[Positioned] =
             var bestFit: List[Positioned] := path
             while (it.hasNext):
@@ -65,8 +68,14 @@ the node closest enclosing `span` and ends with one of the nodes in `from`.
             bestFit
 
         def isBetterFit(currentBest: List[Positioned], candidate: List[Positioned]): Boolean =
+            """When choosing better fit we compare spans. If candidate span has starting or ending point inside (exclusive)
+               current best fit it is selected as new best fit. This means that same spans are failing the first predicate.
+
+               In case when spans start and end at same offsets we prefer non synthethic one,
+               and then one with better point (see isBetterPoint below).
+            """
             if currentBest.isEmpty and candidate.nonEmpty: True
-            elif currentBest.nonEmpty and candidate.nonEmpty:
+            else if currentBest.nonEmpty and candidate.nonEmpty:
                 val bestSpan = currentBest.head.span
                 val candidateSpan = candidate.head.span
 
@@ -84,11 +93,6 @@ the node closest enclosing `span` and ends with one of the nodes in `from`.
                 bestSpan != candidateSpan and envelops(bestSpan, candidateSpan) or bestSpan.contains(candidateSpan) and bestSpan.isSynthetic and not candidateSpan.isSynthetic
                 or candidateSpan.start == bestSpan.start and candidateSpan.end == bestSpan.end and isBetterPoint
             else: False
-        """When choosing better fit we compare spans. If candidate span has starting or ending point inside (exclusive)
-current best fit it is selected as new best fit. This means that same spans are failing the first predicate.
-
-In case when spans start and end at same offsets we prefer non synthethic one,
-and then one with better point (see isBetterPoint below)."""
 
         def isRecoveryTree(sel: untpd.Select): Boolean =
             sel.span.isSynthetic

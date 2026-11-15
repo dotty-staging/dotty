@@ -12,30 +12,32 @@ from util import SimpleIdentitySet, EqHashMap
 import Capabilities.Capability
 
 class CCState:
-    """Capture checking state, which is known to other capture checking components"""
+    """ Capture checking state, which is known to other capture checking components"""
     from CCState import *
 
     # ------ Error diagnostics -----------------------------
 
     val approxWarnings: mutable.ListBuffer[Message] = mutable.ListBuffer.empty
-    """Warnings relating to upper approximations of capture sets with
-existentially bound variables."""
+    """ Warnings relating to upper approximations of capture sets with
+        existentially bound variables.
+    """
 
     # ------ BiTypeMap adjustment -----------------------
 
     private var myMapVars := True
 
     def mapVars(using Context) = myMapVars
-    """When mapping a capture set variable with a BiTypeMap, should we create a BiMapped set
-so that future elements can also be mapped, and elements added to the BiMapped
-are back-propagated? Or should we return the capture set as is? Turned off when
-creating capture set variables for the first time, since we then do not want to
-change the binder to the original type without capture sets when back propagating.
-Error cases where this shows: pos-customargs/captures/lists.scala, method m2c, and
-pos-customargs/captures/infer-exists.scala,"""
+    """ When mapping a capture set variable with a BiTypeMap, should we create a BiMapped set
+        so that future elements can also be mapped, and elements added to the BiMapped
+        are back-propagated? Or should we return the capture set as is? Turned off when
+        creating capture set variables for the first time, since we then do not want to
+        change the binder to the original type without capture sets when back propagating.
+        Error cases where this shows: pos-customargs/captures/lists.scala, method m2c, and
+        pos-customargs/captures/infer-exists.scala,
+    """
 
     inline def withNoVarsMapped[T](op: => T)(using Context): T =
-        """Don't map capset variables with BiTypeMaps during this `op`"""
+        """ Don't map capset variables with BiTypeMaps during this `op`"""
         val saved = mapVars
         myMapVars := False
         try: op
@@ -61,7 +63,7 @@ pos-customargs/captures/infer-exists.scala,"""
     private var mySepCheck := False
 
     def isSepCheck = mySepCheck
-    """Are we currently running separation checks?"""
+    """ Are we currently running separation checks?"""
 
     def inSepCheck(op: => Unit): Unit =
         val saved = mySepCheck
@@ -72,10 +74,10 @@ pos-customargs/captures/infer-exists.scala,"""
     # ------ Global counters -----------------------
 
     var varId := 0
-    """Next CaptureSet.Var id"""
+    """ Next CaptureSet.Var id"""
 
     var rootId := 0
-    """Next root id"""
+    """ Next root id"""
 
     # ------ VarState singleton objects ------------
     # See CaptureSet.VarState creation methods for documentation
@@ -88,7 +90,7 @@ pos-customargs/captures/infer-exists.scala,"""
     # ----- Mirrors for local vars -------------------------
 
     val varMirrors = util.EqHashMap[Symbol, Symbol]()
-    """A cache for mirrors of local mutable vars"""
+    """ A cache for mirrors of local mutable vars"""
 
     # ------ Context info accessed from companion object when isCaptureCheckingOrSetup is true
 
@@ -98,8 +100,9 @@ pos-customargs/captures/infer-exists.scala,"""
     private var discardUses: Boolean := False
 
     var ignoreClassifiers := False
-    """A switch allowing to ignore classifiers in subsumption checks for
-asInstanceOf applications created by pattern-matches."""
+    """ A switch allowing to ignore classifiers in subsumption checks for
+        asInstanceOf applications created by pattern-matches.
+    """
 
     # ------- Caches for symbols --------------------------------------------------
 
@@ -108,18 +111,24 @@ asInstanceOf applications created by pattern-matches."""
 
     val localCapClassifiersAndFieldsCache: EqHashMap[Symbol, (List[ClassSymbol], List[Symbol])] =
         EqHashMap()
-    """A cache that stores for each class the classifiers of all LocalCap instances
-in the types of its fields and the fields that contribute such LocalCap instances."""
+    """ A cache that stores for each class the classifiers of all LocalCap instances
+        in the types of its fields and the fields that contribute such LocalCap instances.
+    """
 
     val fieldsWithExplicitTypes: EqHashMap[ClassSymbol, List[Symbol]] = EqHashMap()
-    """A map from class symbols in the current compilation unit to those of their fields
-that have an explicit type given. Used in `captureSetImpliedByFields`
-to avoid forcing fields with inferred types prematurely. The test file
-where this matters is i24335.scala. The precise failure scenario which
-this avoids is described in #24335."""
+    """ A map from class symbols in the current compilation unit to those of their fields
+        that have an explicit type given. Used in `captureSetImpliedByFields`
+        to avoid forcing fields with inferred types prematurely. The test file
+        where this matters is i24335.scala. The precise failure scenario which
+        this avoids is described in #24335.
+    """
 
 object CCState:
     inline def inNewExistentialScope[T](mt: MethodType)(op: => T)(using Context): T =
+        """ If we are currently in capture checking or setup, and `mt` is a method
+            type that is not a prefix of a curried method, perform `op` assuming
+            a fresh enclosing existential scope `mt`, otherwise perform `op` directly.
+        """
         if isCaptureCheckingOrSetup:
             val ccs = ccState
             val saved = ccs.openExistentialScopes
@@ -127,14 +136,15 @@ object CCState:
             try: op
             finally: ccs.openExistentialScopes := saved
         else: op
-    """If we are currently in capture checking or setup, and `mt` is a method
-type that is not a prefix of a curried method, perform `op` assuming
-a fresh enclosing existential scope `mt`, otherwise perform `op` directly."""
 
     def openExistentialScopes(using Context): List[MethodType] = ccState.openExistentialScopes
-    """The currently opened existential scopes"""
+    """ The currently opened existential scopes"""
 
     inline def withGlobalCapAsRoot[T](op: => T)(using Context): T =
+        """ Run `op` under the assumption that `caps.any` can subsume all other capabilties
+            except Result capabilities. Every use of this method should be scrutinized
+            for whether it introduces an unsoundness hole.
+        """
         if isCaptureCheckingOrSetup:
             val ccs = ccState
             val saved = ccs.globalCapIsRoot
@@ -142,14 +152,17 @@ a fresh enclosing existential scope `mt`, otherwise perform `op` directly."""
             try: op
             finally: ccs.globalCapIsRoot := saved
         else: op
-    """Run `op` under the assumption that `caps.any` can subsume all other capabilties
-except Result capabilities. Every use of this method should be scrutinized
-for whether it introduces an unsoundness hole."""
 
     def globalCapIsRoot(using Context): Boolean = ccState.globalCapIsRoot
-    """Is `caps.any` a root capability that is allowed to subsume other capabilities?"""
+    """ Is `caps.any` a root capability that is allowed to subsume other capabilities?"""
 
     inline def withCollapsedLocalCaps[T](op: => T)(using Context): T =
+        """ Run `op` under the assumption that all LocalCap instances are equal
+            to each other and to GlobalAny.
+            Needed to make override checking work for types containing LocalCaps.
+            Asserted in override checking, tested in maxSubsumes.
+            Is this sound? Test case is neg-custom-args/captures/leaked-curried.scala.
+        """
         if isCaptureCheckingOrSetup:
             val ccs = ccState
             val saved = ccs.collapseLocalCaps
@@ -157,16 +170,12 @@ for whether it introduces an unsoundness hole."""
             try: op
             finally: ccs.collapseLocalCaps := saved
         else: op
-    """Run `op` under the assumption that all LocalCap instances are equal
-to each other and to GlobalAny.
-Needed to make override checking work for types containing LocalCaps.
-Asserted in override checking, tested in maxSubsumes.
-Is this sound? Test case is neg-custom-args/captures/leaked-curried.scala."""
 
     def collapseLocalCaps(using Context): Boolean = ccState.collapseLocalCaps
-    """Should all LocalCap instances be treated as equal to GlobalAny?"""
+    """ Should all LocalCap instances be treated as equal to GlobalAny?"""
 
     inline def withDiscardedUses[T](op: => T)(using Context): T =
+        """ Run `op` but suppress all recording of uses in `markFree`"""
         if isCaptureCheckingOrSetup:
             val ccs = ccState
             val saved = ccs.discardUses
@@ -174,17 +183,17 @@ Is this sound? Test case is neg-custom-args/captures/leaked-curried.scala."""
             try: op
             finally: ccs.discardUses := saved
         else: op
-    """Run `op` but suppress all recording of uses in `markFree`"""
 
     def discardUses(using Context): Boolean = ccState.discardUses
-    """Should uses not be recorded in markFree?"""
+    """ Should uses not be recorded in markFree?"""
 
     inline def ifNotTried(c: Capability)(inline op: Boolean)(using Context): Boolean =
-        """Perform `op` unless operation has been tried on `c` before.
-This is needed to prevent infinite recursions in methods like
-tryInclude and accountsFor. The relation from capability to capability
-in its underling set can have cycles, for instance when capability objects
-are mutually dependent. We need to avoid going through such cycles more than once."""
+        """ Perform `op` unless operation has been tried on `c` before.
+            This is needed to prevent infinite recursions in methods like
+            tryInclude and accountsFor. The relation from capability to capability
+            in its underling set can have cycles, for instance when capability objects
+            are mutually dependent. We need to avoid going through such cycles more than once.
+        """
         val ccs = ccState
         val tried = ccs.triedCapabilities
         not tried.contains(c) and:

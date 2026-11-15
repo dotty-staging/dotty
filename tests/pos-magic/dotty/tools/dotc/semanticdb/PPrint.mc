@@ -272,7 +272,7 @@ private[semanticdb] class SyntheticPrinter(symtab: PrinterSymtab, source: Source
 
         private def substring(range: s.Range): String =
             def lineLength(line: Int): Int =
-                """get the line length of a given line"""
+                """ get the line length of a given line"""
                 val isLastLine = source.lineToOffsetOpt(line).nonEmpty and source.lineToOffsetOpt(line + 1).isEmpty
                 if isLastLine: source.textContent().length - source.lineToOffset(line) - 1
                 else: source.lineToOffset(line + 1) - source.lineToOffset(line) - 1

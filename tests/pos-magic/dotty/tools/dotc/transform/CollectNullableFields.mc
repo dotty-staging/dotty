@@ -12,41 +12,42 @@ object CollectNullableFields:
     val description: String = "collect fields that can be nulled out after use in lazy initialization"
 
 class CollectNullableFields extends MiniPhase:
-    """Collect fields that can be nulled out after use in lazy initialization.
+    """ Collect fields that can be nulled out after use in lazy initialization.
 
-This information is used during lazy val transformation to assign null to private
-fields that are only used within a lazy val initializer. This is not just an optimization,
-but is needed for correctness to prevent memory leaks. E.g.
+        This information is used during lazy val transformation to assign null to private
+        fields that are only used within a lazy val initializer. This is not just an optimization,
+        but is needed for correctness to prevent memory leaks. E.g.
 
-```scala
-class TestByNameLazy(byNameMsg: => String) {
-  lazy val byLazyValMsg = byNameMsg
-}
-```
+        ```scala
+        class TestByNameLazy(byNameMsg: => String) {
+          lazy val byLazyValMsg = byNameMsg
+        }
+        ```
 
-Here `byNameMsg` should be null out once `byLazyValMsg` is
-initialised.
+        Here `byNameMsg` should be null out once `byLazyValMsg` is
+        initialised.
 
-A field is nullable if all the conditions below hold:
-  - belongs to a non trait-class
-  - is private[this]
-  - is not lazy
-  - its type is nullable after erasure
-  - is only used in a lazy val initializer
-  - defined in the same class as the lazy val"""
+        A field is nullable if all the conditions below hold:
+          - belongs to a non trait-class
+          - is private[this]
+          - is not lazy
+          - its type is nullable after erasure
+          - is only used in a lazy val initializer
+          - defined in the same class as the lazy val
+    """
     from tpd import *
     override def phaseName: String = CollectNullableFields.name
     override def description: String = CollectNullableFields.description
 
     override def runsAfter: Set[String] = Set(ElimByName.name)
-    """Running after `ElimByName` to see by names as nullable types."""
+    """ Running after `ElimByName` to see by names as nullable types."""
 
     private sealed trait FieldInfo
     private case object NotNullable extends FieldInfo
     private case class Nullable(by: Symbol) extends FieldInfo
 
     private val nullability = new mutable.LinkedHashMap[Symbol, FieldInfo]
-    """Whether or not a field is nullable"""
+    """ Whether or not a field is nullable"""
 
     private def recordUse(tree: Tree)(using Context): Tree =
         val sym = tree.symbol
@@ -79,7 +80,7 @@ A field is nullable if all the conditions below hold:
     override def transformSelect(tree: Select)(using Context): Tree = recordUse(tree)
 
     def lazyValNullables(using Context): IdentityHashMap[Symbol, mutable.ListBuffer[Symbol]] =
-        """Map lazy values to the fields they should null after initialization."""
+        """ Map lazy values to the fields they should null after initialization."""
         val result = new IdentityHashMap[Symbol, mutable.ListBuffer[Symbol]]
         nullability.foreach:
             case (sym, Nullable(`from`)):

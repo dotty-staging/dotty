@@ -21,44 +21,46 @@ import collection.mutable
 import cc.isCaptureChecking
 
 trait ImportSuggestions:
-    """This trait defines the method `importSuggestionAddendum` that adds an addendum
-to error messages suggesting additional imports."""
+    """ This trait defines the method `importSuggestionAddendum` that adds an addendum
+        to error messages suggesting additional imports.
+    """
     val self: Typer
 
     inline val MaxSuggestions = 10
-    """The maximal number of suggested imports to make"""
+    """ The maximal number of suggested imports to make"""
 
     from tpd import *
 
     private inline val testOneImplicitTimeOut = 500
-    """Timeout to test a single implicit value as a suggestion, in ms"""
+    """ Timeout to test a single implicit value as a suggestion, in ms"""
 
     private def suggestionRoots(using Context) =
-        """A list of TermRefs referring to the roots where suggestions for
-imports of givens or extension methods that might fix a type error
-are searched.
+        """ A list of TermRefs referring to the roots where suggestions for
+            imports of givens or extension methods that might fix a type error
+            are searched.
 
-These roots are the smallest set of objects and packages that includes
+            These roots are the smallest set of objects and packages that includes
 
- - any object that is a defined in an enclosing scope,
- - any object that is a member of an enclosing class,
- - any enclosing package (including the root package),
- - any object that is a member of a searched object or package,
- - any object or package from which something is imported in an enclosing scope,
- - any package that is nested in a searched package, provided
-   the package was accessed in some way previously.
+             - any object that is a defined in an enclosing scope,
+             - any object that is a member of an enclosing class,
+             - any enclosing package (including the root package),
+             - any object that is a member of a searched object or package,
+             - any object or package from which something is imported in an enclosing scope,
+             - any package that is nested in a searched package, provided
+               the package was accessed in some way previously.
 
-Excluded from the root set are:
+            Excluded from the root set are:
 
- - Objects that contain `$`s in their name. These have to
-   be omitted since they might be inner Java class files which
-   cannot be read by the ClassfileParser without crashing.
- - Any members of static parts of Java classes.
- - Any members of the empty package. These should be
-   skipped since the empty package often contains unrelated junk files
-   that should not be used for suggestions.
- - Any members of the java or java.lang packages. These are
-   skipped as an optimization, since they won't contain implicits anyway."""
+             - Objects that contain `$`s in their name. These have to
+               be omitted since they might be inner Java class files which
+               cannot be read by the ClassfileParser without crashing.
+             - Any members of static parts of Java classes.
+             - Any members of the empty package. These should be
+               skipped since the empty package often contains unrelated junk files
+               that should not be used for suggestions.
+             - Any members of the java or java.lang packages. These are
+               skipped as an optimization, since they won't contain implicits anyway.
+        """
         val seen = mutable.Set[TermRef]()
 
         # The implicits in `scalajs.js.|` are implementation details and shouldn't be suggested
@@ -87,7 +89,7 @@ Excluded from the root set are:
                         if refSym == defn.EmptyPackageClass or refSym == defn.JavaPackageClass or refSym == defn.JavaLangPackageClass:
                             Nil
                         else: refSym.info.decls.filter(lookInside)
-                    elif refSym.infoOrCompleter.isInstanceOf[StubInfo]: Nil
+                    else if refSym.infoOrCompleter.isInstanceOf[StubInfo]: Nil
                     else:
                         if not refSym.`is`(Touched): refSym.ensureCompleted()  # JavaDefined is reliably known only after completion
                         if refSym.`is`(JavaDefined): Nil else: nestedRoots(site, parentSymbols)
@@ -112,7 +114,7 @@ Excluded from the root set are:
                 val defined =
                     if ctx.owner.isClass:
                         if ctx.owner `eq` ctx.outer.owner: Nil else: rootsStrictlyIn(ctx.owner.thisType)
-                    elif ctx.scope `eq` ctx.outer.scope: Nil
+                    else if ctx.scope `eq` ctx.outer.scope: Nil
                     else: ctx.scope.filter(lookInside(_)).flatMap(sym => rootsIn(sym.termRef))
 
                 val info = ctx.importInfoIfImportContext
@@ -131,18 +133,19 @@ Excluded from the root set are:
     end suggestionRoots
 
     private def importSuggestions(pt: Type)(using Context): (List[TermRef], List[TermRef]) =
-        """Given an expected type `pt`, return two lists of TermRefs:
+        """ Given an expected type `pt`, return two lists of TermRefs:
 
-1. The _fully matching_ given instances that can be completed
-   to a full synthesized given term that matches the expected type `pt`.
+             1. The _fully matching_ given instances that can be completed
+                to a full synthesized given term that matches the expected type `pt`.
 
-2. The _head matching_ given instances, that conform to the
-   expected type `pt`, ignoring any dependent implicit arguments.
+             2. The _head matching_ given instances, that conform to the
+                expected type `pt`, ignoring any dependent implicit arguments.
 
-If there are no fully matching given instances under (1), and `pt` is
-a view prototype of a selection of the form `T ?=>? { name: ... }`,
-return instead a list of all possible references to extension methods named
-`name` that are applicable to `T`."""
+             If there are no fully matching given instances under (1), and `pt` is
+             a view prototype of a selection of the form `T ?=>? { name: ... }`,
+             return instead a list of all possible references to extension methods named
+             `name` that are applicable to `T`.
+        """
         val allotted = ctx.run.nn.importSuggestionBudget
         if allotted <= 1: return (Nil, Nil)
         val timer = new Timer
@@ -163,6 +166,9 @@ return instead a list of all possible references to extension methods named
         def testContext(): Context = ctx.fresh.retractMode(Mode.ImplicitsEnabled).setExploreTyperState()
 
         def shallowTest(ref: TermRef): Boolean =
+            """ Test whether the head of a given instance matches the expected type `pt`,
+                ignoring any dependent implicit arguments.
+            """
             System.currentTimeMillis < deadLine and inContext(testContext()):
                 def test(pt: Type): Boolean =
                     match pt:
@@ -175,10 +181,11 @@ return instead a list of all possible references to extension methods named
                     case _: normalize(ref, pt) <:< pt
 
                 test(pt)
-        """Test whether the head of a given instance matches the expected type `pt`,
-ignoring any dependent implicit arguments."""
 
         def deepTest(ref: TermRef): Boolean =
+            """ Test whether a full given term can be synthesized that matches
+                the expected type `pt`.
+            """
             System.currentTimeMillis < deadLine and:
                 val task =
                     new TimerTask:
@@ -202,14 +209,13 @@ ignoring any dependent implicit arguments."""
                     else:
                         while not run.isCancelled: ()  # wait until timer task has run to completion
                         run.isCancelled := False
-        """Test whether a full given term can be synthesized that matches
-the expected type `pt`."""
         end deepTest
 
         def extensionMethod(site: TermRef, name: TermName, argType: Type): Option[TermRef] =
             site.member(name).alternatives.map(mbr => TermRef(site, mbr.symbol)).filter(ref => ctx.typer.isApplicableExtensionMethod(ref, argType)).headOption
-        """Optionally, an extension method reference `site.name` that is
-applicable to `argType`."""
+        """ Optionally, an extension method reference `site.name` that is
+            applicable to `argType`.
+        """
 
         try:
             val roots = suggestionRoots.filterNot(root => defn.rootImportTypes.exists(_.symbol == root.symbol))
@@ -239,16 +245,18 @@ applicable to `argType`."""
     end importSuggestions
 
     private def reduceTimeBudget(used: Int)(using Context) =
-        """Reduce next timeout for import suggestions by the amount of time it took
-for current search, but never less than to half of the previous budget."""
+        """ Reduce next timeout for import suggestions by the amount of time it took
+            for current search, but never less than to half of the previous budget.
+        """
         val run = ctx.run.nn
         run.importSuggestionBudget :=
             (run.importSuggestionBudget - used) `max` (run.importSuggestionBudget / 2)
 
     extension (refs: List[(TermRef, String)]):
         def distinctRefs(using Context): List[TermRef] =
-            """The `ref` parts of this list of pairs, discarding subsequent elements that
-have the same String part. Elements are sorted by their String parts."""
+            """ The `ref` parts of this list of pairs, discarding subsequent elements that
+                have the same String part. Elements are sorted by their String parts.
+            """
             val buf = new mutable.ListBuffer[TermRef]
             var last := ""
             for (ref, str) in refs:
@@ -259,9 +267,10 @@ have the same String part. Elements are sorted by their String parts."""
 
     extension (refs: List[TermRef]):
         def best(n: Int)(using Context): List[TermRef] =
-            """The best `n` references in `refs`, according to `compare`
-`compare` is a partial order. If there's a tie, we take elements
-in the order thy appear in the list."""
+            """ The best `n` references in `refs`, according to `compare`
+                `compare` is a partial order. If there's a tie, we take elements
+                in the order thy appear in the list.
+            """
             val top = new Array[TermRef](n)
             var filled := 0
             val rest = new mutable.ListBuffer[TermRef]
@@ -278,17 +287,18 @@ in the order thy appear in the list."""
                 if diff == 0 and filled < n:
                     top(filled) := ref
                     filled += 1
-                elif diff <= 0: rest += ref
+                else if diff <= 0: rest += ref
             val remaining = if filled < n and rest.nonEmpty: rest.toList.best(n - filled) else: Nil
             top.take(filled).toList ++ remaining
 
     #end best  TODO: re-enable with new syntax
 
     override def importSuggestionAddendum(pt: Type)(using Context): String =
-        """An addendum to an error message where the error might be fixed
-by some implicit value of type `pt` that is however not found.
-The addendum suggests given imports that might fix the problem.
-If there's nothing to suggest, an empty string is returned."""
+        """ An addendum to an error message where the error might be fixed
+            by some implicit value of type `pt` that is however not found.
+            The addendum suggests given imports that might fix the problem.
+            If there's nothing to suggest, an empty string is returned.
+        """
         if isCaptureChecking: return ""  # it's too late then to look for implicits
         val (fullMatches, headMatches) = importSuggestions(pt)(using ctx.fresh.setExploreTyperState())
         implicits.println(i"suggestions for {pt} in {ctx.owner} = ({fullMatches}%, %, {headMatches}%, %)")

@@ -41,11 +41,12 @@ from dotty.tools.dotc.util.chaining import *
 from java.util import Timer, TimerTask
 
 class Run(comp: Compiler, ictx: Context) extends ImplicitRunInfo, ConstraintRunInfo, cc.CaptureRunInfo:
-    """A compiler run. Exports various methods to compile source files"""
+    """ A compiler run. Exports various methods to compile source files"""
     private var myImportSuggestionBudget: Int := Int.MinValue
-    """Default timeout to stop looking for further implicit suggestions, in ms.
-This is usually for the first import suggestion; subsequent suggestions
-may get smaller timeouts. @see ImportSuggestions.reduceTimeBudget"""
+    """ Default timeout to stop looking for further implicit suggestions, in ms.
+        This is usually for the first import suggestion; subsequent suggestions
+        may get smaller timeouts. @see ImportSuggestions.reduceTimeBudget
+    """
     # sentinel value; means whatever is set in command line option
 
     def importSuggestionBudget =
@@ -55,9 +56,10 @@ may get smaller timeouts. @see ImportSuggestions.reduceTimeBudget"""
     def importSuggestionBudget_=(x: Int) = myImportSuggestionBudget := x
 
     @volatile var isCancelled := False
-    """If this variable is set to `true`, some core typer operations will
-return immediately. Currently these early abort operations are
-`Typer.typed` and `Implicits.typedImplicit`."""
+    """ If this variable is set to `true`, some core typer operations will
+        return immediately. Currently these early abort operations are
+        `Typer.typed` and `Implicits.typedImplicit`.
+    """
 
     private var compiling := False
     private var myUnits: List[CompilationUnit] := Nil
@@ -144,15 +146,16 @@ return immediately. Currently these early abort operations are
     end suppressions
 
     def units: List[CompilationUnit] = myUnits
-    """The compilation units currently being compiled, this may return different
-results over time."""
+    """ The compilation units currently being compiled, this may return different
+        results over time.
+    """
 
     private def units_=(us: List[CompilationUnit]): Unit = myUnits := us
     var suspendedUnits: ListBuffer[CompilationUnit] := ListBuffer.empty
     var suspendedHints: mutable.Map[CompilationUnit, (String, Boolean)] := mutable.Map.empty
 
     var suspendedAtTyperPhase: Boolean := False
-    """Were any units suspended in the typer phase? if so then pipeline tasty can not complete."""
+    """ Were any units suspended in the typer phase? if so then pipeline tasty can not complete."""
 
     def checkSuspendedUnits(newUnits: List[CompilationUnit])(using Context): Unit =
         if newUnits.isEmpty and suspendedUnits.nonEmpty and not ctx.reporter.errorsReported:
@@ -168,10 +171,11 @@ results over time."""
                 em"Cyclic macro dependencies {where}\n                    |Compilation stopped since no further progress can be made.\n                    |\n                    |To fix this, place macros in one set of files and their callers in another.{enableXprintSuspensionHint}"
 
     def files: Set[AbstractFile] =
-        """The files currently being compiled (active or suspended).
-This may return different results over time.
-These files do not have to be source files since it's possible to compile
-from TASTY."""
+        """ The files currently being compiled (active or suspended).
+            This may return different results over time.
+            These files do not have to be source files since it's possible to compile
+            from TASTY.
+        """
         if (myUnits `ne` myUnitsCached):
             myUnitsCached := myUnits
             myFiles :=
@@ -181,13 +185,13 @@ from TASTY."""
         myFiles
 
     private val lateFiles = mutable.Set.empty[AbstractFile]
-    """The source files of all late entered symbols, as a set"""
+    """ The source files of all late entered symbols, as a set"""
 
     val staticRefs = util.EqHashMap[Name, Denotation](initialCapacity = 1024)
-    """A cache for static references to packages and classes"""
+    """ A cache for static references to packages and classes"""
 
     private val finalizeActions = ListBuffer.empty[() => Unit]
-    """Actions that need to be performed at the end of the current compilation run"""
+    """ Actions that need to be performed at the end of the current compilation run"""
 
     private var _progress: Progress | Null := None  # Set if progress reporting is enabled
 
@@ -217,9 +221,9 @@ from TASTY."""
         trackProgress(progress => progress.enterPhase(currentPhase))
 
     private def cancelInterrupted(): Unit =
+        """ interrupt the thread and set cancellation state"""
         try: trackProgress(_.cancel())
         finally: Thread.currentThread().interrupt()
-    """interrupt the thread and set cancellation state"""
 
     private def doAdvancePhase(currentPhase: Phase, wasRan: Boolean)(using Context): Unit =
         trackProgress: progress =>
@@ -243,12 +247,12 @@ from TASTY."""
                 if not progress.isCancelled(): progress.tickSubphase()
 
     private var myAsyncTastyWritten := False
-    """if true, then we are done writing pipelined TASTy files (i.e. finished in a previous run.)"""
+    """ if true, then we are done writing pipelined TASTy files (i.e. finished in a previous run.)"""
 
     private var _asyncTasty: Option[AsyncTastyHolder] := `None`
 
     def asyncTasty: Option[AsyncTastyHolder] = _asyncTasty
-    """populated when this run needs to write pipeline TASTy files."""
+    """ populated when this run needs to write pipeline TASTy files."""
 
     private def initializeAsyncTasty()(using Context): () => Unit =
         # should we provide a custom ExecutionContext?
@@ -259,6 +263,11 @@ from TASTY."""
         () => async.cancel()
 
     private def syncAsyncTasty()(using Context): Unit =
+        """ Wait for async TASTy operations (including Zinc callbacks like
+            `apiPhaseCompleted`/`dependencyPhaseCompleted`) to complete and relay any
+            buffered reports. This must happen before we return to Zinc, which calls
+            `getCycleResultOnce` immediately after. See scala/scala3#25774.
+        """
         for async in _asyncTasty:
             for bufferedReporter in async.sync():
                 for report in bufferedReporter.resetReports():
@@ -267,25 +276,24 @@ from TASTY."""
                     case Pickler.Report.Error(msg, pos): ctx.reporter.report(Diagnostic.Error(msg(ctx), pos))
                     case Pickler.Report.Warning(msg, pos): ctx.reporter.report(Diagnostic.Warning(msg(ctx), pos))
                     case Pickler.Report.Log(msg): ctx.reporter.report(Diagnostic.Info(msg, NoSourcePosition))
-    """Wait for async TASTy operations (including Zinc callbacks like
-`apiPhaseCompleted`/`dependencyPhaseCompleted`) to complete and relay any
-buffered reports. This must happen before we return to Zinc, which calls
-`getCycleResultOnce` immediately after. See scala/scala3#25774."""
 
     var pureFunsImportEncountered := False
-    """Will be set to true if any of the compiled compilation units contains
-a pureFunctions language import."""
+    """ Will be set to true if any of the compiled compilation units contains
+        a pureFunctions language import.
+    """
 
     var inlineTraitsImportEncountered := False
-    """Will be set to true if any of the compiled compilation units contains
-an inlineTraits language import."""
+    """ Will be set to true if any of the compiled compilation units contains
+        an inlineTraits language import.
+    """
 
     var ccEnabledSomewhere := Feature.ccEnabledBySetting(using ictx)
-    """Will be set to true if experimental.captureChecking is enabled
-or any of the compiled compilation units contains a captureChecking language import."""
+    """ Will be set to true if experimental.captureChecking is enabled
+        or any of the compiled compilation units contains a captureChecking language import.
+    """
 
     var cyclicReferenceTrace: CyclicReference.Trace | Null := None
-    """If -explain-cycles is set, a trace of cyclic reference dependencies, otherwise null"""
+    """ If -explain-cycles is set, a trace of cyclic reference dependencies, otherwise null"""
 
     private var myEnrichedErrorMessage := False
 
@@ -297,14 +305,15 @@ or any of the compiled compilation units contains a captureChecking language imp
             raise ex
 
     def compileSources(sources: List[SourceFile]): Unit =
+        """ TODO: There's a fundamental design problem here: We assemble phases using `fusePhases`
+            when we first build the compiler. But we modify them with -Yskip, -Ystop
+            on each run. That modification needs to either transform the tree structure,
+            or we need to assemble phases on each run, and take -Yskip, -Ystop into
+            account. I think the latter would be preferable.
+        """
         if (sources `forall` (_.exists)):
             units := sources.map(CompilationUnit(_))
             compileUnits()
-    """TODO: There's a fundamental design problem here: We assemble phases using `fusePhases`
-when we first build the compiler. But we modify them with -Yskip, -Ystop
-on each run. That modification needs to either transform the tree structure,
-or we need to assemble phases on each run, and take -Yskip, -Ystop into
-account. I think the latter would be preferable."""
 
     def compileUnits(us: List[CompilationUnit]): Unit =
         units := us
@@ -417,17 +426,23 @@ account. I think the latter would be preferable."""
     private var myCompilingSuspended: Boolean := False
 
     def isCompilingSuspended: Boolean = myCompilingSuspended
-    """Is this run started via a compilingSuspended?"""
+    """ Is this run started via a compilingSuspended?"""
 
     def compileSuspendedUnits(us: List[CompilationUnit], asyncTastyWritten: Boolean): Unit =
-        """Compile units `us` which were suspended in a previous run,
-also signal if all necessary async tasty files were written in a previous run."""
+        """ Compile units `us` which were suspended in a previous run,
+            also signal if all necessary async tasty files were written in a previous run.
+        """
         myCompilingSuspended := True
         myAsyncTastyWritten := asyncTastyWritten
         for unit in us: unit.suspended := False
         compileUnits(us)
 
     def lateCompile(file: AbstractFile, typeCheck: Boolean)(using Context): Unit =
+        """ Enter top-level definitions of classes and objects contained in source file `file`.
+            The newly added symbols replace any previously entered symbols.
+            If `typeCheck = true`, also run typer on the compilation unit, and set
+            `rootTreeOrProvider`.
+        """
         if (not files.contains(file) and not lateFiles.contains(file)):
             lateFiles += file
             val unit = CompilationUnit(ctx.getSource(file))
@@ -438,20 +453,18 @@ also signal if all necessary async tasty files were written in a previous run.""
                     if compiling: finalizeActions += doTypeCheck else: doTypeCheck()
 
             process()(using unitCtx)
-    """Enter top-level definitions of classes and objects contained in source file `file`.
-The newly added symbols replace any previously entered symbols.
-If `typeCheck = true`, also run typer on the compilation unit, and set
-`rootTreeOrProvider`."""
 
     private inline val debugPrintProgress = False
-    """If set to true, prints every 10 seconds the files currently being compiled.
-Turn this flag on if you want to find out which test among many takes more time
-to compile than the others or causes an infinite loop in the compiler."""
+    """ If set to true, prints every 10 seconds the files currently being compiled.
+        Turn this flag on if you want to find out which test among many takes more time
+        to compile than the others or causes an infinite loop in the compiler.
+    """
 
     private inline val printProgressPeriod = 10000
-    """Period between progress reports, in ms"""
+    """ Period between progress reports, in ms"""
 
     private def showProgress(proc: => Unit)(using Context): Unit =
+        """ Shows progress if debugPrintProgress is true"""
         if not debugPrintProgress: proc
         else:
             val watchdog =
@@ -462,7 +475,6 @@ to compile than the others or causes an infinite loop in the compiler."""
                 new Timer.schedule(watchdog, printProgressPeriod, printProgressPeriod)
                 proc
             finally: watchdog.cancel()
-    """Shows progress if debugPrintProgress is true"""
 
     private sealed trait PrintedTree
     private case class SomePrintedTree(phase: String, tree: String) extends PrintedTree  #[final]#
@@ -499,7 +511,7 @@ to compile than the others or causes an infinite loop in the compiler."""
         compileSources(sources)
 
     def printSummary(): Unit =
-        """Print summary of warnings and errors encountered"""
+        """ Print summary of warnings and errors encountered"""
         printMaxConstraint()
         printMaxPath()
         val r = runContext.reporter
@@ -517,13 +529,14 @@ to compile than the others or causes an infinite loop in the compiler."""
         myUnitsCached := Nil
 
     #[protected]# def rootContext(using Context): Context =
-        """Produces the following contexts, from outermost to innermost
+        """ Produces the following contexts, from outermost to innermost
 
-bootStrap:   A context with next available runId and a scope consisting of
-             the RootPackage _root_
-start        A context with RootClass as owner and the necessary initializations
-             for type checking.
-imports      For each element of RootImports, an import context"""
+              bootStrap:   A context with next available runId and a scope consisting of
+                           the RootPackage _root_
+              start        A context with RootClass as owner and the necessary initializations
+                           for type checking.
+              imports      For each element of RootImports, an import context
+        """
         ctx.initialize()
         ctx.base.setPhasePlan(comp.phases)
         val rootScope = new MutableScope(0)
@@ -550,7 +563,7 @@ imports      For each element of RootImports, an import context"""
     private var myCtx: Context := rootContext(using ictx)
 
     witness def runContext[Dummy_so_its_a_def]: Context = myCtx
-    """The context created for this run"""
+    """ The context created for this run"""
 
 object Run:
     case class SubPhase(name: String):
@@ -587,16 +600,16 @@ object Run:
         private var nextPhaseName: String := uninitialized  # initialized by enterPhase
 
         def enterPhase(newPhase: Phase)(using Context): Unit =
+            """ Enter into a new real phase, setting the current and next (sub)phases"""
             if newPhase `ne` currPhase:
                 currPhase := newPhase
                 subPhases := SubPhases(newPhase)
                 tickSubphase()
-        """Enter into a new real phase, setting the current and next (sub)phases"""
 
         def canAdvanceSubPhase: Boolean = currentCompletedSubtraversalCount + 1 < subPhases.size
 
         def tickSubphase()(using Context): Unit =
-            """Compute the current (sub)phase name and next (sub)phase name"""
+            """ Compute the current (sub)phase name and next (sub)phase name"""
             val index = currentCompletedSubtraversalCount
             val s = subPhases
             currPhaseName := s.subPhase(index)
@@ -610,12 +623,13 @@ object Run:
 
         private def currentProgress(): Int =
             completedTraversalCount * work() + currentUnitCount + currentLateUnitCount
-        """Counts the number of completed full traversals over files, plus the number of units in the current phase"""
+        """ Counts the number of completed full traversals over files, plus the number of units in the current phase"""
 
         private def totalProgress(): Int = totalTraversals * work() + run.lateFiles.size
         """Total progress is computed as the sum of
-- the number of traversals we expect to make over all files
-- the number of late compilations"""
+           - the number of traversals we expect to make over all files
+           - the number of late compilations
+        """
 
         private def work(): Int = run.files.size
 
@@ -627,15 +641,15 @@ object Run:
             isCancelled()
 
         def tryEnterUnit(unit: CompilationUnit): Boolean =
+            """ trace that we are beginning a unit in the current (sub)phase, unless cancelled"""
             if checkCancellation(): False
             else:
                 requireInitialized()
                 cb.informUnitStarting(currPhaseName, unit)
                 True
-        """trace that we are beginning a unit in the current (sub)phase, unless cancelled"""
 
         def refreshProgress()(using Context): Unit =
-            """trace the current progress out of the total, in the current (sub)phase, reporting the next (sub)phase"""
+            """ trace the current progress out of the total, in the current (sub)phase, reporting the next (sub)phase"""
             requireInitialized()
             val total = totalProgress()
             if total > 0 and not cb.progress(currentProgress(), total, currPhaseName, nextPhaseName): cancel()
@@ -643,27 +657,27 @@ object Run:
     extension (run: Run | Null):
         def enterUnit(unit: CompilationUnit)(using Context): Boolean =
             if run != None: run.didEnterUnit(unit) else: True
-        """record that the current phase has begun for the compilation unit of the current Context"""
+        """ record that the current phase has begun for the compilation unit of the current Context"""
         # don't check cancellation if we're not tracking progress
 
         def enterRegion()(using Context): Boolean = if run != None: run.canProgress() else: True
-        """check progress cancellation, true if not cancelled"""
+        """ check progress cancellation, true if not cancelled"""
         # don't check cancellation if we're not tracking progress
 
         def advanceUnit()(using Context): Unit = if run != None: run.doAdvanceUnit()
-        """advance the unit count and record progress in the current phase"""
+        """ advance the unit count and record progress in the current phase"""
 
         def enterNextSubphase()(using Context): Unit = if run != None: run.tryAdvanceSubPhase()
-        """if there exists another subphase, switch to it and record progress"""
+        """ if there exists another subphase, switch to it and record progress"""
 
         def advanceLate()(using Context): Unit = if run != None: run.doAdvanceLate()
-        """advance the late count and record progress in the current phase"""
+        """ advance the late count and record progress in the current phase"""
 
         def enrichedErrorMessage: Boolean = if run == None: False else: run.myEnrichedErrorMessage
 
         def enrichErrorMessage(errorMessage: String)(using Context): String =
             if run == None: report.enrichErrorMessage(errorMessage)
-            elif not run.enrichedErrorMessage:
+            else if not run.enrichedErrorMessage:
                 run.myEnrichedErrorMessage := True
                 report.enrichErrorMessage(errorMessage)
             else: errorMessage

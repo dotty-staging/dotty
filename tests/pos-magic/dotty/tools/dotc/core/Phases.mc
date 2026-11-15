@@ -20,15 +20,16 @@ import scala.annotation.internal.sharable
 import scala.compiletime.uninitialized
 
 object Phases:
-    class DenotTransformerInfo(val transformer: DenotTransformer, val transformerPeriod: Period, val resultPeriod: Period, val isIdentity: Boolean, val lastPhaseId: PhaseId, val nextNonIdentity: PhaseId):
-        """A linked denotation transformer, as `SingleDenotation.current` sees it. Periods are of `NoRunId`.
+    class DenotTransformerInfo(val transformer: DenotTransformer, val transformerPeriod: Period, val resultPeriod: Period, val isIdentity: Boolean, val lastPhaseId: PhaseId, val nextNonIdentity: PhaseId)
+    """ A linked denotation transformer, as `SingleDenotation.current` sees it. Periods are of `NoRunId`.
 
-@param transformerPeriod the phases of the transformer's phase: the context's period while it transforms
-@param resultPeriod      the validity of a new version that the transformer returns
-@param isIdentity        the transformer is an `IdentityDenotTransformer`: transforming returns the argument
-@param lastPhaseId       `transformer.lastPhaseId`
-@param nextNonIdentity   the first linked transformer at or after this one that is not an identity
-                         (`phases.length` if none)"""
+        @param transformerPeriod the phases of the transformer's phase: the context's period while it transforms
+        @param resultPeriod      the validity of a new version that the transformer returns
+        @param isIdentity        the transformer is an `IdentityDenotTransformer`: transforming returns the argument
+        @param lastPhaseId       `transformer.lastPhaseId`
+        @param nextNonIdentity   the first linked transformer at or after this one that is not an identity
+                                 (`phases.length` if none)
+    """
 
     inline def phaseOf(id: PhaseId)(using Context): Phase = ctx.base.phases(id)
 
@@ -45,8 +46,9 @@ object Phases:
         private var myRecheckPhaseIds: Long := 0
 
         def recheckPhaseIds: Long = myRecheckPhaseIds
-        """A bitset of the ids of the phases extending `transform.Recheck`.
-Recheck phases must have id 63 or less."""
+        """ A bitset of the ids of the phases extending `transform.Recheck`.
+            Recheck phases must have id 63 or less.
+        """
 
         def recordRecheckPhase(phase: Recheck): Unit =
             val id = phase.id
@@ -58,7 +60,7 @@ Recheck phases must have id 63 or less."""
             #[protected]# def run(using Context): Unit = unsupported("run")
 
         class TerminalPhase extends DenotTransformer:
-            """A sentinel transformer object"""
+            """ A sentinel transformer object"""
             def phaseName: String = "terminal"
             #[protected]# def run(using Context): Unit = unsupported("run")
             def transform(ref: SingleDenotation)(using Context): SingleDenotation = unsupported("transform")
@@ -68,9 +70,10 @@ Recheck phases must have id 63 or less."""
         def setPhasePlan(phasess: List[List[Phase]]): Unit = self.phasesPlan := phasess
 
         def fusePhases(phasess: List[List[Phase]], phasesToSkip: List[String], stopBeforePhases: List[String], YCheckAfter: List[String])(using Context): List[Phase] =
-            """Squash TreeTransform's belonging to same sublist to a single TreeTransformer
-Each TreeTransform gets own period,
-whereas a combined TreeTransformer gets period equal to union of periods of it's TreeTransforms"""
+            """ Squash TreeTransform's belonging to same sublist to a single TreeTransformer
+               Each TreeTransform gets own period,
+               whereas a combined TreeTransformer gets period equal to union of periods of it's TreeTransforms
+            """
             val fusedPhases: ListBuffer[Phase] = ListBuffer.empty
             var prevPhases: Set[String] := Set.empty
             var stop := False
@@ -122,9 +125,10 @@ whereas a combined TreeTransformer gets period equal to union of periods of it's
             fusedPhases.toList
 
         def usePhases(phasess: List[Phase], runCtx: FreshContext, fuse: Boolean = True): Unit =
-            """Use the following phases in the order they are given.
-The list should never contain NoPhase.
-if fusion is enabled, phases in same subgroup will be fused to single phase."""
+            """ Use the following phases in the order they are given.
+                The list should never contain NoPhase.
+                if fusion is enabled, phases in same subgroup will be fused to single phase.
+            """
             myRecheckPhaseIds := 0
             val flatPhases = collection.mutable.ArrayBuilder.make[Phase]
             flatPhases += NoPhase
@@ -190,15 +194,16 @@ if fusion is enabled, phases in same subgroup will be fused to single phase."""
             config.println(s"nextDenotTransformerId = {nextDenotTransformerId.toList}")
 
         def unlinkPhaseAsDenotTransformer(phase: Phase)(using Context) =
-            """Unlink `phase` from Denot transformer chain. This means that
-any denotation transformer defined by the phase will not be executed."""
+            """ Unlink `phase` from Denot transformer chain. This means that
+                any denotation transformer defined by the phase will not be executed.
+            """
             for i in 0 `until` nextDenotTransformerId.length:
                 if nextDenotTransformerId(i) == phase.id:
                     nextDenotTransformerId(i) := nextDenotTransformerId(phase.id + 1)
             computeDenotTransformers()  # lastPhaseId depends on nextDenotTransformerId
 
         private def computeDenotTransformers()(using Context): Unit =
-            """Recompute `denotTransformers` from the current plan"""
+            """ Recompute `denotTransformers` from the current plan"""
             denotTransformers := new Array[DenotTransformerInfo](phases.length)
             var nextNonIdentity := phases.length
             var id := phases.length - 1
@@ -324,20 +329,23 @@ any denotation transformer defined by the phase will not be executed."""
 
     trait Phase:
         def phaseName: String
-        """A name given to the `Phase` that can be used to debug the compiler. For
-instance, it is possible to print trees after a given phase using:
+        """ A name given to the `Phase` that can be used to debug the compiler. For
+            instance, it is possible to print trees after a given phase using:
 
-```bash
-$ ./bin/scalac -Vprint:<phaseNameHere> sourceFile.scala
-```"""
+            ```bash
+            $ ./bin/scalac -Vprint:<phaseNameHere> sourceFile.scala
+            ```
+        """
 
         def isEnabled(using Context): Boolean = True
-        """This property is queried when phases are first assembled.
-If it is false, the phase will be dropped from the set of phases to traverse."""
+        """ This property is queried when phases are first assembled.
+            If it is false, the phase will be dropped from the set of phases to traverse.
+        """
 
         def isRunnable(using Context): Boolean = not ctx.reporter.hasErrors
-        """This property is queried before a phase is run.
-If it is false, the phase is skipped."""
+        """ This property is queried before a phase is run.
+            If it is false, the phase is skipped.
+        """
 
         # TODO: This might test an unintended condition.
         # To find out whether any errors have been reported during this
@@ -345,25 +353,26 @@ If it is false, the phase is skipped."""
         # But maybe changing this would prevent useful phases from running?
 
         def exists: Boolean = True
-        """True for all phases except NoPhase"""
+        """ True for all phases except NoPhase"""
 
         def relaxedTyping: Boolean = False
-        """If set, allow missing or superfluous arguments in applications
-and type applications."""
+        """ If set, allow missing or superfluous arguments in applications
+            and type applications.
+        """
 
         def allowsImplicitSearch: Boolean = False
-        """If set, implicit search is enabled"""
+        """ If set, implicit search is enabled"""
 
         def runsAfter: Set[String] = Set.empty
-        """List of names of phases that should precede this phase"""
+        """ List of names of phases that should precede this phase"""
 
         def subPhases: List[Run.SubPhase] = Nil
-        """for purposes of progress tracking, overridden in TyperPhase"""
+        """ for purposes of progress tracking, overridden in TyperPhase"""
 
         def traversals: Int = if subPhases.isEmpty: 1 else: subPhases.length
 
         def skipIfJava(using Context): Boolean = True
-        """skip the phase for a Java compilation unit, may depend on -Xjava-tasty"""
+        """ skip the phase for a Java compilation unit, may depend on -Xjava-tasty"""
 
         def isAfterLastJavaPhase(using Context): Boolean =
             # With `-Xjava-tasty` nominally the final phase is expected be ExtractAPI,
@@ -375,10 +384,11 @@ and type applications."""
 
         #[protected]# def run(using Context): Unit
         """Run for each compilation unit by `runOn`.
-@pre `isRunnable` returns true"""
+           @pre `isRunnable` returns true
+        """
 
         def runOn(units: List[CompilationUnit])(using runCtx: Context): List[CompilationUnit] =
-            """@pre `isRunnable` returns true"""
+            """ @pre `isRunnable` returns true"""
             val buf = List.newBuilder[CompilationUnit]
             # Test that we are in a state where we need to check if the phase should be skipped for a java file,
             # this prevents checking the expensive `unit.typedAsJava` unnecessarily.
@@ -405,36 +415,38 @@ and type applications."""
 
         def show(tree: untpd.Tree)(using Context): String =
             tree.show(using ctx.withProperty(XprintMode, Some(())))
-        """Convert a compilation unit's tree to a string; can be overridden"""
+        """ Convert a compilation unit's tree to a string; can be overridden"""
 
         def description: String = phaseName
 
         def isCheckable: Boolean = True
-        """Output should be checkable by TreeChecker"""
+        """ Output should be checkable by TreeChecker"""
 
         def checkPostCondition(tree: tpd.Tree)(using Context): Unit = ()
-        """Check what the phase achieves, to be called at any point after it is finished."""
+        """ Check what the phase achieves, to be called at any point after it is finished."""
 
         def isTyper: Boolean = False
-        """Is this phase the standard typerphase? True for TyperPhase, but
-not for other first phases (such as FromTasty or Parser). The predicate
-is tested in some places that perform checks and corrections. It's
-different from ctx.isAfterTyper (and cheaper to test)."""
+        """ Is this phase the standard typerphase? True for TyperPhase, but
+            not for other first phases (such as FromTasty or Parser). The predicate
+            is tested in some places that perform checks and corrections. It's
+            different from ctx.isAfterTyper (and cheaper to test).
+        """
 
         def changesMembers: Boolean = False
-        """Can this transform create or delete non-private members?"""
+        """ Can this transform create or delete non-private members?"""
 
         def changesParents: Boolean = False
-        """Can this transform change the parents of a class?"""
+        """ Can this transform change the parents of a class?"""
 
         def changesBaseTypes: Boolean = changesParents
-        """Can this transform change the base types of a type?"""
+        """ Can this transform change the base types of a type?"""
 
         def initContext(ctx: FreshContext): Unit = ()
 
         def printingContext(ctx: Context): Context = ctx
-        """A hook that allows to transform the usual context passed to the function
-that prints a compilation unit after a phase"""
+        """ A hook that allows to transform the usual context passed to the function
+            that prints a compilation unit after a phase
+        """
 
         private var myPeriod: Period := Nowhere
         private var myBase: ContextBase := uninitialized
@@ -448,9 +460,10 @@ that prints a compilation unit after a phase"""
         private var mySameBaseTypesStartId := NoPhaseId
 
         def id: PhaseId = myPeriod.firstPhaseId
-        """The sequence position of this phase in the given context where 0
-is reserved for NoPhase and the first real phase is at position 1.
--1 if the phase is not installed in the context."""
+        """ The sequence position of this phase in the given context where 0
+           is reserved for NoPhase and the first real phase is at position 1.
+           -1 if the phase is not installed in the context.
+        """
 
         def period: Period = myPeriod
         def start: PhaseId = myPeriod.firstPhaseId
@@ -492,6 +505,9 @@ is reserved for NoPhase and the first real phase is at position 1.
         def iterator: Iterator[Phase] = Iterator.iterate(self)(_.next) `takeWhile` (_.hasNext)
 
         def monitor(doing: String)(body: Context ?=> Unit)(using Context): Boolean =
+            """ Cancellable region, if not cancelled, run the body in the context of the current compilation unit.
+               Enrich crash messages.
+            """
             ctx.run.enterUnit(ctx.compilationUnit) and:
                 try:
                     body
@@ -500,8 +516,6 @@ is reserved for NoPhase and the first real phase is at position 1.
                     report.echo(ctx.run.enrichErrorMessage(s"exception occurred while {doing} {ctx.compilationUnit}"))
                     raise ex
                 finally: ctx.run.advanceUnit()
-        """Cancellable region, if not cancelled, run the body in the context of the current compilation unit.
-Enrich crash messages."""
 
         inline def runSubPhase[T](id: Run.SubPhase)(inline body: (Run.SubPhase, Context) ?=> T)(using Context): T =
             witness val _anonymous_ : Run.SubPhase = id
@@ -509,11 +523,11 @@ Enrich crash messages."""
             finally: ctx.run.enterNextSubphase()
 
         def cancellable(body: Context ?=> Unit)(using Context): Boolean =
+            """ Do not run if compile progress has been cancelled"""
             if ctx.run.enterRegion():
                 body
                 True
             else: False
-        """Do not run if compile progress has been cancelled"""
 
         override def toString: String = phaseName
 
@@ -546,7 +560,8 @@ Enrich crash messages."""
     def unfusedPhases(using Context): Array[Phase] = ctx.base.phases
 
     private def replace(oldPhaseClass: Class[? <: Phase], newPhases: Phase => List[Phase], current: List[List[Phase]]): List[List[Phase]] =
+        """ Replace all instances of `oldPhaseClass` in `current` phases
+            by the result of `newPhases` applied to the old phase.
+        """
         current.map:
             _.flatMap(phase => if (oldPhaseClass.isInstance(phase)): newPhases(phase) else: phase :: Nil)
-    """Replace all instances of `oldPhaseClass` in `current` phases
-by the result of `newPhases` applied to the old phase."""

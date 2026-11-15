@@ -369,8 +369,9 @@ object TreeMessage extends SemanticdbGeneratedMessageCompanion[dotty.tools.dotc.
     # @@protoc_insertion_point(GeneratedMessageCompanion[dotty.tools.dotc.semanticdb.Tree])
 
 @SerialVersionUID(0) case class ApplyTree(function: dotty.tools.dotc.semanticdb.Tree = dotty.tools.dotc.semanticdb.ApplyTree._typemapper_function.toCustom(dotty.tools.dotc.semanticdb.TreeMessage.defaultInstance), arguments: _root_.scala.Seq[dotty.tools.dotc.semanticdb.Tree] = _root_.scala.Seq.empty, properties: _root_.scala.Int = 0) extends dotty.tools.dotc.semanticdb.Tree.NonEmpty, SemanticdbGeneratedMessage derives CanEqual:
-    """@param properties
-bitmask of SymbolInformation.Property"""
+    """ @param properties
+         bitmask of SymbolInformation.Property
+    """
     @transient @sharable private var __serializedSizeMemoized: _root_.scala.Int := 0
 
     private def __computeSerializedSize(): _root_.scala.Int =
@@ -649,10 +650,14 @@ object LiteralTree extends SemanticdbGeneratedMessageCompanion[dotty.tools.dotc.
                         __constant.fold(LiteParser.readMessage[dotty.tools.dotc.semanticdb.ConstantMessage](_input__)):
                             LiteParser.readMessage(_input__, _)
             case tag: _input__.skipField(tag)
-        dotty.tools.dotc.semanticdb.LiteralTree(constant = dotty.tools.dotc.semanticdb.LiteralTree._typemapper_constant.toCustom(__constant.getOrElse(dotty.tools.dotc.semanticdb.ConstantMessage.defaultInstance)))
+        dotty.tools.dotc.semanticdb.LiteralTree(constant =
+            dotty.tools.dotc.semanticdb.LiteralTree._typemapper_constant.toCustom:
+                __constant.getOrElse(dotty.tools.dotc.semanticdb.ConstantMessage.defaultInstance))
 
     lazy val defaultInstance =
-        dotty.tools.dotc.semanticdb.LiteralTree(constant = dotty.tools.dotc.semanticdb.LiteralTree._typemapper_constant.toCustom(dotty.tools.dotc.semanticdb.ConstantMessage.defaultInstance))
+        dotty.tools.dotc.semanticdb.LiteralTree(constant =
+            dotty.tools.dotc.semanticdb.LiteralTree._typemapper_constant.toCustom:
+                dotty.tools.dotc.semanticdb.ConstantMessage.defaultInstance)
 
     val CONSTANT_FIELD_NUMBER = 1
 

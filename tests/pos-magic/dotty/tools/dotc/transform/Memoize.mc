@@ -27,20 +27,21 @@ object Memoize:
         val classesThatNeedReleaseFence = mutable.Set.empty[Symbol]
 
 class Memoize extends MiniPhase, IdentityDenotTransformer:
-    """Provides the implementations of all getters and setters, introducing
-fields to hold the value accessed by them.
-TODO: Make LazyVals a part of this phase?
+    """ Provides the implementations of all getters and setters, introducing
+        fields to hold the value accessed by them.
+        TODO: Make LazyVals a part of this phase?
 
-  <accessor> <stable> <mods> def x(): T = e
-    -->  private val x: T = e
-         <accessor> <stable> <mods> def x(): T = x
+          <accessor> <stable> <mods> def x(): T = e
+            -->  private val x: T = e
+                 <accessor> <stable> <mods> def x(): T = x
 
-  <accessor> <mods> def x(): T = e
-    -->  private[this] var x: T = e
-         <accessor> <mods> def x(): T = x
+          <accessor> <mods> def x(): T = e
+            -->  private[this] var x: T = e
+                 <accessor> <mods> def x(): T = x
 
-  <accessor> <mods> def x_=(y: T): Unit = ()
-    --> <accessor> <mods> def x_=(y: T): Unit = x = y"""
+          <accessor> <mods> def x_=(y: T): Unit = ()
+            --> <accessor> <mods> def x_=(y: T): Unit = x = y
+    """
     private val thisPhase: {self} = self
     import Memoize.MyState
     from ast.tpd import *
@@ -67,9 +68,10 @@ TODO: Make LazyVals a part of this phase?
         super.checkPostCondition(tree)
 
     override def runsAfter: Set[String] = Set(Mixin.name)
-    """Should run after mixin so that fields get generated in the
-class that contains the concrete getter rather than the trait
-that defines it."""
+    """ Should run after mixin so that fields get generated in the
+        class that contains the concrete getter rather than the trait
+        that defines it.
+    """
 
     override def prepareForUnit(tree: Tree)(using Context): Context =
         ctx.fresh.updateStore(MyState, new MyState)
@@ -82,15 +84,16 @@ that defines it."""
         else: tree
 
     private def isSetterForOverriddenTraitVal(setter: Symbol)(using Context): Boolean =
+        """ Is `setter` a class's implementation of the trait setter of a concrete val of some
+            trait that the class does not inherit, because it is overridden, by a val or parameter
+            of the class or by a trait later in the linearization? Mixin then gives the class no
+            getter forwarder, and hence no field, for the trait's val (see `Mixin.traitInits`).
+        """
         setter.name.`is`(TraitSetterName) and:
             val getterName = setter.name.asTermName.fieldName.getterName
             setter.allOverriddenSymbols.exists: traitSetter =>
                 val getter = traitSetter.accessorNamed(getterName)
                 getter.exists and not Mixin.inheritsTraitGetter(setter.owner, getter)
-    """Is `setter` a class's implementation of the trait setter of a concrete val of some
-trait that the class does not inherit, because it is overridden, by a val or parameter
-of the class or by a trait later in the linearization? Mixin then gives the class no
-getter forwarder, and hence no field, for the trait's val (see `Mixin.traitInits`)."""
 
     override def transformDefDef(tree: DefDef)(using Context): Tree =
         val sym = tree.symbol
@@ -105,8 +108,8 @@ getter forwarder, and hence no field, for the trait's val (see `Mixin.traitInits
 
         def erasedBottomTree(sym: Symbol) =
             if (sym `eq` defn.NothingClass): Throw(nullLiteral)
-            elif (sym `eq` defn.NullClass): nullLiteral
-            elif (sym `eq` defn.BoxedUnitClass): ref(defn.BoxedUnit_UNIT)
+            else if (sym `eq` defn.NullClass): nullLiteral
+            else if (sym `eq` defn.BoxedUnitClass): ref(defn.BoxedUnit_UNIT)
             else:
                 assert(False, s"{sym} has no erased bottom tree")
                 EmptyTree
@@ -137,7 +140,7 @@ getter forwarder, and hence no field, for the trait's val (see `Mixin.traitInits
                     val getterDef = cpy.DefDef(tree)(rhs = getterRhs)
                     sym.keepAnnotationsCarrying(thisPhase, Set(defn.GetterMetaAnnot))
                     Thicket(fieldDef, getterDef)
-            elif sym.isSetter:
+            else if sym.isSetter:
                 if (not sym.`is`(ParamAccessor)):
                     val Literal(Constant(())) = (tree.rhs: @unchecked)  # This is intended as an assertion
                 val field = sym.field
@@ -145,7 +148,7 @@ getter forwarder, and hence no field, for the trait's val (see `Mixin.traitInits
                     # When transforming the getter, we determined that no field was needed.
                     # In that case we can keep the setter as is, with a () rhs.
                     tree
-                elif isSetterForOverriddenTraitVal(sym):
+                else if isSetterForOverriddenTraitVal(sym):
                     # `field` belongs to the val or parameter that overrides the trait val, not to the
                     # trait val. We must keep the () rhs of the trait setter, otherwise the value
                     # inherited from the trait will overwrite the overriding value (which may not even

@@ -10,59 +10,60 @@ import Decorators.i
 from reporting import *
 
 object ImplicitNullInterop:
-    """This module defines methods to interpret types originating from sources without explicit nulls
-(Java, and Scala code compiled without `-Yexplicit-nulls`) as Scala types with explicit nulls.
-In those sources, reference types are implicitly nullable; here we make that nullability explicit.
+    """ This module defines methods to interpret types originating from sources without explicit nulls
+        (Java, and Scala code compiled without `-Yexplicit-nulls`) as Scala types with explicit nulls.
+        In those sources, reference types are implicitly nullable; here we make that nullability explicit.
 
-e.g. given a Java method: `String foo(String arg) { return arg; }`
+        e.g. given a Java method: `String foo(String arg) { return arg; }`
 
-After calling `nullifyMember`, Scala will see the method as:
-`def foo(arg: String | Null): String | Null`
+        After calling `nullifyMember`, Scala will see the method as:
+        `def foo(arg: String | Null): String | Null`
 
-The transformation is (conceptually) a function `n` that adheres to the following rules:
-  (1) n(T)              = T | Null              if T is a reference type
-  (2) n(T)              = T                     if T is a value type
-  (3) n(C[T])           = C[T] | Null           if C is Java-defined
-  (4) n(C[T])           = C[n(T)] | Null        if C is Scala-defined
-  (5) n(A|B)            = n(A) | n(B) | Null
-  (6) n(A&B)            = n(A) & n(B)
-  (7) n((A1, ..., Am)R) = (n(A1), ..., n(Am))n(R) for a method with arguments (A1, ..., Am) and return type R
-  (8) n(T)              = T                       otherwise
+        The transformation is (conceptually) a function `n` that adheres to the following rules:
+          (1) n(T)              = T | Null              if T is a reference type
+          (2) n(T)              = T                     if T is a value type
+          (3) n(C[T])           = C[T] | Null           if C is Java-defined
+          (4) n(C[T])           = C[n(T)] | Null        if C is Scala-defined
+          (5) n(A|B)            = n(A) | n(B) | Null
+          (6) n(A&B)            = n(A) & n(B)
+          (7) n((A1, ..., Am)R) = (n(A1), ..., n(Am))n(R) for a method with arguments (A1, ..., Am) and return type R
+          (8) n(T)              = T                       otherwise
 
- Treatment of generics (rules 3 and 4):
-   - if `C` is Java-defined, then `n(C[T]) = C[T] | Null`. That is, we don't recurse
-     on the type argument, and only add Null on the outside. This is because
-     `C` itself will be nullified, and in particular so will be usages of `C`'s type argument within C's body.
-     e.g. calling `get` on a `java.util.List[String]` already returns `String|Null` and not `String`, so
-     we don't need to write `java.util.List[String | Null]`.
-   - if `C` is Scala-defined, however, then we want `n(C[T]) = C[n(T)] | Null`. This is because
-     Scala-defined classes are not implicitly nullified inside their bodies, so we need to indicate that
-     their type arguments are nullable when the defining source did not use explicit nulls.
+         Treatment of generics (rules 3 and 4):
+           - if `C` is Java-defined, then `n(C[T]) = C[T] | Null`. That is, we don't recurse
+             on the type argument, and only add Null on the outside. This is because
+             `C` itself will be nullified, and in particular so will be usages of `C`'s type argument within C's body.
+             e.g. calling `get` on a `java.util.List[String]` already returns `String|Null` and not `String`, so
+             we don't need to write `java.util.List[String | Null]`.
+           - if `C` is Scala-defined, however, then we want `n(C[T]) = C[n(T)] | Null`. This is because
+             Scala-defined classes are not implicitly nullified inside their bodies, so we need to indicate that
+             their type arguments are nullable when the defining source did not use explicit nulls.
 
-Why not use subtyping to nullify “exactly”?
--------------------------------------------------
-The symbols we nullify here are often still under construction (e.g. during classfile loading or unpickling),
-so we don't always have precise or stable type information available. Using full subtyping checks to determine
-which parts are reference types would either force types prematurely or risk cyclic initializations. Therefore,
-we use a conservative approach that targets concrete reference types  without depending on precise subtype
-information.
+        Why not use subtyping to nullify “exactly”?
+        -------------------------------------------------
+        The symbols we nullify here are often still under construction (e.g. during classfile loading or unpickling),
+        so we don't always have precise or stable type information available. Using full subtyping checks to determine
+        which parts are reference types would either force types prematurely or risk cyclic initializations. Therefore,
+        we use a conservative approach that targets concrete reference types  without depending on precise subtype
+        information.
 
-Scope and limitations
--------------------------------------------------
-The transformation is applied to types attached to members coming from Java and from Scala code compiled without
-explicit nulls. The implementation is intentionally conservative and does not attempt to cover the full spectrum
-of Scala types. In particular, we do not nullify type parameters or some complex type forms (e.g., match types,
-or refined types) beyond straightforward mapping; in such cases we typically recurse only into obviously safe
-positions or leave the type unchanged.
+        Scope and limitations
+        -------------------------------------------------
+        The transformation is applied to types attached to members coming from Java and from Scala code compiled without
+        explicit nulls. The implementation is intentionally conservative and does not attempt to cover the full spectrum
+        of Scala types. In particular, we do not nullify type parameters or some complex type forms (e.g., match types,
+        or refined types) beyond straightforward mapping; in such cases we typically recurse only into obviously safe
+        positions or leave the type unchanged.
 
-Additionally, some kinds of symbols like constructors and enum instances get special treatment.
+        Additionally, some kinds of symbols like constructors and enum instances get special treatment.
 
-Null-marked scopes
--------------------------------------------------
-Java code in a JSpecify null-marked scope (see `isNullMarked`) declares nullability explicitly:
-a reference type is nullable only if it is annotated as such (e.g. `@Nullable String`). In such a
-scope, we leave unannotated types unchanged instead of applying `n`. Since references to type
-variables are not nullified either, `T` is as nullable as the type argument it is instantiated with."""
+        Null-marked scopes
+        -------------------------------------------------
+        Java code in a JSpecify null-marked scope (see `isNullMarked`) declares nullability explicitly:
+        a reference type is nullable only if it is annotated as such (e.g. `@Nullable String`). In such a
+        scope, we leave unannotated types unchanged instead of applying `n`. Since references to type
+        variables are not nullified either, `T` is as nullable as the type argument it is instantiated with.
+    """
     enum NullMode:
         case Flexible  # Add flexible types
         case Explicit  # Add `| Null`
@@ -72,6 +73,9 @@ variables are not nullified either, `T` is as nullable as the type argument it i
         def Default(using Context): NullMode = if ctx.flexibleTypes: Flexible else: Explicit
 
     def nullifyMember(sym: Symbol, tp: Type, isEnumValueDef: Boolean)(using Context): Type =
+        """ Transforms the type `tp` of a member `sym` that originates from a source without explicit nulls.
+            `tp` is passed explicitly because the type stored in `sym` might not yet be set when this is called.
+        """
         trace(i"nullifyMember {sym}, {tp}"):
             assert(ctx.explicitNulls)
             # Skip `TYPE`, enum values, modules, and special methods like `toString` and `getClass`.
@@ -85,7 +89,7 @@ variables are not nullified either, `T` is as nullable as the type argument it i
             val currentTypeMode =
                 # Don't nullify Given/implicit parameters
                 if sym.isOneOf(GivenOrImplicitVal) or hasNotNullAnnot(sym): NullMode.Skip
-                elif hasNullableAnnot(sym): NullMode.Explicit
+                else if hasNullableAnnot(sym): NullMode.Explicit
                 else: defaultMode
 
             val resultTypeMode =
@@ -94,20 +98,19 @@ variables are not nullified either, `T` is as nullable as the type argument it i
 
             ImplicitNullMap(javaDefined = sym.`is`(JavaDefined), defaultMode = defaultMode, state = NullMapState(resultTypeMode, currentTypeMode)):
                 tp
-    """Transforms the type `tp` of a member `sym` that originates from a source without explicit nulls.
-`tp` is passed explicitly because the type stored in `sym` might not yet be set when this is called."""
 
     private def isNullMarked(sym: Symbol)(using Context): Boolean =
-        """Is the Java-defined member `sym` in a JSpecify null-marked scope?
+        """ Is the Java-defined member `sym` in a JSpecify null-marked scope?
 
-As specified in https://jspecify.dev/docs/spec/#null-marked-scope, we walk the declarations
-enclosing `sym`, starting with `sym` itself. The innermost declaration annotated with
-`@NullMarked` or `@NullUnmarked` decides; one annotated with both behaves as if it had neither.
-A top-level class compiled by Kotlin is not null-marked unless it says so itself.
-The walk stops at the enclosing package, whose annotations are those of `package-info.java`:
-packages are not enclosed by their parent packages.
+            As specified in https://jspecify.dev/docs/spec/#null-marked-scope, we walk the declarations
+            enclosing `sym`, starting with `sym` itself. The innermost declaration annotated with
+            `@NullMarked` or `@NullUnmarked` decides; one annotated with both behaves as if it had neither.
+            A top-level class compiled by Kotlin is not null-marked unless it says so itself.
+            The walk stops at the enclosing package, whose annotations are those of `package-info.java`:
+            packages are not enclosed by their parent packages.
 
-Modules are not supported, since we don't keep track of the module of a Java class."""
+            Modules are not supported, since we don't keep track of the module of a Java class.
+        """
         def loop(owner: Symbol): Boolean =
             if owner.`is`(PackageClass):
                 nullMarking(owner.info.decl(tpnme.PACKAGE_INFO).symbol).getOrElse(False)
@@ -126,17 +129,19 @@ Modules are not supported, since we don't keep track of the module of a Java cla
         defn.NullMarkedAnnot.exists and sym.`is`(JavaDefined) and loop(sym)
 
     private def nullMarking(decl: Symbol)(using Context): Option[Boolean] =
+        """ `Some(true)` if `decl` is annotated with `@NullMarked`, `Some(false)` if it is annotated with
+            `@NullUnmarked`, and `None` if it has neither or both annotations.
+        """
         if not decl.exists: `None`
         else:
             val marked = hasAnnot(decl, defn.NullMarkedAnnot)
             if marked == hasAnnot(decl, defn.NullUnmarkedAnnot): `None` else: Some(marked)
-    """`Some(true)` if `decl` is annotated with `@NullMarked`, `Some(false)` if it is annotated with
-`@NullUnmarked`, and `None` if it has neither or both annotations."""
 
     private def hasAnnot(decl: Symbol, cls: Symbol)(using Context): Boolean =
         if decl.isCompleting: decl.unforcedAnnotation(cls).isDefined else: decl.hasAnnotation(cls)
-    """Does `decl` have an annotation of class `cls`? Unlike for the member being nullified, it is
-safe to force the enclosing declarations, unless they are being completed."""
+    """ Does `decl` have an annotation of class `cls`? Unlike for the member being nullified, it is
+        safe to force the enclosing declarations, unless they are being completed.
+    """
 
     private def hasNotNullAnnot(sym: Symbol)(using Context): Boolean =
         defn.NotNullAnnots.exists(sym.unforcedAnnotation(_).isDefined)
@@ -152,16 +157,16 @@ safe to force the enclosing declarations, unless they are being completed."""
 
     def isNullnessAnnot(annot: Annotation)(using Context): Boolean =
         isNullableAnnot(annot) or isNotNullAnnot(annot)
-    """Is `annot` a nullness annotation, which is interpreted on types by `nullifyMember`?"""
+    """ Is `annot` a nullness annotation, which is interpreted on types by `nullifyMember`?"""
 
     private def dropNullnessAnnots(tp: Type)(using Context): Type =
+        """ `tp` without nullness annotations deeply."""
         new TypeMap:
             def apply(tp: Type): Type =
                 match tp:
                 case (tp: AnnotatedType) if isNullnessAnnot(tp.annot): self(tp.parent)
                 case _: mapOver(tp)
         .apply(tp)
-    """`tp` without nullness annotations deeply."""
 
     case class NullMapState(resultTypeMode: NullMode, currentTypeMode: NullMode)
 
@@ -173,16 +178,23 @@ safe to force the enclosing declarations, unless they are being completed."""
             )
 
     private class ImplicitNullMap(val javaDefined: Boolean, val defaultMode: NullMode, var state: NullMapState)(using Context) extends TypeMap:
-        """A type map that implements the nullification function on types. Given a Java-sourced type or a type
-coming from Scala code compiled without explicit nulls, this adds `| Null` or `FlexibleType` in the
-right places to make nullability explicit in a conservative way (without forcing incomplete symbols).
+        """ A type map that implements the nullification function on types. Given a Java-sourced type or a type
+            coming from Scala code compiled without explicit nulls, this adds `| Null` or `FlexibleType` in the
+            right places to make nullability explicit in a conservative way (without forcing incomplete symbols).
 
-@param javaDefined  whether the type is from Java source; we always nullify type param refs from Java
-@param defaultMode  the mode for positions without nullness annotations: `Skip` in a JSpecify
-                    null-marked scope, `NullMode.Default` otherwise
-@param state        mutable nullification state tracking the current mode for the result type
-                    (`resultTypeMode`) and the current nesting level (`currentTypeMode`)."""
+            @param javaDefined  whether the type is from Java source; we always nullify type param refs from Java
+            @param defaultMode  the mode for positions without nullness annotations: `Skip` in a JSpecify
+                                null-marked scope, `NullMode.Default` otherwise
+            @param state        mutable nullification state tracking the current mode for the result type
+                                (`resultTypeMode`) and the current nesting level (`currentTypeMode`).
+        """
         private def needsNull(tp: Type): Boolean =
+            """ Should we nullify `tp` at the outermost level?
+                The symbols are still under construction, so we don't have precise information.
+                We purposely do not rely on precise subtyping checks here (e.g., asking whether `tp <:< AnyRef`),
+                because doing so could force incomplete symbols or trigger cycles. Instead, we conservatively
+                nullify only when we can recognize a concrete reference type or type parameters from Java.
+            """
             if state.currentTypeMode == NullMode.Skip or not tp.hasSimpleKind: False
             else:
                 match tp.dealias:
@@ -207,15 +219,10 @@ right places to make nullability explicit in a conservative way (without forcing
                         not (isRepeatedParam and state.currentTypeMode != NullMode.Flexible or defn.isTupleClass(tycon.symbol))
                     case _: True
                 case _: False
-        """Should we nullify `tp` at the outermost level?
-The symbols are still under construction, so we don't have precise information.
-We purposely do not rely on precise subtyping checks here (e.g., asking whether `tp <:< AnyRef`),
-because doing so could force incomplete symbols or trigger cycles. Instead, we conservatively
-nullify only when we can recognize a concrete reference type or type parameters from Java."""
 
         def nullify(tp: Type): Type =
             if not needsNull(tp): tp
-            elif state.currentTypeMode == NullMode.Flexible: FlexibleType.make(tp)
+            else if state.currentTypeMode == NullMode.Flexible: FlexibleType.make(tp)
             else: OrNull(tp)
 
         override def apply(tp: Type): Type =
@@ -228,7 +235,7 @@ nullify only when we can recognize a concrete reference type or type parameters 
 
                 val underlyingMode =
                     if isNullableAnnot(tp.annot): NullMode.Explicit
-                    elif isNotNullAnnot(tp.annot): NullMode.Skip
+                    else if isNotNullAnnot(tp.annot): NullMode.Skip
                     else:
                         isNullAnnot := False
                         state.currentTypeMode

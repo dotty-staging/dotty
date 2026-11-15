@@ -36,17 +36,19 @@ class TreePickler(pickler: TastyPickler, attributes: Attributes):
     private val pickledTypes = util.EqHashMap[Type, Addr]()
 
     private val annotTrees = util.EqHashMap[untpd.MemberDef, mutable.ListBuffer[Tree]]()
-    """A list of annotation trees for every member definition, so that later
-parallel position pickling does not need to access and force symbols."""
+    """ A list of annotation trees for every member definition, so that later
+        parallel position pickling does not need to access and force symbols.
+    """
 
     private val annotatedTypeTrees = mutable.ListBuffer.empty[Tree]
-    """A set of annotation trees appearing in annotated types."""
+    """ A set of annotation trees appearing in annotated types."""
 
     private val docStrings = util.EqHashMap[untpd.MemberDef, Comment]()
-    """A map from member definitions to their doc comments, so that later
-parallel comment pickling does not need to access symbols of trees (which
-would involve accessing symbols of named types and possibly changing phases
-in doing so)."""
+    """ A map from member definitions to their doc comments, so that later
+        parallel comment pickling does not need to access symbols of trees (which
+        would involve accessing symbols of named types and possibly changing phases
+        in doing so).
+    """
 
     private var profile: Profile := NoProfile
     private val isOutlinePickle: Boolean = attributes.isOutline
@@ -66,13 +68,14 @@ in doing so)."""
 
     private inline def passesConditionForErroringBestEffortCode(condition: => Boolean)(using Context): Boolean =
         not ((ctx.isBestEffort and ctx.reporter.errorsReported) or ctx.usedBestEffortTasty) or condition
-    """There are certain expectations with code which is naturally able to reach
-pickling phase as opposed to one that uses best-effort compilation features.
-When pickling betasty files, we do some custom checks, in case those
-expectations cannot be fulfilled, and if so, then we can try to do something
-else (usually pickle an ERRORtype).
-For regular non best-effort compilation (without -Ybest-effort with thrown errors
-and without using .betasty on classpath), this will always return true."""
+    """ There are certain expectations with code which is naturally able to reach
+        pickling phase as opposed to one that uses best-effort compilation features.
+        When pickling betasty files, we do some custom checks, in case those
+        expectations cannot be fulfilled, and if so, then we can try to do something
+        else (usually pickle an ERRORtype).
+        For regular non best-effort compilation (without -Ybest-effort with thrown errors
+        and without using .betasty on classpath), this will always return true.
+    """
 
     def addrOfSym(sym: Symbol): Option[Addr] = symRefs.get(sym)
 
@@ -103,7 +106,7 @@ and without using .betasty on classpath), this will always return true."""
             # can eliminate this case.
             report.log(i"pickling reference to as yet undefined {sym} in {sym.owner}", sym.srcPos)
             pickleForwardSymRef(sym)
-        elif label == NoAddr: pickleForwardSymRef(sym)
+        else if label == NoAddr: pickleForwardSymRef(sym)
         else: writeRef(label)
 
     private def pickleForwardSymRef(sym: Symbol)(using Context) =
@@ -153,7 +156,7 @@ and without using .betasty on classpath), this will always return true."""
             for v in tp.declaredVariances:
                 writeByte:
                     if v.`is`(Covariant): COVARIANT
-                    elif v.`is`(Contravariant): CONTRAVARIANT
+                    else if v.`is`(Contravariant): CONTRAVARIANT
                     else: STABLE
         case _: ()
 
@@ -194,7 +197,7 @@ and without using .betasty on classpath), this will always return true."""
                         pickleNameAndSig(sym.name, sym.signature, sym.targetName)
                         pickleType(tpe.prefix)
                         pickleType(sym.owner.typeRef)
-                elif isJavaPickle and sym == defn.FromJavaObjectSymbol: pickleType(defn.ObjectType)
+                else if isJavaPickle and sym == defn.FromJavaObjectSymbol: pickleType(defn.ObjectType)
                 else:
                     # when unpickling Java TASTy, replace by <FromJavaObject>
 
@@ -205,7 +208,7 @@ and without using .betasty on classpath), this will always return true."""
             if (sym.`is`(Flags.Package)):
                 writeByte(if (tpe.isType): TYPEREFpkg else: TERMREFpkg)
                 pickleName(sym.fullName)
-            elif (tpe.prefix == NoPrefix):
+            else if (tpe.prefix == NoPrefix):
                 writeByte(if (tpe.isType): TYPEREFdirect else: TERMREFdirect)
                 if Config.checkLevelsOnConstraints and not symRefs.contains(sym) and not sym.isPatternBound and not sym.hasAnnotation(defn.QuotedRuntimePatterns_patternTypeAnnot):
                     report.error(em"pickling reference to as yet undefined {tpe} with symbol {sym}", sym.srcPos)
@@ -293,12 +296,12 @@ and without using .betasty on classpath), this will always return true."""
         case (tpe: MethodType) if richTypes:
             var mods := EmptyFlags
             if tpe.isContextualMethod: mods |= Given
-            elif tpe.isImplicitMethod: mods |= Implicit
+            else if tpe.isImplicitMethod: mods |= Implicit
             pickleMethodic(METHODtype, tpe, mods)
         case (tpe: ParamRef):
             val pickled = pickleParamRef(tpe)
             if not ctx.isBestEffort: assert(pickled, s"orphan parameter reference: {tpe}")
-            elif not pickled: pickleErrorType()
+            else if not pickled: pickleErrorType()
         case (tpe: LazyRef): pickleType(tpe.ref)
         case _ if ctx.isBestEffort: pickleErrorType()
 
@@ -459,7 +462,7 @@ and without using .betasty on classpath), this will always return true."""
                     if (funSym `eq` defn.throwMethod):
                         writeByte(THROW)
                         pickleTree(args.head)
-                    elif funSym.originalSignaturePolymorphic.exists:
+                    else if funSym.originalSignaturePolymorphic.exists:
                         writeByte(APPLYsigpoly)
                         withLength:
                             pickleTree(fun)
@@ -540,7 +543,7 @@ and without using .betasty on classpath), this will always return true."""
                             else:
                                 writeByte(INLINE)
                                 pickleTree(selector)
-                        elif tree.isSubMatch:
+                        else if tree.isSubMatch:
                             writeByte(SUBMATCH)
                             pickleTree(selector)
                         else: pickleTree(selector)
@@ -676,7 +679,7 @@ and without using .betasty on classpath), this will always return true."""
                         pickleTree(ref)
                 case RefinedTypeTree(parent, refinements):
                     if (refinements.isEmpty): pickleTree(parent)
-                    elif passesConditionForErroringBestEffortCode(refinements.head.symbol.exists):
+                    else if passesConditionForErroringBestEffortCode(refinements.head.symbol.exists):
                         val refineCls = refinements.head.symbol.owner.asClass
                         registerDef(refineCls)
                         pickledTypes(refineCls.typeRef) := currentAddr

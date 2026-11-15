@@ -90,9 +90,9 @@ class CheckInlineTraits extends MiniPhase:
                 case _: Iterator.single(tp)
 
             def checkSpecializedMixins(tpe: AndType) =
-                deandify(tpe) `foreach` locally:
+                deandify(tpe) `foreach` local:
                     _ =>
-                        Specialization.unapply(_, anon.typeTree.span) `foreach` locally:
+                        Specialization.unapply(_, anon.typeTree.span) `foreach` local:
                             spec =>
                                 if spec.hasSpecializedParams:
                                     report.error(

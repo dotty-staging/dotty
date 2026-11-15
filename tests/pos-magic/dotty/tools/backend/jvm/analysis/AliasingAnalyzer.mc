@@ -24,11 +24,12 @@ import dotty.tools.backend.jvm.BCodeUtils.FrameExtensions
 class AliasingFrame[V <: Value](nLocals: Int, nStack: Int) extends Frame[V](nLocals, nStack):
     """A subclass of Frame that tracks aliasing of values stored in local variables and on the stack.
 
-Note: an analysis tracking aliases is roughly 5x slower than a usual analysis (assuming a simple
-value domain with a fast merge function). For example, nullness analysis is roughly 5x slower
-than a BasicValue analysis.
+       Note: an analysis tracking aliases is roughly 5x slower than a usual analysis (assuming a simple
+       value domain with a fast merge function). For example, nullness analysis is roughly 5x slower
+       than a BasicValue analysis.
 
-See the doc of package object `analysis` for some notes on the performance of alias analysis."""
+       See the doc of package object `analysis` for some notes on the performance of alias analysis.
+    """
     from Opcodes import *
 
     # Auxiliary constructor required for implementing `AliasingAnalyzer.newFrame`
@@ -43,39 +44,42 @@ See the doc of package object `analysis` for some notes on the performance of al
     val aliases: Array[AliasSet | Null] = new Array[AliasSet | Null](nLocals + nStack)
     """For every value the set of values that are aliases of it.
 
-Invariants:
- - If `aliases(i) == null` then i has no aliases. This is equivalent to having
-   `aliases(i) == SingletonSet(i)`.
- - If `aliases(i) != null` then `aliases(i) contains i`.
- - If `aliases(i) contains j` then `aliases(i) eq aliases(j)`, i.e., they are references to the
-   same (mutable) AliasSet."""
+       Invariants:
+        - If `aliases(i) == null` then i has no aliases. This is equivalent to having
+          `aliases(i) == SingletonSet(i)`.
+        - If `aliases(i) != null` then `aliases(i) contains i`.
+        - If `aliases(i) contains j` then `aliases(i) eq aliases(j)`, i.e., they are references to the
+          same (mutable) AliasSet.
+    """
 
     def aliasesOf(entry: Int): AliasSet =
+        """The set of aliased values for a given entry in the `values` array."""
         match aliases(entry):
         case (set: AliasSet): set
         case None:
             val init = new AliasSet(new AliasSet.SmallBitSet(entry, -1, -1, -1), 1)
             aliases(entry) := init
             init
-    """The set of aliased values for a given entry in the `values` array."""
 
     private def newAlias(assignee: Int, source: Int): Unit =
         """Define a new alias. For example, an assignment
-  b = a
-adds b to the set of aliases of a."""
+             b = a
+           adds b to the set of aliases of a.
+        """
         removeAlias(assignee)
         val sourceAliases = aliasesOf(source)
         sourceAliases += assignee
         aliases(assignee) := sourceAliases
 
     private def removeAlias(assignee: Int): Unit =
+        """Remove an alias. For example, an assignment
+             a = someUnknownValue()
+           removes a from its former alias set.
+           As another example, stack values are removed from their alias sets when being consumed.
+        """
         if (aliases(assignee) != None):
             aliases(assignee).nn -= assignee
             aliases(assignee) := None
-    """Remove an alias. For example, an assignment
-  a = someUnknownValue()
-removes a from its former alias set.
-As another example, stack values are removed from their alias sets when being consumed."""
 
     private def setAliasSet(assignee: Int, set: AliasSet): Unit =
         """Define the alias set for a given value."""
@@ -181,7 +185,7 @@ As another example, stack values are removed from their alias sets when being co
                 aliases(top - 1) := topAliases
                 topAliases -= top
                 topAliases += top - 1
-            elif (aliases(top - 1) != None):
+            else if (aliases(top - 1) != None):
                 moveNextToTop()
                 aliases(top - 1) := None
         case opcode:
@@ -209,8 +213,9 @@ As another example, stack values are removed from their alias sets when being co
 
     override def clearStack(): Unit =
         """When entering an exception handler, all values are dropped from the stack (and the exception
-value is pushed). The ASM analyzer invokes `firstHandlerInstructionFrame.clearStack()`. To
-ensure consistent aliasing sets, we need to remove the dropped values from aliasing sets."""
+           value is pushed). The ASM analyzer invokes `firstHandlerInstructionFrame.clearStack()`. To
+           ensure consistent aliasing sets, we need to remove the dropped values from aliasing sets.
+        """
         var i := getLocals
         val end = i + getStackSize
         while (i < end):
@@ -221,17 +226,18 @@ ensure consistent aliasing sets, we need to remove the dropped values from alias
     override def merge(other: Frame[? <: V], interpreter: Interpreter[V]): Boolean =
         """Merge the AliasingFrame `other` into this AliasingFrame.
 
-Aliases that are common in both frames are kept. Example:
+           Aliases that are common in both frames are kept. Example:
 
-var x, y = null
-if (...) {
-  x = a
-  y = a     // (x, y, a) are aliases
-} else {
-  x = a
-  y = b     // (x, a) and (y, b)
-}
-[...]       // (x, a) -- merge of ((x, y, a)) and ((x, a), (y, b))"""
+           var x, y = null
+           if (...) {
+             x = a
+             y = a     // (x, y, a) are aliases
+           } else {
+             x = a
+             y = b     // (x, a) and (y, b)
+           }
+           [...]       // (x, a) -- merge of ((x, y, a)) and ((x, a), (y, b))
+        """
         # merge is the main performance hot spot of a data flow analysis.
 
         # in nullness analysis, super.merge (which actually merges the nullness values) takes 20% of
@@ -298,7 +304,7 @@ if (...) {
                 # size cannot be 0 - alias sets are always at least singletons.
                 # for sets of size 1-4, don't use the `newSets` map - lookup / update is slow
                 if (set.size == 1): aliases(i) := None
-                elif (set.size <= 4):
+                else if (set.size <= 4):
                     val small = set.set.asInstanceOf[AliasSet.SmallBitSet]
                     val firstOfSet = i == min(small)
                     if (firstOfSet):
@@ -307,7 +313,7 @@ if (...) {
                         aliases(small.b) := newSet
                         if (small.c != -1): aliases(small.c) := newSet
                         if (small.d != -1): aliases(small.d) := newSet
-                elif (newSets `contains` set): aliases(i) := newSets(set)
+                else if (newSets `contains` set): aliases(i) := newSets(set)
                 else:
                     # the actual hot spot is the hash map operations here: this is where almost all the 20%
                     # mentioned above is spent.
@@ -323,7 +329,8 @@ if (...) {
 
 class AliasingAnalyzer[V <: Value](interpreter: Interpreter[V]) extends Analyzer[V](interpreter):
     """An analyzer that uses AliasingFrames instead of bare Frames. This can be used when an analysis
-needs to track aliases, but doesn't require a more specific Frame subclass."""
+       needs to track aliases, but doesn't require a more specific Frame subclass.
+    """
     override def newFrame(nLocals: Int, nStack: Int): AliasingFrame[V] =
         new AliasingFrame(nLocals, nStack)
 
@@ -339,14 +346,16 @@ trait IntIterator extends AbstractIterator[Int]:
 class AliasSet(var set: Object | Null #[SmallBitSet | Array[Long]]#, var size: Int):
     """An efficient mutable bit set.
 
-@param set  Either a SmallBitSet or an Array[Long]
-@param size The size of the set, useful for performance of certain operations"""
+       @param set  Either a SmallBitSet or an Array[Long]
+       @param size The size of the set, useful for performance of certain operations
+    """
     from AliasSet import *
     override def toString: String = iterator.toSet.mkString("<", ",", ">")
 
     def iterator: IntIterator = andNotIterator(self, empty, None)
     """An iterator for the elements of this bit set. Note that only one iterator can be used at a
-time. Also make sure not to change the underlying AliasSet during iteration."""
+       time. Also make sure not to change the underlying AliasSet during iteration.
+    """
 
     def +=(value: Int): Unit =
         match (set: @unchecked):
@@ -392,7 +401,7 @@ time. Also make sure not to change the underlying AliasSet during iteration."""
                     s.a := s.b
                     s.b := -1
                     size := 1
-                elif (value == s.b):
+                else if (value == s.b):
                     s.b := -1
                     size := 1
             case 3:
@@ -401,11 +410,11 @@ time. Also make sure not to change the underlying AliasSet during iteration."""
                     s.b := s.c
                     s.c := -1
                     size := 2
-                elif (value == s.b):
+                else if (value == s.b):
                     s.b := s.c
                     s.c := -1
                     size := 2
-                elif (value == s.c):
+                else if (value == s.c):
                     s.c := -1
                     size := 2
             case 4:
@@ -415,16 +424,16 @@ time. Also make sure not to change the underlying AliasSet during iteration."""
                     s.c := s.d
                     s.d := -1
                     size := 3
-                elif (value == s.b):
+                else if (value == s.b):
                     s.b := s.c
                     s.c := s.d
                     s.d := -1
                     size := 3
-                elif (value == s.c):
+                else if (value == s.c):
                     s.c := s.d
                     s.d := -1
                     size := 3
-                elif (value == s.d):
+                else if (value == s.d):
                     s.d := -1
                     size := 3
         case (_: Array[Long]):
@@ -491,8 +500,8 @@ object AliasSet:
         while (i < end):
             if (bsContains(bits, i)):
                 if (a == -1): a := i
-                elif (b == -1): b := i
-                elif (c == -1): c := i
+                else if (b == -1): b := i
+                else if (c == -1): c := i
                 else: return new SmallBitSet(a, b, c, i)
             i += 1
         None
@@ -609,5 +618,6 @@ object AliasSet:
         new AndNotIt(a, b, thisAndOther)
     """An iterator returning the elements in a that are not also in b (a &~ b).
 
-If `thisAndOther` is non-null, the iterator sets thisAndOther(i) to true for every value that
-is both in a and b (&)."""
+       If `thisAndOther` is non-null, the iterator sets thisAndOther(i) to true for every value that
+       is both in a and b (&).
+    """

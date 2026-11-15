@@ -56,13 +56,13 @@ class JSPrimitives()(using @constructorOnly initCtx: Context) extends ScalaPrimi
         jsPrimitives.get(sym).orElse(super.getPrimitive(sym))
 
     private def initJSPrimitives(using Context): ReadOnlyMap[Symbol, Int] =
-        """Initialize the primitive map"""
+        """ Initialize the primitive map"""
         val primitives = MutableSymbolMap[Int]()
 
         # !!! Code duplicate with ScalaPrimitives
 
         def addPrimitive(s: Symbol, code: Int): Unit =
-            """Add a primitive operation to the map"""
+            """ Add a primitive operation to the map"""
             assert(not primitives.contains(s), "Duplicate primitive " + s)
             primitives(s) := code
 

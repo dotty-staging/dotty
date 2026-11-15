@@ -13,37 +13,41 @@ import Constants.Constant
 from Decorators import *
 
 class TreeTypeMap(val typeMap: Type => Type = IdentityTypeMap, val treeMap: tpd.Tree => tpd.Tree = identity, val oldOwners: List[Symbol] = Nil, val newOwners: List[Symbol] = Nil, val substFrom: List[Symbol] = Nil, val substTo: List[Symbol] = Nil, cpy: tpd.TreeCopier = tpd.cpy)(using Context) extends tpd.TreeMap(cpy):
-    """A map that applies three functions and a substitution together to a tree and
-makes sure they are coordinated so that the result is well-typed. The functions are
-@param typeMap   A function from Type to Type that gets applied to the
-                 type of every tree node and to all locally defined symbols,
-                 followed by the substitution [substFrom := substTo].
-@param treeMap   A transformer that translates all encountered subtrees in
-                 prefix traversal orders
-@param oldOwners Previous owners. If a top-level local symbol in the mapped tree
-                 has one of these as an owner, the owner is replaced by the corresponding
-                 symbol in `newOwners`.
-@param newOwners New owners, replacing previous owners.
-@param substFrom The symbols that need to be substituted.
-@param substTo   The substitution targets.
+    """ A map that applies three functions and a substitution together to a tree and
+        makes sure they are coordinated so that the result is well-typed. The functions are
+        @param typeMap   A function from Type to Type that gets applied to the
+                         type of every tree node and to all locally defined symbols,
+                         followed by the substitution [substFrom := substTo].
+        @param treeMap   A transformer that translates all encountered subtrees in
+                         prefix traversal orders
+        @param oldOwners Previous owners. If a top-level local symbol in the mapped tree
+                         has one of these as an owner, the owner is replaced by the corresponding
+                         symbol in `newOwners`.
+        @param newOwners New owners, replacing previous owners.
+        @param substFrom The symbols that need to be substituted.
+        @param substTo   The substitution targets.
 
-The reason the substitution is broken out from the rest of the type map is
-that all symbols have to be substituted at the same time. If we do not do this,
-we risk data races on named types. Example: Say we have `outer#1.inner#2` and we
-have two substitutions S1 = [outer#1 := outer#3], S2 = [inner#2 := inner#4] where
-hashtags precede symbol ids. If we do S1 first, we get outer#2.inner#3. If we then
-do S2 we get outer#2.inner#4. But that means that the named type outer#2.inner
-gets two different denotations in the same period. Hence, if -Yno-double-bindings is
-set, we would get a data race assertion error."""
+        The reason the substitution is broken out from the rest of the type map is
+        that all symbols have to be substituted at the same time. If we do not do this,
+        we risk data races on named types. Example: Say we have `outer#1.inner#2` and we
+        have two substitutions S1 = [outer#1 := outer#3], S2 = [inner#2 := inner#4] where
+        hashtags precede symbol ids. If we do S1 first, we get outer#2.inner#3. If we then
+        do S2 we get outer#2.inner#4. But that means that the named type outer#2.inner
+        gets two different denotations in the same period. Hence, if -Yno-double-bindings is
+        set, we would get a data race assertion error.
+    """
     from tpd import *
 
     def copy(typeMap: Type => Type, treeMap: Tree => Tree, oldOwners: List[Symbol], newOwners: List[Symbol], substFrom: List[Symbol], substTo: List[Symbol])(using Context): TreeTypeMap =
         new TreeTypeMap(typeMap, treeMap, oldOwners, newOwners, substFrom, substTo)
 
     def mapOwner(sym: Symbol): Symbol = sym.subst(oldOwners, newOwners)
-    """If `sym` is one of `oldOwners`, replace by corresponding symbol in `newOwners`"""
+    """ If `sym` is one of `oldOwners`, replace by corresponding symbol in `newOwners`"""
 
     private val mapOwnerThis =
+        """ Replace occurrences of `This(oldOwner)` in some prefix of a type
+            by the corresponding `This(newOwner)`.
+        """
         new TypeMap:
             private def mapPrefix(`from`: List[Symbol], to: List[Symbol], tp: Type): Type =
                 match `from`:
@@ -55,8 +59,6 @@ set, we would get a data race assertion error."""
                 match tp:
                 case (tp: NamedType): tp.derivedSelect(mapPrefix(oldOwners, newOwners, tp.prefix))
                 case _: mapOver(tp)
-    """Replace occurrences of `This(oldOwner)` in some prefix of a type
-by the corresponding `This(newOwner)`."""
 
     def mapType(tp: Type): Type =
         val substMap =
@@ -158,6 +160,7 @@ by the corresponding `This(newOwner)`."""
     def apply(annot: Annotation): Annotation = annot.derivedAnnotation(apply(annot.tree))
 
     def withSubstitution(`from`: List[Symbol], to: List[Symbol]): TreeTypeMap =
+        """ The current tree map composed with a substitution [from -> to]"""
         if (`from` `eq` to): self
         else:
             # assert that substitution stays idempotent, assuming its parts are
@@ -170,14 +173,18 @@ by the corresponding `This(newOwner)`."""
             assert(not `from`.exists(newOwners `contains` _))
             assert(not to.exists(oldOwners `contains` _))
             copy(typeMap, treeMap, `from` ++ oldOwners, to ++ newOwners, `from` ++ substFrom, to ++ substTo)
-    """The current tree map composed with a substitution [from -> to]"""
 
     def withMappedSyms(syms: List[Symbol]): TreeTypeMap = withMappedSyms(syms, mapSymbols(syms, self))
-    """Apply `typeMap` and `ownerMap` to given symbols `syms`
-and return a treemap that contains the substitution
-between original and mapped symbols."""
+    """ Apply `typeMap` and `ownerMap` to given symbols `syms`
+        and return a treemap that contains the substitution
+        between original and mapped symbols.
+    """
 
     def withMappedSyms(syms: List[Symbol], mapped: List[Symbol]): TreeTypeMap =
+        """ The tree map with the substitution between originals `syms`
+            and mapped symbols `mapped`. Also goes into mapped classes
+            and substitutes their declarations.
+        """
         if syms `eq` mapped: self
         else:
             val substMap = withSubstitution(syms, mapped)
@@ -192,9 +199,6 @@ between original and mapped symbols."""
                 mapped.foreach(sym => sym.info := tmap1.mapType(sym.info))
                 origDcls.lazyZip(mappedDcls).foreach(cls.asClass.replace)
                 tmap1
-    """The tree map with the substitution between originals `syms`
-and mapped symbols `mapped`. Also goes into mapped classes
-and substitutes their declarations."""
 
     override def toString =
         def showSyms(syms: List[Symbol]) = syms.map(sym => s"{sym}#{sym.id}").mkString(", ")

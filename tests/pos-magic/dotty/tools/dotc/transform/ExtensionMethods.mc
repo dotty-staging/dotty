@@ -25,24 +25,25 @@ from Decorators import *
 
 class ExtensionMethods extends MiniPhase, DenotTransformer, FullParameterization:
     """Perform Step 1 in the inline classes SIP: Creates extension methods for all
-methods in a value class, except parameter or super accessors, or constructors.
+       methods in a value class, except parameter or super accessors, or constructors.
 
-Additionally, for a value class V, let U be the underlying type after erasure. We add
-to the companion module of V two cast methods:
- ```
-  def u2evt$(x0: U): ErasedValueType(V, U)
-  def evt2u$(x0: ErasedValueType(V, U)): U
- ```
-The casts are used in [[Erasure]] to make it typecheck, they are then removed
-in [[ElimErasedValueType]].
-This is different from the implementation of value classes in Scala 2
-(see SIP-15) which uses `asInstanceOf` which does not typecheck.
+       Additionally, for a value class V, let U be the underlying type after erasure. We add
+       to the companion module of V two cast methods:
+        ```
+         def u2evt$(x0: U): ErasedValueType(V, U)
+         def evt2u$(x0: ErasedValueType(V, U)): U
+        ```
+       The casts are used in [[Erasure]] to make it typecheck, they are then removed
+       in [[ElimErasedValueType]].
+       This is different from the implementation of value classes in Scala 2
+       (see SIP-15) which uses `asInstanceOf` which does not typecheck.
 
-Finally, if the constructor of a value class is private pr protected
-it is widened to public.
+       Finally, if the constructor of a value class is private pr protected
+       it is widened to public.
 
-Also, drop the Local flag from all private[this] and protected[this] members
-that will be moved to the companion object."""
+       Also, drop the Local flag from all private[this] and protected[this] members
+       that will be moved to the companion object.
+    """
     private val thisPhase: {self} = self
     from tpd import *
     from ExtensionMethods import *
@@ -107,7 +108,7 @@ that will be moved to the companion object."""
             if (isMethodWithExtension(ref.symbol) and ref.hasAnnotation(defn.TailrecAnnot)):
                 ref1 := ref.copySymDenotation()
                 ref1.removeAnnotation(defn.TailrecAnnot)
-            elif (ref.isConstructor and isDerivedValueClass(ref.owner) and ref.isOneOf(AccessFlags)):
+            else if (ref.isConstructor and isDerivedValueClass(ref.owner) and ref.isOneOf(AccessFlags)):
                 ref1 := ref.copySymDenotation()
                 ref1.resetFlag(AccessFlags)
             # Drop the Local flag from all private[this] and protected[this] members
@@ -156,7 +157,7 @@ that will be moved to the companion object."""
                wrap over other value classes anyway.
               checkNonCyclic(ctx.owner.pos, Set(), ctx.owner) ]#
             tree
-        elif ctx.owner.isStaticOwner:
+        else if ctx.owner.isStaticOwner:
             match extensionDefs.remove(tree.symbol.owner):
             case (defns: mutable.ListBuffer[Tree]) if defns.nonEmpty:
                 cpy.Template(tree)(body = tree.body ++ defns.map(transformFollowing(_)))
@@ -185,13 +186,14 @@ object ExtensionMethods:
     val description: String = "expand methods of value classes with extension methods"
 
     def extensionName(imeth: Symbol)(using Context): TermName =
+        """ Name of the extension method that corresponds to given instance method `meth`."""
         ExtMethName:
             match imeth.name.asTermName:
             case BodyRetainerName(name): name
             case name: name
-    """Name of the extension method that corresponds to given instance method `meth`."""
 
     def extensionMethod(imeth: Symbol)(using Context): TermSymbol =
+        """ Return the extension method that corresponds to given instance method `meth`."""
         atPhase(extensionMethodsPhase.next):
             # FIXME use toStatic instead?
             val companion = imeth.owner.companionModule
@@ -217,4 +219,3 @@ object ExtensionMethods:
                 # this case will report a "have the same erasure" error later at erasure phase
                 report.log(i"multiple extension methods match {imeth}: {candidates.map(c => i"{c.name}:{c.info}")}")
             matching.head.symbol.asTerm
-    """Return the extension method that corresponds to given instance method `meth`."""

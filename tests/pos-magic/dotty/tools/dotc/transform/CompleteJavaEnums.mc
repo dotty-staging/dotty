@@ -20,9 +20,10 @@ object CompleteJavaEnums:
     private val ordinalParamName: TermName = "_$ordinal".toTermName
 
 class CompleteJavaEnums extends MiniPhase, InfoTransformer:
-    """For Scala enums that inherit from java.lang.Enum:
-Add constructor parameters for `name` and `ordinal` to pass from each
-case to the java.lang.Enum class."""
+    """ For Scala enums that inherit from java.lang.Enum:
+        Add constructor parameters for `name` and `ordinal` to pass from each
+        case to the java.lang.Enum class.
+    """
     private val thisPhase: {self} = self
     from CompleteJavaEnums import *
     from ast.tpd import *
@@ -38,6 +39,9 @@ case to the java.lang.Enum class."""
         else: tp
 
     private def addConstrParams(tp: Type)(using Context): Type =
+        """ Add constructor parameters `$name: String` and `$ordinal: Int` to the end of
+            the last parameter list of (method- or poly-) type `tp`.
+        """
         match tp:
         case (tp: PolyType): tp.derivedLambdaType(resType = addConstrParams(tp.resType))
         case (tp: MethodType):
@@ -48,29 +52,29 @@ case to the java.lang.Enum class."""
                     paramNames = tp.paramNames ++ List(nameParamName, ordinalParamName),
                     paramInfos = tp.paramInfos ++ List(defn.StringType, defn.IntType),
                 )
-    """Add constructor parameters `$name: String` and `$ordinal: Int` to the end of
-the last parameter list of (method- or poly-) type `tp`."""
 
     private def addedParams(owner: Symbol, isLocal: Boolean, flag: FlagSet)(using Context): List[ValDef] =
-        """The list of parameter definitions `$name: String, $ordinal: Int`, in given `owner`
-with given flags (either `Param` or `ParamAccessor`)"""
+        """ The list of parameter definitions `$name: String, $ordinal: Int`, in given `owner`
+            with given flags (either `Param` or `ParamAccessor`)
+        """
         val flags = flag | Synthetic | (if isLocal: Private | Deferred else: EmptyFlags)
         val nameParam = newSymbol(owner, nameParamName, flags, defn.StringType, coord = owner.span)
         val ordinalParam = newSymbol(owner, ordinalParamName, flags, defn.IntType, coord = owner.span)
         List(ValDef(nameParam), ValDef(ordinalParam))
 
     private def addEnumConstrArgs(targetCls: Symbol, parents: List[Tree], args: List[Tree])(using Context): List[Tree] =
+        """ Add arguments `args` to the parent constructor application in `parents` that invokes
+            a constructor of `targetCls`,
+        """
         parents.map:
             case Apply(fn, args0) as app if fn.symbol.owner == targetCls:
                 if args0.nonEmpty and targetCls == defn.JavaEnumClass:
                     report.error(em"the constructor of java.lang.Enum cannot be called explicitly", app.sourcePos)
                 cpy.Apply(app)(fn, args0 ++ args)
             case p: p
-    """Add arguments `args` to the parent constructor application in `parents` that invokes
-a constructor of `targetCls`,"""
 
     override def transformDefDef(tree: DefDef)(using Context): DefDef =
-        "If this is a constructor of a enum class that extends, add \\$name and \\$ordinal parameters to it."
+        " If this is a constructor of a enum class that extends, add \\$name and \\$ordinal parameters to it."
         val sym = tree.symbol
         if sym.isConstructor and sym.owner.derivesFromJavaEnum:
             val tree1 =
@@ -81,8 +85,9 @@ a constructor of `targetCls`,"""
         else: tree
 
     private def addedEnumForwarders(clazz: Symbol)(using Context): List[MemberDef] =
-        """Return a list of forwarders for enum values defined in the companion object
-for java interop."""
+        """ Return a list of forwarders for enum values defined in the companion object
+            for java interop.
+        """
         val moduleCls = clazz.companionClass
         val moduleRef = ref(clazz.companionModule)
         val enums = moduleCls.info.decls.filter(member => member.isAllOf(EnumValue))
@@ -112,6 +117,11 @@ for java interop."""
         result
 
     private def enumForwarderInitializers(moduleCls: Symbol)(using Context): List[Tree] =  # Scala.js uses methods, no initialization needed
+        """ Generate assignment to initialize enum forwarders in the companion object,
+            so that forwarders are initialized when comapnion object is touched first.
+            For each enum value, generates: EnumClass.enumValue = Module.enumValue
+            see: https://github.com/scala/scala3/issues/12637
+        """
         if ctx.settings.scalajs.value: Nil
         else:
             val enumClass = moduleCls.linkedClass
@@ -122,10 +132,6 @@ for java interop."""
                     val lhs = ref(forwarderSym)
                     val rhs = ref(enumValue)
                     Assign(lhs, rhs)
-    """Generate assignment to initialize enum forwarders in the companion object,
-so that forwarders are initialized when comapnion object is touched first.
-For each enum value, generates: EnumClass.enumValue = Module.enumValue
-see: https://github.com/scala/scala3/issues/12637"""
 
     private def isJavaEnumValueImpl(cls: Symbol)(using Context): Boolean =
         cls.isAnonymousClass and (((cls.owner.name `eq` nme.DOLLAR_NEW) and cls.owner.isAllOf(Private | Synthetic)) or cls.owner.isAllOf(EnumCase))
@@ -140,32 +146,33 @@ see: https://github.com/scala/scala3/issues/12637"""
     private def ordinalFor(enumCase: Symbol): Int = enumCaseOrdinals.remove(enumCase).nn
 
     override def transformTemplate(templ: Template)(using Context): Tree =
-        """Adds parameters to enums.
+        """ Adds parameters to enums.
 
-1. If this is an enum class, add `$name` and `$ordinal` parameters to its
-   parameter accessors and pass them on to the `java.lang.Enum` constructor.
+            1. If this is an enum class, add `$name` and `$ordinal` parameters to its
+               parameter accessors and pass them on to the `java.lang.Enum` constructor.
 
-2. If this is an anonymous class that implement a singleton enum case,
-   pass `$name` and `$ordinal` parameters to the enum superclass. The class
-   looks like this:
+            2. If this is an anonymous class that implement a singleton enum case,
+               pass `$name` and `$ordinal` parameters to the enum superclass. The class
+               looks like this:
 
-```
-     class $anon extends E(...) {
-        ...
-     }
-```
+            ```
+                 class $anon extends E(...) {
+                    ...
+                 }
+            ```
 
-   After the transform it is expanded to
+               After the transform it is expanded to
 
-```
-     class $anon extends E(..., $name, _$ordinal) { // if class implements a simple enum case
-        "same as before"
-     }
+            ```
+                 class $anon extends E(..., $name, _$ordinal) { // if class implements a simple enum case
+                    "same as before"
+                 }
 
-     class $anon extends E(..., "A", 0) { // if class implements a value enum case `A` with ordinal 0
-        "same as before"
-     }
-```"""
+                 class $anon extends E(..., "A", 0) { // if class implements a value enum case `A` with ordinal 0
+                    "same as before"
+                 }
+            ```
+        """
         val cls = templ.symbol.owner
         if cls.derivesFromJavaEnum:
             registerEnumClass(cls)  # invariant: class is visited before cases: see tests/pos/enum-companion-first.scala
@@ -177,7 +184,7 @@ see: https://github.com/scala/scala3/issues/12637"""
                 parents = addEnumConstrArgs(defn.JavaEnumClass, templ.parents, addedSyms.map(ref)),
                 body = params ++ addedDefs ++ addedForwarders ++ rest,
             )
-        elif isJavaEnumValueImpl(cls):
+        else if isJavaEnumValueImpl(cls):
             def creatorParamRef(name: TermName) = ref(cls.owner.paramSymss.head.find(_.name == name).get)
 
             val args =
@@ -186,7 +193,7 @@ see: https://github.com/scala/scala3/issues/12637"""
                 else: List(creatorParamRef(nme.nameDollar), creatorParamRef(nme.ordinalDollar_))
 
             cpy.Template(templ)(parents = addEnumConstrArgs(cls.owner.owner.linkedClass, templ.parents, args))
-        elif cls.linkedClass.derivesFromJavaEnum:
+        else if cls.linkedClass.derivesFromJavaEnum:
             enumCaseOrdinals.clear()  # remove simple cases // invariant: companion is visited after cases
             # Add initialization code for enum forwarders
             val initializers = enumForwarderInitializers(cls)

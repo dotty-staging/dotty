@@ -35,7 +35,7 @@ import dotty.tools.dotc.transform.TreeExtractors.BinaryOp
 
 class RefinedPrinter(_ctx: Context) extends PlainPrinter(_ctx):
     private var enclosingDef: untpd.Tree := untpd.EmptyTree
-    """A stack of enclosing DefDef, TypeDef, or ClassDef, or ModuleDefs nodes"""
+    """ A stack of enclosing DefDef, TypeDef, or ClassDef, or ModuleDefs nodes"""
 
     private var myCtx: Context := super.printerContext
     private var printPos := ctx.settings.YprintPos.value
@@ -83,7 +83,7 @@ class RefinedPrinter(_ctx: Context) extends PlainPrinter(_ctx):
     override def nameString(name: Name): String =
         def strippedName = if printDebug: name else: name.stripModuleClassSuffix
         if ctx.settings.YdebugNames.value: strippedName.debugString
-        elif name.isTypeName and name.`is`(WildcardParamName) and not printDebug: "_"
+        else if name.isTypeName and name.`is`(WildcardParamName) and not printDebug: "_"
         else: super.nameString(strippedName)
 
     override #[protected]# def simpleNameString(sym: Symbol): String =
@@ -104,7 +104,7 @@ class RefinedPrinter(_ctx: Context) extends PlainPrinter(_ctx):
             case (tp: ThisType) if not printDebug:
                 val cls = tp.cls
                 if cls.isAnonymousClass: keywordStr("this")
-                elif cls.`is`(ModuleClass):
+                else if cls.`is`(ModuleClass):
                     if cls.isStatic: fullNameString(tp.cls.sourceModule)
                     else:
                         match cls.owner.thisType:
@@ -119,8 +119,8 @@ class RefinedPrinter(_ctx: Context) extends PlainPrinter(_ctx):
         controlled:
             def isOmittable(sym: Symbol) =  # drop <root> and anonymous classes, but not scala, Predef.
                 if printDebug: False
-                elif homogenizedView: isEmptyPrefix(sym)
-                elif sym.isPackageObject: isOmittablePrefix(sym.owner)
+                else if homogenizedView: isEmptyPrefix(sym)
+                else if sym.isPackageObject: isOmittablePrefix(sym.owner)
                 else: isOmittablePrefix(sym)
 
             def isSkippedPackageObject(sym: Symbol) =
@@ -130,12 +130,12 @@ class RefinedPrinter(_ctx: Context) extends PlainPrinter(_ctx):
             case (thisType: ThisType):
                 val sym = thisType.cls
                 if isSkippedPackageObject(sym): toTextPrefixOf(sym.typeRef)
-                elif isOmittable(sym): ""
+                else if isOmittable(sym): ""
                 else: super.toTextPrefixOf(tp)
             case (termRef: TermRef):
                 val sym = termRef.symbol
                 if isSkippedPackageObject(sym): toTextPrefixOf(termRef)
-                elif isOmittable(sym): ""
+                else if isOmittable(sym): ""
                 else: super.toTextPrefixOf(tp)
             case _: super.toTextPrefixOf(tp)
 
@@ -167,7 +167,7 @@ class RefinedPrinter(_ctx: Context) extends PlainPrinter(_ctx):
     #[protected]# def funMiddleText(isContextual: Boolean, isPure: Boolean, refs: GeneralCaptureSet | Null): Text =
         val (printPure, refsText) =
             if refs == None: (isPure, Str(""))
-            elif isElidableUniversal(refs): (False, Str(""))
+            else if isElidableUniversal(refs): (False, Str(""))
             else:
                 match refs:
                 case (cs: CaptureSet) if cs.isConst and cs.elems.isEmpty: (True, Str(""))
@@ -266,8 +266,8 @@ class RefinedPrinter(_ctx: Context) extends PlainPrinter(_ctx):
                         case _:
                             val tsym = tycon.typeSymbol
                             if tycon.isRepeatedParam: toTextLocal(args.head) ~ "*"
-                            elif defn.isFunctionSymbol(tsym): toTextFunction(tp, None)
-                            elif isInfixType(tp):
+                            else if defn.isFunctionSymbol(tsym): toTextFunction(tp, None)
+                            else if isInfixType(tp):
                                 val l :: r :: Nil = (args: @unchecked)
                                 val opName = tyconName(tycon)
                                 toTextInfixType(tyconName(tycon), l, r)(simpleNameString(tycon.typeSymbol))
@@ -289,14 +289,13 @@ class RefinedPrinter(_ctx: Context) extends PlainPrinter(_ctx):
                 # don't eta contract if the application would be printed specially
                 toText(tycon)
             case (tp: RefinedType) if defn.isFunctionType(tp) and not printDebug:
-                toTextMethodAsFunction(tp.refinedInfo, isPure = Feature.pureFunsEnabled and not tp.typeSymbol.name.isImpureFunction, refs = locally:
-                    match tp.parent:
+                toTextMethodAsFunction(tp.refinedInfo, isPure = Feature.pureFunsEnabled and not tp.typeSymbol.name.isImpureFunction, refs = match tp.parent:
                     case CapturingType(_, cs): cs
                     case _: None
                 )
             case (tp: TypeRef):
                 if (tp.symbol.isAnonymousClass and not showUniqueIds): toText(tp.info)
-                elif (tp.symbol.`is`(Param)):
+                else if (tp.symbol.`is`(Param)):
                     match tp.prefix:
                     case (pre: ThisType) if pre.cls == tp.symbol.owner: nameString(tp.symbol)
                     case _: super.toText(tp)
@@ -356,7 +355,7 @@ class RefinedPrinter(_ctx: Context) extends PlainPrinter(_ctx):
         def optDotPrefix(tree: This) = optText(tree.qual)(_ ~ ".").provided(not isLocalThis(tree))
 
         def isInfix(op: Symbol) = op.exists and (op.isDeclaredInfix or op.name.isOperatorName)
-        """Should a binary operation with this operator be printed infix?"""
+        """ Should a binary operation with this operator be printed infix?"""
 
         def caseBlockText(tree: Tree): Text =
             match tree:
@@ -380,7 +379,7 @@ class RefinedPrinter(_ctx: Context) extends PlainPrinter(_ctx):
 
         def varianceText(mods: untpd.Modifiers) =
             if (mods.`is`(Covariant)): "+"
-            elif (mods.`is`(Contravariant)): "-"
+            else if (mods.`is`(Contravariant)): "-"
             else: ""
 
         def argText(arg: Tree): Text =
@@ -411,7 +410,7 @@ class RefinedPrinter(_ctx: Context) extends PlainPrinter(_ctx):
 
                 val bound: Text =
                     if sel.bound.isEmpty: ""
-                    elif sel.isGiven: Str(" ") ~ toText(sel.bound)
+                    else if sel.isGiven: Str(" ") ~ toText(sel.bound)
                     else: Str(" : ") ~ toText(sel.bound)
 
                 id ~ rename ~ bound
@@ -436,7 +435,7 @@ class RefinedPrinter(_ctx: Context) extends PlainPrinter(_ctx):
                 case _: toText(name)
 
             if (isBackquoted(tree) and not homogenizedView): "`" ~ toText(name) ~ "`"
-            elif (name.isTypeName): typeText(txt)
+            else if (name.isTypeName): typeText(txt)
             else: txt
         case Select(qual, name) as tree:
             if (qual.isType): toTextLocal(qual) ~ "#" ~ typeText(toText(name))
@@ -461,8 +460,7 @@ class RefinedPrinter(_ctx: Context) extends PlainPrinter(_ctx):
             case ConstantType(tc): toText(tc)
             case _: toText(c)
         case New(tpt):
-            keywordStr("new ") ~ locally:
-                match tpt:
+            keywordStr("new ") ~ tpt.matchWith:
                 case (tpt: Template): toTextTemplate(tpt, ofNew = True)
                 case _: toTextLocal(tpt)
         case Typed(expr, tpt):
@@ -527,7 +525,7 @@ class RefinedPrinter(_ctx: Context) extends PlainPrinter(_ctx):
         case Inlined(call, bindings, body) as tree:
             val bodyText = if bindings.isEmpty: toText(body) else: blockText(bindings :+ body)
             if homogenizedView or not ctx.settings.XprintInline.value: bodyText
-            elif tree.inlinedFromOuterScope:
+            else if tree.inlinedFromOuterScope:
                 literalText("{{") ~ literalText("/* inlined from outside */") ~ bodyText ~ literalText("}}")
             else:
                 keywordText("{{") ~ keywordText("/* inlined from ") ~ toText(call) ~ keywordText(" */") ~ bodyText ~ keywordText("}}")
@@ -543,11 +541,11 @@ class RefinedPrinter(_ctx: Context) extends PlainPrinter(_ctx):
         case AppliedTypeTree(tpt, args):
             if (tpt.symbol == defn.orType and args.length == 2):
                 changePrec(OrTypePrec)(toText(args(0)) ~ " | " ~ atPrec(OrTypePrec + 1)(toText(args(1))))
-            elif (tpt.symbol == defn.andType and args.length == 2):
+            else if (tpt.symbol == defn.andType and args.length == 2):
                 changePrec(AndTypePrec)(toText(args(0)) ~ " & " ~ atPrec(AndTypePrec + 1)(toText(args(1))))
-            elif defn.isFunctionSymbol(tpt.symbol) and tpt.isInstanceOf[TypeTree] and tree.hasType and not printDebug:
+            else if defn.isFunctionSymbol(tpt.symbol) and tpt.isInstanceOf[TypeTree] and tree.hasType and not printDebug:
                 changePrec(GlobalPrec)(toText(tree.typeOpt))
-            elif tpt.symbol == defn.NamedTupleTypeRef.symbol and not printDebug and tree.typeOpt.exists:
+            else if tpt.symbol == defn.NamedTupleTypeRef.symbol and not printDebug and tree.typeOpt.exists:
                 toText(tree.typeOpt)
             else:
                 match args:
@@ -636,7 +634,7 @@ class RefinedPrinter(_ctx: Context) extends PlainPrinter(_ctx):
                         if ((arg.mods.`is`(Given))):
                             isGiven := True
                             ""
-                        elif ((arg.mods.`is`(Implicit)) and not implicitSeen):
+                        else if ((arg.mods.`is`(Implicit)) and not implicitSeen):
                             implicitSeen := True
                             keywordStr("implicit ")
                         else: ""
@@ -723,9 +721,9 @@ class RefinedPrinter(_ctx: Context) extends PlainPrinter(_ctx):
                 (keywordStr("[") ~ toTextGlobal(tree.typeOpt) ~ keywordStr("]")).provided:
                     printDebug and tree.typeOpt.exists
 
-            keywordStr("$") ~ spliceTypeText ~ locally:
+            keywordStr("$") ~ spliceTypeText ~ local:
                 if typeargs.isEmpty and args.isEmpty: keywordStr("{") ~ inPattern(toText(pattern)) ~ keywordStr("}")
-                elif typeargs.isEmpty: toText(pattern) ~ "(" ~ toTextGlobal(args, ", ") ~ ")"
+                else if typeargs.isEmpty: toText(pattern) ~ "(" ~ toTextGlobal(args, ", ") ~ ")"
                 else:
                     toText(pattern) ~ "[" ~ toTextGlobal(typeargs, ", ") ~ "]" ~ "(" ~ toTextGlobal(args, ", ") ~ ")"
         case Hole(isTerm, idx, args, content):
@@ -754,6 +752,7 @@ class RefinedPrinter(_ctx: Context) extends PlainPrinter(_ctx):
         else: toTextAsScala(tree)
 
     def toTextAsScala[T <: Untyped](tree: Tree[T]): Text =
+        """ The tree printed in Scala syntax, even if it comes from a Magic source"""
         controlled:
             from untpd import *
             var txt := toTextCore(tree)
@@ -801,7 +800,7 @@ class RefinedPrinter(_ctx: Context) extends PlainPrinter(_ctx):
                     else: tp2
 
                 if (not suppressTypes): txt := ("<" ~ txt ~ ":" ~ toText(tp3) ~ ">").close
-                elif (tree.isType and not homogenizedView): txt := toText(tp3)
+                else if (tree.isType and not homogenizedView): txt := toText(tp3)
             if (not suppressPositions):
                 if (printPos):
                     val posStr =
@@ -818,11 +817,10 @@ class RefinedPrinter(_ctx: Context) extends PlainPrinter(_ctx):
             match tree:
             case Block(_, _) | Template(_, _, _, _): txt
             case _: txt.close
-    """The tree printed in Scala syntax, even if it comes from a Magic source"""
 
     extension (mdef: untpd.DefTree):
         def mods: untpd.Modifiers = if mdef.hasType: Modifiers(mdef.symbol) else: mdef.rawMods
-        """Print modifiers from symbols if tree has type, overriding the behavior in Trees."""
+        """ Print modifiers from symbols if tree has type, overriding the behavior in Trees."""
 
     private def Modifiers(sym: Symbol): Modifiers =
         untpd.Modifiers(
@@ -835,7 +833,7 @@ class RefinedPrinter(_ctx: Context) extends PlainPrinter(_ctx):
     #[protected]# def optAscription[T <: Untyped](tpt: Tree[T]): Text = optText(tpt)(": " ~ _)
 
     private def idText(tree: untpd.Tree): Text =
-        (if showUniqueIds and tree.hasType and tree.symbol.exists: s"#{tree.symbol.id}" else: "") ~ locally:
+        (if showUniqueIds and tree.hasType and tree.symbol.exists: s"#{tree.symbol.id}" else: "") ~ local:
             if showNestingLevel:
                 match tree.typeOpt:
                 case (tp: NamedType) if not tp.symbol.isStatic: s"%{tp.symbol.nestingLevel}"
@@ -928,11 +926,11 @@ class RefinedPrinter(_ctx: Context) extends PlainPrinter(_ctx):
                 coreSig ~ optAscription(tree.tpt) ~ rhsDefDef(tree)
 
     #[protected]# def rhsValDef[T <: Untyped](tree: ValDef[T]): Text = optText(tree.rhs)(" = " ~ _)
-    """Inspect the rhs of a ValDef, overridden in OutlinePrinter"""
+    """ Inspect the rhs of a ValDef, overridden in OutlinePrinter"""
 
     #[protected]# def rhsDefDef[T <: Untyped](tree: DefDef[T]): Text =
         optText(tree.rhs)(" = " ~ keywordText("macro ").provided(tree.symbol.isScala2Macro) ~ _)
-    """Inspect the rhs of a DefDef, overridden in OutlinePrinter"""
+    """ Inspect the rhs of a DefDef, overridden in OutlinePrinter"""
 
     #[protected]# def toTextTemplate(impl: Template, ofNew: Boolean = False): Text =
         val Template(DefDef(_, paramss, _, _) as constr, _, _self_, _) = impl
@@ -960,7 +958,7 @@ class RefinedPrinter(_ctx: Context) extends PlainPrinter(_ctx):
         val derivedText = Text(impl.derived.map(toText(_)), ", ")
 
         val selfText =
-            locally:
+            local:
                 val selfName = if (_self_.name == nme.WILDCARD): keywordStr("this") else: _self_.name.toString
                 (selfName ~ optText(_self_.tpt)(": " ~ _) ~ " =>").close
             .provided(not _self_.isEmpty)
@@ -1010,7 +1008,7 @@ class RefinedPrinter(_ctx: Context) extends PlainPrinter(_ctx):
 
     #[protected]# def constrText(tree: untpd.Tree): Text =
         toTextLocal(tree).stripPrefix(keywordStr("new "))
-    """Textual representation of an instance creation expression without the leading `new`"""
+    """ Textual representation of an instance creation expression without the leading `new`"""
     # DD
 
     override def annotText(annot: Annotation): Text = annotText(annot.symbol, annot.tree)
@@ -1045,7 +1043,7 @@ class RefinedPrinter(_ctx: Context) extends PlainPrinter(_ctx):
 
         var flagMask :=
             if (ctx.settings.YdebugFlags.value): AnyFlags
-            elif (suppressKw): PrintableFlags(isType) &~ Private
+            else if (suppressKw): PrintableFlags(isType) &~ Private
             else: PrintableFlags(isType)
 
         if (homogenizedView and mods.flags.isTypeFlags): flagMask &~= GivenOrImplicit  # drop implicit/given from classes
@@ -1085,12 +1083,12 @@ class RefinedPrinter(_ctx: Context) extends PlainPrinter(_ctx):
 
         def name =
             if (printDebug): nameString(sym)
-            elif sym.`is`(Package): fullNameString(sym)
-            elif (sym.`is`(ModuleClass) and sym.isPackageObject and sym.name.stripModuleClassSuffix == tpnme.PACKAGE):
+            else if sym.`is`(Package): fullNameString(sym)
+            else if (sym.`is`(ModuleClass) and sym.isPackageObject and sym.name.stripModuleClassSuffix == tpnme.PACKAGE):
                 nameString(sym.owner.name)
-            elif (sym.`is`(ModuleClass) and sym.isTopLevelDefinitionsObject): nameString(sym.owner.name)
-            elif (sym.`is`(ModuleClass)): nameString(sym.name.stripModuleClassSuffix) + idString(sym)
-            elif (hasMeaninglessName(sym)): simpleNameString(sym.owner) + idString(sym)
+            else if (sym.`is`(ModuleClass) and sym.isTopLevelDefinitionsObject): nameString(sym.owner.name)
+            else if (sym.`is`(ModuleClass)): nameString(sym.name.stripModuleClassSuffix) + idString(sym)
+            else if (hasMeaninglessName(sym)): simpleNameString(sym.owner) + idString(sym)
             else: nameString(sym)
 
         if sym.`is`(ModuleClass) and sym.isTopLevelDefinitionsObject:
@@ -1099,21 +1097,21 @@ class RefinedPrinter(_ctx: Context) extends PlainPrinter(_ctx):
             (keywordText(kindString(sym)) ~~ (if (sym.isAnonymousClass): toTextParents(sym.info.parents) ~~ "{...}" else: typeText(name))).close
 
     override def kindString(sym: Symbol): String =
-        """String representation of symbol's kind."""
+        """ String representation of symbol's kind."""
         val flags = sym.flagsUNSAFE
         if (flags.`is`(Package)): "package"
-        elif (sym.isPackageObject): "package object"
-        elif (flags.`is`(Module)): "object"
-        elif (sym.isClassConstructor): "constructor"
+        else if (sym.isPackageObject): "package object"
+        else if (flags.`is`(Module)): "object"
+        else if (sym.isClassConstructor): "constructor"
         else: super.kindString(sym)
 
     override #[protected]# def keyString(sym: Symbol): String =
-        """String representation of symbol's definition keyword"""
+        """ String representation of symbol's definition keyword"""
         val flags = sym.flagsUNSAFE
         if (sym.isType and sym.owner.isTerm): ""
-        elif (sym.isPackageObject): "package object"
-        elif (flags.`is`(Module) and flags.`is`(Case)): "case object"
-        elif (sym.isClass and flags.`is`(Case)): "case class"
+        else if (sym.isPackageObject): "package object"
+        else if (flags.`is`(Module) and flags.`is`(Case)): "case object"
+        else if (sym.isClass and flags.`is`(Case)): "case class"
         else: super.keyString(sym)
 
     override def toTextFlags(sym: Symbol): Text =

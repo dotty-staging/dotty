@@ -8,8 +8,9 @@ from FileUtils import *
 
 private trait ZipArchiveFileLookup[FileEntryType] extends ClassPath:
     """A trait allowing to look for classpath entries of given type in zip and jar files.
-It provides common logic for classes handling class and source files.
-It's aware of things like e.g. META-INF directory which is correctly skipped."""
+       It provides common logic for classes handling class and source files.
+       It's aware of things like e.g. META-INF directory which is correctly skipped.
+    """
     #[protected]# val zipFile: File
     #[protected]# val release: String
     private val archive = AbstractFile.getDirectory(zipFile.toPath, release).nn

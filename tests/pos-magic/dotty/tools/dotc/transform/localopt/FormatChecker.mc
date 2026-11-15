@@ -13,7 +13,7 @@ import dotty.tools.dotc.util.Spans.Span
 from dotty.tools.dotc.util.chaining import *
 
 class TypedFormatChecker(partsElems: List[Tree], parts: List[String], args: List[Tree])(using Context):
-    """Formatter string checker."""
+    """ Formatter string checker."""
     val argTypes = args.map(_.tpe)
     val actuals = ListBuffer.empty[Tree]
     # count of args, for checking indexes
@@ -60,9 +60,10 @@ class TypedFormatChecker(partsElems: List[Tree], parts: List[String], args: List
     from SpecGroup import *
 
     def checked: (List[String], List[Tree]) =
-        """For N part strings and N-1 args to interpolate, normalize parts and check arg types.
+        """ For N part strings and N-1 args to interpolate, normalize parts and check arg types.
 
-Returns normalized part strings and args, where args correspond to conversions in tail of parts."""
+            Returns normalized part strings and args, where args correspond to conversions in tail of parts.
+        """
         val amended = ListBuffer.empty[String]
         val convert = ListBuffer.empty[Conversion]
 
@@ -88,17 +89,17 @@ Returns normalized part strings and args, where args correspond to conversions i
 
             # after the first part, a leading specifier is required for the interpolated arg; %s is supplied if needed
             if n == 0: amended += part
-            elif not matches.hasNext: insertStringConversion()
+            else if not matches.hasNext: insertStringConversion()
             else:
                 val cv = Conversion(matches.next(), n)
                 if cv.isLiteral: insertStringConversion()
-                elif cv.isIndexed: if cv.index.getOrElse(-1) == n: accept(cv) else: insertStringConversion()
-                elif not cv.isError: accept(cv)
+                else if cv.isIndexed: if cv.index.getOrElse(-1) == n: accept(cv) else: insertStringConversion()
+                else if not cv.isError: accept(cv)
             # any remaining conversions in this part must be either literals or indexed
             while matches.hasNext:
                 val cv = Conversion(matches.next(), n)
                 if n == 0 and cv.hasFlag("<"): cv.badFlag("<", "No last arg")
-                elif not cv.isLiteral and not cv.isIndexed: errorLeading(cv)
+                else if not cv.isLiteral and not cv.isIndexed: errorLeading(cv)
         end checkPart
 
         @tailrec def loop(remaining: List[String], n: Int): Unit =
@@ -147,7 +148,7 @@ Returns normalized part strings and args, where args correspond to conversions i
     from Kind import *
 
     class Conversion(val descriptor: Match, val argi: Int, val kind: Kind):
-        """A conversion specifier matched in the argi'th string part, with `argc` arguments to interpolate."""
+        """ A conversion specifier matched in the argi'th string part, with `argc` arguments to interpolate."""
         # the descriptor fields
         val index: Option[Int] = descriptor.intOf(Index)
         val flags: String = descriptor.stringOf(Flags)

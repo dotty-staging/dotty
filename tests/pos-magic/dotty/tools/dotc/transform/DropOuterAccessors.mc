@@ -18,9 +18,10 @@ object DropOuterAccessors:
     val description: String = "drop unused outer accessors"
 
 class DropOuterAccessors extends MiniPhase, IdentityDenotTransformer:
-    """Drops unused outer accessors of inner classes that are visible only in one
-toplevel class. For other classes, we can't tell whether an outer accessor
-is used or not. It could for instance be used in a type test in some other source."""
+    """ Drops unused outer accessors of inner classes that are visible only in one
+        toplevel class. For other classes, we can't tell whether an outer accessor
+        is used or not. It could for instance be used in a type test in some other source.
+    """
     private val thisPhase: {self} = self
     from tpd import *
     override def phaseName: String = DropOuterAccessors.name
@@ -62,11 +63,9 @@ is used or not. It could for instance be used in a type test in some other sourc
         val constr1 =
             if droppedParamAccessors.isEmpty: impl.constr
             else:
-                cpy.DefDef(impl.constr):
-                    rhs = {{impl.constr.rhs match {
-                    case rhs @ Block(inits, expr) =>
-                    cpy.Block(rhs)(inits.filterNot(dropOuterInit), expr)
-                    }}}
+                cpy.DefDef(impl.constr)(rhs = match impl.constr.rhs:
+                    case Block(inits, expr) as rhs: cpy.Block(rhs)(inits.filterNot(dropOuterInit), expr)
+                )
 
         assert(
             droppedParamAccessors.isEmpty,

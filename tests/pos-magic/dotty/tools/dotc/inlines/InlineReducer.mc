@@ -18,32 +18,33 @@ from CheckRealizable import Realizable, realizability
 import collection.mutable
 
 class InlineReducer(inliner: Inliner)(using Context):
-    """A utility class offering methods for rewriting inlined code"""
+    """ A utility class offering methods for rewriting inlined code"""
     from tpd import *
     from Inliner import isElideableExpr, DefBuffer, inlinedConstToLiteral
     from inliner import call, newSym, tryInlineArg, paramBindingDef
 
     extension (tp: Type):
         private def widenInlineScrutinee(using Context): Type =
+            """ same as widenTermRefExpr, but preserves modules and singleton enum values"""
             match tp.stripTypeVar:
             case (tp: TermRef):
                 val sym = tp.termSymbol
                 if sym.isAllOf(EnumCase, butNot = JavaDefined) or sym.`is`(Module): tp
-                elif not tp.isOverloaded: tp.underlying.widenExpr.widenInlineScrutinee
+                else if not tp.isOverloaded: tp.underlying.widenExpr.widenInlineScrutinee
                 else: tp
             case _: tp
-        """same as widenTermRefExpr, but preserves modules and singleton enum values"""
 
     private object NewInstance:
-        """An extractor for terms equivalent to `new C(args)`, returning the class `C`,
-a list of bindings, and the arguments `args`. Can see inside blocks and Inlined nodes and can
-follow a reference to an inline value binding to its right hand side.
+        """ An extractor for terms equivalent to `new C(args)`, returning the class `C`,
+            a list of bindings, and the arguments `args`. Can see inside blocks and Inlined nodes and can
+            follow a reference to an inline value binding to its right hand side.
 
-@return    optionally, a triple consisting of
-           - the class `C`
-           - the arguments `args`
-           - any bindings that wrap the instance creation
-           - whether the instance creation is precomputed or by-name"""
+            @return    optionally, a triple consisting of
+                       - the class `C`
+                       - the arguments `args`
+                       - any bindings that wrap the instance creation
+                       - whether the instance creation is precomputed or by-name
+        """
         def unapply(tree: Tree)(using Context): Option[(Symbol, List[Tree], List[Tree], Boolean)] =
             def unapplyLet(bindings: List[Tree], expr: Tree) =
                 unapply(expr).map:
@@ -70,10 +71,11 @@ follow a reference to an inline value binding to its right hand side.
             case _: `None`
 
     def reduceProjection(tree: Tree)(using Context): Tree =
-        """If `tree` is equivalent to `new C(args).x` where class `C` does not have
-initialization code and `x` is a parameter corresponding to one of the
-arguments `args`, the corresponding argument, otherwise `tree` itself.
-Side effects of original arguments need to be preserved."""
+        """ If `tree` is equivalent to `new C(args).x` where class `C` does not have
+            initialization code and `x` is a parameter corresponding to one of the
+            arguments `args`, the corresponding argument, otherwise `tree` itself.
+            Side effects of original arguments need to be preserved.
+        """
         if (ctx.debug): inlining.println(i"try reduce projection {tree}")
         match tree:
         case Select(NewInstance(cls, args, prefix, precomputed), field) if cls.isNoInitsRealClass:
@@ -114,9 +116,10 @@ Side effects of original arguments need to be preserved."""
         case _: tree
 
     def normalizeBinding(binding: ValOrDefDef)(using Context) =
-        """If this is a value binding:
-- reduce its rhs if it is a projection and adjust its type accordingly,
-- record symbol -> rhs in the InlineBindings context propery."""
+        """ If this is a value binding:
+             - reduce its rhs if it is a projection and adjust its type accordingly,
+             - record symbol -> rhs in the InlineBindings context propery.
+        """
         val binding1 =
             match binding:
             case (binding: ValDef):
@@ -131,49 +134,56 @@ Side effects of original arguments need to be preserved."""
         binding1.withSpan(call.span)
 
     type MatchRedux = Option[(List[MemberDef], Tree)]
-    """The result type of reducing a match. It consists optionally of a list of bindings
-for the pattern-bound variables and the RHS of the selected case.
-Returns `None` if no case was selected."""
+    """ The result type of reducing a match. It consists optionally of a list of bindings
+        for the pattern-bound variables and the RHS of the selected case.
+        Returns `None` if no case was selected.
+    """
 
     type MatchReduxWithGuard = Option[(List[MemberDef], Tree, Boolean)]
-    """Same as MatchRedux, but also includes a boolean
-that is true if the guard can be checked at compile time."""
+    """ Same as MatchRedux, but also includes a boolean
+        that is true if the guard can be checked at compile time.
+    """
 
     def reduceInlineMatch(scrutinee: Tree, scrutType: Type, cases: List[CaseDef], typer: Typer)(using Context): MatchRedux =
-        """Reduce an inline match
-@param     mtch          the match tree
-@param     scrutinee     the scrutinee expression, assumed to be pure, or
-                         EmptyTree for a summonFrom
-@param     scrutType     its fully defined type, or
-                         ImplicitScrutineeTypeRef for a summonFrom
-@param     typer         The current inline typer
-@return    optionally, if match can be reduced to a matching case: A pair of
-           bindings for all pattern-bound variables and the RHS of the case."""
+        """ Reduce an inline match
+             @param     mtch          the match tree
+             @param     scrutinee     the scrutinee expression, assumed to be pure, or
+                                      EmptyTree for a summonFrom
+             @param     scrutType     its fully defined type, or
+                                      ImplicitScrutineeTypeRef for a summonFrom
+             @param     typer         The current inline typer
+             @return    optionally, if match can be reduced to a matching case: A pair of
+                        bindings for all pattern-bound variables and the RHS of the case.
+        """
         val isImplicit = scrutinee.isEmpty
         val unusable: util.EqHashSet[Symbol] = util.EqHashSet()
 
         def isTrulyErased(sym: Symbol): Boolean = sym.isErased and not sym.`is`(Macro)
-        """Check if a symbol is truly erased.
-Scala 2-based macro declarations like StringContext.s are marked Erased & Macro to reuse
-flag bits (isScala2MacroInScala3 in SymDenotations) but are not truly erased values.
-See issue #24588."""
+        """ Check if a symbol is truly erased.
+            Scala 2-based macro declarations like StringContext.s are marked Erased & Macro to reuse
+            flag bits (isScala2MacroInScala3 in SymDenotations) but are not truly erased values.
+            See issue #24588.
+        """
 
         def adjustErased(sym: TermSymbol, rhs: Tree): Unit =
+            """ Adjust internaly generated value definitions;
+                 - If the RHS refers to an erased symbol, mark the val as erased
+                 - If the RHS refers to an unusable symbol, mark the val as unusable
+            """
             rhs.foreachSubTree:
                 case (id: Ident) if isTrulyErased(id.symbol):
                     sym.setFlag(Erased)
                     if unusable.contains(id.symbol): unusable += sym
                 case _: ()
-        """Adjust internaly generated value definitions;
-- If the RHS refers to an erased symbol, mark the val as erased
-- If the RHS refers to an unusable symbol, mark the val as unusable"""
 
         def reducePattern(caseBindingMap: mutable.ListBuffer[(Symbol, MemberDef)], scrut: TermRef, pat: Tree)(using Context): Boolean =
-            """Try to match pattern `pat` against scrutinee reference `scrut`. If successful add
-bindings for variables bound in this pattern to `caseBindingMap`."""
+            """ Try to match pattern `pat` against scrutinee reference `scrut`. If successful add
+                bindings for variables bound in this pattern to `caseBindingMap`.
+            """
             def newTermBinding(sym: TermSymbol, rhs: Tree): Unit =
-                """Create a binding of a pattern bound variable with matching part of
-scrutinee as RHS and type that corresponds to RHS."""
+                """ Create a binding of a pattern bound variable with matching part of
+                    scrutinee as RHS and type that corresponds to RHS.
+                """
                 val copied =
                     sym.copy(info = rhs.tpe.widenInlineScrutinee, coord = sym.coord, flags = sym.flags &~ Case).asTerm
 
@@ -361,7 +371,7 @@ scrutinee as RHS and type that corresponds to RHS."""
                         case ConstantValue(v: Boolean): (v, True)
                         case _: (False, False)
                 if not canReduceGuard: Some((List.empty, EmptyTree, False))
-                elif not guardOK: `None`
+                else if not guardOK: `None`
                 else:
                     match cdef.body.subst(`from`, to):
                     case (t: SubMatch):
@@ -386,7 +396,7 @@ scrutinee as RHS and type that corresponds to RHS."""
                     val cleanupUnusable =
                         new TreeMap:
                             var inType: Boolean := False
-                            """Whether we are currently in a type position"""
+                            """ Whether we are currently in a type position"""
 
                             override def transform(tree: Tree)(using Context): Tree =
                                 match tree:

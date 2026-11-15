@@ -11,15 +11,16 @@ import java.util.jar.JarFile
 import scala.collection.mutable
 
 private[io] object ZipArchive:
-    """An abstraction for zip files and streams.  Everything is written the way
-it is for performance: we come through here a lot on every run.  Be careful
-about changing it.
+    """ An abstraction for zip files and streams.  Everything is written the way
+        it is for performance: we come through here a lot on every run.  Be careful
+        about changing it.
 
-@author  Philippe Altherr (original version)
-@author  Paul Phillips (this one)
-@version 2.0,
+        @author  Philippe Altherr (original version)
+        @author  Paul Phillips (this one)
+        @version 2.0,
 
-''Note:  This library is considered experimental and should not be used unless you know what you are doing.''"""
+        ''Note:  This library is considered experimental and should not be used unless you know what you are doing.''
+    """
     private[io] val closeZipFile: Boolean =
         sys.props.get("scala.classpath.closeZip").exists(_.toBoolean)
 
@@ -31,19 +32,19 @@ about changing it.
         val path = if (isDir): path0.substring(0, path0.length - 1) else: path0
         val idx = path.lastIndexOf("/")
         if (idx < 0): if (front): "/" else: path
-        elif (front): path.substring(0, idx + 1)
+        else if (front): path.substring(0, idx + 1)
         else: path.substring(idx + 1)
 
 from ZipArchive import *
 
 private[io] trait ZipArchive(override val jpath: JPath) extends AbstractFile, Equals:
-    """''Note:  This library is considered experimental and should not be used unless you know what you are doing.''"""
+    """ ''Note:  This library is considered experimental and should not be used unless you know what you are doing.''"""
     private val _self_ : {self} = self
     override def isDirectory: Boolean = True
     override def output: OutputStream = unsupported()
 
     sealed trait Entry(path: String, parent: Entry | Null) extends VirtualFile(path, Array.emptyByteArray):
-        """''Note:  This library is considered experimental and should not be used unless you know what you are doing.''"""
+        """ ''Note:  This library is considered experimental and should not be used unless you know what you are doing.''"""
         # have to keep this name for compat with sbt's compiler-interface
         def getArchive: ZipFile | Null = None
         override def enclosing: Option[AbstractFile] = Some(_self_)
@@ -51,7 +52,7 @@ private[io] trait ZipArchive(override val jpath: JPath) extends AbstractFile, Eq
         override def toString: String = _self_.path + "(" + path + ")"
 
     class DirEntry(path: String, parent: Entry | Null) extends Entry(path, parent):
-        """''Note:  This library is considered experimental and should not be used unless you know what you are doing.''"""
+        """ ''Note:  This library is considered experimental and should not be used unless you know what you are doing.''"""
         private[io] val entries: mutable.Map[String, Entry] = mutable.Map.empty
         override def isDirectory: Boolean = True
         override def iterator: Iterator[Entry] = entries.valuesIterator
@@ -81,7 +82,7 @@ private[io] trait ZipArchive(override val jpath: JPath) extends AbstractFile, Eq
     def close(): Unit
 
 private[io] class FileZipArchive(jpath: JPath, release: String) extends ZipArchive(jpath):
-    """''Note:  This library is considered experimental and should not be used unless you know what you are doing.''"""
+    """ ''Note:  This library is considered experimental and should not be used unless you know what you are doing.''"""
     private def openZipFile(): ZipFile =
         try:
             if file.nn.getName.endsWith(".jar"):
@@ -142,7 +143,7 @@ private[io] class FileZipArchive(jpath: JPath, release: String) extends ZipArchi
 
     override def lookupName(name: String, directory: Boolean): AbstractFile | Null =
         if name == "": allDirs("/")
-        elif directory: allDirs.get(name + "/").orNull
+        else if directory: allDirs.get(name + "/").orNull
         else: root.lookupName(name, False)
 
     override def name: String = jpath.getFileName.toString

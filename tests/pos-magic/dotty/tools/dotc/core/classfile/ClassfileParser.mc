@@ -55,14 +55,16 @@ object ClassfileParser:
 
     from ClassfileConstants import *
 
-    trait Embedded:
-        """Marker trait for unpicklers that can be embedded in classfiles."""
+    trait Embedded
+    """ Marker trait for unpicklers that can be embedded in classfiles."""
 
-    object NoEmbedded extends Embedded:
-        """Indicate that there is nothing to unpickle and the corresponding symbols can
-be invalidated."""
+    object NoEmbedded extends Embedded
+    """ Indicate that there is nothing to unpickle and the corresponding symbols can
+       be invalidated.
+    """
 
     def cook(using Context): TypeMap =
+        """ Replace raw types with wildcard applications"""
         new TypeMap:
             def apply(tp: Type): Type =
                 match tp:
@@ -78,7 +80,6 @@ be invalidated."""
                     val parents1 = parents.mapConserve(self)
                     if (parents `eq` parents1): tp else: tp.copy(parentTypes = parents1)
                 case _: mapOver(tp)
-    """Replace raw types with wildcard applications"""
 
     private[classfile] def parseHeader(classfile: AbstractFile)(using `in`: DataReader): Header.Version =
         val magic = `in`.nextInt
@@ -114,7 +115,7 @@ be invalidated."""
             case _: errorBadTag(`in`.bp - 1)
 
         def getName(index: Int)(using `in`: DataReader): NameOrString =
-            """Return the name found at given index."""
+            """ Return the name found at given index."""
             if (index <= 0 or len <= index): errorBadIndex(index)
             match values(index).runtimeChecked:
             case (name: NameOrString): name
@@ -127,7 +128,7 @@ be invalidated."""
                 name
 
         def getExternalName(index: Int)(using `in`: DataReader): NameOrString =
-            """Return the name found at given index in the constant pool, with '/' replaced by '.'."""
+            """ Return the name found at given index in the constant pool, with '/' replaced by '.'."""
             if (index <= 0 or len <= index): errorBadIndex(index)
             if (internalized(index) == None):
                 internalized(index) := new NameOrString(getName(index).value.replace("/", "."))
@@ -136,16 +137,18 @@ be invalidated."""
         def getClassSymbol(index: Int)(using ctx: Context, `in`: DataReader): Symbol
 
         def getClassName(index: Int)(using `in`: DataReader): NameOrString =
-            """Return the external name of the class info structure found at 'index'.
-Use 'getClassSymbol' if the class is sure to be a top-level class."""
+            """ Return the external name of the class info structure found at 'index'.
+                Use 'getClassSymbol' if the class is sure to be a top-level class.
+            """
             val start = starts(index)
             if (`in`.getByte(start).toInt != CONSTANT_CLASS): errorBadTag(start)
             getExternalName(`in`.getChar(start + 1))
 
         def getClassOrArrayType(index: Int)(using ctx: Context, `in`: DataReader): Type
-        """Return the type of a class constant entry. Since
-arrays are considered to be class types, they might
-appear as entries in 'newarray' or 'cast' opcodes."""
+        """ Return the type of a class constant entry. Since
+            arrays are considered to be class types, they might
+            appear as entries in 'newarray' or 'cast' opcodes.
+        """
 
         def getType(index: Int, isVarargs: Boolean = False)(using Context, DataReader): Type
 
@@ -211,11 +214,11 @@ appear as entries in 'newarray' or 'cast' opcodes."""
 
         #[protected]# def errorBadIndex(index: Int)(using `in`: DataReader) =
             raise new RuntimeException("bad constant pool index: " + index + " at pos: " + `in`.bp)
-        """Throws an exception signaling a bad constant index."""
+        """ Throws an exception signaling a bad constant index."""
 
         #[protected]# def errorBadTag(start: Int)(using `in`: DataReader) =
             raise new RuntimeException("bad constant pool tag " + `in`.getByte(start) + " at byte " + start)
-        """Throws an exception signaling a bad tag at given address."""
+        """ Throws an exception signaling a bad tag at given address."""
 
     #[protected]# class NameOrString(val value: String):
         private var _name: SimpleName | Null := None
@@ -266,7 +269,7 @@ class ClassfileParser(classfile: AbstractFile, classRoot: ClassDenotation, modul
                 new IOException(i"  class file {classfile.path} is broken{addendum},\n          |  reading aborted with {e.getClass}:\n          |  {Option(e.getMessage).getOrElse("")}")
 
     def classNameToSymbol(name: Name)(using Context): Symbol =
-        """Return the class symbol of the given name."""
+        """ Return the class symbol of the given name."""
         val nameStr = name.toString
         match innerClasses.get(nameStr):
         case Some(entry): innerClasses.classSymbol(entry)
@@ -315,8 +318,9 @@ class ClassfileParser(classfile: AbstractFile, classRoot: ClassDenotation, modul
         addEnclosingTParams()
 
         def parseParents: List[Type] =
-            """Parse parents for Java classes. For Scala, return AnyRef, since the real type will be unpickled.
-Updates the read pointer of 'in'."""
+            """ Parse parents for Java classes. For Scala, return AnyRef, since the real type will be unpickled.
+                Updates the read pointer of 'in'.
+            """
             val superType =
                 val superClass = `in`.nextChar
                 # Treat these interfaces as universal traits
@@ -353,14 +357,14 @@ Updates the read pointer of 'in'."""
                 addAnnotationConstructor(classInfo.asInstanceOf[TempClassInfoType])
             setClassInfo(classRoot, classInfo, fromScala2 = False)
             NamerOps.addConstructorProxies(moduleRoot.classSymbol)
-        elif (result.contains(NoEmbedded)):
+        else if (result.contains(NoEmbedded)):
             for sym in List(moduleRoot.sourceModule, moduleRoot.symbol, classRoot.symbol):
                 classRoot.owner.asClass.delete(sym)
                 sym.markAbsent()
         result
 
     def addEnclosingTParams()(using Context): Unit =
-        """Add type parameters of enclosing classes"""
+        """ Add type parameters of enclosing classes"""
         var sym := classRoot.owner
         while (sym.isClass and not sym.`is`(Flags.ModuleClass)):
             for tparam in sym.typeParams: classTParams := classTParams.updated(tparam.name, tparam)
@@ -409,6 +413,9 @@ Updates the read pointer of 'in'."""
             val isConstructor = name `eq` nme.CONSTRUCTOR
 
             def normalizeConstructorParams() =
+                """ Strip leading outer param from constructor and trailing access tag for
+                    private inner constructors.
+                """
                 match innerClasses.get(currentClassName.toString):
                 case Some(entry) if not isStatic(entry.jflags):
                     val MethodTpe(paramNames, paramTypes, resultType) as mt = (denot.info: @unchecked)
@@ -421,12 +428,11 @@ Updates the read pointer of 'in'."""
                         normalizedParamTypes := paramTypes.dropRight(1)
                     denot.info := mt.derivedLambdaType(normalizedParamNames, normalizedParamTypes, resultType)
                 case _: ()
-            """Strip leading outer param from constructor and trailing access tag for
-private inner constructors."""
 
             def normalizeConstructorInfo() =
-                """Make return type of constructor be the enclosing class type,
-and make constructor type polymorphic in the type parameters of the class"""
+                """ Make return type of constructor be the enclosing class type,
+                    and make constructor type polymorphic in the type parameters of the class
+                """
                 val rt = classRoot.typeRef.appliedTo(classRoot.typeParams.map(_.typeRef))
 
                 def resultType(tpe: Type): Type =
@@ -473,18 +479,19 @@ and make constructor type polymorphic in the type parameters of the class"""
         case BOOL_TAG: defn.BooleanType
 
     def convertTo(ct: Constant, pt: Type)(using Context): Constant =
+        """ As specified in https://docs.oracle.com/javase/specs/jvms/se8/html/jvms-4.html#jvms-4.7.16.1,
+            an annotation argument of type boolean, byte, char or short will
+            be represented as a CONSTANT_INTEGER, so we need to convert it to
+            produce a correctly-typed tree. We need to do this each time the
+            constant is accessed instead of storing the result of the
+            conversion in the `values` cache, because the same constant might
+            be used for annotation arguments of different type.
+        """
         if (pt `eq` defn.BooleanType) and ct.tag == IntTag: Constant(ct.value != 0)
         else:
             val cst = ct.convertTo(pt)
             assert(cst != None, i"Cannot convert constant {ct} to type {pt}")
             cst
-    """As specified in https://docs.oracle.com/javase/specs/jvms/se8/html/jvms-4.html#jvms-4.7.16.1,
-an annotation argument of type boolean, byte, char or short will
-be represented as a CONSTANT_INTEGER, so we need to convert it to
-produce a correctly-typed tree. We need to do this each time the
-constant is accessed instead of storing the result of the
-conversion in the `values` cache, because the same constant might
-be used for annotation arguments of different type."""
 
     private def sigToType(sig: String, owner: Symbol | Null = None, isVarargs: Boolean = False)(using Context): Type =
         var index := 0
@@ -519,12 +526,13 @@ be used for annotation arguments of different type."""
             match (tag: @switch):
             case "L":
                 def innerType(symbol: Symbol): Type =
-                    if symbol.`is`(Flags.Package): symbol.thisType
-                    elif symbol.isType: TypeRef(innerType(symbol.owner), symbol)
-                    else: raise new RuntimeException("unexpected term symbol " + symbol)
-                """A type representation where inner classes become `A#B` instead of `A.this.B` (like with `typeRef`)
+                    """ A type representation where inner classes become `A#B` instead of `A.this.B` (like with `typeRef`)
 
-Note: the symbol must not be nested in a generic class."""
+                        Note: the symbol must not be nested in a generic class.
+                    """
+                    if symbol.`is`(Flags.Package): symbol.thisType
+                    else if symbol.isType: TypeRef(innerType(symbol.owner), symbol)
+                    else: raise new RuntimeException("unexpected term symbol " + symbol)
 
                 def processTypeArgs(tp: Type): Type =
                     match tp:
@@ -575,7 +583,7 @@ Note: the symbol must not be nested in a generic class."""
                             # e.g. case: `class CyclicSignature<S extends CyclicSignature<S>.Nested>`
                             val member = instanceScope.lookup(name)
                             if member.exists: TypeRef(tpe, member) else: tpe.select(name)
-                        elif tpe.typeSymbol.isContainedIn(classRoot.symbol):
+                        else if tpe.typeSymbol.isContainedIn(classRoot.symbol):
                             # classRoot is completed - using .info is safe
                             # e.g. case: `class CyclicSignature<S extends CyclicSignature<S>.Nested.Deeper>`
                             val member = tpe.typeSymbol.info.decls.lookup(name)
@@ -596,8 +604,9 @@ Note: the symbol must not be nested in a generic class."""
                 def isArray(i: Int) = sig(i) == "["
 
                 def isRepeatedParam(i: Int): Boolean =
-                    """Is this a repeated parameter type?
-This is true if we're in a vararg method and this is the last parameter."""
+                    """ Is this a repeated parameter type?
+                        This is true if we're in a vararg method and this is the last parameter.
+                    """
                     if not isVarargs: return False
                     var cur := i
                     # Repeated parameters are represented as arrays
@@ -616,7 +625,7 @@ This is true if we're in a vararg method and this is the last parameter."""
                 var paramnames := new ListBuffer[TermName]
                 while not isMethodEnd(index):
                     paramnames += nme.syntheticParamName(paramtypes.length)
-                    paramtypes += locally:
+                    paramtypes += local:
                         if isRepeatedParam(index):
                             index += 1
                             val elemType = sig2type(skiptvs = False)
@@ -745,7 +754,7 @@ This is true if we're in a vararg method and this is the last parameter."""
                 case Some(tag: EnumTag): arr += tag.toTree
                 case `None`: hasError := True
             if (hasError): `None`
-            elif (skip): `None`
+            else if (skip): `None`
             else:
                 val elems = arr.toList
                 Some(untpd.JavaSeqLiteral(elems, untpd.TypeTree()))
@@ -766,6 +775,9 @@ This is true if we're in a vararg method and this is the last parameter."""
         def untpdTree(using Context): untpd.Tree = untpd.New(untpd.TypeTree(annotType), List(args))
 
     def parseAnnotation(attrNameIndex: Char, skip: Boolean = False)(using ctx: Context, `in`: DataReader): Option[ClassfileAnnotation] =
+        """ Parse and return a single annotation.  If it is malformed,
+            return None.
+        """
         try:
             val attrType = pool.getType(attrNameIndex.toInt)
             val nargs = `in`.nextChar.toInt
@@ -800,17 +812,16 @@ This is true if we're in a vararg method and this is the last parameter."""
             report.warning(em"Caught: {ex} while parsing annotations in {classfile}")
             if (ctx.debug): ex.printStackTrace()
             `None`  # ignore malformed annotations
-    """Parse and return a single annotation.  If it is malformed,
-return None."""
 
     class AttributeCompleter(sym: Symbol):
-        """A completer for attributes
+        """ A completer for attributes
 
-Top-level classes complete attributes eagerly, while members complete lazily.
+            Top-level classes complete attributes eagerly, while members complete lazily.
 
-@note We cannot simply store the bytes of attributes, as the bytes may
-contain references to the constant pool, where the constants are loaded
-lazily."""
+            @note We cannot simply store the bytes of attributes, as the bytes may
+            contain references to the constant pool, where the constants are loaded
+            lazily.
+        """
         var sig: String | Null := None
         var constant: Constant | Null := None
         var exceptions: List[NameOrString] := Nil
@@ -867,24 +878,26 @@ lazily."""
             typeAnnotations.foldLeft(cookedType)((tp, annot) => annot.addTo(tp))
 
     class TypeAnnotation(target: Int, paramIndex: Int, path: List[(Int, Int)], annot: Annotation):
-        """A type annotation on (a part of) the type of a field or method (JVMS 4.7.20)
+        """ A type annotation on (a part of) the type of a field or method (JVMS 4.7.20)
 
-@param target      the annotated type: `TA_FIELD` for the type of a field, `TA_METHOD_RETURN` for the
-                   result type of a method, or `TA_METHOD_FORMAL_PARAMETER` for one of its parameter types
-@param paramIndex  the index of the parameter, if `target` is `TA_METHOD_FORMAL_PARAMETER`
-@param path        the steps to the annotated part of the type, as pairs of kind and type argument index"""
+            @param target      the annotated type: `TA_FIELD` for the type of a field, `TA_METHOD_RETURN` for the
+                               result type of a method, or `TA_METHOD_FORMAL_PARAMETER` for one of its parameter types
+            @param paramIndex  the index of the parameter, if `target` is `TA_METHOD_FORMAL_PARAMETER`
+            @param path        the steps to the annotated part of the type, as pairs of kind and type argument index
+        """
         def addTo(tp: Type)(using Context): Type =
             if ImplicitNullInterop.isNullnessAnnot(annot): addToMember(tp) else: tp
-        """Add this annotation to `tp`, the type of the annotated member. Only nullness annotations
-are kept, to be interpreted by `ImplicitNullInterop`. The annotation is also dropped if its
-path does not match the shape of the type."""
+        """ Add this annotation to `tp`, the type of the annotated member. Only nullness annotations
+            are kept, to be interpreted by `ImplicitNullInterop`. The annotation is also dropped if its
+            path does not match the shape of the type.
+        """
 
         private def addToMember(tp: Type)(using Context): Type =
             match tp:
             case TempPolyType(_, tpe) as tp: tp.copy(tpe = addToMember(tpe))
             case (tp: MethodType):
                 if target == TA_METHOD_RETURN: tp.derivedLambdaType(resType = annotate(tp.resType, path))
-                elif target == TA_METHOD_FORMAL_PARAMETER and paramIndex < tp.paramInfos.length:
+                else if target == TA_METHOD_FORMAL_PARAMETER and paramIndex < tp.paramInfos.length:
                     tp.derivedLambdaType(paramInfos = tp.paramInfos.updated(paramIndex, annotate(tp.paramInfos(paramIndex), path)))
                 else: tp
             case (_: ConstantType): tp
@@ -988,7 +1001,8 @@ path does not match the shape of the type."""
 
         def parseExceptions(len: Int): Unit =
             """Parse the "Exceptions" attribute which denotes the exceptions
-thrown by a method."""
+               thrown by a method.
+            """
             val nClasses = `in`.nextChar
             for n in 0 `until` nClasses:
                 # FIXME: this performs an equivalent of getExceptionTypes instead of getGenericExceptionTypes (SI-7065)
@@ -996,8 +1010,9 @@ thrown by a method."""
                 res.exceptions ::= cls
 
         def parseTypeAnnotations(len: Int): Unit =
-            """Parse the type annotations on the type of a field or method. They are only needed to
-interpret nullness annotations, so the ones on other types (e.g. type parameter bounds) are skipped."""
+            """ Parse the type annotations on the type of a field or method. They are only needed to
+                interpret nullness annotations, so the ones on other types (e.g. type parameter bounds) are skipped.
+            """
             val end = `in`.bp + len
             val nAnnots = `in`.nextChar
             var i := 0
@@ -1036,8 +1051,9 @@ interpret nullness annotations, so the ones on other types (e.g. type parameter 
                     i += 1
 
         def parseAnnotations(len: Int): Unit =
-            """Parse a sequence of annotations and attaches them to the
-current symbol sym, except for the ScalaSignature annotation that it returns, if it is available."""
+            """ Parse a sequence of annotations and attaches them to the
+                current symbol sym, except for the ScalaSignature annotation that it returns, if it is available.
+            """
             val nAttr = `in`.nextChar
             for n in 0 `until` nAttr:
                 match parseAnnotation(`in`.nextChar):
@@ -1050,8 +1066,9 @@ current symbol sym, except for the ScalaSignature annotation that it returns, if
 
     def addAnnotationConstructor(classInfo: TempClassInfoType)(using Context): Unit =
         newSymbol(owner = classRoot.symbol, name = nme.CONSTRUCTOR, flags = Flags.Synthetic | Flags.JavaDefined | Flags.Method, info = new AnnotConstructorCompleter(classInfo)).entered
-    """Annotations in Scala are assumed to get all their arguments as constructor
-parameters. For Java annotations we need to fake it by making up the constructor."""
+    """ Annotations in Scala are assumed to get all their arguments as constructor
+        parameters. For Java annotations we need to fake it by making up the constructor.
+    """
 
     class AnnotConstructorCompleter(classInfo: TempClassInfoType) extends LazyType:
         def complete(denot: SymDenotation)(using Context): Unit =
@@ -1064,8 +1081,9 @@ parameters. For Java annotations we need to fake it by making up the constructor
             denot.info := MethodType(paramNames, paramTypes, classRoot.typeRef)
 
     private def enterOwnInnerClasses()(using Context): Unit =
-        """Enter own inner classes in the right scope. It needs the scopes to be set up,
-and implicitly current class' superclasses."""
+        """ Enter own inner classes in the right scope. It needs the scopes to be set up,
+            and implicitly current class' superclasses.
+        """
         def enterClassAndModule(entry: InnerClassEntry, file: AbstractFile, jflags: Int) =
             SymbolLoaders.enterClassAndModule(
                 getOwner(jflags),
@@ -1088,9 +1106,10 @@ and implicitly current class' superclasses."""
     private val scalaUnpickleAllowlist = List(tpnme.nothingClass, tpnme.nullClass)
 
     def unpickleOrParseInnerClasses()(using ctx: Context, `in`: DataReader): Option[Embedded] =
-        """Parse inner classes. Expects `in.bp` to point to the superclass entry.
-Restores the old `bp`.
-@return Some(unpickler) iff classfile is from Scala, so no Java info needs to be read."""
+        """ Parse inner classes. Expects `in.bp` to point to the superclass entry.
+            Restores the old `bp`.
+            @return Some(unpickler) iff classfile is from Scala, so no Java info needs to be read.
+        """
         val oldbp = `in`.bp
         try:
             skipSuperclasses()
@@ -1183,7 +1202,7 @@ Restores the old `bp`.
                         val argName = pool.getName(`in`.nextChar)
                         if (argName.name == nme.bytes):
                             if attrClass == defn.ScalaSignatureAnnot: return unpickleScala(parseScalaSigBytes)
-                            elif attrClass == defn.ScalaLongSignatureAnnot: return unpickleScala(parseScalaLongSigBytes)
+                            else if attrClass == defn.ScalaLongSignatureAnnot: return unpickleScala(parseScalaLongSigBytes)
                         parseAnnotArg(skip = True)
                         j += 1
                     i += 1
@@ -1205,7 +1224,7 @@ Restores the old `bp`.
         finally: `in`.bp := oldbp
 
     case class InnerClassEntry(external: NameOrString, outer: NameOrString, name: NameOrString, jflags: Int):
-        """An entry in the InnerClasses attribute of this class file."""
+        """ An entry in the InnerClasses attribute of this class file."""
         def externalName = external.value
         def outerName = outer.value
         def originalName = name.name
@@ -1223,8 +1242,9 @@ Restores the old `bp`.
         def valuesIterator: Iterator[InnerClassEntry] = map.valuesIterator
 
         def topLevelClass(name: String)(using Context): Symbol =
-            """Return the Symbol of the top level class enclosing `name`,
-or 'name's symbol if no entry found for `name`."""
+            """ Return the Symbol of the top level class enclosing `name`,
+                or 'name's symbol if no entry found for `name`.
+            """
             val tlName =
                 if (map.contains(name)):
                     var entry := map(name)
@@ -1235,8 +1255,9 @@ or 'name's symbol if no entry found for `name`."""
             classNameToSymbol(tlName.toTypeName)
 
         def classSymbol(entry: InnerClassEntry)(using Context): Symbol =
-            """Return the class symbol for `entry`. It looks it up in its outer class.
-This might force outer class symbols."""
+            """ Return the class symbol for `entry`. It looks it up in its outer class.
+                This might force outer class symbols.
+            """
             def getMember(sym: Symbol, name: Name)(using Context): Symbol =
                 if (isStatic(entry.jflags)):
                     if (sym == classRoot.symbol): staticScope.lookup(name)
@@ -1244,8 +1265,8 @@ This might force outer class symbols."""
                         var moduleClass := sym.registeredCompanion
                         if (not moduleClass.exists and sym.isAbsent()): moduleClass := sym.scalacLinkedClass
                         moduleClass.info.member(name).symbol
-                elif (sym == classRoot.symbol): instanceScope.lookup(name)
-                elif (sym == classRoot.symbol.owner and name == classRoot.name): classRoot.symbol
+                else if (sym == classRoot.symbol): instanceScope.lookup(name)
+                else if (sym == classRoot.symbol.owner and name == classRoot.name): classRoot.symbol
                 else: sym.info.member(name).symbol
 
             val outerName = entry.strippedOuter

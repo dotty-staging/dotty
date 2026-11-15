@@ -13,13 +13,14 @@ object UncacheGivenAliases:
     val description: String = "avoid caching RHS of simple parameterless given aliases"
 
 class UncacheGivenAliases extends MiniPhase, IdentityDenotTransformer:
-    """This phase optimizes alias givens represented as lazy vals to be uncached
-if that does not change runtime behavior. A definition does not need to be
-cached if its right hand side has a stable type and is of one of them forms
+    """ This phase optimizes alias givens represented as lazy vals to be uncached
+        if that does not change runtime behavior. A definition does not need to be
+        cached if its right hand side has a stable type and is of one of them forms
 
-  this
-  this.y
-  y"""
+          this
+          this.y
+          y
+    """
     private val thisPhase: {self} = self
     from tpd import *
     override def phaseName: String = UncacheGivenAliases.name
@@ -34,19 +35,20 @@ cached if its right hand side has a stable type and is of one of them forms
         case _: True
 
     override def transformValDef(tree: ValDef)(using Context): Tree =
-        """Transform
+        """ Transform
 
-  lazy given val x = rhs
+              lazy given val x = rhs
 
-to
+            to
 
-  def x = rhs
+              def x = rhs
 
-provided `rhs` has a stable type and is of one of them forms
+            provided `rhs` has a stable type and is of one of them forms
 
-  this
-  this.y
-  y"""
+              this
+              this.y
+              y
+        """
         val sym = tree.symbol
         if sym.isAllOf(LazyGiven) and not needsCache(sym, tree.rhs):
             sym.copySymDenotation(initFlags = sym.flags &~ Lazy | Method, info = ExprType(sym.info)).installAfter:

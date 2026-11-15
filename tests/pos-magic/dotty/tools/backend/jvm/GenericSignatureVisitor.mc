@@ -209,7 +209,7 @@ trait NestedClassesCollector[T](nestedOnly: Boolean) extends GenericSignatureVis
         if (ref != None):
             val bracket = ref.lastIndexOf("[")
             if (bracket == -1): visitInternalName(ref)
-            elif (ref.charAt(bracket + 1) == "L"): visitInternalName(ref, bracket + 2, ref.length - 1)
+            else if (ref.charAt(bracket + 1) == "L"): visitInternalName(ref, bracket + 2, ref.length - 1)
 
     # we are only interested in the class references in the descriptor, so we can skip over
     # primitives and the brackets of array descriptors

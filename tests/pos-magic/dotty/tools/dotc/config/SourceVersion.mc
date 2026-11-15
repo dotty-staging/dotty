@@ -40,7 +40,7 @@ enum SourceVersion:
     def enablesBetterFors(using Context) = isAtLeast(`3.8`) or (isAtLeast(`3.7`) and isPreviewEnabled)
 
     def enablesDistributeAnd = not isAtLeast(`future`)
-    """See PR #23441 and tests/neg/i23435-min"""
+    """ See PR #23441 and tests/neg/i23435-min"""
 
     def enablesCompactAnnotation = isAtLeast(`3.9`) and self != `2.13`
     def requiresNewSyntax = isAtLeast(future)
@@ -56,11 +56,11 @@ object SourceVersion extends Property.Key[SourceVersion]:
     val illegalInImports = List(`3.1-migration`, `never`)
 
     val illegalSourceVersionNames = illegalInImports.map(_.toString.toTermName)
-    """language versions that may appear in a language import, are deprecated, but not removed from the standard library."""
+    """ language versions that may appear in a language import, are deprecated, but not removed from the standard library."""
 
     val validSourceVersionNames = values.toList.map(_.toString.toTermName)
-    """language versions that the compiler recognises."""
+    """ language versions that the compiler recognises."""
 
     val allSourceVersionNames = validSourceVersionNames ::: illegalSourceVersionNames
-    """All source versions that can be recognised from a language import. e.g. `import language.3.1`"""
+    """ All source versions that can be recognised from a language import. e.g. `import language.3.1`"""
 end SourceVersion

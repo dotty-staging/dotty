@@ -32,11 +32,12 @@ object JavaParsers:
         val `in`: JavaScanner = new JavaScanner(source)
 
         private var thisPackageName: TypeName := tpnme.EMPTY
-        """The simple name of the package of the currently parsed file"""
+        """ The simple name of the package of the currently parsed file"""
 
         def parse(): Tree =
-            """This is the general parse entry point.
-Overridden by ScriptParser"""
+            """ This is the general parse entry point.
+                Overridden by ScriptParser
+            """
             val t = compilationUnit()
             accept(EOF)
             t
@@ -75,12 +76,13 @@ Overridden by ScriptParser"""
         def javaLangDot(name: Name): Tree = Select(javaDot(nme.lang), name)
 
         def ObjectTpt(): Tree = TypeTree(defn.FromJavaObjectType)
-        """Synthetic tree representing `java.lang.Object`.
-The typer will type all references to `java.lang.Object` as `FromJavaObject`."""
+        """ Synthetic tree representing `java.lang.Object`.
+            The typer will type all references to `java.lang.Object` as `FromJavaObject`.
+        """
         # javaLangDot(tpnme.Object)
 
         def javaLangRecord(): Tree = javaLangDot(tpnme.Record)
-        """Tree representing `java.lang.Record`"""
+        """ Tree representing `java.lang.Record`"""
 
         def arrayOf(tpt: Tree): AppliedTypeTree = AppliedTypeTree(scalaDot(tpnme.Array), List(tpt))
         def classOf(tpt: Tree): Tree = TypeApply(Select(scalaDot(nme.Predef), nme.classOf), List(tpt))
@@ -105,7 +107,7 @@ The typer will type all references to `java.lang.Object` as `FromJavaObject`."""
                 if (constr1 == EmptyTree): constr1 := makeConstructor(List(), Nil, Parsers.unimplementedExpr)
                 stats1 := constr1 :: stats1
                 constr1 := makeConstructor(List(UnitTpt()), tparams, EmptyTree, fakeFlags)
-            elif (constr1 == EmptyTree): constr1 := makeConstructor(List(), tparams, EmptyTree)
+            else if (constr1 == EmptyTree): constr1 := makeConstructor(List(), tparams, EmptyTree)
             Template(constr1.asInstanceOf[DefDef], parents, Nil, EmptyValDef, stats1)
 
         def makeSyntheticParam(count: Int, tpt: Tree): ValDef =
@@ -124,7 +126,7 @@ The typer will type all references to `java.lang.Object` as `FromJavaObject`."""
         # ------------- general parsing ---------------------------
 
         def skipAhead(): Unit =
-            """skip parent or brace enclosed sequence of things"""
+            """ skip parent or brace enclosed sequence of things"""
             var nparens := 0
             var nbraces := 0
             while:
@@ -145,16 +147,17 @@ The typer will type all references to `java.lang.Object` as `FromJavaObject`."""
                 if (`in`.token == LBRACE):
                     skipAhead()
                     accept(RBRACE)
-                elif (`in`.token == LPAREN):
+                else if (`in`.token == LPAREN):
                     skipAhead()
                     accept(RPAREN)
                 else: `in`.nextToken()
 
         def accept(token: Int): Int =
-            """Consume one token of the specified type, or
-signal an error if it is not there.
+            """ Consume one token of the specified type, or
+               signal an error if it is not there.
 
-@return The offset at the start of the token to accept"""
+               @return The offset at the start of the token to accept
+            """
             val offset = `in`.offset
             if (`in`.token != token):
                 val offsetToReport = `in`.offset
@@ -192,6 +195,7 @@ signal an error if it is not there.
             buf.toList
 
         def convertToTypeId(tree: Tree): Tree =
+            """ Convert (qual)ident to type identifier"""
             match convertToTypeName(tree):
             case Some(t): t.withSpan(tree.span)
             case _:
@@ -200,14 +204,13 @@ signal an error if it is not there.
                 case _:
                     syntaxError(IdentifierExpected(tree.show), tree.span)
                     errorTypeTree
-        """Convert (qual)ident to type identifier"""
 
         def convertToTypeName(tree: Tree): Option[RefTree] =
+            """ Translate names in Select/Ident nodes to type names."""
             match tree:
             case Select(qual, name): Some(Select(qual, name.toTypeName))
             case Ident(name): Some(Ident(name.toTypeName))
             case _: `None`
-        """Translate names in Select/Ident nodes to type names."""
 
         # -------------------- specific parsing routines ------------------
 
@@ -334,20 +337,21 @@ signal an error if it is not there.
             annots.toList
 
         def annotation(): Option[Tree] =
-            """Annotation                   ::= TypeName [`(` [AnnotationArgument {`,` AnnotationArgument}] `)`]
-AnnotationArgument           ::= ElementValuePair | ELementValue
-ElementValuePair             ::= Identifier `=` ElementValue
-ElementValue                 ::= ConstExpressionSubset
-                               | ElementValueArrayInitializer
-                               | Annotation
-ElementValueArrayInitializer ::= `{` [ElementValue {`,` ElementValue}] [`,`]  `}`
-ConstExpressionSubset        ::= Literal
-                               | QualifiedName
-                               | ClassLiteral
+            """ Annotation                   ::= TypeName [`(` [AnnotationArgument {`,` AnnotationArgument}] `)`]
+               AnnotationArgument           ::= ElementValuePair | ELementValue
+               ElementValuePair             ::= Identifier `=` ElementValue
+               ElementValue                 ::= ConstExpressionSubset
+                                              | ElementValueArrayInitializer
+                                              | Annotation
+               ElementValueArrayInitializer ::= `{` [ElementValue {`,` ElementValue}] [`,`]  `}`
+               ConstExpressionSubset        ::= Literal
+                                              | QualifiedName
+                                              | ClassLiteral
 
-We support only subset of const expressions expected in this context by java.
-If we encounter expression that we cannot parse, we do not raise parsing error,
-but instead we skip entire annotation silently."""
+               We support only subset of const expressions expected in this context by java.
+               If we encounter expression that we cannot parse, we do not raise parsing error,
+               but instead we skip entire annotation silently.
+            """
             def classOrId(tree: RefTree | TypedSplice): Tree =
                 if `in`.token == DOT and `in`.lookaheadToken == CLASS:
                     accept(DOT)
@@ -556,9 +560,10 @@ but instead we skip entire annotation silently."""
 
         def adaptRecordIdentifier(): Unit =
             if `in`.token == IDENTIFIER and `in`.name.nn == jnme.RECORDid: `in`.token := RECORD
-        """If the next token is the identifier "record", convert it into the RECORD token.
-This makes it easier to handle records in various parts of the code,
-in particular when a `parentToken` is passed to some functions."""
+        """ If the next token is the identifier "record", convert it into the RECORD token.
+           This makes it easier to handle records in various parts of the code,
+           in particular when a `parentToken` is passed to some functions.
+        """
 
         def termDecl(start: Offset, mods: Modifiers, parentToken: Int): List[Tree] =
             val inInterface = definesInterface(parentToken)
@@ -586,7 +591,7 @@ in particular when a `parentToken` is passed to some functions."""
                 List:
                     atSpan(start):
                         DefDef(nme.CONSTRUCTOR, joinParams(tparams, List(vparams)), TypeTree(), methodBody()).withMods(mods)
-            elif (`in`.token == LBRACE and rtptName != nme.EMPTY and parentToken == RECORD):
+            else if (`in`.token == LBRACE and rtptName != nme.EMPTY and parentToken == RECORD):
                 #[
                 record RecordName(T param1, ...) {
                   RecordName { // <- here
@@ -610,7 +615,7 @@ in particular when a `parentToken` is passed to some functions."""
 
                     val body =
                         if (bodyOk and `in`.token == LBRACE): methodBody()
-                        elif (parentToken == AT and `in`.token == DEFAULT):
+                        else if (parentToken == AT and `in`.token == DEFAULT):
                             val annot =
                                 atSpan(nameOffset):
                                     New(Select(Select(scalaDot(nme.annotation), nme.internal), tpnme.AnnotationDefaultATTR), Nil)
@@ -636,14 +641,15 @@ in particular when a `parentToken` is passed to some functions."""
                     result
 
         def fieldDecls(start: Offset, firstNameOffset: Offset, mods: Modifiers, tpt: Tree, name: Name): List[Tree] =
-            """Parse a sequence of field declarations, separated by commas.
-This one is tricky because a comma might also appear in an
-initializer. Since we don't parse initializers we don't know
-what the comma signifies.
-We solve this with a second list buffer `maybe` which contains
-potential variable definitions.
-Once we have reached the end of the statement, we know whether
-these potential definitions are real or not."""
+            """ Parse a sequence of field declarations, separated by commas.
+                This one is tricky because a comma might also appear in an
+                initializer. Since we don't parse initializers we don't know
+                what the comma signifies.
+                We solve this with a second list buffer `maybe` which contains
+                potential variable definitions.
+                Once we have reached the end of the statement, we know whether
+                these potential definitions are real or not.
+            """
             val buf = ListBuffer[Tree](atSpan(start, firstNameOffset)(varDecl(mods, tpt, name.toTermName)))
             val maybe = new ListBuffer[Tree]  # potential variable definitions.
             while (`in`.token == COMMA):
@@ -655,7 +661,7 @@ these potential definitions are real or not."""
                         buf ++= maybe
                         buf += atSpan(start, nextNameOffset)(varDecl(mods, tpt, name.toTermName))
                         maybe.clear()
-                    elif (`in`.token == COMMA):
+                    else if (`in`.token == COMMA):
                         #[ ... if there's a comma after the ident, it could be a real vardef or not. ]# maybe += atSpan(start, nextNameOffset)(varDecl(mods, tpt, name.toTermName))
                     else:
                         # ... if there's something else we were still in the initializer of the
@@ -674,7 +680,7 @@ these potential definitions are real or not."""
             val tpt1 = optArrayBrackets(tpt)
 
             def optConstantTpe(): Tree =
-                """Tries to detect final static literals syntactically and returns a constant type replacement"""
+                """ Tries to detect final static literals syntactically and returns a constant type replacement"""
                 def constantTpe(const: Constant): Tree = TypeTree(ConstantType(const))
 
                 def forConst(const: Constant): Tree =
@@ -886,7 +892,7 @@ these potential definitions are real or not."""
                 if (`in`.token == LBRACE):
                     skipAhead()  # skip init block, we just assume we have seen only static
                     accept(RBRACE)
-                elif (`in`.token == SEMI): `in`.nextToken()
+                else if (`in`.token == SEMI): `in`.nextToken()
                 else:
                     adaptRecordIdentifier()
                     if (`in`.token == ENUM or `in`.token == RECORD or definesInterface(`in`.token)):
@@ -1023,7 +1029,7 @@ these potential definitions are real or not."""
             constant
 
         def compilationUnit(): Tree =
-            """CompilationUnit ::= {Annotation} [package QualId semi] {Import} {TypeDecl}"""
+            """ CompilationUnit ::= {Annotation} [package QualId semi] {Import} {TypeDecl}"""
             val buf = ListBuffer.empty[Tree]
             var start := `in`.offset
             val leadingAnnots = if (`in`.token == AT): annotations() else: Nil
@@ -1080,10 +1086,11 @@ these potential definitions are real or not."""
                 case _: unit
 
     class OutlineJavaParser(source: SourceFile)(using Context) extends JavaParser(source), OutlineParserCommon:
-        """OutlineJavaParser parses top-level declarations in `source` to find declared classes, ignoring their bodies (which
-must only have balanced braces). This is used to map class names to defining sources.
-This is necessary even for Java, because the filename defining a non-public classes cannot be determined from the
-classname alone."""
+        """ OutlineJavaParser parses top-level declarations in `source` to find declared classes, ignoring their bodies (which
+            must only have balanced braces). This is used to map class names to defining sources.
+            This is necessary even for Java, because the filename defining a non-public classes cannot be determined from the
+            classname alone.
+        """
         override def skipBracesHook(): Option[Tree] = `None`
 
         override def typeBody(leadingToken: Int, parentName: Name): (List[Tree], List[Tree]) =

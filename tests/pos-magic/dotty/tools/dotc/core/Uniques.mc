@@ -17,10 +17,11 @@ class Uniques extends WeakHashSet[Type](Config.initialUniquesCapacity):
     override def isEqual(x: Type, y: Type) = x.equals(y)
 
 object Uniques:
-    """Defines operation `unique` for hash-consing types.
-Also defines specialized hash sets for hash consing uniques of a specific type.
-All sets offer a `enterIfNew` method which checks whether a type
-with the given parts exists already and creates a new one if not."""
+    """ Defines operation `unique` for hash-consing types.
+        Also defines specialized hash sets for hash consing uniques of a specific type.
+        All sets offer a `enterIfNew` method which checks whether a type
+        with the given parts exists already and creates a new one if not.
+    """
     private inline def recordCaching(tp: Type): Unit = recordCaching(tp.hash, tp.getClass)
 
     private inline def recordCaching(h: Int, clazz: Class[?]): Unit =

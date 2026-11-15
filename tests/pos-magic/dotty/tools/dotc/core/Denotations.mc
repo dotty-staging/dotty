@@ -27,95 +27,100 @@ import collection.mutable.ListBuffer
 import scala.compiletime.uninitialized
 
 object Denotations:
-    """Denotations represent the meaning of symbols and named types.
-The following diagram shows how the principal types of denotations
-and their denoting entities relate to each other. Lines ending in
-a down-arrow `v` are member methods. The two methods shown in the diagram are
-"symbol" and "deref". Both methods are parameterized by the current context,
-and are effectively indexed by current period.
+    """ Denotations represent the meaning of symbols and named types.
+        The following diagram shows how the principal types of denotations
+        and their denoting entities relate to each other. Lines ending in
+        a down-arrow `v` are member methods. The two methods shown in the diagram are
+        "symbol" and "deref". Both methods are parameterized by the current context,
+        and are effectively indexed by current period.
 
-Lines ending in a horizontal line mean subtyping (right is a subtype of left).
+        Lines ending in a horizontal line mean subtyping (right is a subtype of left).
 
-NamedType
-  |                                          Symbol---------ClassSymbol
-  |                                            |                |
-  | denot                                      | denot          | denot
-  v                                            v                v
-Denotation-+-----SingleDenotation-+------SymDenotation-+----ClassDenotation
-           |                      |
-           +-----MultiDenotation  |
-                                  |
-                                  +--UniqueRefDenotation
-                                  +--JointRefDenotation
+        NamedType
+          |                                          Symbol---------ClassSymbol
+          |                                            |                |
+          | denot                                      | denot          | denot
+          v                                            v                v
+        Denotation-+-----SingleDenotation-+------SymDenotation-+----ClassDenotation
+                   |                      |
+                   +-----MultiDenotation  |
+                                          |
+                                          +--UniqueRefDenotation
+                                          +--JointRefDenotation
 
-Here's a short summary of the classes in this diagram.
+        Here's a short summary of the classes in this diagram.
 
-NamedType                A type consisting of a prefix type and a name, with fields
-                            prefix: Type
-                            name: Name
-                         It has two subtypes: TermRef and TypeRef
-Symbol                   A label for a definition or declaration in one compiler run
-ClassSymbol              A symbol representing a class
-Denotation               The meaning of a named type or symbol during a period
-MultiDenotation          A denotation representing several overloaded members
-SingleDenotation         A denotation representing a non-overloaded member or definition, with main fields
-                            symbol: Symbol
-                            info: Type
-UniqueRefDenotation      A denotation referring to a single definition with some member type
-JointRefDenotation       A denotation referring to a member that could resolve to several definitions
-SymDenotation            A denotation representing a single definition with its original type, with main fields
-                            name: Name
-                            owner: Symbol
-                            flags: Flags
-                            privateWithin: Symbol
-                            annotations: List[Annotation]
-ClassDenotation          A denotation representing a single class definition."""
+        NamedType                A type consisting of a prefix type and a name, with fields
+                                    prefix: Type
+                                    name: Name
+                                 It has two subtypes: TermRef and TypeRef
+        Symbol                   A label for a definition or declaration in one compiler run
+        ClassSymbol              A symbol representing a class
+        Denotation               The meaning of a named type or symbol during a period
+        MultiDenotation          A denotation representing several overloaded members
+        SingleDenotation         A denotation representing a non-overloaded member or definition, with main fields
+                                    symbol: Symbol
+                                    info: Type
+        UniqueRefDenotation      A denotation referring to a single definition with some member type
+        JointRefDenotation       A denotation referring to a member that could resolve to several definitions
+        SymDenotation            A denotation representing a single definition with its original type, with main fields
+                                    name: Name
+                                    owner: Symbol
+                                    flags: Flags
+                                    privateWithin: Symbol
+                                    annotations: List[Annotation]
+        ClassDenotation          A denotation representing a single class definition.
+    """
     #[implicit]# def eqDenotation: CanEqual[Denotation, Denotation] = CanEqual.derived
 
     trait PreDenotation:
-        """A PreDenotation represents a group of single denotations or a single multi-denotation
-It is used as an optimization to avoid forming MultiDenotations too eagerly."""
+        """ A PreDenotation represents a group of single denotations or a single multi-denotation
+            It is used as an optimization to avoid forming MultiDenotations too eagerly.
+        """
         def exists: Boolean
-        """A denotation in the group exists"""
+        """ A denotation in the group exists"""
 
         def first: Denotation
-        """First/last denotation in the group"""
+        """ First/last denotation in the group"""
 
         def last: Denotation
 
         def toDenot(pre: Type)(using Context): Denotation
-        """Convert to full denotation by &-ing all elements"""
+        """ Convert to full denotation by &-ing all elements"""
 
         def containsSym(sym: Symbol): Boolean
-        """Group contains a denotation that refers to given symbol"""
+        """ Group contains a denotation that refers to given symbol"""
 
         def matches(other: SingleDenotation)(using Context): Boolean
-        """Group contains a denotation with the same signature as `other`"""
+        """ Group contains a denotation with the same signature as `other`"""
 
         def filterWithPredicate(p: SingleDenotation => Boolean): PreDenotation
-        """Keep only those denotations in this group which satisfy predicate `p`."""
+        """ Keep only those denotations in this group which satisfy predicate `p`."""
 
         def filterDisjoint(denots: PreDenotation)(using Context): PreDenotation
-        """Keep only those denotations in this group which have a signature
-that's not already defined by `denots`."""
+        """ Keep only those denotations in this group which have a signature
+            that's not already defined by `denots`.
+        """
 
         def mapInherited(ownDenots: PreDenotation, prevDenots: PreDenotation, pre: Type)(using Context): PreDenotation
-        """Keep only those inherited members M of this predenotation for which the following is true
- - M is not marked Private
- - If M has a unique symbol, it does not appear in `prevDenots`.
- - M's signature as seen from prefix `pre` does not appear in `ownDenots`
-Return the denotation as seen from `pre`.
-Called from SymDenotations.computeMember. There, `ownDenots` are the denotations found in
-the base class, which shadow any inherited denotations with the same signature.
-`prevDenots` are the denotations that are defined in the class or inherited from
-a base type which comes earlier in the linearization."""
+        """ Keep only those inherited members M of this predenotation for which the following is true
+             - M is not marked Private
+             - If M has a unique symbol, it does not appear in `prevDenots`.
+             - M's signature as seen from prefix `pre` does not appear in `ownDenots`
+            Return the denotation as seen from `pre`.
+            Called from SymDenotations.computeMember. There, `ownDenots` are the denotations found in
+            the base class, which shadow any inherited denotations with the same signature.
+            `prevDenots` are the denotations that are defined in the class or inherited from
+            a base type which comes earlier in the linearization.
+        """
 
         def filterWithFlags(required: FlagSet, excluded: FlagSet)(using Context): PreDenotation
-        """Keep only those denotations in this group that have all of the flags in `required`,
-but none of the flags in `excluded`."""
+        """ Keep only those denotations in this group that have all of the flags in `required`,
+            but none of the flags in `excluded`.
+        """
 
         def aggregate[T](f: SingleDenotation => T, g: (T, T) => T): T
-        """Map `f` over all single denotations and aggregate the results with `g`."""
+        """ Map `f` over all single denotations and aggregate the results with `g`."""
 
         private var cachedPrefix: Type := uninitialized
         private var cachedAsSeenFrom: AsSeenFromResult := uninitialized
@@ -123,6 +128,7 @@ but none of the flags in `excluded`."""
         type AsSeenFromResult <: PreDenotation
 
         def asSeenFrom(pre: Type)(using Context): AsSeenFromResult =
+            """ The denotation with info(s) as seen from prefix type"""
             if (Config.cacheAsSeenFrom):
                 if ((cachedPrefix `ne` pre) or ctx.period != validAsSeenFrom):
                     cachedAsSeenFrom := computeAsSeenFrom(pre)
@@ -130,49 +136,50 @@ but none of the flags in `excluded`."""
                     validAsSeenFrom := if (pre.isProvisional): Nowhere else: ctx.period
                 cachedAsSeenFrom
             else: computeAsSeenFrom(pre)
-        """The denotation with info(s) as seen from prefix type"""
 
         #[protected]# def computeAsSeenFrom(pre: Type)(using Context): AsSeenFromResult
 
         def union(that: PreDenotation): PreDenotation =
+            """ The union of two groups."""
             if (not self.exists): that
-            elif (not that.exists): self
+            else if (not that.exists): self
             else: DenotUnion(self, that)
-        """The union of two groups."""
 
     trait Denotation(val symbol: Symbol, #[protected]# var myInfo: Type, val isType: Boolean) extends PreDenotation, printing.Showable:
-        """A denotation is the result of resolving
-a name (either simple identifier or select) during a given period.
+        """ A denotation is the result of resolving
+            a name (either simple identifier or select) during a given period.
 
-Denotations can be combined with `&` and `|`.
-& is conjunction, | is disjunction.
+            Denotations can be combined with `&` and `|`.
+            & is conjunction, | is disjunction.
 
-`&` will create an overloaded denotation from two
-non-overloaded denotations if their signatures differ.
-Analogously `|` of two denotations with different signatures will give
-an empty denotation `NoDenotation`.
+            `&` will create an overloaded denotation from two
+            non-overloaded denotations if their signatures differ.
+            Analogously `|` of two denotations with different signatures will give
+            an empty denotation `NoDenotation`.
 
-A denotation might refer to `NoSymbol`. This is the case if the denotation
-was produced from a disjunction of two denotations with different symbols
-and there was no common symbol in a superclass that could substitute for
-both symbols. Here is an example:
+            A denotation might refer to `NoSymbol`. This is the case if the denotation
+            was produced from a disjunction of two denotations with different symbols
+            and there was no common symbol in a superclass that could substitute for
+            both symbols. Here is an example:
 
-Say, we have:
+            Say, we have:
 
-  class A { def f: A }
-  class B { def f: B }
-  val x: A | B = if (test) new A else new B
-  val y = x.f
+              class A { def f: A }
+              class B { def f: B }
+              val x: A | B = if (test) new A else new B
+              val y = x.f
 
-Then the denotation of `y` is `SingleDenotation(NoSymbol, A | B)`.
+            Then the denotation of `y` is `SingleDenotation(NoSymbol, A | B)`.
 
-@param symbol  The referencing symbol, or NoSymbol is none exists"""
+            @param symbol  The referencing symbol, or NoSymbol is none exists
+        """
         type AsSeenFromResult <: Denotation
 
         def info(using Context): Type =
-            """The type info.
-The info is an instance of TypeType iff this is a type denotation
-Uncompleted denotations set myInfo to a LazyType."""
+            """ The type info.
+                The info is an instance of TypeType iff this is a type denotation
+                Uncompleted denotations set myInfo to a LazyType.
+            """
             def completeInfo =  # Written this way so that `info` is small enough to be inlined
                 self.asInstanceOf[SymDenotation].completeFrom(myInfo.asInstanceOf[LazyType])
                 info
@@ -180,37 +187,41 @@ Uncompleted denotations set myInfo to a LazyType."""
             if (myInfo.isInstanceOf[LazyType]): completeInfo else: myInfo
 
         def infoOrCompleter: Type
-        """The type info, or, if this is a SymDenotation where the symbol
-is not yet completed, the completer"""
+        """ The type info, or, if this is a SymDenotation where the symbol
+            is not yet completed, the completer
+        """
 
         def isTerm: Boolean = not isType
-        """Is this a reference to a term symbol?"""
+        """ Is this a reference to a term symbol?"""
 
         def isOverloaded: Boolean = isInstanceOf[MultiDenotation]
-        """Is this denotation overloaded?"""
+        """ Is this denotation overloaded?"""
 
         def hasUniqueSym: Boolean
-        """Denotation points to unique symbol; false for overloaded denotations
-and JointRef denotations."""
+        """ Denotation points to unique symbol; false for overloaded denotations
+           and JointRef denotations.
+        """
 
         def name(using Context): Name
-        """The name of the denotation"""
+        """ The name of the denotation"""
 
         def signature(using Context): Signature
-        """The signature of the denotation."""
+        """ The signature of the denotation."""
 
         def atSignature(sig: Signature, targetName: Name, site: Type = NoPrefix, relaxed: Boolean = False)(using Context): Denotation
-        """Resolve overloaded denotation to pick the ones with the given signature
-when seen from prefix `site`.
-@param relaxed  When true, consider only parameter signatures for a match."""
+        """ Resolve overloaded denotation to pick the ones with the given signature
+            when seen from prefix `site`.
+            @param relaxed  When true, consider only parameter signatures for a match.
+        """
 
         def current(using Context): Denotation
-        """The variant of this denotation that's current in the given context.
-If no such denotation exists, returns the denotation with each alternative
-at its first point of definition."""
+        """ The variant of this denotation that's current in the given context.
+            If no such denotation exists, returns the denotation with each alternative
+            at its first point of definition.
+        """
 
         private var myValidFor: Period := Nowhere
-        """The period during which this denotation is valid."""
+        """ The period during which this denotation is valid."""
 
         def validFor: Period = myValidFor
 
@@ -219,32 +230,33 @@ at its first point of definition."""
             symbol.invalidateDenotCache()
 
         def exists: Boolean = True
-        """Is this denotation different from NoDenotation or an ErrorDenotation?"""
+        """ Is this denotation different from NoDenotation or an ErrorDenotation?"""
 
         def mapInfo(f: Type => Type)(using Context): Denotation
-        """A denotation with the info of this denotation transformed using `f`"""
+        """ A denotation with the info of this denotation transformed using `f`"""
 
         inline def orElse(inline that: Denotation): Denotation = if (self.exists): self else: that
-        """If this denotation does not exist, fallback to alternative"""
+        """ If this denotation does not exist, fallback to alternative"""
 
         def alternatives: List[SingleDenotation] = altsWith(alwaysTrue)
-        """The set of alternative single-denotations making up this denotation"""
+        """ The set of alternative single-denotations making up this denotation"""
 
         def altsWith(p: Symbol => Boolean): List[SingleDenotation]
-        """The alternatives of this denotation that satisfy the predicate `p`."""
+        """ The alternatives of this denotation that satisfy the predicate `p`."""
 
         def suchThat(p: Symbol => Boolean)(using Context): SingleDenotation
-        """The unique alternative of this denotation that satisfies the predicate `p`,
-or NoDenotation if no satisfying alternative exists.
-@throws TypeError if there is at more than one alternative that satisfies `p`."""
+        """ The unique alternative of this denotation that satisfies the predicate `p`,
+            or NoDenotation if no satisfying alternative exists.
+            @throws TypeError if there is at more than one alternative that satisfies `p`.
+        """
 
         override def filterWithPredicate(p: SingleDenotation => Boolean): Denotation
 
         def checkUnique(using Context): SingleDenotation = suchThat(alwaysTrue)
-        """If this is a SingleDenotation, return it, otherwise throw a TypeError"""
+        """ If this is a SingleDenotation, return it, otherwise throw a TypeError"""
 
         def hasAltWith(p: SingleDenotation => Boolean): Boolean
-        """Does this denotation have an alternative that satisfies the predicate `p`?"""
+        """ Does this denotation have an alternative that satisfies the predicate `p`?"""
 
         inline def hasAltWithInline(inline p: SingleDenotation => Boolean): Boolean =
             inline match self:
@@ -252,26 +264,33 @@ or NoDenotation if no satisfying alternative exists.
             case mbr: mbr.hasAltWith(p)
 
         def accessibleFrom(pre: Type, superAccess: Boolean = False)(using Context): Denotation
-        """The denotation made up from the alternatives of this denotation that
-are accessible from prefix `pre`, or NoDenotation if no accessible alternative exists."""
+        """ The denotation made up from the alternatives of this denotation that
+            are accessible from prefix `pre`, or NoDenotation if no accessible alternative exists.
+        """
 
         def findMember(name: Name, pre: Type, required: FlagSet, excluded: FlagSet)(using Context): Denotation =
             info.findMember(name, pre, required, excluded)
-        """Find member of this denotation with given `name`, all `required`
-flags and no `excluded` flag, and produce a denotation that contains the type of the member
-as seen from given prefix `pre`."""
+        """ Find member of this denotation with given `name`, all `required`
+            flags and no `excluded` flag, and produce a denotation that contains the type of the member
+            as seen from given prefix `pre`.
+        """
 
         inline def disambiguate(inline p: Symbol => Boolean)(using Context): SingleDenotation =
+            """ If this denotation is overloaded, filter with given predicate.
+                If result is still overloaded throw a TypeError.
+                Note: disambiguate is slightly different from suchThat in that
+                single-denotations that do not satisfy the predicate are left alone
+                (whereas suchThat would map them to NoDenotation).
+            """
             match self:
             case (sdenot: SingleDenotation): sdenot
             case mdenot: suchThat(p) `orElse` NoQualifyingRef(alternatives)
-        """If this denotation is overloaded, filter with given predicate.
-If result is still overloaded throw a TypeError.
-Note: disambiguate is slightly different from suchThat in that
-single-denotations that do not satisfy the predicate are left alone
-(whereas suchThat would map them to NoDenotation)."""
 
         def requiredSymbol(kind: String, name: Name, site: Denotation = NoDenotation, args: List[Type] = Nil, generateStubs: Boolean = True)(p: Symbol => Boolean)(using Context): Symbol =
+            """ Return symbol in this denotation that satisfies the given predicate.
+                if generateStubs is specified, return a stubsymbol if denotation is a missing ref.
+                Throw a `TypeError` if predicate fails to disambiguate symbol or no alternative matches.
+            """
             match disambiguate(p):
             case MissingRef(ownerd, name) as m if generateStubs:
                 if ctx.settings.YdebugMissingRefs.value: m.ex.printStackTrace()
@@ -285,9 +304,6 @@ single-denotations that do not satisfy the predicate are left alone
 
                 raise TypeError(msg)
             case denot: denot.symbol
-        """Return symbol in this denotation that satisfies the given predicate.
-if generateStubs is specified, return a stubsymbol if denotation is a missing ref.
-Throw a `TypeError` if predicate fails to disambiguate symbol or no alternative matches."""
 
         def requiredMethod(pname: PreName)(using Context): TermSymbol =
             val name = pname.toTermName
@@ -322,9 +338,10 @@ Throw a `TypeError` if predicate fails to disambiguate symbol or no alternative 
             info.member(name).requiredSymbol("type", name, self)(_.isType).asType
 
         def matchingDenotation(site: Type, targetType: Type, targetName: Name)(using Context): SingleDenotation =
-            """The alternative of this denotation that has a type matching `targetType` when seen
-as a member of type `site` and that has a target name matching `targetName`, or
-`NoDenotation` if none exists."""
+            """ The alternative of this denotation that has a type matching `targetType` when seen
+                as a member of type `site` and that has a target name matching `targetName`, or
+                `NoDenotation` if none exists.
+            """
             def qualifies(sym: Symbol) =
                 site.memberInfo(sym).matchesLoosely(targetType) and sym.hasTargetName(targetName)
 
@@ -332,39 +349,41 @@ as a member of type `site` and that has a target name matching `targetName`, or
                 match atSignature(targetType.signature, targetName, site, relaxed = True):
                 case (sd: SingleDenotation): sd.matchingDenotation(site, targetType, targetName)
                 case md: md.suchThat(qualifies(_))
-            elif (exists and not qualifies(symbol)): NoDenotation
+            else if (exists and not qualifies(symbol)): NoDenotation
             else: asSingleDenotation
 
         def meet(that: Denotation, pre: Type, safeIntersection: Boolean = False)(using Context): Denotation =
-            """Form a denotation by conjoining with denotation `that`.
+            """ Form a denotation by conjoining with denotation `that`.
 
-NoDenotations are dropped. MultiDenotations are handled by merging
-parts with same signatures. SingleDenotations with equal signatures
-are joined by following this sequence of steps:
+                NoDenotations are dropped. MultiDenotations are handled by merging
+                parts with same signatures. SingleDenotations with equal signatures
+                are joined by following this sequence of steps:
 
-1. If exactly one the denotations has an inaccessible symbol, pick the other one.
-2. Otherwise, if one of the infos overrides the other one, and the associated
-   symbol does not score strictly lower than the other one,
-   pick the associated denotation.
-3. Otherwise, if the two infos can be combined with `infoMeet`, pick that as
-   result info, and pick the symbol that scores higher as result symbol,
-   or pick `sym1` as a tie breaker. The picked info and symbol are combined
-   in a JointDenotation.
-4. Otherwise, if one of the two symbols scores strongly higher than the
-   other one, pick the associated denotation.
-5. Otherwise return a multi-denotation consisting of both denotations.
+                1. If exactly one the denotations has an inaccessible symbol, pick the other one.
+                2. Otherwise, if one of the infos overrides the other one, and the associated
+                   symbol does not score strictly lower than the other one,
+                   pick the associated denotation.
+                3. Otherwise, if the two infos can be combined with `infoMeet`, pick that as
+                   result info, and pick the symbol that scores higher as result symbol,
+                   or pick `sym1` as a tie breaker. The picked info and symbol are combined
+                   in a JointDenotation.
+                4. Otherwise, if one of the two symbols scores strongly higher than the
+                   other one, pick the associated denotation.
+                5. Otherwise return a multi-denotation consisting of both denotations.
 
-Symbol scoring is determined according to the following ranking
-where earlier criteria trump later ones. Cases marked with (*)
-give a strong score advantage, the others a weak one.
+                Symbol scoring is determined according to the following ranking
+                where earlier criteria trump later ones. Cases marked with (*)
+                give a strong score advantage, the others a weak one.
 
-1. The symbol exists, and the other one does not. (*)
-2. The symbol is not a bridge, but the other one is. (*)
-3. The symbol is concrete, and the other one is deferred
-4. The symbol appears before the other in the linearization of `pre`
-5. The symbol's visibility is strictly greater than the other one's.
-6. The symbol is a method, but the other one is not."""
+                1. The symbol exists, and the other one does not. (*)
+                2. The symbol is not a bridge, but the other one is. (*)
+                3. The symbol is concrete, and the other one is deferred
+                4. The symbol appears before the other in the linearization of `pre`
+                5. The symbol's visibility is strictly greater than the other one's.
+                6. The symbol is a method, but the other one is not.
+            """
             def mergeDenot(denot1: Denotation, denot2: SingleDenotation): Denotation =
+                """ Try to merge denot1 and denot2 without adding a new signature."""
                 match denot1:
                 case MultiDenotation(denot11, denot12) as denot1:
                     val d1 = mergeDenot(denot11, denot2)
@@ -374,39 +393,38 @@ give a strong score advantage, the others a weak one.
                         if (d2.exists): denot1.derivedUnionDenotation(denot11, d2) else: NoDenotation
                 case (denot1: SingleDenotation):
                     if (denot1 `eq` denot2): denot1
-                    elif denot1.matches(denot2): mergeSingleDenot(denot1, denot2)
+                    else if denot1.matches(denot2): mergeSingleDenot(denot1, denot2)
                     else: NoDenotation
-            """Try to merge denot1 and denot2 without adding a new signature."""
 
             def mergeSingleDenot(denot1: SingleDenotation, denot2: SingleDenotation): Denotation =
-                """Try to merge single-denotations."""
+                """ Try to merge single-denotations."""
                 val info1 = denot1.info
                 val info2 = denot2.info
                 val sym1 = denot1.symbol
                 val sym2 = denot2.symbol
 
                 def linearScore(owner1: Symbol, owner2: Symbol): Int =
-                    """Does `owner1` come before `owner2` in the linearization of `pre`?"""
+                    """ Does `owner1` come before `owner2` in the linearization of `pre`?"""
                     def searchBaseClasses(bcs: List[ClassSymbol]): Int =
                         match bcs:
                         case bc :: bcs1:
                             if bc `eq` owner1: 1
-                            elif bc `eq` owner2: -1
+                            else if bc `eq` owner2: -1
                             else: searchBaseClasses(bcs1)
                         case Nil: 0
 
                     if owner1 `eq` owner2: 0
-                    elif owner1.derivesFrom(owner2): 1
-                    elif owner2.derivesFrom(owner1): -1
+                    else if owner1.derivesFrom(owner2): 1
+                    else if owner2.derivesFrom(owner1): -1
                     else: searchBaseClasses(pre.baseClasses)
                 end linearScore
 
                 def accessBoundary(sym: Symbol) =
+                    """ Similar to SymDenotation#accessBoundary, but without the special cases."""
                     if (sym.`is`(Private)): sym.owner
                     else:
                         sym.privateWithin.orElse:
                             if (sym.`is`(Protected)): sym.owner.enclosingPackageClass else: defn.RootClass
-                """Similar to SymDenotation#accessBoundary, but without the special cases."""
 
                 def isHidden(sym: Symbol) = sym.exists and not sym.isAccessibleFrom(pre)
                 # In typer phase filter out denotations with symbols that are not
@@ -415,7 +433,7 @@ give a strong score advantage, the others a weak one.
                 val hidden1 = isHidden(sym1) and ctx.isTyper
                 val hidden2 = isHidden(sym2) and ctx.isTyper
                 if hidden1 and not hidden2: denot2
-                elif hidden2 and not hidden1: denot1
+                else if hidden2 and not hidden1: denot1
                 else:
                     # The score that determines which symbol to pick for the result denotation.
                     # A value > 0 means pick `sym1`, < 0 means pick `sym2`.
@@ -423,11 +441,11 @@ give a strong score advantage, the others a weak one.
                     # if a common info does not exist.
                     val symScore: Int =
                         if not sym1.exists: -2
-                        elif not sym2.exists: 2
-                        elif sym1.`is`(Bridge) and not sym2.`is`(Bridge): -2
-                        elif sym2.`is`(Bridge) and not sym1.`is`(Bridge): 2
-                        elif not sym1.isAsConcrete(sym2): -1
-                        elif not sym2.isAsConcrete(sym1): 1
+                        else if not sym2.exists: 2
+                        else if sym1.`is`(Bridge) and not sym2.`is`(Bridge): -2
+                        else if sym2.`is`(Bridge) and not sym1.`is`(Bridge): 2
+                        else if not sym1.isAsConcrete(sym2): -1
+                        else if not sym2.isAsConcrete(sym1): 1
                         else:
                             val linScore = linearScore(sym1.owner, sym2.owner)
                             if linScore != 0: linScore
@@ -435,9 +453,9 @@ give a strong score advantage, the others a weak one.
                                 val boundary1 = accessBoundary(sym1)
                                 val boundary2 = accessBoundary(sym2)
                                 if boundary1.isProperlyContainedIn(boundary2): -1
-                                elif boundary2.isProperlyContainedIn(boundary1): 1
-                                elif sym2.`is`(Method) and not sym1.`is`(Method): -1
-                                elif sym1.`is`(Method) and not sym2.`is`(Method): 1
+                                else if boundary2.isProperlyContainedIn(boundary1): 1
+                                else if sym2.`is`(Method) and not sym1.`is`(Method): -1
+                                else if sym1.`is`(Method) and not sym2.`is`(Method): 1
                                 else: 0
 
                     val matchLoosely = sym1.matchNullaryLoosely or sym2.matchNullaryLoosely
@@ -449,7 +467,7 @@ give a strong score advantage, the others a weak one.
 
                     if symScore <= 0 and info2.overrides(info1, matchLoosely, checkClassInfo = False)(using compareCtx):
                         denot2
-                    elif symScore >= 0 and info1.overrides(info2, matchLoosely, checkClassInfo = False)(using compareCtx):
+                    else if symScore >= 0 and info1.overrides(info2, matchLoosely, checkClassInfo = False)(using compareCtx):
                         denot1
                     else:
                         val jointInfo = infoMeet(info1, info2, safeIntersection)
@@ -462,8 +480,8 @@ give a strong score advantage, the others a weak one.
                                 pre,
                                 denot1.isRefinedMethod or denot2.isRefinedMethod,
                             )
-                        elif symScore == 2: denot1
-                        elif symScore == -2: denot2
+                        else if symScore == 2: denot1
+                        else if symScore == -2: denot2
                         else:
                             overload.println:
                                 i"overloaded with same signature: {sym1.showLocated}: {info1} / {sym2.showLocated}: {info2}, info = {info1.getClass}, {info2.getClass}, {jointInfo}"
@@ -471,8 +489,8 @@ give a strong score advantage, the others a weak one.
             end mergeSingleDenot
 
             if (self `eq` that): self
-            elif (not self.exists): that
-            elif (not that.exists): self
+            else if (not self.exists): that
+            else if (not that.exists): self
             else:
                 match that:
                 case (that: SingleDenotation):
@@ -492,10 +510,16 @@ give a strong score advantage, the others a weak one.
 
     private def mergeParamNames(tp1: LambdaType, tp2: LambdaType): List[tp1.ThisName] =
         ([if (name1 == name2): name1 else: tp1.companion.syntheticParamName(idx) for (name1, name2, idx) in tp1.paramNames.lazyZip(tp2.paramNames).lazyZip(tp1.paramNames.indices)]).toList
-    """Merge parameter names of lambda types. If names in corresponding positions match, keep them,
-otherwise generate new synthetic names."""
+    """ Merge parameter names of lambda types. If names in corresponding positions match, keep them,
+        otherwise generate new synthetic names.
+    """
 
     def infoMeet(tp1: Type, tp2: Type, safeIntersection: Boolean)(using Context): Type =
+        """ Normally, `tp1 & tp2`, with extra care taken to return `tp1` or `tp2` directly if that's
+            a valid answer. Special cases for matching methods and classes, with
+            the possibility of returning NoType. Special handling of ExprTypes, where mixed
+            intersections widen the ExprType away.
+        """
         if tp1 `eq` tp2: tp1
         else:
             match tp1:
@@ -536,44 +560,48 @@ otherwise generate new synthetic names."""
                 match tp2:
                 case (_: MethodType) | (_: PolyType): NoType
                 case _: tp1 & tp2.widenExpr
-    """Normally, `tp1 & tp2`, with extra care taken to return `tp1` or `tp2` directly if that's
-a valid answer. Special cases for matching methods and classes, with
-the possibility of returning NoType. Special handling of ExprTypes, where mixed
-intersections widen the ExprType away."""
     end infoMeet
 
     trait SingleDenotation(symbol: Symbol, initInfo: Type, isType: Boolean) extends Denotation(symbol, initInfo, isType):
-        """A non-overloaded denotation"""
+        """ A non-overloaded denotation"""
         #[protected]# def newLikeThis(symbol: Symbol, info: Type, pre: Type, isRefinedMethod: Boolean)(using Context): SingleDenotation
         def name(using Context): Name = symbol.name
 
         def prefix: Type = NoPrefix
-        """For SymDenotation, this is NoPrefix. For other denotations this is the prefix
-under which the denotation was constructed.
+        """ For SymDenotation, this is NoPrefix. For other denotations this is the prefix
+            under which the denotation was constructed.
 
-Note that `asSeenFrom` might return a `SymDenotation` and therefore in
-general one cannot rely on `prefix` being set, see
-`Config.reuseSymDenotations` for details."""
+            Note that `asSeenFrom` might return a `SymDenotation` and therefore in
+            general one cannot rely on `prefix` being set, see
+            `Config.reuseSymDenotations` for details.
+        """
 
         def isRefinedMethod: Boolean = False
-        """True if the info of this denotation comes from a refinement."""
+        """ True if the info of this denotation comes from a refinement."""
 
         def signature(using Context): Signature =
-            signature(sourceLanguage = if isType or not self.isInstanceOf[SymDenotation]: SourceLanguage.Scala3 else: SourceLanguage(symbol))
-        """For SymDenotations, the language-specific signature of the info, depending on
-where the symbol is defined. For non-SymDenotations, the Scala 3
-signature.
+            """ For SymDenotations, the language-specific signature of the info, depending on
+                where the symbol is defined. For non-SymDenotations, the Scala 3
+                signature.
 
-Invariants:
-- Before erasure, the signature of a denotation is always equal to the
-  signature of its corresponding initial denotation.
-- Two distinct overloads will have SymDenotations with distinct
-  signatures (the SELECTin tag in Tasty relies on this to refer to an
-  overload unambiguously). Note that this only applies to
-  SymDenotations, in general we cannot assume that distinct
-  SingleDenotations will have distinct signatures (cf #9050)."""
+                Invariants:
+                - Before erasure, the signature of a denotation is always equal to the
+                  signature of its corresponding initial denotation.
+                - Two distinct overloads will have SymDenotations with distinct
+                  signatures (the SELECTin tag in Tasty relies on this to refer to an
+                  overload unambiguously). Note that this only applies to
+                  SymDenotations, in general we cannot assume that distinct
+                  SingleDenotations will have distinct signatures (cf #9050).
+            """
+            signature(sourceLanguage =
+                if isType or not self.isInstanceOf[SymDenotation]: SourceLanguage.Scala3
+                else: SourceLanguage(symbol))
 
         def signature(sourceLanguage: SourceLanguage)(using Context): Signature =  # don't force info if this is a type denotation
+            """ Overload of `signature` which lets the caller pick the language used
+                to compute the signature of the info. Useful to match denotations defined in
+                different classes (see `matchesLoosely`).
+            """
             if (isType): Signature.NotAMethod
             else:
                 match info:
@@ -583,9 +611,6 @@ Invariants:
                         if ctx.debug: report.echo(s"cannot take signature of {info}")
                         raise ex
                 case _: Signature.NotAMethod
-        """Overload of `signature` which lets the caller pick the language used
-to compute the signature of the info. Useful to match denotations defined in
-different classes (see `matchesLoosely`)."""
 
         def derivedSingleDenotation(symbol: Symbol, info: Type, pre: Type = self.prefix, isRefinedMethod: Boolean = self.isRefinedMethod)(using Context): SingleDenotation =
             if ((symbol `eq` self.symbol) and (info `eq` self.info) and (pre `eq` self.prefix) and (isRefinedMethod == self.isRefinedMethod)):
@@ -627,34 +652,36 @@ different classes (see `matchesLoosely`)."""
 
         def matchesImportBound(bound: Type)(using Context): Boolean =
             if bound.isRef(defn.NothingClass): False
-            elif bound.isAny: True
+            else if bound.isAny: True
             else: NoViewsAllowed.normalizedCompatible(info, bound, keepConstraint = False)
 
         # ------ Transformations -----------------------------------------
 
         #[protected]# var nextInRun: SingleDenotation := self
-        """The next SingleDenotation in this run, with wrap-around from last to first.
+        """ The next SingleDenotation in this run, with wrap-around from last to first.
 
-There may be several `SingleDenotation`s with different validity
-representing the same underlying definition at different phases.
-These are called a "flock". Flock members are generated by
-`current`. Flock members are connected in a ring
-with their `nextInRun` fields.
+            There may be several `SingleDenotation`s with different validity
+            representing the same underlying definition at different phases.
+            These are called a "flock". Flock members are generated by
+            `current`. Flock members are connected in a ring
+            with their `nextInRun` fields.
 
-There are the following invariants concerning flock members
+            There are the following invariants concerning flock members
 
-1) validity periods are non-overlapping
-2) the union of all validity periods is a contiguous
-   interval."""
+            1) validity periods are non-overlapping
+            2) the union of all validity periods is a contiguous
+               interval.
+        """
 
         def initial: SingleDenotation =
+            """ The version of this SingleDenotation that was valid in the first phase
+                of this run.
+            """
             if (validFor.firstPhaseId == FirstPhaseId): self
             else:
                 var current := nextInRun
                 while (current.validFor > self.validFor): current := current.nextInRun
                 current
-        """The version of this SingleDenotation that was valid in the first phase
-of this run."""
 
         def history: List[SingleDenotation] =
             val b = new ListBuffer[SingleDenotation]
@@ -667,7 +694,7 @@ of this run."""
             b.toList
 
         def invalidateInheritedInfo(): Unit = ()
-        """Invalidate all caches and fields that depend on base classes and their contents"""
+        """ Invalidate all caches and fields that depend on base classes and their contents"""
 
         private def updateValidity()(using Context): {self} =
             assert(  # mixing test pickler with debug printing can travel back in time  # no use to be picky when printing error messages
@@ -684,17 +711,18 @@ of this run."""
             self
 
         private def bringForward()(using Context): SingleDenotation =
-            """Move validity period of this denotation to a new run. Throw a StaleSymbol error
-if denotation is no longer valid.
-However, StaleSymbol error is not thrown in the following situations:
+            """ Move validity period of this denotation to a new run. Throw a StaleSymbol error
+                if denotation is no longer valid.
+                However, StaleSymbol error is not thrown in the following situations:
 
- - If acceptStale returns true (e.g. because we are in the IDE),
-   update the symbol to the new version if it exists, or return
-   the old version otherwise.
- - If the symbol did not have a denotation that was defined at the current phase
-   return a NoDenotation instead.
- - If the symbol was first defined in one of the transform phases (after pickling), it should not
-   be visible in new runs, so also return a NoDenotation."""
+                 - If acceptStale returns true (e.g. because we are in the IDE),
+                   update the symbol to the new version if it exists, or return
+                   the old version otherwise.
+                 - If the symbol did not have a denotation that was defined at the current phase
+                   return a NoDenotation instead.
+                 - If the symbol was first defined in one of the transform phases (after pickling), it should not
+                   be visible in new runs, so also return a NoDenotation.
+            """
             match self:
             case (symd: SymDenotation):
                 if (stillValid(symd)): return updateValidity()
@@ -710,9 +738,10 @@ However, StaleSymbol error is not thrown in the following situations:
             staleSymbolError
 
         private def nextDefined: SingleDenotation =
-            """The next defined denotation (following `nextInRun`) or an arbitrary
-undefined denotation, if all denotations in a `nextinRun` cycle are
-undefined."""
+            """ The next defined denotation (following `nextInRun`) or an arbitrary
+                undefined denotation, if all denotations in a `nextinRun` cycle are
+                undefined.
+            """
             var p1 := self
             var p2 := nextInRun
             while (p1.validFor == Nowhere and (p1 `ne` p2)):
@@ -721,21 +750,23 @@ undefined."""
             p1
 
         def skipRemoved(using Context): SingleDenotation = if (validFor == Nowhere): nextDefined else: self
-        """Skip any denotations that have been removed by an installAfter or that
-are otherwise undefined."""
+        """ Skip any denotations that have been removed by an installAfter or that
+            are otherwise undefined.
+        """
 
         def current(using Context): SingleDenotation =
-            """Produce a denotation that is valid for the given context.
-Usually called when !(validFor contains ctx.period)
-(even though this is not a precondition).
-If the runId of the context is the same as runId of this denotation,
-the right flock member is located, or, if it does not exist yet,
-created by invoking a transformer (@See Transformers).
-If the runId's differ, but this denotation is a SymDenotation
-and its toplevel owner class or module
-is still a member of its enclosing package, then the whole flock
-is brought forward to be valid in the new runId. Otherwise
-the symbol is stale, which constitutes an internal error."""
+            """ Produce a denotation that is valid for the given context.
+                Usually called when !(validFor contains ctx.period)
+                (even though this is not a precondition).
+                If the runId of the context is the same as runId of this denotation,
+                the right flock member is located, or, if it does not exist yet,
+                created by invoking a transformer (@See Transformers).
+                If the runId's differ, but this denotation is a SymDenotation
+                and its toplevel owner class or module
+                is still a member of its enclosing package, then the whole flock
+                is brought forward to be valid in the new runId. Otherwise
+                the symbol is stale, which constitutes an internal error.
+            """
             util.Stats.record("current")
             val currentPeriod = ctx.period
             val valid = validFor
@@ -754,8 +785,9 @@ the symbol is stale, which constitutes an internal error."""
                 if exists: initial.bringForward().current else: self
 
             def goForward: SingleDenotation =
-                """Brings this denotation forward to the current phase, in one loop over the phase plan. A run of identity
-transformers is skipped in one step: they return the version unchanged, so its validity just extends."""
+                """ Brings this denotation forward to the current phase, in one loop over the phase plan. A run of identity
+                    transformers is skipped in one step: they return the version unchanged, so its validity just extends.
+                """
                 val targetPhase = currentPeriod.lastPhaseId
                 val nextTransformerAt = ctx.base.nextDenotTransformerId  # phase id => first linked transformer at or after it
                 val transformers = ctx.base.denotTransformers  # transformer id => its DenotTransformerInfo
@@ -773,7 +805,7 @@ transformers is skipped in one step: they return the version unchanged, so its v
             end goForward
 
             def coveringOrLatest(start: SingleDenotation): SingleDenotation =
-                """`start`, if it covers the current phase; else the later version that does, or else the latest version"""
+                """ `start`, if it covers the current phase; else the later version that does, or else the latest version"""
                 val valid = start.validFor
                 if currentPeriod.lastPhaseId <= valid.lastPhaseId: return start
                 # search for containing period as long as nextInRun increases.
@@ -786,18 +818,19 @@ transformers is skipped in one step: they return the version unchanged, so its v
                 cur
 
             def extend(d: SingleDenotation, lastPhase: PhaseId): SingleDenotation =
-                """`d`, now also valid up to `lastPhase`"""
+                """ `d`, now also valid up to `lastPhase`"""
                 d.validFor := d.validFor.withLastPhaseId(lastPhase)
                 d
 
             def transformAt(info: DenotTransformerInfo, d: SingleDenotation): SingleDenotation =
-                """`d` brought forward over `info.transformer`: its result, installed as the next version if it is new.
+                """ `d` brought forward over `info.transformer`: its result, installed as the next version if it is new.
 
-The transform runs in the context, temporarily updated with the transformer's phase instead of creating a
-new one. This is done for performance. We cut down on about 30% of context
-creations that way, and also avoid phase caches in contexts to get large.
-To work correctly, we need to demand that the context with the new phase
-is not retained in the result."""
+                    The transform runs in the context, temporarily updated with the transformer's phase instead of creating a
+                    new one. This is done for performance. We cut down on about 30% of context
+                    creations that way, and also avoid phase caches in contexts to get large.
+                    To work correctly, we need to demand that the context with the new phase
+                    is not retained in the result.
+                """
                 val mutCtx = ctx.asInstanceOf[FreshContext]
 
                 val transformed =
@@ -838,8 +871,8 @@ is not retained in the result."""
                 # wholesale by an installAfter; in this case, proceed to the next
                 # denotation and try again.
                 nextDefined
-            elif valid.runId != currentPeriod.runId: toNewRun
-            elif currentPeriod > valid: goForward
+            else if valid.runId != currentPeriod.runId: toNewRun
+            else if currentPeriod > valid: goForward
             else: goBack
         end current
 
@@ -847,9 +880,10 @@ is not retained in the result."""
             s"demanding denotation of {self} at phase {ctx.phase}({ctx.phaseId}) outside defined interval: defined periods are{definedPeriodsString}"
 
         #[protected]# def installAfter(phase: DenotTransformer)(using Context): Unit =
-            """Install this denotation to be the result of the given denotation transformer.
-This is the implementation of the same-named method in SymDenotations.
-It's placed here because it needs access to private fields of SingleDenotation."""
+            """ Install this denotation to be the result of the given denotation transformer.
+                This is the implementation of the same-named method in SymDenotations.
+                It's placed here because it needs access to private fields of SingleDenotation.
+            """
             val targetId = phase.next.id
             if (ctx.phaseId != targetId): atPhase(phase.next)(installAfter(phase))
             else:
@@ -871,8 +905,9 @@ It's placed here because it needs access to private fields of SingleDenotation."
                 # println(current.definedPeriodsString)
 
         #[protected]# def transformAfter(phase: DenotTransformer, f: SymDenotation => SymDenotation)(using Context): Unit =
-            """Apply a transformation `f` to all denotations in this group that start at or after
-given phase. Denotations are replaced while keeping the same validity periods."""
+            """ Apply a transformation `f` to all denotations in this group that start at or after
+                given phase. Denotations are replaced while keeping the same validity periods.
+            """
             var current := symbol.current
             while (current.validFor.firstPhaseId < phase.id and (current.nextInRun.validFor > current.validFor)):
                 current := current.nextInRun
@@ -886,19 +921,20 @@ given phase. Denotations are replaced while keeping the same validity periods.""
                 current := current1.nextInRun
 
         private def insertAfter(prev: SingleDenotation) =
-            """Insert this denotation so that it follows `prev`."""
+            """ Insert this denotation so that it follows `prev`."""
             self.nextInRun := prev.nextInRun
             prev.nextInRun := self
 
         private[dotc] def replaceWith(newd: SingleDenotation): Unit =
-            """Insert this denotation instead of `old`.
-Also ensure that `old` refers with `nextInRun` to this denotation
-and set its `validFor` field to `Nowhere`. This is necessary so that
-references to the old denotation can be brought forward via `current`
-to a valid denotation.
+            """ Insert this denotation instead of `old`.
+                Also ensure that `old` refers with `nextInRun` to this denotation
+                and set its `validFor` field to `Nowhere`. This is necessary so that
+                references to the old denotation can be brought forward via `current`
+                to a valid denotation.
 
-The code to achieve this is subtle in that it works correctly
-whether the replaced denotation is the only one in its cycle or not."""
+                The code to achieve this is subtle in that it works correctly
+                whether the replaced denotation is the only one in its cycle or not.
+            """
             var prev := self
             while (prev.nextInRun `ne` self): prev := prev.nextInRun
             # order of next two assignments is important!
@@ -921,8 +957,9 @@ whether the replaced denotation is the only one in its cycle or not."""
             s"stale symbol; {self}#{symbol.id} {ownerMsg}, defined in {validFor}, is referred to in run {ctx.period}"
 
         def coveredInterval(using Context): Period =
-            """The period (interval of phases) for which there exists
-a valid denotation in this flock."""
+            """ The period (interval of phases) for which there exists
+                a valid denotation in this flock.
+            """
             var cur := self
             var cnt := 0
             var interval := validFor
@@ -936,14 +973,15 @@ a valid denotation in this flock."""
             interval
 
         def showDcl(using Context): String = ctx.printer.dclText(self).show
-        """Show declaration string; useful for showing declarations
-as seen from subclasses."""
+        """ Show declaration string; useful for showing declarations
+            as seen from subclasses.
+        """
 
         override def toString: String =
             if (symbol == NoSymbol): symbol.toString else: s"<SingleDenotation of type {infoOrCompleter}>"
 
         def definedPeriodsString(using Context): String =
-            """Show all defined periods and the info of the denotation at each"""
+            """ Show all defined periods and the info of the denotation at each"""
             var sb := new StringBuilder
             var cur := self
             var cnt := 0
@@ -967,6 +1005,14 @@ as seen from subclasses."""
             symbol.hasTargetName(other.symbol.targetName) and matchesLoosely(other)
 
         def matchesLoosely(other: SingleDenotation, alwaysCompareTypes: Boolean = False)(using Context): Boolean =
+            """ `matches` without a target name check.
+
+                For definitions coming from different languages, we pick a common
+                language to compute their signatures. This allows us for example to
+                override some Java definitions from Scala even if they have a different
+                erasure (see i8615b, i9109b), Erasure takes care of adding any necessary
+                bridge to make this work at runtime.
+            """
             if isType: True
             else:
                 val thisLanguage = SourceLanguage(symbol)
@@ -985,24 +1031,17 @@ as seen from subclasses."""
                 case MethodNotAMethodMatch:
                     not ctx.erasedTypes and:
                         if not thisLanguage.isJava and not otherLanguage.isJava: True
-                        elif thisLanguage.isJava and otherLanguage.isJava: False
-                        elif thisLanguage.isJava: symbol.`is`(Method)
+                        else if thisLanguage.isJava and otherLanguage.isJava: False
+                        else if thisLanguage.isJava: symbol.`is`(Method)
                         else: #[ otherLanguage.isJava ]# other.symbol.`is`(Method)
                 case ParamMatch:
                     # The signatures do not tell us enough to be sure about matching
                     not ctx.erasedTypes and info.matches(other.info)
                 case noMatch: False
-        """`matches` without a target name check.
-
-For definitions coming from different languages, we pick a common
-language to compute their signatures. This allows us for example to
-override some Java definitions from Scala even if they have a different
-erasure (see i8615b, i9109b), Erasure takes care of adding any necessary
-bridge to make this work at runtime."""
 
         def mapInherited(ownDenots: PreDenotation, prevDenots: PreDenotation, pre: Type)(using Context): SingleDenotation =
             if hasUniqueSym and prevDenots.containsSym(symbol): NoDenotation
-            elif isType: filterDisjoint(ownDenots).asSeenFrom(pre)
+            else if isType: filterDisjoint(ownDenots).asSeenFrom(pre)
             else: asSeenFrom(pre).filterDisjoint(ownDenots)
 
         def filterWithPredicate(p: SingleDenotation => Boolean): SingleDenotation =
@@ -1035,16 +1074,17 @@ bridge to make this work at runtime."""
                 case _: if (symbol.exists): symbol.owner else: NoSymbol
 
             def derived(info: Type) =
-                """The derived denotation with the given `info` transformed with `asSeenFrom`.
+                """ The derived denotation with the given `info` transformed with `asSeenFrom`.
 
-As a performance hack, we might reuse an existing SymDenotation,
-instead of creating a new denotation with a given `prefix`,
-see `Config.reuseSymDenotations`."""
+                    As a performance hack, we might reuse an existing SymDenotation,
+                    instead of creating a new denotation with a given `prefix`,
+                    see `Config.reuseSymDenotations`.
+                """
                 def needsPrefix =
                     # For opaque types, the prefix is used in `ElimOpaques#transform`,
                     # without this i7159.scala would fail when compiled from tasty.
                     symbol.`is`(Opaque)
-                """Do we need to return a denotation with a prefix set?"""
+                """ Do we need to return a denotation with a prefix set?"""
 
                 val derivedInfo = info.asSeenFrom(pre, owner)
                 if Config.reuseSymDenotations and self.isInstanceOf[SymDenotation] and (derivedInfo `eq` info) and not needsPrefix:
@@ -1067,20 +1107,21 @@ see `Config.reuseSymDenotations`."""
 
             if not owner.membersNeedAsSeenFrom(pre) and (not ownerIsPrefix or hasOriginalInfo) or symbol.`is`(NonMember):
                 self
-            elif symbol.isAllOf(ClassTypeParam):
+            else if symbol.isAllOf(ClassTypeParam):
                 val arg = symbol.typeRef.argForParam(pre, widenAbstract = True)
                 if arg.exists: derivedSingleDenotation(symbol, normalizedArgBounds(arg.bounds), pre)
                 else: derived(symbol.info)
             else: derived(symbol.info)
 
         private def normalizedArgBounds(argBounds: TypeBounds)(using Context): TypeBounds =
+            """ The argument bounds, possibly intersected with the parameter's info TypeBounds,
+                if the latter is not F-bounded and does not refer to other type parameters
+                of the same class, and the intersection is provably nonempty.
+            """
             if symbol.isCompleted and not hasBoundsDependingOnParamsOf(symbol.owner):
                 val TypeBounds(lo, hi) as combined = symbol.info.bounds & argBounds
                 if (lo `frozen_<:<` hi): combined else: argBounds
             else: argBounds
-        """The argument bounds, possibly intersected with the parameter's info TypeBounds,
-if the latter is not F-bounded and does not refer to other type parameters
-of the same class, and the intersection is provably nonempty."""
 
         private def hasBoundsDependingOnParamsOf(cls: Symbol)(using Context): Boolean =
             val acc =
@@ -1120,19 +1161,21 @@ of the same class, and the intersection is provably nonempty."""
             self
 
     case class MissingRef(owner: SingleDenotation, name: Name)(using Context) extends ErrorDenotation:
-        """An error denotation that provides more info about the missing reference.
-Produced by staticRef, consumed by requiredSymbol."""
         val ex: Exception = new Exception  # DEBUG
+    """ An error denotation that provides more info about the missing reference.
+        Produced by staticRef, consumed by requiredSymbol.
+    """
 
-    case class NoQualifyingRef(alts: List[SingleDenotation])(using Context) extends ErrorDenotation:
-        """An error denotation that provides more info about alternatives
-that were found but that do not qualify.
-Produced by staticRef, consumed by requiredSymbol."""
+    case class NoQualifyingRef(alts: List[SingleDenotation])(using Context) extends ErrorDenotation
+    """ An error denotation that provides more info about alternatives
+        that were found but that do not qualify.
+        Produced by staticRef, consumed by requiredSymbol.
+    """
 
     def isDoubleDef(sym1: Symbol, sym2: Symbol)(using Context): Boolean =
+        """ A double definition"""
         sym1.exists and sym2.exists and (sym1 `ne` sym2) and (sym1.effectiveOwner `eq` sym2.effectiveOwner) and not sym1.`is`(Bridge)
         and not sym2.`is`(Bridge)
-    """A double definition"""
 
     # --- Overloaded denotations and predenotations -------------------------------------------------
 
@@ -1183,7 +1226,7 @@ Produced by staticRef, consumed by requiredSymbol."""
             derivedUnion(denot1.asSeenFrom(pre), denot2.asSeenFrom(pre))
 
     case class MultiDenotation(denot1: Denotation, denot2: Denotation) extends Denotation(NoSymbol, NoType, isType = False), MultiPreDenotation:
-        """An overloaded denotation consisting of the alternatives of both given denotations."""
+        """ An overloaded denotation consisting of the alternatives of both given denotations."""
         validFor := denot1.validFor & denot2.validFor
         def infoOrCompleter: Type = multiHasNot("info")
         def hasUniqueSym: Boolean = False
@@ -1224,7 +1267,7 @@ Produced by staticRef, consumed by requiredSymbol."""
             val d1 = denot1.accessibleFrom(pre, superAccess)
             val d2 = denot2.accessibleFrom(pre, superAccess)
             if (not d1.exists): d2
-            elif (not d2.exists): d1
+            else if (not d2.exists): d1
             else: derivedUnionDenotation(d1, d2)
 
         def mapInfo(f: Type => Type)(using Context): Denotation =
@@ -1232,8 +1275,8 @@ Produced by staticRef, consumed by requiredSymbol."""
 
         def derivedUnionDenotation(d1: Denotation, d2: Denotation): Denotation =
             if ((d1 `eq` denot1) and (d2 `eq` denot2)): self
-            elif (not d1.exists): d2
-            elif (not d2.exists): d1
+            else if (not d1.exists): d2
+            else if (not d2.exists): d1
             else: MultiDenotation(d1, d2)
 
         type AsSeenFromResult = Denotation
@@ -1248,9 +1291,10 @@ Produced by staticRef, consumed by requiredSymbol."""
                 new UnsupportedOperationException(s"multi-denotation with alternatives {alternatives} does not implement operation {op}")
 
     def staticRef(path: Name, generateStubs: Boolean = True, isPackage: Boolean = False)(using Context): Denotation =
-        """The current denotation of the static reference given by path,
-or a MissingRef or NoQualifyingRef instance, if it does not exist.
-if generateStubs is set, generates stubs for missing top-level symbols"""
+        """ The current denotation of the static reference given by path,
+            or a MissingRef or NoQualifyingRef instance, if it does not exist.
+            if generateStubs is set, generates stubs for missing top-level symbols
+        """
         def select(prefix: Denotation, selector: Name): Denotation =
             val owner = prefix.disambiguate(_.info.isParameterless)
 
@@ -1261,7 +1305,7 @@ if generateStubs is set, generates stubs for missing top-level symbols"""
             if (owner.exists):
                 val result = if (isPackage): owner.info.decl(selector) else: owner.info.member(selector)
                 if (result.exists): result
-                elif (isPackageFromCoreLibMissing): raise new MissingCoreLibraryException(selector.toString)
+                else if (isPackageFromCoreLibMissing): raise new MissingCoreLibraryException(selector.toString)
                 else:
                     val alt = if (generateStubs): missingHook(owner.symbol.moduleClass, selector) else: NoSymbol
                     if (alt.exists): alt.denot else: MissingRef(owner, selector)
@@ -1280,7 +1324,7 @@ if generateStubs is set, generates stubs for missing top-level symbols"""
 
                     val prefix =
                         if (point > 0): recurSimple(point, identity)
-                        elif (selector.isTermName): defn.RootClass.denot
+                        else if (selector.isTermName): defn.RootClass.denot
                         else: defn.EmptyPackageClass.denot
 
                     select(prefix, selector)
@@ -1291,23 +1335,25 @@ if generateStubs is set, generates stubs for missing top-level symbols"""
         if run == None: recur(path) else: run.staticRefs.getOrElseUpdate(path, recur(path))
 
     def missingHook(owner: Symbol, name: Name)(using Context): Symbol =
+        """ If we are looking for a non-existing term name in a package,
+            assume it is a package for which we do not have a directory and
+            enter it.
+        """
         if (owner.`is`(Package) and name.isTermName):
             newCompletePackageSymbol(owner, name.asTermName).entered
         else: NoSymbol
-    """If we are looking for a non-existing term name in a package,
-assume it is a package for which we do not have a directory and
-enter it."""
 
     trait StaleSymbol extends Exception
 
     class StaleSymbolException(msg: => String) extends Exception, StaleSymbol:
-        """An exception for accessing symbols that are no longer valid in current run"""
+        """ An exception for accessing symbols that are no longer valid in current run"""
         util.Stats.record("stale symbol")
         override def getMessage(): String = msg
 
     class StaleSymbolTypeError(symbol: Symbol)(using Context) extends TypeError, StaleSymbol:
-        """An exception that is at the same type a StaleSymbol and a TypeError.
-Sine it is a TypeError it can be reported as a nroaml error instead of crashing
-the compiler."""
+        """ An exception that is at the same type a StaleSymbol and a TypeError.
+            Sine it is a TypeError it can be reported as a nroaml error instead of crashing
+            the compiler.
+        """
         def toMessage(using Context) =
             em"Cyclic macro dependency; macro refers to a toplevel symbol in {symbol.source} from which the macro is called"

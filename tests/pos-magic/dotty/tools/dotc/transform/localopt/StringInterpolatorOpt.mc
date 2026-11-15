@@ -13,12 +13,13 @@ import dotty.tools.dotc.transform.MegaPhase.MiniPhase
 import dotty.tools.dotc.typer.ConstFold
 
 class StringInterpolatorOpt extends MiniPhase:
-    """MiniPhase to transform s and raw string interpolators from using StringContext to string
-concatenation. Since string concatenation uses the Java String builder, we get a performance
-improvement in terms of these two interpolators.
+    """ MiniPhase to transform s and raw string interpolators from using StringContext to string
+        concatenation. Since string concatenation uses the Java String builder, we get a performance
+        improvement in terms of these two interpolators.
 
-More info here:
-https://medium.com/@dkomanov/scala-string-interpolation-performance-21dc85e83afd"""
+        More info here:
+        https://medium.com/@dkomanov/scala-string-interpolation-performance-21dc85e83afd
+    """
     from tpd import *
     from StringInterpolatorOpt import *
     override def phaseName: String = name
@@ -35,7 +36,7 @@ https://medium.com/@dkomanov/scala-string-interpolation-performance-21dc85e83afd
         case _: ()
 
     private object Literals:
-        """Matches a list of constant literals"""
+        """ Matches a list of constant literals"""
         def unapply(tree: SeqLiteral)(using Context): Option[List[Literal]] =
             match tree.elems:
             case literals if literals.forall(_.isInstanceOf[Literal]):
@@ -48,9 +49,10 @@ https://medium.com/@dkomanov/scala-string-interpolation-performance-21dc85e83afd
             and (tree.qualifier.symbol `eq` defn.StringContextModule)
 
     private object SOrRawInterpolator:
-        """Matches an s or raw string interpolator.
+        """ Matches an s or raw string interpolator.
 
-The `List[Literal]` in the result is always non-empty (but not the `List[Tree]`)."""
+            The `List[Literal]` in the result is always non-empty (but not the `List[Tree]`).
+        """
         def unapply(tree: Tree)(using Context): Option[(List[Literal], List[Tree])] =
             match tree:
             case Apply(Select(Apply(StringContextApply(), List(Literals(strs))), _), List(SeqLiteral(elems, _))) if elems.length == strs.length - 1:
@@ -71,9 +73,10 @@ The `List[Literal]` in the result is always non-empty (but not the `List[Tree]`)
             case _: `None`
 
     private object StringContextIntrinsic:
-        """Match trees that resemble s and raw string interpolations. In the case of the s
-interpolator, escapes the string constants. Exposes the string constants as well as
-the variable references."""
+        """ Match trees that resemble s and raw string interpolations. In the case of the s
+            interpolator, escapes the string constants. Exposes the string constants as well as
+            the variable references.
+        """
         def unapply(tree: Apply)(using Context): Option[(List[Literal], List[Tree])] =
             match tree:
             case SOrRawInterpolator(strs, elems):  # tree.symbol == defn.StringContextS
@@ -225,6 +228,6 @@ object StringInterpolatorOpt:
 
     def isCompilerIntrinsic(sym: Symbol)(using Context): Boolean =
         sym == defn.StringContext_s or sym == defn.StringContext_f or sym == defn.StringContext_raw
-    """Is this symbol one of the s, f or raw string interpolator?"""
+    """ Is this symbol one of the s, f or raw string interpolator?"""
 
     extension (sc: StringContext) def bfi(args: *Shown)(using Context): BadFormatInterpolation = BadFormatInterpolation(i(sc)(*args))

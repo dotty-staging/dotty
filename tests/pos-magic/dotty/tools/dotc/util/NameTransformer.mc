@@ -5,7 +5,7 @@ from core.Names import *
 import scala.annotation.internal.sharable
 
 object NameTransformer:
-    """Provides functions to encode and decode Scala symbolic names."""
+    """ Provides functions to encode and decode Scala symbolic names."""
     private val hexArray =
         Array("0", "1", "2", "3", "4", "5", "6", "7", "8", "9", "A", "B", "C", "D", "E", "F")
 
@@ -41,7 +41,7 @@ object NameTransformer:
     enterOp("@", "$at")
 
     def encode(name: SimpleName): SimpleName =
-        "Replace operator symbols by corresponding expansion strings, and replace\ncharacters that are not valid Java identifiers by \"\\$u\" followed by the\ncharacter's unicode expansion.\nNote that no attempt is made to escape the use of '\\$' in `name`: blindly\nescaping them might make it impossible to call some platform APIs. This\nunfortunately means that `decode(encode(name))` might not be equal to\n`name`, this is considered acceptable since '\\$' is a reserved character in\nthe Scala spec as well as the Java spec."
+        " Replace operator symbols by corresponding expansion strings, and replace\n characters that are not valid Java identifiers by \"\\$u\" followed by the\n character's unicode expansion.\n Note that no attempt is made to escape the use of '\\$' in `name`: blindly\n escaping them might make it impossible to call some platform APIs. This\n unfortunately means that `decode(encode(name))` might not be equal to\n `name`, this is considered acceptable since '\\$' is a reserved character in\n the Scala spec as well as the Java spec."
         var buf: StringBuilder | Null := None
         val len = name.length
         var i := 0
@@ -53,7 +53,7 @@ object NameTransformer:
                     buf.append(name.sliceToString(0, i))
                 buf.append(op2code(c.toInt))
                 #[ Handle glyphs that are not valid Java/JVM identifiers ]#
-            elif (not Character.isJavaIdentifierPart(c)):
+            else if (not Character.isJavaIdentifierPart(c)):
                 if (buf `eq` None):
                     buf := new StringBuilder
                     buf.append(name.sliceToString(0, i))
@@ -64,13 +64,14 @@ object NameTransformer:
                 buf.append(hexArray((c >> 8) & 0xF))
                 buf.append(hexArray((c >> 4) & 0xF))
                 buf.append(hexArray((c >> 0) & 0xF))
-            elif (buf `ne` None): buf.append(c)
+            else if (buf `ne` None): buf.append(c)
             i += 1
         if (buf `eq` None): name else: termName(buf.toString)
 
     def decode(name: SimpleName): SimpleName =
-        """Replace operator expansions by the operators themselves,
-and decode `$u....` expansions into unicode characters."""
+        """ Replace operator expansions by the operators themselves,
+            and decode `$u....` expansions into unicode characters.
+        """
         #System.out.println("decode: " + name);//DEBUG
         var buf: StringBuilder | Null := None
         val len = name.length
@@ -94,7 +95,7 @@ and decode `$u....` expansions into unicode characters."""
                             i += ops.code.length()
                         #[ Handle the decoding of Unicode glyphs that are
                          * not valid Java/JVM identifiers ]#
-                    elif ((len - i) >= 6 and #[ Check that there are enough characters left ]# ch1 == "u" and ((Character.isDigit(ch2)) or ("A" <= ch2 and ch2 <= "F"))):
+                    else if ((len - i) >= 6 and #[ Check that there are enough characters left ]# ch1 == "u" and ((Character.isDigit(ch2)) or ("A" <= ch2 and ch2 <= "F"))):
                         #[ Skip past "$u", next four should be hexadecimal ]#
                         val hex = name.sliceToString(i + 2, i + 6)
                         try:

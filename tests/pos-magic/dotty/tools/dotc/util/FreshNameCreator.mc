@@ -16,8 +16,9 @@ object FreshNameCreator:
 
         def newName(prefix: TermName, unique: UniqueNameKind): TermName =
             """Create a fresh name with the given prefix. It is guaranteed
-that the returned name has never been returned by a previous
-call to this function (provided the prefix does not end in a digit)."""
+               that the returned name has never been returned by a previous
+               call to this function (provided the prefix does not end in a digit).
+            """
             val key = str.sanitize(prefix.toString) + unique.separator
             counters(key) += 1
             prefix.derived(unique.NumberedInfo(counters(key)))

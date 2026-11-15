@@ -21,38 +21,40 @@ import scala.annotation.tailrec
 object Semantic:
     """Checks safe initialization of objects
 
-This algorithm cannot handle safe access of global object names. That part
-is handled by the check in `Objects` (@see Objects)."""
+       This algorithm cannot handle safe access of global object names. That part
+       is handled by the check in `Objects` (@see Objects).
+    """
     # ----- Domain definitions --------------------------------
 
     sealed trait Value:
-        """Abstract values
+        """ Abstract values
 
-Value = Hot | Cold | Warm | ThisRef | Fun | RefSet
+            Value = Hot | Cold | Warm | ThisRef | Fun | RefSet
 
-               Cold
-      ┌──────►  ▲  ◄────┐  ◄────┐
-      │         │       │       │
-      │         │       │       │
-      |         │       │       │
-      |         │       │       │
-   ThisRef     Warm   Fun    RefSet
-      │         ▲       ▲       ▲
-      │         │       │       │
-      |         │       │       │
-      ▲         │       │       │
-      │         │       │       │
-      └─────────┴───────┴───────┘
-                Hot
+                           Cold
+                  ┌──────►  ▲  ◄────┐  ◄────┐
+                  │         │       │       │
+                  │         │       │       │
+                  |         │       │       │
+                  |         │       │       │
+               ThisRef     Warm   Fun    RefSet
+                  │         ▲       ▲       ▲
+                  │         │       │       │
+                  |         │       │       │
+                  ▲         │       │       │
+                  │         │       │       │
+                  └─────────┴───────┴───────┘
+                            Hot
 
- The diagram above does not reflect relationship between `RefSet`
- and other values. `RefSet` represents a set of values which could
- be `ThisRef`, `Warm` or `Fun`. The following ordering applies for
- RefSet:
+             The diagram above does not reflect relationship between `RefSet`
+             and other values. `RefSet` represents a set of values which could
+             be `ThisRef`, `Warm` or `Fun`. The following ordering applies for
+             RefSet:
 
-       R_a ⊑ R_b if R_a ⊆ R_b
+                   R_a ⊑ R_b if R_a ⊆ R_b
 
-       V ⊑ R if V ∈ R"""
+                   V ⊑ R if V ∈ R
+        """
         def show(using Context): String =
             match self:
             case ThisRef(klass):
@@ -70,30 +72,48 @@ Value = Hot | Cold | Warm | ThisRef | Fun | RefSet
         def isWarm = self.isInstanceOf[Warm]
         def isThisRef = self.isInstanceOf[ThisRef]
 
-    case object Hot extends Value:
-        """A transitively initialized object"""
+    case object Hot extends Value
+    """ A transitively initialized object"""
 
-    case object Cold extends Value:
-        """An object with unknown initialization status"""
+    case object Cold extends Value
+    """ An object with unknown initialization status"""
 
     sealed trait Ref extends Value:
         def klass: ClassSymbol
         def outer: Value
 
     case class ThisRef(klass: ClassSymbol) extends Ref:
-        """A reference to the object under initialization pointed by `this`"""
         val outer = Hot
+    """ A reference to the object under initialization pointed by `this`"""
 
     case class Warm(klass: ClassSymbol, outer: Value, ctor: Symbol, args: List[Value]) extends Ref:
-        """An object with all fields initialized but reaches objects under initialization
+        """ An object with all fields initialized but reaches objects under initialization
 
-We need to restrict nesting levels of `outer` to finitize the domain."""
+            We need to restrict nesting levels of `outer` to finitize the domain.
+        """
         private var populatingParams: Boolean := False
-        """If a warm value is in the process of populating parameters, class bodies are not executed."""
+        """ If a warm value is in the process of populating parameters, class bodies are not executed."""
 
         def isPopulatingParams = populatingParams
 
         private def populateParams(): Contextual[{self}] =
+            """ Ensure that outers and class parameters are initialized.
+
+                Fields in class body are not initialized.
+
+                We need to populate class parameters and outers for warm values for the
+                following cases:
+
+                - Widen an already checked warm value to another warm value without
+                  corresponding object
+
+                - Using a warm value from the cache, whose corresponding object from
+                  the last iteration have been remove due to heap reversion
+                  {@see Cache.prepareForNextIteration}
+
+                After populating class parameters and outers, it is possible to lazily
+                compute the field values in class bodies when they are accessed.
+            """
             log("populating parameters", printer, (_: Warm).objekt.toString):
                 assert(not populatingParams, "the object is already populating parameters")
                 populatingParams := True
@@ -101,44 +121,30 @@ We need to restrict nesting levels of `outer` to finitize the domain."""
                 extendTrace(klass.defTree)(self.callConstructor(ctor, args.map(arg => new ArgInfo(arg, trace))))
                 populatingParams := False
                 self
-        """Ensure that outers and class parameters are initialized.
-
-Fields in class body are not initialized.
-
-We need to populate class parameters and outers for warm values for the
-following cases:
-
-- Widen an already checked warm value to another warm value without
-  corresponding object
-
-- Using a warm value from the cache, whose corresponding object from
-  the last iteration have been remove due to heap reversion
-  {@see Cache.prepareForNextIteration}
-
-After populating class parameters and outers, it is possible to lazily
-compute the field values in class bodies when they are accessed."""
 
         def ensureObjectExistsAndPopulated(): Contextual[{self}] =
             if cache.containsObject(self): self else: self.ensureFresh().populateParams()
     end Warm
 
-    case class Fun(expr: Tree, thisV: Ref, klass: ClassSymbol) extends Value:
-        """A function value"""
+    case class Fun(expr: Tree, thisV: Ref, klass: ClassSymbol) extends Value
+    """ A function value"""
 
-    case class RefSet(refs: List[Fun | Ref]) extends Value:
-        """A value which represents a set of addresses
+    case class RefSet(refs: List[Fun | Ref]) extends Value
+    """ A value which represents a set of addresses
 
-It comes from `if` expressions."""
+       It comes from `if` expressions.
+    """
 
     # end of value definition
 
     case class Objekt(klass: ClassSymbol, fields: Map[Symbol, Value], outers: Map[ClassSymbol, Value]):
-        """The abstract object which stores value about its fields and immediate outers.
+        """ The abstract object which stores value about its fields and immediate outers.
 
-Semantically it suffices to store the outer for `klass`. We cache other outers
-for performance reasons.
+            Semantically it suffices to store the outer for `klass`. We cache other outers
+            for performance reasons.
 
-Note: Object is NOT a value."""
+            Note: Object is NOT a value.
+        """
         def field(f: Symbol): Value = fields(f)
         def outer(klass: ClassSymbol) = outers(klass)
         def hasOuter(klass: ClassSymbol) = outers.contains(klass)
@@ -151,10 +157,10 @@ Note: Object is NOT a value."""
             override def toString(): String = values.toString()
 
         opaque type Promoted = PromotionInfo
-        """Values that have been safely promoted"""
+        """ Values that have been safely promoted"""
 
         def empty(entryClass: ClassSymbol): Promoted = new PromotionInfo(entryClass)
-        """Note: don't use `val` to avoid incorrect sharing"""
+        """ Note: don't use `val` to avoid incorrect sharing"""
 
         extension (promoted: Promoted):
             def isCurrentObjectPromoted: Boolean = promoted.isCurrentObjectPromoted
@@ -170,28 +176,29 @@ Note: Object is NOT a value."""
     inline def promoted(using p: Promoted): Promoted = p
 
     object Cache:
-        """Cache used in fixed point computation
+        """ Cache used in fixed point computation
 
-The analysis computes the least fixed point for the cache (see doc for
- `ExprValueCache`).
+            The analysis computes the least fixed point for the cache (see doc for
+             `ExprValueCache`).
 
-For the fixed point computation to terminate, we need to make sure that
-the domain of the cache, i.e. the key pair (Ref, Tree) is finite. As the
-code is finite, we only need to carefully design the abstract domain to
-be finitary.
+            For the fixed point computation to terminate, we need to make sure that
+            the domain of the cache, i.e. the key pair (Ref, Tree) is finite. As the
+            code is finite, we only need to carefully design the abstract domain to
+            be finitary.
 
-We also need to make sure that the computing function (i.e. the abstract
-interpreter) is monotone. Error handling breaks monotonicity of the
-abstract interpreter, because when an error happens, we always return
-the bottom value `Hot` for an expression. It is not a threat for
-termination because when an error happens, we stop the fixed point
-computation at the end of the iteration where the error happens. Care
-must be paid to tests of errors, monotonicity will be broken if we simply
-ignore the test errors (See `TryReporter`).
+            We also need to make sure that the computing function (i.e. the abstract
+            interpreter) is monotone. Error handling breaks monotonicity of the
+            abstract interpreter, because when an error happens, we always return
+            the bottom value `Hot` for an expression. It is not a threat for
+            termination because when an error happens, we stop the fixed point
+            computation at the end of the iteration where the error happens. Care
+            must be paid to tests of errors, monotonicity will be broken if we simply
+            ignore the test errors (See `TryReporter`).
 
-Note: It's tempting to use location of trees as key. That should
-be avoided as a template may have the same location as its single
-statement body. Macros may also create incorrect locations."""
+            Note: It's tempting to use location of trees as key. That should
+            be avoided as a template may have the same location as its single
+            statement body. Macros may also create incorrect locations.
+        """
         #[* Cache for expressions
          *
          *  Value -> Tree -> Value
@@ -222,47 +229,50 @@ statement body. Macros may also create incorrect locations."""
         ]#
 
         private type Heap = Map[Ref, Objekt]
-        """The heap for abstract objects
+        """ The heap for abstract objects
 
-The heap objects are immutable and its values are essentially derived
-from the cache, thus they are not part of the configuration.
+            The heap objects are immutable and its values are essentially derived
+            from the cache, thus they are not part of the configuration.
 
-The only exception is the object correspond to `ThisRef`, where the
-object remembers the set of initialized fields. That information is reset
-in each iteration thus is harmless."""
+            The only exception is the object correspond to `ThisRef`, where the
+            object remembers the set of initialized fields. That information is reset
+            in each iteration thus is harmless.
+        """
 
         class Data extends Cache[Value, Value]:
             private var stable: ExprValueCache[Value, Value] := Map.empty
-            """Global cached values for expressions
+            """ Global cached values for expressions
 
-The values are only added when a fixed point is reached.
+                The values are only added when a fixed point is reached.
 
-It is intended to improve performance for computation related to warm values."""
+                It is intended to improve performance for computation related to warm values.
+            """
 
             private var heap: Heap := Map.empty
-            """Abstract heap stores abstract objects
+            """ Abstract heap stores abstract objects
 
-The heap serves as cache of summaries for warm objects and is shared for checking all classes.
+                The heap serves as cache of summaries for warm objects and is shared for checking all classes.
 
-The fact that objects of `ThisRef` are stored in heap is just an engineering convenience.
-Technically, we can also store the object directly in `ThisRef`.
+                The fact that objects of `ThisRef` are stored in heap is just an engineering convenience.
+                Technically, we can also store the object directly in `ThisRef`.
 
-The heap contains objects of two conceptually distinct kinds.
+                The heap contains objects of two conceptually distinct kinds.
 
-- Objects that are also in `heapStable` are flow-insensitive views of already initialized objects that are
-  cached for reuse in analysis of later classes. These objects and their fields should never change; this is
-  enforced using assertions.
+                - Objects that are also in `heapStable` are flow-insensitive views of already initialized objects that are
+                  cached for reuse in analysis of later classes. These objects and their fields should never change; this is
+                  enforced using assertions.
 
-- Objects that are not (yet) in `heapStable` are the flow-sensitive abstract state of objects being analyzed
-  in the current iteration of the analysis of the current class. Their fields do change flow-sensitively: more
-  fields are added as fields become initialized. These objects are valid only within the current iteration and
-  are removed when moving to a new iteration of analyzing the current class. When the analysis of a class
-  reaches a fixed point, these now stable flow-sensitive views of the object at the end of the constructor
-  of the analyzed class now become the flow-insensitive views of already initialized objects and can therefore
-  be added to `heapStable`."""
+                - Objects that are not (yet) in `heapStable` are the flow-sensitive abstract state of objects being analyzed
+                  in the current iteration of the analysis of the current class. Their fields do change flow-sensitively: more
+                  fields are added as fields become initialized. These objects are valid only within the current iteration and
+                  are removed when moving to a new iteration of analyzing the current class. When the analysis of a class
+                  reaches a fixed point, these now stable flow-sensitive views of the object at the end of the constructor
+                  of the analyzed class now become the flow-insensitive views of already initialized objects and can therefore
+                  be added to `heapStable`.
+            """
 
             private var heapStable: Heap := Map.empty
-            """Used to revert heap to last stable heap."""
+            """ Used to revert heap to last stable heap."""
 
             override def get(value: Value, expr: Tree): Option[Value] =
                 match stable.get(value, expr):
@@ -270,9 +280,10 @@ The heap contains objects of two conceptually distinct kinds.
                 case res: res
 
             def backup(): Data =
-                """Backup the state of the cache
+                """ Backup the state of the cache
 
-All the shared data structures must be immutable."""
+                    All the shared data structures must be immutable.
+                """
                 val cache = new Data
                 cache.stable := self.stable
                 cache.heap := self.heap
@@ -283,7 +294,7 @@ All the shared data structures must be immutable."""
                 cache
 
             def restore(cache: Data) =
-                """Restore state from a backup"""
+                """ Restore state from a backup"""
                 self.changed := cache.changed
                 self.last := cache.last
                 self.current := cache.current
@@ -292,33 +303,35 @@ All the shared data structures must be immutable."""
                 self.heapStable := cache.heapStable
 
             private def commitToStableCache() =
+                """ Commit current cache to stable cache."""
                 for (v, m) in self.current:
                     if v.isWarm:
                         for #[ It's useless to cache value for ThisRef. ]# (wrapper, res) in m:
                             self.stable := stable.updatedNestedWrapper(v, wrapper.asInstanceOf[ImmutableTreeWrapper], res)
-            """Commit current cache to stable cache."""
 
             override def prepareForNextIteration()(using Context) =
-                """Prepare cache for the next iteration
+                """ Prepare cache for the next iteration
 
-1. Reset changed flag.
+                    1. Reset changed flag.
 
-2. Use current cache as last cache and set current cache to be empty.
+                    2. Use current cache as last cache and set current cache to be empty.
 
-3. Revert heap to stable."""
+                    3. Revert heap to stable.
+                """
                 super.prepareForNextIteration()
                 self.heap := self.heapStable
 
             def prepareForNextClass()(using Context) =
-                """Prepare for checking next class
+                """ Prepare for checking next class
 
-1. Reset changed flag.
+                    1. Reset changed flag.
 
-2. Commit current cache to stable cache if not changed.
+                    2. Commit current cache to stable cache if not changed.
 
-3. Update stable heap if not changed.
+                    3. Update stable heap if not changed.
 
-4. Reset last cache."""
+                    4. Reset last cache.
+                """
                 if self.hasChanged: self.heap := self.heapStable
                 else:
                     self.commitToStableCache()
@@ -340,23 +353,24 @@ All the shared data structures must be immutable."""
     # ----- Checker State -----------------------------------
 
     type Contextual[T] = (Context, Trace, Promoted, Cache.Data, Reporter, TreeCache.CacheData) ?=> T
-    """The state that threads through the interpreter"""
+    """ The state that threads through the interpreter"""
 
     # ----- Error Handling -----------------------------------
 
     trait Reporter:
-        """Error reporting"""
+        """ Error reporting"""
         def report(err: Error): Unit
         def reportAll(errs: Seq[Error]): Unit = for err in errs: report(err)
 
     trait TryReporter extends Reporter:
-        """A TryReporter cannot be simply thrown away
+        """ A TryReporter cannot be simply thrown away
 
-Either `abort` should be called or the errors be reported.
+            Either `abort` should be called or the errors be reported.
 
-If errors are ignored and `abort` is not called, the monotonicity of the
-computation function is not guaranteed, thus termination of fixed-point
-computation becomes a problem."""
+            If errors are ignored and `abort` is not called, the monotonicity of the
+            computation function is not guaranteed, thus termination of fixed-point
+            computation becomes a problem.
+        """
         def abort()(using Cache.Data): Unit
         """Revert the cache to previous state."""
 
@@ -377,16 +391,17 @@ computation becomes a problem."""
             def report(err: Error) = raise new ErrorFound(err)
 
         def errorsIn(fn: Reporter ?=> Unit)(using Cache.Data): TryReporter =
-            """Capture all errors with a TryReporter
+            """ Capture all errors with a TryReporter
 
-The TryReporter cannot be thrown away: either `abort` must be called or
-the errors must be reported."""
+                The TryReporter cannot be thrown away: either `abort` must be called or
+                the errors must be reported.
+            """
             val reporter = new TryBufferedReporter(cache.backup())
             fn(using reporter)
             reporter
 
         def stopEarly(fn: Reporter ?=> Unit): List[Error] =
-            """Stop on first error"""
+            """ Stop on first error"""
             val reporter: Reporter = new StopEarlyReporter
             try:
                 fn(using reporter)
@@ -451,6 +466,7 @@ the errors must be reported."""
                 RefSet(refs1 ++ diff)
 
         def widenArg: Contextual[Value] =
+            """ Conservatively approximate the value with `Cold` or `Hot`"""
             match a:
             case (_: Ref) | (_: Fun):
                 val hasError =
@@ -459,7 +475,6 @@ the errors must be reported."""
                 if hasError: Cold else: Hot
             case RefSet(refs): refs.map(_.widenArg).join
             case _: a
-        """Conservatively approximate the value with `Cold` or `Hot`"""
 
     extension (values: Seq[Value]):
         def join: Value = if values.isEmpty: Hot else: values.reduce((v1, v2) => v1.join(v2))
@@ -486,6 +501,10 @@ the errors must be reported."""
             ref
 
         def updateField(field: Symbol, value: Value): Contextual[Unit] =
+            """ Update field value of the abstract object
+
+                Invariant: fields are immutable and only set once
+            """
             log("set field " + field + " of " + ref + " to " + value):
                 val obj = objekt
                 # We may reset the outers or params of a populated warm object.
@@ -503,11 +522,12 @@ the errors must be reported."""
                 )
                 val obj2 = obj.copy(fields = obj.fields.updated(field, value))
                 if changed: cache.updateObject(ref, obj2)
-        """Update field value of the abstract object
-
-Invariant: fields are immutable and only set once"""
 
         def updateOuter(klass: ClassSymbol, value: Value): Contextual[Unit] =
+            """ Update the immediate outer of the given `klass` of the abstract object
+
+                Invariant: outers are immutable and only set once
+            """
             log("set outer " + klass + " of " + ref + " to " + value):
                 val obj = objekt
                 # See the comment in `updateField` for setting the value twice.
@@ -517,9 +537,6 @@ Invariant: fields are immutable and only set once"""
                 )
                 val obj2 = obj.copy(outers = obj.outers.updated(klass, value))
                 cache.updateObject(ref, obj2)
-        """Update the immediate outer of the given `klass` of the abstract object
-
-Invariant: outers are immutable and only set once"""
 
     extension (value: Value):
         def ensureHot(msg: String): Contextual[Value] =
@@ -554,10 +571,10 @@ Invariant: outers are immutable and only set once"""
                         if target.`is`(Flags.Lazy):
                             val rhs = target.defTree.asInstanceOf[ValDef].getRhs
                             eval(rhs, ref, target.owner.asClass, cacheResult = True)
-                        elif target.exists:
+                        else if target.exists:
                             val obj = ref.objekt
                             if obj.hasField(target): obj.field(target)
-                            elif ref.isInstanceOf[Warm]:
+                            else if ref.isInstanceOf[Warm]:
                                 assert(obj.klass.isSubClass(target.owner))
                                 if target.`is`(Flags.ParamAccessor):
                                     # possible for trait parameters
@@ -565,7 +582,7 @@ Invariant: outers are immutable and only set once"""
                                     #
                                     # return `Hot` here, errors are reported in checking `ThisRef`
                                     Hot
-                                elif target.hasSource:
+                                else if target.hasSource:
                                     val rhs = target.defTree.asInstanceOf[ValOrDefDef].getRhs
                                     eval(rhs, ref, target.owner.asClass, cacheResult = True)
                                 else:
@@ -643,18 +660,18 @@ Invariant: outers are immutable and only set once"""
 
                 # fast track if the current object is already initialized
                 if promoted.isCurrentObjectPromoted: Hot
-                elif isAlwaysSafe(meth): Hot
-                elif meth `eq` defn.Any_asInstanceOf: value
+                else if isAlwaysSafe(meth): Hot
+                else if meth `eq` defn.Any_asInstanceOf: value
                 else:
                     match filterValue(value):
                     case Hot:
                         if isSyntheticApply(meth) and meth.hasSource:
                             val klass = meth.owner.companionClass.asClass
                             instantiate(klass, klass.primaryConstructor, args)
-                        elif receiver.typeSymbol.isStaticOwner:
+                        else if receiver.typeSymbol.isStaticOwner:
                             val (errors, allArgsHot) = checkArgsWithParametricity()
                             if allArgsHot: (Hot: Value)
-                            elif errors.nonEmpty:
+                            else if errors.nonEmpty:
                                 reporter.reportAll(errors)
                                 (Hot: Value)
                             else: (Cold: Value)
@@ -671,8 +688,8 @@ Invariant: outers are immutable and only set once"""
 
                         val target =
                             if not needResolve: meth
-                            elif superType.exists: meth
-                            elif meth.name.`is`(SuperAccessorName): ResolveSuper.rebindSuper(ref.klass, meth)
+                            else if superType.exists: meth
+                            else if meth.name.`is`(SuperAccessorName): ResolveSuper.rebindSuper(ref.klass, meth)
                             else: resolve(ref.klass, meth)
 
                         if target.isOneOf(Flags.Method):
@@ -690,7 +707,7 @@ Invariant: outers are immutable and only set once"""
                                 else:
                                     reporter.reportAll(tryReporter.errors)
                                     extendTrace(ddef)(eval(ddef.getRhs, ref, cls, cacheResult = True))
-                            elif ref.canIgnoreMethodCall(target): Hot
+                            else if ref.canIgnoreMethodCall(target): Hot
                             else:
                                 # no source code available
                                 promoteArgs()
@@ -704,7 +721,7 @@ Invariant: outers are immutable and only set once"""
                                     val error = CallUnknown(target)(trace)
                                     reporter.report(error)
                                 Hot
-                        elif target.exists:
+                        else if target.exists:
                             # method call resolves to a field
                             val obj = ref.objekt
                             if obj.hasField(target): obj.field(target) else: value.select(target, receiver, needResolve = False)
@@ -770,7 +787,7 @@ Invariant: outers are immutable and only set once"""
                             extendTrace(cls.defTree)(eval(tpl, ref, cls, cacheResult = True))
                             ref
                         else: extendTrace(ddef)(eval(ddef.getRhs, ref, cls, cacheResult = True))
-                    elif ref.canIgnoreMethodCall(ctor): Hot
+                    else if ref.canIgnoreMethodCall(ctor): Hot
                     else:
                         # no source code available
                         val error = CallUnknown(ctor)(trace)
@@ -778,6 +795,7 @@ Invariant: outers are immutable and only set once"""
                         Hot
 
         def instantiate(klass: ClassSymbol, ctor: Symbol, args: List[ArgInfo]): Contextual[Value] =
+            """ Handle a new expression `new p.C` where `p` is abstracted by `value`"""
             log("instantiating " + klass.show + ", value = " + value + ", args = " + args.map(_.value.show), printer, (_: Value).show):
                 def tryLeak(warm: Warm, nonHotOuterClass: Symbol, argValues: List[Value]): Contextual[Value] =
                     val argInfos2 = args.zip(argValues).map((argInfo, v) => argInfo.copy(value = v))
@@ -838,7 +856,6 @@ Invariant: outers are immutable and only set once"""
                         )
                         Hot
                     case RefSet(refs): refs.map(_.instantiate(klass, ctor, args)).join
-        """Handle a new expression `new p.C` where `p` is abstracted by `value`"""
 
     extension (ref: Ref):
         def accessLocal(tmref: TermRef, klass: ClassSymbol): Contextual[Value] =
@@ -855,7 +872,7 @@ Invariant: outers are immutable and only set once"""
                         Trace.position,
                     )
                     Hot
-            elif sym.`is`(Flags.Param): Hot
+            else if sym.`is`(Flags.Param): Hot
             else:
                 match sym.defTree:
                 case (vdef: ValDef):
@@ -877,6 +894,16 @@ Invariant: outers are immutable and only set once"""
     # ----- Promotion ----------------------------------------------------
     extension (ref: Ref):
         def isFullyFilled: Contextual[Boolean] =
+            """ Whether the object is fully assigned
+
+                It means all fields and outers are set. For performance, we don't check
+                outers here, because Scala semantics ensure that they are always set
+                before any user code in the constructor.
+
+                Note that `isFullyFilled = true` does not mean we can use the
+                object freely, as its fields or outers may still reach uninitialized
+                objects.
+            """
             log("isFullyFilled " + ref, printer):
                 val obj = ref.objekt
                 ref.klass.baseClasses.forall: klass =>
@@ -888,15 +915,6 @@ Invariant: outers are immutable and only set once"""
 
                         printer.println("nonInits = " + nonInits)
                         nonInits.isEmpty
-        """Whether the object is fully assigned
-
-It means all fields and outers are set. For performance, we don't check
-outers here, because Scala semantics ensure that they are always set
-before any user code in the constructor.
-
-Note that `isFullyFilled = true` does not mean we can use the
-object freely, as its fields or outers may still reach uninitialized
-objects."""
 
         def nonInitFields(): Contextual[List[Symbol]] =
             val obj = ref.objekt
@@ -911,7 +929,7 @@ objects."""
         def tryPromoteCurrentObject(): Contextual[Boolean] =
             log("tryPromoteCurrentObject ", printer):
                 if promoted.isCurrentObjectPromoted: True
-                elif thisRef.isFullyFilled:
+                else if thisRef.isFullyFilled:
                     # If we have all fields initialized, then we can promote This to hot.
                     promoted.promoteCurrent(thisRef)
                     True
@@ -919,6 +937,7 @@ objects."""
 
     extension (value: Value):
         def promote(msg: String): Contextual[Unit] =
+            """ Promotion of values to hot"""
             log("promoting " + value + ", promoted = " + promoted, printer):
                 if not promoted.isCurrentObjectPromoted:
                     match value:
@@ -951,10 +970,22 @@ objects."""
                             if errors.nonEmpty: reporter.report(UnsafePromotion(msg, errors.head)(trace))
                             else: promoted.add(fun)
                     case RefSet(refs): refs.foreach(_.promote(msg))
-        """Promotion of values to hot"""
 
     extension (warm: Warm):
         def tryPromote(msg: String): Contextual[List[Error]] =
+            """ Try early promotion of warm objects
+
+                Promotion is expensive and should only be performed for small classes.
+
+                1. for each concrete method `m` of the warm object:
+                   call the method and promote the result
+
+                2. for each concrete field `f` of the warm object:
+                   promote the field value
+
+                If the object contains nested classes as members, the checker simply
+                reports a warning to avoid expensive checks.
+            """
             log("promote " + warm.show + ", promoted = " + promoted, printer):
                 val obj = warm.objekt
 
@@ -987,7 +1018,7 @@ objects."""
                                     PromoteError("Promotion cancelled as the value contains inner " + member.show + ".")(Trace.empty)
 
                                 reporter.report(error)
-                            elif not member.isType and not member.isConstructor and not member.`is`(Flags.Deferred):
+                            else if not member.isType and not member.isConstructor and not member.`is`(Flags.Deferred):
                                 witness val _anonymous_ : Trace = Trace.empty
                                 if member.`is`(Flags.Method, butNot = Flags.Accessor):
                                     val args = member.info.paramInfoss.flatten.map(_ => new ArgInfo(Hot: Value, Trace.empty))
@@ -1016,34 +1047,24 @@ objects."""
                     Reporter.stopEarly(doPromote(warm.klass, subClass = warm.klass, subClassSegmentHot = False))
 
                 if errors.isEmpty: Nil else: UnsafePromotion(msg, errors.head)(trace) :: Nil
-        """Try early promotion of warm objects
-
-Promotion is expensive and should only be performed for small classes.
-
-1. for each concrete method `m` of the warm object:
-   call the method and promote the result
-
-2. for each concrete field `f` of the warm object:
-   promote the field value
-
-If the object contains nested classes as members, the checker simply
-reports a warning to avoid expensive checks."""
 
     # ----- Policies ------------------------------------------------------
     extension (value: Ref):
         def canIgnoreMethodCall(meth: Symbol)(using Context): Boolean =
-            """Can the method call on `value` be ignored?
+            """ Can the method call on `value` be ignored?
 
-Note: assume overriding resolution has been performed."""
+                Note: assume overriding resolution has been performed.
+            """
             val cls = meth.owner
             cls == defn.AnyClass or cls == defn.AnyValClass or cls == defn.ObjectClass
 
     # ----- API --------------------------------
 
     private def checkClass(classSym: ClassSymbol)(using Cache.Data, Context, TreeCache.CacheData): Unit =
-        """Check an individual class
+        """ Check an individual class
 
-The class to be checked must be an instantiable concrete class."""
+            The class to be checked must be an instantiable concrete class.
+        """
         val thisRef = ThisRef(classSym)
         val tpl = classSym.defTree.asInstanceOf[TypeDef].rhs.asInstanceOf[Template]
 
@@ -1086,34 +1107,35 @@ The class to be checked must be an instantiable concrete class."""
                     "Could not verify that the method argument is transitively initialized (Hot). It was found to be " + arg.value.show + ". Only transitively initialized arguments may be passed to methods (except constructors)."
 
     def eval(expr: Tree, thisV: Ref, klass: ClassSymbol, cacheResult: Boolean = False): Contextual[Value] =
+        """ Evaluate an expression with the given value for `this` in a given class `klass`
+
+            Note that `klass` might be a super class of the object referred by `thisV`.
+            The parameter `klass` is needed for `this` resolution. Consider the following code:
+
+            class A {
+              A.this
+              class B extends A { A.this }
+            }
+
+            As can be seen above, the meaning of the expression `A.this` depends on where
+            it is located.
+
+            This method only handles cache logic and delegates the work to `cases`.
+
+           @param expr        The expression to be evaluated.
+           @param thisV       The value for `C.this` where `C` is represented by the parameter `klass`.
+           @param klass       The enclosing class where the expression is located.
+           @param cacheResult It is used to reduce the size of the cache.
+        """
         log("evaluating " + expr.show + ", this = " + thisV.show + " in " + klass.show, printer, (_: Value).show):
             cache.cachedEval(thisV, expr, cacheResult, default = Hot)(expr => cases(expr, thisV, klass))
-    """Evaluate an expression with the given value for `this` in a given class `klass`
-
- Note that `klass` might be a super class of the object referred by `thisV`.
- The parameter `klass` is needed for `this` resolution. Consider the following code:
-
- class A {
-   A.this
-   class B extends A { A.this }
- }
-
- As can be seen above, the meaning of the expression `A.this` depends on where
- it is located.
-
- This method only handles cache logic and delegates the work to `cases`.
-
-@param expr        The expression to be evaluated.
-@param thisV       The value for `C.this` where `C` is represented by the parameter `klass`.
-@param klass       The enclosing class where the expression is located.
-@param cacheResult It is used to reduce the size of the cache."""
 
     def eval(exprs: List[Tree], thisV: Ref, klass: ClassSymbol): Contextual[List[Value]] =
         exprs.map(expr => eval(expr, thisV, klass))
-    """Evaluate a list of expressions"""
+    """ Evaluate a list of expressions"""
 
     def evalArgs(args: List[Arg], thisV: Ref, klass: ClassSymbol): Contextual[List[ArgInfo]] =
-        """Evaluate arguments of methods"""
+        """ Evaluate arguments of methods"""
         val argInfos = new mutable.ArrayBuffer[ArgInfo]
         args.foreach: arg =>
             val res = if arg.isByName: Fun(arg.tree, thisV, klass) else: eval(arg.tree, thisV, klass)
@@ -1121,13 +1143,14 @@ The class to be checked must be an instantiable concrete class."""
         argInfos.toList
 
     def cases(expr: Tree, thisV: Ref, klass: ClassSymbol): Contextual[Value] =
-        """Handles the evaluation of different expressions
+        """ Handles the evaluation of different expressions
 
- Note: Recursive call should go to `eval` instead of `cases`.
+            Note: Recursive call should go to `eval` instead of `cases`.
 
-@param expr   The expression to be evaluated.
-@param thisV  The value for `C.this` where `C` is represented by the parameter `klass`.
-@param klass  The enclosing class where the expression `expr` is located."""
+           @param expr   The expression to be evaluated.
+           @param thisV  The value for `C.this` where `C` is represented by the parameter `klass`.
+           @param klass  The enclosing class where the expression `expr` is located.
+        """
         val trace2 = trace.add(expr)
         match expr:
         case Ident(nme.WILDCARD):
@@ -1266,6 +1289,14 @@ The class to be checked must be an instantiable concrete class."""
             Hot
 
     def cases(tp: Type, thisV: Ref, klass: ClassSymbol): Contextual[Value] =
+        """ Handle semantics of leaf nodes
+
+           For leaf nodes, their semantics is determined by their types.
+
+           @param tp      The type to be evaluated.
+           @param thisV   The value for `C.this` where `C` is represented by the parameter `klass`.
+           @param klass   The enclosing class where the type `tp` is located.
+        """
         log("evaluating " + tp.show, printer, (_: Value).show):
             match tp:
             case (_: ConstantType): Hot
@@ -1274,7 +1305,7 @@ The class to be checked must be an instantiable concrete class."""
                 val cls = tmref.widenSingleton.classSymbol
                 if cls.exists and cls.isStaticOwner:
                     if klass.isContainedIn(cls): resolveThis(cls.asClass, thisV, klass)
-                    elif cls.isContainedIn(promoted.entryClass):
+                    else if cls.isContainedIn(promoted.entryClass):
                         cases(tmref.prefix, thisV, klass).select(tmref.symbol, receiver = tmref.prefix)
                     else: Hot
                 else: cases(tmref.prefix, thisV, klass).select(tmref.symbol, receiver = tmref.prefix)
@@ -1290,18 +1321,17 @@ The class to be checked must be an instantiable concrete class."""
             case _:
                 report.warning("[Internal error] unexpected type " + tp + Trace.show, Trace.position)
                 Hot
-    """Handle semantics of leaf nodes
-
-For leaf nodes, their semantics is determined by their types.
-
-@param tp      The type to be evaluated.
-@param thisV   The value for `C.this` where `C` is represented by the parameter `klass`.
-@param klass   The enclosing class where the type `tp` is located."""
 
     def resolveThis(target: ClassSymbol, thisV: Value, klass: ClassSymbol): Contextual[Value] =
+        """ Resolve C.this that appear in `klass`
+
+           @param target  The class symbol for `C` for which `C.this` is to be resolved.
+           @param thisV   The value for `D.this` where `D` is represented by the parameter `klass`.
+           @param klass   The enclosing class where the type `C.this` is located.
+        """
         log("resolving " + target.show + ", this = " + thisV.show + " in " + klass.show, printer, (_: Value).show):
             if target == klass: thisV
-            elif target.`is`(Flags.Package): Hot
+            else if target.`is`(Flags.Package): Hot
             else:
                 match thisV:
                 case Hot: Hot
@@ -1323,27 +1353,29 @@ For leaf nodes, their semantics is determined by their types.
                     )
                     Cold
                 case Cold: Cold
-    """Resolve C.this that appear in `klass`
-
-@param target  The class symbol for `C` for which `C.this` is to be resolved.
-@param thisV   The value for `D.this` where `D` is represented by the parameter `klass`.
-@param klass   The enclosing class where the type `C.this` is located."""
 
     def outerValue(tref: TypeRef, thisV: Ref, klass: ClassSymbol): Contextual[Value] =
-        """Compute the outer value that correspond to `tref.prefix`
+        """ Compute the outer value that correspond to `tref.prefix`
 
-@param tref    The type whose prefix is to be evaluated.
-@param thisV   The value for `C.this` where `C` is represented by the parameter `klass`.
-@param klass   The enclosing class where the type `tref` is located."""
+           @param tref    The type whose prefix is to be evaluated.
+           @param thisV   The value for `C.this` where `C` is represented by the parameter `klass`.
+           @param klass   The enclosing class where the type `tref` is located.
+        """
         val cls = tref.classSymbol.asClass
         if tref.prefix == NoPrefix:
             val enclosing = cls.owner.lexicallyEnclosingClass.asClass
             val outerV = resolveThis(enclosing, thisV, klass)
             outerV
-        elif cls.isAllOf(Flags.JavaInterface): Hot
+        else if cls.isAllOf(Flags.JavaInterface): Hot
         else: cases(tref.prefix, thisV, klass)
 
     def init(tpl: Template, thisV: Ref, klass: ClassSymbol): Contextual[Value] =
+        """ Initialize part of an abstract object in `klass` of the inheritance chain
+
+           @param tpl       The class body to be evaluated.
+           @param thisV     The value of the current object to be initialized.
+           @param klass     The class to which the template belongs.
+        """
         log("init " + klass.show, printer, (_: Value).show):
             treeCache.checkTemplateBodyValidity(tpl, klass.show)
 
@@ -1445,16 +1477,12 @@ For leaf nodes, their semantics is determined by their types.
             if fieldsChanged and thisV.isThisRef: thisV.asInstanceOf[ThisRef].tryPromoteCurrentObject()
             # The result value is ignored, use Hot to avoid futile fixed point computation
             Hot
-    """Initialize part of an abstract object in `klass` of the inheritance chain
-
-@param tpl       The class body to be evaluated.
-@param thisV     The value of the current object to be initialized.
-@param klass     The class to which the template belongs."""
 
     def checkTermUsage(tpt: Tree, thisV: Ref, klass: ClassSymbol): Contextual[Unit] =
-        """Check that path in path-dependent types are initialized
+        """ Check that path in path-dependent types are initialized
 
-This is intended to avoid type soundness issues in Dotty."""
+            This is intended to avoid type soundness issues in Dotty.
+        """
         val traverser =
             new TypeTraverser:
                 def traverse(tp: Type): Unit =

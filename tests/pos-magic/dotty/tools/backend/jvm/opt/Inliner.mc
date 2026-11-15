@@ -68,7 +68,8 @@ class GlobalOptimizer(callGraph: OptimizerCallGraph, classBTypeCache: ClassBType
 
     private def runInliner(methods: Option[mutable.LinkedHashSet[MethodNode]], inlinerState: mutable.Map[MethodNode, MethodInlinerState], failed: mutable.Set[MethodInsnNode], issueSink: OptimizerIssue => Unit): Iterable[MethodNode] =
         """@param methods The methods to check for callsites to inline. If not defined, check all methods.
-@return The set of changed methods, in no deterministic order."""
+           @return The set of changed methods, in no deterministic order.
+        """
         # Inline requests are grouped by method for performance: we only update the call graph (which
         # runs analyzers) once all callsites are inlined.
         val requests: mutable.Queue[(MethodNode, List[InlineRequest])] =
@@ -251,10 +252,11 @@ class GlobalOptimizer(callGraph: OptimizerCallGraph, classBTypeCache: ClassBType
 
     private def collectAndOrderInlineRequests(issueSink: OptimizerIssue => Unit): mutable.Queue[(MethodNode, List[InlineRequest])] =
         """Returns the callsites that can be inlined, grouped by method. Ensures that the returned inline
-request graph does not contain cycles.
+           request graph does not contain cycles.
 
-The resulting list is sorted such that the leaves of the inline request graph are on the left.
-Once these leaves are inlined, the successive elements will be leaves, etc."""
+           The resulting list is sorted such that the leaves of the inline request graph are on the left.
+           Once these leaves are inlined, the successive elements will be leaves, etc.
+        """
         val requestsByMethod = heuristics.selectCallsitesForInlining(issueSink).withDefaultValue(Set.empty)
         val elided = mutable.Set.empty[InlineRequest]
 
@@ -275,7 +277,7 @@ Once these leaves are inlined, the successive elements will be leaves, etc."""
                     else:
                         val x = check.head
                         if (x == goal): True
-                        elif (visited(x)): reachableImpl(check - x, visited)
+                        else if (visited(x)): reachableImpl(check - x, visited)
                         else:
                             val callees = nonElidedRequests(x).map(_.callsite.callee.callee)
                             reachableImpl(check - x ++ callees, visited + x)
@@ -335,12 +337,13 @@ Once these leaves are inlined, the successive elements will be leaves, etc."""
     private def inlineCallsite(callsite: KnownCallsite, aliasFrame: Option[AliasingFrame[Value]] = `None`, updateCallGraph: Boolean = True): Map[AbstractInsnNode, AbstractInsnNode] =
         """Copy and adapt the instructions of a method to a callsite.
 
-Preconditions:
-  - The callsite can safely be inlined (canInlineBody is true)
-  - The maxLocals and maxStack values of the callsite method are correctly computed
+           Preconditions:
+             - The callsite can safely be inlined (canInlineBody is true)
+             - The maxLocals and maxStack values of the callsite method are correctly computed
 
-@return A map associating instruction nodes of the callee with the corresponding cloned
-        instruction in the callsite method."""
+           @return A map associating instruction nodes of the callee with the corresponding cloned
+                   instruction in the callsite method.
+        """
         val callsiteCallee = callsite.callee
         from callsiteCallee import callee, calleeDeclarationClass, sourceFilePath
         val isStatic = isStaticMethod(callee)
@@ -459,7 +462,7 @@ Preconditions:
                 argStores.add(new VarInsnNode(ASTORE, argLocalSlot))
                 nullOutLocals.add(new InsnNode(ACONST_NULL))
                 nullOutLocals.add(new VarInsnNode(ASTORE, argLocalSlot))
-            elif (skipReceiverNullCheck): argStores.add(getPop(1))
+            else if (skipReceiverNullCheck): argStores.add(getPop(1))
             else: addNullCheck()
             calleeParamSlot += 1
         for argTp in calleeParamTypes:
@@ -562,7 +565,7 @@ Preconditions:
         val localIndexMap: Int => Int =
             oldIdx =>
                 if (oldIdx < 0): oldIdx
-                elif (oldIdx >= calleeParamLocals.length): oldIdx + localVarShift
+                else if (oldIdx >= calleeParamLocals.length): oldIdx + localVarShift
                 else:
                     val newIdx = calleeParamLocals(oldIdx)
                     if (newIdx >= numCallsiteLocals): newIdx else: -1  # don't copy a local variable entry for params where an existing local of the callsite is re-used
@@ -589,7 +592,7 @@ Preconditions:
                     # If the callsite has other argument values than the receiver on the stack, these are pop'ed
                     # and stored into locals before the null check, so in that case the maxStack doesn't grow.
                     1
-                elif (hasNullOutInsn):
+                else if (hasNullOutInsn):
                     # after the return value is loaded, local variables and the return local variable are
                     # nulled out, which means `null` is loaded to the stack. the max stack height is the
                     # callsite stack height +1 (receiver consumed, result produced, null loaded), but +2
@@ -625,20 +628,21 @@ Preconditions:
 
     private def canInlineCallsite(callsite: KnownCallsite): Option[CannotInlineWarning] =
         """Check whether the body of the callee contains any instructions that prevent the callsite from
-being inlined. See also method `earlyCanInlineCheck`.
+           being inlined. See also method `earlyCanInlineCheck`.
 
-The result of this check depends on changes to the callee method's body. For example, if the
-callee initially invokes a private method, it cannot be inlined into a different class. If the
-private method is inlined into the callee, inlining the callee becomes possible. Therefore
-we don't query it while traversing the call graph and selecting callsites to inline - it might
-rule out callsites that can be inlined just fine.
+           The result of this check depends on changes to the callee method's body. For example, if the
+           callee initially invokes a private method, it cannot be inlined into a different class. If the
+           private method is inlined into the callee, inlining the callee becomes possible. Therefore
+           we don't query it while traversing the call graph and selecting callsites to inline - it might
+           rule out callsites that can be inlined just fine.
 
-Returns
- - `None` if the callsite can be inlined
- - `Some((message, Nil))` if there was an issue performing the access checks, for example
-   because of a missing classfile
- - `Some((message, instructions))` if inlining `instructions` into the callsite method would
-   cause an IllegalAccessError"""
+           Returns
+            - `None` if the callsite can be inlined
+            - `Some((message, Nil))` if there was an issue performing the access checks, for example
+              because of a missing classfile
+            - `Some((message, instructions))` if inlining `instructions` into the callsite method would
+              cause an IllegalAccessError
+        """
         val callsiteCallee = callsite.callee
         val callee = callsiteCallee.callee
 
@@ -666,8 +670,7 @@ Returns
         # parameters back for the (inlined) invocation. Similarly for the result after the call.
         def stackHasNonParameters: Boolean =
             val expectedArgs =
-                asm.Type.getArgumentTypes(callsite.callsiteInstruction.desc).length + locally:
-                    match callsite.callsiteInstruction.getOpcode:
+                asm.Type.getArgumentTypes(callsite.callsiteInstruction.desc).length + callsite.callsiteInstruction.getOpcode.matchWith:
                     case INVOKEVIRTUAL | INVOKESPECIAL | INVOKEINTERFACE: 1
                     case INVOKESTATIC: 0
                     case INVOKEDYNAMIC:
@@ -689,7 +692,7 @@ Returns
                 )
 
             Some(warning)
-        elif (not callee.tryCatchBlocks.isEmpty and stackHasNonParameters):
+        else if (not callee.tryCatchBlocks.isEmpty and stackHasNonParameters):
             val warning =
                 MethodWithHandlerCalledOnNonEmptyStack(
                     callsiteCallee.calleeDeclarationClass.internalName,
@@ -734,8 +737,7 @@ Returns
     private val isInternalCache = mutable.Map.empty[String, Either[OptimizerWarning, Boolean]]
 
     private def isInternal(name: String): Either[OptimizerWarning, Boolean] =
-        isInternalCache.getOrElseUpdate(name, locally:
-            match classBTypeCache.previouslyConstructedClassBType(name):
+        isInternalCache.getOrElseUpdate(name, match classBTypeCache.previouslyConstructedClassBType(name):
             case Some(ct): Right(not ct.info.inlineInfo.isAccessible)
             case `None`:
                 match bTypesFromClassfile.classBTypeFromParsedClassfile(name):
@@ -745,11 +747,12 @@ Returns
 
     private def findIllegalAccess(instructions: InsnList, calleeDeclarationClass: ClassBType, destinationClass: ClassBType): Either[(AbstractInsnNode, OptimizerWarning), List[AbstractInsnNode]] =
         """Returns
-  - `Right(Nil)` if all instructions can be safely inlined
-  - `Right(insns)` if inlining any of `insns` would cause a [[java.lang.IllegalAccessError]]
-    when inlined into the `destinationClass`
-  - `Left((insn, warning))` if validity of some instruction could not be checked because an
-    error occurred"""
+             - `Right(Nil)` if all instructions can be safely inlined
+             - `Right(insns)` if inlining any of `insns` would cause a [[java.lang.IllegalAccessError]]
+               when inlined into the `destinationClass`
+             - `Left((insn, warning))` if validity of some instruction could not be checked because an
+               error occurred
+        """
         def isAccessibleField(owner: String, name: String, desc: String): Either[OptimizerWarning, Boolean] =
             bTypesFromClassfile.classBTypeFromParsedClassfile(owner).traverse: fieldRefClass =>
                 for (fieldNode, fieldDeclClassNode) in byteCodeRepository.fieldNode(fieldRefClass.internalName, name, desc):
@@ -917,49 +920,51 @@ Returns
 
 object Inliner:
     @tailrec def classIsAccessible(accessed: BType, `from`: ClassBType): Boolean =
+        """Check if a type is accessible to some class, as defined in JVMS 5.4.4.
+           (A1) C is public
+           (A2) C and D are members of the same run-time package
+        """
         match (accessed: @unchecked):
         # TODO: A2 requires "same run-time package", which seems to be package + classloader (JVMS 5.3.). is the below ok?
         case (c: ClassBType): c.isPublic or c.packageInternalName == `from`.packageInternalName
         case (a: ArrayBType): classIsAccessible(a.elementType, `from`)
         case (_: PrimitiveBType): True
-    """Check if a type is accessible to some class, as defined in JVMS 5.4.4.
-(A1) C is public
-(A2) C and D are members of the same run-time package"""
 
     def memberIsAccessible(memberFlags: Int, memberDeclClass: ClassBType, memberRefClass: ClassBType, `from`: ClassBType): Boolean =
         """Check if a member reference is accessible from the `destinationClass`, as defined in the
-JVMS 5.4.4. Note that the class name in a field / method reference is not necessarily the
-class in which the member is declared:
+           JVMS 5.4.4. Note that the class name in a field / method reference is not necessarily the
+           class in which the member is declared:
 
-class A { def f = 0 }; class B extends A { f }
+           class A { def f = 0 }; class B extends A { f }
 
-The INVOKEVIRTUAL instruction uses a method reference "B.f ()I". Therefore this method has
-two parameters:
+           The INVOKEVIRTUAL instruction uses a method reference "B.f ()I". Therefore this method has
+           two parameters:
 
-@param memberDeclClass The class in which the member is declared (A)
-@param memberRefClass  The class used in the member reference (B)
+           @param memberDeclClass The class in which the member is declared (A)
+           @param memberRefClass  The class used in the member reference (B)
 
-                       (B0) JVMS 5.4.3.2 / 5.4.3.3: when resolving a member of class C in D, the class C is resolved
-                       first. According to 5.4.3.1, this requires C to be accessible in D.
+                                  (B0) JVMS 5.4.3.2 / 5.4.3.3: when resolving a member of class C in D, the class C is resolved
+                                  first. According to 5.4.3.1, this requires C to be accessible in D.
 
-                       JVMS 5.4.4 summary: A field or method R is accessible to a class D (destinationClass) iff
-                       (B1) R is public
-                       (B2) R is protected, declared in C (memberDeclClass) and D is a subclass of C.
-                       If R is not static, R must contain a symbolic reference to a class T (memberRefClass),
-                       such that T is either a subclass of D, a superclass of D, or D itself.
-                       Also (P) needs to be satisfied.
-                       (B3) R is either protected or has default access and declared by a class in the same
-                       run-time package as D.
-                       If R is protected, also (P) needs to be satisfied.
-                       (B4) R is private and is declared in D.
+                                  JVMS 5.4.4 summary: A field or method R is accessible to a class D (destinationClass) iff
+                                  (B1) R is public
+                                  (B2) R is protected, declared in C (memberDeclClass) and D is a subclass of C.
+                                  If R is not static, R must contain a symbolic reference to a class T (memberRefClass),
+                                  such that T is either a subclass of D, a superclass of D, or D itself.
+                                  Also (P) needs to be satisfied.
+                                  (B3) R is either protected or has default access and declared by a class in the same
+                                  run-time package as D.
+                                  If R is protected, also (P) needs to be satisfied.
+                                  (B4) R is private and is declared in D.
 
-                       (P) When accessing a protected instance member, the target object on the stack (the receiver)
-                       has to be a subtype of D (destinationClass). This is enforced by classfile verification
-                       (https://docs.oracle.com/javase/specs/jvms/se8/html/jvms-4.html#jvms-4.10.1.8).
+                                  (P) When accessing a protected instance member, the target object on the stack (the receiver)
+                                  has to be a subtype of D (destinationClass). This is enforced by classfile verification
+                                  (https://docs.oracle.com/javase/specs/jvms/se8/html/jvms-4.html#jvms-4.10.1.8).
 
-                       TODO: we cannot currently implement (P) because we don't have the necessary information
-                       available. Once we have a type propagation analysis implemented, we can extract the receiver
-                       type from there (https://github.com/scala-opt/scala/issues/13)."""
+                                  TODO: we cannot currently implement (P) because we don't have the necessary information
+                                  available. Once we have a type propagation analysis implemented, we can extract the receiver
+                                  type from there (https://github.com/scala-opt/scala/issues/13).
+        """
         # TODO: B3 requires "same run-time package", which seems to be package + classloader (JVMS 5.3.). is the below ok?
         def samePackageAsDestination = memberDeclClass.packageInternalName == `from`.packageInternalName
         def targetObjectConformsToDestinationClass = False  # needs type propagation analysis, see above
@@ -1021,8 +1026,9 @@ class UndoLog(callGraph: OptimizerCallGraph):
 
 object callsiteOrdering extends Ordering[KnownCallsite]:
     """Ordering for inline requests. Required to make the inliner deterministic:
-  - Always remove the same request when breaking inlining cycles
-  - Perform inlinings in a consistent order"""
+         - Always remove the same request when breaking inlining cycles
+         - Perform inlinings in a consistent order
+    """
     override def compare(x: KnownCallsite, y: KnownCallsite): Int =
         if (x `eq` y): return 0
         val cls = x.callsiteClass.internalName.compareTo(y.callsiteClass.internalName)

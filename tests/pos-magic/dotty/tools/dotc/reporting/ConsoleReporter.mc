@@ -37,11 +37,11 @@ class ConsoleReporter(reader: BufferedReader | Null = Console.`in`, initWriter: 
 object ConsoleReporter:
     trait AbstractConsoleReporter extends AbstractReporter:
         def printMessage(msg: String): Unit
-        """Print the diagnostic message."""
+        """ Print the diagnostic message."""
 
         def echoMessage(msg: String): Unit
-        """Print the informative message."""
+        """ Print the informative message."""
 
         def doReport(dia: Diagnostic)(using Context): Unit =
             if dia.level == INFO: echoMessage(messageAndPos(dia)) else: printMessage(messageAndPos(dia))
-        """Print the message with the given position indication."""
+        """ Print the message with the given position indication."""

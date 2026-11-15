@@ -43,40 +43,41 @@ object PostTyper:
     val description: String = "additional checks and cleanups after type checking"
 
 class PostTyper extends MacroTransform, InfoTransformer:
-    """A macro transform that runs immediately after typer and that performs the following functions:
+    """ A macro transform that runs immediately after typer and that performs the following functions:
 
-(1) Add super accessors (@see SuperAccessors)
+        (1) Add super accessors (@see SuperAccessors)
 
-(2) Convert parameter fields that have the same name as a corresponding
-    public parameter field in a superclass to a forwarder to the superclass
-    field (corresponding = super class field is initialized with subclass field)
-    @see forwardParamAccessors.
+        (2) Convert parameter fields that have the same name as a corresponding
+            public parameter field in a superclass to a forwarder to the superclass
+            field (corresponding = super class field is initialized with subclass field)
+            @see forwardParamAccessors.
 
-(3) Add synthetic members (@see SyntheticMembers)
+        (3) Add synthetic members (@see SyntheticMembers)
 
-(4) Check that `New` nodes can be instantiated, and that annotations are valid
+        (4) Check that `New` nodes can be instantiated, and that annotations are valid
 
-(5) Convert all trees representing types to TypeTrees.
+        (5) Convert all trees representing types to TypeTrees.
 
-(6) Check the bounds of AppliedTypeTrees
+        (6) Check the bounds of AppliedTypeTrees
 
-(7) Insert `.package` for selections of package object members
+        (7) Insert `.package` for selections of package object members
 
-(8) Replaces self references by name with `this`
+        (8) Replaces self references by name with `this`
 
-(9) Adds SourceFile annotations to all top-level classes and objects
+        (9) Adds SourceFile annotations to all top-level classes and objects
 
-(10) Adds Child annotations to all sealed classes
+        (10) Adds Child annotations to all sealed classes
 
-(11) Minimizes `call` fields of `Inlined` nodes to just point to the toplevel
-     class from which code was inlined.
+        (11) Minimizes `call` fields of `Inlined` nodes to just point to the toplevel
+             class from which code was inlined.
 
-The reason for making this a macro transform is that some functions (in particular
-super and protected accessors and instantiation checks) are naturally top-down and
-don't lend themselves to the bottom-up approach of a mini phase. The other two functions
-(forwarding param accessors and synthetic methods) only apply to templates and fit
-mini-phase or subfunction of a macro phase equally well. But taken by themselves
-they do not warrant their own group of miniphases before pickling."""
+        The reason for making this a macro transform is that some functions (in particular
+        super and protected accessors and instantiation checks) are naturally top-down and
+        don't lend themselves to the bottom-up approach of a mini phase. The other two functions
+        (forwarding param accessors and synthetic methods) only apply to templates and fit
+        mini-phase or subfunction of a macro phase equally well. But taken by themselves
+        they do not warrant their own group of miniphases before pickling.
+    """
     private val thisPhase: {self} = self
     from tpd import *
     override def phaseName: String = PostTyper.name
@@ -113,7 +114,8 @@ they do not warrant their own group of miniphases before pickling."""
     private var initContextCalled := False
     """Used to check that `changesParents` is called after `initContext`.
 
-This contract is easy to break and results in subtle bugs."""
+       This contract is easy to break and results in subtle bugs.
+    """
 
     private var compilingScala2StdLib := False
 
@@ -122,10 +124,11 @@ This contract is easy to break and results in subtle bugs."""
         compilingScala2StdLib := Feature.shouldBehaveAsScala2(using ctx)
 
     private val closuresNeedingExplicify = mutable.Set.empty[Symbol]
-    """The anonymous function symbols that need an explicified result type
-if their right hand side is also a closure. This is the case if
-the closure's type forms part of the type of a valdef or defdef
-that has a polymorphic closure type."""
+    """ The anonymous function symbols that need an explicified result type
+        if their right hand side is also a closure. This is the case if
+        the closure's type forms part of the type of a valdef or defdef
+        that has a polymorphic closure type.
+    """
 
     val superAcc: SuperAccessors = new SuperAccessors(thisPhase)
     val synthMbr: SyntheticMembers = new SyntheticMembers(thisPhase)
@@ -148,10 +151,10 @@ that has a polymorphic closure type."""
         private var noCheckNews: Set[New] := Set.empty
 
         def isValidUnrolledMethod(method: Symbol, origin: SrcPos)(using Context): Boolean =
-            seenUnrolledMethods.getOrElseUpdate(method, locally:
+            seenUnrolledMethods.getOrElseUpdate(method, local:
                 val isCtor = method.isConstructor
                 if method.name.`is`(DefaultGetterName): False  # not an error, but not an expandable unrolled method
-                elif method.isLocal or not method.isEffectivelyFinal or isCtor and method.owner.`is`(Trait) or method.owner.companionClass.`is`(CaseClass) and (method.name == nme.apply or method.name == nme.fromProduct) or method.owner.`is`(CaseClass) and method.name == nme.copy:
+                else if method.isLocal or not method.isEffectivelyFinal or isCtor and method.owner.`is`(Trait) or method.owner.companionClass.`is`(CaseClass) and (method.name == nme.apply or method.name == nme.fromProduct) or method.owner.`is`(CaseClass) and method.name == nme.copy:
                     report.error(IllegalUnrollPlacement(Some(method)), origin)
                     False
                 else: True
@@ -166,6 +169,10 @@ that has a polymorphic closure type."""
         def isCheckable(t: New): Boolean = not inJavaAnnot and not noCheckNews.contains(t)
 
         private def forwardParamAccessors(impl: Template)(using Context): Unit =
+            """ Mark parameter accessors that are aliases of like-named parameters
+                in their superclass with SuperParamAlias.
+                This info is used in phase ParamForwarding
+            """
             match impl.parents:
             case Apply(fn, superArgs) :: _ as superCall if superArgs.nonEmpty and fn.symbol.isPrimaryConstructor:
                 match fn.tpe.widen:
@@ -183,24 +190,22 @@ that has a polymorphic closure type."""
                                 sym.setFlagFrom(thisPhase, SuperParamAlias)
                 case _: ()
             case _: ()
-        """Mark parameter accessors that are aliases of like-named parameters
-in their superclass with SuperParamAlias.
-This info is used in phase ParamForwarding"""
 
         private def copySymbols(tree: Tree)(using Context) =
+            """ Returns a copy of the given tree with all symbols fresh.
+
+                Used to guarantee that no symbols are shared between trees in different
+                annotations.
+            """
             Stats.trackTime("Annotations copySymbols"):
                 val ttm =
                     new TreeTypeMap:
                         override def withMappedSyms(syms: List[Symbol]) = withMappedSyms(syms, mapSymbols(syms, self, True))
 
                 ttm(tree)
-        """Returns a copy of the given tree with all symbols fresh.
-
-Used to guarantee that no symbols are shared between trees in different
-annotations."""
 
         private def transformAnnotTree(annot: Tree)(using Context): Tree =
-            """Transforms the given annotation tree."""
+            """ Transforms the given annotation tree."""
             val saved = inJavaAnnot
             inJavaAnnot := annot.symbol.`is`(JavaDefined)
             if (inJavaAnnot): checkValidJavaAnnotation(annot)
@@ -218,13 +223,13 @@ annotations."""
             annot.derivedAnnotation(transformAnnotTree(tree1))
 
         private def transformAnnotsIn(using Context) =
+            """ Transforms all annotations in the given type."""
             new TypeMap:
                 def apply(tp: Type) =
                     match tp:
                     case AnnotatedType(parent, annot) as tp:
                         tp.derivedAnnotatedType(mapOver(parent), transformAnnot(annot))
                     case _: mapOver(tp)
-        """Transforms all annotations in the given type."""
 
         private def processMemberDef(tree: Tree)(using Context): {tree} =
             val sym = tree.symbol
@@ -253,10 +258,10 @@ annotations."""
                                 thisPhase,
                                 atPhase(thisPhase)(cls.annotationsCarrying(Set(defn.CompanionMethodMetaAnnot))) ++ sym.annotations,
                             )
-                elif sym.`is`(Param):
+                else if sym.`is`(Param):
                     registerIfUnrolledParam(sym)
                     sym.keepAnnotationsCarrying(thisPhase, Set(defn.ParamMetaAnnot), orNoneOf = defn.NonBeanMetaAnnots)
-                elif sym.`is`(ParamAccessor):
+                else if sym.`is`(ParamAccessor):
                     sym.keepAnnotationsCarrying(
                         thisPhase,
                         Set(defn.GetterMetaAnnot, defn.FieldMetaAnnot),
@@ -332,14 +337,15 @@ annotations."""
                 case _: tree
 
         private def markInferred(tpt: Tree)(using Context): Tree =
+            """ Under cc, mark the type of InferredTypeTree arguments of inline method
+                with a @caps.inferred annotation. This tells Setup to prepare the marked
+                types in the body of the inline expansion as inferred types.
+            """
             match tpt:
             case NamedArg(id, arg): cpy.NamedArg(tpt)(id, markInferred(arg))
             case (tpt: InferredTypeTree):
                 TypeTree(AnnotatedType(tpt.tpe, Annotation(defn.InferredAnnot, tpt.span))).withSpan(tpt.span)
             case _: tpt
-        """Under cc, mark the type of InferredTypeTree arguments of inline method
-with a @caps.inferred annotation. This tells Setup to prepare the marked
-types in the body of the inline expansion as inferred types."""
 
         def checkUsableAsValue(tree: Tree)(using Context): Tree =
             def unusable(msg: Symbol => Message) = errorTree(tree, msg(tree.symbol))
@@ -347,7 +353,7 @@ types in the body of the inline expansion as inferred types."""
             if sym.`is`(PhantomSymbol):
                 if sym.isDummyCaptureParam: unusable(DummyCaptureParamNotValue(_))
                 else: unusable(ConstructorProxyNotValue(_))
-            elif sym.isContextBoundCompanion: unusable(ContextBoundCompanionNotValue(_))
+            else if sym.isContextBoundCompanion: unusable(ContextBoundCompanionNotValue(_))
             else: tree
 
         def checkStableSelection(tree: Tree)(using Context): Unit =
@@ -367,19 +373,35 @@ types in the body of the inline expansion as inferred types."""
             else: errorTree(tree, em"{tree.symbol} cannot be used as a type")
 
         private def makeOverrideTypeDeclared(symbol: Symbol, tpt: Tree)(using Context): Tree =
+            """ Make result types of ValDefs and DefDefs that override some other definitions
+                declared types rather than InferredTypes. This is necessary since we otherwise
+                clean retains annotations from such types. But for an overriding symbol the
+                retains annotations come from the explicitly declared parent types, so should
+                be kept.
+                TODO: If the overridden type is an InferredType, we should probably clean retains
+                from both types as well.
+            """
             match tpt:
             case (tpt: InferredTypeTree) if Feature.ccEnabled and symbol.allOverriddenSymbols.hasNext:
                 TypeTree(tpt.tpe, inferred = False).withSpan(tpt.span).withAttachmentsFrom(tpt)
             case _: tpt
-        """Make result types of ValDefs and DefDefs that override some other definitions
-declared types rather than InferredTypes. This is necessary since we otherwise
-clean retains annotations from such types. But for an overriding symbol the
-retains annotations come from the explicitly declared parent types, so should
-be kept.
-TODO: If the overridden type is an InferredType, we should probably clean retains
-from both types as well."""
 
         private def explicifyTpt(tree: ValOrDefDef)(using Context): Tree =
+            """ Under ccEnabled, If the (return-) type of the ValDef or DefDef is an InferredType,
+                make (some parts of) it non-inferred types so that embedded retains annotations
+                are kept. Specifically:
+                 (1) If definition overrides some other declaration, make its type non-inferred.
+                     For an overriding symbol the retains annotations come from the explicitly
+                     declared parent types, so should be kept.
+                 (2) If the definition is not a closure, but its right hand side is a
+                     closure, make all parameter types corresponding to nested closures
+                     non-inferred by adding `@caps.declared` annotations.
+                     In this case we need to keep references to bound capset variables in retains
+                     clauses of subsequent parameters.
+                 (3) If the definition is a closure that is a curried result of the
+                     right hand side of a defininition meeting condition (2), also make
+                     its parameter types non-inferred as specified by (2).
+            """
             match tree.tpt:
             case (tpt: InferredTypeTree) if Feature.ccEnabled:
                 if tree.symbol.allOverriddenSymbols.hasNext: #[ (1) ]# tpd.cpy.TypeTree(tpt)(inferred = False)
@@ -391,22 +413,13 @@ from both types as well."""
                         else: tpt
                     case _: tpt
             case tpt: tpt
-        """Under ccEnabled, If the (return-) type of the ValDef or DefDef is an InferredType,
-make (some parts of) it non-inferred types so that embedded retains annotations
-are kept. Specifically:
- (1) If definition overrides some other declaration, make its type non-inferred.
-     For an overriding symbol the retains annotations come from the explicitly
-     declared parent types, so should be kept.
- (2) If the definition is not a closure, but its right hand side is a
-     closure, make all parameter types corresponding to nested closures
-     non-inferred by adding `@caps.declared` annotations.
-     In this case we need to keep references to bound capset variables in retains
-     clauses of subsequent parameters.
- (3) If the definition is a closure that is a curried result of the
-     right hand side of a defininition meeting condition (2), also make
-     its parameter types non-inferred as specified by (2)."""
 
         private def makeFormalsDeclared(tp: Type, rhs: Tree)(using Context): Type =
+            """ Insert a `@caps.declared` annotation on all parameter infos
+                of a function type `tp` corresponding to a closure `rhs` that contain
+                a "retains" annotation. TypeBound infos of type parameters get
+                a `@caps.declared` on each bound that contains a "retains" annotation.
+            """
             match rhs:
             case closureDef(mdef):
                 closuresNeedingExplicify += mdef.symbol
@@ -433,12 +446,12 @@ are kept. Specifically:
                     tp.derivedFunctionOrMethod(formals1, makeFormalsDeclared(res, rhs1))
                 case _: tp
             case _: tp
-        """Insert a `@caps.declared` annotation on all parameter infos
-of a function type `tp` corresponding to a closure `rhs` that contain
-a "retains" annotation. TypeBound infos of type parameters get
-a `@caps.declared` on each bound that contains a "retains" annotation."""
 
         private def evalSpreadsOnce(trees: List[Tree])(within: List[Tree] => Tree)(using Context): Tree =
+            """ If one of `trees` is a spread of an expression that is not idempotent, lift out all
+                non-idempotent expressions (not just the spreads) and apply `within` to the resulting
+                pure references. Otherwise apply `within` to the original trees.
+            """
             if:
                 trees.exists:
                     case spread(elem): not (exprPurity(elem) >= TreeInfo.Idempotent)
@@ -459,30 +472,28 @@ a `@caps.declared` on each bound that contains a "retains" annotation."""
                 val pureTrees = trees.mapConserve(liftIfImpure)
                 Block(lifted.toList, within(pureTrees))
             else: within(trees)
-        """If one of `trees` is a spread of an expression that is not idempotent, lift out all
-non-idempotent expressions (not just the spreads) and apply `within` to the resulting
-pure references. Otherwise apply `within` to the original trees."""
 
         private def flattenSpreads[T](tree: SeqLiteral)(using Context): Tree =
-            """Translate sequence literal containing spread operators. Example:
+            """ Translate sequence literal containing spread operators. Example:
 
-  val xs, ys: List[Int]
-  [1, xs*, 2, ys*]
+                  val xs, ys: List[Int]
+                  [1, xs*, 2, ys*]
 
-Here the sequence literal is translated at typer to
+                Here the sequence literal is translated at typer to
 
-  [1, spread(xs), 2, spread(ys)]
+                  [1, spread(xs), 2, spread(ys)]
 
-This then translates to
+                This then translates to
 
-  scala.runtime.VarArgsBuilder.ofInt(2 + xs.length + ys.length)
-    .add(1)
-    .addSeq(xs)
-    .add(2)
-    .addSeq(ys)
+                  scala.runtime.VarArgsBuilder.ofInt(2 + xs.length + ys.length)
+                    .add(1)
+                    .addSeq(xs)
+                    .add(2)
+                    .addSeq(ys)
 
- The reason for doing a two-step typer/postTyper translation is that
- at typer, we don't have all type variables instantiated yet."""
+                 The reason for doing a two-step typer/postTyper translation is that
+                 at typer, we don't have all type variables instantiated yet.
+            """
             val SeqLiteral(rawElems, elemtpt) = tree
             val elemType = elemtpt.tpe
             val elemCls = elemType.classSymbol
@@ -500,7 +511,7 @@ This then translates to
 
                 val builder =
                     if defn.ScalaValueClasses().contains(elemCls): makeBuilder(s"of{elemCls.name}")
-                    elif elemCls.derivesFrom(defn.ObjectClass): makeBuilder("ofRef").appliedToType(elemType)
+                    else if elemCls.derivesFrom(defn.ObjectClass): makeBuilder("ofRef").appliedToType(elemType)
                     else: makeBuilder("generic").appliedToType(elemType)
 
                 elems.foldLeft(builder.appliedTo(totalLength)): (bldr, elem) =>
@@ -705,7 +716,7 @@ This then translates to
                     # when trying to typecheck self types which are intersections.
                     if (sym == defn.andType):  # nothing to do
                         Checking.checkNonCyclicInherited(tree.tpe, tree.args.tpes, EmptyScope, tree.srcPos)
-                    elif (sym == defn.orType): ()
+                    else if (sym == defn.orType): ()
                     else: Checking.checkAppliedType(tree)
                     super.transform(tree)
                 case SingletonTypeTree(ref):
@@ -756,14 +767,14 @@ This then translates to
                 ctx.compilationUnit.needsInlining := True
 
         private def registerIfHasMacroAnnotations(tree: DefTree)(using Context) =
+            """ Check if the definition has macro annotation and sets `compilationUnit.hasMacroAnnotations` if needed."""
             if not Inlines.inInlineMethod and tree.symbol.hasMacroAnnotation:
                 ctx.compilationUnit.hasMacroAnnotations := True
-        """Check if the definition has macro annotation and sets `compilationUnit.hasMacroAnnotations` if needed."""
 
         private def checkMacroAnnotation(sym: Symbol)(using Context) =
+            """ Check macro annotations implementations"""
             if sym.derivesFrom(defn.MacroAnnotationClass) and not sym.isStatic:
                 report.error("classes that extend MacroAnnotation must not be inner/local classes", sym.srcPos)
-        """Check macro annotations implementations"""
 
         private def annotateExperimentalCompanion(sym: Symbol)(using Context): Unit =
             if sym.`is`(Module): ExperimentalAnnotation.copy(sym.companionClass).foreach(sym.addAnnotation)

@@ -11,37 +11,40 @@ import Flags.PackageVal
 from staging.StagingLevel import *
 
 object MegaPhase:
-    """A MegaPhase combines a number of mini-phases which are all executed in
-a single tree traversal.
+    """ A MegaPhase combines a number of mini-phases which are all executed in
+        a single tree traversal.
 
-This is an evolution of the previous "TreeTransformers.scala", which was written by @DarkDimius and
-is described in his thesis."""
+        This is an evolution of the previous "TreeTransformers.scala", which was written by @DarkDimius and
+        is described in his thesis.
+    """
     from ast.tpd import *
 
     trait MiniPhase extends Phase:
-        """The base class of tree transforms. For each kind of tree K, there are
-two methods which can be overridden:
+        """ The base class of tree transforms. For each kind of tree K, there are
+            two methods which can be overridden:
 
-prepareForK: return a new Context which gets passed to the node and its children
-transformK // transform node of type K
+            prepareForK: return a new Context which gets passed to the node and its children
+            transformK // transform node of type K
 
-There are also prepare/transform hooks for
+            There are also prepare/transform hooks for
 
- - Stats: to prepare/transform a statement sequence in a block, template, or package def,
- - Unit : to prepare/transform a whole compilation unit
- - Other: to prepare/transform a tree that does not have a specific prepare/transform
-   method pair."""
+             - Stats: to prepare/transform a statement sequence in a block, template, or package def,
+             - Unit : to prepare/transform a whole compilation unit
+             - Other: to prepare/transform a tree that does not have a specific prepare/transform
+               method pair.
+        """
         private[MegaPhase] var superPhase: MegaPhase := uninitialized
         private[MegaPhase] var idxInGroup: Int := uninitialized
 
         def runsAfterGroupsOf: Set[String] = Set.empty
-        """List of names of phases that should have finished their processing of all compilation units
-before this phase starts"""
+        """ List of names of phases that should have finished their processing of all compilation units
+            before this phase starts
+        """
 
         override def relaxedTyping: Boolean = superPhase.relaxedTyping
 
         def relaxedTypingInGroup: Boolean = False
-        """If set, use relaxed typing for all phases in group"""
+        """ If set, use relaxed typing for all phases in group"""
 
         val cpy: TypedTreeCopier = cpyBetweenPhases
         def prepareForIdent(tree: Ident)(using Context): Context = ctx
@@ -116,15 +119,15 @@ before this phase starts"""
         def transformOther(tree: Tree)(using Context): Tree = tree
 
         def transformAllDeep(tree: Tree)(using Context): Tree = superPhase.transformTree(tree, 0)
-        """Transform tree using all transforms of current group (including this one)"""
+        """ Transform tree using all transforms of current group (including this one)"""
 
         def transformFollowingDeep(tree: Tree)(using Context): Tree =
             superPhase.transformTree(tree, idxInGroup + 1)
-        """Transform tree using all transforms following the current one in this group"""
+        """ Transform tree using all transforms following the current one in this group"""
 
         def transformFollowing(tree: Tree)(using Context): Tree =
             superPhase.transformNode(tree, idxInGroup + 1)
-        """Transform single node using all transforms following the current one in this group"""
+        """ Transform single node using all transforms following the current one in this group"""
 
         #[protected]# def singletonGroup: MegaPhase = new MegaPhase(Array(self))
         #[protected]# def run(using Context): Unit = singletonGroup.run
@@ -140,9 +143,9 @@ class MegaPhase(val miniPhases: Array[MiniPhase]) extends Phase:
         else: miniPhases.map(_.phaseName).mkString("MegaPhase{", ", ", "}")
 
     lazy val shortPhaseName: String =
+        """ Used in progress reporting to avoid super long phase names, also the precision is not so important here"""
         if (miniPhases.length == 1): miniPhases(0).phaseName
         else: s"MegaPhase{{{miniPhases.head.phaseName},...,{miniPhases.last.phaseName}}}"
-    """Used in progress reporting to avoid super long phase names, also the precision is not so important here"""
 
     private var relaxedTypingCache: Boolean := uninitialized
     private var relaxedTypingKnown := False
@@ -157,7 +160,7 @@ class MegaPhase(val miniPhases: Array[MiniPhase]) extends Phase:
     private val cpy: TypedTreeCopier = cpyBetweenPhases
 
     def transformNode(tree: Tree, start: Int)(using Context): Tree =
-        """Transform node using all phases in this group that have idxInGroup >= start"""
+        """ Transform node using all phases in this group that have idxInGroup >= start"""
         def goNamed(tree: Tree, start: Int) =
             try:
                 match tree:
@@ -208,7 +211,7 @@ class MegaPhase(val miniPhases: Array[MiniPhase]) extends Phase:
         if (tree.isInstanceOf[NameTree]): goNamed(tree, start) else: goUnnamed(tree, start)
 
     def transformTree(tree: Tree, start: Int)(using Context): Tree =
-        """Transform full tree using all phases in this group that have idxInGroup >= start"""
+        """ Transform full tree using all phases in this group that have idxInGroup >= start"""
         inline def inLocalContext[T](inline op: Context ?=> T)(using Context): T =
             val sym = tree.symbol
             runWithOwner(if (sym.`is`(PackageVal)): sym.moduleClass else: sym)(op)
@@ -375,7 +378,7 @@ class MegaPhase(val miniPhases: Array[MiniPhase]) extends Phase:
         # try
         if (tree.source != ctx.source and tree.source.exists):
             transformTree(tree, start)(using ctx.withSource(tree.source))
-        elif (tree.isInstanceOf[NameTree]): transformNamed(tree, start, ctx)
+        else if (tree.isInstanceOf[NameTree]): transformNamed(tree, start, ctx)
         else: transformUnnamed(tree, start, ctx)
         # catch case ex: AssertionError =>
         #  println(i"error while transforming $tree")
@@ -423,11 +426,12 @@ class MegaPhase(val miniPhases: Array[MiniPhase]) extends Phase:
     # Initialization code
 
     private val clsMethodsCache = new java.util.IdentityHashMap[Class[?], Set[String]]
-    """Class#getDeclaredMethods is slow, and we want to search by name, so we cache its output"""
+    """ Class#getDeclaredMethods is slow, and we want to search by name, so we cache its output"""
 
     private def defines(phase: MiniPhase, name: String) =
-        """Does `phase` contain a redefinition of method `name`?
-(which is a method of MiniPhase)"""
+        """ Does `phase` contain a redefinition of method `name`?
+            (which is a method of MiniPhase)
+        """
         def hasRedefinedMethod(cls: Class[?]): Boolean =
             if (cls.eq(classOf[MiniPhase])): False
             else:
@@ -449,7 +453,7 @@ class MegaPhase(val miniPhases: Array[MiniPhase]) extends Phase:
             if (defines(subPhase, methName)):
                 if (nx `eq` emptyNxArray): nx := newNxArray
                 nx(idx) := subPhase
-            elif (nx `ne` emptyNxArray): nx(idx) := nx(idx + 1)
+            else if (nx `ne` emptyNxArray): nx(idx) := nx(idx + 1)
         nx
 
     private val nxIdentPrepPhase = init("prepareForIdent")

@@ -31,14 +31,14 @@ object Errors:
     override def toString() = self.getClass.getName
 
     case class AccessNonInit(field: Symbol)(val trace: Trace) extends Error:
-        """Access non-initialized field"""
+        """ Access non-initialized field"""
         def source: Tree = Trace.position(using trace)
         def show(using Context): String = "Access non-initialized " + field.show + "." + stacktrace
         override def pos(using Context): SourcePosition = field.sourcePos
 
     case class PromoteError(msg: String)(val trace: Trace) extends Error:
-        """Promote a value under initialization to fully-initialized"""
         def show(using Context): String = msg + stacktrace
+    """ Promote a value under initialization to fully-initialized"""
 
     case class AccessCold(field: Symbol)(val trace: Trace) extends Error:
         def show(using Context): String =
@@ -56,22 +56,23 @@ object Errors:
             prefix + meth.show + " may cause initialization errors." + stacktrace
 
     case class UnsafePromotion(msg: String, error: Error)(val trace: Trace) extends Error:
-        """Promote a value under initialization to fully-initialized"""
+        """ Promote a value under initialization to fully-initialized"""
         def show(using Context): String =
-            msg + stacktrace + "\n" + "Promoting the value to transitively initialized (Hot) failed due to the following problem:\n" + locally:
+            msg + stacktrace + "\n" + "Promoting the value to transitively initialized (Hot) failed due to the following problem:\n" + local:
                 val ctx2 = ctx.withProperty(IsFromPromotion, Some(True))
                 error.show(using ctx2)
 
     case class UnsafeLeaking(error: Error, nonHotOuterClass: Symbol, argsIndices: List[Int])(val trace: Trace) extends Error:
-        """Unsafe leaking a non-hot value as constructor arguments
+        """ Unsafe leaking a non-hot value as constructor arguments
 
-Invariant: argsIndices.nonEmpty"""
+            Invariant: argsIndices.nonEmpty
+        """
         def show(using Context): String =
             "Problematic object instantiation: " + argumentInfo() + stacktrace + "\n" + "It leads to the following error during object initialization:\n" + error.show
 
         private def punctuation(i: Int): String =
             if i == argsIndices.size - 2: " and "
-            elif i == argsIndices.size - 1: ""
+            else if i == argsIndices.size - 1: ""
             else: ", "
 
         private def argumentInfo()(using Context): String =

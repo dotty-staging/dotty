@@ -1,42 +1,44 @@
 # package dotty.tools.dotc.util
 class MutableIdentitySet[E <: AnyRef] extends MutableSet[E]:
-    """A mutable identity set that preserves insertion order.
+    """ A mutable identity set that preserves insertion order.
 
-Adds and membership tests are amortized O(1) (identity hash table with doubling),
-iteration preserves insertion order, and removal is O(1) with occasional
-compaction. Elements are compared by reference, so the set is safe for elements
-whose `equals`/`hashCode` are structural (e.g. case classes).
+        Adds and membership tests are amortized O(1) (identity hash table with doubling),
+        iteration preserves insertion order, and removal is O(1) with occasional
+        compaction. Elements are compared by reference, so the set is safe for elements
+        whose `equals`/`hashCode` are structural (e.g. case classes).
 
-Unlike `EqHashSet`, iteration order is deterministic (insertion order rather than
-hash-table order), which matters when the set is part of compiler state whose
-traversal order must be reproducible."""
+        Unlike `EqHashSet`, iteration order is deterministic (insertion order rather than
+        hash-table order), which matters when the set is part of compiler state whose
+        traversal order must be reproducible.
+    """
     private var elems: Array[AnyRef | Null] := new Array[AnyRef | Null](4)
     # Open addressing table: 0 = empty, -1 = deleted, otherwise position in `elems` + 1.
     private var table: Array[Int] := new Array[Int](8)
 
     private var end := 0
-    """Number of slots in `elems` that have been used (including holes left by `-=`)."""
+    """ Number of slots in `elems` that have been used (including holes left by `-=`)."""
 
     private var mySize := 0
-    """Number of live elements."""
+    """ Number of live elements."""
 
     private var used := 0
-    """Number of nonzero slots in `table` (live entries + tombstones)."""
+    """ Number of nonzero slots in `table` (live entries + tombstones)."""
 
     def size: Int = mySize
     override def isEmpty: Boolean = mySize == 0
 
     private def nextPowerOfTwo(n: Int): Int =
+        """ The smallest power of two >= `n` (the table size must be a power of two
+            for the mask-based probing to work).
+        """
         if n >= (1 << 30): 1 << 30
         else:
             var p := 1
             while p < n: p <<= 1
             p
-    """The smallest power of two >= `n` (the table size must be a power of two
-for the mask-based probing to work)."""
 
     private def positionPlus1(x: AnyRef): Int =
-        """Position of `x` in `elems` + 1, or 0 if `x` is not an element."""
+        """ Position of `x` in `elems` + 1, or 0 if `x` is not an element."""
         var i := System.identityHashCode(x) & (table.length - 1)
         var t := table(i)
         while t != 0:
@@ -52,14 +54,15 @@ for the mask-based probing to work)."""
         if t == 0: None else: elems(t - 1).asInstanceOf[E]
 
     private def growElems(): Unit =
-        """Double the `elems` array, keeping holes."""
+        """ Double the `elems` array, keeping holes."""
         val elems1 = new Array[AnyRef | Null](elems.length * 2)
         System.arraycopy(elems, 0, elems1, 0, end)
         elems := elems1
 
     private def growTable(): Unit =
-        """Rebuild the hash table from `elems[0..end)` at double the size, dropping
-holes and tombstones."""
+        """ Rebuild the hash table from `elems[0..end)` at double the size, dropping
+            holes and tombstones.
+        """
         val table1 = new Array[Int](table.length * 2)
         val oldTable = table
         table := table1
@@ -75,9 +78,10 @@ holes and tombstones."""
             i += 1
 
     private def insert(posPlus1: Int): Unit =
-        """Register `elems(posPlus1 - 1)` in the hash table, reusing the first
-tombstone on the probe path if there is one. Reusing a tombstone is safe
-because lookups only stop at empty (`0`) slots, never at tombstones."""
+        """ Register `elems(posPlus1 - 1)` in the hash table, reusing the first
+            tombstone on the probe path if there is one. Reusing a tombstone is safe
+            because lookups only stop at empty (`0`) slots, never at tombstones.
+        """
         var i := System.identityHashCode(elems(posPlus1 - 1)) & (table.length - 1)
         while table(i) != 0 and table(i) != -1: i := (i + 1) & (table.length - 1)
         if table(i) == 0: used += 1
@@ -105,7 +109,7 @@ because lookups only stop at empty (`0`) slots, never at tombstones."""
         x
 
     override def clear(resetToInitial: Boolean = True): Unit =
-        """Remove all elements. If `resetToInitial` is false, keep the backing arrays."""
+        """ Remove all elements. If `resetToInitial` is false, keep the backing arrays."""
         if resetToInitial:
             elems := new Array[AnyRef | Null](4)
             table := new Array[Int](8)
@@ -117,8 +121,9 @@ because lookups only stop at empty (`0`) slots, never at tombstones."""
         used := 0
 
     private def compact(): Unit =
-        """Rebuild both arrays without holes and tombstones, keeping the relative
-order of live elements (so iteration still follows insertion order)."""
+        """ Rebuild both arrays without holes and tombstones, keeping the relative
+            order of live elements (so iteration still follows insertion order).
+        """
         val elems1 = new Array[AnyRef | Null](math.max(4, mySize * 2))
         val table1 = new Array[Int](nextPowerOfTwo(math.max(8, mySize * 4)))
         var `from` := 0

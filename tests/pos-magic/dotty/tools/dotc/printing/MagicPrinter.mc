@@ -20,40 +20,48 @@ import Trees.Backquoted
 import Doc.NoEnd
 
 class MagicPrinter(scalaPrinter: RefinedPrinter, fromScala: Boolean = False, sourceComments: List[Comment] = Nil)(using Context) extends MagicPrinterComments(sourceComments):
-    """A printer for untyped trees that come from Magic (`.mc`) sources. Trees are
-printed in Magic syntax, in a form that parses back to the same trees.
+    """ A printer for untyped trees that come from Magic (`.mc`) sources. Trees are
+        printed in Magic syntax, in a form that parses back to the same trees.
 
-Since newlines and indentation are significant in Magic, the printer lays out
-lines itself instead of relying on the line breaking of `Text`. A tree is first
-converted to a `Doc`, which describes lines with indentation levels, and then
-to a `Vertical` text whose elements are single lines.
+        Since newlines and indentation are significant in Magic, the printer lays out
+        lines itself instead of relying on the line breaking of `Text`. A tree is first
+        converted to a `Doc`, which describes lines with indentation levels, and then
+        to a `Vertical` text whose elements are single lines.
 
-If `fromScala` is set, the trees come from a Scala source and are translated
-to Magic syntax. Scala trees that differ from the corresponding Magic trees,
-such as `PrefixOp(!, t)` or `Typed(t, Ident(_*))`, are printed as their Magic
-equivalents, here `not t` and `*t`. Parentheses are added where Magic's
-operator precedences differ from Scala's. Constructs without a Magic
-equivalent are printed in Scala syntax, enclosed in `{{` and `}}`.
+        If `fromScala` is set, the trees come from a Scala source and are translated
+        to Magic syntax. Scala trees that differ from the corresponding Magic trees,
+        such as `PrefixOp(!, t)` or `Typed(t, Ident(_*))`, are printed as their Magic
+        equivalents, here `not t` and `*t`. Parentheses are added where Magic's
+        operator precedences differ from Scala's. Constructs without a Magic
+        equivalent are printed in Scala syntax, enclosed in `{{` and `}}`.
 
-`sourceComments` are the comments of the source of the printed trees. They are
-printed with the statements and case clauses they precede or follow, and inline
-next to the trees inside statements, see `MagicPrinterComments`. Doc comments
-that are attached to definitions are printed as docstrings instead."""
+        `sourceComments` are the comments of the source of the printed trees. They are
+        printed with the statements and case clauses they precede or follow, and inline
+        next to the trees inside statements, see `MagicPrinterComments`. Doc comments
+        that are attached to definitions are printed as docstrings instead.
+    """
     from MagicPrinter import *
 
     private var inPattern := False
-    """Are we printing a pattern?"""
+    """ Are we printing a pattern?"""
 
     private var inType := False
-    """Are we printing a type?"""
+    """ Are we printing a type?"""
 
     private var breaksAllowed := True
-    """Can lines be broken to keep them short? This is the case in tail positions
-of statements, where nothing follows on the same line."""
+    """ Can lines be broken to keep them short? This is the case in tail positions
+        of statements, where nothing follows on the same line.
+    """
 
     private def noBreaks[T](op: => T): T =
         val saved = breaksAllowed
         breaksAllowed := False
+        try: op
+        finally: breaksAllowed := saved
+
+    private def withBreaks[T](op: => T): T =
+        val saved = breaksAllowed
+        breaksAllowed := True
         try: op
         finally: breaksAllowed := saved
 
@@ -82,11 +90,11 @@ of statements, where nothing follows on the same line."""
     #[ ------------- Comments --------------------------------------------------- ]#
 
     private def endOf(tree: Tree): Int = if tree.span.exists: tree.span.end else: NoEnd
-    """The end of `tree` in the source, or `NoEnd` if it has no span"""
+    """ The end of `tree` in the source, or `NoEnd` if it has no span"""
 
     private def casesDoc(cases: List[CaseDef], end: Int): Doc =
         Doc.lines(commentedAll(cases, end)(caseDef))
-    """Case clauses on separate lines. `end` is the end of the enclosing tree, see `commentedAll`."""
+    """ Case clauses on separate lines. `end` is the end of the enclosing tree, see `commentedAll`."""
 
     #[ ------------- Names, literals, modifiers --------------------------------- ]#
 
@@ -98,19 +106,20 @@ of statements, where nothing follows on the same line."""
 
     private def nameStr(name: Name): String =
         if isWildcard(name): "_"
-        elif fromScala and name.isEmpty: "_anonymous_"
-        elif isScalaSelf(name): "_self_"
-        elif fromScala and needsBackquotes(name): s"`{name}`"
+        else if fromScala and name.isEmpty: "_anonymous_"
+        else if isScalaSelf(name): "_self_"
+        else if fromScala and needsBackquotes(name): s"`{name}`"
         else: name.toString
 
     private def needsBackquotes(name: Name): Boolean =
-        """Does Scala name `name` need backquotes in Magic? This is the case for keywords
-and for names that do not scan as a single identifier. Since `#` starts a comment
-in Magic, it is not an operator character. For Scala trees, the `Backquoted`
-attachment is not enough, since the Scala parser does not set it for all names
-written with backquotes, e.g. not for the names of selections, and since names
-that are not keywords in Scala can be keywords in Magic. For Magic trees, the
-attachment is set for all backquoted identifiers and selections."""
+        """ Does Scala name `name` need backquotes in Magic? This is the case for keywords
+            and for names that do not scan as a single identifier. Since `#` starts a comment
+            in Magic, it is not an operator character. For Scala trees, the `Backquoted`
+            attachment is not enough, since the Scala parser does not set it for all names
+            written with backquotes, e.g. not for the names of selections, and since names
+            that are not keywords in Scala can be keywords in Magic. For Magic trees, the
+            attachment is set for all backquoted identifiers and selections.
+        """
         val str = name.toString
         def isOp(ch: Char) = Chars.isOperatorPart(ch) and ch != "#"
 
@@ -122,8 +131,9 @@ attachment is set for all backquoted identifiers and selections."""
         str.nonEmpty and (keywordNames.contains(str) or symbolicKeywordNames.contains(str) or not isPlainId)
 
     private def isScalaSelf(name: Name): Boolean = fromScala and name.toTermName == nme._self_
-    """Is `name` the Scala identifier `self`? It is printed as `_self_`, since `self`
-is a keyword in Magic."""
+    """ Is `name` the Scala identifier `self`? It is printed as `_self_`, since `self`
+        is a keyword in Magic.
+    """
 
     private def isWildcard(name: Name) =
         name.`is`(WildcardParamName) or name == nme.WILDCARD or name == tpnme.WILDCARD
@@ -174,13 +184,17 @@ is a keyword in Magic."""
         if digits.startsWith("-"): "-" + prefix + digits.drop(1) else: prefix + digits
 
     private def docstring(str: String): Doc =
-        """A docstring, as a triple-quoted string if that reproduces the string exactly,
-otherwise as a regular string literal."""
-        val trimmable = str.takeWhile(_ != "\n").forall(Chars.isWhitespace) and str.contains("\n")
-        if str.contains("\"\"\"") or str.contains("\\") or str.endsWith("\"") or trimmable: Doc(quoted(str))
+        " A docstring, as a triple-quoted string if that reproduces the string exactly,\n otherwise as a regular string literal. The lines after the first one are\n indented to the width of the leading `\"\"\"`, plus their own indentation in `str`,\n which is relative to the start of the first line. The closing `\"\"\"` of a\n docstring that spans several lines goes on its own line, aligned with the\n opening `\"\"\"`."
+        val first :: rest0 = (str.split("\n", -1).toList: @unchecked)
+        val rest = rest0.reverse.dropWhile(_.isBlank).reverse  # drop the line of a closing `"""`
+        val text = (first :: rest).mkString("\n")
+        val trimmable = first.isBlank and rest.nonEmpty
+        if text.contains("\"\"\"") or text.contains("\\") or trimmable or rest.isEmpty and text.endsWith("\""):
+            Doc(quoted(text))
+        else if rest.isEmpty: Doc("\"\"\"" + first + "\"\"\"")
         else:
-            val lines = str.split("\n", -1).toList
-            lines.tail.foldLeft(Doc("\"\"\"" + lines.head))((doc, line) => doc.over(Doc.raw(line))) ~ "\"\"\""
+            val restDocs = rest.map(line => if line.isBlank: Doc("") else: Doc("   " + line))
+            restDocs.foldLeft(Doc("\"\"\"" + first))(_.over(_)).over(Doc("\"\"\""))
 
     private def modsStr(mods: Modifiers, isUsingParam: Boolean = False): String =
         val annots = mods.annotations.map(annotStr)
@@ -251,14 +265,16 @@ otherwise as a regular string literal."""
             statsDoc(stats)
 
     private def packageDoc(tree: PackageDef): Doc =
-        """A Scala package clause and its statements. Packages are implied by the
-location of Magic source files, so package clauses are commented out."""
+        """ A Scala package clause and its statements. Packages are implied by the
+            location of Magic source files, so package clauses are commented out.
+        """
         val body = statsDoc(tree.stats, endOf(tree))
         if tree.pid.name == nme.EMPTY_PACKAGE: body else: Doc(s"# package {qualStr(tree.pid)}").over(body)
 
     private def statsDoc(stats: List[Tree], end: Int = NoEnd): Doc =
-        """Statements on separate lines. Multi-line definitions are separated by blank lines.
-`end` is the end of the enclosing tree, see `commentedAll`."""
+        """ Statements on separate lines. Multi-line definitions are separated by blank lines.
+            `end` is the end of the enclosing tree, see `commentedAll`.
+        """
         var result: Doc | Null := None
         var prevIsMultiLineDef := False
         val stats1 = stats.filterNot(_.isEmpty)
@@ -266,7 +282,7 @@ location of Magic source files, so package clauses are commented out."""
             val isMultiLineDef = isDefinition(t) and not doc.isSingleLine
             result :=
                 if result == None: doc
-                elif isMultiLineDef or prevIsMultiLineDef: result.nn.over(Doc.blank).over(doc)
+                else if isMultiLineDef or prevIsMultiLineDef: result.nn.over(Doc.blank).over(doc)
                 else: result.nn.over(doc)
             prevIsMultiLineDef := isMultiLineDef
         if result == None: Doc("") else: result.nn
@@ -317,28 +333,47 @@ location of Magic source files, so package clauses are commented out."""
             if doc.isSingleLine: anchored(tree, Doc("(") ~ doc ~ ")") else: doc
         case _: expr(tree)
 
-    private def hasLeadingDoc(tree: MemberDef): Boolean =
-        match tree:
-        case (tree: ValOrDefDef): tree.rhs.isInstanceOf[Block]
-        case TypeDef(_, impl: Template): not tree.mods.isAllOf(EnumCase)
-        case (tree: ModuleDef): not tree.mods.isAllOf(EnumCase)
-        case _: False
-    """Is the docstring of `tree` printed as the first statement of its body?"""
+    private def isMultiLineBody(rhs: Tree): Boolean =
+        not fromScala and rhs.isInstanceOf[Block] or not blockDoc(rhs).isSingleLine
+    """ Does the right-hand side `rhs` of a definition span several lines? In Magic, a
+        block is taken to do so, since it keeps a leading docstring of the source.
+    """
 
-    private def leadingDoc(tree: MemberDef): List[Doc] =
-        if hasLeadingDoc(tree): tree.rawComment.map(c => docstring(commentStr(c))).toList else: Nil
+    private def hasLeadingDoc(tree: MemberDef): Boolean = tree.hasAttachment(LeadingDocKey)
+    """ Is the docstring of `tree` printed as the first statement of its body?"""
+
+    private def leadingDoc(tree: MemberDef, multiLineBody: => Boolean): List[Doc] =
+        """ The docstring of `tree` as the first statement of its body, if the body spans
+            several lines. Otherwise, the docstring follows the definition, see `stat`.
+        """
+        match tree.rawComment:
+        case Some(comment) if not tree.mods.isAllOf(EnumCase) and multiLineBody:
+            tree.putAttachment(LeadingDocKey, ())
+            docstring(commentStr(comment)) :: Nil
+        case _:
+            tree.removeAttachment(LeadingDocKey)
+            Nil
 
     private def commentStr(comment: Comments.Comment): String =
+        " The text of a docstring, where the lines after the first one are indented\n relative to the start of the first line. Scaladoc comments are stripped of\n their delimiters and leading asterisks, so that the text keeps its columns when\n the opening delimiter becomes `\"\"\"` and the ` * ` at the start of a line becomes\n three spaces. A triple-quoted Magic docstring is stripped of its indentation\n in the source."
         if fromScala and comment.raw.startsWith("/**"):
             val first :: rest =
                 (comment.raw.stripPrefix("/**").stripSuffix("*/").split("\n").toList.map(_.stripTrailing.nn): @unchecked)
-            val rest1 = rest.map(_.trim.stripPrefix("*"))
-            val margin = rest1.filter(not _.isBlank).map(_.takeWhile(_ == " ").length).minOption.getOrElse(0)
-            val lines = first.trim :: rest1.map(_.drop(margin))
+
+            val rest1 =
+                rest.map: line =>
+                    val text = line.dropWhile(Chars.isWhitespace)
+                    if text.startsWith("* "): text.drop(2)
+                    else if text.startsWith("*"): text.drop(1)
+                    else: text
+
+            val lines = (if first.isBlank: "" else: first) :: rest1
             lines.dropWhile(_.isEmpty).reverse.dropWhile(_.isEmpty).reverse.mkString("\n")
+        else if not fromScala and isTripleQuoted(comment):
+            val margin = sourceColumn(comment.span.start) + 3
+            val first :: rest = (comment.raw.split("\n", -1).toList: @unchecked)
+            (first :: rest.map(line => line.drop(line.takeWhile(_ == " ").length `min` margin))).mkString("\n")
         else: comment.raw
-    """The text of a docstring. Scaladoc comments are stripped of their delimiters
-and leading asterisks."""
 
     private def valDef(tree: ValDef): Doc =
         val ValDef(name, tpt, _) = tree
@@ -352,7 +387,7 @@ and leading asterisks."""
 
             val keyword =
                 if mods.`is`(Mutable): "var "
-                elif isSimple: ""
+                else if isSimple: ""
                 else: "val "
 
             val head = typedOpt(Doc(modsStr(mods) + keyword + nameStr(tree)), tpt)
@@ -360,23 +395,25 @@ and leading asterisks."""
             else:
                 match tree.rhs:
                 case Ident(nme.WILDCARD) if fromScala and mods.`is`(Mutable): head ~ s" := {inBraces("_")}"  # default initialization
-                case rhs: rhsDoc(head, if mods.`is`(Mutable): ":=" else: "=", rhs, leadingDoc(tree))
+                case rhs:
+                    rhsDoc(head, if mods.`is`(Mutable): ":=" else: "=", rhs, leadingDoc(tree, isMultiLineBody(rhs)))
 
     private def typedOpt(prefix: Doc, tpt: Tree): Doc =
         if isInferred(tpt): prefix else: ascribed(prefix) ~ typ(tpt)
-    """`prefix: tpt`, or just `prefix` if `tpt` is missing"""
+    """ `prefix: tpt`, or just `prefix` if `tpt` is missing"""
 
     private def isInferred(tpt: Tree) = tpt.isEmpty or tpt.isInstanceOf[TypeTree]
-    """Is `tpt` a missing type?"""
+    """ Is `tpt` a missing type?"""
 
     private def defDef(tree: DefDef): Doc =
         val DefDef(name, paramss, tpt, _) = tree
         val head = typedOpt(Doc(modsStr(tree.mods) + "def " + nameStr(tree)) ~ paramssDoc(paramss), tpt)
-        if tree.rhs.isEmpty: head else: rhsDoc(head, "=", tree.rhs, leadingDoc(tree))
+        if tree.rhs.isEmpty: head
+        else: rhsDoc(head, "=", tree.rhs, leadingDoc(tree, isMultiLineBody(tree.rhs)))
 
     private def paramssDoc(paramss: List[ParamClause], isClass: Boolean = False, isCaseClass: Boolean = False): Doc =
         var firstTermClause := True
-        commaSep(locally:
+        commaSep(local:
             paramss.map: clause =>
                 match clause:
                 case (_: TypeDef) :: _:
@@ -403,8 +440,8 @@ and leading asterisks."""
 
         val keyword =
             if not isClass: ""
-            elif mods.`is`(Mutable): "var "
-            elif not mods.`is`(Local) and not isFirstCaseClause: "val "
+            else if mods.`is`(Mutable): "var "
+            else if not mods.`is`(Local) and not isFirstCaseClause: "val "
             else: ""
 
         val default = if param.rhs.isEmpty: Doc("") else: Doc(" = ") ~ prefixExpr(param.rhs)
@@ -415,17 +452,17 @@ and leading asterisks."""
         )
 
     private def typeParam(tparam: TypeDef, varianceOK: Boolean = True): Doc =  # F[_] or _
+        """ A type parameter. Magic allows variances only for parameters of classes."""
         if fromScala and (tparam.rhs.isInstanceOf[LambdaTypeTree] or isWildcard(tparam.name)):
             untranslatable(tparam)
         else: anchored(tparam, typeParamCore(tparam, varianceOK or not fromScala))
-    """A type parameter. Magic allows variances only for parameters of classes."""
 
     private def typeParamCore(tparam: TypeDef, varianceOK: Boolean): Doc =
         val mods = tparam.mods
 
         val variance =
             if mods.`is`(Covariant): "+"
-            elif mods.`is`(Contravariant): "-"
+            else if mods.`is`(Contravariant): "-"
             else: ""
 
         val hat = if tparam.hasAttachment(Trees.CaptureVar): "^" else: ""
@@ -444,13 +481,13 @@ and leading asterisks."""
                     case ContextBoundTypeTree(tycon, _, ownName) as bounds:
                         val asStr =
                             if ownName.isEmpty: ""
-                            elif bounds.hasAttachment(Backquoted): s" as `{ownName}`"
+                            else if bounds.hasAttachment(Backquoted): s" as `{ownName}`"
                             else: s" as {nameStr(ownName)}"
 
                         typ(tycon) ~ asStr
                     case cb: typ(cb)
 
-            boundsDoc(bounds) ~ ": " ~ (if cbs.length == 1: cbs.head else: Doc("{") ~ commaSep(cbs) ~ "}")
+            boundsDoc(bounds) ~ ": " ~ (if cbs.length == 1: cbs.head else: Doc("(") ~ commaSep(cbs) ~ ")")
         case _: Doc("")
 
     private def typeDef(tree: TypeDef): Doc =
@@ -460,12 +497,12 @@ and leading asterisks."""
             else:
                 val keyword =
                     if tree.mods.`is`(Trait): "trait "
-                    elif tree.mods.`is`(Enum): "enum "
-                    elif tree.mods.`is`(Case): "case class "
-                    elif fromScala and tree.mods.`is`(Abstract): "trait "
+                    else if tree.mods.`is`(Enum): "enum "
+                    else if tree.mods.`is`(Case): "case class "
+                    else if fromScala and tree.mods.`is`(Abstract): "trait "
                     else: "class "
 
-                Doc(modsStr(tree.mods) + keyword + nameStr(tree)) ~ constrDoc(impl.constr, tree.mods.`is`(Case)) ~ templateDoc(impl, leadingDoc(tree), endOf(tree))
+                Doc(modsStr(tree.mods) + keyword + nameStr(tree)) ~ constrDoc(impl.constr, tree.mods.`is`(Case)) ~ templateDoc(impl, tree, endOf(tree))
         case rhs:
             val hat = if tree.hasAttachment(Trees.CaptureVar): "^" else: ""
             val head = Doc(modsStr(tree.mods) + "type " + nameStr(tree) + hat)
@@ -494,7 +531,10 @@ and leading asterisks."""
                 case _: False
         paramssDoc(tparams) ~ (if mods.isEmpty: "" else: " " + mods.trim + (if vparamss.isEmpty: "" else: " ")) ~ paramssDoc(vparamss, isClass = True, isCaseClass)
 
-    private def templateDoc(impl: Template, leading: List[Doc] = Nil, end: Int = NoEnd): Doc =
+    private def templateDoc(impl: Template, owner: MemberDef | Null = None, end: Int = NoEnd): Doc =
+        """ The template `impl` of the definition `owner`, whose docstring is printed at
+            the start of the body if the body spans several lines.
+        """
         if fromScala and not impl._self_.isEmpty:
             # A Scala self alias `x: T =>` becomes `val self: T`; private val x: {self} = self`
             val _self_ = impl._self_
@@ -513,7 +553,7 @@ and leading asterisks."""
 
             templateDoc(
                 cpy.Template(impl)(_self_ = EmptyValDef, body = selfStat ++ selfAlias ++ impl.body),
-                leading,
+                owner,
                 end,
             )
         else:
@@ -527,8 +567,9 @@ and leading asterisks."""
             val usesDoc = if `uses`.isEmpty: Doc("") else: Doc(" uses ") ~ commaSep(`uses`.map(typ))
             val head = parents ~ `derives` ~ usesDoc
             val body = impl.body.filterNot(_.isEmpty)
-            if body.isEmpty and leading.isEmpty: head
-            else: (head ~ ":").block(Doc.lines(leading :+ statsDoc(body, end)))
+            val bodyDoc = statsDoc(body, end)
+            val leading = if owner == None: Nil else: leadingDoc(owner, not bodyDoc.isSingleLine)
+            if body.isEmpty and leading.isEmpty: head else: (head ~ ":").block(Doc.lines(leading :+ bodyDoc))
 
     private def parentDoc(parent: Tree): Doc =
         match parent:
@@ -542,7 +583,7 @@ and leading asterisks."""
         if tree.mods.isAllOf(EnumCase): enumCase(tree, tree.impl, tree.mods)
         else:
             val keyword = if tree.mods.`is`(Case): "case object " else: "object "
-            Doc(modsStr(tree.mods) + keyword + nameStr(tree)) ~ templateDoc(tree.impl, leadingDoc(tree), endOf(tree))
+            Doc(modsStr(tree.mods) + keyword + nameStr(tree)) ~ templateDoc(tree.impl, tree, endOf(tree))
 
     private def enumCase(cas: NameTree, impl: Template, mods: Modifiers): Doc =
         val constr =
@@ -575,8 +616,9 @@ and leading asterisks."""
         case meths: (head ~ ":").block(statsDoc(meths, endOf(tree)))
 
     private def magicSelectors(tree: ImportOrExport): List[ImportSelector] =
-        """The selectors of an import or export. Scala's given selectors become a
-wildcard, since Magic imports givens with wildcards."""
+        """ The selectors of an import or export. Scala's given selectors become a
+            wildcard, since Magic imports givens with wildcards.
+        """
         val selectors = tree.selectors
         if fromScala and selectors.exists(_.isGiven):
             selectors.filterNot(_.isWildcard) :+ ImportSelector(Ident(nme.WILDCARD)(using tree.source))(using tree.source)
@@ -602,32 +644,33 @@ wildcard, since Magic imports givens with wildcards."""
     private def expr2str(t: Tree): String = expr(t).text
 
     private def qualStr(t: Tree): String =
+        """ A path that might be relative, i.e. start with `Select(EmptyTree, _)`"""
         match t:
         case Select(qual, name) as t: (if qual.isEmpty: "" else: qualStr(qual)) + "." + nameStr(t)
         case _: expr2str(t)
-    """A path that might be relative, i.e. start with `Select(EmptyTree, _)`"""
 
     #[ ------------- Suites and blocks ------------------------------------------ ]#
 
     private def blockDoc(tree: Tree, leading: List[Doc] = Nil): Doc =
+        """ The statements of a block, or the expression itself if `tree` is not a block"""
         match tree:
         case Block(stats, expr): Doc.lines(leading :+ statsDoc(stats :+ expr, endOf(tree)))
         case Match(EmptyTree, cases): Doc.lines(leading :+ casesDoc(cases, endOf(tree)))
         case _: Doc.lines(leading :+ stat(tree))
-    """The statements of a block, or the expression itself if `tree` is not a block"""
 
     private def isBlockLike(tree: Tree): Boolean =
+        """ Is `tree` printed on separate lines like a block?"""
         match tree:
         case (_: Block) | Match(EmptyTree, _): True
         case _: False
-    """Is `tree` printed on separate lines like a block?"""
 
     private def rhsDoc(prefix: Doc, sep: String, body: Tree, leading: List[Doc] = Nil): Doc =
+        """ `prefix sep body`, where `body` goes on its own indented lines if it does not
+            fit on a single line.
+        """
         if not isBlockLike(body) and hasOwnLineCommentBefore(body):
             layoutRhs(prefix, sep, Doc.lines(leading :+ statsDoc(body :: Nil)), isBlock = True)
         else: layoutRhs(prefix, sep, blockDoc(body, leading), isBlockLike(body))
-    """`prefix sep body`, where `body` goes on its own indented lines if it does not
-fit on a single line."""
 
     private def layoutRhs(prefix: Doc, sep: String, doc: Doc, isBlock: Boolean): Doc =
         if endsInSuite(prefix):
@@ -639,8 +682,9 @@ fit on a single line."""
             if doc.isSingleLine and not isBlock and fits(inline): inline else: (prefix ~ s" {sep}").block(doc)
 
     private def suite(prefix: Doc, body: Tree): Doc =
-        """`prefix: body`. A body that is preceded by a comment on its own line is printed
-as a statement on the next line, which receives the comment."""
+        """ `prefix: body`. A body that is preceded by a comment on its own line is printed
+            as a statement on the next line, which receives the comment.
+        """
         if not isBlockLike(body) and hasOwnLineCommentBefore(body):
             return colon(prefix).block(statsDoc(body :: Nil))
         val doc = blockDoc(body)
@@ -649,8 +693,9 @@ as a statement on the next line, which receives the comment."""
         else: colon(prefix).block(doc)
 
     private def fits(doc: Doc): Boolean = not breaksAllowed or doc.lastWidth <= MaxLineWidth
-    """Does the last line of `doc` fit within the maximal line width?
-Always true if lines cannot be broken."""
+    """ Does the last line of `doc` fit within the maximal line width?
+        Always true if lines cannot be broken.
+    """
 
     #[ ------------- Expressions, patterns, and types --------------------------- ]#
 
@@ -658,47 +703,65 @@ Always true if lines cannot be broken."""
         if docs.isEmpty: Doc("") else: docs.reduceLeft((a, b) => a ~ sep ~ b)
 
     private def argsDoc(args: List[Tree], `using`: Boolean): Doc =
+        """ `(args)`. An argument that spans several lines ends in an indented suite.
+            The remaining arguments or the closing parenthesis follow on the next line:
+
+                f(key, local:
+                    val y = g(key)
+                    y + 1
+                , other)
+        """
         noBreaks:
             var doc := Doc(if `using`: "(using " else: "(")
             for (arg, i) in args.zipWithIndex:
                 val sep = if i == 0: "" else: ", "
                 doc := if endsInSuite(doc): doc.over(Doc(sep) ~ argDoc(arg)) else: doc ~ sep ~ argDoc(arg)
             if endsInSuite(doc): doc.over(Doc(")")) else: doc ~ ")"
-    """`(args)`. An argument that spans several lines ends in an indented suite.
-The remaining arguments or the closing parenthesis follow on the next line:
-
-    f(key, locally:
-        val y = g(key)
-        y + 1
-    , other)"""
 
     private def argDoc(arg: Tree): Doc =
-        """An argument in parentheses. A Scala lambda that spans several lines is
-printed with its body as a suite, and other Scala arguments that span
-several lines are wrapped in `locally:`."""
-        val doc = elemExprCore(arg)
-        if doc.isSingleLine or not fromScala or inPattern or inType: doc
-        else:
-            match arg:
-            case NamedArg(_, value) as arg: Doc(nameStr(arg) + " = ") ~ argDoc(value)
-            case (_: Function) if not arg.isInstanceOf[WildcardFunction] and endsInSuite(doc): doc
-            case (_: Typed) | (_: Bind) | (_: Annotated): untranslatable(arg)
-            case _: locallyDoc(arg)
+        """ An argument in parentheses. A Scala lambda that spans several lines is
+            printed with its body as a suite, and other Scala arguments that span
+            several lines are wrapped in `local:`, except for the values of named
+            arguments, which follow `name =` on indented lines.
+        """
+        match arg:
+        case NamedArg(_, value) as arg if fromScala and not inPattern and not inType:
+            val prefix = nameStr(arg) + " ="
+            val doc = elemExprCore(value)
+            if doc.isSingleLine: Doc(prefix + " ") ~ doc
+            else: multiLineArgDoc(value, doc, Doc(prefix + " "), t => Doc(prefix).block(blockDoc(t)))
+        case _:
+            val doc = elemExprCore(arg)
+            if doc.isSingleLine or not fromScala or inPattern or inType: doc else: multiLineArgDoc(arg, doc)
+
+    private def multiLineArgDoc(arg: Tree, doc: Doc, prefix: Doc = Doc(""), block: Tree => Doc = localDoc): Doc =
+        """ `prefix arg` for a Scala argument `arg` other than a named argument, whose printed
+            form `doc` spans several lines. `block` prints `arg` as a block that ends in
+            a suite.
+        """
+        match arg:
+        case (_: Function) if not arg.isInstanceOf[WildcardFunction] and endsInSuite(doc): prefix ~ doc
+        case (_: Apply) if not endsInSuite(doc): prefix ~ doc  # a call with one argument per line
+        case Match(selector, cases) as tree if not selector.isEmpty:
+            #[ `match x:` with indented cases ]# prefix ~ matchDoc(if tree.isInline: "inline match" else: "match", selector, cases, endOf(tree), casesIndented = True)
+        case (_: Typed) | (_: Bind) | (_: Annotated): untranslatable(arg)
+        case _: block(arg)
 
     private def typ(tree: Tree): Doc = inMode(pattern = inPattern, tpe = True)(noBreaks(expr(tree)))
 
     private def pat(tree: Tree): Doc = inMode(pattern = True, tpe = False)(noBreaks(expr(tree)))
-    """A pattern, or an expression that is followed by more text on the same line"""
+    """ A pattern, or an expression that is followed by more text on the same line"""
 
     private def prefixExpr(tree: Tree): Doc = singleLine(tree, noBreaks(expr(tree)))
 
     private def selectDoc(qual: Tree, sel: String): Doc =
-        """`qual` followed by `sel`. If `qual` is a call that spans several lines, ending in
-a suite, `sel` goes on a continuation line at the indentation of `qual`:
+        """ `qual` followed by `sel`. If `qual` is a call that spans several lines, ending in
+            a suite, `sel` goes on a continuation line at the indentation of `qual`:
 
-    xs.collect:
-        case (x: Int): x
-    .toSet"""
+                xs.collect:
+                    case (x: Int): x
+                .toSet
+        """
         val qual1 =
             match qual:
             case Parens(New(_: Template) as t) if fromScala: t  # `(new C { ... }).f`
@@ -706,7 +769,7 @@ a suite, `sel` goes on a continuation line at the indentation of `qual`:
 
         val qualDoc = noBreaks(expr(qual1))
         if fromScala and not isCall(qual1) and not qualDoc.isSingleLine:
-            # a block or another multi-line tree is a `locally:` suite, followed by `.f`
+            # a block or another multi-line tree is a `local:` suite, followed by `.f`
             val inner =
                 match qual1:
                 case Parens(t): t
@@ -715,47 +778,52 @@ a suite, `sel` goes on a continuation line at the indentation of `qual`:
             match inner:
             case (_: InterpolatedString) | (_: Literal) | Match(EmptyTree, _): untranslatable(qual1)
             case _ if isAscription(inner): untranslatable(qual1)
-            case _: locallyDoc(inner).over(Doc(sel))
-        elif endsInSuite(qualDoc): qualDoc.over(Doc(sel))
-        elif qual1.isInstanceOf[New]: Doc("(") ~ qualDoc ~ ")" ~ sel
+            case _: localDoc(inner).over(Doc(sel))
+        else if endsInSuite(qualDoc): qualDoc.over(Doc(sel))
+        else if qual1.isInstanceOf[New]: Doc("(") ~ qualDoc ~ ")" ~ sel
         else: qualDoc ~ sel
         # not `new C.f`
 
     private def funDoc(fn: Tree): Doc =
-        """`fn`, followed on the same line by arguments or type arguments"""
+        """ `fn`, followed on the same line by arguments or type arguments"""
         val doc = callDoc(fn)
         if endsInSuite(doc): singleLine(fn, doc) else: doc
 
     private def callDoc(tree: Tree): Doc =
-        """`tree`, which is continued by a selection or arguments. If `tree` is a call,
-it can span several lines."""
+        """ `tree`, which is continued by a selection or arguments. If `tree` is a call,
+            it can span several lines.
+        """
         val doc = noBreaks(expr(tree))
         if isCall(tree): doc else: singleLine(tree, doc)
 
     private def isCall(tree: Tree): Boolean =
+        """ Is `tree` a call, a selection, or an instance creation with a template body,
+            after which a continuation line `.f` is a selection on `tree`? After other trees
+            that span several lines, such as blocks, it would be a selection on their
+            last expression.
+        """
         match tree:
         case Apply(fn, _): not isNewSelect(fn)
         case Select(qual, _): not qual.isEmpty
         case (_: TypeApply): True
         case New(_: Template): True
         case _: False
-    """Is `tree` a call, a selection, or an instance creation with a template body,
-after which a continuation line `.f` is a selection on `tree`? After other trees
-that span several lines, such as blocks, it would be a selection on their
-last expression."""
 
     private def endsInSuite(doc: Doc): Boolean = doc.lastIndent > 0
-    """Does `doc` end in an indented suite? Otherwise, it ends in a line at its
-own indentation, which can be continued."""
+    """ Does `doc` end in an indented suite? Otherwise, it ends in a line at its
+        own indentation, which can be continued.
+    """
 
     private def singleLine(tree: Tree, doc: Doc): Doc =
         if fromScala and not doc.isSingleLine: untranslatable(tree) else: doc
-    """`doc`, the printed `tree`, in a position where Magic expects a single line.
-A multi-line Scala tree, such as a block in parentheses, has no Magic equivalent."""
+    """ `doc`, the printed `tree`, in a position where Magic expects a single line.
+        A multi-line Scala tree, such as a block in parentheses, has no Magic equivalent.
+    """
 
     private def colon(doc: Doc): Doc =
-        """`doc:`. A text that ends in an operator character, such as `???` or `-`,
-is separated from the colon, since Magic would read the two as one operator."""
+        """ `doc:`. A text that ends in an operator character, such as `???` or `-`,
+            is separated from the colon, since Magic would read the two as one operator.
+        """
         val text = doc.text
 
         val continuesId =
@@ -860,8 +928,9 @@ is separated from the colon, since Magic would read the two as one operator."""
         case Break(): Doc("break")
         case Continue(): Doc("continue")
         case New(impl: Template):
-            val parents =
-                if impl.parents.isEmpty: Doc("") else: Doc(" ") ~ noBreaks(commaSep(impl.parents.map(parentDoc)))
+            val parents =  # Scala's `new {}`
+                if impl.parents.isEmpty: if fromScala: Doc(" AnyRef") else: Doc("")
+                else: Doc(" ") ~ noBreaks(commaSep(impl.parents.map(parentDoc)))
 
             val body = impl.body.filterNot(_.isEmpty)
             if body.isEmpty: Doc("new") ~ parents
@@ -885,6 +954,7 @@ is separated from the colon, since Magic would read the two as one operator."""
             Doc("->{") ~ commaSep(refs.map(typ)) ~ "} " ~ typ(tpt)
         case ByNameTypeTree(tpt): Doc(if scalaArrowsAreImpure: "=> " else: "-> ") ~ typ(tpt)
         case TypeBoundsTree(_, _, _): Doc(if inPattern: "_" else: "?") ~ boundsDoc(tree)
+        case RefinedTypeTree(prefix, Nil) if fromScala: #[ Scala's `T {}` or `{}` ]# if prefix.isEmpty: Doc("AnyRef") else: typ(prefix)
         case RefinedTypeTree(prefix, decls):
             val prefixDoc =
                 match prefix:
@@ -906,7 +976,7 @@ is separated from the colon, since Magic would read the two as one operator."""
             else: Doc(scalaPrinter.toTextAsScala(tree).mkString(Int.MaxValue))
 
     private def elemExpr(tree: Tree): Doc = singleLine(tree, elemExprCore(tree))
-    """An element of parentheses or an argument, where ascriptions need no parentheses"""
+    """ An element of parentheses or an argument, where ascriptions need no parentheses"""
 
     private def elemExprCore(tree: Tree): Doc =
         match tree:
@@ -922,30 +992,32 @@ is separated from the colon, since Magic would read the two as one operator."""
         case _: expr(tree)
 
     private def typedBind(tree: Bind, tpt: Tree): Doc =
-        """`x: T`, the pattern `Bind(x, Typed(_, T))`"""
+        """ `x: T`, the pattern `Bind(x, Typed(_, T))`"""
         val mods = if tree.mods.`is`(Given): "witness " else: ""
         Doc(mods + nameStr(tree) + ": ") ~ typ(tpt)
 
     private def infixDoc(leftDoc: Doc, op: Ident, opPart: Doc): Doc =
-        """`left op right`, where `leftDoc` is the printed left operand, and `opPart`
-is `op right`. An operand that spans several lines ends in a suite. An operator
-that follows such an operand starts a continuation line at the indentation of
-the expression:
+        """ `left op right`, where `leftDoc` is the printed left operand, and `opPart`
+            is `op right`. An operand that spans several lines ends in a suite. An operator
+            that follows such an operand starts a continuation line at the indentation of
+            the expression:
 
-    a - xs.matchWith:
-        case c: d
-    - 3
+                a - xs.matchWith:
+                    case c: d
+                - 3
 
-A logical operator also starts a continuation line if the operation does not
-fit on one line."""
+            A logical operator also starts a continuation line if the operation does not
+            fit on one line.
+        """
         val inline = leftDoc ~ " " ~ opPart
         val opText = opStr(op)
         val isLogical = opText == "and" or opText == "or"
         if not endsInSuite(leftDoc) and (fits(inline) or not isLogical): inline else: leftDoc.over(opPart)
 
     private def magicOpPart(op: Ident, right: Tree): Doc =
-        """`op right` for an infix operation in Magic. A right operand that would need
-parentheses comes from a suite `op: right` in the source."""
+        """ `op right` for an infix operation in Magic. A right operand that would need
+            parentheses comes from a suite `op: right` in the source.
+        """
         val opText = opStr(op)
 
         val fromSuite =
@@ -955,23 +1027,28 @@ parentheses comes from a suite `op: right` in the source."""
         if fromSuite: suite(Doc(opText), right) else: Doc(s"{opText} ") ~ noBreaks(expr(right))
 
     private def scalaOpPart(op: Ident, right: Tree): Doc =
-        """`op right` for a Scala infix operation. A block operand that spans several lines
-is a suite after a logical operator, and a `locally:` block otherwise."""
+        """ `op right` for a Scala infix operation. A block operand that spans several lines
+            is a suite after a logical operator, and a `local:` block otherwise.
+        """
         val opText = opStr(op)
         match scalaOperand(right):
         case Left(block) if opText == "and" or opText == "or": Doc(s"{opText}:").block(blockDoc(block))
-        case Left(block): Doc(s"{opText} ") ~ locallyDoc(block)
+        case Left(block): Doc(s"{opText} ") ~ localDoc(block)
         case Right(doc): Doc(s"{opText} ") ~ doc
 
     private def operandDoc(tree: Tree): Doc =
+        """ An operand of an infix operation"""
         if not fromScala: noBreaks(expr(tree))
         else:
             match scalaOperand(tree):
-            case Left(block): locallyDoc(block)
+            case Left(block): localDoc(block)
             case Right(doc): doc
-    """An operand of an infix operation"""
 
     private def scalaOperand(tree: Tree): Either[Tree, Doc] =
+        """ A Scala operand that spans several lines as `Left(block)`, if it is a block or if
+            it needs parentheses, where `block` is printed as the contents of a suite. Any
+            other operand as `Right(doc)`, where `doc` is the printed operand.
+        """
         if inType or inPattern: Right(prefixExpr(tree))
         else:
             match tree:
@@ -981,18 +1058,25 @@ is a suite after a logical operator, and a `locally:` block otherwise."""
             case Block(stats, _) if stats.nonEmpty: Left(tree)
             case Match(EmptyTree, _): Right(untranslatable(tree))
             case _: Right(noBreaks(expr(tree)))
-    """A Scala operand that spans several lines as `Left(block)`, if it is a block or if
-it needs parentheses, where `block` is printed as the contents of a suite. Any
-other operand as `Right(doc)`, where `doc` is the printed operand."""
 
-    private def locallyDoc(tree: Tree): Doc = Doc("locally:").block(blockDoc(tree))
+    private def localDoc(tree: Tree): Doc =
+        """ `tree`, which spans several lines, as an expression that ends in a suite: a match
+            `x match { cases }` as `x.matchWith:` followed by the cases, and other trees as
+            a `local:` block.
+        """
+        match tree:
+        case Match(selector, cases) as tree if fromScala and not selector.isEmpty and not tree.isInline:
+            witness val _anonymous_ : util.SourceFile = tree.source
+            val recv = if operandPrec(selector) >= SimplePrec: selector else: Parens(selector)
+            expr(Apply(Select(recv, nme.matchWith), Match(EmptyTree, cases) :: Nil).withSpan(tree.span))
+        case _: Doc("local:").block(blockDoc(tree))
 
     private def notDoc(od: Tree): Doc =
         val odDoc = expr(od)
         if odDoc.isSingleLine and not isBlockLike(od): Doc("not ") ~ odDoc else: suite(Doc("not"), od)
 
     private def exceptDoc(tpt: Doc, id: NameTree, rhs: Tree): Doc =
-        """`except tpt as id: rhs`, or `except: rhs` if `tpt` is empty"""
+        """ `except tpt as id: rhs`, or `except: rhs` if `tpt` is empty"""
         val head =
             if tpt.isEmpty: Doc("except")
             else:
@@ -1023,7 +1107,7 @@ other operand as `Right(doc)`, where `doc` is the printed operand."""
         Doc("for ") ~ pat(pattern) ~ " = " ~ prefixExpr(generatorRhs(rhs))
 
     private def keywordExpr(keyword: String, e: Tree): Doc =
-        """`keyword expr`, or `keyword: block` if `expr` spans several lines"""
+        """ `keyword expr`, or `keyword: block` if `expr` spans several lines"""
         val doc = expr(e)
         val inline = Doc(keyword + " ") ~ doc
         if doc.isSingleLine and not isBlockLike(e) and fits(inline): inline else: suite(Doc(keyword), e)
@@ -1046,11 +1130,16 @@ other operand as `Right(doc)`, where `doc` is the printed operand."""
             val inline = fnDoc ~ argsDoc(args, isUsing(tree))
             val canBeSuite = not isUsing(tree) and not inPattern and not inType and not isNewSelect(fn)
             match args:
-            case arg :: Nil if canBeSuite and (isSuiteArg(arg) or not fits(inline) and isSuiteable(arg)):
+            case arg :: Nil if canBeSuite and isSuiteable(arg) and (isSuiteArg(arg) or not fits(inline)):
                 match arg:
                 case Function(params, body) if not arg.isInstanceOf[WildcardFunction]:
                     lambdaBody(colon(fnDoc) ~ " " ~ lambdaHead(params), body)
                 case _: colon(fnDoc).block(blockDoc(arg))
+            case arg :: Nil if not fits(inline) and inline.isSingleLine:
+                # A long argument, such as `name = g(a)(b, c)`, spans several lines
+                val argDoc1 = withBreaks(argDoc(arg))
+                if argDoc1.isSingleLine: inline
+                else: fnDoc ~ (if isUsing(tree): "(using " else: "(") ~ argDoc1 ~ ")"
             case _ :: _ :: _ if not fits(inline) and inline.isSingleLine:
                 # one argument per line
                 val argDocs = args.map(arg => noBreaks(elemExpr(arg)) ~ ",")
@@ -1058,19 +1147,19 @@ other operand as `Right(doc)`, where `doc` is the printed operand."""
             case _: inline
 
     private def isSuiteable(arg: Tree): Boolean =
+        """ Can `arg` be written as a trailing suite `f: arg` and parse to the same tree?"""
         match arg:
         case (_: NamedArg) | (_: Typed) | (_: PostfixFor) | (_: Annotated): False
         case PrefixOp(op, _): op.name != nme.raw.STAR and op.name != tpnme.raw.STAR
         case _: True
-    """Can `arg` be written as a trailing suite `f: arg` and parse to the same tree?"""
 
     private def isSuiteArg(arg: Tree): Boolean =
+        """ Is `arg` printed as a trailing suite `f: arg`?"""
         match arg:
         case Function(_, body) if not arg.isInstanceOf[WildcardFunction] and not arg.isType:
             body.isInstanceOf[Block] or not expr(body).isSingleLine
         case Match(EmptyTree, _) | (_: Block): True
         case _: not expr(arg).isSingleLine
-    """Is `arg` printed as a trailing suite `f: arg`?"""
 
     private def lambdaHead(params: List[Tree]): Doc =
         val isContext =
@@ -1105,7 +1194,7 @@ other operand as `Right(doc)`, where `doc` is the printed operand."""
             match tree:
             case (tree: FunctionWithMods):
                 if tree.mods.`is`(Impure) or scalaArrowsAreImpure: if tree.mods.`is`(Given): "?=>" else: "=>"
-                elif tree.mods.`is`(Given): "?->"
+                else if tree.mods.`is`(Given): "?->"
                 else: "->"
             case _: if scalaArrowsAreImpure: "=>" else: "->"
 
@@ -1130,11 +1219,11 @@ other operand as `Right(doc)`, where `doc` is the printed operand."""
         params ~ result
 
     private def isSimpleType(tpt: Tree): Boolean =
+        """ Can `tpt` be the parameter type of a function type without enclosing parentheses?"""
         match tpt:
         case (_: Ident) | (_: Select) | (_: AppliedTypeTree) | (_: Retains) | (_: PostfixOp) | (_: SetTypeTree) | (_: RefinedTypeTree) | (_: Annotated) | (_: InfixOp):
             True
         case _: False
-    """Can `tpt` be the parameter type of a function type without enclosing parentheses?"""
 
     private def interpolated(name: TermName, segments: List[Tree]): Doc =
         val sb = StringBuilder(nameStr(name) + "\"")
@@ -1169,17 +1258,19 @@ other operand as `Right(doc)`, where `doc` is the printed operand."""
         val head = suite(condDoc(keyword, cond), thenp)
         match elsep:
         case EmptyTree: head
-        case (elsep: If) if not elsep.isInline and not elsep.thenp.isEmpty: head.over(ifDoc(elsep, "elif"))
+        case (elsep: If) if not elsep.isInline and not elsep.thenp.isEmpty:
+            head.over(ifDoc(elsep, "else if"))
         case _:
             val elseDoc = suite(Doc("else"), elsep)
             val inline = head ~ " " ~ elseDoc
-            if head.isSingleLine and elseDoc.isSingleLine and keyword != "elif" and fits(inline): inline
+            if head.isSingleLine and elseDoc.isSingleLine and keyword != "else if" and fits(inline): inline
             else: head.over(elseDoc)
 
     private def condDoc(keyword: String, cond: Tree): Doc =
-        """`keyword cond`, which is followed by a colon. A condition that spans several
-lines is a suite of its own: `keyword:`, followed by the indented condition,
-and a line consisting of the colon."""
+        """ `keyword cond`, which is followed by a colon. A condition that spans several
+            lines is a suite of its own: `keyword:`, followed by the indented condition,
+            and a line consisting of the colon.
+        """
         val cond1 =
             match cond:
             case Parens(t) if fromScala and not isAscription(t): t
@@ -1189,7 +1280,7 @@ and a line consisting of the colon."""
         else: Doc(keyword + ":").block(noBreaks(blockDoc(cond1))).over(Doc(""))
 
     private def checkDoc(tree: If): Doc =
-        """A statement-level check `if cond [else elsep]`"""
+        """ A statement-level check `if cond [else elsep]`"""
         val head = Doc("if ") ~ prefixExpr(tree.cond)
         if tree.elsep.isEmpty: head
         else:
@@ -1197,8 +1288,9 @@ and a line consisting of the colon."""
             if elseDoc.isSingleLine: head ~ " " ~ elseDoc else: head.over(elseDoc)
 
     private def matchDoc(keyword: String, selector: Tree, cases: List[CaseDef], end: Int, casesIndented: Boolean = False): Doc =
-        """`keyword selector:` followed by the cases. Cases are aligned with
-the line that contains `keyword`, except for sub-matches."""
+        """ `keyword selector:` followed by the cases. Cases are aligned with
+            the line that contains `keyword`, except for sub-matches.
+        """
         val head = colon(condDoc(keyword, beforeColon(selector)))
         val caseDocs = casesDoc(cases, end)
         head.over(if casesIndented: caseDocs.indented else: caseDocs)
@@ -1224,7 +1316,7 @@ the line that contains `keyword`, except for sub-matches."""
     private def inComment(str: String): String = s"#[{str}]#"
 
     private def untranslatable(tree: Tree): Doc =
-        """`tree` in Scala syntax, enclosed in `{{` and `}}`"""
+        """ `tree` in Scala syntax, enclosed in `{{` and `}}`"""
         val lines =
             if tree.span.exists:
                 # The original source text, with continuation lines indented relative to the first line
@@ -1245,27 +1337,30 @@ the line that contains `keyword`, except for sub-matches."""
         if tree.span.exists: verbatim(tree, doc) else: doc
 
     private def scalaArrowsAreImpure: Boolean = fromScala and not Feature.pureFunsEnabled
-    """Under Scala's default language settings, `=>` is the only function arrow,
-which corresponds to an impure `=>` in Magic."""
+    """ Under Scala's default language settings, `=>` is the only function arrow,
+        which corresponds to an impure `=>` in Magic.
+    """
 
     private def isTranslatableDef(tree: MemberDef): Boolean =
+        """ Can `tree` be printed as a Magic definition?"""
         match tree:
         case (tree: DefDef) if tree.name == nme.CONSTRUCTOR: False  # secondary constructor
         case _: True
-    """Can `tree` be printed as a Magic definition?"""
 
     private def isAbstractCaseClassOrOverride(mods: Modifiers): Boolean =
         mods.`is`(Case) or mods.`is`(AbsOverride)
-    """Is `mods` the modifiers of an `abstract case class` or of an `abstract override`?
-Other abstract classes are printed as traits."""
+    """ Is `mods` the modifiers of an `abstract case class` or of an `abstract override`?
+        Other abstract classes are printed as traits.
+    """
 
     private def scalaOpStr(op: Ident): String =
-        """A Scala operator. `&&` and `||` become `and` and `or`, and alphanumeric
-operators are backquoted."""
+        """ A Scala operator. `&&` and `||` become `and` and `or`, and alphanumeric
+            operators are backquoted.
+        """
         val name = op.name
         if not inType and name == nme.ZAND: "and"
-        elif not inType and name == nme.ZOR: "or"
-        elif Chars.isScalaLetter(name.firstCodePoint): s"`{name}`"
+        else if not inType and name == nme.ZOR: "or"
+        else if Chars.isScalaLetter(name.firstCodePoint): s"`{name}`"
         else: nameStr(op)
 
     private def isSpread(tree: Tree): Boolean =
@@ -1275,6 +1370,7 @@ operators are backquoted."""
         case _: False
 
     private def isScalaOnly(tree: Tree): Boolean =
+        """ Is `tree` a Scala tree that has a different Magic representation?"""
         match tree:
         case (_: Typed) | (_: InfixOp) | (_: PostfixOp) | (_: ParsedTry) | (_: ForDo) | (_: ForYield) | (_: SingletonTypeTree) | Match(EmptyTree, _):
             True
@@ -1296,9 +1392,9 @@ operators are backquoted."""
 
             id.toString == "raw" and segments.exists(hasEscape)
         case _: False
-    """Is `tree` a Scala tree that has a different Magic representation?"""
 
     private def scalaExpr(tree: Tree): Doc =
+        """ The Magic translation of a Scala tree for which `isScalaOnly` is true"""
         match tree:
         case Typed(e, _) if isSpread(tree):
             val e1 = if operandPrec(e) < SimplePrec: Parens(e)(using e.source) else: e
@@ -1324,7 +1420,7 @@ operators are backquoted."""
         case PrefixOp(_, od): notDoc(od)
         case PostfixOp(od, op):  # repeated parameter type  # eta-expansion `f _` is implicit
             if inType and op.name.toTermName == nme.raw.STAR: Doc("*") ~ prefixExpr(od)
-            elif op.name == nme.WILDCARD: prefixExpr(od)
+            else if op.name == nme.WILDCARD: prefixExpr(od)
             else: prefixExpr(od) ~ ("." + nameStr(op))
         case ParsedTry(body, handler, finalizer) as tree:
             match handler:
@@ -1338,30 +1434,32 @@ operators are backquoted."""
             else: traverseDoc(tree, enums, e)
         case SingletonTypeTree(ref): Doc("{") ~ expr(ref) ~ "}"
         case _: untranslatable(tree)
-    """The Magic translation of a Scala tree for which `isScalaOnly` is true"""
 
     private def beforeColon(tree: Tree): Tree =
-        """`tree`, which is followed by a colon, in parentheses if it is a `new`
-without a template body, since Magic would read the colon as the start of one."""
+        """ `tree`, which is followed by a colon, in parentheses if it is a `new`
+            without a template body, since Magic would read the colon as the start of one.
+        """
         def isNew(t: Tree): Boolean =
             match t:
             case Apply(fn, _): isNew(fn)
             case Select(New(_), nme.CONSTRUCTOR): True
+            case New(_: Template): True
             case _: False
 
         if fromScala and isNew(tree): Parens(tree)(using tree.source) else: tree
 
     private def generatorRhs(rhs: Tree): Tree =
         if fromScala and operandPrec(rhs) < OrPrec: Parens(rhs)(using rhs.source) else: rhs
-    """The right-hand side of a generator, which is an OrExpr in Magic"""
+    """ The right-hand side of a generator, which is an OrExpr in Magic"""
 
     private def ascribed(doc: Doc): Doc = colon(doc) ~ " "
-    """`doc: `, as an ascription"""
+    """ `doc: `, as an ascription"""
 
     private def typeSelectDoc(tree: Select): Doc =
-        """A Scala type selection `qual.T` or type projection `Q#T`. Magic has no type
-projections and no type paths that start with `self`. A selection
-`self.T` is printed as `T`."""
+        """ A Scala type selection `qual.T` or type projection `Q#T`. Magic has no type
+            projections and no type paths that start with `self`. A selection
+            `self.T` is printed as `T`.
+        """
         val Select(qual, name) = tree
         if qual.isType: untranslatable(tree)
         else:
@@ -1370,15 +1468,16 @@ projections and no type paths that start with `self`. A selection
             if qualStr == "self": Doc(nameStr(tree)) else: qualDoc ~ ("." + nameStr(tree))
 
     private def infixPrec(op: Name): Int =
+        """ The Magic precedence of a Scala infix operator, where higher binds tighter"""
         if inType: magic.Parsers.precedence(op)
-        elif op == nme.ZOR: OrPrec
-        elif op == nme.ZAND: AndPrec
-        elif Tokens.symbolicCompareOperatorNames.contains(op.toTermName): ComparisonPrec
-        elif op.isOpAssignmentName: LowestPrec
+        else if op == nme.ZOR: OrPrec
+        else if op == nme.ZAND: AndPrec
+        else if Tokens.symbolicCompareOperatorNames.contains(op.toTermName): ComparisonPrec
+        else if op.isOpAssignmentName: LowestPrec
         else: magic.Parsers.precedence(op)
-    """The Magic precedence of a Scala infix operator, where higher binds tighter"""
 
     private def operandPrec(tree: Tree): Int =
+        """ The Magic precedence of a Scala operand"""
         match tree:
         case InfixOp(_, op, _): infixPrec(op.name)
         case PrefixOp(op, _): if op.name == nme.raw.BANG: NotPrec else: PrefixPrec
@@ -1386,28 +1485,29 @@ projections and no type paths that start with `self`. A selection
         case (_: Function) | (_: If) | (_: Match) | (_: ParsedTry) | (_: WhileDo) | (_: ForDo) | (_: Throw) | (_: Return) | (_: Assign) | (_: Block):
             LowestPrec
         case _: SimplePrec
-    """The Magic precedence of a Scala operand"""
 
     private def operand(tree: Tree, prec: Int, isLeft: Boolean, rightAssoc: Boolean): Tree =
-        """`tree` as an operand of an infix operator with precedence `prec`, in
-parentheses if Magic would otherwise parse it differently. Comparisons
-don't nest without parentheses since Magic chains them."""
+        """ `tree` as an operand of an infix operator with precedence `prec`, in
+            parentheses if Magic would otherwise parse it differently. Comparisons
+            don't nest without parentheses since Magic chains them.
+        """
         val p = operandPrec(tree)
 
         val ok =
             if prec == ComparisonPrec: p > prec
-            elif prec == AndPrec or prec == OrPrec or isLeft != rightAssoc: p >= prec
+            else if prec == AndPrec or prec == OrPrec or isLeft != rightAssoc: p >= prec
             else: p > prec
 
         if ok: tree else: Parens(tree)(using tree.source)
 
     private def opAssignDoc(tree: InfixOp): Doc =
-        """The op-assignment `left op right`. As in Scala, op-assignments nest to the
-left, and their operands are TestExprs. A right operand that is not a TestExpr
-goes in parentheses, or, if it spans several lines, is printed as
+        """ The op-assignment `left op right`. As in Scala, op-assignments nest to the
+            left, and their operands are TestExprs. A right operand that is not a TestExpr
+            goes in parentheses, or, if it spans several lines, is printed as
 
-    x += locally:
-        ..."""
+                x += local:
+                    ...
+        """
         val InfixOp(left, op, right) = tree
         def isTestExpr(t: Tree) = operandPrec(t) > LowestPrec
 
@@ -1434,24 +1534,24 @@ goes in parentheses, or, if it spans several lines, is printed as
                 match right1:
                 case Match(EmptyTree, _): untranslatable(tree)
                 case _ if rightDoc.isSingleLine and not isBlockLike(right1): prefix ~ "(" ~ rightDoc ~ ")"
-                case _: prefix ~ locallyDoc(right1)
+                case _: prefix ~ localDoc(right1)
 
     private def partialFunction(tree: Tree): Option[Match] =
+        """ The partial function literal `{ case ... }` that is `tree`, possibly in parentheses"""
         match tree:
         case Parens(t): partialFunction(t)
         case Block(Nil, t): partialFunction(t)
         case Match(EmptyTree, _) as m: Some(m)
         case _: `None`
-    """The partial function literal `{ case ... }` that is `tree`, possibly in parentheses"""
 
     private def isAscription(tree: Tree): Boolean =
+        """ Is `tree` printed with a colon inside parentheses?"""
         match tree:
         case (_: Typed) | Bind(_, _: Typed) | (_: Annotated): True
         case _: False
-    """Is `tree` printed with a colon inside parentheses?"""
 
     private def exceptCase(cdef: CaseDef): Doc =
-        """A Scala catch case as an `except` clause"""
+        """ A Scala catch case as an `except` clause"""
         val CaseDef(pat, guard, body) = cdef
 
         def typeTest(alt: Tree): Option[Tree] =
@@ -1487,19 +1587,20 @@ goes in parentheses, or, if it spans several lines, is printed as
         case guard: Doc("if ") ~ prefixExpr(guard)
 
     private def traverseDoc(tree: Tree, enums: List[Tree], elem: Tree): Doc =
-        """A Scala `for ... yield elem`, where `elem` spans several lines. The first
-generator `p <- xs` becomes a call of `traverse`, and the remaining enumerators
-become nested loops and conditionals, as in a `for` loop. `elem` is returned to
-the `traverse` call by `yield`:
+        """ A Scala `for ... yield elem`, where `elem` spans several lines. The first
+            generator `p <- xs` becomes a call of `traverse`, and the remaining enumerators
+            become nested loops and conditionals, as in a `for` loop. `elem` is returned to
+            the `traverse` call by `yield`:
 
-    xs.traverse: x =>
-        if x > 0:
-            for y in ys:
-                yield:
-                    ...
+                xs.traverse: x =>
+                    if x > 0:
+                        for y in ys:
+                            yield:
+                                ...
 
-A generator with a pattern other than a variable is a suite of cases, and if
-the generator filters, an element that does not match yields nothing."""
+            A generator with a pattern other than a variable is a suite of cases, and if
+            the generator filters, an element that does not match yields nothing.
+        """
         witness val _anonymous_ : util.SourceFile = tree.source
         match enums:
         case GenFrom(pattern, rhs, checkMode) :: rest:
@@ -1522,17 +1623,18 @@ the generator filters, an element that does not match yields nothing."""
         case _: untranslatable(tree)
 
     private def forDoDoc(enums: List[Tree], body: Tree): Doc =
+        """ The enumerators of a Scala `for` loop as nested loops and conditionals"""
         match enums:
         case Nil: blockDoc(body)
         case GenAlias(pattern, rhs) :: rest:
             (Doc("val ") ~ pat(pattern) ~ " = " ~ expr(rhs)).over(forDoDoc(rest, body))
         case enumerator :: Nil: suite(enumDoc(enumerator), body)
         case enumerator :: rest: colon(enumDoc(enumerator)).block(forDoDoc(rest, body))
-    """The enumerators of a Scala `for` loop as nested loops and conditionals"""
 
     private def capturesDoc(annot: Tree): Option[Doc] =
-        """The Magic capture set of a Scala capturing type `T^{refs}` or `T^`
-with retains annotation `annot`, or None if `annot` is another annotation."""
+        """ The Magic capture set of a Scala capturing type `T^{refs}` or `T^`
+            with retains annotation `annot`, or None if `annot` is another annotation.
+        """
         def refs(tpt: Tree): List[Tree] =
             match tpt:
             case InfixOp(left, _, right): refs(left) ++ refs(right)
@@ -1548,13 +1650,18 @@ end MagicPrinter
 
 object MagicPrinter:
     private val SelfDefKey = util.Property.Key[Unit]()
-    """Marks the `val self: T` that a Scala self type is translated to, so that it is
-told apart from a Scala definition of a value named `self`."""
+    """ Marks the `val self: T` that a Scala self type is translated to, so that it is
+        told apart from a Scala definition of a value named `self`.
+    """
+
+    private val LeadingDocKey = util.Property.Key[Unit]()
+    """ Marks a definition whose docstring is printed at the start of its body"""
 
     private object ScalaNormalizer extends UntypedTreeMap:
-        """Simplifies Scala trees before they are translated: blocks consisting of
-just an expression are replaced by the expression, and empty blocks `{}`
-by `()`. A postfix match `e.match { cases }` becomes `e.matchWith({ cases })`."""
+        """ Simplifies Scala trees before they are translated: blocks consisting of
+            just an expression are replaced by the expression, and empty blocks `{}`
+            by `()`. A postfix match `e.match { cases }` becomes `e.matchWith({ cases })`.
+        """
         override def transform(tree: Tree)(using Context): Tree =
             match tree:
             case Block(Nil, EmptyTree): Literal(Constant(()))(using tree.source).withSpan(tree.span)
@@ -1567,19 +1674,19 @@ by `()`. A postfix match `e.match { cases }` becomes `e.matchWith({ cases })`.""
             case _: super.transform(tree)
 
         private def isPostfixMatch(tree: Match)(using Context): Boolean =  # not so for sub-cases
+            """ Is `tree` a match `e.match { cases }`, where the selector is followed by a dot?"""
             not tree.selector.isEmpty and tree.selector.span.exists and tree.span.exists and tree.selector.span.end <= tree.span.point
             and tree.source.textContent.substring(tree.selector.span.end, tree.span.point).nn.trim == "."
-        """Is `tree` a match `e.match { cases }`, where the selector is followed by a dot?"""
 
     def isMagic(tree: Trees.Tree[?])(using Context): Boolean =
         not tree.hasType and tree.source.ext.isMagic
-    """Should `tree` be printed in Magic syntax?"""
+    """ Should `tree` be printed in Magic syntax?"""
 
     private val MaxLineWidth = 100
-    """The maximal length of a line, not counting indentation"""
+    """ The maximal length of a line, not counting indentation"""
 
     private val keywordOps = Set("and", "or", "not", "in", "is")
-    """Keywords that are represented as operator names in trees"""
+    """ Keywords that are represented as operator names in trees"""
 
     # Magic precedences of operands translated from Scala, where higher binds tighter.
     # Infix operators other than the ones below have precedences between 1 and 10.

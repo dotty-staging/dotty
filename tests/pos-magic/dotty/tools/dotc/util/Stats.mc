@@ -38,7 +38,7 @@ import collection.mutable
     inline val GroupChar = "/"
 
     private def aggregate(): Unit =
-        """Aggregate all counts of all keys with a common prefix, followed by `:`"""
+        """ Aggregate all counts of all keys with a common prefix, followed by `:`"""
         val groups = hits.keys.filter(_.contains(GroupChar)).groupBy(_.takeWhile(_ != GroupChar))
         for (prefix, names) in groups:
             for name in names: hits(s"Total {prefix}") += hits(name)

@@ -16,7 +16,8 @@ import dotty.tools.dotc.config.SourceVersion
 
 class TyperPhase(addRootImports: Boolean = True) extends Phase:
     """@param addRootImports Set to false in the REPL. Calling [[ImportInfo.withRootImports]] on the `Context`
-                      for each [[CompilationUnit]] causes dotty.tools.repl.ScriptedTests to fail."""
+                             for each [[CompilationUnit]] causes dotty.tools.repl.ScriptedTests to fail.
+    """
     override def phaseName: String = TyperPhase.name
     override def description: String = TyperPhase.description
     override def isTyper: Boolean = True

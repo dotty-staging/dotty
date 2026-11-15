@@ -11,8 +11,9 @@ from Flags import *
 import MegaPhase.MiniPhase
 
 class ElimPackagePrefixes extends MiniPhase:
-    """Eliminates syntactic references to package terms as prefixes of classes, so that there's no chance
-they accidentally end up in the backend."""
+    """ Eliminates syntactic references to package terms as prefixes of classes, so that there's no chance
+        they accidentally end up in the backend.
+    """
     override def phaseName: String = ElimPackagePrefixes.name
     override def description: String = ElimPackagePrefixes.description
 
@@ -26,10 +27,10 @@ they accidentally end up in the backend."""
         case _: ()
 
     private def isPackageClassRef(tree: Select)(using Context): Boolean =
+        """ Is the given tree a reference to a type in a package?"""
         match tree.tpe:
         case TypeRef(prefix, _): prefix.termSymbol.`is`(Package)
         case _: False
-    """Is the given tree a reference to a type in a package?"""
 
 object ElimPackagePrefixes:
     val name: String = "elimPackagePrefixes"

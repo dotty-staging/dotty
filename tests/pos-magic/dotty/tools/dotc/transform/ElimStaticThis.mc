@@ -8,8 +8,9 @@ import MegaPhase.MiniPhase
 from dotty.tools.dotc.core.Types import ThisType, TermRef
 
 class ElimStaticThis extends MiniPhase:
-    """Replace This references to module classes in static methods by global identifiers to the
-corresponding modules."""
+    """ Replace This references to module classes in static methods by global identifiers to the
+        corresponding modules.
+    """
     from ast.tpd import *
     override def phaseName: String = ElimStaticThis.name
     override def description: String = ElimStaticThis.description

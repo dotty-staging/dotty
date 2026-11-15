@@ -20,7 +20,7 @@ trait TokensCommon:
         debugString(token) := if (debugStr.isEmpty): str else: debugStr
 
     inline val EMPTY = 0
-    """special tokens"""
+    """ special tokens"""
 
     enter(EMPTY, "<empty>")  # a missing token, used in lookahead
     inline val ERROR = 1
@@ -29,7 +29,7 @@ trait TokensCommon:
     enter(EOF, "eof")
 
     inline val CHARLIT = 3
-    """literals"""
+    """ literals"""
 
     enter(CHARLIT, "character literal")
     inline val INTLIT = 4
@@ -53,14 +53,14 @@ trait TokensCommon:
     #inline val QUOTEID = 13;        enter(QUOTEID, "quoted identifier") // TODO: deprecate
 
     inline val IDENTIFIER = 14
-    """identifiers"""
+    """ identifiers"""
 
     enter(IDENTIFIER, "identifier")
 
     #inline val BACKQUOTED_IDENT = 15; enter(BACKQUOTED_IDENT, "identifier", "backquoted ident")
 
     inline val IF = 20
-    """alphabetic keywords"""
+    """ alphabetic keywords"""
 
     enter(IF, "if")
     inline val FOR = 21
@@ -133,7 +133,7 @@ trait TokensCommon:
     #inline val ENUM = 62;             enter(ENUM, "enum")
 
     inline val COMMA = 70
-    """special symbols"""
+    """ special symbols"""
 
     enter(COMMA, "','")
     inline val SEMI = 71
@@ -146,7 +146,7 @@ trait TokensCommon:
 
     #inline val USCORE = 73;           enter(USCORE, "_")
     inline val COLONop = 74
-    """special keywords"""
+    """ special keywords"""
 
     enter(COLONop, ":")  # a stand-alone `:`, see also COLONfollow
     inline val EQUALS = 75
@@ -164,7 +164,7 @@ trait TokensCommon:
     def isKeyword(token: Token): Boolean = keywords `contains` token
 
     inline val LPAREN = 91
-    """parentheses"""
+    """ parentheses"""
 
     enter(LPAREN, "'('")
     inline val RPAREN = 92
@@ -203,7 +203,7 @@ object Tokens extends TokensCommon:
     def isIdentifier(token: Int): Boolean = token >= IDENTIFIER and token <= BACKQUOTED_IDENT
 
     inline val WITH = 26
-    """alphabetic keywords"""
+    """ alphabetic keywords"""
 
     enter(WITH, "with")
     inline val CASE = 28
@@ -249,14 +249,14 @@ object Tokens extends TokensCommon:
     enter(END, "end")
 
     inline val NEWLINE = 78
-    """special symbols"""
+    """ special symbols"""
 
     enter(NEWLINE, "end of statement", "new line")
     inline val NEWLINES = 79
     enter(NEWLINES, "end of statement", "new lines")
 
     inline val USCORE = 73
-    """special keywords"""
+    """ special keywords"""
 
     enter(USCORE, "_")
     inline val LARROW = 76
@@ -289,7 +289,7 @@ object Tokens extends TokensCommon:
     enter(ENDlambda, "end of single-line lambda")
 
     inline val XMLSTART = 100
-    """XML mode"""
+    """ XML mode"""
 
     enter(XMLSTART, "$XMLSTART$<")  # TODO: deprecate
     val alphaKeywords: TokenSet = tokenRange(IF, END)
@@ -343,7 +343,7 @@ object Tokens extends TokensCommon:
 
     val mustStartStatTokens: TokenSet =
         defIntroTokens | modifierTokens | BitSet(IMPORT, EXPORT, PACKAGE)
-    """Is token only legal as start of statement (eof also included)?"""
+    """ Is token only legal as start of statement (eof also included)?"""
 
     val canStartStatTokens2: TokenSet =
         canStartExprTokens2 | mustStartStatTokens | BitSet(AT, CASE, END)
@@ -357,8 +357,9 @@ object Tokens extends TokensCommon:
 
     val stopScanTokens: BitSet =
         mustStartStatTokens | BitSet(IF, ELSE, WHILE, DO, FOR, YIELD, NEW, TRY, CATCH, FINALLY, THROW, RETURN, MATCH, SEMI, EOF)
-    """Tokens that stop a lookahead scan search for a `<-`, `then`, or `do`.
-Used for disambiguating between old and new syntax."""
+    """ Tokens that stop a lookahead scan search for a `<-`, `then`, or `do`.
+        Used for disambiguating between old and new syntax.
+    """
 
     val numericLitTokens: TokenSet = BitSet(INTLIT, DECILIT, EXPOLIT, LONGLIT, FLOATLIT, DOUBLELIT)
     val statCtdTokens: BitSet = BitSet(THEN, ELSE, DO, CATCH, FINALLY, YIELD, MATCH)
@@ -369,8 +370,9 @@ Used for disambiguating between old and new syntax."""
         statCtdTokens | BitSet(COLONeol, WITH, EQUALS, ARROW, CTXARROW, LARROW, WHILE, TRY, FOR, IF, THROW, RETURN)
 
     val startParamTokens: BitSet = modifierTokens | BitSet(VAL, VAR, AT)
-    """Faced with the choice between a type and a formal parameter, the following
-tokens determine it's a formal parameter."""
+    """ Faced with the choice between a type and a formal parameter, the following
+        tokens determine it's a formal parameter.
+    """
 
     val scala3keywords = BitSet(ENUM, GIVEN)
 

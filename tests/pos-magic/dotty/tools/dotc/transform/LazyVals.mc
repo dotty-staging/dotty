@@ -22,8 +22,8 @@ class LazyVals extends MiniPhase, IdentityDenotTransformer:
     from LazyVals import *
     from tpd import *
 
-    class OffsetInfo(var defs: List[Tree], var ord: Int = 0):
-        """The map contains the list of the offset trees."""
+    class OffsetInfo(var defs: List[Tree], var ord: Int = 0)
+    """The map contains the list of the offset trees."""
 
     class VarHandleInfo(var defs: List[Tree])
     private val appendOffsetDefs = mutable.Map.empty[Symbol, OffsetInfo]
@@ -32,8 +32,9 @@ class LazyVals extends MiniPhase, IdentityDenotTransformer:
     override def description: String = LazyVals.description
 
     override def runsAfter: Set[String] = Set(Mixin.name, CollectNullableFields.name)
-    """List of names of phases that should have finished processing of tree
-before this phase starts processing same tree"""
+    """ List of names of phases that should have finished processing of tree
+       before this phase starts processing same tree
+    """
 
     override def changesMembers: Boolean = True  # the phase adds lazy val accessors
     val containerFlags: FlagSet = Synthetic | Mutable | Lazy
@@ -41,7 +42,7 @@ before this phase starts processing same tree"""
     val containerFlagsMask: FlagSet = Method | Lazy | Accessor | Module
 
     private var lazyValNullables: IdentityHashMap[Symbol, mutable.ListBuffer[Symbol]] | Null := None
-    """A map of lazy values to the fields they should null after initialization."""
+    """ A map of lazy values to the fields they should null after initialization."""
 
     private def nullableFor(sym: Symbol)(using Context) =
         # optimisation: value only used once, we can remove the value from the map
@@ -77,7 +78,7 @@ before this phase starts processing same tree"""
                     # does change the name but does not update the owner's scope, so `allOverriddenSymbols` does
                     # not work in that case. However, we can check whether the name is an ExpandedName instead.
                     transformSyntheticModule(tree)
-                elif (sym.isThreadUnsafe or ctx.settings.scalajs.value):
+                else if (sym.isThreadUnsafe or ctx.settings.scalajs.value):
                     if (sym.`is`(Module) and not ctx.settings.scalajs.value):
                         report.error(em"@threadUnsafe is only supported on lazy vals", sym.srcPos)
                         transformMemberDefThreadSafe(tree)
@@ -86,7 +87,7 @@ before this phase starts processing same tree"""
             else: transformLocalDef(tree)
 
     override def transformTemplate(template: Template)(using Context): Tree =
-        """Append offset fields to companion objects"""
+        """ Append offset fields to companion objects"""
         val cls = ctx.owner.asClass
         if ctx.settings.YlegacyLazyVals.value:
             match appendOffsetDefs.get(cls):
@@ -106,8 +107,9 @@ before this phase starts processing same tree"""
         case _: prefix ::: stats
 
     def transformSyntheticModule(tree: ValOrDefDef)(using Context): Thicket =
-        """Make an eager val that would implement synthetic module.
-Eager val ensures thread safety and has less code generated."""
+        """ Make an eager val that would implement synthetic module.
+           Eager val ensures thread safety and has less code generated.
+        """
         val sym = tree.symbol
 
         val holderSymbol =
@@ -119,21 +121,22 @@ Eager val ensures thread safety and has less code generated."""
         Thicket(field, getter)
 
     def transformLocalDef(x: ValOrDefDef)(using Context): Thicket =
-        """Desugar a local `lazy val x: Int = <RHS>` into:
+        """ Desugar a local `lazy val x: Int = <RHS>` into:
 
-```
-val x$lzy = new scala.runtime.LazyInt()
+            ```
+            val x$lzy = new scala.runtime.LazyInt()
 
-def x$lzycompute(): Int = x$lzy.synchronized {
-  if (x$lzy.initialized()) x$lzy.value()
-  else x$lzy.initialize(<RHS>)
-    // TODO: Implement Unit-typed lazy val optimization described below
-    // for a Unit-typed lazy val, this becomes `{ rhs ; x$lzy.initialize() }`
-    // to avoid passing around BoxedUnit
-}
+            def x$lzycompute(): Int = x$lzy.synchronized {
+              if (x$lzy.initialized()) x$lzy.value()
+              else x$lzy.initialize(<RHS>)
+                // TODO: Implement Unit-typed lazy val optimization described below
+                // for a Unit-typed lazy val, this becomes `{ rhs ; x$lzy.initialize() }`
+                // to avoid passing around BoxedUnit
+            }
 
-def x(): Int = if (x$lzy.initialized()) x$lzy.value() else x$lzycompute()
-```"""
+            def x(): Int = if (x$lzy.initialized()) x$lzy.value() else x$lzycompute()
+            ```
+        """
         val xname = x.name.asTermName
         val tpe = x.tpe.widen.resultType.widen
         # val x$lzy = new scala.runtime.LazyInt()
@@ -186,7 +189,8 @@ def x(): Int = if (x$lzy.initialized()) x$lzy.value() else x$lzycompute()
 
     private def mkContainerTree(x: ValOrDefDef, tpe: Type, isVolatile: Boolean)(using Context): ValDef =
         """Creates a ValDef used as the underlying var,
-and also returns the term name as it's later needed as a TermName (and not just any symbol name)"""
+           and also returns the term name as it's later needed as a TermName (and not just any symbol name)
+        """
         val claz = x.symbol.owner.asClass
         #val tpe = if isVolatile then defn.ObjectType else x.tpe.widen.resultType.widen
         val containerName = LazyLocalName.fresh(x.name.asTermName)
@@ -205,17 +209,18 @@ and also returns the term name as it's later needed as a TermName (and not just 
         ValDef(containerSymbol, defaultValue(tpe))
 
     def mkThreadUnsafeDef(sym: Symbol, flag: Symbol, target: Symbol, rhs: Tree)(using Context): DefDef =
-        """Create thread-unsafe lazy accessor equivalent to such code
-```
-def methodSymbol() = {
-  if (!flag) {
-    target = rhs
-    flag = true
-    nullable = null
-  }
-  target
-}
-```"""
+        """ Create thread-unsafe lazy accessor equivalent to such code
+           ```
+           def methodSymbol() = {
+             if (!flag) {
+               target = rhs
+               flag = true
+               nullable = null
+             }
+             target
+           }
+           ```
+        """
         val targetRef = ref(target)
         val flagRef = ref(flag)
 
@@ -232,16 +237,17 @@ def methodSymbol() = {
         DefDef(sym.asTerm, Block(List(init), targetRef.ensureApplied))
 
     def mkDefThreadUnsafeNonNullable(sym: Symbol, target: Symbol, rhs: Tree)(using Context): DefDef =
-        """Create thread-unsafe lazy accessor for not-nullable types  equivalent to such code
-```
-def methodSymbol() = {
-  if (target eq null) {
-    target = rhs
-    nullable = null
-  }
-  target
-}
-```"""
+        """ Create thread-unsafe lazy accessor for not-nullable types  equivalent to such code
+           ```
+           def methodSymbol() = {
+             if (target eq null) {
+               target = rhs
+               nullable = null
+             }
+             target
+           }
+           ```
+        """
         val targetRef = ref(target)
         val stats = targetRef.becomes(rhs) :: nullOut(nullableFor(sym))
 
@@ -266,60 +272,61 @@ def methodSymbol() = {
 
     def mkThreadSafeDef(memberDef: ValOrDefDef, claz: ClassSymbol, target: Symbol, varHandle: Tree, thiz: Tree)(using Context): (DefDef, DefDef) =
         """Create a threadsafe lazy accessor and function that computes the field's value. `Evaluating` and
-`NullValue` are represented by `object`s and `Waiting` by a class that allows awaiting the completion
-of the evaluation. Note that since tail-recursive functions are transformed *before* lazy-vals,
-this implementation does involve explicit while loop. `PatternMatcher` is coming before `LazyVals`,
-therefore the pattern matching is implemented using if-s.
+           `NullValue` are represented by `object`s and `Waiting` by a class that allows awaiting the completion
+           of the evaluation. Note that since tail-recursive functions are transformed *before* lazy-vals,
+           this implementation does involve explicit while loop. `PatternMatcher` is coming before `LazyVals`,
+           therefore the pattern matching is implemented using if-s.
 
-```
-private @volatile var _x: AnyRef = null
+           ```
+           private @volatile var _x: AnyRef = null
 
-def x: A =
-  val result = _x
-  if result.isInstanceOf[A] then
-    result // possible unboxing applied here
-  else if result.eq(NullValue) then
-    null // possible unboxing applied here
-  else
-    x_compute() // possible unboxing applied here
+           def x: A =
+             val result = _x
+             if result.isInstanceOf[A] then
+               result // possible unboxing applied here
+             else if result.eq(NullValue) then
+               null // possible unboxing applied here
+             else
+               x_compute() // possible unboxing applied here
 
-private def x_compute(): AnyRef =
-  while <EmptyTree> do
-    val current: AnyRef = _x
-    if current.eq(null) then
-      if CAS(_x, null, Evaluating) then
-        var resultNullable: AnyRef = null
-        var result: AnyRef = null
-        try
-          resultNullable = rhs
-          nullable = null // nulls out the nullable fields used only in initialization
-          if resultNullable.eq(null) then
-            result = NullValue
-          else
-            result = resultNullable
-        finally
-           if !CAS(_x, Evaluating, result) then
-             val lock = _x.asInstanceOf[Waiting]
-             CAS(_x, lock, result)
-             lock.release()
-        return resultNullable
-    else
-      if current.isInstanceOf[LazyValControlState] then
-        if current.eq(Evaluating) then // To avoid creating Waiting instance
-          CAS(current, current, new Waiting)
-        else if current.isInstanceOf[Waiting] then
-          current.asInstanceOf[Waiting].await()
-        else return null
-      else
-        return current
-  end while
- * ```
+           private def x_compute(): AnyRef =
+             while <EmptyTree> do
+               val current: AnyRef = _x
+               if current.eq(null) then
+                 if CAS(_x, null, Evaluating) then
+                   var resultNullable: AnyRef = null
+                   var result: AnyRef = null
+                   try
+                     resultNullable = rhs
+                     nullable = null // nulls out the nullable fields used only in initialization
+                     if resultNullable.eq(null) then
+                       result = NullValue
+                     else
+                       result = resultNullable
+                   finally
+                      if !CAS(_x, Evaluating, result) then
+                        val lock = _x.asInstanceOf[Waiting]
+                        CAS(_x, lock, result)
+                        lock.release()
+                   return resultNullable
+               else
+                 if current.isInstanceOf[LazyValControlState] then
+                   if current.eq(Evaluating) then // To avoid creating Waiting instance
+                     CAS(current, current, new Waiting)
+                   else if current.isInstanceOf[Waiting] then
+                     current.asInstanceOf[Waiting].await()
+                   else return null
+                 else
+                   return current
+             end while
+            * ```
 
-@param memberDef     the transformed lazy field member definition
-@param claz          the class containing this lazy val field
-@param target        the target synthetic field
-@param varHandle     the VarHandle of the field
-@param thiz          a reference to the transformed class"""
+           @param memberDef     the transformed lazy field member definition
+           @param claz          the class containing this lazy val field
+           @param target        the target synthetic field
+           @param varHandle     the VarHandle of the field
+           @param thiz          a reference to the transformed class
+        """
         val tp = memberDef.tpe.widenDealias.resultType.widenDealias
         val waiting = ref(defn.LazyValsWaitingState)
         val controlState = ref(defn.LazyValsControlState)
@@ -461,36 +468,37 @@ private def x_compute(): AnyRef =
         Thicket(containerTree, accessorDef, initMethodDef)
 
     def mkThreadSafeDefLegacy(methodSymbol: TermSymbol, claz: ClassSymbol, ord: Int, target: Symbol, rhs: Tree, tp: Type, offset: Tree, getFlag: Tree, stateMask: Tree, casFlag: Tree, setFlagState: Tree, waitOnLock: Tree)(using Context): DefDef =
-        """Create a threadsafe lazy accessor equivalent to such code
-```
-def methodSymbol(): Int = {
-  while (true) {
-    val flag = LazyVals.get(this, bitmap_offset)
-    val state = LazyVals.STATE(flag, <field-id>)
+        """ Create a threadsafe lazy accessor equivalent to such code
+           ```
+           def methodSymbol(): Int = {
+             while (true) {
+               val flag = LazyVals.get(this, bitmap_offset)
+               val state = LazyVals.STATE(flag, <field-id>)
 
-    if (state == <state-3>) {
-      return value_0
-    } else if (state == <state-0>) {
-      if (LazyVals.CAS(this, bitmap_offset, flag, <state-1>, <field-id>)) {
-        try {
-          val result = <RHS>
-          value_0 = result
-          nullable = null
-          LazyVals.setFlag(this, bitmap_offset, <state-3>, <field-id>)
-          return result
-        }
-        catch {
-          case ex =>
-            LazyVals.setFlag(this, bitmap_offset, <state-0>, <field-id>)
-            throw ex
-        }
-      }
-    } else /* if (state == <state-1> || state == <state-2>) */ {
-      LazyVals.wait4Notification(this, bitmap_offset, flag, <field-id>)
-    }
-  }
-}
-```"""
+               if (state == <state-3>) {
+                 return value_0
+               } else if (state == <state-0>) {
+                 if (LazyVals.CAS(this, bitmap_offset, flag, <state-1>, <field-id>)) {
+                   try {
+                     val result = <RHS>
+                     value_0 = result
+                     nullable = null
+                     LazyVals.setFlag(this, bitmap_offset, <state-3>, <field-id>)
+                     return result
+                   }
+                   catch {
+                     case ex =>
+                       LazyVals.setFlag(this, bitmap_offset, <state-0>, <field-id>)
+                       throw ex
+                   }
+                 }
+               } else /* if (state == <state-1> || state == <state-2>) */ {
+                 LazyVals.wait4Notification(this, bitmap_offset, flag, <field-id>)
+               }
+             }
+           }
+           ```
+        """
         val initState = Literal(Constant(0))
         val computeState = Literal(Constant(1))
         val computedState = Literal(Constant(3))

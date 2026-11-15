@@ -12,14 +12,16 @@ import config.Printers.transforms
 import dotty.tools.dotc.util.Property
 
 object ProtectedAccessors:
-    """Add accessors for all protected accesses. An accessor is needed if
-according to the rules of the JVM a protected class member is not accessible
-from the point of access, but is accessible if the access is from an enclosing
-class. In this point a public access method is placed in that enclosing class."""
+    """ Add accessors for all protected accesses. An accessor is needed if
+        according to the rules of the JVM a protected class member is not accessible
+        from the point of access, but is accessible if the access is from an enclosing
+        class. In this point a public access method is placed in that enclosing class.
+    """
     val name: String = "protectedAccessors"
     val description: String = "add accessors for protected members"
 
     def insideBoundaryOf(sym: Symbol)(using Context): Boolean =
+        """ Is the current context's owner inside the access boundary established by `sym`?"""
         if (sym.`is`(JavaDefined)): ctx.owner.enclosingPackageClass == sym.enclosingPackageClass
         else:
             # For Scala-defined symbols we currently allow private and protected accesses
@@ -27,25 +29,25 @@ class. In this point a public access method is placed in that enclosing class.""
             # It would be good if we could revisit this at some point.
             val boundary = sym.accessBoundary(sym.enclosingPackageClass)
             ctx.owner.isContainedIn(boundary) or ctx.owner.isContainedIn(boundary.linkedClass)
-    """Is the current context's owner inside the access boundary established by `sym`?"""
 
     def needsAccessorIfNotInSubclass(sym: Symbol)(using Context): Boolean =
+        """ Do we need a protected accessor if the current context's owner
+            is not in a subclass or subtrait of `sym`?
+        """
         sym.`is`(Protected) and not sym.hasPublicInBinary and not sym.owner.`is`(Trait)
         and #[ trait methods need to be handled specially, are currently always public ]# not insideBoundaryOf(sym)
-    """Do we need a protected accessor if the current context's owner
-is not in a subclass or subtrait of `sym`?"""
 
     def needsAccessorIsSubclass(sym: Symbol)(using Context): Boolean =
         ctx.owner.enclosingClass.derivesFrom(sym.protectedOwner)
 
     def needsAccessor(tree: Tree)(using Context): Boolean =
+        """ Do we need a protected accessor for accessing tree.symbol from the current context's owner?"""
         match tree:
         # Cheap checks first! Only fetch the symbol if it may actually be needed
         case (_: Select) | (_: Ident) if tree.isTerm:
             val sym = tree.symbol
             needsAccessorIfNotInSubclass(sym) and not needsAccessorIsSubclass(sym)
         case _: False
-    """Do we need a protected accessor for accessing tree.symbol from the current context's owner?"""
 
 class ProtectedAccessors extends MiniPhase:
     override def phaseName: String = ProtectedAccessors.name

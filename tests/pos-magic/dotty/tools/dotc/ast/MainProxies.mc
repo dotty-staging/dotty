@@ -14,23 +14,24 @@ from ast.Trees import *
 
 object MainProxies:
     def proxies(stats: List[tpd.Tree])(using Context): List[untpd.Tree] =
-        """Generate proxy classes for @main functions.
-A function like
+        """ Generate proxy classes for @main functions.
+            A function like
 
-   @main def f(x: S, ys: T*) = ...
+               @main def f(x: S, ys: T*) = ...
 
-would be translated to something like
+            would be translated to something like
 
-   import CommandLineParser.*
-   class f {
-     @static def main(args: Array[String]): Unit =
-       try
-         f(
-           parseArgument[S](args, 0),
-           parseRemainingArguments[T](args, 1)*
-         )
-       catch case err: ParseError => showError(err)
-     }"""
+               import CommandLineParser.*
+               class f {
+                 @static def main(args: Array[String]): Unit =
+                   try
+                     f(
+                       parseArgument[S](args, 0),
+                       parseRemainingArguments[T](args, 1)*
+                     )
+                   catch case err: ParseError => showError(err)
+                 }
+        """
         from tpd import *
 
         def mainMethods(stats: List[Tree]): List[Symbol] =
@@ -54,7 +55,7 @@ would be translated to something like
                 call
             else:
                 val args =
-                    mt.paramInfos.zipWithIndex `map` locally:
+                    mt.paramInfos.zipWithIndex `map` local:
                         (formal, n) =>
                             val (parserSym, formalElem) =
                                 if (formal.isRepeatedParam): (defn.CLP_parseRemainingArguments, formal.argTypes.head)
@@ -101,11 +102,12 @@ would be translated to something like
                 ValDef(nme.args, TypeTree(defn.ArrayType.appliedTo(defn.StringType)), EmptyTree).withFlags(Param)
 
             val annotsCtx = ctx.fresh.setOwner(mainFun)
-            """This context is used to create the `TypeSplices` wrapping annotations
-below. These should have `mainFun` as their owner (and not the
-enclosing package class that we would get otherwise) so that
-subsequent owner changes (for example in `Typer.typedTypedSplice`) are
-correct. See #22364 and associated tests."""
+            """ This context is used to create the `TypeSplices` wrapping annotations
+                below. These should have `mainFun` as their owner (and not the
+                enclosing package class that we would get otherwise) so that
+                subsequent owner changes (for example in `Typer.typedTypedSplice`) are
+                correct. See #22364 and associated tests.
+            """
 
             val annots =
                 mainFun.annotations.filterNot(_.matches(defn.MainAnnot)).map: annot =>

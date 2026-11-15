@@ -11,7 +11,7 @@ from util.Spans import *
 import Names.TermName
 
 class PositionUnpickler(reader: TastyReader, nameAtRef: Int => TermName):
-    """Unpickler for tree positions"""
+    """ Unpickler for tree positions"""
     from reader import *
     private var myLineSizes: Array[Int] := uninitialized
     private var mySpans: mutable.Map[Addr, Span] := uninitialized

@@ -69,7 +69,7 @@ object TypeEval:
                     # (an abstract type, an application of an abstract type constructor,
                     # a stuck match type) may still become one
                     if reduced.exists: isConst(reduced)
-                    elif MatchTypes.isConcrete(tp1): Some(False)
+                    else if MatchTypes.isConcrete(tp1): Some(False)
                     else: `None`
 
             def expectArgsNum(expectedNum: Int): Unit =
@@ -134,15 +134,15 @@ object TypeEval:
 
                 val constantType =
                     if defn.isCompiletime_S(sym): constantFold1(natValue, _ + 1)
-                    elif defn.isNamedTuple_From(sym): fieldsOf
-                    elif owner == defn.CompiletimeOpsAnyModuleClass:
+                    else if defn.isNamedTuple_From(sym): fieldsOf
+                    else if owner == defn.CompiletimeOpsAnyModuleClass:
                         match name:
                         case tpnme.Equals: constantFold2(constValue, _ == _)
                         case tpnme.NotEquals: constantFold2(constValue, _ != _)
                         case tpnme.ToString: constantFold1(constValue, _.toString)
                         case tpnme.IsConst: isConst(tp.args.head).map(b => ConstantType(Constant(b)))
                         case _: `None`
-                    elif owner == defn.CompiletimeOpsIntModuleClass:
+                    else if owner == defn.CompiletimeOpsIntModuleClass:
                         match name:
                         case tpnme.Abs: constantFold1(intValue, _.abs)
                         case tpnme.Negate: constantFold1(intValue, x => -x)
@@ -170,7 +170,7 @@ object TypeEval:
                         case tpnme.ToFloat: constantFold1(intValue, _.toFloat)
                         case tpnme.ToDouble: constantFold1(intValue, _.toDouble)
                         case _: `None`
-                    elif owner == defn.CompiletimeOpsLongModuleClass:
+                    else if owner == defn.CompiletimeOpsLongModuleClass:
                         match name:
                         case tpnme.Abs: constantFold1(longValue, _.abs)
                         case tpnme.Negate: constantFold1(longValue, x => -x)
@@ -196,7 +196,7 @@ object TypeEval:
                         case tpnme.ToFloat: constantFold1(longValue, _.toFloat)
                         case tpnme.ToDouble: constantFold1(longValue, _.toDouble)
                         case _: `None`
-                    elif owner == defn.CompiletimeOpsFloatModuleClass:
+                    else if owner == defn.CompiletimeOpsFloatModuleClass:
                         match name:
                         case tpnme.Abs: constantFold1(floatValue, _.abs)
                         case tpnme.Negate: constantFold1(floatValue, x => -x)
@@ -215,7 +215,7 @@ object TypeEval:
                         case tpnme.ToLong: constantFold1(floatValue, _.toLong)
                         case tpnme.ToDouble: constantFold1(floatValue, _.toDouble)
                         case _: `None`
-                    elif owner == defn.CompiletimeOpsDoubleModuleClass:
+                    else if owner == defn.CompiletimeOpsDoubleModuleClass:
                         match name:
                         case tpnme.Abs: constantFold1(doubleValue, _.abs)
                         case tpnme.Negate: constantFold1(doubleValue, x => -x)
@@ -234,7 +234,7 @@ object TypeEval:
                         case tpnme.ToLong: constantFold1(doubleValue, _.toLong)
                         case tpnme.ToFloat: constantFold1(doubleValue, _.toFloat)
                         case _: `None`
-                    elif owner == defn.CompiletimeOpsStringModuleClass:
+                    else if owner == defn.CompiletimeOpsStringModuleClass:
                         match name:
                         case tpnme.Plus: constantFold2(stringValue, _ + _)
                         case tpnme.Length: constantFold1(stringValue, _.length)
@@ -246,7 +246,7 @@ object TypeEval:
                         case tpnme.LE: constantFold2(stringValue, _ <= _)
                         case tpnme.GE: constantFold2(stringValue, _ >= _)
                         case _: `None`
-                    elif owner == defn.CompiletimeOpsBooleanModuleClass:
+                    else if owner == defn.CompiletimeOpsBooleanModuleClass:
                         match name:
                         case tpnme.Not: constantFold1(boolValue, x => not x)
                         case tpnme.And: constantFold2(boolValue, _ and _)

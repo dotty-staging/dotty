@@ -23,7 +23,7 @@ object QuotePatterns:
     from tpd import *
 
     def checkPattern(quotePattern: QuotePattern)(using Context): Unit =
-        """Check for restricted patterns"""
+        """ Check for restricted patterns"""
         def validatePatternAndCollectTypeVars(): Set[Symbol] =
             new tpd.TreeAccumulator[Set[Symbol]]:
                 override def apply(typevars: Set[Symbol], tree: tpd.Tree)(using Context): Set[Symbol] =
@@ -116,44 +116,45 @@ object QuotePatterns:
         .traverse(quotePattern.body)
 
     def encode(quotePattern: QuotePattern)(using Context): UnApply =
-        """Encode the quote pattern into an `unapply` that the pattern matcher can handle.
+        """ Encode the quote pattern into an `unapply` that the pattern matcher can handle.
 
-A quote pattern
-```
-'{
-  // type variables (QuotePattern.bindings Bind list)
-  type t1 >: l1 <: b1
-  ...
-  type tn >: ln <: bn
-  // pattern (QuotePattern.body)
-  ... $x1: T1 ... ${ F(x2) }: T2 ... $f(a1: A1, ..., an: An): T3 ...
-} // (using quotes) (QuotePattern.quotes)
-```
+            A quote pattern
+            ```
+            '{
+              // type variables (QuotePattern.bindings Bind list)
+              type t1 >: l1 <: b1
+              ...
+              type tn >: ln <: bn
+              // pattern (QuotePattern.body)
+              ... $x1: T1 ... ${ F(x2) }: T2 ... $f(a1: A1, ..., an: An): T3 ...
+            } // (using quotes) (QuotePattern.quotes)
+            ```
 
-is transformed into the pattern
+            is transformed into the pattern
 
-```
-quotes
-  .asInstanceOf[QuoteMatching] // scala.quoted.runtime.QuoteMatching
-  .ExprMatch // or TypeMatch
-  .unapply[
-    KCons[t1 >: l1 <: b1, ...KCons[tn >: ln <: bn, KNil]...], // scala.quoted.runtime.{KCons, KNil}
-    (Expr[T1], Expr[T2], Expr[(A1, ..., An) => T3], ...)
-  ](
-    '{
-      type t1' >: l1' <: b1'
-      ...
-      type tn' >: ln' <: bn'
-      // scala.quoted.runtime.Patterns.{patternHole, higherOrderHole}
-      ... $patternHole[T1] ... $patternHole[T2] ... $higherOrderHole[T3](a1, ..., an) ...
-     },
-     quotes
-  )
+            ```
+            quotes
+              .asInstanceOf[QuoteMatching] // scala.quoted.runtime.QuoteMatching
+              .ExprMatch // or TypeMatch
+              .unapply[
+                KCons[t1 >: l1 <: b1, ...KCons[tn >: ln <: bn, KNil]...], // scala.quoted.runtime.{KCons, KNil}
+                (Expr[T1], Expr[T2], Expr[(A1, ..., An) => T3], ...)
+              ](
+                '{
+                  type t1' >: l1' <: b1'
+                  ...
+                  type tn' >: ln' <: bn'
+                  // scala.quoted.runtime.Patterns.{patternHole, higherOrderHole}
+                  ... $patternHole[T1] ... $patternHole[T2] ... $higherOrderHole[T3](a1, ..., an) ...
+                 },
+                 quotes
+              )
 
- Here ti' is a `TypeDef` that represents `ti` in the (pickled) pattern body. The type bounds
- `>: l1' <: b1` of `ti'` are the same as the type bounds `>: l1 <: b1` replacing all references
- to `tj` with `tj'`.
-```"""
+             Here ti' is a `TypeDef` that represents `ti` in the (pickled) pattern body. The type bounds
+             `>: l1' <: b1` of `ti'` are the same as the type bounds `>: l1 <: b1` replacing all references
+             to `tj` with `tj'`.
+            ```
+        """
         val quoteClass = if (quotePattern.body.isTerm): defn.QuotedExprClass else: defn.QuotedTypeClass
 
         val matchModule =
@@ -208,7 +209,7 @@ quotes
 
         val splicePat =
             if patterns.isEmpty: ref(defn.EmptyTupleModule.termRef)
-            elif patterns.size <= Definitions.MaxTupleArity:
+            else if patterns.size <= Definitions.MaxTupleArity:
                 val tupleNUnapply =
                     ref(defn.TupleType(patterns.size).nn.typeSymbol.companionModule).select(nme.unapply).appliedToTypes:
                         patternTypes
@@ -235,36 +236,37 @@ quotes
         )
 
     private def splitQuotePattern(body: Tree)(using Context): (List[Tree], Tree) =
-        """Split a typed quoted pattern into the contents of its splices and replace them with place holders.
+        """ Split a typed quoted pattern into the contents of its splices and replace them with place holders.
 
-A quote pattern
-```
-case '${
-  val a: T = ???
-  List[T](
-     $x,
-     ${Expr(y)},
-     $f(a))
-  )
-} => ...
-```
-will return
-```
-(
-  List(
-    <x: Expr[T]>: Tree,
-    <Expr(y): Expr[T]>: Tree,
-    <f: Expr[T => T]>: Tree)
-  <'{
-     val a: T = ???
-     List[T](
-       scala.quoted.runtime.Patterns.patternHole[T],
-       scala.quoted.runtime.Patterns.patternHole[T],
-       scala.quoted.runtime.Patterns.higherOrderHole[T](a)
-     )
-  }>: Tree,
-)
-```"""
+            A quote pattern
+            ```
+            case '${
+              val a: T = ???
+              List[T](
+                 $x,
+                 ${Expr(y)},
+                 $f(a))
+              )
+            } => ...
+            ```
+            will return
+            ```
+            (
+              List(
+                <x: Expr[T]>: Tree,
+                <Expr(y): Expr[T]>: Tree,
+                <f: Expr[T => T]>: Tree)
+              <'{
+                 val a: T = ???
+                 List[T](
+                   scala.quoted.runtime.Patterns.patternHole[T],
+                   scala.quoted.runtime.Patterns.patternHole[T],
+                   scala.quoted.runtime.Patterns.higherOrderHole[T](a)
+                 )
+              }>: Tree,
+            )
+            ```
+        """
         val patBuf = new mutable.ListBuffer[Tree]
 
         val shape =
@@ -281,7 +283,7 @@ will return
                         patBuf += pat1
                         if typeargs.isEmpty and args.isEmpty:
                             ref(defn.QuotedRuntimePatterns_patternHole.termRef).appliedToType(tree.tpe).withSpan(tree.span)
-                        elif typeargs.isEmpty:
+                        else if typeargs.isEmpty:
                             ref(defn.QuotedRuntimePatterns_higherOrderHole.termRef).appliedToType(tree.tpe).appliedTo(SeqLiteral(args, TypeTree(defn.AnyType))).withSpan:
                                 tree.span
                         else:
@@ -293,9 +295,10 @@ will return
         (patBuf.toList, shape)
 
     def decode(tree: UnApply)(using Context): QuotePattern =
-        """Decodes an encoded pattern into a QuotePattern.
+        """ Decodes an encoded pattern into a QuotePattern.
 
-See the documentation of `encode`, this does the opposite transformation."""
+            See the documentation of `encode`, this does the opposite transformation.
+        """
         val (fun, implicits, patternTuple) =
             match (tree: @unchecked):
             case UnApply(fun, implicits, patternTuple :: Nil): (fun, implicits, patternTuple)

@@ -4,14 +4,15 @@ from Contexts import *
 from Types import *
 
 object NullOpsDecorator:
-    """Defines operations on nullable types and tree."""
+    """ Defines operations on nullable types and tree."""
     extension (_self_ : Type):
         def stripNull(stripFlexibleTypes: Boolean = True)(using Context): Type =
-            """Syntactically strips the nullability from this type.
-If the type is `T1 | ... | Tn`, and `Ti` references to `Null`,
-then return `T1 | ... | Ti-1 | Ti+1 | ... | Tn`.
-If this type isn't (syntactically) nullable, then returns the type unchanged.
-The type will not be changed if explicit-nulls is not enabled."""
+            """ Syntactically strips the nullability from this type.
+                If the type is `T1 | ... | Tn`, and `Ti` references to `Null`,
+                then return `T1 | ... | Ti-1 | Ti+1 | ... | Tn`.
+                If this type isn't (syntactically) nullable, then returns the type unchanged.
+                The type will not be changed if explicit-nulls is not enabled.
+            """
             def strip(tp: Type): Type =
                 val tpWiden = tp.widenDealias
 
@@ -21,7 +22,7 @@ The type will not be changed if explicit-nulls is not enabled."""
                         val llhs = strip(lhs)
                         val rrhs = strip(rhs)
                         if rrhs.isNullType: llhs
-                        elif llhs.isNullType: rrhs
+                        else if llhs.isNullType: rrhs
                         else: tp.derivedOrType(llhs, rrhs)
                     case AndType(tp1, tp2) as tp:
                         # We cannot `tp.derivedAndType(strip(tp1), strip(tp2))` directly,
@@ -41,7 +42,7 @@ The type will not be changed if explicit-nulls is not enabled."""
             strip(_self_)
 
         def isNullableUnion(using Context): Boolean =
-            """Is self (after widening and dealiasing) a type of the form `T | Null`?"""
+            """ Is self (after widening and dealiasing) a type of the form `T | Null`?"""
             val stripped = _self_.stripNull(stripFlexibleTypes = False)
             stripped `ne` _self_
 

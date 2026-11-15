@@ -8,12 +8,13 @@ from java.io import ByteArrayInputStream, ByteArrayOutputStream, InputStream, Ou
 import java.net.URI
 
 class VirtualFile(override val path: String, initialContents: Array[Byte]) extends AbstractFile:
-    """This class implements an in-memory file.
+    """ This class implements an in-memory file.
 
-@author  Philippe Altherr
-@version 1.0, 23/03/2004
+        @author  Philippe Altherr
+        @version 1.0, 23/03/2004
 
-''Note:  This library is considered experimental and should not be used unless you know what you are doing.''"""
+        ''Note:  This library is considered experimental and should not be used unless you know what you are doing.''
+    """
     private var content := initialContents
 
     override val name: String =
@@ -30,7 +31,7 @@ class VirtualFile(override val path: String, initialContents: Array[Byte]) exten
         except Exception: None
 
     override def exists: Boolean = True
-    """Always returns true, even if jpath is a non-existing file."""
+    """ Always returns true, even if jpath is a non-existing file."""
 
     override def input: InputStream = new ByteArrayInputStream(content)
 
@@ -41,10 +42,10 @@ class VirtualFile(override val path: String, initialContents: Array[Byte]) exten
                 content := toByteArray()
 
     override def isDirectory: Boolean = False
-    """Is this abstract file a directory?"""
+    """ Is this abstract file a directory?"""
 
     override def isVirtual: Boolean = True
-    """@inheritdoc"""
+    """ @inheritdoc"""
 
     override def lastModified: Long = 0
     override def iterator: Iterator[AbstractFile] = unsupported()

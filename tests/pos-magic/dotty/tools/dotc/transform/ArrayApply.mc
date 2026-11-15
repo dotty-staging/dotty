@@ -13,9 +13,10 @@ import util.Property
 from MegaPhase import *
 
 class ArrayApply extends MiniPhase:
-    """This phase rewrites calls to `Array.apply` to a direct instantiation of the array in the bytecode.
+    """ This phase rewrites calls to `Array.apply` to a direct instantiation of the array in the bytecode.
 
-Transforms `scala.Array.apply([....])` and `scala.Array.apply(..., [....])` into `[...]`"""
+        Transforms `scala.Array.apply([....])` and `scala.Array.apply(..., [....])` into `[...]`
+    """
     from tpd import *
     override def phaseName: String = ArrayApply.name
     override def description: String = ArrayApply.description
@@ -72,6 +73,11 @@ Transforms `scala.Array.apply([....])` and `scala.Array.apply(..., [....])` into
             else: `None`
 
     private def elideClassTag(ct: Tree)(using Context): Boolean =
+        """ Only optimize when classtag if it is one of
+            - `ClassTag.apply(classOf[XYZ])`
+            - `ClassTag.apply(java.lang.XYZ.Type)` for boxed primitives `XYZ``
+            - `ClassTag.XYZ` for primitive types
+        """
         match ct:
         case Apply(_, rc :: Nil) if ct.symbol == defn.ClassTagModule_apply:
             match rc:
@@ -84,10 +90,6 @@ Transforms `scala.Array.apply([....])` and `scala.Array.apply(..., [....])` into
             # ClassTag.XYZ
             nme.ScalaValueNames.contains(ctm.name)
         case _: False
-    """Only optimize when classtag if it is one of
-- `ClassTag.apply(classOf[XYZ])`
-- `ClassTag.apply(java.lang.XYZ.Type)` for boxed primitives `XYZ``
-- `ClassTag.XYZ` for primitive types"""
 
     object StripAscription:
         def unapply(tree: Tree)(using Context): Some[Tree] =

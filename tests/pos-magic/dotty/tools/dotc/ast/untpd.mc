@@ -26,10 +26,11 @@ object untpd extends Trees.Instance[Untyped], UntypedTreeInfo, magic.Untpd:
         override def isType: Boolean = op.isType
 
     #[abstract]# case class TypedSplice(splice: tpd.Tree)(val owner: Symbol, val isExtensionReceiver: Boolean)(@constructorOnly #[implicit]# src: SourceFile) extends ProxyTree:
-        """A typed subtree of an untyped tree needs to be wrapped in a TypedSplice
-@param owner               The current owner at the time the tree was defined
-@param isExtensionReceiver The splice was created from the receiver `e` in an extension
-                           method call `e.f(...)`"""
+        """ A typed subtree of an untyped tree needs to be wrapped in a TypedSplice
+            @param owner               The current owner at the time the tree was defined
+            @param isExtensionReceiver The splice was created from the receiver `e` in an extension
+                                       method call `e.f(...)`
+        """
         def forwardTo: tpd.Tree = splice
 
         override def toString =
@@ -41,17 +42,18 @@ object untpd extends Trees.Instance[Untyped], UntypedTreeInfo, magic.Untpd:
             new TypedSplice(tree)(ctx.owner, isExtensionReceiver)
 
     case class ModuleDef(name: TermName, impl: Template)(@constructorOnly #[implicit]# src: SourceFile) extends MemberDef:
-        """mods object name impl"""
+        """ mods object name impl"""
         type ThisTree[#[+]#T <: Untyped] <: Trees.NameTree[T] & Trees.MemberDef[T] & ModuleDef
         def withName(name: Name)(using Context): ModuleDef = cpy.ModuleDef(self)(name.toTermName, impl)
         def isBackquoted: Boolean = hasAttachment(Backquoted)
 
     class DerivingTemplate(constr: DefDef, parentsOrDerived: List[Tree], _self_ : ValDef, preBody: LazyTreeList, derivedCount: Int)(@constructorOnly #[implicit]# src: SourceFile) extends Template(constr, parentsOrDerived, _self_, preBody):
-        """An untyped template with a derives clause. Derived parents are added to the end
-of the `parents` list. `derivedCount` keeps track of how many there are.
-This representation was chosen because it balances two concerns:
- - maximize overlap between DerivingTemplate and Template for code streamlining
- - keep invariant that elements of untyped trees align with source positions"""
+        """ An untyped template with a derives clause. Derived parents are added to the end
+            of the `parents` list. `derivedCount` keeps track of how many there are.
+            This representation was chosen because it balances two concerns:
+             - maximize overlap between DerivingTemplate and Template for code streamlining
+             - keep invariant that elements of untyped trees align with source positions
+        """
         private val myParents = parentsOrDerived.dropRight(derivedCount)
         override def parents(using Context) = myParents
         override val derived = parentsOrDerived.takeRight(derivedCount)
@@ -59,32 +61,34 @@ This representation was chosen because it balances two concerns:
     case class ParsedTry(expr: Tree, handler: Tree, finalizer: Tree)(@constructorOnly #[implicit]# src: SourceFile) extends TermTree
     case class SymbolLit(str: String)(@constructorOnly #[implicit]# src: SourceFile) extends TermTree
 
-    case class InterpolatedString(id: TermName, segments: List[Tree])(@constructorOnly #[implicit]# src: SourceFile) extends TermTree:
-        """An interpolated string
-@param segments  a list of two element tickets consisting of string literal and argument tree,
-                 possibly with a simple string literal as last element of the list"""
+    case class InterpolatedString(id: TermName, segments: List[Tree])(@constructorOnly #[implicit]# src: SourceFile) extends TermTree
+    """ An interpolated string
+        @param segments  a list of two element tickets consisting of string literal and argument tree,
+                         possibly with a simple string literal as last element of the list
+    """
 
     case class Function(args: List[Tree], body: Tree)(@constructorOnly #[implicit]# src: SourceFile) extends Tree:
-        """A function type or closure"""
+        """ A function type or closure"""
         override def isTerm: Boolean = body.isTerm
         override def isType: Boolean = body.isType
 
     class FunctionWithMods(args: List[Tree], body: Tree, val mods: Modifiers)(@constructorOnly #[implicit]# src: SourceFile) extends Function(args, body):
-        """A function type or closure with `implicit` or `given` modifiers and information on which parameters are `erased`"""
         override def toString = s"FunctionWithMods({args}, {body}, {mods})"
+    """ A function type or closure with `implicit` or `given` modifiers and information on which parameters are `erased`"""
 
     case class PolyFunction(targs: List[Tree], body: Tree)(@constructorOnly #[implicit]# src: SourceFile) extends Tree:
-        """A polymorphic function type"""
+        """ A polymorphic function type"""
         override def isTerm = body.isTerm
         override def isType = body.isType
 
-    class WildcardFunction(placeholderParams: List[ValDef], body: Tree)(@constructorOnly #[implicit]# src: SourceFile) extends Function(placeholderParams, body):
-        """A function created from a wildcard expression
-@param  placeholderParams  a list of definitions of synthetic parameters.
-@param  body               the function body where wildcards are replaced by
-                           references to synthetic parameters.
-This is equivalent to Function, except that forms a special case for the overlapping
-positions tests."""
+    class WildcardFunction(placeholderParams: List[ValDef], body: Tree)(@constructorOnly #[implicit]# src: SourceFile) extends Function(placeholderParams, body)
+    """ A function created from a wildcard expression
+        @param  placeholderParams  a list of definitions of synthetic parameters.
+        @param  body               the function body where wildcards are replaced by
+                                   references to synthetic parameters.
+        This is equivalent to Function, except that forms a special case for the overlapping
+        positions tests.
+    """
 
     case class InfixOp(left: Tree, op: Ident, right: Tree)(@constructorOnly #[implicit]# src: SourceFile) extends OpTree
     case class PostfixOp(od: Tree, op: Ident)(@constructorOnly #[implicit]# src: SourceFile) extends OpTree
@@ -112,22 +116,22 @@ positions tests."""
         # TODO: Make bound a typed tree?
 
         val isGiven: Boolean = imported.name.isEmpty
-        """It's a `given` selector"""
+        """ It's a `given` selector"""
 
         val isWildcard: Boolean = isGiven or imported.name == nme.WILDCARD
-        """It's a `given` or `_` selector"""
+        """ It's a `given` or `_` selector"""
 
         val name: TermName = imported.name.asInstanceOf[TermName]
-        """The imported name, EmptyTermName if it's a given selector"""
+        """ The imported name, EmptyTermName if it's a given selector"""
 
         val rename: TermName =
+            """ The renamed part (which might be `_`), if present, or `name`, if missing"""
             match renamed:
             case Ident(rename: TermName): rename
             case _: name
-        """The renamed part (which might be `_`), if present, or `name`, if missing"""
 
         def isUnimport = rename == nme.WILDCARD
-        """It's a masking import if `!isWildcard`."""
+        """ It's a masking import if `!isWildcard`."""
 
     case class Number(digits: String, kind: NumberKind)(@constructorOnly #[implicit]# src: SourceFile) extends TermTree
 
@@ -136,22 +140,24 @@ positions tests."""
         case Decimal
         case Floating
 
-    case class CapturesAndResult(refs: List[Tree], parent: Tree)(@constructorOnly #[implicit]# src: SourceFile) extends TypTree:
-        """{x1, ..., xN} T   (only relevant under captureChecking)
-Created when parsing function types so that capture set and result type
-is combined in a single node."""
+    case class CapturesAndResult(refs: List[Tree], parent: Tree)(@constructorOnly #[implicit]# src: SourceFile) extends TypTree
+    """ {x1, ..., xN} T   (only relevant under captureChecking)
+        Created when parsing function types so that capture set and result type
+        is combined in a single node.
+    """
 
-    case class UseRef(ref: Tree, initially: Boolean)(@constructorOnly #[implicit]# src: SourceFile) extends Tree:
-        """A use reference for an object or class or constructor"""
+    case class UseRef(ref: Tree, initially: Boolean)(@constructorOnly #[implicit]# src: SourceFile) extends Tree
+    """ A use reference for an object or class or constructor"""
 
-    case class InLambdaTypeTree(isResult: Boolean, tpFun: (List[TypeSymbol], List[TermSymbol]) => Type)(@constructorOnly #[implicit]# src: SourceFile) extends Tree:
-        """A type tree appearing somewhere in the untyped DefDef of a lambda, it will be typed using `tpFun`.
+    case class InLambdaTypeTree(isResult: Boolean, tpFun: (List[TypeSymbol], List[TermSymbol]) => Type)(@constructorOnly #[implicit]# src: SourceFile) extends Tree
+    """ A type tree appearing somewhere in the untyped DefDef of a lambda, it will be typed using `tpFun`.
 
-@param isResult  Is this the result type of the lambda? This is handled specially in `Namer#valOrDefDefSig`.
-@param tpFun     Compute the type of the type tree given the parameters of the lambda.
-                 A lambda has at most one type parameter list followed by exactly one term parameter list.
+        @param isResult  Is this the result type of the lambda? This is handled specially in `Namer#valOrDefDefSig`.
+        @param tpFun     Compute the type of the type tree given the parameters of the lambda.
+                         A lambda has at most one type parameter list followed by exactly one term parameter list.
 
-Note: This is only used briefly in Typer and does not need the copy/transform/fold infrastructure."""
+        Note: This is only used briefly in Typer and does not need the copy/transform/fold infrastructure.
+    """
 
     @sharable object EmptyTypeIdent extends Ident(tpnme.EMPTY)(using NoSource), WithoutTypeOrPos[Untyped]:
         override def isEmpty: Boolean = True
@@ -165,12 +171,13 @@ Note: This is only used briefly in Typer and does not need the copy/transform/fo
             case TypeBoundsTree(EmptyTree, EmptyTree, _): True
             case _: False
 
-    class XMLBlock(stats: List[Tree], expr: Tree)(@constructorOnly #[implicit]# src: SourceFile) extends Block(stats, expr):
-        """A block generated by the XML parser, only treated specially by
-`Positioned#checkPos`"""
+    class XMLBlock(stats: List[Tree], expr: Tree)(@constructorOnly #[implicit]# src: SourceFile) extends Block(stats, expr)
+    """ A block generated by the XML parser, only treated specially by
+        `Positioned#checkPos`
+    """
 
     enum GenCheckMode:
-        """An enum to control checking or filtering of patterns in GenFrom trees"""
+        """ An enum to control checking or filtering of patterns in GenFrom trees"""
         case Ignore  # neither filter nor check since pattern is trivially irrefutable
         case Filtered  # neither filter nor check since filtering was done before
         case Check  # check that pattern is irrefutable
@@ -180,11 +187,12 @@ Note: This is only used briefly in Typer and does not need the copy/transform/fo
 
     # ----- Modifiers -----------------------------------------------------
 
-    sealed trait Mod(val flags: FlagSet)(@constructorOnly #[implicit]# src: SourceFile) extends Positioned:
-        """Mod is intended to record syntactic information about modifiers, it's
-NOT a replacement of FlagSet.
+    sealed trait Mod(val flags: FlagSet)(@constructorOnly #[implicit]# src: SourceFile) extends Positioned
+    """ Mod is intended to record syntactic information about modifiers, it's
+       NOT a replacement of FlagSet.
 
-For any query about semantic information, check `flags` instead."""
+       For any query about semantic information, check `flags` instead.
+    """
 
     object Mod:
         case class Private()(@constructorOnly #[implicit]# src: SourceFile) extends Mod(Flags.Private)
@@ -207,8 +215,8 @@ For any query about semantic information, check `flags` instead."""
         case class Tracked()(@constructorOnly #[implicit]# src: SourceFile) extends Mod(Flags.Tracked)
         case class Into()(@constructorOnly #[implicit]# src: SourceFile) extends Mod(Flags.Into)
 
-        case class Impure()(@constructorOnly #[implicit]# src: SourceFile) extends Mod(Flags.Impure):
-            """Used under pureFunctions to mark impure function types `A => B` in `FunctionWithMods`"""
+        case class Impure()(@constructorOnly #[implicit]# src: SourceFile) extends Mod(Flags.Impure)
+        """ Used under pureFunctions to mark impure function types `A => B` in `FunctionWithMods`"""
 
         # Modifiers only used in the Magic parser:
 
@@ -216,12 +224,13 @@ For any query about semantic information, check `flags` instead."""
         case class MagicConsume()(@constructorOnly #[implicit]# src: SourceFile) extends Mod(Flags.MagicConsume)
 
     case class Modifiers(flags: FlagSet = EmptyFlags, privateWithin: TypeName = tpnme.EMPTY, annotations: List[Tree] = Nil, mods: List[Mod] = Nil):
-        """Modifiers and annotations for definitions
+        """ Modifiers and annotations for definitions
 
-@param flags          The set flags
-@param privateWithin  If a private or protected has is followed by a
-                      qualifier [q], the name q, "" as a typename otherwise.
-@param annotations    The annotations preceding the modifiers"""
+            @param flags          The set flags
+            @param privateWithin  If a private or protected has is followed by a
+                                  qualifier [q], the name q, "" as a typename otherwise.
+            @param annotations    The annotations preceding the modifiers
+        """
         def `is`(flag: Flag): Boolean = flags.`is`(flag)
         def `is`(flag: Flag, butNot: FlagSet): Boolean = flags.`is`(flag, butNot = butNot)
         def isOneOf(fs: FlagSet): Boolean = flags.isOneOf(fs)
@@ -252,8 +261,14 @@ For any query about semantic information, check `flags` instead."""
             or flags1.isTypeFlags and flags2.isTypeFlags
 
         def withAddedFlags(flags: FlagSet, span: Span)(using Context): Modifiers =
+            """ Add `flags` to this modifier set, checking that there are no type/term conflicts.
+                If there are conflicts, issue an error and return the modifiers consisting of
+                the added flags only. The reason to do it this way is that the added flags usually
+                describe the core of a construct whereas the existing set are the modifiers
+                given in the source.
+            """
             if self.flags.isAllOf(flags): self
-            elif compatible(self.flags, flags): self | flags
+            else if compatible(self.flags, flags): self | flags
             else:
                 val what = if flags.isTermFlags: "values" else: "types"
                 report.error(
@@ -261,13 +276,11 @@ For any query about semantic information, check `flags` instead."""
                     ctx.source.atSpan(span),
                 )
                 Modifiers(flags)
-        """Add `flags` to this modifier set, checking that there are no type/term conflicts.
-If there are conflicts, issue an error and return the modifiers consisting of
-the added flags only. The reason to do it this way is that the added flags usually
-describe the core of a construct whereas the existing set are the modifiers
-given in the source."""
 
         def withMods(ms: List[Mod]): Modifiers =
+            """ Modifiers with given list of Mods. It is checked that
+                all modifiers are already accounted for in `flags` and `privateWithin`.
+            """
             if (mods `eq` ms): self
             else:
                 if (ms.nonEmpty):
@@ -277,8 +290,6 @@ given in the source."""
                             s"unaccounted modifier: {m} in {self} with flags {flags.flagsString} when adding {ms}",
                         )
                 copy(mods = ms)
-        """Modifiers with given list of Mods. It is checked that
-all modifiers are already accounted for in `flags` and `privateWithin`."""
 
         def withAddedAnnotation(annot: Tree): Modifiers =
             if (annotations.exists(_ `eq` annot)): self else: withAnnotations(annotations :+ annot)
@@ -303,50 +314,54 @@ all modifiers are already accounted for in `flags` and `privateWithin`."""
     # ----- TypeTrees that refer to other tree's symbols -------------------
 
     trait DerivedTypeTree(@constructorOnly #[implicit]# src: SourceFile) extends TypeTree:
-        """A type tree that gets its type from some other tree's symbol. Enters the
-type tree in the References attachment of the `from` tree as a side effect."""
+        """ A type tree that gets its type from some other tree's symbol. Enters the
+            type tree in the References attachment of the `from` tree as a side effect.
+        """
         private var myWatched: Tree := EmptyTree
 
         def watched: Tree = myWatched
-        """The watched tree; used only for printing"""
+        """ The watched tree; used only for printing"""
 
         def watching(original: DefTree): {self} =
-            """Install the derived type tree as a dependency on `original`"""
+            """ Install the derived type tree as a dependency on `original`"""
             myWatched := original
             val existing = original.attachmentOrElse(References, Nil)
             original.putAttachment(References, self :: existing)
             self
 
         def watching(sym: Symbol): {self} = withAttachment(OriginalSymbol, sym)
-        """Install the derived type tree as a dependency on `sym`"""
+        """ Install the derived type tree as a dependency on `sym`"""
 
         def ensureCompletions(using Context): Unit = ()
-        """A hook to ensure that all necessary symbols are completed so that
-OriginalSymbol attachments are propagated to this tree"""
+        """ A hook to ensure that all necessary symbols are completed so that
+            OriginalSymbol attachments are propagated to this tree
+        """
 
         def derivedTree(originalSym: Symbol)(using Context): tpd.Tree
-        """The method that computes the tree with the derived type"""
+        """ The method that computes the tree with the derived type"""
 
     val References: Property.Key[List[DerivedTypeTree]] = Property.Key()
-    """Property key containing TypeTrees whose type is computed
-from the symbol in this type. These type trees have marker trees
-TypeRefOfSym or InfoOfSym as their originals."""
+    """ Property key containing TypeTrees whose type is computed
+        from the symbol in this type. These type trees have marker trees
+        TypeRefOfSym or InfoOfSym as their originals.
+    """
 
     val OriginalSymbol: Property.Key[Symbol] = Property.Key()
-    """Property key for TypeTrees marked with TypeRefOfSym or InfoOfSym
-which contains the symbol of the original tree from which this
-TypeTree is derived."""
+    """ Property key for TypeTrees marked with TypeRefOfSym or InfoOfSym
+        which contains the symbol of the original tree from which this
+        TypeTree is derived.
+    """
 
     val KindOfApply: Property.StickyKey[ApplyKind] = Property.StickyKey()
-    """Property key for contextual Apply trees of the form `fn given arg`"""
+    """ Property key for contextual Apply trees of the form `fn given arg`"""
 
     val RetainsAnnot: Property.StickyKey[Unit] = Property.StickyKey()
 
     val HasEndMarker: Property.StickyKey[Unit] = Property.StickyKey()
-    """Property key for marking Apply trees with end markers"""
+    """ Property key for marking Apply trees with end markers"""
 
     val MethodName: Property.StickyKey[Name] = Property.StickyKey()
-    """Property key for storing method name in Apply trees for end marker matching"""
+    """ Property key for storing method name in Apply trees for end marker matching"""
 
     # ------ Creation methods for untyped only -----------------
 
@@ -499,18 +514,20 @@ TypeTree is derived."""
 
     def New(tpt: Tree, argss: List[List[Tree]])(using Context): Tree =
         ensureApplied(argss.foldLeft(makeNew(tpt))(Apply(_, _)))
-    """`new T(args1)...(args_n)`
-==>
-    `new T.<init>[Ts](args1)...(args_n)`
+    """     `new T(args1)...(args_n)`
+        ==>
+            `new T.<init>[Ts](args1)...(args_n)`
 
-where `Ts` are the class type arguments of `T` or its class type alias.
-Note: we also keep any type arguments as parts of `T`. This is necessary to allow
-navigation into these arguments from the IDE, and to do the right thing in
-PrepareInlineable."""
+        where `Ts` are the class type arguments of `T` or its class type alias.
+        Note: we also keep any type arguments as parts of `T`. This is necessary to allow
+        navigation into these arguments from the IDE, and to do the right thing in
+        PrepareInlineable.
+    """
 
     def makeNew(tpt: Tree)(using Context): Tree =
-        """A new expression with constructor and possibly type arguments. See
-`New(tpt, argss)` for details."""
+        """ A new expression with constructor and possibly type arguments. See
+            `New(tpt, argss)` for details.
+        """
         val (tycon, targs) =
             match tpt:
             case AppliedTypeTree(tycon, targs): (tycon, targs)
@@ -661,14 +678,15 @@ PrepareInlineable."""
         paramss.foldRight(tpt)(lambdaAbstract)
 
     def refOfDef(tree: MemberDef)(using Context): Tree =
+        """ A reference to given definition. If definition is a repeated
+            parameter, the reference will be a repeated argument.
+        """
         match tree:
         case ValDef(_, PostfixOp(_, Ident(tpnme.raw.STAR)), _): repeated(Ident(tree.name))
         case _: Ident(tree.name)
-    """A reference to given definition. If definition is a repeated
-parameter, the reference will be a repeated argument."""
 
     def repeated(arg: Tree)(using Context): Typed = Typed(arg, Ident(tpnme.WILDCARD_STAR))
-    """A repeated argument such as `arg*`"""
+    """ A repeated argument such as `arg*`"""
 
     # --------- Copier/Transformer/Accumulator classes for untyped trees -----
 
@@ -680,8 +698,7 @@ parameter, the reference will be a repeated argument."""
             copied.asInstanceOf[copied.ThisTree[Untyped]]
 
         def postProcess(tree: Tree, copied: MemberDef): copied.ThisTree[Untyped] =
-            locally:
-                match tree:
+            tree.matchWith:
                 case (tree: MemberDef): copied.withMods(tree.rawMods)
                 case _: copied
             .asInstanceOf[copied.ThisTree[Untyped]]
@@ -915,12 +932,12 @@ parameter, the reference will be a repeated argument."""
         #[protected]# def traverseChildren(tree: Tree)(using Context): Unit = foldOver((), tree)
 
     class UntypedDeepFolder[X](f: (X, Tree) => X) extends UntypedTreeAccumulator[X]:
-        """Fold `f` over all tree nodes, in depth-first, prefix order"""
         def apply(x: X, tree: Tree)(using Context): X = foldOver(f(x, tree), tree)
+    """ Fold `f` over all tree nodes, in depth-first, prefix order"""
 
     extension (tree: Tree):
         def existsSubTree(p: Tree => Boolean)(using Context): Boolean =
-            """Is there a subtree of this tree that satisfies predicate `p`?"""
+            """ Is there a subtree of this tree that satisfies predicate `p`?"""
             val acc =
                 new UntypedTreeAccumulator[Boolean]:
                     def apply(x: Boolean, t: Tree)(using Context) = x or p(t) or foldOver(x, t)

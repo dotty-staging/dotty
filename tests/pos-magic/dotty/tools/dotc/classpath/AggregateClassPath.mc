@@ -8,11 +8,12 @@ import dotty.tools.io.AbstractFile
 
 private case class AggregateClassPath(aggregates: List[ClassPath]) extends ClassPath:
     """A classpath unifying multiple class- and sourcepath entries.
-The Classpath can obtain entries for classes and sources independently
-so it tries to do operations quite optimally - iterating only these collections
-which are needed in the given moment and only as far as it's necessary.
+       The Classpath can obtain entries for classes and sources independently
+       so it tries to do operations quite optimally - iterating only these collections
+       which are needed in the given moment and only as far as it's necessary.
 
-@param aggregates classpath instances containing entries which this class processes"""
+       @param aggregates classpath instances containing entries which this class processes
+    """
     # Implementation note:
     # This class is used a lot. It's important to keep it efficient and low-allocation.
 

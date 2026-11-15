@@ -16,25 +16,26 @@ import java.nio.charset.StandardCharsets
 
 private class InsertExpression(config: ExpressionCompilerConfig) extends Phase:
     """This phase inserts the expression being evaluated at the line of the breakpoint
-and inserts the expression class in the same package (so that it can access package private symbols).
+       and inserts the expression class in the same package (so that it can access package private symbols).
 
-Before:
-  package example:
-    class A:
-      def m: T =
-        body // breakpoint here
+       Before:
+         package example:
+           class A:
+             def m: T =
+               body // breakpoint here
 
-After:
-  package example:
-    class A:
-      def m: T =
-        val expression =
-          println("") // effect, to prevent constant-folding
-          expr        // inserted expression
-        body          // breakpoint here
+       After:
+         package example:
+           class A:
+             def m: T =
+               val expression =
+                 println("") // effect, to prevent constant-folding
+                 expr        // inserted expression
+               body          // breakpoint here
 
-    class Expression(thisObject: Any, names: Array[String], values: Array[Any]):
-      def evaluate(): Any = ()"""
+           class Expression(thisObject: Any, names: Array[String], values: Array[Any]):
+             def evaluate(): Any = ()
+    """
     private var expressionInserted := False
     override def phaseName: String = InsertExpression.name
     override def isCheckable: Boolean = False

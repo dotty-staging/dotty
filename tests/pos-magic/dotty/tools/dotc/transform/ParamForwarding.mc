@@ -13,28 +13,29 @@ from MegaPhase import *
 import NameKinds.ParamAccessorName
 
 class ParamForwarding extends MiniPhase, IdentityDenotTransformer:
-    """For all private parameter accessors
+    """ For all private parameter accessors
 
-    private val x: T = ...
+            private val x: T = ...
 
-If there is a chain of parameter accessors starting with `x` such that
-(1) The last parameter accessor in the chain is a field that's accessible
-    from the current class, and
-(2) each preceding parameter is forwarded in the supercall of its class
-    to a parameter that's also named `x`
-then change the accessor to
+        If there is a chain of parameter accessors starting with `x` such that
+        (1) The last parameter accessor in the chain is a field that's accessible
+            from the current class, and
+        (2) each preceding parameter is forwarded in the supercall of its class
+            to a parameter that's also named `x`
+        then change the accessor to
 
-```
-    private def x$accessor: T = super.x'.asInstanceOf[T]
-```
+        ```
+            private def x$accessor: T = super.x'.asInstanceOf[T]
+        ```
 
-where x' is a reference to the final parameter in the chain.
-Property (1) is established by the @see forwardParamAccessors method in PostTyper.
+        where x' is a reference to the final parameter in the chain.
+        Property (1) is established by the @see forwardParamAccessors method in PostTyper.
 
-The reason for renaming `x` to `x$accessor` is that private methods in the JVM
-cannot override public ones.
+        The reason for renaming `x` to `x$accessor` is that private methods in the JVM
+        cannot override public ones.
 
-The aim of this transformation is to avoid redundant parameter accessor fields."""
+        The aim of this transformation is to avoid redundant parameter accessor fields.
+    """
     from ast.tpd import *
     import ParamForwarding.inheritedAccessor
     private def thisPhase: ParamForwarding = self
@@ -73,6 +74,6 @@ object ParamForwarding:
 
         if not candidate.`is`(Private) and candidate.isAccessibleFrom(currentClass.thisType, superAccess = True):  # candidate might be private and accessible if it is in an outer class
             candidate
-        elif candidate.`is`(SuperParamAlias): inheritedAccessor(candidate)
+        else if candidate.`is`(SuperParamAlias): inheritedAccessor(candidate)
         else: NoSymbol
 end ParamForwarding

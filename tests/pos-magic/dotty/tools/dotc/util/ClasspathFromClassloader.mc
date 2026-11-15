@@ -5,10 +5,11 @@ import dotty.tools.io.AbstractFileClassLoader
 
 object ClasspathFromClassloader:
     def apply(cl: ClassLoader): String =
-        """Attempt to recreate a classpath from a classloader.
+        """ Attempt to recreate a classpath from a classloader.
 
-BEWARE: with exotic enough classloaders, this may not work at all or do
-the wrong thing."""
+            BEWARE: with exotic enough classloaders, this may not work at all or do
+            the wrong thing.
+        """
         val classpathBuff = List.newBuilder[String]
 
         def collectClassLoaderPaths(cl: ClassLoader): Unit =
@@ -37,7 +38,7 @@ the wrong thing."""
                         # test since the REPL classloader class itself is normally loaded
                         # with a different classloader.
                         collectClassLoaderPaths(cl.getParent)
-                    elif cl `eq` ClassLoader.getSystemClassLoader:
+                    else if cl `eq` ClassLoader.getSystemClassLoader:
                         # HACK: For Java 9+, if the classloader is an AppClassLoader then use the classpath from the system
                         # property `java.class.path`.
                         classpathBuff += System.getProperty("java.class.path")

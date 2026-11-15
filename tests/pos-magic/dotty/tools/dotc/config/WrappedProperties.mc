@@ -2,9 +2,10 @@
 # package dotc
 # package config
 trait WrappedProperties extends PropertiesTrait:
-    """For placing a wrapper function around property functions.
-Motivated by places like google app engine throwing exceptions
-on property lookups."""
+    """ For placing a wrapper function around property functions.
+        Motivated by places like google app engine throwing exceptions
+        on property lookups.
+    """
     def wrap[T](body: => T): Option[T]
     #[protected]# def propCategory: String = "wrapped"
     #[protected]# def pickJarBasedOn: Class[?] = self.getClass

@@ -21,7 +21,7 @@ import TypeErasure.disallowSpecializedCtx
 import Erasure.Boxing.adaptClosure
 
 class Bridges(root: ClassSymbol, thisPhase: DenotTransformer)(using Context):
-    """A helper class for generating bridge methods in class `root`."""
+    """ A helper class for generating bridge methods in class `root`."""
     from ast.tpd import *
     assert(ctx.phase == erasurePhase.next)
     private val preErasureCtx = disallowSpecializedCtx(using ctx.withPhase(erasurePhase.prev))
@@ -34,10 +34,11 @@ class Bridges(root: ClassSymbol, thisPhase: DenotTransformer)(using Context):
         # See run/t2857.scala for a test that would break with a VerifyError otherwise.
 
         override def parents = Array(root.superClass)
-        """Only use the superclass of `root` as a parent class. This means
-overriding pairs that have a common implementation in a trait parent
-are also counted. This is necessary because we generate bridge methods
-only in classes, never in traits."""
+        """ Only use the superclass of `root` as a parent class. This means
+            overriding pairs that have a common implementation in a trait parent
+            are also counted. This is necessary because we generate bridge methods
+            only in classes, never in traits.
+        """
 
         override def exclude(sym: Symbol) =
             not sym.isOneOf(MethodOrModule) or sym.isAllOf(Module | JavaDefined) or super.exclude(sym)
@@ -55,17 +56,18 @@ only in classes, never in traits."""
         (if (member.owner == root and member.span.exists): member else: root).srcPos
 
     private def addBridgeIfNeeded(member: Symbol, other: Symbol) =
-        """Add a bridge between `member` and `other`, where `member` overrides `other`
-before erasure, if the following conditions are satisfied.
+        """ Add a bridge between `member` and `other`, where `member` overrides `other`
+            before erasure, if the following conditions are satisfied.
 
- - `member` and `other` have different signatures
- - there is not yet a bridge with the same name and signature in `root`.
+             - `member` and `other` have different signatures
+             - there is not yet a bridge with the same name and signature in `root`.
 
-The bridge has the erased info of `other` and forwards to `member`.
-Additionally, if `member` and `other` do have the same signature,
-but not the same type after erasure and before elimErasedValueTypes
-issue an error: A bridge would be needed yet it would clash with the member itself.
-See neg/i1905.scala"""
+            The bridge has the erased info of `other` and forwards to `member`.
+            Additionally, if `member` and `other` do have the same signature,
+            but not the same type after erasure and before elimErasedValueTypes
+            issue an error: A bridge would be needed yet it would clash with the member itself.
+            See neg/i1905.scala
+        """
         def bridgeExists =
             bridgesScope.lookupAll(member.name).exists: bridge =>
                 bridgeTarget(bridge) == member and bridge.signature == other.signature
@@ -86,14 +88,14 @@ See neg/i1905.scala"""
                     em"bridge generated for member {desc(member)}\n                      |which overrides {desc(other)}\n                      |clashes with definition of the member itself; both have erased type {info(member)(using elimErasedCtx)}.\"",
                     bridgePosFor(member),
                 )
-        elif not inContext(preErasureCtx)(site.memberInfo(member).matches(site.memberInfo(other))):
+        else if not inContext(preErasureCtx)(site.memberInfo(member).matches(site.memberInfo(other))):
             # Neither symbol signatures nor pre-erasure types seen from root match; this means
             # according to Scala 2 semantics there is no override.
             # A bridge might introduce a classcast exception.
             # Example where this was observed: run/i12828a.scala and MapView in stdlib213
             report.log:
                 i"suppress bridge in {root} for {member} in {member.owner} and {other.showLocated} since member infos {site.memberInfo(member)} and {site.memberInfo(other)} do not match"
-        elif member.`is`(JavaDefined) and not member.isPublic(using preErasureCtx) and not member.`is`(Protected) and not member.isAccessibleFrom(root.thisType)(using preErasureCtx):
+        else if member.`is`(JavaDefined) and not member.isPublic(using preErasureCtx) and not member.`is`(Protected) and not member.isAccessibleFrom(root.thisType)(using preErasureCtx):
             # opt: public or protected are obviously accessible
 
             # Don't generate a bridge that would call an inaccessible method.
@@ -102,10 +104,10 @@ See neg/i1905.scala"""
             # Scala's private[pkg] methods are compiled as public at the JVM level,
             # so they don't have this problem (see #25291).
             report.log(i"suppress bridge in {root} for inaccessible method {member.showLocated}")
-        elif not bridgeExists: addBridge(member, other)
+        else if not bridgeExists: addBridge(member, other)
 
     private def addBridge(member: Symbol, other: Symbol) =
-        """Generate bridge between `member` and `other`"""
+        """ Generate bridge between `member` and `other`"""
         val bridge =
             other.copy(owner = root, flags = (member.flags | Method | Bridge | Artifact) &~ (Accessor | ParamAccessor | CaseAccessor | Deferred | Lazy | Module), coord = bridgePosFor(member).span).enteredAfter(thisPhase).asTerm
 
@@ -119,10 +121,11 @@ See neg/i1905.scala"""
         val memberCount = contextResultCount(member)
 
         def etaExpand(ref: Tree, args: List[Tree])(using Context): Tree =
-            """Eta expand application `ref(args)` as needed.
-To do this correctly, we have to look at the member's original pre-erasure
-type and figure out which context function types in its result are
-not yet instantiated."""
+            """ Eta expand application `ref(args)` as needed.
+                To do this correctly, we have to look at the member's original pre-erasure
+                type and figure out which context function types in its result are
+                not yet instantiated.
+            """
             def expand(args: List[Tree], tp: Type, n: Int)(using Context): Tree =
                 if n <= 0:
                     assert(ctx.typer.isInstanceOf[Erasure.Typer])
@@ -162,14 +165,15 @@ not yet instantiated."""
             assert(argss.tail.isEmpty)
             val ref = This(root).select(member)
             if member.info.isParameterless: ref  # can happen if `member` is a module
-            elif memberCount == 0: ref.appliedToTermArgs(argss.head)
+            else if memberCount == 0: ref.appliedToTermArgs(argss.head)
             else: etaExpand(ref, argss.head)
 
         bridges += DefDef(bridge, bridgeRhs(_).withSpan(bridge.span))
 
     def add(stats: List[untpd.Tree]): List[untpd.Tree] =
-        """Add all necessary bridges to template statements `stats`, and remove at the same
-time deferred methods in `stats` that are replaced by a bridge with the same signature."""
+        """ Add all necessary bridges to template statements `stats`, and remove at the same
+            time deferred methods in `stats` that are replaced by a bridge with the same signature.
+        """
         val opc = inContext(preErasureCtx)(new BridgesCursor)
         while opc.hasNext:
             if not opc.overriding.`is`(Deferred): addBridgeIfNeeded(opc.overriding, opc.overridden)

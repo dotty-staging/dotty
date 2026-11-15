@@ -22,19 +22,20 @@ import reporting.trace
 from Capabilities import *
 
 object SepCheck:
-    """The separation checker is  a tree traverser that is run after capture checking.
-It checks tree nodes for various separation conditions, explained in the
-methods below. Rough summary:
+    """ The separation checker is  a tree traverser that is run after capture checking.
+        It checks tree nodes for various separation conditions, explained in the
+        methods below. Rough summary:
 
- - Hidden sets of arguments must not be referred to in the same application
- - Hidden sets of (result-) types must not be referred to later in the same scope.
- - Returned hidden sets can only refer to consume parameters.
- - If returned hidden sets refer to an enclosing this, the reference must be
-   from a consume method.
- - Consumed entities cannot be used subsequently.
- - Entities cannot be consumed in a loop."""
+         - Hidden sets of arguments must not be referred to in the same application
+         - Hidden sets of (result-) types must not be referred to later in the same scope.
+         - Returned hidden sets can only refer to consume parameters.
+         - If returned hidden sets refer to an enclosing this, the reference must be
+           from a consume method.
+         - Consumed entities cannot be used subsequently.
+         - Entities cannot be consumed in a loop.
+    """
     enum Captures derives CanEqual:
-        """Enumerates kinds of captures encountered so far"""
+        """ Enumerates kinds of captures encountered so far"""
         case `None`
         case Explicit  # one or more explicitly declared captures
         case Hidden  # exactly one hidden capture
@@ -42,25 +43,26 @@ methods below. Rough summary:
 
         def add(that: Captures): Captures =
             if self == `None`: that
-            elif that == `None`: self
-            elif self == Explicit and that == Explicit: Explicit
+            else if that == `None`: self
+            else if self == Explicit and that == Explicit: Explicit
             else: NeedsCheck
     end Captures
 
     enum TypeRole derives CanEqual:
-        """The role in which a checked type appears, used for composing error messages"""
+        """ The role in which a checked type appears, used for composing error messages"""
         case Result(sym: Symbol, inferred: Boolean)
         case Argument(arg: Tree, meth: Symbol)
         case Qualifier(qual: Tree, meth: Symbol)
         case RHS(rhs: Tree, mvar: Symbol)
 
         def dclSym =
+            """ If this is a Result role, the associated symbol, otherwise NoSymbol"""
             match self:
             case Result(sym, _): sym
             case _: NoSymbol
-        """If this is a Result role, the associated symbol, otherwise NoSymbol"""
 
         def description(using Context): String =
+            """ A textual description of this role"""
             match self:
             case Result(sym, inferred):
                 def inferredStr = if inferred: " inferred" else: ""
@@ -69,41 +71,42 @@ methods below. Rough summary:
             case TypeRole.Argument(_, _): "the argument's adapted type"
             case TypeRole.Qualifier(_, meth): i"the type of the prefix to a call of {meth.sanitizedDescription}"
             case RHS(rhs, lhsSym): i"the type of the value assigned to {lhsSym}"
-        """A textual description of this role"""
 
         def howConsumed(using Context): String =
+            """ A description how a reference was consumed in this role"""
             match self:
             case TypeRole.Result(meth, _): i"returned in the result of {meth.sanitizedDescription}"
             case TypeRole.Argument(_, meth): i"passed as a consume parameter to {meth.sanitizedDescription}"
             case TypeRole.Qualifier(_, meth): i"used as a prefix to consume {meth.sanitizedDescription}"
             case TypeRole.RHS(_, mvar): i"consumed in an assignment to {mvar}"
-        """A description how a reference was consumed in this role"""
     end TypeRole
 
     trait ConsumedSet:
-        """A class for segmented sets of consumed references.
-References are associated with the source positions where they first appeared.
-References are compared with `eq`."""
+        """ A class for segmented sets of consumed references.
+            References are associated with the source positions where they first appeared.
+            References are compared with `eq`.
+        """
         def refs: Array[Capability]
-        """The references in the set. The array should be treated as immutable in client code"""
+        """ The references in the set. The array should be treated as immutable in client code"""
 
         def locs: Array[(SrcPos, TypeRole)]
-        """The associated source positions and type roles. The array should be treated as immutable in client code"""
+        """ The associated source positions and type roles. The array should be treated as immutable in client code"""
 
         def size: Int
-        """The number of references in the set"""
+        """ The number of references in the set"""
 
         def toMap: Map[Capability, (SrcPos, TypeRole)] = refs.take(size).zip(locs).toMap
         def show(using Context) = s"[{toMap.map((ref, loc) => i"{ref} -> {loc}").toList}]"
     end ConsumedSet
 
     class ConstConsumedSet(val refs: Array[Capability], val locs: Array[(SrcPos, TypeRole)]) extends ConsumedSet:
-        """A fixed consumed set consisting of the given references `refs` and
-associated source positions `locs`"""
         def size = refs.size
+    """ A fixed consumed set consisting of the given references `refs` and
+        associated source positions `locs`
+    """
 
     class MutConsumedSet extends ConsumedSet:
-        """A mutable consumed set, which is initially empty"""
+        """ A mutable consumed set, which is initially empty"""
         var refs: Array[Capability] := new Array(4)
         var locs: Array[(SrcPos, TypeRole)] := new Array(4)
         var size := 0
@@ -116,7 +119,7 @@ associated source positions `locs`"""
                 locs := double(locs)
 
         def get(ref: Capability): (SrcPos, TypeRole) | Null =
-            """If `ref` is in the set, its associated source position, otherwise `null`"""
+            """ If `ref` is in the set, its associated source position, otherwise `null`"""
             var i := 0
             while i < size and (refs(i) `ne` ref): i += 1
             if i < size: locs(i) else: None
@@ -131,22 +134,24 @@ associated source positions `locs`"""
             else: None
 
         def put(ref: Capability, loc: (SrcPos, TypeRole))(using Context): Unit =
+            """ If `ref` is not yet in the set, add it with given source position"""
             if get(ref) == None:
                 ensureCapacity(1)
                 refs(size) := ref
                 locs(size) := loc
                 size += 1
                 directPeaks := directPeaks ++ ref.directPeaks
-        """If `ref` is not yet in the set, add it with given source position"""
 
         def ++=(that: ConsumedSet)(using Context): Unit =
             for i in 0 `until` that.size: put(that.refs(i), that.locs(i))
-        """Add all references with their associated positions from `that` which
-are not yet in the set."""
+        """ Add all references with their associated positions from `that` which
+            are not yet in the set.
+        """
 
         def segment(op: => Unit): ConsumedSet =
-            """Run `op` and return any new references it created in a separate `ConsumedSet`.
-The current mutable set is reset to its state before `op` was run."""
+            """ Run `op` and return any new references it created in a separate `ConsumedSet`.
+                The current mutable set is reset to its state before `op` was run.
+            """
             val start = size
             val savedPeaks = directPeaks
             try:
@@ -167,10 +172,11 @@ The current mutable set is reset to its state before `op` was run."""
         private def nonPeaks(using Context): Refs = refs.filter(not _.isTerminalCapability)
 
         private def computeFootprint(followHidden: Boolean)(using Context): Refs =
-            """The footprint of a set of capabilities `refs` is the closure
-of `refs` under `_.captureSetOfInfo`, dropping any shared terminal
-capabilities. If `followHidden` is true, we close under both
-`_.captureSetOfInfo` and `_.hiddenElems`."""
+            """ The footprint of a set of capabilities `refs` is the closure
+                of `refs` under `_.captureSetOfInfo`, dropping any shared terminal
+                capabilities. If `followHidden` is true, we close under both
+                `_.captureSetOfInfo` and `_.hiddenElems`.
+            """
             def recur(seen: Refs, acc: Refs, newElems: List[Capability]): Refs =
                 trace(i"peaks {acc}, {newElems} = "):
                     match newElems:
@@ -193,27 +199,30 @@ capabilities. If `followHidden` is true, we close under both
             recur(emptyRefs, emptyRefs, refs.toList)
 
         private def directFootprint(using Context): Refs = computeFootprint(followHidden = False)
-        """The direct footprint of a set of capabilities `refs` is the closure
-of `refs` under `_.captureSetOfInfo`, dropping any shared terminal
-capabilities."""
+        """ The direct footprint of a set of capabilities `refs` is the closure
+            of `refs` under `_.captureSetOfInfo`, dropping any shared terminal
+            capabilities.
+        """
 
         private def completeFootprint(using Context): Refs = computeFootprint(followHidden = True)
-        """The complete footprint of a set of capabilities `refs` is the closure
-of `refs` under `_.captureSetOfInfo` and `_.hiddenElems`, dropping any shared terminal
-capabilities."""
+        """ The complete footprint of a set of capabilities `refs` is the closure
+            of `refs` under `_.captureSetOfInfo` and `_.hiddenElems`, dropping any shared terminal
+            capabilities.
+        """
 
         private def allPeaks(using Context): Refs = completeFootprint.peaks
-        """Same as completeFootprint.peaks under new scheme. Was maximal elements before"""
+        """ Same as completeFootprint.peaks under new scheme. Was maximal elements before"""
 
         private def sharedPeaks(other: Refs)(using Context): Refs =
-            """The shared elements between the peak sets `refs` and `other`.
-These are the core capabilities `r` such that `r` appears (possibly
-classified or readOnly) in one set, the other set contains a capability
-`s` (possibly classified or readOnly) where `s` covers `r`, and at least
-one of the two is not readOnly. Two readOnly capabilities never conflict,
-but a writer of `s` conflicts with a reader of anything inside `s`, and
-a reader of `s` conflicts with a writer of anything inside `s`.
-@see overlapWith, covers in Capability"""
+            """ The shared elements between the peak sets `refs` and `other`.
+                These are the core capabilities `r` such that `r` appears (possibly
+                classified or readOnly) in one set, the other set contains a capability
+                `s` (possibly classified or readOnly) where `s` covers `r`, and at least
+                one of the two is not readOnly. Two readOnly capabilities never conflict,
+                but a writer of `s` conflicts with a reader of anything inside `s`, and
+                a reader of `s` conflicts with a writer of anything inside `s`.
+                @see overlapWith, covers in Capability
+            """
             def common(refs1: Refs, refs2: Refs) =
                 var acc: Refs := emptyRefs
                 refs1.foreach: ref =>
@@ -230,20 +239,26 @@ a reader of `s` conflicts with a writer of anything inside `s`.
             common(refs, other) ++ common(other, refs)
 
         private def overlapWith(other: Refs)(using Context): Refs =
-            """The overlap of two footprint sets F1 and F2. This contains all exclusive references `r`
-such that one of the following is true:
- 1.
-    - one of the sets contains `r`
-    - the other contains a capability `s` or `s.rd` where `s` covers `r`
- 2.
-    - one of the sets contains `r.rd`
-    - the other contains a capability `s` where `s` covers `r`
+            """ The overlap of two footprint sets F1 and F2. This contains all exclusive references `r`
+                such that one of the following is true:
+                 1.
+                    - one of the sets contains `r`
+                    - the other contains a capability `s` or `s.rd` where `s` covers `r`
+                 2.
+                    - one of the sets contains `r.rd`
+                    - the other contains a capability `s` where `s` covers `r`
 
-@see covers in Capability"""
+                @see covers in Capability
+            """
             val refs1 = refs
             val refs2 = other
 
             def common(refs1: Refs, refs2: Refs) =
+                """ Exclusive capabilities in refs1 that are covered by exclusive or
+                    stripped read-only capabilties in refs2
+                    + stripped read-only capabilities in refs1 that are covered by an
+                      exclusive capability in refs2.
+                """
                 refs1.filter(ref => ref.isExclusive() and refs2.exists(_.stripReadOnly.covers(ref))) ++ refs1.filter:
                     case ReadOnly(TermRef(prefix: CoreCapability, _) as ref):
                         # We can get away testing only references with at least one field selection
@@ -252,19 +267,16 @@ such that one of the following is true:
                         refs2.exists(_.covers(prefix))
                     case _: False
                 .map(_.stripReadOnly)
-            """Exclusive capabilities in refs1 that are covered by exclusive or
-stripped read-only capabilties in refs2
-+ stripped read-only capabilities in refs1 that are covered by an
-  exclusive capability in refs2."""
 
             common(refs, other) ++ common(other, refs)
         end overlapWith
 
         def reduced(using Context): Refs =
-            """Reduce a non-empty footprint set to
-1. all its non-terminial capabilities if that set is nonempty, or
-2. all its non-hidden capabilities if that set is nonempty, or
-3. the set itself if it consists only of hidden terminal capabilities."""
+            """ Reduce a non-empty footprint set to
+                 1. all its non-terminial capabilities if that set is nonempty, or
+                 2. all its non-hidden capabilities if that set is nonempty, or
+                 3. the set itself if it consists only of hidden terminal capabilities.
+            """
             val concrete = refs.nonPeaks
             if not concrete.isEmpty: concrete
             else:
@@ -272,9 +284,10 @@ stripped read-only capabilties in refs2
                 if not notHidden.isEmpty: notHidden else: refs
 
         private def transHiddenSet(using Context): Refs =
-            """The non-terminal elements hidden directly or indirectly by a terminal
-capability in `refs`. E g. if `R = {x, <any hiding <y, <any hiding z>>}` then
-its hidden set is `{y, z}`."""
+            """ The non-terminal elements hidden directly or indirectly by a terminal
+                capability in `refs`. E g. if `R = {x, <any hiding <y, <any hiding z>>}` then
+                its hidden set is `{y, z}`.
+            """
             val seen: util.EqHashSet[Capability] = new util.EqHashSet
 
             def recur(refs: Refs): Refs =
@@ -286,10 +299,10 @@ its hidden set is `{y, z}`."""
 
         private def deduct(others: Refs)(using Context): Refs =
             refs.filter(ref => not others.exists(_.covers(ref)))
-        """Subtract all elements that are covered by some element in `others` from this set."""
+        """ Subtract all elements that are covered by some element in `others` from this set."""
 
         private def deductSymRefs(sym: Symbol)(using Context): Refs =
-            """Deduct `sym` and `sym*` from `refs`"""
+            """ Deduct `sym` and `sym*` from `refs`"""
             val ref = sym.termRef
             if ref.isTrackableRef: refs - ref else: refs
 
@@ -300,34 +313,38 @@ class SepCheck(checker: CheckCaptures.CheckerAPI) extends tpd.TreeTraverser:
     from SepCheck import *
 
     private var defsShadow: Refs := emptyRefs
-    """The set of capabilities that are hidden by a polymorphic result type
-of some previous definition."""
+    """ The set of capabilities that are hidden by a polymorphic result type
+        of some previous definition.
+    """
 
     private var previousDefs: List[DefInfo] := Nil
-    """The previous val or def definitions encountered during separation checking
-in reverse order. These all enclose and precede the current traversal node."""
+    """ The previous val or def definitions encountered during separation checking
+        in reverse order. These all enclose and precede the current traversal node.
+    """
 
     private var consumed: MutConsumedSet := MutConsumedSet()
-    """The set of references that were consumed so far in the current method"""
+    """ The set of references that were consumed so far in the current method"""
 
     private var openLabeled: List[(Name, mutable.ListBuffer[ConsumedSet])] := Nil
-    """Infos about Labeled expressions enclosing the current traversal point.
-For each labeled expression, it's label name, and a list buffer containing
-all consumed sets of return expressions referring to that label."""
+    """ Infos about Labeled expressions enclosing the current traversal point.
+        For each labeled expression, it's label name, and a list buffer containing
+        all consumed sets of return expressions referring to that label.
+    """
 
     private def formalCaptures(arg: Tree)(using Context): Refs =
         arg.formalType.orElse(arg.nuType).spanCaptureSet.elems
-    """The deep capture set of an argument or prefix widened to the formal parameter, if
-the latter contains an `any`."""
+    """ The deep capture set of an argument or prefix widened to the formal parameter, if
+        the latter contains an `any`.
+    """
 
     private def spanCaptures(tree: Tree)(using Context): Refs =
+        """ The span capture set of the type of `tree`."""
         match tree.nuType.widen:
         case (_: MethodOrPoly) if tree.symbol.`is`(Method): tree.symbol.useSet.elems
         case _: tree.nuType.spanCaptureSet.elems
-    """The span capture set of the type of `tree`."""
 
     private def deepCaptures(tree: Tree)(using Context): Refs = tree.nuType.deepCaptureSet.elems
-    """The deep capture set of the type of `tree`"""
+    """ The deep capture set of the type of `tree`"""
 
     # ---- Error reporting TODO Once these are stabilized, move to messages -----" +
 
@@ -352,12 +369,13 @@ the latter contains an `any`."""
             case _: i"{CaptureSet(shared)}"
 
     def sepApplyError(fn: Tree, parts: List[Tree], polyArg: Tree, clashing: Tree)(using Context): Unit =
-        """Report a separation failure in an application `fn(args)`
-@param fn          the function
-@param parts       the function prefix followed by the flattened argument list
-@param polyArg     the clashing argument to a polymorphic formal
-@param clashing    the argument, function prefix, or entire function application result with
-                   which it clashes,"""
+        """ Report a separation failure in an application `fn(args)`
+            @param fn          the function
+            @param parts       the function prefix followed by the flattened argument list
+            @param polyArg     the clashing argument to a polymorphic formal
+            @param clashing    the argument, function prefix, or entire function application result with
+                               which it clashes,
+        """
         val polyArgIdx = parts.indexOf(polyArg).ensuring(_ >= 0) - 1
         val clashIdx = parts.indexOf(clashing)  # -1 means entire function application
 
@@ -406,6 +424,15 @@ the latter contains an `any`."""
         )
 
     def sepUseError(tree: Tree, clashingDef: ValOrDefDef | Null, used: Refs, hidden: Refs)(using Context): Unit =
+        """ Report a use/definition failure, where a previously hidden capability is
+            used again.
+            @param tree        the tree where the capability is used
+            @param clashing    the tree where the capability is previously hidden,
+                               or emptyTree if none exists
+            @param used        the uses of `tree`
+            @param hidden      the hidden set of the clashing def,
+                               or the global hidden set if no clashing def exists
+        """
         if clashingDef != None:
             def resultStr = if clashingDef.isInstanceOf[DefDef]: " result" else: ""
             #println(i"sep use error: previous ${clashingDef.tpt.nuType}, ref = $used")
@@ -418,20 +445,13 @@ the latter contains an `any`."""
                 em"Separation failure: illegal access to {overlapStr(hidden, used)} which is hidden by some previous definitions\n            |No clashing definitions were found. This might point to an internal error.",
                 tree.srcPos,
             )
-    """Report a use/definition failure, where a previously hidden capability is
-used again.
-@param tree        the tree where the capability is used
-@param clashing    the tree where the capability is previously hidden,
-                   or emptyTree if none exists
-@param used        the uses of `tree`
-@param hidden      the hidden set of the clashing def,
-                   or the global hidden set if no clashing def exists"""
 
     def consumeError(ref: Capability, loc: (SrcPos, TypeRole), pos: SrcPos)(using Context): Unit =
-        """Report a failure where a previously consumed capability is used again,
-@param ref     the capability that is used after being consumed
-@param loc     the position where the capability was consumed
-@param pos     the position where the capability was used again"""
+        """ Report a failure where a previously consumed capability is used again,
+            @param ref     the capability that is used after being consumed
+            @param loc     the position where the capability was consumed
+            @param pos     the position where the capability was used again
+        """
         val (locPos, role) = loc
         report.error(
             em"Separation failure: Illegal access to {ref}, which was {role.howConsumed}\n          |on line {locPos.line + 1} and therefore is no longer available.",
@@ -439,9 +459,10 @@ used again.
         )
 
     def consumeInLoopError(ref: Capability, loc: (SrcPos, TypeRole))(using Context): Unit =
-        """Report a failure where a capability is consumed in a loop.
-@param ref     the capability
-@param pos     the position where the capability was consumed"""
+        """ Report a failure where a capability is consumed in a loop.
+            @param ref     the capability
+            @param pos     the position where the capability was consumed
+        """
         val (pos, role) = loc
         report.error(
             em"Separation failure: {ref} appears in a loop, therefore it cannot\n          |be {role.howConsumed}.",
@@ -451,33 +472,34 @@ used again.
     # ------------ Checks -----------------------------------------------------
 
     private def checkApply(fn: Tree, args: List[Tree], app: Tree, deps: collection.Map[Tree, List[Tree]], resultPeaks: Refs)(using Context): Unit =
-        """Check separation between different arguments and between function
-prefix and arguments. A capability cannot be hidden by one of these arguments
-and also be either explicitly referenced or hidden by the prefix or another
-argument. "Hidden" means: the capability is in the deep capture set of the
-argument and appears in the hidden set of the corresponding (capture-polymorphic)
-formal parameter. Howeber, we do allow explicit references to a hidden
-capability in later arguments, if the corresponding formal parameter mentions
-the parameter where the capability was hidden. For instance in
+        """ Check separation between different arguments and between function
+            prefix and arguments. A capability cannot be hidden by one of these arguments
+            and also be either explicitly referenced or hidden by the prefix or another
+            argument. "Hidden" means: the capability is in the deep capture set of the
+            argument and appears in the hidden set of the corresponding (capture-polymorphic)
+            formal parameter. Howeber, we do allow explicit references to a hidden
+            capability in later arguments, if the corresponding formal parameter mentions
+            the parameter where the capability was hidden. For instance in
 
-  def seq(x: () => Unit; y ->{any, x} Unit): Unit
-  def f: () ->{io} Unit
+              def seq(x: () => Unit; y ->{any, x} Unit): Unit
+              def f: () ->{io} Unit
 
-we do allow `seq(f, f)` even though `{f, io}` is in the hidden set of the
-first parameter `x`, since the second parameter explicitly mentions `x` in
-its capture set.
+            we do allow `seq(f, f)` even though `{f, io}` is in the hidden set of the
+            first parameter `x`, since the second parameter explicitly mentions `x` in
+            its capture set.
 
-Also check separation via checkType within individual arguments widened to their
-formal paramater types.
+            Also check separation via checkType within individual arguments widened to their
+            formal paramater types.
 
-@param fn            the applied function
-@param args          the flattened argument lists
-@param app           the entire application tree
-@param deps          cross argument dependencies: maps argument trees to
-                     those other arguments that where mentioned by coorresponding
-                     formal parameters.
-@param resultPeaks   peaks in the result type that could interfere with the
-                     hidden sets of formal parameters"""
+            @param fn            the applied function
+            @param args          the flattened argument lists
+            @param app           the entire application tree
+            @param deps          cross argument dependencies: maps argument trees to
+                                 those other arguments that where mentioned by coorresponding
+                                 formal parameters.
+            @param resultPeaks   peaks in the result type that could interfere with the
+                                 hidden sets of formal parameters
+        """
         val (qual, fnCaptures) =
             match methPart(fn):
             case Select(qual, _): (qual, qual.nuType.captureSet)
@@ -538,6 +560,10 @@ formal paramater types.
             val lhsOwner = lhsType.pathOwner
 
             def escapes(ref: Capability): Boolean =
+                """ A reference escapes into an outer var if it would have produced a
+                    level error if it did not have an Unscoped, unprefixed LocalCap
+                    in some underlying capture set.
+                """
                 match ref.pathRoot:
                 case LocalCap(NoPrefix) as ref if ref.classifier.derivesFrom(defn.Caps_Unscoped):
                     # we have an escaping reference if the LocalCap's adjusted owner
@@ -547,9 +573,6 @@ formal paramater types.
                     ref.visibility.isProperlyContainedIn(lhsOwner) and not ref.isTerminalCapability
                     and ref.captureSetOfInfo.elems.exists(escapes)
                 # some underlying capability escapes
-            """A reference escapes into an outer var if it would have produced a
-level error if it did not have an Unscoped, unprefixed LocalCap
-in some underlying capture set."""
 
             val escaping = spanCaptures(rhs).filter(escapes)
             capt.println:
@@ -565,13 +588,14 @@ in some underlying capture set."""
     end checkAssign
 
     private def isCoverageLiftedTemp(tree: Tree)(using Context): Boolean =
+        """ Is `tree` a coverage-lifted local temp or a reference to one?
+            These aliases are identified through the attachment set by `LiftCoverage`,
+            not by broad synthetic checks.
+        """
         match tree:
         case (tree: ValDef): tree.symbol.exists and LiftCoverage.isCoverageLiftedTemp(tree.symbol)
         case (tree: Ident): tree.symbol.exists and LiftCoverage.isCoverageLiftedTemp(tree.symbol)
         case _: False
-    """Is `tree` a coverage-lifted local temp or a reference to one?
-These aliases are identified through the attachment set by `LiftCoverage`,
-not by broad synthetic checks."""
 
     private def isPatmatCast(tree: Tree)(using Context): Boolean =
         match tree:
@@ -579,9 +603,10 @@ not by broad synthetic checks."""
         case _: False
 
     def checkUse(tree: Tree)(using Context): Unit =
-        """1. Check that the capabilities used at `tree` don't overlap with
-   capabilities hidden by a previous definition.
-2. Also check that none of the used capabilities was consumed before."""
+        """ 1. Check that the capabilities used at `tree` don't overlap with
+               capabilities hidden by a previous definition.
+            2. Also check that none of the used capabilities was consumed before.
+        """
         val used = tree.markedFree.elems
         if not used.isEmpty and not isCoverageLiftedTemp(tree) and not isPatmatCast(tree):
             capt.println(i"check use {tree}: {used}")
@@ -600,7 +625,7 @@ not by broad synthetic checks."""
                     match prevDefs:
                     case prevDef :: prevDefs1:
                         if prevDef.symbol == rootSym: Some(prevDef)
-                        elif not prevDef.hiddenPeaks.sharedPeaks(usedPeaks).isEmpty: Some(prevDef)
+                        else if not prevDef.hiddenPeaks.sharedPeaks(usedPeaks).isEmpty: Some(prevDef)
                         else: findClashing(prevDefs1)
                     case Nil: `None`
 
@@ -617,38 +642,40 @@ not by broad synthetic checks."""
     end checkUse
 
     def explicitRefs(tp: Type)(using Context): Refs =
+        """ If `tp` denotes some version of a singleton capability `x.type` the set `{x}`
+            otherwise the empty set.
+        """
         match tp:
         case (tp: (TermRef | ThisType)) if tp.isTrackableRef: tp.singletonCaptureSet.elems
         case AnnotatedType(parent, _): explicitRefs(parent)
         case AndType(tp1, tp2): explicitRefs(tp1) ++ explicitRefs(tp2)
         case OrType(tp1, tp2): explicitRefs(tp1) ** explicitRefs(tp2)
         case _: emptyRefs
-    """If `tp` denotes some version of a singleton capability `x.type` the set `{x}`
-otherwise the empty set."""
 
     def checkConsumedRefs(refsToCheck: Refs, tpe: Type, role: TypeRole, descr: => String, pos: SrcPos)(using Context) =
-        """Check validity of consumed references `refsToCheck`. The references are consumed
-because they are hidden in a LocalCap result type or they are referred
-to in an argument to a consume parameter or in a prefix of a consume method --
-which one applies is determined by the role parameter.
+        """ Check validity of consumed references `refsToCheck`. The references are consumed
+            because they are hidden in a LocalCap result type or they are referred
+            to in an argument to a consume parameter or in a prefix of a consume method --
+            which one applies is determined by the role parameter.
 
-This entails the following checks:
- - The reference must be defined in the same method or class as
-   the access.
- - If the reference is to a term parameter, that parameter must be
-   marked as consume as well.
- - If the reference is to a this type of the enclosing class, the
-   access must be in a consume method.
+            This entails the following checks:
+             - The reference must be defined in the same method or class as
+               the access.
+             - If the reference is to a term parameter, that parameter must be
+               marked as consume as well.
+             - If the reference is to a this type of the enclosing class, the
+               access must be in a consume method.
 
-References that extend caps.Sharable are excluded from checking.
-As a side effect, add all checked references with the given position `pos`
-to the global `consumed` map.
+            References that extend caps.Sharable are excluded from checking.
+            As a side effect, add all checked references with the given position `pos`
+            to the global `consumed` map.
 
-@param refsToCheck   the references to check
-@param tpe           the type containing those references
-@param role          the role in which the type apears
-@param descr         a textual description of the type and its relationship with the checked reference
-@param pos           position for error reporting"""
+            @param refsToCheck   the references to check
+            @param tpe           the type containing those references
+            @param role          the role in which the type apears
+            @param descr         a textual description of the type and its relationship with the checked reference
+            @param pos           position for error reporting
+        """
         val badParams = mutable.ListBuffer[Symbol]()
         def currentOwner = role.dclSym.orElse(ctx.owner)
         for hiddenRef in refsToCheck:
@@ -658,7 +685,7 @@ to the global `consumed` map.
                     val refSym = ref.symbol
                     if currentOwner.enclosingMethodOrClassOrObject.isProperlyContainedIn(refSym.enclosingMethodOrClassOrObject):
                         report.error(em"Separation failure: {descr} non-local {refSym}", pos)
-                    elif refSym.`is`(TermParam) and not refSym.isConsume and currentOwner.isContainedIn(refSym.owner):
+                    else if refSym.`is`(TermParam) and not refSym.isConsume and currentOwner.isContainedIn(refSym.owner):
                         badParams += refSym
                 case (ref: ThisType):
                     def enclMethod(sym: Symbol): Symbol =
@@ -692,18 +719,20 @@ to the global `consumed` map.
         case _: ()
 
     def checkType(tpe: Type, pos: SrcPos, role: TypeRole)(using Context): Unit =
-        """Check separation conditions of type `tpe` that appears in `role`.
-1. Check that the parts of type `tpe` are mutually separated, as defined in
-   `checkParts` below.
-2. Check that validity of all references consumed by the type as defined in
-   `checkLegalRefs` below"""
+        """ Check separation conditions of type `tpe` that appears in `role`.
+             1. Check that the parts of type `tpe` are mutually separated, as defined in
+                `checkParts` below.
+             2. Check that validity of all references consumed by the type as defined in
+                `checkLegalRefs` below
+        """
         extension (refs: Refs):
             def pruned =
-                """Deduct some elements from `refs` according to the role of the checked type `tpe`:
-- If the the type apears as a (result-) type of a definition of `x`, deduct
-    `x` and `x*`.
-- If the checked type (or, for arguments, the actual type of the argument)
-  is morally a singleton type `y.type` deduct `y` and `y*` as well."""
+                """ Deduct some elements from `refs` according to the role of the checked type `tpe`:
+                     - If the the type apears as a (result-) type of a definition of `x`, deduct
+                         `x` and `x*`.
+                     - If the checked type (or, for arguments, the actual type of the argument)
+                       is morally a singleton type `y.type` deduct `y` and `y*` as well.
+                """
                 val deductedType =
                     match role:
                     case TypeRole.Argument(arg, _): arg.tpe
@@ -723,9 +752,10 @@ to the global `consumed` map.
             )
 
         def checkParts(parts: List[Type]): Unit =
-            """Check that the parts of type `tpe` are mutually separated.
-This means that references hidden in some part of the type may not
-be explicitly referenced or hidden in some other part."""
+            """ Check that the parts of type `tpe` are mutually separated.
+                This means that references hidden in some part of the type may not
+                be explicitly referenced or hidden in some other part.
+            """
             var currentPeaks := PeaksPair(emptyRefs, emptyRefs)
             val partsWithPeaks = mutable.ListBuffer[(Type, PeaksPair)]()
             for part in parts:
@@ -760,14 +790,16 @@ be explicitly referenced or hidden in some other part."""
         end checkParts
 
         object traverse extends TypeAccumulator[Captures]:
-            """A traverser that collects part lists to check for separation conditions.
-The accumulator of type `Captures` indicates what kind of captures were
-encountered in previous parts."""
+            """ A traverser that collects part lists to check for separation conditions.
+                The accumulator of type `Captures` indicates what kind of captures were
+                encountered in previous parts.
+            """
             var toCheck: List[List[Type]] := Nil
-            """A stack of part lists to check. We maintain this since immediately
-checking parts when traversing the type would check innermost to outermost.
-But we want to check outermost parts first since this prioritizes errors
-that are more obvious."""
+            """ A stack of part lists to check. We maintain this since immediately
+                checking parts when traversing the type would check innermost to outermost.
+                But we want to check outermost parts first since this prioritizes errors
+                that are more obvious.
+            """
 
             private val seen = mutable.Set.empty[Symbol]
 
@@ -783,7 +815,7 @@ that are more obvious."""
                     case CapturingType(parent, cs) as t:
                         val c1 = self(c, parent)
                         if cs.elems.exists(_.core.isInstanceOf[LocalCap]): c1.add(Captures.Hidden)
-                        elif not cs.elems.isEmpty: c1.add(Captures.Explicit)
+                        else if not cs.elems.isEmpty: c1.add(Captures.Explicit)
                         else: c1
                     case (t: TypeRef) if t.symbol.isAbstractOrParamType:
                         if seen.contains(t.symbol): c
@@ -793,6 +825,9 @@ that are more obvious."""
                     case t: foldOver(c, t)
 
         def checkNoTParamBounds(refsToCheck: Refs, descr: => String, pos: SrcPos): Unit =
+            """ Check that no LocalCaps from the bounds of parameters or abstract types
+                are hidden in the result. See issue #24539
+            """
             for ref in refsToCheck:
                 match ref:
                 case (ref: LocalCap):
@@ -804,10 +839,13 @@ that are more obvious."""
                         )
                     case _: ()
                 case _: ()
-        """Check that no LocalCaps from the bounds of parameters or abstract types
-are hidden in the result. See issue #24539"""
 
         def checkLegalRefs() =
+            """ If `tpe` appears as a (result-) type of a definition, treat its
+                hidden set of locally owned LocalCaps minus its explicitly declared footprint
+                as consumed. If `tpe` appears as an argument to a consume parameter, treat
+                its footprint as consumed.
+            """
             match role:
             # have inferred universal types. TODO come back to this;
             # either infer more precise types for such binders or
@@ -838,10 +876,6 @@ are hidden in the result. See issue #24539"""
                         pos,
                     )
             case _: ()
-        """If `tpe` appears as a (result-) type of a definition, treat its
-hidden set of locally owned LocalCaps minus its explicitly declared footprint
-as consumed. If `tpe` appears as an argument to a consume parameter, treat
-its footprint as consumed."""
 
         if not tpe.hasAnnotation(defn.UntrackedCapturesAnnot):
             traverse(Captures.`None`, tpe)
@@ -850,37 +884,39 @@ its footprint as consumed."""
     end checkType
 
     def checkType(tpt: Tree, sym: Symbol)(using Context): Unit =
+        """ Check the (result-) type of a definition of symbol `sym`"""
         checkType(
             tpt.nuType,
             tpt.srcPos,
             TypeRole.Result(sym, inferred = tpt.isInstanceOf[InferredTypeTree]),
         )
-    """Check the (result-) type of a definition of symbol `sym`"""
 
     private def collectMethodTypes(tp: Type): List[TermLambda] =
+        """ The list of all individual method types making up some potentially
+            curried method type.
+        """
         match tp:
         case (tp: MethodType): tp :: collectMethodTypes(tp.resType)
         case (tp: PolyType): collectMethodTypes(tp.resType)
         case _: Nil
-    """The list of all individual method types making up some potentially
-curried method type."""
 
     private def dependencies(fn: Tree, argss: List[List[Tree]], app: Tree)(using Context): (collection.Map[Tree, List[Tree]], Refs) =
-        """The inter-parameter dependencies of the function reference `fn` applied
- to the argument lists `argss`. For instance, if `f` has type
+        """ The inter-parameter dependencies of the function reference `fn` applied
+            to the argument lists `argss`. For instance, if `f` has type
 
-   f(x: A, y: B^{any, x}, z: C^{x, y}): D
+              f(x: A, y: B^{any, x}, z: C^{x, y}): D
 
- then the dependencies of an application `f(a, b, c)` of type C^{y} is the map
+            then the dependencies of an application `f(a, b, c)` of type C^{y} is the map
 
-   [ b -> [a]
-   , c -> [a, b] ]
+              [ b -> [a]
+              , c -> [a, b] ]
 
-It also returns the interfering peaks of the result of the application. They are the
-peaks of argument captures and deep captures of the result function type, minus the
-those dependent on parameters. For instance,
-if `f` has the type (x: A, y: B, c: C) -> (op: () ->{b} Unit) -> List[() ->{x, y, a} Unit], its interfering
-peaks will be the peaks of `a` and `b`."""
+           It also returns the interfering peaks of the result of the application. They are the
+           peaks of argument captures and deep captures of the result function type, minus the
+           those dependent on parameters. For instance,
+           if `f` has the type (x: A, y: B, c: C) -> (op: () ->{b} Unit) -> List[() ->{x, y, a} Unit], its interfering
+           peaks will be the peaks of `a` and `b`.
+        """
         def isFunApply(sym: Symbol) = sym.name == nme.apply and defn.isFunctionClass(sym.owner)
         val mtpe = if fn.symbol.exists and not isFunApply(fn.symbol): fn.symbol.info else: fn.nuType.widen
         val mtps = collectMethodTypes(mtpe)
@@ -929,9 +965,10 @@ peaks will be the peaks of `a` and `b`."""
     end dependencies
 
     private def traverseApply(app: Tree)(using Context): Unit =
-        """Decompose an application into a function prefix and a list of argument lists.
-If some of the arguments need a separation check because they are capture polymorphic,
-perform a separation check with `checkApply`"""
+        """ Decompose an application into a function prefix and a list of argument lists.
+            If some of the arguments need a separation check because they are capture polymorphic,
+            perform a separation check with `checkApply`
+        """
         def recur(tree: Tree, argss: List[List[Tree]]): Unit =
             match tree:
             case Apply(fn, args): recur(fn, args :: argss)
@@ -944,25 +981,27 @@ perform a separation check with `checkApply`"""
         recur(app, Nil)
 
     def isAssumedSeparate(tree: Tree)(using Context): Boolean =
+        """ Is `tree` an application of caps.unsafe.unsafeAssumeSeparate?
+            or a synthetic application of throw new MatchError(...)?
+        """
         match tree:
         case (tree: Apply):
             tree.symbol == defn.Caps_unsafeAssumeSeparate
             or tree.symbol == defn.throwMethod and tree.span.isZeroExtent and tree.args.head.tpe.classSymbol == defn.MatchErrorClass
         case _: False
-    """Is `tree` an application of caps.unsafe.unsafeAssumeSeparate?
-or a synthetic application of throw new MatchError(...)?"""
 
     def pushDef(tree: ValOrDefDef, hiddenByDef: Refs)(using Context): Unit =
         defsShadow ++= hiddenByDef
         previousDefs := DefInfo(tree, tree.symbol, hiddenByDef, hiddenByDef.allPeaks) :: previousDefs
 
     def checkValOrDefDef(tree: ValOrDefDef)(using Context): Unit =
-        """Check (result-) type of `tree` for separation conditions using `checkType`.
-Excluded are parameters and definitions that have an =unsafeAssumeSeparate
-application as right hand sides.
-Also excluded are local temps marked by `LiftCoverage`, which are aliases
-introduced solely to preserve coverage evaluation order.
-Hidden sets of checked definitions are added to `defsShadow`."""
+        """ Check (result-) type of `tree` for separation conditions using `checkType`.
+            Excluded are parameters and definitions that have an =unsafeAssumeSeparate
+            application as right hand sides.
+            Also excluded are local temps marked by `LiftCoverage`, which are aliases
+            introduced solely to preserve coverage evaluation order.
+            Hidden sets of checked definitions are added to `defsShadow`.
+        """
         val sym = tree.symbol
         if not sym.isOneOf(TermParamOrAccessor) and not sym.needsResultRefinement and not isAssumedSeparate(tree.rhs) and not isCoverageLiftedTemp(tree):
             capt.println:
@@ -984,7 +1023,7 @@ Hidden sets of checked definitions are added to `defsShadow`."""
     # spurious recheck completions. Test case is i20237.scala
     def skippable(sym: Symbol)(using Context): Boolean =
         sym.isInlineMethod or sym.`is`(Synthetic) and sym.name.startsWith("_")
-    """Should separatiion checking be disabled for the body of this method?"""
+    """ Should separatiion checking be disabled for the body of this method?"""
 
     # Approximation of case class getters _1, _2, ... . We can't separation check them
     # or colltest5/CollectionStrawManCC5_1.scala would fail with an error in
@@ -996,6 +1035,7 @@ Hidden sets of checked definitions are added to `defsShadow`."""
     # might cause soundness issues.
 
     def traverse(tree: Tree)(using Context): Unit =
+        """ Traverse `tree` and perform separation checks everywhere"""
         if not isAssumedSeparate(tree):
             trace(i"checking separate {tree}"):
                 checkUse(tree)
@@ -1060,5 +1100,4 @@ Hidden sets of checked definitions are added to `defsShadow`."""
                         val (ref, loc) = loopConsumed.toMap.head
                         consumeInLoopError(ref, loc)
                 case _: traverseChildren(tree)
-    """Traverse `tree` and perform separation checks everywhere"""
 end SepCheck

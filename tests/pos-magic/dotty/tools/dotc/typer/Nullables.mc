@@ -20,7 +20,7 @@ from ast import tpd, untpd
 import ast.Trees.mods
 
 object Nullables:
-    """Operations for implementing a flow analysis for nullability"""
+    """ Operations for implementing a flow analysis for nullability"""
     from ast.tpd import *
 
     def importUnsafeNulls(using Context): Import =
@@ -42,29 +42,33 @@ object Nullables:
 
     def createNullableTypeBounds(lo: Type, hi: Type)(using Context): TypeBounds =
         TypeBounds(lo, nullifiedHi(lo, hi))
-    """Create a nullable type bound
-If lo is `Null`, `| Null` is added to hi"""
+    """ Create a nullable type bound
+        If lo is `Null`, `| Null` is added to hi
+    """
 
     def createNullableTypeBoundsTree(lo: Tree, hi: Tree, alias: Tree = EmptyTree)(using Context): TypeBoundsTree =
-        """Create a nullable type bound tree
-If lo is `Null`, `| Null` is added to hi"""
+        """ Create a nullable type bound tree
+            If lo is `Null`, `| Null` is added to hi
+        """
         val hiTpe = nullifiedHi(lo.typeOpt, hi.typeOpt)
         val hiTree = if (hiTpe `eq` hi.typeOpt): hi else: TypeTree(hiTpe)
         TypeBoundsTree(lo, hiTree, alias)
 
     case class NotNullInfo(asserted: Set[TermRef] | Null, retracted: Set[TermRef]):
-        """A set of val or var references that are known to be not null
-after the tree finishes executing normally (non-exceptionally),
-plus a set of variable references that are ever assigned to null,
-and may therefore be null if execution of the tree is interrupted
-by an exception."""
+        """ A set of val or var references that are known to be not null
+            after the tree finishes executing normally (non-exceptionally),
+            plus a set of variable references that are ever assigned to null,
+            and may therefore be null if execution of the tree is interrupted
+            by an exception.
+        """
         def isEmpty = self `eq` NotNullInfo.empty
         def retractedInfo = NotNullInfo(Set.empty, retracted)
         def terminatedInfo = NotNullInfo(None, retracted)
 
         def seq(that: NotNullInfo): NotNullInfo =
+            """ The sequential combination with another not-null info"""
             if self.isEmpty: that
-            elif that.isEmpty: self
+            else if that.isEmpty: self
             else:
                 val newAsserted =
                     if self.asserted == None or that.asserted == None: None
@@ -72,14 +76,14 @@ by an exception."""
 
                 val newRetracted = self.retracted.union(that.retracted)
                 NotNullInfo(newAsserted, newRetracted)
-        """The sequential combination with another not-null info"""
 
         def alt(that: NotNullInfo): NotNullInfo =
-            """The alternative path combination with another not-null info. Used to merge
-the nullability info of the branches of an if or match."""
+            """ The alternative path combination with another not-null info. Used to merge
+                the nullability info of the branches of an if or match.
+            """
             val newAsserted =
                 if self.asserted == None: that.asserted
-                elif that.asserted == None: self.asserted
+                else if that.asserted == None: self.asserted
                 else: self.asserted.intersect(that.asserted)
 
             val newRetracted = self.retracted.union(that.retracted)
@@ -95,8 +99,8 @@ the nullability info of the branches of an if or match."""
     end NotNullInfo
 
     case class NotNullConditional(ifTrue: Set[TermRef], ifFalse: Set[TermRef]):
-        """A pair of not-null sets, depending on whether a condition is `true` or `false`"""
         def isEmpty = self `eq` NotNullConditional.empty
+    """ A pair of not-null sets, depending on whether a condition is `true` or `false`"""
 
     object NotNullConditional:
         val empty = new NotNullConditional(Set.empty, Set.empty)
@@ -106,44 +110,47 @@ the nullability info of the branches of an if or match."""
     end NotNullConditional
 
     private[typer] val NNConditional = Property.StickyKey[NotNullConditional]
-    """An attachment that represents conditional flow facts established
-by this tree, which represents a condition."""
+    """ An attachment that represents conditional flow facts established
+        by this tree, which represents a condition.
+    """
 
     private[typer] val NNInfo = Property.StickyKey[NotNullInfo]
-    """An attachment that represents unconditional flow facts established
-by this tree."""
+    """ An attachment that represents unconditional flow facts established
+        by this tree.
+    """
 
     object CompareNull:
-        """An extractor for null comparisons"""
+        """ An extractor for null comparisons"""
         def unapply(tree: Tree)(using Context): Option[(Tree, Boolean)] =
+            """ Matches one of
+
+                  tree == null, tree eq null, null == tree, null eq tree
+                  tree != null, tree ne null, null != tree, null ne tree
+
+                The second boolean result is true for equality tests, false for inequality tests
+            """
             match tree:
             case Apply(Select(l, _), Literal(Constant(None)) :: Nil): testSym(tree.symbol, l)
             case Apply(Select(Literal(Constant(None)), _), r :: Nil): testSym(tree.symbol, r)
             case Apply(Apply(op, l :: Nil), Literal(Constant(None)) :: Nil): testPredefSym(op.symbol, l)
             case Apply(Apply(op, Literal(Constant(None)) :: Nil), r :: Nil): testPredefSym(op.symbol, r)
             case _: `None`
-        """Matches one of
-
-  tree == null, tree eq null, null == tree, null eq tree
-  tree != null, tree ne null, null != tree, null ne tree
-
-The second boolean result is true for equality tests, false for inequality tests"""
 
         private def testSym(sym: Symbol, operand: Tree)(using Context) =
             if sym == defn.Any_== or sym == defn.Object_eq: Some((operand, True))
-            elif sym == defn.Any_!= or sym == defn.Object_ne: Some((operand, False))
+            else if sym == defn.Any_!= or sym == defn.Object_ne: Some((operand, False))
             else: `None`
 
         private def testPredefSym(opSym: Symbol, operand: Tree)(using Context) =
             if opSym.owner == defn.ScalaPredefModuleClass:
                 if opSym.name == nme.eq: Some((operand, True))
-                elif opSym.name == nme.ne: Some((operand, False))
+                else if opSym.name == nme.ne: Some((operand, False))
                 else: `None`
             else: `None`
     end CompareNull
 
     object TrackedRef:
-        """An extractor for null-trackable references"""
+        """ An extractor for null-trackable references"""
         def unapply(tree: Tree)(using Context): Option[TermRef] =
             match tree.typeOpt:
             case (ref: TermRef) if isTracked(ref): Some(ref)
@@ -151,32 +158,33 @@ The second boolean result is true for equality tests, false for inequality tests
     end TrackedRef
 
     def isTracked(ref: TermRef)(using Context) =  # true
-        """Is the given reference tracked for nullability?
+        """ Is the given reference tracked for nullability?
 
-This is the case if one of the following holds:
-1) The reference is a path to an immutable `val`.
-2) The reference is to a mutable variable, in which case all assignments to it must be
-  reachable (in the sense of how it is defined in assignmentSpans) _and_ the variable
-  must not be used "out of order" (in the sense specified by `usedOutOfOrder`).
+            This is the case if one of the following holds:
+            1) The reference is a path to an immutable `val`.
+            2) The reference is to a mutable variable, in which case all assignments to it must be
+              reachable (in the sense of how it is defined in assignmentSpans) _and_ the variable
+              must not be used "out of order" (in the sense specified by `usedOutOfOrder`).
 
-Whether to track a local mutable variable during flow typing?
-We track a local mutable variable iff the variable is not assigned in a closure.
-For example, in the following code `x` is assigned to by the closure `y`, so we do not
-do flow typing on `x`.
+            Whether to track a local mutable variable during flow typing?
+            We track a local mutable variable iff the variable is not assigned in a closure.
+            For example, in the following code `x` is assigned to by the closure `y`, so we do not
+            do flow typing on `x`.
 
-```scala
-var x: String|Null = ???
-def y = {
-  x = null
-}
-if (x != null) {
-  // y can be called here, which break the fact
-  val a: String = x // error: x is captured and mutated by the closure, not trackable
-}
-```
+            ```scala
+            var x: String|Null = ???
+            def y = {
+              x = null
+            }
+            if (x != null) {
+              // y can be called here, which break the fact
+              val a: String = x // error: x is captured and mutated by the closure, not trackable
+            }
+            ```
 
-Check `usedOutOfOrder` to see the explaination and example of "out of order".
-See more examples in `tests/explicit-nulls/neg/var-ref-in-closure.scala`."""
+            Check `usedOutOfOrder` to see the explaination and example of "out of order".
+            See more examples in `tests/explicit-nulls/neg/var-ref-in-closure.scala`.
+        """
         val sym = ref.symbol
 
         def isNullStableField: Boolean =
@@ -188,19 +196,21 @@ See more examples in `tests/explicit-nulls/neg/var-ref-in-closure.scala`."""
             and unit.assignmentSpans.contains(sym.span.start)
 
     def afterPatternContext(sel: Tree, pat: Tree)(using Context) =
+        """ The nullability context to be used after a case that matches pattern `pat`.
+            If `pat` is `null`, this will assert that the selector `sel` is not null afterwards.
+        """
         match (sel, pat):
         case (TrackedRef(ref), Literal(Constant(None))): ctx.addNotNullRefs(Set(ref))
         case _: ctx
-    """The nullability context to be used after a case that matches pattern `pat`.
-If `pat` is `null`, this will assert that the selector `sel` is not null afterwards."""
 
     def caseContext(sel: Tree, pat: Tree)(using Context): Context =
+        """ The nullability context to be used for the guard and rhs of a case with
+            given pattern `pat`. If the pattern can only match non-null values, this
+            will assert that the selector `sel` is not null in these regions.
+        """
         match sel:
         case TrackedRef(ref) if matchesNotNull(pat): ctx.addNotNullRefs(Set(ref))
         case _: ctx
-    """The nullability context to be used for the guard and rhs of a case with
-given pattern `pat`. If the pattern can only match non-null values, this
-will assert that the selector `sel` is not null in these regions."""
 
     private def matchesNotNull(pat: Tree)(using Context): Boolean =
         match pat:
@@ -222,22 +232,24 @@ will assert that the selector `sel` is not null in these regions."""
 
     extension (infos: List[NotNullInfo]):
         @tailrec def impliesNotNull(ref: TermRef): Boolean =
+            """ Do the current not-null infos imply that `ref` is not null?
+                Not-null infos are as a history where earlier assertions and retractions replace
+                later ones (i.e. it records the assignment history in reverse, with most recent first)
+            """
             match infos:
             case info :: infos1:
                 if info.asserted == None or info.asserted.contains(ref): True
-                elif info.retracted.contains(ref): False
+                else if info.retracted.contains(ref): False
                 else: infos1.impliesNotNull(ref)
             case _: False
-        """Do the current not-null infos imply that `ref` is not null?
-Not-null infos are as a history where earlier assertions and retractions replace
-later ones (i.e. it records the assignment history in reverse, with most recent first)"""
 
         def extendWith(info: NotNullInfo) = if info.isEmpty: infos else: info :: infos
-        """Add `info` as the most recent entry to the list of null infos. Assertions
-or retractions in `info` supersede infos in existing entries of `infos`."""
+        """ Add `info` as the most recent entry to the list of null infos. Assertions
+            or retractions in `info` supersede infos in existing entries of `infos`.
+        """
 
         def retractMutables(using Context) =
-            """Retract all references to mutable variables"""
+            """ Retract all references to mutable variables"""
             val mutables =
                 infos.foldLeft(Set[TermRef]()): (ms, info) =>
                     ms.union:
@@ -247,41 +259,42 @@ or retractions in `info` supersede infos in existing entries of `infos`."""
 
     extension (ref: TermRef):
         def usedOutOfOrder(using Context): Boolean =
-            """Is the use of a mutable variable out of order
+            """ Is the use of a mutable variable out of order
 
-Whether to generate and use flow typing on a specific _use_ of a local mutable variable?
-We only want to do flow typing on a use that belongs to the same method as the definition
-of the local variable.
-For example, in the following code, even `x` is not assigned to by a closure, but we can only
-use flow typing in one of the occurrences (because the other occurrence happens within a nested
-closure).
-```scala
-var x: String|Null = ???
-def y = {
-  if (x != null) {
-    // not safe to use the fact (x != null) here
-    // since y can be executed at the same time as the outer block
-    val _: String = x
-  }
-}
-if (x != null) {
-  val a: String = x // ok to use the fact here
-  x = null
-}
-```
+                Whether to generate and use flow typing on a specific _use_ of a local mutable variable?
+                We only want to do flow typing on a use that belongs to the same method as the definition
+                of the local variable.
+                For example, in the following code, even `x` is not assigned to by a closure, but we can only
+                use flow typing in one of the occurrences (because the other occurrence happens within a nested
+                closure).
+                ```scala
+                var x: String|Null = ???
+                def y = {
+                  if (x != null) {
+                    // not safe to use the fact (x != null) here
+                    // since y can be executed at the same time as the outer block
+                    val _: String = x
+                  }
+                }
+                if (x != null) {
+                  val a: String = x // ok to use the fact here
+                  x = null
+                }
+                ```
 
-Another example:
-```scala
-var x: String|Null = ???
-if (x != null) {
-  def f: String = {
-    val y: String = x // error: the use of x is out of order
-    y
-  }
-  x = null
-  val y: String = f // danger
-}
-```"""
+                Another example:
+                ```scala
+                var x: String|Null = ???
+                if (x != null) {
+                  def f: String = {
+                    val y: String = x // error: the use of x is out of order
+                    y
+                  }
+                  x = null
+                  val y: String = f // danger
+                }
+                ```
+            """
             val refSym = ref.symbol
             val refOwner = refSym.maybeOwner
 
@@ -328,43 +341,47 @@ if (x != null) {
             else: tree.notNullInfo.seq(NotNullInfo(if c: cond.ifTrue else: cond.ifFalse, Set()))
 
         def notNullConditional(using Context): NotNullConditional =
+            """ The paths that are known to be not null if the condition represented
+                by `tree` yields `true` or `false`. Two empty sets if `tree` is not
+                a condition.
+            """
             match stripBlock(tree).getAttachment(NNConditional):
             case Some(cond) if not ctx.erasedTypes: cond
             case _: NotNullConditional.empty
-        """The paths that are known to be not null if the condition represented
-by `tree` yields `true` or `false`. Two empty sets if `tree` is not
-a condition."""
 
         def nullableContext(using Context): Context =
-            """The current context augmented with nullability information of `tree`"""
+            """ The current context augmented with nullability information of `tree`"""
             val info = tree.notNullInfo
             if info.isEmpty: ctx else: ctx.addNotNullInfo(info)
 
         def nullableContextIf(c: Boolean)(using Context): Context =
-            """The current context augmented with nullability information,
-assuming the result of the condition represented by `tree` is the same as
-the value of `c`."""
+            """ The current context augmented with nullability information,
+                assuming the result of the condition represented by `tree` is the same as
+                the value of `c`.
+            """
             val info = tree.notNullInfoIf(c)
             if info.isEmpty: ctx else: ctx.addNotNullInfo(info)
 
         def nullableInArgContext(using Context): Context =
+            """ The context to use for the arguments of the function represented by `tree`.
+                This is the current context, augmented with nullability information
+                of the left argument, if the application is a boolean `&&` or `||`.
+            """
             match tree:
             case Select(x, _) if not ctx.erasedTypes:
                 if tree.symbol == defn.Boolean_&& : x.nullableContextIf(True)
-                elif tree.symbol == defn.Boolean_|| : x.nullableContextIf(False)
+                else if tree.symbol == defn.Boolean_|| : x.nullableContextIf(False)
                 else: ctx
             case _: ctx
-        """The context to use for the arguments of the function represented by `tree`.
-This is the current context, augmented with nullability information
-of the left argument, if the application is a boolean `&&` or `||`."""
 
         def computeNullable()(using Context): {tree} =
-            """The `tree` augmented with nullability information in an attachment.
-The following operations lead to nullability info being recorded:
+            """ The `tree` augmented with nullability information in an attachment.
+                The following operations lead to nullability info being recorded:
 
-1. Null tests using `==`, `!=`, `eq`, `ne`, if the compared entity is
-   a path (i.e. a stable TermRef)
-2. Boolean &&, ||, !"""
+                1. Null tests using `==`, `!=`, `eq`, `ne`, if the compared entity is
+                   a path (i.e. a stable TermRef)
+                2. Boolean &&, ||, !
+            """
             def setConditional(ifTrue: Set[TermRef], ifFalse: Set[TermRef]) =
                 tree.putAttachment(NNConditional, NotNullConditional(ifTrue, ifFalse))
 
@@ -377,7 +394,8 @@ The following operations lead to nullability info being recorded:
                     val yc = y.notNullConditional
                     if not (xc.isEmpty and yc.isEmpty):
                         if tree.symbol == defn.Boolean_&& : setConditional(xc.ifTrue | yc.ifTrue, xc.ifFalse & yc.ifFalse)
-                        elif tree.symbol == defn.Boolean_|| : setConditional(xc.ifTrue & yc.ifTrue, xc.ifFalse | yc.ifFalse)
+                        else if tree.symbol == defn.Boolean_|| :
+                            setConditional(xc.ifTrue & yc.ifTrue, xc.ifFalse | yc.ifFalse)
                 case Select(x, _) if tree.symbol == defn.Boolean_! :
                     val xc = x.notNullConditional
                     if not xc.isEmpty: setConditional(xc.ifFalse, xc.ifTrue)
@@ -385,12 +403,12 @@ The following operations lead to nullability info being recorded:
             tree
 
         def computeNullableDeeply()(using Context): Unit =
+            """ Compute nullability information for this tree and all its subtrees"""
             new TreeTraverser:
                 def traverse(tree: Tree)(using Context) =
                     traverseChildren(tree)
                     tree.computeNullable()
             .traverse(tree)
-        """Compute nullability information for this tree and all its subtrees"""
 
     extension (tree: Assign):
         def computeAssignNullable()(using Context): {tree} =
@@ -415,31 +433,34 @@ The following operations lead to nullability info being recorded:
     private val analyzedOps = Set(nme.EQ, nme.NE, nme.eq, nme.ne, nme.ZAND, nme.ZOR, nme.UNARY_!)
 
     def assignmentSpans(using Context): Map[Int, List[Span]] =
-        """A map from (name-) offsets of all local variables in this compilation unit
-that can be tracked for being not null to the list of spans of assignments
-to these variables. A variable can be tracked if it has only reachable assignments
-An assignment is reachable if the path of tree nodes between the block enclosing
-the variable declaration to the assignment consists only of if-expressions,
-while-expressions, block-expressions and type-ascriptions.
-Only reachable assignments are handled correctly in the nullability analysis.
-Therefore, variables with unreachable assignments can be assumed to be not-null
-only if their type asserts it.
+        """ A map from (name-) offsets of all local variables in this compilation unit
+            that can be tracked for being not null to the list of spans of assignments
+            to these variables. A variable can be tracked if it has only reachable assignments
+            An assignment is reachable if the path of tree nodes between the block enclosing
+            the variable declaration to the assignment consists only of if-expressions,
+            while-expressions, block-expressions and type-ascriptions.
+            Only reachable assignments are handled correctly in the nullability analysis.
+            Therefore, variables with unreachable assignments can be assumed to be not-null
+            only if their type asserts it.
 
-Note: we track the local variables through their offset and not through their name
-because of shadowing."""
+            Note: we track the local variables through their offset and not through their name
+            because of shadowing.
+        """
         from ast.untpd import *
 
         object populate extends UntypedTreeTraverser:
             var tracked: Map[Int, List[Span]] := Map.empty
-            """The name offsets of variables that are tracked"""
+            """ The name offsets of variables that are tracked"""
 
             val candidates = mutable.Map[Name, List[Span]]()
-            """Map the names of potentially trackable candidate variables in scope to the spans
-of their reachable assignments"""
+            """ Map the names of potentially trackable candidate variables in scope to the spans
+                of their reachable assignments
+            """
 
             var reachable: Set[Name] := Set.empty
-            """An assignment to a variable that's not in reachable makes the variable
-ineligible for tracking"""
+            """ An assignment to a variable that's not in reachable makes the variable
+                ineligible for tracking
+            """
 
             def traverse(tree: Tree)(using Context) =
                 val savedReachable = reachable
@@ -477,31 +498,32 @@ ineligible for tracking"""
     end assignmentSpans
 
     def whileContext(whileSpan: Span)(using Context): Context =
-        """The initial context to be used for a while expression with given span.
-In this context, all variables that are assigned within the while expression
-have their nullability status retracted, i.e. are not known to be not null.
-While necessary for soundness, this scheme loses precision: Even if
-the initial state of the variable is not null and all assignments to the variable
-in the while expression are also known to be not null, the variable is still
-assumed to be potentially null. The loss of precision is unavoidable during
-normal typing, since we can only do a linear traversal which does not allow
-a fixpoint computation. But it could be mitigated as follows:
+        """ The initial context to be used for a while expression with given span.
+            In this context, all variables that are assigned within the while expression
+            have their nullability status retracted, i.e. are not known to be not null.
+            While necessary for soundness, this scheme loses precision: Even if
+            the initial state of the variable is not null and all assignments to the variable
+            in the while expression are also known to be not null, the variable is still
+            assumed to be potentially null. The loss of precision is unavoidable during
+            normal typing, since we can only do a linear traversal which does not allow
+            a fixpoint computation. But it could be mitigated as follows:
 
- - initially, use `whileContext` as computed here
- - when typechecking the while, delay all errors due to a variable being potentially null
- - afterwards, if there are such delayed errors, run the analysis again with
-   as a fixpoint computation, reporting all previously delayed errors that remain.
+             - initially, use `whileContext` as computed here
+             - when typechecking the while, delay all errors due to a variable being potentially null
+             - afterwards, if there are such delayed errors, run the analysis again with
+               as a fixpoint computation, reporting all previously delayed errors that remain.
 
-The following code would produce an error in the current analysis, but not in the
-refined analysis:
+            The following code would produce an error in the current analysis, but not in the
+            refined analysis:
 
-   class Links(val elem: T, val next: Links | Null)
+               class Links(val elem: T, val next: Links | Null)
 
-   var xs: Links | Null = Links(1, null)
-   var ys: Links | Null = xs
-   while xs != null
-     ys = Links(xs.elem, ys.next)  // error in unrefined: ys is potentially null here
-     xs = xs.next"""
+               var xs: Links | Null = Links(1, null)
+               var ys: Links | Null = xs
+               while xs != null
+                 ys = Links(xs.elem, ys.next)  // error in unrefined: ys is potentially null here
+                 xs = xs.next
+        """
         def isRetracted(ref: TermRef): Boolean =
             val sym = ref.symbol
             sym.span.exists and assignmentSpans.getOrElse(sym.span.start, Nil).exists(whileSpan.contains(_))
@@ -514,6 +536,16 @@ refined analysis:
     end whileContext
 
     def postProcessByNameArgs(fn: TermRef, app: Tree)(using Context): Tree =
+        """ Post process all arguments to by-name parameters by removing any not-null
+            info that was used when typing them. Concretely:
+            If an argument corresponds to a call-by-name parameter, drop all
+            embedded not-null assertions of the form `x.$asInstanceOf[x.type & T]`
+            where `x` is a reference to a mutable variable. If the argument still typechecks
+            with the removed assertions and is still compatible with the formal parameter,
+            keep it. Otherwise issue an error that the call-by-name argument was typed using
+            flow assumptions about mutable variables and suggest that it is enclosed
+            in a `byName(...)` call instead.
+        """
         match fn.widen:
         case (mt: MethodType) if mt.isMethodWithByNameArgs and not fn.symbol.`is`(Inline):
             match app:
@@ -571,14 +603,5 @@ refined analysis:
                 tpd.cpy.Apply(app)(fn, recur(mt.paramInfos, args))
             case _: app
         case _: app
-    """Post process all arguments to by-name parameters by removing any not-null
-info that was used when typing them. Concretely:
-If an argument corresponds to a call-by-name parameter, drop all
-embedded not-null assertions of the form `x.$asInstanceOf[x.type & T]`
-where `x` is a reference to a mutable variable. If the argument still typechecks
-with the removed assertions and is still compatible with the formal parameter,
-keep it. Otherwise issue an error that the call-by-name argument was typed using
-flow assumptions about mutable variables and suggest that it is enclosed
-in a `byName(...)` call instead."""
     end postProcessByNameArgs
 end Nullables

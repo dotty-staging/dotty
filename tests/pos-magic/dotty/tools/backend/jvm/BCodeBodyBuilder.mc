@@ -167,7 +167,7 @@ trait BCodeBodyBuilder(val primitives: ScalaPrimitives) extends BCodeSkelBuilder
                     stack.pop()
                     generatedType := elementType
                     bc.aload(elementType)
-                elif (isArraySet(code)):
+                else if (isArraySet(code)):
                     val List(a1, a2) = args
                     stack.push(k)
                     genLoad(a1, INT)
@@ -221,10 +221,10 @@ trait BCodeBodyBuilder(val primitives: ScalaPrimitives) extends BCodeSkelBuilder
                 val sym = tree.symbol
                 from ScalaPrimitivesOps import *
                 if (isArithmeticOp(code)): genArithmeticOp(tree, code)
-                elif (code == CONCAT): genStringConcat(tree)
-                elif (code == HASH): genScalaHash(receiver)
-                elif (isArrayOp(code)): genArrayOp(tree, code, expectedType)
-                elif (isLogicalOp(code) or isComparisonOp(code)):
+                else if (code == CONCAT): genStringConcat(tree)
+                else if (code == HASH): genScalaHash(receiver)
+                else if (isArrayOp(code)): genArrayOp(tree, code, expectedType)
+                else if (isLogicalOp(code) or isComparisonOp(code)):
                     val success = new asm.Label
                     val failure = new asm.Label
                     val after = new asm.Label
@@ -239,7 +239,7 @@ trait BCodeBodyBuilder(val primitives: ScalaPrimitives) extends BCodeSkelBuilder
                     # after
                     markProgramPoint(after)
                     BOOL
-                elif (isCoercion(code)):
+                else if (isCoercion(code)):
                     genLoad(receiver)
                     lineNumber(tree)
                     genCoercion(code)
@@ -348,7 +348,7 @@ trait BCodeBodyBuilder(val primitives: ScalaPrimitives) extends BCodeSkelBuilder
                 if (sym.`is`(Module)):
                     genLoadQualUnlessElidable()
                     genLoadModule(tree)
-                elif (sym.isStaticMember):
+                else if (sym.isStaticMember):
                     genLoadQualUnlessElidable()
                     fieldLoad(sym, receiverClass)
                 else:
@@ -453,7 +453,7 @@ trait BCodeBodyBuilder(val primitives: ScalaPrimitives) extends BCodeSkelBuilder
 
             val opc =
                 if (isLoad): if (isStatic): asm.Opcodes.GETSTATIC else: asm.Opcodes.GETFIELD
-                elif (isStatic): asm.Opcodes.PUTSTATIC
+                else if (isStatic): asm.Opcodes.PUTSTATIC
                 else: asm.Opcodes.PUTFIELD
 
             mnode.visitFieldInsn(opc, owner, fieldJName, fieldDescr)
@@ -578,7 +578,7 @@ trait BCodeBodyBuilder(val primitives: ScalaPrimitives) extends BCodeSkelBuilder
 
                 val cast =
                     if (sym == defn.Any_isInstanceOf): False
-                    elif (sym == defn.Any_asInstanceOf): True
+                    else if (sym == defn.Any_asInstanceOf): True
                     else:
                         raise new AssertionError(s"Unexpected type application {fun}[sym: {sym.showFullName}] in: {t}")
 
@@ -587,7 +587,7 @@ trait BCodeBodyBuilder(val primitives: ScalaPrimitives) extends BCodeSkelBuilder
                 genLoadQualifier(fun)
                 # TODO @lry make pattern match
                 if (l.isPrimitive and r.isPrimitive): genConversion(l, r, cast)
-                elif (l.isPrimitive):
+                else if (l.isPrimitive):
                     bc.drop(l)
                     if (cast):
                         mnode.visitTypeInsn(
@@ -597,10 +597,10 @@ trait BCodeBodyBuilder(val primitives: ScalaPrimitives) extends BCodeSkelBuilder
                         bc.dup(bTypes.ObjectRef)
                         emit(asm.Opcodes.ATHROW)
                     else: bc.boolconst(False)
-                elif (r.isPrimitive and cast):
+                else if (r.isPrimitive and cast):
                     raise:
                         new AssertionError(s"Erasure should have added an unboxing operation to prevent this cast. Tree: {t}")
-                elif (r.isPrimitive): bc.isInstance(bTypes.boxedClassOfPrimitive(r.asPrimitiveBType))
+                else if (r.isPrimitive): bc.isInstance(bTypes.boxedClassOfPrimitive(r.asPrimitiveBType))
                 else:
                     assert(r.isRef, r)  # ensure that it's not a method
                     genCast(r.asRefBType, cast)
@@ -726,8 +726,8 @@ trait BCodeBodyBuilder(val primitives: ScalaPrimitives) extends BCodeSkelBuilder
                 case `None`:
                     val invokeStyle =
                         if (sym.isStaticMember): InvokeStyle.Static
-                        elif (sym.`is`(Private) or sym.isClassConstructor): InvokeStyle.Special
-                        elif (app.hasAttachment(BCodeHelpers.UseInvokeSpecial)): InvokeStyle.Special
+                        else if (sym.`is`(Private) or sym.isClassConstructor): InvokeStyle.Special
+                        else if (app.hasAttachment(BCodeHelpers.UseInvokeSpecial)): InvokeStyle.Special
                         else: InvokeStyle.Virtual
 
                     val savedStackSize = stack.recordSize()
@@ -777,7 +777,7 @@ trait BCodeBodyBuilder(val primitives: ScalaPrimitives) extends BCodeSkelBuilder
                                     # Note that array apply/update/length are handled by isPrimitive (above).
                                     assert(sym.owner == defn.ObjectClass, s"unexpected array call: {app}")
                                     defn.ObjectClass
-                                elif qualSym == defn.NullClass or qualSym == defn.NothingClass: None
+                                else if qualSym == defn.NullClass or qualSym == defn.NothingClass: None
                                 else: qualSym
                                 # when explicitly calling, e.g., `null.hashCode`, or `???.getClass`
 
@@ -975,11 +975,12 @@ trait BCodeBodyBuilder(val primitives: ScalaPrimitives) extends BCodeSkelBuilder
                 varsInScope := savedScope
 
         def emitLocalVarScopes(): Unit =
+            """ Add entries to the `LocalVariableTable` JVM attribute for all the vars in
+                `varsInScope`, ending at the current program point.
+            """
             if (emitVars):
                 val end = currProgramPoint()
                 for (sym, start) in varsInScope.nn.reverse: emitLocalVarScope(sym, start, end)
-        """Add entries to the `LocalVariableTable` JVM attribute for all the vars in
-`varsInScope`, ending at the current program point."""
         end emitLocalVarScopes
 
         def adapt(`from`: BType | Null, to: BType)(using Context): Unit =
@@ -998,8 +999,8 @@ trait BCodeBodyBuilder(val primitives: ScalaPrimitives) extends BCodeSkelBuilder
                 if (lastInsn.getOpcode != asm.Opcodes.ACONST_NULL):
                     bc.drop(bTypes.ObjectRef)
                     if (to != UNIT): emit(asm.Opcodes.ACONST_NULL)
-                elif (to == UNIT): bc.drop(bTypes.ObjectRef)
-            elif (`from`.isNothing):
+                else if (to == UNIT): bc.drop(bTypes.ObjectRef)
+            else if (`from`.isNothing):
                 #[ There are two possibilities for from being Nothing: emitting a "throw e" expressions and
                  * loading a (phantom) value of type Nothing.
                  *
@@ -1045,7 +1046,7 @@ trait BCodeBodyBuilder(val primitives: ScalaPrimitives) extends BCodeSkelBuilder
                  * the verifiers will be happy.
                 ]#
                 if (lastInsn.getOpcode != asm.Opcodes.ATHROW): emit(asm.Opcodes.ATHROW)
-            elif (not `from`.conformsTo(to)):
+            else if (not `from`.conformsTo(to)):
                 match to:
                 case UNIT: bc.drop(`from`)
                 case _: bc.emitT2T(`from`, to)
@@ -1227,8 +1228,9 @@ trait BCodeBodyBuilder(val primitives: ScalaPrimitives) extends BCodeSkelBuilder
 
         private def genCallMethod(method: Symbol, style: InvokeStyle, pos: Positioned | Null = None, specificReceiver: Symbol | Null = None)(using Context): BType =
             """Generate a method invocation. If `specificReceiver != null`, it is used as receiver in the
-invocation instruction, otherwise `method.owner`. A specific receiver class is needed to
-prevent IllegalAccessError in some virtual and super calls (aladdin bug 455, i22628)."""
+               invocation instruction, otherwise `method.owner`. A specific receiver class is needed to
+               prevent IllegalAccessError in some virtual and super calls (aladdin bug 455, i22628).
+            """
             val receiverClass = if specificReceiver == None: method.owner else: specificReceiver
             receiverClass.info  # ensure types the type is up to date; erasure may add lateINTERFACE to traits
             val receiverName = bTypeLoader.classBTypeFromSymbol(receiverClass).internalName
@@ -1280,7 +1282,7 @@ prevent IllegalAccessError in some virtual and super calls (aladdin bug 455, i22
                 genCJUMP(failure, success, op.negate(), tk, targetIfNoJump, negated = not negated)
             else:
                 if (tk.isIntSizedType): #[ BOOL, BYTE, CHAR, SHORT, or INT ]# bc.emitIF_ICMP(op, success)
-                elif (tk.isRef): #[ REFERENCE(_) | ARRAY(_) ]# bc.emitIF_ACMP(op, success)
+                else if (tk.isRef): #[ REFERENCE(_) | ARRAY(_) ]# bc.emitIF_ACMP(op, success)
                 else:
                     def useCmpG =
                         if (negated): op == TestOp.GT or op == TestOp.GE else: op == TestOp.LT or op == TestOp.LE
@@ -1298,7 +1300,7 @@ prevent IllegalAccessError in some virtual and super calls (aladdin bug 455, i22
                 genCZJUMP(failure, success, op.negate(), tk, targetIfNoJump, negated = not negated)
             else:
                 if (tk.isIntSizedType): #[ BOOL, BYTE, CHAR, SHORT, or INT ]# bc.emitIF(op, success)  # references are only compared with EQ and NE
-                elif (tk.isRef):
+                else if (tk.isRef):
                     #[ REFERENCE(_) | ARRAY(_) ]# match (op: @unchecked):
                     case TestOp.EQ: bc.emitIFNULL(success)
                     case TestOp.NE: bc.emitIFNONNULL(success)
@@ -1345,7 +1347,7 @@ prevent IllegalAccessError in some virtual and super calls (aladdin bug 455, i22
 
                 def ifOneIsNull(l: Tree, r: Tree): Tree | Null =
                     if (isNull(l)): r
-                    elif (isNull(r)): l
+                    else if (isNull(r)): l
                     else: None
 
                 val nonNullSide = if (ScalaPrimitivesOps.isReferenceEqualityOp(code)): ifOneIsNull(l, r) else: None
@@ -1449,7 +1451,8 @@ prevent IllegalAccessError in some virtual and super calls (aladdin bug 455, i22
                 val equalsMethod: Symbol =
                     if (l.tpe <:< defn.BoxedNumberClass.info):
                         if (r.tpe <:< defn.BoxedNumberClass.info): defn.BoxesRunTimeModule.requiredMethod(nme.equalsNumNum)
-                        elif (r.tpe <:< defn.BoxedCharClass.info): defn.BoxesRunTimeModule.requiredMethod(nme.equalsNumChar)
+                        else if (r.tpe <:< defn.BoxedCharClass.info):
+                            defn.BoxesRunTimeModule.requiredMethod(nme.equalsNumChar)
                         else: defn.BoxesRunTimeModule.requiredMethod(nme.equalsNumObject)
                     else: defn.BoxesRunTimeModule_externalEquals
 
@@ -1459,15 +1462,15 @@ prevent IllegalAccessError in some virtual and super calls (aladdin bug 455, i22
                 stack.pop()
                 genCallMethod(equalsMethod, InvokeStyle.Static)
                 genCZJUMP(success, failure, TestOp.NE, BOOL, targetIfNoJump)
-            elif (isNull(l)):
+            else if (isNull(l)):
                 # null == expr -> expr eq null
                 genLoad(r, bTypes.ObjectRef)
                 genCZJUMP(success, failure, TestOp.EQ, bTypes.ObjectRef, targetIfNoJump)
-            elif (isNull(r)):
+            else if (isNull(r)):
                 # expr == null -> expr eq null
                 genLoad(l, bTypes.ObjectRef)
                 genCZJUMP(success, failure, TestOp.EQ, bTypes.ObjectRef, targetIfNoJump)
-            elif (isNonNullExpr(l)):
+            else if (isNonNullExpr(l)):
                 # SI-7852 Avoid null check if L is statically non-null.
                 genLoad(l, bTypes.ObjectRef)
                 stack.push(bTypes.ObjectRef)
@@ -1501,8 +1504,8 @@ prevent IllegalAccessError in some virtual and super calls (aladdin bug 455, i22
 
             val invokeStyle =
                 if (lambdaTarget.isStaticMember): asm.Opcodes.H_INVOKESTATIC
-                elif (lambdaTarget.`is`(Private) or lambdaTarget.isClassConstructor): asm.Opcodes.H_INVOKESPECIAL
-                elif (isInterface): asm.Opcodes.H_INVOKEINTERFACE
+                else if (lambdaTarget.`is`(Private) or lambdaTarget.isClassConstructor): asm.Opcodes.H_INVOKESPECIAL
+                else if (isInterface): asm.Opcodes.H_INVOKEINTERFACE
                 else: asm.Opcodes.H_INVOKEVIRTUAL
 
             val targetHandle =
@@ -1586,10 +1589,11 @@ prevent IllegalAccessError in some virtual and super calls (aladdin bug 455, i22
             generatedType
 
     private def isEmittedInterface(sym: Symbol)(using Context): Boolean =
+        """ Does this symbol actually correspond to an interface that will be emitted?
+            In the backend, this should be preferred over `isInterface` because it
+            also returns true for the symbols of the fake companion objects we
+            create for Java-defined classes as well as for Java annotations
+            which we represent as classes.
+        """
         sym.`is`(Trait)
         or sym.`is`(JavaDefined) and (toDenot(sym).isAnnotation or sym.`is`(ModuleClass) and (sym.companionClass.`is`(PureInterface)) or sym.companionClass.`is`(Trait))
-    """Does this symbol actually correspond to an interface that will be emitted?
-In the backend, this should be preferred over `isInterface` because it
-also returns true for the symbols of the fake companion objects we
-create for Java-defined classes as well as for Java annotations
-which we represent as classes."""

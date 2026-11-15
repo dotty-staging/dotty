@@ -4,13 +4,14 @@
 from Types import *
 
 enum Atoms:
-    """Indicates the singleton types that a type must or may consist of.
-@param lo   The lower bound: singleton types in this set are guaranteed
-            to be in the carrier type.
-@param hi   The upper bound: all singleton types in the carrier type are
-            guaranteed to be in this set
-If the underlying type of a singleton type is another singleton type,
-only the latter type ends up in the sets."""
+    """ Indicates the singleton types that a type must or may consist of.
+        @param lo   The lower bound: singleton types in this set are guaranteed
+                    to be in the carrier type.
+        @param hi   The upper bound: all singleton types in the carrier type are
+                    guaranteed to be in this set
+        If the underlying type of a singleton type is another singleton type,
+        only the latter type ends up in the sets.
+    """
     case Range(lo: Set[Type], hi: Set[Type])
     case Unknown
 

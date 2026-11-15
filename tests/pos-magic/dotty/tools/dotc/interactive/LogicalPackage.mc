@@ -3,7 +3,8 @@ import dotty.tools.io.AbstractFile
 
 trait LogicalPackage:
     """A logical package representation. This is disconnected from the file system, and faithfully
-represents the nesting of packages and sources that contribute classes to those packages."""
+       represents the nesting of packages and sources that contribute classes to those packages.
+    """
     def name: String
     def packages: Seq[LogicalPackage]
 

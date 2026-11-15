@@ -25,12 +25,13 @@ object Dynamic:
         or name == nme.applyDynamicNamed
 
     def isDynamicExpansion(tree: untpd.RefTree)(using Context): Boolean =
+        """ Is `tree` a reference over `Dynamic` that should be expanded to a
+            dynamic `applyDynamic`, `selectDynamic`, `updateDynamic`, or `applyDynamicNamed` call?
+        """
         isDynamicMethod(tree.name) or tree.matchWith:
             case Select(Apply(fun: untpd.RefTree, _), nme.apply) if defn.isContextFunctionClass(fun.symbol.owner): isDynamicExpansion(fun)
             case Select(qual, nme.apply): isDynamicMethod(qual.symbol.name) and tree.span.isSynthetic
             case _: False
-    """Is `tree` a reference over `Dynamic` that should be expanded to a
-dynamic `applyDynamic`, `selectDynamic`, `updateDynamic`, or `applyDynamicNamed` call?"""
 
 object DynamicUnapply:
     def unapply(tree: tpd.Tree): Option[List[tpd.Tree]] =
@@ -41,33 +42,35 @@ object DynamicUnapply:
         case _: `None`
 
 trait Dynamic:
-    """Handles programmable member selections of `Dynamic` instances and values
- with structural types. Two functionalities:
+    """ Handles programmable member selections of `Dynamic` instances and values
+        with structural types. Two functionalities:
 
-1. Translates selection that does not typecheck according to the scala.Dynamic rules:
-   foo.bar(baz) = quux                   ~~> foo.selectDynamic(bar).update(baz, quux)
-   foo.bar = baz                         ~~> foo.updateDynamic("bar")(baz)
-   foo.bar(x = bazX, y = bazY, baz, ...) ~~> foo.applyDynamicNamed("bar")(("x", bazX), ("y", bazY), ("", baz), ...)
-   foo.bar(baz0, baz1, ...)              ~~> foo.applyDynamic(bar)(baz0, baz1, ...)
-   foo.bar                               ~~> foo.selectDynamic(bar)
+       1. Translates selection that does not typecheck according to the scala.Dynamic rules:
+          foo.bar(baz) = quux                   ~~> foo.selectDynamic(bar).update(baz, quux)
+          foo.bar = baz                         ~~> foo.updateDynamic("bar")(baz)
+          foo.bar(x = bazX, y = bazY, baz, ...) ~~> foo.applyDynamicNamed("bar")(("x", bazX), ("y", bazY), ("", baz), ...)
+          foo.bar(baz0, baz1, ...)              ~~> foo.applyDynamic(bar)(baz0, baz1, ...)
+          foo.bar                               ~~> foo.selectDynamic(bar)
 
- The first matching rule of is applied.
+        The first matching rule of is applied.
 
-2. Translates member selections on structural types to calls of `selectDynamic`
-   or `applyDynamic` on a `Selectable` instance. @See handleStructural."""
+       2. Translates member selections on structural types to calls of `selectDynamic`
+          or `applyDynamic` on a `Selectable` instance. @See handleStructural.
+    """
     val self: Typer & Applications
     private val _self_ : {self} = self
     from Dynamic import *
     from tpd import *
 
     def typedDynamicApply(tree: untpd.Apply, isInsertedApply: Boolean, pt: Type)(using Context): Tree =
-        """Translate selection that does not typecheck according to the normal rules into a applyDynamic/applyDynamicNamed.
-```
-foo.bar(baz0, baz1, ...)                       ~~> foo.applyDynamic(bar)(baz0, baz1, ...)
-foo.bar[T0, ...](baz0, baz1, ...)              ~~> foo.applyDynamic[T0, ...](bar)(baz0, baz1, ...)
-foo.bar(x = bazX, y = bazY, baz, ...)          ~~> foo.applyDynamicNamed("bar")(("x", bazX), ("y", bazY), ("", baz), ...)
-foo.bar[T0, ...](x = bazX, y = bazY, baz, ...) ~~> foo.applyDynamicNamed[T0, ...]("bar")(("x", bazX), ("y", bazY), ("", baz), ...)
-```"""
+        """ Translate selection that does not typecheck according to the normal rules into a applyDynamic/applyDynamicNamed.
+              ```
+              foo.bar(baz0, baz1, ...)                       ~~> foo.applyDynamic(bar)(baz0, baz1, ...)
+              foo.bar[T0, ...](baz0, baz1, ...)              ~~> foo.applyDynamic[T0, ...](bar)(baz0, baz1, ...)
+              foo.bar(x = bazX, y = bazY, baz, ...)          ~~> foo.applyDynamicNamed("bar")(("x", bazX), ("y", bazY), ("", baz), ...)
+              foo.bar[T0, ...](x = bazX, y = bazY, baz, ...) ~~> foo.applyDynamicNamed[T0, ...]("bar")(("x", bazX), ("y", bazY), ("", baz), ...)
+              ```
+        """
         def typedDynamicApply(qual: untpd.Tree, name: Name, selSpan: Span, targs: List[untpd.Tree]): Tree =
             def isNamedArg(arg: untpd.Tree): Boolean =
                 match arg:
@@ -103,18 +106,20 @@ foo.bar[T0, ...](x = bazX, y = bazY, baz, ...) ~~> foo.applyDynamicNamed[T0, ...
 
     def typedDynamicSelect(tree: untpd.Select, targs: List[untpd.Tree], pt: Type)(using Context): Tree =
         typedApply(coreDynamic(tree.qualifier, nme.selectDynamic, tree.name, tree.span, targs), pt)
-    """Translate selection that does not typecheck according to the normal rules into a selectDynamic.
-  ```
-  foo.bar          ~~> foo.selectDynamic(bar)
-  foo.bar[T0, ...] ~~> foo.selectDynamic[T0, ...](bar)
-  ```
+    """ Translate selection that does not typecheck according to the normal rules into a selectDynamic.
+          ```
+          foo.bar          ~~> foo.selectDynamic(bar)
+          foo.bar[T0, ...] ~~> foo.selectDynamic[T0, ...](bar)
+          ```
 
-Note: inner part of translation foo.bar(baz) = quux ~~> foo.selectDynamic(bar).update(baz, quux) is achieved
-through an existing transformation of in typedAssign [foo.bar(baz) = quux ~~> foo.bar.update(baz, quux)]."""
+        Note: inner part of translation foo.bar(baz) = quux ~~> foo.selectDynamic(bar).update(baz, quux) is achieved
+        through an existing transformation of in typedAssign [foo.bar(baz) = quux ~~> foo.bar.update(baz, quux)].
+    """
 
     def typedDynamicAssign(tree: untpd.Assign, pt: Type)(using Context): Tree =
-        """Translate selection that does not typecheck according to the normal rules into a updateDynamic.
-foo.bar = baz ~~> foo.updateDynamic(bar)(baz)"""
+        """ Translate selection that does not typecheck according to the normal rules into a updateDynamic.
+              foo.bar = baz ~~> foo.updateDynamic(bar)(baz)
+        """
         def typedDynamicAssign(qual: untpd.Tree, name: Name, selSpan: Span, targs: List[untpd.Tree]): Tree =
             typedApply(untpd.Apply(coreDynamic(qual, nme.updateDynamic, name, selSpan, targs), tree.rhs), pt)
 
@@ -139,34 +144,35 @@ foo.bar = baz ~~> foo.updateDynamic(bar)(baz)"""
     extension (tpe: Type) def isReflectSelectableTypeRef(using Context): Boolean = tpe <:< defn.ReflectSelectableTypeRef
 
     def handleStructural(tree: Tree)(using Context) =
-        """Handle reflection-based dispatch for members of structural types.
+        """ Handle reflection-based dispatch for members of structural types.
 
-Given `x.a`, where `x` is of (widened) type `T` (a value type or a nullary method type),
-and `x.a` is of type `U`, map `x.a` to the equivalent of:
+            Given `x.a`, where `x` is of (widened) type `T` (a value type or a nullary method type),
+            and `x.a` is of type `U`, map `x.a` to the equivalent of:
 
-```scala
-x1.selectDynamic("a").asInstanceOf[U]
-```
-where `x1` is `x` adapted to `Selectable`.
+            ```scala
+            x1.selectDynamic("a").asInstanceOf[U]
+            ```
+            where `x1` is `x` adapted to `Selectable`.
 
-Given `x.a(a11, ..., a1n)...(aN1, ..., aNn)`, where `x.a` is of (widened) type
-`(T11, ..., T1n)...(TN1, ..., TNn): R`, it is desugared to:
+            Given `x.a(a11, ..., a1n)...(aN1, ..., aNn)`, where `x.a` is of (widened) type
+            `(T11, ..., T1n)...(TN1, ..., TNn): R`, it is desugared to:
 
-```scala
-x1.applyDynamic("a")(a11, ..., a1n, ..., aN1, ..., aNn)
-  .asInstanceOf[R]
-```
-If this call resolves to an `applyDynamic` method that takes a `Class[?]*` as second
-parameter, we further rewrite this call to
-scala```
-x1.applyDynamic("a", c11, ..., c1n, ..., cN1, ... cNn)
-                (a11, ..., a1n, ..., aN1, ..., aNn)
-  .asInstanceOf[R]
-```
-where c11, ..., cNn are the classOf constants representing the erasures of T11, ..., TNn.
+            ```scala
+            x1.applyDynamic("a")(a11, ..., a1n, ..., aN1, ..., aNn)
+              .asInstanceOf[R]
+            ```
+            If this call resolves to an `applyDynamic` method that takes a `Class[?]*` as second
+            parameter, we further rewrite this call to
+            scala```
+            x1.applyDynamic("a", c11, ..., c1n, ..., cN1, ... cNn)
+                            (a11, ..., a1n, ..., aN1, ..., aNn)
+              .asInstanceOf[R]
+            ```
+            where c11, ..., cNn are the classOf constants representing the erasures of T11, ..., TNn.
 
-It's an error if U is neither a value nor a method type, or a dependent method
-type"""
+            It's an error if U is neither a value nor a method type, or a dependent method
+            type
+        """
         val Select(qual, name) as fun = (funPart(tree): @unchecked)
         val vargss = termArgss(tree)
 
@@ -181,7 +187,7 @@ type"""
 
             val handledFlat =
                 if isReflectSelectable: List(untpd.TypedSplice(tpd.repeatedSeq(args, TypeTree(defn.AnyType))))
-                elif args.isEmpty: List()
+                else if args.isEmpty: List()
                 else: List(untpd.TypedSplice(tpd.repeatedSeq(args, TypeTree(args.map(_.tpe).reduce(_ | _)))))
 
             untpd.Apply(base, handledFlat)
@@ -231,18 +237,19 @@ type"""
 
         extension (tree: Tree):
             def maybeBoxingCast(tpe: Type) =
-                """The implementations of `selectDynamic` and `applyDynamic` in `scala.reflect.SelectDynamic` have no information about the expected return type of a value/method which was declared in the refinement,
-only the JVM type after erasure can be obtained through reflection, e.g.
+                """ The implementations of `selectDynamic` and `applyDynamic` in `scala.reflect.SelectDynamic` have no information about the expected return type of a value/method which was declared in the refinement,
+                    only the JVM type after erasure can be obtained through reflection, e.g.
 
-class Foo(val i: Int) extends AnyVal
-class Reflective extends reflect.Selectable
-val reflective = new Reflective {
-  def foo = Foo(1) // Foo at compile time, java.lang.Integer in reflection
-}
+                    class Foo(val i: Int) extends AnyVal
+                    class Reflective extends reflect.Selectable
+                    val reflective = new Reflective {
+                      def foo = Foo(1) // Foo at compile time, java.lang.Integer in reflection
+                    }
 
-Because of that reflective access cannot be implemented properly in `scala.reflect.SelectDynamic` itself
-because it's not known there if the value should be wrapped in a value class constructor call or not.
-Hence the logic of wrapping is performed here, relying on the fact that the implementations of `selectDynamic` and `applyDynamic` in `scala.reflect.SelectDynamic` are final."""
+                    Because of that reflective access cannot be implemented properly in `scala.reflect.SelectDynamic` itself
+                    because it's not known there if the value should be wrapped in a value class constructor call or not.
+                    Hence the logic of wrapping is performed here, relying on the fact that the implementations of `selectDynamic` and `applyDynamic` in `scala.reflect.SelectDynamic` are final.
+                """
                 val maybeBoxed =
                     if tpe.classSymbol.isDerivedValueClass and qual.tpe.isReflectSelectableTypeRef:
                         val genericUnderlying = ValueClasses.valueClassUnbox(tpe.classSymbol.asClass)

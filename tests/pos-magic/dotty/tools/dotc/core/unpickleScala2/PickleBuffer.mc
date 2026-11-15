@@ -5,17 +5,18 @@
 from Flags import *
 
 class PickleBuffer(data: Array[Byte], `from`: Int, to: Int):
-    """Variable length byte arrays, with methods for basic pickling and unpickling.
+    """ Variable length byte arrays, with methods for basic pickling and unpickling.
 
-@param data The initial buffer
-@param from The first index where defined data are found
-@param to   The first index where new data can be written"""
+        @param data The initial buffer
+        @param from The first index where defined data are found
+        @param to   The first index where new data can be written
+    """
     var bytes: Array[Byte] := data
     var readIndex: Int := `from`
     var writeIndex: Int := to
 
     private def dble(): Unit =
-        """Double bytes array"""
+        """ Double bytes array"""
         val bytes1 = new Array[Byte](bytes.length * 2)
         System.arraycopy(bytes, 0, bytes1, 0, writeIndex)
         bytes := bytes1
@@ -25,21 +26,23 @@ class PickleBuffer(data: Array[Byte], `from`: Int, to: Int):
     # -- Basic output routines --------------------------------------------
 
     def writeByte(b: Int): Unit =
-        """Write a byte of data"""
+        """ Write a byte of data"""
         if (writeIndex == bytes.length): dble()
         bytes(writeIndex) := b.toByte
         writeIndex += 1
 
     def writeNat(x: Int): Unit = writeLongNat(x.toLong & 4294967295)
-    """Write a natural number in big endian format, base 128.
-All but the last digits have bit 0x80 set."""
+    """ Write a natural number in big endian format, base 128.
+        All but the last digits have bit 0x80 set.
+    """
 
     def writeLongNat(x: Long): Unit =
         """Like writeNat, but for longs. This is not the same as
-writeLong, which writes in base 256. Note that the
-binary representation of LongNat is identical to Nat
-if the long value is in the range Int.MIN_VALUE to
-Int.MAX_VALUE."""
+           writeLong, which writes in base 256. Note that the
+           binary representation of LongNat is identical to Nat
+           if the long value is in the range Int.MIN_VALUE to
+           Int.MAX_VALUE.
+        """
         def writeNatPrefix(x: Long): Unit =
             val y = x >>> 7
             if (y != 0): writeNatPrefix(y)
@@ -50,11 +53,12 @@ Int.MAX_VALUE."""
         writeByte((x & 0x7f).toInt)
 
     def patchNat(pos: Int, x: Int): Unit =
-        """Write a natural number <code>x</code> at position <code>pos</code>.
-If number is more than one byte, shift rest of array to make space.
+        """ Write a natural number <code>x</code> at position <code>pos</code>.
+            If number is more than one byte, shift rest of array to make space.
 
-@param pos ...
-@param x   ..."""
+            @param pos ...
+            @param x   ...
+        """
         def patchNatPrefix(x: Int): Unit =
             writeByte(0)
             System.arraycopy(bytes, pos, bytes, pos + 1, writeIndex - (pos + 1))
@@ -67,9 +71,10 @@ If number is more than one byte, shift rest of array to make space.
         if (y != 0): patchNatPrefix(y)
 
     def writeLong(x: Long): Unit =
-        """Write a long number <code>x</code> in signed big endian format, base 256.
+        """ Write a long number <code>x</code> in signed big endian format, base 256.
 
-@param x The long number to be written."""
+            @param x The long number to be written.
+        """
         val y = x >> 8
         val z = x & 0xff
         if (-y != (z >> 7)): writeLong(y)
@@ -78,17 +83,18 @@ If number is more than one byte, shift rest of array to make space.
     # -- Basic input routines --------------------------------------------
 
     def peekByte(): Int = bytes(readIndex)
-    """Peek at the current byte without moving the read index"""
+    """ Peek at the current byte without moving the read index"""
 
     def readByte(): Int =
-        """Read a byte"""
+        """ Read a byte"""
         val x = bytes(readIndex)
         readIndex += 1
         x
 
     def readNat(): Int = readLongNat().toInt
-    """Read a natural number in big endian format, base 128.
-All but the last digits have bit 0x80 set."""
+    """ Read a natural number in big endian format, base 128.
+        All but the last digits have bit 0x80 set.
+    """
 
     def readLongNat(): Long =
         var b := 0
@@ -101,7 +107,7 @@ All but the last digits have bit 0x80 set."""
         x
 
     def readLong(len: Int): Long =
-        """Read a long number in signed big endian format, base 256."""
+        """ Read a long number in signed big endian format, base 256."""
         var x := 0
         var i := 0
         while (i < len):
@@ -111,14 +117,15 @@ All but the last digits have bit 0x80 set."""
         x << leading >> leading
 
     def toIndexedSeq: IndexedSeq[(Int, Array[Byte])] =
-        """Returns the buffer as a sequence of (Int, Array[Byte]) representing
-(tag, data) of the individual entries.  Saves and restores buffer state."""
+        """ Returns the buffer as a sequence of (Int, Array[Byte]) representing
+            (tag, data) of the individual entries.  Saves and restores buffer state.
+        """
         val saved = readIndex
         readIndex := 0
         readNat()
         readNat()  # discarding version
         val result = new Array[(Int, Array[Byte])](readNat())
-        result.indices `foreach` locally:
+        result.indices `foreach` local:
             index =>
                 val tag = readNat()
                 val len = readNat()
@@ -130,26 +137,29 @@ All but the last digits have bit 0x80 set."""
 
     def until[T](end: Int, op: () => T): List[T] =
         if (readIndex == end): List() else: op() :: until(end, op)
-    """Perform operation <code>op</code> until the condition
-<code>readIndex == end</code> is satisfied.
-Concatenate results into a list.
+    """ Perform operation <code>op</code> until the condition
+        <code>readIndex == end</code> is satisfied.
+        Concatenate results into a list.
 
-@param end ...
-@param op  ...
-@return    ..."""
+        @param end ...
+        @param op  ...
+        @return    ...
+    """
 
     def times[T](n: Int, op: () => T): List[T] = if (n == 0): List() else: op() :: times(n - 1, op)
-    """Perform operation <code>op</code> the number of
-times specified.  Concatenate the results into a list."""
+    """ Perform operation <code>op</code> the number of
+        times specified.  Concatenate the results into a list.
+    """
 
     def createIndex: Array[Int] =
-        """Pickle = majorVersion_Nat minorVersion_Nat nbEntries_Nat {Entry}
-Entry  = type_Nat length_Nat [actual entries]
+        """ Pickle = majorVersion_Nat minorVersion_Nat nbEntries_Nat {Entry}
+            Entry  = type_Nat length_Nat [actual entries]
 
-Assumes that the ..Version_Nat are already consumed.
+            Assumes that the ..Version_Nat are already consumed.
 
-@return an array mapping entry numbers to locations in
-the byte array where the entries start."""
+            @return an array mapping entry numbers to locations in
+            the byte array where the entries start.
+        """
         val index = new Array[Int](readNat())  # nbEntries_Nat
         for i in 0 `until` index.length:
             index(i) := readIndex

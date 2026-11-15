@@ -15,14 +15,15 @@ object OutlinePrinter:
     def apply(_ctx: Context): Printer = new OutlinePrinter(_ctx)
 
 class OutlinePrinter private (_ctx: Context) extends RefinedPrinter(_ctx):
-    """A printer that elides known standard tree forms from the rhs of def and val.
-Typically used for printing Java trees which elide the rhs.
-Note that there may still be some differences if you compare before and after pickling."""
+    """ A printer that elides known standard tree forms from the rhs of def and val.
+       Typically used for printing Java trees which elide the rhs.
+       Note that there may still be some differences if you compare before and after pickling.
+    """
     def shouldShowInfo(tsym: Symbol): Boolean =
+        """ print the symbol infos of type params for the fake java constructor"""
         tsym != NoSymbol and:
             val ctor = tsym.owner
             ctor.isAllOf(JavaDefined | PrivateLocal | Invisible) and ctor.isConstructor
-    """print the symbol infos of type params for the fake java constructor"""
 
     override def paramsText[T <: Untyped](params: ParamClause[T]): Text =
         match (params: @unchecked):

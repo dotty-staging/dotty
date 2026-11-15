@@ -9,9 +9,10 @@ import xsbti.api
 import xsbti.api.SafeLazy.strict
 
 object APIUtils:
-    """Utilities to deal with xsbti.api.
+    """ Utilities to deal with xsbti.api.
 
-Mostly comes from https://github.com/sbt/zinc/blob/c46643f3e68d7d4f270bf318e3f150f5a59c0aab/internal/zinc-apiinfo/src/main/scala/xsbt/api/APIUtil.scala"""
+        Mostly comes from https://github.com/sbt/zinc/blob/c46643f3e68d7d4f270bf318e3f150f5a59c0aab/internal/zinc-apiinfo/src/main/scala/xsbt/api/APIUtil.scala
+    """
     private object Constants:
         val PublicAccess: api.Public = api.Public.create()
 
@@ -26,16 +27,17 @@ Mostly comes from https://github.com/sbt/zinc/blob/c46643f3e68d7d4f270bf318e3f15
     from Constants import *
 
     def registerDummyClass(classSym: ClassSymbol)(using Context): Unit =
+        """ Registers a dummy class for sbt's incremental compilation.
+
+            If a compiler phase creates a new named (module) class/trait after the phase
+            `ExtractAPI`, it must register that class for sbt's incremental compilation
+            on its own, lest crashes happen. In theory, the full API of the class needs
+            to be constructed, but if the class is never accessed by Scala source code,
+            a dummy empty class can be registered instead, using this method.
+        """
         ctx.withIncCallback: cb =>
             val classLike = emptyClassLike(classSym)
             cb.api(ctx.compilationUnit.source, classLike)
-    """Registers a dummy class for sbt's incremental compilation.
-
-If a compiler phase creates a new named (module) class/trait after the phase
-`ExtractAPI`, it must register that class for sbt's incremental compilation
-on its own, lest crashes happen. In theory, the full API of the class needs
-to be constructed, but if the class is never accessed by Scala source code,
-a dummy empty class can be registered instead, using this method."""
 
     # See APIUtils.emptyClassLike
     private def emptyClassLike(classSym: ClassSymbol)(using Context): api.ClassLike =
@@ -43,7 +45,7 @@ a dummy empty class can be registered instead, using this method."""
 
         val definitionType =
             if (classSym.`is`(Trait)): api.DefinitionType.Trait
-            elif (classSym.`is`(Module)): api.DefinitionType.Module
+            else if (classSym.`is`(Module)): api.DefinitionType.Module
             else: api.DefinitionType.ClassDef
 
         val topLevel = classSym.isTopLevelClass

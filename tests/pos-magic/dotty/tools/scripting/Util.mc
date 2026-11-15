@@ -20,7 +20,7 @@ object Util:
             val targetPath = if path.nonEmpty: s"{path}.{nameWithoutExtension}" else: nameWithoutExtension
             if target.isDirectory:
                 [membersMainMethod for packageMember in target.listFiles.toList for membersMainMethod in collectMainMethods(packageMember, targetPath)]
-            elif target.getName.endsWith(".class"):
+            else if target.getName.endsWith(".class"):
                 val cls = cl.loadClass(targetPath)
                 try:
                     val method = cls.getMethod("main", classOf[Array[String]])

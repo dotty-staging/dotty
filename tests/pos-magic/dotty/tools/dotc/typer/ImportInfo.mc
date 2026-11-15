@@ -21,7 +21,7 @@ object ImportInfo:
     case class RootRef(refFn: () => TermRef)
 
     def rootImport(ref: RootRef)(using Context): ImportInfo =
-        """The import info for a root import"""
+        """ The import info for a root import"""
         var selectors :=  # import all normal members...  # ... and also all given members
             untpd.ImportSelector(untpd.Ident(nme.WILDCARD)) :: untpd.ImportSelector(untpd.Ident(nme.EMPTY)) :: Nil
 
@@ -40,13 +40,14 @@ object ImportInfo:
             c.withRootImports(defn.rootImportFns)
 
 class ImportInfo(symf: Context ?=> Symbol, val selectors: List[untpd.ImportSelector], val qualifier: untpd.Tree, val isRootImport: Boolean = False) extends Showable:
-    """Info relating to an import clause
-@param   symf          A function that computes the import symbol defined by the clause
-@param   selectors     The selector clauses
-@param   qualifier     The import qualifier, or EmptyTree for root imports.
-                       Defined for all explicit imports from ident or select nodes.
-@param   isRootImport  true if this is one of the implicit imports of scala, java.lang,
-                       scala.Predef in the start context, false otherwise."""
+    """ Info relating to an import clause
+        @param   symf          A function that computes the import symbol defined by the clause
+        @param   selectors     The selector clauses
+        @param   qualifier     The import qualifier, or EmptyTree for root imports.
+                               Defined for all explicit imports from ident or select nodes.
+        @param   isRootImport  true if this is one of the implicit imports of scala, java.lang,
+                               scala.Predef in the start context, false otherwise.
+    """
     private def symNameOpt =
         match qualifier:
         case (ref: untpd.RefTree): Some(ref.name.asTermName)
@@ -56,33 +57,33 @@ class ImportInfo(symf: Context ?=> Symbol, val selectors: List[untpd.ImportSelec
     def importSym(using Context): Symbol = initialize(mySym, mySym := _, symf)
 
     def site(using Context): Type =
+        """ The (TermRef) type of the qualifier of the import clause"""
         match importSym.info:
         case ImportType(expr): expr.tpe
         case _: NoType
-    """The (TermRef) type of the qualifier of the import clause"""
 
     def excluded: Set[TermName] =
-        """The names that are excluded from any wildcard import"""
+        """ The names that are excluded from any wildcard import"""
         ensureInitialized()
         myExcluded.nn
 
     def forwardMapping: SimpleIdentityMap[TermName, TermName] =
-        """A mapping from original to renamed names"""
+        """ A mapping from original to renamed names"""
         ensureInitialized()
         myForwardMapping.nn
 
     def reverseMapping: SimpleIdentityMap[TermName, TermName] =
-        """A mapping from renamed to original names"""
+        """ A mapping from renamed to original names"""
         ensureInitialized()
         myReverseMapping.nn
 
     def isWildcardImport: Boolean =
-        """Does the import clause contain wildcard selectors (both `_` and `given` count)?"""
+        """ Does the import clause contain wildcard selectors (both `_` and `given` count)?"""
         ensureInitialized()
         myWildcardImport
 
     def isGivenImport: Boolean =
-        """Does the import clause have at least one `given` selector?"""
+        """ Does the import clause have at least one `given` selector?"""
         ensureInitialized()
         myGivenImport
 
@@ -95,6 +96,7 @@ class ImportInfo(symf: Context ?=> Symbol, val selectors: List[untpd.ImportSelec
     private var myGivenBound: Type := NoType
 
     private def ensureInitialized(): Unit =
+        """ Compute info relating to the selector list"""
         if myExcluded == None:
             myExcluded := Set.empty
             var forwardMapping: SimpleIdentityMap[TermName, TermName] := SimpleIdentityMap.empty
@@ -110,20 +112,19 @@ class ImportInfo(symf: Context ?=> Symbol, val selectors: List[untpd.ImportSelec
                         reverseMapping := reverseMapping.updated(sel.rename, sel.name)
             myForwardMapping := forwardMapping
             myReverseMapping := reverseMapping
-    """Compute info relating to the selector list"""
 
     def givenBound(using Context) =
-        """The upper bound for `given` wildcards, or `Nothing` if there are none"""
+        """ The upper bound for `given` wildcards, or `Nothing` if there are none"""
         if not myGivenBound.exists: myGivenBound := ctx.typer.importBound(selectors, isGiven = True)
         myGivenBound
 
     def wildcardBound(using Context) =
-        """The upper bound for `_` wildcards, or `Nothing` if there are none"""
+        """ The upper bound for `_` wildcards, or `Nothing` if there are none"""
         if not myWildcardBound.exists: myWildcardBound := ctx.typer.importBound(selectors, isGiven = False)
         myWildcardBound
 
     def importedImplicits(using Context): List[ImplicitRef] =
-        """The implicit references imported by this import clause"""
+        """ The implicit references imported by this import clause"""
         val pre = site
         if isWildcardImport:
             pre.implicitMembers.flatMap: ref =>
@@ -138,7 +139,7 @@ class ImportInfo(symf: Context ?=> Symbol, val selectors: List[untpd.ImportSelec
 
                         val bound = if isGivenImport: givenBound else: wildcardBound
                         if isEligible and ref.denot.asSingleDenotation.matchesImportBound(bound): ref :: Nil else: Nil
-                    elif renamed == ref.name: ref :: Nil
+                    else if renamed == ref.name: ref :: Nil
                     else: RenamedImplicitRef(ref, renamed) :: Nil
         else:
             reverseMapping.keys.traverse: renamed =>
@@ -149,7 +150,18 @@ class ImportInfo(symf: Context ?=> Symbol, val selectors: List[untpd.ImportSelec
                         if renamed == original: ref else: RenamedImplicitRef(ref, renamed)
 
     def unimported(using Context): Symbol =
-        initialize(myUnimported, myUnimported := _, locally:
+        """ The root import symbol hidden by this symbol, or NoSymbol if no such symbol is hidden.
+            Note: this computation needs to work even for un-initialized import infos, and
+            is not allowed to force initialization.
+
+            TODO: Once we have fully bootstrapped, I would prefer if we expressed
+            unimport with an `override` modifier, and generalized it to all imports.
+            I believe this would be more transparent than the current set of conditions. E.g.
+
+                override import Predef.{any2stringAdd => _, StringAdd => _, _} // disables String +
+                override import java.lang.{}                                   // disables all imports
+        """
+        initialize(myUnimported, myUnimported := _, local:
             lazy val sym = site.termSymbol
 
             def maybeShadowsRoot =
@@ -159,32 +171,23 @@ class ImportInfo(symf: Context ?=> Symbol, val selectors: List[untpd.ImportSelec
 
             if maybeShadowsRoot and defn.rootImportTypes.exists(_.symbol == sym): sym else: NoSymbol
         )
-    """The root import symbol hidden by this symbol, or NoSymbol if no such symbol is hidden.
-Note: this computation needs to work even for un-initialized import infos, and
-is not allowed to force initialization.
-
-TODO: Once we have fully bootstrapped, I would prefer if we expressed
-unimport with an `override` modifier, and generalized it to all imports.
-I believe this would be more transparent than the current set of conditions. E.g.
-
-    override import Predef.{any2stringAdd => _, StringAdd => _, _} // disables String +
-    override import java.lang.{}                                   // disables all imports"""
 
     private val isLanguageImport: Boolean = untpd.languageImport(qualifier).isDefined
     private var myUnimported: Symbol | Null := None
     private var featureCache: SimpleIdentityMap[TermName, java.lang.Boolean] := SimpleIdentityMap.empty
 
     def mentionsFeature(feature: TermName)(using Context): Option[Boolean] =
-        """Does this import clause enable or disable `feature`?
-@param  feature   See featureImported for a description
-@return Some(true)  if `feature` is imported
-        Some(false) if `feature` is excluded
-        None        if `feature` is not mentioned, or this is not a language import"""
+        """ Does this import clause enable or disable `feature`?
+            @param  feature   See featureImported for a description
+            @return Some(true)  if `feature` is imported
+                    Some(false) if `feature` is excluded
+                    None        if `feature` is not mentioned, or this is not a language import
+        """
         def test(prefix: TermName, feature: TermName): Option[Boolean] =
             match untpd.languageImport(qualifier):
             case Some(`prefix`):
                 if forwardMapping.contains(feature): Some(True)
-                elif excluded.contains(feature): Some(False)
+                else if excluded.contains(feature): Some(False)
                 else: `None`
             case _: `None`
 
@@ -193,6 +196,15 @@ I believe this would be more transparent than the current set of conditions. E.g
         case _: test(EmptyTermName, feature)
 
     def featureImported(feature: TermName)(using Context): Boolean =
+        """ Does this import clause or a preceding import clause enable `feature`?
+
+            @param  feature  a possibly quailified name, e.g.
+                                strictEquality
+                                experimental.genericNumberLiterals
+
+            An excluded feature such as `strictEquality => _` in a language import
+            means that preceding imports are not considered and the feature is not imported.
+        """
         match featureCache(feature):
         case None:
             val result =
@@ -207,13 +219,5 @@ I believe this would be more transparent than the current set of conditions. E.g
             featureCache := featureCache.updated(feature, result)
             result
         case v: v
-    """Does this import clause or a preceding import clause enable `feature`?
-
-@param  feature  a possibly quailified name, e.g.
-                    strictEquality
-                    experimental.genericNumberLiterals
-
-An excluded feature such as `strictEquality => _` in a language import
-means that preceding imports are not considered and the feature is not imported."""
 
     def toText(printer: Printer): Text = printer.toText(self)

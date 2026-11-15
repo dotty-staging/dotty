@@ -28,19 +28,20 @@ object FirstTransform:
     val description: String = "some transformations to put trees into a canonical form"
 
     val WasNamedArg: Property.StickyKey[Unit] = Property.StickyKey()
-    """Attachment key for named argument patterns"""
+    """ Attachment key for named argument patterns"""
 
 class FirstTransform extends MiniPhase, SymTransformer:
-    """The first tree transform
-- eliminates some kinds of trees: Imports other than language imports,
-  Exports, NamedArgs, type trees other than TypeTree
-- stubs out native methods
-- eliminates self tree in Template and self symbol in ClassInfo
-- collapses all type trees to trees of class TypeTree
-- converts idempotent expressions with constant types
-- drops branches of ifs using the rules
-       if (true) A else B    ==> A
-       if (false) A else B   ==> B"""
+    """ The first tree transform
+         - eliminates some kinds of trees: Imports other than language imports,
+           Exports, NamedArgs, type trees other than TypeTree
+         - stubs out native methods
+         - eliminates self tree in Template and self symbol in ClassInfo
+         - collapses all type trees to trees of class TypeTree
+         - converts idempotent expressions with constant types
+         - drops branches of ifs using the rules
+                if (true) A else B    ==> A
+                if (false) A else B   ==> B
+    """
     private val thisPhase: {self} = self
     from ast.tpd import *
     from FirstTransform import *
@@ -48,16 +49,16 @@ class FirstTransform extends MiniPhase, SymTransformer:
     override def description: String = FirstTransform.description
 
     override def transformSym(sym: SymDenotation)(using Context): SymDenotation =
+        """ eliminate self symbol in ClassInfo, reset Deferred for @native methods"""
         if sym.isClass:
             match sym.info:
             case ClassInfo(_, _, _, _, _self_ : Symbol) as tp:
                 val info1 = tp.derivedClassInfo(selfInfo = _self_.info)
                 sym.copySymDenotation(info = info1).copyCaches(sym, ctx.phase.next)
             case _: sym
-        elif sym.isAllOf(DeferredMethod) and sym.hasAnnotation(defn.NativeAnnot):
+        else if sym.isAllOf(DeferredMethod) and sym.hasAnnotation(defn.NativeAnnot):
             sym.copySymDenotation(initFlags = sym.flags &~ Deferred)
         else: sym
-    """eliminate self symbol in ClassInfo, reset Deferred for @native methods"""
 
     override def checkPostCondition(tree: Tree)(using Context): Unit =
         match tree:
@@ -77,7 +78,7 @@ class FirstTransform extends MiniPhase, SymTransformer:
         and qualCls.companionClass.derivesFrom(sym.owner.companionClass)
 
     private def reorderAndComplete(stats: List[Tree])(using Context): List[Tree] =
-        """Reorder statements so that module classes always come after their companion classes"""
+        """ Reorder statements so that module classes always come after their companion classes"""
         val moduleClassDefs = mutable.Map.empty[Name, Tree]
         val singleClassDefs = mutable.Map.empty[Name, Tree]
 
@@ -95,8 +96,7 @@ class FirstTransform extends MiniPhase, SymTransformer:
                     val stats1r = reorder(stats1, Nil)
                     pushOnTop(revPrefix, if (moduleClassDefs `contains` stat.name): stat :: stats1r else: stats1r)
                 else:
-                    reorder(stats1, locally:
-                        match moduleClassDefs `remove` stat.name.moduleClassName:
+                    reorder(stats1, match moduleClassDefs `remove` stat.name.moduleClassName:
                         case Some(mcdef): mcdef :: stat :: revPrefix
                         case `None`:
                             singleClassDefs += (stat.name, stat)
@@ -108,18 +108,19 @@ class FirstTransform extends MiniPhase, SymTransformer:
         reorder(stats, Nil)
 
     override def transformTemplate(impl: Template)(using Context): Tree =
+        """ Eliminate self in Template
+            Under captureChecking, we keep the self type `S` around in a type definition
+            ```
+               private[this] type $this = S
+            ```
+            This is so that the type can be checked for well-formedness in the CaptureCheck phase.
+        """
         match impl._self_ :
         case (_self_ : ValDef) if not _self_.tpt.isEmpty and Feature.ccEnabled:
             val tsym = newSymbol(ctx.owner, tpnme.SELF, PrivateLocal, TypeAlias(_self_.tpt.tpe))
             val tdef = untpd.cpy.TypeDef(_self_)(tpnme.SELF, _self_.tpt).withType(tsym.typeRef)
             cpy.Template(impl)(_self_ = EmptyValDef, body = tdef :: impl.body)
         case _: cpy.Template(impl)(_self_ = EmptyValDef)
-    """Eliminate self in Template
-Under captureChecking, we keep the self type `S` around in a type definition
-```
-   private[this] type $this = S
-```
-This is so that the type can be checked for well-formedness in the CaptureCheck phase."""
 
     override def transformDefDef(ddef: DefDef)(using Context): Tree =
         val meth = ddef.symbol.asTerm
@@ -142,9 +143,10 @@ This is so that the type can be checked for well-formedness in the CaptureCheck 
             case _: foldOver(annots, t)
 
     private def toTypeTree(tree: Tree)(using Context) =
-        """Replace type tree `t` of type `T` with `TypeTree(T)`, but record all
-nested Bind nodes in annotations. These are interpreted in TreeTypeMaps
-so that bound symbols can be properly copied."""
+        """ Replace type tree `t` of type `T` with `TypeTree(T)`, but record all
+            nested Bind nodes in annotations. These are interpreted in TreeTypeMaps
+            so that bound symbols can be properly copied.
+        """
         val binders = collectBinders.apply(Nil, tree)
         val result: Tree = TypeTree(tree.tpe).withSpan(tree.span)
         binders.foldLeft(result)(Annotated(_, _))
@@ -163,7 +165,7 @@ so that bound symbols can be properly copied."""
 
     override def transformIdent(tree: Ident)(using Context): Tree =
         if (tree.isType): toTypeTree(tree)
-        elif (tree.name != nme.WILDCARD):
+        else if (tree.name != nme.WILDCARD):
             # We constant-fold all idents except wildcards.
             # AFAIK, constant-foldable wildcard idents can only occur in patterns, for instance as `case _: "a"`.
             # Constant-folding that would result in `case "a": "a"`, which changes the meaning of the pattern.
@@ -197,6 +199,13 @@ so that bound symbols can be properly copied."""
         tree
 
     private def foldCondition(tree: Apply)(using Context) =
+        """ Perform one of the following simplification if applicable:
+
+                true  && y   ==>  y
+                false && y   ==>  false
+                true  || y   ==>  true
+                false || y   ==>  y
+        """
         match tree.fun:
         case Select(Literal(Constant(c: Boolean)) as x, op):
             match tree.args:
@@ -207,12 +216,6 @@ so that bound symbols can be properly copied."""
                 case _: tree
             case _: tree
         case _: tree
-    """Perform one of the following simplification if applicable:
-
-true  && y   ==>  y
-false && y   ==>  false
-true  || y   ==>  true
-false || y   ==>  y"""
     # invariants: all modules have companion objects
     # all types are TypeTrees
     # all this types are explicit

@@ -22,7 +22,7 @@ class ReplPrinter(_ctx: Context) extends RefinedPrinter(_ctx):
     private def importedNameFrom(info: ImportInfo, name: Name)(using Context): Name | Null =
         val termName = name.toTermName
         if info.forwardMapping.contains(termName): info.forwardMapping(termName)
-        elif info.isWildcardImport and not info.excluded.contains(termName): termName
+        else if info.isWildcardImport and not info.excluded.contains(termName): termName
         else: None
 
     private def findImportedName(sym: Symbol, owner: Symbol)(using Context): Name | Null =
@@ -39,8 +39,8 @@ class ReplPrinter(_ctx: Context) extends RefinedPrinter(_ctx):
 
     private def shortRefNameViaImports(tp: TermRef)(using Context): Name | Null =
         if debugPrint: None
-        elif not tp.symbol.exists: None
-        elif not tp.prefix.termSymbol.exists: None
+        else if not tp.symbol.exists: None
+        else if not tp.prefix.termSymbol.exists: None
         else: findImportedName(tp.symbol, tp.prefix.termSymbol)
 
     private def getImportedTypeName(sym: Symbol)(using Context): Name | Null =
@@ -62,6 +62,9 @@ class ReplPrinter(_ctx: Context) extends RefinedPrinter(_ctx):
         case _: super.toText(tp)
 
     override def fullNameString(sym: Symbol): String =
+        """ Override fullNameString to use shorter names based on imports.
+            This is called by RefinedPrinter.toTextRef for packages.
+        """
         if debugPrint: super.fullNameString(sym)
         else:
             def findShortestPath(s: Symbol): String =
@@ -72,34 +75,32 @@ class ReplPrinter(_ctx: Context) extends RefinedPrinter(_ctx):
                     else: findShortestPath(owner) + "." + nameString(s)
 
             findShortestPath(sym)
-    """Override fullNameString to use shorter names based on imports.
-This is called by RefinedPrinter.toTextRef for packages."""
 
     override def nameString(name: Name): String =
         if (name.isReplAssignName): name.decode.toString.takeWhile(_ != "$") else: super.nameString(name)
 
     override def toText(sym: Symbol): Text =
         if (sym.name.isReplAssignName): nameString(sym.name)
-        elif (debugPrint): super.toText(sym)
+        else if (debugPrint): super.toText(sym)
         else: keyString(sym) ~~ nameString(sym.name.stripModuleClassSuffix)
 
     inline private val qSc = "\""
 
     override def toText(const: Constant): Text =
         if (debugPrint): super.toText(const)
-        elif (const.tag == Constants.StringTag): Str(s"{qSc}{const.value}{qSc}")
+        else if (const.tag == Constants.StringTag): Str(s"{qSc}{const.value}{qSc}")
         else: Str(const.value.toString)
 
     override def dclText(sym: Symbol): Text =
         if (debugPrint): super.dclText(sym)
         else:
-            ("lazy": Text).provided(sym.`is`(Lazy)) ~~ toText(sym) ~ locally:
+            ("lazy": Text).provided(sym.`is`(Lazy)) ~~ toText(sym) ~ local:
                 if (sym.`is`(Method)):
                     match sym.info:
                     case (tp: ExprType): ":" ~~ toText(tp.resType)
                     case info: toText(info)
-                elif (sym.isType and sym.info.isTypeAlias): toText(sym.info)
-                elif (sym.isType or sym.isClass): ""
+                else if (sym.isType and sym.info.isTypeAlias): toText(sym.info)
+                else if (sym.isType or sym.isClass): ""
                 else: ":" ~~ toText(sym.info)
 
     override def toTextSingleton(tp: SingletonType): Text =

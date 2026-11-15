@@ -12,14 +12,15 @@ from MegaPhase import *
 from Types import *
 
 class FunctionXXLForwarders extends MiniPhase, IdentityDenotTransformer:
-    """This phase adds forwarder for XXL functions `apply` methods that are implemented with a method
-with explicit parameters (not in Array[Object]).
+    """ This phase adds forwarder for XXL functions `apply` methods that are implemented with a method
+        with explicit parameters (not in Array[Object]).
 
-In particular for every method
-  `def apply(x1: T1, ... xn: Tn): R` in class `M` subtype of `FunctionN[T1, ..., Tn, R]` with `N` > 22
-a forwarder
-  `def apply(xs: Array[Object]): R = this.apply(xs(0).asInstanceOf[T1], ..., xs(n-1).asInstanceOf[Tn]).asInstanceOf[R]`
-is generated."""
+        In particular for every method
+          `def apply(x1: T1, ... xn: Tn): R` in class `M` subtype of `FunctionN[T1, ..., Tn, R]` with `N` > 22
+        a forwarder
+          `def apply(xs: Array[Object]): R = this.apply(xs(0).asInstanceOf[T1], ..., xs(n-1).asInstanceOf[Tn]).asInstanceOf[R]`
+        is generated.
+    """
     from ast.tpd import *
     override def phaseName: String = FunctionXXLForwarders.name
     override def description: String = FunctionXXLForwarders.description

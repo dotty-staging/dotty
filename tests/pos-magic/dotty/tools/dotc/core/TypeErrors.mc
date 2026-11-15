@@ -17,27 +17,29 @@ import collection.mutable
 
 trait TypeError(using creationContext: Context) extends Exception(""):
     def computeStackTrace: Boolean =
+        """ Will the stack trace of this exception be filled in?
+            This is expensive and only useful for debugging purposes.
+        """
         ctx.debug or (cyclicErrors != noPrinter and self.isInstanceOf[CyclicReference] and not (ctx.mode `is` Mode.CheckCyclic)) or ctx.settings.YdebugTypeError.value or ctx.settings.YdebugError.value or ctx.settings.YdebugUnpickling.value
         or ctx.settings.YdebugCyclic.value
-    """Will the stack trace of this exception be filled in?
-This is expensive and only useful for debugging purposes."""
 
     override def fillInStackTrace(): Throwable =
         if computeStackTrace: super.fillInStackTrace() else: self
 
     def toMessage(using Context): Message
-    """Convert to message. This takes an additional Context, so that we
-use the context when the message is first produced, i.e. when the TypeError
-is handled. This makes a difference for CyclicErrors since we need to know
-the context where the completed symbol is referenced, but the creation
-context of the CyclicReference is the completion context for the symbol.
-See i2887b for a test case, where we want to see
-"recursive or overloaded method needs result type"."""
+    """ Convert to message. This takes an additional Context, so that we
+        use the context when the message is first produced, i.e. when the TypeError
+        is handled. This makes a difference for CyclicErrors since we need to know
+        the context where the completed symbol is referenced, but the creation
+        context of the CyclicReference is the completion context for the symbol.
+        See i2887b for a test case, where we want to see
+        "recursive or overloaded method needs result type".
+    """
 
     override def getMessage: String =
+        """ Uses creationContext to produce the message"""
         try: toMessage.message
         except Exception: "TypeError"
-    """Uses creationContext to produce the message"""
 
 object TypeError:
     def apply(msg: Message)(using Context) =
@@ -75,8 +77,9 @@ end MissingType
 
 class CyclicReference(val denot: SymDenotation, val optTrace: Array[CyclicReference.TraceElement] | Null)(using Context) extends TypeError:
     """This TypeError signals that completing denot encountered a cycle: it asked for denot.info (or similar),
-so it requires knowing denot already.
-@param denot"""
+       so it requires knowing denot already.
+       @param denot
+    """
     var inImplicitSearch: Boolean := False
     val cycleSym = denot.symbol
     # cycleSym.flags would try completing denot and would fail, but here we can use flagsUNSAFE to detect flags
@@ -100,11 +103,11 @@ so it requires knowing denot already.
                 match cx.tree:
                 case (tree: untpd.ValOrDefDef) if not tree.tpt.typeOpt.exists:
                     if (inImplicitSearch): TermMemberNeedsResultTypeForImplicitSearch(self)
-                    elif (isMethod): OverloadedOrRecursiveMethodNeedsResultType(self)
-                    elif (isVal): RecursiveValueNeedsResultType(self)
+                    else if (isMethod): OverloadedOrRecursiveMethodNeedsResultType(self)
+                    else if (isVal): RecursiveValueNeedsResultType(self)
                     else: errorMsg(cx.outer)
                 case _: errorMsg(cx.outer)
-            elif (cycleSym.isOneOf(GivenOrImplicitVal, butNot = Method) and cycleSym.owner.isTerm):
+            else if (cycleSym.isOneOf(GivenOrImplicitVal, butNot = Method) and cycleSym.owner.isTerm):
                 CyclicReferenceInvolvingImplicit(self)
             else: CyclicReferenceInvolving(self)
         # Give up and give generic errors.

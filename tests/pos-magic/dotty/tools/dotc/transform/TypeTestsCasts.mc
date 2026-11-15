@@ -19,20 +19,22 @@ import patmat.Typ
 import dotty.tools.dotc.util.SrcPos
 
 object TypeTestsCasts:
-    """This transform normalizes type tests and type casts,
- also replacing type tests with singleton argument type with reference equality check
- Any remaining type tests
-  - use the object methods `$isInstanceOf` and `$asInstanceOf`
-  - have a reference type as receiver
-  - can be translated directly to machine instructions
+    """ This transform normalizes type tests and type casts,
+        also replacing type tests with singleton argument type with reference equality check
+        Any remaining type tests
+         - use the object methods `$isInstanceOf` and `$asInstanceOf`
+         - have a reference type as receiver
+         - can be translated directly to machine instructions
 
-Unfortunately this phase ended up being not Y-checkable unless types are erased. A cast to an ConstantType(3) or x.type
-cannot be rewritten before erasure. That's why TypeTestsCasts is called from Erasure."""
+       Unfortunately this phase ended up being not Y-checkable unless types are erased. A cast to an ConstantType(3) or x.type
+       cannot be rewritten before erasure. That's why TypeTestsCasts is called from Erasure.
+    """
     from ast.tpd import *
     import typer.Inferencing.maximizeType
     import typer.ProtoTypes.constrained
 
     def whyUncheckable(X: Type, P: Type, span: Span, trustTypeApplication: Boolean)(using Context): String =
+        " Tests whether `(x: X).isInstanceOf[P]` is uncheckable at runtime, returning the reason,\n or the empty string if it is checkable.\n\n First do the following substitution:\n (a) replace `T @unchecked` and pattern binder types (e.g., `_$1`) in P with WildcardType\n\n Then check:\n\n 1. if `X <:< P`, \"\"\n 2. if `P` is a singleton type, \"\"\n 3. if `P` refers to an abstract type member or type parameter, \"it refers to an abstract type member or type parameter\"\n 4. if `P = Array[T]`, checkable(E, T) where `E` is the element type of `X`, defaults to `Any`.\n 5. if `P` is `pre.F[Ts]` and `pre.F` refers to a class which is not `Array`:\n    (a) replace `Ts` with fresh type variables `Xs`\n    (b) constrain `Xs` with `pre.F[Xs] <:< X`\n    (c) maximize `pre.F[Xs]`\n    (d) if !`pre.F[Xs] <:< P`, \"its type arguments can't be determined from \\$X\"\n 6. if `P = T1 | T2` or `P = T1 & T2`, checkable(X, T1) && checkable(X, T2).\n 7. if `P` is a refinement type, \"it's a refinement type\"\n 8. if `P` is a local class which is not statically reachable from the scope where `X` is defined, \"it's a local class\"\n 9. if `X` is `T1 | T2`, checkable(T1, P) && checkable(T2, P).\n 10. otherwise, \"\""
         atPhase(Phases.refchecksPhase.next):
             extension (inline s1: String) inline def &&(inline s2: String): String = if s1 == "": s2 else: s1
             extension (inline b: Boolean) inline def |||(inline s: String): String = if b: "" else: s
@@ -49,6 +51,7 @@ cannot be rewritten before erasure. That's why TypeTestsCasts is called from Era
                 .apply(tp)
 
             def typeArgsDeterminable(X: Type, P: AppliedType)(using Context) =
+                """ Returns true if the type arguments of `P` can be determined from `X`"""
                 inContext(ctx.fresh.setExploreTyperState().setFreshGADTBounds):
                     val AppliedType(tycon, _) = P
 
@@ -98,7 +101,6 @@ cannot be rewritten before erasure. That's why TypeTestsCasts is called from Era
                     debug.println("P1 : " + P1.show)
                     debug.println("P1 <:< P = " + res)
                     res
-            """Returns true if the type arguments of `P` can be determined from `X`"""
 
             def recur(X: Type, P: Type): String =
                 trace(s"recur({X.show}, {P.show})"):
@@ -141,11 +143,11 @@ cannot be rewritten before erasure. That's why TypeTestsCasts is called from Era
             val res = recur(X.widen, replaceP(P))
             debug.println(i"checking  {X} isInstanceOf {P} = {res}")
             res
-    "Tests whether `(x: X).isInstanceOf[P]` is uncheckable at runtime, returning the reason,\nor the empty string if it is checkable.\n\nFirst do the following substitution:\n(a) replace `T @unchecked` and pattern binder types (e.g., `_$1`) in P with WildcardType\n\nThen check:\n\n1. if `X <:< P`, \"\"\n2. if `P` is a singleton type, \"\"\n3. if `P` refers to an abstract type member or type parameter, \"it refers to an abstract type member or type parameter\"\n4. if `P = Array[T]`, checkable(E, T) where `E` is the element type of `X`, defaults to `Any`.\n5. if `P` is `pre.F[Ts]` and `pre.F` refers to a class which is not `Array`:\n   (a) replace `Ts` with fresh type variables `Xs`\n   (b) constrain `Xs` with `pre.F[Xs] <:< X`\n   (c) maximize `pre.F[Xs]`\n   (d) if !`pre.F[Xs] <:< P`, \"its type arguments can't be determined from \\$X\"\n6. if `P = T1 | T2` or `P = T1 & T2`, checkable(X, T1) && checkable(X, T2).\n7. if `P` is a refinement type, \"it's a refinement type\"\n8. if `P` is a local class which is not statically reachable from the scope where `X` is defined, \"it's a local class\"\n9. if `X` is `T1 | T2`, checkable(T1, P) && checkable(T2, P).\n10. otherwise, \"\""
 
     def interceptTypeApply(tree: TypeApply)(using Context): Tree =
         trace(s"transforming {tree.show}", show = True):
             def interceptWith(expr: Tree): Tree =
+                """ Intercept `expr.xyz[XYZ]`"""
                 if (expr.isEmpty): tree
                 else:
                     val sym = tree.symbol
@@ -175,27 +177,29 @@ cannot be rewritten before erasure. That's why TypeTestsCasts is called from Era
 
                         # we don't have the logic to handle derived value classes
                         def isCheckable(foundCls: Symbol) =
+                            """ Are `foundCls` and `testCls` classes that allow checks
+                                whether a test would be always false?
+                            """
                             foundCls.isClass and testCls.isClass and not (testCls.isPrimitiveValueClass and not foundCls.isPrimitiveValueClass) and not (not testCls.isPrimitiveValueClass and foundCls.isPrimitiveValueClass) and not testCls.isDerivedValueClass
                             and not ctx.platform.typeMightBeSubtypeAtRuntime(foundCls, testCls)
-                        """Are `foundCls` and `testCls` classes that allow checks
-whether a test would be always false?"""
 
                         def checkSensical(foundClasses: List[Symbol])(using Context): Boolean =
-                            """Check whether a runtime test that a value of `foundCls` can be a `testCls`
-can be true in some cases. Issues a warning or an error otherwise."""
+                            """ Check whether a runtime test that a value of `foundCls` can be a `testCls`
+                                can be true in some cases. Issues a warning or an error otherwise.
+                            """
                             def exprType = i"type {expr.tpe.widen.stripped}"
 
                             def check(foundCls: Symbol): Boolean =
                                 if foundCls.isDerivedValueClass:
                                     checkSensical(effectiveClassSymbols(ValueClasses.valueClassUnbox(foundCls.asClass).info.resultType))
-                                elif (not isCheckable(foundCls)): True
-                                elif (not foundCls.derivesFrom(testCls)):
+                                else if (not isCheckable(foundCls)): True
+                                else if (not foundCls.derivesFrom(testCls)):
                                     val unrelated =
                                         not testCls.derivesFrom(foundCls) and not unboxedTestCls.derivesFrom(foundCls)
                                         and (testCls.`is`(Final) or not testCls.`is`(Trait) and not foundCls.`is`(Trait))
 
                                     if (foundCls.`is`(Final)): unreachable(i"{exprType} is not a subclass of {testCls}")
-                                    elif (unrelated): unreachable(i"{exprType} and {testCls} are unrelated")
+                                    else if (unrelated): unreachable(i"{exprType} and {testCls} are unrelated")
                                     else: True
                                 else: True
                             end check
@@ -214,7 +218,7 @@ can be true in some cases. Issues a warning or an error otherwise."""
                             if (not sensical):
                                 nestedCtx.typerState.commit()
                                 constant(expr, Literal(Constant(False)))
-                            elif (testCls.isPrimitiveValueClass):
+                            else if (testCls.isPrimitiveValueClass):
                                 match foundClsSyms:
                                 case List(cls) if cls.isPrimitiveValueClass and not ctx.platform.typeMightBeSubtypeAtRuntime(testCls, cls):
                                     constant(expr, Literal(Constant(foundClsSyms.head == testCls)))
@@ -229,15 +233,15 @@ can be true in some cases. Issues a warning or an error otherwise."""
                             foundClsSyms.size == 1 and foundClsSyms.head.isPrimitiveValueClass
 
                         if (erasure(expr.tpe) <:< testType): Typed(expr, tree.args.head)  # Replace cast by type ascription (which does not generate any bytecode)
-                        elif (testCls `eq` defn.BoxedUnitClass):
+                        else if (testCls `eq` defn.BoxedUnitClass):
                             # as a special case, casting to Unit always successfully returns Unit
                             Block(expr :: Nil, unitLiteral).withSpan(expr.span)
-                        elif (foundClsSymPrimitive):
+                        else if (foundClsSymPrimitive):
                             if (testCls.isPrimitiveValueClass): primitiveConversion(expr, testCls)
                             else: derivedTree(box(expr), defn.Any_asInstanceOf, testType)
-                        elif (testCls.isPrimitiveValueClass): unbox(expr.ensureConforms(defn.ObjectType), testType)
-                        elif (testType.widen.isErasedValueType or isDerivedValueClass(testCls)): expr
-                        elif (testCls `eq` defn.NothingClass):
+                        else if (testCls.isPrimitiveValueClass): unbox(expr.ensureConforms(defn.ObjectType), testType)
+                        else if (testType.widen.isErasedValueType or isDerivedValueClass(testCls)): expr
+                        else if (testCls `eq` defn.NothingClass):
                             # adaptToType in Erasure will do the necessary type adaptation
 
                             # In the JVM `x.asInstanceOf[Nothing]` would throw a class cast exception except when `x eq null`.
@@ -254,6 +258,18 @@ can be true in some cases. Issues a warning or an error otherwise."""
                         else: derivedTree(expr, defn.Any_asInstanceOf, testType)
 
                     def transformTypeTest(expr: Tree, testType: Type, flagUnrelated: Boolean): Tree =
+                        """ Transform isInstanceOf
+
+                              expr.isInstanceOf[A | B]          ~~>  expr.isInstanceOf[A] | expr.isInstanceOf[B]
+                              expr.isInstanceOf[A & B]          ~~>  expr.isInstanceOf[A] & expr.isInstanceOf[B]
+                              expr.isInstanceOf[Tuple]          ~~>  scala.runtime.Tuples.isInstanceOfTuple(expr)
+                              expr.isInstanceOf[EmptyTuple]     ~~>  scala.runtime.Tuples.isInstanceOfEmptyTuple(expr)
+                              expr.isInstanceOf[NonEmptyTuple]  ~~>  scala.runtime.Tuples.isInstanceOfNonEmptyTuple(expr)
+                              expr.isInstanceOf[*:[_, _]]       ~~>  scala.runtime.Tuples.isInstanceOfNonEmptyTuple(expr)
+
+                            The transform happens before erasure of `testType`, thus cannot be merged
+                            with `transformIsInstanceOf`, which depends on erased type of `testType`.
+                        """
                         match testType.dealias:
                         case (tref: TermRef) if tref.symbol == defn.EmptyTupleModule:
                             ref(defn.RuntimeTuples_isInstanceOfEmptyTuple).appliedTo(expr)
@@ -286,26 +302,14 @@ can be true in some cases. Issues a warning or an error otherwise."""
                             case _:
                                 val erasedTestType = erasure(testType)
                                 transformIsInstanceOf(expr, erasedTestType, erasedTestType, flagUnrelated)
-                    """Transform isInstanceOf
-
-  expr.isInstanceOf[A | B]          ~~>  expr.isInstanceOf[A] | expr.isInstanceOf[B]
-  expr.isInstanceOf[A & B]          ~~>  expr.isInstanceOf[A] & expr.isInstanceOf[B]
-  expr.isInstanceOf[Tuple]          ~~>  scala.runtime.Tuples.isInstanceOfTuple(expr)
-  expr.isInstanceOf[EmptyTuple]     ~~>  scala.runtime.Tuples.isInstanceOfEmptyTuple(expr)
-  expr.isInstanceOf[NonEmptyTuple]  ~~>  scala.runtime.Tuples.isInstanceOfNonEmptyTuple(expr)
-  expr.isInstanceOf[*:[_, _]]       ~~>  scala.runtime.Tuples.isInstanceOfNonEmptyTuple(expr)
-
-The transform happens before erasure of `testType`, thus cannot be merged
-with `transformIsInstanceOf`, which depends on erased type of `testType`."""
 
                     if (sym.isTypeTest):
                         val argType = tree.args.head.tpe
                         val isTrusted = tree.hasAttachment(PatternMatcher.TrustedTypeTestKey)
                         checkTypePattern(expr.tpe, argType, expr.srcPos, isTrusted)
                         transformTypeTest(expr, argType, flagUnrelated = enclosingInlineds.isEmpty)  # if test comes from inlined code, don't flag it even if it always false
-                    elif (sym.isTypeCast): transformAsInstanceOf(erasure(tree.args.head.tpe))
+                    else if (sym.isTypeCast): transformAsInstanceOf(erasure(tree.args.head.tpe))
                     else: tree
-            """Intercept `expr.xyz[XYZ]`"""
 
             val expr =
                 match tree.fun:
@@ -319,8 +323,9 @@ with `transformIsInstanceOf`, which depends on erased type of `testType`."""
 
     def checkBind(tree: Bind)(using Context) =
         checkTypePattern(defn.ThrowableType, tree.body.tpe, tree.srcPos)
-    """After PatternMatcher, only Bind nodes are present in simple try-catch trees
-See i19013"""
+    """ After PatternMatcher, only Bind nodes are present in simple try-catch trees
+        See i19013
+    """
 
     private def checkTypePattern(exprTpe: Type, castTpe: Type, pos: SrcPos, trustTypeApplication: Boolean = False)(using Context) =
         val isUnchecked = exprTpe.widenTermRefExpr.hasAnnotation(defn.UncheckedAnnot)
@@ -330,7 +335,7 @@ See i19013"""
 
     private def effectiveClass(tp: Type)(using Context): Symbol =
         if tp.isRef(defn.PairClass): effectiveClass(erasure(tp))
-        elif tp.isRef(defn.AnyValClass): defn.AnyClass
+        else if tp.isRef(defn.AnyValClass): defn.AnyClass
         else: tp.classSymbol
 
     private[transform] def effectiveClassSymbols(tp: Type)(using Context): List[Symbol] =

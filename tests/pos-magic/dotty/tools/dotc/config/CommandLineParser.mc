@@ -6,13 +6,13 @@ import scala.collection.mutable.ArrayBuffer
 from scala.jdk.CollectionConverters import *
 
 object CommandLineParser:
-    """Split a line of text using shell conventions."""
+    """ Split a line of text using shell conventions."""
     inline private val DQ = "\""
     inline private val SQ = "'"
     inline private val EOF = -1
 
     def tokenize(line: String, errorFn: String => Unit): List[String] =
-        "Split the line into tokens separated by whitespace.\n\nSingle or double quotes can be embedded to preserve internal whitespace:\n\n`\"\"\" echo \"hello, world!\" \"\"\"`   => \"echo\" :: \"hello, world!\" :: Nil\n`\"\"\" echo hello,' 'world! \"\"\"`   => \"echo\" :: \"hello, world!\" :: Nil\n`\"\"\" echo \\\"hello, world!\\\" \"\"\"` => \"echo\" :: \"\\\"hello,\" :: \"world!\\\"\" :: Nil\n\nThe embedded quotes are stripped. Escaping backslash is not stripped.\n\nInvoke `errorFn` with a descriptive message if an end quote is missing."
+        " Split the line into tokens separated by whitespace.\n\n Single or double quotes can be embedded to preserve internal whitespace:\n\n `\"\"\" echo \"hello, world!\" \"\"\"`   => \"echo\" :: \"hello, world!\" :: Nil\n `\"\"\" echo hello,' 'world! \"\"\"`   => \"echo\" :: \"hello, world!\" :: Nil\n `\"\"\" echo \\\"hello, world!\\\" \"\"\"` => \"echo\" :: \"\\\"hello,\" :: \"world!\\\"\" :: Nil\n\n The embedded quotes are stripped. Escaping backslash is not stripped.\n\n Invoke `errorFn` with a descriptive message if an end quote is missing."
         var accum: List[String] := Nil
         var pos := 0
         var start := 0
@@ -58,7 +58,7 @@ object CommandLineParser:
                     bump()
                     advance()
                 case (DQ | SQ) as q:
-                    locally:
+                    local:
                         quote()
                         skipToEndQuote(q)
                     and:
@@ -80,7 +80,7 @@ object CommandLineParser:
                 if i >= qpos.size:
                     buf.append(line, p, pos)
                     p := pos
-                elif p == qpos(i):
+                else if p == qpos(i):
                     buf.append(line, qpos(i) + 1, qpos(i + 1))
                     p := qpos(i + 1) + 1
                     i += 2
@@ -93,7 +93,7 @@ object CommandLineParser:
         def text(): String =
             val res =
                 if qpos.isEmpty: line.substring(start, pos)
-                elif qpos(0) == start and qpos(1) == pos: line.substring(start + 1, pos - 1)
+                else if qpos(0) == start and qpos(1) == pos: line.substring(start + 1, pos - 1)
                 else: copyText()
 
             qpos.clear()
@@ -106,7 +106,7 @@ object CommandLineParser:
             skipWhitespace()
             start := pos
             if done: accum.reverse
-            elif not skipToDelim():
+            else if not skipToDelim():
                 badquote()
                 Nil
             else:
@@ -120,7 +120,7 @@ object CommandLineParser:
     def tokenize(line: String): List[String] = tokenize(line, x => raise new ParseException(x))
 
     def expandArg(arg: String): List[String] =
-        """Expands all arguments starting with @ to the contents of the file named like each argument."""
+        """ Expands all arguments starting with @ to the contents of the file named like each argument."""
         val path = Paths.get(arg.stripPrefix("@"))
         if not Files.exists(path):
             System.err.println(s"Argument file {path.getFileName} could not be found")

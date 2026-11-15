@@ -18,30 +18,33 @@ from org.objectweb.asm import *
 
 case class InlineInfoAttribute(inlineInfo: InlineInfo) extends Attribute(InlineInfoAttribute.attributeName):
     """This attribute stores the InlineInfo for a ClassBType as an independent classfile attribute.
-The compiler does so for every class being compiled.
+       The compiler does so for every class being compiled.
 
-The reason is that a precise InlineInfo can only be obtained if the symbol for a class is available.
-For example, we need to know if a method is final in Scala's terms, or if it has the @inline annotation.
-Looking up a class symbol for a given class filename is brittle (name-mangling).
+       The reason is that a precise InlineInfo can only be obtained if the symbol for a class is available.
+       For example, we need to know if a method is final in Scala's terms, or if it has the @inline annotation.
+       Looking up a class symbol for a given class filename is brittle (name-mangling).
 
-The attribute is also helpful for inlining mixin methods. The mixin phase only adds mixin method
-symbols to classes that are being compiled. For all other class symbols, there are no mixin members.
-However, the inliner requires an InlineInfo for inlining mixin members. That problem is solved by
-reading the InlineInfo from this attribute.
+       The attribute is also helpful for inlining mixin methods. The mixin phase only adds mixin method
+       symbols to classes that are being compiled. For all other class symbols, there are no mixin members.
+       However, the inliner requires an InlineInfo for inlining mixin members. That problem is solved by
+       reading the InlineInfo from this attribute.
 
-In principle, we could encode the InlineInfo into a Java annotation (instead of a classfile attribute).
-However, an attribute allows us to save many bits. In particular, note that the strings in an
-InlineInfo are serialized as references to constants in the constant pool, and those strings
-(method names, method signatures) would exist in there anyway. So the
-ScalaInlineAttribute remains relatively compact."""
+       In principle, we could encode the InlineInfo into a Java annotation (instead of a classfile attribute).
+       However, an attribute allows us to save many bits. In particular, note that the strings in an
+       InlineInfo are serialized as references to constants in the constant pool, and those strings
+       (method names, method signatures) would exist in there anyway. So the
+       ScalaInlineAttribute remains relatively compact.
+    """
     override def isUnknown: Boolean = False
     """Not sure what this method is good for, it is not invoked anywhere in the ASM framework. However,
-the example in the ASM manual also overrides it to `false` for custom attributes, so it might be
-a good idea."""
+       the example in the ASM manual also overrides it to `false` for custom attributes, so it might be
+       a good idea.
+    """
 
     override def write(cw: ClassWriter, code: Array[Byte], len: Int, maxStack: Int, maxLocals: Int): ByteVector =
         """Serialize the `inlineInfo` into a byte array. Strings are added to the constant pool and serialized
-as references."""
+           as references.
+        """
         val result = new ByteVector
         result.putByte(InlineInfoAttribute.VERSION)
         var flags := 0
@@ -71,10 +74,11 @@ as references."""
 
     override def read(cr: ClassReader, off: Int, len: Int, buf: Array[Char], codeOff: Int, labels: Array[Label]): InlineInfoAttribute =
         """Deserialize the attribute into an InlineInfo. The attribute starts at cr.b(off), but we don't
-need to access that array directly, we can use the `read` methods provided by the ClassReader.
+           need to access that array directly, we can use the `read` methods provided by the ClassReader.
 
-`buf` is a pre-allocated character array that is guaranteed to be long enough to hold any
-string of the constant pool. So we can use it to invoke `cr.readUTF8`."""
+           `buf` is a pre-allocated character array that is guaranteed to be long enough to hold any
+           string of the constant pool. So we can use it to invoke `cr.readUTF8`.
+        """
         var next := off
 
         def nextByte() =
@@ -128,25 +132,27 @@ string of the constant pool. So we can use it to invoke `cr.readUTF8`."""
 object InlineInfoAttribute:
     private val VERSION: Byte = 1
     """Notes:
- - `traitImplClassSelfType` is no longer emitted, `hasTraitImplClassSelfType` is always emitted
-   as 0. Similarly, `traitMethodWithStaticImplementation` is always emitted 0.
- - When reading an existing attribute where `hasTraitImplClassSelfType` is 1, the
-   `traitImplClassSelfType` is ignored. Also, the value of `traitMethodWithStaticImplementation`
-   is ignored.
+        - `traitImplClassSelfType` is no longer emitted, `hasTraitImplClassSelfType` is always emitted
+          as 0. Similarly, `traitMethodWithStaticImplementation` is always emitted 0.
+        - When reading an existing attribute where `hasTraitImplClassSelfType` is 1, the
+          `traitImplClassSelfType` is ignored. Also, the value of `traitMethodWithStaticImplementation`
+          is ignored.
 
-[u1]    version
-[u1]    isEffectivelyFinal (<< 0), hasTraitImplClassSelfType (<< 1), hasSam (<< 2), hasLateInterfaces (<< 3)
-[u2]?   traitImplClassSelfType (reference)
-[u2]?   samName (reference)
-[u2]?   samDescriptor (reference)
-[u2]    numMethodEntries
-  [u2]  name (reference)
-  [u2]  descriptor (reference)
-  [u1]  isFinal (<< 0), traitMethodWithStaticImplementation (<< 1), hasInlineAnnotation (<< 2), hasNoInlineAnnotation (<< 3)"""
+       [u1]    version
+       [u1]    isEffectivelyFinal (<< 0), hasTraitImplClassSelfType (<< 1), hasSam (<< 2), hasLateInterfaces (<< 3)
+       [u2]?   traitImplClassSelfType (reference)
+       [u2]?   samName (reference)
+       [u2]?   samDescriptor (reference)
+       [u2]    numMethodEntries
+         [u2]  name (reference)
+         [u2]  descriptor (reference)
+         [u1]  isFinal (<< 0), traitMethodWithStaticImplementation (<< 1), hasInlineAnnotation (<< 2), hasNoInlineAnnotation (<< 3)
+    """
 
     # Renamed for Scala 3 so it's not confused with its Scala 2 equivalent
     val attributeName = "Scala3InlineInfo"
 
-object InlineInfoAttributePrototype extends InlineInfoAttribute(InlineInfo(isEffectivelyFinal = False, sam = `None`, methodInfos = collection.SortedMap(), warning = `None`, isAccessible = False)):
-    """In order to instruct the ASM framework to deserialize the attribute, we need
-to pass a prototype instance when running the class reader."""
+object InlineInfoAttributePrototype extends InlineInfoAttribute(InlineInfo(isEffectivelyFinal = False, sam = `None`, methodInfos = collection.SortedMap(), warning = `None`, isAccessible = False))
+"""In order to instruct the ASM framework to deserialize the attribute, we need
+   to pass a prototype instance when running the class reader.
+"""
