@@ -106,7 +106,7 @@ object Signatures:
         """
         from tpd import TreeOps
 
-        val filteredPath =
+        filteredPath =
             path.filter:
                 case Block(stats, expr) as block:
                     block.existsSubTree(tree => isEnclosingApply(tree, span) and tree.span.contains(span))
@@ -115,11 +115,11 @@ object Signatures:
         match filteredPath:
         case Nil: tpd.EmptyTree
         case tpd.Block(stats, expr) :: _:  # potential block containing lifted args
-            val enclosingFunction =
+            enclosingFunction =
                 stats.collectFirst:
                     case (defdef: tpd.DefDef) if defdef.rhs.span.contains(span): defdef
 
-            val enclosingTree = enclosingFunction.getOrElse(expr)
+            enclosingTree = enclosingFunction.getOrElse(expr)
             findEnclosingApply(pathTo(enclosingTree, span), span)
         case direct :: _: direct
 
@@ -138,21 +138,21 @@ object Signatures:
            @param types Currently applied function type parameters
            @param fun   Function tree which is being applied
         """
-        val typeName = fun.symbol.name.show
-        val typeParams = fun.symbol.typeRef.typeParams.map(_.paramName.show).map(TypeParam.apply(_))
-        val denot = fun.denot.asSingleDenotation
+        typeName = fun.symbol.name.show
+        typeParams = fun.symbol.typeRef.typeParams.map(_.paramName.show).map(TypeParam.apply(_))
+        denot = fun.denot.asSingleDenotation
 
-        val activeParameter =
-            val index = findCurrentParamIndex(types, span, typeParams.length - 1)
+        activeParameter =
+            index = findCurrentParamIndex(types, span, typeParams.length - 1)
             if index == -1: 0 else: index
 
-        val signature = Signature(typeName, List(typeParams), Some(typeName), `None`, Some(denot))
+        signature = Signature(typeName, List(typeParams), Some(typeName), `None`, Some(denot))
         (activeParameter, 0, List(signature))
 
     private def findOutermostCurriedApply(untpdPath: List[untpd.Tree]): Option[untpd.GenericApply] =
-        val trimmedPath = untpdPath.dropWhile(not _.isInstanceOf[untpd.GenericApply])
+        trimmedPath = untpdPath.dropWhile(not _.isInstanceOf[untpd.GenericApply])
 
-        val maybeCurriedTrees =
+        maybeCurriedTrees =
             (trimmedPath `zip` trimmedPath.drop(1)).takeWhile:
                 case (currentTree: untpd.GenericApply, nextTree: untpd.GenericApply): nextTree.fun == currentTree
                 case _: False
@@ -179,7 +179,7 @@ object Signatures:
             case Select(qual, _): qual
             case _: tree
 
-        val paramssListIndex = findParamssIndex(fun)
+        paramssListIndex = findParamssIndex(fun)
         val (alternativeIndex, alternatives) =
             match fun.tpe:
             case (err: ErrorType):
@@ -188,29 +188,29 @@ object Signatures:
                     # if we have no alternatives from error, we have to fallback to function denotation
                     # Check `partialyFailedCurriedFunctions` test for example
                     case (_, Nil):
-                        val denot = fun.denot
+                        denot = fun.denot
                         if denot.exists: (0, List(denot.asSingleDenotation)) else: (0, Nil)
                     case other: other
                 (alternativeIndex, alternatives)
             case _:
-                val funSymbol = fun.symbol
+                funSymbol = fun.symbol
 
-                val alternatives =
+                alternatives =
                     if funSymbol.isLocalToBlock: List(funSymbol.denot)
                     else: funSymbol.owner.info.member(funSymbol.name).alternatives
 
-                val alternativeIndex = bestAlternative(alternatives, params, paramssListIndex)
+                alternativeIndex = bestAlternative(alternatives, params, paramssListIndex)
                 (alternativeIndex, alternatives)
         if alternativeIndex < alternatives.length and alternatives(alternativeIndex).symbol.paramSymss.nonEmpty:
-            val alternativeSymbol = alternatives(alternativeIndex).symbol
-            val safeParamssListIndex = paramssListIndex `min` (alternativeSymbol.paramSymss.length - 1)
-            val previousArgs = alternativeSymbol.paramSymss.take(safeParamssListIndex).foldLeft(0)(_ + _.length)
+            alternativeSymbol = alternatives(alternativeIndex).symbol
+            safeParamssListIndex = paramssListIndex `min` (alternativeSymbol.paramSymss.length - 1)
+            previousArgs = alternativeSymbol.paramSymss.take(safeParamssListIndex).foldLeft(0)(_ + _.length)
 
             val untpdPath: List[untpd.Tree] =
                 NavigateAST.untypedPath(fun, False).collect:
                     case (untpdTree: untpd.Tree): untpdTree
 
-            val untpdArgs =
+            untpdArgs =
                 match untpdPath:
                 case (Ident(_) | Select(_, _)) :: New(_) :: Select(_, name) :: untpd.Apply(untpdFun, args) :: _ if name.isConstructorName:
                     args
@@ -218,24 +218,24 @@ object Signatures:
                 case _ :: untpd.TypeApply(_, args) :: _: args
                 case _: Nil
 
-            val currentParamsIndex =
+            currentParamsIndex =
                 findCurrentParamIndex(
                     untpdArgs,
                     span,
                     alternativeSymbol.paramSymss(safeParamssListIndex).length - 1
                 )
 
-            val pre = treeQualifier(fun)
-            val alternativesWithTypes = alternatives.map(_.asSeenFrom(pre.tpe))
+            pre = treeQualifier(fun)
+            alternativesWithTypes = alternatives.map(_.asSeenFrom(pre.tpe))
 
-            val alternativeSignatures =
+            alternativeSignatures =
                 alternativesWithTypes.flatMap:
                     toApplySignature(_, findOutermostCurriedApply(untpdPath), safeParamssListIndex)
 
-            val totalParamCount = alternativeSymbol.paramSymss.foldLeft(0)(_ + _.length)
+            totalParamCount = alternativeSymbol.paramSymss.foldLeft(0)(_ + _.length)
 
-            val finalParamIndex =
-                val index = if currentParamsIndex == -1: previousArgs else: previousArgs + currentParamsIndex
+            finalParamIndex =
+                index = if currentParamsIndex == -1: previousArgs else: previousArgs + currentParamsIndex
                 # Ensure activeParameter is non-negative (LSP requirement)
                 # For empty parameter lists, allow index to equal totalParamCount
                 # so presentation compiler can skip highlighting
@@ -272,7 +272,7 @@ object Signatures:
 
             @return None if we are in first or last parameter, comma index otherwise
         """
-        val previousArgIndex = untpdArgs.lastIndexWhere(_.span.end < span.end)
+        previousArgIndex = untpdArgs.lastIndexWhere(_.span.end < span.end)
         # unfortunately there's no indexOf with both from and to indices,
         # and we don't want to potentially iterate a very large string
         # TODO: there is one in JDK 21, use it instead of this substring once that becomes the minimum version
@@ -297,16 +297,16 @@ object Signatures:
            @return A triple containing the index of the parameter being edited, the index of the function
                    being called, the list of overloads of this function).
         """
-        val resultType = unapplyMethodResult(fun)
-        val denot = fun.denot.mapInfo(_ => resultType)
-        val paramTypes = extractParamTypess(resultType, denot, patterns.size).flatten.map(stripAllAnnots)
-        val paramNames = extractParamNamess(resultType, denot).flatten
+        resultType = unapplyMethodResult(fun)
+        denot = fun.denot.mapInfo(_ => resultType)
+        paramTypes = extractParamTypess(resultType, denot, patterns.size).flatten.map(stripAllAnnots)
+        paramNames = extractParamNamess(resultType, denot).flatten
 
-        val activeParameter =
-            val index = findCurrentParamIndex(patterns, span, paramTypes.length - 1)
+        activeParameter =
+            index = findCurrentParamIndex(patterns, span, paramTypes.length - 1)
             if index == -1: 0 else: index
 
-        val unapplySignature = toUnapplySignature(denot.asSingleDenotation, paramNames, paramTypes).toList
+        unapplySignature = toUnapplySignature(denot.asSingleDenotation, paramNames, paramTypes).toList
         (activeParameter, 0, unapplySignature)
 
     private def isUnapplySeq(denot: Denotation)(using Context): Boolean =
@@ -363,7 +363,7 @@ object Signatures:
 
            @param tree tree to validate
         """
-        val isTupleApply =
+        isTupleApply =
             tree.symbol.name == nme.apply and tree.symbol.exists
             and ctx.definitions.isTupleClass(tree.symbol.owner.companionClass)
 
@@ -376,7 +376,7 @@ object Signatures:
 
            @return Proper unapply method type after extracting result from method types and omiting unknown types.
         """
-        val typeWithoutBinds =
+        typeWithoutBinds =
             match fun:
             case TypeApply(_, Bind(_, _) :: _): fun.symbol.asSingleDenotation.info
             case other: other.tpe
@@ -402,16 +402,16 @@ object Signatures:
 
             @return List of List of types dependent on option less extractor type.
         """
-        val productAccessors =
+        productAccessors =
             resultType.memberDenots(
                 underscoreMembersFilter,
                 (name, buf) => buf += resultType.member(name).asSingleDenotation
             )
 
-        val getMethod = resultType.member(core.Names.termName("get"))
-        val dropMethod = resultType.member(core.Names.termName("drop"))
+        getMethod = resultType.member(core.Names.termName("get"))
+        dropMethod = resultType.member(core.Names.termName("drop"))
 
-        val availableExtractors =
+        availableExtractors =
             if isUnapplySeq and dropMethod.exists: List(dropMethod)
             else if getMethod.exists and patternCount <= 1: List(getMethod)
             else: productAccessors
@@ -432,8 +432,8 @@ object Signatures:
 
            @return Signature if denot is a function, None otherwise
         """
-        val symbol = denot.symbol
-        val docComment = ParsedComment.docOf(symbol)
+        symbol = denot.symbol
+        docComment = ParsedComment.docOf(symbol)
 
         def isDummyImplicit(res: MethodType): Boolean =
             res.resultType.isParameterless and res.isImplicitMethod and:
@@ -457,13 +457,13 @@ object Signatures:
             and symbol.paramSymss.flatten.find(_.name.show == name).exists(_.flags.isOneOf(Flags.GivenOrImplicit))
 
         def toTypeParam(tpe: PolyType): List[Param] =
-            val evidenceParams =
+            evidenceParams =
                 (tpe.paramNamess.flatten `zip` tpe.paramInfoss.flatten).flatMap:
                     case (name, AppliedType(tpe, (ref: TypeParamRef) :: _)) if isSyntheticEvidence(name.show):
                         Some((ref.paramName, tpe))
                     case _: `None`
 
-            val tparams = tpe.paramNames.zip(tpe.paramInfos)
+            tparams = tpe.paramNames.zip(tpe.paramInfos)
             tparams.map: (name, info) =>
                 match:
                     evidenceParams.find((evidenceName: TypeName, _: Type) => name == evidenceName).flatMap:
@@ -473,7 +473,7 @@ object Signatures:
                 case `None`: TypeParam(name.show + info.show)
 
         def toParamss(tp: Type, fun: Option[untpd.GenericApply])(using Context): List[List[Param]] =
-            val paramSymss = symbol.paramSymss
+            paramSymss = symbol.paramSymss
 
             def reduceToParamss(applies: List[untpd.Tree], types: List[Type], paramList: Int = 0): List[List[Param]] =
                 match (applies, types):
@@ -488,15 +488,15 @@ object Signatures:
                 case _: Nil
 
             def toParams(tp: Type, apply: Option[untpd.GenericApply], paramList: Int)(using Context): List[Param] =
-                val currentParams =
+                currentParams =
                     match (paramSymss.lift(paramList), tp.paramInfoss.headOption):
                     case (Some(params), Some(infos)): params `zip` infos
                     case _: Nil
 
-                val params =
+                params =
                     currentParams.map: (symbol, info) =>
                         # TODO after we migrate ShortenedTypePrinter into the compiler, it should rely on its api
-                        val name =
+                        name =
                             if symbol.isAllOf(Flags.Given | Flags.Param) and symbol.name.startsWith("x$"): nme.EMPTY
                             else: symbol.name.asTermName
 
@@ -507,7 +507,7 @@ object Signatures:
                             isImplicit = tp.isImplicitMethod
                         )
 
-                val finalParams =
+                finalParams =
                     apply.map: apply =>
                         match apply.args:
                         case Nil: params
@@ -518,7 +518,7 @@ object Signatures:
                             #     foo(b = 0, a = 0, d = 0, c = 0) order is List(1, 0, 3, 2)
                             #   and if there are missing arguments, they are set to -1 so for the same method:
                             #     foo(b= 0, d = 0, ) order is List(1, 3, -1, -1)
-                            val argsWithOriginalIndices =
+                            argsWithOriginalIndices =
                                 apply.args.map:
                                     case untpd.NamedArg(name, _): params.indexWhere(_.name == name.toString)
                                     case param: -1
@@ -527,15 +527,15 @@ object Signatures:
                             var remainingParams :=
                                 params.zipWithIndex.filter((param, index) => not argsWithOriginalIndices.contains(index)).map(_._1)
 
-                            val result =
+                            result =
                                 argsWithOriginalIndices.map:
                                     case -1:
-                                        val h = remainingParams.head
+                                        h = remainingParams.head
                                         remainingParams := remainingParams.tail
                                         h
                                     case n: params(n)
 
-                            val isReordered = params != result
+                            isReordered = params != result
                             val (ordered, reordered) =
                                 params.zip(result).span((definitionMember, reorderedMember) => definitionMember == reorderedMember)
                             ordered.map(_._2) ++ reordered.map(_._2.copy(isReordered = isReordered))
@@ -543,11 +543,11 @@ object Signatures:
                 finalParams.getOrElse(params)
             end toParams
 
-            val applies = untpdFun.map(toApplyList).getOrElse(Nil)
-            val types = toMethodTypeList(tp).reverse
+            applies = untpdFun.map(toApplyList).getOrElse(Nil)
+            types = toMethodTypeList(tp).reverse
             reduceToParamss(applies, types)
 
-        val paramss = toParamss(denot.info, untpdFun)
+        paramss = toParamss(denot.info, untpdFun)
         val (name, returnType) =
             if (symbol.isConstructor): (symbol.owner.name.show, `None`)
             else:
@@ -570,7 +570,7 @@ object Signatures:
 
            @return Signature if paramTypes is non empty, None otherwise
         """
-        val params =
+        params =
             if paramNames.length == paramTypes.length:
                 (paramNames `zip` paramTypes).map((name, info) => MethodParam(name.show, info.show))
             else:
@@ -610,7 +610,7 @@ object Signatures:
            @return A pair composed of the index of the best alternative (0 if no alternatives
                    were found), and the list of alternatives.
         """
-        val alternatives =
+        alternatives =
             match err.msg:
             case (msg: AmbiguousOverload): msg.alternatives
             case (msg: NoMatchingOverload): msg.alternatives
@@ -618,7 +618,7 @@ object Signatures:
 
         # Assign a score to each alternative (how many parameters are correct so far), and
         # use that to determine what is the current active signature.
-        val alternativeIndex = bestAlternative(alternatives, params, paramssIndex)
+        alternativeIndex = bestAlternative(alternatives, params, paramssIndex)
         (alternativeIndex, alternatives)
 
     private def bestAlternative(alternatives: List[SingleDenotation], params: List[tpd.Tree], paramssIndex: Int)(using Context): Int =
@@ -632,7 +632,7 @@ object Signatures:
 
            @return The index of the best alternative.
         """
-        val userParamsTypes =
+        userParamsTypes =
             params.map: _ =>
                 match _.tpe:
                 case (e: PreviousErrorType):
@@ -649,12 +649,12 @@ object Signatures:
                     case _: e
                 case t: t
 
-        val alternativesScores =
+        alternativesScores =
             alternatives.map: alt =>
-                val alreadyCurriedBonus = if (alt.symbol.paramSymss.length > paramssIndex): 1 else: 0
+                alreadyCurriedBonus = if (alt.symbol.paramSymss.length > paramssIndex): 1 else: 0
                 match alt.info.stripPoly:
                 case (tpe: MethodType):
-                    val score =
+                    score =
                         alreadyCurriedBonus + userParamsTypes.zip(tpe.paramInfos).takeWhile:
                             case (t0, t1): t0 <:< t1
                         .size

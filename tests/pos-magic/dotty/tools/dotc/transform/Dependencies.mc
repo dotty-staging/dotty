@@ -71,7 +71,7 @@ trait Dependencies(root: ast.tpd.Tree, @constructorOnly rootContext: Context):
             have to be passed on from their callers. By contrast, class members get their
             free variable proxies from their enclosing class.
         """
-        val owner = sym.maybeOwner
+        owner = sym.maybeOwner
         owner.isTerm or owner.`is`(Trait) and isLocal(owner) or sym.isConstructor and isLocal(owner)
 
     private def narrowLogicOwner(sym: Symbol, owner: Symbol)(using Context): Unit =
@@ -140,7 +140,7 @@ trait Dependencies(root: ast.tpd.Tree, @constructorOnly rootContext: Context):
                 report.debuglog:
                     i"mark free: {sym.showLocated} with owner {sym.maybeOwner} marked free in {enclosure}"
 
-                val intermediate =
+                intermediate =
                     if enclosure.`is`(PackageClass): enclosure
                     else if enclosure.isConstructor: markFree(sym, enclosure.owner.enclosure)
                     else: markFree(sym, enclosure.enclosure)
@@ -171,11 +171,11 @@ trait Dependencies(root: ast.tpd.Tree, @constructorOnly rootContext: Context):
         symSet(called, caller) += callee
 
     #[protected]# def process(tree: Tree)(using Context) =
-        val sym = tree.symbol
+        sym = tree.symbol
 
         def narrowTo(thisClass: ClassSymbol) =
-            val enclMethod = enclosure
-            val enclClass = enclMethod.enclosingClass
+            enclMethod = enclosure
+            enclClass = enclMethod.enclosingClass
             narrowLogicOwner(enclMethod, if enclClass.isContainedIn(thisClass): thisClass else: enclClass)  # unknown this reference, play it safe and assume the narrowest possible owner
 
         def setLogicOwner(local: Symbol) =
@@ -187,7 +187,7 @@ trait Dependencies(root: ast.tpd.Tree, @constructorOnly rootContext: Context):
                 We choose the enclosing package when there's something potentially to gain from this
                 and when it is safe to do so
             """
-            val encClass = local.owner.enclosingClass
+            encClass = local.owner.enclosingClass
 
             # When to prefer the enclosing class over the enclosing package:
             # In Scala.js, never hoist anything. This is particularly important for:
@@ -210,7 +210,7 @@ trait Dependencies(root: ast.tpd.Tree, @constructorOnly rootContext: Context):
             # If class is an outermost object we also want to avoid making the
             # method static since that could cause deadlocks in interacting
             # with class initialization. See deadlock.scala
-            val preferEncClass =
+            preferEncClass =
                 ctx.settings.scalajs.value
                 or encClass.isStatic and (encClass.isProperlyContainedIn(local.topLevelClass) or encClass.`is`(ModuleClass, butNot = Package)) and (not sym.isAnonymousFunction or sym.owner.ownersIterator.exists(_.isConstructor))
 
@@ -249,7 +249,7 @@ trait Dependencies(root: ast.tpd.Tree, @constructorOnly rootContext: Context):
                 # propagated to this constructor. See i25943.
                 symSet(called, enclosure) += sym
         case (tree: New):
-            val constr = tree.tpe.typeSymbol.primaryConstructor
+            constr = tree.tpe.typeSymbol.primaryConstructor
             if constr.exists: symSet(called, enclosure) += constr
         case (tree: This): narrowTo(tree.symbol.asClass)
         case (tree: MemberDef) if isExpr(sym) and sym.owner.isTerm: setLogicOwner(sym)
@@ -293,8 +293,8 @@ trait Dependencies(root: ast.tpd.Tree, @constructorOnly rootContext: Context):
             changedLogicOwner := False
             for caller in called.keys:
                 for callee in called(caller):
-                    val normalizedCallee = callee.skipConstructor
-                    val calleeOwner = normalizedCallee.owner
+                    normalizedCallee = callee.skipConstructor
+                    calleeOwner = normalizedCallee.owner
                     # methods nested inside local trait methods cannot be lifted out
                     # beyond the trait. Note that we can also call a trait method through
                     # a qualifier; in that case no restriction to lifted owner arises.

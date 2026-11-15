@@ -43,7 +43,7 @@ class ArrayApply extends MiniPhase:
         else:
             match tree:
             case SeqApplyArgs(elems) if transformListApplyBudget > 0 or elems.isEmpty:
-                val consed =
+                consed =
                     elems.foldRight(ref(defn.NilModule)): (elem, acc) =>
                         New(defn.ConsType, List(elem.ensureConforms(defn.ObjectType), acc))
 
@@ -57,7 +57,7 @@ class ArrayApply extends MiniPhase:
     private def isSeqApply(tree: Tree)(using Context): Boolean =
         tree.symbol.name == nme.apply and appliedCore(tree).matchWith:
             case Select(qual, _):
-                val sym = qual.symbol
+                sym = qual.symbol
                 sym == defn.ListModule or sym == defn.ListModuleAlias or sym == defn.SeqModule or sym == defn.SeqModuleAlias
                 or sym == defn.CollectionSeqType.symbol.companionModule
             case _: False

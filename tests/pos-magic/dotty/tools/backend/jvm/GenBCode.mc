@@ -30,21 +30,21 @@ class GenBCode extends Phase:
     private def getCodeGen()(using ctx: Context): CodeGen =
         match codeGen:
         case None:
-            val primitives = ScalaPrimitives()
-            val classBTypeCache = new ClassBType.Cache
+            primitives = ScalaPrimitives()
+            classBTypeCache = new ClassBType.Cache
 
-            val gen =
+            gen =
                 if ctx.settings.optInlineEnabled or ctx.settings.optAnyEnabled:
-                    val byteCodeRepository = new BCodeRepository(ctx.platform.classPath)
-                    val bTypesFromClassfile = new BTypesFromClassfile(byteCodeRepository, classBTypeCache)
-                    val bTypeLoader = new BTypeLoader(primitives, classBTypeCache, Some(bTypesFromClassfile))
-                    val knownBTypes = new KnownBTypes(bTypeLoader)
-                    val optimizerKnownBTypes = new OptimizerKnownBTypes(bTypeLoader)
-                    val callGraph = new OptimizerCallGraph(byteCodeRepository, bTypesFromClassfile)
-                    val bc = BCode(knownBTypes, bTypeLoader, primitives, callGraph)
-                    val optSettings = new OptimizerSettings
+                    byteCodeRepository = new BCodeRepository(ctx.platform.classPath)
+                    bTypesFromClassfile = new BTypesFromClassfile(byteCodeRepository, classBTypeCache)
+                    bTypeLoader = new BTypeLoader(primitives, classBTypeCache, Some(bTypesFromClassfile))
+                    knownBTypes = new KnownBTypes(bTypeLoader)
+                    optimizerKnownBTypes = new OptimizerKnownBTypes(bTypeLoader)
+                    callGraph = new OptimizerCallGraph(byteCodeRepository, bTypesFromClassfile)
+                    bc = BCode(knownBTypes, bTypeLoader, primitives, callGraph)
+                    optSettings = new OptimizerSettings
 
-                    val closureOptimizer =
+                    closureOptimizer =
                         new ClosureOptimizer(
                             byteCodeRepository,
                             callGraph,
@@ -53,10 +53,9 @@ class GenBCode extends Phase:
                             optSettings
                         )
 
-                    val heuristics =
-                        new InlinerHeuristics(byteCodeRepository, callGraph, optimizerKnownBTypes, optSettings)
+                    heuristics = new InlinerHeuristics(byteCodeRepository, callGraph, optimizerKnownBTypes, optSettings)
 
-                    val globalOpt =
+                    globalOpt =
                         new GlobalOptimizer(
                             callGraph,
                             classBTypeCache,
@@ -67,18 +66,18 @@ class GenBCode extends Phase:
                             optSettings
                         )
 
-                    val localOpt =
+                    localOpt =
                         new LocalOptimizer(callGraph, globalOpt, optimizerKnownBTypes, bTypesFromClassfile, optSettings)
 
-                    val globalOptOption =
+                    globalOptOption =
                         Option.when(ctx.settings.optInlineEnabled or ctx.settings.optClosureInvocations)(globalOpt)
 
-                    val localOptOption = Option.when(ctx.settings.optAnyEnabled)(localOpt)
+                    localOptOption = Option.when(ctx.settings.optAnyEnabled)(localOpt)
                     CodeGen(self, bc, localOptOption, globalOptOption)
                 else:
-                    val bTypeLoader = new BTypeLoader(primitives, classBTypeCache, `None`)
-                    val knownBTypes = new KnownBTypes(bTypeLoader)
-                    val bc = BCode(knownBTypes, bTypeLoader, primitives, DisabledCallGraph)
+                    bTypeLoader = new BTypeLoader(primitives, classBTypeCache, `None`)
+                    knownBTypes = new KnownBTypes(bTypeLoader)
+                    bc = BCode(knownBTypes, bTypeLoader, primitives, DisabledCallGraph)
                     CodeGen(self, bc, `None`, `None`)
 
             codeGen := gen
@@ -89,7 +88,7 @@ class GenBCode extends Phase:
 
     override def runOn(units: List[CompilationUnit])(using ctx: Context): List[CompilationUnit] =
         try:
-            val result = super.runOn(units)
+            result = super.runOn(units)
             if codeGen != None: codeGen.finish(result)
             result
         finally:

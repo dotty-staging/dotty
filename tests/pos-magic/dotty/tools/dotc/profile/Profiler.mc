@@ -23,7 +23,7 @@ object Profiler:
     def apply()(using Context): Profiler =
         if (not ctx.settings.YprofileEnabled.value): NoOpProfiler
         else:
-            val reporter =
+            reporter =
                 if (ctx.settings.YprofileDestination.value != ""):
                     new StreamProfileReporter(new PrintWriter(new FileWriter(ctx.settings.YprofileDestination.value, True)))
                 else: ConsoleProfileReporter
@@ -75,7 +75,7 @@ sealed trait Profiler:
         ()
 
     inline def onUnit[T](phase: Phase, unit: CompilationUnit)(inline body: T): T =
-        val event = beforeUnit(phase, unit)
+        event = beforeUnit(phase, unit)
         try: body
         finally: afterUnit(event)
 
@@ -85,7 +85,7 @@ sealed trait Profiler:
     #[protected]# def afterUnit(event: TracedEventId): Unit = ()
 
     inline def onTypedDef[T](sym: Symbol)(inline body: T): T =
-        val event = beforeTypedDef(sym)
+        event = beforeTypedDef(sym)
         try: body
         finally: afterTypedDef(event)
 
@@ -93,7 +93,7 @@ sealed trait Profiler:
     #[protected]# def afterTypedDef(token: TracedEventId): Unit = ()
 
     inline def onImplicitSearch[T](pt: Type)(inline body: T): T =
-        val event = beforeImplicitSearch(pt)
+        event = beforeImplicitSearch(pt)
         try: body
         finally: afterImplicitSearch(event)
 
@@ -101,7 +101,7 @@ sealed trait Profiler:
     #[protected]# def afterImplicitSearch(event: TracedEventId): Unit = ()
 
     inline def onInlineCall[T](inlineSym: Symbol)(inline body: T): T =
-        val event = beforeInlineCall(inlineSym)
+        event = beforeInlineCall(inlineSym)
         try: body
         finally: afterInlineCall(event)
 
@@ -137,7 +137,7 @@ private[profile] object RealProfiler:
     private val idGen = new AtomicInteger
 
     @nowarn("cat=deprecation") private[profile] def snapThread(idleTimeNanos: Long): ProfileSnap =
-        val current = Thread.currentThread()
+        current = Thread.currentThread()
         ProfileSnap(
             threadId = current.getId,
             threadName = current.getName,
@@ -167,13 +167,13 @@ private[profile] class RealProfiler(reporter: ProfileReporter)(using Context) ex
     private[profile] val chromeTrace =
         if ctx.settings.YprofileTrace.isDefault: None
         else:
-            val filename = ctx.settings.YprofileTrace.value
+            filename = ctx.settings.YprofileTrace.value
             # Compilation units requiring multi-stage compilation (macros) would create a new profiler instances
             # We need to store the traces in the separate file to prevent overriding its content.
             # Alternatives: sharing ChromeTrace instance between all runs / manual concatation after all runs are done
             # FIXME: The first assigned runId is equal to 2 instead of 1 (InitialRunId).
             # Fix me when bug described in Compiler.runId is resolved by removing +/- 1 adjustments
-            val suffix = if ctx.runId > InitialRunId + 1: s".{ctx.runId - 1}" else: ""
+            suffix = if ctx.runId > InitialRunId + 1: s".{ctx.runId - 1}" else: ""
             ChromeTrace(Paths.get(s"{filename}{suffix}"))
 
     private val compilerRunEvent: TracedEventId = traceDurationStart(Category.Run, s"scalac-{id}")
@@ -201,39 +201,39 @@ private[profile] class RealProfiler(reporter: ProfileReporter)(using Context) ex
         if chromeTrace != None:
             traceDurationEnd(Category.Run, compilerRunEvent)
             for gcEvent in gcEvents:
-                val durationNanos = TimeUnit.MILLISECONDS.toNanos(gcEvent.durationMillis)
-                val startNanos = gcEvent.endNanos - durationNanos
+                durationNanos = TimeUnit.MILLISECONDS.toNanos(gcEvent.durationMillis)
+                startNanos = gcEvent.endNanos - durationNanos
                 chromeTrace.traceDurationEvent(gcEvent.name, startNanos, durationNanos, tid = GcThreadId)
             chromeTrace.close()
 
     override def handleNotification(notification: Notification, handback: scala.Any): Unit =
         import java.lang.Long as jLong
         import java.lang.Integer as jInt
-        val reportNs = System.nanoTime()
-        val data = notification.getUserData
-        val tpe = notification.getType
+        reportNs = System.nanoTime()
+        data = notification.getUserData
+        tpe = notification.getType
         match data:
         case (cd: CompositeData) if tpe == "com.sun.management.gc.notification":
-            val name = cd.get("gcName").toString
-            val action = cd.get("gcAction").toString
-            val cause = cd.get("gcCause").toString
-            val info = cd.get("gcInfo").asInstanceOf[CompositeData]
-            val duration = info.get("duration").asInstanceOf[jLong].longValue()
-            val startTime = info.get("startTime").asInstanceOf[jLong].longValue()
-            val endTime = info.get("endTime").asInstanceOf[jLong].longValue()
-            val threads = info.get("GcThreadCount").asInstanceOf[jInt].longValue()
-            val gcEvent = GcEventData("", reportNs, startTime, endTime, duration, name, action, cause, threads)
+            name = cd.get("gcName").toString
+            action = cd.get("gcAction").toString
+            cause = cd.get("gcCause").toString
+            info = cd.get("gcInfo").asInstanceOf[CompositeData]
+            duration = info.get("duration").asInstanceOf[jLong].longValue()
+            startTime = info.get("startTime").asInstanceOf[jLong].longValue()
+            endTime = info.get("endTime").asInstanceOf[jLong].longValue()
+            threads = info.get("GcThreadCount").asInstanceOf[jInt].longValue()
+            gcEvent = GcEventData("", reportNs, startTime, endTime, duration, name, action, cause, threads)
             synchronized(gcEvents += gcEvent)
             reporter.reportGc(gcEvent)
 
     override def afterPhase(event: TracedEventId, phase: Phase, snapBefore: ProfileSnap): Unit =
         assert(mainThread `eq` Thread.currentThread())
-        val initialSnap = RealProfiler.snapThread(0)
+        initialSnap = RealProfiler.snapThread(0)
         if (ctx.settings.YprofileExternalTool.value.contains(phase.toString)):
             println("Profile hook stop")
             ExternalToolHook.after()
 
-        val finalSnap =
+        finalSnap =
             if (ctx.settings.YprofileRunGcBetweenPhases.value.contains(phase.toString)):
                 doGC()
                 initialSnap.updateHeap(RealProfiler.readHeapUsage())
@@ -249,7 +249,7 @@ private[profile] class RealProfiler(reporter: ProfileReporter)(using Context) ex
     override def beforePhase(phase: Phase): (TracedEventId, ProfileSnap) =
         assert(mainThread `eq` Thread.currentThread())
         traceThreadSnapshotCounters()
-        val eventId = traceDurationStart(Category.Phase, escapeSpecialChars(phase.phaseName))
+        eventId = traceDurationStart(Category.Phase, escapeSpecialChars(phase.phaseName))
         if (ctx.settings.YprofileRunGcBetweenPhases.value.contains(phase.toString)): doGC()
         if (ctx.settings.YprofileExternalTool.value.contains(phase.toString)):
             println("Profile hook start")
@@ -271,7 +271,7 @@ private[profile] class RealProfiler(reporter: ProfileReporter)(using Context) ex
 
     private def traceThreadSnapshotCounters(initialSnap: => ProfileSnap = RealProfiler.snapThread(0)): Unit =
         if chromeTrace != None and System.nanoTime() > nextAfterUnitSnap:
-            val snap = initialSnap
+            snap = initialSnap
             chromeTrace.traceCounterEvent("allocBytes", "allocBytes", snap.allocatedBytes, processWide = False)
             chromeTrace.traceCounterEvent("heapBytes", "heapBytes", snap.heapBytes, processWide = True)
             chromeTrace.traceCounterEvent(
@@ -311,8 +311,8 @@ private[profile] class RealProfiler(reporter: ProfileReporter)(using Context) ex
     override def beforeCompletion(root: Symbol, associatedFileName: => Option[String]): (TracedEventId, String) =
         if chromeTrace == None: EmptyCompletionEvent
         else:
-            val completionName = self.completionName(root)
-            val event = TracedEventId(associatedFileName.map(escapeSpecialChars).getOrElse(""))
+            completionName = self.completionName(root)
+            event = TracedEventId(associatedFileName.map(escapeSpecialChars).getOrElse(""))
             chromeTrace.traceDurationEventStart(Category.Completion.name, "↯", colour = "thread_state_sleeping")
             chromeTrace.traceDurationEventStart(Category.File.name, event)
             chromeTrace.traceDurationEventStart(Category.Completion.name, completionName)
@@ -327,7 +327,7 @@ private[profile] class RealProfiler(reporter: ProfileReporter)(using Context) ex
     private inline def traceDurationStart(category: Category, inline eventName: String, colour: String = ""): TracedEventId =
         if chromeTrace == None: TracedEventId.Empty
         else:
-            val event = TracedEventId(eventName)
+            event = TracedEventId(eventName)
             chromeTrace.traceDurationEventStart(category.name, event, colour)
             event
 
@@ -342,7 +342,7 @@ private[profile] class RealProfiler(reporter: ProfileReporter)(using Context) ex
             def isTopLevel = root.owner != NoSymbol and root.owner.`is`(Flags.Package)
             if root.`is`(Flags.Package) or isTopLevel: root.javaBinaryName
             else:
-                val enclosing = root.enclosingClass
+                enclosing = root.enclosingClass
                 s"{enclosing.javaBinaryName}::{root.name}"
 
 private[profile] enum EventType(name: String):
@@ -400,8 +400,8 @@ private[profile] class StreamProfileReporter(out: PrintWriter) extends ProfileRe
             s"{tpe},{threadRange.start.snapTimeNanos},{threadRange.end.snapTimeNanos},{profiler.id},{threadRange.phase.id},{threadRange.phase.phaseName.replace(",", " ")},{threadRange.purpose},{threadRange.taskCount},{threadRange.thread.getId},{threadRange.thread.getName},{threadRange.runNs},{threadRange.idleNs},{threadRange.cpuNs},{threadRange.userNs},{threadRange.allocatedBytes},{threadRange.end.heapBytes} "
 
     override def reportGc(data: GcEventData): Unit =
-        val duration = TimeUnit.MILLISECONDS.toNanos(data.gcEndMillis - data.gcStartMillis + 1)
-        val start = data.reportTimeNs - duration
+        duration = TimeUnit.MILLISECONDS.toNanos(data.gcEndMillis - data.gcStartMillis + 1)
+        start = data.reportTimeNs - duration
         out.println:
             s"{EventType.GC},{start},{data.reportTimeNs},{data.gcStartMillis}, {data.gcEndMillis},{data.name},{data.action},{data.cause},{data.threads}"
 

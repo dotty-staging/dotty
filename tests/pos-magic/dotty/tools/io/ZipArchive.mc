@@ -28,9 +28,9 @@ private[io] object ZipArchive:
     private def baseName(path: String) = splitPath(path, front = False)
 
     private def splitPath(path0: String, front: Boolean): String =
-        val isDir = path0.charAt(path0.length - 1) == "/"
-        val path = if (isDir): path0.substring(0, path0.length - 1) else: path0
-        val idx = path.lastIndexOf("/")
+        isDir = path0.charAt(path0.length - 1) == "/"
+        path = if (isDir): path0.substring(0, path0.length - 1) else: path0
+        idx = path.lastIndexOf("/")
         if (idx < 0): if (front): "/" else: path
         else if (front): path.substring(0, idx + 1)
         else: path.substring(idx + 1)
@@ -70,8 +70,8 @@ private[io] trait ZipArchive(override val jpath: JPath) extends AbstractFile, Eq
         match dirs `get` path:
         case Some(v): v
         case `None`:
-            val parent = ensureDir(dirs, dirName(path))
-            val dir = new DirEntry(path, parent)
+            parent = ensureDir(dirs, dirName(path))
+            dir = new DirEntry(path, parent)
             parent.entries(baseName(path)) := dir
             dirs(path) := dir
             dir
@@ -99,8 +99,8 @@ private[io] class FileZipArchive(jpath: JPath, release: String) extends ZipArchi
         override def lastModified: Long = time  # could be stale
 
         override def input: InputStream =
-            val zipFile = openZipFile()
-            val entry = zipFile.getEntry(name)  # with `-release`, returns the correct version under META-INF/versions
+            zipFile = openZipFile()
+            entry = zipFile.getEntry(name)  # with `-release`, returns the correct version under META-INF/versions
             val `delegate` = zipFile.getInputStream(entry)
             new FilterInputStream(`delegate`):
                 override def close(): Unit = zipFile.close()
@@ -114,24 +114,24 @@ private[io] class FileZipArchive(jpath: JPath, release: String) extends ZipArchi
         override def input: InputStream = zipFile.getInputStream(zipEntry)
 
     private lazy val (root: DirEntry, allDirs: collection.Map[String, DirEntry]) =
-        val root = new DirEntry("/", None)
-        val dirs = mutable.Map[String, DirEntry](("/", root))
-        val zipFile = openZipFile()
-        val entries = zipFile.entries()
+        root = new DirEntry("/", None)
+        dirs = mutable.Map[String, DirEntry](("/", root))
+        zipFile = openZipFile()
+        entries = zipFile.entries()
         try:
             while (entries.hasMoreElements):
-                val zipEntry = entries.nextElement
+                zipEntry = entries.nextElement
                 if (not zipEntry.getName.startsWith("META-INF/versions/")):
-                    val zipEntryVersioned =
+                    zipEntryVersioned =
                         if (release != ""):
                             # JARFile will return the entry for the corresponding release-dependent version here under META-INF/versions
                             zipFile.getEntry(zipEntry.getName)
                         else: zipEntry
 
                     if (not zipEntry.isDirectory):
-                        val dir = getDir(dirs, zipEntry)
+                        dir = getDir(dirs, zipEntry)
 
-                        val f =
+                        f =
                             if (ZipArchive.closeZipFile):
                                 new LazyEntry(zipEntry.getName(), zipEntry.getTime(), zipEntry.getSize().toInt, dir)
                             else: new LeakyEntry(zipFile, zipEntryVersioned, dir)

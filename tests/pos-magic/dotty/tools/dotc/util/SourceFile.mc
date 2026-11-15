@@ -36,18 +36,18 @@ object WrappedSourceFile:
 
     private def lookupMagicHeader(sourceFile: SourceFile)(using Context): MagicHeaderInfo =
         ctx.base.magicHeaderCache.getOrElseUpdate(sourceFile, local:
-            val magicHeader = ctx.settings.YmagicOffsetHeader.value
+            magicHeader = ctx.settings.YmagicOffsetHeader.value
             if magicHeader.isEmpty: NoHeader
             else:
-                val text = sourceFile.textContent()
-                val headerQuoted = java.util.regex.Pattern.quote("///" + magicHeader)
-                val regex = s"(?m)^{headerQuoted}:(.+)$".r
+                text = sourceFile.textContent()
+                headerQuoted = java.util.regex.Pattern.quote("///" + magicHeader)
+                regex = s"(?m)^{headerQuoted}:(.+)$".r
                 match regex.findFirstMatchIn(text):
                 case Some(m):
-                    val sourceStartOffset = sourceFile.nextLine(m.start)
-                    val name = m.group(1).nn
-                    val src = ctx.getSource(name)
-                    val file = src.file
+                    sourceStartOffset = sourceFile.nextLine(m.start)
+                    name = m.group(1).nn
+                    src = ctx.getSource(name)
+                    file = src.file
                     if file != None and file.exists: HasHeader(sourceStartOffset, src)
                     else:
                         report.warning(em"original source file not found: {name}")
@@ -87,8 +87,8 @@ class SourceFile(val file: AbstractFile | Null, sourceRoot: AbstractFile, codec:
             # This can happen when evaluating debug expressions with fake in-memory files
             file.path
         else:
-            val sourcePath = file.jpath.nn.toAbsolutePath.normalize
-            val refPath = sourceRoot.jpath.nn.toAbsolutePath.normalize
+            sourcePath = file.jpath.nn.toAbsolutePath.normalize
+            refPath = sourceRoot.jpath.nn.toAbsolutePath.normalize
             if sourcePath.startsWith(refPath):
                 # On Windows we can only relativize paths if root component matches:
                 #     try refPath.relativize(sourcePath).toString
@@ -126,14 +126,14 @@ class SourceFile(val file: AbstractFile | Null, sourceRoot: AbstractFile, codec:
         if (span.exists): SourcePosition(self, span) else: NoSourcePosition
 
     private def calculateLineIndicesFromContents() =
-        val cs = textContent()
-        val buf = new ArrayBuilder.ofInt  # unboxed, unlike ArrayBuffer[Int]
+        cs = textContent()
+        buf = new ArrayBuilder.ofInt  # unboxed, unlike ArrayBuffer[Int]
         buf.sizeHint(cs.length / 30 + 2)  # guess a short average line length to avoid regrowing
         buf.addOne(0)
         var i := 0
         while i < cs.length:
-            val isLineBreak =
-                val ch = cs(i)
+            isLineBreak =
+                ch = cs(i)
                 # don't identify the CR in CR LF as a line break, since LF will do.
                 if ch == CR: i + 1 == cs.length or cs(i + 1) != LF else: isLineBreakChar(ch)
 
@@ -151,10 +151,10 @@ class SourceFile(val file: AbstractFile | Null, sourceRoot: AbstractFile, codec:
     def initialized: Boolean = lineIndicesCache != None
 
     def setLineIndicesFromLineSizes(sizes: Array[Int]): Unit =
-        val lines = sizes.length
-        val indices = new Array[Int](lines + 1)
+        lines = sizes.length
+        indices = new Array[Int](lines + 1)
         var i := 0
-        val penultimate = lines - 1
+        penultimate = lines - 1
         while i < penultimate:
             indices(i + 1) := indices(i) + sizes(i) + 1  # `+1` for the '\n' at the end of the line
             i += 1
@@ -193,14 +193,14 @@ class SourceFile(val file: AbstractFile | Null, sourceRoot: AbstractFile, codec:
 
     def column(offset: Int): Int =
         """ The column corresponding to `offset`, starting at 0"""
-        val idx = startOfLine(offset)
+        idx = startOfLine(offset)
         offset - idx
 
     def startColumnPadding(offset: Int): String =
         """ The padding of the column corresponding to `offset`, includes tabs"""
         var idx := startOfLine(offset)
-        val pad = new StringBuilder
-        val text = textContent()
+        pad = new StringBuilder
+        text = textContent()
         while (idx != offset):
             pad.append(if idx < text.length and text(idx) == "\t": "\t" else: " ")
             idx += 1

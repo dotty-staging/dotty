@@ -23,7 +23,7 @@ object CommentPickler:
                 case (x: tpd.MemberDef @unchecked):
                     #[ at this point all MemberDefs are t(y)p(e)d. ]# for comment in docString(x): pickleComment(addrOfTree(x), comment)
                 case _: ()
-                val limit = x.productArity
+                limit = x.productArity
                 var n := 0
                 while n < limit:
                     traverse(x.productElement(n))

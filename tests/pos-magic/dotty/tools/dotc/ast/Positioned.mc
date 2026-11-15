@@ -26,7 +26,7 @@ trait Positioned(@constructorOnly #[implicit]# src: SourceFile) extends SrcPos, 
 
     private def allocateId() =
         if ids != None:
-            val ownId = nextId
+            ownId = nextId
             nextId += 1
             ids.nn.put(self: @unchecked, ownId)
             if ownId == debugId:
@@ -91,14 +91,14 @@ trait Positioned(@constructorOnly #[implicit]# src: SourceFile) extends SrcPos, 
                 case y :: ys: include(include(span, y), ys)
                 case _: span
 
-            val limit = productArity
+            limit = productArity
 
             def includeChildren(span: Span, n: Int): Span =
                 if (n < limit): includeChildren(include(span, productElement(n): @unchecked), n + 1) else: span
 
-            val span1 = includeChildren(startSpan, 0)
+            span1 = includeChildren(startSpan, 0)
 
-            val span2 =
+            span2 =
                 if (not span1.exists or span1.end != MaxOffset): span1
                 else if (span1.start == MaxOffset):
                     # No positioned child was found
@@ -146,7 +146,7 @@ trait Positioned(@constructorOnly #[implicit]# src: SourceFile) extends SrcPos, 
         """
         printOnAssertionError(i"error while checking {self}"):
             from untpd import *
-            val last = LastPosRef()
+            last = LastPosRef()
 
             def check(p: Any): Unit =
                 match p:
@@ -194,7 +194,7 @@ trait Positioned(@constructorOnly #[implicit]# src: SourceFile) extends SrcPos, 
                 check(tree.tpt)
                 check(tree.rhs)
             case _:
-                val end = productArity
+                end = productArity
                 var n := 0
                 while (n < end):
                     check(productElement(n))

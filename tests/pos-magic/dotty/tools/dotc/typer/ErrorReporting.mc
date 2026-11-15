@@ -61,14 +61,14 @@ object ErrorReporting:
             case (pt: PolyType): isCallableWithSingleEmptyArgumentList(pt.resType)
             case _: False
 
-        val meth = err.exprStr(methPart(tree))
-        val info = if tree.symbol.exists: tree.symbol.info else: mt
+        meth = err.exprStr(methPart(tree))
+        info = if tree.symbol.exists: tree.symbol.info else: mt
         if isCallableWithSingleEmptyArgumentList(info):
             report.error(MissingEmptyArgumentList(meth, tree), tree.srcPos)
         else: report.error(MissingArgumentList(meth, tree.symbol), tree.srcPos)
 
     def matchReductionAddendum(tps: *Type)(using Context): String =
-        val collectMatchTrace =
+        collectMatchTrace =
             new TypeAccumulator[String]:
                 def apply(s: String, tp: Type): String =
                     if s.nonEmpty: s
@@ -106,7 +106,7 @@ object ErrorReporting:
                 i"type arguments [{tp.targs.tpes}%, %] and {expectedTypeStr(revealDeepenedArgs(tp.resultType))}"
             case (tp: FunProto):
                 def argStr(tp: FunProto): String =
-                    val result =
+                    result =
                         match revealDeepenedArgs(tp.resultType):
                         case (restp: FunProto): argStr(restp)
                         case (_: WildcardType) | (_: IgnoredProto): ""
@@ -119,12 +119,12 @@ object ErrorReporting:
                         case (tree: untpd.Tuple): tree.trees.exists(_.isInstanceOf[NamedArg])
                         case _: False
 
-                val addendum = if hasNames: " (a named tuple)" else: ""
+                addendum = if hasNames: " (a named tuple)" else: ""
                 s"arguments {argStr(tp)}{addendum}"
             case _: i"expected type {tp}"
 
         def anonymousTypeMemberStr(tpe: Type): String =
-            val kind =
+            kind =
                 match tpe:
                 case (_: TypeBounds): "type with bounds"
                 case (_: MethodOrPoly): "method"
@@ -145,7 +145,7 @@ object ErrorReporting:
             case (tp: NamedType):
                 if tp.denot.symbol.exists: tp.denot.symbol.showLocated
                 else:
-                    val kind =
+                    kind =
                         match tp.info:
                         case (_: MethodOrPoly) | (_: ExprType): "method"
                         case _: if tp.isType: "type" else: "value"
@@ -157,10 +157,10 @@ object ErrorReporting:
             """ Explain info of symbol `sym` as a member of class `base`.
                  @param  showLocation  if true also show sym's location.
             """
-            val sym1 = sym.underlyingSymbol
+            sym1 = sym.underlyingSymbol
             def info = base.memberInfo(sym1)
 
-            val infoStr =
+            infoStr =
                 if sym1.isAliasType: i", which equals {info.bounds.hi}"
                 else if sym1.isAbstractOrParamType and info != TypeBounds.empty: i" with bounds{info}"
                 else if sym1.`is`(Module): ""
@@ -179,8 +179,8 @@ object ErrorReporting:
         def patternConstrStr(tree: Tree): String = ???
 
         def typeMismatch(tree: Tree, pt: Type, notes: List[Note] = Nil): Tree =
-            val normTp = normalize(tree.tpe, pt)
-            val normPt = normalize(pt, pt)
+            normTp = normalize(tree.tpe, pt)
+            normPt = normalize(pt, pt)
 
             def contextFunctionCount(tp: Type): Int =
                 match tp.stripped:
@@ -229,12 +229,12 @@ object ErrorReporting:
 
         def whyNoMatchStr(found: Type, expected: Type): String =
             """ A subtype log explaining why `found` does not conform to `expected`"""
-            val header =
+            header =
                 i"I tried to show that\n          |  {found}\n          |conforms to\n          |  {expected}\n          |but none of the attempts shown below succeeded:\n          |"
 
-            val c = ctx.typerState.constraint
+            c = ctx.typerState.constraint
 
-            val constraintText =
+            constraintText =
                 if c.domainLambdas.isEmpty: "the empty constraint" else: i"a constraint with:\n             |{c}"
 
             i"{TypeComparer.explained(_.isSubType(found, expected), header, short = not ctx.settings.Ydebug.value)}\n         |\n         |The tests were made under {constraintText}"
@@ -243,8 +243,8 @@ object ErrorReporting:
             i"\n         |\n         |    failed with:\n         |\n         |{fail.whyFailed.message.indented(8)}"
 
         def selectErrorAddendum(tree: untpd.RefTree, qual1: Tree, qualType: Type, suggestImports: Type => String, foundWithoutNull: Boolean = False)(using Context): String =
-            val attempts = mutable.ListBuffer[(Tree, String)]()
-            val nested = mutable.ListBuffer[NestedFailure]()
+            attempts = mutable.ListBuffer[(Tree, String)]()
+            nested = mutable.ListBuffer[NestedFailure]()
             for failures in qual1.getAttachment(Typer.HiddenSearchFailure):
                 for failure in failures:
                     match failure.reason:
@@ -257,13 +257,11 @@ object ErrorReporting:
             else if qualType.derivesFrom(defn.DynamicClass):
                 "\npossible cause: maybe a wrong Dynamic method signature?"
             else if attempts.nonEmpty:
-                val attemptStrings =
+                attemptStrings =
                     attempts.toList.map((tree, whyFailed) => (tree.showIndented(4), whyFailed)).distinctBy(_._1).map: (treeStr, whyFailed) =>
                         i"\n                 |    {treeStr}{whyFailed}"
 
-                val extMethods =
-                    if attemptStrings.length > 1: "Extension methods were" else: "An extension method was"
-
+                extMethods = if attemptStrings.length > 1: "Extension methods were" else: "An extension method was"
                 i".\n           |{extMethods} tried, but could not be fully constructed:\n           |{attemptStrings}%\n%"
             else if nested.nonEmpty:
                 i".\n           |Extension methods were tried, but the search failed with:\n           |\n           |{nested.head.explanation.indented(4)}"
@@ -271,7 +269,7 @@ object ErrorReporting:
                 i".\n           |Note that `{tree.name}` is treated as an infix operator in Scala 3.\n           |If you do not want that, insert a `;` or empty line in front\n           |or drop any spaces behind the operator."
             else if qualType.isExactlyNothing: ""
             else:
-                val add =
+                add =
                     suggestImports:
                         ViewProto(
                             qualType.widen,

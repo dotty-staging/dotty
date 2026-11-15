@@ -46,7 +46,7 @@ object Linter:
         # && !treeInfo.hasExplicitUnit(t)           // suppressed by explicit expr: Unit // TODO Should explicit `: Unit` be added as warning suppression?
 
         if ctx.settings.Whas.nonUnitStatement and not ctx.isAfterTyper and checkInterestingShapes(t):
-            val where =
+            where =
                 match t:
                 case Block(_, res): res
                 case If(_, thenpart, Literal(Constant(()))):
@@ -75,9 +75,9 @@ object Linter:
                     case (tp: TypeRef) if not tp.symbol.isClass:
                         if alreadyExpanding `contains` tp: tp
                         else:
-                            val saved = alreadyExpanding
+                            saved = alreadyExpanding
                             alreadyExpanding ::= tp
-                            val res = expandBounds(tp.info.bounds)
+                            res = expandBounds(tp.info.bounds)
                             alreadyExpanding := saved
                             res
                     case _: mapOver(tp)

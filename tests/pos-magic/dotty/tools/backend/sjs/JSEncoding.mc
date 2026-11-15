@@ -102,7 +102,7 @@ object JSEncoding:
                  * case. It can still happen for user-defined variables, but in that case
                  * the emitter will deal with it.
                 ]#
-                val base =
+                base =
                     match sym.name:
                     case nme.SELF: "this$"  # instead of $this
                     case nme.OUTER: "outer"  # instead of $outer
@@ -160,22 +160,22 @@ object JSEncoding:
             sym.owner.isClass and sym.isTerm and not sym.isOneOf(MethodOrModule),
             "encodeFieldSym called with non-field symbol: " + sym
         )
-        val name0 = sym.javaSimpleName
+        name0 = sym.javaSimpleName
         if (name0.charAt(name0.length() - 1) != " "): name0 else: name0.substring(0, name0.length() - 1)
 
     def encodeMethodSym(sym: Symbol, reflProxy: Boolean = False)(#[implicit]# ctx: Context, pos: ir.Position): js.MethodIdent =
         require(sym.`is`(Flags.Method), "encodeMethodSym called with non-method symbol: " + sym)
-        val tpe = sym.info
-        val paramTypeRefs0 = tpe.firstParamTypes.map(paramOrResultTypeRef(_))
-        val hasExplicitThisParameter = not sym.`is`(JavaStatic) and sym.owner.isNonNativeJSClass
+        tpe = sym.info
+        paramTypeRefs0 = tpe.firstParamTypes.map(paramOrResultTypeRef(_))
+        hasExplicitThisParameter = not sym.`is`(JavaStatic) and sym.owner.isNonNativeJSClass
 
-        val paramTypeRefs =
+        paramTypeRefs =
             if (not hasExplicitThisParameter): paramTypeRefs0 else: encodeClassRef(sym.owner) :: paramTypeRefs0
 
-        val name = sym.name
-        val simpleName = SimpleMethodName(name.mangledString)
+        name = sym.name
+        simpleName = SimpleMethodName(name.mangledString)
 
-        val methodName =
+        methodName =
             if (sym.isClassConstructor): MethodName.constructor(paramTypeRefs)
             else if (reflProxy): MethodName.reflectiveProxy(simpleName, paramTypeRefs)
             else: MethodName(simpleName, paramTypeRefs, paramOrResultTypeRef(patchedResultType(sym)))
@@ -197,15 +197,15 @@ object JSEncoding:
         encodeFieldSymAsMethod(sym)
 
     private def encodeFieldSymAsMethod(sym: Symbol)(using Context, ir.Position): js.MethodIdent =
-        val name = sym.name
-        val resultTypeRef = paramOrResultTypeRef(sym.info)
-        val methodName = MethodName(name.mangledString, Nil, resultTypeRef)
+        name = sym.name
+        resultTypeRef = paramOrResultTypeRef(sym.info)
+        methodName = MethodName(name.mangledString, Nil, resultTypeRef)
         js.MethodIdent(methodName)
 
     def encodeDynamicImportForwarderIdent(params: List[Symbol])(using Context, ir.Position): js.MethodIdent =
-        val paramTypeRefs = params.map(sym => paramOrResultTypeRef(sym.info))
-        val resultTypeRef = jstpe.ClassRef(jswkn.ObjectClass)
-        val methodName = MethodName(dynamicImportForwarderSimpleName, paramTypeRefs, resultTypeRef)
+        paramTypeRefs = params.map(sym => paramOrResultTypeRef(sym.info))
+        resultTypeRef = jstpe.ClassRef(jswkn.ObjectClass)
+        methodName = MethodName(dynamicImportForwarderSimpleName, paramTypeRefs, resultTypeRef)
         js.MethodIdent(methodName)
 
     private def paramOrResultTypeRef(tpe: Type)(using Context): jstpe.TypeRef =
@@ -236,7 +236,7 @@ object JSEncoding:
         js.ClassIdent(encodeClassName(sym))
 
     def encodeClassName(sym: Symbol)(using Context): ClassName =
-        val sym1 = if (sym.isAllOf(ModuleClass | JavaDefined)): sym.linkedClass else: sym
+        sym1 = if (sym.isAllOf(ModuleClass | JavaDefined)): sym.linkedClass else: sym
         #[ Some rewirings:
          * - scala.runtime.BoxedUnit to java.lang.Void, as the IR expects.
          *   BoxedUnit$ is a JVM artifact.
@@ -256,7 +256,7 @@ object JSEncoding:
         case _: typeRef
 
     def toIRTypeAndTypeRef(tp: Type)(using Context): (jstpe.Type, jstpe.TypeRef) =
-        val typeRefInternal = toTypeRefInternal(tp)
+        typeRefInternal = toTypeRefInternal(tp)
         (toIRTypeInternal(typeRefInternal), typeRefInternal._1)
 
     def toIRType(tp: Type)(using Context): jstpe.Type = toIRTypeInternal(toTypeRefInternal(tp))
@@ -265,7 +265,7 @@ object JSEncoding:
         match typeRefInternal._1:
         case jstpe.PrimRef(irTpe): irTpe
         case (typeRef: jstpe.ClassRef):
-            val sym = typeRefInternal._2
+            sym = typeRefInternal._2
             if (sym == defn.ObjectClass or sym.isJSType): jstpe.AnyType
             else if (sym == defn.NothingClass): jstpe.NothingType
             else if (sym == defn.NullClass): jstpe.NullType
@@ -281,7 +281,7 @@ object JSEncoding:
             assert(sym.isClass, sym)
 
             #assert(sym != defn.ArrayClass || isCompilingArray, sym)
-            val typeRef =
+            typeRef =
                 if (sym.isPrimitiveValueClass):
                     if (sym == defn.UnitClass): jstpe.VoidRef
                     else if (sym == defn.BooleanClass): jstpe.BooleanRef
@@ -307,7 +307,7 @@ object JSEncoding:
         match tp.widenDealias:
         # Array type such as Array[Int] (kept by erasure)
         case JavaArrayType(el):
-            val elTypeRef = toTypeRefInternal(el)
+            elTypeRef = toTypeRefInternal(el)
             (jstpe.ArrayTypeRef.of(elTypeRef._1), elTypeRef._2)
         case (t: TypeRef):  # See comment on nonClassTypeRefToBType
             if (not t.symbol.isClass): nonClassTypeRefToTypeRef(t.symbol)
@@ -339,8 +339,8 @@ object JSEncoding:
     """
 
     def originalNameOfLocal(sym: Symbol)(#[implicit]# ctx: Context, localNames: LocalNameGenerator): OriginalName =
-        val irName = localNames.localSymbolName(sym)
-        val originalName = UTF8String(sym.name.unexpandedName.toString)
+        irName = localNames.localSymbolName(sym)
+        originalName = UTF8String(sym.name.unexpandedName.toString)
         if (UTF8String.equals(originalName, irName.encoded)): NoOriginalName
         else: OriginalName(originalName)
 
@@ -349,5 +349,5 @@ object JSEncoding:
     def originalNameOfClass(sym: Symbol)(using Context): OriginalName = originalNameOf(sym.fullName)
 
     private def originalNameOf(name: Name): OriginalName =
-        val originalName = name.unexpandedName.toString
+        originalName = name.unexpandedName.toString
         if (originalName == name.mangledString): NoOriginalName else: OriginalName(originalName)

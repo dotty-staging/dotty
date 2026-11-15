@@ -24,13 +24,13 @@ object FromSymbol:
         case (tree: tpd.TypeDef): tree
         case tpd.EmptyTree:
             # Dummy constructor for classes such as `<refinement>`
-            val constrSym =
+            constrSym =
                 cls.unforcedDecls.find(_.isPrimaryConstructor).orElse:
                     newSymbol(cls, nme.CONSTRUCTOR, EmptyFlags, NoType)
 
-            val constr = tpd.DefDef(constrSym.asTerm)
-            val parents = cls.info.parents.map(tpd.TypeTree(_))
-            val body = cls.unforcedDecls.filter(not _.isPrimaryConstructor).map(s => definitionFromSym(s))
+            constr = tpd.DefDef(constrSym.asTerm)
+            parents = cls.info.parents.map(tpd.TypeTree(_))
+            body = cls.unforcedDecls.filter(not _.isPrimaryConstructor).map(s => definitionFromSym(s))
             tpd.ClassDefWithParents(cls, constr, parents, body)
 
     def typeDefFromSym(sym: TypeSymbol)(using Context): tpd.TypeDef =

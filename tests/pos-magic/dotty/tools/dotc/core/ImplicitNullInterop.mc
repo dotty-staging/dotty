@@ -84,15 +84,15 @@ object ImplicitNullInterop:
                 return dropNullnessAnnots(tp)
             # In a null-marked scope, unannotated types are non-null: only an explicit nullness
             # annotation makes them nullable.
-            val defaultMode = if isNullMarked(sym): NullMode.Skip else: NullMode.Default
+            defaultMode = if isNullMarked(sym): NullMode.Skip else: NullMode.Default
 
-            val currentTypeMode =
+            currentTypeMode =
                 # Don't nullify Given/implicit parameters
                 if sym.isOneOf(GivenOrImplicitVal) or hasNotNullAnnot(sym): NullMode.Skip
                 else if hasNullableAnnot(sym): NullMode.Explicit
                 else: defaultMode
 
-            val resultTypeMode =
+            resultTypeMode =
                 # Don't nullify result type of constructors
                 if sym.isConstructor: NullMode.Skip else: currentTypeMode
 
@@ -117,11 +117,11 @@ object ImplicitNullInterop:
             else:
                 # Java static members are entered in the companion module class,
                 # but the annotations are on the class.
-                val decl = if owner.`is`(ModuleClass): owner.companionClass else: owner
+                decl = if owner.`is`(ModuleClass): owner.companionClass else: owner
                 match nullMarking(decl):
                 case Some(marked): marked
                 case `None`:
-                    val isKotlinClass =
+                    isKotlinClass =
                         decl.isClass and decl.owner.`is`(PackageClass) and hasAnnot(decl, defn.KotlinMetadataAnnot)
 
                     not isKotlinClass and loop(owner.owner)
@@ -134,7 +134,7 @@ object ImplicitNullInterop:
         """
         if not decl.exists: `None`
         else:
-            val marked = hasAnnot(decl, defn.NullMarkedAnnot)
+            marked = hasAnnot(decl, defn.NullMarkedAnnot)
             if marked == hasAnnot(decl, defn.NullUnmarkedAnnot): `None` else: Some(marked)
 
     private def hasAnnot(decl: Symbol, cls: Symbol)(using Context): Boolean =
@@ -200,7 +200,7 @@ object ImplicitNullInterop:
                 match tp.dealias:
                 case (tp: TypeRef):
                     # We don't modify value types because they're non-nullable even in Java.
-                    val isValueOrSpecialClass =
+                    isValueOrSpecialClass =
                         tp.symbol.isValueClass or tp.isRef(defn.NullClass) or tp.isRef(defn.NothingClass) or tp.isRef(defn.UnitClass) or tp.isRef(defn.SingletonClass) or tp.isRef(defn.AnyKindClass)
                         or tp.isRef(defn.AnyClass)
 
@@ -215,7 +215,7 @@ object ImplicitNullInterop:
                     # the array is annotated as nullable.
                     match tp.tycon:
                     case (tycon: TypeRef):
-                        val isRepeatedParam = tycon.isRef(defn.RepeatedParamClass)
+                        isRepeatedParam = tycon.isRef(defn.RepeatedParamClass)
                         not (isRepeatedParam and state.currentTypeMode != NullMode.Flexible or defn.isTupleClass(tycon.symbol))
                     case _: True
                 case _: False
@@ -230,10 +230,10 @@ object ImplicitNullInterop:
             case (tp: TypeRef): nullify(tp)
             case (tp: TypeParamRef): nullify(tp)
             case (tp: AnnotatedType):
-                val savedState = state
+                savedState = state
                 var isNullAnnot := True
 
-                val underlyingMode =
+                underlyingMode =
                     if isNullableAnnot(tp.annot): NullMode.Explicit
                     else if isNotNullAnnot(tp.annot): NullMode.Skip
                     else:
@@ -241,7 +241,7 @@ object ImplicitNullInterop:
                         state.currentTypeMode
 
                 state := savedState.copy(currentTypeMode = underlyingMode)
-                val parent2 = self(tp.parent)
+                parent2 = self(tp.parent)
                 state := savedState
                 if isNullAnnot: parent2
                 else:
@@ -256,21 +256,21 @@ object ImplicitNullInterop:
                 # and get wrapped a second time, e.g. `(Array[T])?` becoming `((Array[T])?)?`.
                 tp
             case AppliedType(tycon, targs) as appTp:
-                val savedState = state
+                savedState = state
                 # If Java-defined tycon, don't nullify outer level of type args (Java classes are fully nullified)
                 state := NullMapState.skipCurrentIf(tp.classSymbol.`is`(JavaDefined), defaultMode)
-                val targs2 = targs.map(self)
+                targs2 = targs.map(self)
                 state := savedState
-                val appTp2 = derivedAppliedType(appTp, tycon, targs2)
+                appTp2 = derivedAppliedType(appTp, tycon, targs2)
                 nullify(appTp2)
             case (ptp: PolyType): derivedLambdaType(ptp)(ptp.paramInfos, self(ptp.resType))
             case (mtp: MethodType):
-                val savedState = state
+                savedState = state
                 # Don't nullify param types for implicit/using sections
                 state := NullMapState.skipCurrentIf(mtp.isImplicitMethod, defaultMode)
-                val paramInfos2 = mtp.paramInfos.map(self)
+                paramInfos2 = mtp.paramInfos.map(self)
                 state := NullMapState(resultTypeMode = defaultMode, currentTypeMode = savedState.resultTypeMode)
-                val resType2 = self(mtp.resType)
+                resType2 = self(mtp.resType)
                 state := savedState
                 derivedLambdaType(mtp)(paramInfos2, resType2)
             case (tp: ExprType): mapOver(tp)
@@ -287,11 +287,11 @@ object ImplicitNullInterop:
                 case (OrNull(t1), OrNull(t2)): OrNull(derivedAndOrType(tp, t1, t2))
                 case (t1, t2): derivedAndOrType(tp, t1, t2)
             case (tp: RefinedType):
-                val parent2 = self(tp.parent)
-                val savedState = state
+                parent2 = self(tp.parent)
+                savedState = state
                 # We skip nullification for the refined info for simplicity.
                 state := NullMapState(resultTypeMode = NullMode.Skip, currentTypeMode = NullMode.Skip)
-                val refinedInfo2 = self(tp.refinedInfo)
+                refinedInfo2 = self(tp.refinedInfo)
                 state := savedState
                 # If the parent type becomes nullable, then we pop the nullification to the outer level.
                 match parent2:

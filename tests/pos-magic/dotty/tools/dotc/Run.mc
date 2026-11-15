@@ -93,9 +93,9 @@ class Run(comp: Compiler, ictx: Context) extends ImplicitRunInfo, ConstraintRunI
         def nowarnAction(dia: Diagnostic): {Action.Warning} | {Action.Verbose} | {Action.Silent} =
             match mySuppressions.get(dia.pos.source):
             case Some(suppressions):
-                val matching = suppressions.iterator.filter(_.matches(dia))
+                matching = suppressions.iterator.filter(_.matches(dia))
                 if matching.hasNext:
-                    val s = matching.next()
+                    s = matching.next()
                     for other in matching: if not other.used: other.markSuperseded()  # superseded unless marked used later
                     s.markUsed()
                     if s.verbose: Action.Verbose else: Action.Silent
@@ -105,7 +105,7 @@ class Run(comp: Compiler, ictx: Context) extends ImplicitRunInfo, ConstraintRunI
         def registerNowarn(annotPos: SourcePosition, range: Span)(conf: String, pos: SrcPos)(using Context): Unit =
             var verbose := False
 
-            val filters =
+            filters =
                 match conf:
                 case "": List(MessageFilter.Any)
                 case "none": List(MessageFilter.`None`)
@@ -121,7 +121,7 @@ class Run(comp: Compiler, ictx: Context) extends ImplicitRunInfo, ConstraintRunI
             addSuppression(Suppression(annotPos, filters, range.start, range.end, verbose))
 
         def addSuppression(sup: Suppression): Unit =
-            val suppressions = mySuppressions.getOrElseUpdate(sup.annotPos.source, ListBuffer.empty)
+            suppressions = mySuppressions.getOrElseUpdate(sup.annotPos.source, ListBuffer.empty)
             if sup.start != sup.end: suppressions += sup
 
         def reportSuspendedMessages(source: SourceFile)(using Context): Unit =
@@ -131,17 +131,17 @@ class Run(comp: Compiler, ictx: Context) extends ImplicitRunInfo, ConstraintRunI
             mySuspendedMessages.remove(source).foreach(_.foreach(ctx.reporter.issueIfNotSuppressed))
 
         def runFinished()(using Context): Unit =
-            val hasErrors = ctx.reporter.hasErrors
+            hasErrors = ctx.reporter.hasErrors
             # report suspended messages (in case the run finished before typer)
             mySuspendedMessages.keysIterator.toList.foreach(reportSuspendedMessages)
             # report unused nowarns only if all all phases are done
             if not hasErrors and ctx.settings.WunusedHas.nowarn:
                 for source in mySuppressions.keysIterator.toList:
                     for sups in mySuppressions.remove(source):
-                        val suppressions = sups.reverse.toList
+                        suppressions = sups.reverse.toList
                         for sup in suppressions:  # duplicate  # invalid suppression, don't report as unused
                             if not sup.used and not suppressions.exists(s => s.ne(sup) and s.used and s.annotPos == sup.annotPos) and sup.filters != List(MessageFilter.`None`):
-                                val more = if sup.superseded: " but matches a diagnostic" else: ""
+                                more = if sup.superseded: " but matches a diagnostic" else: ""
                                 report.warning("@nowarn annotation does not suppress any warnings" + more, sup.annotPos)
     end suppressions
 
@@ -159,11 +159,11 @@ class Run(comp: Compiler, ictx: Context) extends ImplicitRunInfo, ConstraintRunI
 
     def checkSuspendedUnits(newUnits: List[CompilationUnit])(using Context): Unit =
         if newUnits.isEmpty and suspendedUnits.nonEmpty and not ctx.reporter.errorsReported:
-            val where =
+            where =
                 if suspendedUnits.size == 1: i"in {suspendedUnits.head}."
                 else: i"among\n                |\n                |  {suspendedUnits.toList}%, %\n                |"
 
-            val enableXprintSuspensionHint =
+            enableXprintSuspensionHint =
                 if ctx.settings.XprintSuspension.value: ""
                 else: "\n\nCompile with -Xprint-suspension for information."
 
@@ -199,7 +199,7 @@ class Run(comp: Compiler, ictx: Context) extends ImplicitRunInfo, ConstraintRunI
         foldProgress(())(op)
 
     private inline def foldProgress[T](using Context)(inline default: T)(inline op: Context ?=> Progress => T): T =
-        val local = _progress
+        local = _progress
         if local != None: op(using ctx)(local) else: default
 
     def didEnterUnit(unit: CompilationUnit)(using Context): Boolean =
@@ -258,7 +258,7 @@ class Run(comp: Compiler, ictx: Context) extends ImplicitRunInfo, ConstraintRunI
         # should we provide a custom ExecutionContext?
         # currently it is just used to call the `apiPhaseCompleted` and `dependencyPhaseCompleted` callbacks in Zinc
         from scala.concurrent.ExecutionContext.Implicits import global
-        val async = AsyncTastyHolder.init
+        async = AsyncTastyHolder.init
         _asyncTasty := Some(async)
         () => async.cancel()
 
@@ -302,7 +302,7 @@ class Run(comp: Compiler, ictx: Context) extends ImplicitRunInfo, ConstraintRunI
         except Throwable as _ex_ :
             match _ex_ :
             case (ex: Exception) if not self.enrichedErrorMessage:
-                val files1 = if units.isEmpty: files else: units.map(_.source)
+                files1 = if units.isEmpty: files else: units.map(_.source)
                 report.echo(self.enrichErrorMessage(s"exception occurred while compiling {files1.map(_.path)}"))
                 raise ex
             case _: raise
@@ -339,14 +339,14 @@ class Run(comp: Compiler, ictx: Context) extends ImplicitRunInfo, ConstraintRunI
                 else: NoProfile
 
             # If testing pickler, make sure to stop after pickling phase:
-            val stopAfter =
+            stopAfter =
                 if (ctx.settings.YtestPickler.value): List("pickler") else: ctx.settings.YstopAfter.value
 
-            val runCtx = ctx.fresh
+            runCtx = ctx.fresh
             runCtx.setProfiler(Profiler())
-            val pluginPlan = ctx.base.addPluginPhases(ctx.base.phasePlan)
+            pluginPlan = ctx.base.addPluginPhases(ctx.base.phasePlan)
 
-            val phases =
+            phases =
                 ctx.base.fusePhases(
                     pluginPlan,
                     ctx.settings.Yskip.value,
@@ -359,7 +359,7 @@ class Run(comp: Compiler, ictx: Context) extends ImplicitRunInfo, ConstraintRunI
 
             def runPhases(allPhases: Array[Phase])(using Context) =
                 var lastPrintedTree: PrintedTree := NoPrintedTree
-                val profiler = ctx.profiler
+                profiler = ctx.profiler
                 var phasesWereAdjusted := False
 
                 var forceReachPhaseMaybe :=
@@ -374,12 +374,12 @@ class Run(comp: Compiler, ictx: Context) extends ImplicitRunInfo, ConstraintRunI
                 var stopped := False
                 var i := 0
                 while i < allPhases.length and not stopped:
-                    val phase = allPhases(i)
+                    phase = allPhases(i)
                     doEnterPhase(phase)
-                    val phaseWillRun = phase.isRunnable or forceReachPhaseMaybe.nonEmpty
+                    phaseWillRun = phase.isRunnable or forceReachPhaseMaybe.nonEmpty
                     if phaseWillRun:
                         Stats.trackTime(s"phase time ms/{phase}"):
-                            val start = System.currentTimeMillis
+                            start = System.currentTimeMillis
                             profiler.onPhase(phase):
                                 try: units := phase.runOn(units)
                                 except InterruptedException: cancelInterrupted()
@@ -404,7 +404,7 @@ class Run(comp: Compiler, ictx: Context) extends ImplicitRunInfo, ConstraintRunI
                     i += 1
                 profiler.finished()
 
-            val fusedPhases = runCtx.base.allPhases
+            fusedPhases = runCtx.base.allPhases
             if ctx.settings.explainCyclic.value: cyclicReferenceTrace := new CyclicReference.Trace
             runCtx.withProgressCallback: cb =>
                 _progress := Progress(cb, self, fusedPhases.map(_.traversals).sum)
@@ -421,7 +421,7 @@ class Run(comp: Compiler, ictx: Context) extends ImplicitRunInfo, ConstraintRunI
             ctx.reporter.finalizeReporting()
             if (not ctx.reporter.hasErrors): Rewrites.writeBack()
             while (finalizeActions.nonEmpty and canProgress()):
-                val action = finalizeActions.remove(0)
+                action = finalizeActions.remove(0)
                 action()
             ctx.docCtx.foreach(_.removeStale())
             compiling := False
@@ -448,8 +448,8 @@ class Run(comp: Compiler, ictx: Context) extends ImplicitRunInfo, ConstraintRunI
         """
         if (not files.contains(file) and not lateFiles.contains(file)):
             lateFiles += file
-            val unit = CompilationUnit(ctx.getSource(file))
-            val unitCtx = runContext.fresh.setCompilationUnit(unit).withRootImports
+            unit = CompilationUnit(ctx.getSource(file))
+            unitCtx = runContext.fresh.setCompilationUnit(unit).withRootImports
 
             def process()(using Context) =
                 ctx.typer.lateEnterUnit(typeCheck): doTypeCheck =>
@@ -470,7 +470,7 @@ class Run(comp: Compiler, ictx: Context) extends ImplicitRunInfo, ConstraintRunI
         """ Shows progress if debugPrintProgress is true"""
         if not debugPrintProgress: proc
         else:
-            val watchdog =
+            watchdog =
                 new TimerTask:
                     def run() = println(i"[compiling {units}]")
 
@@ -484,17 +484,17 @@ class Run(comp: Compiler, ictx: Context) extends ImplicitRunInfo, ConstraintRunI
     private object NoPrintedTree extends PrintedTree
 
     private def printTree(last: PrintedTree)(using Context): PrintedTree =
-        val unit = ctx.compilationUnit
-        val fusedPhase = ctx.phase.prev.megaPhase
-        val echoHeader = f"[[syntax trees at end of {fusedPhase}%25s]] // {unit.source}"
-        val tree = if ctx.isAfterTyper: unit.tpdTree else: unit.untpdTree
-        val treeString = fusedPhase.show(tree)
+        unit = ctx.compilationUnit
+        fusedPhase = ctx.phase.prev.megaPhase
+        echoHeader = f"[[syntax trees at end of {fusedPhase}%25s]] // {unit.source}"
+        tree = if ctx.isAfterTyper: unit.tpdTree else: unit.untpdTree
+        treeString = fusedPhase.show(tree)
         match last:
         case SomePrintedTree(phase, lastTreeString) if lastTreeString == treeString:
             report.echo(s"{echoHeader}: unchanged since {phase}")
             last
         case SomePrintedTree(phase, lastTreeString) if ctx.settings.XprintDiff.value or ctx.settings.XprintDiffDel.value:
-            val diff = DiffUtil.mkColoredCodeDiff(treeString, lastTreeString, ctx.settings.XprintDiffDel.value)
+            diff = DiffUtil.mkColoredCodeDiff(treeString, lastTreeString, ctx.settings.XprintDiffDel.value)
             report.echo(s"{echoHeader}\n{diff}\n")
             SomePrintedTree(fusedPhase.phaseName, treeString)
         case _:
@@ -503,12 +503,12 @@ class Run(comp: Compiler, ictx: Context) extends ImplicitRunInfo, ConstraintRunI
 
     def compileFromStrings(scalaSources: List[String], javaSources: List[String] = Nil): Unit =
         def sourceFile(source: String, isJava: Boolean): SourceFile =
-            val uuid = java.util.UUID.randomUUID().toString
-            val ext = if (isJava): "java" else: "scala"
-            val name = s"compileFromString-{uuid}.{ext}"
+            uuid = java.util.UUID.randomUUID().toString
+            ext = if (isJava): "java" else: "scala"
+            name = s"compileFromString-{uuid}.{ext}"
             SourceFile.virtual(name, source)
 
-        val sources =
+        sources =
             scalaSources.map(sourceFile(_, isJava = False)) ++ javaSources.map(sourceFile(_, isJava = True))
 
         compileSources(sources)
@@ -517,7 +517,7 @@ class Run(comp: Compiler, ictx: Context) extends ImplicitRunInfo, ConstraintRunI
         """ Print summary of warnings and errors encountered"""
         printMaxConstraint()
         printMaxPath()
-        val r = runContext.reporter
+        r = runContext.reporter
         if not r.errorsReported: profile.printSummary()
         r.summarizeUnreportedWarnings()
         r.printSummary()
@@ -542,8 +542,8 @@ class Run(comp: Compiler, ictx: Context) extends ImplicitRunInfo, ConstraintRunI
         """
         ctx.initialize()
         ctx.base.setPhasePlan(comp.phases)
-        val rootScope = new MutableScope(0)
-        val bootstrap = ctx.fresh.setPeriod(Period(comp.nextRunId, FirstPhaseId)).setScope(rootScope)
+        rootScope = new MutableScope(0)
+        bootstrap = ctx.fresh.setPeriod(Period(comp.nextRunId, FirstPhaseId)).setScope(rootScope)
         rootScope.enter(ctx.definitions.RootPackage)(using bootstrap)
 
         # GADT constraints and inline trait origins recorded while compiling must not
@@ -583,7 +583,7 @@ object Run:
         val all = IArray.`from`(phase.subPhases.map(sub => s"{baseName}[{sub}]"))
 
         def next(using Context): Option[SubPhases] =
-            val next0 = phase.megaPhase.next.megaPhase
+            next0 = phase.megaPhase.next.megaPhase
             if next0.exists: Some(SubPhases(next0)) else: `None`
 
         def size: Int = all.size
@@ -613,8 +613,8 @@ object Run:
 
         def tickSubphase()(using Context): Unit =
             """ Compute the current (sub)phase name and next (sub)phase name"""
-            val index = currentCompletedSubtraversalCount
-            val s = subPhases
+            index = currentCompletedSubtraversalCount
+            s = subPhases
             currPhaseName := s.subPhase(index)
             nextPhaseName :=
                 if index + 1 < s.all.size: s.subPhase(index + 1)
@@ -654,7 +654,7 @@ object Run:
         def refreshProgress()(using Context): Unit =
             """ trace the current progress out of the total, in the current (sub)phase, reporting the next (sub)phase"""
             requireInitialized()
-            val total = totalProgress()
+            total = totalProgress()
             if total > 0 and not cb.progress(currentProgress(), total, currPhaseName, nextPhaseName): cancel()
 
     extension (run: Run | Null):

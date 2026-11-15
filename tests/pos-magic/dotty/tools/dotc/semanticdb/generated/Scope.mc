@@ -14,10 +14,10 @@ from scala.annotation.internal import sharable
     private def __computeSerializedSize(): _root_.scala.Int =
         var __size := 0
         symlinks.foreach: __item =>
-            val __value = __item
+            __value = __item
             __size += SemanticdbOutputStream.computeStringSize(1, __value)
         hardlinks.foreach: __item =>
-            val __value = __item
+            __value = __item
             __size += 1 + SemanticdbOutputStream.computeUInt32SizeNoTag(__value.serializedSize) + __value.serializedSize
         __size
 
@@ -30,10 +30,10 @@ from scala.annotation.internal import sharable
 
     def writeTo(`_output__`: SemanticdbOutputStream): _root_.scala.Unit =
         symlinks.foreach: __v =>
-            val __m = __v
+            __m = __v
             _output__.writeString(1, __m)
         hardlinks.foreach: __v =>
-            val __m = __v
+            __m = __v
             _output__.writeTag(2, 2)
             _output__.writeUInt32NoTag(__m.serializedSize)
             __m.writeTo(_output__)
@@ -70,7 +70,7 @@ object Scope extends SemanticdbGeneratedMessageCompanion[dotty.tools.dotc.semant
 
         var _done__ := False
         while (not _done__):
-            val _tag__ = _input__.readTag()
+            _tag__ = _input__.readTag()
             match _tag__ :
             case 0: _done__ := True
             case 10: __symlinks += _input__.readStringRequireUtf8()

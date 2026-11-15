@@ -177,7 +177,7 @@ object Names:
                 match derivedNames.get(info):
                 case Some(dnOpt): dnOpt
                 case `None`:
-                    val derivedName = DerivedName(self, info)
+                    derivedName = DerivedName(self, info)
                     derivedNames(info) := derivedName
                     derivedName
 
@@ -185,8 +185,8 @@ object Names:
             if (underlying `eq` self.underlying): self else: underlying.add(info)
 
         override def derived(info: NameInfo): TermName =
-            val thisKind = self.info.kind
-            val thatKind = info.kind
+            thisKind = self.info.kind
+            thatKind = info.kind
             if (thisKind.tag < thatKind.tag or thatKind.definesNewName): add(info)
             else if (thisKind.tag > thatKind.tag): rewrap(underlying.derived(info))
             else:
@@ -199,13 +199,13 @@ object Names:
             or kind.definesNewName and not shadowed.definesQualifiedName
 
         override def exclude(kind: NameKind): TermName =
-            val thisKind = self.info.kind
+            thisKind = self.info.kind
             if (shadows(thisKind, kind)): self
             else if (thisKind.tag > kind.tag): rewrap(underlying.exclude(kind))
             else: underlying
 
         override def `is`(kind: NameKind): Boolean =
-            val thisKind = self.info.kind
+            thisKind = self.info.kind
             (thisKind `eq` kind) or #[ `eq` since NameKind has no `equals` override; avoids the virtual dispatch on this hot path ]# not shadows(thisKind, kind) and underlying.`is`(kind)
 
         @sharable private var myMangledString: String | Null := None  # because it's just a cache for performance
@@ -402,13 +402,13 @@ object Names:
             case Some(n): n
             case `None`:
                 Stats.record("NameTable.add")
-                val res = SimpleName(str)
+                res = SimpleName(str)
                 nameTable(str) := res
                 res
 
     def termName(bs: Array[Byte], offset: Int, len: Int): SimpleName =
         """ Create a term name from the UTF8 encoded bytes in bs[offset..offset+len-1]."""
-        val str = new String(bs, offset, len, StandardCharsets.UTF_8)
+        str = new String(bs, offset, len, StandardCharsets.UTF_8)
         termName(str)
 
     def typeName(bs: Array[Byte], offset: Int, len: Int): TypeName =
@@ -449,7 +449,7 @@ object Names:
                 case DerivedName(xPre, xInfo):
                     match y:
                     case DerivedName(yPre, yInfo):
-                        val s = compareInfos(xInfo, yInfo)
+                        s = compareInfos(xInfo, yInfo)
                         if (s == 0): compareTermNames(xPre, yPre) else: s
                     case _: 1
 

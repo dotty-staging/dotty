@@ -43,15 +43,15 @@ class ParamForwarding extends MiniPhase, IdentityDenotTransformer:
     override def description: String = ParamForwarding.description
 
     def transformIfParamAlias(mdef: ValOrDefDef)(using Context): Tree =
-        val sym = mdef.symbol.asTerm
+        sym = mdef.symbol.asTerm
         if sym.`is`(SuperParamAlias):
             assert(sym.`is`(ParamAccessor, butNot = Mutable))
-            val alias = atPhase(thisPhase)(inheritedAccessor(sym))
+            alias = atPhase(thisPhase)(inheritedAccessor(sym))
             if alias.exists:
                 sym.copySymDenotation(name = ParamAccessorName(sym.name), initFlags = sym.flags | StableMethod, info = sym.info.ensureMethodic).installAfter:
                     thisPhase
 
-                val superAcc =
+                superAcc =
                     Super(This(currentClass), tpnme.EMPTY).withSpan(mdef.span).select(alias).ensureApplied.ensureConforms:
                         sym.info.finalResultType
 
@@ -69,7 +69,7 @@ object ParamForwarding:
     val description: String = "add forwarders for aliases of superclass parameters"
 
     def inheritedAccessor(sym: Symbol)(using Context): Symbol =
-        val candidate =
+        candidate =
             sym.owner.asClass.superClass.info.decl(sym.name).suchThat(_.`is`(ParamAccessor, butNot = Mutable)).symbol
 
         if not candidate.`is`(Private) and candidate.isAccessibleFrom(currentClass.thisType, superAccess = True):  # candidate might be private and accessible if it is in an outer class

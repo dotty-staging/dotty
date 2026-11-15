@@ -36,17 +36,17 @@ class DropForMap extends MiniPhase:
 
             match stripApplies(tree):
             case Select(coll, _):
-                val m = coll.tpe.nonPrivateMember(nme.map)
+                m = coll.tpe.nonPrivateMember(nme.map)
                 if m.isOverloaded:
-                    val alts = m.alternatives
-                    val head = alts.head.info.finalResultType
+                    alts = m.alternatives
+                    head = alts.head.info.finalResultType
                     if not alts.tail.forall(_.info.finalResultType =:= head):
-                        val msg = em"For comprehension with multiple val assignments may change result type in 3.8"
+                        msg = em"For comprehension with multiple val assignments may change result type in 3.8"
                         report.warning(msg, tree.srcPos)
             case _: ()
         match tree:
         case Unmapped(f0, sym, args):
-            val f = if sym.`is`(Extension): args.head else: f0
+            f = if sym.`is`(Extension): args.head else: f0
             if f.tpe.widen =:= tree.tpe: #[ make sure that the type of the expression won't change ]# f  # drop the map call
             else:
                 match f:
@@ -61,10 +61,10 @@ class DropForMap extends MiniPhase:
         """
         match tree:
         case Inlined(call, bindings, expansion) if call.hasAttachment(TrailingForMap):
-            val expansion1 =
+            expansion1 =
                 match call:
                 case Unmapped(f0, sym, args):
-                    val f = if sym.`is`(Extension): args.head else: f0
+                    f = if sym.`is`(Extension): args.head else: f0
                     if f.tpe.widen =:= expansion.tpe:
                         bindings.collectFirst:
                             case (vd: ValDef) if f.sameTree(vd.rhs):

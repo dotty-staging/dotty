@@ -74,37 +74,37 @@ object Constant:
     private def __computeSerializedSize(): _root_.scala.Int =
         var __size := 0
         if (sealedValue.unitConstant.isDefined):
-            val __value = sealedValue.unitConstant.get
+            __value = sealedValue.unitConstant.get
             __size += 1 + SemanticdbOutputStream.computeUInt32SizeNoTag(__value.serializedSize) + __value.serializedSize
         if (sealedValue.booleanConstant.isDefined):
-            val __value = sealedValue.booleanConstant.get
+            __value = sealedValue.booleanConstant.get
             __size += 1 + SemanticdbOutputStream.computeUInt32SizeNoTag(__value.serializedSize) + __value.serializedSize
         if (sealedValue.byteConstant.isDefined):
-            val __value = sealedValue.byteConstant.get
+            __value = sealedValue.byteConstant.get
             __size += 1 + SemanticdbOutputStream.computeUInt32SizeNoTag(__value.serializedSize) + __value.serializedSize
         if (sealedValue.shortConstant.isDefined):
-            val __value = sealedValue.shortConstant.get
+            __value = sealedValue.shortConstant.get
             __size += 1 + SemanticdbOutputStream.computeUInt32SizeNoTag(__value.serializedSize) + __value.serializedSize
         if (sealedValue.charConstant.isDefined):
-            val __value = sealedValue.charConstant.get
+            __value = sealedValue.charConstant.get
             __size += 1 + SemanticdbOutputStream.computeUInt32SizeNoTag(__value.serializedSize) + __value.serializedSize
         if (sealedValue.intConstant.isDefined):
-            val __value = sealedValue.intConstant.get
+            __value = sealedValue.intConstant.get
             __size += 1 + SemanticdbOutputStream.computeUInt32SizeNoTag(__value.serializedSize) + __value.serializedSize
         if (sealedValue.longConstant.isDefined):
-            val __value = sealedValue.longConstant.get
+            __value = sealedValue.longConstant.get
             __size += 1 + SemanticdbOutputStream.computeUInt32SizeNoTag(__value.serializedSize) + __value.serializedSize
         if (sealedValue.floatConstant.isDefined):
-            val __value = sealedValue.floatConstant.get
+            __value = sealedValue.floatConstant.get
             __size += 1 + SemanticdbOutputStream.computeUInt32SizeNoTag(__value.serializedSize) + __value.serializedSize
         if (sealedValue.doubleConstant.isDefined):
-            val __value = sealedValue.doubleConstant.get
+            __value = sealedValue.doubleConstant.get
             __size += 1 + SemanticdbOutputStream.computeUInt32SizeNoTag(__value.serializedSize) + __value.serializedSize
         if (sealedValue.stringConstant.isDefined):
-            val __value = sealedValue.stringConstant.get
+            __value = sealedValue.stringConstant.get
             __size += 1 + SemanticdbOutputStream.computeUInt32SizeNoTag(__value.serializedSize) + __value.serializedSize
         if (sealedValue.nullConstant.isDefined):
-            val __value = sealedValue.nullConstant.get
+            __value = sealedValue.nullConstant.get
             __size += 1 + SemanticdbOutputStream.computeUInt32SizeNoTag(__value.serializedSize) + __value.serializedSize
         __size
 
@@ -117,57 +117,57 @@ object Constant:
 
     def writeTo(`_output__`: SemanticdbOutputStream): _root_.scala.Unit =
         sealedValue.unitConstant.foreach: __v =>
-            val __m = __v
+            __m = __v
             _output__.writeTag(1, 2)
             _output__.writeUInt32NoTag(__m.serializedSize)
             __m.writeTo(_output__)
         sealedValue.booleanConstant.foreach: __v =>
-            val __m = __v
+            __m = __v
             _output__.writeTag(2, 2)
             _output__.writeUInt32NoTag(__m.serializedSize)
             __m.writeTo(_output__)
         sealedValue.byteConstant.foreach: __v =>
-            val __m = __v
+            __m = __v
             _output__.writeTag(3, 2)
             _output__.writeUInt32NoTag(__m.serializedSize)
             __m.writeTo(_output__)
         sealedValue.shortConstant.foreach: __v =>
-            val __m = __v
+            __m = __v
             _output__.writeTag(4, 2)
             _output__.writeUInt32NoTag(__m.serializedSize)
             __m.writeTo(_output__)
         sealedValue.charConstant.foreach: __v =>
-            val __m = __v
+            __m = __v
             _output__.writeTag(5, 2)
             _output__.writeUInt32NoTag(__m.serializedSize)
             __m.writeTo(_output__)
         sealedValue.intConstant.foreach: __v =>
-            val __m = __v
+            __m = __v
             _output__.writeTag(6, 2)
             _output__.writeUInt32NoTag(__m.serializedSize)
             __m.writeTo(_output__)
         sealedValue.longConstant.foreach: __v =>
-            val __m = __v
+            __m = __v
             _output__.writeTag(7, 2)
             _output__.writeUInt32NoTag(__m.serializedSize)
             __m.writeTo(_output__)
         sealedValue.floatConstant.foreach: __v =>
-            val __m = __v
+            __m = __v
             _output__.writeTag(8, 2)
             _output__.writeUInt32NoTag(__m.serializedSize)
             __m.writeTo(_output__)
         sealedValue.doubleConstant.foreach: __v =>
-            val __m = __v
+            __m = __v
             _output__.writeTag(9, 2)
             _output__.writeUInt32NoTag(__m.serializedSize)
             __m.writeTo(_output__)
         sealedValue.stringConstant.foreach: __v =>
-            val __m = __v
+            __m = __v
             _output__.writeTag(10, 2)
             _output__.writeUInt32NoTag(__m.serializedSize)
             __m.writeTo(_output__)
         sealedValue.nullConstant.foreach: __v =>
-            val __m = __v
+            __m = __v
             _output__.writeTag(11, 2)
             _output__.writeUInt32NoTag(__m.serializedSize)
             __m.writeTo(_output__)
@@ -258,7 +258,7 @@ object ConstantMessage extends SemanticdbGeneratedMessageCompanion[dotty.tools.d
 
         var _done__ := False
         while (not _done__):
-            val _tag__ = _input__.readTag()
+            _tag__ = _input__.readTag()
             match _tag__ :
             case 0: _done__ := True
             case 10:
@@ -501,7 +501,7 @@ object UnitConstant extends SemanticdbGeneratedMessageCompanion[dotty.tools.dotc
     def parseFrom(`_input__`: SemanticdbInputStream): dotty.tools.dotc.semanticdb.UnitConstant =
         var _done__ := False
         while (not _done__):
-            val _tag__ = _input__.readTag()
+            _tag__ = _input__.readTag()
             match _tag__ :
             case 0: _done__ := True
             case tag: _input__.skipField(tag)
@@ -518,7 +518,7 @@ object UnitConstant extends SemanticdbGeneratedMessageCompanion[dotty.tools.dotc
 
     private def __computeSerializedSize(): _root_.scala.Int =
         var __size := 0
-        val __value = value
+        __value = value
         if (__value != False): __size += SemanticdbOutputStream.computeBoolSize(1, __value)
         __size
 
@@ -530,7 +530,7 @@ object UnitConstant extends SemanticdbGeneratedMessageCompanion[dotty.tools.dotc
         __size - 1
 
     def writeTo(`_output__`: SemanticdbOutputStream): _root_.scala.Unit =
-        val __v = value
+        __v = value
         if (__v != False): _output__.writeBool(1, __v)
 
     def withValue(__v: _root_.scala.Boolean): BooleanConstant = copy(value = __v)
@@ -544,7 +544,7 @@ object BooleanConstant extends SemanticdbGeneratedMessageCompanion[dotty.tools.d
         var __value: _root_.scala.Boolean := False
         var _done__ := False
         while (not _done__):
-            val _tag__ = _input__.readTag()
+            _tag__ = _input__.readTag()
             match _tag__ :
             case 0: _done__ := True
             case 8: __value := _input__.readBool()
@@ -563,7 +563,7 @@ object BooleanConstant extends SemanticdbGeneratedMessageCompanion[dotty.tools.d
 
     private def __computeSerializedSize(): _root_.scala.Int =
         var __size := 0
-        val __value = value
+        __value = value
         if (__value != 0): __size += SemanticdbOutputStream.computeInt32Size(1, __value)
         __size
 
@@ -575,7 +575,7 @@ object BooleanConstant extends SemanticdbGeneratedMessageCompanion[dotty.tools.d
         __size - 1
 
     def writeTo(`_output__`: SemanticdbOutputStream): _root_.scala.Unit =
-        val __v = value
+        __v = value
         if (__v != 0): _output__.writeInt32(1, __v)
 
     def withValue(__v: _root_.scala.Int): ByteConstant = copy(value = __v)
@@ -589,7 +589,7 @@ object ByteConstant extends SemanticdbGeneratedMessageCompanion[dotty.tools.dotc
         var __value: _root_.scala.Int := 0
         var _done__ := False
         while (not _done__):
-            val _tag__ = _input__.readTag()
+            _tag__ = _input__.readTag()
             match _tag__ :
             case 0: _done__ := True
             case 8: __value := _input__.readInt32()
@@ -608,7 +608,7 @@ object ByteConstant extends SemanticdbGeneratedMessageCompanion[dotty.tools.dotc
 
     private def __computeSerializedSize(): _root_.scala.Int =
         var __size := 0
-        val __value = value
+        __value = value
         if (__value != 0): __size += SemanticdbOutputStream.computeInt32Size(1, __value)
         __size
 
@@ -620,7 +620,7 @@ object ByteConstant extends SemanticdbGeneratedMessageCompanion[dotty.tools.dotc
         __size - 1
 
     def writeTo(`_output__`: SemanticdbOutputStream): _root_.scala.Unit =
-        val __v = value
+        __v = value
         if (__v != 0): _output__.writeInt32(1, __v)
 
     def withValue(__v: _root_.scala.Int): ShortConstant = copy(value = __v)
@@ -634,7 +634,7 @@ object ShortConstant extends SemanticdbGeneratedMessageCompanion[dotty.tools.dot
         var __value: _root_.scala.Int := 0
         var _done__ := False
         while (not _done__):
-            val _tag__ = _input__.readTag()
+            _tag__ = _input__.readTag()
             match _tag__ :
             case 0: _done__ := True
             case 8: __value := _input__.readInt32()
@@ -653,7 +653,7 @@ object ShortConstant extends SemanticdbGeneratedMessageCompanion[dotty.tools.dot
 
     private def __computeSerializedSize(): _root_.scala.Int =
         var __size := 0
-        val __value = value
+        __value = value
         if (__value != 0): __size += SemanticdbOutputStream.computeInt32Size(1, __value)
         __size
 
@@ -665,7 +665,7 @@ object ShortConstant extends SemanticdbGeneratedMessageCompanion[dotty.tools.dot
         __size - 1
 
     def writeTo(`_output__`: SemanticdbOutputStream): _root_.scala.Unit =
-        val __v = value
+        __v = value
         if (__v != 0): _output__.writeInt32(1, __v)
 
     def withValue(__v: _root_.scala.Int): CharConstant = copy(value = __v)
@@ -679,7 +679,7 @@ object CharConstant extends SemanticdbGeneratedMessageCompanion[dotty.tools.dotc
         var __value: _root_.scala.Int := 0
         var _done__ := False
         while (not _done__):
-            val _tag__ = _input__.readTag()
+            _tag__ = _input__.readTag()
             match _tag__ :
             case 0: _done__ := True
             case 8: __value := _input__.readInt32()
@@ -698,7 +698,7 @@ object CharConstant extends SemanticdbGeneratedMessageCompanion[dotty.tools.dotc
 
     private def __computeSerializedSize(): _root_.scala.Int =
         var __size := 0
-        val __value = value
+        __value = value
         if (__value != 0): __size += SemanticdbOutputStream.computeInt32Size(1, __value)
         __size
 
@@ -710,7 +710,7 @@ object CharConstant extends SemanticdbGeneratedMessageCompanion[dotty.tools.dotc
         __size - 1
 
     def writeTo(`_output__`: SemanticdbOutputStream): _root_.scala.Unit =
-        val __v = value
+        __v = value
         if (__v != 0): _output__.writeInt32(1, __v)
 
     def withValue(__v: _root_.scala.Int): IntConstant = copy(value = __v)
@@ -724,7 +724,7 @@ object IntConstant extends SemanticdbGeneratedMessageCompanion[dotty.tools.dotc.
         var __value: _root_.scala.Int := 0
         var _done__ := False
         while (not _done__):
-            val _tag__ = _input__.readTag()
+            _tag__ = _input__.readTag()
             match _tag__ :
             case 0: _done__ := True
             case 8: __value := _input__.readInt32()
@@ -743,7 +743,7 @@ object IntConstant extends SemanticdbGeneratedMessageCompanion[dotty.tools.dotc.
 
     private def __computeSerializedSize(): _root_.scala.Int =
         var __size := 0
-        val __value = value
+        __value = value
         if (__value != 0): __size += SemanticdbOutputStream.computeInt64Size(1, __value)
         __size
 
@@ -755,7 +755,7 @@ object IntConstant extends SemanticdbGeneratedMessageCompanion[dotty.tools.dotc.
         __size - 1
 
     def writeTo(`_output__`: SemanticdbOutputStream): _root_.scala.Unit =
-        val __v = value
+        __v = value
         if (__v != 0): _output__.writeInt64(1, __v)
 
     def withValue(__v: _root_.scala.Long): LongConstant = copy(value = __v)
@@ -769,7 +769,7 @@ object LongConstant extends SemanticdbGeneratedMessageCompanion[dotty.tools.dotc
         var __value: _root_.scala.Long := 0
         var _done__ := False
         while (not _done__):
-            val _tag__ = _input__.readTag()
+            _tag__ = _input__.readTag()
             match _tag__ :
             case 0: _done__ := True
             case 8: __value := _input__.readInt64()
@@ -788,7 +788,7 @@ object LongConstant extends SemanticdbGeneratedMessageCompanion[dotty.tools.dotc
 
     private def __computeSerializedSize(): _root_.scala.Int =
         var __size := 0
-        val __value = value
+        __value = value
         if (__value != (0.0: Float)): __size += SemanticdbOutputStream.computeFloatSize(1, __value)
         __size
 
@@ -800,7 +800,7 @@ object LongConstant extends SemanticdbGeneratedMessageCompanion[dotty.tools.dotc
         __size - 1
 
     def writeTo(`_output__`: SemanticdbOutputStream): _root_.scala.Unit =
-        val __v = value
+        __v = value
         if (__v != (0.0: Float)): _output__.writeFloat(1, __v)
 
     def withValue(__v: _root_.scala.Float): FloatConstant = copy(value = __v)
@@ -814,7 +814,7 @@ object FloatConstant extends SemanticdbGeneratedMessageCompanion[dotty.tools.dot
         var __value: _root_.scala.Float := (0.0: Float)
         var _done__ := False
         while (not _done__):
-            val _tag__ = _input__.readTag()
+            _tag__ = _input__.readTag()
             match _tag__ :
             case 0: _done__ := True
             case 13: __value := _input__.readFloat()
@@ -833,7 +833,7 @@ object FloatConstant extends SemanticdbGeneratedMessageCompanion[dotty.tools.dot
 
     private def __computeSerializedSize(): _root_.scala.Int =
         var __size := 0
-        val __value = value
+        __value = value
         if (__value != 0.0): __size += SemanticdbOutputStream.computeDoubleSize(1, __value)
         __size
 
@@ -845,7 +845,7 @@ object FloatConstant extends SemanticdbGeneratedMessageCompanion[dotty.tools.dot
         __size - 1
 
     def writeTo(`_output__`: SemanticdbOutputStream): _root_.scala.Unit =
-        val __v = value
+        __v = value
         if (__v != 0.0): _output__.writeDouble(1, __v)
 
     def withValue(__v: _root_.scala.Double): DoubleConstant = copy(value = __v)
@@ -859,7 +859,7 @@ object DoubleConstant extends SemanticdbGeneratedMessageCompanion[dotty.tools.do
         var __value: _root_.scala.Double := 0.0
         var _done__ := False
         while (not _done__):
-            val _tag__ = _input__.readTag()
+            _tag__ = _input__.readTag()
             match _tag__ :
             case 0: _done__ := True
             case 9: __value := _input__.readDouble()
@@ -878,7 +878,7 @@ object DoubleConstant extends SemanticdbGeneratedMessageCompanion[dotty.tools.do
 
     private def __computeSerializedSize(): _root_.scala.Int =
         var __size := 0
-        val __value = value
+        __value = value
         if (not __value.isEmpty): __size += SemanticdbOutputStream.computeStringSize(1, __value)
         __size
 
@@ -890,7 +890,7 @@ object DoubleConstant extends SemanticdbGeneratedMessageCompanion[dotty.tools.do
         __size - 1
 
     def writeTo(`_output__`: SemanticdbOutputStream): _root_.scala.Unit =
-        val __v = value
+        __v = value
         if (not __v.isEmpty): _output__.writeString(1, __v)
 
     def withValue(__v: _root_.scala.Predef.String): StringConstant = copy(value = __v)
@@ -904,7 +904,7 @@ object StringConstant extends SemanticdbGeneratedMessageCompanion[dotty.tools.do
         var __value: _root_.scala.Predef.String := ""
         var _done__ := False
         while (not _done__):
-            val _tag__ = _input__.readTag()
+            _tag__ = _input__.readTag()
             match _tag__ :
             case 0: _done__ := True
             case 10: __value := _input__.readStringRequireUtf8()
@@ -930,7 +930,7 @@ object NullConstant extends SemanticdbGeneratedMessageCompanion[dotty.tools.dotc
     def parseFrom(`_input__`: SemanticdbInputStream): dotty.tools.dotc.semanticdb.NullConstant =
         var _done__ := False
         while (not _done__):
-            val _tag__ = _input__.readTag()
+            _tag__ = _input__.readTag()
             match _tag__ :
             case 0: _done__ := True
             case tag: _input__.skipField(tag)

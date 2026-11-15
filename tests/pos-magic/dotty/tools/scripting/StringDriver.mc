@@ -12,21 +12,21 @@ class StringDriver(compilerArgs: Array[String], scalaSource: String) extends Dri
     override def sourcesRequired: Boolean = False
 
     def compileAndRun(classpath: List[String] = Nil): Option[Throwable] =
-        val outDir = Files.createTempDirectory("scala3-expression")
+        outDir = Files.createTempDirectory("scala3-expression")
         outDir.toFile.deleteOnExit()
         match setup(compilerArgs, initCtx.fresh):
         case Some((toCompile, rootCtx)):
             witness val _anonymous_ : Context =
                 rootCtx.fresh.setSetting(rootCtx.settings.outputDir, new PlainDirectory(Directory(outDir)))
 
-            val compiler = newCompiler
-            val source = SourceFile.virtual("expression", scalaSource)
+            compiler = newCompiler
+            source = SourceFile.virtual("expression", scalaSource)
             compiler.newRun.compileSources(List(source))
-            val output = ctx.settings.outputDir.value
+            output = ctx.settings.outputDir.value
             if ctx.reporter.hasErrors: Some(StringDriverException("Errors encountered during compilation"))
             else:
                 try:
-                    val classpath = s"{ctx.settings.classpath.value}{pathsep}{sys.props("java.class.path")}"
+                    classpath = s"{ctx.settings.classpath.value}{pathsep}{sys.props("java.class.path")}"
 
                     val classpathEntries: Seq[Path] =
                         ClassPath.expandPath(classpath, expandStar = True).map(Paths.get(_))

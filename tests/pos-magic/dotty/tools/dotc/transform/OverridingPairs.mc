@@ -56,7 +56,7 @@ object OverridingPairs:
 
         private val decls =
             """ The symbols that can take part in an overriding pair"""
-            val decls = newScope
+            decls = newScope
 
             # fill `decls` with overriding shadowing overridden */
             def fillDecls(bcs: List[Symbol], deferred: Boolean): Unit =
@@ -97,7 +97,7 @@ object OverridingPairs:
             """ Is the override of `sym1` and `sym2` already handled when checking
                 a parent of `self`?
             """
-            val commonParents = subParents(sym1.owner).intersect(subParents(sym2.owner))
+            commonParents = subParents(sym1.owner).intersect(subParents(sym2.owner))
             commonParents.nonEmpty and commonParents.exists(i => canBeHandledByParent(sym1, sym2, parents(i)))
 
         #[protected]# def canBeHandledByParent(sym1: Symbol, sym2: Symbol, parent: Symbol): Boolean = True
@@ -195,8 +195,8 @@ object OverridingPairs:
             False
         else if sym1.isType: True
         else:
-            val sd1 = sym1.asSeenFrom(_self_)
-            val sd2 = sym2.asSeenFrom(_self_)
+            sd1 = sym1.asSeenFrom(_self_)
+            sd2 = sym2.asSeenFrom(_self_)
             sd1.matchesLoosely(sd2)
             and (sym1.hasTargetName(sym2.targetName) or isOverridingPair(sym1, sd1.info, sym2, sd2.info))
 
@@ -214,7 +214,7 @@ object OverridingPairs:
                 (memberTp `frozen_<:<` otherTp) or not member.owner.derivesFrom(other.owner) and:
                     # if member and other come from independent classes or traits, their
                     # bounds must have non-empty-intersection
-                    val jointBounds = (memberTp.bounds & otherTp.bounds).bounds
+                    jointBounds = (memberTp.bounds & otherTp.bounds).bounds
                     jointBounds.lo `frozen_<:<` jointBounds.hi
         else:
             member.name.`is`(DefaultGetterName)

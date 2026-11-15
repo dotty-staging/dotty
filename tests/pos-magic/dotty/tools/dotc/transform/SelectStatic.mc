@@ -46,15 +46,15 @@ class SelectStatic extends MiniPhase, IdentityDenotTransformer:
     override def description: String = SelectStatic.description
 
     override def transformSelect(tree: tpd.Select)(using Context): tpd.Tree =
-        val sym = tree.symbol
+        sym = tree.symbol
 
         def isStaticMember =
             sym.`is`(Flags.Module) and sym.initial.maybeOwner.initial.isStaticOwner or sym.`is`(Flags.JavaStatic)
             or sym.isScalaStatic
 
-        val isStaticRef = not sym.`is`(Package) and not sym.maybeOwner.`is`(Package) and isStaticMember
+        isStaticRef = not sym.`is`(Package) and not sym.maybeOwner.`is`(Package) and isStaticMember
 
-        val tree1 =
+        tree1 =
             if isStaticRef and not tree.qualifier.symbol.isAllOf(JavaModule) and not tree.qualifier.isType:
                 if isStaticOwnerRef(tree.qualifier): ref(sym) else: Block(List(tree.qualifier), ref(sym))
             else: tree

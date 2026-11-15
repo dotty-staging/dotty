@@ -59,7 +59,7 @@ class TryCatchPatterns extends MiniPhase:
 
     override def transformTry(tree: Try)(using Context): Tree =
         val (tryCases, patternMatchCases) = tree.cases.span(isCatchCase)
-        val fallbackCase = mkFallbackPatterMatchCase(patternMatchCases, tree.span)
+        fallbackCase = mkFallbackPatterMatchCase(patternMatchCases, tree.span)
         cpy.Try(tree)(cases = transformTryCases(tryCases) ++ fallbackCase)
 
     private def transformTryCases(tryCases: List[CaseDef])(using Context) =
@@ -97,13 +97,13 @@ class TryCatchPatterns extends MiniPhase:
     private def mkFallbackPatterMatchCase(patternMatchCases: List[CaseDef], span: Span)(#[implicit]# ctx: Context): Option[CaseDef] =
         if (patternMatchCases.isEmpty): `None`
         else:
-            val exName = ExceptionBinderName.fresh()
+            exName = ExceptionBinderName.fresh()
 
-            val fallbackSelector =
+            fallbackSelector =
                 newSymbol(ctx.owner, exName, Flags.Synthetic | Flags.Case, defn.ThrowableType, coord = span)
 
-            val sel = Ident(fallbackSelector.termRef).withSpan(span)
-            val rethrow = CaseDef(EmptyTree, EmptyTree, Throw(ref(fallbackSelector)))
+            sel = Ident(fallbackSelector.termRef).withSpan(span)
+            rethrow = CaseDef(EmptyTree, EmptyTree, Throw(ref(fallbackSelector)))
             Some:
                 CaseDef(
                     Bind(fallbackSelector, Underscore(fallbackSelector.info).withSpan(span)),

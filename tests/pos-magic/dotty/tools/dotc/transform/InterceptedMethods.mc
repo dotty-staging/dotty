@@ -36,19 +36,19 @@ class InterceptedMethods extends MiniPhase:
 
     private def transformRefTree(tree: RefTree)(using Context): Tree =
         if (tree.isTerm and (defn.`Any_##` `eq` tree.symbol)):
-            val qual =
+            qual =
                 match tree:
                 case (id: Ident): tpd.desugarIdentPrefix(id)
                 case (sel: Select): sel.qualifier
 
-            val rewritten = poundPoundValue(qual)
+            rewritten = poundPoundValue(qual)
             report.log(s"{phaseName} rewrote {tree} to {rewritten}")
             rewritten
         else: tree
 
     # TODO: add missing cases from scalac
     private def poundPoundValue(tree: Tree)(using Context) =
-        val s = tree.tpe.typeSymbol
+        s = tree.tpe.typeSymbol
         def staticsCall(methodName: TermName): Tree = ref(defn.staticsMethodRef(methodName)).appliedTo(tree)
         if (s == defn.NullClass): Literal(Constant(0))
         else if (s == defn.DoubleClass): staticsCall(nme.doubleHash)
@@ -67,7 +67,7 @@ class InterceptedMethods extends MiniPhase:
             case TypeApply(inner, _): qualOf(inner)
 
         lazy val qual = qualOf(tree.fun)
-        val sym = tree.fun.symbol
+        sym = tree.fun.symbol
         if sym == defn.Any_!= :
             qual.select(defn.Any_==).appliedToTermArgs(tree.args).select(defn.Boolean_!).withSpan(tree.span)
         else if ctx.explicitNulls:

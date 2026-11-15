@@ -83,7 +83,7 @@ class Cache[Config, Res]:
     """ Used to avoid allocation, its state does not matter"""
 
     def get(config: Config, expr: Tree): Option[Res] =
-        val res = current.get(config, expr)
+        res = current.get(config, expr)
         cacheUsed := cacheUsed or res.nonEmpty
         res
 
@@ -118,7 +118,7 @@ class Cache[Config, Res]:
                         default
 
                 self.current := self.current.updatedNested(config, expr, assumeValue)
-                val actual = eval(expr)
+                actual = eval(expr)
                 if actual != assumeValue:
                     # println("Changed! from = " + assumeValue + ", to = " + actual)
                     self.changed := True
@@ -180,14 +180,14 @@ object Cache:
 
         def removed(config: Config, expr: Tree)(using queryWrapper: MutableTreeWrapper) =
             queryWrapper.queryTree := expr
-            val innerMap2 = cache(config).removed(queryWrapper)
+            innerMap2 = cache(config).removed(queryWrapper)
             cache.updated(config, innerMap2)
 
         def updatedNested(config: Config, expr: Tree, result: Res): ExprValueCache[Config, Res] =
-            val wrapper = new ImmutableTreeWrapper(expr)
+            wrapper = new ImmutableTreeWrapper(expr)
             updatedNestedWrapper(config, wrapper, result)
 
         def updatedNestedWrapper(config: Config, wrapper: ImmutableTreeWrapper, result: Res): ExprValueCache[Config, Res] =
-            val innerMap = cache.getOrElse(config, Map.empty[TreeWrapper, Res])
-            val innerMap2 = innerMap.updated(wrapper, result)
+            innerMap = cache.getOrElse(config, Map.empty[TreeWrapper, Res])
+            innerMap2 = innerMap.updated(wrapper, result)
             cache.updated(config, innerMap2)

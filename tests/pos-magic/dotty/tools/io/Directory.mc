@@ -12,7 +12,7 @@ from java.nio.file import Files, Paths
 object Directory:
     """''Note:  This library is considered experimental and should not be used unless you know what you are doing.''"""
     def inTempDirectory[T](fn: Directory => T): T =
-        val temp = Directory(Files.createTempDirectory("temp"))
+        temp = Directory(Files.createTempDirectory("temp"))
         try: fn(temp)
         finally: temp.deleteRecursively()
 
@@ -35,8 +35,8 @@ class Directory(jpath: JPath) extends Path(jpath):
     def list: Iterator[Path] =
         """ An iterator over the contents of this directory."""
         if (isDirectory):
-            val fileStream = Files.list(jpath)
-            val files = fileStream.toArray(size => new Array[JPath](size))
+            fileStream = Files.list(jpath)
+            files = fileStream.toArray(size => new Array[JPath](size))
             fileStream.close()
             files.iterator.map(Path.apply)
         else: Iterator.empty

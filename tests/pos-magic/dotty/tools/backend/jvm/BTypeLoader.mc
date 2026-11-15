@@ -44,7 +44,7 @@ class BTypeLoader(primitives: ScalaPrimitives, val cache: ClassBType.Cache, inli
             # If the symbol is a java module class, we use the java class instead. This ensures that the
             # ClassBType is created from the main class (instead of the module class).
             # The two symbols have the same name, so the resulting internalName is the same.
-            val classSym =
+            classSym =
                 if classSym0.isAllOf(JavaDefined | ModuleClass, butNot = PackageClass): classSym0.linkedClass
                 else: classSym0
 
@@ -61,13 +61,13 @@ class BTypeLoader(primitives: ScalaPrimitives, val cache: ClassBType.Cache, inli
                 not classSym.isPrimitiveValueClass or compilingPrimitive,
                 s"Found {classSym} while compiling {ctx.compilationUnit.source.name}"
             )
-            val result = cache(classSym.javaBinaryName)(ct => createClassInfo(ct, classSym.asClass))
+            result = cache(classSym.javaBinaryName)(ct => createClassInfo(ct, classSym.asClass))
             classBTypeCacheBySymbol.update(classSym0, result)
             result
 
     def mirrorClassBTypeFromSymbol(moduleClassSym: Symbol)(using Context): ClassBType =
         assert(moduleClassSym.isTopLevelModuleClass, s"not a top-level module class: {moduleClassSym}")
-        val internalName = moduleClassSym.javaBinaryName.stripSuffix(StdNames.str.MODULE_SUFFIX)
+        internalName = moduleClassSym.javaBinaryName.stripSuffix(StdNames.str.MODULE_SUFFIX)
         cache(internalName): _ =>
             ClassInfo(
                 superClass = Some(classBTypeFromSymbol(defn.ObjectClass)),
@@ -108,7 +108,7 @@ class BTypeLoader(primitives: ScalaPrimitives, val cache: ClassBType.Cache, inli
 
     private def createClassInfo(classBType: ClassBType, classSym: Symbol)(using Context): ClassInfo =
         val superClassSym: Symbol =
-            val t = classSym.asClass.superClass
+            t = classSym.asClass.superClass
             if (t.exists): t
             else if (classSym.`is`(ModuleClass)):
                 # workaround #371
@@ -124,31 +124,29 @@ class BTypeLoader(primitives: ScalaPrimitives, val cache: ClassBType.Cache, inli
                 # A ClassBType for a primitive class (scala.Boolean et al.) is only created when compiling these classes.
                 ((superClassSym != NoSymbol) and not superClassSym.`is`(Trait)) or classSym.isPrimitiveValueClass
         , s"Bad superClass for {classSym}: {superClassSym}")
-
-        val superClass =
-            if (superClassSym == NoSymbol): `None` else: Some(classBTypeFromSymbol(superClassSym))
+        superClass = if (superClassSym == NoSymbol): `None` else: Some(classBTypeFromSymbol(superClassSym))
 
         # List only directly inherited interfaces.
         # This is not only a performance optimization (as the JVM needs to handle fewer inheritance declarations),
         # but also required for correctness in the presence of sealed interfaces (see i23479):
         # if `C` inherits from `non-sealed A` which itself inherits from `sealed B permits A`, then having `C` inherit from `B` directly is illegal.
-        val allBaseClasses =
+        allBaseClasses =
             classSym.directlyInheritedTraits.iterator.flatMap(_.asClass.baseClasses.drop(1)).toSet
 
-        val interfaces =
+        interfaces =
             classSym.directlyInheritedTraits.filter(not allBaseClasses(_)).map(classBTypeFromSymbol)
 
-        val flags = BCodeUtils.javaFlags(classSym)
+        flags = BCodeUtils.javaFlags(classSym)
 
         #[ The InnerClass table of a class C must contain all nested classes of C, even if they are only
          * declared but not otherwise referenced in C (from the bytecode or a method / field signature).
          * We collect them here.
         ]#
-        val nestedClassSymbols =
+        nestedClassSymbols =
             # The lambdalift phase lifts all nested classes to the enclosing class, so if we collect
             # member classes right after lambdalift, we obtain all nested classes, including local and
             # anonymous ones.
-            val nestedClasses = getNestedClasses(classSym)
+            nestedClasses = getNestedClasses(classSym)
             # If this is a top-level class, and it has a companion object, the member classes of the
             # companion are added as members of the class. For example:
             #   class C { }
@@ -161,14 +159,14 @@ class BTypeLoader(primitives: ScalaPrimitives, val cache: ClassBType.Cache, inli
             # This is done by buildNestedInfo, the reason is Java compatibility, see comment in BTypes.
             # For consistency, the InnerClass entry for D needs to be present in C - to Java it looks
             # like D is a member of C, not C$.
-            val linkedClass = classSym.linkedClass
+            linkedClass = classSym.linkedClass
 
-            val companionModuleMembers =
+            companionModuleMembers =
                 if (classSym.linkedClass.isTopLevelModuleClass): getMemberClasses(classSym.linkedClass) else: Nil
 
             nestedClasses ++ companionModuleMembers
 
-        val nestedClassSymbolsNoJavaModuleClasses =
+        nestedClassSymbolsNoJavaModuleClasses =
             nestedClassSymbols.filter(s => not (s.`is`(JavaDefined) and s.`is`(ModuleClass)))
         """For nested java classes, the scala compiler creates both a class and a module (and therefore
            a module class) symbol. For example, in `class A { class B {} }`, the nestedClassSymbols
@@ -179,10 +177,10 @@ class BTypeLoader(primitives: ScalaPrimitives, val cache: ClassBType.Cache, inli
            but in Dotty there will be B & B$)
         """
 
-        val memberClasses = nestedClassSymbolsNoJavaModuleClasses.map(classBTypeFromSymbol)
-        val nestedInfo = buildNestedInfo(classSym)
+        memberClasses = nestedClassSymbolsNoJavaModuleClasses.map(classBTypeFromSymbol)
+        nestedInfo = buildNestedInfo(classSym)
 
-        val inlineInfo =
+        inlineInfo =
             match inlineInfoLoader:
             case Some(loader): buildInlineInfo(loader, classSym.asClass, classBType.internalName)
             case `None`: InlineInfo.empty
@@ -208,16 +206,16 @@ class BTypeLoader(primitives: ScalaPrimitives, val cache: ClassBType.Cache, inli
 
     private def buildNestedInfo(innerClassSym: Symbol)(using Context): Option[NestedInfo] =
         assert(innerClassSym.isClass, s"Cannot build NestedInfo for non-class symbol {innerClassSym}")
-        val isNested = not innerClassSym.originalOwner.originalLexicallyEnclosingClass.`is`(PackageClass)
+        isNested = not innerClassSym.originalOwner.originalLexicallyEnclosingClass.`is`(PackageClass)
         if (not isNested): `None`
         else:
             # See comment in BTypes, when is a class marked static in the InnerClass table.
-            val isStaticNestedClass =
+            isStaticNestedClass =
                 innerClassSym.`is`(ModuleClass)
                 or isOriginallyStaticOwner(innerClassSym.originalOwner.originalLexicallyEnclosingClass)
 
             # After lambdalift (which is where we are), the raw owner field contains the enclosing class.
-            val enclosingClassSym =
+            enclosingClassSym =
                 if (innerClassSym.isClass): atPhase(flattenPhase.prev)(innerClassSym.owner.enclosingClass)
                 else: atPhase(flattenPhase.prev)(innerClassSym.enclosingClass)
             #todo is handled specially for JavaDefined symbols in scalac
@@ -227,13 +225,13 @@ class BTypeLoader(primitives: ScalaPrimitives, val cache: ClassBType.Cache, inli
             val outerName: Option[String] =
                 if (isAnonymousOrLocalClass(innerClassSym)): `None`
                 else:
-                    val outerName = innerClassSym.originalOwner.originalLexicallyEnclosingClass.javaBinaryName
+                    outerName = innerClassSym.originalOwner.originalLexicallyEnclosingClass.javaBinaryName
 
                     def dropModule(str: String): String =
                         if (str.nonEmpty and str.last == "$"): str.take(str.length - 1) else: str
 
                     # Java compatibility. See the big comment in BTypes that summarizes the InnerClass spec.
-                    val outerNameModule =
+                    outerNameModule =
                         if (innerClassSym.originalOwner.originalLexicallyEnclosingClass.isTopLevelModuleClass):
                             dropModule(outerName)
                         else: outerName
@@ -243,7 +241,7 @@ class BTypeLoader(primitives: ScalaPrimitives, val cache: ClassBType.Cache, inli
             val innerName: Option[String] =
                 if (innerClassSym.isAnonymousClass or innerClassSym.isAnonymousFunction): `None`
                 else:
-                    val original = innerClassSym.initial
+                    original = innerClassSym.initial
                     Some(atPhase(original.validFor.lastPhaseId)(innerClassSym.targetName).mangledString)  # moduleSuffix for module classes
 
             Some(NestedInfo(enclosingClass, outerName, innerName, isStaticNestedClass))
@@ -273,13 +271,13 @@ class BTypeLoader(primitives: ScalaPrimitives, val cache: ClassBType.Cache, inli
     private def buildInlineInfoFromClassSymbol(classSym: ClassSymbol)(using Context): InlineInfo =
         """Build the [[InlineInfo]] for a class symbol."""
         # We only want an approximation of SAMs for inlining heuristics, no need to check FunctionalInterface annotations or such
-        val abstractMembers =
+        abstractMembers =
             classSym.memberNames(abstractTermNameFilter).iterator.map(classSym.classInfo.member).map(_.symbol).filter(_.`is`(Method)).toList
 
-        val sam =
+        sam =
             match abstractMembers:
             case List(single):
-                val btype = methodBTypeFromSymbol(single)
+                btype = methodBTypeFromSymbol(single)
                 Some(single.javaSimpleName + btype.descriptor)
             case _: `None`
 
@@ -289,18 +287,18 @@ class BTypeLoader(primitives: ScalaPrimitives, val cache: ClassBType.Cache, inli
         def keepMember(sym: Symbol) =
             sym.`is`(Method) and not sym.`is`(PhantomSymbol) and not primitives.isPrimitive(sym)
 
-        val classMethods = classSym.info.decls.iterator.filter(keepMember)
+        classMethods = classSym.info.decls.iterator.filter(keepMember)
 
-        val methods =
+        methods =
             if classSym.`is`(JavaDefined):
                 # Phase travel important for nested classes (scala-dev#402). When a java class symbol A$B
                 # is compiled from source, this ensures that `companionModule` doesn't return the `A$B`
                 # symbol created for the `A$B.class` file on the classpath, which might be different.
-                val companion = atPhase(picklerPhase.next)(classSym.companionModule)
-                val staticMethods = companion.info.decls.iterator.filter(m => not m.isConstructor and keepMember(m))
+                companion = atPhase(picklerPhase.next)(classSym.companionModule)
+                staticMethods = companion.info.decls.iterator.filter(m => not m.isConstructor and keepMember(m))
                 staticMethods ++ classMethods
             else:
-                val staticForwarders =
+                staticForwarders =
                     if classSym.`is`(Trait):
                         # !!! This logic duplicates PlainSkelBuilder::makeStaticForwarder, copy changes there !!!
                         classSym.info.decls.filter(s => s.isTerm and not s.`is`(Private) and not s.isStaticMember and s.name != nme.TRAIT_CONSTRUCTOR).map: s =>
@@ -311,16 +309,16 @@ class BTypeLoader(primitives: ScalaPrimitives, val cache: ClassBType.Cache, inli
 
         # Primitive methods cannot be inlined, so there's no point in building a MethodInlineInfo. Also, some
         # primitive methods (e.g., `isInstanceOf`) have non-erased types, which confuses [[typeToBType]].
-        val methodInlineInfos = new collection.mutable.TreeMap[(String, String), MethodInlineInfo]
+        methodInlineInfos = new collection.mutable.TreeMap[(String, String), MethodInlineInfo]
         methods.foreach: methodSym =>
-            val name = methodSym.javaSimpleName  # same as in genDefDef
-            val signature = (name, methodBTypeFromSymbol(methodSym).descriptor)
+            name = methodSym.javaSimpleName  # same as in genDefDef
+            signature = (name, methodBTypeFromSymbol(methodSym).descriptor)
 
             # In a trait, accesses to "modules" like enums are translated by the frontend as final methods,
             # even though they are logically not final since classes implementing the trait will also have that method,
             # so we must explicitly consider them to be non-final.
             # TODO: This feels like something fundamentally weird in trees that should not exist.
-            val info =
+            info =
                 MethodInlineInfo(
                     effectivelyFinal = methodSym.isEffectivelyFinal and not methodSym.`is`(ModuleVal),
                     annotatedInline = methodSym.hasAnnotation(defn.InlineAnnot),

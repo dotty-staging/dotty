@@ -21,12 +21,12 @@ enum MessageFilter:
         case Unchecked: message.isInstanceOf[UncheckedWarning]
         case MessageID(errorId): message.msg.errorId == errorId
         case MessagePattern(pattern):
-            val noHighlight = message.msg.message.replaceAll("\\e\\[[\\d;]*[^\\d;]", "")
+            noHighlight = message.msg.message.replaceAll("\\e\\[[\\d;]*[^\\d;]", "")
             pattern.findFirstIn(noHighlight).nonEmpty
         case SourcePattern(pattern):
-            val source = message.position.orElse(NoSourcePosition).source()
+            source = message.position.orElse(NoSourcePosition).source()
 
-            val path =
+            path =
                 source.jfile().map(_.toPath.toAbsolutePath.toUri.normalize().getRawPath).orElse(source.path())
 
             pattern.findFirstIn(path).nonEmpty
@@ -112,13 +112,13 @@ object WConf:
         case _: Left(s"unknown filter: {s}")
 
     def parsed(using Context): WConf =
-        val setting = ctx.settings.Wconf.value
+        setting = ctx.settings.Wconf.value
         def cached = ctx.base.wConfCache
         if cached == None or cached._1 != setting:
-            val conf = fromSettings(setting)
+            conf = fromSettings(setting)
             ctx.base.wConfCache := (setting, conf.getOrElse(WConf(Nil)))
             conf.swap.foreach: msgs =>
-                val multiHelp =
+                multiHelp =
                     if setting.sizeIs > 1:
                         "\n              |Note: for multiple filters, use `-Wconf:filter1:action1,filter2:action2`\n              |      or alternatively          `-Wconf:filter1:action1 -Wconf:filter2:action2`".stripMargin
                     else: ""
@@ -132,7 +132,7 @@ object WConf:
         else:
             val parsedConfs: List[Either[List[String], (List[MessageFilter], Action)]] =
                 settings.reverse.map: conf =>
-                    val filtersAndAction = conf.split(":")
+                    filtersAndAction = conf.split(":")
                     if filtersAndAction.length != 2:
                         Left(List("exactly one `:` expected (<filter>&...&<filter>:<action>)"))
                     else:
@@ -153,7 +153,7 @@ class Suppression(val annotPos: SourcePosition, val filters: List[MessageFilter]
     def markSuperseded(): Unit = _used := supersededState
 
     def matches(dia: Diagnostic): Boolean =
-        val pos = dia.pos
+        pos = dia.pos
 
         def posMatches =
             start <= pos.start and pos.end <= end

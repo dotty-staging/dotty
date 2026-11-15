@@ -45,23 +45,23 @@ trait QuotesAndSplices:
                 tree.srcPos
             )
         case _: ()
-        val quotes = inferImplicitArg(defn.QuotesClass.typeRef, tree.span)
+        quotes = inferImplicitArg(defn.QuotesClass.typeRef, tree.span)
         if quotes.tpe.isInstanceOf[SearchFailureType]:
             report.error(missingArgMsg(quotes, defn.QuotesClass.typeRef, ""), ctx.source.atSpan(tree.span))
         else if not quotes.tpe.isStable:
             report.error(em"Quotes require stable Quotes, but found non stable {quotes}", quotes.srcPos)
         if ctx.mode.`is`(Mode.Pattern): typedQuotePattern(tree, pt, quotes).withSpan(tree.span)
         else if tree.isTypeQuote:
-            val msg =
+            msg =
                 em"Quoted types `'[..]` can only be used in patterns.\n                    |\n                    |Hint: To get a scala.quoted.Type[T] use scala.quoted.Type.of[T] instead.\n                    |"
 
             report.error(msg, tree.srcPos)
             EmptyTree
         else:
             # TODO typecheck directly (without `exprQuote`)
-            val exprQuoteTree = untpd.Apply(untpd.ref(defn.QuotedRuntime_exprQuote.termRef), tree.body)
+            exprQuoteTree = untpd.Apply(untpd.ref(defn.QuotedRuntime_exprQuote.termRef), tree.body)
 
-            val quotedExpr =
+            quotedExpr =
                 match typedApply(exprQuoteTree, pt)(using quoteContext):
                 case Apply(TypeApply(fn, tpt :: Nil), quotedExpr :: Nil):
                     untpd.Quote(quotedExpr, Nil).withBodyType(tpt.tpe)
@@ -95,7 +95,7 @@ trait QuotesAndSplices:
 
             markAsMacro(ctx)
         # TODO typecheck directly (without `exprSplice`)
-        val internalSplice = untpd.Apply(untpd.ref(defn.QuotedRuntime_exprSplice.termRef), tree.expr)
+        internalSplice = untpd.Apply(untpd.ref(defn.QuotedRuntime_exprSplice.termRef), tree.expr)
         match typedApply(internalSplice, pt)(using spliceContext).withSpan(tree.span):
         case Apply(TypeApply(_, tpt :: Nil), spliced :: Nil) as tree if tree.symbol == defn.QuotedRuntime_exprSplice:
             cpy.Splice(tree)(spliced)
@@ -107,7 +107,7 @@ trait QuotesAndSplices:
     def typedSplicePattern(tree: untpd.SplicePattern, pt: Type)(using Context): Tree =
         record("typedSplicePattern")
         if isFullyDefined(pt, ForceDegree.flipBottom):
-            val typedArgs =
+            typedArgs =
                 withMode(Mode.InQuotePatternHoasArgs):
                     tree.args.map:
                         case (arg: untpd.Ident): typedExpr(arg)
@@ -115,11 +115,11 @@ trait QuotesAndSplices:
                             report.error("Open pattern expected an identifier", arg.srcPos)
                             EmptyTree
 
-            val typedTypeargs =
+            typedTypeargs =
                 tree.typeargs.map:
                     case (typearg: untpd.Ident):
-                        val typedTypearg = typedType(typearg)
-                        val bounds = ctx.gadt.fullBounds(typedTypearg.symbol)
+                        typedTypearg = typedType(typearg)
+                        bounds = ctx.gadt.fullBounds(typedTypearg.symbol)
                         if bounds != None and bounds != TypeBounds.empty:
                             report.error(
                                 "Implementation restriction: Type arguments to Open pattern are expected to have no bounds",
@@ -133,19 +133,19 @@ trait QuotesAndSplices:
             for arg in typedArgs:
                 if arg.symbol.isMutableVarOrAccessor:
                     #[ TODO support these patterns. Possibly using scala.quoted.util.Var ]# report.error("References to `var`s cannot be used in higher-order pattern", arg.srcPos)
-            val argTypes = typedArgs.map(_.tpe.widenTermRefExpr)
+            argTypes = typedArgs.map(_.tpe.widenTermRefExpr)
 
-            val patType =
+            patType =
                 match (tree.typeargs.isEmpty, tree.args.isEmpty):
                 case (True, True): pt
                 case (True, False): defn.FunctionNOf(argTypes, pt)
                 case (False, _): PolyFunctionOf(typedTypeargs.tpes, argTypes, pt)
 
-            val pat =
+            pat =
                 typedPattern(tree.body, defn.QuotedExprClass.typeRef.appliedTo(patType))(using quotePatternSpliceContext)
 
-            val baseType = pat.tpe.baseType(defn.QuotedExprClass)
-            val argType = if baseType.exists: baseType.argTypesHi.head else: defn.NothingType
+            baseType = pat.tpe.baseType(defn.QuotedExprClass)
+            argType = if baseType.exists: baseType.argTypesHi.head else: defn.NothingType
             untpd.cpy.SplicePattern(tree)(pat, typedTypeargs, typedArgs).withType(pt)
         else:
             errorTree(
@@ -169,9 +169,9 @@ trait QuotesAndSplices:
         val untpd.Apply(splice: untpd.SplicePattern, args) = (tree: @unchecked)
         def isInBraces: Boolean = splice.span.end != splice.body.span.end
         if isInBraces:  # ${x}(...) match an application
-            val typedArgs = args.map(arg => typedExpr(arg))
-            val argTypes = typedArgs.map(_.tpe.widenTermRefExpr)
-            val splice1 = typedSplicePattern(splice, defn.FunctionNOf(argTypes, pt))
+            typedArgs = args.map(arg => typedExpr(arg))
+            argTypes = typedArgs.map(_.tpe.widenTermRefExpr)
+            splice1 = typedSplicePattern(splice, defn.FunctionNOf(argTypes, pt))
             untpd.cpy.Apply(tree)(splice1.select(nme.apply), typedArgs).withType(pt)
         else:
             # $x(...) higher-order quasipattern
@@ -189,14 +189,11 @@ trait QuotesAndSplices:
             (tree: @unchecked)
         def isInBraces: Boolean = splice.span.end != splice.body.span.end
         if isInBraces:  # ${x}[...](...) match an application
-            val typedTypeargs = typeargs.map(arg => typedType(arg))
-            val typedArgs = args.map(arg => typedExpr(arg))
-            val argTypes = typedArgs.map(_.tpe.widenTermRefExpr)
-
-            val splice1 =
-                typedSplicePattern(splice, ProtoTypes.PolyProto(typedArgs, defn.FunctionOf(argTypes, pt)))
-
-            val typedTypeApply = untpd.cpy.TypeApply(typeApplyTree)(splice1.select(nme.apply), typedTypeargs)
+            typedTypeargs = typeargs.map(arg => typedType(arg))
+            typedArgs = args.map(arg => typedExpr(arg))
+            argTypes = typedArgs.map(_.tpe.widenTermRefExpr)
+            splice1 = typedSplicePattern(splice, ProtoTypes.PolyProto(typedArgs, defn.FunctionOf(argTypes, pt)))
+            typedTypeApply = untpd.cpy.TypeApply(typeApplyTree)(splice1.select(nme.apply), typedTypeargs)
             untpd.cpy.Apply(tree)(typedTypeApply, typedArgs).withType(pt)
         else:
             # $x[...](...) higher-order quasipattern
@@ -212,7 +209,7 @@ trait QuotesAndSplices:
 
             If no binding exists with that name, this becomes the definition of a new type binding.
         """
-        val typeSymInfo =
+        typeSymInfo =
             match pt:
             case (pt: TypeBounds): pt
             case _: TypeBounds.empty
@@ -234,7 +231,7 @@ trait QuotesAndSplices:
             if ctx.mode.`is`(Mode.InPatternAlternative):
                 report.error(IllegalVariableInPatternAlternative(tree.name), tree.srcPos)
 
-            val typeSym =
+            typeSym =
                 inContext(quotePatternOuterContext(ctx)):
                     newSymbol(ctx.owner, tree.name.toTypeName, Synthetic | Case, typeSymInfo, NoSymbol, tree.span)
 
@@ -257,14 +254,14 @@ trait QuotesAndSplices:
             Code directly inside the quote is typed as an expression using Mode.QuotedPattern. Splices
             within the quotes become patterns again and typed accordingly.
         """
-        val quoted = tree.body
+        quoted = tree.body
         if quoted.isTerm and not pt.derivesFrom(defn.QuotedExprClass):
             report.error("Quote pattern can only match scrutinees of type scala.quoted.Expr", tree.srcPos)
         else if quoted.isType and not pt.derivesFrom(defn.QuotedTypeClass):
             report.error("Quote pattern can only match scrutinees of type scala.quoted.Type", tree.srcPos)
-        val exprPt = pt.baseType(if quoted.isType: defn.QuotedTypeClass else: defn.QuotedExprClass)
+        exprPt = pt.baseType(if quoted.isType: defn.QuotedTypeClass else: defn.QuotedExprClass)
 
-        val quotedPt =
+        quotedPt =
             match exprPt.argInfos.headOption:
             case Some(argPt: ValueType): argPt  # excludes TypeBounds
             case _: defn.AnyType
@@ -273,7 +270,7 @@ trait QuotesAndSplices:
             desugar.quotedPatternTypeVariables:
                 desugar.quotedPattern(quoted, untpd.TypedSplice(TypeTree(quotedPt)))
 
-        val checkedUntpdTypeVariables =
+        checkedUntpdTypeVariables =
             untpdTypeVariables.filter: tdef =>
                 match tdef.rhs:
                 case (_: TypeBoundsTree): True  # ok
@@ -289,24 +286,24 @@ trait QuotesAndSplices:
             for tpVar in untpdTypeVariables:
                 report.error(IllegalVariableInPatternAlternative(tpVar.name), tpVar.srcPos)
         val (typeTypeVariables, patternBlockCtx) =
-            val quoteCtx = quotePatternContext(quoted.isType)
+            quoteCtx = quotePatternContext(quoted.isType)
             if checkedUntpdTypeVariables.isEmpty: (Nil, quoteCtx)
             else: typedBlockStats(checkedUntpdTypeVariables)(using quoteCtx)
 
-        val patternCtx =
+        patternCtx =
             patternBlockCtx.addMode(if quoted.isType: Mode.QuotedTypePattern else: Mode.QuotedExprPattern)
 
-        val allTypeBindings = List.newBuilder[Bind]
+        allTypeBindings = List.newBuilder[Bind]
         for tpVar in typeTypeVariables:
-            val sym = tpVar.symbol
+            sym = tpVar.symbol
             allTypeBindings += Bind(sym, untpd.Ident(nme.WILDCARD).withType(sym.info)).withSpan(tpVar.span)
 
-        val body1 =
+        body1 =
             inContext(patternCtx):
                 for typeVariable in typeTypeVariables: addQuotedPatternTypeVariable(typeVariable.symbol)
                 if quoted.isType: typedType(quoted0, WildcardType) else: typedExpr(quoted0, WildcardType)
 
-        val extractTypeBindings =
+        extractTypeBindings =
             new TreeMapWithVariance:
                 override def transform(tree: Tree)(using Context) =
                     match tree:
@@ -319,10 +316,10 @@ trait QuotesAndSplices:
                     case (_: SplicePattern): tree
                     case _: super.transform(tree)
 
-        val body2 = extractTypeBindings.transform(body1)
-        val quoteClass = if quoted.isTerm: defn.QuotedExprClass else: defn.QuotedTypeClass
-        val pt1 = quoteClass.typeRef.appliedTo(body2.tpe)
-        val quotePattern = QuotePattern(allTypeBindings.result(), body2, quotes, pt1)
+        body2 = extractTypeBindings.transform(body1)
+        quoteClass = if quoted.isTerm: defn.QuotedExprClass else: defn.QuotedTypeClass
+        pt1 = quoteClass.typeRef.appliedTo(body2.tpe)
+        quotePattern = QuotePattern(allTypeBindings.result(), body2, quotes, pt1)
         QuotePatterns.checkPattern(quotePattern)
         quotePattern
 
@@ -361,9 +358,9 @@ object QuotesAndSplices:
         def inContravariantPosition: Boolean = variance == -1
 
         inline private def atVariance[T](v: Int)(op: => T): T =
-            val saved = variance
+            saved = variance
             variance := v
-            val res = op
+            res = op
             variance := saved
             res
 
@@ -386,14 +383,14 @@ object QuotesAndSplices:
             """ Return a polymorphic function type `[$typeargs] => ($args) => ($resultType)`
                 where typeargs occur in `args` and `resultType`.
             """
-            val typeargs1 = PolyType.syntheticParamNames(typeargs.length)
-            val bounds = typeargs `map` (_ => TypeBounds.empty)
+            typeargs1 = PolyType.syntheticParamNames(typeargs.length)
+            bounds = typeargs `map` (_ => TypeBounds.empty)
 
-            val resultTypeExp =
+            resultTypeExp =
                 (pt: PolyType) =>
-                    val fromSymbols = typeargs `map` (_.typeSymbol)
-                    val args1 = args `map` (_.subst(fromSymbols, pt.paramRefs))
-                    val resultType1 = resultType.subst(fromSymbols, pt.paramRefs)
+                    fromSymbols = typeargs `map` (_.typeSymbol)
+                    args1 = args `map` (_.subst(fromSymbols, pt.paramRefs))
+                    resultType1 = resultType.subst(fromSymbols, pt.paramRefs)
                     defn.FunctionNOf(args1, resultType1)
 
             defn.PolyFunctionOf(PolyType(typeargs1)(_ => bounds, resultTypeExp))

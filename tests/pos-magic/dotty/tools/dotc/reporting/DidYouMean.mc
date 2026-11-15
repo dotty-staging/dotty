@@ -39,28 +39,28 @@ object DidYouMean:
             defined or imported in some enclosing scope and that are of the same type/term
             kind as the missing member.
         """
-        val acc = collection.mutable.Set[Binding]()
+        acc = collection.mutable.Set[Binding]()
 
         def nextInteresting(ctx: Context): Context =
             if ctx.outer.isImportContext or ctx.outer.scope != ctx.scope or ctx.outer.owner.isClass and ctx.outer.owner != ctx.owner or (ctx.outer `eq` NoContext):
                 ctx.outer
             else: nextInteresting(ctx.outer)
 
-        val ignoredRootImports = mutable.Set.empty[Symbol]
+        ignoredRootImports = mutable.Set.empty[Symbol]
 
         def recur()(using Context): Unit =
-            val imp = ctx.importInfoIfImportContext
+            imp = ctx.importInfoIfImportContext
             if imp `ne` None:
                 if imp.isRootImport and not rootImportOK: ()  # done
                 else:
                     match imp.importSym.info:
                     case ImportType(expr) if not ignoredRootImports.contains(expr.symbol):
-                        val candidates = memberCandidates(expr.tpe, isType, isApplied)
+                        candidates = memberCandidates(expr.tpe, isType, isApplied)
                         if imp.isWildcardImport:
                             for cand in candidates:
                                 if not imp.excluded.contains(cand.name.toTermName): acc += Binding(cand.name, cand, expr.tpe)
                         for sel in imp.selectors:
-                            val selStr = sel.name.show
+                            selStr = sel.name.show
                             if sel.name == sel.rename:
                                 for cand in candidates:
                                     if cand.name.toTermName.show == selStr: acc += Binding(cand.name, cand, expr.tpe)
@@ -88,7 +88,7 @@ object DidYouMean:
 
     def distance(s1: String, s2: String): Int =
         """ The Levenshtein distance between two strings"""
-        val dist = Array.ofDim[Int](s2.length + 1, s1.length + 1)
+        dist = Array.ofDim[Int](s2.length + 1, s1.length + 1)
         for j in 0 `to` s2.length:
             for i in 0 `to` s1.length:
                 dist(j)(i) :=
@@ -121,12 +121,12 @@ object DidYouMean:
     def didYouMean(candidates: List[(Int, Binding)], proto: Type, prefix: String)(using Context): String =
         def qualifies(b: Binding)(using Context): Boolean =
             try:
-                val valueOK =
+                valueOK =
                     match proto:
                     case (_: SelectionProto): True
                     case _: not b.sym.isNoValue
 
-                val accessOK = b.sym.isAccessibleFrom(b.site)
+                accessOK = b.sym.isAccessibleFrom(b.site)
                 valueOK and accessOK
             except Exception as ex: False
 
@@ -146,8 +146,8 @@ object DidYouMean:
             case (d, b) :: rest if d != 0 or b.sym.`is`(ModuleClass):
                 #[ Avoid repeating the same name in "did you mean" ]# if qualifies(b):
                     def hint(b: Binding) = prefix + showName(b.name, b.sym)
-                    val alts = alternatives(d, rest).filter(_.name != b.name).map(hint).take(3).distinct
-                    val suffix = if alts.isEmpty: "" else: alts.mkString(" or perhaps ", " or ", "?")
+                    alts = alternatives(d, rest).filter(_.name != b.name).map(hint).take(3).distinct
+                    suffix = if alts.isEmpty: "" else: alts.mkString(" or perhaps ", " or ", "?")
                     s" - did you mean {hint(b)}?{suffix}"
                 else: recur(rest)
             case _: ""

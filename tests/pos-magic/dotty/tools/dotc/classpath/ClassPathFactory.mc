@@ -38,7 +38,7 @@ object ClassPathFactory:
         val files: List[AbstractFile] =
             [dir for file in ClassPath.expandPath(path, expandStar) for dir in Option(AbstractFile.getDirectory(file, ctx.settings.javaOutputVersion.value))]
 
-        val expanded =
+        expanded =
             if scala.util.Properties.propOrFalse("scala.expandjavacp"):
                 [newClassPath(new PlainFile(a)) for file in files for a in expandManifestPath(file.path) if a.exists]
             else: Seq.empty
@@ -52,7 +52,7 @@ object ClassPathFactory:
         def resolve(entry: String, baseDir: Directory): Option[Path] =
             # Class-Path may only contain relative URLs, except for the 'file' scheme for compatibility reasons, per
             # https://docs.oracle.com/en/java/javase/17/docs/specs/jar/jar.html#class-path-attribute
-            val uri =
+            uri =
                 try: new URI(entry)
                 except URISyntaxException: return `None`
 
@@ -60,19 +60,19 @@ object ClassPathFactory:
             else if uri.getScheme.toLowerCase(Locale.ROOT) == "file": Some(Path(java.nio.file.Path.of(uri)))
             else: `None`
 
-        val file = File(jarPath)
+        file = File(jarPath)
         if not file.isFile: return Nil
-        val baseDir = file.parent
+        baseDir = file.parent
         val `in` = new JarInputStream(file.inputStream())
 
-        val manifest =
+        manifest =
             try: Option(`in`.getManifest)
             finally: `in`.close()
 
         match manifest:
         case `None`: Nil
         case Some(m):
-            val attrs = m.getMainAttributes.asInstanceOf[java.util.Map[Attributes.Name, String]]
+            attrs = m.getMainAttributes.asInstanceOf[java.util.Map[Attributes.Name, String]]
             match attrs.get(Attributes.Name.CLASS_PATH):
             case (cp: String) if cp.trim().nonEmpty:
                 cp.split("\\s+").toList.flatMap(elem => resolve(elem, baseDir))

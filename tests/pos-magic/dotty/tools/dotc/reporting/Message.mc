@@ -36,9 +36,9 @@ object Message:
     """
     def rewriteNotice(what: String, version: SourceVersion | Null = None, options: String = "")(using Context): String =
         if not ctx.mode.`is`(Mode.Interactive):
-            val sourceStr = if version != None: i"-source {version}" else: ""
+            sourceStr = if version != None: i"-source {version}" else: ""
 
-            val optionStr =
+            optionStr =
                 if options.isEmpty: sourceStr
                 else if sourceStr.isEmpty: options
                 else: i"{sourceStr} {options}"
@@ -121,12 +121,12 @@ object Message:
                     """
                     match e1:
                     case (e1: Symbol) if e1.isAliasType:
-                        val underlying = e1.typeRef.underlyingClassRef(refinementOK = False).typeSymbol
+                        underlying = e1.typeRef.underlyingClassRef(refinementOK = False).typeSymbol
                         if (underlying.name == e1.name): underlying else: e1.namedType.dealias.typeSymbol
                     case _: e1
 
-                val key = SeenKey(str, isType)
-                val existing = seen(key)
+                key = SeenKey(str, isType)
+                existing = seen(key)
                 lazy val dealiased = followAlias(entry)
 
                 def sameSuperscript(cur: Recorded, existing: Recorded) =
@@ -146,7 +146,7 @@ object Message:
                     alts := entry :: existing
                     seen(key) := alts
 
-                val suffix =
+                suffix =
                     match alts.length:
                     case 1: ""
                     case n:
@@ -172,8 +172,8 @@ object Message:
                 if (bound.isRef(default)): "" else: i"{cmp} {bound}"
 
             def boundsStr(bounds: TypeBounds): String =
-                val lo = boundStr(bounds.lo, defn.NothingClass, ">:")
-                val hi = boundStr(bounds.hi, defn.AnyClass, "<:")
+                lo = boundStr(bounds.lo, defn.NothingClass, ">:")
+                hi = boundStr(bounds.hi, defn.AnyClass, "<:")
                 if (lo.isEmpty): hi
                 else if (hi.isEmpty): lo
                 else: s"{lo} and {hi}"
@@ -189,11 +189,11 @@ object Message:
                 s"is a type variable{addendum("constraint", TypeComparer.bounds(param))}"
             case (param: TermParamRef): s"is a reference to a value parameter"
             case (sym: Symbol):
-                val info = if (ctx.gadt.contains(sym)): sym.info & ctx.gadt.fullBounds(sym).nn else: sym.info
+                info = if (ctx.gadt.contains(sym)): sym.info & ctx.gadt.fullBounds(sym).nn else: sym.info
                 s"is a {ctx.printer.kindString(sym)}{sym.showExtendedLocation}{addendum("bounds", info)}"
             case (tp: SkolemType): s"is an unknown value of type {tp.widen.show}"
             case (ref: RootCapability):
-                val relation =
+                relation =
                     if keys.length > 1: "refer to"
                     else if List("^", "=>", "?=>").exists(keys(0).startsWith): "refers to"
                     else: "is"
@@ -219,7 +219,7 @@ object Message:
                         case (key, entries):
                             entries.traverse: alt =>
                                 yield:
-                                    val tickedString = record(key.str, key.isType, alt)
+                                    tickedString = record(key.str, key.isType, alt)
                                     (tickedString, alt)
 
                     res  # help the inferencer out
@@ -228,7 +228,7 @@ object Message:
             def columnar(parts: List[(String, String)]): List[String] =
                 lazy val maxLen = parts.map(_._1.length).max
                 parts.map: (leader, trailer) =>
-                    val variable = hl(leader)
+                    variable = hl(leader)
                     s"{variable}{" " * (maxLen - leader.length)} {trailer}"
 
             # Group keys with the same Recorded entry together. We can't use groupBy here
@@ -237,10 +237,10 @@ object Message:
             val toExplainGrouped: List[(Recorded, List[String])] =
                 [(entry, [key for (key, e) in toExplain if e == entry]) for entry in toExplain.map(_._2).distinct]
 
-            val explainParts =
+            explainParts =
                 toExplainGrouped.map((entry, keys) => (keys.mkString(" and "), explanation(entry, keys)))
 
-            val explainLines = columnar(explainParts)
+            explainLines = columnar(explainParts)
             if (explainLines.isEmpty): "" else: i"where:    {explainLines}%\n          %\n"
         end explanations
     end Seen
@@ -378,7 +378,7 @@ trait Message(val errorId: ErrorMessageID)(using Context):
             match ctx.printer:
             case (msgPrinter: Message.Printer):
                 myIsNonSensical := msgPrinter.seen.nonSensical
-                val addendum = msgPrinter.seen.explanations
+                addendum = msgPrinter.seen.explanations
                 msgPrinter.seen.disable()
                 # Clear entries and stop futher recording so that messages containing the current
                 # one don't repeat the explanations or use explanations from the msgPostscript.
@@ -414,12 +414,12 @@ trait Message(val errorId: ErrorMessageID)(using Context):
     private def inMessageContext(disambiguate: Disambiguation)(op: Context ?=> String): String =
         if ctx `eq` NoContext: op
         else:
-            val msgContext =
+            msgContext =
                 match ctx.printer:
                 case (_: Message.Printer): ctx
                 case _:
-                    val seen = Seen(disambiguate)
-                    val ctx1 = ctx.fresh.setPrinterFn(Message.Printer(seen, self, _))
+                    seen = Seen(disambiguate)
+                    ctx1 = ctx.fresh.setPrinterFn(Message.Printer(seen, self, _))
                     if not ctx1.property(MessageLimiter).isDefined:
                         ctx1.setProperty(MessageLimiter, ErrorMessageLimiter())
                     ctx1

@@ -45,7 +45,7 @@ class ExplicitOuter extends MiniPhase, InfoTransformer:
         """ Add outer accessors if a class always needs an outer pointer"""
         match tp:
         case ClassInfo(_, cls, _, decls, _) as tp if needsOuterAlways(cls):
-            val newDecls = decls.cloneScope
+            newDecls = decls.cloneScope
             newOuterAccessors(cls).foreach(newDecls.enter)
             tp.derivedClassInfo(decls = newDecls)
         case _: tp
@@ -65,29 +65,29 @@ class ExplicitOuter extends MiniPhase, InfoTransformer:
             a separate phase which needs to run after erasure. However, we make sure here
             that the super class constructor is indeed a New, and not just a type.
         """
-        val cls = ctx.owner.asClass
-        val isTrait = cls.`is`(Trait)
+        cls = ctx.owner.asClass
+        isTrait = cls.`is`(Trait)
         if needsOuterIfReferenced(cls) and not needsOuterAlways(cls) and referencesOuter(cls, impl):
             ensureOuterAccessors(cls)
-        val clsHasOuter = hasOuter(cls)
+        clsHasOuter = hasOuter(cls)
         if (clsHasOuter or cls.mixins.exists(needsOuterIfReferenced)):
-            val newDefs = new mutable.ListBuffer[Tree]
+            newDefs = new mutable.ListBuffer[Tree]
             if (clsHasOuter):
                 if (isTrait): newDefs += DefDef(outerAccessor(cls).asTerm, EmptyTree)
                 else:
-                    val outerParamAcc = outerParamAccessor(cls)
+                    outerParamAcc = outerParamAccessor(cls)
                     newDefs += ValDef(outerParamAcc, EmptyTree)
                     newDefs += DefDef(outerAccessor(cls).asTerm, ref(outerParamAcc))
             for parentTrait in cls.mixins:
                 if (needsOuterIfReferenced(parentTrait)):
-                    val parentTp = cls.denot.thisType.baseType(parentTrait)
-                    val outerAccImpl = newOuterAccessor(cls, parentTrait).enteredAfter(thisPhase)
+                    parentTp = cls.denot.thisType.baseType(parentTrait)
+                    outerAccImpl = newOuterAccessor(cls, parentTrait).enteredAfter(thisPhase)
                     newDefs += DefDef(outerAccImpl, singleton(fixThis(outerPrefix(parentTp))))
 
-            val parents1 =
+            parents1 =
                 impl.parents.traverse: parent =>
                     yield:
-                        val parentCls = parent.tpe.classSymbol.asClass
+                        parentCls = parent.tpe.classSymbol.asClass
                         match parent:
                         # if we are in a regular class and first parent is also a regular class,
                         # make sure we have a constructor
@@ -100,7 +100,7 @@ class ExplicitOuter extends MiniPhase, InfoTransformer:
 
     override def transformClosure(tree: Closure)(using Context): Tree =
         if (tree.tpt `ne` EmptyTree):
-            val cls = tree.tpt.asInstanceOf[TypeTree].tpe.classSymbol
+            cls = tree.tpt.asInstanceOf[TypeTree].tpe.classSymbol
             if (cls.exists and hasOuter(cls.asClass)):
                 report.error("Not a single abstract method type, requires an outer pointer", tree.srcPos)
         tree
@@ -123,7 +123,7 @@ object ExplicitOuter:
         """ Scala 2.x and Dotty don't always agree on what should be the type of the outer parameter,
             so we replicate the old behavior when passing arguments to methods coming from Scala 2.x.
         """
-        val encl = cls.owner.enclosingClass
+        encl = cls.owner.enclosingClass
         if (cls.`is`(Scala2x)):
             match encl.asClass.classInfo.selfInfo:
             case (tp: TypeRef): tp.classSymbol
@@ -145,19 +145,19 @@ object ExplicitOuter:
               base type of P.this wrt class O
             - otherwise O[?, ..., ?]
         """
-        val outerThis = owner.owner.enclosingClass.thisType
-        val outerCls = outerClass(cls)
-        val prefix = owner.thisType.baseType(cls).normalizedPrefix
+        outerThis = owner.owner.enclosingClass.thisType
+        outerCls = outerClass(cls)
+        prefix = owner.thisType.baseType(cls).normalizedPrefix
 
-        val target =
+        target =
             if (owner == cls): outerCls.appliedRef
             else:
                 outerThis.baseType(outerCls).orElse:
                     if prefix == NoPrefix: outerCls.typeRef.appliedTo(outerCls.typeParams.map(_ => TypeBounds.empty))
                     else: prefix.widen
 
-        val info = if (flags.`is`(Method)): ExprType(target) else: target
-        val currentNestingLevel = ctx.nestingLevel
+        info = if (flags.`is`(Method)): ExprType(target) else: target
+        currentNestingLevel = ctx.nestingLevel
         atPhaseNoEarlier(explicitOuterPhase.next):
             #[ outer accessors are entered at explicitOuter + 1, should not be defined before. ]# newSymbol(
                 owner,
@@ -174,14 +174,14 @@ object ExplicitOuter:
 
     private def newOuterAccessor(owner: ClassSymbol, cls: ClassSymbol)(using Context) =
         """ A new outer accessor for class `cls` which is a member of `owner`"""
-        val deferredIfTrait = if (owner.`is`(Trait)): Deferred else: EmptyFlags
-        val outerAccIfOwn = if (owner == cls): OuterAccessor else: EmptyFlags
+        deferredIfTrait = if (owner.`is`(Trait)): Deferred else: EmptyFlags
+        outerAccIfOwn = if (owner == cls): OuterAccessor else: EmptyFlags
         newOuterSym(owner, cls, outerAccName(cls), Final | StableMethod | outerAccIfOwn | deferredIfTrait)
 
     private def outerAccName(cls: ClassSymbol)(using Context): TermName = nme.OUTER.expandedName(cls)
 
     private def outerOwner(sym: Symbol)(using Context): Symbol =
-        val owner = sym.effectiveOwner
+        owner = sym.effectiveOwner
         if owner.name.`is`(SuperArgName) or owner.isLocalDummy: owner.enclosingClass else: owner
 
     def needsOuterIfReferenced(cls: ClassSymbol)(using Context): Boolean =
@@ -218,7 +218,7 @@ object ExplicitOuter:
 
     private def outerParamAccessor(cls: ClassSymbol)(using Context): TermSymbol =
         """ The outer parameter accessor of cass `cls`"""
-        val outer = cls.info.decl(nme.OUTER).symbol
+        outer = cls.info.decl(nme.OUTER).symbol
         assert(outer.isTerm, i"missing outer accessor in {cls}")
         outer.asTerm
 
@@ -247,7 +247,7 @@ object ExplicitOuter:
 
     def referencesOuter(cls: Symbol, tree: Tree)(using Context): Boolean =
         """ Tree references an outer class of `cls` which is not a static owner."""
-        val test =
+        test =
             new TreeAccumulator[Boolean]:
                 private var inInline := False
                 def isOuterSym(sym: Symbol) = not sym.isStaticOwner and cls.isProperlyContainedIn(sym)
@@ -287,7 +287,7 @@ object ExplicitOuter:
                             case (t: SingletonType): isOuterRef(t)
                             case _: False
                         or:
-                            val t1 = t.dealias
+                            t1 = t.dealias
                             (t1 `ne` t) and containsOuterRefsAnywhere(t1)
 
                     tp.existsPart(hasOuterRef, StopAt.Static)
@@ -296,8 +296,8 @@ object ExplicitOuter:
                     match t:
                     case (_: This) | (_: Ident): isOuterRef(t.tpe)
                     case (nw: New):
-                        val newType = nw.tpe.dealias
-                        val newCls = newType.classSymbol
+                        newType = nw.tpe.dealias
+                        newCls = newType.classSymbol
                         isOuterSym(newCls.owner.enclosingClass) or hasOuterPrefix(newType)
                         or newCls.owner.isTerm and cls.isProperlyContainedIn(newCls)
                     # newCls might get proxies for free variables. If current class is
@@ -316,7 +316,7 @@ object ExplicitOuter:
                     else:
                         match t:
                         case (t: DefDef) if t.symbol.isInlineMethod:
-                            val saved = inInline
+                            saved = inInline
                             inInline := True
                             try: foldOver(x, t)
                             finally: inInline := saved
@@ -387,7 +387,7 @@ object ExplicitOuter:
                 outer argument, the singleton list with the argument, otherwise Nil.
             """
             if (fun.symbol.isConstructor):
-                val cls = fun.symbol.owner.asClass
+                cls = fun.symbol.owner.asClass
 
                 def outerArg(receiver: Tree): Tree =
                     match receiver:
@@ -419,16 +419,16 @@ object ExplicitOuter:
             """
             try:
                 @tailrec def loop(tree: Tree, count: Int): Tree =
-                    val treeCls = tree.tpe.classSymbol
+                    treeCls = tree.tpe.classSymbol
                     report.log:
                         i"outer to {toCls} of {tree}: {tree.tpe}, looking for {atPhaseNoLater(lambdaLiftPhase)(outerAccName(treeCls.asClass))} in {treeCls}"
                     if (count == 0 or count < 0 and treeCls == toCls): tree
                     else:
-                        val enclClass = ctx.owner.lexicallyEnclosingClass.asClass
+                        enclClass = ctx.owner.lexicallyEnclosingClass.asClass
 
                         # lambdalift mangles local class names, which means we cannot
                         # reliably find outer accessors anymore
-                        val outerAcc =
+                        outerAcc =
                             atPhaseNoLater(lambdaLiftPhase):
                                 match tree:
                                 case (tree: This) if tree.symbol == enclClass and not enclClass.`is`(Trait):

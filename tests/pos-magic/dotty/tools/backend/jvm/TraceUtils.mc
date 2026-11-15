@@ -40,16 +40,16 @@ object TraceUtils:
 
     def traceMethod(mnode: MethodNode): Unit =
         println(s"Bytecode for method {mnode.name}")
-        val p = new Textifier
-        val tracer = new TraceMethodVisitor(p)
+        p = new Textifier
+        tracer = new TraceMethodVisitor(p)
         mnode.accept(tracer)
-        val w = new PrintWriter(System.out)
+        w = new PrintWriter(System.out)
         p.print(w)
         w.flush()
 
     def traceClass(cnode: ClassNode): Unit =
         println(s"Bytecode for class {cnode.name}")
-        val w = new PrintWriter(System.out)
+        w = new PrintWriter(System.out)
         cnode.accept(new TraceClassVisitor(w))
         w.flush()
 
@@ -57,11 +57,11 @@ object TraceUtils:
 
     def traceClassToString(bytes: Array[Byte]): String =
         """ The textified bytecode of a classfile, as a String."""
-        val sw = new StringWriter
+        sw = new StringWriter
         readClass(bytes).accept(new TraceClassVisitor(new PrintWriter(sw)))
         sw.toString
 
     private def readClass(bytes: Array[Byte]): ClassNode =
-        val node = new ClassNode
+        node = new ClassNode
         new ClassReader(bytes).accept(node, 0)
         node

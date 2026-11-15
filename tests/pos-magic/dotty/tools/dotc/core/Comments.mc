@@ -50,13 +50,13 @@ object Comments:
             # so a replaced package object still looks valid. Also require that the symbol,
             # and its top-level class, are still the ones entered in their package.
             def isEntered(sym: Symbol): Boolean =
-                val owner = sym.maybeOwner
+                owner = sym.maybeOwner
                 not owner.`is`(Flags.PackageClass) or owner.unforcedDecls.contains(sym.name, sym)
 
             def isLive(sym: Symbol): Boolean =
                 sym.isValidInCurrentRun and isEntered(sym) and isEntered(sym.topLevelClass)
 
-            val stale = _docstrings.keysIterator.filterNot(isLive).toList
+            stale = _docstrings.keysIterator.filterNot(isLive).toList
             stale.foreach(_docstrings.remove)
             templateExpander.clearCaches()
 
@@ -84,8 +84,8 @@ object Comments:
                @param f The expansion function.
                @return The expanded comment, with the `usecases` populated.
             """
-            val expandedComment = f(raw)
-            val useCases = Comment.parseUsecases(expandedComment, span)
+            expandedComment = f(raw)
+            useCases = Comment.parseUsecases(expandedComment, span)
             Comment(span, raw, Some(expandedComment), useCases, Map.empty)
 
     object Comment:
@@ -110,14 +110,14 @@ object Comments:
             def subPos(start: Int, end: Int) =
                 if (span == NoSpan): NoSpan
                 else:
-                    val start1 = span.start + start
-                    val end1 = span.end + end
+                    start1 = span.start + start
+                    end1 = span.end + end
                     span.withStart(start1).withPoint(start1).withEnd(end1)
 
-            val codeStart = skipWhitespace(body, start + "@usecase".length)
-            val codeEnd = skipToEol(body, codeStart)
-            val code = body.substring(codeStart, codeEnd) + " = ???"
-            val codePos = subPos(codeStart, codeEnd)
+            codeStart = skipWhitespace(body, start + "@usecase".length)
+            codeEnd = skipToEol(body, codeStart)
+            code = body.substring(codeStart, codeEnd) + " = ???"
+            codePos = subPos(codeStart, codeEnd)
             UseCase(code, codePos)
 
     case class UseCase(code: String, codePos: Span, untpdCode: untpd.Tree, tpdCode: Option[tpd.DefDef]):
@@ -125,11 +125,11 @@ object Comments:
 
     object UseCase:
         def apply(code: String, codePos: Span)(using Context): UseCase =
-            val tree =
-                val tree = new Parser(SourceFile.virtual("<usecase>", code)).localDef(codePos.start)
+            tree =
+                tree = new Parser(SourceFile.virtual("<usecase>", code)).localDef(codePos.start)
                 match tree:
                 case (tree: untpd.DefDef):
-                    val newName = ctx.compilationUnit.freshNames.newName(tree.name, NameKinds.DocArtifactName)
+                    newName = ctx.compilationUnit.freshNames.newName(tree.name, NameKinds.DocArtifactName)
                     untpd.cpy.DefDef(tree)(name = newName)
                 case _:
                     report.error(ProperDefinitionNotFound(), ctx.source.atSpan(codePos))
@@ -146,7 +146,7 @@ object Comments:
         from scala.collection import mutable
 
         def expand(sym: Symbol, site: Symbol)(using Context): String =
-            val parent = if site != NoSymbol: site else: sym
+            parent = if site != NoSymbol: site else: sym
             expandedDocComment(sym, parent)
 
         def expandedDocComment(sym: Symbol, site: Symbol, docStr: String = "")(using Context): String =
@@ -159,18 +159,16 @@ object Comments:
                                                 interpreted as a recursive variable definition.
             """
             # when parsing a top level class or module, use the (module-)class itself to look up variable definitions
-            val parent =
-                if ((sym.`is`(Flags.Module) or sym.isClass) and site.`is`(Flags.Package)): sym else: site
-
+            parent = if ((sym.`is`(Flags.Module) or sym.isClass) and site.`is`(Flags.Package)): sym else: site
             expandVariables(cookedDocComment(sym, docStr), sym, parent)
 
         private def template(raw: String): String = removeSections(raw, "@define")
 
         private def defines(raw: String): List[String] =
-            val sections = tagIndex(raw)
-            val defines = sections `filter` (startsWithTag(raw, _, "@define"))
-            val usecases = sections `filter` (startsWithTag(raw, _, "@usecase"))
-            val end = startTag(raw, (defines ::: usecases).sortBy(_._1))
+            sections = tagIndex(raw)
+            defines = sections `filter` (startsWithTag(raw, _, "@define"))
+            usecases = sections `filter` (startsWithTag(raw, _, "@usecase"))
+            end = startTag(raw, (defines ::: usecases).sortBy(_._1))
             defines.map:
                 case (start, end): raw.substring(start, end)
 
@@ -179,7 +177,7 @@ object Comments:
 
         #[protected]# def superComment(sym: Symbol, findClasses: Boolean = False)(using Context): Option[String] =
             """ The cooked doc comment of an overridden symbol"""
-            val searchList =
+            searchList =
                 if sym.isClass and findClasses: sym.info.baseClasses.tail else: allInheritedOverriddenSymbols(sym)
 
             searchList.iterator.map(x => cookedDocComment(x)).find(_ != "")
@@ -213,17 +211,17 @@ object Comments:
             or startsWithTag(str, sec, "@return")
 
         def merge(src: String, dst: String, sym: Symbol, copyFirstPara: Boolean = False): String =
-            val srcSections = tagIndex(src)
-            val dstSections = tagIndex(dst)
-            val srcParams = paramDocs(src, "@param", srcSections)
-            val dstParams = paramDocs(dst, "@param", dstSections)
-            val srcTParams = paramDocs(src, "@tparam", srcSections)
-            val dstTParams = paramDocs(dst, "@tparam", dstSections)
-            val out = new StringBuilder
+            srcSections = tagIndex(src)
+            dstSections = tagIndex(dst)
+            srcParams = paramDocs(src, "@param", srcSections)
+            dstParams = paramDocs(dst, "@param", dstSections)
+            srcTParams = paramDocs(src, "@tparam", srcSections)
+            dstTParams = paramDocs(dst, "@tparam", dstSections)
+            out = new StringBuilder
             var copied := 0
             var tocopy := startTag(dst, dstSections `dropWhile` (not isMovable(dst, _)))
             if (copyFirstPara):
-                val eop = #[ end of comment body (first para), which is delimited by blank line, or tag, or end of comment ]# (findNext(src, 0)(src.charAt(_) == "\n")) `min` startTag(src, srcSections)
+                eop = #[ end of comment body (first para), which is delimited by blank line, or tag, or end of comment ]# (findNext(src, 0)(src.charAt(_) == "\n")) `min` startTag(src, srcSections)
                 out `append` src.substring(0, eop).trim
                 copied := 3
                 tocopy := 3
@@ -274,14 +272,14 @@ object Comments:
             """
             if (child.indexOf("@inheritdoc") == -1): child
             else:
-                val parentSections = tagIndex(parent)
-                val childSections = tagIndex(child)
-                val parentTagMap = sectionTagMap(parent, parentSections)
+                parentSections = tagIndex(parent)
+                childSections = tagIndex(child)
+                parentTagMap = sectionTagMap(parent, parentSections)
 
-                val parentNamedParams =
+                parentNamedParams =
                     Map() + (("@param", paramDocs(parent, "@param", parentSections))) + (("@tparam", paramDocs(parent, "@tparam", parentSections))) + (("@throws", paramDocs(parent, "@throws", parentSections)))
 
-                val out = new StringBuilder
+                out = new StringBuilder
 
                 def replaceInheritdoc(childSection: String, parentSection: => String) =
                     if (childSection.indexOf("@inheritdoc") == -1): childSection
@@ -297,7 +295,7 @@ object Comments:
                         match paramMap.get(param):
                         case Some(section):
                             # Cleanup the section tag and parameter
-                            val sectionTextBounds = extractSectionText(parent, section)
+                            sectionTextBounds = extractSectionText(parent, section)
                             cleanupSectionText(parent.substring(sectionTextBounds._1, sectionTextBounds._2))
                         case `None`:
                             scaladoc.println:
@@ -323,18 +321,18 @@ object Comments:
                 out.toString
 
         #[protected]# def expandVariables(initialStr: String, sym: Symbol, site: Symbol)(using Context): String =
-            val expandLimit = 10
+            expandLimit = 10
 
             @tailrec def expandInternal(str: String, depth: Int): String =
                 def indexOfEither(str: String, fst: Char, snd: Char, start: Int): Int =
-                    val fstIdx = str.indexOf(fst, start)
-                    val sndIdx = str.indexOf(snd, start)
+                    fstIdx = str.indexOf(fst, start)
+                    sndIdx = str.indexOf(snd, start)
                     if fstIdx == -1: sndIdx
                     else if sndIdx == -1: fstIdx
                     else: Math.min(fstIdx, sndIdx)
 
                 if (depth >= expandLimit): raise new ExpansionLimitExceeded(str)
-                val out = new java.lang.StringBuilder
+                out = new java.lang.StringBuilder
                 var idx := -1
                 var copied := 0
                 while:
@@ -354,7 +352,7 @@ object Comments:
                         # one can escape `$` as `\$`, e.g., `\$foo`,
                         # useful to document things like `Symbol#decode`
 
-                        val vstart = idx
+                        vstart = idx
 
                         def replaceWith(repl: String, replBegin: Int, replEnd: Int): Unit =
                             out.append(str, copied, vstart)
@@ -367,7 +365,7 @@ object Comments:
                         case "super":
                             match superComment(sym, findClasses = True):
                             case Some(sc):
-                                val superSections = tagIndex(sc)
+                                superSections = tagIndex(sc)
                                 var end := startTag(sc, superSections)
                                 # Avoid including trailing whitespace
                                 while end > 0 and Character.isWhitespace(sc.charAt(end - 1)): end -= 1
@@ -408,11 +406,11 @@ object Comments:
             match defs.get(symbol):
             case Some(m): m
             case `None`:
-                val raw = ctx.docCtx.flatMap(_.docstring(symbol).map(_.raw)).getOrElse("")
+                raw = ctx.docCtx.flatMap(_.docstring(symbol).map(_.raw)).getOrElse("")
 
-                val vars =
+                vars =
                     defines(raw).map: str =>
-                        val start = skipWhitespace(str, "@define".length)
+                        start = skipWhitespace(str, "@define".length)
                         val (key, Trim(value: String)) = (str.splitAt(skipVariable(str, start)): @unchecked)
                         (variableName(key.drop(start)), value.replaceAll("\\s+\\*+$", ""))
                     .toMap

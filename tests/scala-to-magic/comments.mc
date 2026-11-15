@@ -14,7 +14,7 @@ class C(x: Int #[ the x ]#, y: Int):  # C's body
     def g(z: Int): Int =
         """ Doc of g"""
         # inside g
-        val a = z * 2  # double
+        a = z * 2  # double
         a + 1
         # end of g's block
 

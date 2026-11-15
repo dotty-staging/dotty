@@ -18,8 +18,8 @@ private sealed trait ZipAndJarFileLookupFactory:
     private val cache = new FileBasedCache[ClassPath]
 
     def create(zipFile: AbstractFile)(using Context): ClassPath =
-        val release = ctx.settings.javaOutputVersion.value
-        val jFile = zipFile.file
+        release = ctx.settings.javaOutputVersion.value
+        jFile = zipFile.file
         if ctx.settings.YdisableFlatCpCaching.value or jFile == None:
             createForZipFile(zipFile, jFile, release)
         else: cache.getOrCreate(jFile.toPath, () => createForZipFile(zipFile, jFile, release))
@@ -69,15 +69,15 @@ private class FileBasedCache[T]:
 
     def getOrCreate(path: java.nio.file.Path, create: () => T): T =
         cache.synchronized:
-            val attrs = Files.readAttributes(path, classOf[BasicFileAttributes])
-            val lastModified = attrs.lastModifiedTime()
+            attrs = Files.readAttributes(path, classOf[BasicFileAttributes])
+            lastModified = attrs.lastModifiedTime()
             # only null on some platforms, but that's okay, we just use the last modified timestamp as our stamp
-            val fileKey = attrs.fileKey()
-            val stamp = Stamp(lastModified, fileKey)
+            fileKey = attrs.fileKey()
+            stamp = Stamp(lastModified, fileKey)
             match cache.get(path):
             case Some((cachedStamp, cached)) if cachedStamp == stamp: cached
             case _:
-                val value = create()
+                value = create()
                 cache.put(path, (stamp, value))
                 value
 

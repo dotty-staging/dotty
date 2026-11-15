@@ -60,7 +60,7 @@ trait TreeInfo[T <: Untyped]:
         def zipped: List[(Symbol, Tree)] = map((_, _))
 
         def map[R](f: (Symbol, Tree) => R): List[R] =
-            val b = List.newBuilder[R]
+            b = List.newBuilder[R]
             foreach(b += f(_, _))
             b.result()
 
@@ -300,7 +300,7 @@ trait TreeInfo[T <: Untyped]:
         """ Is this parameter list a using clause?"""
         match params:
         case ValDefs(vparam :: _):
-            val sym = vparam.symbol
+            sym = vparam.symbol
             if sym.exists: sym.`is`(Given) else: vparam.mods.`is`(Given)
         case _: False
 
@@ -382,7 +382,7 @@ trait TreeInfo[T <: Untyped]:
         """
         match appliedCore(tree):
         case Select(receiver, op) as fun:
-            val argss = termArgss(tree)
+            argss = termArgss(tree)
             match tree.tpe:
             case ThisType(tref): tref.symbol == receiver.symbol
             case (tref: TermRef):
@@ -450,7 +450,7 @@ trait TreeInfo[T <: Untyped]:
         def unapply(tree: Tree)(using Context): Option[(Boolean, List[TermName])] =
             match unsplice(tree):
             case Apply(Select(New(tpt: tpd.TypeTree), nme.CONSTRUCTOR), Literal(Constant(isVararg: Boolean)) :: SeqLiteral(elems, _) :: Nil) if tpt.tpe.classSymbol == defn.JavaRecordFieldsAnnot:
-                val names =
+                names =
                     elems.map:
                         case Literal(Constant(str: String)): str.toTermName
 
@@ -616,13 +616,13 @@ trait TypedTreeInfo extends TreeInfo[Type]:
             if (tree.symbol.`is`(Erased)): Pure else: refPurity(tree) `min` exprPurity(qual)
         case New(_) | Closure(_, _, _): Pure
         case TypeApply(fn, _):
-            val sym = fn.symbol
+            sym = fn.symbol
             if tree.tpe.isInstanceOf[MethodOrPoly]: exprPurity(fn)
             else if sym == defn.QuotedTypeModule_of or sym == defn.Predef_classOf or sym == defn.Compiletime_erasedValue and tree.tpe.dealias.isInstanceOf[ConstantType] or defn.capsErasedValueMethods.contains(sym):
                 Pure
             else: Impure
         case Apply(fn, args):
-            val factorPurity = minOf(exprPurity(fn), args.map(exprPurity))
+            factorPurity = minOf(exprPurity(fn), args.map(exprPurity))
             if tree.tpe.isInstanceOf[MethodOrPoly]: #[ no evaluation ]# factorPurity `min` Pure
             else if isPureApply(tree, fn): factorPurity `min` Pure
             else if fn.symbol.isStableMember #[ && fn.symbol.is(Lazy) ]#: factorPurity `min` Idempotent
@@ -653,7 +653,7 @@ trait TypedTreeInfo extends TreeInfo[Type]:
 
     def isPureSyntheticCaseApply(sym: Symbol)(using Context): Boolean =
         sym.isAllOf(SyntheticMethod) and sym.name == nme.apply and sym.owner.`is`(Module) and:
-            val cls = sym.owner.companionClass
+            cls = sym.owner.companionClass
             cls.`is`(Case) and cls.isNoInitsRealClass
 
     def isKnownPureOp(sym: Symbol)(using Context): Boolean =
@@ -676,7 +676,7 @@ trait TypedTreeInfo extends TreeInfo[Type]:
               IdempotentPath  if reference is lazy and stable
               Impure          otherwise
         """
-        val sym = tree.symbol
+        sym = tree.symbol
         if (not tree.hasType): Impure
         else if not tree.tpe.widen.isParameterless: PurePath
         else if sym.`is`(Erased): PurePath
@@ -745,7 +745,7 @@ trait TypedTreeInfo extends TreeInfo[Type]:
             This avoids the situation where we have a Select node that does not have a symbol.
         """
         assert(not tree.isType)
-        val tree1 = ConstFold(tree)
+        tree1 = ConstFold(tree)
         match tree1.tpe.widenTermRefExpr.dealias.normalized:
         case ConstantType(Constant(_: Type)) if tree.isInstanceOf[Block]:
             # We can't rewrite `{ class A; classOf[A] }` to `classOf[A]`, so we leave
@@ -760,12 +760,10 @@ trait TypedTreeInfo extends TreeInfo[Type]:
                 case Apply(TypeApply(Select(pre, nme.getClass_), _), Nil): pre
                 case _: tree1
 
-            val countsAsPure =
-                if dropOp(tree1).symbol.isInlineVal: isIdempotentExpr(tree1) else: isPureExpr(tree1)
-
+            countsAsPure = if dropOp(tree1).symbol.isInlineVal: isIdempotentExpr(tree1) else: isPureExpr(tree1)
             if countsAsPure: Literal(value).withSpan(tree.span)
             else:
-                val pre = dropOp(tree1)
+                pre = dropOp(tree1)
                 if pre `eq` tree1: tree1
                 else:
                     # it's a primitive unary operator or getClass call;
@@ -919,7 +917,7 @@ trait TypedTreeInfo extends TreeInfo[Type]:
 
     def patVars(tree: Tree)(using Context): List[Symbol] =
         """ The variables defined by a pattern, in reverse order of their appearance."""
-        val acc =
+        acc =
             new TreeAccumulator[List[Symbol]]:
                 def apply(syms: List[Symbol], tree: Tree)(using Context) =
                     match tree:
@@ -954,10 +952,10 @@ trait TypedTreeInfo extends TreeInfo[Type]:
         """ The symbols defined locally in a statement list"""
         if stats.isEmpty: Nil
         else:
-            val locals = new mutable.ListBuffer[Symbol]
+            locals = new mutable.ListBuffer[Symbol]
             for stat in stats:
                 if stat.isDef:
-                    val sym = stat.symbol
+                    sym = stat.symbol
                     if sym.exists: locals += sym
             locals.toList
 
@@ -978,7 +976,7 @@ trait TypedTreeInfo extends TreeInfo[Type]:
                     if (tree.span.contains(sym.span)):
                         if (definedSym(tree) == sym): tree :: x
                         else:
-                            val x1 = foldOver(x, tree)
+                            x1 = foldOver(x, tree)
                             if (x1 `ne` x): tree :: x1 else: x1
                     else: x
 
@@ -997,15 +995,15 @@ trait TypedTreeInfo extends TreeInfo[Type]:
         """ The tree containing only the top-level classes and objects matching either `cls` or its companion object"""
         match tree:
         case PackageDef(pid, stats):
-            val slicedStats = stats.flatMap(sliceTopLevel(_, cls))
-            val isEffectivelyEmpty = slicedStats.forall(_.isInstanceOf[Import])
+            slicedStats = stats.flatMap(sliceTopLevel(_, cls))
+            isEffectivelyEmpty = slicedStats.forall(_.isInstanceOf[Import])
             if isEffectivelyEmpty: Nil else: cpy.PackageDef(tree)(pid, slicedStats) :: Nil
         case (tdef: TypeDef):
-            val sym = tdef.symbol
+            sym = tdef.symbol
             assert(sym.isClass or ctx.tolerateErrorsForBestEffort)
             if (cls == sym or cls == sym.linkedClass): tdef :: Nil else: Nil
         case (vdef: ValDef):
-            val sym = vdef.symbol
+            sym = vdef.symbol
             assert(sym.`is`(Module) or ctx.tolerateErrorsForBestEffort)
             if (cls == sym.companionClass or cls == sym.moduleClass): vdef :: Nil else: Nil
         case tree: tree :: Nil
@@ -1141,14 +1139,14 @@ trait TypedTreeInfo extends TreeInfo[Type]:
     extension (tree: tpd.Quote):
         def bodyType(using Context): Type =
             """ Type of the quoted expression as seen from outside the quote"""
-            val quoteType = tree.tpe  # `Quotes ?=> Expr[T]` or `Quotes ?=> Type[T]`
-            val exprType = quoteType.argInfos.last  # `Expr[T]` or `Type[T]`
+            quoteType = tree.tpe  # `Quotes ?=> Expr[T]` or `Quotes ?=> Type[T]`
+            exprType = quoteType.argInfos.last  # `Expr[T]` or `Type[T]`
             exprType.argInfos.head  # T
 
     extension (tree: tpd.QuotePattern):
         def bodyType(using Context): Type =
             """ Type of the quoted pattern"""
-            val quoteType = tree.tpe  # `Expr[T]` or `Type[T]`
+            quoteType = tree.tpe  # `Expr[T]` or `Type[T]`
             quoteType.argInfos.head  # T
 
     object AssertNotNull:

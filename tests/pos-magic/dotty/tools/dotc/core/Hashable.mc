@@ -46,12 +46,12 @@ trait Hashable:
     def identityHash(bs: Binders): Int = avoidSpecialHashes(System.identityHashCode(self))
 
     #[protected]# def finishHash(bs: Binders, seed: Int, arity: Int, tp: Type): Int =
-        val elemHash = typeHash(bs, tp)
+        elemHash = typeHash(bs, tp)
         if (elemHash == NotCached): return NotCached
         finishHash(hashing.mix(seed, elemHash), arity + 1)
 
     #[protected]# def finishHash(bs: Binders, seed: Int, arity: Int, tp1: Type, tp2: Type): Int =
-        val elemHash = typeHash(bs, tp1)
+        elemHash = typeHash(bs, tp1)
         if (elemHash == NotCached): return NotCached
         finishHash(bs, hashing.mix(seed, elemHash), arity + 1, tp2)
 
@@ -60,7 +60,7 @@ trait Hashable:
         var xs := tps
         var len := arity
         while (not xs.isEmpty):
-            val elemHash = typeHash(bs, xs.head)
+            elemHash = typeHash(bs, xs.head)
             if (elemHash == NotCached): return NotCached
             h := hashing.mix(h, elemHash)
             xs := xs.tail
@@ -68,7 +68,7 @@ trait Hashable:
         finishHash(h, len)
 
     #[protected]# def finishHash(bs: Binders, seed: Int, arity: Int, tp: Type, tps: List[Type]): Int =
-        val elemHash = typeHash(bs, tp)
+        elemHash = typeHash(bs, tp)
         if (elemHash == NotCached): return NotCached
         finishHash(bs, hashing.mix(seed, elemHash), arity + 1, tps)
 

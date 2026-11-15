@@ -50,7 +50,7 @@ object Errors:
 
     case class CallUnknown(meth: Symbol)(val trace: Trace) extends Error:
         def show(using Context): String =
-            val prefix =
+            prefix =
                 if meth.`is`(Flags.Method): "Calling the external method " else: "Accessing the external field"
 
             prefix + meth.show + " may cause initialization errors." + stacktrace
@@ -59,7 +59,7 @@ object Errors:
         """ Promote a value under initialization to fully-initialized"""
         def show(using Context): String =
             msg + stacktrace + "\n" + "Promoting the value to transitively initialized (Hot) failed due to the following problem:\n" + local:
-                val ctx2 = ctx.withProperty(IsFromPromotion, Some(True))
+                ctx2 = ctx.withProperty(IsFromPromotion, Some(True))
                 error.show(using ctx2)
 
     case class UnsafeLeaking(error: Error, nonHotOuterClass: Symbol, argsIndices: List[Int])(val trace: Trace) extends Error:
@@ -76,19 +76,19 @@ object Errors:
             else: ", "
 
         private def argumentInfo()(using Context): String =
-            val multiple = argsIndices.size > 1 or nonHotOuterClass.exists
+            multiple = argsIndices.size > 1 or nonHotOuterClass.exists
 
-            val init =
+            init =
                 if nonHotOuterClass.exists: "the outer " + nonHotOuterClass.name.show + ".this" + punctuation(-1)
                 else: ""
 
-            val subject =
+            subject =
                 argsIndices.zipWithIndex.foldLeft(init):
                     case (acc, (pos, i)):
-                        val text1 = "arg " + pos.toString
-                        val text2 = text1 + punctuation(i)
+                        text1 = "arg " + pos.toString
+                        text2 = text1 + punctuation(i)
                         acc + text2
 
-            val verb = if multiple: " are " else: " is "
-            val adjective = "not transitively initialized (Hot)."
+            verb = if multiple: " are " else: " is "
+            adjective = "not transitively initialized (Hot)."
             subject + verb + adjective

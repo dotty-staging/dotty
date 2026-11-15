@@ -30,15 +30,15 @@ class BoxUnbox(callGraph: CallGraph, ts: OptimizerKnownBTypes):
     def boxUnboxElimination(method: MethodNode, owner: InternalName, budget: AnalysisBudget): Boolean =
         "Eliminate box-unbox pairs within `method`. Such appear commonly after closure elimination:\n\n  def t2 = {\n    val f = (b: Byte, i: Int) => i + b // no specialized variant for this function type\n    f(1, 2) // invokes the generic `apply`\n  }\n\nThe closure optimizer re-writes the `apply` call to `anonfun\\$adapted` method, which takes\nboxed arguments. After inlining this method, we get\n\n  def t2 = {\n    val a = boxByte(1)\n    val b = boxInteger(2)\n    val r = boxInteger(anonfun\\$(unboxByte(a), unboxInt(b)))\n    unboxInt(r)\n  }\n\nAll these box/unbox operations are eliminated here.\n\nImplementation: for every box operation, find all consumers of the boxed value, then all\nproducers of these consumers, repeat until reaching a fixpoint. If this results in a set of\nboxing and unboxing operations, the box can be eliminated.\n\nThere are two methods for eliminating boxes:\n  M1: If there is a single boxing operation, the boxed value(s) are stored into new local\n      variable(s) at the allocation site. Accesses to the boxed value are re-written to reads /\n      writes of these locals. Advantages:\n        - supports mutable boxes (IntRef and friends)\n        - supports eliminating unbox operations even if the box object needs to be created\n          because it escapes (see E4)\n          - works by keeping the unboxed value(s) in locals AND the box in its original form\n          - only for immutable boxes: modifications to the escaped box cannot be applied to\n            the local variable(s) holding the boxed value(s).\n      Restriction:\n        - does not work if there are multiple boxing operations (see E1)\n\n  M2: If there are multiple boxing operations, the boxing operations are simply eliminated,\n      leaving the unboxed value(s) on the stack. Store / load operations that previously\n      acted on the box are adapted to handle the boxed type(s). If the box contains multiple\n      values (or a size-2 value, which doesn't fit into locals that were used for the box),\n      new local slots are used for store / load operations. Restrictions:\n        - does not support re-writing writes to (mutable) boxes (see E2)\n        - does not support re-writing reads of boxes that also escape (see E3)\n\n\nE1: M1 only works if there's a single boxing operation.\n  def e1(b: Boolean) = {\n    val i: Integer = box(10) // 10 is stored into a new local, box operation and i removed\n    val j: Integer = box(20) // 20 is stored into a new local, box operation and j removed\n    val r = if (b) i else j  // loads and stores of the box are eliminated, r no longer exists\n    unbox(r)                 // cannot rewrite: we don't know which local to load\n  }\nNote: the example has no write and the box does not escape, so M2 works here.\n\nE2: mutable boxes with multiple boxing operations cannot be eliminated.\n  M1: see E1\n  M2: cannot replace an `IntRef` on the stack by an `Int` value on the stack, an Int on the\n      stack cannot be modified.\n\n  def e2(b: Boolean) = {\n    val r1 = new IntRef(0)\n    val r2 = new IntRef(1)\n    val modRef = if (b) r1 else r2\n    modRef.elem += 10               // M1: cannot rewrite: which local to write? same as E1.\n    (if (b) r1 else r2).elem += 10  // M2: cannot change an Int on the stack\n    (r1.elem, r2.elem)\n  }\n\n\nE3: escaping boxes with multiple boxing operations cannot be rewritten.\n  M1: see E1.\n  M2: at *, instead of an Integer, an Int is on the stack, but the escape method expects an\n      Integer. We cannot just create a box at this point: if there are multiple escapes (or\n      an escape is executed more than once), the difference could be observed (reference\n      equality).\n\n  def e3(b: Boolean) = {\n    val i: Integer = box(1)\n    val j: Integer = box(2)\n    escape(if (b) i else j)  // *\n    unbox(if (b) i else j)\n }\n\n\nE4: M1 supports rewriting unbox operations of immutable boxes that escape\n  def e4 = {\n    val i: Integer = box(10) // 10 is stored into a new local, loaded as argument for the box call\n    escape(i)                // not changed, still loads the local i holding the box\n    unbox(i)                 // rewritten to a pop (of the box) and a load of the local variable\n  }\n\n\nE4 seems to be a bit of a corner case, but it's necessary to unblock box eliminations with\nmutual dependencies. Example:\n\n  val ((a, b), c) = ((1, 2), 3)\n  a + b + c\n\ngenerates (after a few cleanups) the following (pseudo-bytecode, ignoring primitive boxing, specialization):\n\n  load 1, load 2, new Tuple2  // stack: Tuple2\n  load 3                      // stack: Tuple2; Int\n  val local1 = new Tuple2\n  val local2 = local1._1.asInstanceOf[Tuple2]\n  val c = local1._2.asInstanceOf[Int]\n  if (local2 == null) throw new MatchError(local1)\n  val a = local2._1\n  val b = local2._2\n  a + b + c\n\nIn order to eliminate the tuples, we first need to eliminate the outer tuple (stored in local1)\n  - single box operation, so we use M1\n  - there are three consumers of the outer tuple: `local1._1`, `local1._2` and\n    `new MatchError(local1)`. in the last one, the tuple escapes.\n  - note that the MatchError creation is dead code: local2 is never null. However, our nullness\n    analysis cannot identify this: it does not track nullness through tuple stores and loads.\n  - if we re-write the non-escaping consumers of the outer tuple, but keep the tuple allocation\n    and the escaping consumer, we get the following:\n\n  load 1, load 2\n  val newLocal1 = new Tuple2; load newLocal1  // stack: Tuple2\n  val newLocal2 = 3; load newLocal2           // stack: Tuple2; Int\n  val local1 = new Tuple2\n  val local2 = newLocal1\n  val c = newLocal2\n  if (local2 == null) throw new MatchError(local1)\n  val a = local2._1\n  val b = local2._2\n  a + b + c\n\nAt this point, the nullness analysis sees that `local2 == null` is false, dead code elimination\nremoves the `throw new MatchError(local1)`. After eliminating the allocation of the outer tuple,\nthe inner tuple (stored in newLocal1) can also be eliminated.\n\n\nSpecial case for tuples wrt specialization: a tuple getter may box or unbox the value stored\nin the tuple: calling `_1` on a `Tuple2\\$mcII\\$sp` boxes the primitive Int stored in the tuple.\nSimilarly, calling `_1\\$mcI\\$sp` on a non-specialized `Tuple2` unboxes the Integer in the tuple.\nWhen eliminating such getters, we have to introduce appropriate box / unbox calls.\n\n\nTODO: add new calls (box / unbox) to the call graph (not urgent)\nTODO: update the call graph because stack heights change (not urgent).\n  this may also affect other optimizations, we ignored the issue so far. check how stack\n  heights stored in the call graph are used.\nNote: these tasks are not urgent because the call graph is not currently used during / after\nmethod-local optimizations, only before to perform inlining and closure rewriting."
         Limits.sizeOKForSourceValue(method) and:
-            val toInsertBefore = mutable.Map.empty[AbstractInsnNode, List[AbstractInsnNode]]
-            val toReplace = mutable.Map.empty[AbstractInsnNode, List[AbstractInsnNode]]
-            val toDelete = mutable.Set.empty[AbstractInsnNode]
-            val knownHandled = mutable.Set.empty[AbstractInsnNode]
-            val prodCons = budget.prodConsAnalyzer(method, owner)
+            toInsertBefore = mutable.Map.empty[AbstractInsnNode, List[AbstractInsnNode]]
+            toReplace = mutable.Map.empty[AbstractInsnNode, List[AbstractInsnNode]]
+            toDelete = mutable.Set.empty[AbstractInsnNode]
+            knownHandled = mutable.Set.empty[AbstractInsnNode]
+            prodCons = budget.prodConsAnalyzer(method, owner)
             var nextLocal := MethodMax.maxLocals(method)
 
             def getLocal(size: Int) =
-                val r = nextLocal
+                r = nextLocal
                 nextLocal += size
                 r
 
@@ -57,7 +57,7 @@ class BoxUnbox(callGraph: CallGraph, ts: OptimizerKnownBTypes):
                 def copyOpsToEliminate: Option[Set[AbstractInsnNode]] =
                     var elidableCopyOps := Set.empty[AbstractInsnNode]
                     var replaceOK := True
-                    val copyOps = new CopyOpsIterator(Set(creation), finalCons, prodCons)
+                    copyOps = new CopyOpsIterator(Set(creation), finalCons, prodCons)
                     while (replaceOK and copyOps.hasNext):
                         match copyOps.next():
                         case (vi: VarInsnNode): elidableCopyOps += vi
@@ -65,7 +65,7 @@ class BoxUnbox(callGraph: CallGraph, ts: OptimizerKnownBTypes):
                         case _: replaceOK := False
                     if (replaceOK): Some(elidableCopyOps) else: `None`
 
-                val canRewrite =
+                canRewrite =
                     keepBox or:
                         match copyOpsToEliminate:
                         case Some(copyOps):
@@ -74,22 +74,22 @@ class BoxUnbox(callGraph: CallGraph, ts: OptimizerKnownBTypes):
                         case _: False
 
                 if (canRewrite):
-                    val localSlots =
+                    localSlots =
                         Vector.`from`[(Int, Type)](boxKind.boxedTypes.iterator.map(tp => (getLocal(tp.getSize), tp)))
 
                     # store boxed value(s) into localSlots
-                    val storeOps =
+                    storeOps =
                         localSlots.reverseIterator.map:
                             case (slot, tp): new VarInsnNode(tp.getOpcode(ISTORE), slot)
                         .toList
 
-                    val storeInitialValues =
+                    storeInitialValues =
                         match creation.loadInitialValues:
                         case Some(ops): ops ::: storeOps
                         case `None`: storeOps
 
                     if (keepBox):
-                        val loadOps =
+                        loadOps =
                             List.`from`[VarInsnNode]:
                                 localSlots.iterator.map:
                                     case (slot, tp): new VarInsnNode(tp.getOpcode(ILOAD), slot)
@@ -103,16 +103,13 @@ class BoxUnbox(callGraph: CallGraph, ts: OptimizerKnownBTypes):
                         case (write: StaticSetterOrInstanceWrite):
                             assert(not keepBox, s"cannot eliminate box write if the box remains (and escapes): {write}")
                             val (slot, tp) = localSlots(boxKind.extractedValueIndex(write))
-                            val storeOp = new VarInsnNode(tp.getOpcode(ISTORE), slot)
+                            storeOp = new VarInsnNode(tp.getOpcode(ISTORE), slot)
                             toReplace(write.consumer) := List(storeOp)
                         case (c: EscapingConsumer): assert(keepBox, s"found escaping consumer, but box is eliminated: {c}")
                         case Drop(insn): if (keepBox): toReplace(insn) := List(getPop(1)) else: toDelete += insn
                         case extraction:
                             val (slot, tp) = localSlots(boxKind.extractedValueIndex(extraction))
-
-                            val loadOps =
-                                new VarInsnNode(tp.getOpcode(ILOAD), slot) :: extraction.postExtractionAdaptationOps(tp)
-
+                            loadOps = new VarInsnNode(tp.getOpcode(ILOAD), slot) :: extraction.postExtractionAdaptationOps(tp)
                             if (keepBox): toReplace(extraction.consumer) := getPop(1) :: loadOps
                             else: toReplace(extraction.consumer) := loadOps
                             toDelete ++= extraction.allInsns - extraction.consumer
@@ -173,22 +170,22 @@ class BoxUnbox(callGraph: CallGraph, ts: OptimizerKnownBTypes):
                                 toDelete ++= extraction.allInsns - extraction.consumer
                     else:
                         for extraction in allConsumers:
-                            val replacementOps =
+                            replacementOps =
                                 match extraction:
                                 case Drop(_): boxKind.boxedTypes.reverseIterator.map(t => getPop(t.getSize)).toList
                                 case _:
-                                    val valueIndex = boxKind.extractedValueIndex(extraction)
+                                    valueIndex = boxKind.extractedValueIndex(extraction)
                                     if (valueIndex == 0):
-                                        val pops = boxKind.boxedTypes.tail.map(t => getPop(t.getSize))
+                                        pops = boxKind.boxedTypes.tail.map(t => getPop(t.getSize))
                                         pops ::: extraction.postExtractionAdaptationOps(boxKind.boxedTypes.head)
                                     else:
                                         var loadOps: List[AbstractInsnNode] | Null := None
 
-                                        val consumeStack =
+                                        consumeStack =
                                             boxKind.boxedTypes.zipWithIndex.reverseIterator.map:
                                                 case (tp, i):
                                                     if (i == valueIndex):
-                                                        val resultSlot = getLocal(tp.getSize)
+                                                        resultSlot = getLocal(tp.getSize)
                                                         loadOps :=
                                                             new VarInsnNode(tp.getOpcode(ILOAD), resultSlot) :: extraction.postExtractionAdaptationOps(tp)
                                                         new VarInsnNode(tp.getOpcode(ISTORE), resultSlot)
@@ -213,9 +210,9 @@ class BoxUnbox(callGraph: CallGraph, ts: OptimizerKnownBTypes):
                     maxStackGrowth += boxKind.boxedTypes.length - 1
                 case `None`: ()
 
-            val it = method.instructions.iterator
+            it = method.instructions.iterator
             while (it.hasNext):
-                val insn = it.next()
+                insn = it.next()
                 if (not knownHandled(insn)):
                     match BoxKind.valueCreationKind(insn, prodCons):
                     case Some((boxCreation, boxKind)):
@@ -225,8 +222,8 @@ class BoxUnbox(callGraph: CallGraph, ts: OptimizerKnownBTypes):
                             if (boxConsumers.nonEmpty):
                                 for c in allCreations: knownHandled ++= c.allInsns
                                 for e in allConsumers: knownHandled ++= e.allInsns
-                                val hasEscaping = escapingConsumers.nonEmpty
-                                val hasWrite = allConsumers.exists(_.isWrite)
+                                hasEscaping = escapingConsumers.nonEmpty
+                                hasWrite = allConsumers.exists(_.isWrite)
                                 if (not hasEscaping and not hasWrite):
                                     # M2 -- see doc comment in the beginning of this file
                                     # If both M1 and M2 can be applied, we prefer M2 because it doesn't introduce new locals.
@@ -254,7 +251,7 @@ class BoxUnbox(callGraph: CallGraph, ts: OptimizerKnownBTypes):
                 removeFromCallGraph(op)
             method.maxLocals := nextLocal
             method.maxStack := MethodMax.maxStack(method) + maxStackGrowth
-            val changed = toInsertBefore.nonEmpty or toReplace.nonEmpty or toDelete.nonEmpty
+            changed = toInsertBefore.nonEmpty or toReplace.nonEmpty or toDelete.nonEmpty
             changed
 
     private def allCreationsConsumers(initialCreation: BoxCreation, boxKind: BoxKind, prodCons: ProdConsAnalyzer): Option[(Set[BoxCreation], Set[BoxConsumer])] =
@@ -271,7 +268,7 @@ class BoxUnbox(callGraph: CallGraph, ts: OptimizerKnownBTypes):
         var consumers := Set.empty[BoxConsumer]
 
         def addCreations(boxConsumer: BoxConsumer): Boolean =
-            val newProds =
+            newProds =
                 boxConsumer.boxProducers(prodCons).filterNot(prod => creations.exists(_.producer == prod))
 
             newProds.forall: prod =>
@@ -282,7 +279,7 @@ class BoxUnbox(callGraph: CallGraph, ts: OptimizerKnownBTypes):
                 case _: False
 
         def addBoxConsumers(creation: BoxCreation): Boolean =
-            val newCons =
+            newCons =
                 creation.boxConsumers(prodCons, ultimate = True).filterNot: cons =>
                     consumers.exists(_.consumer == cons)
 
@@ -328,24 +325,24 @@ class BoxUnbox(callGraph: CallGraph, ts: OptimizerKnownBTypes):
                     List((t, index))
                 case _:
                     valueTypes.map: t =>
-                        val newIndex = nextCopyOpLocal
+                        newIndex = nextCopyOpLocal
                         nextCopyOpLocal += t.getSize
                         (t, newIndex)
             )
 
         var replaceOK := True
-        val copyOps = new CopyOpsIterator(initialProds, finalCons, prodCons)
+        copyOps = new CopyOpsIterator(initialProds, finalCons, prodCons)
         while (replaceOK and copyOps.hasNext):
             match copyOps.next():
             case (vi: VarInsnNode):
-                val isLoad = vi.getOpcode == ALOAD
+                isLoad = vi.getOpcode == ALOAD
 
-                val typedVarOp =
+                typedVarOp =
                     (tp: (Type, Int)) =>
-                        val opc = tp._1.getOpcode(if (isLoad): ILOAD else: ISTORE)
+                        opc = tp._1.getOpcode(if (isLoad): ILOAD else: ISTORE)
                         new VarInsnNode(opc, tp._2)
 
-                val locs = newLocals(vi.`var`)
+                locs = newLocals(vi.`var`)
                 replacements += (vi, (if (isLoad): locs.map(typedVarOp) else: locs.map(typedVarOp).reverse))
             case copyOp:
                 if (copyOp.getOpcode == DUP and valueTypes.lengthCompare(1) == 0):
@@ -367,7 +364,7 @@ class BoxUnbox(callGraph: CallGraph, ts: OptimizerKnownBTypes):
 
         @tailrec private def advanceToNextCopyOp(): Unit =
             if (queue.nonEmpty):
-                val h = queue.front
+                h = queue.front
                 if (visited(h) or boxConsumingOps(h)):
                     queue.dequeue()
                     advanceToNextCopyOp()
@@ -378,7 +375,7 @@ class BoxUnbox(callGraph: CallGraph, ts: OptimizerKnownBTypes):
 
         def next(): AbstractInsnNode =
             advanceToNextCopyOp()
-            val r = queue.dequeue()
+            r = queue.dequeue()
             visited += r
             queue ++= prodCons.consumersOfOutputsFrom(r)
             r
@@ -409,38 +406,38 @@ class BoxUnbox(callGraph: CallGraph, ts: OptimizerKnownBTypes):
                  - The set of consumers of `DUP` without the constructor call is the same as
                    the set of consumers of the value on the stack top after the constructor call
             """
-            val newCons = prodCons.consumersOfOutputsFrom(newOp)
+            newCons = prodCons.consumersOfOutputsFrom(newOp)
             if (newCons.size == 1 and newCons.head.getOpcode == DUP):
-                val dupOp = newCons.head.asInstanceOf[InsnNode]
+                dupOp = newCons.head.asInstanceOf[InsnNode]
                 if (prodCons.producersForInputsOf(dupOp) == Set(newOp)):
-                    val dupCons = prodCons.consumersOfOutputsFrom(dupOp)
+                    dupCons = prodCons.consumersOfOutputsFrom(dupOp)
 
-                    val initCalls =
+                    initCalls =
                         dupCons.collect:
                             case (mi: MethodInsnNode) if mi.name == BCodeUtils.INSTANCE_CONSTRUCTOR_NAME and mi.owner == newOp.desc:
                                 mi
 
                     if (initCalls.size == 1):
-                        val initCall = initCalls.head
-                        val numArgs = Type.getArgumentTypes(initCall.desc).length
+                        initCall = initCalls.head
+                        numArgs = Type.getArgumentTypes(initCall.desc).length
 
-                        val receiverProds =
+                        receiverProds =
                             prodCons.producersForValueAt(initCall, prodCons.frameAt(initCall).stackTop - numArgs)
 
                         if (receiverProds == Set(dupOp)):
-                            val dupConsWithoutInit = dupCons - initCall
-                            val afterInit = initCall.getNext
-                            val stackTopAfterInit = prodCons.frameAt(afterInit).stackTop
-                            val initializedInstanceCons = prodCons.consumersOfValueAt(afterInit, stackTopAfterInit)
+                            dupConsWithoutInit = dupCons - initCall
+                            afterInit = initCall.getNext
+                            stackTopAfterInit = prodCons.frameAt(afterInit).stackTop
+                            initializedInstanceCons = prodCons.consumersOfValueAt(afterInit, stackTopAfterInit)
                             if (initializedInstanceCons == dupConsWithoutInit): return Some((dupOp, initCall))
             `None`
 
         def checkReceiverPredefLoad(mi: MethodInsnNode, prodCons: ProdConsAnalyzer): Option[AbstractInsnNode] =
             "If `mi` is an invocation of a method on Predef, check if the receiver is a GETSTATIC of\nPredef.MODULE\\$ and return it."
-            val numArgs = Type.getArgumentTypes(mi.desc).length
-            val receiverProds = prodCons.producersForValueAt(mi, prodCons.frameAt(mi).stackTop - numArgs)
+            numArgs = Type.getArgumentTypes(mi.desc).length
+            receiverProds = prodCons.producersForValueAt(mi, prodCons.frameAt(mi).stackTop - numArgs)
             if (receiverProds.size == 1):
-                val prod = receiverProds.head
+                prod = receiverProds.head
                 if (OptimizerUtils.isPredefLoad(prod) and prodCons.consumersOfOutputsFrom(prod) == Set(mi)):
                     return Some(prod)
             `None`
@@ -499,7 +496,7 @@ class BoxUnbox(callGraph: CallGraph, ts: OptimizerKnownBTypes):
                     BoxKind.checkReceiverPredefLoad(mi, prodCons).map(ModuleGetter(_, mi))
                 else: `None`
             case (ti: TypeInsnNode) if insn.getOpcode == INSTANCEOF:
-                val success = primBoxSupertypes(kind.boxClass).contains(ti.desc)
+                success = primBoxSupertypes(kind.boxClass).contains(ti.desc)
                 Some(BoxedPrimitiveTypeCheck(ti, success))
             case (i: InsnNode) if i.getOpcode == POP: Some(Drop(i))
             case _: `None`
@@ -587,10 +584,10 @@ class BoxUnbox(callGraph: CallGraph, ts: OptimizerKnownBTypes):
             match insn:
             case (mi: MethodInsnNode) if mi.owner.startsWith("scala/Tuple") and mi.name == nme.apply.toString:
                 checkKind(mi).flatMap: tk =>
-                    val numArgs = Type.getArgumentTypes(mi.desc).length
-                    val receiverProds = prodCons.producersForValueAt(mi, prodCons.frameAt(mi).stackTop - numArgs)
+                    numArgs = Type.getArgumentTypes(mi.desc).length
+                    receiverProds = prodCons.producersForValueAt(mi, prodCons.frameAt(mi).stackTop - numArgs)
                     if receiverProds.size == 1:
-                        val prod = receiverProds.head
+                        prod = receiverProds.head
                         if prodCons.consumersOfOutputsFrom(prod) == Set(mi): Some(ModuleFactory(prod, mi), tk) else: `None`
                     else: `None`
             case (ti: TypeInsnNode) if ti.getOpcode == NEW and ts.tupleClassConstructors.contains(ti.desc):
@@ -611,12 +608,12 @@ class BoxUnbox(callGraph: CallGraph, ts: OptimizerKnownBTypes):
         private def isTupleGetter(mi: MethodInsnNode) = tupleGetterR.pattern.matcher(mi.name).matches
 
         private def checkTupleExtraction(insn: AbstractInsnNode, kind: Tuple, prodCons: ProdConsAnalyzer): Option[BoxConsumer] =
-            val expectedTupleClass = kind.tupleClass
+            expectedTupleClass = kind.tupleClass
             match insn:
             case (mi: MethodInsnNode):
-                val tupleClass = mi.owner
+                tupleClass = mi.owner
                 if (isSpecializedTupleClass(expectedTupleClass)):
-                    val typeOK =
+                    typeOK =
                         tupleClass == expectedTupleClass
                         or tupleClass == expectedTupleClass.substring(0, expectedTupleClass.indexOf("$"))
 
@@ -665,14 +662,14 @@ class BoxUnbox(callGraph: CallGraph, ts: OptimizerKnownBTypes):
                final consumers are returned (e.g., an unbox operation), otherwise direct consumers (e.g.,
                a store operation).
             """
-            val startInsn =
+            startInsn =
                 match self:
                 # for the non-transitive case (ultimate == false), it's important to start at the `dupOp`,
                 # not the `newOp` - look at the BoxCreation as a black box, get its consumers.
                 case InstanceCreation(_, dupOp, _): dupOp
                 case _: producer
 
-            val cons =
+            cons =
                 if (ultimate): prodCons.ultimateConsumersOfOutputsFrom(startInsn)
                 else: prodCons.consumersOfOutputsFrom(startInsn)
 
@@ -699,8 +696,8 @@ class BoxUnbox(callGraph: CallGraph, ts: OptimizerKnownBTypes):
 
         def boxProducers(prodCons: ProdConsAnalyzer): Set[AbstractInsnNode] =
             """The initial producers of the box value consumed by this box consumer"""
-            val stackTop = prodCons.frameAt(consumer).stackTop
-            val slot = if (isWrite): stackTop - 1 else: stackTop
+            stackTop = prodCons.frameAt(consumer).stackTop
+            slot = if (isWrite): stackTop - 1 else: stackTop
             prodCons.initialProducersForValueAt(consumer, slot)
 
         def isEscaping: Boolean =

@@ -19,7 +19,7 @@ class LogicalPackagesProvider(sourcePath: String):
         """Parse all source files in the sourcepath and build the logical package structure."""
         val pkg: ParsedLogicalPackage = newPackage()
 
-        val sourceRoots =
+        sourceRoots =
             allSources(sourcePath).map: f =>
                 SourceFile(f, ctx.settings.sourceroot.value, Codec(ctx.settings.encoding.value))
 
@@ -32,16 +32,16 @@ class LogicalPackagesProvider(sourcePath: String):
     private def newPackage(): ParsedLogicalPackage = new ParsedLogicalPackage("", `None`)
 
     private def parseSourceFile(sourceFile: SourceFile, rootPackage: ParsedLogicalPackage)(using Context): Unit =
-        val fileName = sourceFile.path
+        fileName = sourceFile.path
         if sourceFile.ext == FileExtension.Scala: parseScalaSourceFile(sourceFile, rootPackage)
         else if sourceFile.ext == FileExtension.Java: parseJavaSourceFile(sourceFile, rootPackage)
 
     private def parseScalaSourceFile(sourceFile: SourceFile, rootPackage: ParsedLogicalPackage)(using Context): Unit =
         try:
             # Use OutlineParser for fast parsing that skips method bodies
-            val parser = new Parsers.OutlineParser(sourceFile)
-            val tree = parser.parse()
-            val traverser = new SourceFileTraverser(sourceFile, rootPackage)
+            parser = new Parsers.OutlineParser(sourceFile)
+            tree = parser.parse()
+            traverser = new SourceFileTraverser(sourceFile, rootPackage)
             traverser.traverse(tree)
         except Exception as e: ()
 
@@ -50,10 +50,10 @@ class LogicalPackagesProvider(sourcePath: String):
     private def parseJavaSourceFile(sourceFile: SourceFile, rootPackage: ParsedLogicalPackage)(using Context): Unit =
         try:
             # Use OutlineJavaParser for fast parsing
-            val parser = new JavaParsers.OutlineJavaParser(sourceFile)
-            val tree = parser.parse()
+            parser = new JavaParsers.OutlineJavaParser(sourceFile)
+            tree = parser.parse()
             # Traverse the tree to extract package info
-            val traverser = new SourceFileTraverser(sourceFile, rootPackage)
+            traverser = new SourceFileTraverser(sourceFile, rootPackage)
             traverser.traverse(tree)
         except Exception as e: ()
 
@@ -74,16 +74,16 @@ class LogicalPackagesProvider(sourcePath: String):
 
         private def traversePackageDef(pkg: untpd.PackageDef): Unit =
             # Navigate to the package
-            val pkgName = packageNameFromTree(pkg.pid)
+            pkgName = packageNameFromTree(pkg.pid)
 
-            val newCurrentPackage =
+            newCurrentPackage =
                 var current := currentPackage
                 for part in pkgName.split("."):
                     if part.nonEmpty: current := current.enterPackage(part)
                 current
 
             # Traverse nested definitions
-            val oldPackage = currentPackage
+            oldPackage = currentPackage
             currentPackage := newCurrentPackage
             pkg.stats.foreach(traverse)
             currentPackage := oldPackage
@@ -93,20 +93,20 @@ class LogicalPackagesProvider(sourcePath: String):
             case untpd.Ident(name):
                 if (name == nme.ROOT or name == nme.EMPTY_PACKAGE or name == nme.EMPTY): "" else: name.toString
             case untpd.Select(qual, name):
-                val qualName = packageNameFromTree(qual)
+                qualName = packageNameFromTree(qual)
                 if (qualName.isEmpty): name.toString else: s"{qualName}.{name.toString}"
             case _: ""
 
     private def allSources(srcPath: String)(using Context): Seq[AbstractFile] =
         """Return all Scala and Java sources from the given sourcepath string."""
-        val entries = ClassPath.split(srcPath)
+        entries = ClassPath.split(srcPath)
 
         def isRelevantFile(path: String) =
             path.endsWith(FileExtension.Scala.withDot) or path.endsWith(FileExtension.Java.withDot)
 
         # avoid using IO operation, assume standard extensions, Metals sends files so no sense checking for directories eagerly
-        val rootDirs = entries.filter(f => not isRelevantFile(f))
-        val rootFiles = [f for e in entries if isRelevantFile(e) for f in Option(AbstractFile.getFile(e))]
+        rootDirs = entries.filter(f => not isRelevantFile(f))
+        rootFiles = [f for e in entries if isRelevantFile(e) for f in Option(AbstractFile.getFile(e))]
         rootFiles ++ rootDirs.flatMap(dir =>
             Option(AbstractFile.getDirectory(dir, ctx.settings.javaOutputVersion.value)).toSeq.flatMap:
                 sourcesIn(_, FileExtension.Scala.toLowerCase, FileExtension.Java.toLowerCase)

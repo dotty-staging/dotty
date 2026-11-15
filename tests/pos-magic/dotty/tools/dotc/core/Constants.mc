@@ -160,7 +160,7 @@ object Constants:
             case ConstantType(value) if value == self: self
             case (_: SingletonType): None
             case _:
-                val target = classBound(pt).typeSymbol
+                target = classBound(pt).typeSymbol
                 if (target == tpe.typeSymbol): self
                 else if ((target == defn.ByteClass) and isByteRange): Constant(byteValue)
                 else if (target == defn.ShortClass and isShortRange): Constant(shortValue)
@@ -192,7 +192,7 @@ object Constants:
 
         override def hashCode: Int =
             from scala.util.hashing.MurmurHash3 import *
-            val seed = 17
+            seed = 17
             var h := seed
             h := mix(h, tag.`##`)  # include tag in the hash, otherwise 0, 0d, 0L, 0f collide.
             h := mix(h, equalHashValue.`##`)

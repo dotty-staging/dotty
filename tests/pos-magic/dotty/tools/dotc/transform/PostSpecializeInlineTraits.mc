@@ -18,9 +18,9 @@ class PostSpecializeInlineTraits extends Phase:
     override def isEnabled(using Context): Boolean = inlineTraitsEnabledSomewhere
 
     override #[protected]# def run(using Context): Unit =
-        val unit = ctx.compilationUnit
+        unit = ctx.compilationUnit
         if unit.hasSpecializations:
-            val inlinedMembers =
+            inlinedMembers =
                 ctx.inlineTraitState.inlineOrigins.flatMap:
                     case (inlined, origins):
                         origins.collect:
@@ -33,7 +33,7 @@ class PostSpecializeInlineTraits extends Phase:
                     override def transform(tree: Tree)(using Context): Tree =
                         match tree:
                         case (select: Select) if not select.qualifier.isInstanceOf[Super] and not select.symbol.isType:
-                            val qualifier = transform(select.qualifier)
+                            qualifier = transform(select.qualifier)
                             match qualifier.tpe.widen.baseClasses.flatMap(owner => inlinedMembers.get((owner, select.symbol))).headOption:
                             case Some(sym): qualifier.selectWithSig(sym).withSpan(select.span).withAttachmentsFrom(select)
                             case `None`: cpy.Select(select)(qualifier, select.name)

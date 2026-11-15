@@ -6,7 +6,7 @@ from java.util.concurrent.ThreadPoolExecutor import CallerRunsPolicy
 
 object ProfiledThreadPool:
     def newExecutor(phase: Phase, profiler: Profiler, nThreads: Int, maxQueueSize: Int, shortId: String): ThreadPoolExecutor =
-        val factory =
+        factory =
             match profiler:
             case NoOpProfiler: new ThreadPoolFactory(phase)
             case (r: RealProfiler): new ProfilingThreadPoolFactory(phase, r)
@@ -17,7 +17,7 @@ private[profile] class ThreadPoolFactory(phase: Phase):
     private val baseGroup = new ThreadGroup(s"dotc-{phase.phaseName}")
 
     def newBoundedQueueFixedThreadPool(nThreads: Int, maxQueueSize: Int, shortId: String): ThreadPoolExecutor =
-        val threadFactory = new CommonThreadFactory(shortId)
+        threadFactory = new CommonThreadFactory(shortId)
         #like Executors.newFixedThreadPool
         new ThreadPoolExecutor(
             nThreads,
@@ -42,7 +42,7 @@ private[profile] class ThreadPoolFactory(phase: Phase):
         # runnable is the `Worker` (which extends `Runnable`). Its `run` method gets tasks from
         # the thread pool and executes them (on the thread created here).
         override def newThread(worker: Runnable): Thread =
-            val wrapped = wrapWorker(worker, shortId)
+            wrapped = wrapWorker(worker, shortId)
             val t: Thread = new Thread(group, wrapped, namePrefix + threadNumber.getAndIncrement, 0)
             if (not t.isDaemon): t.setDaemon(True)
             if (t.getPriority != Thread.NORM_PRIORITY): t.setPriority(Thread.NORM_PRIORITY)
@@ -50,7 +50,7 @@ private[profile] class ThreadPoolFactory(phase: Phase):
 
 private[profile] class ProfilingThreadPoolFactory(phase: Phase, private val profiler: RealProfiler) extends ThreadPoolFactory(phase):
     override def newBoundedQueueFixedThreadPool(nThreads: Int, maxQueueSize: Int, shortId: String): ThreadPoolExecutor =
-        val threadFactory = new CommonThreadFactory(shortId)
+        threadFactory = new CommonThreadFactory(shortId)
         #like Executors.newFixedThreadPool
         new SinglePhaseInstrumentedThreadPoolExecutor(
             nThreads,
@@ -63,14 +63,14 @@ private[profile] class ProfilingThreadPoolFactory(phase: Phase, private val prof
 
     override #[protected]# def wrapWorker(worker: Runnable, shortId: String): Runnable =
         () =>
-            val data = new ThreadProfileData
+            data = new ThreadProfileData
             localData.set(data)
-            val profileStart = RealProfiler.snapThread(0)
+            profileStart = RealProfiler.snapThread(0)
             try: worker.run()
             finally:
-                val snap = RealProfiler.snapThread(data.idleNs)
+                snap = RealProfiler.snapThread(data.idleNs)
 
-                val threadRange =
+                threadRange =
                     ProfileRange(profileStart, snap, phase, shortId, data.taskCount, Thread.currentThread())
 
                 profiler.completeBackground(threadRange)
@@ -88,16 +88,16 @@ private[profile] class ProfilingThreadPoolFactory(phase: Phase, private val prof
 
     private class SinglePhaseInstrumentedThreadPoolExecutor(corePoolSize: Int, maximumPoolSize: Int, keepAliveTime: Long, unit: TimeUnit, workQueue: BlockingQueue[Runnable], threadFactory: ThreadFactory) extends ThreadPoolExecutor(corePoolSize, maximumPoolSize, keepAliveTime, unit, workQueue, threadFactory, new CallerRunsPolicy):
         override def beforeExecute(t: Thread, r: Runnable): Unit =
-            val data = localData.get
+            data = localData.get
             data.taskCount += 1
-            val now = System.nanoTime()
+            now = System.nanoTime()
             if (data.firstStartNs == 0): data.firstStartNs := now else: data.idleNs += now - data.lastEndNs
             data.lastStartNs := now
             super.beforeExecute(t, r)
 
         override def afterExecute(r: Runnable, t: Throwable): Unit =
-            val now = System.nanoTime()
-            val data = localData.get
+            now = System.nanoTime()
+            data = localData.get
             data.lastEndNs := now
             data.runningNs += now - data.lastStartNs
             super.afterExecute(r, t)

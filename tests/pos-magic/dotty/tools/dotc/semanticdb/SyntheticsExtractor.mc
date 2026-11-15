@@ -13,7 +13,7 @@ private[semanticdb] class SyntheticsExtractor:
     def tryFindSynthetic(tree: Tree)(using Context, SemanticSymbolBuilder, TypeOps): Option[s.Synthetic] =
         extension (synth: s.Synthetic) def toOpt: Some[s.Synthetic] = Some(synth)
 
-        val forSynthetic =  # not yet supported (for synthetics)
+        forSynthetic =  # not yet supported (for synthetics)
             match tree:
             case (tree: Apply) if isForSynthetic(tree): True
             case (tree: TypeApply) if isForSynthetic(tree): True
@@ -38,21 +38,19 @@ private[semanticdb] class SyntheticsExtractor:
             :
                 visited.add(tree)
 
-                val fnTree =
+                fnTree =
                     match tree.fun:
                     # Something like `List.apply[Int](1,2,3)`
                     case Select(qual, _) as select if isSyntheticName(select):
                         s.SelectTree(s.OriginalTree(range(qual.span, tree.source)), Some(select.toSemanticId))
                     case _: s.OriginalTree(range(tree.fun.span, tree.source))
 
-                val targs =
-                    tree.args.map(targ => targ.tpe.toSemanticType(targ.symbol)(using LinkMode.SymlinkChildren))
-
+                targs = tree.args.map(targ => targ.tpe.toSemanticType(targ.symbol)(using LinkMode.SymlinkChildren))
                 s.Synthetic(range(tree.span, tree.source), s.TypeApplyTree(fnTree, targs)).toOpt
             case (tree: Apply) if tree.args.nonEmpty and tree.args.forall(arg => arg.symbol.isOneOf(GivenOrImplicit) and arg.span.isSynthetic):
                 s.Synthetic(range(tree.span, tree.source), s.ApplyTree(tree.fun.toSemanticOriginal, tree.args.map(_.toSemanticTree), SymbolInformation.Property.GIVEN.value)).toOpt
             case (tree: Apply) if tree.fun.symbol.`is`(Implicit) or (tree.fun.symbol.name == nme.apply and tree.fun.span.isSynthetic):
-                val pos = range(tree.span, tree.source)
+                pos = range(tree.span, tree.source)
                 s.Synthetic(pos, s.ApplyTree(tree.fun.toSemanticTree, arguments = List(s.OriginalTree(pos)))).toOpt
             case _: `None`
 

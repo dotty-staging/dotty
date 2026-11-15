@@ -61,7 +61,7 @@ trait ImportSuggestions:
              - Any members of the java or java.lang packages. These are
                skipped as an optimization, since they won't contain implicits anyway.
         """
-        val seen = mutable.Set[TermRef]()
+        seen = mutable.Set[TermRef]()
 
         # The implicits in `scalajs.js.|` are implementation details and shouldn't be suggested
         def lookInside(root: Symbol)(using Context): Boolean =
@@ -72,7 +72,7 @@ trait ImportSuggestions:
                     and not (root.name == nme.raw.BAR and ctx.settings.scalajs.value and root == JSDefinitions.jsdefn.PseudoUnionModule)
 
         def nestedRoots(site: Type, parentSymbols: Set[Symbol])(using Context): List[Symbol] =
-            val seenNames = mutable.Set[Name]()
+            seenNames = mutable.Set[Name]()
             site.baseClasses.flatMap: bc =>
                 bc.info.decls.filter: dcl =>
                     lookInside(dcl) and not seenNames.contains(dcl.name) and:
@@ -80,11 +80,11 @@ trait ImportSuggestions:
                         True
 
         def rootsStrictlyIn(ref: Type, parentSymbols: Set[Symbol] = Set())(using Context): List[TermRef] =
-            val site = ref.widen
-            val refSym = site.typeSymbol
+            site = ref.widen
+            refSym = site.typeSymbol
             if parentSymbols.contains(refSym): Nil
             else:
-                val nested =  # Don't search the empty package  # As an optimization, don't search java...  # ... or java.lang.  # Don't chase roots that do not exist
+                nested =  # Don't search the empty package  # As an optimization, don't search java...  # ... or java.lang.  # Don't chase roots that do not exist
                     if refSym.`is`(Package):
                         if refSym == defn.EmptyPackageClass or refSym == defn.JavaPackageClass or refSym == defn.JavaLangPackageClass:
                             Nil
@@ -94,7 +94,7 @@ trait ImportSuggestions:
                         if not refSym.`is`(Touched): refSym.ensureCompleted()  # JavaDefined is reliably known only after completion
                         if refSym.`is`(JavaDefined): Nil else: nestedRoots(site, parentSymbols)
 
-                val newParentSymbols = parentSymbols + refSym
+                newParentSymbols = parentSymbols + refSym
                 nested.map(mbr => TermRef(ref, mbr.asTerm)).flatMap(rootsIn(_, newParentSymbols)).toList
 
         def rootsIn(ref: TermRef, parentSymbols: Set[Symbol] = Set())(using Context): List[TermRef] =
@@ -111,15 +111,15 @@ trait ImportSuggestions:
 
         def recur(using Context): List[TermRef] =
             if ctx.owner.exists:
-                val defined =
+                defined =
                     if ctx.owner.isClass:
                         if ctx.owner `eq` ctx.outer.owner: Nil else: rootsStrictlyIn(ctx.owner.thisType)
                     else if ctx.scope `eq` ctx.outer.scope: Nil
                     else: ctx.scope.filter(lookInside(_)).flatMap(sym => rootsIn(sym.termRef))
 
-                val info = ctx.importInfoIfImportContext
+                info = ctx.importInfoIfImportContext
 
-                val imported =
+                imported =
                     if info `eq` None: Nil
                     else:
                         match info.importSym.info:
@@ -146,21 +146,21 @@ trait ImportSuggestions:
              return instead a list of all possible references to extension methods named
              `name` that are applicable to `T`.
         """
-        val allotted = ctx.run.nn.importSuggestionBudget
+        allotted = ctx.run.nn.importSuggestionBudget
         if allotted <= 1: return (Nil, Nil)
-        val timer = new Timer
+        timer = new Timer
         implicits.println(i"looking for import suggestions, timeout = {allotted}ms")
-        val start = System.currentTimeMillis()
-        val deadLine = start + allotted
+        start = System.currentTimeMillis()
+        deadLine = start + allotted
 
         # Candidates that are already available without explicit import because they
         # are already provided by the context (imported or inherited) or because they
         # are in the implicit scope of `pt`.
         lazy val alreadyAvailableCandidates: Set[Symbol] =
-            val wildProto = wildApprox(pt)
-            val contextualCandidates = ctx.implicits.eligible(wildProto)
-            val implicitScopeCandidates = ctx.run.nn.implicitScope(wildProto).eligible
-            val allCandidates = contextualCandidates ++ implicitScopeCandidates
+            wildProto = wildApprox(pt)
+            contextualCandidates = ctx.implicits.eligible(wildProto)
+            implicitScopeCandidates = ctx.run.nn.implicitScope(wildProto).eligible
+            allCandidates = contextualCandidates ++ implicitScopeCandidates
             allCandidates.map(_.implicitRef.underlyingRef.symbol).toSet
 
         def testContext(): Context = ctx.fresh.retractMode(Mode.ImplicitsEnabled).setExploreTyperState()
@@ -187,24 +187,24 @@ trait ImportSuggestions:
                 the expected type `pt`.
             """
             System.currentTimeMillis < deadLine and:
-                val task =
+                task =
                     new TimerTask:
                         def run() =
                             implicits.println(i"Cancelling test of {ref} when making suggestions for error in {ctx.source}")
                             ctx.run.nn.isCancelled := True
 
-                val span = ctx.owner.srcPos.span
+                span = ctx.owner.srcPos.span
                 val (expectedType, argument, kind) =
                     match pt:
                     case ViewProto(argType, resType):
                         (resType, untpd.Ident(ref.name).withSpan(span).withType(argType), if hasExtMethod(ref, resType): Candidate.Extension else: Candidate.Conversion)
                     case _: (pt, EmptyTree, Candidate.Value)
-                val candidate = Candidate(ref, kind, 0)
+                candidate = Candidate(ref, kind, 0)
                 try:
                     timer.schedule(task, testOneImplicitTimeOut)
                     typedImplicit(candidate, expectedType, argument, span)(using testContext()).isSuccess
                 finally:
-                    val run = ctx.run.nn
+                    run = ctx.run.nn
                     if task.cancel(): #[ timer task has not run yet ]# assert(not run.isCancelled)
                     else:
                         while not run.isCancelled: ()  # wait until timer task has run to completion
@@ -218,7 +218,7 @@ trait ImportSuggestions:
         """
 
         try:
-            val roots = suggestionRoots.filterNot(root => defn.rootImportTypes.exists(_.symbol == root.symbol))
+            roots = suggestionRoots.filterNot(root => defn.rootImportTypes.exists(_.symbol == root.symbol))
 
             # don't suggest things that are imported by default
 
@@ -248,7 +248,7 @@ trait ImportSuggestions:
         """ Reduce next timeout for import suggestions by the amount of time it took
             for current search, but never less than to half of the previous budget.
         """
-        val run = ctx.run.nn
+        run = ctx.run.nn
         run.importSuggestionBudget :=
             (run.importSuggestionBudget - used) `max` (run.importSuggestionBudget / 2)
 
@@ -257,7 +257,7 @@ trait ImportSuggestions:
             """ The `ref` parts of this list of pairs, discarding subsequent elements that
                 have the same String part. Elements are sorted by their String parts.
             """
-            val buf = new mutable.ListBuffer[TermRef]
+            buf = new mutable.ListBuffer[TermRef]
             var last := ""
             for (ref, str) in refs:
                 if last != str:
@@ -271,10 +271,10 @@ trait ImportSuggestions:
                 `compare` is a partial order. If there's a tie, we take elements
                 in the order thy appear in the list.
             """
-            val top = new Array[TermRef](n)
+            top = new Array[TermRef](n)
             var filled := 0
-            val rest = new mutable.ListBuffer[TermRef]
-            val noImplicitsCtx = ctx.retractMode(Mode.ImplicitsEnabled)
+            rest = new mutable.ListBuffer[TermRef]
+            noImplicitsCtx = ctx.retractMode(Mode.ImplicitsEnabled)
             for ref in refs:
                 var i := 0
                 var diff := 0
@@ -288,7 +288,7 @@ trait ImportSuggestions:
                     top(filled) := ref
                     filled += 1
                 else if diff <= 0: rest += ref
-            val remaining = if filled < n and rest.nonEmpty: rest.toList.best(n - filled) else: Nil
+            remaining = if filled < n and rest.nonEmpty: rest.toList.best(n - filled) else: Nil
             top.take(filled).toList ++ remaining
 
     #end best  TODO: re-enable with new syntax
@@ -306,19 +306,19 @@ trait ImportSuggestions:
             if fullMatches.nonEmpty: (fullMatches, "fix") else: (headMatches, "make progress towards fixing")
 
         def importString(ref: TermRef): String =
-            val imported =
+            imported =
                 if ref.symbol.`is`(ExtensionMethod): s"{ctx.printer.toTextPrefixOf(ref).show}{ref.symbol.name}"
                 else: ref.showRef
 
             s"  import {imported}"
 
-        val suggestions =  # must be a real import with `.`  # sort first alphabetically for stability  # TermRefs might be different but generate the same strings  # take MaxSuggestions best references according to specificity
+        suggestions =  # must be a real import with `.`  # sort first alphabetically for stability  # TermRefs might be different but generate the same strings  # take MaxSuggestions best references according to specificity
             suggestedRefs.zip(suggestedRefs.map(importString)).filter((ref, str) => str.contains(".")).sortBy(_._2).distinctRefs.best(MaxSuggestions).map:
                 importString
 
         if suggestions.isEmpty: ""
         else:
-            val fix = if suggestions.tail.isEmpty: "The following import" else: "One of the following imports"
+            fix = if suggestions.tail.isEmpty: "The following import" else: "One of the following imports"
             i"\n         |\n         |{fix} might {help} the problem:\n         |\n         |{suggestions}%\n%\n         |\n         |"
     end importSuggestionAddendum
 end ImportSuggestions

@@ -58,7 +58,7 @@ private object JavaEncoding:
         else: raise new Exception(s"Unknown primitive value class {sym}")
 
     private def className(sym: Symbol)(using Context): String =
-        val sym1 = if (sym.isAllOf(ModuleClass | JavaDefined)): sym.linkedClass else: sym
+        sym1 = if (sym.isAllOf(ModuleClass | JavaDefined)): sym.linkedClass else: sym
         #[ Some re-wirings:
          * - scala.Nothing to scala.runtime.Nothing$.
          * - scala.Null to scala.runtime.Null$.

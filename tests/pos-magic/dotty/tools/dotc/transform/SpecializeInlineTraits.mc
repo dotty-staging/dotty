@@ -61,14 +61,14 @@ class SpecializeInlineTraits extends MiniPhase:
                             def constructorHasTermParam(sym: ClassSymbol): Boolean =
                                 sym.primaryConstructor.paramSymss.exists(paramList => paramList.nonEmpty and paramList.head.isTerm)
 
-                            val problemParents =
+                            problemParents =
                                 tree.symbol.info.parents.filter: parent =>
                                     match parent.classSymbol:
                                     case NoSymbol: False
                                     case (classSymbol: ClassSymbol): classSymbol.isInlineTrait and constructorHasTermParam(classSymbol)
 
                             problemParents.foreach: parent =>
-                                val message =
+                                message =
                                     s"\n                Only parameterless inline traits may be extended by ordinary traits. \n                Make {tree.symbol} inline or remove inline {parent.typeSymbol}'s parameter list.\n              "
 
                                 report.error(message, tree.srcPos)

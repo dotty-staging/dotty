@@ -13,9 +13,9 @@ from scala.annotation.internal import sharable
 
     private def __computeSerializedSize(): _root_.scala.Int =
         var __size := 0
-        val __value = message
+        __value = message
         if (not __value.isEmpty): __size += SemanticdbOutputStream.computeStringSize(1, __value)
-        val __value = format.value
+        __value = format.value
         if (__value != 0): __size += SemanticdbOutputStream.computeEnumSize(2, __value)
         __size
 
@@ -27,9 +27,9 @@ from scala.annotation.internal import sharable
         __size - 1
 
     def writeTo(`_output__`: SemanticdbOutputStream): _root_.scala.Unit =
-        val __v = message
+        __v = message
         if (not __v.isEmpty): _output__.writeString(1, __v)
-        val __v = format.value
+        __v = format.value
         if (__v != 0): _output__.writeEnum(2, __v)
 
     def withMessage(__v: _root_.scala.Predef.String): Documentation = copy(message = __v)
@@ -50,7 +50,7 @@ object Documentation extends SemanticdbGeneratedMessageCompanion[dotty.tools.dot
 
         var _done__ := False
         while (not _done__):
-            val _tag__ = _input__.readTag()
+            _tag__ = _input__.readTag()
             match _tag__ :
             case 0: _done__ := True
             case 10: __message := _input__.readStringRequireUtf8()

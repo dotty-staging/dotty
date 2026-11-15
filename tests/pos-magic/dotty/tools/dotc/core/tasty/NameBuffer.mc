@@ -16,7 +16,7 @@ class NameBuffer extends TastyBuffer(10000):
     private val nameRefs = new mutable.LinkedHashMap[Name, NameRef]
 
     def nameIndex(name: Name): NameRef =
-        val name1 = name.toTermName
+        name1 = name.toTermName
         match nameRefs.get(name1):
         case Some(ref): ref
         case `None`:
@@ -36,7 +36,7 @@ class NameBuffer extends TastyBuffer(10000):
                 if (not original.isEmpty): nameIndex(original)
             case DerivedName(original, _): nameIndex(original)
             case _: ()
-            val ref = NameRef(nameRefs.size)
+            ref = NameRef(nameRefs.size)
             nameRefs(name1) := ref
             ref
 
@@ -45,20 +45,20 @@ class NameBuffer extends TastyBuffer(10000):
         nameIndex(value.toTermName)
 
     private inline def withLength(inline op: Unit, lengthWidth: Int = 1): Unit =
-        val lengthAddr = currentAddr
+        lengthAddr = currentAddr
         var i := 0
         while i < lengthWidth:
             writeByte(0)
             i += 1
         op
-        val length = currentAddr.index - lengthAddr.index - lengthWidth
+        length = currentAddr.index - lengthAddr.index - lengthWidth
         putNat(lengthAddr, length, lengthWidth)
 
     def writeNameRef(ref: NameRef): Unit = writeNat(ref.index)
     def writeNameRef(name: Name): Unit = writeNameRef(nameRefs(name.toTermName))
 
     def writeParamSig(paramSig: Signature.ParamSig): Unit =
-        val encodedValue =
+        encodedValue =
             match paramSig:
             case (paramSig: TypeName): nameRefs(paramSig.toTermName).index
             case (paramSig: Int): -paramSig
@@ -66,11 +66,11 @@ class NameBuffer extends TastyBuffer(10000):
         writeInt(encodedValue)
 
     def pickleNameContents(name: Name): Unit =
-        val tag = name.toTermName.info.kind.tag
+        tag = name.toTermName.info.kind.tag
         match name.toTermName:
         case (name: SimpleName):
             writeByte(tag)
-            val bytes = name.toUTF8Bytes()
+            bytes = name.toUTF8Bytes()
             writeNat(bytes.length)
             writeBytes(bytes, bytes.length)
         case AnyQualifiedName(prefix, name):
@@ -90,7 +90,7 @@ class NameBuffer extends TastyBuffer(10000):
                 writeNameRef(original)
                 writeNat(num)
         case SignedName(original, Signature(paramsSig, result), target):
-            val needsTarget = not original.matchesTargetName(target)
+            needsTarget = not original.matchesTargetName(target)
             writeByte(if needsTarget: TARGETSIGNED else: SIGNED)
             withLength(local:
                 writeNameRef(original)
@@ -105,7 +105,7 @@ class NameBuffer extends TastyBuffer(10000):
     override def assemble(): Unit =
         var i := 0
         for (name, ref) in nameRefs:
-            val ref = nameRefs(name)
+            ref = nameRefs(name)
             assert(ref.index == i)
             i += 1
             pickleNameContents(name)

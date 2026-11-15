@@ -67,7 +67,7 @@ class Getters extends MiniPhase, SymTransformer:
 
         var d1 :=
             if (d.isTerm and (d.`is`(Lazy) or d.owner.isClass) and d.info.isValueType and not noGetterNeeded):
-                val maybeStable = if (d.isStableMember): StableRealizable else: EmptyFlags
+                maybeStable = if (d.isStableMember): StableRealizable else: EmptyFlags
                 d.copySymDenotation(
                     initFlags = d.flags | maybeStable | AccessorCreationFlags,
                     info = ExprType(d.info)
@@ -87,10 +87,10 @@ class Getters extends MiniPhase, SymTransformer:
     val newSetters = mutable.Set.empty[Symbol]
 
     def ensureSetter(sym: TermSymbol)(using Context): Symbol =
-        val setter = sym.setter
+        setter = sym.setter
         if setter.exists or newSetters.contains(setter): setter
         else:
-            val newSetter =
+            newSetter =
                 sym.copy(name = sym.name.setterName, info = MethodType(sym.info.widenExpr :: Nil, defn.UnitType)).enteredAfter:
                     thisPhase
 
@@ -101,19 +101,19 @@ class Getters extends MiniPhase, SymTransformer:
             newSetter
 
     override def transformValDef(tree: ValDef)(using Context): Tree =
-        val sym = tree.symbol
+        sym = tree.symbol
         if not sym.`is`(Method): return tree
-        val getterDef = DefDef(sym.asTerm, tree.rhs).withSpan(tree.span).withAttachmentsFrom(tree)
+        getterDef = DefDef(sym.asTerm, tree.rhs).withSpan(tree.span).withAttachmentsFrom(tree)
         if not sym.`is`(Mutable): return getterDef
-        val setter = ensureSetter(sym.asTerm)
+        setter = ensureSetter(sym.asTerm)
         if not newSetters.contains(setter): return getterDef
-        val setterDef = DefDef(setter.asTerm, unitLiteral)
+        setterDef = DefDef(setter.asTerm, unitLiteral)
         Thicket(getterDef, setterDef)
 
     override def transformAssign(tree: Assign)(using Context): Tree =
-        val lsym = tree.lhs.symbol.asTerm
+        lsym = tree.lhs.symbol.asTerm
         if lsym.`is`(Method):
-            val setter = ensureSetter(lsym)
+            setter = ensureSetter(lsym)
             if setter.exists: #[ possibly setter is not tree.lhs.symbol.setter ]# tree.lhs.setterAppliedTo(setter, tree.rhs).withSpan(tree.span) else: tree
         else: tree
 

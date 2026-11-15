@@ -298,7 +298,7 @@ object Denotations:
             case NoDenotation | (_: NoQualifyingRef) | (_: MissingRef):
                 def argStr = if (args.isEmpty): "" else: i" matching ({args}%, %)"
 
-                val msg =
+                msg =
                     if site.exists: em"{site} does not have a member {kind} {name}{argStr}"
                     else: em"missing: {kind} {name}{argStr}"
 
@@ -306,13 +306,13 @@ object Denotations:
             case denot: denot.symbol
 
         def requiredMethod(pname: PreName)(using Context): TermSymbol =
-            val name = pname.toTermName
+            name = pname.toTermName
             info.member(name).requiredSymbol("method", name, self)(_.`is`(Method)).asTerm
 
         def requiredMethodRef(name: PreName)(using Context): TermRef = requiredMethod(name).termRef
 
         def requiredMethod(pname: PreName, argTypes: List[Type])(using Context): TermSymbol =
-            val name = pname.toTermName
+            name = pname.toTermName
             info.member(name).requiredSymbol("method", name, self, argTypes): x =>
                 x.`is`(Method) and:
                     match x.info.paramInfoss:
@@ -324,17 +324,17 @@ object Denotations:
             requiredMethod(name, argTypes).termRef
 
         def requiredValue(pname: PreName)(using Context): TermSymbol =
-            val name = pname.toTermName
+            name = pname.toTermName
             info.member(name).requiredSymbol("field or getter", name, self)(_.info.isParameterless).asTerm
 
         def requiredValueRef(name: PreName)(using Context): TermRef = requiredValue(name).termRef
 
         def requiredClass(pname: PreName)(using Context): ClassSymbol =
-            val name = pname.toTypeName
+            name = pname.toTypeName
             info.member(name).requiredSymbol("class", name, self)(_.isClass).asClass
 
         def requiredType(pname: PreName)(using Context): TypeSymbol =
-            val name = pname.toTypeName
+            name = pname.toTypeName
             info.member(name).requiredSymbol("type", name, self)(_.isType).asType
 
         def matchingDenotation(site: Type, targetType: Type, targetName: Name)(using Context): SingleDenotation =
@@ -386,10 +386,10 @@ object Denotations:
                 """ Try to merge denot1 and denot2 without adding a new signature."""
                 match denot1:
                 case MultiDenotation(denot11, denot12) as denot1:
-                    val d1 = mergeDenot(denot11, denot2)
+                    d1 = mergeDenot(denot11, denot2)
                     if (d1.exists): denot1.derivedUnionDenotation(d1, denot12)
                     else:
-                        val d2 = mergeDenot(denot12, denot2)
+                        d2 = mergeDenot(denot12, denot2)
                         if (d2.exists): denot1.derivedUnionDenotation(denot11, d2) else: NoDenotation
                 case (denot1: SingleDenotation):
                     if (denot1 `eq` denot2): denot1
@@ -398,10 +398,10 @@ object Denotations:
 
             def mergeSingleDenot(denot1: SingleDenotation, denot2: SingleDenotation): Denotation =
                 """ Try to merge single-denotations."""
-                val info1 = denot1.info
-                val info2 = denot2.info
-                val sym1 = denot1.symbol
-                val sym2 = denot2.symbol
+                info1 = denot1.info
+                info2 = denot2.info
+                sym1 = denot1.symbol
+                sym2 = denot2.symbol
 
                 def linearScore(owner1: Symbol, owner2: Symbol): Int =
                     """ Does `owner1` come before `owner2` in the linearization of `pre`?"""
@@ -430,8 +430,8 @@ object Denotations:
                 # In typer phase filter out denotations with symbols that are not
                 # accessible. After typer, this is not possible since we cannot guarantee
                 # that the current owner is set correctly. See pos/14660.scala.
-                val hidden1 = isHidden(sym1) and ctx.isTyper
-                val hidden2 = isHidden(sym2) and ctx.isTyper
+                hidden1 = isHidden(sym1) and ctx.isTyper
+                hidden2 = isHidden(sym2) and ctx.isTyper
                 if hidden1 and not hidden2: denot2
                 else if hidden2 and not hidden1: denot1
                 else:
@@ -447,20 +447,20 @@ object Denotations:
                         else if not sym1.isAsConcrete(sym2): -1
                         else if not sym2.isAsConcrete(sym1): 1
                         else:
-                            val linScore = linearScore(sym1.owner, sym2.owner)
+                            linScore = linearScore(sym1.owner, sym2.owner)
                             if linScore != 0: linScore
                             else:
-                                val boundary1 = accessBoundary(sym1)
-                                val boundary2 = accessBoundary(sym2)
+                                boundary1 = accessBoundary(sym1)
+                                boundary2 = accessBoundary(sym2)
                                 if boundary1.isProperlyContainedIn(boundary2): -1
                                 else if boundary2.isProperlyContainedIn(boundary1): 1
                                 else if sym2.`is`(Method) and not sym1.`is`(Method): -1
                                 else if sym1.`is`(Method) and not sym2.`is`(Method): 1
                                 else: 0
 
-                    val matchLoosely = sym1.matchNullaryLoosely or sym2.matchNullaryLoosely
+                    matchLoosely = sym1.matchNullaryLoosely or sym2.matchNullaryLoosely
 
-                    val compareCtx =
+                    compareCtx =
                         if sym1.`is`(JavaDefined) and sym2.`is`(JavaDefined):
                             ctx.withProperty(TypeComparer.ComparingJavaMethods, Some(()))
                         else: ctx
@@ -470,9 +470,9 @@ object Denotations:
                     else if symScore >= 0 and info1.overrides(info2, matchLoosely, checkClassInfo = False)(using compareCtx):
                         denot1
                     else:
-                        val jointInfo = infoMeet(info1, info2, safeIntersection)
+                        jointInfo = infoMeet(info1, info2, safeIntersection)
                         if jointInfo.exists:
-                            val sym = if symScore >= 0: sym1 else: sym2
+                            sym = if symScore >= 0: sym1 else: sym2
                             JointRefDenotation(
                                 sym,
                                 jointInfo,
@@ -494,7 +494,7 @@ object Denotations:
             else:
                 match that:
                 case (that: SingleDenotation):
-                    val r = mergeDenot(self, that)
+                    r = mergeDenot(self, that)
                     if (r.exists): r else: MultiDenotation(self, that)
                 case MultiDenotation(denot1, denot2) as that: self.meet(denot1, pre).meet(denot2, pre)
 
@@ -536,14 +536,14 @@ object Denotations:
             case (tp1: MethodType):
                 match tp2:
                 case (tp2: MethodType) if TypeComparer.matchingMethodParams(tp1, tp2) and tp1.isImplicitMethod == tp2.isImplicitMethod:
-                    val resType = infoMeet(tp1.resType, tp2.resType.subst(tp2, tp1), safeIntersection)
+                    resType = infoMeet(tp1.resType, tp2.resType.subst(tp2, tp1), safeIntersection)
                     if resType.exists: tp1.derivedLambdaType(mergeParamNames(tp1, tp2), tp1.paramInfos, resType)
                     else: NoType
                 case _: NoType
             case (tp1: PolyType):
                 match tp2:
                 case (tp2: PolyType) if tp1.paramNames.hasSameLengthAs(tp2.paramNames):
-                    val resType = infoMeet(tp1.resType, tp2.resType.subst(tp2, tp1), safeIntersection)
+                    resType = infoMeet(tp1.resType, tp2.resType.subst(tp2, tp1), safeIntersection)
                     if resType.exists:
                         tp1.derivedLambdaType(
                             mergeParamNames(tp1, tp2),
@@ -635,9 +635,9 @@ object Denotations:
             if (not symbol.exists or symbol.isAccessibleFrom(pre, superAccess)): self else: NoDenotation
 
         def atSignature(sig: Signature, targetName: Name, site: Type, relaxed: Boolean)(using Context): SingleDenotation =
-            val situated = if site == NoPrefix: self else: asSeenFrom(site)
+            situated = if site == NoPrefix: self else: asSeenFrom(site)
 
-            val sigMatches =
+            sigMatches =
                 try:
                     match sig.matchDegree(situated.signature):
                     case FullMatch: True
@@ -684,7 +684,7 @@ object Denotations:
                 current
 
         def history: List[SingleDenotation] =
-            val b = new ListBuffer[SingleDenotation]
+            b = new ListBuffer[SingleDenotation]
             var current := initial
             while:
                 b += current
@@ -768,8 +768,8 @@ object Denotations:
                 the symbol is stale, which constitutes an internal error.
             """
             util.Stats.record("current")
-            val currentPeriod = ctx.period
-            val valid = validFor
+            currentPeriod = ctx.period
+            valid = validFor
 
             def assertNotPackage(d: SingleDenotation, transformer: DenotTransformer) =
                 match d:
@@ -788,16 +788,16 @@ object Denotations:
                 """ Brings this denotation forward to the current phase, in one loop over the phase plan. A run of identity
                     transformers is skipped in one step: they return the version unchanged, so its validity just extends.
                 """
-                val targetPhase = currentPeriod.lastPhaseId
-                val nextTransformerAt = ctx.base.nextDenotTransformerId  # phase id => first linked transformer at or after it
-                val transformers = ctx.base.denotTransformers  # transformer id => its DenotTransformerInfo
+                targetPhase = currentPeriod.lastPhaseId
+                nextTransformerAt = ctx.base.nextDenotTransformerId  # phase id => first linked transformer at or after it
+                transformers = ctx.base.denotTransformers  # transformer id => its DenotTransformerInfo
                 var cur := coveringOrLatest(self)
                 while cur.validFor.lastPhaseId < targetPhase:
-                    val transformerId = nextTransformerAt(cur.validFor.lastPhaseId)
+                    transformerId = nextTransformerAt(cur.validFor.lastPhaseId)
                     cur :=
                         if targetPhase <= transformerId: extend(cur, transformerId)
                         else:
-                            val info = transformers(transformerId)
+                            info = transformers(transformerId)
                             if info.isIdentity: extend(cur, math.min(info.nextNonIdentity, nextTransformerAt(targetPhase)))
                             else: transformAt(info, cur)
                     cur := coveringOrLatest(cur)
@@ -806,7 +806,7 @@ object Denotations:
 
             def coveringOrLatest(start: SingleDenotation): SingleDenotation =
                 """ `start`, if it covers the current phase; else the later version that does, or else the latest version"""
-                val valid = start.validFor
+                valid = start.validFor
                 if currentPeriod.lastPhaseId <= valid.lastPhaseId: return start
                 # search for containing period as long as nextInRun increases.
                 var cur := start
@@ -831,9 +831,9 @@ object Denotations:
                     To work correctly, we need to demand that the context with the new phase
                     is not retained in the result.
                 """
-                val mutCtx = ctx.asInstanceOf[FreshContext]
+                mutCtx = ctx.asInstanceOf[FreshContext]
 
-                val transformed =
+                transformed =
                     try:
                         mutCtx.setPeriod(info.transformerPeriod.inRun(currentPeriod.runId))
                         info.transformer.transform(d)
@@ -884,10 +884,10 @@ object Denotations:
                 This is the implementation of the same-named method in SymDenotations.
                 It's placed here because it needs access to private fields of SingleDenotation.
             """
-            val targetId = phase.next.id
+            targetId = phase.next.id
             if (ctx.phaseId != targetId): atPhase(phase.next)(installAfter(phase))
             else:
-                val current = symbol.current
+                current = symbol.current
                 # println(s"installing $this after $phase/${phase.id}, valid = ${current.validFor}")
                 # println(current.definedPeriodsString)
                 self.validFor := Period(ctx.runId, targetId, current.validFor.lastPhaseId)
@@ -1015,11 +1015,11 @@ object Denotations:
             """
             if isType: True
             else:
-                val thisLanguage = SourceLanguage(symbol)
-                val otherLanguage = SourceLanguage(other.symbol)
-                val commonLanguage = SourceLanguage.commonLanguage(thisLanguage, otherLanguage)
-                val sig = signature(commonLanguage)
-                val otherSig = other.signature(commonLanguage)
+                thisLanguage = SourceLanguage(symbol)
+                otherLanguage = SourceLanguage(other.symbol)
+                commonLanguage = SourceLanguage.commonLanguage(thisLanguage, otherLanguage)
+                sig = signature(commonLanguage)
+                otherSig = other.signature(commonLanguage)
                 match sig.matchDegree(otherSig):
                 case FullMatch: not alwaysCompareTypes or info.matches(other.info)
                 # A Scala zero-parameter method and a Scala non-method always match.
@@ -1051,7 +1051,7 @@ object Denotations:
             if (denots.exists and denots.matches(self)): NoDenotation else: self
 
         def filterWithFlags(required: FlagSet, excluded: FlagSet)(using Context): SingleDenotation =
-            val realExcluded =
+            realExcluded =
                 if ctx.isAfterTyper or ctx.mode.`is`(Mode.ResolveFromTASTy): excluded else: excluded | Invisible
 
             def symd: SymDenotation =
@@ -1066,9 +1066,9 @@ object Denotations:
         type AsSeenFromResult = SingleDenotation
 
         #[protected]# def computeAsSeenFrom(pre: Type)(using Context): SingleDenotation =
-            val symbol = self.symbol
+            symbol = self.symbol
 
-            val owner =
+            owner =
                 match self:
                 case (thisd: SymDenotation): thisd.owner
                 case _: if (symbol.exists): symbol.owner else: NoSymbol
@@ -1086,7 +1086,7 @@ object Denotations:
                     symbol.`is`(Opaque)
                 """ Do we need to return a denotation with a prefix set?"""
 
-                val derivedInfo = info.asSeenFrom(pre, owner)
+                derivedInfo = info.asSeenFrom(pre, owner)
                 if Config.reuseSymDenotations and self.isInstanceOf[SymDenotation] and (derivedInfo `eq` info) and not needsPrefix:
                     self
                 else: derivedSingleDenotation(symbol, derivedInfo, pre)
@@ -1108,7 +1108,7 @@ object Denotations:
             if not owner.membersNeedAsSeenFrom(pre) and (not ownerIsPrefix or hasOriginalInfo) or symbol.`is`(NonMember):
                 self
             else if symbol.isAllOf(ClassTypeParam):
-                val arg = symbol.typeRef.argForParam(pre, widenAbstract = True)
+                arg = symbol.typeRef.argForParam(pre, widenAbstract = True)
                 if arg.exists: derivedSingleDenotation(symbol, normalizedArgBounds(arg.bounds), pre)
                 else: derived(symbol.info)
             else: derived(symbol.info)
@@ -1124,7 +1124,7 @@ object Denotations:
             else: argBounds
 
         private def hasBoundsDependingOnParamsOf(cls: Symbol)(using Context): Boolean =
-            val acc =
+            acc =
                 new TypeAccumulator[Boolean]:
                     def apply(x: Boolean, tp: Type): Boolean =
                         match tp:
@@ -1247,8 +1247,8 @@ object Denotations:
             denot1.altsWith(p) ++ denot2.altsWith(p)
 
         def suchThat(p: Symbol => Boolean)(using Context): SingleDenotation =
-            val sd1 = denot1.suchThat(p)
-            val sd2 = denot2.suchThat(p)
+            sd1 = denot1.suchThat(p)
+            sd2 = denot2.suchThat(p)
             if sd1.exists:
                 if sd2.exists:
                     raise:
@@ -1264,8 +1264,8 @@ object Denotations:
             denot1.hasAltWith(p) or denot2.hasAltWith(p)
 
         def accessibleFrom(pre: Type, superAccess: Boolean)(using Context): Denotation =
-            val d1 = denot1.accessibleFrom(pre, superAccess)
-            val d2 = denot2.accessibleFrom(pre, superAccess)
+            d1 = denot1.accessibleFrom(pre, superAccess)
+            d2 = denot2.accessibleFrom(pre, superAccess)
             if (not d1.exists): d2
             else if (not d2.exists): d1
             else: derivedUnionDenotation(d1, d2)
@@ -1296,18 +1296,18 @@ object Denotations:
             if generateStubs is set, generates stubs for missing top-level symbols
         """
         def select(prefix: Denotation, selector: Name): Denotation =
-            val owner = prefix.disambiguate(_.info.isParameterless)
+            owner = prefix.disambiguate(_.info.isParameterless)
 
             def isPackageFromCoreLibMissing: Boolean =
                 # if the scala package is missing, the stdlib must be missing
                 owner.symbol == defn.RootClass and selector == nme.scala
 
             if (owner.exists):
-                val result = if (isPackage): owner.info.decl(selector) else: owner.info.member(selector)
+                result = if (isPackage): owner.info.decl(selector) else: owner.info.member(selector)
                 if (result.exists): result
                 else if (isPackageFromCoreLibMissing): raise new MissingCoreLibraryException(selector.toString)
                 else:
-                    val alt = if (generateStubs): missingHook(owner.symbol.moduleClass, selector) else: NoSymbol
+                    alt = if (generateStubs): missingHook(owner.symbol.moduleClass, selector) else: NoSymbol
                     if (alt.exists): alt.denot else: MissingRef(owner, selector)
             else: owner
 
@@ -1319,10 +1319,10 @@ object Denotations:
             case AnyQualifiedName(prefix, _) as qn: recur(prefix, n => wrap(qn.info.mkString(n).toTermName))
             case (path: SimpleName):
                 def recurSimple(len: Int, wrap: TermName => Name): Denotation =
-                    val point = path.lastIndexOf(".", len - 1)
-                    val selector = wrap(path.slice(point + 1, len).asTermName)
+                    point = path.lastIndexOf(".", len - 1)
+                    selector = wrap(path.slice(point + 1, len).asTermName)
 
-                    val prefix =
+                    prefix =
                         if (point > 0): recurSimple(point, identity)
                         else if (selector.isTermName): defn.RootClass.denot
                         else: defn.EmptyPackageClass.denot
@@ -1331,7 +1331,7 @@ object Denotations:
 
                 recurSimple(path.length, wrap)
 
-        val run = ctx.run
+        run = ctx.run
         if run == None: recur(path) else: run.staticRefs.getOrElseUpdate(path, recur(path))
 
     def missingHook(owner: Symbol, name: Name)(using Context): Symbol =

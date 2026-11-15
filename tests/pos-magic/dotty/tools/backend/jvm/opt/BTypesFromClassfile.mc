@@ -68,7 +68,7 @@ class BTypesFromClassfile(byteCodeRepository: BCodeRepository, cache: ClassBType
     """Construct the BTypes.ClassBType for a parsed classfile."""
 
     private def computeClassInfoFromClassNode(classNode: ClassNode, moduleNode: Option[ModuleNode]): Either[OptimizerWarning, ClassInfo] =
-        val superClass =
+        superClass =
             match classNode.superName:
             case None:
                 assert(
@@ -78,7 +78,7 @@ class BTypesFromClassfile(byteCodeRepository: BCodeRepository, cache: ClassBType
                 Right(`None`)
             case superName: classBTypeFromParsedClassfile(superName).map(Some.apply)
 
-        val flags = classNode.access
+        flags = classNode.access
 
         #[
          * Find all nested classes of classNode. The innerClasses attribute contains all nested classes
@@ -119,7 +119,7 @@ class BTypesFromClassfile(byteCodeRepository: BCodeRepository, cache: ClassBType
         def nestedInfo =
             match classNode.innerClasses.asScala.find(_.name == classNode.name):
             case Some(innerEntry):
-                val enclosingClass =
+                enclosingClass =
                     if (innerEntry.outerName != None):
                         # if classNode is a member class, the outerName is non-null
                         classBTypeFromParsedClassfile(innerEntry.outerName)
@@ -128,12 +128,12 @@ class BTypesFromClassfile(byteCodeRepository: BCodeRepository, cache: ClassBType
                         # stored in the EnclosingMethod attribute (which ASM encodes in classNode.outerClass).
                         classBTypeFromParsedClassfile(classNode.outerClass)
 
-                val staticFlag = (innerEntry.access & Opcodes.ACC_STATIC) != 0
+                staticFlag = (innerEntry.access & Opcodes.ACC_STATIC) != 0
                 enclosingClass.map: ec =>
                     Some(NestedInfo(ec, Option(innerEntry.outerName), Option(innerEntry.innerName), staticFlag))
             case `None`: Right(`None`)
 
-        val interfaces = collect(classNode.interfaces.asScala.iterator.map(classBTypeFromParsedClassfile))
+        interfaces = collect(classNode.interfaces.asScala.iterator.map(classBTypeFromParsedClassfile))
         match (superClass, interfaces, nestedClasses, nestedInfo):
         case (Right(sc), Right(`is`), Right(ncs), Right(ni)):
             Right(ClassInfo(sc, `is`, flags, ncs, ni, inlineInfoFromClassfile(classNode, moduleNode)))
@@ -162,8 +162,8 @@ class BTypesFromClassfile(byteCodeRepository: BCodeRepository, cache: ClassBType
                     case (a: InlineInfoAttribute): a.inlineInfo
 
         def fromClassfileWithoutAttribute =
-            val warning =
-                val isScala =
+            warning =
+                isScala =
                     classNode.attrs != None
                     and classNode.attrs.asScala.exists(a => a.`type` == nme.ScalaATTR.toString or a.`type` == nme.ScalaSignatureATTR.toString)
 
@@ -174,22 +174,22 @@ class BTypesFromClassfile(byteCodeRepository: BCodeRepository, cache: ClassBType
             # require special handling. Excluding is OK because they are never inlined.
             # Here we are parsing from a classfile and we don't need to do anything special. Many of these
             # primitives don't even exist, for example Any.isInstanceOf.
-            val methodInfos = new mutable.TreeMap[(String, String), MethodInlineInfo]
-            val isFinalClass = BCodeUtils.isFinalClass(classNode)
+            methodInfos = new mutable.TreeMap[(String, String), MethodInlineInfo]
+            isFinalClass = BCodeUtils.isFinalClass(classNode)
             classNode.methods.forEach: methodNode =>
-                val info = MethodInlineInfo(effectivelyFinal = isFinalClass or BCodeUtils.isFinalMethod(methodNode))
+                info = MethodInlineInfo(effectivelyFinal = isFinalClass or BCodeUtils.isFinalMethod(methodNode))
                 methodInfos((methodNode.name, methodNode.desc)) := info
             # We only want an approximation of SAMs for inlining heuristics, no need to check FunctionalInterface annotations or such
-            val abstractMethods = classNode.methods.asScala.filter(m => (m.access & Opcodes.ACC_ABSTRACT) != 0)
+            abstractMethods = classNode.methods.asScala.filter(m => (m.access & Opcodes.ACC_ABSTRACT) != 0)
 
-            val sam =
+            sam =
                 if abstractMethods.size == 1: Some(abstractMethods.head.name + abstractMethods.head.desc)
                 else: `None`
 
             # No module => always accessible
-            val isAccessible =
+            isAccessible =
                 moduleNode.forall: m =>
-                    val nodePackageName = classNode.name.substring(0, classNode.name.lastIndexOf("/"))
+                    nodePackageName = classNode.name.substring(0, classNode.name.lastIndexOf("/"))
                     m.exports.asScala.exists: e =>
                         (e.modules == None or e.modules.size == 0) and e.packaze == nodePackageName
 

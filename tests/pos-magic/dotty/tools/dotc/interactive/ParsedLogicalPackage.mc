@@ -36,7 +36,7 @@ class ParsedLogicalPackage(val name: String, val parent: Option[ParsedLogicalPac
             match subpackages.get(name):
             case Some(p): p
             case `None`:
-                val p = new ParsedLogicalPackage(name, self)
+                p = new ParsedLogicalPackage(name, self)
                 subpackages(name) := p
                 p
 
@@ -61,30 +61,30 @@ class ParsedLogicalPackage(val name: String, val parent: Option[ParsedLogicalPac
 
 object ParsedLogicalPackage:
     def fromMbtIndex(packages: java.util.Map[String, java.util.Set[java.nio.file.Path]]): ParsedLogicalPackage =
-        val root = new ParsedLogicalPackage("", `None`)
+        root = new ParsedLogicalPackage("", `None`)
         val disallowedPackages: Set[String] = Set("scala", "scala.test", "_empty_")
         val validExtensions: Set[String] = Set(".scala", ".java")
 
         def isSupported(path: java.nio.file.Path): Boolean =
-            val filename = path.getFileName.toString
+            filename = path.getFileName.toString
             validExtensions.exists(filename.endsWith)
 
         def enterNestedPackage(pkg: String) =
-            val parts = pkg.split("/")
+            parts = pkg.split("/")
             var current := root
             for part in parts:
                 if not part.isEmpty: current := current.enterPackage(part)
             current
 
         for (pkg, paths) in packages.asScala:
-            val p = enterNestedPackage(pkg)
+            p = enterNestedPackage(pkg)
             # we don't enter anything in the empty package, which is special and generally not useful (it is not)
             # visible from other packages. Similarly, the scala package is special and we don't want to enter any
             # symbols into it, since they might hide standard library symbols, such as scala.Option.
             if p.name.nonEmpty and not disallowedPackages.contains(p.fullName):
                 for path in paths.asScala:
                     if isSupported(path):
-                        val f = AbstractFile.getFile(path.toString)
+                        f = AbstractFile.getFile(path.toString)
                         if f != None: p.enterSource(f)
         root.removeEmptyPackages()
         root

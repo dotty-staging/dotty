@@ -16,7 +16,7 @@ object CommandLineParser:
         var accum: List[String] := Nil
         var pos := 0
         var start := 0
-        val qpos = new ArrayBuffer[Int](16)  # positions of paired quotes in current token
+        qpos = new ArrayBuffer[Int](16)  # positions of paired quotes in current token
         inline def cur = if done: EOF else: (line.charAt(pos): Int)
         inline def bump() = pos += 1
         inline def done = pos >= line.length
@@ -73,7 +73,7 @@ object CommandLineParser:
             advance()
 
         def copyText(): String =
-            val buf = new java.lang.StringBuilder
+            buf = new java.lang.StringBuilder
             var p := start
             var i := 0
             while p < pos:
@@ -91,7 +91,7 @@ object CommandLineParser:
 
         # the current token, stripped of any embedded quotes.
         def text(): String =
-            val res =
+            res =
                 if qpos.isEmpty: line.substring(start, pos)
                 else if qpos(0) == start and qpos(1) == pos: line.substring(start + 1, pos - 1)
                 else: copyText()
@@ -121,7 +121,7 @@ object CommandLineParser:
 
     def expandArg(arg: String): List[String] =
         """ Expands all arguments starting with @ to the contents of the file named like each argument."""
-        val path = Paths.get(arg.stripPrefix("@"))
+        path = Paths.get(arg.stripPrefix("@"))
         if not Files.exists(path):
             System.err.println(s"Argument file {path.getFileName} could not be found")
             Nil
@@ -131,8 +131,8 @@ object CommandLineParser:
                 case -1: s
                 case i: s.substring(0, i)
 
-            val lines = Files.readAllLines(path)
-            val params = lines.asScala.map(stripComment).filter(not _.isEmpty).mkString(" ")
+            lines = Files.readAllLines(path)
+            params = lines.asScala.map(stripComment).filter(not _.isEmpty).mkString(" ")
             tokenize(params)
 
     class ParseException(msg: String) extends RuntimeException(msg)

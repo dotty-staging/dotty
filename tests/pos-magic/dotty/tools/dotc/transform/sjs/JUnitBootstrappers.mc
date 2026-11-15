@@ -111,7 +111,7 @@ class JUnitBootstrappers extends MiniPhase:
     # The actual transform -------------------------------
 
     override def transformPackageDef(tree: PackageDef)(using Context): Tree =
-        val junitdefn = jsdefn.junit
+        junitdefn = jsdefn.junit
 
         @tailrec def hasTests(sym: ClassSymbol): Boolean =
             sym.info.decls.exists(m => m.`is`(Method) and m.hasAnnotation(junitdefn.TestAnnotClass))
@@ -120,30 +120,30 @@ class JUnitBootstrappers extends MiniPhase:
         def isTestClass(sym: Symbol): Boolean =
             sym.isClass and not sym.isOneOf(ModuleClass | Abstract | Trait) and hasTests(sym.asClass)
 
-        val bootstrappers =
+        bootstrappers =
             tree.stats.collect:
                 case (clDef: TypeDef) if isTestClass(clDef.symbol): genBootstrapper(clDef.symbol.asClass)
 
         if (bootstrappers.isEmpty): tree else: cpy.PackageDef(tree)(tree.pid, tree.stats ::: bootstrappers)
 
     private def genBootstrapper(testClass: ClassSymbol)(using Context): TypeDef =
-        val junitdefn = jsdefn.junit
+        junitdefn = jsdefn.junit
         #[ The name of the bootstrapper module. It is derived from the test class name by
          * appending a specific suffix string mandated "by spec". It will indeed also be
          * computed as such at run-time by the Scala.js JUnit Runtime support. Therefore,
          * it must *not* be a dotc semantic name.
         ]#
-        val bootstrapperName = (testClass.name ++ "$scalajs$junit$bootstrapper").toTermName
-        val owner = testClass.owner
+        bootstrapperName = (testClass.name ++ "$scalajs$junit$bootstrapper").toTermName
+        owner = testClass.owner
 
-        val moduleSym =
+        moduleSym =
             newCompleteModuleSymbol(owner, bootstrapperName, Synthetic, Synthetic, List(defn.ObjectType, junitdefn.BootstrapperType), newScope, coord = testClass.span, compUnitInfo = testClass.compUnitInfo).entered
 
-        val classSym = moduleSym.moduleClass.asClass
-        val constr = genConstructor(classSym)
-        val testMethods = annotatedMethods(testClass, junitdefn.TestAnnotClass)
+        classSym = moduleSym.moduleClass.asClass
+        constr = genConstructor(classSym)
+        testMethods = annotatedMethods(testClass, junitdefn.TestAnnotClass)
 
-        val defs =
+        defs =
             List(
                 genCallOnModule(classSym, junitNme.beforeClass, testClass.companionModule, junitdefn.BeforeClassAnnotClass),
                 genCallOnModule(classSym, junitNme.afterClass, testClass.companionModule, junitdefn.AfterClassAnnotClass),
@@ -158,17 +158,17 @@ class JUnitBootstrappers extends MiniPhase:
         ClassDef(classSym, constr, defs)
 
     private def genConstructor(owner: ClassSymbol)(using Context): DefDef =
-        val sym = newDefaultConstructor(owner).entered
+        sym = newDefaultConstructor(owner).entered
         DefDef(
             sym,
             Block(Super(This(owner), tpnme.EMPTY).select(defn.ObjectClass.primaryConstructor).appliedToNone :: Nil, unitLiteral)
         )
 
     private def genCallOnModule(owner: ClassSymbol, name: TermName, module: Symbol, annot: Symbol)(using Context): DefDef =
-        val sym = newSymbol(owner, name, Synthetic | Method, MethodType(Nil, Nil, defn.UnitType)).entered
+        sym = newSymbol(owner, name, Synthetic | Method, MethodType(Nil, Nil, defn.UnitType)).entered
         DefDef(sym, local:
             if (module.exists):
-                val calls =
+                calls =
                     annotatedMethods(module.moduleClass.asClass, annot).map(m => Apply(ref(module).select(m), Nil))
 
                 Block(calls, unitLiteral)
@@ -176,13 +176,13 @@ class JUnitBootstrappers extends MiniPhase:
         )
 
     private def genCallOnParam(owner: ClassSymbol, name: TermName, testClass: ClassSymbol, annot: Symbol)(using Context): DefDef =
-        val sym =
+        sym =
             newSymbol(owner, name, Synthetic | Method, MethodType(junitNme.instance :: Nil, defn.ObjectType :: Nil, defn.UnitType)).entered
 
         DefDef(sym, (paramRefss: List[List[Tree]]) =>
             val List(List(instanceParamRef)) = paramRefss
 
-            val calls =
+            calls =
                 annotatedMethods(testClass, annot).map: m =>
                     Apply(instanceParamRef.cast(testClass.typeRef).select(m), Nil)
 
@@ -190,20 +190,20 @@ class JUnitBootstrappers extends MiniPhase:
         )
 
     private def genTests(owner: ClassSymbol, tests: List[Symbol])(using Context): DefDef =
-        val junitdefn = jsdefn.junit
+        junitdefn = jsdefn.junit
 
-        val sym =
+        sym =
             newSymbol(owner, junitNme.tests, Synthetic | Method, MethodType(Nil, defn.ArrayOf(junitdefn.TestMetadataType))).entered
 
         DefDef(sym, local:
-            val metadata =
+            metadata =
                 tests.traverse: test =>
                     yield:
-                        val name = Literal(Constant(test.name.mangledString))
-                        val ignored = Literal(Constant(test.hasAnnotation(junitdefn.IgnoreAnnotClass)))
-                        val testAnnot = test.getAnnotation(junitdefn.TestAnnotClass).get
+                        name = Literal(Constant(test.name.mangledString))
+                        ignored = Literal(Constant(test.hasAnnotation(junitdefn.IgnoreAnnotClass)))
+                        testAnnot = test.getAnnotation(junitdefn.TestAnnotClass).get
 
-                        val mappedArguments =
+                        mappedArguments =
                             testAnnot.arguments.flatMap:
                                 # Since classOf[...] in annotations would not be transformed, grab the resulting class constant here
                                 case NamedArg(expectedName: SimpleName, TypeApply(Ident(nme.classOf), fstArg :: _)) if expectedName.toString == "expected":
@@ -212,7 +212,7 @@ class JUnitBootstrappers extends MiniPhase:
                                 case NamedArg(timeoutName: TermName, timeoutLiteral: Literal) if timeoutName.toString == "timeout":
                                     Some(timeoutLiteral)
                                 case other:
-                                    val shownName =
+                                    shownName =
                                         match other:
                                         case NamedArg(name, _): name.show(using ctx)
                                         case other: other.show(using ctx)
@@ -223,28 +223,28 @@ class JUnitBootstrappers extends MiniPhase:
                                     )
                                     `None`
 
-                        val reifiedAnnot = resolveConstructor(junitdefn.TestAnnotType, mappedArguments)
+                        reifiedAnnot = resolveConstructor(junitdefn.TestAnnotType, mappedArguments)
                         New(junitdefn.TestMetadataType, List(name, ignored, reifiedAnnot))
 
             JavaSeqLiteral(metadata, TypeTree(junitdefn.TestMetadataType))
         )
 
     private def genInvokeTest(owner: ClassSymbol, testClass: ClassSymbol, tests: List[Symbol])(using Context): DefDef =
-        val junitdefn = jsdefn.junit
+        junitdefn = jsdefn.junit
 
-        val sym =
+        sym =
             newSymbol(owner, junitNme.invokeTest, Synthetic | Method, MethodType(List(junitNme.instance, junitNme.name), List(defn.ObjectType, defn.StringType), junitdefn.FutureType)).entered
 
         DefDef(sym, (paramRefss: List[List[Tree]]) =>
             val List(List(instanceParamRef, nameParamRef)) = paramRefss
 
-            val castInstanceSym =
+            castInstanceSym =
                 newSymbol(sym, junitNme.castInstance, Synthetic, testClass.typeRef, coord = owner.span)
 
             Block(
                 ValDef(castInstanceSym, instanceParamRef.cast(testClass.typeRef)) :: Nil,
                 tests.foldRight[Tree]:
-                    val tp = junitdefn.NoSuchMethodExceptionType
+                    tp = junitdefn.NoSuchMethodExceptionType
                     Throw(resolveConstructor(tp, nameParamRef :: Nil))
                 .apply((test, next) => If(
                     Literal(Constant(test.name.mangledString)).select(defn.Any_equals).appliedTo(nameParamRef),
@@ -255,10 +255,10 @@ class JUnitBootstrappers extends MiniPhase:
         )
 
     private def genTestInvocation(testClass: ClassSymbol, testMethod: Symbol, instance: Tree)(using Context): Tree =
-        val junitdefn = jsdefn.junit
-        val resultType = testMethod.info.resultType
+        junitdefn = jsdefn.junit
+        resultType = testMethod.info.resultType
         if (resultType.isRef(defn.UnitClass)):
-            val newSuccess = ref(junitdefn.SuccessModule_apply).appliedTo(ref(defn.BoxedUnit_UNIT))
+            newSuccess = ref(junitdefn.SuccessModule_apply).appliedTo(ref(defn.BoxedUnit_UNIT))
             Block(
                 instance.select(testMethod).appliedToNone :: Nil,
                 ref(junitdefn.FutureModule_successful).appliedTo(newSuccess)
@@ -270,7 +270,7 @@ class JUnitBootstrappers extends MiniPhase:
             EmptyTree
 
     private def genNewInstance(owner: ClassSymbol, testClass: ClassSymbol)(using Context): DefDef =
-        val sym =
+        sym =
             newSymbol(owner, junitNme.newInstance, Synthetic | Method, MethodType(Nil, defn.ObjectType)).entered
 
         DefDef(sym, New(testClass.typeRef, Nil))

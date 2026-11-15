@@ -13,13 +13,13 @@ from scala.annotation.internal import sharable
 
     private def __computeSerializedSize(): _root_.scala.Int =
         var __size := 0
-        val __value = startLine
+        __value = startLine
         if (__value != 0): __size += SemanticdbOutputStream.computeInt32Size(1, __value)
-        val __value = startCharacter
+        __value = startCharacter
         if (__value != 0): __size += SemanticdbOutputStream.computeInt32Size(2, __value)
-        val __value = endLine
+        __value = endLine
         if (__value != 0): __size += SemanticdbOutputStream.computeInt32Size(3, __value)
-        val __value = endCharacter
+        __value = endCharacter
         if (__value != 0): __size += SemanticdbOutputStream.computeInt32Size(4, __value)
         __size
 
@@ -31,13 +31,13 @@ from scala.annotation.internal import sharable
         __size - 1
 
     def writeTo(`_output__`: SemanticdbOutputStream): _root_.scala.Unit =
-        val __v = startLine
+        __v = startLine
         if (__v != 0): _output__.writeInt32(1, __v)
-        val __v = startCharacter
+        __v = startCharacter
         if (__v != 0): _output__.writeInt32(2, __v)
-        val __v = endLine
+        __v = endLine
         if (__v != 0): _output__.writeInt32(3, __v)
-        val __v = endCharacter
+        __v = endCharacter
         if (__v != 0): _output__.writeInt32(4, __v)
 
     def withStartLine(__v: _root_.scala.Int): Range = copy(startLine = __v)
@@ -57,7 +57,7 @@ object Range extends SemanticdbGeneratedMessageCompanion[dotty.tools.dotc.semant
         var __endCharacter: _root_.scala.Int := 0
         var _done__ := False
         while (not _done__):
-            val _tag__ = _input__.readTag()
+            _tag__ = _input__.readTag()
             match _tag__ :
             case 0: _done__ := True
             case 8: __startLine := _input__.readInt32()

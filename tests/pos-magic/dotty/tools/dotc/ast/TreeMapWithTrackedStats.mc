@@ -28,7 +28,7 @@ trait TreeMapWithTrackedStats extends TreeMapWithImplicits:
 
     private def withUpdatedTrackedTrees(stats: List[Tree])(using Context) =
         """ Process a list of trees and give the priority to tracked trees"""
-        val trackedTrees = TreeMapWithTrackedStats.trackedTrees
+        trackedTrees = TreeMapWithTrackedStats.trackedTrees
         stats.mapConserve:
             case (tree: MemberDef) if trackedTrees.contains(tree.symbol): trackedTrees(tree.symbol)
             case stat: stat
@@ -65,7 +65,7 @@ object TreeMapWithTrackedStats:
 
     private def trackedDefinitionsCtx(stats: List[Tree])(using Context): Context =
         """ Build a context and track the provided MemberDef trees"""
-        val treesToTrack =
+        treesToTrack =
             stats.collect:
                 case (m: MemberDef): (m.symbol, m)
 

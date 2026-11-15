@@ -9,12 +9,12 @@ private[semanticdb] object DiagnosticOps:
 
     extension (d: Diagnostic):
         def toSemanticDiagnostic: s.Diagnostic =
-            val severity =
+            severity =
                 match d.level:
                 case ERROR: s.Diagnostic.Severity.ERROR
                 case WARNING: s.Diagnostic.Severity.WARNING
                 case INFO: s.Diagnostic.Severity.INFORMATION
                 case _: s.Diagnostic.Severity.INFORMATION
 
-            val msg = asciiColorCodes.replaceAllIn(d.msg.message, m => "")
+            msg = asciiColorCodes.replaceAllIn(d.msg.message, m => "")
             s.Diagnostic(range = Scala3.range(d.pos.span, d.pos.source), severity = severity, message = msg)

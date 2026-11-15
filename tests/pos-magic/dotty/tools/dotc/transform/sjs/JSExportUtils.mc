@@ -13,7 +13,7 @@ object JSExportUtils:
 
     def makeExportName(jsName: String, isProp: Boolean): TermName =
         """ Creates a name for an export specification."""
-        val prefix = if (isProp): PropExportPrefix else: MethodExportPrefix
+        prefix = if (isProp): PropExportPrefix else: MethodExportPrefix
         termName(prefix + jsName)
 
     def isExportName(name: Name): Boolean =
@@ -22,7 +22,7 @@ object JSExportUtils:
 
     def exportNameInfo(name: Name): (String, Boolean) =
         """ Retrieves the originally assigned jsName of this export and whether it is a property."""
-        val nameString = name.toString()
+        nameString = name.toString()
         if (nameString.startsWith(MethodExportPrefix)):
             (nameString.substring(MethodExportPrefix.length), False)
         else if (nameString.startsWith(PropExportPrefix)):

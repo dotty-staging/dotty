@@ -63,19 +63,19 @@ trait BCodeSkelBuilder(val bTypes: KnownBTypes) extends BCodeHelpers:
         def recordSize(): BTypesStack.Size = BTypesStack.intToSize(size)
 
         def restoreSize(targetSize: BTypesStack.Size): Unit =
-            val targetSize1 = BTypesStack.sizeToInt(targetSize)
+            targetSize1 = BTypesStack.sizeToInt(targetSize)
             assert(size >= targetSize1)
             size := targetSize1
 
         def heightDiffWrt(targetSize: BTypesStack.Size): Int =
-            val targetSize1 = BTypesStack.sizeToInt(targetSize)
+            targetSize1 = BTypesStack.sizeToInt(targetSize)
             assert(size >= targetSize1)
             heightBetween(targetSize1, size)
 
         def clear(): Unit = size := 0
 
         def acquireFullStack(): IArray[BType] =
-            val res = IArray.unsafeFromArray(stack.slice(0, size))
+            res = IArray.unsafeFromArray(stack.slice(0, size))
             size := 0
             res
 
@@ -144,7 +144,7 @@ trait BCodeSkelBuilder(val bTypes: KnownBTypes) extends BCodeHelpers:
             else:
                 match app:
                 case Apply(fun, _):
-                    val funSym = fun.symbol
+                    funSym = fun.symbol
                     funSym.info.firstParamTypes.map(bTypeLoader.bTypeFromType)  # this tracks mentioned inner classes (in innerClassBufferASM)
 
         def symInfoTK(sym: Symbol)(using Context): BType = bTypeLoader.bTypeFromType(sym.info)  # this tracks mentioned inner classes (in innerClassBufferASM)
@@ -161,7 +161,7 @@ trait BCodeSkelBuilder(val bTypes: KnownBTypes) extends BCodeHelpers:
                 serializableLambdas := Nil
                 cnode := new ClassNode1
 
-                val cd =
+                cd =
                     if (isCZStaticModule):
                         # Move statements from the primary constructor following the superclass constructor call to
                         # a newly synthesised tree representing the "<clinit>", which also assigns the MODULE$ field.
@@ -208,7 +208,7 @@ trait BCodeSkelBuilder(val bTypes: KnownBTypes) extends BCodeHelpers:
                                     coord = claszSymbol.coord
                                 )
 
-                        val moduleField =
+                        moduleField =
                             newSymbol(
                                 claszSymbol,
                                 str.MODULE_INSTANCE_FIELD.toTermName,
@@ -223,10 +223,10 @@ trait BCodeSkelBuilder(val bTypes: KnownBTypes) extends BCodeHelpers:
                         # that isn't defined in the AST. So instead, we emit it separately:
                         addClassField(moduleField)
 
-                        val thisMap =
+                        thisMap =
                             new TreeMap:
                                 override def transform(tree: Tree)(using Context) =
-                                    val tp = tree.tpe.substThis(claszSymbol.asClass, claszSymbol.sourceModule.termRef)
+                                    tp = tree.tpe.substThis(claszSymbol.asClass, claszSymbol.sourceModule.termRef)
                                     match tree.withType(tp):
                                     case (tree: This) if tree.symbol == claszSymbol: ref(claszSymbol.sourceModule)
                                     case tree: super.transform(tree)
@@ -234,27 +234,27 @@ trait BCodeSkelBuilder(val bTypes: KnownBTypes) extends BCodeHelpers:
                         def rewire(stat: Tree) =
                             thisMap.transform(stat).changeOwner(claszSymbol.primaryConstructor, clInitSymbol)
 
-                        val callConstructor =
+                        callConstructor =
                             New(claszSymbol.typeRef).select(claszSymbol.primaryConstructor).appliedToTermArgs(Nil)
 
-                        val assignModuleField = Assign(ref(moduleField), callConstructor)
-                        val remainingConstrStatsSubst = remainingConstrStats.map(rewire)
+                        assignModuleField = Assign(ref(moduleField), callConstructor)
+                        remainingConstrStatsSubst = remainingConstrStats.map(rewire)
 
-                        val clinit =
+                        clinit =
                             match clinits:
                             case (ddef: DefDef) :: _:
                                 cpy.DefDef(ddef)(rhs = Block(ddef.rhs :: assignModuleField :: remainingConstrStatsSubst, unitLiteral))
                             case _: DefDef(clInitSymbol, Block(assignModuleField :: remainingConstrStatsSubst, unitLiteral))
 
-                        val constr2 =
-                            val rhs = Block(uptoSuperStats, impl.constr.rhs.asInstanceOf[Block].expr)
+                        constr2 =
+                            rhs = Block(uptoSuperStats, impl.constr.rhs.asInstanceOf[Block].expr)
                             cpy.DefDef(impl.constr)(rhs = rhs)
 
-                        val impl2 = cpy.Template(impl)(constr = constr2, body = clinit :: body)
+                        impl2 = cpy.Template(impl)(constr = constr2, body = clinit :: body)
                         cpy.TypeDef(cd0)(rhs = impl2)
                     else: cd0
 
-                val hasStaticCtor = isCZStaticModule or cd.symbol.info.decls.exists(_.name.isStaticConstructorName)
+                hasStaticCtor = isCZStaticModule or cd.symbol.info.decls.exists(_.name.isStaticConstructorName)
 
                 val optSerial: Option[Long] =
                     claszSymbol.getAnnotation(defn.SerialVersionUIDAnnot).flatMap: annot =>
@@ -262,7 +262,7 @@ trait BCodeSkelBuilder(val bTypes: KnownBTypes) extends BCodeHelpers:
                             report.warning("@SerialVersionUID does nothing on a trait", annot.tree.sourcePos)
                             `None`
                         else:
-                            val vuid = annot.argumentConstant(0).map(_.longValue)
+                            vuid = annot.argumentConstant(0).map(_.longValue)
                             if (vuid.isEmpty):
                                 report.error(
                                     "The argument passed to @SerialVersionUID must be a constant",
@@ -307,17 +307,17 @@ trait BCodeSkelBuilder(val bTypes: KnownBTypes) extends BCodeHelpers:
         ]#
         private def addLambdaDeserialize(classNode: ClassNode, serializableLambdas: List[Handle])(using Context): Unit =
             if serializableLambdas.isEmpty: return
-            val cw = classNode
+            cw = classNode
 
             # Make sure to reference the ClassBTypes of all types that are used in the code generated
             # here (e.g. java/util/Map) are initialized. Initializing a ClassBType adds it to
             # `classBTypeFromInternalNameMap`. When writing the classfile, the asm ClassWriter computes
             # stack map frames and invokes the `getCommonSuperClass` method. This method expects all
             # ClassBTypes mentioned in the source code to exist in the map.
-            val serializedLambdaObjDesc =
+            serializedLambdaObjDesc =
                 s"(Ljava/lang/invoke/SerializedLambda;)L{ClassBType.javaLangObjectInternalName};"
 
-            val mv =
+            mv =
                 cw.visitMethod(
                     Opcodes.ACC_PRIVATE + Opcodes.ACC_STATIC + Opcodes.ACC_SYNTHETIC,
                     "$deserializeLambda$",
@@ -335,12 +335,12 @@ trait BCodeSkelBuilder(val bTypes: KnownBTypes) extends BCodeHelpers:
                     *targetMethods
                 )
 
-            val targetMethodGroupLimit = 255 - 1 - 3  # JVM limit. See MAX_MH_ARITY in CallSite.java
-            val groups = serializableLambdas.grouped(targetMethodGroupLimit).toArray
-            val numGroups = groups.length
+            targetMethodGroupLimit = 255 - 1 - 3  # JVM limit. See MAX_MH_ARITY in CallSite.java
+            groups = serializableLambdas.grouped(targetMethodGroupLimit).toArray
+            numGroups = groups.length
             from org.objectweb.asm import Label
-            val initialLabels = Array.fill(numGroups - 1)(new Label)
-            val terminalLabel = new Label
+            initialLabels = Array.fill(numGroups - 1)(new Label)
+            terminalLabel = new Label
             def nextLabel(i: Int) = if (i == numGroups - 2): terminalLabel else: initialLabels(i + 1)
             for (label, i) in initialLabels.iterator.zipWithIndex:
                 mv.visitTryCatchBlock(label, nextLabel(i), nextLabel(i), "java/lang/IllegalArgumentException")
@@ -365,7 +365,7 @@ trait BCodeSkelBuilder(val bTypes: KnownBTypes) extends BCodeHelpers:
          * must-single-thread
         ]#
         private def initJClass(jclass: asm.ClassVisitor)(using Context): Unit =
-            val ps = claszSymbol.info.parents
+            ps = claszSymbol.info.parents
 
             val superClass: String =
                 if ps.isEmpty: ClassBType.javaLangObjectInternalName
@@ -374,18 +374,18 @@ trait BCodeSkelBuilder(val bTypes: KnownBTypes) extends BCodeHelpers:
             # We need to emit not only directly implemented interfaces, but also any indirectly implemented ones that are the target of super calls.
             # (This somewhat convoluted sequence of operations exists to maintain the exact order of inheritance from a previous version.
             #  It could be cleaned up given some work to make sure changing the order isn't a problem.)
-            val directInterfaces = claszSymbol.directlyInheritedTraits
-            val directInterfacesBTypes = directInterfaces.map(bTypeLoader.classBTypeFromSymbol)
+            directInterfaces = claszSymbol.directlyInheritedTraits
+            directInterfacesBTypes = directInterfaces.map(bTypeLoader.classBTypeFromSymbol)
 
-            val baseClassesBTypes =
+            baseClassesBTypes =
                 directInterfaces.iterator.flatMap(_.asClass.baseClasses.drop(1)).map(bTypeLoader.classBTypeFromSymbol).toSet
 
-            val additionalBTypes = superCallTargets.filter(not directInterfacesBTypes.contains(_))
+            additionalBTypes = superCallTargets.filter(not directInterfacesBTypes.contains(_))
 
-            val interfaces =
+            interfaces =
                 directInterfacesBTypes.filter(t => not baseClassesBTypes(t) or superCallTargets(t)) ++ additionalBTypes
 
-            val interfaceNames0 = interfaces.iterator.map(_.internalName).toList
+            interfaceNames0 = interfaces.iterator.map(_.internalName).toList
 
             #[ To avoid deadlocks when combining objects, lambdas and multi-threading,
              * lambdas in objects are compiled to instance methods of the module class
@@ -401,15 +401,15 @@ trait BCodeSkelBuilder(val bTypes: KnownBTypes) extends BCodeHelpers:
              * certainly seems preferable to deadlocks.
              * This cannot be done earlier because Scala.js would not like it (#9596).
             ]#
-            val interfaceNames =
+            interfaceNames =
                 if (claszSymbol.`is`(ModuleClass) and not interfaceNames0.contains("java/io/Serializable")):
                     interfaceNames0 :+ "java/io/Serializable"
                 else: interfaceNames0
 
-            val flags = BCodeUtils.javaFlags(claszSymbol)
-            val thisSignature = BCSignatureGen.getGenericSignature(claszSymbol, None)
+            flags = BCodeUtils.javaFlags(claszSymbol)
+            thisSignature = BCSignatureGen.getGenericSignature(claszSymbol, None)
 
-            val lengthOk =
+            lengthOk =
                 if thisSignature `ne` None: BCodeUtils.checkConstantStringLength(thisSignature)
                 else: BCodeUtils.checkConstantStringLength(thisName)
 
@@ -425,13 +425,13 @@ trait BCodeSkelBuilder(val bTypes: KnownBTypes) extends BCodeHelpers:
             cnode.visitAttribute(createScalaJAttribute())
             BCAnnotGen.emitAnnotations(cnode, claszSymbol.annotations)
             if (not isCZStaticModule):
-                val skipStaticForwarders = (claszSymbol.`is`(Module) or ctx.settings.XnoForwarders.value)
+                skipStaticForwarders = (claszSymbol.`is`(Module) or ctx.settings.XnoForwarders.value)
                 if (not skipStaticForwarders):
-                    val lmoc = claszSymbol.companionModule
+                    lmoc = claszSymbol.companionModule
                     # add static forwarders if there are no name conflicts; see bugs #363 and #1735
                     if (lmoc != NoSymbol):
                         # it must be a top level class (name contains no $s)
-                        val isCandidateForForwarders = (lmoc.`is`(Module)) and lmoc.isStatic
+                        isCandidateForForwarders = (lmoc.`is`(Module)) and lmoc.isStatic
                         if (isCandidateForForwarders):
                             report.log(s"Adding static forwarders from '{claszSymbol}' to implementations in '{lmoc}'")
                             BCForwardersGen.addForwarders(cnode, thisName, lmoc.moduleClass)
@@ -448,14 +448,14 @@ trait BCodeSkelBuilder(val bTypes: KnownBTypes) extends BCodeHelpers:
             )
 
         private def addClassField(f: Symbol)(using Context): Unit =
-            val descriptor = symInfoTK(f).descriptor
-            val javagensig = BCSignatureGen.getGenericSignature(f, descriptor)
-            val flags = javaFieldFlags(f)
+            descriptor = symInfoTK(f).descriptor
+            javagensig = BCSignatureGen.getGenericSignature(f, descriptor)
+            flags = javaFieldFlags(f)
             assert(
                 not f.isStaticMember or not claszSymbol.`is`(Trait) or not f.`is`(Mutable),
                 s"interface {claszSymbol} cannot have non-final static field {f}"
             )
-            val jfield = new asm.tree.FieldNode(flags, f.javaSimpleName, descriptor, javagensig, None)  # no initial value
+            jfield = new asm.tree.FieldNode(flags, f.javaSimpleName, descriptor, javagensig, None)  # no initial value
             cnode.fields.add(jfield)
             BCAnnotGen.emitAnnotations(jfield, f.annotations)
 
@@ -583,7 +583,7 @@ trait BCodeSkelBuilder(val bTypes: KnownBTypes) extends BCodeHelpers:
              * The invoker must make sure inner classes are tracked for the sym's tpe.
             ]#
             def makeLocal(tk: BType, name: String, tpe: Type, pos: Span)(using Context): Symbol =
-                val locSym = newSymbol(methSymbol, name.toTermName, Synthetic, tpe, NoSymbol, pos)
+                locSym = newSymbol(methSymbol, name.toTermName, Synthetic, tpe, NoSymbol, pos)
                 makeLocal(locSym, tk)
                 locSym
 
@@ -594,7 +594,7 @@ trait BCodeSkelBuilder(val bTypes: KnownBTypes) extends BCodeHelpers:
                 slots.getOrElse(locSym, makeLocal(locSym))
 
             def reuseLocal(sym: Symbol, loc: Local)(using Context): Unit =
-                val existing = slots.put(sym, loc)
+                existing = slots.put(sym, loc)
                 if (existing.isDefined):
                     report.error("attempt to create duplicate local var.", ctx.source.atSpan(sym.span))
 
@@ -603,8 +603,8 @@ trait BCodeSkelBuilder(val bTypes: KnownBTypes) extends BCodeHelpers:
 
             private def makeLocal(sym: Symbol, tk: BType)(using Context): Local =
                 assert(nxtIdx != -1, "not a valid start index")
-                val loc = Local(tk, sym.javaSimpleName, nxtIdx, sym.`is`(Synthetic))
-                val existing = slots.put(sym, loc)
+                loc = Local(tk, sym.javaSimpleName, nxtIdx, sym.`is`(Synthetic))
+                existing = slots.put(sym, loc)
                 if (existing.isDefined):
                     report.error("attempt to create duplicate local var.", ctx.source.atSpan(sym.span))
                 assert(tk.size > 0, "makeLocal called for a symbol whose type is Unit.")
@@ -614,7 +614,7 @@ trait BCodeSkelBuilder(val bTypes: KnownBTypes) extends BCodeHelpers:
             def makeTempLocal(tk: BType): Local =
                 assert(nxtIdx != -1, "not a valid start index")
                 assert(tk.size > 0, "makeLocal called for a symbol whose type is Unit.")
-                val loc = Local(tk, "temp", nxtIdx, isSynth = True)
+                loc = Local(tk, "temp", nxtIdx, isSynth = True)
                 nxtIdx += tk.size
                 loc
 
@@ -638,12 +638,12 @@ trait BCodeSkelBuilder(val bTypes: KnownBTypes) extends BCodeHelpers:
             match lastInsn:
             case (labnode: asm.tree.LabelNode): labnode.getLabel
             case _:
-                val pp = new asm.Label
+                pp = new asm.Label
                 mnode.visitLabel(pp)
                 pp
 
         def markProgramPoint(lbl: asm.Label): Unit =
-            val skip = (lbl == None) or isAtProgramPoint(lbl)
+            skip = (lbl == None) or isAtProgramPoint(lbl)
             if (not skip): mnode.visitLabel(lbl)
 
         def isAtProgramPoint(lbl: asm.Label): Boolean =
@@ -663,8 +663,8 @@ trait BCodeSkelBuilder(val bTypes: KnownBTypes) extends BCodeHelpers:
                 case _: a
 
             if (emitLines and tree.span.exists and not tree.hasAttachment(SyntheticUnit)):
-                val nr =
-                    val sourcePos = tree.sourcePos
+                nr =
+                    sourcePos = tree.sourcePos
                     (if sourcePos.exists: sourcePos.line else: ctx.source.offsetToLine(tree.span.point)) + 1  # fallback
 
                 if (nr != lastEmittedLineNr):
@@ -714,9 +714,9 @@ trait BCodeSkelBuilder(val bTypes: KnownBTypes) extends BCodeHelpers:
                  * is not worth it. We directly do it in this back-end instead, which also
                  * kind of makes sense because it is JVM-specific.
                 ]#
-                val sym = dd.symbol
+                sym = dd.symbol
 
-                val needsStaticImplMethod =
+                needsStaticImplMethod =
                     claszSymbol.`is`(Trait) and not dd.rhs.isEmpty and not sym.`is`(Private) and not sym.isStaticMember
 
                 if needsStaticImplMethod:
@@ -734,16 +734,16 @@ trait BCodeSkelBuilder(val bTypes: KnownBTypes) extends BCodeHelpers:
          * must-single-thread
         ]#
         private def initJMethod(flags: Int, params: List[Symbol])(using Context): Unit =
-            val mdesc = bTypeLoader.methodBTypeFromSymbol(methSymbol).descriptor
-            val jgensig = BCSignatureGen.getGenericSignature(methSymbol, mdesc)
+            mdesc = bTypeLoader.methodBTypeFromSymbol(methSymbol).descriptor
+            jgensig = BCSignatureGen.getGenericSignature(methSymbol, mdesc)
             val (excs, others) = methSymbol.annotations.partition(_.symbol `eq` defn.ThrowsAnnot)
             val thrownExceptions: List[String] = BCForwardersGen.getExceptions(excs)
 
-            val bytecodeName =
+            bytecodeName =
                 if (methSymbol.name.isStaticConstructorName): BCodeUtils.CLASS_CONSTRUCTOR_NAME
                 else: methSymbol.javaSimpleName
 
-            val lengthOk =
+            lengthOk =
                 if jgensig `ne` None: BCodeUtils.checkConstantStringLength(jgensig)
                 else: BCodeUtils.checkConstantStringLength(bytecodeName, mdesc)
 
@@ -758,7 +758,7 @@ trait BCodeSkelBuilder(val bTypes: KnownBTypes) extends BCodeHelpers:
         # end of method initJMethod
 
         private def genTraitConstructorDefDef(dd: DefDef)(using Context): Unit =
-            val statifiedDef = makeStatifiedDefDef(dd)
+            statifiedDef = makeStatifiedDefDef(dd)
             genDefDef(statifiedDef)
 
         private def makeStatifiedDefDef(dd: DefDef)(using Context): DefDef =
@@ -776,11 +776,11 @@ trait BCodeSkelBuilder(val bTypes: KnownBTypes) extends BCodeHelpers:
                 static def foo($self: Enclosing, x: Int): String = $self.toString() + x
                 }}}
             """
-            val origSym = dd.symbol.asTerm
-            val newSym = SymbolUtils.makeStatifiedDefSymbol(origSym, origSym.name)
+            origSym = dd.symbol.asTerm
+            newSym = SymbolUtils.makeStatifiedDefSymbol(origSym, origSym.name)
             tpd.DefDef(newSym, paramRefss =>
                 val selfParamRef :: regularParamRefs = (paramRefss.head: @unchecked)
-                val enclosingClass = origSym.owner.asClass
+                enclosingClass = origSym.owner.asClass
                 local:
                     new TreeTypeMap(
                         typeMap = _.substThis(enclosingClass, selfParamRef.symbol.termRef).subst(dd.termParamss.head.map(_.symbol), regularParamRefs.map(_.symbol.termRef)),
@@ -797,7 +797,7 @@ trait BCodeSkelBuilder(val bTypes: KnownBTypes) extends BCodeHelpers:
             )
 
         private def genStaticForwarderForDefDef(dd: DefDef)(using Context): Unit =
-            val forwarderDef = makeStaticForwarder(dd)
+            forwarderDef = makeStaticForwarder(dd)
             genDefDef(forwarderDef)
 
         #[ Generates a synthetic static forwarder for a trait method.
@@ -816,11 +816,11 @@ trait BCodeSkelBuilder(val bTypes: KnownBTypes) extends BCodeHelpers:
             # This logic is somewhat duplicated in the inline info definition, which is not very clean,
             # but remember to change it there if you make changes here
             # !!!
-            val origSym = dd.symbol.asTerm
-            val name = SymbolUtils.traitSuperAccessorName(origSym).toTermName
-            val sym = SymbolUtils.makeStatifiedDefSymbol(origSym, name)
+            origSym = dd.symbol.asTerm
+            name = SymbolUtils.traitSuperAccessorName(origSym).toTermName
+            sym = SymbolUtils.makeStatifiedDefSymbol(origSym, name)
             tpd.DefDef(sym, paramss =>
-                val params = paramss.head
+                params = paramss.head
                 tpd.Apply(params.head.select(origSym), params.tail).withAttachment(
                     BCodeHelpers.UseInvokeSpecial,
                     ()
@@ -828,8 +828,8 @@ trait BCodeSkelBuilder(val bTypes: KnownBTypes) extends BCodeHelpers:
             )
 
         private def genDefDef(dd: DefDef)(using Context): Unit =
-            val rhs = dd.rhs
-            val vparamss = dd.termParamss
+            rhs = dd.rhs
+            vparamss = dd.termParamss
             assert(mnode == None, "GenBCode detected nested method.")
             methSymbol := dd.symbol
             # the only method whose implementation is not emitted: getClass()
@@ -839,32 +839,32 @@ trait BCodeSkelBuilder(val bTypes: KnownBTypes) extends BCodeHelpers:
             # add method-local vars for params
 
             assert(vparamss.isEmpty or vparamss.tail.isEmpty, s"Malformed parameter list: {vparamss}")
-            val params = if (vparamss.isEmpty): Nil else: vparamss.head
+            params = if (vparamss.isEmpty): Nil else: vparamss.head
             for p in params: locals.makeLocal(p.symbol)
 
             # debug assert((params.map(p => locals(p.symbol).tk)) == asmMethodType(methSymbol).getArgumentTypes.toList, "debug")
 
-            val paramsSize =
+            paramsSize =
                 params.map: param =>
-                    val tpeTym = param.symbol.info.typeSymbol
+                    tpeTym = param.symbol.info.typeSymbol
                     if tpeTym == defn.LongClass or tpeTym == defn.DoubleClass: 2 else: 1
                 .sum
 
             if (paramsSize > MaximumJvmParameters):
                 # SI-7324
-                val info = if paramsSize == params.length: "" else: " (Long and Double count as 2)"  # https://docs.oracle.com/javase/specs/jvms/se8/html/jvms-4.html#jvms-4.3.3
+                info = if paramsSize == params.length: "" else: " (Long and Double count as 2)"  # https://docs.oracle.com/javase/specs/jvms/se8/html/jvms-4.html#jvms-4.3.3
                 report.error(
                     em"Platform restriction: a parameter list's length cannot exceed {MaximumJvmParameters}{info}.",
                     ctx.source.atSpan(methSymbol.span)
                 )
                 return
-            val isNative = methSymbol.hasAnnotation(defn.NativeAnnot)
+            isNative = methSymbol.hasAnnotation(defn.NativeAnnot)
 
-            val isAbstractMethod =
+            isAbstractMethod =
                 methSymbol.`is`(Deferred)
                 or (methSymbol.owner.`is`(Trait) and ((methSymbol.`is`(Deferred)) or methSymbol.isClassConstructor))
 
-            val flags =
+            flags =
                 from GenBCodeOps import addFlagIf
                 BCodeUtils.javaFlags(methSymbol).addFlagIf(isAbstractMethod, asm.Opcodes.ACC_ABSTRACT).addFlagIf(
                     isNative,
@@ -873,7 +873,7 @@ trait BCodeSkelBuilder(val bTypes: KnownBTypes) extends BCodeHelpers:
                 # native methods of objects are generated in mirror classes
 
             # TODO needed? for(ann <- m.symbol.annotations) { ann.symbol.initialize }
-            val paramSyms = params.map(_.symbol)
+            paramSyms = params.map(_.symbol)
             initJMethod(flags, paramSyms)
             if mnode `eq` None:
                 # we failed to emit the method header, no point in continuing
@@ -903,13 +903,13 @@ trait BCodeSkelBuilder(val bTypes: KnownBTypes) extends BCodeHelpers:
 
                     match rhs:
                     case Block(stats, expr):
-                        val trimmedStats = loop(stats)
+                        trimmedStats = loop(stats)
                         if trimmedStats `eq` stats: rhs else: Block(trimmedStats, expr)
                     case _: rhs
                 end trimmedRhs
 
                 def emitNormalMethodBody(): Unit =
-                    val veryFirstProgramPoint = currProgramPoint()
+                    veryFirstProgramPoint = currProgramPoint()
                     # The JVM doesn't support `synchronized` methods on interfaces so we must implement that ourselves
                     if trimmedRhs == tpd.EmptyTree:
                         report.error(
@@ -918,13 +918,13 @@ trait BCodeSkelBuilder(val bTypes: KnownBTypes) extends BCodeHelpers:
                         )
                     else if methSymbol.`is`(Synchronized) and methSymbol.owner.`is`(Trait):
                         bc.aloadThis()
-                        val generatedType = genSynchronized(trimmedRhs, trimmedRhs :: Nil, returnType)
+                        generatedType = genSynchronized(trimmedRhs, trimmedRhs :: Nil, returnType)
                         genAdaptAndSendToDest(generatedType, returnType, LoadDestination.Return)
                     else: genLoadTo(trimmedRhs, returnType, LoadDestination.Return)
                     if (emitVars):
                         # add entries to LocalVariableTable JVM attribute
-                        val onePastLastProgramPoint = currProgramPoint()
-                        val hasStaticBitSet = ((flags & asm.Opcodes.ACC_STATIC) != 0)
+                        onePastLastProgramPoint = currProgramPoint()
+                        hasStaticBitSet = ((flags & asm.Opcodes.ACC_STATIC) != 0)
                         if (not hasStaticBitSet):
                             mnode.visitLocalVariable(
                                 "this",

@@ -22,7 +22,7 @@ trait Profile:
 
 object Profile:
     def current(using Context): Profile =
-        val run = ctx.run
+        run = ctx.run
         if run == None: NoProfile else: run.profile
 
     inline val TastyChunkSize = 50
@@ -66,8 +66,8 @@ class ActiveProfile(details: Int) extends Profile:
         curInfo.recordMethodSize(meth, size, span)
 
     def printSummary()(using Context): Unit =
-        val units =
-            val rawUnits = pinfo.keysIterator.toArray
+        units =
+            rawUnits = pinfo.keysIterator.toArray
             match ctx.settings.VprofileSortedBy.value:
             case "name": rawUnits.sortBy(_.source.name)
             case "path": rawUnits.sortBy(_.source.path)
@@ -77,18 +77,18 @@ class ActiveProfile(details: Int) extends Profile:
             case _: rawUnits.sortBy(unitProfile(_).tastySize)
 
         def printHeader(sourceNameWidth: Int, methNameWidth: Int = 0): String =
-            val prefix =
+            prefix =
                 if methNameWidth > 0: s"%-{sourceNameWidth}s %-{methNameWidth}s".format("Sourcefile", "Method")
                 else: s"%-{sourceNameWidth}s".format("Sourcefile")
 
-            val layout = s"%-{prefix.length}s %6s %8s %7s %s    %s"
+            layout = s"%-{prefix.length}s %6s %8s %7s %s    %s"
             report.echo(layout.format(prefix, "Lines", "Tokens", "Tasty", " Complexity/Line", "Directory"))
             layout
 
         def printInfo(layout: String, name: String, info: Profile.Info, path: String) =
-            val complexity = info.complexity
+            complexity = info.complexity
 
-            val explanation =
+            explanation =
                 if complexity < 1: "low     "
                 else if complexity < 5: "moderate"
                 else if complexity < 25: "high    "
@@ -107,12 +107,12 @@ class ActiveProfile(details: Int) extends Profile:
         def safeMax(xs: Array[Int]) = if xs.isEmpty: 10 else: xs.max.max(10).min(50)
 
         def printAndAggregateSourceInfos(): Profile.Info =
-            val sourceNameWidth = safeMax(units.map(_.source.name.length))
-            val layout = printHeader(sourceNameWidth)
-            val agg = new Profile.Info(details)
+            sourceNameWidth = safeMax(units.map(_.source.name.length))
+            layout = printHeader(sourceNameWidth)
+            agg = new Profile.Info(details)
             for unit in units:
-                val file = unit.source.file
-                val info = unitProfile(unit)
+                file = unit.source.file
+                info = unitProfile(unit)
                 printInfo(
                     layout,
                     unit.source.name,
@@ -129,21 +129,21 @@ class ActiveProfile(details: Int) extends Profile:
             agg
 
         def printDetails(agg: Profile.Info): Unit =
-            val sourceNameWidth = safeMax(agg.leading.map(_.meth.source.name.length))
-            val methNameWidth = safeMax(agg.leading.map(_.meth.name.length))
+            sourceNameWidth = safeMax(agg.leading.map(_.meth.source.name.length))
+            methNameWidth = safeMax(agg.leading.map(_.meth.name.length))
             report.echo("\nMost complex methods:")
-            val layout = printHeader(sourceNameWidth, methNameWidth)
+            layout = printHeader(sourceNameWidth, methNameWidth)
             for Profile.MethodInfo(meth, size, span) in agg.leading.reverse:
                 for unit in units.find(_.source.eq(meth.source)):
-                    val methProfile = new ActiveProfile(0)
-                    val methCtx = ctx.fresh.setCompilationUnit(unit)
-                    val s = Scanner(meth.source, span.start, profile = methProfile)(using methCtx)
+                    methProfile = new ActiveProfile(0)
+                    methCtx = ctx.fresh.setCompilationUnit(unit)
+                    s = Scanner(meth.source, span.start, profile = methProfile)(using methCtx)
                     while s.offset < span.end: s.nextToken()
-                    val info = methProfile.unitProfile(unit)
+                    info = methProfile.unitProfile(unit)
                     info.lineCount += 1
                     info.tastySize := size
-                    val file = meth.source.file
-                    val header = s"%-{sourceNameWidth}s %-{methNameWidth}s".format(meth.source.name, meth.name)
+                    file = meth.source.file
+                    header = s"%-{sourceNameWidth}s %-{methNameWidth}s".format(meth.source.name, meth.name)
                     printInfo(
                         layout,
                         header,
@@ -151,7 +151,7 @@ class ActiveProfile(details: Int) extends Profile:
                         if file == None: "<no file>" else: file.container.map(_.path).getOrElse("<no file>")
                     )
 
-        val agg = printAndAggregateSourceInfos()
+        agg = printAndAggregateSourceInfos()
         if details > 0: printDetails(agg)
     end printSummary
 end ActiveProfile

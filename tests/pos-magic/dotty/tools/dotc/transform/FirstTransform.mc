@@ -53,7 +53,7 @@ class FirstTransform extends MiniPhase, SymTransformer:
         if sym.isClass:
             match sym.info:
             case ClassInfo(_, _, _, _, _self_ : Symbol) as tp:
-                val info1 = tp.derivedClassInfo(selfInfo = _self_.info)
+                info1 = tp.derivedClassInfo(selfInfo = _self_.info)
                 sym.copySymDenotation(info = info1).copyCaches(sym, ctx.phase.next)
             case _: sym
         else if sym.isAllOf(DeferredMethod) and sym.hasAnnotation(defn.NativeAnnot):
@@ -63,7 +63,7 @@ class FirstTransform extends MiniPhase, SymTransformer:
     override def checkPostCondition(tree: Tree)(using Context): Unit =
         match tree:
         case Select(qual, name) if not name.`is`(OuterSelectName) and tree.symbol.exists:
-            val qualTpe = qual.tpe
+            qualTpe = qual.tpe
             assert(
                 qualTpe.widenDealias.isErasedValueType or qualTpe.derivesFrom(tree.symbol.owner) or tree.symbol.`is`(JavaStatic) and qualTpe.derivesFrom(tree.symbol.enclosingClass) or isInheritedJavaStatic(tree.symbol, qualTpe),
                 i"non member selection of {tree.symbol.showLocated} from {qualTpe} in {tree}"
@@ -73,14 +73,14 @@ class FirstTransform extends MiniPhase, SymTransformer:
         case _: ()
 
     private def isInheritedJavaStatic(sym: Symbol, qualTpe: Type)(using Context): Boolean =
-        val qualCls = qualTpe.typeSymbol
+        qualCls = qualTpe.typeSymbol
         sym.owner.isJavaStaticsClass and qualCls.isJavaStaticsClass
         and qualCls.companionClass.derivesFrom(sym.owner.companionClass)
 
     private def reorderAndComplete(stats: List[Tree])(using Context): List[Tree] =
         """ Reorder statements so that module classes always come after their companion classes"""
-        val moduleClassDefs = mutable.Map.empty[Name, Tree]
-        val singleClassDefs = mutable.Map.empty[Name, Tree]
+        moduleClassDefs = mutable.Map.empty[Name, Tree]
+        singleClassDefs = mutable.Map.empty[Name, Tree]
 
         #[ Returns the result of reordering stats and prepending revPrefix in reverse order to it.
          * The result of reorder is equivalent to reorder(stats, revPrefix) = revPrefix.reverse ::: reorder(stats, Nil).
@@ -93,7 +93,7 @@ class FirstTransform extends MiniPhase, SymTransformer:
                     def pushOnTop(xs: List[Tree], ys: List[Tree]): List[Tree] = xs.foldLeft(ys)((ys, x) => x :: ys)
                     moduleClassDefs += (stat.name, stat)
                     singleClassDefs -= stat.name.stripModuleClassSuffix
-                    val stats1r = reorder(stats1, Nil)
+                    stats1r = reorder(stats1, Nil)
                     pushOnTop(revPrefix, if (moduleClassDefs `contains` stat.name): stat :: stats1r else: stats1r)
                 else:
                     reorder(stats1, match moduleClassDefs `remove` stat.name.moduleClassName:
@@ -117,13 +117,13 @@ class FirstTransform extends MiniPhase, SymTransformer:
         """
         match impl._self_ :
         case (_self_ : ValDef) if not _self_.tpt.isEmpty and Feature.ccEnabled:
-            val tsym = newSymbol(ctx.owner, tpnme.SELF, PrivateLocal, TypeAlias(_self_.tpt.tpe))
-            val tdef = untpd.cpy.TypeDef(_self_)(tpnme.SELF, _self_.tpt).withType(tsym.typeRef)
+            tsym = newSymbol(ctx.owner, tpnme.SELF, PrivateLocal, TypeAlias(_self_.tpt.tpe))
+            tdef = untpd.cpy.TypeDef(_self_)(tpnme.SELF, _self_.tpt).withType(tsym.typeRef)
             cpy.Template(impl)(_self_ = EmptyValDef, body = tdef :: impl.body)
         case _: cpy.Template(impl)(_self_ = EmptyValDef)
 
     override def transformDefDef(ddef: DefDef)(using Context): Tree =
-        val meth = ddef.symbol.asTerm
+        meth = ddef.symbol.asTerm
         if meth.hasAnnotation(defn.NativeAnnot):
             DefDef(
                 meth,
@@ -138,7 +138,7 @@ class FirstTransform extends MiniPhase, SymTransformer:
         def apply(annots: List[Ident], t: Tree)(using Context): List[Ident] =
             match t:
             case Bind(_, body) as t:
-                val annot = untpd.Ident(tpnme.BOUNDTYPE_ANNOT).withType(t.symbol.typeRef)
+                annot = untpd.Ident(tpnme.BOUNDTYPE_ANNOT).withType(t.symbol.typeRef)
                 apply(annot :: annots, body)
             case _: foldOver(annots, t)
 
@@ -147,7 +147,7 @@ class FirstTransform extends MiniPhase, SymTransformer:
             nested Bind nodes in annotations. These are interpreted in TreeTypeMaps
             so that bound symbols can be properly copied.
         """
-        val binders = collectBinders.apply(Nil, tree)
+        binders = collectBinders.apply(Nil, tree)
         val result: Tree = TypeTree(tree.tpe).withSpan(tree.span)
         binders.foldLeft(result)(Annotated(_, _))
 
@@ -155,7 +155,7 @@ class FirstTransform extends MiniPhase, SymTransformer:
         match tree:
         case (tree: Export): EmptyTree
         case (tree: NamedArg):
-            val res = transformAllDeep(tree.arg)
+            res = transformAllDeep(tree.arg)
             if ctx.mode.`is`(Mode.Pattern):
                 # Need to keep NamedArg status for pattern matcher to work correctly when faced
                 # with single-element named tuples.

@@ -191,7 +191,7 @@ object NameKinds:
         val separatorName = separator.toTermName
 
         def mkString(underlying: TermName, info: ThisInfo): String =
-            val safePrefix = str.sanitize(underlying.toString) + separator
+            safePrefix = str.sanitize(underlying.toString) + separator
             safePrefix + info.num
 
         def fresh(prefix: TermName = EmptyTermName)(using Context): TermName =
@@ -216,10 +216,10 @@ object NameKinds:
     class UniqueNameKindWithUnmangle(separator: String) extends UniqueNameKind(separator):
         """ Unique names that can be unmangled"""
         override def unmangle(name: SimpleName): TermName =
-            val i = skipSeparatorAndNum(name, separator)
+            i = skipSeparatorAndNum(name, separator)
             if i > 0:
-                val index = name.drop(i).toString.toInt
-                val original = name.take(i - separator.length).asTermName
+                index = name.drop(i).toString.toInt
+                original = name.take(i - separator.length).asTermName
                 apply(original, index)
             else: name
 
@@ -335,14 +335,14 @@ object NameKinds:
         """ The kind of names of default argument getters"""
         new NumberedNameKind(DEFAULTGETTER, "DefaultGetter"):
             def mkString(underlying: TermName, info: ThisInfo) =
-                val prefix = if (underlying.isConstructorName): nme.DEFAULT_GETTER_INIT else: underlying
+                prefix = if (underlying.isConstructorName): nme.DEFAULT_GETTER_INIT else: underlying
                 prefix.toString + str.DEFAULT_GETTER + (info.num + 1)
 
             # TODO: Reduce code duplication with UniqueExtMethName
             override def unmangle(name: SimpleName): TermName =
-                val i = skipSeparatorAndNum(name, str.DEFAULT_GETTER)
+                i = skipSeparatorAndNum(name, str.DEFAULT_GETTER)
                 if (i > 0):
-                    val index = name.drop(i).toString.toInt - 1
+                    index = name.drop(i).toString.toInt - 1
                     var original := name.take(i - str.DEFAULT_GETTER.length).asTermName
                     if (original == nme.DEFAULT_GETTER_INIT): original := nme.CONSTRUCTOR
                     apply(original, index)
@@ -404,7 +404,7 @@ object NameKinds:
             assert(sig `ne` Signature.NotAMethod)
 
             override def toString: String =
-                val targetStr = if target.isEmpty: "" else: s" @{target}"
+                targetStr = if target.isEmpty: "" else: s" @{target}"
                 s"{infoString} {sig}{targetStr}"
 
             override def hashCode: Int = ((sig.hashCode * 31) + target.hashCode * 31) + kind.hashCode

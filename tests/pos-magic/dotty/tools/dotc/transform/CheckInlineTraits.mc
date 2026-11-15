@@ -30,7 +30,7 @@ class CheckInlineTraits extends MiniPhase:
 
     override def transformIdent(tree: Ident)(using Context): Tree =
         if not tree.name.isTypeName:
-            val sym = tree.symbol
+            sym = tree.symbol
             if sym == defn.SpecializedModule and (ctx.owner `ne` defn.SpecializedModule.moduleClass):
                 report.error(IllegalUseOfSpecialized(), tree.srcPos)
             if sym == defn.SpecializedModule_apply: registerSpecializationsInUnit
@@ -48,10 +48,10 @@ class CheckInlineTraits extends MiniPhase:
         tree
 
     override def transformDefDef(tree: DefDef)(using Context): Tree =
-        val sym = tree.symbol
+        sym = tree.symbol
         checkInlTraitPrivateMemberIsLocal(sym, tree.srcPos)
-        val isConstructorOfNonInlineType = sym.isConstructor and not sym.owner.`is`(Inline)
-        val isRegularDefDef = not sym.isConstructor and not sym.`is`(Inline)
+        isConstructorOfNonInlineType = sym.isConstructor and not sym.owner.`is`(Inline)
+        isRegularDefDef = not sym.isConstructor and not sym.`is`(Inline)
         if isConstructorOfNonInlineType or isRegularDefDef:
             tree.paramss.flatten.foreach: param =>
                 if SpecializedEvidence.unapply(param.tpe.widen.dealias).nonEmpty:
@@ -64,19 +64,16 @@ class CheckInlineTraits extends MiniPhase:
     override def prepareForOther(tree: Tree)(using Context): Context =
         match tree:
         case (tree: AppliedTypeTree):
-            val sym = tree.tpt.symbol
+            sym = tree.tpt.symbol
             if sym != defn.orType and sym != defn.andType and sym == defn.SpecializedClass and not (ctx.owner.name.`is`(ContextBoundParamName) or ctx.owner.ownersIterator.contains(defn.SpecializedModule_apply)):
                 report.error(IllegalUseOfSpecialized(), tree.srcPos)
             ctx
         case _: ctx
 
     override def transformTypeDef(tree: TypeDef)(using Context): Tree =
-        val sym = tree.symbol
+        sym = tree.symbol
         if sym.isInlineTrait: registerSpecializationsInUnit
-
-        val containUseOfSpecialized =
-            tree.rhs.tpe.existsPart(t => t.typeSymbol == defn.SpecializedClass.asType)
-
+        containUseOfSpecialized = tree.rhs.tpe.existsPart(t => t.typeSymbol == defn.SpecializedClass.asType)
         if containUseOfSpecialized and (sym `ne` defn.SpecializedClass):
             report.error(IllegalUseOfSpecialized(), tree.srcPos)
         tree
@@ -117,9 +114,9 @@ class CheckInlineTraits extends MiniPhase:
                         def hasOnlyValidParents: Boolean =
                             match anon.parentCalls:
                             case (obj :: parentsOfSpecTrait) :+ (Apply(_, _) as app):
-                                val isFirstParentObject = obj.symbol.owner == ctx.definitions.ObjectClass
+                                isFirstParentObject = obj.symbol.owner == ctx.definitions.ObjectClass
 
-                                val validOtherParents =
+                                validOtherParents =
                                     parentsOfSpecTrait.forall(x => spec.symbol.asClass.baseClasses.contains(x.symbol.owner))
 
                                 isFirstParentObject and validOtherParents

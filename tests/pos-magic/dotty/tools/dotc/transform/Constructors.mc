@@ -55,27 +55,27 @@ class Constructors extends MiniPhase, IdentityDenotTransformer:
     # 4. It is a mutable parameter accessor
     # 5. It is has a wildcard initializer `_`
     private def markUsedPrivateSymbols(tree: RefTree)(using Context): Unit =
-        val sym = tree.symbol
+        sym = tree.symbol
         def retain() = retainedPrivateVals.add(sym)
         if (sym.exists and sym.owner.isClass and mightBeDropped(sym)):
-            val owner = sym.owner.asClass
+            owner = sym.owner.asClass
             match tree:
             case Ident(_) | Select(This(_), _):
-                val method = ctx.owner.enclosingMethod
+                method = ctx.owner.enclosingMethod
 
                 # template exprs are moved below to constructor; lifted anonfun takes captured env as an arg
                 def checkAnonFun(meth: Symbol): Boolean =
                     meth.isAnonymousFunction and:
-                        val owner = meth.owner
+                        owner = meth.owner
                         owner.isLocalDummy or owner.owner == sym.owner and not owner.isOneOf(MethodOrLazy)
                         or checkAnonFun(owner.enclosingMethod)
 
                 # restriction on module because lambdalift doesn't transform correctly (to do)
-                val inConstructor =
+                inConstructor =
                     (method.isPrimaryConstructor or not sym.owner.`is`(Module) and not sym.`is`(Mutable) and checkAnonFun(method))
                     and ctx.owner.enclosingClass == sym.owner
 
-                val noField = inConstructor and (sym.`is`(ParamAccessor) or seenPrivateVals.contains(sym))
+                noField = inConstructor and (sym.`is`(ParamAccessor) or seenPrivateVals.contains(sym))
                 # used inside constructor, accessed on this,
                 # could use constructor argument instead, no need to retain field
                 if not noField: retain()
@@ -122,20 +122,20 @@ class Constructors extends MiniPhase, IdentityDenotTransformer:
     private val MutableParamAccessor = Mutable | ParamAccessor
 
     override def transformTemplate(tree: Template)(using Context): Tree =
-        val cls = ctx.owner.asClass
+        cls = ctx.owner.asClass
         val DefDef(nme.CONSTRUCTOR, (vparams: List[ValDef] @unchecked) :: Nil, _, EmptyTree) as constr =
             (tree.constr: @unchecked)
         # Produce aligned accessors and constructor parameters. We have to adjust
         # for any outer parameters, which are last in the sequence of original
         # parameter accessors but come first in the constructor parameter list.
-        val accessors = cls.paramGetters
+        accessors = cls.paramGetters
 
-        val vparamsWithOuterLast =
+        vparamsWithOuterLast =
             match vparams:
             case vparam :: rest if vparam.name == nme.OUTER: rest ::: vparam :: Nil
             case _: vparams
 
-        val paramSyms = vparamsWithOuterLast `map` (_.symbol)
+        paramSyms = vparamsWithOuterLast `map` (_.symbol)
 
         # Adjustments performed when moving code into the constructor:
         #  (1) Replace references to param accessors by constructor parameters
@@ -167,7 +167,7 @@ class Constructors extends MiniPhase, IdentityDenotTransformer:
                         sym := sym.subst(accessors, paramSyms)
                     if sym.maybeOwner.isConstructor: ref(sym).withSpan(tree.span) else: tree
                 case Apply(fn, Nil):
-                    val fn1 = transform(fn)
+                    fn1 = transform(fn)
                     if ((fn1 `ne` fn) and fn1.symbol.`is`(Param) and fn1.symbol.owner.isPrimaryConstructor): fn1  # in this case, fn1.symbol was an alias for a parameter in a superclass
                     else: cpy.Apply(tree)(fn1, Nil)
                 case _: if (noDirectRefsFrom(tree)): tree else: super.transform(tree)
@@ -177,8 +177,8 @@ class Constructors extends MiniPhase, IdentityDenotTransformer:
                 transform(tree).changeOwnerAfter(prevOwner, constr.symbol, thisPhase)
 
         def isRetained(acc: Symbol) = not mightBeDropped(acc) or retainedPrivateVals(acc)
-        val constrStats = new mutable.ListBuffer[Tree]
-        val clsStats = new mutable.ListBuffer[Tree]
+        constrStats = new mutable.ListBuffer[Tree]
+        clsStats = new mutable.ListBuffer[Tree]
 
         def mapOuter(outerParam: Symbol) =
             """ Map outer getters $outer and outer accessors $A$B$$$outer to the given outer parameter."""
@@ -193,7 +193,7 @@ class Constructors extends MiniPhase, IdentityDenotTransformer:
                         ref(outerParam)
                     case _: super.transform(tree)
 
-        val dropped = mutable.Set.empty[Symbol]
+        dropped = mutable.Set.empty[Symbol]
 
         # Split class body into statements that go into constructor and
         # definitions that are kept as members of the class.
@@ -202,7 +202,7 @@ class Constructors extends MiniPhase, IdentityDenotTransformer:
             case stat :: stats1:
                 match stat:
                 case ValDef(name, tpt, _) as stat if not stat.symbol.`is`(Lazy) and not stat.symbol.hasAnnotation(defn.ScalaStaticAnnot):
-                    val sym = stat.symbol
+                    sym = stat.symbol
                     if (isRetained(sym)):
                         if (not stat.rhs.isEmpty and not isWildcardArg(stat.rhs)):
                             constrStats += Assign(ref(sym), intoConstr(stat.rhs, sym)).withSpan(stat.span)
@@ -214,7 +214,7 @@ class Constructors extends MiniPhase, IdentityDenotTransformer:
                         constrStats += intoConstr(stat, sym)
                     else: dropped += sym
                 case DefDef(name, _, tpt, _) as stat if stat.symbol.isGetter and not stat.symbol.`is`(Lazy) and not stat.symbol.owner.isInlineTrait:
-                    val sym = stat.symbol
+                    sym = stat.symbol
                     assert(isRetained(sym), sym)
                     if sym.isConstExprFinalVal:
                         if stat.rhs.isInstanceOf[Literal]: clsStats += stat
@@ -233,15 +233,13 @@ class Constructors extends MiniPhase, IdentityDenotTransformer:
                              * We still try `sym.setter` first as an optimization, since it will work for all
                              * public vars in traits and all (public or private) vars in classes.
                             ]#
-                            val symSetter =
+                            symSetter =
                                 if sym.setter.exists: sym.setter
                                 else:
-                                    val setterName = sym.asTerm.name.setterName
+                                    setterName = sym.asTerm.name.setterName
                                     sym.owner.info.decls.find(d => d.`is`(Accessor) and d.name == setterName)
 
-                            val setter =
-                                if (symSetter.exists): symSetter else: sym.accessorNamed(Mixin.traitSetterName(sym.asTerm))
-
+                            setter = if (symSetter.exists): symSetter else: sym.accessorNamed(Mixin.traitSetterName(sym.asTerm))
                             constrStats += Apply(ref(setter), intoConstr(stat.rhs, sym).withSpan(stat.span) :: Nil)
                         clsStats += cpy.DefDef(stat)(rhs = EmptyTree)
                 case DefDef(nme.CONSTRUCTOR, ((ValDef(nme.OUTER, _, _) as outerParam) :: _) :: Nil, _, _):
@@ -257,7 +255,7 @@ class Constructors extends MiniPhase, IdentityDenotTransformer:
                 a duplicate field error. If that case arises (as in i13862.scala), use an explicit
                 name `x$field` instead of `FieldName(x).
             """
-            val fieldNames = mutable.Set.empty[Name]
+            fieldNames = mutable.Set.empty[Name]
             for case (field: ValDef) in clsStats:
                 match field.symbol.name:
                 case FieldName(_): ()
@@ -265,7 +263,7 @@ class Constructors extends MiniPhase, IdentityDenotTransformer:
             for case (field: ValDef) in clsStats:
                 match field.symbol.name:
                 case FieldName(name) as fldName if fieldNames.contains(name):
-                    val newName = ExplicitFieldName(name)
+                    newName = ExplicitFieldName(name)
                     report.log(i"avoid field/field conflict by renaming {fldName} to {newName}")
                     field.symbol.copySymDenotation(name = newName).installAfter(thisPhase)
                 case _: ()
@@ -274,7 +272,7 @@ class Constructors extends MiniPhase, IdentityDenotTransformer:
         checkNoFieldClashes()
 
         # The initializers for the retained accessors */
-        val copyParams =
+        copyParams =
             accessors `flatMap` local:
                 acc =>
                     if (not isRetained(acc)):
@@ -285,20 +283,20 @@ class Constructors extends MiniPhase, IdentityDenotTransformer:
                         dropped += acc.field
                         Nil
                     else:
-                        val param = acc.subst(accessors, paramSyms)
+                        param = acc.subst(accessors, paramSyms)
                         if (param.hasAnnotation(defn.ConstructorOnlyAnnot)):
                             report.error(
                                 em"{acc.name} is marked `@constructorOnly` but it is retained as a field in {acc.owner}",
                                 acc.srcPos
                             )
-                        val target = if (acc.`is`(Method)): acc.field else: acc
+                        target = if (acc.`is`(Method)): acc.field else: acc
                         if (not target.exists): Nil  # this case arises when the parameter accessor is an alias
                         else:
-                            val assigns = Assign(ref(target), ref(param)).withSpan(tree.span) :: Nil
+                            assigns = Assign(ref(target), ref(param)).withSpan(tree.span) :: Nil
                             if (acc.name != nme.OUTER): assigns
                             else:
                                 # insert test: if ($outer eq null) throw new NullPointerException
-                                val nullTest =
+                                nullTest =
                                     If(
                                         ref(param).select(defn.Object_eq).appliedTo(nullLiteral),
                                         Throw(New(defn.NullPointerExceptionClass.typeRef, Nil)),
@@ -309,14 +307,14 @@ class Constructors extends MiniPhase, IdentityDenotTransformer:
 
         # Drop accessors that are not retained from class scope
         if (dropped.nonEmpty):
-            val clsInfo = cls.classInfo
-            val decls = clsInfo.decls.filteredScope(not dropped.contains(_))
-            val clsInfo2 = clsInfo.derivedClassInfo(decls = decls)
+            clsInfo = cls.classInfo
+            decls = clsInfo.decls.filteredScope(not dropped.contains(_))
+            clsInfo2 = clsInfo.derivedClassInfo(decls = decls)
             cls.copySymDenotation(info = clsInfo2).installAfter(thisPhase)
             # TODO: this happens to work only because Constructors is the last phase in group
         val (superCalls, followConstrStats) = splitAtSuper(constrStats.toList)
 
-        val mappedSuperCalls =
+        mappedSuperCalls =
             match vparams:
             case (ValDef(nme.OUTER, _, _) as outerParam) :: _:
                 superCalls.map(mapOuter(outerParam.symbol).transform)
@@ -329,9 +327,9 @@ class Constructors extends MiniPhase, IdentityDenotTransformer:
             followConstrStats.partition:
                 case Assign(l, r) if l.symbol.name.`is`(NameKinds.LazyLocalName): True
                 case _: False
-        val finalConstrStats = copyParams ::: mappedSuperCalls ::: lazyAssignments ::: stats
+        finalConstrStats = copyParams ::: mappedSuperCalls ::: lazyAssignments ::: stats
 
-        val expandedConstr =
+        expandedConstr =
             if (cls.isAllOf(NoInitsTrait)):
                 assert:
                     finalConstrStats.isEmpty or:

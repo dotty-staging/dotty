@@ -41,7 +41,7 @@ object Uniques:
         override def hash(x: NamedType): Int = x.hash
 
         def enterIfNew(prefix: Type, designator: Designator, isTerm: Boolean)(using Context): NamedType =
-            val h = doHash(None, designator, prefix)
+            h = doHash(None, designator, prefix)
             if monitored: recordCaching(h, classOf[NamedType])
 
             def newType =
@@ -54,15 +54,15 @@ object Uniques:
                 # Inlined from WeakHashSet#put
                 Stats.record(statsItem("put"))
                 removeStaleEntries()
-                val bucket = index(h)
-                val oldHead = table(bucket)
+                bucket = index(h)
+                oldHead = table(bucket)
 
                 @tailrec def linkedListLoop(entry: Entry[NamedType] | Null): NamedType =
                     match entry:
                     case None: addEntryAt(bucket, newType, h, oldHead)
                     case _:
                         if entry.hash == h:
-                            val e = entry.get
+                            e = entry.get
                             if e != None and (e.prefix `eq` prefix) and (e.designator `eq` designator) and (e.isTerm == isTerm):
                                 e
                             else: linkedListLoop(entry.tail)
@@ -84,7 +84,7 @@ object Uniques:
         override def hash(x: AppliedType): Int = x.hash
 
         def enterIfNew(tycon: Type, args: List[Type]): AppliedType =
-            val h = doHash(None, tycon, args)
+            h = doHash(None, tycon, args)
             def newType = new CachedAppliedType(tycon, args, h)
             if monitored: recordCaching(h, classOf[CachedAppliedType])
             if h == NotCached: newType
@@ -92,15 +92,15 @@ object Uniques:
                 # Inlined from WeakHashSet#put
                 Stats.record(statsItem("put"))
                 removeStaleEntries()
-                val bucket = index(h)
-                val oldHead = table(bucket)
+                bucket = index(h)
+                oldHead = table(bucket)
 
                 @tailrec def linkedListLoop(entry: Entry[AppliedType] | Null): AppliedType =
                     match entry:
                     case None: addEntryAt(bucket, newType, h, oldHead)
                     case _:
                         if entry.hash == h:
-                            val e = entry.get
+                            e = entry.get
                             if e != None and (e.tycon `eq` tycon) and e.args.eqElements(args): e
                             else: linkedListLoop(entry.tail)
                         else: linkedListLoop(entry.tail)

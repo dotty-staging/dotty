@@ -38,7 +38,7 @@ object TreeExtractors:
         def unapply(t: Tree)(using Context): Option[Tree] =
             match t:
             case Apply(Select(ref, _) as sel, Nil):
-                val sym = ref.tpe.widenDealias.typeSymbol
+                sym = ref.tpe.widenDealias.typeSymbol
                 if (isDerivedValueClass(sym) and (sel.symbol `eq` valueClassUnbox(sym.asClass))): Some(ref)
                 else: `None`
             case _: `None`

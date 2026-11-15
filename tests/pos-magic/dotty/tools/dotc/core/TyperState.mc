@@ -101,7 +101,7 @@ class TyperState():
     def fresh(reporter: Reporter = StoreReporter(self.reporter, fromTyperState = True), committable: Boolean = self.isCommittable): TyperState =
         """ A fresh typer state with the same constraint as this one."""
         util.Stats.record("TyperState.fresh")
-        val ts = TyperState().init(self, self.constraint).setReporter(reporter).setCommittable(committable)
+        ts = TyperState().init(self, self.constraint).setReporter(reporter).setCommittable(committable)
         ts.upLevels := upLevels
         ts
 
@@ -110,7 +110,7 @@ class TyperState():
 
     def nestingLevel(tv: TypeVar): Int =
         """ The nestingLevel of `tv` in this typer state"""
-        val own = upLevels(tv)
+        own = upLevels(tv)
         if own == None: tv.initNestingLevel else: own.intValue()
 
     def setNestingLevel(tv: TypeVar, level: Int) =
@@ -152,11 +152,8 @@ class TyperState():
         Stats.record("typerState.commit")
         assert(isCommittable, s"{self} is not committable")
         assert(not isCommitted, s"{self} is already committed")
-        val targetState = ctx.typerState
-
-        val nothingToCommit =
-            (constraint `eq` targetState.constraint) and not reporter.hasUnreportedMessages
-
+        targetState = ctx.typerState
+        nothingToCommit = (constraint `eq` targetState.constraint) and not reporter.hasUnreportedMessages
         # Committing into an already committed TyperState usually doesn't make
         # sense since it means the constraints and messages we're committing won't be propagated
         # further, but it can happen if the targetState gets captured in a reported
@@ -198,9 +195,9 @@ class TyperState():
             same type lambda than the `other` constraint. Do this by renaming type lambdas
             in this constraint and its predecessors where necessary.
         """
-        val conflicting = constraint.domainLambdas.filter(constraint.hasConflictingTypeVarsFor(_, other))
+        conflicting = constraint.domainLambdas.filter(constraint.hasConflictingTypeVarsFor(_, other))
         for tl in conflicting:
-            val tl1 = constraint.ensureFresh(tl)
+            tl1 = constraint.ensureFresh(tl)
             for case (tvar: TypeVar, pref1) in tl.paramRefs.map(constraint.typeVarOfParam).lazyZip(tl1.paramRefs):
                 tvar.setOrigin(pref1)
             var ts := self
@@ -217,16 +214,16 @@ class TyperState():
         """
         if self `eq` that: return self
         that.ensureNotConflicting(constraint)
-        val comparingCtx = ctx.withTyperState(self)
+        comparingCtx = ctx.withTyperState(self)
         inContext(comparingCtx):
             comparing: typeComparer =>
-                val other = that.constraint
+                other = that.constraint
 
                 # Integrate the type lambdas from `other`
-                val res =
+                res =
                     other.domainLambdas.forall: tl =>
                         constraint.contains(tl) or other.isRemovable(tl) or:
-                            val tvars =
+                            tvars =
                                 tl.paramRefs.map(other.typeVarOfParam(_)).collect:
                                     case (tv: TypeVar): tv
 
@@ -239,10 +236,10 @@ class TyperState():
                         # and merge hardness markers
 
                         if other.isHard(tv): constraint := constraint.withHard(tv)
-                        val p = tv.origin
-                        val otherLos = other.lower(p)
-                        val otherHis = other.upper(p)
-                        val otherEntry = other.entry(p)
+                        p = tv.origin
+                        otherLos = other.lower(p)
+                        otherHis = other.upper(p)
+                        otherEntry = other.entry(p)
                         ((otherLos `eq` constraint.lower(p)) or otherLos.forall(_ <:< p)) and ((otherHis `eq` constraint.upper(p)) or otherHis.forall(p <:< _)) and:
                             (otherEntry `eq` constraint.entry(p)) or otherEntry.matchWith:
                                 case NoType: True
@@ -261,7 +258,7 @@ class TyperState():
             @pre `tvar` is not owned by a committable TyperState. This ensures
                  each tvar can only be instantiated by one TyperState.
         """
-        val oldState = tvar.owningState.nn.get
+        oldState = tvar.owningState.nn.get
         if oldState != None and oldState.isCommittable:
             raise:
                 BadTyperStateAssertion:
@@ -282,9 +279,9 @@ class TyperState():
         """
         if not ownedVars.isEmpty:
             Stats.record("typerState.gc")
-            val toCollect = new mutable.ListBuffer[TypeLambda]
+            toCollect = new mutable.ListBuffer[TypeLambda]
             for tvar in ownedVars:
-                val tvarState = tvar.owningState.nn.get
+                tvarState = tvar.owningState.nn.get
                 assert(
                     tvarState `eq` self,
                     s"Inconsistent state in {self}: it owns {tvar} whose owningState is {tvarState}"
@@ -293,10 +290,10 @@ class TyperState():
                     not tvar.isPermanentlyInstantiated,
                     s"Inconsistent state in {self}: it owns {tvar} which is already instantiated"
                 )
-                val inst = constraint.instType(tvar)
+                inst = constraint.instType(tvar)
                 if inst.exists:
                     tvar.setPermanentInst(inst)
-                    val tl = tvar.origin.binder
+                    tl = tvar.origin.binder
                     if constraint.isRemovable(tl): toCollect += tl
             for tl in toCollect: constraint := constraint.remove(tl)
 

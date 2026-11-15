@@ -62,25 +62,25 @@ object Access:
     private def __computeSerializedSize(): _root_.scala.Int =
         var __size := 0
         if (sealedValue.privateAccess.isDefined):
-            val __value = sealedValue.privateAccess.get
+            __value = sealedValue.privateAccess.get
             __size += 1 + SemanticdbOutputStream.computeUInt32SizeNoTag(__value.serializedSize) + __value.serializedSize
         if (sealedValue.privateThisAccess.isDefined):
-            val __value = sealedValue.privateThisAccess.get
+            __value = sealedValue.privateThisAccess.get
             __size += 1 + SemanticdbOutputStream.computeUInt32SizeNoTag(__value.serializedSize) + __value.serializedSize
         if (sealedValue.privateWithinAccess.isDefined):
-            val __value = sealedValue.privateWithinAccess.get
+            __value = sealedValue.privateWithinAccess.get
             __size += 1 + SemanticdbOutputStream.computeUInt32SizeNoTag(__value.serializedSize) + __value.serializedSize
         if (sealedValue.protectedAccess.isDefined):
-            val __value = sealedValue.protectedAccess.get
+            __value = sealedValue.protectedAccess.get
             __size += 1 + SemanticdbOutputStream.computeUInt32SizeNoTag(__value.serializedSize) + __value.serializedSize
         if (sealedValue.protectedThisAccess.isDefined):
-            val __value = sealedValue.protectedThisAccess.get
+            __value = sealedValue.protectedThisAccess.get
             __size += 1 + SemanticdbOutputStream.computeUInt32SizeNoTag(__value.serializedSize) + __value.serializedSize
         if (sealedValue.protectedWithinAccess.isDefined):
-            val __value = sealedValue.protectedWithinAccess.get
+            __value = sealedValue.protectedWithinAccess.get
             __size += 1 + SemanticdbOutputStream.computeUInt32SizeNoTag(__value.serializedSize) + __value.serializedSize
         if (sealedValue.publicAccess.isDefined):
-            val __value = sealedValue.publicAccess.get
+            __value = sealedValue.publicAccess.get
             __size += 1 + SemanticdbOutputStream.computeUInt32SizeNoTag(__value.serializedSize) + __value.serializedSize
         __size
 
@@ -93,37 +93,37 @@ object Access:
 
     def writeTo(`_output__`: SemanticdbOutputStream): _root_.scala.Unit =
         sealedValue.privateAccess.foreach: __v =>
-            val __m = __v
+            __m = __v
             _output__.writeTag(1, 2)
             _output__.writeUInt32NoTag(__m.serializedSize)
             __m.writeTo(_output__)
         sealedValue.privateThisAccess.foreach: __v =>
-            val __m = __v
+            __m = __v
             _output__.writeTag(2, 2)
             _output__.writeUInt32NoTag(__m.serializedSize)
             __m.writeTo(_output__)
         sealedValue.privateWithinAccess.foreach: __v =>
-            val __m = __v
+            __m = __v
             _output__.writeTag(3, 2)
             _output__.writeUInt32NoTag(__m.serializedSize)
             __m.writeTo(_output__)
         sealedValue.protectedAccess.foreach: __v =>
-            val __m = __v
+            __m = __v
             _output__.writeTag(4, 2)
             _output__.writeUInt32NoTag(__m.serializedSize)
             __m.writeTo(_output__)
         sealedValue.protectedThisAccess.foreach: __v =>
-            val __m = __v
+            __m = __v
             _output__.writeTag(5, 2)
             _output__.writeUInt32NoTag(__m.serializedSize)
             __m.writeTo(_output__)
         sealedValue.protectedWithinAccess.foreach: __v =>
-            val __m = __v
+            __m = __v
             _output__.writeTag(6, 2)
             _output__.writeUInt32NoTag(__m.serializedSize)
             __m.writeTo(_output__)
         sealedValue.publicAccess.foreach: __v =>
-            val __m = __v
+            __m = __v
             _output__.writeTag(7, 2)
             _output__.writeUInt32NoTag(__m.serializedSize)
             __m.writeTo(_output__)
@@ -194,7 +194,7 @@ object AccessMessage extends SemanticdbGeneratedMessageCompanion[dotty.tools.dot
 
         var _done__ := False
         while (not _done__):
-            val _tag__ = _input__.readTag()
+            _tag__ = _input__.readTag()
             match _tag__ :
             case 0: _done__ := True
             case 10:
@@ -365,7 +365,7 @@ object PrivateAccess extends SemanticdbGeneratedMessageCompanion[dotty.tools.dot
     def parseFrom(`_input__`: SemanticdbInputStream): dotty.tools.dotc.semanticdb.PrivateAccess =
         var _done__ := False
         while (not _done__):
-            val _tag__ = _input__.readTag()
+            _tag__ = _input__.readTag()
             match _tag__ :
             case 0: _done__ := True
             case tag: _input__.skipField(tag)
@@ -389,7 +389,7 @@ object PrivateThisAccess extends SemanticdbGeneratedMessageCompanion[dotty.tools
     def parseFrom(`_input__`: SemanticdbInputStream): dotty.tools.dotc.semanticdb.PrivateThisAccess =
         var _done__ := False
         while (not _done__):
-            val _tag__ = _input__.readTag()
+            _tag__ = _input__.readTag()
             match _tag__ :
             case 0: _done__ := True
             case tag: _input__.skipField(tag)
@@ -406,7 +406,7 @@ object PrivateThisAccess extends SemanticdbGeneratedMessageCompanion[dotty.tools
 
     private def __computeSerializedSize(): _root_.scala.Int =
         var __size := 0
-        val __value = symbol
+        __value = symbol
         if (not __value.isEmpty): __size += SemanticdbOutputStream.computeStringSize(1, __value)
         __size
 
@@ -418,7 +418,7 @@ object PrivateThisAccess extends SemanticdbGeneratedMessageCompanion[dotty.tools
         __size - 1
 
     def writeTo(`_output__`: SemanticdbOutputStream): _root_.scala.Unit =
-        val __v = symbol
+        __v = symbol
         if (not __v.isEmpty): _output__.writeString(1, __v)
 
     def withSymbol(__v: _root_.scala.Predef.String): PrivateWithinAccess = copy(symbol = __v)
@@ -432,7 +432,7 @@ object PrivateWithinAccess extends SemanticdbGeneratedMessageCompanion[dotty.too
         var __symbol: _root_.scala.Predef.String := ""
         var _done__ := False
         while (not _done__):
-            val _tag__ = _input__.readTag()
+            _tag__ = _input__.readTag()
             match _tag__ :
             case 0: _done__ := True
             case 10: __symbol := _input__.readStringRequireUtf8()
@@ -458,7 +458,7 @@ object ProtectedAccess extends SemanticdbGeneratedMessageCompanion[dotty.tools.d
     def parseFrom(`_input__`: SemanticdbInputStream): dotty.tools.dotc.semanticdb.ProtectedAccess =
         var _done__ := False
         while (not _done__):
-            val _tag__ = _input__.readTag()
+            _tag__ = _input__.readTag()
             match _tag__ :
             case 0: _done__ := True
             case tag: _input__.skipField(tag)
@@ -482,7 +482,7 @@ object ProtectedThisAccess extends SemanticdbGeneratedMessageCompanion[dotty.too
     def parseFrom(`_input__`: SemanticdbInputStream): dotty.tools.dotc.semanticdb.ProtectedThisAccess =
         var _done__ := False
         while (not _done__):
-            val _tag__ = _input__.readTag()
+            _tag__ = _input__.readTag()
             match _tag__ :
             case 0: _done__ := True
             case tag: _input__.skipField(tag)
@@ -499,7 +499,7 @@ object ProtectedThisAccess extends SemanticdbGeneratedMessageCompanion[dotty.too
 
     private def __computeSerializedSize(): _root_.scala.Int =
         var __size := 0
-        val __value = symbol
+        __value = symbol
         if (not __value.isEmpty): __size += SemanticdbOutputStream.computeStringSize(1, __value)
         __size
 
@@ -511,7 +511,7 @@ object ProtectedThisAccess extends SemanticdbGeneratedMessageCompanion[dotty.too
         __size - 1
 
     def writeTo(`_output__`: SemanticdbOutputStream): _root_.scala.Unit =
-        val __v = symbol
+        __v = symbol
         if (not __v.isEmpty): _output__.writeString(1, __v)
 
     def withSymbol(__v: _root_.scala.Predef.String): ProtectedWithinAccess = copy(symbol = __v)
@@ -525,7 +525,7 @@ object ProtectedWithinAccess extends SemanticdbGeneratedMessageCompanion[dotty.t
         var __symbol: _root_.scala.Predef.String := ""
         var _done__ := False
         while (not _done__):
-            val _tag__ = _input__.readTag()
+            _tag__ = _input__.readTag()
             match _tag__ :
             case 0: _done__ := True
             case 10: __symbol := _input__.readStringRequireUtf8()
@@ -551,7 +551,7 @@ object PublicAccess extends SemanticdbGeneratedMessageCompanion[dotty.tools.dotc
     def parseFrom(`_input__`: SemanticdbInputStream): dotty.tools.dotc.semanticdb.PublicAccess =
         var _done__ := False
         while (not _done__):
-            val _tag__ = _input__.readTag()
+            _tag__ = _input__.readTag()
             match _tag__ :
             case 0: _done__ := True
             case tag: _input__.skipField(tag)

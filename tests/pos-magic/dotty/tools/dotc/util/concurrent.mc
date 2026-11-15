@@ -27,7 +27,7 @@ object concurrent:
         def schedule(op: () => T): Future[T] =
             synchronized:
                 assert(not allScheduled)
-                val f = Future[T](self)
+                f = Future[T](self)
                 pending += (f, op)
                 notifyAll()
                 f
@@ -42,7 +42,7 @@ object concurrent:
                 while pending.isEmpty and not allScheduled: wait(1000 #[ms]#)
                 if pending.isEmpty: `None`
                 else:
-                    val item = pending.head
+                    item = pending.head
                     pending.dropInPlace(1)
                     Some(item)
 

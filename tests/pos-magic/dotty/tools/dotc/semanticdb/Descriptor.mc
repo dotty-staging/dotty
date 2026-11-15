@@ -6,8 +6,8 @@ private[semanticdb] class DescriptorParser(s: String):
     var i := s.length
 
     def fail() =
-        val message = "invalid symbol format"
-        val caret = " " * i + "^"
+        message = "invalid symbol format"
+        caret = " " * i + "^"
         sys.error(s"{message}{EOL}{s}{EOL}{caret}")
 
     val BOF = "\u0000"
@@ -28,18 +28,18 @@ private[semanticdb] class DescriptorParser(s: String):
 
     def parseValue(): String =
         if (currChar == "`"):
-            val end = i
+            end = i
             while (readChar() != "`"): ()
             readChar()
             s.substring(i + 2, end)
         else:
-            val end = i + 1
+            end = i + 1
             if (not Character.isJavaIdentifierPart(currChar)): fail()
             while (Character.isJavaIdentifierPart(readChar()) and currChar != BOF): ()
             s.substring(i + 1, end)
 
     def parseDisambiguator(): String =
-        val end = i + 1
+        end = i + 1
         if (currChar != ")"): fail()
         while (readChar() != "("): ()
         readChar()
@@ -49,8 +49,8 @@ private[semanticdb] class DescriptorParser(s: String):
         if (currChar == "."):
             readChar()
             if (currChar == ")"):
-                val disambiguator = parseDisambiguator()
-                val value = parseValue()
+                disambiguator = parseDisambiguator()
+                value = parseValue()
                 d.Method(value, disambiguator)
             else: d.Term(parseValue())
         else if (currChar == "#"):
@@ -61,24 +61,24 @@ private[semanticdb] class DescriptorParser(s: String):
             d.Package(parseValue())
         else if (currChar == ")"):
             readChar()
-            val value = parseValue()
+            value = parseValue()
             if (currChar != "("): fail() else: readChar()
             d.Parameter(value)
         else if (currChar == "]"):
             readChar()
-            val value = parseValue()
+            value = parseValue()
             if (currChar != "["): fail() else: readChar()
             d.TypeParameter(value)
         else: fail()
 
     def entryPoint(): (Descriptor, String) =
         readChar()
-        val desc = parseDescriptor()
+        desc = parseDescriptor()
         (desc, s.substring(0, i + 1))
 
 private[semanticdb] object DescriptorParser:
     def apply(symbol: String): (Descriptor, String) =
-        val parser = new DescriptorParser(symbol)
+        parser = new DescriptorParser(symbol)
         parser.entryPoint()
 
 private[semanticdb] sealed trait Descriptor:

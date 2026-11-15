@@ -35,7 +35,7 @@ case class CaptureAnnotation(refs: CaptureSet, boxed: Boolean)(cls: Symbol) exte
         if boxed: self
         else if boxDual != None: boxDual.nn
         else:
-            val dual = CaptureAnnotation(refs, boxed = True)(cls)
+            dual = CaptureAnnotation(refs, boxed = True)(cls)
             dual.boxDual := self
             dual
 
@@ -43,11 +43,8 @@ case class CaptureAnnotation(refs: CaptureSet, boxed: Boolean)(cls: Symbol) exte
         """ Reconstitute annotation tree from capture set"""
         if symbol == defn.RetainsCapAnnot: New(symbol.typeRef, Nil)
         else:
-            val elems = refs.elems.toList.map(_.toType)
-
-            val trefs =
-                if elems.isEmpty: defn.NothingType else: elems.reduce((a, b) => OrType(a, b, soft = False))
-
+            elems = refs.elems.toList.map(_.toType)
+            trefs = if elems.isEmpty: defn.NothingType else: elems.reduce((a, b) => OrType(a, b, soft = False))
             New(AppliedType(symbol.typeRef, trefs :: Nil), Nil)
 
     override def symbol(using Context) = cls
@@ -68,8 +65,8 @@ case class CaptureAnnotation(refs: CaptureSet, boxed: Boolean)(cls: Symbol) exte
             # This avoids running into illegal states in mapCapability.
             EmptyAnnotation
         else:
-            val elems = refs.elems.toList
-            val elems1 = elems.mapConserve(tm.mapCapability(_))
+            elems = refs.elems.toList
+            elems1 = elems.mapConserve(tm.mapCapability(_))
             if elems1 `eq` elems: self
             else if:
                 elems1.forall:

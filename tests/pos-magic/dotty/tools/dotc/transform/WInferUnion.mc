@@ -15,7 +15,7 @@ class WInferUnion extends MiniPhase:
     override def isEnabled(using Context): Boolean = ctx.settings.Whas.inferUnion
 
     override def transformTypeApply(tree: tpd.TypeApply)(using Context): tpd.Tree =
-        val inferredOrTypes =
+        inferredOrTypes =
             tree.args.find: tpt =>
                 tpt.isInstanceOf[InferredTypeTree] and tpt.tpe.stripTypeVar.matchWith:
                     case (tp: OrType) if tp.isSoft: True

@@ -50,7 +50,7 @@ class ScalaPrimitives(using @constructorOnly initCtx: Context):
 
     def getPrimitive(fun: Tree)(using Context): Option[Int] =
         """ Returns the primitive code for the given tree."""
-        val sym = fun.symbol
+        sym = fun.symbol
         if sym == NoSymbol:
             # the only trees that do not have a symbol assigned are array.{update,select,length,clone}
             match fun:
@@ -66,9 +66,9 @@ class ScalaPrimitives(using @constructorOnly initCtx: Context):
 
     private def init(using Context): ReadOnlyMap[Symbol, ReadOnlyMap[Name, Int]] =
         """ Initializes the primitive map"""
-        val primitives = MutableSymbolMap[ReadOnlyMap[Name, Int]]()
+        primitives = MutableSymbolMap[ReadOnlyMap[Name, Int]]()
         # scala.Any
-        val anyPrimitives = EqHashMap[Name, Int]()
+        anyPrimitives = EqHashMap[Name, Int]()
         anyPrimitives(nme.EQ) := EQ
         anyPrimitives(nme.NE) := NE
         anyPrimitives(nme.isInstanceOf_) := IS
@@ -76,7 +76,7 @@ class ScalaPrimitives(using @constructorOnly initCtx: Context):
         anyPrimitives(nme.HASHHASH) := HASH
         primitives(defn.AnyClass) := anyPrimitives
         # java.lang.Object
-        val objectPrimitives = EqHashMap[Name, Int]()
+        objectPrimitives = EqHashMap[Name, Int]()
         objectPrimitives(nme.EQ) := EQ
         objectPrimitives(nme.NE) := NE
         objectPrimitives(nme.eq) := ID
@@ -84,17 +84,17 @@ class ScalaPrimitives(using @constructorOnly initCtx: Context):
         objectPrimitives(nme.synchronized_) := SYNCHRONIZED
         primitives(defn.ObjectClass) := objectPrimitives
         # java.lang.String
-        val stringPrimitives = EqHashMap[Name, Int]()
+        stringPrimitives = EqHashMap[Name, Int]()
         stringPrimitives(nme.PLUS) := CONCAT
         primitives(defn.StringClass) := stringPrimitives
         # scala.Array
-        val arrayPrimitives = EqHashMap[Name, Int]()
+        arrayPrimitives = EqHashMap[Name, Int]()
         arrayPrimitives(nme.length) := LENGTH
         arrayPrimitives(nme.apply) := APPLY
         arrayPrimitives(nme.update) := UPDATE
         primitives(defn.ArrayClass) := arrayPrimitives
         # scala.Boolean
-        val booleanPrimitives = EqHashMap[Name, Int]()
+        booleanPrimitives = EqHashMap[Name, Int]()
         booleanPrimitives(nme.EQ) := EQ
         booleanPrimitives(nme.NE) := NE
         booleanPrimitives(nme.UNARY_!) := ZNOT
@@ -105,7 +105,7 @@ class ScalaPrimitives(using @constructorOnly initCtx: Context):
         booleanPrimitives(nme.XOR) := XOR
         primitives(defn.BooleanClass) := booleanPrimitives
         # scala.Byte
-        val bytePrimitives = EqHashMap[Name, Int]()
+        bytePrimitives = EqHashMap[Name, Int]()
         bytePrimitives(nme.EQ) := EQ
         bytePrimitives(nme.NE) := NE
         bytePrimitives(nme.ADD) := ADD
@@ -137,7 +137,7 @@ class ScalaPrimitives(using @constructorOnly initCtx: Context):
         bytePrimitives(nme.UNARY_~) := NOT
         primitives(defn.ByteClass) := bytePrimitives
         # scala.Short
-        val shortPrimitives = EqHashMap[Name, Int]()
+        shortPrimitives = EqHashMap[Name, Int]()
         shortPrimitives(nme.EQ) := EQ
         shortPrimitives(nme.NE) := NE
         shortPrimitives(nme.ADD) := ADD
@@ -169,7 +169,7 @@ class ScalaPrimitives(using @constructorOnly initCtx: Context):
         shortPrimitives(nme.UNARY_~) := NOT
         primitives(defn.ShortClass) := shortPrimitives
         # scala.Char
-        val charPrimitives = EqHashMap[Name, Int]()
+        charPrimitives = EqHashMap[Name, Int]()
         charPrimitives(nme.EQ) := EQ
         charPrimitives(nme.NE) := NE
         charPrimitives(nme.ADD) := ADD
@@ -201,7 +201,7 @@ class ScalaPrimitives(using @constructorOnly initCtx: Context):
         charPrimitives(nme.UNARY_~) := NOT
         primitives(defn.CharClass) := charPrimitives
         # scala.Int
-        val intPrimitives = EqHashMap[Name, Int]()
+        intPrimitives = EqHashMap[Name, Int]()
         intPrimitives(nme.EQ) := EQ
         intPrimitives(nme.NE) := NE
         intPrimitives(nme.ADD) := ADD
@@ -233,7 +233,7 @@ class ScalaPrimitives(using @constructorOnly initCtx: Context):
         intPrimitives(nme.UNARY_~) := NOT
         primitives(defn.IntClass) := intPrimitives
         # scala.Long
-        val longPrimitives = EqHashMap[Name, Int]()
+        longPrimitives = EqHashMap[Name, Int]()
         longPrimitives(nme.EQ) := EQ
         longPrimitives(nme.NE) := NE
         longPrimitives(nme.ADD) := ADD
@@ -265,7 +265,7 @@ class ScalaPrimitives(using @constructorOnly initCtx: Context):
         longPrimitives(nme.UNARY_~) := NOT
         primitives(defn.LongClass) := longPrimitives
         # scala.Float
-        val floatPrimitives = EqHashMap[Name, Int]()
+        floatPrimitives = EqHashMap[Name, Int]()
         floatPrimitives(nme.EQ) := EQ
         floatPrimitives(nme.NE) := NE
         floatPrimitives(nme.ADD) := ADD
@@ -290,7 +290,7 @@ class ScalaPrimitives(using @constructorOnly initCtx: Context):
         floatPrimitives(nme.UNARY_-) := NEG
         primitives(defn.FloatClass) := floatPrimitives
         # scala.Double
-        val doublePrimitives = EqHashMap[Name, Int]()
+        doublePrimitives = EqHashMap[Name, Int]()
         doublePrimitives(nme.EQ) := EQ
         doublePrimitives(nme.NE) := NE
         doublePrimitives(nme.ADD) := ADD

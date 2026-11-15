@@ -27,7 +27,7 @@ object ProtectedAccessors:
             # For Scala-defined symbols we currently allow private and protected accesses
             # from inner packages, and compensate by widening accessibility of such symbols to public.
             # It would be good if we could revisit this at some point.
-            val boundary = sym.accessBoundary(sym.enclosingPackageClass)
+            boundary = sym.accessBoundary(sym.enclosingPackageClass)
             ctx.owner.isContainedIn(boundary) or ctx.owner.isContainedIn(boundary.linkedClass)
 
     def needsAccessorIfNotInSubclass(sym: Symbol)(using Context): Boolean =
@@ -45,7 +45,7 @@ object ProtectedAccessors:
         match tree:
         # Cheap checks first! Only fetch the symbol if it may actually be needed
         case (_: Select) | (_: Ident) if tree.isTerm:
-            val sym = tree.symbol
+            sym = tree.symbol
             needsAccessorIfNotInSubclass(sym) and not needsAccessorIsSubclass(sym)
         case _: False
 
@@ -68,7 +68,7 @@ class ProtectedAccessors extends MiniPhase:
                     ProtectedAccessors.needsAccessor(refTree)
 
                 override def ifNoHost(reference: RefTree)(using Context): Tree =
-                    val curCls = ctx.owner.enclosingClass
+                    curCls = ctx.owner.enclosingClass
                     transforms.println(i"{curCls.ownersIterator.toList}%, %")
                     report.error(
                         em"illegal access to protected {reference.symbol.showLocated} from {curCls}",

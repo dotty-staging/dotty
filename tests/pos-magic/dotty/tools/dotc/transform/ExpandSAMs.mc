@@ -59,27 +59,27 @@ class ExpandSAMs extends MiniPhase:
                 # A SAM type is allowed to have type aliases refinements (see
                 # SAMType#samParent) which must be converted into type members if
                 # the closure is desugared into a class.
-                val refinements = ListBuffer.empty[(TypeName, TypeAlias)]
+                refinements = ListBuffer.empty[(TypeName, TypeAlias)]
 
                 def collectAndStripRefinements(tp: Type): Type =
                     match tp:
                     case RefinedType(parent, name, info: TypeAlias):
-                        val res = collectAndStripRefinements(parent)
+                        res = collectAndStripRefinements(parent)
                         refinements += (name.asTypeName, info)
                         res
                     case _: tp
 
-                val tpe1 = collectAndStripRefinements(tpe)
+                tpe1 = collectAndStripRefinements(tpe)
                 val Seq(samDenot) = tpe1.possibleSamMethods
-                val implSym = fn.symbol.asTerm
+                implSym = fn.symbol.asTerm
                 # Check if SAM param erases to array but impl param doesn't (see #23179).
                 # E.g. SAM expects Array[AnyRef] (erases to Array[Object]) but impl has
                 # Array[? >: AnyRef] (erases to Object). In this case we need to create
                 # a wrapper with the SAM signature that casts arguments before forwarding.
-                val samInfo = samDenot.info
-                val implInfo = implSym.info
+                samInfo = samDenot.info
+                implInfo = implSym.info
 
-                val needsArrayAdaptation =
+                needsArrayAdaptation =
                     match (samInfo, implInfo):
                     case (samMt: MethodType, implMt: MethodType):
                         samMt.paramInfos.lazyZip(implMt.paramInfos).exists: (samPt, implPt) =>
@@ -88,14 +88,14 @@ class ExpandSAMs extends MiniPhase:
 
                 if needsArrayAdaptation:
                     # Create a wrapper method with SAM's signature that casts args to impl's types
-                    val wrapperSym =
+                    wrapperSym =
                         newSymbol(implSym.owner, implSym.name.asTermName, Synthetic | Method, samInfo, coord = implSym.span).entered.asTerm
 
-                    val wrapperDef =
+                    wrapperDef =
                         DefDef(wrapperSym, paramss =>
-                            val implMt = implInfo.stripPoly.asInstanceOf[MethodType]
+                            implMt = implInfo.stripPoly.asInstanceOf[MethodType]
 
-                            val adaptedArgs =
+                            adaptedArgs =
                                 paramss.head.lazyZip(implMt.paramInfos).map: (arg, implPt) =>
                                     if arg.tpe =:= implPt: arg else: arg.cast(implPt)
 
@@ -180,11 +180,11 @@ class ExpandSAMs extends MiniPhase:
                     CaseDef(untpd.Ident(nme.WILDCARD).withType(param.symbol.info), EmptyTree, tree) :: Nil
                 )
 
-        val pfRHS = partialFunRHS(anon.rhs)
-        val anonSym = anon.symbol
-        val anonTpe = anon.tpe.widen
+        pfRHS = partialFunRHS(anon.rhs)
+        anonSym = anon.symbol
+        anonTpe = anon.tpe.widen
 
-        val parents =
+        parents =
             List(
                 defn.AbstractPartialFunctionClass.typeRef.appliedTo(anonTpe.firstParamTypes.head, anonTpe.resultType),
                 defn.SerializableType
@@ -194,19 +194,19 @@ class ExpandSAMs extends MiniPhase:
             def overrideSym(sym: Symbol) =
                 sym.copy(owner = pfSym, flags = Synthetic | Method | Final | Override, info = tpe.memberInfo(sym), coord = tree.span).asTerm.entered
 
-            val isDefinedAtFn = overrideSym(defn.PartialFunction_isDefinedAt)
-            val applyOrElseFn = overrideSym(defn.PartialFunction_applyOrElse)
+            isDefinedAtFn = overrideSym(defn.PartialFunction_isDefinedAt)
+            applyOrElseFn = overrideSym(defn.PartialFunction_applyOrElse)
 
             def translateMatch(owner: Symbol)(pfParam: Symbol, cases: List[CaseDef], defaultValue: Tree)(using Context) =
                 val tree: Match = pfRHS
-                val selector = tree.selector
+                selector = tree.selector
 
-                val cases1 =
+                cases1 =
                     if cases.exists(isDefaultCase): cases
                     else:
-                        val selectorTpe = selector.tpe.widen
-                        val defaultSym = newSymbol(pfParam.owner, nme.WILDCARD, SyntheticCase, selectorTpe)
-                        val defaultCase = CaseDef(Bind(defaultSym, Underscore(selectorTpe)), EmptyTree, defaultValue)
+                        selectorTpe = selector.tpe.widen
+                        defaultSym = newSymbol(pfParam.owner, nme.WILDCARD, SyntheticCase, selectorTpe)
+                        defaultCase = CaseDef(Bind(defaultSym, Underscore(selectorTpe)), EmptyTree, defaultValue)
                         cases :+ defaultCase
 
                 # Needed because a partial function can be written as:
@@ -218,29 +218,29 @@ class ExpandSAMs extends MiniPhase:
                 )
 
             def isDefinedAtRhs(paramRefss: List[List[Tree]])(using Context) =
-                val tru = Literal(Constant(True))
+                tru = Literal(Constant(True))
 
                 def translateCase(cdef: CaseDef): CaseDef =
-                    val body1 =
+                    body1 =
                         match cdef.body:
                         case (b: SubMatch): cpy.Match(b)(b.selector, b.cases.map(translateCase))
                         case _: tru
 
                     cpy.CaseDef(cdef)(body = body1)
 
-                val paramRef = paramRefss.head.head
-                val defaultValue = Literal(Constant(False))
+                paramRef = paramRefss.head.head
+                defaultValue = Literal(Constant(False))
                 translateMatch(isDefinedAtFn)(paramRef.symbol, pfRHS.cases.map(translateCase), defaultValue)
 
             def applyOrElseRhs(paramRefss: List[List[Tree]])(using Context) =
                 val List(paramRef, defaultRef) = paramRefss(1)
-                val defaultValue = defaultRef.select(nme.apply).appliedTo(paramRef)
+                defaultValue = defaultRef.select(nme.apply).appliedTo(paramRef)
                 translateMatch(applyOrElseFn)(paramRef.symbol, pfRHS.cases, defaultValue)
 
-            val isDefinedAtDef =
+            isDefinedAtDef =
                 transformFollowingDeep(DefDef(isDefinedAtFn, isDefinedAtRhs(_)(using ctx.withOwner(isDefinedAtFn))))
 
-            val applyOrElseDef =
+            applyOrElseDef =
                 transformFollowingDeep(DefDef(applyOrElseFn, applyOrElseRhs(_)(using ctx.withOwner(applyOrElseFn))))
 
             List(isDefinedAtDef, applyOrElseDef)

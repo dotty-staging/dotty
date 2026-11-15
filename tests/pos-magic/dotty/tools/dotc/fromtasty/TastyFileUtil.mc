@@ -17,7 +17,7 @@ object TastyFileUtil:
         """
         getClassName(file, fromBestEffortTasty).map: className =>
             val `extension` = if (fromBestEffortTasty): ".betasty" else: ".tasty"
-            val classInPath = className.replace(".", java.io.File.separator) + `extension`
+            classInPath = className.replace(".", java.io.File.separator) + `extension`
             file.path.replace(classInPath, "")
 
     def getClassName(file: AbstractFile, withBestEffortTasty: Boolean = False): Option[String] =
@@ -32,8 +32,8 @@ object TastyFileUtil:
         """
         assert(file.exists)
         assert(file.ext.isTasty or (withBestEffortTasty and file.ext.isBetasty))
-        val bytes = file.toByteArray
-        val names = new TastyClassName(bytes, file.ext.isBetasty).readName()
+        bytes = file.toByteArray
+        names = new TastyClassName(bytes, file.ext.isBetasty).readName()
         names.map: (packageName, className) =>
             if packageName == EMPTY_PACKAGE: s"{className.lastPart.encode}"
             else: s"{packageName.encode}.{className.lastPart.encode}"

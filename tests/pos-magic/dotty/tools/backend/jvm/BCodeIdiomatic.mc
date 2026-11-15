@@ -119,7 +119,7 @@ trait BCodeIdiomatic(callGraph: CallGraph):
             )
 
             def pickOne(opcs: Array[Int]): Unit =  # TODO index on to.sort
-                val chosen =
+                chosen =
                     match (to: @unchecked):
                     case BYTE: opcs(0)
                     case SHORT: opcs(1)
@@ -212,7 +212,7 @@ trait BCodeIdiomatic(callGraph: CallGraph):
             case _:
                 assert(elem.isNonVoidPrimitiveType)
 
-                val rand =
+                rand =
                     match elem:
                     case BOOL: Opcodes.T_BOOLEAN
                     case BYTE: Opcodes.T_BYTE
@@ -259,7 +259,7 @@ trait BCodeIdiomatic(callGraph: CallGraph):
             jmethod.visitInvokeDynamicInsn(methodName, desc, bootstrapMethodHandle, *bootstrapMethodArguments)
 
         private def emitInvoke(opcode: Int, owner: String, name: String, desc: String, itf: Boolean, pos: Positioned | Null)(using Context): Unit =
-            val node = new MethodInsnNode(opcode, owner, name, desc, itf)
+            node = new MethodInsnNode(opcode, owner, name, desc, itf)
             jmethod.instructions.add(node)
             recordCallsitePosition(node, pos)
 
@@ -276,7 +276,7 @@ trait BCodeIdiomatic(callGraph: CallGraph):
         # can-multi-thread
         def emitIF_ACMP(cond: TestOp, label: asm.Label): Unit =
             assert((cond == TestOp.EQ) or (cond == TestOp.NE), cond)
-            val opc = if (cond == TestOp.EQ): Opcodes.IF_ACMPEQ else: Opcodes.IF_ACMPNE
+            opc = if (cond == TestOp.EQ): Opcodes.IF_ACMPEQ else: Opcodes.IF_ACMPNE
             jmethod.visitJumpInsn(opc, label)
 
         # can-multi-thread
@@ -294,7 +294,7 @@ trait BCodeIdiomatic(callGraph: CallGraph):
          * can-multi-thread
         ]#
         def emitSWITCH(unsortedKeysAndBranches: List[(Int, asm.Label)], defaultBranch: asm.Label, minDensity: Double): Unit =
-            val keysAndBranches = unsortedKeysAndBranches.sortBy(_._1)
+            keysAndBranches = unsortedKeysAndBranches.sortBy(_._1)
 
             # check for duplicate keys to avoid "VerifyError: unsorted lookupswitch" (SI-6011)
             @tailrec def scan(lst: List[(Int, asm.Label)], prev: Int): Unit =
@@ -312,8 +312,8 @@ trait BCodeIdiomatic(callGraph: CallGraph):
                 jmethod.visitLookupSwitchInsn(defaultBranch, Array.empty[Int], Array.empty[asm.Label])
                 return
             case (n, _) :: tl: scan(tl, n)
-            val keyMin = keysAndBranches.head._1
-            val keyMax = keysAndBranches.last._1
+            keyMin = keysAndBranches.head._1
+            keyMax = keysAndBranches.last._1
 
             val isDenseEnough: Boolean =
                 #[ Calculate in long to guard against overflow. TODO what overflow? ]#
@@ -324,12 +324,12 @@ trait BCodeIdiomatic(callGraph: CallGraph):
 
             if (isDenseEnough):
                 # use a table in which holes are filled with defaultBranch.
-                val keyRange = keyMax - keyMin + 1
-                val newBranches = new Array[asm.Label](keyRange)
+                keyRange = keyMax - keyMin + 1
+                newBranches = new Array[asm.Label](keyRange)
                 var remainingKeysAndBranches := keysAndBranches
                 var i := 0
                 while (i < keyRange):
-                    val key = keyMin + i
+                    key = keyMin + i
                     if (remainingKeysAndBranches.head._1 == key):
                         newBranches(i) := remainingKeysAndBranches.head._2
                         remainingKeysAndBranches := remainingKeysAndBranches.tail
@@ -338,9 +338,9 @@ trait BCodeIdiomatic(callGraph: CallGraph):
                 assert(remainingKeysAndBranches.isEmpty, "emitSWITCH")
                 jmethod.visitTableSwitchInsn(keyMin, keyMax, defaultBranch, *newBranches)
             else:
-                val len = keysAndBranches.length
-                val keys = new Array[Int](len)
-                val branches = new Array[asm.Label](len)
+                len = keysAndBranches.length
+                keys = new Array[Int](len)
+                branches = new Array[asm.Label](len)
                 var remainingKeysAndBranches := keysAndBranches
                 var idx := 0
                 while remainingKeysAndBranches.nonEmpty:
@@ -364,7 +364,7 @@ trait BCodeIdiomatic(callGraph: CallGraph):
         private def emitTypeBased(opcs: Array[Int], tk: BType): Unit =
             assert(tk != UNIT, tk)
 
-            val opc =
+            opc =
                 if (tk.isRef): opcs(0)
                 else if (tk.isIntSizedType):
                     match (tk: @unchecked):
@@ -384,7 +384,7 @@ trait BCodeIdiomatic(callGraph: CallGraph):
 
         # can-multi-thread
         private def emitPrimitive(opcs: Array[Int], tk: BType): Unit =
-            val opc =
+            opc =
                 # using `asm.Type.SHORT` instead of `BType.SHORT` because otherwise "warning: could not emit switch for @switch annotated match"
                 match tk:
                 case LONG: opcs(1)

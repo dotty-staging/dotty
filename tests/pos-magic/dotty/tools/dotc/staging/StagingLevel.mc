@@ -38,7 +38,7 @@ object StagingLevel:
         """ Context with the current staging level set for the symbols"""
         if level == 0: ctx
         else:
-            val levelOfMap = ctx.property(LevelOfKey).getOrElse(Map.empty)
-            val syms1 = syms  #.filter(sym => !levelOfMap.contains(sym))
-            val newMap = syms1.foldLeft(levelOfMap)((acc, sym) => acc.updated(sym, level))
+            levelOfMap = ctx.property(LevelOfKey).getOrElse(Map.empty)
+            syms1 = syms  #.filter(sym => !levelOfMap.contains(sym))
+            newMap = syms1.foldLeft(levelOfMap)((acc, sym) => acc.updated(sym, level))
             ctx.fresh.setProperty(LevelOfKey, newMap)

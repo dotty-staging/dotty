@@ -27,10 +27,10 @@ class FunctionXXLForwarders extends MiniPhase, IdentityDenotTransformer:
 
     override def transformTemplate(impl: Template)(using Context): Template =
         def forwarderRhs(receiver: Tree, xsTree: Tree): Tree =
-            val argsApply = ref(xsTree.symbol).select(nme.apply)
+            argsApply = ref(xsTree.symbol).select(nme.apply)
             var idx := -1
 
-            val argss =
+            argss =
                 receiver.tpe.widenDealias.paramInfoss.map: _ =>
                     _.map: param =>
                         idx += 1
@@ -40,14 +40,14 @@ class FunctionXXLForwarders extends MiniPhase, IdentityDenotTransformer:
 
         if impl.symbol.owner.`is`(Trait): return impl
 
-        val forwarders =
+        forwarders =
             impl.body.traverse:
                 case (ddef: DefDef):
                     if ddef.name == nme.apply and ddef.symbol.`is`(Method) and ddef.symbol.signature.paramsSig.size > MaxImplementedFunctionArity and ddef.symbol.allOverriddenSymbols.exists(sym => defn.isXXLFunctionClass(sym.owner)):
                         yield:
-                            val xsType = defn.ArrayType.appliedTo(List(defn.ObjectType))
-                            val methType = MethodType(List(nme.args))(_ => List(xsType), _ => defn.ObjectType)
-                            val meth = newSymbol(ddef.symbol.owner, nme.apply, Synthetic | Method, methType)
+                            xsType = defn.ArrayType.appliedTo(List(defn.ObjectType))
+                            methType = MethodType(List(nme.args))(_ => List(xsType), _ => defn.ObjectType)
+                            meth = newSymbol(ddef.symbol.owner, nme.apply, Synthetic | Method, methType)
                             DefDef(meth, paramss => forwarderRhs(ddef, paramss.head.head))
                 case _: ()
 

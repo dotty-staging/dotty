@@ -26,7 +26,7 @@ object MacroClassLoader:
         trace("new macro class loader"):
             val dirs: List[AbstractFile] =
                 def settingsUrls: List[AbstractFile] =
-                    val entries = ClassPath.expandPath(ctx.settings.classpath.value, expandStar = True)
+                    entries = ClassPath.expandPath(ctx.settings.classpath.value, expandStar = True)
                     entries.map(cp => dotty.tools.io.PlainFile(dotty.tools.io.Path(cp)))  # may not exist, that's OK
 
                 if ctx.mode.`is`(Mode.Interactive):
@@ -34,7 +34,7 @@ object MacroClassLoader:
                     except IllegalStateException: settingsUrls
                 else: settingsUrls
 
-            val out = ctx.settings.outputDir.value  # to find classes in case of suspended compilation
+            out = ctx.settings.outputDir.value  # to find classes in case of suspended compilation
             new AbstractFileClassLoader(
                 dirs ++ Seq(out),
                 ctx.settings.javaOutputVersion.value,

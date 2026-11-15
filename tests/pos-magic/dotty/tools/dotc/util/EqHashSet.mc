@@ -1,7 +1,7 @@
 # package dotty.tools.dotc.util
 object EqHashSet:
     def `from`[T](xs: IterableOnce[T]): EqHashSet[T] =
-        val set = new EqHashSet[T]
+        set = new EqHashSet[T]
         set ++= xs
         set
 

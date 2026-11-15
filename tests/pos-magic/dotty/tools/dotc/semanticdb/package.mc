@@ -24,7 +24,7 @@ object semanticdb:
 
     def textDocument(tree: tpd.Tree, path: String, sourceCode: String)(using Context): TextDocument =
         """ Creates a SemanticDB text document for the given tree, path, and textual source code."""
-        val extractor = ExtractSemanticDB.Extractor()
+        extractor = ExtractSemanticDB.Extractor()
         extractor.traverse(tree)
         TextDocument(
             schema = Schema.SEMANTICDB4,

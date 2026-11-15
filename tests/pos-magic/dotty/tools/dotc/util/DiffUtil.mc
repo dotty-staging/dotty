@@ -9,10 +9,10 @@ object DiffUtil:
     @tailrec private def splitTokens(str: String, acc: List[String] = Nil): List[String] =
         if (str == ""): acc.reverse
         else:
-            val head = str.charAt(0)
+            head = str.charAt(0)
             val (token, rest) =  # ansi color token
                 if (head == ansiColorToken):
-                    val splitIndex = str.indexOf("m") + 1
+                    splitIndex = str.indexOf("m") + 1
                     (str.substring(0, splitIndex), str.substring(splitIndex))
                 else if (Character.isAlphabetic(head) or Character.isDigit(head)):
                     str.span(c => Character.isAlphabetic(c) or Character.isDigit(c) and c != ansiColorToken)
@@ -26,12 +26,12 @@ object DiffUtil:
     def mkColoredTypeDiff(found: String, expected: String): (String, String, Double) =
         """ @return a tuple of the (found, expected, changedPercentage) diffs as strings"""
         var totalChange := 0
-        val foundTokens = splitTokens(found, Nil).toArray
-        val expectedTokens = splitTokens(expected, Nil).toArray
-        val diffExp = hirschberg(foundTokens, expectedTokens)
-        val diffAct = hirschberg(expectedTokens, foundTokens)
+        foundTokens = splitTokens(found, Nil).toArray
+        expectedTokens = splitTokens(expected, Nil).toArray
+        diffExp = hirschberg(foundTokens, expectedTokens)
+        diffAct = hirschberg(expectedTokens, foundTokens)
 
-        val exp =
+        exp =
             diffExp.collect:
                 case Unmodified(str): str
                 case Inserted(str):
@@ -39,7 +39,7 @@ object DiffUtil:
                     added(str)
             .mkString
 
-        val fnd =
+        fnd =
             diffAct.collect:
                 case Unmodified(str): str
                 case Inserted(str):
@@ -58,20 +58,20 @@ object DiffUtil:
            @return A string with one element of `expected` and `actual` on each lines, where
                    differences are highlighted.
         """
-        val longestExpected = expected.map(_.length).maxOption.getOrElse(0)
-        val longestActual = actual.map(_.length).maxOption.getOrElse(0)
-        val expectedSize = EOF.length `max` longestActual `max` longestExpected
+        longestExpected = expected.map(_.length).maxOption.getOrElse(0)
+        longestActual = actual.map(_.length).maxOption.getOrElse(0)
+        expectedSize = EOF.length `max` longestActual `max` longestExpected
         actual.padTo(expected.length, "").zip(expected.padTo(actual.length, "")).map:
             case (act, exp): mkColoredLineDiff(exp, act, expectedSize)
         .mkString(System.lineSeparator)
 
     def mkColoredLineDiff(expected: String, actual: String, expectedSize: Int): String =
         lazy val diff =
-            val tokens = splitTokens(expected, Nil).toArray
-            val lastTokens = splitTokens(actual, Nil).toArray
+            tokens = splitTokens(expected, Nil).toArray
+            lastTokens = splitTokens(actual, Nil).toArray
             hirschberg(lastTokens, tokens)
 
-        val expectedDiff =
+        expectedDiff =
             if (expected `eq` EOF): eof()
             else:
                 diff.collect:
@@ -81,7 +81,7 @@ object DiffUtil:
                     case Deleted(_): ""
                 .mkString
 
-        val actualDiff =
+        actualDiff =
             if (actual `eq` EOF): eof()
             else:
                 diff.collect:
@@ -91,7 +91,7 @@ object DiffUtil:
                     case Deleted(str): deleted(str)
                 .mkString
 
-        val pad = " " * 0.max(expectedSize - expected.length)
+        pad = " " * 0.max(expectedSize - expected.length)
         expectedDiff + pad + "  |  " + actualDiff
 
     private def ensureLineSeparator(str: String): String =
@@ -106,10 +106,10 @@ object DiffUtil:
            @param actual   The actual lines
            @return A string with colored diffs between `expected` and `actual` grouped whenever possible
         """
-        val indent = 2
-        val tab = " " * indent
-        val insertIndent = "+" + (" " * (indent - 1))
-        val deleteIndent = "-" + (" " * (indent - 1))
+        indent = 2
+        tab = " " * indent
+        insertIndent = "+" + (" " * (indent - 1))
+        deleteIndent = "-" + (" " * (indent - 1))
         if actual.isEmpty:
             (expected.linesIterator.map(line => added(insertIndent + line)).toList :+ deleted("--- EMPTY OUTPUT ---")).map(ensureLineSeparator).mkString
         else if expected.isEmpty:
@@ -117,18 +117,18 @@ object DiffUtil:
         else:
             lazy val diff =
                 local:
-                    val expectedTokens = expected.linesWithSeparators.toArray
-                    val actualTokens = actual.linesWithSeparators.toArray
+                    expectedTokens = expected.linesWithSeparators.toArray
+                    actualTokens = actual.linesWithSeparators.toArray
                     hirschberg(actualTokens, expectedTokens)
                 .toList
 
-            val transformedDiff =
+            transformedDiff =
                 diff.flatMap:
                     case Modified(original, str):
                         Seq(Inserted(ensureLineSeparator(original)), Deleted(ensureLineSeparator(str)))
                     case other: Seq(other)
 
-            val zipped = transformedDiff `zip` transformedDiff.drop(1)
+            zipped = transformedDiff `zip` transformedDiff.drop(1)
             val (acc, inserts, deletions) =
                 zipped.foldLeft((Seq[Patch](), Seq[Inserted](), Seq[Deleted]())): (acc, patches) =>
                     val (currAcc, inserts, deletions) = acc
@@ -137,7 +137,7 @@ object DiffUtil:
                     case (currentPatch: Deleted, nextPatch: Inserted): (currAcc, inserts, deletions :+ currentPatch)
                     case (currentPatch, nextPatch):
                         (currAcc :++ inserts :++ deletions :+ currentPatch, Seq.empty, Seq.empty)
-            val stackedDiff = acc :++ inserts :++ deletions :+ diff.last
+            stackedDiff = acc :++ inserts :++ deletions :+ diff.last
             stackedDiff.collect:
                 case Unmodified(str): tab + str
                 case Inserted(str): added(insertIndent + str)
@@ -145,9 +145,9 @@ object DiffUtil:
             .map(ensureLineSeparator).mkString
 
     def mkColoredCodeDiff(code: String, lastCode: String, printDiffDel: Boolean): String =
-        val tokens = splitTokens(code, Nil).toArray
-        val lastTokens = splitTokens(lastCode, Nil).toArray
-        val diff = hirschberg(lastTokens, tokens)
+        tokens = splitTokens(code, Nil).toArray
+        lastTokens = splitTokens(lastCode, Nil).toArray
+        diff = hirschberg(lastTokens, tokens)
         diff.collect:
             case Unmodified(str): str
             case Inserted(str): added(str)
@@ -181,24 +181,24 @@ object DiffUtil:
             else if (y.isEmpty): builder += Deleted(x.mkString)
             else if (x.length == 1 or y.length == 1): needlemanWunsch(x, y, builder)
             else:
-                val xlen = x.length
-                val xmid = xlen / 2
-                val ylen = y.length
+                xlen = x.length
+                xmid = xlen / 2
+                ylen = y.length
                 val (x1, x2) = x.splitAt(xmid)
-                val leftScore = nwScore(x1, y)
-                val rightScore = nwScore(x2.reverse, y.reverse)
+                leftScore = nwScore(x1, y)
+                rightScore = nwScore(x2.reverse, y.reverse)
 
-                val scoreSum =
+                scoreSum =
                     (leftScore `zip` rightScore.reverse).map:
                         case (left, right): left + right
 
-                val max = scoreSum.max
-                val ymid = scoreSum.indexOf(max)
+                max = scoreSum.max
+                ymid = scoreSum.indexOf(max)
                 val (y1, y2) = y.splitAt(ymid)
                 build(x1, y1, builder)
                 build(x2, y2, builder)
 
-        val builder = Array.newBuilder[Patch]
+        builder = Array.newBuilder[Patch]
         build(a, b, builder)
         builder.result()
 
@@ -206,22 +206,22 @@ object DiffUtil:
         def ins(s: String) = -2
         def del(s: String) = -2
         def sub(s1: String, s2: String) = if (s1 == s2): 2 else: -1
-        val score = Array.fill(x.length + 1, y.length + 1)(0)
+        score = Array.fill(x.length + 1, y.length + 1)(0)
         for j in 1 `to` y.length: score(0)(j) := score(0)(j - 1) + ins(y(j - 1))
         for i in 1 `to` x.length:
             score(i)(0) := score(i - 1)(0) + del(x(i - 1))
             for j in 1 `to` y.length:
-                val scoreSub = score(i - 1)(j - 1) + sub(x(i - 1), y(j - 1))
-                val scoreDel = score(i - 1)(j) + del(x(i - 1))
-                val scoreIns = score(i)(j - 1) + ins(y(j - 1))
+                scoreSub = score(i - 1)(j - 1) + sub(x(i - 1), y(j - 1))
+                scoreDel = score(i - 1)(j) + del(x(i - 1))
+                scoreIns = score(i)(j - 1) + ins(y(j - 1))
                 score(i)(j) := scoreSub `max` scoreDel `max` scoreIns
         Array.tabulate(y.length + 1)(j => score(x.length)(j))
 
     private def needlemanWunsch(x: Array[String], y: Array[String], builder: mutable.ArrayBuilder[Patch]): Unit =
         def similarity(a: String, b: String) = if (a == b): 3 else: -1
-        val d = 1
+        d = 1
 
-        val score =
+        score =
             Array.tabulate(x.length + 1, y.length + 1): (i, j) =>
                 if (i == 0): d * j
                 else if (j == 0): d * i
@@ -229,16 +229,16 @@ object DiffUtil:
 
         for i in 1 `to` x.length:
             for j in 1 `to` y.length:
-                val mtch = score(i - 1)(j - 1) + similarity(x(i - 1), y(j - 1))
-                val delete = score(i - 1)(j) + d
-                val insert = score(i)(j - 1) + d
+                mtch = score(i - 1)(j - 1) + similarity(x(i - 1), y(j - 1))
+                delete = score(i - 1)(j) + d
+                insert = score(i)(j - 1) + d
                 score(i)(j) := mtch `max` insert `max` delete
         var alignment := List.empty[Patch]
         var i := x.length
         var j := y.length
         while (i > 0 or j > 0):
             if (i > 0 and j > 0 and score(i)(j) == score(i - 1)(j - 1) + similarity(x(i - 1), y(j - 1))):
-                val newHead = if (x(i - 1) == y(j - 1)): Unmodified(x(i - 1)) else: Modified(x(i - 1), y(j - 1))
+                newHead = if (x(i - 1) == y(j - 1)): Unmodified(x(i - 1)) else: Modified(x(i - 1), y(j - 1))
                 alignment := newHead :: alignment
                 i := i - 1
                 j := j - 1

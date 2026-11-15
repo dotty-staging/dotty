@@ -34,12 +34,12 @@ class Inlining extends MacroTransform, IdentityDenotTransformer:
     override def changesMembers: Boolean = True
 
     override def runOn(units: List[CompilationUnit])(using Context): List[CompilationUnit] =
-        val units1 = super.runOn(units)
+        units1 = super.runOn(units)
         if ctx.runZincPhases: ctx.run.nn.asyncTasty.foreach(_.signalDependenciesSent())
         units1
 
     override #[protected]# def run(using Context): Unit =
-        val unit = ctx.compilationUnit
+        unit = ctx.compilationUnit
         if unit.needsInlining or unit.hasMacroAnnotations: super.run
         if ctx.runZincPhases: unit.depRecorder.sendToZinc()
 
@@ -58,7 +58,7 @@ class Inlining extends MacroTransform, IdentityDenotTransformer:
     def newTransformer(using Context): Transformer =
         new Transformer:
             override def transform(tree: tpd.Tree)(using Context): tpd.Tree =
-                val collector =
+                collector =
                     if ctx.runZincPhases: Some(ExtractInlineDependenciesCollector(ctx.compilationUnit.depRecorder))
                     else: `None`
 
@@ -104,7 +104,7 @@ class Inlining extends MacroTransform, IdentityDenotTransformer:
         override def transform(tree: Tree)(using Context): Tree =
             transformDepth += 1
 
-            val result =
+            result =
                 try:
                     match tree:
                     case (tree: MemberDef):
@@ -117,7 +117,7 @@ class Inlining extends MacroTransform, IdentityDenotTransformer:
                             match newTopClasses.get(tree.symbol.moduleClass):
                             case Some(topClasses):
                                 newTopClasses.remove(tree.symbol.moduleClass)
-                                val newStats = tree1.stats ::: topClasses.result()
+                                newStats = tree1.stats ::: topClasses.result()
                                 cpy.PackageDef(tree1)(tree1.pid, newStats)
                             case _: tree1
                         case tree1: tree1
@@ -126,10 +126,10 @@ class Inlining extends MacroTransform, IdentityDenotTransformer:
                         else if Inlines.needsInlining(tree):
                             match tree:
                             case (tree: UnApply):
-                                val fun1 = Inlines.inlinedUnapplyFun(tree.fun)
+                                fun1 = Inlines.inlinedUnapplyFun(tree.fun)
                                 super.transform(cpy.UnApply(tree)(fun = fun1))
                             case _:
-                                val tree1 = super.transform(tree)
+                                tree1 = super.transform(tree)
                                 if tree1.tpe.isError: tree1 else: Inlines.inlineCall(tree1)
                         else: super.transform(tree)
                 finally: transformDepth -= 1
@@ -142,18 +142,18 @@ class Inlining extends MacroTransform, IdentityDenotTransformer:
             else if tree.symbol.`is`(Param): super.transform(tree)
             else if not tree.symbol.isPrimaryConstructor and StagingLevel.level == 0 and tree.symbol.hasMacroAnnotation:
                 # Fetch the companion's tree
-                val companionSym =
+                companionSym =
                     if tree.symbol.`is`(ModuleClass): tree.symbol.companionClass
                     else if tree.symbol.`is`(ModuleVal): NoSymbol
                     else: tree.symbol.companionModule.moduleClass
 
                 # Expand and process MacroAnnotations
-                val companion = getTracked(companionSym)
+                companion = getTracked(companionSym)
                 val (trees, newCompanion) = MacroAnnotations.expandAnnotations(tree, companion)
                 # Enter the new symbols & Update the tracked trees
                 (newCompanion.toList ::: trees).foreach(tree => MacroAnnotations.enterMissingSymbols(tree, _self_))
                 # Perform inlining on the expansion of the annotations
-                val trees1 = trees.map(super.transform)
+                trees1 = trees.map(super.transform)
                 trees1.foreach(updateTracked)
                 if newCompanion `ne` companion: newCompanion.map(super.transform).foreach(updateTracked)
                 # Find classes added to the top level from a package object

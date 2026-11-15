@@ -43,21 +43,21 @@ trait Migrations:
             Warning in 3.0-migration, error from 3.0
         """
         if tree.name `eq` tpnme.? :
-            val addendum =
+            addendum =
                 if sym.owner.`is`(TypeParam): ", use `_` to denote a higher-kinded type parameter" else: ""
 
-            val namePos = tree.sourcePos.withSpan(tree.nameSpan)
+            namePos = tree.sourcePos.withSpan(tree.nameSpan)
             report.errorOrMigrationWarning(em"`?` is not a valid type name{addendum}", namePos, mv.Scala2to3)
 
     def typedAsFunction(tree: untpd.PostfixOp, pt: Type)(using Context): Tree =
         val untpd.PostfixOp(qual, Ident(nme.WILDCARD)) = (tree: @unchecked)
-        val pt1 = if (defn.isFunctionNType(pt)): pt else: AnyFunctionProto
-        val nestedCtx = ctx.fresh.setNewTyperState()
-        val res = typed(qual, pt1)(using nestedCtx)
+        pt1 = if (defn.isFunctionNType(pt)): pt else: AnyFunctionProto
+        nestedCtx = ctx.fresh.setNewTyperState()
+        res = typed(qual, pt1)(using nestedCtx)
         match res:
         case blockEndingInClosure(_, _, _): ()
         case _:
-            val recovered = typed(qual)(using ctx.fresh.setExploreTyperState())
+            recovered = typed(qual)(using ctx.fresh.setExploreTyperState())
             if not defn.isFunctionType(recovered.tpe.widen):
                 lazy val msg = OnlyFunctionsCanBeFollowedByUnderscore(recovered.tpe.widen, tree)
                 report.errorOrMigrationWarning(msg, tree.srcPos, mv.Scala2to3)
@@ -74,7 +74,7 @@ trait Migrations:
                 functionPrefixSuffix(vparams.length)
             case _ if defn.isFunctionType(res.tpe.widen): ("", "")
             case _: ("(() => ", ")")
-        val mversion = mv.FunctionUnderscore
+        mversion = mv.FunctionUnderscore
 
         def remedy =
             if ((prefix + suffix).isEmpty): "simply leave out the trailing ` _`"
@@ -95,7 +95,7 @@ trait Migrations:
         """ Flag & migrate explicit normal arguments to parameters coming from context bounds
             Warning in 3.4, error in 3.5, rewrite in 3.5-migration.
         """
-        val mversion = mv.ExplicitContextBoundArgument
+        mversion = mv.ExplicitContextBoundArgument
 
         def isContextBoundParams =
             match tp.stripPoly:
@@ -120,18 +120,18 @@ trait Migrations:
 
     def implicitParams(tree: Tree, tp: MethodOrPoly, pt: FunProto)(using Context): Unit =
         """ Report implicit parameter lists and rewrite implicit parameter list to contextual params"""
-        val mversion = mv.ImplicitParamsWithoutUsing
+        mversion = mv.ImplicitParamsWithoutUsing
         if tp.companion == ImplicitMethodType and pt.applyKind != ApplyKind.Using and pt.args.nonEmpty and pt.args.head.span.exists:
             # The application can only be rewritten if it uses parentheses syntax.
             # See issue #22927 and related tests.
-            val hasParentheses = checkParentheses(tree, pt)
-            val rewriteMsg = if hasParentheses: Message.rewriteNotice("This code", mversion.patchFrom) else: ""
+            hasParentheses = checkParentheses(tree, pt)
+            rewriteMsg = if hasParentheses: Message.rewriteNotice("This code", mversion.patchFrom) else: ""
 
             def withActions =
-                val message =
+                message =
                     em"Implicit parameters should be provided with a `using` clause.{rewriteMsg}\n              |To disable the warning, please use the following option:\n              |  \"-Wconf:msg=Implicit parameters should be provided with a `using` clause:s\"\n              |"
 
-                val codeAction =
+                codeAction =
                     CodeAction(
                         title = "Add `using` clause",
                         description = `None`,
@@ -145,10 +145,10 @@ trait Migrations:
     end implicitParams
 
     private def checkParentheses(tree: Tree, pt: FunProto)(using Context): Boolean =
-        val ptSpan = pt.args.head.span
+        ptSpan = pt.args.head.span
         ptSpan.exists and tree.span.exists and:
-            val content = ctx.source.textContent()
-            val idx = content.indexOf("(", #[fromIndex =]# tree.span.end)
+            content = ctx.source.textContent()
+            idx = content.indexOf("(", #[fromIndex =]# tree.span.end)
             0 <= idx and idx < ptSpan.start
 
     private def patchImplicitParams(tree: Tree, pt: FunProto)(using Context): Unit =
@@ -157,7 +157,7 @@ trait Migrations:
     object ImplicitToGiven:
         def valDef(vdef: ValDef)(using Context): Unit =
             if ctx.settings.YimplicitToGiven.value and vdef.symbol.`is`(Implicit) and not vdef.symbol.isParamOrAccessor:
-                val implicitSpan =
+                implicitSpan =
                     vdef.mods.mods.collectFirst:
                         case (mod: untpd.Mod.Implicit): mod.span
                     .get
@@ -167,7 +167,7 @@ trait Migrations:
 
         def defDef(ddef: DefDef)(using Context): Unit =
             if ctx.settings.YimplicitToGiven.value and ddef.symbol.`is`(Implicit) and not ddef.symbol.isParamOrAccessor and not ddef.symbol.isOldStyleImplicitConversion():
-                val implicitSpan =
+                implicitSpan =
                     ddef.mods.mods.collectFirst:
                         case (mod: untpd.Mod.Implicit): mod.span
                     .get
@@ -214,8 +214,8 @@ trait Migrations:
             # Candidates are everything inheriting the deprecated `App`/`DelayedInit`,
             # so that even indirect inheritance is surfaced; only a direct `App` parent
             # is actually rewritten.
-            val derivesApp = cls.derivesFrom(defn.AppClass)
-            val derivesDelayedInit = cls.derivesFrom(defn.DelayedInitClass)
+            derivesApp = cls.derivesFrom(defn.AppClass)
+            derivesDelayedInit = cls.derivesFrom(defn.DelayedInitClass)
             if not derivesApp:
                 # `DelayedInit` without `App` is not an application entry point, so there is
                 # no `@main`-style rewrite to offer; the pattern must be refactored by hand.
@@ -232,7 +232,7 @@ trait Migrations:
                     cdef.srcPos
                 )
 
-            val appParent = typedImpl.parents.find(_.tpe.classSymbol == defn.AppClass)
+            appParent = typedImpl.parents.find(_.tpe.classSymbol == defn.AppClass)
             # Objects carry a synthetic `_: Foo.type` self; a user-written `self =>`
             # would have a real name and sits inside the body, so it is out of scope.
             # The untyped `impl` is only needed for the parent count: `typedImpl.parents`
@@ -246,7 +246,7 @@ trait Migrations:
                 # Keep only the user-written statements: an empty `{}` desugars to a spanless
                 # synthetic `()`, and an inline def appends a synthetic accessor to the body;
                 # filtering both leaves exactly the source layout the user wrote.
-                val stmts = typedImpl.body.filter(t => t.span.exists and not t.symbol.`is`(Synthetic))
+                stmts = typedImpl.body.filter(t => t.span.exists and not t.symbol.`is`(Synthetic))
 
                 # A safe split keeps a leading run of template members as object members and
                 # moves the trailing statements into `main`. Besides definitions, `import`
@@ -289,7 +289,7 @@ trait Migrations:
             """ Does `tree`'s symbol override or implement a member of `App`/`DelayedInit`?
                 Keeping such a member would leave an `override` of a parent the rewrite drops.
             """
-            val sym = tree.symbol
+            sym = tree.symbol
             sym.exists
             and sym.allOverriddenSymbols.exists(ov => ov.owner == defn.AppClass or ov.owner == defn.DelayedInitClass)
 
@@ -298,15 +298,15 @@ trait Migrations:
                 Returns `None` on success or `Some(reason)` if the source layout is not
                 supported, so the caller can report it instead of silently doing nothing.
             """
-            val src = ctx.source
-            val content = src.textContent()
-            val appStart = appParent.span.start
-            val appEnd = appParent.span.end
+            src = ctx.source
+            content = src.textContent()
+            appStart = appParent.span.start
+            appEnd = appParent.span.end
             def isHSpace(c: Char) = c == " " or c == "\t"
 
             # Leading whitespace of the source line containing `offset`.
             def lineIndent(offset: Int): String =
-                val ls = src.startOfLine(offset)
+                ls = src.startOfLine(offset)
                 var k := ls
                 while k < content.length and isHSpace(content(k)): k += 1
                 content.substring(ls, k)
@@ -317,7 +317,7 @@ trait Migrations:
 
             # Start offset of ` extends App`, consuming the whitespace before `extends`.
             def extendsStart: Int =
-                val kw = "extends"
+                kw = "extends"
 
                 def matchesAt(i: Int) =
                     i + kw.length <= content.length and kw.indices.forall(j => content(i + j) == kw(j))
@@ -331,24 +331,24 @@ trait Migrations:
                     s
 
             # A directly `App`-extending object always has an `extends` keyword in source.
-            val delStart = extendsStart
+            delStart = extendsStart
             assert(delStart >= 0, i"missing `extends` clause for {appParent}")
             # First non-horizontal-space character after `App` decides the body style.
             var afterApp := appEnd
             while afterApp < content.length and isHSpace(content(afterApp)): afterApp += 1
-            val next = if afterApp < content.length: content(afterApp) else: " "
-            val objIndent = lineIndent(cdef.span.start)
+            next = if afterApp < content.length: content(afterApp) else: " "
+            objIndent = lineIndent(cdef.span.start)
             # Bail out if another active rewrite (e.g. `-indent`/`-no-indent`) already
             # patches our region; emitting overlapping patches would crash writeBack.
             def conflicts(end: Int): Boolean = Rewrites.overlapsPatch(src, Span(delStart, end))
 
-            val conflictReason =
+            conflictReason =
                 "it overlaps another active rewrite (for example `-indent`); run `-Yapp-to-main` without other rewrite options"
 
             if stmts.isEmpty:
                 # The whole body is empty: replace ` extends App` (and any `{}`) with an
                 # empty braceless `main`.
-                val endRegion =
+                endRegion =
                     if next == "{":
                         var k := afterApp + 1
                         while k < content.length and content(k) != "}": k += 1
@@ -358,15 +358,15 @@ trait Migrations:
                 if conflicts(endRegion): return Some(conflictReason)
                 patch(Span(delStart, endRegion), s":\n{objIndent}  {mainHeader} ()")
                 return `None`
-            val firstStmt = stmts.head.span.start
-            val lastStmt = stmts.last.span.end
+            firstStmt = stmts.head.span.start
+            lastStmt = stmts.last.span.end
             # We insert the `main` header at the first statement's line start and re-indent
             # by line, so a single-line body (`extends App { stmt }` / `extends App: stmt`,
             # where the statement shares its line with the brace/colon) is not supported.
             if not startsOwnLine(firstStmt): return Some("its statements are not laid out on their own lines")
-            val firstStmtLine = src.offsetToLine(firstStmt)
-            val lastStmtLine = src.offsetToLine(lastStmt - 1)
-            val bodyIndent = lineIndent(firstStmt)
+            firstStmtLine = src.offsetToLine(firstStmt)
+            lastStmtLine = src.offsetToLine(lastStmt - 1)
+            bodyIndent = lineIndent(firstStmt)
 
             # Re-indent the statement lines after the first by two spaces (the first line's
             # extra indent is folded into the inserted `main` header to avoid two patches
@@ -374,7 +374,7 @@ trait Migrations:
             def reindentStmtTail(): Unit =
                 var line := firstStmtLine + 1
                 while line <= lastStmtLine:
-                    val ls = src.lineToOffset(line)
+                    ls = src.lineToOffset(line)
                     var k := ls
                     while k < content.length and isHSpace(content(k)): k += 1
                     if k < content.length and content(k) != "\n": patch(Span(ls), "  ")

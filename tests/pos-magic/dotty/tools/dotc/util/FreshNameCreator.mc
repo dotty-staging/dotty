@@ -19,6 +19,6 @@ object FreshNameCreator:
                that the returned name has never been returned by a previous
                call to this function (provided the prefix does not end in a digit).
             """
-            val key = str.sanitize(prefix.toString) + unique.separator
+            key = str.sanitize(prefix.toString) + unique.separator
             counters(key) += 1
             prefix.derived(unique.NumberedInfo(counters(key)))

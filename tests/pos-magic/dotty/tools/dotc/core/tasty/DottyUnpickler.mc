@@ -56,12 +56,9 @@ class DottyUnpickler(tastyFile: AbstractFile, isBestEffortTasty: Boolean, mode: 
         unpickler.unpickle(new AttributesSectionUnpickler).map(_.attributes).getOrElse(Attributes.empty)
 
     val compilationUnitInfo: CompilationUnitInfo =
-        val header = unpickler.header
-
-        val tastyVersion =
-            TastyVersion(header.majorVersion, header.minorVersion, header.experimentalVersion)
-
-        val tastyInfo = TastyInfo(tastyVersion, tastyAttributes)
+        header = unpickler.header
+        tastyVersion = TastyVersion(header.majorVersion, header.minorVersion, header.experimentalVersion)
+        tastyInfo = TastyInfo(tastyVersion, tastyAttributes)
         CompilationUnitInfo(tastyFile, () => Some(tastyInfo))
 
     private val posUnpicklerOpt = unpickler.unpickle(new PositionsSectionUnpickler)

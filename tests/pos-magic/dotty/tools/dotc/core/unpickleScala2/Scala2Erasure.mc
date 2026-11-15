@@ -88,7 +88,7 @@ object Scala2Erasure:
             checkSupported(tpw)
             tpw
         case (tpw: TypeRef):
-            val sym = tpw.symbol
+            sym = tpw.symbol
             if not sym.exists:
                 # Since we don't have symbols for structural type members we use the
                 # type itself and rely on `sameSymbol` to determine whether two
@@ -108,8 +108,8 @@ object Scala2Erasure:
             """ Would these two pseudo-symbols be represented with the same symbol in Scala 2?"""
             # Pattern match on (psym1, psym2) desugared by hand to avoid allocating a tuple
             if psym.isInstanceOf[StructuralRef] and other.isInstanceOf[StructuralRef]:
-                val tp1 = psym.asInstanceOf[StructuralRef]
-                val tp2 = other.asInstanceOf[StructuralRef]
+                tp1 = psym.asInstanceOf[StructuralRef]
+                tp2 = other.asInstanceOf[StructuralRef]
                 # Two structural members will have the same Scala 2 symbol if they
                 # point to the same member. We can't just call `=:=` since different
                 # prefixes will still have the same symbol.
@@ -162,7 +162,7 @@ object Scala2Erasure:
                 """ Recurse on the upper-bound of `psym`: an abstract type is a sub of a
                     pseudo-symbol, if its upper-bound is a sub of that pseudo-symbol.
                 """
-                val info =
+                info =
                     match psym:
                     case (sym: Symbol): sym.info
                     case (tp: StructuralRef): tp.info
@@ -214,7 +214,7 @@ object Scala2Erasure:
             possible to make them easier to compare, cf:
             https://github.com/scala/scala/blob/v2.13.5/src/reflect/scala/reflect/internal/transform/Erasure.scala#L356-L389
         """
-        val psyms = parents.map(pseudoSymbol)
+        psyms = parents.map(pseudoSymbol)
         if (psyms.contains(defn.ArrayClass)):
             defn.ArrayOf:
                 intersectionDominator:
@@ -224,9 +224,9 @@ object Scala2Erasure:
             def isUnshadowed(psym: PseudoSymbol) =
                 not (psyms.exists(qsym => not psym.sameSymbol(qsym) and qsym.isNonBottomSubClass(psym)))
 
-            val cs =
+            cs =
                 parents.iterator.filter: p =>
-                    val psym = pseudoSymbol(p)
+                    psym = pseudoSymbol(p)
                     psym.isClass and not psym.isTrait and isUnshadowed(psym)
 
             (if (cs.hasNext): cs else: parents.iterator.filter(p => isUnshadowed(pseudoSymbol(p)))).next()
@@ -237,7 +237,7 @@ object Scala2Erasure:
             Mimic what Scala 2 does: intersections like `A with (B with C)` are
             flattened to three parents.
         """
-        val parents = ListBuffer.empty[Type]
+        parents = ListBuffer.empty[Type]
 
         def collect(parent: Type, parents: ListBuffer[Type]): Unit =
             match parent.dealiasKeepAnnots:

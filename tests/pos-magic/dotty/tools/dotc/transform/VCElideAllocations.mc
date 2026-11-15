@@ -28,7 +28,7 @@ class VCElideAllocations extends MiniPhase, IdentityDenotTransformer:
 
     override def transformApply(tree: Apply)(using Context): Tree =
         def hasUserDefinedEquals(tp: Type): Boolean =
-            val eql = atPhase(erasurePhase)(defn.Any_equals.matchingMember(tp.typeSymbol.thisType))
+            eql = atPhase(erasurePhase)(defn.Any_equals.matchingMember(tp.typeSymbol.thisType))
             eql.owner != defn.AnyClass and not eql.`is`(Synthetic)
 
         match tree:

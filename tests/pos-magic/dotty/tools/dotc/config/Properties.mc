@@ -23,8 +23,8 @@ trait PropertiesTrait:
 
     @sharable #[protected]# lazy val scalaProps: java.util.Properties =
         """ The loaded properties"""
-        val props = new java.util.Properties
-        val stream = pickJarBasedOn.getResourceAsStream(propFilename)
+        props = new java.util.Properties
+        stream = pickJarBasedOn.getResourceAsStream(propFilename)
         if (stream `ne` None): quietlyDispose(props.load(stream), stream.close)
         props
 
@@ -62,7 +62,7 @@ trait PropertiesTrait:
         """ The version number of the jar this was loaded from,
             or `"(unknown)"` if it cannot be determined.
         """
-        val v = scalaPropOrElse("version.number", "(unknown)")
+        v = scalaPropOrElse("version.number", "(unknown)")
         v + (if (v.contains("SNAPSHOT") or v.contains("NIGHTLY")): "-git-" + scalaPropOrElse("git.hash", "(unknown)") else: "")
 
     val versionString: String = "version " + simpleVersionString

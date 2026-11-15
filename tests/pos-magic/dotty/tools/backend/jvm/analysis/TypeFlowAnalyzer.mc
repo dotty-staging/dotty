@@ -42,7 +42,7 @@ trait TypeFlowInterpreter extends BasicInterpreter(org.objectweb.asm.Opcodes.ASM
         case _: super.binaryOperation(insn, value1, value2)
 
     override def naryOperation(insn: AbstractInsnNode, values: java.util.List[? <: BasicValue]): BasicValue =
-        val v = super.naryOperation(insn, values)
+        v = super.naryOperation(insn, values)
         match insn.getOpcode:
         case Opcodes.INVOKEDYNAMIC:
             match insn:
@@ -113,7 +113,7 @@ class NonLubbingTypeFlowAnalyzer(methodNode: MethodNode, classInternalName: Stri
     def preciseAaloadTypeDesc(value: BasicValue): String =
         match value:
         case (aaloadValue: TypeFlowInterpreter.AaloadValue):
-            val f = frameAt(aaloadValue.aaload)
-            val arrDesc = f.getValue(f.stackTop - 1).getType.getDescriptor
+            f = frameAt(aaloadValue.aaload)
+            arrDesc = f.getValue(f.stackTop - 1).getType.getDescriptor
             if arrDesc.startsWith("["): arrDesc.substring(1) else: #[ shouldn't happen but does ]# arrDesc  # drop `[`
         case _: value.getType.getDescriptor

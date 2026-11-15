@@ -74,9 +74,9 @@ object LiftCoverage extends LiftImpure:
         tree.putAttachment(CoverageLiftedTemp, ())
 
     override #[protected]# def liftedRef(lifted: TermSymbol, liftedType: Type, expr: tpd.Tree)(using Context): tpd.Tree =
-        val liftedRef = tpd.ref(lifted.termRef)
+        liftedRef = tpd.ref(lifted.termRef)
 
-        val hasCaptures =
+        hasCaptures =
             liftedType.existsPart:
                 case CapturingOrRetainsType(_, refs): not refs.isAlwaysEmpty
                 case _: False
@@ -89,7 +89,7 @@ object LiftCoverage extends LiftImpure:
 
     override #[protected]# def liftedExprType(expr: tpd.Tree)(using Context): Type =
         """ Coverage runs post-typer, so skip deskolemization and preserve valid skolems."""
-        val tp = expr.tpe
+        tp = expr.tpe
         if tp.isStable: tp else: tp.widen
 
     private def markSelectedReceiverDef(defs: mutable.ListBuffer[tpd.Tree], `from`: Int, selectedReceiver: tpd.Apply)(using Context): Unit =
@@ -100,17 +100,17 @@ object LiftCoverage extends LiftImpure:
 
     def liftForCoverage(defs: mutable.ListBuffer[tpd.Tree], tree: tpd.Apply)(using Context) =
         def recur(tree: tpd.Apply): tpd.Tree =
-            val liftedFun =
+            liftedFun =
                 match tree.fun:
                 case tpd.Select(app: tpd.Apply, name) as sel if selectedReceiverApply(app).nonEmpty:
-                    val selectedReceiver = tpd.cpy.Select(sel)(recur(app), name)
-                    val defsBeforeReceiver = defs.length
-                    val liftedReceiver = liftApp(defs, selectedReceiver)
+                    selectedReceiver = tpd.cpy.Select(sel)(recur(app), name)
+                    defsBeforeReceiver = defs.length
+                    liftedReceiver = liftApp(defs, selectedReceiver)
                     markSelectedReceiverDef(defs, defsBeforeReceiver, app)
                     liftedReceiver
                 case _: liftApp(defs, tree.fun)
 
-            val liftedArgs = liftArgs(defs, tree.fun.tpe, tree.args)(using liftingArgsContext)
+            liftedArgs = liftArgs(defs, tree.fun.tpe, tree.args)(using liftingArgsContext)
             tpd.cpy.Apply(tree)(liftedFun, liftedArgs)
         end recur
 
@@ -132,18 +132,18 @@ class InstrumentCoverage extends MacroTransform, IdentityDenotTransformer:
     private val coverageLocalExclusions: mutable.Map[String, List[Span]] = mutable.Map.empty
 
     override def runOn(units: List[CompilationUnit])(using ctx: Context): List[CompilationUnit] =
-        val outputPath = ctx.settings.coverageOutputDir.value
+        outputPath = ctx.settings.coverageOutputDir.value
         # Ensure the dir exists (once per batch, not per unit)
-        val dataDir = File(outputPath)
-        val newlyCreated = dataDir.mkdirs()
+        dataDir = File(outputPath)
+        newlyCreated = dataDir.mkdirs()
         if not newlyCreated:
             # If the directory existed before, clean measurement files.
-            val files = dataDir.listFiles
+            files = dataDir.listFiles
             if files != None: files.filter(_.getName.startsWith("scoverage.measurements.")).foreach(_.delete())
         # Deserialize previous coverage once at the start
-        val coverageFilePath = Serializer.coverageFilePath(outputPath)
+        coverageFilePath = Serializer.coverageFilePath(outputPath)
 
-        val previousCoverage =
+        previousCoverage =
             if Files.exists(coverageFilePath): Serializer.deserialize(coverageFilePath) else: Coverage()
 
         # Initialize coverage patterns once
@@ -154,7 +154,7 @@ class InstrumentCoverage extends MacroTransform, IdentityDenotTransformer:
         ctx.base.coverage.nn.setNextStatementId(previousCoverage.nextStatementId())
         # Process each unit to extract local coverage exclusions from comments
         units.foreach: unit =>
-            val excludedSpans = mutable.ListBuffer[Span]()
+            excludedSpans = mutable.ListBuffer[Span]()
             var currentStartingComment: Option[Comment] := `None`
             unit.comments.foreach:
                 case comment if InstrumentCoverage.scoverageLocalOff.matches(comment.raw) and currentStartingComment.isEmpty:
@@ -167,14 +167,14 @@ class InstrumentCoverage extends MacroTransform, IdentityDenotTransformer:
             currentStartingComment.foreach(start => excludedSpans += start.span.withEnd(unit.source.length - 1))
             if excludedSpans.nonEmpty: coverageLocalExclusions(unit.source.path) := excludedSpans.toList
         # Run the transformation on all units
-        val result = super.runOn(units)
+        result = super.runOn(units)
         # Serialize once at the end with merged coverage
-        val mergedCoverage = Coverage()
-        val currentFiles = units.map(_.source.pathRelativeToSourceRoot)
+        mergedCoverage = Coverage()
+        currentFiles = units.map(_.source.pathRelativeToSourceRoot)
         # Add statements from previous coverage that aren't from recompiled files
         # and whose source files still exist
         previousCoverage.statements.filterNot: stmt =>
-            val source = stmt.location.sourcePath
+            source = stmt.location.sourcePath
             currentFiles.contains(source)
             or not Files.exists(Path.of(ctx.settings.sourceroot.value.path).resolve(source))
         .foreach(mergedCoverage.addStatement)
@@ -189,17 +189,17 @@ class InstrumentCoverage extends MacroTransform, IdentityDenotTransformer:
         count
 
     private def isClassIncluded(sym: Symbol)(using Context): Boolean =
-        val fqn = sym.fullName.toText(ctx.printerFn(ctx)).show
+        fqn = sym.fullName.toText(ctx.printerFn(ctx)).show
         coverageExcludeClasslikePatterns.isEmpty
         or not coverageExcludeClasslikePatterns.exists(_.matcher(fqn).matches)
 
     private def isFileIncluded(file: SourceFile)(using Context): Boolean =
-        val normalizedPath = file.path.replace(".scala", "")
+        normalizedPath = file.path.replace(".scala", "")
         coverageExcludeFilePatterns.isEmpty
         or not coverageExcludeFilePatterns.exists(_.matcher(normalizedPath).matches)
 
     private def isTreeExcluded(tree: Tree)(using Context): Boolean =
-        val sourceFile = ctx.source.path
+        sourceFile = ctx.source.path
         coverageLocalExclusions.get(sourceFile).exists: excludedSpans =>
             excludedSpans.exists(_.contains(tree.span))
 
@@ -234,14 +234,14 @@ class InstrumentCoverage extends MacroTransform, IdentityDenotTransformer:
                @param ctx the current context
                @return the statement's id
             """
-            val id = ctx.base.coverage.nn.nextStatementId()
-            val sourceFile = pos.source
+            id = ctx.base.coverage.nn.nextStatementId()
+            sourceFile = pos.source
 
             # +1 to account for the line number starting at 1
             # the internal line number is 0-based, see SourceFile.scala
 
             # TODO: figure out why pos.end can be out of range, e.g., in `tests/run/targetName-modules-2`
-            val statement =
+            statement =
                 Statement(
                     location = Location(tree, sourceFile),
                     id = id,
@@ -249,7 +249,7 @@ class InstrumentCoverage extends MacroTransform, IdentityDenotTransformer:
                     end = pos.end,
                     line = pos.line + 1,
                     desc =
-                        val textContent = sourceFile.textContent()
+                        textContent = sourceFile.textContent()
                         textContent.substring(pos.start, if pos.end < textContent.length: pos.end else: textContent.length)
                     , symbolName = tree.symbol.name.toSimpleName.show,
                     treeName = tree.getClass.getSimpleName,
@@ -272,8 +272,8 @@ class InstrumentCoverage extends MacroTransform, IdentityDenotTransformer:
                @param branch true if it's a branch
                @return the tree corresponding to the call to `Invoker.invoke`
             """
-            val statementId = recordStatement(tree, pos, branch)
-            val span = pos.span.toSynthetic
+            statementId = recordStatement(tree, pos, branch)
+            span = pos.span.toSynthetic
             invokeCall(statementId, span)
 
         private def erasedParamStatuses(app: Apply)(using Context): List[Boolean] =
@@ -316,7 +316,7 @@ class InstrumentCoverage extends MacroTransform, IdentityDenotTransformer:
             """
             if usesConstructorOnly(tree): InstrumentedParts.notCovered(tree)
             else if LiftCoverage.isUnsafeAssumeSeparate(tree):
-                val transformed =
+                transformed =
                     cpy.Apply(tree)(
                         transformInnerApply(tree.fun),
                         transformApplyArgs(tree.args, erasedParamStatuses(tree))
@@ -325,10 +325,10 @@ class InstrumentCoverage extends MacroTransform, IdentityDenotTransformer:
                 InstrumentedParts.notCovered(transformed)
             else if canInstrumentApply(tree):
                 # Create a call to Invoker.invoked(coverageDirectory, newStatementId)
-                val coverageCall = createInvokeCall(tree, tree.sourcePos)
+                coverageCall = createInvokeCall(tree, tree.sourcePos)
 
                 # Transform args and fun, i.e. instrument them if needed (and if possible)
-                val app =
+                app =
                     if tree.fun.symbol `eq` defn.throwMethod: tree
                     else:
                         cpy.Apply(tree)(
@@ -340,10 +340,10 @@ class InstrumentCoverage extends MacroTransform, IdentityDenotTransformer:
                     # Lifts the arguments. Note that if only one argument needs to be lifted, we lift them all.
                     # Also, tree.fun can be lifted too.
                     # See LiftCoverage for the internal working of this lifting.
-                    val liftedDefs = mutable.ListBuffer[Tree]()
-                    val liftedApp = LiftCoverage.liftForCoverage(liftedDefs, app)
+                    liftedDefs = mutable.ListBuffer[Tree]()
+                    liftedApp = LiftCoverage.liftForCoverage(liftedDefs, app)
 
-                    val prefix =
+                    prefix =
                         if tree.hasAttachment(TrailingForMap): liftedDefs.toList
                         else: withSelectedReceiverProbes(liftedDefs.toList)
 
@@ -353,7 +353,7 @@ class InstrumentCoverage extends MacroTransform, IdentityDenotTransformer:
                     InstrumentedParts.singleExpr(coverageCall, app)
             else:
                 # Transform recursively but don't instrument the tree itself
-                val transformed =
+                transformed =
                     cpy.Apply(tree)(
                         transformInnerApply(tree.fun),
                         transformApplyArgs(tree.args, erasedParamStatuses(tree))
@@ -368,30 +368,30 @@ class InstrumentCoverage extends MacroTransform, IdentityDenotTransformer:
                 case _: False
 
         private def tryInstrument(tree: Ident)(using Context): InstrumentedParts =
-            val sym = tree.symbol
+            sym = tree.symbol
             if canInstrumentParameterless(sym):
                 # call to a local parameterless method f
-                val coverageCall = createInvokeCall(tree, tree.sourcePos)
+                coverageCall = createInvokeCall(tree, tree.sourcePos)
                 InstrumentedParts.singleExpr(coverageCall, tree)
             else: InstrumentedParts.notCovered(tree)
 
         private def tryInstrument(tree: Literal)(using Context): InstrumentedParts =
-            val coverageCall = createInvokeCall(tree, tree.sourcePos)
+            coverageCall = createInvokeCall(tree, tree.sourcePos)
             InstrumentedParts.singleExpr(coverageCall, tree)
 
         private def tryInstrument(tree: Select)(using Context): InstrumentedParts =
-            val sym = tree.symbol
-            val transformedQual = transform(tree.qualifier)
+            sym = tree.symbol
+            transformedQual = transform(tree.qualifier)
 
-            val qual =
+            qual =
                 if tree.qualifier.symbol.exists and canInstrumentParameterless(tree.qualifier.symbol):
                     transformedQual
                 else: transformedQual.ensureConforms(tree.qualifier.tpe)
 
-            val transformed = cpy.Select(tree)(qual, tree.name)
+            transformed = cpy.Select(tree)(qual, tree.name)
             if canInstrumentParameterless(sym):
                 # call to a parameterless method
-                val coverageCall = createInvokeCall(tree, tree.sourcePos)
+                coverageCall = createInvokeCall(tree, tree.sourcePos)
                 InstrumentedParts.singleExpr(coverageCall, transformed)
             else: InstrumentedParts.notCovered(transformed)
 
@@ -420,9 +420,9 @@ class InstrumentCoverage extends MacroTransform, IdentityDenotTransformer:
                 #   so we can avoid calling transform in that case.
                 tree
             else:
-                val transformed = transform(tree)
-                val coverageCall = createInvokeCall(tree, tree.sourcePos, branch = True)
-                val allProbes = inheritedProbes :+ coverageCall
+                transformed = transform(tree)
+                coverageCall = createInvokeCall(tree, tree.sourcePos, branch = True)
+                allProbes = inheritedProbes :+ coverageCall
                 match allProbes:
                 case single :: Nil: InstrumentedParts.singleExprTree(single, transformed)
                 case multiple: InstrumentCoverage.blockWithExprSpan(multiple, transformed)
@@ -443,7 +443,7 @@ class InstrumentCoverage extends MacroTransform, IdentityDenotTransformer:
                     echoSkippedLargeTreeCoverage(tree, s"value initializer `{tree.name.show}`", treeSize(tree.rhs))
                     tree
                 case (tree: Literal):
-                    val rest = tryInstrument(tree).toTree
+                    rest = tryInstrument(tree).toTree
                     rest
                 # identifier
                 case (tree: Ident): tryInstrument(tree).toTree
@@ -486,7 +486,7 @@ class InstrumentCoverage extends MacroTransform, IdentityDenotTransformer:
                 case (tree: CaseDef): transformCaseDef(tree)
                 case (tree: ValDef) if tree.symbol.`is`(Inline): tree  # transforming inline vals will result in `inline value must be pure` errors
                 case (tree: ValDef):
-                    val rhs = if tree.symbol.isEffectivelyErased: tree.rhs else: transform(tree.rhs)
+                    rhs = if tree.symbol.isEffectivelyErased: tree.rhs else: transform(tree.rhs)
                     cpy.ValDef(tree)(rhs = rhs)
                 case (tree: DefDef): transformDefDef(tree)
                 case (tree: PackageDef):
@@ -540,7 +540,7 @@ class InstrumentCoverage extends MacroTransform, IdentityDenotTransformer:
                (never outside of the DefDef tree). Therefore, this method always returns a `DefDef`.
                Thanks to this, it doesn't need to be wrapped in an`InstrumentedParts`.
             """
-            val sym = tree.symbol
+            sym = tree.symbol
             if sym.isOneOf(Inline | Erased):
                 # Inline and erased definitions will not be in the generated code and therefore do not need to be instrumented.
                 # (Note that a retained inline method will have a `$retained` variant that will be instrumented.)
@@ -550,9 +550,9 @@ class InstrumentCoverage extends MacroTransform, IdentityDenotTransformer:
                 tree
             else:
                 # Only transform the params (for the default values) and the rhs, not the name and tpt.
-                val transformedParamss = transformParamss(tree.paramss)
+                transformedParamss = transformParamss(tree.paramss)
 
-                val transformedRhs =
+                transformedRhs =
                     if tree.rhs.isEmpty: tree.rhs
                     else if sym.isClassConstructor: instrumentSecondaryCtor(tree)
                     else if not sym.isOneOf(Accessor | Artifact | Synthetic) and not LiftCoverage.isUnsafeAssumeSeparate(tree.rhs):
@@ -567,9 +567,9 @@ class InstrumentCoverage extends MacroTransform, IdentityDenotTransformer:
 
         private def caseDefUserEndPos(cdef: CaseDef)(using Context): SourcePosition =
             """ Span for coverage UI: end at the guard if present, else the pattern."""
-            val pat = cdef.pat
-            val guard = cdef.guard
-            val friendlyEnd = if guard.span.exists: guard.span.end else: pat.span.end
+            pat = cdef.pat
+            guard = cdef.guard
+            friendlyEnd = if guard.span.exists: guard.span.end else: pat.span.end
             cdef.sourcePos(using ctx).withSpan(cdef.span.withEnd(friendlyEnd))
 
         private def instrumentSubMatchWithProbes(sm: SubMatch, inheritedProbes: List[Apply])(using Context): SubMatch =
@@ -582,18 +582,18 @@ class InstrumentCoverage extends MacroTransform, IdentityDenotTransformer:
                 sub-case, a probe for that arm; we attach those probes to successful sub-match leaves
                 so they do not run when a partial sub-match falls through to the next outer case.
             """
-            val newSelector = transform(sm.selector)
-            val newCases = sm.cases.map(cdef => transformSubMatchCaseDef(cdef, inheritedProbes))
+            newSelector = transform(sm.selector)
+            newCases = sm.cases.map(cdef => transformSubMatchCaseDef(cdef, inheritedProbes))
             cpy.Match(sm)(newSelector, newCases).asInstanceOf[SubMatch]
 
         private def transformSubMatchCaseDef(cdef: CaseDef, inheritedProbes: List[Apply])(using Context): CaseDef =
-            val pos = caseDefUserEndPos(cdef)
-            val transformedGuard = transform(cdef.guard)
+            pos = caseDefUserEndPos(cdef)
+            transformedGuard = transform(cdef.guard)
 
             val newBody: Tree =
                 match cdef.body:
                 case (sm: SubMatch):
-                    val p = createInvokeCall(sm, pos, branch = True)
+                    p = createInvokeCall(sm, pos, branch = True)
                     instrumentSubMatchWithProbes(sm, p :: inheritedProbes)
                 case b: transformBranchWithInherited(b, inheritedProbes)
 
@@ -601,17 +601,17 @@ class InstrumentCoverage extends MacroTransform, IdentityDenotTransformer:
 
         private def transformCaseDef(tree: CaseDef)(using Context): CaseDef =
             """ Transforms a `case ...` and instruments the parts that can be."""
-            val pat = tree.pat
-            val guard = tree.guard
-            val pos = caseDefUserEndPos(tree)
+            pat = tree.pat
+            guard = tree.guard
+            pos = caseDefUserEndPos(tree)
             # recursively transform the guard, but keep the pat
-            val transformedGuard = transform(guard)
+            transformedGuard = transform(guard)
 
             # Sub-case bodies are [[SubMatch]]: keep that shape; see [[instrumentSubMatchWithProbes]].
             val instrumentedBody: Tree =
                 match tree.body:
                 case (sm: SubMatch):
-                    val p = createInvokeCall(sm, pos, branch = True)
+                    p = createInvokeCall(sm, pos, branch = True)
                     instrumentSubMatchWithProbes(sm, p :: Nil)
                 case b: transformBranch(b)
 
@@ -661,14 +661,14 @@ class InstrumentCoverage extends MacroTransform, IdentityDenotTransformer:
             ]#
             match body:
             case Block((meth: DefDef) :: Nil, closure: Closure) as b if meth.symbol == closure.meth.symbol and defn.isContextFunctionType(body.tpe):
-                val instr = cpy.DefDef(meth)(rhs = instrumentBody(parent, meth.rhs))
+                instr = cpy.DefDef(meth)(rhs = instrumentBody(parent, meth.rhs))
                 cpy.Block(b)(instr :: Nil, closure)
             case _:
                 # compute user-friendly position to highlight more text in the coverage UI
-                val namePos = parent.namePos
-                val pos = namePos.withSpan(namePos.span.withStart(parent.span.start))
+                namePos = parent.namePos
+                pos = namePos.withSpan(namePos.span.withStart(parent.span.start))
                 # record info and insert call to Invoker.invoked
-                val coverageCall = createInvokeCall(parent, pos)
+                coverageCall = createInvokeCall(parent, pos)
                 InstrumentedParts.singleExprTree(coverageCall, body)
 
         private def instrumentSecondaryCtor(ctorDef: DefDef)(using Context): Tree =
@@ -678,9 +678,9 @@ class InstrumentCoverage extends MacroTransform, IdentityDenotTransformer:
                 the rhs Block, otherwise `HoistSuperArgs` will not be happy (see #17042).
             """
             # compute position like in instrumentBody
-            val namePos = ctorDef.namePos
-            val pos = namePos.withSpan(namePos.span.withStart(ctorDef.span.start))
-            val coverageCall = createInvokeCall(ctorDef, pos)
+            namePos = ctorDef.namePos
+            pos = namePos.withSpan(namePos.span.withStart(ctorDef.span.start))
+            coverageCall = createInvokeCall(ctorDef, pos)
             match ctorDef.rhs:
             case Block(delegateCtorCall :: stats, expr: Literal) as b:
                 cpy.Block(b)(transform(delegateCtorCall) :: coverageCall :: stats.mapConserve(transform), expr)
@@ -700,8 +700,8 @@ class InstrumentCoverage extends MacroTransform, IdentityDenotTransformer:
             def hasSelectedApply(fun: Tree): Boolean =
                 match fun:
                 case Select(app: Apply, _):
-                    val nestedNeedsProbe = hasSelectedApply(app.fun)
-                    val needsProbe = selectedReceiverNeedsProbe(app)
+                    nestedNeedsProbe = hasSelectedApply(app.fun)
+                    needsProbe = selectedReceiverNeedsProbe(app)
                     if needsProbe: LiftCoverage.markSelectedReceiverApply(app)
                     nestedNeedsProbe or needsProbe
                 case TypeApply(fn, _): hasSelectedApply(fn)
@@ -709,9 +709,9 @@ class InstrumentCoverage extends MacroTransform, IdentityDenotTransformer:
             end hasSelectedApply
 
             def applicationEvaluationNeedsLift(tree: Apply): Boolean =
-                val fun = tree.fun
+                fun = tree.fun
 
-                val nestedApplyNeedsLift =
+                nestedApplyNeedsLift =
                     match fun:
                     case (a: Apply): applicationEvaluationNeedsLift(a)
                     case _: False
@@ -736,14 +736,14 @@ class InstrumentCoverage extends MacroTransform, IdentityDenotTransformer:
                  * by the compiler and will disappear in phase StringInterpolatorOpt, therefore
                  * they shouldn't be lifted.
                 ]#
-                val sym = fun.symbol
+                sym = fun.symbol
                 sym.exists
                 and (isShortCircuitedOp(sym) or StringInterpolatorOpt.isCompilerIntrinsic(sym) or sym == defn.Object_synchronized or isContextFunctionApply(fun))
             end isUnliftableFun
 
-            val fun = tree.fun
+            fun = tree.fun
 
-            val nestedApplyNeedsLift =
+            nestedApplyNeedsLift =
                 match fun:
                 case (a: Apply): needsLift(a)
                 case _: False
@@ -766,7 +766,7 @@ class InstrumentCoverage extends MacroTransform, IdentityDenotTransformer:
                 case TypeApply(fn, _): isSecondaryCtorDelegateCall(fn)
                 case _: False
 
-            val sym = tree.symbol
+            sym = tree.symbol
             not sym.isOneOf(ExcludeMethodFlags) and not isCompilerIntrinsicMethod(sym) and sym != defn.Caps_unsafeDiscardUses and not (sym.isClassConstructor and isSecondaryCtorDelegateCall(tree.fun)) and not sym.name.`is`(DefaultGetterName) and:  # https://github.com/scala/scala3/issues/20255
                 match tree.typeOpt:
                 case AppliedType(tycon: NamedType, _):
@@ -807,7 +807,7 @@ class InstrumentCoverage extends MacroTransform, IdentityDenotTransformer:
                like Any.isInstanceOf?
                If this returns true, the call shouldn't be instrumented.
             """
-            val owner = sym.maybeOwner
+            owner = sym.maybeOwner
             owner.exists
             and ((owner.eq(defn.AnyClass) and (sym == defn.Any_asInstanceOf or sym == defn.Any_isInstanceOf)) or owner.maybeOwner == defn.CompiletimePackageClass)
 

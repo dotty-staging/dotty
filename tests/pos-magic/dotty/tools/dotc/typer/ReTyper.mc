@@ -35,7 +35,7 @@ class ReTyper(nestingLevel: Int = 0) extends Typer(nestingLevel), ReChecking:
 
     override def typedSelect(tree: untpd.Select, pt: Type)(using Context): Tree =
         assertTyped(tree)
-        val qual1 = withoutMode(Mode.Pattern)(typed(tree.qualifier, AnySelectionProto))
+        qual1 = withoutMode(Mode.Pattern)(typed(tree.qualifier, AnySelectionProto))
         untpd.cpy.Select(tree)(qual1, tree.name).withType(tree.typeOpt)
 
     override def typedLiteral(tree: untpd.Literal)(#[implicit]# ctc: Context): Tree = promote(tree)
@@ -45,15 +45,15 @@ class ReTyper(nestingLevel: Int = 0) extends Typer(nestingLevel), ReChecking:
 
     override def typedTyped(tree: untpd.Typed, pt: Type)(using Context): Tree =
         assertTyped(tree)
-        val tpt1 = checkSimpleKinded(typedType(tree.tpt))
+        tpt1 = checkSimpleKinded(typedType(tree.tpt))
 
-        val expr1 =
+        expr1 =
             match tree.expr:
             case (id: untpd.Ident) if (ctx.mode `is` Mode.Pattern) and untpd.isVarPattern(id) and (id.name == nme.WILDCARD or id.name == nme.WILDCARD_STAR):
                 tree.expr.withType(tpt1.tpe)
             case _: typed(tree.expr)
 
-        val result = untpd.cpy.Typed(tree)(expr1, tpt1).withType(tree.typeOpt)
+        result = untpd.cpy.Typed(tree)(expr1, tpt1).withType(tree.typeOpt)
         if ctx.mode.isExpr: result.withNotNullInfo(expr1.notNullInfo) else: result
 
     override def typedTypeTree(tree: untpd.TypeTree, pt: Type)(using Context): TypeTree = promote(tree)
@@ -65,16 +65,16 @@ class ReTyper(nestingLevel: Int = 0) extends Typer(nestingLevel), ReChecking:
 
     override def typedBind(tree: untpd.Bind, pt: Type)(using Context): Bind =
         assertTyped(tree)
-        val body1 = typed(tree.body, pt)
+        body1 = typed(tree.body, pt)
         untpd.cpy.Bind(tree)(tree.name, body1).withType(tree.typeOpt)
 
     override def typedUnApply(tree: untpd.UnApply, selType: Type)(using Context): UnApply =
-        val fun1 =
+        fun1 =
             # retract PatternOrTypeBits like in typedExpr
             withoutMode(Mode.PatternOrTypeBits)(typedUnadapted(tree.fun, AnyFunctionProto))
 
-        val implicits1 = tree.implicits.map(typedExpr(_))
-        val patterns1 = tree.patterns.mapconserve(pat => typed(pat, pat.typeOpt))
+        implicits1 = tree.implicits.map(typedExpr(_))
+        patterns1 = tree.patterns.mapconserve(pat => typed(pat, pat.typeOpt))
         untpd.cpy.UnApply(tree)(fun1, implicits1, patterns1).withType(tree.typeOpt)
 
     override def typedUnApply(tree: untpd.Apply, selType: Type)(using Context): Tree =
@@ -82,51 +82,48 @@ class ReTyper(nestingLevel: Int = 0) extends Typer(nestingLevel), ReChecking:
 
     override def typedInlined(tree: untpd.Inlined, pt: Type)(using Context): Tree =
         val (bindings1, exprCtx) = typedBlockStats(tree.bindings)
-        val expansion1 = typed(tree.expansion, pt)(using inlineContext(promote(tree))(using exprCtx))
+        expansion1 = typed(tree.expansion, pt)(using inlineContext(promote(tree))(using exprCtx))
         untpd.cpy.Inlined(tree)(tree.call, bindings1.asInstanceOf[List[MemberDef]], expansion1).withType:
             avoidingType(expansion1, bindings1)
 
     override def typedQuote(tree: untpd.Quote, pt: Type)(using Context): Tree =
         assertTyped(tree)
-        val body1 = typed(tree.body, promote(tree).bodyType)(using quoteContext)
+        body1 = typed(tree.body, promote(tree).bodyType)(using quoteContext)
         for tag in tree.tags: assertTyped(tag)
         untpd.cpy.Quote(tree)(body1, tree.tags).withType(tree.typeOpt)
 
     override def typedSplice(tree: untpd.Splice, pt: Type)(using Context): Tree =
         assertTyped(tree)
-        val exprType = #[ Expr[T] ]# defn.QuotedExprClass.typeRef.appliedTo(tree.typeOpt)
-
-        val quoteType =
-            #[ Quotes ?=> Expr[T] ]# defn.FunctionType(1, isContextual = True).appliedTo(defn.QuotesClass.typeRef, exprType)
-
-        val expr1 = typed(tree.expr, quoteType)(using spliceContext)
+        exprType = #[ Expr[T] ]# defn.QuotedExprClass.typeRef.appliedTo(tree.typeOpt)
+        quoteType = #[ Quotes ?=> Expr[T] ]# defn.FunctionType(1, isContextual = True).appliedTo(defn.QuotesClass.typeRef, exprType)
+        expr1 = typed(tree.expr, quoteType)(using spliceContext)
         untpd.cpy.Splice(tree)(expr1).withType(tree.typeOpt)
 
     override def typedQuotePattern(tree: untpd.QuotePattern, pt: Type)(using Context): Tree =
         assertTyped(tree)
-        val bindings1 = tree.bindings.map(typed(_))
+        bindings1 = tree.bindings.map(typed(_))
 
-        val bodyCtx =
+        bodyCtx =
             quoteContext.retractMode(Mode.Pattern).addMode:
                 if tree.body.isType: Mode.QuotedTypePattern else: Mode.QuotedExprPattern
 
-        val body1 = typed(tree.body, promote(tree).bodyType)(using bodyCtx)
-        val quotes1 = typed(tree.quotes, defn.QuotesClass.typeRef)
+        body1 = typed(tree.body, promote(tree).bodyType)(using bodyCtx)
+        quotes1 = typed(tree.quotes, defn.QuotesClass.typeRef)
         untpd.cpy.QuotePattern(tree)(bindings1, body1, quotes1).withType(tree.typeOpt)
 
     override def typedSplicePattern(tree: untpd.SplicePattern, pt: Type)(using Context): Tree =
         assertTyped(tree)
-        val typeargs1 = tree.typeargs.mapconserve(typedType(_))
-        val args1 = tree.args.mapconserve(typedExpr(_))
+        typeargs1 = tree.typeargs.mapconserve(typedType(_))
+        args1 = tree.args.mapconserve(typedExpr(_))
 
-        val patternTpe =
+        patternTpe =
             if not typeargs1.isEmpty:
                 QuotesAndSplices.PolyFunctionOf(typeargs1.map(_.tpe), args1.map(_.tpe), tree.typeOpt)
             else if args1.isEmpty: tree.typeOpt
             else: defn.FunctionType(args1.size).appliedTo(args1.map(_.tpe) :+ tree.typeOpt)
 
-        val bodyCtx = spliceContext.addMode(Mode.Pattern).retractMode(Mode.QuotedPatternBits)
-        val body1 = typed(tree.body, defn.QuotedExprClass.typeRef.appliedTo(patternTpe))(using bodyCtx)
+        bodyCtx = spliceContext.addMode(Mode.Pattern).retractMode(Mode.QuotedPatternBits)
+        body1 = typed(tree.body, defn.QuotedExprClass.typeRef.appliedTo(patternTpe))(using bodyCtx)
         untpd.cpy.SplicePattern(tree)(body1, typeargs1, args1).withType(tree.typeOpt)
 
     override def typedHole(tree: untpd.Hole, pt: Type)(using Context): Tree = promote(tree)

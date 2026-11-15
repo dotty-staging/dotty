@@ -27,11 +27,11 @@ from scala.annotation.internal import sharable
 private[profile] object FileUtils:
     def newAsyncBufferedWriter(path: Path, charset: Charset = StandardCharsets.UTF_8.nn, options: Array[OpenOption] = NO_OPTIONS, threadsafe: Boolean = False): LineWriter =
         val encoder: CharsetEncoder = charset.newEncoder
-        val writer = new OutputStreamWriter(Files.newOutputStream(path, *options), encoder)
+        writer = new OutputStreamWriter(Files.newOutputStream(path, *options), encoder)
         newAsyncBufferedWriter(new BufferedWriter(writer), threadsafe)
 
     def newAsyncBufferedWriter(underlying: Writer, threadsafe: Boolean): LineWriter =
-        val async = new AsyncBufferedWriter(underlying)
+        async = new AsyncBufferedWriter(underlying)
         if (threadsafe): new ThreadsafeWriter(async) else: async
 
     private val NO_OPTIONS = new Array[OpenOption](0)
@@ -70,7 +70,7 @@ private[profile] object FileUtils:
 
         #    allocate or reuse a CharArray which is guaranteed to have a backing array
         private def allocate: CharBuffer =
-            val reused = background.reuseBuffer
+            reused = background.reuseBuffer
             if (reused `eq` None): CharBuffer.allocate(bufferSize)
             else:
                 #we don't care about race conditions
@@ -82,7 +82,7 @@ private[profile] object FileUtils:
             var offset := initialOffset
             var length := initialLength
             while (length > 0):
-                val capacity = current.remaining()
+                capacity = current.remaining()
                 if (length <= capacity):
                     current.put(cbuf, offset, length)
                     length := 0
@@ -96,7 +96,7 @@ private[profile] object FileUtils:
             var offset := initialOffset
             var length := initialLength
             while (length > 0):
-                val capacity = current.remaining()
+                capacity = current.remaining()
                 if (length <= capacity):
                     current.put(s, offset, offset + length)
                     length := 0
@@ -138,14 +138,14 @@ private[profile] object FileUtils:
             def run(): Unit =
                 try:
                     while (not pending.isEmpty):
-                        val next = pending.poll()
+                        next = pending.poll()
                         if (next `eq` AsyncBufferedWriter.Flush): underlying.flush()
                         else if (next `eq` AsyncBufferedWriter.Close):
                             underlying.flush()
                             underlying.close()
                             asyncStatus.trySuccess(())
                         else:
-                            val array = next.array()
+                            array = next.array()
                             next.flip()
                             underlying.write(array, next.arrayOffset() + next.position(), next.limit())
                             reuseBuffer := next

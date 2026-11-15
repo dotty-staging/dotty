@@ -71,11 +71,11 @@ class CheckRealizable(using Context):
          * the first place.
         ]#
         case (tp: TermRef):
-            val sym = tp.symbol
+            sym = tp.symbol
             lazy val tpInfoRealizable = realizability(tp.info)
             if (sym.`is`(StableRealizable)): realizability(tp.prefix)
             else:
-                val r =
+                r =
                     if (sym.isStableMember and not isLateInitialized(sym)):
                         # it's realizable because we know that a value of type `tp` has been created at run-time
                         Realizable
@@ -123,11 +123,11 @@ class CheckRealizable(using Context):
                 (depending on the simplification scheme for AndTypes employed, this could
                  also lead to base types with bad bounds).
         """
-        val memberProblems =
+        memberProblems =
             withMode(Mode.CheckBoundsOrSelfType):
                 [new HasProblemBounds(mbr.name, mbr.info) for mbr in tp.nonClassTypeMembers if not (mbr.info.loBound <:< mbr.info.hiBound)]
 
-        val refinementProblems =
+        refinementProblems =
             withMode(Mode.CheckBoundsOrSelfType):
                 [new HasProblemBounds(name, mbr.info) for name in refinedNames(tp) if (name.isTypeName) for mbr in tp.member(name).alternatives if not (mbr.info.loBound <:< mbr.info.hiBound)]
 
@@ -138,7 +138,7 @@ class CheckRealizable(using Context):
                 base.argInfos.collect:
                     case TypeBounds(lo, hi) as bounds if not (lo <:< hi): new HasProblemBaseArg(base, bounds)
 
-        val baseProblems = tp.baseClasses.map(_.baseTypeOf(tp)).flatMap(baseTypeProblems)
+        baseProblems = tp.baseClasses.map(_.baseTypeOf(tp)).flatMap(baseTypeProblems)
         baseProblems.foldLeft(refinementProblems.foldLeft(memberProblems.foldLeft(Realizable: Realizability)(_ `andAlso` _))(_ `andAlso` _)):
             _ `andAlso` _
 

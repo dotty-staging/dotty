@@ -83,23 +83,23 @@ class Instrumentation extends MiniPhase:
     override def prepareForUnit(tree: Tree)(using Context): Context =
         namesToRecord := namesOfInterest.map(_.toTermName).toSet
         collectionNamesToRecord := collectionNamesOfInterest.map(_.toTermName).toSet
-        val StatsModule = requiredModule("dotty.tools.dotc.util.Stats")
+        StatsModule = requiredModule("dotty.tools.dotc.util.Stats")
         Stats_doRecord := StatsModule.requiredMethod("doRecord")
         Stats_doRecordSize := StatsModule.requiredMethod("doRecordSize")
         CollectionIterableClass := requiredClass("scala.collection.Iterable")
         ctx
 
     private def record(category: String, tree: Tree)(using Context): Tree =
-        val key = Literal(Constant(s"{category}@{tree.sourcePos.show}"))
+        key = Literal(Constant(s"{category}@{tree.sourcePos.show}"))
         ref(Stats_doRecord).appliedTo(key, Literal(Constant(1)))
 
     private def recordSize(tree: Apply)(using Context): Tree =
         match tree.fun:
         case Select(qual, name) as sel if collectionNamesToRecord.contains(name) and qual.tpe.widen.derivesFrom(CollectionIterableClass):
-            val key =
+            key =
                 Literal(Constant(s"totalSize/{name} in {qual.tpe.widen.classSymbol.name}@{tree.sourcePos.show}"))
 
-            val qual1 = ref(Stats_doRecordSize).appliedTo(key, qual).cast(qual.tpe.widen)
+            qual1 = ref(Stats_doRecordSize).appliedTo(key, qual).cast(qual.tpe.widen)
             cpy.Apply(tree)(cpy.Select(sel)(qual1, name), tree.args)
         case _: tree
 
@@ -107,7 +107,7 @@ class Instrumentation extends MiniPhase:
         not ctx.owner.ownersIterator.exists(_.name.toString.startsWith("Stats"))
 
     override def transformDefDef(tree: DefDef)(using Context): Tree =
-        val sym = tree.symbol
+        sym = tree.symbol
         if ctx.settings.YinstrumentDefs.value and ok and sym.exists and not sym.isOneOf(Synthetic | Artifact):
             def icall = record(i"method/{sym.fullName}", tree)
 

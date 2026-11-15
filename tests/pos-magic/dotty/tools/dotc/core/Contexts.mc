@@ -133,7 +133,7 @@ object Contexts:
                 def hasNext = current != NoContext
 
                 def next() =
-                    val c = current
+                    c = current
                     current := current.outer
                     c
 
@@ -177,12 +177,12 @@ object Contexts:
 
         inline def withIncCallback(inline op: IncrementalCallback => Unit): Unit =
             """ Run `op` if there exists an incremental callback"""
-            val local = incCallback
+            local = incCallback
             if local != None: op(local)
 
         def runZincPhases: Boolean =
             def forceRun = settings.YdumpSbtInc.value or settings.YforceSbtPhases.value
-            val local = incCallback
+            local = incCallback
             local != None and local.enabled or forceRun
 
         def progressCallback: ProgressCallback | Null = store(progressCallbackLoc)
@@ -190,7 +190,7 @@ object Contexts:
 
         inline def withProgressCallback(inline op: ProgressCallback => Unit): Unit =
             """ Run `op` if there exists a Zinc progress callback"""
-            val local = progressCallback
+            local = progressCallback
             if local != None: op(local)
 
         def printerFn: Context => Printer = store(printerFnLoc)
@@ -198,7 +198,7 @@ object Contexts:
 
         def printer: Printer =
             """ A function creating a printer"""
-            val pr = printerFn(self)
+            pr = printerFn(self)
             if self.settings.YplainPrinter.value: pr.plain else: pr
 
         def settingsState: SettingsState = store(settingsStateLoc)
@@ -228,7 +228,7 @@ object Contexts:
         def implicits: ContextualImplicits =
             if (implicitsCache == None):
                 implicitsCache :=
-                    val infoIfImport = importInfoIfImportContext
+                    infoIfImport = importInfoIfImportContext
 
                     val implicitRefs: List[ImplicitRef] =
                         if (isClassDefContext):
@@ -238,7 +238,7 @@ object Contexts:
                         else if (isNonEmptyScopeContext): scope.implicitDecls
                         else: Nil
 
-                    val outerImplicits =
+                    outerImplicits =
                         if (infoIfImport != None and infoIfImport.unimported.exists):
                             outer.implicits.exclude(infoIfImport.unimported)
                         else: outer.implicits
@@ -271,7 +271,7 @@ object Contexts:
             """ AbstractFile with given path, memoized"""
             base.files.get(path).orElse:
                 try:
-                    val file = new PlainFile(Path(path))
+                    file = new PlainFile(Path(path))
                     base.files(path) := file
                     Some(file)
                 except InvalidPathException as ex:
@@ -289,7 +289,7 @@ object Contexts:
 
         private def withPhase(phase: Phase, pid: PhaseId): Context =
             util.Stats.record("Context.withPhase")
-            val curId = phaseId
+            curId = phaseId
             if curId == pid: self
             else:
                 var ctx1 := lookup(phase)
@@ -309,7 +309,7 @@ object Contexts:
                 var ctx1 := lookup(source)
                 if ctx1 == None:
                     util.Stats.record("Context.withSource.new")
-                    val ctx2 = fresh.setSource(source)
+                    ctx2 = fresh.setSource(source)
                     if ctx2.compilationUnit `eq` NoCompilationUnit:
                         # `source` might correspond to a file not necessarily
                         # in the current project (e.g. when inlining library code),
@@ -366,12 +366,12 @@ object Contexts:
 
         def isImportContext: Boolean =
             """ Is this a context that introduces an import clause?"""
-            val i = importInfo
+            i = importInfo
             (i `ne` None) and (i `ne` outer.importInfo)
 
         def importInfoIfImportContext: ImportInfo | Null =
             """ If this a context that introduces an import clause, then `importInfo`, else `null`."""
-            val i = importInfo
+            i = importInfo
             if (i `ne` None) and (i `ne` outer.importInfo): i else: None
 
         def isNonEmptyScopeContext: Boolean = (self.scope `ne` outer.scope) and not self.scope.isEmpty
@@ -411,7 +411,7 @@ object Contexts:
                   context see the constructor parameters instead, but then we'd need a final substitution step
                   from constructor parameters to class parameter accessors.
             """
-            val locals =
+            locals =
                 owner.typeParams ++ owner.asClass.unforcedDecls.filter(sym => sym.`is`(ParamAccessor) or sym.isContextBoundCompanion or sym.isDummyCaptureParam)
 
             superOrThisCallContext(owner.primaryConstructor, newScopeWith(*locals))
@@ -425,7 +425,7 @@ object Contexts:
                  - as outer context: The context enclosing the enclosing class context
                  - as scope: The parameters of the auxiliary constructor.
             """
-            val constrCtx = outersIterator.dropWhile(_.outer.owner == owner).next()
+            constrCtx = outersIterator.dropWhile(_.outer.owner == owner).next()
             superOrThisCallContext(owner, constrCtx.scope).setTyperState(typerState).setGadtState(gadtState).setInlineTraitState(inlineTraitState).fresh.setScope:
                 self.scope
 
@@ -438,7 +438,7 @@ object Contexts:
 
         private def superOrThisCallContext(owner: Symbol, locals: Scope): FreshContext =
             """ The super- or this-call context with given owner and locals."""
-            val classCtx = outersIterator.dropWhile(not _.isClassDefContext).next()
+            classCtx = outersIterator.dropWhile(not _.isClassDefContext).next()
             classCtx.outer.fresh.setOwner(owner).setScope(locals).setMode(classCtx.mode)
 
         def exprContext(stat: Tree[?], exprOwner: Symbol): Context =
@@ -516,8 +516,8 @@ object Contexts:
             # We use the fact that `base.recursiveOperations.length` is set to the max fuel to not have to explicitly load it.
             # Also, we support `-Xno-enrich-error-messages` by setting `base.recursiveDepth` to `Int.MinValue`, ensuring the throw check never fires.
             # These two checks don't add overhead because accessing `ops` needs `depth` to be bounds-checked anyway.
-            val depth = base.recursiveDepth
-            val ops = base.recursiveOperations
+            depth = base.recursiveDepth
+            ops = base.recursiveOperations
             if depth >= ops.length: raise RecursionOverflow(ops, title, details, pos)
             if depth >= 0:
                 base.recursiveDepth := depth + 1
@@ -541,11 +541,11 @@ object Contexts:
 
         override def toString: String =
             def iinfo(using Context) =
-                val info = ctx.importInfo
+                info = ctx.importInfo
                 if (info == None): "" else: i"{info.selectors}%, %"
 
             def cinfo(using Context) =
-                val core = s"  owner = {ctx.owner}, scope = {ctx.scope}, import = {iinfo}"
+                core = s"  owner = {ctx.owner}, scope = {ctx.scope}, import = {iinfo}"
                 if (ctx `ne` NoContext) and (ctx.implicits `ne` ctx.outer.implicits):
                     s"{core}, implicits = {ctx.implicits}"
                 else: core
@@ -768,7 +768,7 @@ object Contexts:
     object FreshContext:
         def initial(base: ContextBase, settingsGroup: SettingGroup): Context =
             """ Defines an initial context with given context base and possible settings."""
-            val c = new FreshContext(base)
+            c = new FreshContext(base)
             c._outer := NoContext
             c._period := InitialPeriod
             c._mode := Mode.`None`
@@ -792,7 +792,7 @@ object Contexts:
     extension (ctx: Context):
         @tailrec def originalCompilationUnit: CompilationUnit =
             """ Get the original compilation unit, ignoring any highlighting wrappers."""
-            val cu = ctx.compilationUnit
+            cu = ctx.compilationUnit
             if cu.source.name == SyntaxHighlighting.VirtualSourceName: ctx.outer.originalCompilationUnit
             else: cu
 
@@ -821,8 +821,8 @@ object Contexts:
 
     inline def exploreInFreshCtx[T](inline op: FreshContext ?=> T)(using Context): T =
         """ Run `op` with a pool-allocated FreshContext that has an ExploreTyperState."""
-        val pool = ctx.base.exploreContextPool
-        val nestedCtx = pool.next()
+        pool = ctx.base.exploreContextPool
+        nestedCtx = pool.next()
         try: op(using nestedCtx)
         finally:
             nestedCtx.typerState.reporter.asInstanceOf[ExploringReporter].reset()
@@ -832,10 +832,10 @@ object Contexts:
         """ Run `op` with a pool-allocated context that has a fresh typer state.
             Commit the typer state if `commit` applied to `op`'s result returns true.
         """
-        val pool = ctx.base.freshTSContextPool
-        val nestedCtx = pool.next()
+        pool = ctx.base.freshTSContextPool
+        nestedCtx = pool.next()
         try:
-            val result = op(using nestedCtx)
+            result = op(using nestedCtx)
             if commit(result)(using nestedCtx):
                 nestedCtx.typerState.commit()
                 nestedCtx.typerState.setCommittable(True)
@@ -845,7 +845,7 @@ object Contexts:
     inline def runWithOwner[T](owner: Symbol)(inline op: Context ?=> T)(using Context): T =
         """ Run `op` with a pool-allocated context that has the given `owner`."""
         if Config.reuseOwnerContexts:
-            val pool = ctx.base.generalContextPool
+            pool = ctx.base.generalContextPool
             try: op(using pool.next().setOwner(owner).setTyperState(ctx.typerState))
             finally: pool.free()
         else: op(using ctx.fresh.setOwner(owner))
@@ -859,14 +859,14 @@ object Contexts:
             In other words: tracking or explaining is a sticky property in the same context.
         """
         util.Stats.record("comparing")
-        val base = ctx.base
+        base = ctx.base
         if base.comparersInUse > 0 and (base.comparers(base.comparersInUse - 1).comparerContext `eq` ctx):
             base.comparers(base.comparersInUse - 1).currentInstance
         else:
-            val result =
+            result =
                 if base.comparersInUse < base.comparers.size: base.comparers(base.comparersInUse)
                 else:
-                    val result = TypeComparer(ctx)
+                    result = TypeComparer(ctx)
                     base.comparers += result
                     result
 
@@ -875,12 +875,12 @@ object Contexts:
             result
 
     def currentComparer(using Context): TypeComparer =
-        val base = ctx.base
+        base = ctx.base
         if base.comparersInUse > 0: base.comparers(base.comparersInUse - 1) else: comparer
 
     inline def comparing[T](inline op: TypeComparer => T)(using Context): T =
         util.Stats.record("comparing")
-        val saved = ctx.base.comparersInUse
+        saved = ctx.base.comparersInUse
         try: op(comparer)
         finally: ctx.base.comparersInUse := saved
     end comparing
@@ -907,7 +907,7 @@ object Contexts:
 
         def platform: Platform =
             """ The platform"""
-            val p = _platform
+            p = _platform
             if p == None:
                 raise new IllegalStateException("initialize() must be called before accessing platform")
             p
@@ -949,13 +949,13 @@ object Contexts:
         private var pool := new mutable.ArrayBuffer[FreshContext]
 
         def next()(using Context): FreshContext =
-            val base = ctx.base
+            base = ctx.base
             from base import *
 
-            val nestedCtx =
+            nestedCtx =
                 if inUse < pool.size: pool(inUse).reuseIn(ctx)
                 else:
-                    val c = fresh()
+                    c = fresh()
                     pool += c
                     c
 
@@ -967,7 +967,7 @@ object Contexts:
 
     class TSContextPool extends ContextPool:
         override def next()(using Context) =
-            val nextCtx = super.next()
+            nextCtx = super.next()
             nextCtx.typerState.init(ctx.typerState, ctx.typerState.constraint)
             nextCtx
 
@@ -977,7 +977,7 @@ object Contexts:
 
     class ExploreContextPool extends TSContextPool:
         override #[protected]# def fresh()(using Context) =
-            val ts = TyperState().setReporter(ExploringReporter()).setCommittable(False)
+            ts = TyperState().setReporter(ExploringReporter()).setCommittable(False)
             super.fresh().setTyperState(ts)
 
     class ContextState:

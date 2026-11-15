@@ -17,7 +17,7 @@ object NameTransformer:
 
     private def enterOp(op: Char, code: String) =
         op2code(op.toInt) := code
-        val c = (code.charAt(1) - "a") * 26 + code.charAt(2) - "a"
+        c = (code.charAt(1) - "a") * 26 + code.charAt(2) - "a"
         code2op(c.toInt) := new OpCodes(op, code, code2op(c))
 
     #[ Note: decoding assumes opcodes are only ever lowercase. ]#
@@ -43,10 +43,10 @@ object NameTransformer:
     def encode(name: SimpleName): SimpleName =
         " Replace operator symbols by corresponding expansion strings, and replace\n characters that are not valid Java identifiers by \"\\$u\" followed by the\n character's unicode expansion.\n Note that no attempt is made to escape the use of '\\$' in `name`: blindly\n escaping them might make it impossible to call some platform APIs. This\n unfortunately means that `decode(encode(name))` might not be equal to\n `name`, this is considered acceptable since '\\$' is a reserved character in\n the Scala spec as well as the Java spec."
         var buf: StringBuilder | Null := None
-        val len = name.length
+        len = name.length
         var i := 0
         while (i < len):
-            val c = name(i)
+            c = name(i)
             if (c < nops and (op2code(c.toInt) `ne` None)):
                 if (buf `eq` None):
                     buf := new StringBuilder
@@ -74,16 +74,16 @@ object NameTransformer:
         """
         #System.out.println("decode: " + name);//DEBUG
         var buf: StringBuilder | Null := None
-        val len = name.length
+        len = name.length
         var i := 0
         while (i < len):
             var ops: OpCodes | Null := None
             var unicode := False
-            val c = name(i)
+            c = name(i)
             if (c == "$" and i + 2 < len):
-                val ch1 = name(i + 1)
+                ch1 = name(i + 1)
                 if ("a" <= ch1 and ch1 <= "z"):
-                    val ch2 = name(i + 2)
+                    ch2 = name(i + 2)
                     if ("a" <= ch2 and ch2 <= "z"):
                         ops := code2op((ch1 - "a") * 26 + ch2 - "a")
                         while ((ops `ne` None) and not name.startsWith(ops.code, i)): ops := ops.next
@@ -97,9 +97,9 @@ object NameTransformer:
                          * not valid Java/JVM identifiers ]#
                     else if ((len - i) >= 6 and #[ Check that there are enough characters left ]# ch1 == "u" and ((Character.isDigit(ch2)) or ("A" <= ch2 and ch2 <= "F"))):
                         #[ Skip past "$u", next four should be hexadecimal ]#
-                        val hex = name.sliceToString(i + 2, i + 6)
+                        hex = name.sliceToString(i + 2, i + 6)
                         try:
-                            val str = Integer.parseInt(hex, 16).toChar
+                            str = Integer.parseInt(hex, 16).toChar
                             if (buf `eq` None):
                                 buf := new StringBuilder
                                 buf.append(name.sliceToString(0, i))

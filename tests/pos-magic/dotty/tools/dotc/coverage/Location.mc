@@ -19,11 +19,11 @@ case class Location(packageName: String, className: String, fullClassName: Strin
 object Location:
     def apply(tree: Tree, source: SourceFile)(using ctx: Context): Location =
         """ Extracts the location info of a Tree."""
-        val ownerDenot = ctx.owner.denot
-        val enclosingClass = ownerDenot.enclosingClass
-        val packageName = ownerDenot.enclosingPackageClass.fullName.toSimpleName.show
-        val className = enclosingClass.name.toSimpleName.show
-        val methodName = ownerDenot.enclosingMethod.name.toSimpleName.show
+        ownerDenot = ctx.owner.denot
+        enclosingClass = ownerDenot.enclosingClass
+        packageName = ownerDenot.enclosingPackageClass.fullName.toSimpleName.show
+        className = enclosingClass.name.toSimpleName.show
+        methodName = ownerDenot.enclosingMethod.name.toSimpleName.show
 
         val classType: String =
             if enclosingClass.`is`(Trait): "Trait"

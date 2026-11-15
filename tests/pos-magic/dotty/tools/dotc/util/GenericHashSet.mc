@@ -114,7 +114,7 @@ trait GenericHashSet[T](initialCapacity: Int = 8, capacityMultiple: Int = 2) ext
                     e := entryAt(idx)
                     e != None
                 :
-                    val eidx = index(hash(e))
+                    eidx = index(hash(e))
                     # entry `e` at `idx` can move unless `index(hash(e))` is in
                     # the (ring-)interval [hole + 1 .. idx]
                     if isDense or index(eidx - (hole + 1)) > index(idx - (hole + 1)):
@@ -148,9 +148,9 @@ trait GenericHashSet[T](initialCapacity: Int = 8, capacityMultiple: Int = 2) ext
                 idx += 1
 
     #[protected]# def growTable(): Unit =
-        val oldTable = table
+        oldTable = table
 
-        val newLength =
+        newLength =
             if oldTable.length == DenseLimit: DenseLimit * 2 * roundToPower(capacityMultiple)
             else: table.length * 2
 
@@ -180,6 +180,6 @@ trait GenericHashSet[T](initialCapacity: Int = 8, capacityMultiple: Int = 2) ext
     override def toString: String = iterator.mkString("HashSet(", ", ", ")")
 
     #[protected]# def statsItem(op: String) =
-        val prefix = if isDense: "HashSet(dense)." else: "HashSet."
-        val suffix = getClass.getSimpleName
+        prefix = if isDense: "HashSet(dense)." else: "HashSet."
+        suffix = getClass.getSimpleName
         s"{prefix}{op} {suffix}"

@@ -40,7 +40,7 @@ object CommentParsing:
         " Returns index of string `str` after `start` skipping\n sequence of space and tab characters, possibly also containing\n a single `*` character or the `/``**` sequence.\n @pre  start == str.length || str(start) == `\\n`"
         if (start == str.length): start
         else:
-            val idx = skipWhitespace(str, start + 1)
+            idx = skipWhitespace(str, start + 1)
             if (idx < str.length and str.charAt(idx) == "*"): skipWhitespace(str, idx + 1)
             else if (idx + 2 < str.length and str.charAt(idx) == "/" and str.charAt(idx + 1) == "*" and str.charAt(idx + 2) == "*"):
                 skipWhitespace(str, idx + 3)
@@ -57,14 +57,14 @@ object CommentParsing:
         """ Returns first index following `start` and starting a line (i.e. after skipLineLead) or starting the comment
             which satisfies predicate `p`.
         """
-        val idx = skipLineLead(str, skipToEol(str, start))
+        idx = skipLineLead(str, skipToEol(str, start))
         if (idx < str.length and not p(idx)): findNext(str, idx)(p) else: idx
 
     def findAll(str: String, start: Int)(p: Int => Boolean): List[Int] =
         """ Return first index following `start` and starting a line (i.e. after skipLineLead)
             which satisfies predicate `p`.
         """
-        val idx = findNext(str, start)(p)
+        idx = findNext(str, start)(p)
         if (idx == str.length): List() else: idx :: findAll(str, idx)(p)
 
     def tagIndex(str: String, p: Int => Boolean = (idx => True)): List[(Int, Int)] =
@@ -94,8 +94,8 @@ object CommentParsing:
         """
         match idxs.indexWhere(str.startsWith("@usecase", _)):
         case firstUCIndex if firstUCIndex != -1:
-            val commentSections = idxs.take(firstUCIndex)
-            val usecaseSections = idxs.drop(firstUCIndex).filter(str.startsWith("@usecase", _))
+            commentSections = idxs.take(firstUCIndex)
+            usecaseSections = idxs.drop(firstUCIndex).filter(str.startsWith("@usecase", _))
             commentSections ::: usecaseSections
         case _: idxs
 
@@ -125,7 +125,7 @@ object CommentParsing:
         Map() ++ sections.traverse: section =>
             if startsWithTag(str, section, tag):
                 yield:
-                    val start = skipWhitespace(str, section._1 + tag.length)
+                    start = skipWhitespace(str, section._1 + tag.length)
                     (str.substring(start, skipIdent(str, start)), section)
 
     def groupDoc(str: String, sections: List[(Int, Int)]): Option[(Int, Int)] =
@@ -172,8 +172,8 @@ object CommentParsing:
         val (beg, _) = section
         assert:
             str.startsWith("@param", beg) or str.startsWith("@tparam", beg) or str.startsWith("@throws", beg)
-        val start = skipWhitespace(str, skipTag(str, beg))
-        val finish = skipIdent(str, start)
+        start = skipWhitespace(str, skipTag(str, beg))
+        finish = skipIdent(str, start)
         str.substring(start, finish)
 
     def extractSectionText(str: String, section: (Int, Int)): (Int, Int) =
@@ -191,17 +191,17 @@ object CommentParsing:
 
     def groupedSections(str: String, sections: List[(Int, Int)]): Map[String, List[(Int, Int)]] =
         """ A map from tag name to all boundaries for this tag"""
-        val map = mutable.Map.empty[String, List[(Int, Int)]].withDefaultValue(Nil)
+        map = mutable.Map.empty[String, List[(Int, Int)]].withDefaultValue(Nil)
         sections.reverse.foreach: bounds =>
-            val tag = extractSectionTag(str, bounds)
+            tag = extractSectionTag(str, bounds)
             map.update(tag, (skipTag(str, bounds._1), bounds._2) :: map(tag))
         map.toMap
 
     def removeSections(raw: String, xs: *String): String =
-        val sections = tagIndex(raw)
+        sections = tagIndex(raw)
 
-        val toBeRemoved =
+        toBeRemoved =
             [lines for section in xs for lines = sections `filter` (startsWithTag(raw, _, section))]
 
-        val end = startTag(raw, toBeRemoved.flatten.sortBy(_._1).toList)
+        end = startTag(raw, toBeRemoved.flatten.sortBy(_._1).toList)
         if (end == raw.length - 2): raw else: raw.substring(0, end) + "*/"

@@ -62,9 +62,9 @@ class UnrollDefinitions extends MacroTransform, IdentityDenotTransformer:
                     # Perhaps annotations should be preprocessed before they are copied?
                     Nil
                 else:
-                    val indices =
+                    indices =
                         annotated.paramSymss.zipWithIndex.flatMap: (paramClause, paramClauseIndex) =>
-                            val annotationIndices = findUnrollAnnotations(paramClause)
+                            annotationIndices = findUnrollAnnotations(paramClause)
                             if (annotationIndices.isEmpty): `None` else: Some((paramClauseIndex, annotationIndices))
 
                     if indices.nonEmpty:
@@ -85,11 +85,11 @@ class UnrollDefinitions extends MacroTransform, IdentityDenotTransformer:
             case tree: super.transform(tree)
 
     private def copyParamSym(sym: Symbol, parent: Symbol)(using Context): (Symbol, Symbol) =
-        val copied = sym.copy(owner = parent, flags = (sym.flags &~ HasDefault), coord = sym.coord)
+        copied = sym.copy(owner = parent, flags = (sym.flags &~ HasDefault), coord = sym.coord)
         (sym, copied)
 
     private def symLocation(sym: Symbol)(using Context) =
-        val lineDesc =
+        lineDesc =
             if (sym.span.exists and sym.span != sym.owner.span): s" at line {sym.srcPos.line + 1}" else: ""
 
         i"in {sym.owner}{lineDesc}"
@@ -111,19 +111,19 @@ class UnrollDefinitions extends MacroTransform, IdentityDenotTransformer:
            @param isCaseApply if `defdef` is a case class apply/constructor - used for selection of default arguments
         """
         def initNewForwarder()(using Context): (TermSymbol, List[List[Symbol]]) =
-            val forwarderDefSymbol0 =  # fill in later
+            forwarderDefSymbol0 =  # fill in later
                 Symbols.newSymbol(defdef.symbol.owner, defdef.name, defdef.symbol.flags &~ HasDefaultParams | Invisible | Synthetic, NoType, coord = defdef.span).entered
 
-            val newParamSymMappings = extractParamSymss(copyParamSym(_, forwarderDefSymbol0))
+            newParamSymMappings = extractParamSymss(copyParamSym(_, forwarderDefSymbol0))
             val (oldParams, newParams) = newParamSymMappings.flatten.unzip
 
-            val newParamSymLists0 =
+            newParamSymLists0 =
                 newParamSymMappings.map: pairs =>
                     pairs.map: (oldSym, newSym) =>
                         newSym.info := oldSym.info.substSym(oldParams, newParams)
                         newSym
 
-            val newResType = defdef.tpt.tpe.substSym(oldParams, newParams)
+            newResType = defdef.tpt.tpe.substSym(oldParams, newParams)
             forwarderDefSymbol0.info := NamerOps.methodType(newParamSymLists0, newResType)
             forwarderDefSymbol0.setParamss(newParamSymLists0)
             (forwarderDefSymbol0, newParamSymLists0)
@@ -137,23 +137,23 @@ class UnrollDefinitions extends MacroTransform, IdentityDenotTransformer:
         val (forwarderDefSymbol, newParamSymLists) = initNewForwarder()
 
         def forwarderRhs(): tpd.Tree =
-            val defaultOffset =
+            defaultOffset =
                 defdef.paramss.iterator.take(annotatedParamListIndex).filter(not isTypeClause(_)).map(_.size).sum
 
-            val defaultCalls =
+            defaultCalls =
                 Range(paramIndex, paramCount).map: n =>
                     def makeSelect(refTree: Tree, name: TermName): Tree =
-                        val sym = refTree.symbol
+                        sym = refTree.symbol
                         if not sym.findMember(name, NoPrefix, EmptyFlags, EmptyFlags).exists:
-                            val param = defdef.paramss(annotatedParamListIndex)(n)
-                            val methodStr = s"method {defdef.name} {symLocation(defdef.symbol)}"
-                            val paramStr = s"parameter {param.name}"
-                            val errorMessage = i"Cannot unroll {methodStr} because {paramStr} needs a default value"
+                            param = defdef.paramss(annotatedParamListIndex)(n)
+                            methodStr = s"method {defdef.name} {symLocation(defdef.symbol)}"
+                            paramStr = s"parameter {param.name}"
+                            errorMessage = i"Cannot unroll {methodStr} because {paramStr} needs a default value"
                             report.error(errorMessage, param.srcPos)
                             ref(newErrorSymbol(sym, nme.ERROR, errorMessage.toMessage))
                         else: refTree.select(name)
 
-                    val inner =
+                    inner =
                         if (defdef.symbol.isConstructor):
                             makeSelect(
                                 ref(defdef.symbol.owner.companionModule),
@@ -171,21 +171,21 @@ class UnrollDefinitions extends MacroTransform, IdentityDenotTransformer:
 
             val forwarderInner: Tree = This(defdef.symbol.owner.asClass).select(defdef.symbol)
 
-            val forwarderCallArgs =
+            forwarderCallArgs =
                 newParamSymLists.zipWithIndex.map:
                     case (ps, i):
                         if (i == annotatedParamListIndex): ps.map(ref).take(nextParamIndex) ++ defaultCalls
                         else: ps.map(ref)
 
-            val forwarderCall0 = forwarderCallArgs.foldLeft(forwarderInner)(_.appliedToArgs(_))
+            forwarderCall0 = forwarderCallArgs.foldLeft(forwarderInner)(_.appliedToArgs(_))
 
-            val forwarderCall =
+            forwarderCall =
                 if (not defdef.symbol.isConstructor): forwarderCall0
                 else: Block(List(forwarderCall0), Literal(Constant(())))
 
             forwarderCall
 
-        val forwarderDef = tpd.DefDef(forwarderDefSymbol, rhs = forwarderRhs()).withSpan(defdef.span)
+        forwarderDef = tpd.DefDef(forwarderDefSymbol, rhs = forwarderRhs()).withSpan(defdef.span)
         forwarderDef
 
     case class Forwarders(origin: Symbol, forwarders: List[DefDef])
@@ -194,10 +194,10 @@ class UnrollDefinitions extends MacroTransform, IdentityDenotTransformer:
         match tree:
         case (defdef: DefDef) if defdef.paramss.nonEmpty:
             from dotty.tools.dotc.core.NameOps import isConstructorName
-            val isCaseCopy = defdef.name == nme.copy and defdef.symbol.owner.`is`(CaseClass)
-            val isCaseApply = defdef.name == nme.apply and defdef.symbol.owner.companionClass.`is`(CaseClass)
+            isCaseCopy = defdef.name == nme.copy and defdef.symbol.owner.`is`(CaseClass)
+            isCaseApply = defdef.name == nme.apply and defdef.symbol.owner.companionClass.`is`(CaseClass)
 
-            val annotated =
+            annotated =
                 if (isCaseCopy): defdef.symbol.owner.primaryConstructor
                 else if (isCaseApply): defdef.symbol.owner.companionClass.primaryConstructor
                 else: defdef.symbol
@@ -205,10 +205,10 @@ class UnrollDefinitions extends MacroTransform, IdentityDenotTransformer:
             match compute(annotated):
             case Nil: `None`
             case (paramClauseIndex, annotationIndices) :: Nil:
-                val paramCount = annotated.paramSymss(paramClauseIndex).size
+                paramCount = annotated.paramSymss(paramClauseIndex).size
 
-                val generatedDefs =
-                    val indices = (annotationIndices :+ paramCount).sliding(2).toList.reverse
+                generatedDefs =
+                    indices = (annotationIndices :+ paramCount).sliding(2).toList.reverse
                     indices.foldLeft(List.empty[DefDef]):
                         case (defdefs, paramIndex :: nextParamIndex :: Nil):
                             generateSingleForwarder(defdef, paramIndex, paramCount, nextParamIndex, paramClauseIndex, isCaseApply) :: defdefs
@@ -221,18 +221,18 @@ class UnrollDefinitions extends MacroTransform, IdentityDenotTransformer:
         case _: `None`
 
     private def unrollTemplate(tmpl: tpd.Template, compute: ComputeIndices)(using Context): tpd.Tree =
-        val generatedBody = tmpl.body.flatMap(generateSyntheticDefs(_, compute))
-        val generatedConstr0 = generateSyntheticDefs(tmpl.constr, compute)
-        val allGenerated = generatedBody ++ generatedConstr0
+        generatedBody = tmpl.body.flatMap(generateSyntheticDefs(_, compute))
+        generatedConstr0 = generateSyntheticDefs(tmpl.constr, compute)
+        allGenerated = generatedBody ++ generatedConstr0
         if allGenerated.nonEmpty:
-            val byName = (tmpl.constr :: tmpl.body).groupMap(_.symbol.name.toString)(_.symbol)
+            byName = (tmpl.constr :: tmpl.body).groupMap(_.symbol.name.toString)(_.symbol)
             for syntheticDefs in allGenerated:
                 for dcl in syntheticDefs.forwarders:
-                    val replaced = dcl.symbol
+                    replaced = dcl.symbol
                     byName.get(dcl.name.toString).foreach: syms =>
-                        val clashes = syms.filter(ctx.typer.matchesSameStatic(replaced, _))
+                        clashes = syms.filter(ctx.typer.matchesSameStatic(replaced, _))
                         for existing in clashes:
-                            val src = syntheticDefs.origin
+                            src = syntheticDefs.origin
                             report.error(
                                 i"Unrolled {replaced} clashes with existing declaration.\n              |Please remove the clashing definition, or the @unroll annotation.\n              |Unrolled from {hl(src.showDcl)} {symLocation(src)}".stripMargin,
                                 existing.srcPos

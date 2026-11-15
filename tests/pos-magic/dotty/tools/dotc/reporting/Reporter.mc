@@ -72,7 +72,7 @@ trait Reporter extends interfaces.ReporterResult:
     def truncationOK: Boolean = _truncationOK
 
     def withoutTruncating[T](body: => T): T =
-        val saved = _truncationOK
+        saved = _truncationOK
         _truncationOK := False
         try: body
         finally: _truncationOK := saved
@@ -80,7 +80,7 @@ trait Reporter extends interfaces.ReporterResult:
     private var incompleteHandler: ErrorHandler := defaultIncompleteHandler
 
     def withIncompleteHandler[T](handler: ErrorHandler)(op: => T): T =
-        val saved = incompleteHandler
+        saved = incompleteHandler
         incompleteHandler := handler
         try: op
         finally: incompleteHandler := saved
@@ -93,10 +93,10 @@ trait Reporter extends interfaces.ReporterResult:
     private var reportedLoadingFailures: mutable.WeakHashMap[LoadingFailure, Int] | Null := None
 
     private def reportedLoadingFailuresMap: mutable.WeakHashMap[LoadingFailure, Int] =
-        val reported = reportedLoadingFailures
+        reported = reportedLoadingFailures
         if reported != None: reported
         else:
-            val fresh = mutable.WeakHashMap.empty[LoadingFailure, Int]
+            fresh = mutable.WeakHashMap.empty[LoadingFailure, Int]
             reportedLoadingFailures := fresh
             fresh
 
@@ -137,7 +137,7 @@ trait Reporter extends interfaces.ReporterResult:
 
     def reportsErrorsFor(op: Context ?=> Unit)(using Context): Boolean =
         """ Run `op` and return `true` if errors were reported by this reporter."""
-        val initial = errorCount
+        initial = errorCount
         op
         errorCount > initial
 
@@ -150,7 +150,7 @@ trait Reporter extends interfaces.ReporterResult:
     private var unreportedWarnings: Map[String, Int] := Map.empty
 
     def addUnreported(key: String, n: Int): Unit =
-        val count = unreportedWarnings.getOrElse(key, 0)
+        count = unreportedWarnings.getOrElse(key, 0)
         unreportedWarnings := unreportedWarnings.updated(key, count + n)
 
     def issueUnconfigured(dia: Diagnostic, forced: Boolean = False)(using Context): Unit =
@@ -163,7 +163,7 @@ trait Reporter extends interfaces.ReporterResult:
         match dia:
         case (w: Warning) if ctx.settings.silentWarnings.value: ()
         case (w: ConditionalWarning) if not forced and w.isSummarizedConditional:
-            val key = w.enablingOption.name
+            key = w.enablingOption.name
             addUnreported(key, 1)
         case _:  # avoid isHidden test for summarized warnings so that message is not forced
             if not isHidden(dia):
@@ -201,10 +201,10 @@ trait Reporter extends interfaces.ReporterResult:
         # `ctx.run` can be null in test, also in the repl when parsing the first line. The parser runs early, the Run is
         # only created in ReplDriver.compile when a line is submitted. This means that `@nowarn` doesnt work on parser
         # warnings in the first line.
-        val run = ctx.run
+        run = ctx.run
         match dia:
         case (w: Warning) if run != None:
-            val sup = run.suppressions
+            sup = run.suppressions
             if sup.suppressionsComplete(w.pos.source):
                 match sup.nowarnAction(w):
                 case Action.Warning: go()
@@ -229,23 +229,23 @@ trait Reporter extends interfaces.ReporterResult:
 
     def summary: String =
         """ Summary of warnings and errors"""
-        val b = ListBuffer.empty[String]
+        b = ListBuffer.empty[String]
         if (warningCount > 0): b += countString(warningCount, "warning") + " found"
         if (errorCount > 0): b += countString(errorCount, "error") + " found"
         b.mkString("\n")
 
     def summarizeUnreportedWarnings()(using Context): Unit =
-        val warned = hasWarnings
+        warned = hasWarnings
         for (settingName, count) in unreportedWarnings:
-            val were = if count == 1: "was" else: "were"
-            val warnings = countString(count, s"{settingName.tail} warning")
-            val msg = em"there {were} {warnings}; re-run with {settingName} for details"
+            were = if count == 1: "was" else: "were"
+            warnings = countString(count, s"{settingName.tail} warning")
+            msg = em"there {were} {warnings}; re-run with {settingName} for details"
             report(Warning(msg, NoSourcePosition))
         if not warned: werror()
 
     def printSummary()(using Context): Unit =
         """ Print the summary of warnings and errors"""
-        val s = summary
+        s = summary
         if not s.isEmpty: doReport(Warning(s.toMessage, NoSourcePosition))
 
     #[protected]# def countString(n: Int, elements: String): String =
@@ -260,7 +260,7 @@ trait Reporter extends interfaces.ReporterResult:
         ctx.mode.`is`(Mode.Printing) or:
             match dia:
             case (error: LoadingError):
-                val reported = reportedLoadingFailures
+                reported = reportedLoadingFailures
                 reported != None and reported.get(error.failure).contains(ctx.runId)
             case _: False
 
@@ -288,7 +288,7 @@ trait Reporter extends interfaces.ReporterResult:
 
     def flush()(using Context): Unit =
         """ Issue all messages in this reporter to next outer one, or make sure they are written."""
-        val msgs = removeBufferedMessages
+        msgs = removeBufferedMessages
         if msgs.nonEmpty: msgs.foreach(ctx.reporter.report)
         for (key, count) in unreportedWarnings: ctx.reporter.addUnreported(key, count)
         unreportedWarnings := Map.empty

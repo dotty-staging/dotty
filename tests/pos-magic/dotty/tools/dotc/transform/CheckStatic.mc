@@ -18,7 +18,7 @@ class CheckStatic extends MiniPhase:
     # UncachedGivenAliases eliminates static lazy vals, which are flagged as errors here
 
     override def transformTemplate(tree: tpd.Template)(using Context): tpd.Tree =
-        val defns =
+        defns =
             tree.body.collect:
                 case (t: ValOrDefDef): t
 
@@ -30,7 +30,7 @@ class CheckStatic extends MiniPhase:
                     defn.symbol.resetFlag(JavaStatic)
                 if (defn.isInstanceOf[ValDef] and hadNonStaticField):
                     report.error(StaticFieldsShouldPrecedeNonStatic(defn.symbol, defns), defn.srcPos)
-                val companion = ctx.owner.companionClass
+                companion = ctx.owner.companionClass
                 def clashes = companion.asClass.membersNamed(defn.name)
                 if (not companion.exists): report.error(MissingCompanionForStatic(defn.symbol), defn.srcPos)
                 else if (clashes.exists): report.error(MemberWithSameNameAsStatic(), defn.srcPos)

@@ -69,12 +69,12 @@ object FileWriters:
         def apply(output: AbstractFile, jarManifestMainClass: Option[String], jarCompressionLevel: Int, dumpClassesPath: Option[AbstractFile]): ClassfileWriter =
             # In Scala 2 depending on cardinality of distinct output dirs MultiClassWriter could have been used
             # In Dotty we always use single output directory
-            val manifest =
+            manifest =
                 match jarManifestMainClass:
                 case `None`: Seq.empty
                 case Some(c): Seq((Attributes.Name.MAIN_CLASS, c))
 
-            val basicClassWriter = new SingleClassWriter(FileWriter(output, manifest, jarCompressionLevel))
+            basicClassWriter = new SingleClassWriter(FileWriter(output, manifest, jarCompressionLevel))
             match dumpClassesPath:
             case `None`: basicClassWriter
             case Some(out):
@@ -91,7 +91,7 @@ object FileWriters:
 
         private class DebugClassWriter(basic: ClassfileWriter, dump: FileWriter) extends ClassfileWriter:
             override def writeClass(className: String, bytes: Array[Byte]): AbstractFile =
-                val outFile = basic.writeClass(className, bytes)
+                outFile = basic.writeClass(className, bytes)
                 dump.writeFile(classRelativePath(className, ".class"), bytes)
                 outFile
 
@@ -110,7 +110,7 @@ object FileWriters:
         def apply(file: AbstractFile, jarManifest: Seq[(Attributes.Name, String)], jarCompressionLevel: Int = Deflater.DEFAULT_COMPRESSION): FileWriter =
             match file:
             case (jar: JarArchive):
-                val jarFile = jar.underlyingSource
+                jarFile = jar.underlyingSource
                 assert(jar.iterator.isEmpty, s"Unsafe writing to non-empty JAR: {jarFile}")
                 new JarEntryWriter(jarFile, jarManifest, jarCompressionLevel)
             case _ if file.isVirtual: new VirtualFileWriter(file)
@@ -126,14 +126,14 @@ object FileWriters:
 
         private val jarWriter: JarOutputStream =
             from scala.util.Properties import *
-            val manifest = new Manifest
-            val attrs = manifest.getMainAttributes
+            manifest = new Manifest
+            attrs = manifest.getMainAttributes
             attrs.put(MANIFEST_VERSION, "1.0")
             attrs.put(ScalaCompilerVersion, versionNumberString)
             extraManifest.foreach:
                 case (a, v): attrs.put(a, v)
 
-            val jar =
+            jar =
                 new JarOutputStream(new BufferedOutputStream(new FileOutputStream(file.file), 64000), manifest)
 
             jar.setLevel(compressionLevel)
@@ -144,7 +144,7 @@ object FileWriters:
 
         override def writeFile(relativePath: String, bytes: Array[Byte]): AbstractFile =
             self.synchronized:
-                val entry = new ZipEntry(relativePath)
+                entry = new ZipEntry(relativePath)
                 if (storeOnly):
                     # When using compression method `STORED`, the ZIP spec requires the CRC and compressed/
                     # uncompressed sizes to be written before the data. The JarOutputStream could compute the
@@ -163,7 +163,7 @@ object FileWriters:
                 # important detail here, even on Windows, Zinc expects the separator within the jar
                 # to be the system default, (even if in the actual jar file the entry always uses '/').
                 # see https://github.com/sbt/zinc/blob/dcddc1f9cfe542d738582c43f4840e17c053ce81/internal/compiler-bridge/src/main/scala/xsbt/JarUtils.scala#L47
-                val pathInJar =
+                pathInJar =
                     if java.io.File.separatorChar == "/": relativePath
                     else: relativePath.replace("/", java.io.File.separatorChar)
 
@@ -177,7 +177,7 @@ object FileWriters:
 
         private def ensureDirForPath(baseDir: Path, filePath: Path): Unit =
             from java.lang.Boolean import TRUE
-            val parent = filePath.getParent
+            parent = filePath.getParent
             if (not builtPaths.containsKey(parent)):
                 parent.iterator.forEachRemaining(checkName)
                 try: Files.createDirectories(parent, *noAttributes)
@@ -199,7 +199,7 @@ object FileWriters:
         private val openOptions = Array(StandardOpenOption.CREATE_NEW, StandardOpenOption.WRITE)
 
         override def writeFile(relativePath: String, bytes: Array[Byte]): AbstractFile =
-            val path = base.resolve(relativePath)
+            path = base.resolve(relativePath)
             try:
                 ensureDirForPath(base, path)
                 try:
@@ -225,7 +225,7 @@ object FileWriters:
         # Otherwise users will get an obscure error when trying to create a file
         private def checkName(component: Path): Unit =
             if (isWindows):
-                val name = component.toString
+                name = component.toString
                 for prefix in windowsSpecialPaths.findPrefixOf(name):
                     if prefix.length == name.length or name(prefix.length) == ".":
                         raise new IOException(s"Path component is special Windows device: {name}")
@@ -236,19 +236,19 @@ object FileWriters:
                 if (dir.isDirectory): dir
                 else: raise new FileConflictException(s"{base.path}/{path}: {dir.path} is not a directory")
 
-            val components = path.split("/")
+            components = path.split("/")
             var dir := base
             for i in 0 `until` components.length - 1:
                 dir := ensureDirectory(dir).subdirectoryNamed(components(i))
             ensureDirectory(dir).fileNamed(components.last)
 
         private def writeBytes(outFile: AbstractFile, bytes: Array[Byte]): Unit =
-            val out = outFile.output
+            out = outFile.output
             try: out.write(bytes, 0, bytes.length)
             finally: out.close()
 
         override def writeFile(relativePath: String, bytes: Array[Byte]): AbstractFile =
-            val outFile = getFile(base, relativePath)
+            outFile = getFile(base, relativePath)
             writeBytes(outFile, bytes)
             outFile
 

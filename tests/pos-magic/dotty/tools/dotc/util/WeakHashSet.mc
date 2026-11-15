@@ -63,9 +63,9 @@ trait WeakHashSet[A <: AnyRef](initialCapacity: Int = 8, loadFactor: Double = 0.
         def poll(): Entry[A] | Null = queue.poll().asInstanceOf
 
         @tailrec def queueLoop(): Unit =
-            val stale = poll()
+            stale = poll()
             if (stale != None):
-                val bucket = index(stale.hash)
+                bucket = index(stale.hash)
 
                 @tailrec def linkedListLoop(prevEntry: Entry[A] | Null, entry: Entry[A] | Null): Unit =
                     if entry != None:
@@ -79,7 +79,7 @@ trait WeakHashSet[A <: AnyRef](initialCapacity: Int = 8, loadFactor: Double = 0.
     #[protected]# def resize(): Unit =
         """Double the size of the internal table"""
         Stats.record(statsItem("resize"))
-        val oldTable = table
+        oldTable = table
         table := new Array[Entry[A] | Null](oldTable.size * 2)
         threshold := computeThreshold
 
@@ -89,8 +89,8 @@ trait WeakHashSet[A <: AnyRef](initialCapacity: Int = 8, loadFactor: Double = 0.
                     match entry:
                     case None: ()
                     case _:
-                        val bucket = index(entry.hash)
-                        val oldNext = entry.tail
+                        bucket = index(entry.hash)
+                        oldNext = entry.tail
                         entry.tail := table(bucket)
                         table(bucket) := entry
                         linkedListLoop(oldNext)
@@ -103,15 +103,15 @@ trait WeakHashSet[A <: AnyRef](initialCapacity: Int = 8, loadFactor: Double = 0.
     def lookup(elem: A): A | Null =
         Stats.record(statsItem("lookup"))
         removeStaleEntries()
-        val h = hash(elem)
-        val bucket = index(h)
+        h = hash(elem)
+        bucket = index(h)
 
         @tailrec def linkedListLoop(entry: Entry[A] | Null): A | Null =
             match entry:
             case None: None
             case _:
                 if entry.hash == h:
-                    val entryElem = entry.get
+                    entryElem = entry.get
                     if entryElem != None and isEqual(elem, entryElem): entryElem else: linkedListLoop(entry.tail)
                 else: linkedListLoop(entry.tail)
 
@@ -127,16 +127,16 @@ trait WeakHashSet[A <: AnyRef](initialCapacity: Int = 8, loadFactor: Double = 0.
     def put(elem: A): A =
         Stats.record(statsItem("put"))
         removeStaleEntries()
-        val h = hash(elem)
-        val bucket = index(h)
-        val oldHead = table(bucket)
+        h = hash(elem)
+        bucket = index(h)
+        oldHead = table(bucket)
 
         @tailrec def linkedListLoop(entry: Entry[A] | Null): A =
             match entry:
             case None: addEntryAt(bucket, elem, h, oldHead)
             case _:
                 if entry.hash == h:
-                    val entryElem = entry.get
+                    entryElem = entry.get
                     if entryElem != None and isEqual(elem, entryElem): entryElem else: linkedListLoop(entry.tail)
                 else: linkedListLoop(entry.tail)
 
@@ -147,13 +147,13 @@ trait WeakHashSet[A <: AnyRef](initialCapacity: Int = 8, loadFactor: Double = 0.
     def -=(elem: A): Unit =
         Stats.record(statsItem("-="))
         removeStaleEntries()
-        val h = hash(elem)
-        val bucket = index(h)
+        h = hash(elem)
+        bucket = index(h)
 
         @tailrec def linkedListLoop(prevEntry: Entry[A] | Null, entry: Entry[A] | Null): Unit =
             if entry != None:
                 if entry.hash == h:
-                    val entryElem = entry.get
+                    entryElem = entry.get
                     if entryElem != None and isEqual(elem, entryElem): remove(bucket, prevEntry, entry)
                     else: linkedListLoop(entry, entry.tail)
                 else: linkedListLoop(entry, entry.tail)
@@ -189,7 +189,7 @@ trait WeakHashSet[A <: AnyRef](initialCapacity: Int = 8, loadFactor: Double = 0.
                 while (entry == None and currentBucket > 0):
                     currentBucket -= 1
                     entry := table(currentBucket)
-                val e = entry
+                e = entry
                 if (e == None): False
                 else:
                     lookaheadelement := e.get
@@ -202,14 +202,14 @@ trait WeakHashSet[A <: AnyRef](initialCapacity: Int = 8, loadFactor: Double = 0.
             def next(): A =
                 if lookaheadelement == None: raise new IndexOutOfBoundsException("next on an empty iterator")
                 else:
-                    val result = lookaheadelement.nn
+                    result = lookaheadelement.nn
                     lookaheadelement := None
                     entry := entry.nn.tail
                     result
 
     #[protected]# def statsItem(op: String): String =
-        val prefix = "WeakHashSet."
-        val suffix = getClass.getSimpleName
+        prefix = "WeakHashSet."
+        suffix = getClass.getSimpleName
         s"{prefix}{op} {suffix}"
 
     private[util] class Diagnostics:
@@ -232,13 +232,13 @@ trait WeakHashSet[A <: AnyRef](initialCapacity: Int = 8, loadFactor: Double = 0.
                         s"{entry} had a null value indicated that gc activity was happening during diagnostic validation or that a null value was inserted"
                     )
                     computedCount += 1
-                    val cachedHash = entry.hash
-                    val realHash = hash(entry.get)
+                    cachedHash = entry.hash
+                    realHash = hash(entry.get)
                     assert(
                         cachedHash == realHash,
                         s"for {entry} cached hash was {cachedHash} but should have been {realHash}"
                     )
-                    val computedBucket = index(realHash)
+                    computedBucket = index(realHash)
                     assert(
                         computedBucket == bucket,
                         s"for {entry} the computed bucket was {computedBucket} but should have been {bucket}"

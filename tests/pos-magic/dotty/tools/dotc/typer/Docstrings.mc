@@ -28,7 +28,7 @@ object Docstrings:
             case cmt if cmt.isExpanded: Some(cmt)
             case _:
                 expandComment(sym).map: expanded =>
-                    val typedUsecases =
+                    typedUsecases =
                         expanded.usecases.map: usecase =>
                             ctx.typer.enterSymbol(ctx.typer.createSymbol(usecase.untpdCode))
                             match ctx.typer.typedStats(usecase.untpdCode :: Nil, owner)._1:
@@ -37,13 +37,13 @@ object Docstrings:
                                 report.error(em"`@usecase` was not a valid definition", ctx.source.atSpan(usecase.codePos))
                                 usecase
 
-                    val commentWithUsecases = expanded.copy(usecases = typedUsecases)
+                    commentWithUsecases = expanded.copy(usecases = typedUsecases)
                     docCtx.addDocstring(sym, Some(commentWithUsecases))
                     commentWithUsecases
 
     private def expandComment(sym: Symbol, owner: Symbol, comment: Comment)(using Context)(using docCtx: ContextDocstrings): Comment =
-        val tplExp = docCtx.templateExpander
-        val newComment = comment.expand(tplExp.expandedDocComment(sym, owner, _))
+        tplExp = docCtx.templateExpander
+        newComment = comment.expand(tplExp.expandedDocComment(sym, owner, _))
         docCtx.addDocstring(sym, Some(newComment))
         newComment
 

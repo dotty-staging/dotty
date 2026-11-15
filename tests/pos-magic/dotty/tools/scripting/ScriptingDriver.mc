@@ -10,7 +10,7 @@ from Util import *
 
 class ScriptingDriver(compilerArgs: Array[String], scriptFile: File, scriptArgs: Array[String]) extends Driver:
     def compileAndRun(pack: (Context ?=> (Path, Seq[Path], String) => Boolean) | Null = None): Option[Throwable] =
-        val outDir = Files.createTempDirectory("scala3-scripting")
+        outDir = Files.createTempDirectory("scala3-scripting")
         outDir.toFile.deleteOnExit()
         match setup(compilerArgs :+ scriptFile.getAbsolutePath, initCtx.fresh):
         case Some((toCompile, rootCtx)):
@@ -21,7 +21,7 @@ class ScriptingDriver(compilerArgs: Array[String], scriptFile: File, scriptArgs:
                 Some(ScriptingException("Errors encountered during compilation"))
             else:
                 try:
-                    val classpath = s"{ctx.settings.classpath.value}{pathsep}{sys.props("java.class.path")}"
+                    classpath = s"{ctx.settings.classpath.value}{pathsep}{sys.props("java.class.path")}"
 
                     val classpathEntries: Seq[Path] =
                         ClassPath.expandPath(classpath, expandStar = True).map(Paths.get(_))

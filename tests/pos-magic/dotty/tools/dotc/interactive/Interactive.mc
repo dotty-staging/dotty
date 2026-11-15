@@ -98,20 +98,20 @@ object Interactive:
             @return The trees with a non-empty position satisfying `treePredicate`.
         """
         safely:
-            val buf = new mutable.ListBuffer[SourceTree]
+            buf = new mutable.ListBuffer[SourceTree]
 
             def traverser(source: SourceFile) =
                 new untpd.TreeTraverser:
                     private def handle(utree: untpd.NameTree): Unit =
-                        val tree = utree.asInstanceOf[tpd.NameTree]
+                        tree = utree.asInstanceOf[tpd.NameTree]
                         if (tree.symbol.exists and tree.name != StdNames.nme.ERROR and not tree.symbol.`is`(Synthetic) and not tree.symbol.isPrimaryConstructor and tree.span.exists and not tree.span.isZeroExtent and (include.isReferences or isDefinition(tree)) and treePredicate(tree)):
                             buf += SourceTree(tree, source)
 
                     override def traverse(tree: untpd.Tree)(using Context) =
                         match tree:
                         case (imp: untpd.Import) if include.isImports and tree.hasType:
-                            val tree = imp.asInstanceOf[tpd.Import]
-                            val selections = tpd.importSelections(tree)
+                            tree = imp.asInstanceOf[tpd.Import]
+                            selections = tpd.importSelections(tree)
                             traverse(imp.expr)
                             selections.foreach(traverse)
                         case (utree: untpd.ValOrDefDef) if tree.hasType:
@@ -134,7 +134,7 @@ object Interactive:
            @param symbol    The symbol for which we want to find references.
            @param predicate An additional predicate that the trees must match.
         """
-        val linkedSym = symbol.linkedClass
+        linkedSym = symbol.linkedClass
 
         val fullPredicate: NameTree => Boolean =
             tree =>
@@ -176,14 +176,14 @@ object Interactive:
         match path:
         case Nil | _ :: Nil: ctx.fresh
         case nested :: encl :: rest:
-            val outer = contextOfPath(encl :: rest)
+            outer = contextOfPath(encl :: rest)
             try:
                 match encl:
                 case PackageDef(pkg, stats) as tree if tree.symbol.exists:
                     if (nested `eq` pkg): outer
                     else: contextOfStat(stats, nested, pkg.symbol.moduleClass, outer.packageContext(tree, tree.symbol))
                 case (tree: DefDef) if tree.symbol.exists:
-                    val localCtx = outer.localContext(tree, tree.symbol).setNewScope
+                    localCtx = outer.localContext(tree, tree.symbol).setNewScope
                     for params in tree.paramss:
                         for param in params: localCtx.enter(param.symbol)
                     # Note: this overapproximates visibility a bit, since value parameters are only visible
@@ -191,13 +191,13 @@ object Interactive:
                     localCtx
                 case (tree: MemberDef): if (tree.symbol.exists): outer.localContext(tree, tree.symbol) else: outer
                 case Block(stats, expr) as tree:
-                    val localCtx = outer.localContext(tree, outer.owner).setNewScope
+                    localCtx = outer.localContext(tree, outer.owner).setNewScope
                     stats.foreach:
                         case (stat: MemberDef): localCtx.enter(stat.symbol)
                         case _: ()
                     contextOfStat(stats, nested, localCtx.owner, localCtx)
                 case CaseDef(pat, _, _) as tree:
-                    val localCtx = outer.localContext(tree, outer.owner).setNewScope
+                    localCtx = outer.localContext(tree, outer.owner).setNewScope
                     pat.foreachSubTree:
                         case (bind: Bind): localCtx.enter(bind.symbol)
                         case _: ()
@@ -233,7 +233,7 @@ object Interactive:
              }
            }
         """
-        val owner = sym.effectiveOwner
+        owner = sym.effectiveOwner
         owner == defn.ScalaPredefModuleClass or owner == defn.ScalaPackageClass
         or owner == defn.JavaLangPackageClass
 

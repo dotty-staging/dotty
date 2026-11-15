@@ -9,12 +9,12 @@
 object ByteCodecs:
     def avoidZero(src: Array[Byte]): Array[Byte] =
         var i := 0
-        val srclen = src.length
+        srclen = src.length
         var count := 0
         while (i < srclen):
             if (src(i) == 0x7f): count += 1
             i += 1
-        val dst = new Array[Byte](srclen + count)
+        dst = new Array[Byte](srclen + count)
         i := 0
         var j := 0
         while (i < srclen):
@@ -31,7 +31,7 @@ object ByteCodecs:
 
     def regenerateZero(src: Array[Byte]): Int =
         var i := 0
-        val srclen = src.length
+        srclen = src.length
         var j := 0
         while (i < srclen):
             val `in`: Int = src(i) & 0xff
@@ -48,9 +48,9 @@ object ByteCodecs:
         j
 
     def encode8to7(src: Array[Byte]): Array[Byte] =
-        val srclen = src.length
-        val dstlen = (srclen * 8 + 6) / 7
-        val dst = new Array[Byte](dstlen)
+        srclen = src.length
+        dstlen = (srclen * 8 + 6) / 7
+        dst = new Array[Byte](dstlen)
         var i := 0
         var j := 0
         while (i + 6 < srclen):
@@ -114,7 +114,7 @@ object ByteCodecs:
     def decode7to8(src: Array[Byte], srclen: Int): Int =
         var i := 0
         var j := 0
-        val dstlen = (srclen * 7 + 7) / 8
+        dstlen = (srclen * 7 + 7) / 8
         while (i + 7 < srclen):
             var out: Int := src(i)
             var `in`: Byte := src(i + 1)
@@ -192,5 +192,5 @@ object ByteCodecs:
 
            However, this does not always happen.
         """
-        val len = regenerateZero(xs)
+        len = regenerateZero(xs)
         decode7to8(xs, len)

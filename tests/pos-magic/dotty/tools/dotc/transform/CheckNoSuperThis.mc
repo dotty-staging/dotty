@@ -28,7 +28,7 @@ class CheckNoSuperThis extends MiniPhase:
             case Block(stats, _):
                 match splitAtSuper(stats):
                 case (Apply(_, superArgs) :: _, _):
-                    val cls = mdef.symbol.owner
+                    cls = mdef.symbol.owner
 
                     def fail(t: Tree) =
                         report.error(

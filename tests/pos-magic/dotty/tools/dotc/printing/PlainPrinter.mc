@@ -114,7 +114,7 @@ class PlainPrinter(_ctx: Context) extends Printer:
 
     def toTextRefinement(rt: RefinedType): Text =
         """ String representation of a refinement"""
-        val keyword =
+        keyword =
             match rt.refinedInfo:
             case (_: ExprType) | (_: MethodOrPoly): "def "
             case (_: TypeBounds): "type "
@@ -153,7 +153,7 @@ class PlainPrinter(_ctx: Context) extends Printer:
             cs.toString
         else if cs == CaptureSet.Fluid: "<fluid>"
         else:
-            val idTxt = Str(s"#{cs.asVar.id}").provided(showUniqueIds and not cs.isConst)
+            idTxt = Str(s"#{cs.asVar.id}").provided(showUniqueIds and not cs.isConst)
 
             val core: Text =
                 if not cs.isConst and cs.elems.isEmpty: cs.asVar.repr.show ~ idTxt
@@ -208,9 +208,9 @@ class PlainPrinter(_ctx: Context) extends Printer:
                 if (printWithoutPrefix.contains(tp.symbol)): selectionString(tp)
                 else: toTextPrefixOf(tp) ~ selectionString(tp)
             case (tp: TypeParamRef):
-                val suffix =
+                suffix =
                     if showNestingLevel:
-                        val tvar = ctx.typerState.constraint.typeVarOfParam(tp)
+                        tvar = ctx.typerState.constraint.typeVarOfParam(tp)
                         if tvar.exists: s"#{tvar.asInstanceOf[TypeVar].nestingLevel.toString}" else: ""
                     else: ""
 
@@ -285,9 +285,9 @@ class PlainPrinter(_ctx: Context) extends Printer:
                 def toTextCaret(tp: Type) = if printDebug: toTextLocal(tp) ~ Str("^") else: toText(tp)
                 if (tp.isInstantiated): toTextCaret(tp.instanceOpt)
                 else:
-                    val constr = ctx.typerState.constraint
+                    constr = ctx.typerState.constraint
 
-                    val bounds =
+                    bounds =
                         if constr.contains(tp): withMode(Mode.Printing)(TypeComparer.fullBounds(tp.origin))
                         else: TypeBounds.empty
 
@@ -306,7 +306,7 @@ class PlainPrinter(_ctx: Context) extends Printer:
         .close
 
     def toTextSingleton(tp: SingletonType): Text =
-        val saved = elideCapabilityCaps
+        saved = elideCapabilityCaps
         elideCapabilityCaps := not ccVerbose and not ctx.settings.explain.value
         # don't elide capability capture sets under -Ycc-verbose or -explain
         try: "(" ~ toTextRef(tp) ~ " : " ~ toTextGlobal(tp.underlying) ~ ")"
@@ -320,7 +320,7 @@ class PlainPrinter(_ctx: Context) extends Printer:
 
     def paramsText(lam: LambdaType): Text =
         def paramText(ref: ParamRef) =
-            val erased = ref.underlying.hasAnnotation(defn.ErasedParamAnnot)
+            erased = ref.underlying.hasAnnotation(defn.ErasedParamAnnot)
             keywordText("erased ").provided(erased) ~ specialAnnotText(defn.ConsumeAnnot, ref.underlying) ~ ParamRefNameString(ref) ~ hashStr(lam) ~ toTextRHS(ref.underlying, isParameter = True)
 
         Text(lam.paramRefs.map(paramText), ", ")
@@ -358,7 +358,7 @@ class PlainPrinter(_ctx: Context) extends Printer:
         text.stripPrefix(objectPrefix).stripPrefix(packagePrefix)
 
     #[protected]# def selectionString(tp: NamedType): String =
-        val sym = if (homogenizedView): tp.symbol else: tp.currentSymbol
+        sym = if (homogenizedView): tp.symbol else: tp.currentSymbol
         if (sym.exists): nameString(sym) else: nameString(tp.name)
 
     def toTextRef(tp: SingletonType): Text =
@@ -372,7 +372,7 @@ class PlainPrinter(_ctx: Context) extends Printer:
             case ConstantType(value) as tp: toText(value)
             case (pref: TermParamRef): ParamRefNameString(pref) ~ hashStr(pref.binder)
             case (tp: RecThis):
-                val idx = openRecs.reverse.indexOf(tp.binder)
+                idx = openRecs.reverse.indexOf(tp.binder)
                 if (idx >= 0): selfRecName(idx + 1) else: "{...}.this"  # TODO move underlying type to an addendum, e.g. ... z3 ... where z3: ...
             case (tp: SkolemType):
                 def reprStr = toText(tp.repr) ~ hashStr(tp)
@@ -384,7 +384,7 @@ class PlainPrinter(_ctx: Context) extends Printer:
         match c:
         case ReadOnly(c1): toTextCapability(c1) ~ ".rd"
         case Classified(c1, only, `except`):
-            val withOnly =
+            withOnly =
                 if only == defn.AnyClass: toTextCapability(c1)
                 else: toTextCapability(c1) ~ s".only[{nameString(only)}]"
 
@@ -395,7 +395,7 @@ class PlainPrinter(_ctx: Context) extends Printer:
         case (c: ResultCap):
             def idStr = s"##{c.rootId}"
             # TODO: Better printing? USe a mode where we print more
-            val openExistentials = CCState.openExistentialScopes
+            openExistentials = CCState.openExistentialScopes
 
             val vbleText: Text =
                 match openExistentials.indexOf(c.binder):
@@ -407,7 +407,7 @@ class PlainPrinter(_ctx: Context) extends Printer:
 
             vbleText ~ Str(idStr).provided(showUniqueIds) ~ Str(hashStr(c.binder)).provided(showUniqueIds | printDebug)
         case (c: LocalCap):
-            val idStr = if showUniqueIds: s"#{c.rootId}" else: ""
+            idStr = if showUniqueIds: s"#{c.rootId}" else: ""
 
             def classified =
                 if c.hiddenSet.classifier == defn.AnyClass: ""
@@ -444,7 +444,7 @@ class PlainPrinter(_ctx: Context) extends Printer:
             case prefix:
                 # Use "." for Java nested classes (e.g., java.util.Map.Entry)
                 # Use "#" for Scala type projections (e.g., Outer#Inner)
-                val separator = if (isJavaNestedClass(tp)): "." else: "#"
+                separator = if (isJavaNestedClass(tp)): "." else: "#"
                 trimPrefix(toTextLocal(prefix)) ~ separator
 
     #[protected]# def isEmptyPrefix(sym: Symbol): Boolean =
@@ -452,7 +452,7 @@ class PlainPrinter(_ctx: Context) extends Printer:
 
     #[protected]# def isJavaNestedClass(tp: NamedType)(using Context): Boolean =
         """ Check if tp represents a Java nested class that should use "." separator."""
-        val sym = tp.symbol
+        sym = tp.symbol
         sym.exists and sym.`is`(JavaDefined) and sym.isClass and sym.owner.exists and sym.owner.`is`(JavaDefined)
         and sym.owner.isClass
 
@@ -468,13 +468,13 @@ class PlainPrinter(_ctx: Context) extends Printer:
         def decompose(tp: Type): (Text, Type) =
             match tp.stripTypeVar:
             case (lam: HKTypeLambda):
-                val names =
+                names =
                     if lam.isDeclaredVarianceLambda:
                         lam.paramNames.lazyZip(lam.declaredVariances).map((name, v) => varianceSign(v) + name)
                     else: lam.paramNames.map(_.toString)
 
-                val infos = lam.paramInfos.map(toText)
-                val tparams = names.zip(infos).map(_ ~ _)
+                infos = lam.paramInfos.map(toText)
+                tparams = names.zip(infos).map(_ ~ _)
                 ("[" ~ Text(tparams, ",") ~ "]", lam.resType)
             case _: ("", tp)
 
@@ -499,13 +499,13 @@ class PlainPrinter(_ctx: Context) extends Printer:
         """ Print capture variable bounds using `^` syntax.
             Plain CapSet lower bound, empty lower bound, and universal upper bound are elided.
         """
-        val loText =
+        loText =
             match lo:
             case CapturingType(_, refs: CaptureSet) if refs.elems.isEmpty and not ccVerbose: Text()  # empty lower bound
             case CapturingType(_, refs): " >: " ~ toTextCaptureSet(refs)
             case _: Text()  # plain CapSet = trivial lower bound
 
-        val hiText =
+        hiText =
             match hi:
             case CapturingType(_, refs) if isElidableUniversal(refs): Text()  # trivial upper bound
             case CapturingType(_, refs): " <: " ~ toTextCaptureSet(refs)
@@ -520,7 +520,7 @@ class PlainPrinter(_ctx: Context) extends Printer:
             case (tp: TypeBounds):
                 val (tparamStr, rhs) = decomposeLambdas(tp)
 
-                val binder =
+                binder =
                     match rhs:
                     case (tp: AliasingBounds): " = " ~ toText(tp.alias)
                     case TypeBounds(lo, hi) if not printDebug and Feature.ccEnabledSomewhere and isCaptureVarBounds(lo, hi):
@@ -530,9 +530,9 @@ class PlainPrinter(_ctx: Context) extends Printer:
 
                 tparamStr ~ binder
             case ClassInfo(pre, cls, cparents, decls, selfInfo) as tp:
-                val preText = toTextLocal(pre)
+                preText = toTextLocal(pre)
                 val (tparams, otherDecls) = decls.toList `partition` treatAsTypeParam
-                val tparamsText = if (tparams.isEmpty): Text() else: ("[" ~ dclsText(tparams) ~ "]").close
+                tparamsText = if (tparams.isEmpty): Text() else: ("[" ~ dclsText(tparams) ~ "]").close
 
                 val selfText: Text =
                     match selfInfo:
@@ -540,9 +540,9 @@ class PlainPrinter(_ctx: Context) extends Printer:
                     case (sym: Symbol) if not sym.isCompleted: "this: ? =>"
                     case _: "this: " ~ atPrec(InfixPrec)(toText(tp.selfType)) ~ " =>"
 
-                val trueDecls = otherDecls.filterNot(treatAsTypeArg)
+                trueDecls = otherDecls.filterNot(treatAsTypeArg)
 
-                val declsText =
+                declsText =
                     if (trueDecls.isEmpty or not ctx.settings.Ydebug.value): Text() else: dclsText(trueDecls)
 
                 tparamsText ~ " extends " ~ toTextParents(tp.parents) ~~ "{" ~ selfText ~ declsText ~ "} at " ~ preText
@@ -562,7 +562,7 @@ class PlainPrinter(_ctx: Context) extends Printer:
 
     def kindString(sym: Symbol): String =
         """ String representation of symbol's kind."""
-        val flags = sym.flagsUNSAFE
+        flags = sym.flagsUNSAFE
         if (flags.`is`(PackageClass)): "package class"
         else if (flags.`is`(PackageVal)): "package"
         else if (sym.isPackageObject): if (sym.isClass): "package object class" else: "package object"
@@ -586,7 +586,7 @@ class PlainPrinter(_ctx: Context) extends Printer:
 
     #[protected]# def keyString(sym: Symbol): String =
         """ String representation of symbol's definition keyword"""
-        val flags = sym.flagsUNSAFE
+        flags = sym.flagsUNSAFE
         if (flags.isAllOf(JavaInterface)): "interface"
         else if (flags.`is`(Trait)): "trait"
         else if (flags.`is`(Module)): "object"
@@ -628,7 +628,7 @@ class PlainPrinter(_ctx: Context) extends Printer:
     def locationText(sym: Symbol): Text =
         if not sym.exists: ""
         else:
-            val ownr = sym.effectiveOwner
+            ownr = sym.effectiveOwner
             if ownr.isClass and not isEmptyPrefix(ownr): " in " ~ toText(ownr) else: Text()
 
     def locatedText(sym: Symbol): Text = (toText(sym) ~ locationText(sym)).close
@@ -692,10 +692,10 @@ class PlainPrinter(_ctx: Context) extends Printer:
                 case (elem: List[_]): "List(" ~ Text(elem `map` toTextElem, ",") ~ ")"
                 case elem: elem.toString
 
-            val nodeName = tree.productPrefix
-            val elems = Text(tree.productIterator.map(toTextElem).toList, ", ")
+            nodeName = tree.productPrefix
+            elems = Text(tree.productIterator.map(toTextElem).toList, ", ")
 
-            val tpSuffix =
+            tpSuffix =
                 if (ctx.settings.XprintTypes.value and tree.hasType): " | " ~ toText(tree.typeOpt) else: Text()
 
             nodeName ~ "(" ~ elems ~ tpSuffix ~ ")" ~ Str(tree.sourcePos.toString).provided(printDebug)
@@ -721,10 +721,10 @@ class PlainPrinter(_ctx: Context) extends Printer:
             case _: "Search Failure: " ~ toText(result.tree)
 
     def toText(importInfo: ImportInfo): Text =
-        val siteStr = importInfo.site.show
-        val exprStr = if siteStr.endsWith(".type"): siteStr.dropRight(5) else: siteStr
+        siteStr = importInfo.site.show
+        exprStr = if siteStr.endsWith(".type"): siteStr.dropRight(5) else: siteStr
 
-        val selectorStr =
+        selectorStr =
             match importInfo.selectors:
             case sel :: Nil if sel.renamed.isEmpty and sel.bound.isEmpty:
                 if sel.isGiven: "given" else: sel.name.show
@@ -733,7 +733,7 @@ class PlainPrinter(_ctx: Context) extends Printer:
         s"import {exprStr}.{selectorStr}"
 
     def toText(c: OrderingConstraint): Text =
-        val savedConstraint = ctx.typerState.constraint
+        savedConstraint = ctx.typerState.constraint
         try:
             # The current TyperState constraint determines how type variables are printed
             ctx.typerState.constraint := c
@@ -743,34 +743,32 @@ class PlainPrinter(_ctx: Context) extends Printer:
                 case (tp: TypeBounds): toText(tp)
                 case _: " := " ~ toText(tp)
 
-            val indent = 3
-            val uninstVarsText = " uninstantiated variables: " ~ Text(c.uninstVars.map(toText), ", ")
-            val constrainedText = " constrained types: " ~ Text(c.domainLambdas.map(toText), ", ")
+            indent = 3
+            uninstVarsText = " uninstantiated variables: " ~ Text(c.uninstVars.map(toText), ", ")
+            constrainedText = " constrained types: " ~ Text(c.domainLambdas.map(toText), ", ")
 
-            val boundsText =
+            boundsText =
                 " bounds: " ~ local:
-                    val assocs =
-                        [(" " * indent) ~ toText(param) ~ entryText(c.entry(param)) for param in c.domainParams]
-
+                    assocs = [(" " * indent) ~ toText(param) ~ entryText(c.entry(param)) for param in c.domainParams]
                     Text(assocs, "\n")
 
-            val orderingText =
+            orderingText =
                 " ordering: " ~ local:
-                    val deps =
+                    deps =
                         [(" " * indent) ~ toText(param) ~ " <: " ~ Text(ups.map(toText), ", ") for param in c.domainParams for ups = c.minUpper(param) if ups.nonEmpty]
 
                     Text(deps, "\n")
 
-            val depsText = if Config.showConstraintDeps: c.depsToString else: ""
+            depsText = if Config.showConstraintDeps: c.depsToString else: ""
             #Printer.debugPrintUnique = false
             Text.lines(List(uninstVarsText, constrainedText, boundsText, orderingText, depsText))
         finally: ctx.typerState.constraint := savedConstraint
 
     def toText(g: GadtConstraint): Text =
-        val deps =
+        deps =
             g.symbols.traverse: sym =>
                 yield:
-                    val bound = g.fullBounds(sym).nn
+                    bound = g.fullBounds(sym).nn
                     (typeText(toText(sym.typeRef)) ~ toText(bound)).close
 
         ("GadtConstraint(" ~ Text(deps, ", ") ~ ")").close

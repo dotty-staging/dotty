@@ -110,7 +110,7 @@ class Namer:
 
     def symbolOfTree(tree: Tree)(using Context): Symbol =
         """ The symbol of the given expanded tree."""
-        val xtree = expanded(tree)
+        xtree = expanded(tree)
         match xtree.getAttachment(TypedAhead):
         case Some(ttree): ttree.symbol
         case none:
@@ -119,14 +119,14 @@ class Namer:
             case _: raise IllegalArgumentException(i"{xtree} does not have a symbol")
 
     def hasDefinedSymbol(tree: Tree)(using Context): Boolean =
-        val xtree = expanded(tree)
+        xtree = expanded(tree)
         xtree.hasAttachment(TypedAhead) or xtree.hasAttachment(SymOfTree)
 
     def enclosingClassNamed(name: TypeName, span: Span)(using Context): Symbol =
         """ The enclosing class with given name; error if none exists"""
         if (name.isEmpty): NoSymbol
         else:
-            val cls = ctx.owner.enclosingClassNamed(name)
+            cls = ctx.owner.enclosingClassNamed(name)
             if (not cls.exists): report.error(UnknownNamedEnclosingClassOrObject(name), ctx.source.atSpan(span))
             cls
 
@@ -144,18 +144,18 @@ class Namer:
             The logic here is very subtle and fragile due to the fact that
             we are not allowed to force anything.
         """
-        val owner = ctx.owner
+        owner = ctx.owner
         var conflictsDetected := False
 
         def conflict(conflicting: Symbol) =
-            val other =
+            other =
                 if conflicting.`is`(PhantomSymbol): conflicting.companionClass.orElse(conflicting) else: conflicting
 
             report.error(AlreadyDefined(name, owner, other), ctx.source.atSpan(span))
             conflictsDetected := True
 
         def checkNoConflictIn(owner: Symbol) =
-            val preExisting = owner.unforcedDecls.lookup(name)
+            preExisting = owner.unforcedDecls.lookup(name)
             # isDefinedInCurrentRun does not work correctly for package objects, because
             # package objects are updated to the new run earlier than normal classes, everytime
             # some member of the enclosing package is accessed. Therefore, we use another
@@ -179,7 +179,7 @@ class Namer:
     end checkNoConflict
 
     def checkDefName(name: Name, tree: Tree, flags: FlagSet)(using Context): Unit =
-        val isModule = name.`is`(ModuleClassName)
+        isModule = name.`is`(ModuleClassName)
 
         # nme.raw.DOLLAR or $$, avoiding toString and toSimpleName but incurring toTermName
         # also matches "a" since it cannot contain "$"
@@ -189,7 +189,7 @@ class Namer:
                     simple.length == 1 or simple.length == 2 and simple.endsWith(str.EXPAND_SEPARATOR)
                 case _:
                     isModule and:
-                        val simple = name.toSimpleName
+                        simple = name.toSimpleName
                         simple.length == 2 and simple.endsWith(str.EXPAND_SEPARATOR)
 
         # Desugaring of objects / enum cases can drop the Backquoted attachment, so also
@@ -197,11 +197,11 @@ class Namer:
         # After atNameSpan, span.point is either on the opening backtick (e.g. comma enum
         # cases) or just after it (most other defs).
         def alreadyBackquotedInSource: Boolean =
-            val span = tree.span
+            span = tree.span
             if not span.exists or span.isSynthetic: False
             else:
-                val content = tree.source.textContent()
-                val point = span.point
+                content = tree.source.textContent()
+                point = span.point
                 content.length > point and (content(point) == "`" or point > 0 and content(point - 1) == "`")
 
         def exempt =  # check the case param not the accessor
@@ -210,12 +210,12 @@ class Namer:
 
         # no point in warning about $ in Java, there are no backticks to insert nor other ways to suppress such a warning
         if not flags.`is`(JavaDefined) and not exempt and (isModule or not name.toTermName.isInstanceOf[DerivedName]):
-            val simple = name.toSimpleName
-            val max = if isModule: simple.length - 1 else: simple.length
-            val last = simple.lastIndexOf("$", start = max - 1)
+            simple = name.toSimpleName
+            max = if isModule: simple.length - 1 else: simple.length
+            last = simple.lastIndexOf("$", start = max - 1)
             if last >= 0:
-                val start = tree.span.point
-                val errPos = tree.srcPos.sourcePos.withSpan(Span(start, start + max, start))
+                start = tree.span.point
+                errPos = tree.srcPos.sourcePos.withSpan(Span(start, start + max, start))
                 if MigrationVersion.IdentifierDollars.needsPatch:
                     patch(errPos.sourcePos.source, errPos.span.startPos, "`")
                     patch(errPos.sourcePos.source, errPos.span.endPos, "`")
@@ -259,19 +259,17 @@ class Namer:
 
         def createOrRefine[S <: Symbol](tree: MemberDef, name: Name, flags: FlagSet, owner: Symbol, infoFn: S => Type, symFn: (FlagSet, S => Type, Symbol) => S): Symbol =
             """ Create new symbol or redefine existing symbol under lateCompile."""
-            val prev =
-                if (lateCompile and ctx.owner.`is`(Package)): ctx.effectiveScope.lookup(name) else: NoSymbol
-
+            prev = if (lateCompile and ctx.owner.`is`(Package)): ctx.effectiveScope.lookup(name) else: NoSymbol
             var flags1 := flags
             if name.isTypeName and Feature.ccEnabled: flags1 |= CaptureChecked
             var privateWithin := privateWithinClass(tree.mods)
-            val effectiveOwner = owner.skipWeakOwner
+            effectiveOwner = owner.skipWeakOwner
             if (flags.`is`(Private) and effectiveOwner.`is`(Package)):
                 # If effective owner is a package p, widen private to private[p]
                 flags1 := flags1 &~ PrivateLocal
                 privateWithin := effectiveOwner
 
-            val sym =
+            sym =
                 if (prev.exists):
                     prev.flags := flags1
                     prev.info := infoFn(prev.asInstanceOf[S])
@@ -285,10 +283,10 @@ class Namer:
         case (tree: TypeDef) if tree.isClassDef:
             var flags := checkFlags(tree.mods.flags)
             if Feature.shouldBehaveAsScala2: flags |= Scala2x
-            val name = checkNoConflict(tree.name, tree.span).asTypeName
+            name = checkNoConflict(tree.name, tree.span).asTypeName
             if name == tree.name: checkDefName(name, tree, flags)
 
-            val cls =
+            cls =
                 createOrRefine[ClassSymbol](
                     tree,
                     name,
@@ -302,7 +300,7 @@ class Namer:
             cls
         case (tree: MemberDef):
             var flags := checkFlags(tree.mods.flags)
-            val name = checkNoConflict(tree.name, tree.span)
+            name = checkNoConflict(tree.name, tree.span)
             if name == tree.name: checkDefName(name, tree, flags)
             match tree:
             case (tree: ValOrDefDef):
@@ -329,14 +327,14 @@ class Namer:
             # Don't do this for Java constructors because they need to see the import
             # of the companion object, and it is not necessary for them because they
             # have no implementation.
-            val cctx = if (tree.name == nme.CONSTRUCTOR and not flags.`is`(JavaDefined)): ctx.outer else: ctx
+            cctx = if (tree.name == nme.CONSTRUCTOR and not flags.`is`(JavaDefined)): ctx.outer else: ctx
 
-            val completer =
+            completer =
                 match tree:
                 case (tree: TypeDef): TypeDefCompleter(tree)(cctx)
                 case _: Completer(tree)(cctx)
 
-            val info = adjustIfModule(completer, tree)
+            info = adjustIfModule(completer, tree)
             createOrRefine[Symbol](
                 tree,
                 name,
@@ -362,12 +360,12 @@ class Namer:
 
     private def createPackageSymbol(pid: RefTree)(using Context): Symbol =
         """ Create package if it does not yet exist."""
-        val pkgOwner =
+        pkgOwner =
             match pid:
             case Ident(_): if (ctx.owner `eq` defn.EmptyPackageClass): defn.RootClass else: ctx.owner
             case Select(qual: RefTree, _): createPackageSymbol(qual).moduleClass
 
-        val existing = pkgOwner.info.decls.lookup(pid.name)
+        existing = pkgOwner.info.decls.lookup(pid.name)
         if (existing.`is`(Package) and (pkgOwner `eq` existing.owner)):
             match existing.moduleClass.denot:
             case (d: PackageClassDenotation):
@@ -377,14 +375,14 @@ class Namer:
             case _: ()
             existing
         else:
-            val existingType = pkgOwner.info.decls.lookup(pid.name.toTypeName)
+            existingType = pkgOwner.info.decls.lookup(pid.name.toTypeName)
             """ If there's already an existing type, then the package is a dup of this type"""
 
             if (existingType.exists):
                 report.error(PkgDuplicateSymbol(existingType), pid.srcPos)
                 newCompletePackageSymbol(pkgOwner, (pid.name ++ "$_error_").toTermName).entered
             else:
-                val pname = pid.name.asTermName
+                pname = pid.name.asTermName
                 checkDefName(pname, pid, EmptyFlags)
                 newCompletePackageSymbol(pkgOwner, pname).entered
 
@@ -412,13 +410,13 @@ class Namer:
            not also defined in `xstats`, invalidate it by setting its info to
            NoType.
         """
-        val definedNames =
+        definedNames =
             xstats.collect:
                 case (stat: NameTree): stat.name
 
         def invalidate(name: TypeName) =
             if (not (definedNames `contains` name)):
-                val member = pkg.info.decl(name).asSymDenotation
+                member = pkg.info.decl(name).asSymDenotation
                 if (member.isClass and not (member.`is`(Package))): member.markAbsent()
 
         xstats.foreach:
@@ -437,14 +435,14 @@ class Namer:
         def recur(stat: Tree): Context =
             match stat:
             case (pcl: PackageDef):
-                val pkg = createPackageSymbol(pcl.pid)
+                pkg = createPackageSymbol(pcl.pid)
                 index(pcl.stats)(using ctx.packageContext(pcl, pkg))
                 invalidateCompanions(pkg, Trees.flatten(pcl.stats `map` expanded))
                 setDocstring(pkg, stat)
                 ctx
             case (imp: Import): ctx.importContext(imp, createSymbol(imp))
             case (mdef: DefTree):
-                val sym = createSymbol(mdef)
+                sym = createSymbol(mdef)
                 enterSymbol(sym)
                 setDocstring(sym, origStat)
                 addEnumConstants(mdef, sym)
@@ -499,17 +497,17 @@ class Namer:
                 case nil: defn.ObjectClass
 
         def improve(candidate: ClassSymbol, parent: Type): ClassSymbol =
-            val pcls = realClassParent(parent.classSymbol)
+            pcls = realClassParent(parent.classSymbol)
             if pcls.derivesFrom(candidate): pcls else: candidate
 
         match parents:
         case p :: _ if p.classSymbol.isRealClass: parents
         case _:
-            val pcls = parents.foldLeft(defn.ObjectClass)(improve)
+            pcls = parents.foldLeft(defn.ObjectClass)(improve)
             typr.println(i"ensure first is class {parents}%, % --> {parents.map(_.baseType(pcls))}%, %")
-            val bases = parents.map(_.baseType(pcls))
+            bases = parents.map(_.baseType(pcls))
             var first := TypeComparer.glb(defn.ObjectType :: bases)
-            val isProvisional = parents.exists(not _.baseType(defn.AnyClass).exists)
+            isProvisional = parents.exists(not _.baseType(defn.AnyClass).exists)
             if isProvisional:
                 typr.println(i"provisional superclass {first} for {cls}")
                 first := AnnotatedType(first, Annotation(defn.ProvisionalSuperClassAnnot, cls.span))
@@ -522,7 +520,7 @@ class Namer:
             in reverse order of their start positions.
             @pre `child` must have a position.
         """
-        val childStart = if (child.span.exists): child.span.start else: -1
+        childStart = if (child.span.exists): child.span.start else: -1
         # A Child annotation that is currently being forced cannot be safely
         # inspected here (forcing it again would trigger an assertion in
         # `LazyAnnotation.tree`). This can happen when adding a child causes
@@ -550,7 +548,7 @@ class Namer:
         """ Add java enum constants"""
         match mdef:
         case (vdef: ValDef) if (isEnumConstant(vdef)):
-            val enumClass = sym.owner.linkedClass
+            enumClass = sym.owner.linkedClass
             if (not enumClass.`is`(Sealed)): enumClass.setFlag(Flags.AbstractSealed)
             addChild(enumClass, sym)
         case _: ()
@@ -567,8 +565,8 @@ class Namer:
             @return A context that reflects all imports in `stats`.
         """
         # module name -> (stat, moduleCls | moduleVal)
-        val moduleClsDef = mutable.Map.empty[TypeName, (Tree, TypeDef)]
-        val moduleValDef = mutable.Map.empty[TermName, (Tree, ValDef)]
+        moduleClsDef = mutable.Map.empty[TypeName, (Tree, TypeDef)]
+        moduleValDef = mutable.Map.empty[TermName, (Tree, ValDef)]
 
         def removeInExpanded(mdef: Tree, tree: Tree): Unit =
             """ Remove the subtree `tree` from the expanded tree of `mdef`"""
@@ -586,13 +584,13 @@ class Namer:
             var res: TypeDef | Null := None
             val Thicket(trees) = (expanded(mdef): @unchecked)
 
-            val merged =
+            merged =
                 trees.map: tree =>
                     if (tree == modCls):
-                        val fromTempl = fromCls.rhs.asInstanceOf[Template]
-                        val modTempl = modCls.rhs.asInstanceOf[Template]
+                        fromTempl = fromCls.rhs.asInstanceOf[Template]
+                        modTempl = modCls.rhs.asInstanceOf[Template]
 
-                        val r =
+                        r =
                             cpy.TypeDef(modCls)(rhs = cpy.Template(modTempl)(
                                 derived = if (fromTempl.derived.nonEmpty): fromTempl.derived else: modTempl.derived,
                                 body =
@@ -624,7 +622,7 @@ class Namer:
             """
             if (fromCls.mods.`is`(Synthetic) and not toCls.mods.`is`(Synthetic)):
                 removeInExpanded(fromStat, fromCls)
-                val mcls = mergeModuleClass(toStat, toCls, fromCls)
+                mcls = mergeModuleClass(toStat, toCls, fromCls)
                 mcls.setMods(toCls.mods)
                 moduleClsDef(fromCls.name) := (toStat, mcls)
 
@@ -659,8 +657,8 @@ class Namer:
                         case _: ()
                 case _: ()
 
-        val classDef = mutable.Map.empty[TypeName, TypeDef]
-        val moduleDef = mutable.Map.empty[TypeName, TypeDef]
+        classDef = mutable.Map.empty[TypeName, TypeDef]
+        moduleDef = mutable.Map.empty[TypeName, TypeDef]
 
         def createCompanionLinks()(using Context): Unit =
             """ Create links between companion object and companion class.
@@ -671,8 +669,8 @@ class Namer:
                     if (cdef.mods.`is`(ModuleClass)): moduleDef(cdef.name) := cdef else: classDef(cdef.name) := cdef
 
             def createLinks(classTree: TypeDef, moduleTree: TypeDef)(using Context) =
-                val claz = ctx.effectiveScope.lookup(classTree.name)
-                val modl = ctx.effectiveScope.lookup(moduleTree.name)
+                claz = ctx.effectiveScope.lookup(classTree.name)
+                modl = ctx.effectiveScope.lookup(moduleTree.name)
                 modl.registerCompanion(claz)
                 claz.registerCompanion(modl)
 
@@ -701,24 +699,24 @@ class Namer:
             """
             if ctx.owner.isTerm:
                 for case TypeDef(className, _) as cdef in classDef.values:
-                    val classSym = ctx.effectiveScope.lookup(className)
-                    val moduleName = className.toTermName
+                    classSym = ctx.effectiveScope.lookup(className)
+                    moduleName = className.toTermName
                     if needsConstructorProxies(classSym) and ctx.effectiveScope.lookupEntry(moduleName) == None:
                         enterSymbol(classConstructorCompanion(classSym.asClass))
             else if ctx.owner.`is`(PackageClass):
                 for case TypeDef(moduleName, _) as cdef in moduleDef.values:
-                    val moduleSym = ctx.effectiveScope.lookup(moduleName)
+                    moduleSym = ctx.effectiveScope.lookup(moduleName)
                     if moduleSym.isDefinedInCurrentRun:
-                        val className = moduleName.stripModuleClassSuffix.toTypeName
-                        val classSym = ctx.effectiveScope.lookup(className)
+                        className = moduleName.stripModuleClassSuffix.toTypeName
+                        classSym = ctx.effectiveScope.lookup(className)
                         if not classSym.isDefinedInCurrentRun:
-                            val absentClassSymbol = newClassSymbol(ctx.owner, className, EmptyFlags, _ => NoType)
+                            absentClassSymbol = newClassSymbol(ctx.owner, className, EmptyFlags, _ => NoType)
                             enterSymbol(absentClassSymbol)
                 for case TypeDef(className, _) as cdef in classDef.values:
-                    val classSym = ctx.effectiveScope.lookup(className.encode)
+                    classSym = ctx.effectiveScope.lookup(className.encode)
                     if classSym.isDefinedInCurrentRun:
-                        val moduleName = className.toTermName
-                        val companionVals = ctx.effectiveScope.lookupAll(moduleName.encode)
+                        moduleName = className.toTermName
+                        companionVals = ctx.effectiveScope.lookupAll(moduleName.encode)
                         if companionVals.isEmpty and needsConstructorProxies(classSym):
                             enterSymbol(classConstructorCompanion(classSym.asClass))
                         else:
@@ -730,7 +728,7 @@ class Namer:
                                 # as even if we are able to bring forward the object symbol,
                                 # we might not be able to do the same with its stale module class symbol (see `tests/pos/i20449`)
                                 if moduleSym.lastKnownDenotation.`is`(Module) and not moduleSym.isDefinedInCurrentRun:
-                                    val companion =
+                                    companion =
                                         if needsConstructorProxies(classSym): classConstructorCompanion(classSym.asClass)
                                         else: newModuleSymbol(ctx.owner, moduleName, EmptyFlags, EmptyFlags, (_, _) => NoType)
 
@@ -751,7 +749,7 @@ class Namer:
 
         expandTopLevel(stats)
         mergeCompanionDefs()
-        val ctxWithStats = stats.foldLeft(ctx)((ctx, stat) => indexExpanded(stat)(using ctx))
+        ctxWithStats = stats.foldLeft(ctx)((ctx, stat) => indexExpanded(stat)(using ctx))
         inContext(ctxWithStats):
             createCompanionLinks()
             addAbsentCompanions()
@@ -766,11 +764,11 @@ class Namer:
             Will call the callback with an implementation of type checking
             That will set the tpdTree and root tree for the compilation unit.
         """
-        val unit = ctx.compilationUnit
+        unit = ctx.compilationUnit
 
         def lateEnter()(using Context): Context =
             """ Index symbols in unit.untpdTree with lateCompile flag = true"""
-            val saved = lateCompile
+            saved = lateCompile
             lateCompile := True
             try: index(unit.untpdTree :: Nil)
             finally:
@@ -781,7 +779,7 @@ class Namer:
             """ Set the tpdTree and root tree of the compilation unit"""
             try:
                 unit.tpdTree := typer.typedExpr(unit.untpdTree)
-                val phase = new transform.SetRootTree
+                phase = new transform.SetRootTree
                 phase.run
             finally: if typeCheck: ctx.run.advanceLate()
 
@@ -842,11 +840,11 @@ class Namer:
                 # * indexed as a part of completing the class, with indexConstructor; and
                 # * typed ahead when completing the constructor
                 # So we need to make sure to reuse the same local/nested typer.
-                val typer1 = nestedTyper.getOrElseUpdate(sym, ctx.typer.newLikeThis(ctx.nestingLevel + 1))
+                typer1 = nestedTyper.getOrElseUpdate(sym, ctx.typer.newLikeThis(ctx.nestingLevel + 1))
                 typer1.defDefSig(original, sym, self)(using localContext(sym).setTyper(typer1))
             case (imp: Import):
                 try:
-                    val expr1 = typedImportQualifier(imp, typedAheadExpr(_, _)(using ctx.withOwner(sym)))
+                    expr1 = typedImportQualifier(imp, typedAheadExpr(_, _)(using ctx.withOwner(sym)))
                     ImportType(expr1)
                 except CyclicReference as ex:
                     typr.println(s"error while completing {imp.expr}")
@@ -854,7 +852,7 @@ class Namer:
 
         def indexConstructor(constr: DefDef, sym: Symbol): Unit =
             """ Context setup for indexing the constructor."""
-            val typer1 = ctx.typer.newLikeThis(ctx.nestingLevel + 1)
+            typer1 = ctx.typer.newLikeThis(ctx.nestingLevel + 1)
             nestedTyper(sym) := typer1
             typer1.indexConstructor(constr, sym)(using localContext(sym).setTyper(typer1))
 
@@ -866,7 +864,7 @@ class Namer:
                     else: levels(c.outer) + 1
 
                 println(s"!!!completing {denot.symbol.showLocated} in buried typerState, gap = {levels(ctx)}")
-            val creationRunId = creationContext.runId
+            creationRunId = creationContext.runId
             if ctx.runId > creationRunId:
                 assert(
                     ctx.mode.`is`(Mode.Interactive),
@@ -878,7 +876,7 @@ class Namer:
                     completeInCreationContext(denot)
                     if (denot.isCompleted): registerIfChildInCreationContext(denot)
                 except CompilationUnit.SuspendException as ex:
-                    val completer = SuspendCompleter()
+                    completer = SuspendCompleter()
                     denot.info := completer
                     completer.complete(denot)
 
@@ -897,13 +895,13 @@ class Namer:
                 original.setMods:
                     original.mods.withAnnotations:
                         original.mods.annotations.mapConserve: annotTree =>
-                            val cls = typedAheadAnnotationClass(annotTree)(using annotCtx)
+                            cls = typedAheadAnnotationClass(annotTree)(using annotCtx)
 
-                            val ann =
+                            ann =
                                 if cls.`is`(JavaDefined): Checking.checkNamedArgumentForJavaAnnotation(annotTree, cls.asClass)
                                 else: annotTree
 
-                            val ann1 = Annotation.deferred(cls)(typedAheadExpr(ann)(using annotCtx))
+                            ann1 = Annotation.deferred(cls)(typedAheadExpr(ann)(using annotCtx))
                             sym.addAnnotation(ann1)
                             ann
             case _: ()
@@ -914,7 +912,7 @@ class Namer:
                 def rhsToInline(using Context): tpd.Tree =
                     if not original.symbol.exists and not hasDefinedSymbol(original):
                         raise if sym.isCompleted: Inlines.MissingInlineInfo() else: CyclicReference(sym)
-                    val mdef = typedAheadExpr(original).asInstanceOf[tpd.DefDef]
+                    mdef = typedAheadExpr(original).asInstanceOf[tpd.DefDef]
                     PrepareInlineable.wrapRHS(original, mdef.tpt, mdef.rhs)
 
                 PrepareInlineable.registerInlineInfo(sym, rhsToInline)(using localContext(sym))
@@ -938,7 +936,7 @@ class Namer:
                     parent.member(denot.name).hasAltWith(sd => not sd.symbol.`is`(Deferred) and sd.matches(denot))
 
             # remove synthetic constructor or method of a java Record if it clashes with a non-synthetic constructor
-            val isClashingSynthetic =
+            isClashingSynthetic =
                 denot.`is`(Synthetic, butNot = PhantomSymbol)
                 and ((desugar.isRetractableCaseClassMethodName(denot.name) and isCaseClassOrCompanion(denot.owner) and (definesMember or inheritsConcreteMember)) or (denot.owner.isJavaRecord and denot.`is`(Method) and denot.owner.unforcedDecls.lookupAll(denot.name).exists(c => c != denot.symbol and c.info.matches(denot.info))))
 
@@ -953,7 +951,7 @@ class Namer:
                 If completed symbol is an enum value or a named class, register it as a child
                 in all direct parent classes which are sealed.
             """
-            val sym = denot.symbol
+            sym = denot.symbol
 
             def register(child: Symbol, parentCls: ClassSymbol) =
                 if (parentCls.`is`(Sealed) and not (child.isAnonymousClass and parentCls.isSpecializedTrait)):
@@ -967,7 +965,7 @@ class Namer:
                         )
 
             if denot.isClass and not sym.isEnumAnonymClass and not sym.isRefinementClass:
-                val child = if (denot.`is`(Module)): denot.sourceModule else: denot.symbol
+                child = if (denot.`is`(Module)): denot.sourceModule else: denot.symbol
                 denot.info.parents.foreach(parent => register(child, parent.classSymbol.asClass))
             else if denot.`is`(CaseVal, butNot = MethodOrModule):
                 assert(denot.`is`(Enum), denot)
@@ -984,7 +982,7 @@ class Namer:
             """ Intentionally left without `using Context` parameter. We need
                 to pick up the context at the point where the completer was created.
             """
-            val sym = denot.symbol
+            sym = denot.symbol
             addAnnotations(sym)
             addInlineInfo(sym)
             denot.info := knownTypeSig `orElse` typeSig(sym)
@@ -1011,7 +1009,7 @@ class Namer:
                 where we need to complete a type parameter that has an owner that is not
                 yet completed. Test case is pos/i10967.scala.
             """
-            val owner = symd.owner
+            owner = symd.owner
             not owner.exists or owner.`is`(Touched) or:
                 # Only complete the owner if it's a type (eg. the class that owns a type parameter)
                 # This avoids completing primary constructor methods while completing the type of one of its type parameters
@@ -1022,7 +1020,7 @@ class Namer:
         override def completerTypeParams(sym: Symbol)(using Context): List[TypeSymbol] =
             initialize(myTypeParams, myTypeParams := _, local:
                 #println(i"completing type params of $sym in ${sym.owner}")
-                val newScope = localContext(sym).setNewScope
+                newScope = localContext(sym).setNewScope
                 nestedCtx := newScope
                 witness val _anonymous_ : Context = newScope
 
@@ -1035,9 +1033,9 @@ class Namer:
                         case _: Nil
                     case _: Nil
 
-                val tparams = typeParamTrees(original)
+                tparams = typeParamTrees(original)
                 index(tparams)
-                val res = tparams.map(symbolOfTree(_).asType)
+                res = tparams.map(symbolOfTree(_).asType)
                 myTypeParams := res
                 for param in tparams: typedAheadExpr(param)
                 res
@@ -1045,10 +1043,10 @@ class Namer:
         end completerTypeParams
 
         override def typeSig(sym: Symbol): Type =
-            val tparamSyms = completerTypeParams(sym)(using ictx)
+            tparamSyms = completerTypeParams(sym)(using ictx)
             witness val ctx: Context = nestedCtx.nn
             def abstracted(tp: TypeBounds): TypeBounds = HKTypeLambda.boundsFromParams(tparamSyms, tp)
-            val dummyInfo1 = abstracted(TypeBounds.empty)
+            dummyInfo1 = abstracted(TypeBounds.empty)
             sym.info := dummyInfo1
             sym.setFlag(Provisional)
             # Temporarily set info of defined type T to ` >: Nothing <: Any.
@@ -1062,15 +1060,15 @@ class Namer:
             # The scheme critically relies on an implementation detail of isRef, which
             # inspects a TypeRef's info, instead of simply dealiasing alias types.
 
-            val isDerived = original.rhs.isInstanceOf[untpd.DerivedTypeTree]
+            isDerived = original.rhs.isInstanceOf[untpd.DerivedTypeTree]
 
-            val rhs =
+            rhs =
                 match original.rhs:
                 case LambdaTypeTree(_, body): body
                 case rhs: rhs
 
             # For match types: approximate with upper bound while evaluating the rhs.
-            val dummyInfo2 =
+            dummyInfo2 =
                 match rhs:
                 case MatchTypeTree(bound, _, _) if not bound.isEmpty:
                     abstracted(TypeBounds.upper(typedAheadType(bound).tpe))
@@ -1087,16 +1085,16 @@ class Namer:
                     def recur(tp: Type): Type =
                         match tp:
                         case (tp: HKTypeLambda) if not tp.isDeclaredVarianceLambda:
-                            val tp1 = tp.withVariances(tp.paramNames.map(alwaysInvariant))
+                            tp1 = tp.withVariances(tp.paramNames.map(alwaysInvariant))
                             tp1.derivedLambdaType(resType = recur(tp1.resType))
                         case tp: tp
 
                     tp.derivedTypeBounds(tp.lo, recur(tp.hi))
                 case _: tp
 
-            val rhs1 = typedAheadType(rhs)
+            rhs1 = typedAheadType(rhs)
             val rhsBodyType: TypeBounds = addVariances(rhs1.tpe).toBounds
-            val unsafeInfo = if (isDerived): rhsBodyType else: abstracted(rhsBodyType)
+            unsafeInfo = if (isDerived): rhsBodyType else: abstracted(rhsBodyType)
 
             def opaqueToBounds(info: Type): Type =
                 if sym.isOpaqueAlias:
@@ -1147,30 +1145,28 @@ class Namer:
                                     in an extension clause. That symbol is always a companion
                                     extension method.
             """
-            val buf = ListBuffer.empty[tpd.MemberDef]
+            buf = ListBuffer.empty[tpd.MemberDef]
             val Export(expr, selectors) = exp
             if expr.isEmpty:
                 report.error(em"Export selector must have prefix and `.`", exp.srcPos)
                 return Nil
             val (path, pathType) =
                 if pathMethod.exists:
-                    val path = typedAhead(expr, _.withType(pathMethod.termRef))
+                    path = typedAhead(expr, _.withType(pathMethod.termRef))
                     (path, pathMethod.info.finalResultType)
                 else:
                     # Local owner avoids clashes, which improves error reporting (#21976)
-                    val path =
-                        typedAheadExpr(expr, AnySelectionProto)(using ctx.withOwner(newLocalDummy(cls, exp.span)))
-
+                    path = typedAheadExpr(expr, AnySelectionProto)(using ctx.withOwner(newLocalDummy(cls, exp.span)))
                     # Nothing to forward from an illegal path, forwarders would only add errors (#21976)
                     if not checkLegalExportPath(path, selectors): return Nil
                     (path, path.tpe)
             lazy val wildcardBound = importBound(selectors, isGiven = False)
             lazy val givenBound = importBound(selectors, isGiven = True)
-            val targets = mutable.Set[Name]()
+            targets = mutable.Set[Name]()
 
             def canForward(mbr: SingleDenotation, alias: TermName): CanForward =
                 from CanForward import *
-                val sym = mbr.symbol
+                sym = mbr.symbol
 
                 def isCurrentClassMember: Boolean =
                     """The export selects a member of the current class (issue #22147).
@@ -1211,20 +1207,20 @@ class Namer:
                 var n := 0
 
                 # The synthesized `apply` methods of case classes use the constructor's default getters
-                val useConstructor =
+                useConstructor =
                     sym.name == nme.apply and sym.`is`(Synthetic) and sym.owner.companionClass.`is`(Case)
 
-                val methodName = if useConstructor: nme.CONSTRUCTOR else: sym.name
-                val aliasedName = if useConstructor: nme.CONSTRUCTOR else: alias
-                val useAliased = not useConstructor and methodName != aliasedName
+                methodName = if useConstructor: nme.CONSTRUCTOR else: sym.name
+                aliasedName = if useConstructor: nme.CONSTRUCTOR else: alias
+                useAliased = not useConstructor and methodName != aliasedName
                 for params in sym.paramSymss:
                     for param in params:
                         if param.isTerm:
                             if param.`is`(HasDefault):
-                                val getterName = DefaultGetterName(methodName, n)
-                                val getter = pathType.member(getterName).symbol
+                                getterName = DefaultGetterName(methodName, n)
+                                getter = pathType.member(getterName).symbol
                                 assert(getter.exists, i"{path} does not have a default getter named {getterName}")
-                                val targetName = if useAliased: DefaultGetterName(aliasedName, n) else: getterName
+                                targetName = if useAliased: DefaultGetterName(aliasedName, n) else: getterName
                                 op(getter.asTerm, targetName)
                             n += 1
 
@@ -1239,18 +1235,18 @@ class Namer:
                         # that `prefss.head` corresponds to `mt.paramInfos` and
                         # that `prefss.tail` corresponds to `mt.resType`
                         val init :+ vararg = (prefss.head: @unchecked)
-                        val prefs = init :+ ctx.typeAssigner.seqToRepeated(vararg)
+                        prefs = init :+ ctx.typeAssigner.seqToRepeated(vararg)
                         adaptForwarderParams(prefs :: acc, mt.resType, prefss.tail)
                     case (mt: MethodOrPoly): adaptForwarderParams(prefss.head :: acc, mt.resultType, prefss.tail)
                     case _: acc.reverse ::: prefss
 
                 if canForward(mbr, alias) == CanForward.Yes:
-                    val sym = mbr.symbol
-                    val hasDefaults = sym.hasDefaultParams  # compute here to ensure HasDefaultParams and NoDefaultParams flags are set
+                    sym = mbr.symbol
+                    hasDefaults = sym.hasDefaultParams  # compute here to ensure HasDefaultParams and NoDefaultParams flags are set
 
-                    val forwarder =
+                    forwarder =
                         if mbr.isType:
-                            val forwarderName = checkNoConflict(alias.toTypeName, span)
+                            forwarderName = checkNoConflict(alias.toTypeName, span)
                             var target := pathType.select(sym)
                             if target.typeParams.nonEmpty: target := target.etaExpand
                             newSymbol(
@@ -1297,7 +1293,7 @@ class Namer:
 
                                         wrap(pathType, avoidNameClashes(info))
 
-                                    val mbrInfo =
+                                    mbrInfo =
                                         if pathMethod.exists: addPathMethodParams(pathMethod.info, mbr.info.widenExpr)
                                         else: mbr.info.ensureMethodic
 
@@ -1306,7 +1302,7 @@ class Namer:
                             if sym.`is`(Erased): mbrFlags |= Inline
                             if sym.`is`(Module): mbrFlags |= Accessor
                             if pathMethod.exists: mbrFlags |= ExtensionMethod
-                            val forwarderName = checkNoConflict(alias, span)
+                            forwarderName = checkNoConflict(alias, span)
                             newSymbol(cls, forwarderName, mbrFlags, mbrInfo, coord = span)
 
                     forwarder.info := avoidPrivateLeaks(forwarder)
@@ -1324,20 +1320,20 @@ class Namer:
                             case (pt: MethodOrPoly): 1 + extensionParamsCount(pt.resType)
                             case _: 0
 
-                        val ddef =
+                        ddef =
                             tpd.DefDef(forwarder.asTerm, prefss =>
-                                val forwarderCtx = ctx.withOwner(forwarder)
+                                forwarderCtx = ctx.withOwner(forwarder)
                                 val (pathRefss, methRefss) = prefss.splitAt(extensionParamsCount(path.tpe.widen))
-                                val ref = path.appliedToArgss(pathRefss).select(sym.asTerm).withSpan(span.focus)
+                                ref = path.appliedToArgss(pathRefss).select(sym.asTerm).withSpan(span.focus)
 
-                                val rhs =
+                                rhs =
                                     ref.appliedToArgss(adaptForwarderParams(Nil, sym.info, methRefss)).etaExpandCFT(using forwarderCtx)
 
                                 if forwarder.isInlineMethod:
                                     # Eagerly make the body inlineable. `registerInlineInfo` does this lazily
                                     # but it does not get evaluated during typer as the forwarder we are creating
                                     # is already typed.
-                                    val inlinableRhs = PrepareInlineable.makeInlineable(rhs)(using forwarderCtx)
+                                    inlinableRhs = PrepareInlineable.makeInlineable(rhs)(using forwarderCtx)
                                     PrepareInlineable.registerInlineInfo(forwarder, inlinableRhs)(using forwarderCtx)
                                     inlinableRhs
                                 else: rhs
@@ -1359,11 +1355,11 @@ class Namer:
             end addForwarder
 
             def addForwardersNamed(name: TermName, alias: TermName, span: Span): Unit =
-                val size = buf.size
-                val mbrs = List(name, name.toTypeName).flatMap(pathType.member(_).alternatives)
+                size = buf.size
+                mbrs = List(name, name.toTypeName).flatMap(pathType.member(_).alternatives)
                 mbrs.foreach(addForwarder(alias, _, span))
                 if buf.size == size:
-                    val reason =
+                    reason =
                         mbrs.map(canForward(_, alias)).collect:
                             case CanForward.No(whyNot): i"\n{path}.{name} cannot be exported because it {whyNot}"
                         .headOption.getOrElse("")
@@ -1377,8 +1373,8 @@ class Namer:
             # ignore if any are not added
 
             def addWildcardForwarders(seen: List[TermName], span: Span): Unit =
-                val nonContextual = mutable.Set(*seen)
-                val fromCaseClass = pathType.widen.classSymbols.exists(_.`is`(Case))
+                nonContextual = mutable.Set(*seen)
+                fromCaseClass = pathType.widen.classSymbols.exists(_.`is`(Case))
                 def isCaseClassSynthesized(mbr: Symbol) = fromCaseClass and defn.caseClassSynthesized.contains(mbr)
                 # Scala 2 superaccessors have neither Synthetic nor Artfact set, so we
                 # need to filter them out here (by contrast, Scala 3 superaccessors are Artifacts)
@@ -1388,7 +1384,7 @@ class Namer:
                 # default getters are exported with the members they belong to
                 for mbr in pathType.membersBasedOnFlags(required = EmptyFlags, excluded = PrivateOrSynthetic):
                     if not mbr.symbol.isSuperAccessor and not isCaseClassSynthesized(mbr.symbol) and not mbr.symbol.name.`is`(DefaultGetterName):
-                        val alias = mbr.name.toTermName
+                        alias = mbr.name.toTermName
                         if mbr.symbol.`is`(Given):
                             if not seen.contains(alias) and mbr.matchesImportBound(givenBound): addForwarder(alias, mbr, span)
                         else if not nonContextual.contains(alias) and mbr.matchesImportBound(wildcardBound):
@@ -1416,10 +1412,10 @@ class Namer:
                 match forwarders:
                 case ((forwarder1: tpd.DefDef) :: forwarders1) as forwarders if forwarder.name == forwarder1.name:
                     if clashes(forwarder.symbol, forwarder1.symbol):
-                        val alt1 = tpd.methPart(forwarder.rhs).tpe
-                        val alt2 = tpd.methPart(forwarder1.rhs).tpe
+                        alt1 = tpd.methPart(forwarder.rhs).tpe
+                        alt2 = tpd.methPart(forwarder1.rhs).tpe
 
-                        val cmp =
+                        cmp =
                             match alt1:
                             case (alt1: TermRef):
                                 match alt2:
@@ -1463,7 +1459,7 @@ class Namer:
 
             exp.getAttachment(ExportForwarders).getOrElse:
                 addForwarders(selectors, Nil)
-                val forwarders = avoidClashes(buf.toList)
+                forwarders = avoidClashes(buf.toList)
                 exp.pushAttachment(ExportForwarders, forwarders)
                 forwarders
         end exportForwarders
@@ -1505,7 +1501,7 @@ class Namer:
                 case (stat: Import) :: stats1: process(stats1)(using ctx.importContext(stat, symbolOfTree(stat)))
                 case (stat: ExtMethods) :: stats1:
                     for case (exp: Export) in stat.methods:
-                        val pathSym = exportPathSym(exp.expr, stat)
+                        pathSym = exportPathSym(exp.expr, stat)
                         if pathSym.exists: processExport(exp, pathSym)
                     process(stats1)
                 case stat :: stats1: process(stats1)
@@ -1537,18 +1533,18 @@ class Namer:
             val selfInfo: TypeOrSymbol =
                 if (_self_.isEmpty): NoType
                 else if (cls.`is`(Module)):
-                    val moduleType = cls.owner.thisType.select(sourceModule)
+                    moduleType = cls.owner.thisType.select(sourceModule)
                     if (_self_.name == nme.WILDCARD): moduleType
                     else:
                         recordSym(newSymbol(cls, _self_.name, _self_.mods.flags, moduleType, coord = _self_.span), _self_)
                 else: createSymbol(_self_)
 
-            val savedInfo = denot.infoOrCompleter
+            savedInfo = denot.infoOrCompleter
             denot.info := new TempClassInfo(cls.owner.thisType, cls, decls, selfInfo)
             localCtx := completerCtx.inClassContext(selfInfo)
             index(constr)
             index(rest)(using localCtx)
-            val constrSym = symbolOfTree(constr)
+            constrSym = symbolOfTree(constr)
             match constrSym.infoOrCompleter:
             case (completer: Completer): completer.indexConstructor(constr, constrSym)
             case _: ()
@@ -1557,8 +1553,8 @@ class Namer:
 
         override def completeInCreationContext(denot: SymDenotation): Unit =
             """ The type signature of a ClassDef with given symbol"""
-            val parents = impl.parents
-            val parentRefinements = new mutable.LinkedHashMap[Name, Type]
+            parents = impl.parents
+            parentRefinements = new mutable.LinkedHashMap[Name, Type]
 
             #[ The type of a parent constructor. Types constructor arguments
              * only if parent type contains uninstantiated type parameters.
@@ -1571,8 +1567,8 @@ class Namer:
                         case core: (core, Nil)
                     match core:
                     case Select(New(tpt), nme.CONSTRUCTOR):
-                        val targs1 = targs `map` (typedAheadType(_))
-                        val ptype = typedAheadType(tpt).tpe.appliedTo(targs1.tpes)
+                        targs1 = targs `map` (typedAheadType(_))
+                        ptype = typedAheadType(tpt).tpe.appliedTo(targs1.tpes)
                         if ptype.typeParams.isEmpty and not ptype.dealias.typeSymbol.`is`(Dependent): ptype
                         else:
                             if (denot.`is`(ModuleClass) and denot.sourceModule.isOneOf(GivenOrImplicit)):
@@ -1581,13 +1577,13 @@ class Namer:
                     case _: UnspecifiedErrorType.assertingErrorsReported
 
                 def typedParentType(tree: untpd.Tree): tpd.Tree =
-                    val parentTpt = typer.typedType(parent, AnyTypeConstructorProto)
-                    val ptpe = parentTpt.tpe.dealias.etaCollapse
+                    parentTpt = typer.typedType(parent, AnyTypeConstructorProto)
+                    ptpe = parentTpt.tpe.dealias.etaCollapse
                     if ptpe.typeParams.nonEmpty and ptpe.underlyingClassRef(refinementOK = False).exists:
                         # Try to infer type parameters from a synthetic application.
                         # This might yield new info if implicit parameters are resolved.
                         # A test case is i16778.scala.
-                        val app = untpd.Apply(untpd.Select(untpd.New(parentTpt), nme.CONSTRUCTOR), Nil)
+                        app = untpd.Apply(untpd.Select(untpd.New(parentTpt), nme.CONSTRUCTOR), Nil)
                         typedParentApplication(app)
                         app.getAttachment(TypedAhead).getOrElse(parentTpt)
                     else: parentTpt
@@ -1605,10 +1601,10 @@ class Namer:
 
                    @param isJava  If true, the parent type is in Java mode, and we do not require a stable prefix
                 """
-                val ptype = parentType(parent)(using completerCtx.superCallContext).dealiasKeepAnnots
+                ptype = parentType(parent)(using completerCtx.superCallContext).dealiasKeepAnnots
                 if (cls.isRefinementClass): ptype
                 else:
-                    val pt =
+                    pt =
                         checkClassType(
                             if Feature.enabled(modularity): ptype.separateRefinements(cls, parentRefinements) else: ptype,
                             parent.srcPos,
@@ -1617,7 +1613,7 @@ class Namer:
                         )
 
                     if (pt.derivesFrom(cls)):
-                        val addendum =
+                        addendum =
                             match parent:
                             case Select(qual: Super, _) if Feature.migrateTo3:
                                 "\n(Note that inheriting a class of the same name is no longer allowed)"
@@ -1626,7 +1622,7 @@ class Namer:
                         report.error(CyclicInheritance(cls, addendum), parent.srcPos)
                         defn.ObjectType
                     else:
-                        val pclazz = pt.typeSymbol
+                        pclazz = pt.typeSymbol
                         # The second condition avoids generating a useless message (See #22236 for more details)
                         if pclazz.`is`(Final) and not (pclazz.`is`(Enum) and pclazz.isDerivedValueClass):
                             report.error(ExtendFinalClass(cls, pclazz), cls.srcPos)
@@ -1647,10 +1643,10 @@ class Namer:
                     with the same name already exists in the class. Remember the refining symbols
                     as an attachment on the ClassDef tree.
                 """
-                val refinedSyms = mutable.ListBuffer.empty[Symbol]
+                refinedSyms = mutable.ListBuffer.empty[Symbol]
                 for (name, tp) in refinements:
                     if decls.lookupEntry(name) == None:
-                        val flags =
+                        flags =
                             match tp:
                             case (tp: MethodOrPoly): Method | Synthetic | Deferred | Tracked
                             case _ if name.isTermName: Synthetic | Deferred | Tracked
@@ -1682,9 +1678,9 @@ class Namer:
                 def recur(parents: List[Type]): List[Type] =
                     match parents:
                     case parent :: parents1:
-                        val psym = parent.classSymbol
+                        psym = parent.classSymbol
 
-                        val addedTraits =
+                        addedTraits =
                             if psym.`is`(Trait):
                                 psym.asClass.baseClasses.tail.iterator.takeWhile(_.`is`(Trait)).filter(p =>
                                     p.primaryConstructor.info.takesImplicitParams and not cls.superClass.isSubClass(p)
@@ -1704,10 +1700,10 @@ class Namer:
             completeConstructor(denot)
             denot.info := tempInfo.nn
 
-            val parentTypes =
+            parentTypes =
                 defn.adjustForTuple(cls, cls.typeParams, defn.adjustForBoxedUnit(cls, local:
                     addUsingTraits:
-                        val isJava = ctx.isJava
+                        isJava = ctx.isJava
                         ensureFirstIsClass(cls, parents.map(checkedParentType(_, isJava)))
                 ))
 
@@ -1717,7 +1713,7 @@ class Namer:
                     match original.removeAttachment(desugar.DerivingCompanion):
                     case Some(pos): (cls.companionClass.orElse(cls).asClass, pos)
                     case `None`: (cls, impl.srcPos.startPos)
-                val deriver = new Deriver(derivingClass, derivePos)(using localCtx)
+                deriver = new Deriver(derivingClass, derivePos)(using localCtx)
                 deriver.enterDerived(impl.derived)
                 original.putAttachment(AttachedDeriver, deriver)
             denot.info := tempInfo.nn.finalized(parentTypes)
@@ -1748,11 +1744,11 @@ class Namer:
 
     def typedAhead(tree: Tree, typed: untpd.Tree => tpd.Tree)(using Context): tpd.Tree =
         """ Typecheck `tree` during completion using `typed`, and remember result in TypedAhead map"""
-        val xtree = expanded(tree)
+        xtree = expanded(tree)
         match xtree.getAttachment(TypedAhead):
         case Some(ttree): ttree
         case none:
-            val ttree = typed(tree)
+            ttree = typed(tree)
             if not ttree.isEmpty: xtree.putAttachment(TypedAhead, ttree)
             ttree
 
@@ -1769,7 +1765,7 @@ class Namer:
         case Select(qual, nme.CONSTRUCTOR): typedAheadAnnotationClass(qual)
         case New(tpt): typedAheadType(tpt).tpe.classSymbol
         case TypedSplice(_):
-            val sym = tree.symbol
+            sym = tree.symbol
             if sym.isConstructor: sym.owner else: sym
 
     def indexConstructor(constr: DefDef, sym: Symbol)(using Context): Unit =
@@ -1788,9 +1784,9 @@ class Namer:
             without going through the defined type of the ValDef. This is necessary
             to avoid cyclic references involving imports and module val defs.
         """
-        val clsName = sym.name.moduleClassName
+        clsName = sym.name.moduleClassName
 
-        val cls =
+        cls =
             ctx.effectiveScope.lookupAll(clsName).find(_.`is`(ModuleClass)).getOrElse:
                 newStubSymbol(ctx.owner, clsName).assertingErrorsReported
 
@@ -1805,18 +1801,18 @@ class Namer:
         """
         def inferredType = inferredResultType(mdef, sym, paramss, paramFn, WildcardType)
 
-        val tptProto =
+        tptProto =
             match mdef.tpt:
             case (_: untpd.DerivedTypeTree): WildcardType
             case TypeTree(): checkMembersOK(inferredType, mdef.srcPos)
             # We cannot rely on `typedInLambdaTypeTree` since the computed type might not be fully-defined.
             case InLambdaTypeTree(#[isResult =]# True, tpFun):
-                val tpe =
+                tpe =
                     match paramss.runtimeChecked:
                     case TermSymbols(vparams) :: Nil: tpFun(Nil, vparams)
                     case TypeSymbols(tparams) :: Nil: tpFun(tparams, Nil)
 
-                val rhsCtx = prepareRhsCtx(ctx.fresh, paramss)
+                rhsCtx = prepareRhsCtx(ctx.fresh, paramss)
                 if (isFullyDefined(tpe, ForceDegree.none)): tpe
                 else: typedAheadExpr(mdef.rhs, tpe)(using rhsCtx).tpe
             case TypedSplice(tpt: TypeTree) if not isFullyDefined(tpt.tpe, ForceDegree.none):
@@ -1825,7 +1821,7 @@ class Namer:
                     # This case applies if the closure result type contains uninstantiated
                     # type variables. In this case, constrain the closure result from below
                     # by the parameter-capture-avoiding type of the body.
-                    val rhsType = typedAheadExpr(mdef.rhs, tpt.tpe).tpe
+                    rhsType = typedAheadExpr(mdef.rhs, tpt.tpe).tpe
                     # The following part is important since otherwise we might instantiate
                     # the closure result type with a plain functon type that refers
                     # to local parameters. An example where this happens in `dependent-closures.scala`
@@ -1839,12 +1835,12 @@ class Namer:
                     # So fixing levels at instantiation avoids the soundness problem but apparently leads
                     # to type inference problems since it comes too late.
                     if not Config.checkLevelsOnConstraints:
-                        val termParams =
+                        termParams =
                             paramss.collect:
                                 case TermSymbols(vparams): vparams
                             .flatten
 
-                        val hygienicType = TypeOps.avoid(rhsType, termParams)
+                        hygienicType = TypeOps.avoid(rhsType, termParams)
                         if (not hygienicType.isValueType or not (hygienicType <:< tpt.tpe)):
                             report.error(
                                 em"return type {tpt.tpe} of lambda cannot be made hygienic\n                      |it is not a supertype of the hygienic type {hygienicType}",
@@ -1863,7 +1859,7 @@ class Namer:
                 sym.resetFlag(Final)
                 sym.setFlag(Deferred | HasDefault)
             case _: ()
-        val mbrTpe = paramFn(checkSimpleKinded(typedAheadType(mdef.tpt, tptProto)).tpe)
+        mbrTpe = paramFn(checkSimpleKinded(typedAheadType(mdef.tpt, tptProto)).tpe)
         # Add an erased to the using clause generated from a `: Singleton` context bound
         match mdef.tpt:
         case (tpt: untpd.ContextBoundTypeTree) if mbrTpe.typeSymbol == defn.SingletonClass:
@@ -1881,7 +1877,7 @@ class Namer:
     def defDefSig(ddef: DefDef, sym: Symbol, completer: (_: Namer).Completer)(using Context): Type =
         """ The type signature of a DefDef with given symbol"""
         # Beware: ddef.name need not match sym.name if sym was freshened!
-        val isConstructor = sym.name == nme.CONSTRUCTOR
+        isConstructor = sym.name == nme.CONSTRUCTOR
         # The following 3 lines replace what was previously just completeParams(tparams).
         # But that can cause bad bounds being computed, as witnessed by
         # tests/pos/paramcycle.scala. The problematic sequence is this:
@@ -1906,12 +1902,12 @@ class Namer:
         #   4. CP is completed.
         #   5. Info of CP is copied to DP and DP is completed.
         if not sym.isPrimaryConstructor: index(ddef.leadingTypeParams)
-        val completedTypeParams = [typedAheadExpr(tparam).symbol for tparam in ddef.leadingTypeParams]
+        completedTypeParams = [typedAheadExpr(tparam).symbol for tparam in ddef.leadingTypeParams]
         if completedTypeParams.forall(_.isType):
             completer.setCompletedTypeParams(completedTypeParams.asInstanceOf[List[TypeSymbol]])
         completeTrailingParamss(ddef, sym, indexingCtor = False)
 
-        val paramSymss =
+        paramSymss =
             normalizeIfConstructor(
                 ddef.paramss.nestedMap(symbolOfTree),
                 isConstructor,
@@ -1929,7 +1925,7 @@ class Namer:
         def addTrackedIfNeeded(ddef: DefDef, owningSym: Symbol): Unit =
             for params in ddef.termParamss:
                 for param in params:
-                    val psym = symbolOfTree(param)
+                    psym = symbolOfTree(param)
                     if needsTracked(psym, param, owningSym) and Feature.enabled(modularity):
                         psym.setFlag(Tracked)
                         setParamTrackedWithAccessors(psym, sym.maybeOwner.infoOrCompleter)
@@ -1940,7 +1936,7 @@ class Namer:
             typedAheadType(ddef.tpt, defn.UnitType)
             wrapMethType(effectiveResultType(sym, paramSymss))
         else:
-            val paramFn =
+            paramFn =
                 if Feature.enabled(Feature.modularity) and sym.isAllOf(Given | Method): wrapRefinedMethType
                 else: wrapMethType
 
@@ -1953,7 +1949,7 @@ class Namer:
             as a part of completing a DefDef, including the primary constructor.
         """
         # A map from context-bounded type parameters to associated evidence parameter names
-        val witnessNamesOfParam = mutable.Map.empty[TypeDef, List[TermName]]
+        witnessNamesOfParam = mutable.Map.empty[TypeDef, List[TermName]]
         if not ddef.name.`is`(DefaultGetterName) and not sym.`is`(Synthetic) and (indexingCtor or not sym.isPrimaryConstructor):
             for params in ddef.paramss:
                 for case (tdef: TypeDef) in params:
@@ -2015,7 +2011,7 @@ class Namer:
             an abstract type member. Reset private and local flags so that the
             parameter becomes a `val`.
         """
-        val sym = symbolOfTree(param)
+        sym = symbolOfTree(param)
         match sym.maybeOwner.maybeOwner.infoOrCompleter:
         case (info: ClassInfo) if needsTracked(sym, param, sym.maybeOwner.maybeOwner):
             typr.println:
@@ -2030,7 +2026,7 @@ class Namer:
             is overridden to `true` as a side-effect of computing `inherited`.
         """
 
-        val inherited =
+        inherited =
             """ A type for this definition that might be inherited from elsewhere:
                 If this is a setter parameter, the corresponding getter type.
                 If this is a class member, the conjunction of all result types
@@ -2041,8 +2037,8 @@ class Namer:
             else:
                 # TODO: Look only at member of supertype instead?
                 lazy val schema = paramFn(WildcardType)
-                val site = sym.owner.thisType
-                val bcs = sym.owner.info.baseClasses
+                site = sym.owner.thisType
+                bcs = sym.owner.info.baseClasses
                 if bcs.isEmpty:
                     assert(ctx.reporter.errorsReported)
                     NoType
@@ -2062,11 +2058,11 @@ class Namer:
                                 case _: NoType
                             case _: if paramss.isEmpty: info.widenExpr else: NoType
 
-                        val iDenot = cls.info.nonPrivateDecl(sym.name).matchingDenotation(site, schema, sym.targetName)
-                        val iSym = iDenot.symbol
+                        iDenot = cls.info.nonPrivateDecl(sym.name).matchingDenotation(site, schema, sym.targetName)
+                        iSym = iDenot.symbol
                         if iSym.`is`(Tracked): isTracked := True
-                        val iRawInfo = iDenot.info
-                        val iResType = instantiatedResType(iRawInfo, paramss).asSeenFrom(site, cls)
+                        iRawInfo = iDenot.info
+                        iResType = instantiatedResType(iRawInfo, paramss).asSeenFrom(site, cls)
                         if (iResType.exists):
                             typr.println(i"using inherited type for {mdef.name}; raw: {iRawInfo}, inherited: {iResType}")
                         tp & iResType
@@ -2089,7 +2085,7 @@ class Namer:
                         if (idx < params.length): params(idx) else: paramProto(paramss1, idx - params.length)
                     case nil: NoType
 
-                val defaultAlts = meth.altsWith(_.hasDefaultParams)
+                defaultAlts = meth.altsWith(_.hasDefaultParams)
                 if (defaultAlts.length == 1): paramProto(defaultAlts.head.info.widen.paramInfoss, idx) else: NoType
             case _: NoType
 
@@ -2107,10 +2103,10 @@ class Namer:
                 would be a leakage with the wildcard approximation, we pick the original
                 default parameter type as expected type.
             """
-            val originalTp = defaultParamType
+            originalTp = defaultParamType
             # assert TypevarsMissContext so that TyperState does not leak into approximation
             # We approximate precisely because we want to unlink the type variable. Test case is i18795.scala.
-            val approxTp = withMode(Mode.TypevarsMissContext)(wildApprox(originalTp))
+            approxTp = withMode(Mode.TypevarsMissContext)(wildApprox(originalTp))
             match approxTp.stripPoly:
             case defn.ContextFunctionType(_, resType) as atp if not defn.isNonRefinedFunction(atp) or resType.existsPart(_.isInstanceOf[WildcardType], StopAt.Static, forceLazy = False):  # in this case `resType` is lying, gives us only the non-dependent upper bound
                 originalTp
@@ -2129,9 +2125,9 @@ class Namer:
             # For default getters, we use the corresponding parameter type as an
             # expected type but we run it through `wildApprox` to allow default
             # parameters like in `def mkList[T](value: T = 1): List[T]`.
-            val defaultTp = defaultParamType
-            val pt = inherited.orElse(expectedDefaultArgType).orElse(fallbackProto).widenExpr
-            val tp = typedAheadRhs(pt).tpe
+            defaultTp = defaultParamType
+            pt = inherited.orElse(expectedDefaultArgType).orElse(fallbackProto).widenExpr
+            tp = typedAheadRhs(pt).tpe
             if (defaultTp `eq` pt) and (tp `frozen_<:<` defaultTp):
                 # See i21558, the default argument new A(1.0) is of type A[?T]
                 # With an uninterpolated, invariant ?T type variable.
@@ -2175,7 +2171,7 @@ class Namer:
 
     def prepareRhsCtx(rhsCtx: FreshContext, paramss: List[List[Symbol]])(using Context): FreshContext =
         """ Prepare a GADT-aware context used to type the RHS of a ValOrDefDef."""
-        val typeParams =
+        typeParams =
             paramss.collect:
                 case TypeSymbols(tparams): tparams
             .flatten

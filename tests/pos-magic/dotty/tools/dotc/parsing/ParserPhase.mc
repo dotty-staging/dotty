@@ -22,19 +22,19 @@ class Parser extends Phase:
 
     def parse(using Context): Boolean =
         monitor("parser"):
-            val unit = ctx.compilationUnit
+            unit = ctx.compilationUnit
             unit.untpdTree :=
                 if (unit.isJava): new JavaParsers.JavaParser(unit.source).parse()
                 else if unit.isMagic:
                     #println(s"Magic PARSE ${unit.source}")
-                    val p = new magic.Parsers.Parser(unit.source)
-                    val tree = p.parse()
+                    p = new magic.Parsers.Parser(unit.source)
+                    tree = p.parse()
                     ctx.compilationUnit.comments := p.`in`.comments
                     tree
                 else:
-                    val p = new Parsers.Parser(unit.source)
+                    p = new Parsers.Parser(unit.source)
                     #  p.in.debugTokenStream = true
-                    val tree = p.parse()
+                    tree = p.parse()
                     ctx.compilationUnit.comments := p.`in`.comments
                     if (p.firstXmlPos.exists and not firstXmlPos.exists): firstXmlPos := p.firstXmlPos
                     tree
@@ -42,13 +42,13 @@ class Parser extends Phase:
                 unit.untpdTree.checkPos(nonOverlapping = not unit.isJava and not ctx.reporter.hasErrors)
 
     override def runOn(units: List[CompilationUnit])(using Context): List[CompilationUnit] =
-        val unitContexts =
+        unitContexts =
             units.traverse: unit =>
                 yield:
                     report.inform(s"parsing {unit.source}")
                     ctx.fresh.setCompilationUnit(unit).withRootImports
 
-        val unitContexts0 = [unitContext for unitContext in unitContexts if parse(using unitContext)]
+        unitContexts0 = [unitContext for unitContext in unitContexts if parse(using unitContext)]
         record("parsedTrees", ast.Trees.ntrees)
         if ctx.settings.YscalaToMagic.value:
             for unitContext in unitContexts0: printAsMagic(using unitContext)
@@ -57,10 +57,10 @@ class Parser extends Phase:
 
     private def printAsMagic(using Context): Unit =
         """ Print the Scala source of the current unit in Magic syntax"""
-        val unit = ctx.compilationUnit
+        unit = ctx.compilationUnit
         if not unit.isJava and not unit.isMagic:
-            val scalaPrinter = printing.RefinedPrinter(ctx.fresh.setSetting(ctx.settings.color, "never"))
-            val printer = printing.MagicPrinter(scalaPrinter, fromScala = True, unit.comments)
+            scalaPrinter = printing.RefinedPrinter(ctx.fresh.setSetting(ctx.settings.color, "never"))
+            printer = printing.MagicPrinter(scalaPrinter, fromScala = True, unit.comments)
             println(printer.toText(unit.untpdTree).mkString())
 
     #[protected]# def run(using Context): Unit = unsupported("run")

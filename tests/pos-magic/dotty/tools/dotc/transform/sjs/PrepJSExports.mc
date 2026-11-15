@@ -45,48 +45,48 @@ object PrepJSExports:
             - Returns (non-static) exporters for this symbol.
         """
         # Scala classes are never exported: Their constructors are.
-        val isScalaClass = sym.isClass and not sym.isOneOf(Trait | Module) and not isJSAny(sym)
+        isScalaClass = sym.isClass and not sym.isOneOf(Trait | Module) and not isJSAny(sym)
         # Filter constructors of module classes: The module classes themselves will be exported.
-        val isModuleClassCtor = sym.isConstructor and sym.owner.`is`(ModuleClass)
-        val exports = if (isScalaClass or isModuleClassCtor): Nil else: exportsOf(sym)
+        isModuleClassCtor = sym.isConstructor and sym.owner.`is`(ModuleClass)
+        exports = if (isScalaClass or isModuleClassCtor): Nil else: exportsOf(sym)
         assert(
             exports.isEmpty or not sym.`is`(Bridge),
             s"found exports for bridge symbol {sym}. exports: {exports}"
         )
         # For normal exports, generate exporter methods.
-        val normalExports = exports.filter(_.destination == ExportDestination.Normal)
+        normalExports = exports.filter(_.destination == ExportDestination.Normal)
         normalExports.flatMap(exp => genExportDefs(sym, exp.jsName, exp.pos.span))
 
     private def exportsOf(sym: Symbol)(using Context): List[ExportInfo] =
         """ Computes the ExportInfos for sym from its annotations."""
-        val trgSym =
+        trgSym =
             def isOwnerScalaClass = not sym.owner.`is`(ModuleClass) and not isJSAny(sym.owner)
             # For primary Scala class constructors, look on the class itself
             if (sym.isPrimaryConstructor and isOwnerScalaClass): sym.owner else: sym
 
-        val symOwner = if (sym.isConstructor): sym.owner.owner else: sym.owner
-        val JSExportAnnot = jsdefn.JSExportAnnot
-        val JSExportTopLevelAnnot = jsdefn.JSExportTopLevelAnnot
-        val JSExportStaticAnnot = jsdefn.JSExportStaticAnnot
-        val JSExportAllAnnot = jsdefn.JSExportAllAnnot
+        symOwner = if (sym.isConstructor): sym.owner.owner else: sym.owner
+        JSExportAnnot = jsdefn.JSExportAnnot
+        JSExportTopLevelAnnot = jsdefn.JSExportTopLevelAnnot
+        JSExportStaticAnnot = jsdefn.JSExportStaticAnnot
+        JSExportAllAnnot = jsdefn.JSExportAllAnnot
         # Annotations that are directly on the member
-        val directMemberAnnots = Set[Symbol](JSExportAnnot, JSExportTopLevelAnnot, JSExportStaticAnnot)
-        val directAnnots = trgSym.annotations.filter(annot => directMemberAnnots.contains(annot.symbol))
+        directMemberAnnots = Set[Symbol](JSExportAnnot, JSExportTopLevelAnnot, JSExportStaticAnnot)
+        directAnnots = trgSym.annotations.filter(annot => directMemberAnnots.contains(annot.symbol))
 
         #[ Annotations for this member on the whole unit
          *
          * Note that for top-level classes / modules this is always empty, because
          * packages cannot have annotations.
         ]#
-        val unitAnnots =
-            val useExportAll =
+        unitAnnots =
+            useExportAll =
                 sym.isPublic and not sym.`is`(Synthetic) and not sym.isConstructor and not sym.`is`(Trait)
                 and (not sym.isClass or sym.`is`(ModuleClass))
 
             if (useExportAll): symOwner.annotations.filter(_.symbol == JSExportAllAnnot) else: Nil
 
-        val allAnnots =
-            val allAnnots0 = directAnnots ++ unitAnnots
+        allAnnots =
+            allAnnots0 = directAnnots ++ unitAnnots
             if (allAnnots0.nonEmpty):
                 val errorPos: SrcPos =
                     if (allAnnots0.head.symbol == JSExportAllAnnot): sym else: allAnnots0.head.tree
@@ -94,26 +94,26 @@ object PrepJSExports:
                 if (checkExportTarget(sym, errorPos)): allAnnots0 else: Nil  # prevent code generation from running to avoid crashes.
             else: Nil
 
-        val allExportInfos =
+        allExportInfos =
             allAnnots.traverse: annot =>
                 yield:
-                    val isExportAll = annot.symbol == JSExportAllAnnot
-                    val isTopLevelExport = annot.symbol == JSExportTopLevelAnnot
-                    val isStaticExport = annot.symbol == JSExportStaticAnnot
-                    val hasExplicitName = annot.arguments.nonEmpty
+                    isExportAll = annot.symbol == JSExportAllAnnot
+                    isTopLevelExport = annot.symbol == JSExportTopLevelAnnot
+                    isStaticExport = annot.symbol == JSExportStaticAnnot
+                    hasExplicitName = annot.arguments.nonEmpty
                     val exportPos: SrcPos = if (isExportAll): sym else: annot.tree
                     assert(
                         not isTopLevelExport or hasExplicitName,
                         em"Found a top-level export without an explicit name at {exportPos.sourcePos}"
                     )
 
-                    val name =
+                    name =
                         if (hasExplicitName):
                             annot.argumentConstantString(0).getOrElse:
                                 report.error(em"The argument to {annot.symbol.name} must be a literal string", annot.arguments(0))
                                 "dummy"
                         else:
-                            val name = (if (sym.isConstructor): sym.owner else: sym).defaultJSName
+                            name = (if (sym.isConstructor): sym.owner else: sym).defaultJSName
                             if (name.endsWith(str.SETTER_SUFFIX) and not sym.isJSSetter):
                                 report.error(
                                     "You must set an explicit name when exporting a non-setter with a name ending in _=",
@@ -121,9 +121,9 @@ object PrepJSExports:
                                 )
                             name
 
-                    val destination =
+                    destination =
                         if (isTopLevelExport):
-                            val moduleID =
+                            moduleID =
                                 if (annot.arguments.size == 1): DefaultModuleID
                                 else:
                                     annot.argumentConstantString(1).getOrElse:
@@ -185,7 +185,7 @@ object PrepJSExports:
                             report.error("The top-level export name must be a valid JavaScript identifier name", exportPos)
                     case ExportDestination.Static:
                         def companionIsNonNativeJSClass: Boolean =
-                            val companion = symOwner.companionClass
+                            companion = symOwner.companionClass
                             companion != NoSymbol and not companion.`is`(Trait) and isJSAny(companion)
                             and not companion.hasAnnotation(jsdefn.JSNativeAnnot)
 
@@ -254,7 +254,7 @@ object PrepJSExports:
             isJSAny(sym.owner) or (sym.isConstructor and isJSAny(sym.owner.owner))
 
         def hasIllegalRepeatedParam: Boolean =
-            val paramInfos = sym.info.paramInfoss.flatten
+            paramInfos = sym.info.paramInfoss.flatten
             paramInfos.nonEmpty and paramInfos.init.exists(_.isRepeatedParam)
 
         def hasIllegalDefaultParam: Boolean =
@@ -293,29 +293,29 @@ object PrepJSExports:
 
     private def genExportDefs(sym: Symbol, jsName: String, span: Span)(using Context): List[Tree] =
         """ Generates an exporter for a DefDef including default parameter methods."""
-        val siblingSym = if (sym.isConstructor): sym.owner else: sym
-        val clsSym = siblingSym.owner.asClass
-        val isProperty = sym.`is`(ModuleClass) or isJSAny(sym) or sym.isJSProperty
-        val copiedFlags0 = (siblingSym.flags & (Protected | Final)).toTermFlags
+        siblingSym = if (sym.isConstructor): sym.owner else: sym
+        clsSym = siblingSym.owner.asClass
+        isProperty = sym.`is`(ModuleClass) or isJSAny(sym) or sym.isJSProperty
+        copiedFlags0 = (siblingSym.flags & (Protected | Final)).toTermFlags
 
-        val copiedFlags =  # term flag only
+        copiedFlags =  # term flag only
             if (siblingSym.`is`(HasDefaultParams)): copiedFlags0 | HasDefaultParams else: copiedFlags0
 
         # Create symbol for new method
-        val scalaName = makeExportName(jsName, not sym.`is`(Method) or sym.isJSProperty)
-        val flags = Method | Synthetic | copiedFlags
+        scalaName = makeExportName(jsName, not sym.`is`(Method) or sym.isJSProperty)
+        flags = Method | Synthetic | copiedFlags
 
-        val info =
+        info =
             if (sym.isConstructor): sym.info
             else if (sym.`is`(Method)): finalResultTypeToAny(sym.info)
             else: ExprType(defn.AnyType)
 
-        val expSym = newSymbol(clsSym, scalaName, flags, info, sym.privateWithin, span).entered
+        expSym = newSymbol(clsSym, scalaName, flags, info, sym.privateWithin, span).entered
         # Construct exporter DefDef tree
-        val exporter = genProxyDefDef(clsSym, sym, expSym, span)
+        exporter = genProxyDefDef(clsSym, sym, expSym, span)
 
         # Construct exporters for default getters
-        val defaultGetters =
+        defaultGetters =
             if (not sym.hasDefaultParams): Nil
             else:
                 [genExportDefaultGetter(clsSym, sym, expSym, i, span) for (param, i) in sym.paramSymss.flatten.zipWithIndex if param.`is`(HasDefault)]
@@ -324,15 +324,15 @@ object PrepJSExports:
 
     private def genExportDefaultGetter(clsSym: ClassSymbol, trgMethod: Symbol, exporter: Symbol, paramPos: Int, span: Span)(using Context): Tree =
         # Get default getter method we'll copy
-        val trgGetterDenot = defaultGetterDenot(clsSym, trgMethod, paramPos)
+        trgGetterDenot = defaultGetterDenot(clsSym, trgMethod, paramPos)
         assert(trgGetterDenot.exists, em"Cannot find default getter for param {paramPos} of {trgMethod}")
         # Although the following must be true in a correct program, we cannot
         # assert, since a graceful failure message is only generated later
         if (not trgGetterDenot.isOverloaded):
-            val trgGetter = trgGetterDenot.symbol
-            val expGetterName = DefaultGetterName(exporter.name.asTermName, paramPos)
+            trgGetter = trgGetterDenot.symbol
+            expGetterName = DefaultGetterName(exporter.name.asTermName, paramPos)
 
-            val expGetter =
+            expGetter =
                 newSymbol(clsSym, expGetterName, trgGetter.flags, trgGetter.info, trgGetter.privateWithin, coord = span).entered
 
             genProxyDefDef(clsSym, trgGetter, expGetter, span)
@@ -345,7 +345,7 @@ object PrepJSExports:
         """ generate a DefDef tree (from [[proxySym]]) that calls [[trgSym]]"""
         DefDef(proxySym, argss =>
             if (trgSym.isConstructor):
-                val tycon = trgSym.owner.typeRef
+                tycon = trgSym.owner.typeRef
                 New(tycon).select(TermRef(tycon, trgSym)).appliedToArgss(argss)
             else if (trgSym.`is`(ModuleClass)):
                 assert(
@@ -356,7 +356,7 @@ object PrepJSExports:
             else if (trgSym.isClass):
                 assert(isJSAny(trgSym), s"got a class export for a non-JS class ({trgSym}) at {span}")
 
-                val tpe =
+                tpe =
                     match argss:
                     case Nil: trgSym.typeRef
                     case ((first :: _) as targs) :: Nil if first.isType: trgSym.typeRef.appliedTo(targs.map(_.tpe))

@@ -121,7 +121,7 @@ object Trees:
                     case _: ()
 
         def withTypeUnchecked(tpe: Type): ThisTree[Type] =
-            val tree =
+            tree =
                 (if (myTpe == None or (myTpe.asInstanceOf[AnyRef] `eq` tpe.asInstanceOf[AnyRef])): self else: cloneIn(source)).asInstanceOf[Tree[Type]]
 
             tree.overwriteType(tpe)
@@ -207,8 +207,8 @@ object Trees:
                     case _: False
 
             self.getClass == that.getClass and:
-                val it1 = self.productIterator
-                val it2 = that.productIterator
+                it1 = self.productIterator
+                it2 = that.productIterator
                 it1.corresponds(it2)(isSame)
 
         override def hashCode(): Int = System.identityHashCode(self)
@@ -289,7 +289,7 @@ object Trees:
             withMods(rawMods.withAnnotations(annots))
 
         def withMods(mods: untpd.Modifiers): ThisTree[Untyped] =
-            val tree = if (myMods == None or (myMods == mods)): self else: cloneIn(source)
+            tree = if (myMods == None or (myMods == mods)): self else: cloneIn(source)
             tree.setMods(mods)
             tree.asInstanceOf[ThisTree[Untyped]]
 
@@ -315,7 +315,7 @@ object Trees:
         def endSpan(using Context): Span =
             """ The span of the name in the end marker, or `NoSpan` if none."""
             if hasEndMarker:
-                val realName = srcName.stripModuleClassSuffix.lastPart
+                realName = srcName.stripModuleClassSuffix.lastPart
                 span.withStart(span.end - realName.length)
             else: NoSpan
 
@@ -351,7 +351,7 @@ object Trees:
         #[protected]# def srcName(using Context): Name =
             if name == nme.CONSTRUCTOR: nme.this_
             else:
-                val sym = self.symbol
+                sym = self.symbol
                 if sym.isPackageObject: sym.owner.name else: name
 
         def nameSpan(using Context): Span =
@@ -363,11 +363,11 @@ object Trees:
                 Overridden in Bind
             """
             if (span.exists):
-                val point = span.point
+                point = span.point
                 if (rawMods.`is`(Synthetic) or span.isSynthetic or name.toTermName == nme.ERROR or srcName.`is`(NameKinds.DefaultGetterName)):
                     Span(point)
                 else:
-                    val realName = srcName.stripModuleClassSuffix.lastPart
+                    realName = srcName.stripModuleClassSuffix.lastPart
                     Span(point, point + realName.length, point)
             else: span
 
@@ -430,14 +430,14 @@ object Trees:
 
         def nameSpan(using Context): Span =
             if span.exists:
-                val point = span.point
+                point = span.point
                 if name.toTermName == nme.ERROR: Span(point)  # right associative
                 else if qualifier.span.exists and qualifier.span.start > span.point:
-                    val realName = name.stripModuleClassSuffix.lastPart
+                    realName = name.stripModuleClassSuffix.lastPart
                     Span(span.start, span.start + realName.length, point)
                 else if span.pointMayBeIncorrect:
-                    val realName = name.stripModuleClassSuffix.lastPart
-                    val probablyPoint = span.end - realName.length
+                    realName = name.stripModuleClassSuffix.lastPart
+                    probablyPoint = span.end - realName.length
                     Span(probablyPoint, span.end, probablyPoint)
                 else: Span(point, span.end, point)
             else: span
@@ -499,7 +499,7 @@ object Trees:
             # The attachement is only guaranteed to be set on untyped trees.
             if hasAttachment(untpd.KindOfApply): attachment(untpd.KindOfApply)
             else:
-                val funTpe = fun.typeOpt
+                funTpe = fun.typeOpt
                 if funTpe.exists and funTpe.widen.stripPoly.isImplicitMethod: ApplyKind.Using
                 else: ApplyKind.Regular
 
@@ -653,13 +653,11 @@ object Trees:
 
         def withBodyType(tpe: Type)(using Context): Quote[Type] =
             """ Set the type of the body of the quote"""
-            val exprType =
+            exprType =
                 #[ `Expr[T]` or `Type[T]` ]# if body.isTerm: defn.QuotedExprClass.typeRef.appliedTo(tpe)
                 else: defn.QuotedTypeClass.typeRef.appliedTo(tpe)
 
-            val quoteType =
-                #[ `Quotes ?=> Expr[T]` or `Quotes ?=> Type[T]` ]# defn.FunctionType(1, isContextual = True).appliedTo(defn.QuotesClass.typeRef, exprType)
-
+            quoteType = #[ `Quotes ?=> Expr[T]` or `Quotes ?=> Type[T]` ]# defn.FunctionType(1, isContextual = True).appliedTo(defn.QuotesClass.typeRef, exprType)
             withType(quoteType)
 
     case class Splice[+T <: Untyped] private[ast] (expr: Tree[T])(@constructorOnly #[implicit]# src: SourceFile) extends TermTree[T]:
@@ -941,7 +939,7 @@ object Trees:
         type ThisTree[#[+]#T <: Untyped] = Thicket[T]
 
         def mapElems[U >: T <: Untyped](op: Tree[T] => Tree[U]): Thicket[U] =
-            val newTrees = trees.mapConserve(op)
+            newTrees = trees.mapConserve(op)
             if (trees `eq` newTrees): self else: Thicket[U](newTrees)(using source).asInstanceOf[{self}]
 
         override def foreachInThicket(op: Tree[T] => Unit): Unit = trees `foreach` (_.foreachInThicket(op))
@@ -993,7 +991,7 @@ object Trees:
                 recur(buf, remaining1)
             case nil: buf
 
-        val buf = recur(None, trees)
+        buf = recur(None, trees)
         if (buf != None): buf.toList else: trees
 
     # ----- Lazy trees and tree sequences
@@ -1150,7 +1148,7 @@ object Trees:
                 match tree:
                 case (tree: Select) if (qualifier `eq` tree.qualifier) and (name == tree.name): tree
                 case _:
-                    val tree1 =
+                    tree1 =
                         match tree:
                         case (tree: SelectWithSig): untpd.SelectWithSig(qualifier, name, tree.sig)(using sourceFile(tree))
                         case _: untpd.Select(qualifier, name)(using sourceFile(tree))
@@ -1274,7 +1272,7 @@ object Trees:
                 if (call `eq` tree.call) and (bindings `eq` tree.bindings) and (expansion `eq` tree.expansion): tree
                 else:
                     # Copy the span from the original Inlined tree if the new expansion doesn't have a span.
-                    val expansionWithSpan =
+                    expansionWithSpan =
                         if expansion.span.exists: expansion else: expansion.withSpan(tree.expansion.span)
 
                     finalize(tree, untpd.Inlined(call, bindings, expansionWithSpan)(using sourceFile(tree)))
@@ -1466,9 +1464,7 @@ object Trees:
                TODO: ensure transform is always called with the correct context as argument
                @see https://github.com/scala/scala3/pull/13880#discussion_r836395977
             """
-            val sourced =
-                if tree.source.exists and tree.source != ctx.source: ctx.withSource(tree.source) else: ctx
-
+            sourced = if tree.source.exists and tree.source != ctx.source: ctx.withSource(tree.source) else: ctx
             match tree:
             case (t: (MemberDef | PackageDef | LambdaTypeTree | TermLambdaTypeTree)): localCtx(t)(using sourced)
             case _: sourced
@@ -1525,8 +1521,8 @@ object Trees:
                             cpy.UnApply(tree)(transform(fun), transform(implicits), transform(patterns))
                         case EmptyValDef: tree
                         case ValDef(name, tpt, _) as tree:
-                            val tpt1 = transform(tpt)
-                            val rhs1 = transform(tree.rhs)
+                            tpt1 = transform(tpt)
+                            rhs1 = transform(tree.rhs)
                             cpy.ValDef(tree)(name, tpt1, rhs1)
                         case DefDef(name, paramss, tpt, _) as tree:
                             cpy.DefDef(tree)(name, transformParamss(paramss), transform(tpt), transform(tree.rhs))
@@ -1548,7 +1544,7 @@ object Trees:
                             cpy.PackageDef(tree)(transformSub(pid), transformStats(stats, ctx.owner))
                         case Annotated(arg, annot): cpy.Annotated(tree)(transform(arg), transform(annot))
                         case Thicket(trees):
-                            val trees1 = transform(trees)
+                            trees1 = transform(trees)
                             if (trees1 `eq` trees): tree else: Thicket(trees1)
                         case Quote(body, tags): cpy.Quote(tree)(transform(body)(using quoteContext), transform(tags))
                         case Splice(expr) as tree: cpy.Splice(tree)(transform(expr)(using spliceContext))
@@ -1685,7 +1681,7 @@ object Trees:
                 subtrees where `f` returns a different result for the root, i.e. `f(x, root) ne x`.
             """
             def apply(x: X, tree: Tree)(using Context): X =
-                val x1 = f(x, tree)
+                x1 = f(x, tree)
                 if (x1.asInstanceOf[AnyRef] `ne` x.asInstanceOf[AnyRef]): x1 else: foldOver(x1, tree)
 
         def rename(tree: NameTree, newName: Name)(using Context): tree.ThisTree[T] =
@@ -1715,7 +1711,7 @@ object Trees:
             def unapply(tpt: Tree)(using Context): Option[List[Type]] =
                 match tpt.tpe:
                 case OrType(_, _) as t:
-                    val types = collectAltTypes(t)
+                    types = collectAltTypes(t)
                     if isDisjoint(types): Some(types) else: `None`
                 case _: `None`
 
@@ -1732,7 +1728,7 @@ object Trees:
         def termParamssIn(paramss: List[ParamClause]): List[List[ValDef]] =
             match paramss:
             case ValDefs(vparams) :: paramss1:
-                val paramss2 = termParamssIn(paramss1)
+                paramss2 = termParamssIn(paramss1)
                 if paramss2 `eq` paramss1: paramss.asInstanceOf[List[List[ValDef]]] else: vparams :: paramss2
             case _ :: paramss1: termParamssIn(paramss1)
             case nil: Nil
@@ -1772,27 +1768,27 @@ object Trees:
             """
             witness val ctx: Context = parentCtx.retractMode(Mode.ImplicitsEnabled)
             from dotty.tools.dotc.ast.tpd import TreeOps
-            val typer = ctx.typer
-            val proto = FunProto(args, expectedType)
-            val denot = receiver.tpe.member(method)
+            typer = ctx.typer
+            proto = FunProto(args, expectedType)
+            denot = receiver.tpe.member(method)
             if not denot.exists:
                 overload.println(i"members = {receiver.tpe.decls}")
                 report.error(em"no member {receiver} . {method}", receiver.srcPos)
 
-            val selected =
+            selected =
                 if (denot.isOverloaded):
                     def typeParamCount(tp: Type) =
                         match tp.widen:
                         case (tp: PolyType): tp.paramInfos.length
                         case _: 0
 
-                    val allAlts =
+                    allAlts =
                         denot.alternatives.map(denot => TermRef(receiver.tpe, denot.symbol)).filter(tr => typeParamCount(tr) == targs.length).filter: _ =>
                             match _.widen:
                             case MethodTpe(_, _, x: MethodType): not x.isImplicitMethod
                             case _: True
 
-                    val alternatives = ctx.typer.resolveOverloaded(allAlts, proto)
+                    alternatives = ctx.typer.resolveOverloaded(allAlts, proto)
                     assert(
                         alternatives.size == 1,
                         i"{if (alternatives.isEmpty): "no" else: "multiple"} overloads available for " + i"{method} on {receiver.tpe.widenDealiasKeepAnnots} with targs: {targs}%, %; args: {args}%, %; expectedType: {expectedType}." + i"all alternatives: {allAlts.map(_.symbol.showDcl).mkString(", ")}\n" + i"matching alternatives: {alternatives.map(_.symbol.showDcl).mkString(", ")}."
@@ -1801,11 +1797,11 @@ object Trees:
                     alternatives.head
                 else: TermRef(receiver.tpe, denot.symbol)
 
-            val fun = receiver.select(selected).appliedToTypes(targs)
-            val apply = untpd.Apply(fun, args)
+            fun = receiver.select(selected).appliedToTypes(targs)
+            apply = untpd.Apply(fun, args)
             typer.ApplyTo(apply, fun, selected, proto, expectedType)
 
         def resolveConstructor(atp: Type, args: List[Tree])(using Context): tpd.Tree =
-            val targs = atp.argTypes
+            targs = atp.argTypes
             withoutMode(Mode.PatternOrTypeBits):
                 applyOverloaded(tpd.New(atp.typeConstructor), nme.CONSTRUCTOR, args, targs, atp)

@@ -21,14 +21,14 @@ class TreeBuffer extends TastyBuffer(50000):
     """ A map from trees to the address at which a tree is pickled."""
 
     def registerTreeAddr(tree: Tree): Addr =
-        val idx = treeAddrs(tree)
+        idx = treeAddrs(tree)
         if idx < 0:
             treeAddrs(tree) := currentAddr.index
             currentAddr
         else: Addr(idx)
 
     def addrOfTree(tree: Tree): Addr =
-        val idx = treeAddrs(tree)
+        idx = treeAddrs(tree)
         if idx < 0: NoAddr else: Addr(idx)
 
     private def offset(i: Int): Addr = Addr(offsets(i))
@@ -43,7 +43,7 @@ class TreeBuffer extends TastyBuffer(50000):
 
     def reserveRef(relative: Boolean): Addr =
         """ Reserve space for a reference, to be adjusted later"""
-        val addr = currentAddr
+        addr = currentAddr
         keepOffset(relative)
         reserveAddr()
         addr
@@ -55,12 +55,12 @@ class TreeBuffer extends TastyBuffer(50000):
 
     def fillRef(at: Addr, target: Addr, relative: Boolean): Unit =
         """ Fill previously reserved field with a reference"""
-        val addr = if (relative): target.relativeTo(at) else: target
+        addr = if (relative): target.relativeTo(at) else: target
         fillAddr(at, addr)
 
     def deltaAt(at: Addr, scratch: ScratchData): Int =
         """ The amount by which the bytes at the given address are shifted under compression"""
-        val idx = bestFit(offsets, numOffsets, at.index - 1)
+        idx = bestFit(offsets, numOffsets, at.index - 1)
         if (idx < 0): 0 else: scratch.delta(idx)
 
     def adjusted(x: Addr, scratch: ScratchData): Addr = x - deltaAt(x, scratch)
@@ -85,9 +85,9 @@ class TreeBuffer extends TastyBuffer(50000):
             var lastDelta := 0
             var i := 0
             while (i < numOffsets):
-                val off = offset(i)
-                val skippedOff = skipZeroes(off)
-                val skippedCount = skippedOff.index - off.index
+                off = offset(i)
+                skippedOff = skipZeroes(off)
+                skippedCount = skippedOff.index - off.index
                 assert(skippedCount < AddrWidth, s"unset field at position {off}")
                 lastDelta += skippedCount
                 scratch.delta(i) := lastDelta
@@ -95,12 +95,12 @@ class TreeBuffer extends TastyBuffer(50000):
 
         def adjustedOffset(i: Int): Addr =
             """ The absolute or relative adjusted address at index `i` of `offsets` array"""
-            val at = offset(i)
-            val original = getAddr(at)
+            at = offset(i)
+            original = getAddr(at)
             if (isRelative(i)):
-                val start = skipNat(at)
-                val len1 = original + scratch.delta(i) - deltaAt(original + start.index, scratch)
-                val len2 = adjusted(original + start.index, scratch) - adjusted(start, scratch).index
+                start = skipNat(at)
+                len1 = original + scratch.delta(i) - deltaAt(original + start.index, scratch)
+                len2 = adjusted(original + start.index, scratch) - adjusted(start, scratch).index
                 assert(
                     len1 == len2,
                     s"adjusting offset #{i}: {at}, original = {original}, len1 = {len1}, len2 = {len2}"
@@ -112,7 +112,7 @@ class TreeBuffer extends TastyBuffer(50000):
             """ Adjust all offsets according to previously computed deltas"""
             var i := 0
             while i < numOffsets:
-                val corrected = adjustedOffset(i)
+                corrected = adjustedOffset(i)
                 fillAddr(offset(i), corrected)
                 i += 1
 
@@ -125,15 +125,12 @@ class TreeBuffer extends TastyBuffer(50000):
             var lastDelta := 0
             var i := 0
             while i < numOffsets:
-                val corrected = adjustedOffset(i)
+                corrected = adjustedOffset(i)
                 lastDelta += AddrWidth - TastyBuffer.natSize(corrected.index)
                 scratch.delta1(i) := lastDelta
                 i += 1
-
-            val saved =
-                if (numOffsets == 0): 0 else: scratch.delta1(numOffsets - 1) - scratch.delta(numOffsets - 1)
-
-            val tmp = scratch.delta
+            saved = if (numOffsets == 0): 0 else: scratch.delta1(numOffsets - 1) - scratch.delta(numOffsets - 1)
+            tmp = scratch.delta
             scratch.delta := scratch.delta1
             scratch.delta1 := tmp
             saved
@@ -146,10 +143,10 @@ class TreeBuffer extends TastyBuffer(50000):
             var wasted := 0
             def shift(end: Int) = System.arraycopy(bytes, start, bytes, start - lastDelta, end - start)
             while (i < numOffsets):
-                val next = offsets(i)
+                next = offsets(i)
                 shift(next)
                 start := next + scratch.delta(i) - lastDelta
-                val pastZeroes = skipZeroes(Addr(next)).index
+                pastZeroes = skipZeroes(Addr(next)).index
                 assert(pastZeroes >= start, s"something's wrong: eliminated non-zero")
                 wasted += pastZeroes - start
                 lastDelta := scratch.delta(i)
@@ -164,7 +161,7 @@ class TreeBuffer extends TastyBuffer(50000):
                 treeAddrs.setValue(i, adjusted(Addr(treeAddrs.value(i)), scratch).index)
                 i += 1
 
-        val origLength = length
+        origLength = length
         computeDeltas()
         #println(s"offsets: ${offsets.take(numOffsets).deep}")
         #println(s"deltas: ${delta.take(numOffsets).deep}")
@@ -176,6 +173,6 @@ class TreeBuffer extends TastyBuffer(50000):
         : ()
         adjustOffsets()
         adjustTreeAddrs()
-        val wasted = compress()
+        wasted = compress()
         pickling.println(s"original length: {origLength}, compressed to: {length}, wasted: {wasted}")  # DEBUG, for now.
     end compactify

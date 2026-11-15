@@ -114,19 +114,19 @@ object tpd extends Trees.Instance[Type], TypedTreeInfo:
             where the closure's type is the target type of the expression (FunctionN, unless
             otherwise specified).
         """
-        val targetTpt = if (targetType.exists): TypeTree(targetType, inferred = True) else: EmptyTree
+        targetTpt = if (targetType.exists): TypeTree(targetType, inferred = True) else: EmptyTree
 
-        val call =
+        call =
             if (targs.isEmpty): Ident(TermRef(NoPrefix, meth))
             else: TypeApply(Ident(TermRef(NoPrefix, meth)), targs)
 
         var mdef0 := DefDef(meth, rhsFn)
-        val mdef = cpy.DefDef(mdef0)(tpt = TypeTree(mdef0.tpt.tpe, inferred = True))
+        mdef = cpy.DefDef(mdef0)(tpt = TypeTree(mdef0.tpt.tpe, inferred = True))
         Block(mdef :: Nil, Closure(Nil, call, targetTpt))
 
     def Lambda(tpe: MethodType, rhsFn: List[Tree] => Tree)(using Context): Block =
         """ A closure whose anonymous function has the given method type"""
-        val meth = newAnonFun(ctx.owner, tpe)
+        meth = newAnonFun(ctx.owner, tpe)
         Closure(meth, tss => rhsFn(tss.head).changeOwner(ctx.owner, meth))
 
     def CaseDef(pat: Tree, guard: Tree, body: Tree)(using Context): CaseDef =
@@ -266,18 +266,18 @@ object tpd extends Trees.Instance[Type], TypedTreeInfo:
                     if tp.isParamDependent: mutable.ListBuffer[TermRef]() else: None
 
                 def valueParam(name: TermName, origInfo: Type, isErased: Boolean): TermSymbol =
-                    val maybeImplicit =
+                    maybeImplicit =
                         if tp.isContextualMethod: Given
                         else if tp.isImplicitMethod: Implicit
                         else: EmptyFlags
 
-                    val maybeErased = if isErased: Erased else: EmptyFlags
+                    maybeErased = if isErased: Erased else: EmptyFlags
 
                     def makeSym(info: Type) =
                         newSymbol(sym, name, TermParam | maybeImplicit | maybeErased, info, coord = sym.coord)
 
                     if previousParamRefs `ne` None:
-                        val sym = makeSym(origInfo.substParams(tp, previousParamRefs.toList))
+                        sym = makeSym(origInfo.substParams(tp, previousParamRefs.toList))
                         previousParamRefs += sym.termRef
                         sym
                     else: makeSym(origInfo)
@@ -326,10 +326,10 @@ object tpd extends Trees.Instance[Type], TypedTreeInfo:
                 superArgs :+ repeated(Nil, TypeTree(ctpe.paramInfos.last.argInfos.head, inferred = True))
             case _: superArgs
 
-        val superRef =
+        superRef =
             if cls.`is`(Trait): TypeTree(firstParent)
             else:
-                val parentConstr =
+                parentConstr =
                     match firstParent.applicableConstructors(superArgs.tpes, adaptVarargs):
                     case Nil:
                         assert(
@@ -349,20 +349,20 @@ object tpd extends Trees.Instance[Type], TypedTreeInfo:
     end ClassDef
 
     def ClassDefWithParents(cls: ClassSymbol, constr: DefDef, parents: List[Tree], body: List[Tree])(using Context): TypeDef =
-        val selfType =
+        selfType =
             if (cls.info `ne` NoType) and (cls.classInfo.selfInfo `ne` NoType): ValDef(newSelfSym(cls))
             else: EmptyValDef
 
         def isOwnTypeParam(stat: Tree) = stat.symbol.`is`(TypeParam) and stat.symbol.owner == cls
-        val bodyTypeParams = body `filter` isOwnTypeParam `map` (_.symbol)
+        bodyTypeParams = body `filter` isOwnTypeParam `map` (_.symbol)
 
-        val newTypeParams =
+        newTypeParams =
             [TypeDef(tparam) for tparam in cls.typeParams if not (bodyTypeParams `contains` tparam)]
 
-        val findLocalDummy = FindLocalDummyAccumulator(cls)
-        val localDummy = body.foldLeft(NoSymbol: Symbol)(findLocalDummy.apply).orElse(newLocalDummy(cls))
+        findLocalDummy = FindLocalDummyAccumulator(cls)
+        localDummy = body.foldLeft(NoSymbol: Symbol)(findLocalDummy.apply).orElse(newLocalDummy(cls))
 
-        val impl =
+        impl =
             untpd.Template(constr, parents, Nil, selfType, newTypeParams ++ body).withType(localDummy.termRef)
 
         ta.assignType(untpd.TypeDef(cls.name, impl), cls)
@@ -385,15 +385,13 @@ object tpd extends Trees.Instance[Type], TypedTreeInfo:
         """
         AnonClass(termForwarders.head._2.owner, parents, termForwarders.map(_._2.span).reduceLeft(_ `union` _), adaptVarargs): cls =>
             def forwarder(name: TermName, fn: TermSymbol) =
-                val fwdMeth = fn.copy(cls, name, Synthetic | Method | Final).entered.asTerm
+                fwdMeth = fn.copy(cls, name, Synthetic | Method | Final).entered.asTerm
                 for overridden in fwdMeth.allOverriddenSymbols:
                     if overridden.`is`(Extension): fwdMeth.setFlag(Extension)
                     if not overridden.`is`(Deferred): fwdMeth.setFlag(Override)
                 DefDef(fwdMeth, ref(fn).appliedToArgss(_))
 
-            val typeDefs =
-                typeMembers.map((name, info) => TypeDef(newSymbol(cls, name, Synthetic, info).entered))
-
+            typeDefs = typeMembers.map((name, info) => TypeDef(newSymbol(cls, name, Synthetic, info).entered))
             termForwarders.map((name, sym) => forwarder(name, sym)) ++ typeDefs
 
     def AnonClass(owner: Symbol, parents: List[Type], coord: Coord)(body: ClassSymbol => List[Tree])(using Context): Block =
@@ -406,17 +404,17 @@ object tpd extends Trees.Instance[Type], TypedTreeInfo:
     """
 
     private def AnonClass(owner: Symbol, parents: List[Type], coord: Coord, adaptVarargs: Boolean)(body: ClassSymbol => List[Tree])(using Context): Block =
-        val parents1 =
+        parents1 =
             if (parents.head.classSymbol.`is`(Trait)):
-                val head = parents.head.parents.head
+                head = parents.head.parents.head
                 if (head.isRef(defn.AnyClass)): defn.AnyRefType :: parents else: head :: parents
             else: parents
 
         var flags := Synthetic | Final
         if Feature.ccEnabled: flags |= CaptureChecked
-        val cls = newNormalizedClassSymbol(owner, tpnme.ANON_CLASS, flags, parents1, coord = coord)
-        val constr = newConstructor(cls, Synthetic, Nil, Nil).entered
-        val cdef = ClassDef(cls, DefDef(constr), body(cls), Nil, adaptVarargs)
+        cls = newNormalizedClassSymbol(owner, tpnme.ANON_CLASS, flags, parents1, coord = coord)
+        constr = newConstructor(cls, Synthetic, Nil, Nil).entered
+        cdef = ClassDef(cls, DefDef(constr), body(cls), Nil, adaptVarargs)
         Block(cdef :: Nil, New(cls.typeRef, Nil))
 
     def Import(expr: Tree, selectors: List[untpd.ImportSelector])(using Context): Import =
@@ -436,7 +434,7 @@ object tpd extends Trees.Instance[Type], TypedTreeInfo:
     # ------ Making references ------------------------------------------------------
 
     def prefixIsElidable(tp: NamedType)(using Context): Boolean =
-        val typeIsElidable =
+        typeIsElidable =
             match tp.prefix:
             case (pre: ThisType):
                 tp.isType or pre.cls.isStaticOwner
@@ -475,11 +473,11 @@ object tpd extends Trees.Instance[Type], TypedTreeInfo:
                 case (pre: TermRef): checkNoSkolemInPrefix(pre.prefix)
                 case _: ()
 
-            val pre = tp.prefix
+            pre = tp.prefix
             checkNoSkolemInPrefix(tp)
             if pre.isSingleton: followOuterLinks(singleton(pre.dealias, needLoad)).select(tp)
             else:
-                val res = Select(TypeTree(pre), tp)
+                res = Select(TypeTree(pre), tp)
                 if needLoad and not res.symbol.isStatic: raise TypeError(em"cannot establish a reference to {res}")
                 res
 
@@ -519,7 +517,7 @@ object tpd extends Trees.Instance[Type], TypedTreeInfo:
             kind for the given element type in `elemTpe`. No type arguments or
             `length` arguments are given.
         """
-        val elemClass = elemTpe.classSymbol
+        elemClass = elemTpe.classSymbol
         def newArr = ref(defn.DottyArraysModule).select(defn.newArrayMethod).withSpan(span)
         if (not ctx.erasedTypes):
             assert(not TypeErasure.isGeneric(elemTpe), elemTpe)  #needs to be done during typer. See Applications.convertNewGenericArray
@@ -529,7 +527,7 @@ object tpd extends Trees.Instance[Type], TypedTreeInfo:
 
     def wrapArrayMethodName(elemtp: Type)(using Context): TermName =
         """ The wrapped array method name for an array of type elemtp"""
-        val elemCls = elemtp.classSymbol
+        elemCls = elemtp.classSymbol
         if (elemCls.isPrimitiveValueClass): nme.wrapXArray(elemCls.name)
         else if (elemCls.derivesFrom(defn.ObjectClass) and not elemCls.isNotRuntimeClass): nme.wrapRefArray
         else: nme.genericWrapArray
@@ -538,11 +536,11 @@ object tpd extends Trees.Instance[Type], TypedTreeInfo:
         """ A tree representing a `wrapXYZArray(tree)` operation of the right
             kind for the given element type in `elemTpe`.
         """
-        val wrapper =
+        wrapper =
             ref(defn.getWrapVarargsArrayModule).select(wrapArrayMethodName(elemtp)).appliedToTypes:
                 if elemtp.classSymbol.isPrimitiveValueClass: Nil else: elemtp :: Nil
 
-        val actualElem = wrapper.tpe.widen.firstParamTypes.head
+        actualElem = wrapper.tpe.widen.firstParamTypes.head
         wrapper.appliedTo(tree.ensureConforms(actualElem))
 
     # ------ Creating typed equivalents of trees that exist only in untyped form -------
@@ -553,8 +551,8 @@ object tpd extends Trees.Instance[Type], TypedTreeInfo:
 
     def New(tp: Type, constr: TermSymbol, args: List[Tree])(using Context): Apply =
         """ new C(args), calling given constructor `constr` of C"""
-        val targs = tp.argTypes
-        val tycon = tp.typeConstructor
+        targs = tp.argTypes
+        tycon = tp.typeConstructor
         New(tycon).select(TermRef(tycon, constr)).appliedToTypes(targs).appliedToTermArgs(args)
 
     def ModuleDef(sym: TermSymbol, body: List[Tree])(using Context): tpd.Thicket =
@@ -584,18 +582,18 @@ object tpd extends Trees.Instance[Type], TypedTreeInfo:
             the RHS of a method contains a class owned by the method, this would be
             an error.)
         """
-        val modcls = sym.moduleClass.asClass
-        val constrSym = modcls.primaryConstructor `orElse` newDefaultConstructor(modcls).entered
-        val constr = DefDef(constrSym.asTerm, EmptyTree)
-        val clsdef = ClassDef(modcls, constr, body)
-        val valdef = ValDef(sym, New(modcls.typeRef).select(constrSym).appliedToNone)
+        modcls = sym.moduleClass.asClass
+        constrSym = modcls.primaryConstructor `orElse` newDefaultConstructor(modcls).entered
+        constr = DefDef(constrSym.asTerm, EmptyTree)
+        clsdef = ClassDef(modcls, constr, body)
+        valdef = ValDef(sym, New(modcls.typeRef).select(constrSym).appliedToNone)
         Thicket(valdef, clsdef)
 
     def Underscore(tp: Type)(using Context): Ident = untpd.Ident(nme.WILDCARD).withType(tp)
     """ A `_` with given type"""
 
     def defaultValue(tpe: Type)(using Context): Tree =
-        val tpw = tpe.widen
+        tpw = tpe.widen
         if tpw.isRef(defn.IntClass): Literal(Constant(0))
         else if tpw.isRef(defn.LongClass): Literal(Constant(0))
         else if tpw.isRef(defn.BooleanClass): Literal(Constant(False))
@@ -610,7 +608,7 @@ object tpd extends Trees.Instance[Type], TypedTreeInfo:
         def apply(sym: Symbol, tree: Tree)(using Context) =
             if (sym.exists): sym
             else if (tree.isDef):
-                val owner = tree.symbol.owner
+                owner = tree.symbol.owner
                 if (owner.isLocalDummy and owner.owner == cls): owner
                 else if (owner == cls): foldOver(sym, tree)
                 else: sym
@@ -618,7 +616,7 @@ object tpd extends Trees.Instance[Type], TypedTreeInfo:
 
     def localOwner(tree: Tree)(using Context): Symbol =
         """ The owner to be used in a local context when traversing a tree"""
-        val sym = tree.symbol
+        sym = tree.symbol
         (if sym.`is`(PackageVal): sym.moduleClass else: sym).orElse(ctx.owner)
 
     def localCtx(tree: Tree)(using Context): Context = ctx.withOwner(localOwner(tree))
@@ -637,14 +635,14 @@ object tpd extends Trees.Instance[Type], TypedTreeInfo:
         #[protected]# val untpdCpy = untpd.cpy
 
         override def Select(tree: Tree)(qualifier: Tree, name: Name)(using Context): Select =
-            val tree1 = untpdCpy.Select(tree)(qualifier, name)
+            tree1 = untpdCpy.Select(tree)(qualifier, name)
             match tree:
             case (tree: Select) if qualifier.tpe `eq` tree.qualifier.tpe: tree1.withTypeUnchecked(tree.tpe)
             case _:
                 val tree2: Select =
                     match tree.tpe:
                     case (tpe: NamedType):
-                        val qualType = qualifier.tpe.widenIfUnstable
+                        qualType = qualifier.tpe.widenIfUnstable
                         if qualType.isExactlyNothing: tree1.withTypeUnchecked(tree.tpe)
                         else: tree1.withType(tpe.derivedSelect(qualType))
                     case _: tree1.withTypeUnchecked(tree.tpe)
@@ -652,14 +650,14 @@ object tpd extends Trees.Instance[Type], TypedTreeInfo:
                 ConstFold.Select(tree2)
 
         override def Apply(tree: Tree)(fun: Tree, args: List[Tree])(using Context): Apply =
-            val tree1 = untpdCpy.Apply(tree)(fun, args)
+            tree1 = untpdCpy.Apply(tree)(fun, args)
             match tree:
             case (tree: Apply) if (fun.tpe `eq` tree.fun.tpe) and sameTypes(args, tree.args):
                 tree1.withTypeUnchecked(tree.tpe)
             case _: ta.assignType(tree1, fun, args)
 
         override def TypeApply(tree: Tree)(fun: Tree, args: List[Tree])(using Context): TypeApply =
-            val tree1 = untpdCpy.TypeApply(tree)(fun, args)
+            tree1 = untpdCpy.TypeApply(tree)(fun, args)
             match tree:
             case (tree: TypeApply) if (fun.tpe `eq` tree.fun.tpe) and sameTypes(args, tree.args):
                 tree1.withTypeUnchecked(tree.tpe)
@@ -681,7 +679,7 @@ object tpd extends Trees.Instance[Type], TypedTreeInfo:
             ta.assignType(untpdCpy.Assign(tree)(lhs, rhs))
 
         override def Block(tree: Tree)(stats: List[Tree], expr: Tree)(using Context): Block =
-            val tree1 = untpdCpy.Block(tree)(stats, expr)
+            tree1 = untpdCpy.Block(tree)(stats, expr)
             match tree:
             case (tree: Block) if (expr.tpe `eq` tree.expr.tpe) and (expr.tpe `eq` tree.tpe):
                 # The last guard is a conservative check: if `tree.tpe` is different from `expr.tpe`, then
@@ -694,7 +692,7 @@ object tpd extends Trees.Instance[Type], TypedTreeInfo:
             case _: ta.assignType(tree1, stats, expr)
 
         override def If(tree: Tree)(cond: Tree, thenp: Tree, elsep: Tree)(using Context): If =
-            val tree1 = untpdCpy.If(tree)(cond, thenp, elsep)
+            tree1 = untpdCpy.If(tree)(cond, thenp, elsep)
             match tree:
             case (tree: If) if (thenp.tpe `eq` tree.thenp.tpe) and (elsep.tpe `eq` tree.elsep.tpe) and ((tree.tpe `eq` thenp.tpe) or (tree.tpe `eq` elsep.tpe)):
                 # The last guard is a conservative check similar to the one done in `Block` above,
@@ -705,20 +703,20 @@ object tpd extends Trees.Instance[Type], TypedTreeInfo:
             case _: ta.assignType(tree1, thenp, elsep)
 
         override def Closure(tree: Tree)(env: List[Tree], meth: Tree, tpt: Tree)(using Context): Closure =
-            val tree1 = untpdCpy.Closure(tree)(env, meth, tpt)
+            tree1 = untpdCpy.Closure(tree)(env, meth, tpt)
             match tree:
             case (tree: Closure) if sameTypes(env, tree.env) and (meth.tpe `eq` tree.meth.tpe) and (tpt.tpe `eq` tree.tpt.tpe):
                 tree1.withTypeUnchecked(tree.tpe)
             case _: ta.assignType(tree1, meth, tpt)
 
         override def Match(tree: Tree)(selector: Tree, cases: List[CaseDef])(using Context): Match =
-            val tree1 = untpdCpy.Match(tree)(selector, cases)
+            tree1 = untpdCpy.Match(tree)(selector, cases)
             match tree:
             case (tree: Match) if sameTypes(cases, tree.cases): tree1.withTypeUnchecked(tree.tpe)
             case _: ta.assignType(tree1, selector, cases)
 
         override def CaseDef(tree: Tree)(pat: Tree, guard: Tree, body: Tree)(using Context): CaseDef =
-            val tree1 = untpdCpy.CaseDef(tree)(pat, guard, body)
+            tree1 = untpdCpy.CaseDef(tree)(pat, guard, body)
             match tree:
             case (tree: CaseDef) if body.tpe `eq` tree.body.tpe: tree1.withTypeUnchecked(tree.tpe)
             case _: ta.assignType(tree1, pat, body)
@@ -733,28 +731,28 @@ object tpd extends Trees.Instance[Type], TypedTreeInfo:
             ta.assignType(untpdCpy.WhileDo(tree)(cond, body))
 
         override def Try(tree: Tree)(expr: Tree, cases: List[CaseDef], finalizer: Tree)(using Context): Try =
-            val tree1 = untpdCpy.Try(tree)(expr, cases, finalizer)
+            tree1 = untpdCpy.Try(tree)(expr, cases, finalizer)
             match tree:
             case (tree: Try) if (expr.tpe `eq` tree.expr.tpe) and sameTypes(cases, tree.cases):
                 tree1.withTypeUnchecked(tree.tpe)
             case _: ta.assignType(tree1, expr, cases)
 
         override def Inlined(tree: Inlined)(call: Tree, bindings: List[MemberDef], expansion: Tree)(using Context): Inlined =
-            val tree1 = untpdCpy.Inlined(tree)(call, bindings, expansion)
+            tree1 = untpdCpy.Inlined(tree)(call, bindings, expansion)
             match tree:
             case (tree: Inlined) if sameTypes(bindings, tree.bindings) and (expansion.tpe `eq` tree.expansion.tpe):
                 tree1.withTypeUnchecked(tree.tpe)
             case _: ta.assignType(tree1, bindings, expansion)
 
         override def SeqLiteral(tree: Tree)(elems: List[Tree], elemtpt: Tree)(using Context): SeqLiteral =
-            val tree1 = untpdCpy.SeqLiteral(tree)(elems, elemtpt)
+            tree1 = untpdCpy.SeqLiteral(tree)(elems, elemtpt)
             match tree:
             case (tree: SeqLiteral) if sameTypes(elems, tree.elems) and (elemtpt.tpe `eq` tree.elemtpt.tpe):
                 tree1.withTypeUnchecked(tree.tpe)
             case _: ta.assignType(tree1, elems, elemtpt)
 
         override def Annotated(tree: Tree)(arg: Tree, annot: Tree)(using Context): Annotated =
-            val tree1 = untpdCpy.Annotated(tree)(arg, annot)
+            tree1 = untpdCpy.Annotated(tree)(arg, annot)
             match tree:
             case (tree: Annotated) if (arg.tpe `eq` tree.arg.tpe) and (annot `eq` tree.annot):
                 tree1.withTypeUnchecked(tree.tpe)
@@ -841,17 +839,17 @@ object tpd extends Trees.Instance[Type], TypedTreeInfo:
             """Set the owner of every definition in this tree which is not itself contained in this
                tree to be `newowner`
             """
-            val ownerAcc =
+            ownerAcc =
                 new TreeAccumulator[immutable.Set[Symbol]]:
                     def apply(ss: immutable.Set[Symbol], tree: Tree)(using Context) =
                         match tree:
                         case (tree: DefTree):
-                            val sym = tree.symbol
+                            sym = tree.symbol
                             if sym.exists and not sym.owner.`is`(Package): ss + sym.owner else: ss
                         case _: foldOver(ss, tree)
 
-            val owners = ownerAcc(immutable.Set.empty[Symbol], tree).toList
-            val newOwners = List.fill(owners.size)(newOwner)
+            owners = ownerAcc(immutable.Set.empty[Symbol], tree).toList
+            newOwners = List.fill(owners.size)(newOwner)
             TreeTypeMap(oldOwners = owners, newOwners = newOwners).apply(tree)
 
         def changeOwnerAfter(`from`: Symbol, to: Symbol, trans: DenotTransformer)(using Context): ThisTree =
@@ -859,15 +857,15 @@ object tpd extends Trees.Instance[Type], TypedTreeInfo:
                 owned by `from` to `to`.
             """
             if (ctx.phase == trans.next):
-                val traverser =
+                traverser =
                     new TreeTraverser:
                         def traverse(tree: Tree)(using Context) =
                             match tree:
                             case (tree: DefTree):
-                                val sym = tree.symbol
-                                val prevDenot = atPhase(trans)(sym.denot)
+                                sym = tree.symbol
+                                prevDenot = atPhase(trans)(sym.denot)
                                 if (prevDenot.effectiveOwner == `from`.skipWeakOwner):
-                                    val d = sym.copySymDenotation(owner = to)
+                                    d = sym.copySymDenotation(owner = to)
                                     d.installAfter(trans)
                                     d.transformAfter(trans, d => if (d.owner `eq` `from`): d.copySymDenotation(owner = to) else: d)
                                 if (sym.isWeakOwner): traverseChildren(tree)
@@ -894,7 +892,7 @@ object tpd extends Trees.Instance[Type], TypedTreeInfo:
                 is in fact the symbol you would get when you select with the symbol's name,
                 otherwise a data race may occur which would be flagged by -Yno-double-bindings.
             """
-            val tp =
+            tp =
                 if (sym.isType):
                     assert(not sym.`is`(TypeParam))
                     TypeRef(tree.tpe, sym.asType)
@@ -1007,14 +1005,14 @@ object tpd extends Trees.Instance[Type], TypedTreeInfo:
             # If the receiver is of type `Nothing` or `Null`, add an ascription or cast
             # so that the selection succeeds.
             # e.g. `null.ne(null)` doesn't type, but `(null: AnyRef).ne(null)` does.
-            val receiver =
+            receiver =
                 if tree.tpe.isBottomType:
                     if ctx.mode.`is`(Mode.SafeNulls): tree.cast(defn.AnyRefType)
                     else: Typed(tree, TypeTree(defn.AnyRefType))
                 else: tree.ensureConforms(defn.ObjectType)
 
             # also need to cast the null literal to AnyRef in explicit nulls
-            val nullLit = if ctx.mode.`is`(Mode.SafeNulls): nullLiteral.cast(defn.AnyRefType) else: nullLiteral
+            nullLit = if ctx.mode.`is`(Mode.SafeNulls): nullLiteral.cast(defn.AnyRefType) else: nullLiteral
             receiver.select(defn.Object_ne).appliedTo(nullLit).withSpan(tree.span)
 
         def wildcardToDefault(using Context): Tree =
@@ -1033,9 +1031,9 @@ object tpd extends Trees.Instance[Type], TypedTreeInfo:
             """ The translation of `tree = rhs`.
                 This is either the tree as an assignment, or a setter call.
             """
-            val sym = tree.symbol
+            sym = tree.symbol
             if (sym.`is`(Method)):
-                val setter =
+                setter =
                     sym.setter.orElse:
                         assert(sym.name.isSetterName and sym.info.firstParamTypes.nonEmpty, sym)
                         sym
@@ -1044,7 +1042,7 @@ object tpd extends Trees.Instance[Type], TypedTreeInfo:
             else: Assign(tree, rhs)
 
         def setterAppliedTo(setter: Symbol, rhs: Tree)(using Context): Tree =
-            val qual =
+            qual =
                 match tree:
                 case (id: Ident): desugarIdentPrefix(id)
                 case Select(qual, _): qual
@@ -1068,7 +1066,7 @@ object tpd extends Trees.Instance[Type], TypedTreeInfo:
 
         def underlyingArgument(using Context): Tree =
             """ Replace Inlined nodes and InlineProxy references to underlying arguments"""
-            val mapToUnderlying =
+            mapToUnderlying =
                 new MapToUnderlying:
                     override #[protected]# def skipLocal(sym: Symbol): Boolean = sym.isOneOf(InlineProxy | Synthetic)
                     """ Should get the rhs of this binding
@@ -1089,7 +1087,7 @@ object tpd extends Trees.Instance[Type], TypedTreeInfo:
 
         def foreachSubTree(f: Tree => Unit)(using Context): Unit =
             """ Apply `f` to each subtree of this tree"""
-            val traverser =
+            traverser =
                 new TreeTraverser:
                     def traverse(tree: Tree)(using Context) = foldOver(f(tree), tree)
 
@@ -1097,7 +1095,7 @@ object tpd extends Trees.Instance[Type], TypedTreeInfo:
 
         def existsSubTree(p: Tree => Boolean)(using Context): Boolean =
             """ Is there a subtree of this tree that satisfies predicate `p`?"""
-            val acc =
+            acc =
                 new TreeAccumulator[Boolean]:
                     def apply(x: Boolean, t: Tree)(using Context) = x or p(t) or foldOver(x, t)
 
@@ -1105,18 +1103,18 @@ object tpd extends Trees.Instance[Type], TypedTreeInfo:
 
         def filterSubTrees(f: Tree => Boolean)(using Context): List[Tree] =
             """ All subtrees of this tree that satisfy predicate `p`."""
-            val buf = mutable.ListBuffer[Tree]()
+            buf = mutable.ListBuffer[Tree]()
             foreachSubTree(tree => if (f(tree)): buf += tree)
             buf.toList
 
         def collectSubTrees[A](f: PartialFunction[Tree, A])(using Context): List[A] =
-            val buf = mutable.ListBuffer.empty[A]
+            buf = mutable.ListBuffer.empty[A]
             foreachSubTree(f.runWith(buf += _)(_))
             buf.toList
 
         def setDefTree(using Context): ThisTree =
             """ Set this tree as the `defTree` of its symbol and return this tree"""
-            val sym = tree.symbol
+            sym = tree.symbol
             if (sym.exists): sym.defTree := tree
             tree
 
@@ -1137,7 +1135,7 @@ object tpd extends Trees.Instance[Type], TypedTreeInfo:
                 recursion in the self type.
                 As an optimization, returns the symbol.
             """
-            val treeSym = tree.symbol
+            treeSym = tree.symbol
             if sym.exists and sym != treeSym:
                 typr.println(i"correcting definition symbol from {treeSym.showLocated} to {sym.showLocated}")
                 tree.overwriteType(NamedType(sym.owner.thisType, sym.name, sym.denot))
@@ -1147,7 +1145,7 @@ object tpd extends Trees.Instance[Type], TypedTreeInfo:
             def expand(target: Tree, tp: Type)(using Context): Tree =
                 match tp:
                 case defn.ContextFunctionType(argTypes, resType):
-                    val anonFun =
+                    anonFun =
                         newAnonFun(
                             ctx.owner,
                             MethodType.companion(isContextual = True)(argTypes, resType),
@@ -1173,11 +1171,11 @@ object tpd extends Trees.Instance[Type], TypedTreeInfo:
             @tailrec def loop(mapped: mutable.ListBuffer[Tree] | Null, unchanged: List[Tree], pending: List[Tree]): List[Tree] =
                 if pending.isEmpty: if mapped == None: unchanged else: mapped.prependToList(unchanged)
                 else:
-                    val head0 = pending.head
-                    val head1 = f(head0)
+                    head0 = pending.head
+                    head1 = f(head0)
                     if head1 `eq` head0: loop(mapped, unchanged, pending.tail)
                     else:
-                        val buf = if mapped == None: new mutable.ListBuffer[Tree] else: mapped
+                        buf = if mapped == None: new mutable.ListBuffer[Tree] else: mapped
                         var xc := unchanged
                         while xc `ne` pending:
                             buf += xc.head
@@ -1185,7 +1183,7 @@ object tpd extends Trees.Instance[Type], TypedTreeInfo:
                         match head1:
                         case Thicket(elems1): buf ++= elems1
                         case _: buf += head1
-                        val tail0 = pending.tail
+                        tail0 = pending.tail
                         loop(buf, tail0, tail0)
 
             loop(None, trees, trees)
@@ -1199,21 +1197,21 @@ object tpd extends Trees.Instance[Type], TypedTreeInfo:
             @tailrec def loop(mapped: mutable.ListBuffer[Tree] | Null, unchanged: List[Tree], pending: List[Tree])(using Context): T =
                 match pending:
                 case stat :: rest:
-                    val statCtx =
+                    statCtx =
                         match stat:
                         case (_: DefTree) | (_: ImportOrExport): ctx
                         case _: ctx.exprContext(stat, exprOwner)
 
-                    val stat1 = op(stat)(using statCtx)
+                    stat1 = op(stat)(using statCtx)
 
-                    val restCtx =
+                    restCtx =
                         match stat:
                         case (stat: Import): ctx.importContext(stat, stat.symbol)
                         case _: ctx
 
                     if stat1 `eq` stat: loop(mapped, unchanged, rest)(using restCtx)
                     else:
-                        val buf = if mapped == None: new mutable.ListBuffer[Tree] else: mapped
+                        buf = if mapped == None: new mutable.ListBuffer[Tree] else: mapped
                         var xc := unchanged
                         while xc `ne` pending:
                             buf += xc.head
@@ -1253,7 +1251,7 @@ object tpd extends Trees.Instance[Type], TypedTreeInfo:
             case (tree: Ident) if isBinding(tree.symbol) and skipLocal(tree.symbol) and not tree.symbol.`is`(Module):
                 match tree.symbol.defTree:
                 case (defTree: ValOrDefDef):
-                    val rhs = defTree.rhs
+                    rhs = defTree.rhs
                     assert(not rhs.isEmpty)
                     transform(rhs)
                 case _: tree
@@ -1311,8 +1309,8 @@ object tpd extends Trees.Instance[Type], TypedTreeInfo:
 
     # convert a numeric with a toXXX method
     def primitiveConversion(tree: Tree, numericCls: Symbol)(using Context): Tree =
-        val mname = termName("to" + numericCls.name.toString)
-        val conversion = tree.tpe.member(mname)
+        mname = termName("to" + numericCls.name.toString)
+        conversion = tree.tpe.member(mname)
         if conversion.symbol.exists: tree.select(conversion.symbol.termRef).ensureApplied
         else if tree.tpe.widen.isRef(numericCls): tree
         else:
@@ -1343,7 +1341,7 @@ object tpd extends Trees.Instance[Type], TypedTreeInfo:
         """
         if (exprPurity(tree) >= level): within(tree)
         else:
-            val vdef = SyntheticValDef(TempResultName.fresh(), tree)
+            vdef = SyntheticValDef(TempResultName.fresh(), tree)
             Block(vdef :: Nil, within(Ident(vdef.namedType)))
 
     def evalOnce(tree: Tree)(within: Tree => Tree)(using Context): Tree =
@@ -1390,16 +1388,16 @@ object tpd extends Trees.Instance[Type], TypedTreeInfo:
             We assume parameters are never nested inside parameters.
         """
         # We assume enclosingInlineds is already normalized, and only process the new call with the head.
-        val oldIC = enclosingInlineds
+        oldIC = enclosingInlineds
 
-        val newIC =
+        newIC =
             if tree.inlinedFromOuterScope:
                 match oldIC:
                 case t1 :: ts2: ts2
                 case _: oldIC
             else: tree.call :: oldIC
 
-        val ctx1 = ctx.fresh.setProperty(InlinedCalls, newIC)
+        ctx1 = ctx.fresh.setProperty(InlinedCalls, newIC)
         if oldIC.isEmpty: ctx1.setProperty(InlinedTrees, new Counter) else: ctx1
 
     def enclosingInlineds(using Context): List[Tree] = ctx.property(InlinedCalls).getOrElse(Nil)
@@ -1421,7 +1419,7 @@ object tpd extends Trees.Instance[Type], TypedTreeInfo:
 
     def desugarIdent(tree: Ident)(using Context): RefTree =
         """ Desugar identifier into a select node. Return the tree itself if not possible"""
-        val qual = desugarIdentPrefix(tree)
+        qual = desugarIdentPrefix(tree)
         if (qual.isEmpty): tree else: qual.select(tree.symbol)
 
     def desugarIdentPrefix(tree: Ident)(using Context): Tree =
@@ -1432,7 +1430,7 @@ object tpd extends Trees.Instance[Type], TypedTreeInfo:
             case (mt: MethodType) if mt.paramInfos.isEmpty and mt.resultType.typeSymbol.`is`(Module):
                 ref(mt.resultType.typeSymbol.sourceModule)
             case _:
-                val psym = prefix.symbol
+                psym = prefix.symbol
                 if ctx.erasedTypes and psym.`is`(Module) and psym.isStatic:
                     # After erasure (i.e. when generating code), reference a statically
                     # reachable module through its own (static) path rather than through
@@ -1456,7 +1454,7 @@ object tpd extends Trees.Instance[Type], TypedTreeInfo:
         """
         def lookup(name: Name): Symbol = expr.tpe.member(name).symbol
 
-        val symbols =
+        symbols =
             List(
                 lookup(name.toTermName),
                 lookup(name.toTypeName),
@@ -1485,22 +1483,22 @@ object tpd extends Trees.Instance[Type], TypedTreeInfo:
         def imported(sym: Symbol, id: untpd.Ident, rename: Option[untpd.Ident]): List[Select] =
             # Give a zero-extent position to the qualifier to prevent it from being included several
             # times in results in the language server.
-            val noPosExpr = focusPositions(imp.expr)
-            val selectTree = Select(noPosExpr, sym.name).withSpan(id.span)
+            noPosExpr = focusPositions(imp.expr)
+            selectTree = Select(noPosExpr, sym.name).withSpan(id.span)
             match rename:
             case `None`: selectTree :: Nil
             case Some(rename):
                 # Get the type of the symbol that is actually selected, and construct a select
                 # node with the new name and the type of the real symbol.
-                val name = if (sym.name.isTypeName): rename.name.toTypeName else: rename.name
-                val actual = Select(noPosExpr, sym.name)
-                val renameTree = Select(noPosExpr, name).withSpan(rename.span).withType(actual.tpe)
+                name = if (sym.name.isTypeName): rename.name.toTypeName else: rename.name
+                actual = Select(noPosExpr, sym.name)
+                renameTree = Select(noPosExpr, name).withSpan(rename.span).withType(actual.tpe)
                 selectTree :: renameTree :: Nil
 
         imp.selectors.flatMap: sel =>
             if sel.isWildcard: Nil
             else:
-                val renamedOpt =
+                renamedOpt =
                     match sel.renamed:
                     case (renamed: untpd.Ident): Some(renamed)
                     case untpd.EmptyTree: `None`
@@ -1509,7 +1507,7 @@ object tpd extends Trees.Instance[Type], TypedTreeInfo:
 
     def tupleTree(elems: List[Tree])(using Context): Tree =
         """ Creates the tuple containing the given elements"""
-        val arity = elems.length
+        arity = elems.length
         if arity == 0: ref(defn.EmptyTupleModule)
         else if arity <= Definitions.MaxTupleArity:
             # TupleN[elem1Tpe, ...](elem1, ...)
@@ -1522,9 +1520,9 @@ object tpd extends Trees.Instance[Type], TypedTreeInfo:
 
     def tupleTypeTree(elems: List[Tree])(using Context): Tree =
         """ Creates the tuple type tree representation of the type trees in `ts`"""
-        val arity = elems.length
+        arity = elems.length
         if arity <= Definitions.MaxTupleArity:
-            val tupleTp = defn.TupleType(arity)
+            tupleTp = defn.TupleType(arity)
             if tupleTp != None: AppliedTypeTree(TypeTree(tupleTp), elems) else: nestedPairsTypeTree(elems)
         else: nestedPairsTypeTree(elems)
 
@@ -1540,7 +1538,7 @@ object tpd extends Trees.Instance[Type], TypedTreeInfo:
 
     private def focusPositions(tree: Tree)(using Context): Tree =
         """ Replaces all positions in `tree` with zero-extent positions"""
-        val transformer =
+        transformer =
             new tpd.TreeMap:
                 override def transform(tree: Tree)(using Context): Tree =
                     super.transform(tree).withSpan(tree.span.focus)

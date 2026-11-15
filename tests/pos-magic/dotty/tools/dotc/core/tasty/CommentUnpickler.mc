@@ -11,11 +11,11 @@ class CommentUnpickler(reader: TastyReader):
     from reader import *
 
     private[tasty] lazy val comments: mutable.Map[Addr, Comment] =
-        val comments = mutable.Map.empty[Addr, Comment]
+        comments = mutable.Map.empty[Addr, Comment]
         while (not isAtEnd):
-            val addr = readAddr()
-            val rawComment = readUtf8()
-            val position = new Span(readLongInt())
+            addr = readAddr()
+            rawComment = readUtf8()
+            position = new Span(readLongInt())
             comments(addr) := Comment(position, rawComment)
         comments
 

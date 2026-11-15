@@ -99,14 +99,14 @@ object Symbols extends SymUtils:
             # Written that way so that it comes in at 32 bytes and is therefore inlineable for
             # the JIT (reputedly, cutoff is at 35 bytes)
             util.Stats.record("Symbol.computeDenot")
-            val now = ctx.period
+            now = ctx.period
             checkedPeriod := now
             if lastd.validFor.contains(now): lastd else: recomputeDenot(lastd)
 
         #[protected]# def recomputeDenot(lastd: SymDenotation)(using Context): SymDenotation =
             """ Overridden in NoSymbol"""
             util.Stats.record("Symbol.recomputeDenot")
-            val newd = lastd.current.asInstanceOf[SymDenotation]
+            newd = lastd.current.asInstanceOf[SymDenotation]
             if newd.exists or lastd.initial.validFor.firstPhaseId <= ctx.phaseId: lastDenot := newd
             else:
                 # We are trying to bring forward a symbol that is defined only at a later phase
@@ -128,7 +128,7 @@ object Symbols extends SymUtils:
 
         private inline def associatedFileMatches(inline filter: AbstractFile => Boolean)(using Context): Boolean =
             try:
-                val file = associatedFile
+                file = associatedFile
                 file != None and filter(file)
             except StaleSymbol as ex:
                 # can happen for constructor proxy companions. Test case is pos-macros/i9484.
@@ -245,7 +245,7 @@ object Symbols extends SymUtils:
                 Note that the returned classfile might be from the top-level class
                 containing this symbol instead of the directly enclosing class.
             """
-            val compUnitInfo = compilationUnitInfo
+            compUnitInfo = compilationUnitInfo
             if compUnitInfo == None: None else: compUnitInfo.associatedFile
 
         def compilationUnitInfo(using Context): CompilationUnitInfo | Null =
@@ -258,12 +258,12 @@ object Symbols extends SymUtils:
 
         def tastyInfo(using Context): Option[TastyInfo] =
             """ The info of the TASTy from which this symbol was loaded, None if not applicable."""
-            val compUnitInfo = compilationUnitInfo
+            compUnitInfo = compilationUnitInfo
             if compUnitInfo == None: `None` else: compUnitInfo.tastyInfo
 
         def binaryFile(using Context): AbstractFile | Null =
             """ The class file from which this class was generated, null if not applicable."""
-            val file = associatedFile
+            file = associatedFile
             if file != None and file.ext.isScalaBinary: file else: None
 
         def symbol(#[implicit]# ev: DontUseSymbolOnSymbol): Nothing = unsupported("symbol")
@@ -302,12 +302,12 @@ object Symbols extends SymUtils:
                 case (tp: NamedType): tp.symbol.sourceSymbol
                 case _: self
             else if denot.`is`(ExportedTerm):
-                val root =
+                root =
                     match denot.maybeOwner:
                     case (cls: ClassSymbol): cls.rootTreeContaining(name.toString)
                     case _: EmptyTree
 
-                val targets =
+                targets =
                     root.collectSubTrees:
                         case (tree: DefDef) if tree.symbol == denot.symbol: methPart(tree.rhs).tpe
 
@@ -315,14 +315,14 @@ object Symbols extends SymUtils:
                     case (tp: NamedType) :: _: tp.symbol.sourceSymbol
                     case _: self
             else if denot.`is`(Synthetic):
-                val linked = denot.linkedClass
+                linked = denot.linkedClass
                 if (linked.exists and not linked.`is`(Synthetic)): linked else: denot.owner.sourceSymbol
             else if (denot.`is`(TypeParam) and denot.maybeOwner.maybeOwner.isAllOf(EnumCase) and denot.maybeOwner.isPrimaryConstructor):
-                val enclosingEnumCase = denot.maybeOwner.maybeOwner
-                val caseTypeParam = enclosingEnumCase.typeParams.find(_.name == denot.name)
+                enclosingEnumCase = denot.maybeOwner.maybeOwner
+                caseTypeParam = enclosingEnumCase.typeParams.find(_.name == denot.name)
                 if caseTypeParam.exists(_.`is`(Synthetic)):
-                    val enumClass = enclosingEnumCase.info.firstParent.typeSymbol
-                    val sourceTypeParam = enumClass.typeParams.find(_.name == denot.name)
+                    enumClass = enclosingEnumCase.info.firstParent.typeSymbol
+                    sourceTypeParam = enumClass.typeParams.find(_.name == denot.name)
                     sourceTypeParam.getOrElse(self)
                 else: caseTypeParam.getOrElse(self)
             else if (denot.isPrimaryConstructor): denot.owner.sourceSymbol
@@ -334,7 +334,7 @@ object Symbols extends SymUtils:
         """
 
         def sourcePos(using Context): SourcePosition =
-            val src = if source.exists: source else: ctx.source
+            src = if source.exists: source else: ctx.source
             WrappedSourceFile.sourcePos(src, span)
 
         def srcPos: SrcPos = self
@@ -356,8 +356,8 @@ object Symbols extends SymUtils:
                 Note that `coord` and `compilationUnitInfo` will be set from the fields in `owner`, not
                 the fields in `sym`.
             """
-            val coord1 = if (coord == NoCoord): owner.coord else: coord
-            val compilationUnitInfo1 = if (compUnitInfo == None): owner.compilationUnitInfo else: compUnitInfo
+            coord1 = if (coord == NoCoord): owner.coord else: coord
+            compilationUnitInfo1 = if (compUnitInfo == None): owner.compilationUnitInfo else: compUnitInfo
             if isClass:
                 newClassSymbol(
                     owner,
@@ -410,7 +410,7 @@ object Symbols extends SymUtils:
             match myTree:
             case (fn: TreeProvider):
                 if (id.isEmpty or fn.mightContain(id)):
-                    val tree = fn.tree
+                    tree = fn.tree
                     myTree := tree
                     tree
                 else: tpd.EmptyTree
@@ -420,16 +420,16 @@ object Symbols extends SymUtils:
         private[dotc] def rootTreeOrProvider_=(t: TreeOrProvider)(using Context): Unit = myTree := t
 
         private def mightContain(tree: Tree, id: String)(using Context): Boolean =
-            val ids =
+            ids =
                 match tree.getAttachment(Ids):
                 case Some(ids): ids
                 case `None`:
-                    val idSet = mutable.SortedSet[String]()
+                    idSet = mutable.SortedSet[String]()
                     tree.foreachSubTree:
                         case (tree: tpd.NameTree) if tree.name.toTermName.isInstanceOf[SimpleName]:
                             idSet += tree.name.toString
                         case _: ()
-                    val ids = idSet.toArray
+                    ids = idSet.toArray
                     tree.putAttachment(Ids, ids)
                     ids
 
@@ -446,10 +446,10 @@ object Symbols extends SymUtils:
             atPhaseNoLater(flattenPhase):
                 if not mySource.exists and not denot.`is`(Package):
                     # this allows sources to be added in annotations after `sourceOfClass` is first called
-                    val file = associatedFile
+                    file = associatedFile
                     if file != None and not file.ext.isScalaBinary: mySource := ctx.getSource(file)
                     else if not mySource.exists:
-                        val compUnitInfo = compilationUnitInfo
+                        compUnitInfo = compilationUnitInfo
                         if compUnitInfo != None:
                             match compUnitInfo.tastyInfo.flatMap(_.attributes.sourceFile):
                             case Some(path): mySource := ctx.getSource(path)
@@ -497,10 +497,10 @@ object Symbols extends SymUtils:
 
     def newSymbol[N <: Name](using Context)(owner: Symbol, name: N, flags: FlagSet, info: Type, privateWithin: Symbol = NoSymbol, coord: Coord = NoCoord, nestingLevel: Int = ctx.nestingLevel): {_: Symbol with type ThisName = N} =
         """ Create a symbol from its fields (info may be lazy)"""
-        val sym =
+        sym =
             new Symbol(coord, ctx.base.nextSymId, nestingLevel).asInstanceOf[{_: Symbol with type ThisName = N}]
 
-        val denot = SymDenotation(sym, owner, name, flags, info, privateWithin)
+        denot = SymDenotation(sym, owner, name, flags, info, privateWithin)
         sym.denot := denot
         sym
 
@@ -508,8 +508,8 @@ object Symbols extends SymUtils:
         """ Create a class symbol from its non-info fields and a function
             producing its info (the produced info may be lazy).
         """
-        val cls = new ClassSymbol(coord, compUnitInfo, ctx.base.nextSymId, ctx.nestingLevel)
-        val denot = SymDenotation(cls, owner, name, flags, infoFn(cls), privateWithin)
+        cls = new ClassSymbol(coord, compUnitInfo, ctx.base.nextSymId, ctx.nestingLevel)
+        denot = SymDenotation(cls, owner, name, flags, infoFn(cls), privateWithin)
         cls.denot := denot
         cls
 
@@ -532,8 +532,8 @@ object Symbols extends SymUtils:
         def completer =
             new LazyType:
                 def complete(denot: SymDenotation)(using Context): Unit =
-                    val cls = denot.asClass.classSymbol
-                    val decls = newScope
+                    cls = denot.asClass.classSymbol
+                    decls = newScope
                     denot.info := ClassInfo(owner.thisType, cls, parentTypes.map(_.dealias), decls, selfInfo)
 
         newClassSymbol(owner, name, flags, completer, privateWithin, coord, compUnitInfo)
@@ -545,9 +545,9 @@ object Symbols extends SymUtils:
         def completer =
             new LazyType:
                 def complete(denot: SymDenotation)(using Context): Unit =
-                    val cls = denot.asClass.classSymbol
-                    val decls = newScope
-                    val parents = parentTypes(cls).map(_.dealias)
+                    cls = denot.asClass.classSymbol
+                    decls = newScope
+                    parents = parentTypes(cls).map(_.dealias)
                     assert(
                         parents.nonEmpty and not parents.head.typeSymbol.`is`(dotc.core.Flags.Trait),
                         "First parent must be a class"
@@ -572,14 +572,14 @@ object Symbols extends SymUtils:
             from its non-info fields and a function producing the info
             of the module class (this info may be lazy).
         """
-        val base = owner.thisType
-        val modclsFlags = clsFlags | ModuleClassCreationFlags
-        val modclsName = name.toTypeName.adjustIfModuleClass(modclsFlags)
+        base = owner.thisType
+        modclsFlags = clsFlags | ModuleClassCreationFlags
+        modclsName = name.toTypeName.adjustIfModuleClass(modclsFlags)
 
-        val module =
+        module =
             newSymbol(owner, name, modFlags | ModuleValCreationFlags, NoCompleter, privateWithin, coord)
 
-        val modcls =
+        modcls =
             newClassSymbol(
                 owner,
                 modclsName,
@@ -618,8 +618,8 @@ object Symbols extends SymUtils:
         def completer(module: Symbol) =
             new LazyType:
                 def complete(denot: SymDenotation)(using Context): Unit =
-                    val cls = denot.asClass.classSymbol
-                    val decls = newScope
+                    cls = denot.asClass.classSymbol
+                    decls = newScope
                     denot.info :=
                         ClassInfo(owner.thisType, cls, parentTypes.map(_.dealias), decls, TermRef(owner.thisType, module))
 
@@ -641,9 +641,9 @@ object Symbols extends SymUtils:
         def completer(module: Symbol) =
             new LazyType:
                 def complete(denot: SymDenotation)(using Context): Unit =
-                    val cls = denot.asClass.classSymbol
-                    val decls = newScope
-                    val parents = parentTypes(cls).map(_.dealias)
+                    cls = denot.asClass.classSymbol
+                    decls = newScope
+                    parents = parentTypes(cls).map(_.dealias)
                     assert(
                         parents.nonEmpty and not parents.head.typeSymbol.`is`(dotc.core.Flags.Trait),
                         "First parent must be a class"
@@ -682,7 +682,7 @@ object Symbols extends SymUtils:
 
     def newPatternBoundSymbol(name: Name, info: Type, span: Span, addToGadt: Boolean = True, flags: FlagSet = EmptyFlags)(using Context): Symbol =
         """ Define a new symbol associated with a Bind or pattern wildcard and, by default, make it gadt narrowable."""
-        val sym = newSymbol(ctx.owner, name, Case | flags, info, coord = span)
+        sym = newSymbol(ctx.owner, name, Case | flags, info, coord = span)
         if (addToGadt and name.isTypeName): ctx.gadtState.addToConstraint(sym)
         sym
 
@@ -691,13 +691,13 @@ object Symbols extends SymUtils:
             when attempted to be completed.
         """
         def stubCompleter = new StubInfo
-        val normalizedOwner = if (owner.`is`(ModuleVal)): owner.moduleClass else: owner
+        normalizedOwner = if (owner.`is`(ModuleVal)): owner.moduleClass else: owner
         typr.println:
             s"creating stub for {name.show}, owner = {normalizedOwner.denot.debugString}, compilation unit = {compUnitInfo}"
         typr.println(s"decls = {normalizedOwner.unforcedDecls.toList.map(_.debugString).mkString("\n  ")}")  # !!! DEBUG
 
         #if (base.settings.debug.value) throw new Error()
-        val stub =
+        stub =
             match name:
             case (name: TermName):
                 newModuleSymbol(
@@ -764,16 +764,14 @@ object Symbols extends SymUtils:
             @param boundsFn  A function that, given type refs to the newly created
                              parameters returns a list of their bounds.
         """
-        val tparamBuf = new mutable.ListBuffer[TypeSymbol]
-        val trefBuf = new mutable.ListBuffer[TypeRef]
+        tparamBuf = new mutable.ListBuffer[TypeSymbol]
+        trefBuf = new mutable.ListBuffer[TypeRef]
         for name in names:
-            val tparam =
-                newSymbol(owner, name, flags | owner.typeParamCreationFlags, NoType, coord = owner.coord)
-
+            tparam = newSymbol(owner, name, flags | owner.typeParamCreationFlags, NoType, coord = owner.coord)
             tparamBuf += tparam
             trefBuf += TypeRef(owner.thisType, tparam)
-        val tparams = tparamBuf.toList
-        val bounds = boundsFn(trefBuf.toList)
+        tparams = tparamBuf.toList
+        bounds = boundsFn(trefBuf.toList)
         for (tparam, bound) in tparams.lazyZip(bounds): tparam.info := bound
         tparams
 
@@ -784,7 +782,7 @@ object Symbols extends SymUtils:
     """
 
     def newErrorSymbol(owner: Symbol, name: Name, msg: Message)(using Context): Symbol =
-        val errType = ErrorType(msg)
+        errType = ErrorType(msg)
         newSymbol(owner, name, SyntheticArtifact, if (name.isTypeName): TypeAlias(errType) else: errType)
 
     def mapSymbols(originals: List[Symbol], ttmap: TreeTypeMap, mapAlways: Boolean = False)(using Context): List[Symbol] =
@@ -800,7 +798,7 @@ object Symbols extends SymUtils:
             val copies: List[Symbol] =
                 originals.traverse: original =>
                     yield:
-                        val odenot = original.denot
+                        odenot = original.denot
                         original.copy(
                             owner = ttmap.mapOwner(odenot.owner),
                             flags = odenot.flags &~ Touched,
@@ -809,32 +807,32 @@ object Symbols extends SymUtils:
                             coord = original.coord
                         )
 
-            val ttmap1 = ttmap.withSubstitution(originals, copies)
+            ttmap1 = ttmap.withSubstitution(originals, copies)
             originals.lazyZip(copies) `foreach` local:
                 (original, copy) =>
-                    val odenot = original.denot
+                    odenot = original.denot
 
-                    val completer =
+                    completer =
                         new LazyType:
                             def complete(denot: SymDenotation)(using Context): Unit =
-                                val oinfo =
+                                oinfo =
                                     match original.info:
                                     case ClassInfo(pre, _, parents, decls, selfInfo):
                                         assert(original.isClass)
-                                        val parents1 = parents.mapConserve(ttmap.mapType)
-                                        val otypeParams = original.typeParams
+                                        parents1 = parents.mapConserve(ttmap.mapType)
+                                        otypeParams = original.typeParams
                                         if otypeParams.isEmpty: ClassInfo(pre, copy.asClass, parents1, decls.cloneScope, selfInfo)
                                         else:
                                             # copy type params, enter other definitions unchanged
                                             # type parameters need to be copied early, since other type
                                             # computations depend on them.
-                                            val decls1 = newScope
-                                            val newTypeParams = mapSymbols(original.typeParams, ttmap1, mapAlways = True)
+                                            decls1 = newScope
+                                            newTypeParams = mapSymbols(original.typeParams, ttmap1, mapAlways = True)
                                             newTypeParams.foreach(decls1.enter)
                                             for sym in decls: if not sym.`is`(TypeParam): decls1.enter(sym)
-                                            val parents2 = parents1.map(_.substSym(otypeParams, newTypeParams))
+                                            parents2 = parents1.map(_.substSym(otypeParams, newTypeParams))
 
-                                            val selfInfo1 =
+                                            selfInfo1 =
                                                 match selfInfo:
                                                 case (selfInfo: Type): selfInfo.substSym(otypeParams, newTypeParams)
                                                 case _: selfInfo
@@ -859,7 +857,7 @@ object Symbols extends SymUtils:
             # if some child is among the mapped symbols
             for orig in ttmap1.substFrom:
                 if orig.`is`(Sealed) and orig.children.exists(originals.contains):
-                    val sealedCopy = orig.subst(ttmap1.substFrom, ttmap1.substTo)
+                    sealedCopy = orig.subst(ttmap1.substFrom, ttmap1.substTo)
                     sealedCopy.annotations := sealedCopy.annotations.mapConserve(ttmap1.apply)
             copies
 
@@ -886,13 +884,13 @@ object Symbols extends SymUtils:
     # ----- Locating predefined symbols ----------------------------------------
 
     def requiredPackage(path: PreName)(using Context): TermSymbol =
-        val name = path.toTermName
+        name = path.toTermName
         staticRef(name, isPackage = True).requiredSymbol("package", name)(_.`is`(Package)).asTerm
 
     def requiredPackageRef(path: PreName)(using Context): TermRef = requiredPackage(path).termRef
 
     def requiredClass(path: PreName)(using Context): ClassSymbol =
-        val name = path.toTypeName
+        name = path.toTypeName
         match staticRef(name).requiredSymbol("class", name)(_.isClass):
         case (cls: ClassSymbol): cls
         case sym: defn.AnyClass
@@ -921,7 +919,7 @@ object Symbols extends SymUtils:
     """
 
     def requiredModule(path: PreName)(using Context): TermSymbol =
-        val name = path.toTermName
+        name = path.toTermName
         staticRef(name).requiredSymbol("object", name)(_.`is`(Module)).asTerm
 
     def getModuleIfDefined(path: PreName)(using Context): Symbol =
@@ -933,7 +931,7 @@ object Symbols extends SymUtils:
     def requiredModuleRef(path: PreName)(using Context): TermRef = requiredModule(path).termRef
 
     def requiredMethod(path: PreName)(using Context): TermSymbol =
-        val name = path.toTermName
+        name = path.toTermName
         staticRef(name).requiredSymbol("method", name)(_.`is`(Method)).asTerm
 
     def requiredMethodRef(path: PreName)(using Context): TermRef = requiredMethod(path).termRef

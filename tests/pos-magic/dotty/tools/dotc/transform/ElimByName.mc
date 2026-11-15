@@ -102,7 +102,7 @@ class ElimByName extends MiniPhase, InfoTransformer:
 
     def byNameClosure(arg: Tree, argType: Type)(using Context): Tree =
         report.log(i"creating by name closure for {argType}")
-        val meth = newAnonFun(ctx.owner, MethodType(Nil, argType), coord = arg.span)
+        meth = newAnonFun(ctx.owner, MethodType(Nil, argType), coord = arg.span)
         # Note: this will forget any captures on the original by-name type
         # But that's not a problem since we treat these closures specially
         # anyway during recheck.
@@ -114,7 +114,7 @@ class ElimByName extends MiniPhase, InfoTransformer:
     private def applyIfFunction(tree: Tree)(using Context) =
         """ Map `tree` to `tree.apply()` is `tree` is of type `() ?=> T`"""
         if isByNameRef(tree):
-            val tree0 = transformFollowing(tree)
+            tree0 = transformFollowing(tree)
             atPhase(next)(tree0.select(defn.ContextFunction0_apply).appliedToNone)
         else: tree
 
@@ -148,7 +148,7 @@ class ElimByName extends MiniPhase, InfoTransformer:
                 case _: arg
 
             val MethodType(_) as mt = (tree.fun.tpe.widen: @unchecked)
-            val args1 = tree.args.zipWithConserve(mt.paramInfos)(transformArg)
+            args1 = tree.args.zipWithConserve(mt.paramInfos)(transformArg)
             cpy.Apply(tree)(tree.fun, args1)
 
     override def transformValDef(tree: ValDef)(using Context): Tree =

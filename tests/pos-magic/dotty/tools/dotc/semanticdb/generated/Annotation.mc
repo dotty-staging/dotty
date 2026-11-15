@@ -13,7 +13,7 @@ from scala.annotation.internal import sharable
 
     private def __computeSerializedSize(): _root_.scala.Int =
         var __size := 0
-        val __value = dotty.tools.dotc.semanticdb.Annotation._typemapper_tpe.toBase(tpe)
+        __value = dotty.tools.dotc.semanticdb.Annotation._typemapper_tpe.toBase(tpe)
         if (__value.serializedSize != 0):
             __size += 1 + SemanticdbOutputStream.computeUInt32SizeNoTag(__value.serializedSize) + __value.serializedSize
         __size
@@ -26,7 +26,7 @@ from scala.annotation.internal import sharable
         __size - 1
 
     def writeTo(`_output__`: SemanticdbOutputStream): _root_.scala.Unit =
-        val __v = dotty.tools.dotc.semanticdb.Annotation._typemapper_tpe.toBase(tpe)
+        __v = dotty.tools.dotc.semanticdb.Annotation._typemapper_tpe.toBase(tpe)
         if (__v.serializedSize != 0):
             _output__.writeTag(1, 2)
             _output__.writeUInt32NoTag(__v.serializedSize)
@@ -43,7 +43,7 @@ object Annotation extends SemanticdbGeneratedMessageCompanion[dotty.tools.dotc.s
         var __tpe: _root_.scala.Option[dotty.tools.dotc.semanticdb.TypeMessage] := _root_.scala.`None`
         var _done__ := False
         while (not _done__):
-            val _tag__ = _input__.readTag()
+            _tag__ = _input__.readTag()
             match _tag__ :
             case 0: _done__ := True
             case 10:

@@ -629,7 +629,7 @@ case class ClassBType private (internalName: String) extends RefBType:
 
     def packageInternalName: String =
         """The prefix of the internal name until the last '/', or the empty string."""
-        val name = internalName
+        name = internalName
         match name.lastIndexOf("/"):
         case -1: ""
         case i: name.substring(0, i)
@@ -660,7 +660,7 @@ case class ClassBType private (internalName: String) extends RefBType:
             if (not other.isInterface): return False  # this is an interface, the other is some class other than object. interfaces cannot extend classes, so the result is false.
             # else: this and other are both interfaces. continue to (*)
         else:
-            val sc = info.superClass
+            sc = info.superClass
             if (sc.isDefined and sc.get.isSubtypeOf(other)): return True  # the superclass of this class conforms to other
             if (not other.isInterface): return False  # this and other are both classes, and the superclass of this does not conform
             # else: this is a class, the other is an interface. continue to (*)
@@ -748,10 +748,10 @@ object ClassBType:
                @tparam T           The type of the error result.
                @return The `ClassBType`
             """
-            val cached = cache.get(internalName)
+            cached = cache.get(internalName)
             if cached `ne` None: Right(cached)
             else:
-                val newRes = new ClassBType(internalName)
+                newRes = new ClassBType(internalName)
                 # synchronized is required to ensure proper initialization of info.
                 # see comment on def info
                 newRes.synchronized:

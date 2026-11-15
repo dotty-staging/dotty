@@ -14,11 +14,11 @@ from scala.annotation.internal import sharable
     private def __computeSerializedSize(): _root_.scala.Int =
         var __size := 0
         if (range.isDefined):
-            val __value = range.get
+            __value = range.get
             __size += 1 + SemanticdbOutputStream.computeUInt32SizeNoTag(__value.serializedSize) + __value.serializedSize
-        val __value = symbol
+        __value = symbol
         if (not __value.isEmpty): __size += SemanticdbOutputStream.computeStringSize(2, __value)
-        val __value = role.value
+        __value = role.value
         if (__value != 0): __size += SemanticdbOutputStream.computeEnumSize(3, __value)
         __size
 
@@ -31,13 +31,13 @@ from scala.annotation.internal import sharable
 
     def writeTo(`_output__`: SemanticdbOutputStream): _root_.scala.Unit =
         range.foreach: __v =>
-            val __m = __v
+            __m = __v
             _output__.writeTag(1, 2)
             _output__.writeUInt32NoTag(__m.serializedSize)
             __m.writeTo(_output__)
-        val __v = symbol
+        __v = symbol
         if (not __v.isEmpty): _output__.writeString(2, __v)
-        val __v = role.value
+        __v = role.value
         if (__v != 0): _output__.writeEnum(3, __v)
 
     def getRange: dotty.tools.dotc.semanticdb.Range =
@@ -64,7 +64,7 @@ object SymbolOccurrence extends SemanticdbGeneratedMessageCompanion[dotty.tools.
 
         var _done__ := False
         while (not _done__):
-            val _tag__ = _input__.readTag()
+            _tag__ = _input__.readTag()
             match _tag__ :
             case 0: _done__ := True
             case 10:

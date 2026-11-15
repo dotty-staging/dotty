@@ -36,9 +36,9 @@ trait CliCommand:
         """ Creates a help message for a subset of options based on cond"""
         # result is (Option Name, descrption\ndefault: value\nchoices: x, y, z
         def help(s: Setting[?]): (String, String) =
-            val defaultValue = s.defaultValueToDisplay
+            defaultValue = s.defaultValueToDisplay
 
-            val info =
+            info =
                 List(
                     s.deprecationMessage,
                     s.description(shortDescription),
@@ -49,9 +49,9 @@ trait CliCommand:
             (s.name, info.filter(_.nonEmpty).mkString("\n"))
         end help
 
-        val ss = settings.allSettings.filter(p).toList.sortBy(_.name)
-        val formatter = Columnator("", "", maxField = 30)
-        val fresh = ContextBase().initialCtx.fresh.setSettings(summon[SettingsState])
+        ss = settings.allSettings.filter(p).toList.sortBy(_.name)
+        formatter = Columnator("", "", maxField = 30)
+        fresh = ContextBase().initialCtx.fresh.setSettings(summon[SettingsState])
         var msg := ss.map(help)
         if showArgFileMsg:
             msg := msg :+ ("@<file>", "A text file containing compiler arguments (options and source files).")
@@ -61,7 +61,7 @@ trait CliCommand:
     #[protected]# def shortUsage: String = s"Usage: {cmdName} <options> <source files>"
 
     #[protected]# def createUsageMsg(label: String, shouldExplain: Boolean, cond: Setting[?] => Boolean)(using settings: ConcreteSettings)(using SettingsState): String =
-        val prefix =
+        prefix =
             List(Some(shortUsage), Some(explainAdvanced).filter(_ => shouldExplain), Some(label + " options include:")).flatten.mkString:
                 "\n"
 
@@ -106,8 +106,8 @@ trait CliCommand:
 
     #[protected]# def phasesMessage(using Context): String =
         """ Used for the formatted output of -Xshow-phases"""
-        val phases = new Compiler.phases
-        val formatter = Columnator("phase name", "description", maxField = 25)
+        phases = new Compiler.phases
+        formatter = Columnator("phase name", "description", maxField = 25)
         formatter(phases.map(mega => mega.map(p => (p.phaseName, p.description))))
 
     def checkUsage(summary: ArgsSummary, sourcesRequired: Boolean)(using settings: ConcreteSettings)(using SettingsState, Context): Option[List[String]] =
@@ -144,17 +144,17 @@ trait CliCommand:
 
         private def columnate(sb: StringBuilder, texts: List[List[(String, String)]])(using Context): Unit =
             from Highlighting import *
-            val colors = Seq(Green(_), Yellow(_), Magenta(_), Cyan(_), Red(_))
-            val nocolor = texts.length == 1
+            colors = Seq(Green(_), Yellow(_), Magenta(_), Cyan(_), Red(_))
+            nocolor = texts.length == 1
 
             def color(index: Int): String => Highlight =
                 if nocolor: NoColor(_) else: colors(index % colors.length)
 
-            val maxCol = ctx.settings.pageWidth.value
-            val field1 = maxField.min(texts.flatten.map(_._1.length).filter(_ < maxField).max)  # widest field under maxField
-            val field2 = if field1 + separation + maxField < maxCol: maxCol - field1 - separation else: 0  # skinny window -> terminal wrap
-            val separator = " " * separation
-            val EOL = "\n"
+            maxCol = ctx.settings.pageWidth.value
+            field1 = maxField.min(texts.flatten.map(_._1.length).filter(_ < maxField).max)  # widest field under maxField
+            field2 = if field1 + separation + maxField < maxCol: maxCol - field1 - separation else: 0  # skinny window -> terminal wrap
+            separator = " " * separation
+            EOL = "\n"
 
             def formatField1(text: String): String =
                 if text.length <= field1: text.padLeft(field1) else: text + EOL + "".padLeft(field1)

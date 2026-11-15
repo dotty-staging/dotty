@@ -21,7 +21,7 @@ object AttributePickler:
         for (tag, value) in attributes.stringTagValues:
             assert(isStringAttrTag(tag), "Not a string attribute tag: " + tag)
             assertTagOrder(tag)
-            val utf8Ref = pickler.nameBuffer.utf8Index(value)
+            utf8Ref = pickler.nameBuffer.utf8Index(value)
             buf.writeByte(tag)
             buf.writeNat(utf8Ref.index)
     end pickleAttributes

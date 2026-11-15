@@ -59,9 +59,9 @@ class ExtractDependencies extends Phase:
     # TODO: Add a `Phase#runsBefore` method ?
 
     #[protected]# def run(using Context): Unit =
-        val unit = ctx.compilationUnit
-        val rec = unit.depRecorder
-        val collector = ExtractDependenciesCollector(rec)
+        unit = ctx.compilationUnit
+        rec = unit.depRecorder
+        collector = ExtractDependenciesCollector(rec)
         collector.traverse(unit.tpdTree)
         # Java units are normally dropped after typer, so don't reach here.
         # With `-Xjava-tasty`, they do reach here, but they don't reach `Inlining`, where dependencies
@@ -154,7 +154,7 @@ trait AbstractExtractDependenciesCollector(rec: DependencyRecorder) extends tpd.
             rec.addUsedName(sym)
             # packages have class symbol. Only record them as used names but not dependency
             if (not sym.`is`(Package)):
-                val enclOrModuleClass = if (sym.`is`(ModuleVal)): sym.moduleClass else: sym.enclosingClass
+                enclOrModuleClass = if (sym.`is`(ModuleVal)): sym.moduleClass else: sym.enclosingClass
                 assert(enclOrModuleClass.isClass, s"{enclOrModuleClass}, {sym}")
                 rec.addClassDependency(enclOrModuleClass, DependencyByMemberRef)
 
@@ -166,7 +166,7 @@ trait AbstractExtractDependenciesCollector(rec: DependencyRecorder) extends tpd.
 
     private def addInheritanceDependencies(tree: Template)(using Context): Unit =
         if (tree.parents.nonEmpty):
-            val depContext = depContextOf(tree.symbol.owner)
+            depContext = depContextOf(tree.symbol.owner)
             for parent in tree.parents: rec.addClassDependency(parent.tpe.classSymbol, depContext)
 
     # Only reference DependencyByMacroExpansion if it an be found on the classpath,
@@ -177,11 +177,11 @@ trait AbstractExtractDependenciesCollector(rec: DependencyRecorder) extends tpd.
 
     private def addMacroDependency(trees: List[Tree])(using Context): Unit =
         if (allowsDependencyByMacroExpansion):
-            val traverser =
+            traverser =
                 new TypeDependencyTraverser:
                     def addDependency(symbol: Symbol) =
                         if (not ignoreDependency(symbol)):
-                            val enclOrModuleClass = if (symbol.`is`(ModuleVal)): symbol.moduleClass else: symbol.enclosingClass
+                            enclOrModuleClass = if (symbol.`is`(ModuleVal)): symbol.moduleClass else: symbol.enclosingClass
                             assert(enclOrModuleClass.isClass, s"{enclOrModuleClass}, {symbol}")
                             rec.addClassDependency(enclOrModuleClass, DependencyByMacroExpansion)
 
@@ -220,7 +220,7 @@ trait AbstractExtractDependenciesCollector(rec: DependencyRecorder) extends tpd.
                     addImported(sel.name)
                     if sel.rename != sel.name: rec.addUsedRawName(sel.rename)
         case Export(expr, selectors) as exp:
-            val dep = expr.tpe.classSymbol
+            dep = expr.tpe.classSymbol
             if dep.exists and selectors.exists(_.isWildcard):
                 # If an export is a wildcard, that means that the enclosing class
                 # has forwarders to all the applicable signatures in `dep`,
@@ -230,7 +230,7 @@ trait AbstractExtractDependenciesCollector(rec: DependencyRecorder) extends tpd.
                 # recompile to capture the new members. We add an
                 # inheritance dependency in the presence of wildcard exports
                 # to ensure all new members of `dep` are forwarded to.
-                val depContext = depContextOf(ctx.owner.lexicallyEnclosingClass)
+                depContext = depContextOf(ctx.owner.lexicallyEnclosingClass)
                 rec.addClassDependency(dep, depContext)
         case (t: TypeTree): addTypeDependency(t.tpe)
         case (ref: RefTree):
@@ -255,7 +255,7 @@ trait AbstractExtractDependenciesCollector(rec: DependencyRecorder) extends tpd.
             # the primary constructor of C.  Its zinc-mangled name (`C;init;`) encodes
             # the full parameter list: any change to parameter types, arity, or names
             # changes the name hash and triggers recompilation.
-            val linkedCls = fun.symbol.owner.linkedClass
+            linkedCls = fun.symbol.owner.linkedClass
             if fun.symbol.`is`(Synthetic) and linkedCls.`is`(Case):
                 addMemberRefDependency(linkedCls.primaryConstructor)
             else:
@@ -264,7 +264,7 @@ trait AbstractExtractDependenciesCollector(rec: DependencyRecorder) extends tpd.
                 # selector one past the current arity (_N+1) so that a new member being
                 # added to the product type is detected.  The class dependency needed to
                 # make that raw-name watch effective is established by the selector loop.
-                val selectors = productSelectors(fun.tpe.widen.finalResultType)
+                selectors = productSelectors(fun.tpe.widen.finalResultType)
                 selectors.foreach(addMemberRefDependency)
                 if selectors.nonEmpty: rec.addUsedRawName(nme.selectorName(selectors.length))
         case _: ()
@@ -317,7 +317,7 @@ trait AbstractExtractDependenciesCollector(rec: DependencyRecorder) extends tpd.
             if scratchSeen.add(tp):
                 match tp:
                 case (tp: NamedType):
-                    val sym = tp.symbol
+                    sym = tp.symbol
                     if not sym.`is`(Package) and scratchSeen.add(sym):
                         addDependency(sym)
                         if not sym.isClass: traverse(tp.info)
@@ -328,14 +328,14 @@ trait AbstractExtractDependenciesCollector(rec: DependencyRecorder) extends tpd.
                 case _: traverseChildren(tp)
 
     def addTypeDependency(tpe: Type)(using Context): Unit =
-        val traverser =
+        traverser =
             new TypeDependencyTraverser:
                 def addDependency(symbol: Symbol) = addMemberRefDependency(symbol)
 
         traverser.traverse(tpe)
 
     def addPatMatDependency(tpe: Type)(using Context): Unit =
-        val traverser =
+        traverser =
             new TypeDependencyTraverser:
                 def addDependency(symbol: Symbol) =
                     if (not ignoreDependency(symbol) and symbol.`is`(Sealed)):
@@ -390,7 +390,7 @@ class DependencyRecorder:
             we should be able to turn `IncOptions.useOptimizedSealed` on by default
             safely.
         """
-        val lastFoundCache = resolveDependencyFromClass
+        lastFoundCache = resolveDependencyFromClass
         if (lastFoundCache != None): lastFoundCache.recordName(name, includeSealedChildren)
 
     # The two possible value of `UseScope`. To avoid unnecessary allocations,
@@ -410,7 +410,7 @@ class DependencyRecorder:
         """ Each key corresponds to a class dependency used in the class."""
 
         def addDependency(fromClass: Symbol, context: DependencyContext): Unit =
-            val set = _classes.getOrElseUpdate(fromClass, EnumSet.noneOf(classOf[DependencyContext]))
+            set = _classes.getOrElseUpdate(fromClass, EnumSet.noneOf(classOf[DependencyContext]))
             set.add(context)
 
         def classes: Iterator[(Symbol, EnumSet[DependencyContext])] = _classes.iterator
@@ -421,11 +421,8 @@ class DependencyRecorder:
             else: _names.getOrElseUpdate(name, DefaultScopes)
 
         def namesString: String =
-            val builder = new StringBuilder
-
-            val sortedNames =
-                names.iterator.map((name, scopes) => (name.mangledString, scopes)).toList.sortBy(_._1)
-
+            builder = new StringBuilder
+            sortedNames = names.iterator.map((name, scopes) => (name.mangledString, scopes)).toList.sortBy(_._1)
             sortedNames.foreach:
                 case (mangledName, scopes):
                     builder.append(mangledName)
@@ -436,11 +433,8 @@ class DependencyRecorder:
             builder.toString()
 
         def classesString: String =
-            val builder = new StringBuilder
-
-            val sortedClasses =
-                names.iterator.map((clazz, scopes) => (clazz.toString, scopes)).toList.sortBy(_._1)
-
+            builder = new StringBuilder
+            sortedClasses = names.iterator.map((clazz, scopes) => (clazz.toString, scopes)).toList.sortBy(_._1)
             sortedClasses.foreach:
                 case (clazzName, scopes):
                     builder.append(clazzName)
@@ -454,7 +448,7 @@ class DependencyRecorder:
         """ Record a dependency to the class `to` in a given `context`
             from the current non-local enclosing class.
         """
-        val lastFoundCache = resolveDependencyFromClass
+        lastFoundCache = resolveDependencyFromClass
         if (lastFoundCache != None): lastFoundCache.addDependency(toClass, context)
 
     private val _foundDeps = new util.EqHashMap[Symbol, FoundDepsInClass]
@@ -463,10 +457,10 @@ class DependencyRecorder:
         """ Send the collected dependency information to Zinc and clear the local caches."""
         if ctx.settings.YdumpSbtInc.value: dumpInc()
         ctx.withIncCallback: cb =>
-            val siblingClassfiles = mutable.Map.empty[AbstractFile, Path]
+            siblingClassfiles = mutable.Map.empty[AbstractFile, Path]
             _foundDeps.iterator.foreach:
                 case (clazz, foundDeps):
-                    val className = classNameAsString(clazz)
+                    className = classNameAsString(clazz)
                     foundDeps.names.foreach((usedName, scopes) => cb.usedName(className, usedName.toString, scopes))
                     for (toClass, deps) in foundDeps.classes:
                         for dep in deps.asScala: recordClassDependency(cb, clazz, toClass, dep, siblingClassfiles)
@@ -475,12 +469,12 @@ class DependencyRecorder:
     private def dumpInc()(using Context): Unit =
         """ Write the dependencies to a `.inc` file next to the source, for `-Ydump-sbt-inc`."""
         ctx.compilationUnit.source.jfile.ifPresent: jpath =>
-            val sortedDeps =
+            sortedDeps =
                 _foundDeps.iterator.map:
                     case (clazz, found): (clazz.toString, found)
                 .toList.sortBy(_._1)
 
-            val pw =
+            pw =
                 io.File(jpath.toPath)(using Codec.UTF8).changeExtension(io.FileExtension.Inc).toFile.printWriter()
 
             try:
@@ -508,8 +502,8 @@ class DependencyRecorder:
             that is coming from either source code (not necessarily compiled in this compilation
             run) or from class file and calls respective callback method.
         """
-        val fromClassName = classNameAsString(fromClass)
-        val sourceFile = ctx.compilationUnit.source
+        fromClassName = classNameAsString(fromClass)
+        sourceFile = ctx.compilationUnit.source
 
         def cachedSiblingClass(pf: AbstractFile): Path =
             """For a `.tasty` file, constructs a sibling class to the `jpath`.
@@ -529,23 +523,23 @@ class DependencyRecorder:
                different outputs (e.g. scala2-library-bootstrapped).
             """
             siblingClassfiles.getOrElseUpdate(pf, local:
-                val jpath = pf.jpath.nn
-                val moduleSuffix = if fromClass.`is`(Module): str.MODULE_SUFFIX else: ""
+                jpath = pf.jpath.nn
+                moduleSuffix = if fromClass.`is`(Module): str.MODULE_SUFFIX else: ""
                 jpath.getParent.resolve(jpath.getFileName.toString.stripSuffix(".tasty") + moduleSuffix + ".class")
             )
 
         def binaryDependency(path: Path, binaryClassName: String): Unit =
             cb.binaryDependency(path, binaryClassName, fromClassName, sourceFile, depCtx)
 
-        val depClass = toClass
-        val depFile = depClass.associatedFile
+        depClass = toClass
+        depFile = depClass.associatedFile
         if depFile != None:
             # Cannot ignore inheritance relationship coming from the same source (see sbt/zinc#417)
             def allowLocal = depCtx == DependencyByInheritance or depCtx == LocalDependencyByInheritance
-            val isTasty = depFile.ext.isTasty
+            isTasty = depFile.ext.isTasty
 
             def processExternalDependency(): Unit =
-                val binaryClassName = depClass.binaryClassName
+                binaryClassName = depClass.binaryClassName
                 match depFile.enclosing:
                 case Some(archive) if archive.jpath != None: #[ The dependency comes from a JAR ]# binaryDependency(archive.jpath.nn, binaryClassName)
                 case _ if depFile.jpath != None:
@@ -560,7 +554,7 @@ class DependencyRecorder:
             else if allowLocal or depFile != sourceFile.file:
                 # We cannot ignore dependencies coming from the same source file because
                 # the dependency info needs to propagate. See source-dependencies/trait-trait-211.
-                val toClassName = classNameAsString(depClass)
+                toClassName = classNameAsString(depClass)
                 cb.classDependency(toClassName, fromClassName, depCtx)
 
     private var lastOwner: Symbol | Null := None
@@ -575,8 +569,8 @@ class DependencyRecorder:
         """
         if (lastOwner != ctx.owner):
             lastOwner := ctx.owner
-            val source = nonLocalEnclosingClass
-            val fromClass = if (source.`is`(PackageClass)): responsibleForImports else: source
+            source = nonLocalEnclosingClass
+            fromClass = if (source.`is`(PackageClass)): responsibleForImports else: source
             if lastDepSource != fromClass:
                 lastDepSource := fromClass
                 lastFoundCache := _foundDeps.getOrElseUpdate(fromClass, new FoundDepsInClass)
@@ -602,7 +596,7 @@ class DependencyRecorder:
         from tpd import *
 
         def firstClassOrModule(tree: Tree) =
-            val acc =
+            acc =
                 new TreeAccumulator[Symbol]:
                     def apply(x: Symbol, t: Tree)(using Context) =
                         match t:
@@ -612,7 +606,7 @@ class DependencyRecorder:
             acc(NoSymbol, tree)
 
         if (_responsibleForImports == None):
-            val tree = ctx.compilationUnit.tpdTree
+            tree = ctx.compilationUnit.tpdTree
             _responsibleForImports := firstClassOrModule(tree)
             if (not _responsibleForImports.nn.exists):
                 report.warning(

@@ -85,17 +85,17 @@ class Definitions:
     # implemented in Dotty and not in Scala 2.
     # See <http://docs.scala-lang.org/sips/pending/repeated-byname.html>.
     private def enterSpecialPolyClass(name: TypeName, paramFlags: FlagSet, parentConstrs: => Seq[Type]): ClassSymbol =
-        val completer =
+        completer =
             new LazyType:
                 def complete(denot: SymDenotation)(using Context): Unit =
-                    val cls = denot.asClass.classSymbol
-                    val paramDecls = newScope
-                    val typeParam = enterSyntheticTypeParam(cls, paramFlags, paramDecls)
+                    cls = denot.asClass.classSymbol
+                    paramDecls = newScope
+                    typeParam = enterSyntheticTypeParam(cls, paramFlags, paramDecls)
 
                     def instantiate(tpe: Type) =
                         if (tpe.typeParams.nonEmpty): tpe.appliedTo(typeParam.typeRef) else: tpe
 
-                    val parents = parentConstrs.toList `map` instantiate
+                    parents = parentConstrs.toList `map` instantiate
                     denot.info := ClassInfo(ScalaPackageClass.thisType, cls, parents, paramDecls)
 
         newPermanentClassSymbol(ScalaPackageClass, name, Artifact, completer).entered
@@ -123,17 +123,17 @@ class Definitions:
 
                 type ImpureXYZFunctionN[-T0,...,-T{N-1}, +R] = XYZFunctionN[T0,...,T{N-1}, R]^{any}
         """
-        val impure = name.startsWith("Impure")
+        impure = name.startsWith("Impure")
 
-        val completer =
+        completer =
             new LazyType:
                 def complete(denot: SymDenotation)(using Context): Unit =
-                    val arity = name.functionArity
+                    arity = name.functionArity
                     if impure:
-                        val argParamNames = List.tabulate(arity)(tpnme.syntheticTypeParamName)
-                        val argVariances = List.fill(arity)(Contravariant)
-                        val underlyingName = name.asSimpleName.drop(6)
-                        val underlyingClass = ScalaPackageVal.requiredClass(underlyingName)
+                        argParamNames = List.tabulate(arity)(tpnme.syntheticTypeParamName)
+                        argVariances = List.fill(arity)(Contravariant)
+                        underlyingName = name.asSimpleName.drop(6)
+                        underlyingClass = ScalaPackageVal.requiredClass(underlyingName)
                         denot.info :=
                             TypeAlias:
                                 HKTypeLambda(argParamNames :+ "R".toTypeName, argVariances :+ Covariant)(
@@ -144,16 +144,16 @@ class Definitions:
                                     )
                                 )
                     else:
-                        val cls = denot.asClass.classSymbol
-                        val decls = newScope
-                        val paramNamePrefix = tpnme.scala ++ str.NAME_JOIN ++ name ++ str.EXPAND_SEPARATOR
+                        cls = denot.asClass.classSymbol
+                        decls = newScope
+                        paramNamePrefix = tpnme.scala ++ str.NAME_JOIN ++ name ++ str.EXPAND_SEPARATOR
 
-                        val argParamRefs =
+                        argParamRefs =
                             List.tabulate(arity): i =>
                                 enterTypeParam(cls, paramNamePrefix ++ "T" ++ (i + 1).toString, Contravariant, decls).typeRef
 
-                        val resParamRef = enterTypeParam(cls, paramNamePrefix ++ "R", Covariant, decls).typeRef
-                        val methodType = MethodType.companion(isContextual = name.isContextFunction, isImplicit = False)
+                        resParamRef = enterTypeParam(cls, paramNamePrefix ++ "R", Covariant, decls).typeRef
+                        methodType = MethodType.companion(isContextual = name.isContextFunction, isImplicit = False)
                         decls.enter(newMethod(cls, nme.apply, methodType(argParamRefs, resParamRef), Deferred))
                         denot.info := ClassInfo(ScalaPackageClass.thisType, cls, ObjectType :: Nil, decls)
 
@@ -167,7 +167,7 @@ class Definitions:
         newMethod(cls, name, info, flags).entered
 
     private def enterPermanentSymbol(name: Name, info: Type, flags: FlagSet = EmptyFlags): Symbol =
-        val sym = newPermanentSymbol(ScalaPackageClass, name, flags, info)
+        sym = newPermanentSymbol(ScalaPackageClass, name, flags, info)
         ScalaPackageClass.currentPackageDecls.enter(sym)
         sym
 
@@ -181,11 +181,11 @@ class Definitions:
         )
 
     private def enterPolyMethod(cls: ClassSymbol, name: TermName, typeParamCount: Int, resultTypeFn: PolyType => Type, flags: FlagSet = EmptyFlags, bounds: TypeBounds = TypeBounds.empty, useCompleter: Boolean = False) =
-        val tparamNames = PolyType.syntheticParamNames(typeParamCount)
-        val tparamInfos = tparamNames `map` (_ => bounds)
+        tparamNames = PolyType.syntheticParamNames(typeParamCount)
+        tparamInfos = tparamNames `map` (_ => bounds)
         def ptype = PolyType(tparamNames)(_ => tparamInfos, resultTypeFn)
 
-        val info =
+        info =
             if (useCompleter):
                 new LazyType:
                     def complete(denot: SymDenotation)(using Context): Unit = denot.info := ptype
@@ -197,7 +197,7 @@ class Definitions:
         enterPolyMethod(cls, name, 1, resultTypeFn, flags)
 
     private def mkArityArray(name: String, arity: Int, countFrom: Int): Array[TypeRef | Null] =
-        val arr = new Array[TypeRef | Null](arity + 1)
+        arr = new Array[TypeRef | Null](arity + 1)
         for i in countFrom `to` arity: arr(i) := requiredClassRef(name + i)
         arr
 
@@ -225,7 +225,7 @@ class Definitions:
     @tu lazy val ScalaPackageVal: TermSymbol = requiredPackage(nme.scala)
 
     @tu lazy val ScalaPackageClass: ClassSymbol =
-        val cls = ScalaPackageVal.moduleClass.asClass
+        cls = ScalaPackageVal.moduleClass.asClass
         cls.info.decls.openForMutations.useSynthesizer: name =>
             if (name.isTypeName and name.isSyntheticFunction): newFunctionNType(name.asTypeName)
             else if (name == tpnme.Null): synthesizeNullClass()
@@ -370,7 +370,7 @@ class Definitions:
                 from Constants import Constant
                 from Annotations import Annotation
 
-                val message =
+                message =
                     s"Any.{sym.name} does not handle `null` nor equality of primitive numbers; use {replacement} instead"
 
                 sym.addAnnotation:
@@ -447,12 +447,12 @@ class Definitions:
         )
 
     @tu lazy val ObjectClass: ClassSymbol =
-        val cls = requiredClass("java.lang.Object")
+        cls = requiredClass("java.lang.Object")
         assert(not cls.isCompleted, "race for completing java.lang.Object")
         cls.info := ClassInfo(cls.owner.thisType, cls, List(AnyType, MatchableType), newScope)
         cls.setFlag(NoInits | JavaDefined | TransparentType)
         ensureConstructor(cls, cls.denot.asClass, EmptyScope)
-        val companion = JavaLangPackageVal.info.decl(nme.Object).symbol.asTerm
+        companion = JavaLangPackageVal.info.decl(nme.Object).symbol.asTerm
         NamerOps.makeConstructorCompanion(companion, cls)
         cls
 
@@ -647,7 +647,7 @@ class Definitions:
         )
 
     @tu lazy val AnyKindClass: ClassSymbol =
-        val cls =
+        cls =
             newCompleteClassSymbol(
                 ScalaPackageClass,
                 tpnme.AnyKind,
@@ -685,12 +685,12 @@ class Definitions:
 
     private def synthesizeNullClass(): ClassSymbol =
         # When explicit-nulls is enabled, Null becomes a direct subtype of AnyVal
-        val completer =
+        completer =
             new LazyType:
                 def complete(denot: SymDenotation)(using Context): Unit =
-                    val cls = denot.asClass.classSymbol
-                    val parents = if ctx.explicitNulls: AnyValType :: Nil else: ObjectType :: Nil
-                    val decls = newScope
+                    cls = denot.asClass.classSymbol
+                    parents = if ctx.explicitNulls: AnyValType :: Nil else: ObjectType :: Nil
+                    decls = newScope
                     denot.info := ClassInfo(ScalaPackageClass.thisType, cls, parents, decls)
 
         newPermanentClassSymbol(ScalaPackageClass, tpnme.Null, AbstractFinal, completer)
@@ -747,7 +747,7 @@ class Definitions:
     # The set of all wrap{X, Ref}Array methods, where X is a value type
     val WrapArrayMethods: PerRun[collection.Set[Symbol]] =
         new PerRun(local:
-            val methodNames = ScalaValueTypes.map(ast.tpd.wrapArrayMethodName) `union` Set(nme.wrapRefArray)
+            methodNames = ScalaValueTypes.map(ast.tpd.wrapArrayMethodName) `union` Set(nme.wrapRefArray)
             methodNames.map(getWrapVarargsArrayModule.requiredMethod(_))
         )
 
@@ -766,7 +766,7 @@ class Definitions:
     @tu lazy val SingletonClass: ClassSymbol =
         # needed as a synthetic class because Scala 2.x refers to it in classfiles
         # but does not define it as an explicit class.
-        val cls =
+        cls =
             enterCompleteClassSymbol(
                 ScalaPackageClass,
                 tpnme.Singleton,
@@ -1006,7 +1006,7 @@ class Definitions:
         JavaUtilObjectsClass.info.member(nme.toString_).suchThat(_.info.firstParamTypes.length == 1).symbol
 
     @tu lazy val JavaEnumClass: ClassSymbol =
-        val cls = requiredClass("java.lang.Enum")
+        cls = requiredClass("java.lang.Enum")
         # jl.Enum has a single constructor protected(name: String, ordinal: Int).
         # We remove the arguments from the primary constructor, and enter
         # a new constructor symbol with 2 arguments, so that both
@@ -1018,16 +1018,16 @@ class Definitions:
                 new ClassfileLoader(completer.classfile):
                     override def complete(root: SymDenotation)(using Context): Unit =
                         super.complete(root)
-                        val constr = cls.primaryConstructor
+                        constr = cls.primaryConstructor
 
-                        val noArgInfo =
+                        noArgInfo =
                             match constr.info:
                             case (info: PolyType):
                                 match info.resType:
                                 case (meth: MethodType):
                                     info.derivedLambdaType(resType = meth.derivedLambdaType(paramNames = Nil, paramInfos = Nil))
 
-                        val argConstr = constr.copy().entered
+                        argConstr = constr.copy().entered
                         constr.info := noArgInfo
                         constr.termRef.recomputeDenot()
             cls
@@ -1298,7 +1298,7 @@ class Definitions:
         getClassIfDefined("scala.Eql").orElse(requiredClass("scala.CanEqual")).asClass
 
     def CanEqual_canEqualAny(using Context): TermSymbol =
-        val methodName = if CanEqualClass.name == tpnme.Eql: nme.eqlAny else: nme.canEqualAny
+        methodName = if CanEqualClass.name == tpnme.Eql: nme.eqlAny else: nme.canEqualAny
         CanEqualClass.companionModule.requiredMethod(methodName)
 
     @tu lazy val CanThrowClass: ClassSymbol = requiredClass("scala.CanThrow")
@@ -1561,9 +1561,9 @@ class Definitions:
     # instead. Like javac, use a synthetic symbol in that case.
     @tu lazy val JdkInternalValueBasedAnnot: Symbol =
         getClassIfDefined("jdk.internal.ValueBased").orElse:
-            val pkg = getPackageClassIfDefined("jdk.internal")
+            pkg = getPackageClassIfDefined("jdk.internal")
             if pkg.exists:
-                val flags = JavaDefined | JavaAnnotation | PureInterfaceCreationFlags | Abstract | Permanent
+                flags = JavaDefined | JavaAnnotation | PureInterfaceCreationFlags | Abstract | Permanent
                 completeClass:
                     newCompleteClassSymbol(
                         pkg,
@@ -1632,7 +1632,7 @@ class Definitions:
     def RepeatedParamType: TypeRef = RepeatedParamClass.typeRef
 
     def ClassType(arg: Type)(using Context): Type =
-        val ctype = ClassClass.typeRef
+        ctype = ClassClass.typeRef
         if (ctx.phase.erasedTypes): ctype else: ctype.appliedTo(arg)
 
     def EnumType(sym: Symbol)(using Context): TypeRef =
@@ -1652,14 +1652,14 @@ class Definitions:
             case RefinedType(parent, nme.apply, mt: MethodOrPoly) if parent.derivesFrom(PolyFunctionClass) or (mt.isInstanceOf[MethodType] and isFunctionNType(parent)):
                 Some(mt)
             case AppliedType(parent, targs) if isFunctionNType(ft):
-                val isContextual = ft.typeSymbol.name.isContextFunction
-                val methodType = if isContextual: ContextualMethodType else: MethodType
+                isContextual = ft.typeSymbol.name.isContextFunction
+                methodType = if isContextual: ContextualMethodType else: MethodType
                 Some(methodType(targs.init, targs.last))
             case _: `None`
 
     object FunctionOf:
         def apply(args: List[Type], resultType: Type, isContextual: Boolean = False)(using Context): Type =
-            val mt = MethodType.companion(isContextual, False)(args, resultType)
+            mt = MethodType.companion(isContextual, False)(args, resultType)
             if mt.hasErasedParams: RefinedType(PolyFunctionClass.typeRef, nme.apply, mt)
             else: FunctionNOf(args, resultType, isContextual)
 
@@ -1716,7 +1716,7 @@ class Definitions:
 
         def unapply(pft: Type)(using Context): Option[(Type, List[Type])] =
             if (pft.isRef(PartialFunctionClass)):
-                val targs = pft.dealias.argInfos
+                targs = pft.dealias.argInfos
                 if (targs.length == 2): Some((targs.head, targs.tail)) else: `None`
             else: `None`
 
@@ -1808,7 +1808,7 @@ class Definitions:
             match t:
             case NamedTupleDirect(nmes, vals): Some((nmes, vals))
             case (tp: TypeProxy):
-                val t = unapply(tp.superType)
+                t = unapply(tp.superType)
                 t
             case (tp: OrType):
                 match (unapply(tp.tp1), unapply(tp.tp2)):
@@ -1959,7 +1959,7 @@ class Definitions:
         def apply(n: Int): TypeRef =
             while n >= classRefs.length: classRefs := Array.copyOf(classRefs, classRefs.length * 2)
             if classRefs(n) == None:
-                val funName = s"scala.{prefix}{n}"
+                funName = s"scala.{prefix}{n}"
                 classRefs(n) :=
                     if prefix.startsWith("Impure"): staticRef(funName.toTypeName).symbol.typeRef
                     else: requiredClassRef(funName)
@@ -1970,8 +1970,8 @@ class Definitions:
         (if isContextual: 1 else: 0) + (if isImpure: 2 else: 0)
 
     private val funTypeArray: IArray[FunType] =
-        val arr = Array.ofDim[FunType](8)
-        val choices = List(False, True)
+        arr = Array.ofDim[FunType](8)
+        choices = List(False, True)
         for contxt in choices:
             for impure in choices:
                 var str := "Function"
@@ -2045,7 +2045,7 @@ class Definitions:
              - FunctionN for N >= 22
              - ContextFunctionN for N >= 22
         """
-        val name = scalaClassName(cls)
+        name = scalaClassName(cls)
         (name `eq` tpnme.FunctionXXL) or name.functionArity > MaxImplementedFunctionArity
 
     def isSyntheticFunctionClass(cls: Symbol): Boolean = scalaClassName(cls).isSyntheticFunction
@@ -2069,7 +2069,7 @@ class Definitions:
               - ContextFunctionN for N <= 22 becomes FunctionN
               - anything else becomes a NoType
         """
-        val arity = scalaClassName(cls).functionArity
+        arity = scalaClassName(cls).functionArity
         if arity > 22: FunctionXXLClass.typeRef
         else if arity >= 0: FunctionType(arity)
         else: NoType
@@ -2084,11 +2084,11 @@ class Definitions:
 
     @tu private lazy val YimportsImportFns: List[RootRef] =
         ctx.settings.Yimports.value.map: name =>
-            val denot =
+            denot =
                 getModuleIfDefined(name).suchThat(_.`is`(Module)) `orElse` getPackageClassIfDefined(name).suchThat(_.`is`(Package))
 
             if not denot.exists: report.error(s"error: bad preamble import {name}")
-            val termRef = denot.symbol.termRef
+            termRef = denot.symbol.termRef
             RootRef(() => termRef)
 
     @tu private lazy val JavaRootImportFns: List[RootRef] = JavaImportFns
@@ -2112,7 +2112,7 @@ class Definitions:
     """ Are we compiling a java source file?"""
 
     private def unqualifiedTypes(refs: List[TermRef]) =
-        val types = refs.toSet[NamedType]
+        types = refs.toSet[NamedType]
         types ++ types.map(_.symbol.moduleClass.typeRef)
 
     def rootImportFns(using Context): List[RootRef] =
@@ -2163,9 +2163,9 @@ class Definitions:
 
            @return true if the type of `tp` is `TupleN[T1, T2, ..., Tn]`
         """
-        val arity = tp.argInfos.length
+        arity = tp.argInfos.length
         arity <= MaxTupleArity and:
-            val tupletp = TupleType(arity)
+            tupletp = TupleType(arity)
             tupletp != None and tp.isRef(tupletp.symbol)
 
     def isTupleNType(tp: Type)(using Context): Boolean =
@@ -2173,13 +2173,13 @@ class Definitions:
 
            @return true if the dealiased type of `tp` is `TupleN[T1, T2, ..., Tn]`
         """
-        val tp1 = tp.dealias
+        tp1 = tp.dealias
         isDirectTupleNType(tp1)
 
     def tupleType(elems: List[Type]): Type =
-        val arity = elems.length
+        arity = elems.length
         if 0 < arity and arity <= MaxTupleArity:
-            val tupletp = TupleType(arity)
+            tupletp = TupleType(arity)
             if tupletp != None: tupletp.appliedTo(elems) else: TypeOps.nestedPairs(elems)
         else: TypeOps.nestedPairs(elems)
 
@@ -2189,8 +2189,8 @@ class Definitions:
         """ Is `tp` (an alias) of either a scala.FunctionN or a scala.ContextFunctionN
             instance?
         """
-        val arity = functionArity(tp)
-        val sym = tp.dealias.typeSymbol
+        arity = functionArity(tp)
+        sym = tp.dealias.typeSymbol
         arity >= 0 and isFunctionClass(sym)
         and tp.isRef(FunctionType(arity, sym.name.isContextFunction).typeSymbol, skipRefined = False)
 
@@ -2342,7 +2342,7 @@ class Definitions:
             match asContextFunctionType(tp):
             case PolyFunctionOf(mt: MethodType): Some((mt.paramInfos, mt.resType))
             case tp1 if tp1.exists:
-                val args = tp1.functionArgInfos
+                args = tp1.functionArgInfos
                 Some((args.init, args.last))
             case _: `None`
 
@@ -2365,7 +2365,7 @@ class Definitions:
 
     @tu lazy val assumedTransparentNames: Map[Name, Set[Symbol]] =
         # we should do a more through sweep through it then.
-        val strs = Map(("Comparable", Set("java.lang")), ("Serializable", Set("java.io")))
+        strs = Map(("Comparable", Set("java.lang")), ("Serializable", Set("java.io")))
         strs.map:
             case (simple, pkgs):
                 (simple.toTypeName, pkgs.map(pkg => staticRef(pkg.toTermName, isPackage = True).symbol.moduleClass))
@@ -2474,7 +2474,7 @@ class Definitions:
     #  private val valueTypeNamesToJavaType = mutable.Map[TypeName, Class[?]]()
 
     private def valueTypeRef(name: String, jtype: Class[?], enc: Int, tag: Name): TypeRef =
-        val vcls = requiredClassRef(name)
+        vcls = requiredClassRef(name)
         valueTypeEnc(vcls.name) := enc
         typeTags(vcls.name) := tag
         #    unboxedTypeRef(boxed.name) = vcls
@@ -2498,7 +2498,7 @@ class Definitions:
     """ The type of the boxed class corresponding to primitive value type `tp`."""
 
     def unboxedType(tp: Type)(using Context): TypeRef =
-        val cls = tp.classSymbol
+        cls = tp.classSymbol
         if (cls `eq` BoxedByteClass): ByteType
         else if (cls `eq` BoxedShortClass): ShortType
         else if (cls `eq` BoxedCharClass): CharType
@@ -2535,7 +2535,7 @@ class Definitions:
         valueTypeEnc(sym2.asClass.name) % valueTypeEnc(sym1.asClass.name) == 0
 
     @tu lazy val specialErasure: collection.Map[Symbol, ClassSymbol] =
-        val m = mutable.Map.empty[Symbol, ClassSymbol]
+        m = mutable.Map.empty[Symbol, ClassSymbol]
         m(AnyClass) := ObjectClass
         m(MatchableClass) := ObjectClass
         m(PureClass) := ObjectClass

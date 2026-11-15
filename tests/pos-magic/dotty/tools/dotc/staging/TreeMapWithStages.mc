@@ -19,7 +19,7 @@ trait TreeMapWithStages extends TreeMapWithImplicits:
             reporting.trace(i"TreeMapWithStages.transform {tree} at {level}", staging, show = True):
                 match tree:
                 case Block(stats, _):
-                    val defSyms =
+                    defSyms =
                         stats.collect:
                             case (defTree: DefTree): defTree.symbol
 
@@ -27,12 +27,12 @@ trait TreeMapWithStages extends TreeMapWithImplicits:
                 case CaseDef(pat, guard, body): super.transform(tree)(using symbolsInCurrentLevel(tpd.patVars(pat)))
                 case ((_: Import) | (_: Export)): tree
                 case (_: Template):
-                    val decls = tree.symbol.owner.info.decls.toList
+                    decls = tree.symbol.owner.info.decls.toList
                     super.transform(tree)(using symbolsInCurrentLevel(decls))
                 case LambdaTypeTree(tparams, body):
                     super.transform(tree)(using symbolsInCurrentLevel(tparams.map(_.symbol)))
                 case (tree: DefTree):
-                    val paramSyms =
+                    paramSyms =
                         match tree:
                         case (tree: DefDef): tree.paramss.flatten.map(_.symbol)
                         case _: Nil

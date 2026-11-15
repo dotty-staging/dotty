@@ -115,7 +115,7 @@ object Feature:
         """ Warn when a deprecated language feature is imported."""
         for sel in selectors:
             if not sel.isWildcard and not sel.isUnimport:
-                val feature = QualifiedName(prefix, sel.name)
+                feature = QualifiedName(prefix, sel.name)
                 deprecatedFeatures.collectFirst:
                     case (`feature`, msg): report.deprecationWarning(em"{msg}", sel.srcPos)
 
@@ -146,7 +146,7 @@ object Feature:
                  import owner.{ feature => _ }
         """
         #atPhase(typerPhase) {
-        val info = ctx.importInfo
+        info = ctx.importInfo
         info != None and info.featureImported(feature)
 
     #}
@@ -240,19 +240,19 @@ object Feature:
         and (defn.ccExperimental.contains(sym) or sym.exists and defn.ccExperimental.contains(sym.owner))
 
     def checkExperimentalDef(sym: Symbol, srcPos: SrcPos)(using Context) =
-        val experimentalSym =
+        experimentalSym =
             if sym.hasAnnotation(defn.ExperimentalAnnot): sym
             else if sym.owner.hasAnnotation(defn.ExperimentalAnnot): sym.owner
             else: NoSymbol
 
         if not isExperimentalEnabled and not ccException(experimentalSym):
-            val msg =
+            msg =
                 experimentalSym.getAnnotation(defn.ExperimentalAnnot).map:
                     case ExperimentalAnnotation(msg) if msg.nonEmpty: s": {msg}"
                     case _: ""
                 .getOrElse("")
 
-            val markedExperimental =
+            markedExperimental =
                 if experimentalSym.exists: i"{experimentalSym} is marked @experimental{msg}"
                 else: i"{sym} inherits @experimental{msg}"
 
@@ -318,17 +318,17 @@ object Feature:
 
     def checkPreviewDef(sym: Symbol, srcPos: SrcPos)(using Context) =
         if not isPreviewEnabled:
-            val previewSym =
+            previewSym =
                 if sym.hasAnnotation(defn.PreviewAnnot): sym
                 else if sym.owner.hasAnnotation(defn.PreviewAnnot): sym.owner
                 else: NoSymbol
 
-            val msg =
+            msg =
                 previewSym.getAnnotation(defn.PreviewAnnot).collectFirst:
                     case PreviewAnnotation(msg) if msg.nonEmpty: s": {msg}"
                 .getOrElse("")
 
-            val markedPreview =
+            markedPreview =
                 if previewSym.exists: i"{previewSym} is marked @preview{msg}" else: i"{sym} inherits @preview{msg}"
 
             report.error(i"{markedPreview}\n\n{previewUseSite("definition")}", srcPos)

@@ -14,7 +14,7 @@ sealed trait MissingBytecodeWarning extends OptimizerWarning:
         case ClassNotFound(internalName):
             s"The classfile for {internalName} could not be found on the compilation classpath."
         case MethodNotFound(name, descriptor, ownerInternalName, missingClass):
-            val missingClassWarning =
+            missingClassWarning =
                 match missingClass:
                 case `None`: ""
                 case Some(c): s"\nNote that class {c.internalName} could not be found on the Scala classpath."
@@ -84,14 +84,14 @@ sealed trait CannotInlineWarning extends OptimizerWarning:
         OptimizerUtils.methodSignature(calleeDeclarationClass, name, descriptor)
 
     override def toString: String =
-        val annotWarn = if (annotatedInline): " is annotated @inline but" else: ""
-        val warning = s"{calleeMethodSig}{annotWarn} could not be inlined:\n"
+        annotWarn = if (annotatedInline): " is annotated @inline but" else: ""
+        warning = s"{calleeMethodSig}{annotWarn} could not be inlined:\n"
 
-        val reason =
+        reason =
             match self:
             case CalleeNotFinal(_, _, _, _): s"The method is not final and may be overridden."
             case IllegalAccessInstructions(_, _, _, _, callsiteClass, instructions):
-                val suffix = if (instructions.lengthCompare(1) > 0): "s" else: ""
+                suffix = if (instructions.lengthCompare(1) > 0): "s" else: ""
                 s"The callee {calleeMethodSig} contains the instruction{suffix} {instructions.map(LogUtils.textify).mkString(", ")}" + s"\nthat would cause an IllegalAccessError when inlined into class {callsiteClass}."
             case IllegalAccessCheckFailed(_, _, _, _, callsiteClass, instruction, cause):
                 s"|Failed to check if {calleeMethodSig} can be safely inlined to {callsiteClass} without causing an IllegalAccessError.\n            |Checking failed for instruction {LogUtils.textify(instruction)}:\n            |{cause}"

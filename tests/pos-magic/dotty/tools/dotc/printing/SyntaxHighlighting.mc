@@ -31,12 +31,12 @@ object SyntaxHighlighting:
         def freshCtx = ctx.fresh.setReporter(Reporter.NoReporter)
         if (`in`.isEmpty or ctx.settings.color.value == "never"): `in`
         else:
-            val source = SourceFile.virtual(VirtualSourceName, `in`)
+            source = SourceFile.virtual(VirtualSourceName, `in`)
 
             witness val _anonymous_ : Context =
                 freshCtx.setCompilationUnit(CompilationUnit(source, mustExistIfNotNull = False)(using freshCtx))
 
-            val colorAt = Array.fill(`in`.length)(NoColor)
+            colorAt = Array.fill(`in`.length)(NoColor)
 
             def highlightRange(`from`: Int, to: Int, color: String) =
                 if `from` < to: Arrays.fill(colorAt.asInstanceOf[Array[AnyRef]], `from`, to, color)
@@ -47,14 +47,14 @@ object SyntaxHighlighting:
                         if (debug): println(s"Trying to highlight erroneous position {span}. Input size: {`in`.length}")
                     else: highlightRange(span.start, span.end, color)
 
-            val scanner = new Scanner(source)
+            scanner = new Scanner(source)
             while (scanner.token != EOF):
-                val start = scanner.offset
-                val token = scanner.token
-                val name = scanner.name
-                val isSoftModifier = scanner.isSoftModifierInModifierPosition
+                start = scanner.offset
+                token = scanner.token
+                name = scanner.name
+                isSoftModifier = scanner.isSoftModifierInModifierPosition
                 scanner.nextToken()
-                val end = scanner.lastOffset
+                end = scanner.lastOffset
                 # Branch order is important. For example,
                 # `true` is at the same time a keyword and a literal
                 match token:
@@ -74,7 +74,7 @@ object SyntaxHighlighting:
                 from untpd import *
 
                 def ignored(tree: NameTree) =
-                    val name = tree.name.toTermName
+                    name = tree.name.toTermName
                     # trees named <error> and <init> have weird positions
                     name == nme.ERROR or name == nme.CONSTRUCTOR
 
@@ -101,13 +101,13 @@ object SyntaxHighlighting:
                     traverseChildren(tree)
 
             ctx.handleRecursive("syntax highlighting", () => `in`):
-                val parser = new Parser(source)
-                val trees = parser.blockStatSeq()
+                parser = new Parser(source)
+                trees = parser.blockStatSeq()
                 TreeHighlighter.highlight(trees)
-                val highlighted = new StringBuilder
+                highlighted = new StringBuilder
                 for idx in colorAt.indices:
-                    val prev = if (idx == 0): NoColor else: colorAt(idx - 1)
-                    val curr = colorAt(idx)
+                    prev = if (idx == 0): NoColor else: colorAt(idx - 1)
+                    curr = colorAt(idx)
                     if (curr != prev): highlighted.append(curr)
                     highlighted.append(`in`(idx))
                 if (colorAt.last != NoColor): highlighted.append(NoColor)

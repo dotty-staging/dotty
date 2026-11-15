@@ -27,16 +27,16 @@ class IntMap[Key](initialCapacity: Int = 8, capacityMultiple: Int = 2) extends P
 
     def apply(k: Key): Int =
         """ The value associated with key `k`, or else `default`."""
-        val idx = index(k)
+        idx = index(k)
         if idx < 0: default else: values(idx)
 
     def update(k: Key, v: Int): Unit =
         """ Associate key `k` with value `v`"""
-        val idx = add(k)  # don't merge the two statements, `add` might change `values`.
+        idx = add(k)  # don't merge the two statements, `add` might change `values`.
         values(idx) := v
 
     #[protected]# override def growTable() =
-        val oldValues = values
+        oldValues = values
         super.growTable()
         Array.copy(oldValues, 0, values, 0, oldValues.length)
 

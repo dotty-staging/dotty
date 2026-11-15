@@ -24,7 +24,7 @@ class TastyPickler(val rootCls: ClassSymbol, isBestEffortTasty: Boolean):
         def lengthWithLength(buf: TastyBuffer) = buf.length + natSize(buf.length)
         nameBuffer.assemble()
         sections.foreach(_._2.assemble())
-        val nameBufferHash = TastyHash.pjwHash64(nameBuffer.bytes, nameBuffer.length)
+        nameBufferHash = TastyHash.pjwHash64(nameBuffer.bytes, nameBuffer.length)
         val treeSectionHash +: otherSectionHashes =
             (sections.map(x => TastyHash.pjwHash64(x._2.bytes, x._2.length)): @unchecked)
         # Hash of name table and tree
@@ -32,9 +32,9 @@ class TastyPickler(val rootCls: ClassSymbol, isBestEffortTasty: Boolean):
         # Hash of positions, comments and any additional section
         val uuidHi: Long = otherSectionHashes.fold(0)(_ ^ _)
 
-        val headerBuffer =
-            val fileHeader = if isBestEffortTasty: BestEffortTastyFormat.bestEffortHeader else: header
-            val buf = new TastyBuffer(fileHeader.length + TastyPickler.versionString.length + 32)
+        headerBuffer =
+            fileHeader = if isBestEffortTasty: BestEffortTastyFormat.bestEffortHeader else: header
+            buf = new TastyBuffer(fileHeader.length + TastyPickler.versionString.length + 32)
             for ch in fileHeader: buf.writeByte(ch.toByte)
             buf.writeNat(MajorVersion)
             buf.writeNat(MinorVersion)
@@ -45,10 +45,10 @@ class TastyPickler(val rootCls: ClassSymbol, isBestEffortTasty: Boolean):
             buf.writeUncompressedLong(uuidHi)
             buf
 
-        val totalSize =
+        totalSize =
             headerBuffer.length + lengthWithLength(nameBuffer) + [natSize(nameRef.index) + lengthWithLength(buf) for (nameRef, buf) in sections].sum
 
-        val all = new TastyBuffer(totalSize)
+        all = new TastyBuffer(totalSize)
         all.writeBytes(headerBuffer.bytes, headerBuffer.length)
         all.writeNat(nameBuffer.length)
         all.writeBytes(nameBuffer.bytes, nameBuffer.length)

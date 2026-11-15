@@ -84,8 +84,8 @@ class PickleQuotes extends MacroTransform:
                 match tree:
                 case Apply(Select(quote: Quote, nme.apply), List(quotes)):
                     val (holeContents, quote1) = extractHolesContents(quote)
-                    val quote2 = encodeTypeArgs(quote1)
-                    val holeContents1 = holeContents.map(transform(_))
+                    quote2 = encodeTypeArgs(quote1)
+                    holeContents1 = holeContents.map(transform(_))
                     PickleQuotes.pickle(quote2, quotes, holeContents1)(using ctx.withSource(quote.source))
                 case (tree: DefDef) if not tree.rhs.isEmpty and tree.symbol.isInlineMethod: tree
                 case _: super.transform(tree)
@@ -101,13 +101,13 @@ class PickleQuotes extends MacroTransform:
                     assert(isTerm)
                     assert(not content.isEmpty)
                     holeContents += content
-                    val holeType = getPicklableHoleType(tree.tpe, stagedClasses)
-                    val hole = untpd.cpy.Hole(tree)(content = EmptyTree).withType(holeType)
+                    holeType = getPicklableHoleType(tree.tpe, stagedClasses)
+                    hole = untpd.cpy.Hole(tree)(content = EmptyTree).withType(holeType)
                     Inlined(EmptyTree, Nil, hole).withSpan(tree.span)
                 case (tree: DefTree):
                     if tree.symbol.isClass: stagedClasses += tree.symbol
 
-                    val newAnnotations =
+                    newAnnotations =
                         tree.symbol.annotations.mapconserve: annot =>
                             annot.derivedAnnotation(transform(annot.tree)(using ctx.withOwner(tree.symbol)))
 
@@ -120,20 +120,20 @@ class PickleQuotes extends MacroTransform:
                     override def apply(tp: Type): Type =
                         match tp:
                         case AnnotatedType(underlying, annot) as tp:
-                            val underlying1 = self(underlying)
+                            underlying1 = self(underlying)
                             derivedAnnotatedType(tp, underlying1, annot.derivedAnnotation(transform(annot.tree)))
                         case _: mapOver(tp)
 
             def getContents() =
                 """ Get the holeContents of the transformed tree"""
-                val res = holeContents.result()
+                res = holeContents.result()
                 holeContents.clear()
                 res
         end HoleContentExtractor
 
-        val holeMaker = new HoleContentExtractor
-        val body1 = holeMaker.transform(quote.body)
-        val quote1 = cpy.Quote(quote)(body1, quote.tags)
+        holeMaker = new HoleContentExtractor
+        body1 = holeMaker.transform(quote.body)
+        quote1 = cpy.Quote(quote)(body1, quote.tags)
         (holeMaker.getContents(), quote1)
     end extractHolesContents
 
@@ -154,10 +154,10 @@ class PickleQuotes extends MacroTransform:
         """
         if quote.tags.isEmpty: quote
         else:
-            val tdefs = quote.tags.zipWithIndex.map(mkTagSymbolAndAssignType)
-            val typeMapping = quote.tags.map(_.tpe).zip(tdefs.map(_.symbol.typeRef)).toMap
+            tdefs = quote.tags.zipWithIndex.map(mkTagSymbolAndAssignType)
+            typeMapping = quote.tags.map(_.tpe).zip(tdefs.map(_.symbol.typeRef)).toMap
 
-            val typeMap =
+            typeMap =
                 new TypeMap:
                     override def apply(tp: Type): Type =
                         match tp:
@@ -173,14 +173,14 @@ class PickleQuotes extends MacroTransform:
                     case `None`: tree
                 case _: tree
 
-            val body1 = new TreeTypeMap(typeMap, treeMap).transform(quote.body)
+            body1 = new TreeTypeMap(typeMap, treeMap).transform(quote.body)
             cpy.Quote(quote)(Block(tdefs, body1), quote.tags)
 
     private def mkTagSymbolAndAssignType(typeArg: Tree, idx: Int)(using Context): TypeDef =
-        val holeType = getPicklableHoleType(typeArg.tpe.select(tpnme.Underlying), _ => False)
-        val hole = untpd.cpy.Hole(typeArg)(isTerm = False, idx, Nil, EmptyTree).withType(holeType)
+        holeType = getPicklableHoleType(typeArg.tpe.select(tpnme.Underlying), _ => False)
+        hole = untpd.cpy.Hole(typeArg)(isTerm = False, idx, Nil, EmptyTree).withType(holeType)
 
-        val local =
+        local =
             newSymbol(owner = ctx.owner, name = UniqueName.fresh(typeArg.symbol.name.toTypeName), flags = Synthetic, info = TypeAlias(typeArg.tpe.select(tpnme.Underlying)), coord = typeArg.span).asType
 
         local.addAnnotation(Annotation(defn.QuotedRuntime_SplicedTypeAnnot, typeArg.span))
@@ -198,8 +198,8 @@ object PickleQuotes:
     val description: String = "turn quoted trees into explicit run-time data structures"
 
     def pickle(quote: Quote, quotes: Tree, holeContents: List[Tree])(using Context) =
-        val body = quote.body
-        val bodyType = quote.bodyType
+        body = quote.body
+        bodyType = quote.bodyType
 
         object reflect extends ReifiedReflect:
             val quotesTree = quotes
@@ -216,12 +216,12 @@ object PickleQuotes:
                 ```
                 this closure is always applied directly to the actual context and the BetaReduce phase removes it.
             """
-            val typeName = body.tpe.typeSymbol.name
+            typeName = body.tpe.typeSymbol.name
 
-            val literalValue =
+            literalValue =
                 if lit.const.tag == Constants.NullTag or lit.const.tag == Constants.UnitTag: Nil else: List(body)
 
-            val constModule =
+            constModule =
                 match lit.const.tag:
                 case Constants.BooleanTag: defn.Quotes_reflect_BooleanConstant
                 case Constants.ByteTag: defn.Quotes_reflect_ByteConstant
@@ -249,7 +249,7 @@ object PickleQuotes:
                 ```
                 this closure is always applied directly to the actual context and the BetaReduce phase removes it.
             """
-            val exprType = defn.QuotedExprClass.typeRef.appliedTo(body.tpe)
+            exprType = defn.QuotedExprClass.typeRef.appliedTo(body.tpe)
             ref(lifter).appliedToType(bodyType).select(nme.apply).appliedTo(lit).appliedTo(quotes)
 
         def pickleAsValue(lit: Literal) =
@@ -281,34 +281,34 @@ object PickleQuotes:
                 ```
                 this closure is always applied directly to the actual context and the BetaReduce phase removes it.
             """
-            val body1 =
+            body1 =
                 if body.isType: body else: Inlined(Inlines.inlineCallTrace(ctx.owner, quote.sourcePos), Nil, body)
 
-            val pickleQuote = PickledQuotes.pickleQuote(body1)
+            pickleQuote = PickledQuotes.pickleQuote(body1)
 
-            val pickledQuoteStrings =
+            pickledQuoteStrings =
                 match pickleQuote:
                 case x :: Nil: Literal(Constant(x))
                 case xs: tpd.mkList(xs.map(x => Literal(Constant(x))), TypeTree(defn.StringType))
 
             # This and all closures in typeSplices are removed by the BetaReduce phase
-            val types =  # keep pickled quote without holeContents as small as possible
+            types =  # keep pickled quote without holeContents as small as possible
                 if quote.tags.isEmpty: Literal(Constant(None))
                 else:
                     SeqLiteral(quote.tags, TypeTree(defn.QuotedTypeClass.typeRef.appliedTo(TypeBounds.emptyPolyKind)))
 
             # This and all closures in termSplices are removed by the BetaReduce phase
-            val termHoles =  # keep pickled quote without holeContents as small as possible
+            termHoles =  # keep pickled quote without holeContents as small as possible
                 if holeContents.isEmpty: Literal(Constant(None))
                 else:
                     Lambda(MethodType(List(nme.idx, nme.contents, nme.quotes).map(name => UniqueName.fresh(name).toTermName), List(defn.IntType, defn.SeqType.appliedTo(defn.AnyType), defn.QuotesClass.typeRef), defn.QuotedExprClass.typeRef.appliedTo(defn.AnyType)), args =>
-                        val cases =
+                        cases =
                             holeContents.zipWithIndex.map:
                                 case (splice, idx):
                                     val defn.FunctionOf(argTypes, defn.FunctionOf(quotesType :: _, _, _), _) = (splice.tpe: @unchecked)
 
-                                    val rhs =
-                                        val spliceArgs =
+                                    rhs =
+                                        spliceArgs =
                                             argTypes.zipWithIndex.map: (argType, i) =>
                                                 args(1).select(nme.apply).appliedTo(Literal(Constant(i))).asInstance(argType)
 
@@ -324,14 +324,14 @@ object PickleQuotes:
                         case _: Match(args(0).annotated(New(ref(defn.UncheckedAnnot.typeRef))), cases)
                     )
 
-            val quoteClass = if quote.isTypeQuote: defn.QuotedTypeClass else: defn.QuotedExprClass
-            val quotedType = quoteClass.typeRef.appliedTo(bodyType)
-            val lambdaTpe = MethodType(defn.QuotesClass.typeRef :: Nil, quotedType)
+            quoteClass = if quote.isTypeQuote: defn.QuotedTypeClass else: defn.QuotedExprClass
+            quotedType = quoteClass.typeRef.appliedTo(bodyType)
+            lambdaTpe = MethodType(defn.QuotesClass.typeRef :: Nil, quotedType)
 
-            val unpickleMeth =
+            unpickleMeth =
                 if quote.isTypeQuote: defn.QuoteUnpickler_unpickleTypeV2 else: defn.QuoteUnpickler_unpickleExprV2
 
-            val unpickleArgs =
+            unpickleArgs =
                 if quote.isTypeQuote: List(pickledQuoteStrings, types)
                 else: List(pickledQuoteStrings, types, termHoles)
 

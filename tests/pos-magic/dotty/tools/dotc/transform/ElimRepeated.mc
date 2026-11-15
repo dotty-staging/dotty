@@ -40,14 +40,14 @@ class ElimRepeated extends MiniPhase, InfoTransformer:
             The definitions (DefDef) for these symbols are created by transformDefDef.
         """
         def transformVarArgs(sym: Symbol, isJavaVarargsOverride: Boolean): Unit =
-            val hasAnnotation = hasVarargsAnnotation(sym)
-            val hasRepeatedParam = hasRepeatedParams(sym)
+            hasAnnotation = hasVarargsAnnotation(sym)
+            hasRepeatedParam = hasRepeatedParams(sym)
             if hasRepeatedParam:
-                val parentHasAnnotation = parentHasVarargsAnnotation(sym)
+                parentHasAnnotation = parentHasVarargsAnnotation(sym)
                 if isJavaVarargsOverride or hasAnnotation or parentHasAnnotation:
                     # java varargs are more restrictive than scala's
                     # see https://github.com/scala/bug/issues/11714
-                    val validJava = isValidJavaVarArgs(sym.info)
+                    validJava = isValidJavaVarArgs(sym.info)
                     if not validJava:
                         report.error(
                             em"To generate java-compatible varargs:\n                      |  - there must be a single repeated parameter\n                      |  - it must be the last argument in the last parameter list\n                      |",
@@ -63,8 +63,8 @@ class ElimRepeated extends MiniPhase, InfoTransformer:
         end
         match super.transform(ref):
         case (ref1: SymDenotation) if ref1.`is`(Method, butNot = JavaDefined):
-            val sym = ref1.symbol
-            val isJavaVarargsOverride = (ref1 `ne` ref) and overridesJava(sym)
+            sym = ref1.symbol
+            isJavaVarargsOverride = (ref1 `ne` ref) and overridesJava(sym)
             transformVarArgs(sym, isJavaVarargsOverride)
             if isJavaVarargsOverride:
                 # This method won't override the corresponding Java method at the end of this phase,
@@ -86,7 +86,7 @@ class ElimRepeated extends MiniPhase, InfoTransformer:
         """
         sym.memberCanMatchInheritedSymbols and sym.owner.info.baseClasses.drop(1).exists: bc =>
             bc.`is`(JavaDefined) and:
-                val other = bc.info.nonPrivateDecl(sym.name)
+                other = bc.info.nonPrivateDecl(sym.name)
                 other.hasAltWith(alt => sym.owner.thisType.memberInfo(alt.symbol).matchesLoosely(sym.info))
 
     private def hasVarargsAnnotation(sym: Symbol)(using Context) = sym.hasAnnotation(defn.VarargsAnnot)
@@ -102,12 +102,12 @@ class ElimRepeated extends MiniPhase, InfoTransformer:
         """ Eliminate repeated parameters from method types."""
         match tp.stripTypeVar:
         case MethodTpe(paramNames, paramTypes, resultType) as tp:
-            val resultType1 = elimRepeated(resultType, isJava)
+            resultType1 = elimRepeated(resultType, isJava)
 
-            val paramTypes1 =
-                val lastIdx = paramTypes.length - 1
+            paramTypes1 =
+                lastIdx = paramTypes.length - 1
                 if lastIdx >= 0:
-                    val last = paramTypes(lastIdx)
+                    last = paramTypes(lastIdx)
                     if last.isRepeatedParam: paramTypes.updated(lastIdx, last.translateFromRepeated(toArray = isJava))
                     else: paramTypes
                 else: paramTypes
@@ -118,15 +118,15 @@ class ElimRepeated extends MiniPhase, InfoTransformer:
         case tp: tp
 
     override def transformApply(tree: Apply)(using Context): Tree =
-        val args =
+        args =
             tree.args.mapConserve: arg =>
                 if isWildcardStarArg(arg):
-                    val expr =
+                    expr =
                         match arg:
                         case (t: Typed): t.expr
                         case _: arg  # if the argument has been lifted it's not a Typed (often it's an Ident)
 
-                    val isJavaDefined = tree.fun.symbol.`is`(JavaDefined)
+                    isJavaDefined = tree.fun.symbol.`is`(JavaDefined)
                     if isJavaDefined: adaptToArray(expr)
                     else if expr.tpe.derivesFrom(defn.ArrayClass): arrayToSeq(expr)
                     else: expr
@@ -138,9 +138,9 @@ class ElimRepeated extends MiniPhase, InfoTransformer:
         match tree:
         case SeqLiteral(elems, elemtpt): JavaSeqLiteral(elems, elemtpt).withSpan(tree.span)
         case _:
-            val elemTp = tree.tpe.elemType
+            elemTp = tree.tpe.elemType
 
-            val adapted =
+            adapted =
                 if tree.tpe.derivesFrom(defn.ArrayClass): tree
                 else:
                     ref(defn.DottyArraysModule).select(nme.seqToArray).appliedToType(elemTp).appliedTo(
@@ -162,22 +162,22 @@ class ElimRepeated extends MiniPhase, InfoTransformer:
         """ Generate the method definitions for the varargs forwarders created in transform"""
         # If transform reported an error, don't go further
         if ctx.reporter.hasErrors: return tree
-        val sym = tree.symbol
-        val isVarArgs = atPhase(thisPhase)(isVarargsMethod(sym))
+        sym = tree.symbol
+        isVarArgs = atPhase(thisPhase)(isVarargsMethod(sym))
         if isVarArgs:
             # Get the symbol generated in transform
-            val forwarderType = atPhase(thisPhase)(toJavaVarArgs(sym.info))
+            forwarderType = atPhase(thisPhase)(toJavaVarArgs(sym.info))
 
-            val forwarderSym =
+            forwarderSym =
                 currentClass.info.decl(sym.name).alternatives.find(_.info.matches(forwarderType)).get.symbol.asTerm
 
             # Generate the method
-            val forwarderDef =
+            forwarderDef =
                 DefDef(forwarderSym, prefss =>
                     val init :+ (last :+ vararg) = (prefss: @unchecked)
                     # Can't call `.argTypes` here because the underlying array type is of the
                     # form `Array[? <: SomeType]`, so we need `.argInfos` to get the `TypeBounds`.
-                    val elemtp = vararg.tpe.widen.argInfos.head
+                    elemtp = vararg.tpe.widen.argInfos.head
                     ref(sym.termRef).appliedToArgss(init).appliedToTermArgs(last :+ wrapArray(vararg, elemtp)).withSpan:
                         Span(tree.span.start)
                 ).withSpan(tree.span.toSynthetic)
@@ -219,17 +219,17 @@ class ElimRepeated extends MiniPhase, InfoTransformer:
             The solution is to add a method that converts its argument from `Array[? <: T]` to `Seq[T]` and
             forwards it to the original method.
         """
-        val owner = original.owner
+        owner = original.owner
         if not owner.isClass:
             report.error("inner methods cannot be annotated with @varargs", original.sourcePos)
             return
-        val classInfo = owner.info
+        classInfo = owner.info
         # For simplicity we always set the varargs flag,
         # although it's not strictly necessary for overrides.
-        val flags = (original.flags &~ Deferred) | JavaVarargs
+        flags = (original.flags &~ Deferred) | JavaVarargs
 
         # The java-compatible forwarder symbol
-        val forwarder =
+        forwarder =
             original.copy(
                 flags =
                     if isBridge: flags | Artifact
@@ -240,13 +240,13 @@ class ElimRepeated extends MiniPhase, InfoTransformer:
 
         # Find methods that would conflict with the forwarder if the latter existed.
         # This needs to be done at thisPhase so that parent @varargs don't conflict.
-        val conflicts =
+        conflicts =
             classInfo.member(original.name).altsWith: s =>
                 s.matches(forwarder) and not (isBridge and s.`is`(JavaDefined))
 
         match conflicts:
         case conflict :: _:
-            val src =
+            src =
                 if hasAnnotation: "@varargs"
                 else if isBridge: "overriding a java varargs method"
                 else: "@varargs (on overridden method)"
@@ -268,7 +268,7 @@ class ElimRepeated extends MiniPhase, InfoTransformer:
             case (m: MethodType): #[ multiple param lists ]# tp.derivedLambdaType(tp.paramNames, tp.paramInfos, toJavaVarArgs(m))
             case _:
                 val init :+ last = (tp.paramInfos: @unchecked)
-                val vararg = varargArrayType(last)
+                vararg = varargArrayType(last)
                 tp.derivedLambdaType(tp.paramNames, init :+ vararg, tp.resultType)
 
     private def varargArrayType(tp: Type)(using Context): Type =
@@ -279,8 +279,8 @@ class ElimRepeated extends MiniPhase, InfoTransformer:
             to prevent the erasure of `Array[? <: Upper]` to Object,
             which would break the varargs from Java.
         """
-        val array = tp.translateFromRepeated(toArray = True)  # Array[? <: T]
-        val element = array.elemType.hiBound  # T
+        array = tp.translateFromRepeated(toArray = True)  # Array[? <: T]
+        element = array.elemType.hiBound  # T
         if element <:< defn.AnyRefType or ctx.mode.`is`(Mode.SafeNulls) and element.stripNull() <:< defn.AnyRefType or element.typeSymbol.isPrimitiveValueClass:
             array
         else: defn.ArrayOf(TypeBounds.upper(AndType(element, defn.AnyRefType)))

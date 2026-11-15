@@ -50,10 +50,10 @@ class PerfectHashing[Key](initialCapacity: Int = 8, capacityMultiple: Int = 2):
         """ Hashcode, by default a post-processed versoon of `k.hashCode`,
             can be overridden
         """
-        val h = java.util.Objects.hashCode(k)
+        h = java.util.Objects.hashCode(k)
         # Part of the MurmurHash3 32 bit finalizer
-        val i = (h ^ (h >>> 16)) * 0x85EBCA6B
-        val j = (i ^ (i >>> 13)) & 0x7FFFFFFF
+        i = (h ^ (h >>> 16)) * 0x85EBCA6B
+        j = (i ^ (i >>> 13)) & 0x7FFFFFFF
         if (j == 0): 0x41081989 else: j
 
     #[protected]# def isEqual(x: Key, y: Key): Boolean = java.util.Objects.equals(x, y)
@@ -120,7 +120,7 @@ class PerfectHashing[Key](initialCapacity: Int = 8, capacityMultiple: Int = 2):
 
     #[protected]# def growTable(): Unit =
         """ Grow backing arrays"""
-        val oldKeys = keys
+        oldKeys = keys
         allocate(capacity * 2)
         Array.copy(oldKeys, 0, keys, 0, oldKeys.length)
         if not isDense: rehash()

@@ -45,12 +45,12 @@ class InteractiveDriver(val settings: List[String], logicalRootPackage: CachedLo
             override def isCancelled(): Boolean = Thread.interrupted()
 
     private val myInitCtx: Context =
-        val rootCtx = initCtx.fresh.addMode(Mode.ReadPositions).addMode(Mode.Interactive)
+        rootCtx = initCtx.fresh.addMode(Mode.ReadPositions).addMode(Mode.Interactive)
         rootCtx.setSetting(rootCtx.settings.YretainTrees, True)
         rootCtx.setSetting(rootCtx.settings.XcookComments, True)
         rootCtx.setSetting(rootCtx.settings.XreadComments, True)
 
-        val ctx =
+        ctx =
             match setup(settings.toArray, rootCtx):
             case Some((_, ctx)): ctx
             case `None`: rootCtx
@@ -74,13 +74,13 @@ class InteractiveDriver(val settings: List[String], logicalRootPackage: CachedLo
 
     def run(uri: URI, source: SourceFile): List[Diagnostic] =
         from typer.ImportInfo import *
-        val previousCtx = myCtx
+        previousCtx = myCtx
         try:
-            val reporter =
+            reporter =
                 class _anonymous_ extends StoreReporter(None), UniqueMessagePositions, HideNonSensicalMessages
                 _anonymous_()
 
-            val run =
+            run =
                 compiler.newRun(using myInitCtx.fresh.setReporter(reporter).setProgressCallback(myProgressCallback))
 
             myCtx := run.runContext.withRootImports
@@ -88,9 +88,9 @@ class InteractiveDriver(val settings: List[String], logicalRootPackage: CachedLo
             myOpenedFiles(uri) := source
             run.compileSources(List(source))
             run.printSummary()
-            val ctxRun = ctx.run.nn
-            val unit = if ctxRun.units.nonEmpty: ctxRun.units.head else: ctxRun.suspendedUnits.head
-            val t = unit.tpdTree
+            ctxRun = ctx.run.nn
+            unit = if ctxRun.units.nonEmpty: ctxRun.units.head else: ctxRun.suspendedUnits.head
+            t = unit.tpdTree
             cleanup(t)
             myOpenedTrees(uri) := topLevelTrees(t, source)
             myCompilationUnits(uri) := unit
@@ -107,7 +107,7 @@ class InteractiveDriver(val settings: List[String], logicalRootPackage: CachedLo
         myCompilationUnits.remove(uri)
 
     private def topLevelTrees(topTree: Tree, source: SourceFile): List[SourceTree] =
-        val trees = new mutable.ListBuffer[SourceTree]
+        trees = new mutable.ListBuffer[SourceTree]
 
         def addTrees(tree: Tree): Unit =
             match tree:
@@ -125,7 +125,7 @@ class InteractiveDriver(val settings: List[String], logicalRootPackage: CachedLo
             of a previous run. Note that typed trees can have untyped or partially
             typed children if the source contains errors.
         """
-        val seen = mutable.Set.empty[tpd.Tree]
+        seen = mutable.Set.empty[tpd.Tree]
 
         def cleanupTree(tree: tpd.Tree): Unit =
             seen += tree
@@ -152,6 +152,6 @@ class InteractiveDriver(val settings: List[String], logicalRootPackage: CachedLo
            this compiler). In those cases, an un-initialized compiler may crash (for instance if
            late-compilation is needed).
         """
-        val run = compiler.newRun(using myInitCtx.fresh)
+        run = compiler.newRun(using myInitCtx.fresh)
         myCtx := run.runContext
         run.compileUnits(Nil, myCtx)

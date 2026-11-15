@@ -53,16 +53,16 @@ object Signature:
     private def __computeSerializedSize(): _root_.scala.Int =
         var __size := 0
         if (sealedValue.classSignature.isDefined):
-            val __value = sealedValue.classSignature.get
+            __value = sealedValue.classSignature.get
             __size += 1 + SemanticdbOutputStream.computeUInt32SizeNoTag(__value.serializedSize) + __value.serializedSize
         if (sealedValue.methodSignature.isDefined):
-            val __value = sealedValue.methodSignature.get
+            __value = sealedValue.methodSignature.get
             __size += 1 + SemanticdbOutputStream.computeUInt32SizeNoTag(__value.serializedSize) + __value.serializedSize
         if (sealedValue.typeSignature.isDefined):
-            val __value = sealedValue.typeSignature.get
+            __value = sealedValue.typeSignature.get
             __size += 1 + SemanticdbOutputStream.computeUInt32SizeNoTag(__value.serializedSize) + __value.serializedSize
         if (sealedValue.valueSignature.isDefined):
-            val __value = sealedValue.valueSignature.get
+            __value = sealedValue.valueSignature.get
             __size += 1 + SemanticdbOutputStream.computeUInt32SizeNoTag(__value.serializedSize) + __value.serializedSize
         __size
 
@@ -75,22 +75,22 @@ object Signature:
 
     def writeTo(`_output__`: SemanticdbOutputStream): _root_.scala.Unit =
         sealedValue.classSignature.foreach: __v =>
-            val __m = __v
+            __m = __v
             _output__.writeTag(1, 2)
             _output__.writeUInt32NoTag(__m.serializedSize)
             __m.writeTo(_output__)
         sealedValue.methodSignature.foreach: __v =>
-            val __m = __v
+            __m = __v
             _output__.writeTag(2, 2)
             _output__.writeUInt32NoTag(__m.serializedSize)
             __m.writeTo(_output__)
         sealedValue.typeSignature.foreach: __v =>
-            val __m = __v
+            __m = __v
             _output__.writeTag(3, 2)
             _output__.writeUInt32NoTag(__m.serializedSize)
             __m.writeTo(_output__)
         sealedValue.valueSignature.foreach: __v =>
-            val __m = __v
+            __m = __v
             _output__.writeTag(4, 2)
             _output__.writeUInt32NoTag(__m.serializedSize)
             __m.writeTo(_output__)
@@ -139,7 +139,7 @@ object SignatureMessage extends SemanticdbGeneratedMessageCompanion[dotty.tools.
 
         var _done__ := False
         while (not _done__):
-            val _tag__ = _input__.readTag()
+            _tag__ = _input__.readTag()
             match _tag__ :
             case 0: _done__ := True
             case 10:
@@ -247,16 +247,16 @@ object SignatureMessage extends SemanticdbGeneratedMessageCompanion[dotty.tools.
     private def __computeSerializedSize(): _root_.scala.Int =
         var __size := 0
         if (typeParameters.isDefined):
-            val __value = typeParameters.get
+            __value = typeParameters.get
             __size += 1 + SemanticdbOutputStream.computeUInt32SizeNoTag(__value.serializedSize) + __value.serializedSize
         parents.foreach: __item =>
-            val __value = dotty.tools.dotc.semanticdb.ClassSignature._typemapper_parents.toBase(__item)
+            __value = dotty.tools.dotc.semanticdb.ClassSignature._typemapper_parents.toBase(__item)
             __size += 1 + SemanticdbOutputStream.computeUInt32SizeNoTag(__value.serializedSize) + __value.serializedSize
-        val __value = dotty.tools.dotc.semanticdb.ClassSignature._typemapper_self.toBase(_self_)
+        __value = dotty.tools.dotc.semanticdb.ClassSignature._typemapper_self.toBase(_self_)
         if (__value.serializedSize != 0):
             __size += 1 + SemanticdbOutputStream.computeUInt32SizeNoTag(__value.serializedSize) + __value.serializedSize
         if (declarations.isDefined):
-            val __value = declarations.get
+            __value = declarations.get
             __size += 1 + SemanticdbOutputStream.computeUInt32SizeNoTag(__value.serializedSize) + __value.serializedSize
         __size
 
@@ -269,22 +269,22 @@ object SignatureMessage extends SemanticdbGeneratedMessageCompanion[dotty.tools.
 
     def writeTo(`_output__`: SemanticdbOutputStream): _root_.scala.Unit =
         typeParameters.foreach: __v =>
-            val __m = __v
+            __m = __v
             _output__.writeTag(1, 2)
             _output__.writeUInt32NoTag(__m.serializedSize)
             __m.writeTo(_output__)
         parents.foreach: __v =>
-            val __m = dotty.tools.dotc.semanticdb.ClassSignature._typemapper_parents.toBase(__v)
+            __m = dotty.tools.dotc.semanticdb.ClassSignature._typemapper_parents.toBase(__v)
             _output__.writeTag(2, 2)
             _output__.writeUInt32NoTag(__m.serializedSize)
             __m.writeTo(_output__)
-        val __v = dotty.tools.dotc.semanticdb.ClassSignature._typemapper_self.toBase(_self_)
+        __v = dotty.tools.dotc.semanticdb.ClassSignature._typemapper_self.toBase(_self_)
         if (__v.serializedSize != 0):
             _output__.writeTag(3, 2)
             _output__.writeUInt32NoTag(__v.serializedSize)
             __v.writeTo(_output__)
         declarations.foreach: __v =>
-            val __m = __v
+            __m = __v
             _output__.writeTag(4, 2)
             _output__.writeUInt32NoTag(__m.serializedSize)
             __m.writeTo(_output__)
@@ -331,7 +331,7 @@ object ClassSignature extends SemanticdbGeneratedMessageCompanion[dotty.tools.do
         var __declarations: _root_.scala.Option[dotty.tools.dotc.semanticdb.Scope] := _root_.scala.`None`
         var _done__ := False
         while (not _done__):
-            val _tag__ = _input__.readTag()
+            _tag__ = _input__.readTag()
             match _tag__ :
             case 0: _done__ := True
             case 10:
@@ -389,12 +389,12 @@ object ClassSignature extends SemanticdbGeneratedMessageCompanion[dotty.tools.do
     private def __computeSerializedSize(): _root_.scala.Int =
         var __size := 0
         if (typeParameters.isDefined):
-            val __value = typeParameters.get
+            __value = typeParameters.get
             __size += 1 + SemanticdbOutputStream.computeUInt32SizeNoTag(__value.serializedSize) + __value.serializedSize
         parameterLists.foreach: __item =>
-            val __value = __item
+            __value = __item
             __size += 1 + SemanticdbOutputStream.computeUInt32SizeNoTag(__value.serializedSize) + __value.serializedSize
-        val __value = dotty.tools.dotc.semanticdb.MethodSignature._typemapper_returnType.toBase(returnType)
+        __value = dotty.tools.dotc.semanticdb.MethodSignature._typemapper_returnType.toBase(returnType)
         if (__value.serializedSize != 0):
             __size += 1 + SemanticdbOutputStream.computeUInt32SizeNoTag(__value.serializedSize) + __value.serializedSize
         __size
@@ -408,16 +408,16 @@ object ClassSignature extends SemanticdbGeneratedMessageCompanion[dotty.tools.do
 
     def writeTo(`_output__`: SemanticdbOutputStream): _root_.scala.Unit =
         typeParameters.foreach: __v =>
-            val __m = __v
+            __m = __v
             _output__.writeTag(1, 2)
             _output__.writeUInt32NoTag(__m.serializedSize)
             __m.writeTo(_output__)
         parameterLists.foreach: __v =>
-            val __m = __v
+            __m = __v
             _output__.writeTag(2, 2)
             _output__.writeUInt32NoTag(__m.serializedSize)
             __m.writeTo(_output__)
-        val __v = dotty.tools.dotc.semanticdb.MethodSignature._typemapper_returnType.toBase(returnType)
+        __v = dotty.tools.dotc.semanticdb.MethodSignature._typemapper_returnType.toBase(returnType)
         if (__v.serializedSize != 0):
             _output__.writeTag(3, 2)
             _output__.writeUInt32NoTag(__v.serializedSize)
@@ -460,7 +460,7 @@ object MethodSignature extends SemanticdbGeneratedMessageCompanion[dotty.tools.d
 
         var _done__ := False
         while (not _done__):
-            val _tag__ = _input__.readTag()
+            _tag__ = _input__.readTag()
             match _tag__ :
             case 0: _done__ := True
             case 10:
@@ -505,12 +505,12 @@ object MethodSignature extends SemanticdbGeneratedMessageCompanion[dotty.tools.d
     private def __computeSerializedSize(): _root_.scala.Int =
         var __size := 0
         if (typeParameters.isDefined):
-            val __value = typeParameters.get
+            __value = typeParameters.get
             __size += 1 + SemanticdbOutputStream.computeUInt32SizeNoTag(__value.serializedSize) + __value.serializedSize
-        val __value = dotty.tools.dotc.semanticdb.TypeSignature._typemapper_lowerBound.toBase(lowerBound)
+        __value = dotty.tools.dotc.semanticdb.TypeSignature._typemapper_lowerBound.toBase(lowerBound)
         if (__value.serializedSize != 0):
             __size += 1 + SemanticdbOutputStream.computeUInt32SizeNoTag(__value.serializedSize) + __value.serializedSize
-        val __value = dotty.tools.dotc.semanticdb.TypeSignature._typemapper_upperBound.toBase(upperBound)
+        __value = dotty.tools.dotc.semanticdb.TypeSignature._typemapper_upperBound.toBase(upperBound)
         if (__value.serializedSize != 0):
             __size += 1 + SemanticdbOutputStream.computeUInt32SizeNoTag(__value.serializedSize) + __value.serializedSize
         __size
@@ -524,16 +524,16 @@ object MethodSignature extends SemanticdbGeneratedMessageCompanion[dotty.tools.d
 
     def writeTo(`_output__`: SemanticdbOutputStream): _root_.scala.Unit =
         typeParameters.foreach: __v =>
-            val __m = __v
+            __m = __v
             _output__.writeTag(1, 2)
             _output__.writeUInt32NoTag(__m.serializedSize)
             __m.writeTo(_output__)
-        val __v = dotty.tools.dotc.semanticdb.TypeSignature._typemapper_lowerBound.toBase(lowerBound)
+        __v = dotty.tools.dotc.semanticdb.TypeSignature._typemapper_lowerBound.toBase(lowerBound)
         if (__v.serializedSize != 0):
             _output__.writeTag(2, 2)
             _output__.writeUInt32NoTag(__v.serializedSize)
             __v.writeTo(_output__)
-        val __v = dotty.tools.dotc.semanticdb.TypeSignature._typemapper_upperBound.toBase(upperBound)
+        __v = dotty.tools.dotc.semanticdb.TypeSignature._typemapper_upperBound.toBase(upperBound)
         if (__v.serializedSize != 0):
             _output__.writeTag(3, 2)
             _output__.writeUInt32NoTag(__v.serializedSize)
@@ -566,7 +566,7 @@ object TypeSignature extends SemanticdbGeneratedMessageCompanion[dotty.tools.dot
 
         var _done__ := False
         while (not _done__):
-            val _tag__ = _input__.readTag()
+            _tag__ = _input__.readTag()
             match _tag__ :
             case 0: _done__ := True
             case 10:
@@ -617,7 +617,7 @@ object TypeSignature extends SemanticdbGeneratedMessageCompanion[dotty.tools.dot
 
     private def __computeSerializedSize(): _root_.scala.Int =
         var __size := 0
-        val __value = dotty.tools.dotc.semanticdb.ValueSignature._typemapper_tpe.toBase(tpe)
+        __value = dotty.tools.dotc.semanticdb.ValueSignature._typemapper_tpe.toBase(tpe)
         if (__value.serializedSize != 0):
             __size += 1 + SemanticdbOutputStream.computeUInt32SizeNoTag(__value.serializedSize) + __value.serializedSize
         __size
@@ -630,7 +630,7 @@ object TypeSignature extends SemanticdbGeneratedMessageCompanion[dotty.tools.dot
         __size - 1
 
     def writeTo(`_output__`: SemanticdbOutputStream): _root_.scala.Unit =
-        val __v = dotty.tools.dotc.semanticdb.ValueSignature._typemapper_tpe.toBase(tpe)
+        __v = dotty.tools.dotc.semanticdb.ValueSignature._typemapper_tpe.toBase(tpe)
         if (__v.serializedSize != 0):
             _output__.writeTag(1, 2)
             _output__.writeUInt32NoTag(__v.serializedSize)
@@ -647,7 +647,7 @@ object ValueSignature extends SemanticdbGeneratedMessageCompanion[dotty.tools.do
         var __tpe: _root_.scala.Option[dotty.tools.dotc.semanticdb.TypeMessage] := _root_.scala.`None`
         var _done__ := False
         while (not _done__):
-            val _tag__ = _input__.readTag()
+            _tag__ = _input__.readTag()
             match _tag__ :
             case 0: _done__ := True
             case 10:

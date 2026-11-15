@@ -62,7 +62,7 @@ class EqHashMap[Key, Value](initialCapacity: Int = 8, capacityMultiple: Int = 2)
             if isEqual(k, key): return valueAt(idx)
             idx := nextIndex(idx)
             k := keyAt(idx)
-        val v = value
+        v = value
         setKey(idx, key)
         setValue(idx, v)
         used += 1
@@ -84,7 +84,7 @@ class EqHashMap[Key, Value](initialCapacity: Int = 8, capacityMultiple: Int = 2)
         else:
             var idx := 0
             while idx < oldTable.length:
-                val key = oldTable(idx).asInstanceOf[Key]
+                key = oldTable(idx).asInstanceOf[Key]
                 if key != None: addOld(key, oldTable(idx + 1).asInstanceOf[Value])
                 idx += 2
 end EqHashMap

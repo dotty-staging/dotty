@@ -55,7 +55,7 @@ class Memoize extends MiniPhase, IdentityDenotTransformer:
      * exist non-deferred definitions that are not implemented. ]#
     override def checkPostCondition(tree: Tree)(using Context): Unit =
         def errorLackImplementation(t: Tree) =
-            val definingPhase = phaseOf(t.symbol.initial.validFor.firstPhaseId)
+            definingPhase = phaseOf(t.symbol.initial.validFor.firstPhaseId)
             raise:
                 new AssertionError(i"Non-deferred definition introduced by {definingPhase} lacks implementation: {t}")
 
@@ -77,9 +77,9 @@ class Memoize extends MiniPhase, IdentityDenotTransformer:
         ctx.fresh.updateStore(MyState, new MyState)
 
     override def transformTemplate(tree: Template)(using Context): Tree =
-        val cls = ctx.owner.asClass
+        cls = ctx.owner.asClass
         if myState.classesThatNeedReleaseFence.contains(cls):
-            val releaseFenceCall = ref(defn.staticsMethodRef(nme.releaseFence)).appliedToNone
+            releaseFenceCall = ref(defn.staticsMethodRef(nme.releaseFence)).appliedToNone
             cpy.Template(tree)(tree.constr, tree.parents, Nil, tree._self_, tree.body :+ releaseFenceCall)
         else: tree
 
@@ -90,21 +90,21 @@ class Memoize extends MiniPhase, IdentityDenotTransformer:
             getter forwarder, and hence no field, for the trait's val (see `Mixin.traitInits`).
         """
         setter.name.`is`(TraitSetterName) and:
-            val getterName = setter.name.asTermName.fieldName.getterName
+            getterName = setter.name.asTermName.fieldName.getterName
             setter.allOverriddenSymbols.exists: traitSetter =>
-                val getter = traitSetter.accessorNamed(getterName)
+                getter = traitSetter.accessorNamed(getterName)
                 getter.exists and not Mixin.inheritsTraitGetter(setter.owner, getter)
 
     override def transformDefDef(tree: DefDef)(using Context): Tree =
-        val sym = tree.symbol
+        sym = tree.symbol
 
         def newField =
             assert(not sym.hasAnnotation(defn.ScalaStaticAnnot))
-            val fieldType = if (sym.isGetter): sym.info.resultType else: #[sym.isSetter]# sym.info.firstParamTypes.head
+            fieldType = if (sym.isGetter): sym.info.resultType else: #[sym.isSetter]# sym.info.firstParamTypes.head
             newSymbol(owner = ctx.owner, name = sym.name.asTermName.fieldName, flags = Private | (if (sym.`is`(StableRealizable)): EmptyFlags else: Mutable), info = fieldType, coord = tree.span).withAnnotationsCarrying(sym, defn.FieldMetaAnnot, orNoneOf = defn.MetaAnnots).enteredAfter:
                 thisPhase
 
-        val NoFieldNeeded = Lazy | Deferred | JavaDefined | Inline
+        NoFieldNeeded = Lazy | Deferred | JavaDefined | Inline
 
         def erasedBottomTree(sym: Symbol) =
             if (sym `eq` defn.NothingClass): Throw(nullLiteral)
@@ -127,23 +127,23 @@ class Memoize extends MiniPhase, IdentityDenotTransformer:
                     # const-expr final vals do not need to be transformed at all, and do not need a field
                     tree
                 else:
-                    val field = newField.asTerm
+                    field = newField.asTerm
                     var rhs := tree.rhs.changeOwnerAfter(sym, field, thisPhase)
                     if (isWildcardArg(rhs)): rhs := EmptyTree
-                    val fieldDef = transformFollowing(ValDef(field, adaptToField(field, rhs)))
-                    val rhsClass = tree.tpt.tpe.widenDealias.classSymbol
+                    fieldDef = transformFollowing(ValDef(field, adaptToField(field, rhs)))
+                    rhsClass = tree.tpt.tpe.widenDealias.classSymbol
 
-                    val getterRhs =
+                    getterRhs =
                         if isErasableBottomField(field, rhsClass): erasedBottomTree(rhsClass)
                         else: transformFollowingDeep(ref(field))(using ctx.withOwner(sym))
 
-                    val getterDef = cpy.DefDef(tree)(rhs = getterRhs)
+                    getterDef = cpy.DefDef(tree)(rhs = getterRhs)
                     sym.keepAnnotationsCarrying(thisPhase, Set(defn.GetterMetaAnnot))
                     Thicket(fieldDef, getterDef)
             else if sym.isSetter:
                 if (not sym.`is`(ParamAccessor)):
                     val Literal(Constant(())) = (tree.rhs: @unchecked)  # This is intended as an assertion
-                val field = sym.field
+                field = sym.field
                 if not field.exists:
                     # When transforming the getter, we determined that no field was needed.
                     # In that case we can keep the setter as is, with a () rhs.
@@ -162,13 +162,11 @@ class Memoize extends MiniPhase, IdentityDenotTransformer:
                         field.setFlag(Mutable)
                         myState.classesThatNeedReleaseFence += sym.owner
 
-                    val initializer =
+                    initializer =
                         if isErasableBottomField(field, tree.termParamss.head.head.tpt.tpe.classSymbol): unitLiteral
                         else: Assign(ref(field), adaptToField(field, ref(tree.termParamss.head.head.symbol)))
 
-                    val setterDef =
-                        cpy.DefDef(tree)(rhs = transformFollowingDeep(initializer)(using ctx.withOwner(sym)))
-
+                    setterDef = cpy.DefDef(tree)(rhs = transformFollowingDeep(initializer)(using ctx.withOwner(sym)))
                     sym.keepAnnotationsCarrying(thisPhase, Set(defn.SetterMetaAnnot))
                     setterDef
             else:

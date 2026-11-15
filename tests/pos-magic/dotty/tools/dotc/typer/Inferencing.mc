@@ -35,7 +35,7 @@ object Inferencing:
         """ Try to fully define `tp`. Return whether constraint has changed.
             Any changed constraint is kept.
         """
-        val prevConstraint = ctx.typerState.constraint
+        prevConstraint = ctx.typerState.constraint
         isFullyDefined(tp, force = ForceDegree.failBottom)
         and (ctx.typerState.constraint `ne` prevConstraint)
 
@@ -65,7 +65,7 @@ object Inferencing:
         """ Instantiate any type variables in `tp` whose bounds contain a reference to
             one of the parameters in `paramss`.
         """
-        val dependentVars =
+        dependentVars =
             new TypeAccumulator[Set[TypeVar]]:
                 def apply(tvars: Set[TypeVar], tp: Type) =
                     match tp:
@@ -73,7 +73,7 @@ object Inferencing:
                         tvars + tp
                     case _: foldOver(tvars, tp)
 
-        val depVars = dependentVars(Set.empty, tp)
+        depVars = dependentVars(Set.empty, tp)
         if (depVars.nonEmpty): instantiateSelected(tp, depVars.toList)
 
     def couldInstantiateTypeVar(tp: Type, applied: Boolean = False)(using Context): Boolean =
@@ -162,15 +162,15 @@ object Inferencing:
                 def apply(t: Type) =
                     trace(i"improve {t}", show = True):
                         def tryWidened(widened: Type): Type =
-                            val improved = apply(widened)
+                            improved = apply(widened)
                             if improved `ne` widened: improved else: mapOver(t)
 
                         if variance > 0:
                             match t:
                             case (t: TypeRef):
                                 if t.symbol == defn.NothingClass:
-                                    val notExactlyNothing = LazyRef(_ => defn.NothingType)
-                                    val bounds = TypeBounds(notExactlyNothing, defn.AnyType)
+                                    notExactlyNothing = LazyRef(_ => defn.NothingType)
+                                    bounds = TypeBounds(notExactlyNothing, defn.AnyType)
                                     # The new type variale has a slightly disguised lower bound Nothing.
                                     # This foils the `isExactlyNothing` test in `hasLowerBound` and
                                     # therefore makes the new type variable have a lower bound. That way,
@@ -197,16 +197,16 @@ object Inferencing:
                          in this case should not be instantiated further, false otherwise.
             """
             if fromBelow and force.canImprove(tvar):
-                val inst = tvar.typeToInstantiateWith(fromBelow = True)
+                inst = tvar.typeToInstantiateWith(fromBelow = True)
                 if isFullyDefined(inst, ForceDegree.none):
                     # need to recursively check before improving, since improving adds type vars
                     # which should not be instantiated at this point
-                    val better = improve(tvar)(inst)
+                    better = improve(tvar)(inst)
                     if better <:< TypeComparer.fullUpperBound(tvar.origin):
                         typr.println(i"forced instantiation of invariant {tvar.origin} = {inst}, improved to {better}")
                         tvar.instantiateWith(better)
                         return True
-            val inst = tvar.instantiate(fromBelow)
+            inst = tvar.instantiate(fromBelow)
             typr.println(i"forced instantiation of {tvar.origin} = {inst}")
             False
 
@@ -215,7 +215,7 @@ object Inferencing:
         def apply(x: Boolean, tp: Type): Boolean =
             trace(i"isFullyDefined({tp}, {force})", typr):
                 ctx.handleRecursive("check fully defined", tp):
-                    val tpd = tp.dealias
+                    tpd = tp.dealias
                     if tpd `ne` tp: apply(x, tpd)
                     else:
                         match tp:
@@ -249,8 +249,8 @@ object Inferencing:
                     process(tp)  # might have type uninstantiated variables themselves.
 
     def approximateGADT(tp: Type)(using Context): Type =
-        val map = new ApproximateGadtAccumulator
-        val res = map(tp)
+        map = new ApproximateGadtAccumulator
+        res = map(tp)
         assert(not map.failed)
         res
 
@@ -290,8 +290,8 @@ object Inferencing:
             """
             match tp.dealias:
             case TypeRef(qual, nme) as tp if variance != 0 and ctx.gadt.contains(tp.symbol):
-                val sym = tp.symbol
-                val res = ctx.gadtState.approximation(sym, fromBelow = variance < 0)
+                sym = tp.symbol
+                res = ctx.gadtState.approximation(sym, fromBelow = variance < 0)
                 gadts.println(i"approximated {tp}  ~~  {res}")
                 res
             case (_: WildcardType) | (_: ProtoType):
@@ -307,15 +307,15 @@ object Inferencing:
             instantiate the type parameter to the lower bound's approximation
             (approximation because of possible F-bounds).
         """
-        val tr =
+        tr =
             new TypeTraverser:
                 def traverse(tp: Type): Unit =
                     match tp:
                     case (param: TypeParamRef):
-                        val constraint = accCtx.typerState.constraint
+                        constraint = accCtx.typerState.constraint
                         match constraint.entry(param):
                         case TypeBounds(lo, hi) if (hi `frozen_<:<` lo):
-                            val inst = TypeComparer.approximation(param, fromBelow = True)
+                            inst = TypeComparer.approximation(param, fromBelow = True)
                             typr.println(i"replace singleton {param} := {inst}")
                             accCtx.typerState.constraint := constraint.replace(param, inst)
                         case _: ()
@@ -329,7 +329,7 @@ object Inferencing:
         match tree.tpe:
         case (tl: TypeLambda):
             val (tl1, tvars) = constrained(tl, tree)
-            val tree1 = AppliedTypeTree(tree.withType(tl1), tvars.map(_.wrapInTypeTree(tree)))
+            tree1 = AppliedTypeTree(tree.withType(tl1), tvars.map(_.wrapInTypeTree(tree)))
             tree1.tpe <:< pt
             if isFullyDefined(tree1.tpe, force = ForceDegree.failBottom): tree1 else: EmptyTree
         case _: tree
@@ -349,10 +349,10 @@ object Inferencing:
         def boundVars(tree: Tree, acc: List[TypeVar]): List[TypeVar] =
             match tree:
             case Apply(fn, args):
-                val argTpVars = args.flatMap(boundVars(_, Nil))
+                argTpVars = args.flatMap(boundVars(_, Nil))
                 boundVars(fn, acc ++ argTpVars)
             case TypeApply(fn, targs):
-                val tvars =
+                tvars =
                     targs.filter(_.isInstanceOf[InferredTypeTree]).tpes.collect:
                         case (tvar: TypeVar) if not tvar.isInstantiated and ctx.typerState.ownedVars.contains(tvar) and not locked.contains(tvar):
                             tvar
@@ -367,8 +367,8 @@ object Inferencing:
             else:
                 match tree:
                 case Apply(fn, args):
-                    val argsOcc = args.flatMap(occurring(_, toTest, Nil))
-                    val argsNocc = toTest.filterNot(argsOcc.contains)
+                    argsOcc = args.flatMap(occurring(_, toTest, Nil))
+                    argsNocc = toTest.filterNot(argsOcc.contains)
                     match fn.tpe.widen:
                     case (mtp: MethodType):
                         val (occ, nocc) = argsNocc.partition(tvar => mtp.paramInfos.exists(tvar.occursIn))
@@ -388,11 +388,11 @@ object Inferencing:
                      -1 (minimize) if constraint is uniformly from below,
                       0 if unconstrained, or constraint is from below and above.
         """
-        val constrained = TypeComparer.fullBounds(param)
-        val original = param.binder.paramInfos(param.paramNum)
-        val cmp = TypeComparer
-        val approxBelow = if (not cmp.isSubTypeWhenFrozen(constrained.lo, original.lo)): 1 else: 0
-        val approxAbove = if (not cmp.isSubTypeWhenFrozen(original.hi, constrained.hi)): 1 else: 0
+        constrained = TypeComparer.fullBounds(param)
+        original = param.binder.paramInfos(param.paramNum)
+        cmp = TypeComparer
+        approxBelow = if (not cmp.isSubTypeWhenFrozen(constrained.lo, original.lo)): 1 else: 0
+        approxAbove = if (not cmp.isSubTypeWhenFrozen(original.hi, constrained.hi)): 1 else: 0
         #println(i"instDirection($param) = $approxAbove - $approxBelow  original=[$original] constrained=[$constrained]")
         approxAbove - approxBelow
 
@@ -402,9 +402,9 @@ object Inferencing:
 
     private def instDecision(tvar: TypeVar, v: Int, minimizeSelected: Boolean, ifBottom: IfBottom)(using Context): Decision =
         from Decision import *
-        val direction = instDirection(tvar.origin)
+        direction = instDirection(tvar.origin)
 
-        val dec =
+        dec =
             if minimizeSelected:
                 if direction <= 0 and tvar.hasLowerBound: Min
                 else if direction >= 0 and tvar.hasUpperBound: Max
@@ -431,7 +431,7 @@ object Inferencing:
         """
         match tp.underlyingClassRef(refinementOK = True):
         case (tp: TypeRef):
-            val companion = tp.classSymbol.companionModule
+            companion = tp.classSymbol.companionModule
             if (companion.exists): companion.termRef.asSeenFrom(tp.prefix, companion.owner) else: NoType
         case _: NoType
 
@@ -441,9 +441,9 @@ object Inferencing:
                       to instantiate undetermined type variables that occur non-variantly
         """
         Stats.record("maximizeType")
-        val vs = variances(tp)
-        val patternBindings = new mutable.ListBuffer[(Symbol, TypeParamRef)]
-        val gadtBounds = ctx.gadt.symbols.map(ctx.gadt.bounds(_).nn)
+        vs = variances(tp)
+        patternBindings = new mutable.ListBuffer[(Symbol, TypeParamRef)]
+        gadtBounds = ctx.gadt.symbols.map(ctx.gadt.bounds(_).nn)
         vs.underlying `foreachBinding` local:
             (tvar, v) =>
                 if not tvar.isInstantiated:
@@ -451,22 +451,22 @@ object Inferencing:
                     # then it is safe to instantiate if it doesn't occur in any of the GADT bounds.
                     # Eg neg/i14983 the C in Node[+C] occurs in GADT bound X >: List[C] so maximising to Node[Any] is unsound
                     # Eg pos/precise-pattern-type the T in Tree[-T] doesn't occur in any GADT bound so can maximise to Tree[Type]
-                    val safeToInstantiate = v != 0 and gadtBounds.forall(not tvar.occursIn(_))
+                    safeToInstantiate = v != 0 and gadtBounds.forall(not tvar.occursIn(_))
                     if safeToInstantiate: tvar.instantiate(fromBelow = v == -1)
                     else:
-                        val bounds = TypeComparer.fullBounds(tvar.origin)
+                        bounds = TypeComparer.fullBounds(tvar.origin)
                         if (bounds.hi `frozen_<:<` bounds.lo) or bounds.hi.classSymbol.`is`(Final):
                             tvar.instantiate(fromBelow = False)
                         else:
                             # We do not add the created symbols to GADT constraint immediately, since they may have inter-dependencies.
                             # Instead, we simultaneously add them later on.
-                            val wildCard =
+                            wildCard =
                                 newPatternBoundSymbol(UniqueName.fresh(tvar.origin.paramName), bounds, span, addToGadt = False)
 
                             tvar.instantiateWith(wildCard.typeRef)
                             patternBindings += (wildCard, tvar.origin)
 
-        val res =
+        res =
             patternBindings.toList.map: (boundSym, origin) =>
                 # substitute bounds of pattern bound variables to deal with possible F-bounds
                 for (wildCard, param) in patternBindings:
@@ -505,7 +505,7 @@ object Inferencing:
             we want to instantiate U to x.type right away. No need to wait further.
         """
         Stats.record("variances")
-        val constraint = ctx.typerState.constraint
+        constraint = ctx.typerState.constraint
 
         object accu extends TypeAccumulator[VarianceMap[TypeVar]]:
             def setVariance(v: Int) = variance := v
@@ -530,7 +530,7 @@ object Inferencing:
             var vmap1 := vmap
             def traverse(tp: Type) = vmap1 := accu(vmap1, tp)
             vmap.underlying.foreachBinding: (tvar, v) =>
-                val param = tvar.origin
+                param = tvar.origin
                 match constraint.entry(param):
                 case TypeBounds(lo, hi):
                     accu.setVariance(v)
@@ -547,22 +547,20 @@ object Inferencing:
 
     private def derivedOnDealias(tp: Type)(transform: Type => Type)(using Context) =
         """ Run the transformation after dealiasing but return the original type if it was a no-op."""
-        val dealiased = tp.dealias
-        val transformed = transform(dealiased)
+        dealiased = tp.dealias
+        transformed = transform(dealiased)
         if transformed `eq` dealiased: tp else: transformed  # return the original type, not the result of dealiasing
 
     def captureWildcards(tp: Type)(using Context): Type =
         " Replace every top-level occurrence of a wildcard type argument by\n a fresh skolem type. The skolem types are of the form \\$i.CAP, where\n \\$i is a skolem of type `scala.internal.TypeBox`, and `CAP` is its\n type member. See the documentation of `TypeBox` for a rationale why we do this."
         derivedOnDealias(tp):
             case AppliedType(tycon, args) as tp if tp.hasWildcardArg:
-                val tparams = tycon.typeParamSymbols
+                tparams = tycon.typeParamSymbols
 
-                val args1 =
+                args1 =
                     args.zipWithConserve(tparams.map(_.paramInfo.substApprox(tparams, args))):
                         case (TypeBounds(lo, hi), bounds):
-                            val skolem =
-                                SkolemType(defn.TypeBoxClass.typeRef.appliedTo(lo | bounds.loBound, hi & bounds.hiBound))
-
+                            skolem = SkolemType(defn.TypeBoxClass.typeRef.appliedTo(lo | bounds.loBound, hi & bounds.hiBound))
                             TypeRef(skolem, defn.TypeBox_CAP)
                         case (arg, _): arg
 
@@ -608,23 +606,23 @@ trait Inferencing:
             Then `Y` also occurs co-variantly in `T` because it needs to be minimized in order to constrain
             `T` the least. See `variances` for more detail.
         """
-        val state = ctx.typerState
+        state = ctx.typerState
         # Note that some variables in `locked` might not be in `state.ownedVars`
         # anymore if they've been garbage-collected, so we can't use
         # `state.ownedVars.size > locked.size` as an early check to avoid computing
         # `qualifying`.
 
-        val ownedVars = state.ownedVars
+        ownedVars = state.ownedVars
         if (ownedVars != locked) and not ownedVars.isEmpty:
-            val qualifying = (ownedVars -- locked).toList
+            qualifying = (ownedVars -- locked).toList
             if (not qualifying.isEmpty):
                 typr.println:
                     i"interpolate {tree}: {tree.tpe.widen} in {state}, pt = {pt}, owned vars = {state.ownedVars.toList}%, %, qualifying = {qualifying.toList}%, %, previous = {locked.toList}%, % / {state.constraint}"
-                val resultAlreadyConstrained = tree.isInstanceOf[Apply] or tree.tpe.isInstanceOf[MethodOrPoly]
+                resultAlreadyConstrained = tree.isInstanceOf[Apply] or tree.tpe.isInstanceOf[MethodOrPoly]
                 if (not resultAlreadyConstrained): constrainResult(tree.symbol, tree.tpe, pt)
                 # This is needed because it could establish singleton type upper bounds. See i2998.scala.
 
-                val tp = tree.tpe.widen
+                tp = tree.tpe.widen
                 # Avoid interpolating variables occurring in tree's type if typerstate has unreported errors.
                 # Reason: The errors might reflect unsatisfiable constraints. In that
                 # case interpolating without taking account the constraints risks producing
@@ -652,9 +650,9 @@ trait Inferencing:
 
     def instantiateTypeVars(tp: Type, pt: Type, qualifying: List[TypeVar], tree: Tree = EmptyTree)(using Context): Unit =
         trace(i"instantiateTypeVars({tp}, {pt}, {qualifying}, {tree})", typr):
-            val state = ctx.typerState
+            state = ctx.typerState
             def constraint = state.constraint
-            val vs = variances(tp, pt)
+            vs = variances(tp, pt)
 
             type ToInstantiate = List[(TypeVar, Int)]
             """ Values of this type report type variables to instantiate with variance indication:
@@ -664,14 +662,14 @@ trait Inferencing:
             """
 
             val toInstantiate: ToInstantiate =
-                val buf = new mutable.ListBuffer[(TypeVar, Int)]
+                buf = new mutable.ListBuffer[(TypeVar, Int)]
                 for tvar in qualifying:
                     if not tvar.isInstantiated and constraint.contains(tvar) and tvar.nestingLevel >= ctx.nestingLevel:
                         constrainIfDependentParamRef(tvar, tree)
                         if not tvar.isInstantiated:
                             # isInstantiated needs to be checked again, since previous interpolations could already have
                             # instantiated `tvar` through unification.
-                            val v = vs.computedVariance(tvar)
+                            v = vs.computedVariance(tvar)
                             if v == None: buf += (tvar, 0)
                             else if v.intValue != 0: buf += (tvar, v.intValue)
                             else:
@@ -693,7 +691,7 @@ trait Inferencing:
                 """ Filter list of proposed instantiations so that they don't constrain further
                     the current constraint.
                 """
-                val excluded = #[ ignore dependencies from other variables that are being instantiated ]# typeVarsIn(tvs0)
+                excluded = #[ ignore dependencies from other variables that are being instantiated ]# typeVarsIn(tvs0)
 
                 def step(tvs: ToInstantiate): ToInstantiate =
                     match tvs:
@@ -709,7 +707,7 @@ trait Inferencing:
                         else: #[ no conflict, keep the instantiation proposal ]# tvs.derivedCons(hd, step(tvs1))
                     case Nil: Nil
 
-                val tvs1 = step(tvs0)
+                tvs1 = step(tvs0)
                 if tvs1 `eq` tvs0: tvs1 else: filterByDeps(tvs1)  # filter again with smaller excluded set
             end filterByDeps
 
@@ -748,12 +746,12 @@ trait Inferencing:
                     """ Try to instantiate `tvs`, return any suspended type variables"""
                     match tvs:
                     case ((tvar, v) as hd) :: tvs1:
-                        val fromBelow = v == 1 or (v == 0 and tvar.hasLowerBound)
+                        fromBelow = v == 1 or (v == 0 and tvar.hasLowerBound)
                         typr.println:
                             i"interpolate{if v == 0: " non-occurring" else: ""} {tvar} in {state} in {tree}: {tp}, fromBelow = {fromBelow}, {constraint}"
                         if tvar.isInstantiated: tryInstantiate(tvs1)
                         else:
-                            val suspend =
+                            suspend =
                                 tvs1.exists: (following, _) =>
                                     if fromBelow: constraint.isLess(following.origin, tvar.origin)
                                     else: constraint.isLess(tvar.origin, following.origin)

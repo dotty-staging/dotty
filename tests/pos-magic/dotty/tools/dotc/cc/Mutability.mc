@@ -100,7 +100,7 @@ object Mutability:
                 match tp.info:
                 case (tp1: SingletonType): tp1.exclusivityInContext(required)
                 case _:
-                    val preEx =
+                    preEx =
                         match tp.prefix:
                         case (prefix: Capability): prefix.exclusivityInContext(required)
                         case _: Exclusivity.OK
@@ -157,9 +157,9 @@ object Mutability:
         reporting.trace(i"improv ro {actual} vs {expected}"):
             match actual.dealiasKeepAnnots:
             case CapturingType(parent, refs) as actual:
-                val parent1 = adaptReadOnlyToExpected(parent, expected)
+                parent1 = adaptReadOnlyToExpected(parent, expected)
 
-                val refs1 =
+                refs1 =
                     if parent1.derivesFromStateful and expected.isValueType and (not expected.derivesFromStateful or expected.captureSet.isAlwaysReadOnly) and not expected.isSingleton:
                         refs.readOnly
                     else: refs
@@ -174,14 +174,14 @@ object Mutability:
                 def improveArgs(aargs: List[Type], eargs: List[Type], formals: List[ParamInfo]): List[Type] =
                     match aargs:
                     case (aarg :: aargs1) as aargs:
-                        val aarg1 =
+                        aarg1 =
                             if formals.head.paramVariance.`is`(Covariant): adaptReadOnlyToExpected(aarg, eargs.head) else: aarg
 
                         aargs.derivedCons(aarg1, improveArgs(aargs1, eargs.tail, formals.tail))
                     case Nil: aargs
 
-                val expected1 = expected.dealias.stripCapturing
-                val esym = expected1.typeSymbol
+                expected1 = expected.dealias.stripCapturing
+                esym = expected1.typeSymbol
                 match expected1:
                 case AppliedType(etycon, eargs):
                     if atycon.typeSymbol == esym:
@@ -195,9 +195,9 @@ object Mutability:
                             # If any of the base type arguments can be improved, check
                             # whether they are the same as an original argument, and in this
                             # case improve the original argument.
-                            val iargs = improveArgs(bargs, eargs, etycon.typeParams)
+                            iargs = improveArgs(bargs, eargs, etycon.typeParams)
                             if iargs `ne` bargs:
-                                val updates =
+                                updates =
                                     [(aarg, iarg) for (barg, iarg) in bargs.lazyZip(iargs) if barg `ne` iarg for aarg in aargs.find(_ `eq` barg)]
 
                                 if updates.nonEmpty: AppliedType(atycon, aargs.map(updates.toMap)) else: actual

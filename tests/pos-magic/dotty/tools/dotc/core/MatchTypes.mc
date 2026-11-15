@@ -21,7 +21,7 @@ object MatchTypes:
      * ClassCastException reproducers if we disable this check.
     ]#
     def isConcrete(tp: Type)(using Context): Boolean =
-        val tp1 = tp.normalized
+        tp1 = tp.normalized
         match tp1:
         case (tp1: TypeRef):
             if tp1.symbol.isClass: True

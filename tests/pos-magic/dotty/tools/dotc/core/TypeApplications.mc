@@ -26,7 +26,7 @@ object TypeApplications:
         match tr.info:
         case (ab: AliasingBounds) if ab.isMatchAlias: tr
         case (ab: AliasingBounds):
-            val body =
+            body =
                 match ab.alias:
                 case (alias: HKTypeLambda): alias.resType
                 case alias: alias
@@ -71,17 +71,17 @@ object TypeApplications:
                 contain the bounds of the type parameters of `C`. This is necessary to be able to
                 contract the hk lambda to `C`.
             """
-            val onlyEmptyBounds = tp.typeParams.forall(_.paramInfo == TypeBounds.empty)
+            onlyEmptyBounds = tp.typeParams.forall(_.paramInfo == TypeBounds.empty)
             # Note: this pre-test helps efficiency. It is also necessary to workaround  #9965 since in some cases
             # tparams is empty. This can happen when we change the owners of inlined local
             # classes in mapSymbols. See pos/reference/delegates.scala for an example.
             # In this case, we can still return true if we know that the hk lambda bounds
             # are empty anyway.
             onlyEmptyBounds or:
-                val tparams = fn.typeParams
-                val paramRefs = tparams.map(_.paramRef)
-                val prefix = fn.normalizedPrefix
-                val owner = fn.typeSymbol.maybeOwner
+                tparams = fn.typeParams
+                paramRefs = tparams.map(_.paramRef)
+                prefix = fn.normalizedPrefix
+                owner = fn.typeSymbol.maybeOwner
                 # see tests/neg/variances-constr.scala
                 # its B parameter should have info <: Any, using class C as the owner
                 # rather than info <: A, using class Inner2 as the owner
@@ -144,7 +144,7 @@ object TypeApplications:
             not ctx.mode.`is`(Mode.AllowLambdaWildcardApply) or available.contains(p.paramNum)
 
         def atNestedLevel(op: => Type): Type =
-            val saved = available
+            saved = available
             available := Set()
             try: op
             finally: available := saved
@@ -193,7 +193,7 @@ class TypeApplications(val _self_ : Type) extends AnyVal:
             match prefix:
             case (prefix: ThisType): prefix.cls `eq` tycon.owner
             case (prefix: TermRef):
-                val sym = prefix.symbol
+                sym = prefix.symbol
                 sym.`is`(Module) and sym.isStatic and (sym.moduleClass `eq` tycon.owner)
             case NoPrefix: True
             case _: False
@@ -205,12 +205,12 @@ class TypeApplications(val _self_ : Type) extends AnyVal:
         ctx.handleRecursive("type parameters of", _self_):
             match _self_ :
             case (_self_ : TypeRef):
-                val tsym = _self_.symbol
+                tsym = _self_.symbol
                 if (tsym.isClass): tsym.typeParams
                 else:
                     match tsym.infoOrCompleter:
                     case (info: LazyType) if isTrivial(_self_.prefix, tsym):
-                        val tparams = info.completerTypeParams(tsym)
+                        tparams = info.completerTypeParams(tsym)
                         # Completers sometimes represent parameters as symbols where
                         # the completed type represents them as paramrefs. Make sure we get
                         # a stable result by calling `typeParams` recursively. Test case
@@ -256,7 +256,7 @@ class TypeApplications(val _self_ : Type) extends AnyVal:
     def hasSimpleKind(using Context): Boolean =
         """ Is self type of kind "*"?"""
         typeParams.isEmpty and not _self_.hasAnyKind or:
-            val alias = _self_.dealias
+            alias = _self_.dealias
             (alias `ne` _self_) and alias.hasSimpleKind
 
     def topType(using Context): Type =
@@ -301,8 +301,8 @@ class TypeApplications(val _self_ : Type) extends AnyVal:
             case (tp: TypeRef): tp.symbol == defn.AnyKindClass
             case _: False
 
-        val selfResult = _self_.hkResult
-        val otherResult = other.hkResult
+        selfResult = _self_.hkResult
+        otherResult = other.hkResult
         isAnyKind(selfResult) or isAnyKind(otherResult) or:
             if (selfResult.exists):
                 otherResult.exists and selfResult.hasSameKindAs(otherResult)
@@ -320,11 +320,11 @@ class TypeApplications(val _self_ : Type) extends AnyVal:
         """ Convert a type constructor `TC` which has type parameters `X1, ..., Xn`
             to `[X1, ..., Xn] -> TC[X1, ..., Xn]`.
         """
-        val tparams = _self_.typeParams
-        val resType = _self_.appliedTo(tparams.map(_.paramRef))
+        tparams = _self_.typeParams
+        resType = _self_.appliedTo(tparams.map(_.paramRef))
         match _self_.dealias:
         case (_self_ : TypeRef) if tparams.nonEmpty and _self_.symbol.isClass:
-            val owner = _self_.symbol.owner
+            owner = _self_.symbol.owner
             # Calling asSeenFrom on the type parameter infos is important
             # so that class type references within another prefix have
             # their type parameters' info fixed.
@@ -352,7 +352,7 @@ class TypeApplications(val _self_ : Type) extends AnyVal:
 
     def etaExpandIfHK(bound: Type)(using Context): Type =
         """ Eta expand if `self` is a (non-lambda) class reference and `bound` is a higher-kinded type"""
-        val hkParams = bound.hkTypeParams
+        hkParams = bound.hkTypeParams
         if (hkParams.isEmpty): _self_
         else:
             match _self_ :
@@ -376,16 +376,16 @@ class TypeApplications(val _self_ : Type) extends AnyVal:
             @param  args   = `U1,...,Un`
         """
         record("appliedTo")
-        val typParams = _self_.typeParams
-        val stripped = _self_.stripTypeVar
-        val dealiased = stripped.safeDealias
+        typParams = _self_.typeParams
+        stripped = _self_.stripTypeVar
+        dealiased = stripped.safeDealias
         if (args.isEmpty or ctx.erasedTypes): _self_
         else:
             match dealiased:
             case (dealiased: HKTypeLambda):
                 def tryReduce =
                     if (not args.exists(isBounds)):
-                        val followAlias =
+                        followAlias =
                             Config.simplifyApplications and:
                                 match dealiased.resType:
                                 case AppliedType(tyconBody, dealiasedArgs):
@@ -397,16 +397,16 @@ class TypeApplications(val _self_ : Type) extends AnyVal:
                                 case _: False
 
                         if (dealiased `eq` stripped) or followAlias:
-                            val paramsWithoutArg = dealiased.typeParams.drop(args.length).map(_.paramRef)
+                            paramsWithoutArg = dealiased.typeParams.drop(args.length).map(_.paramRef)
 
-                            val hasParamsWithoutArg =
+                            hasParamsWithoutArg =
                                 paramsWithoutArg.nonEmpty
                                 and dealiased.resType.existsPart(paramsWithoutArg.contains, forceLazy = False)
 
                             if hasParamsWithoutArg: AppliedType(_self_, args)
                             else:
                                 ctx.handleRecursive("try to instantiate", () => i"{dealiased}[{args}%, %]"):
-                                    val instantiated = dealiased.instantiate(args)
+                                    instantiated = dealiased.instantiate(args)
                                     if (followAlias): instantiated.normalized else: instantiated
                         else: AppliedType(_self_, args)
                     else:
@@ -418,8 +418,8 @@ class TypeApplications(val _self_ : Type) extends AnyVal:
                             case AppliedType(tycon, args1) if tycon.safeDealias `ne` tycon:
                                 dealiased.derivedLambdaType(resType = tycon.safeDealias.appliedTo(args1)).appliedTo(args)
                             case _:
-                                val reducer = new Reducer(dealiased, args)
-                                val reduced = reducer(dealiased.resType)
+                                reducer = new Reducer(dealiased, args)
+                                reduced = reducer(dealiased.resType)
                                 if reducer.allReplaced: reduced else: AppliedType(dealiased, args)
 
                 tryReduce
@@ -486,8 +486,8 @@ class TypeApplications(val _self_ : Type) extends AnyVal:
                     case _: tp.baseType(`from`).argInfos.headOption.getOrElse(defn.NothingType)
                 end elemType
 
-                val arg = elemType(_self_)
-                val arg1 = if (wildcardArg): TypeBounds.upper(arg) else: arg
+                arg = elemType(_self_)
+                arg1 = if (wildcardArg): TypeBounds.upper(arg) else: arg
                 to.typeRef.appliedTo(arg1)
             else: _self_
 
@@ -498,7 +498,7 @@ class TypeApplications(val _self_ : Type) extends AnyVal:
             will be translated to `*<?>`.
             Other types are kept as-is.
         """
-        val seqClass = if (toArray): defn.ArrayClass else: defn.SeqClass
+        seqClass = if (toArray): defn.ArrayClass else: defn.SeqClass
         if translateWildcard and _self_.isInstanceOf[WildcardType]: seqClass.typeRef.appliedTo(WildcardType)
         else if _self_.isRepeatedParam:
             # We want `Array[? <: T]` because arrays aren't covariant until after

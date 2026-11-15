@@ -40,9 +40,9 @@ private[printing] trait MagicPrinterComments(sourceComments: List[Comment])(usin
         comments :=
             if sourceComments.isEmpty: IndexedSeq()
             else:
-                val docSpans = collection.mutable.Set[util.Spans.Span]()
+                docSpans = collection.mutable.Set[util.Spans.Span]()
 
-                val collectDocs =
+                collectDocs =
                     new UntypedTreeTraverser:
                         def traverse(tree: Tree)(using Context): Unit =
                             match tree:
@@ -71,13 +71,13 @@ private[printing] trait MagicPrinterComments(sourceComments: List[Comment])(usin
             it comes after `end`, which is the case for Scala's indentation syntax, where
             trees end with their last token.
         """
-        val buf = collection.mutable.ListBuffer[Doc]()
+        buf = collection.mutable.ListBuffer[Doc]()
         var rest := trees
         while rest.nonEmpty:
-            val t = rest.head
+            t = rest.head
             rest := rest.tail
 
-            val doc =
+            doc =
                 match rest:
                 case next :: _: commented(t, print(t), if next.span.exists: next.span.start else: NoEnd, NoEnd)
                 case Nil: commented(t, print(t), NoEnd, end)
@@ -99,7 +99,7 @@ private[printing] trait MagicPrinterComments(sourceComments: List[Comment])(usin
         """
         comments.nonEmpty and tree.span.exists and:
             val `from` = codeEndBefore(tree.span.start)
-            val i = comments.indexWhere(_.span.start >= `from`)
+            i = comments.indexWhere(_.span.start >= `from`)
             i >= 0 and comments(i).span.end <= tree.span.start and not sharesLineWithCode(comments(i))
 
     #[protected]# def sourceColumn(offset: Int): Int = commentSource.column(offset)
@@ -120,7 +120,7 @@ private[printing] trait MagicPrinterComments(sourceComments: List[Comment])(usin
         """ The unclaimed comments that start before `offset` and satisfy `p`, which are
             claimed by this call.
         """
-        val buf = collection.mutable.ListBuffer[Comment]()
+        buf = collection.mutable.ListBuffer[Comment]()
         var i := firstUnclaimed
         while i < comments.length and comments(i).span.start < offset:
             if not claimed(i) and p(comments(i)):
@@ -138,7 +138,7 @@ private[printing] trait MagicPrinterComments(sourceComments: List[Comment])(usin
             the line where the source text that ends at `end` ends, and it ends before `limit`.
         """
         if firstUnclaimed < comments.length:
-            val c = comments(firstUnclaimed)
+            c = comments(firstUnclaimed)
             if c.span.start >= end and (limit == NoEnd or c.span.end <= limit) and not c.raw.contains("\n") and commentSource.offsetToLine(c.span.start) == commentSource.offsetToLine((end - 1) `max` 0):
                 claimBefore(c.span.end).headOption
             else: `None`
@@ -182,13 +182,13 @@ private[printing] trait MagicPrinterComments(sourceComments: List[Comment])(usin
         """
         if comments.isEmpty: doc
         else:
-            val start = if tree.span.exists: tree.span.start else: 0
-            val top = Doc.Commented(start, Int.MaxValue, NoEnd, Int.MaxValue, doc)
-            val enclosing = collection.mutable.Stack[Doc.Commented]()
+            start = if tree.span.exists: tree.span.start else: 0
+            top = Doc.Commented(start, Int.MaxValue, NoEnd, Int.MaxValue, doc)
+            enclosing = collection.mutable.Stack[Doc.Commented]()
             top.traverseSlots(
                 enter = local:
                     case (a: Doc.Anchored):
-                        val code = codeEndBefore(a.start)
+                        code = codeEndBefore(a.start)
                         a.before :=
                             claimWhere(a.start)(c => c.span.start >= code and isInlineable(c) and sharesLineWithCode(c)).map:
                                 inlineComment
@@ -202,7 +202,7 @@ private[printing] trait MagicPrinterComments(sourceComments: List[Comment])(usin
                         c.before := commentDocs(claimBefore(c.start), c.start)
                 , exit = local:
                     case (a: Doc.Anchored):
-                        val code = codeStartAfter(a.end)
+                        code = codeStartAfter(a.end)
 
                         def codeOnSameLine(c: Comment) =
                             code < commentSource.length
@@ -220,23 +220,23 @@ private[printing] trait MagicPrinterComments(sourceComments: List[Comment])(usin
 
     private def exitCommented(c: Doc.Commented): Unit =
         """ Claim the comments of `c` after its nested nodes, see `assignComments`"""
-        val inside = claimBefore(c.end)
+        inside = claimBefore(c.end)
 
-        val late =
+        late =
             if c.firstNested == NoEnd:
                 addHeader(c, inside)
                 Nil
             else: commentDocs(inside)
 
-        val trailing = claimTrailing(c.end, c.limit).map(commentDoc)
+        trailing = claimTrailing(c.end, c.limit).map(commentDoc)
 
-        val trailingLine =
+        trailingLine =
             if c.body.isSingleLine:
                 c.trailing := trailing
                 `None`
             else: trailing
 
-        val afterSeq = if c.endOfSeq == NoEnd: Nil else: commentDocs(claimBefore(c.endOfSeq))
+        afterSeq = if c.endOfSeq == NoEnd: Nil else: commentDocs(claimBefore(c.endOfSeq))
         c.after := late ++ trailingLine ++ afterSeq
 
     private def addHeader(c: Doc.Commented, comments: List[Comment]): Unit =
@@ -250,8 +250,8 @@ private[printing] trait MagicPrinterComments(sourceComments: List[Comment])(usin
     private def sharesLineWithCode(comment: Comment): Boolean =
         """ Is there code before or after `comment` on the lines where it starts or ends?"""
         def line(offset: Int) = commentSource.offsetToLine(offset)
-        val codeBefore = codeEndBefore(comment.span.start)
-        val codeAfter = codeStartAfter(comment.span.end)
+        codeBefore = codeEndBefore(comment.span.start)
+        codeAfter = codeStartAfter(comment.span.end)
         codeBefore > 0 and line(codeBefore - 1) == line(comment.span.start)
         or codeAfter < commentSource.length and line(codeAfter) == line(comment.span.end - 1)
 
@@ -259,25 +259,25 @@ private[printing] trait MagicPrinterComments(sourceComments: List[Comment])(usin
         """ The pending comments in the header of a tree that starts at `start` and
             that has a nested node that starts at `nested`, see `assignComments`.
         """
-        val code = codeEndBefore(nested)
+        code = codeEndBefore(nested)
         if code <= start: Nil
         else:
-            val before = claimBefore(code)
-            val onLine = Iterator.continually(claimTrailing(code, nested)).takeWhile(_.isDefined).flatten.toList
+            before = claimBefore(code)
+            onLine = Iterator.continually(claimTrailing(code, nested)).takeWhile(_.isDefined).flatten.toList
             before ++ onLine
 
     private def codeEndBefore(offset: Int): Int =
         """ The offset after the last character before `offset` that is neither whitespace
             nor part of a comment.
         """
-        val content = commentSource.textContent
+        content = commentSource.textContent
         var end := offset
         var done := False
         while not done and end > 0:
             if Character.isWhitespace(content(end - 1)): end -= 1
             else:
                 # the last comment that starts before `end`
-                val i = allComments.lastIndexWhere(_.span.start < end)
+                i = allComments.lastIndexWhere(_.span.start < end)
                 if i >= 0 and end <= allComments(i).span.end: end := allComments(i).span.start else: done := True
         end
 
@@ -285,13 +285,13 @@ private[printing] trait MagicPrinterComments(sourceComments: List[Comment])(usin
         """ The offset of the first character at or after `offset` that is neither whitespace
             nor part of a comment.
         """
-        val content = commentSource.textContent
+        content = commentSource.textContent
         var start := offset
         var done := False
         while not done and start < content.length:
             if Character.isWhitespace(content(start)): start += 1
             else:
-                val i = allComments.indexWhere(_.span.start >= start)
+                i = allComments.indexWhere(_.span.start >= start)
                 if i >= 0 and allComments(i).span.start == start: start := allComments(i).span.end
                 else: done := True
         start
@@ -302,11 +302,11 @@ private[printing] trait MagicPrinterComments(sourceComments: List[Comment])(usin
 
     private def inlineComment(comment: Comment): String =
         """ `comment` as an inline block comment `#[...]#`"""
-        val text =
+        text =
             if comment.raw.startsWith("//"): comment.raw.drop(2).stripSuffix("\r")
             else: comment.raw.stripPrefix("/*").stripSuffix("*/")
 
-        val padded = if text.startsWith(" ") and not text.endsWith(" "): text + " " else: text
+        padded = if text.startsWith(" ") and not text.endsWith(" "): text + " " else: text
         s"#[{padded}]#"
 
     private def commentDocs(comments: List[Comment], next: Int = NoEnd): List[Doc] =
@@ -316,7 +316,7 @@ private[printing] trait MagicPrinterComments(sourceComments: List[Comment])(usin
         def blankBetween(`from`: Int, to: Int) =
             to != NoEnd and commentSource.offsetToLine(to) - commentSource.offsetToLine(`from`) > 1
 
-        val followers = comments.drop(1).map(_.span.start) :+ next
+        followers = comments.drop(1).map(_.span.start) :+ next
         comments.zip(followers).flatMap: (comment, following) =>
             commentDoc(comment) :: (if blankBetween(comment.span.end, following): Doc.blank :: Nil else: Nil)
 
@@ -328,17 +328,17 @@ private[printing] trait MagicPrinterComments(sourceComments: List[Comment])(usin
         """
         def lineComment(text: String) = if text.startsWith("["): "# " + text else: "#" + text  # `#[` would start a block comment
 
-        val lines =
+        lines =
             if comment.raw.startsWith("//"): lineComment(comment.raw.drop(2).stripSuffix("\r")) :: Nil
             else:
-                val body = comment.raw.stripPrefix("/*").stripSuffix("*/")
-                val column = commentSource.column(comment.span.start)
+                body = comment.raw.stripPrefix("/*").stripSuffix("*/")
+                column = commentSource.column(comment.span.start)
                 val first :: rest = (body.split("\n", -1).toList.map(_.stripSuffix("\r")): @unchecked)
-                val lines = first :: rest.map(line => line.drop(line.takeWhile(_ == " ").length `min` column))
+                lines = first :: rest.map(line => line.drop(line.takeWhile(_ == " ").length `min` column))
                 if body.contains("#[") or body.contains("]#"): lines.map(lineComment)
                 else:
-                    val opened = ("#[" + lines.head) :: lines.tail
-                    val last = if opened.last.isBlank: "" else: opened.last  # align `*/` with the comment
+                    opened = ("#[" + lines.head) :: lines.tail
+                    last = if opened.last.isBlank: "" else: opened.last  # align `*/` with the comment
                     opened.init :+ (last + "]#")
 
         lines.tail.foldLeft(Doc(lines.head))((doc, line) => doc.over(Doc(line)))

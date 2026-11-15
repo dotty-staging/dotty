@@ -32,7 +32,7 @@ object PositionPickler:
 
         def pickleLinesSizes(): Unit =
             """ Pickle the number of lines followed by the size of each line"""
-            val content = source.textContent()
+            content = source.textContent()
             # Inlined and simplified version of `count` because this is hot,
             # and we can't have the optimizer inline the stdlib into the compiler as it may run under a different stdlib.
             # Note that we start at 1 since #lines = #separators + 1.
@@ -46,8 +46,8 @@ object PositionPickler:
             var lastIndex := content.indexOf("\n")
             buf.writeNat(if lastIndex != -1: lastIndex else: content.length)  # size of first line
             while lastIndex != -1:
-                val nextIndex = content.indexOf("\n", lastIndex + 1)
-                val end = if nextIndex != -1: nextIndex else: content.length
+                nextIndex = content.indexOf("\n", lastIndex + 1)
+                end = if nextIndex != -1: nextIndex else: content.length
                 buf.writeNat(end - lastIndex - 1)  # size of the next line
                 lastIndex := nextIndex
 
@@ -56,9 +56,9 @@ object PositionPickler:
         var lastSpan := Span(0, 0)
 
         def pickleDeltas(index: Int, span: Span) =
-            val addrDelta = index - lastIndex
-            val startDelta = span.start - lastSpan.start
-            val endDelta = span.end - lastSpan.end
+            addrDelta = index - lastIndex
+            startDelta = span.start - lastSpan.start
+            endDelta = span.end - lastSpan.end
             buf.writeInt(header(addrDelta, startDelta != 0, endDelta != 0, not span.isSynthetic))
             if (startDelta != 0): buf.writeInt(startDelta)
             if (endDelta != 0): buf.writeInt(endDelta)
@@ -97,7 +97,7 @@ object PositionPickler:
             match x:
             case (x: untpd.Tree):
                 if (x.span.exists):
-                    val addr = addrOfTree(x)
+                    addr = addrOfTree(x)
                     if (addr != NoAddr):
                         if (x.source != current):
                             # we currently do not share trees when unpickling, so if one path to a tree contains
@@ -110,7 +110,7 @@ object PositionPickler:
                 match x:
                 case (x: untpd.MemberDef): traverse(treeAnnots(x), x.source)
                 case _: ()
-                val limit = x.productArity
+                limit = x.productArity
                 var n := 0
                 while (n < limit):
                     traverse(x.productElement(n), x.source)

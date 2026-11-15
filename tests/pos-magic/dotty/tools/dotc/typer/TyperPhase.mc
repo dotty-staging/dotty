@@ -27,13 +27,13 @@ class TyperPhase(addRootImports: Boolean = True) extends Phase:
 
     def enterSyms(using Context)(using subphase: SubPhase): Boolean =
         monitor(subphase.name):
-            val unit = ctx.compilationUnit
+            unit = ctx.compilationUnit
             ctx.typer.index(unit.untpdTree)
             typr.println("entered: " + unit.source)
 
     def typeCheck(using Context)(using subphase: SubPhase): Boolean =
         monitor(subphase.name):
-            val unit = ctx.compilationUnit
+            unit = ctx.compilationUnit
             try:
                 if not unit.suspended:
                     ctx.profiler.onUnit(ctx.phase, unit):
@@ -46,7 +46,7 @@ class TyperPhase(addRootImports: Boolean = True) extends Phase:
 
     def javaCheck(using Context)(using subphase: SubPhase): Boolean =
         monitor(subphase.name):
-            val unit = ctx.compilationUnit
+            unit = ctx.compilationUnit
             if unit.isJava: JavaChecks.check(unit.tpdTree)
 
     #[protected]# def discardAfterTyper(unit: CompilationUnit)(using Context): Boolean =
@@ -58,15 +58,15 @@ class TyperPhase(addRootImports: Boolean = True) extends Phase:
     override def runOn(units: List[CompilationUnit])(using Context): List[CompilationUnit] =
         val List(_ as Indexing, _ as Typechecking, _ as CheckingJava) = (subPhases: @unchecked)
 
-        val unitContexts =
+        unitContexts =
             units.traverse: unit =>
                 yield:
-                    val newCtx0 = ctx.fresh.setPhase(self.start).setCompilationUnit(unit)
-                    val newCtx = PrepareInlineable.initContext(newCtx0)
+                    newCtx0 = ctx.fresh.setPhase(self.start).setCompilationUnit(unit)
+                    newCtx = PrepareInlineable.initContext(newCtx0)
                     report.inform(s"typing {unit.source}")
                     if (addRootImports): newCtx.withRootImports else: newCtx
 
-        val unitContexts0 =
+        unitContexts0 =
             runSubPhase(Indexing)([unitContext for unitContext in unitContexts if enterSyms(using unitContext)])
 
         match ctx.base.parserPhase:
@@ -78,17 +78,17 @@ class TyperPhase(addRootImports: Boolean = True) extends Phase:
                 )
         case _: ()
 
-        val unitContexts1 =
+        unitContexts1 =
             runSubPhase(Typechecking):
                 [unitContext for unitContext in unitContexts0 if typeCheck(using unitContext)]
 
         record("total trees after typer", ast.Trees.ntrees)
 
-        val unitContexts2 =  # after typechecking to avoid cycles
+        unitContexts2 =  # after typechecking to avoid cycles
             runSubPhase(CheckingJava):
                 [unitContext for unitContext in unitContexts1 if javaCheck(using unitContext)]
 
-        val newUnits = unitContexts2.map(_.compilationUnit).filterNot(discardAfterTyper)
+        newUnits = unitContexts2.map(_.compilationUnit).filterNot(discardAfterTyper)
         ctx.run.nn.checkSuspendedUnits(newUnits)
         newUnits
 

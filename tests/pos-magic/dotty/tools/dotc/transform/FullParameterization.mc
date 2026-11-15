@@ -101,13 +101,13 @@ trait FullParameterization:
             case (info: PolyType): (info.paramNames.length, info.resultType)
             case (info: ExprType): (0, info.resultType)
             case _: (0, info)
-        val ctparams = if (abstractOverClass): clazz.typeParams else: Nil
-        val ctnames = ctparams.map(_.name)
+        ctparams = if (abstractOverClass): clazz.typeParams else: Nil
+        ctnames = ctparams.map(_.name)
 
         def resultType(mapClassParams: Type => Type) =
             """ The method result type"""
-            val thisParamType = mapClassParams(clazz.classInfo.selfType)
-            val firstArgType = if (liftThisType): thisParamType & clazz.thisType else: thisParamType
+            thisParamType = mapClassParams(clazz.classInfo.selfType)
+            firstArgType = if (liftThisType): thisParamType & clazz.thisType else: thisParamType
             MethodType(nme.SELF :: Nil)(
                 mt => firstArgType :: Nil,
                 mt => mapClassParams(origResult).substThisUnlessStatic(clazz, mt.newParamRef(0))
@@ -115,7 +115,7 @@ trait FullParameterization:
 
         def mapClassParams(tp: Type, pt: PolyType): Type =
             """ Replace class type parameters by the added type parameters of the polytype `pt`"""
-            val classParamsRange = (mtparamCount `until` mtparamCount + ctparams.length).toList
+            classParamsRange = (mtparamCount `until` mtparamCount + ctparams.length).toList
             tp.subst(ctparams, classParamsRange `map` (pt.paramRefs(_)))
 
         def mappedClassBounds(pt: PolyType): List[TypeBounds] =
@@ -150,10 +150,10 @@ trait FullParameterization:
         """
         DefDef(derived, prefss =>
             val (trefs, vrefss) = splitArgs(prefss)
-            val origMeth = originalDef.symbol
-            val origClass = origMeth.enclosingClass.asClass
-            val origLeadingTypeParamSyms = allInstanceTypeParams(originalDef, abstractOverClass)
-            val origOtherParamSyms = originalDef.trailingParamss.flatten.map(_.symbol)
+            origMeth = originalDef.symbol
+            origClass = origMeth.enclosingClass.asClass
+            origLeadingTypeParamSyms = allInstanceTypeParams(originalDef, abstractOverClass)
+            origOtherParamSyms = originalDef.trailingParamss.flatten.map(_.symbol)
             val thisRef :: argRefs = (vrefss.flatten: @unchecked)
 
             def rewireTree(tree: Tree, targs: List[Tree])(using Context): Tree =
@@ -161,16 +161,16 @@ trait FullParameterization:
                     @param   targs  Any type arguments passed to the rewired tree.
                 """
                 def rewireCall(thisArg: Tree): Tree =
-                    val rewired = rewiredTarget(tree, derived)
+                    rewired = rewiredTarget(tree, derived)
                     if (rewired.exists):
-                        val base = thisArg.tpe.baseType(origClass)
+                        base = thisArg.tpe.baseType(origClass)
                         assert(base.exists)
                         ref(rewired.termRef).appliedToTypeTrees(targs ++ base.argInfos.map(TypeTree(_))).appliedTo(thisArg)
                     else: EmptyTree
 
                 match tree:
                 case Return(expr, `from`) if not `from`.isEmpty:
-                    val rewired = rewiredTarget(`from`, derived)
+                    rewired = rewiredTarget(`from`, derived)
                     if (rewired.exists): tpd.cpy.Return(tree)(expr, Ident(rewired.termRef)) else: EmptyTree
                 case Ident(_): rewireCall(thisRef)
                 case Select(qual, _): rewireCall(qual)
@@ -219,14 +219,14 @@ trait FullParameterization:
             ref(derived.termRef).appliedToTypes(allInstanceTypeParams(originalDef, abstractOverClass).map(_.typeRef)).appliedTo:
                 This(originalDef.symbol.enclosingClass.asClass)
 
-        val fwd =
+        fwd =
             if not liftThisType:
                 fun.appliedToArgss(originalDef.trailingParamss.nestedMap(param => ref(param.symbol)))
             else:
                 # this type could have changed on forwarding. Need to insert a cast.
                 originalDef.trailingParamss.foldLeft(fun): (acc, params) =>
-                    val meth = acc.tpe.asInstanceOf[MethodType]
-                    val paramTypes = meth.instantiateParamInfos(params.tpes)
+                    meth = acc.tpe.asInstanceOf[MethodType]
+                    paramTypes = meth.instantiateParamInfos(params.tpes)
                     acc.appliedToArgs:
                         params.lazyZip(paramTypes).map: (param, paramType) =>
                             assert(param.tpe <:< paramType.widen)  # type should still conform to widened type

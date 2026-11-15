@@ -22,7 +22,7 @@ class VirtualFile(override val path: String, initialContents: Array[Byte]) exten
         # TODO: Proper path support for VirtualFile, should be integrated with VirtualDirectory...
         if path.startsWith("<") or path.startsWith("\""): path
         else:
-            val fileName = java.nio.file.Path.of(path).getFileName
+            fileName = java.nio.file.Path.of(path).getFileName
             if fileName == None: "" else: fileName.toString
 
     # For compatibility, until we remove `AbstractFile.jpath`.

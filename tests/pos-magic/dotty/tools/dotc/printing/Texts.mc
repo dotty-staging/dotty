@@ -32,7 +32,7 @@ object Texts:
             case Str(s): width - lengthWithoutAnsi(s)
             case Fluid(Nil): width
             case Fluid(last :: prevs):
-                val r = last.remaining(width)
+                r = last.remaining(width)
                 if (r < 0): r else: Fluid(prevs).remaining(r)
             case Vertical(_): -1
 
@@ -83,12 +83,12 @@ object Texts:
             match self:
             case Str(s): if s.startsWith(pre): s.drop(pre.length) else: s
             case Fluid(relems):
-                val elems = relems.reverse
-                val head = elems.head.stripPrefix(pre)
+                elems = relems.reverse
+                head = elems.head.stripPrefix(pre)
                 if head `eq` elems.head: self else: Fluid((head :: elems.tail).reverse)
             case Vertical(relems):
-                val elems = relems.reverse
-                val head = elems.head.stripPrefix(pre)
+                elems = relems.reverse
+                head = elems.head.stripPrefix(pre)
                 if (head `eq` elems.head): self else: Vertical((head :: elems.tail).reverse)
 
         private def indented: Text =
@@ -113,7 +113,7 @@ object Texts:
                     follow := True
 
         def mkString(width: Int = Int.MaxValue): String =
-            val sb = new StringBuilder
+            sb = new StringBuilder
             # width display can be upto a range "n-n" where 1 <= n <= maxLine+1
             layout(width).print(sb)
             sb.toString
@@ -150,7 +150,7 @@ object Texts:
             """
             if sep == "\n": lines(xs)
             else:
-                val ys = xs.filterNot(_.isEmpty)
+                ys = xs.filterNot(_.isEmpty)
                 if ys.isEmpty: Str("") else: ys.reduceRight((a, b) => (a ~ sep).close ~ b)
 
         def lines(xs: Iterable[Text]): Vertical = Vertical(xs.toList.reverse)

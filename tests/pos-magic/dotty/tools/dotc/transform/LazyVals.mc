@@ -46,7 +46,7 @@ class LazyVals extends MiniPhase, IdentityDenotTransformer:
 
     private def nullableFor(sym: Symbol)(using Context) =
         # optimisation: value only used once, we can remove the value from the map
-        val nullables = lazyValNullables.nn.remove(sym)
+        nullables = lazyValNullables.nn.remove(sym)
         if (nullables == None): Nil else: nullables.toList
 
     private def needsBoxing(tp: Type)(using Context): Boolean = tp.classSymbol.isPrimitiveValueClass
@@ -61,11 +61,11 @@ class LazyVals extends MiniPhase, IdentityDenotTransformer:
     override def transformValDef(tree: ValDef)(using Context): Tree = transformLazyVal(tree)
 
     def transformLazyVal(tree: ValOrDefDef)(using Context): Tree =
-        val sym = tree.symbol
+        sym = tree.symbol
         if (not sym.`is`(Lazy) or sym.owner.`is`(Trait) or #[ val is accessor, lazy field will be implemented in subclass ]# (sym.isStatic and sym.`is`(Module, butNot = Method))):
             #[ static module vals are implemented in the JVM by lazy loading ]# tree
         else:
-            val isField = sym.owner.isClass
+            isField = sym.owner.isClass
             if (isField):
                 if sym.isAllOf(SyntheticModule) and sym.allOverriddenSymbols.isEmpty and not sym.name.`is`(ExpandedName):
                     # I am not sure what the conditions for this optimization should be.
@@ -88,7 +88,7 @@ class LazyVals extends MiniPhase, IdentityDenotTransformer:
 
     override def transformTemplate(template: Template)(using Context): Tree =
         """ Append offset fields to companion objects"""
-        val cls = ctx.owner.asClass
+        cls = ctx.owner.asClass
         if ctx.settings.YlegacyLazyVals.value:
             match appendOffsetDefs.get(cls):
             case `None`: template
@@ -110,14 +110,14 @@ class LazyVals extends MiniPhase, IdentityDenotTransformer:
         """ Make an eager val that would implement synthetic module.
            Eager val ensures thread safety and has less code generated.
         """
-        val sym = tree.symbol
+        sym = tree.symbol
 
-        val holderSymbol =
+        holderSymbol =
             newSymbol(sym.owner, LazyLocalName.fresh(sym.asTerm.name), Synthetic, sym.info.widen.resultType).enteredAfter:
                 self
 
-        val field = ValDef(holderSymbol, tree.rhs.changeOwnerAfter(sym, holderSymbol, self))
-        val getter = DefDef(sym.asTerm, ref(holderSymbol))
+        field = ValDef(holderSymbol, tree.rhs.changeOwnerAfter(sym, holderSymbol, self))
+        getter = DefDef(sym.asTerm, ref(holderSymbol))
         Thicket(field, getter)
 
     def transformLocalDef(x: ValOrDefDef)(using Context): Thicket =
@@ -137,39 +137,36 @@ class LazyVals extends MiniPhase, IdentityDenotTransformer:
             def x(): Int = if (x$lzy.initialized()) x$lzy.value() else x$lzycompute()
             ```
         """
-        val xname = x.name.asTermName
-        val tpe = x.tpe.widen.resultType.widen
+        xname = x.name.asTermName
+        tpe = x.tpe.widen.resultType.widen
         # val x$lzy = new scala.runtime.LazyInt()
-        val holderName = LazyLocalName.fresh(xname)
-        val holderImpl = defn.LazyHolder()(tpe.typeSymbol)
+        holderName = LazyLocalName.fresh(xname)
+        holderImpl = defn.LazyHolder()(tpe.typeSymbol)
 
-        val holderSymbol =
+        holderSymbol =
             newSymbol(x.symbol.owner, holderName, containerFlags, holderImpl.typeRef, coord = x.span)
 
-        val holderTree = ValDef(holderSymbol, New(holderImpl.typeRef, Nil))
-        val holderRef = ref(holderSymbol)
-        val getValue = holderRef.select(lazyNme.value).ensureApplied.withSpan(x.span)
-        val initialized = holderRef.select(lazyNme.initialized).ensureApplied
+        holderTree = ValDef(holderSymbol, New(holderImpl.typeRef, Nil))
+        holderRef = ref(holderSymbol)
+        getValue = holderRef.select(lazyNme.value).ensureApplied.withSpan(x.span)
+        initialized = holderRef.select(lazyNme.initialized).ensureApplied
         # def x$lzycompute(): Int = x$lzy.synchronized {
         #   if (x$lzy.initialized()) x$lzy.value()
         #   else x$lzy.initialize(<RHS>)
         # }
-        val initName = LazyLocalInitName.fresh(xname)
+        initName = LazyLocalInitName.fresh(xname)
+        initSymbol = newSymbol(x.symbol.owner, initName, initFlags, MethodType(Nil, tpe), coord = x.span)
+        rhs = x.rhs.changeOwnerAfter(x.symbol, initSymbol, self)
+        initialize = holderRef.select(lazyNme.initialize).appliedTo(rhs)
 
-        val initSymbol =
-            newSymbol(x.symbol.owner, initName, initFlags, MethodType(Nil, tpe), coord = x.span)
-
-        val rhs = x.rhs.changeOwnerAfter(x.symbol, initSymbol, self)
-        val initialize = holderRef.select(lazyNme.initialize).appliedTo(rhs)
-
-        val initBody =
+        initBody =
             holderRef.select(defn.Object_synchronized).appliedToType(tpe).appliedTo:
                 If(initialized, getValue, initialize).ensureConforms(tpe)
 
-        val initTree = DefDef(initSymbol, initBody)
+        initTree = DefDef(initSymbol, initBody)
         # def x(): Int = if (x$lzy.initialized()) x$lzy.value() else x$lzycompute()
-        val accessorBody = If(initialized, getValue, ref(initSymbol).ensureApplied).ensureConforms(tpe)
-        val accessor = DefDef(x.symbol.asTerm, accessorBody)
+        accessorBody = If(initialized, getValue, ref(initSymbol).ensureApplied).ensureConforms(tpe)
+        accessor = DefDef(x.symbol.asTerm, accessorBody)
         report.debuglog(s"found a lazy val {x.show},\nrewrote with {holderTree.show}")
         Thicket(holderTree, initTree, accessor)
 
@@ -191,11 +188,11 @@ class LazyVals extends MiniPhase, IdentityDenotTransformer:
         """Creates a ValDef used as the underlying var,
            and also returns the term name as it's later needed as a TermName (and not just any symbol name)
         """
-        val claz = x.symbol.owner.asClass
+        claz = x.symbol.owner.asClass
         #val tpe = if isVolatile then defn.ObjectType else x.tpe.widen.resultType.widen
-        val containerName = LazyLocalName.fresh(x.name.asTermName)
+        containerName = LazyLocalName.fresh(x.name.asTermName)
 
-        val containerSymbol =
+        containerSymbol =
             newSymbol(claz, containerName, x.symbol.flags &~ containerFlagsMask | containerFlags | Private, tpe, coord = x.symbol.coord).enteredAfter:
                 self
 
@@ -221,13 +218,13 @@ class LazyVals extends MiniPhase, IdentityDenotTransformer:
            }
            ```
         """
-        val targetRef = ref(target)
-        val flagRef = ref(flag)
+        targetRef = ref(target)
+        flagRef = ref(flag)
 
-        val stats =
+        stats =
             targetRef.becomes(rhs) :: flagRef.becomes(Literal(Constant(True))) :: nullOut(nullableFor(sym))
 
-        val init =
+        init =
             If(
                 flagRef.ensureApplied.select(nme.UNARY_!).ensureApplied,
                 Block(stats.init, stats.last),
@@ -248,26 +245,26 @@ class LazyVals extends MiniPhase, IdentityDenotTransformer:
            }
            ```
         """
-        val targetRef = ref(target)
-        val stats = targetRef.becomes(rhs) :: nullOut(nullableFor(sym))
+        targetRef = ref(target)
+        stats = targetRef.becomes(rhs) :: nullOut(nullableFor(sym))
 
-        val init =
+        init =
             If(targetRef.select(nme.eq).appliedTo(nullLiteral), Block(stats.init, stats.last), unitLiteral)
 
         DefDef(sym.asTerm, Block(List(init), targetRef.ensureApplied))
 
     def transformMemberDefThreadUnsafe(x: ValOrDefDef)(using Context): Thicket =
-        val containerTree = mkContainerTree(x, x.tpe.widen.resultType.widen, isVolatile = False)
+        containerTree = mkContainerTree(x, x.tpe.widen.resultType.widen, isVolatile = False)
         if (x.tpe.isNotNull and containerTree.rhs.tpe <:< defn.ObjectType):
             # can use 'null' value instead of flag
             Thicket(containerTree, mkDefThreadUnsafeNonNullable(x.symbol, containerTree.symbol, x.rhs))
         else:
-            val flagName = LazyBitMapName.fresh(x.name.asTermName)
+            flagName = LazyBitMapName.fresh(x.name.asTermName)
 
-            val flagSymbol =
+            flagSymbol =
                 newSymbol(x.symbol.owner, flagName, containerFlags | Private, defn.BooleanType).enteredAfter(self)
 
-            val flag = ValDef(flagSymbol, Literal(Constant(False)))
+            flag = ValDef(flagSymbol, Literal(Constant(False)))
             Thicket(containerTree, flag, mkThreadUnsafeDef(x.symbol, flagSymbol, containerTree.symbol, x.rhs))
 
     def mkThreadSafeDef(memberDef: ValOrDefDef, claz: ClassSymbol, target: Symbol, varHandle: Tree, thiz: Tree)(using Context): (DefDef, DefDef) =
@@ -327,22 +324,22 @@ class LazyVals extends MiniPhase, IdentityDenotTransformer:
            @param varHandle     the VarHandle of the field
            @param thiz          a reference to the transformed class
         """
-        val tp = memberDef.tpe.widenDealias.resultType.widenDealias
-        val waiting = ref(defn.LazyValsWaitingState)
-        val controlState = ref(defn.LazyValsControlState)
-        val evaluating = Select(ref(defn.LazyValsModule), lazyNme.RLazyVals.evaluating)
-        val nullValue = Select(ref(defn.LazyValsModule), lazyNme.RLazyVals.nullValue)
+        tp = memberDef.tpe.widenDealias.resultType.widenDealias
+        waiting = ref(defn.LazyValsWaitingState)
+        controlState = ref(defn.LazyValsControlState)
+        evaluating = Select(ref(defn.LazyValsModule), lazyNme.RLazyVals.evaluating)
+        nullValue = Select(ref(defn.LazyValsModule), lazyNme.RLazyVals.nullValue)
 
-        val casFlag =
+        casFlag =
             typer.Applications.retypeSignaturePolymorphicFn(
                 #[ must be retyped to avoid wrapping into Array[Object] ]# Select(varHandle, lazyNme.compareAndSet),
                 MethodType(List(defn.ObjectType, defn.ObjectType, defn.ObjectType), defn.BooleanType)
             )
 
-        val accessorMethodSymbol = memberDef.symbol.asTerm
-        val lazyInitMethodName = LazyLocalInitName.fresh(memberDef.name.asTermName)
+        accessorMethodSymbol = memberDef.symbol.asTerm
+        lazyInitMethodName = LazyLocalInitName.fresh(memberDef.name.asTermName)
 
-        val lazyInitMethodSymbol =
+        lazyInitMethodSymbol =
             newSymbol(
                 claz,
                 lazyInitMethodName,
@@ -350,42 +347,42 @@ class LazyVals extends MiniPhase, IdentityDenotTransformer:
                 MethodType(Nil)(_ => Nil, _ => defn.ObjectType)
             )
 
-        val rhs = memberDef.rhs
-        val rhsMappedOwner = rhs.changeOwnerAfter(memberDef.symbol, lazyInitMethodSymbol, self)
-        val valueSymbol = newSymbol(accessorMethodSymbol, lazyNme.result, Synthetic, defn.ObjectType)
+        rhs = memberDef.rhs
+        rhsMappedOwner = rhs.changeOwnerAfter(memberDef.symbol, lazyInitMethodSymbol, self)
+        valueSymbol = newSymbol(accessorMethodSymbol, lazyNme.result, Synthetic, defn.ObjectType)
 
-        val immediateValueCondition =
+        immediateValueCondition =
             if (defn.LazyValsControlState.isSubClass(tp.classSymbol)):
                 ref(valueSymbol).select(defn.Any_!=).appliedTo(nullLiteral).select(nme.And).appliedTo:
                     ref(valueSymbol).select(defn.Any_isInstanceOf).appliedToType(defn.LazyValsControlState.typeRef).select(nme.UNARY_!).appliedToNone
             else: ref(valueSymbol).select(defn.Any_isInstanceOf).appliedToType(tp)
 
-        val accessorBody =  # else return x_compute()
+        accessorBody =  # else return x_compute()
             Block(
                 ValDef(valueSymbol, ref(target)) :: Nil,
                 If(#[ if _x != null && !_x.isInstanceOf[LazyValControlState] then ]# immediateValueCondition, ref(valueSymbol).ensureConforms(tp), #[ then return _x.asInstanceOf[A] ]# If(ref(valueSymbol).select(defn.Object_eq).appliedTo(nullValue), nullLiteral.ensureConforms(tp), ref(lazyInitMethodSymbol).ensureApplied.ensureConforms(tp)))
             )
 
-        val accessorDef = DefDef(accessorMethodSymbol, accessorBody)
+        accessorDef = DefDef(accessorMethodSymbol, accessorBody)
 
         # if observed a null (uninitialized) value
-        val initialize =
+        initialize =
             # var result: AnyRef
-            val resSymbNullable =
+            resSymbNullable =
                 newSymbol(lazyInitMethodSymbol, lazyNme.resultNullable, Synthetic | Mutable, defn.ObjectType)
 
-            val resSymb = newSymbol(lazyInitMethodSymbol, lazyNme.result, Synthetic | Mutable, defn.ObjectType)
+            resSymb = newSymbol(lazyInitMethodSymbol, lazyNme.result, Synthetic | Mutable, defn.ObjectType)
 
             # releasing block in finally
-            val lockRel =
-                val lockSymb = newSymbol(lazyInitMethodSymbol, lazyNme.lock, Synthetic, waiting.typeOpt)
+            lockRel =
+                lockSymb = newSymbol(lazyInitMethodSymbol, lazyNme.lock, Synthetic, waiting.typeOpt)
                 Block(
                     ValDef(lockSymb, ref(target).cast(waiting.typeOpt)) :: casFlag.appliedTo(thiz, ref(lockSymb), ref(resSymb)) :: Nil,
                     ref(lockSymb).select(lazyNme.RLazyVals.waitingRelease).ensureApplied
                 )
 
             # finally block
-            val fin =
+            fin =
                 If(
                     casFlag.appliedTo(thiz, evaluating, ref(resSymb)).select(nme.UNARY_!).appliedToNone,
                     lockRel,
@@ -393,7 +390,7 @@ class LazyVals extends MiniPhase, IdentityDenotTransformer:
                 )
 
             # entire try block
-            val evaluate =  # try result = rhs
+            evaluate =  # try result = rhs
                 Try(
                     Block((Assign(ref(resSymbNullable), if needsBoxing(tp) and rhsMappedOwner != EmptyTree: rhsMappedOwner.ensureConforms(defn.boxedType(tp)) else: rhsMappedOwner) :: If(ref(resSymbNullable).select(defn.Object_eq).appliedTo(nullLiteral), Assign(ref(resSymb), nullValue), Assign(ref(resSymb), ref(resSymbNullable))) :: Nil) ::: nullOut(nullableFor(accessorMethodSymbol)), unitLiteral),
                     Nil,
@@ -404,7 +401,7 @@ class LazyVals extends MiniPhase, IdentityDenotTransformer:
             If(casFlag.appliedTo(thiz, nullLiteral, evaluating), Block(ValDef(resSymb, nullLiteral) :: ValDef(resSymbNullable, nullLiteral) :: evaluate :: Nil, #[ var result: AnyRef = null ]# Return(ref(resSymbNullable), lazyInitMethodSymbol)), unitLiteral).withType:
                 defn.UnitType
 
-        val current = newSymbol(lazyInitMethodSymbol, lazyNme.current, Synthetic, defn.ObjectType)
+        current = newSymbol(lazyInitMethodSymbol, lazyNme.current, Synthetic, defn.ObjectType)
 
         # if a control state
 
@@ -415,21 +412,21 @@ class LazyVals extends MiniPhase, IdentityDenotTransformer:
         # if is waiting
 
         # if not a control state
-        val ifNotUninitialized =
+        ifNotUninitialized =
             If(
                 ref(current).select(defn.Any_isInstanceOf).appliedToTypeTree(controlState),
                 If(ref(current).select(defn.Object_eq).appliedTo(evaluating), Block(casFlag.appliedTo(thiz, ref(current), Select(New(waiting), StdNames.nme.CONSTRUCTOR).ensureApplied) :: Nil, unitLiteral), If(ref(current).select(defn.Any_isInstanceOf).appliedToTypeTree(waiting), ref(current).select(defn.Any_asInstanceOf).appliedToTypeTree(waiting).select(lazyNme.RLazyVals.waitingAwaitRelease, _.info.paramInfoss.exists(_.size == 0)).ensureApplied, Return(nullLiteral, lazyInitMethodSymbol))),
                 Return(ref(current), lazyInitMethodSymbol)
             )
 
-        val initBody =
+        initBody =
             Block(
                 ValDef(current, ref(target)) :: Nil,
                 If(ref(current).select(defn.Object_eq).appliedTo(nullLiteral), initialize, ifNotUninitialized).withType(defn.UnitType)
             )
 
-        val initMainLoop = WhileDo(EmptyTree, initBody)  # becomes: while (true) do { body }
-        val initMethodDef = DefDef(lazyInitMethodSymbol, initMainLoop)
+        initMainLoop = WhileDo(EmptyTree, initBody)  # becomes: while (true) do { body }
+        initMethodDef = DefDef(lazyInitMethodSymbol, initMainLoop)
         (accessorDef, initMethodDef)
 
     def transformMemberDefThreadSafe(x: ValOrDefDef)(using Context): Thicket =
@@ -439,10 +436,10 @@ class LazyVals extends MiniPhase, IdentityDenotTransformer:
 
     def transformMemberDefThreadSafeNew(x: ValOrDefDef)(using Context): Thicket =
         from dotty.tools.dotc.core.Flags import *
-        val claz = x.symbol.owner.asClass
-        val thizClass = Literal(Constant(claz.info))
-        val containerTree = mkContainerTree(x, defn.ObjectType, isVolatile = True)
-        val containerName = containerTree.symbol.name.asTermName
+        claz = x.symbol.owner.asClass
+        thizClass = Literal(Constant(claz.info))
+        containerTree = mkContainerTree(x, defn.ObjectType, isVolatile = True)
+        containerName = containerTree.symbol.name.asTermName
 
         # create a VarHandle for this lazy val
         val varHandleSymbol: TermSymbol =
@@ -451,18 +448,18 @@ class LazyVals extends MiniPhase, IdentityDenotTransformer:
 
         varHandleSymbol.addAnnotation(Annotation(defn.ScalaStaticAnnot, varHandleSymbol.span))
 
-        val getVarHandle =
+        getVarHandle =
             ref(defn.MethodHandlesClass).select(defn.MethodHandles_lookup).appliedToNone.select(defn.MethodHandlesLookup_FindVarHandle).appliedTo(
                 thizClass,
                 Literal(Constant(containerName.mangledString)),
                 Literal(Constant(defn.ObjectType))
             )
 
-        val varHandleTree = ValDef(varHandleSymbol, getVarHandle)
-        val varHandle = ref(varHandleSymbol)
-        val varHandleInfo = appendVarHandleDefs.getOrElseUpdate(claz, new VarHandleInfo(Nil))
+        varHandleTree = ValDef(varHandleSymbol, getVarHandle)
+        varHandle = ref(varHandleSymbol)
+        varHandleInfo = appendVarHandleDefs.getOrElseUpdate(claz, new VarHandleInfo(Nil))
         varHandleInfo.defs := varHandleTree :: varHandleInfo.defs
-        val swapOver = This(claz)
+        swapOver = This(claz)
         val (accessorDef, initMethodDef) =
             mkThreadSafeDef(x, claz, containerTree.symbol, varHandle, swapOver)
         Thicket(containerTree, accessorDef, initMethodDef)
@@ -499,61 +496,59 @@ class LazyVals extends MiniPhase, IdentityDenotTransformer:
            }
            ```
         """
-        val initState = Literal(Constant(0))
-        val computeState = Literal(Constant(1))
-        val computedState = Literal(Constant(3))
-        val thiz = This(claz)
-        val fieldId = Literal(Constant(ord))
-        val flagSymbol = newSymbol(methodSymbol, lazyNme.flag, Synthetic, defn.LongType)
-        val flagDef = ValDef(flagSymbol, getFlag.appliedTo(thiz, offset))
-        val flagRef = ref(flagSymbol)
-        val stateSymbol = newSymbol(methodSymbol, lazyNme.state, Synthetic, defn.LongType)
-        val stateDef = ValDef(stateSymbol, stateMask.appliedTo(ref(flagSymbol), Literal(Constant(ord))))
-        val stateRef = ref(stateSymbol)
+        initState = Literal(Constant(0))
+        computeState = Literal(Constant(1))
+        computedState = Literal(Constant(3))
+        thiz = This(claz)
+        fieldId = Literal(Constant(ord))
+        flagSymbol = newSymbol(methodSymbol, lazyNme.flag, Synthetic, defn.LongType)
+        flagDef = ValDef(flagSymbol, getFlag.appliedTo(thiz, offset))
+        flagRef = ref(flagSymbol)
+        stateSymbol = newSymbol(methodSymbol, lazyNme.state, Synthetic, defn.LongType)
+        stateDef = ValDef(stateSymbol, stateMask.appliedTo(ref(flagSymbol), Literal(Constant(ord))))
+        stateRef = ref(stateSymbol)
 
-        val compute =
-            val resultSymbol = newSymbol(methodSymbol, lazyNme.result, Synthetic, tp)
-            val resultRef = ref(resultSymbol)
+        compute =
+            resultSymbol = newSymbol(methodSymbol, lazyNme.result, Synthetic, tp)
+            resultRef = ref(resultSymbol)
 
-            val stats =
+            stats =
                 (ValDef(resultSymbol, rhs) :: ref(target).becomes(resultRef) :: (nullOut(nullableFor(methodSymbol)) :+ setFlagState.appliedTo(thiz, offset, computedState, fieldId)))
 
             Block(stats, Return(resultRef, methodSymbol))
 
-        val retryCase =
-            val caseSymbol =
-                newSymbol(methodSymbol, nme.DEFAULT_EXCEPTION_NAME, SyntheticCase, defn.ThrowableType)
-
-            val triggerRetry = setFlagState.appliedTo(thiz, offset, initState, fieldId)
+        retryCase =
+            caseSymbol = newSymbol(methodSymbol, nme.DEFAULT_EXCEPTION_NAME, SyntheticCase, defn.ThrowableType)
+            triggerRetry = setFlagState.appliedTo(thiz, offset, initState, fieldId)
             CaseDef(
                 Bind(caseSymbol, ref(caseSymbol)),
                 EmptyTree,
                 Block(List(triggerRetry), Throw(ref(caseSymbol)))
             )
 
-        val initialize =
+        initialize =
             If(
                 casFlag.appliedTo(thiz, offset, flagRef, computeState, fieldId),
                 Try(compute, List(retryCase), EmptyTree),
                 unitLiteral
             )
 
-        val condition =
+        condition =
             If(
                 stateRef.equal(computedState),
                 Return(ref(target), methodSymbol),
                 If(stateRef.equal(initState), initialize, waitOnLock.appliedTo(thiz, offset, flagRef, fieldId))
             )
 
-        val loop = WhileDo(EmptyTree, Block(List(flagDef, stateDef), condition))
+        loop = WhileDo(EmptyTree, Block(List(flagDef, stateDef), condition))
         DefDef(methodSymbol, loop)
 
     def transformMemberDefThreadSafeLegacy(x: ValOrDefDef)(using Context): Thicket =
-        val tpe = x.tpe.widen.resultType.widen
-        val claz = x.symbol.owner.asClass
-        val thizClass = Literal(Constant(claz.info))
-        val getOffset = Select(ref(defn.LazyValsModule), lazyNme.RLazyVals.getOffset)
-        val getOffsetStatic = Select(ref(defn.LazyValsModule), lazyNme.RLazyVals.getOffsetStatic)
+        tpe = x.tpe.widen.resultType.widen
+        claz = x.symbol.owner.asClass
+        thizClass = Literal(Constant(claz.info))
+        getOffset = Select(ref(defn.LazyValsModule), lazyNme.RLazyVals.getOffset)
+        getOffsetStatic = Select(ref(defn.LazyValsModule), lazyNme.RLazyVals.getOffsetStatic)
         var offsetSymbol: TermSymbol | Null := None
         var flag: Tree := EmptyTree
         var ord := 0
@@ -564,53 +559,53 @@ class LazyVals extends MiniPhase, IdentityDenotTransformer:
         # compute or create appropriate offsetSymbol, bitmap and bits used by current ValDef
         match appendOffsetDefs.get(claz):
         case Some(info):
-            val flagsPerLong = (64 / scala.runtime.LazyVals.BITS_PER_LAZY_VAL).toInt
+            flagsPerLong = (64 / scala.runtime.LazyVals.BITS_PER_LAZY_VAL).toInt
             info.ord += 1
             ord := info.ord % flagsPerLong
-            val id = info.ord / flagsPerLong
-            val offsetById = offsetName(id)
+            id = info.ord / flagsPerLong
+            offsetById = offsetName(id)
             if (ord != 0):  # need to create a new flag
                 #[ there are unused bits in already existing flag ]# offsetSymbol :=
                     claz.info.decl(offsetById).suchThat(sym => sym.`is`(Synthetic) and sym.isTerm).symbol.asTerm
             else:
                 offsetSymbol := newSymbol(claz, offsetById, Synthetic, defn.LongType).enteredAfter(self)
                 offsetSymbol.addAnnotation(Annotation(defn.ScalaStaticAnnot, offsetSymbol.span))
-                val flagName = LazyBitMapName.fresh(id.toString.toTermName)
-                val flagSymbol = newSymbol(claz, flagName, containerFlags, defn.LongType).enteredAfter(self)
+                flagName = LazyBitMapName.fresh(id.toString.toTermName)
+                flagSymbol = newSymbol(claz, flagName, containerFlags, defn.LongType).enteredAfter(self)
                 flag := ValDef(flagSymbol, Literal(Constant(0)))
 
-                val fieldTree =
+                fieldTree =
                     thizClass.select(lazyNme.RLazyVals.getDeclaredField).appliedTo(Literal(Constant(flagName.toString)))
 
-                val offsetTree = ValDef(offsetSymbol, getOffsetStatic.appliedTo(fieldTree))
+                offsetTree = ValDef(offsetSymbol, getOffsetStatic.appliedTo(fieldTree))
                 info.defs := offsetTree :: info.defs
         case `None`:
             offsetSymbol := newSymbol(claz, offsetName(0), Synthetic, defn.LongType).enteredAfter(self)
             offsetSymbol.addAnnotation(Annotation(defn.ScalaStaticAnnot, offsetSymbol.span))
-            val flagName = LazyBitMapName.fresh("0".toTermName)
-            val flagSymbol = newSymbol(claz, flagName, containerFlags, defn.LongType).enteredAfter(self)
+            flagName = LazyBitMapName.fresh("0".toTermName)
+            flagSymbol = newSymbol(claz, flagName, containerFlags, defn.LongType).enteredAfter(self)
             flag := ValDef(flagSymbol, Literal(Constant(0)))
 
-            val fieldTree =
+            fieldTree =
                 thizClass.select(lazyNme.RLazyVals.getDeclaredField).appliedTo(Literal(Constant(flagName.toString)))
 
-            val offsetTree = ValDef(offsetSymbol, getOffsetStatic.appliedTo(fieldTree))
+            offsetTree = ValDef(offsetSymbol, getOffsetStatic.appliedTo(fieldTree))
             appendOffsetDefs += (claz, new OffsetInfo(List(offsetTree), ord))
-        val containerName = LazyLocalName.fresh(x.name.asTermName)
+        containerName = LazyLocalName.fresh(x.name.asTermName)
 
-        val containerSymbol =
+        containerSymbol =
             newSymbol(claz, containerName, x.symbol.flags &~ containerFlagsMask | containerFlags, tpe, coord = x.symbol.coord).enteredAfter:
                 self
 
-        val containerTree = ValDef(containerSymbol, defaultValue(tpe))
-        val offset = ref(offsetSymbol)
-        val getFlag = Select(ref(defn.LazyValsModule), lazyNme.RLazyVals.get)
-        val setFlag = Select(ref(defn.LazyValsModule), lazyNme.RLazyVals.setFlag)
-        val wait = Select(ref(defn.LazyValsModule), lazyNme.RLazyVals.wait4Notification)
-        val state = Select(ref(defn.LazyValsModule), lazyNme.RLazyVals.state)
-        val cas = Select(ref(defn.LazyValsModule), lazyNme.RLazyVals.cas)
+        containerTree = ValDef(containerSymbol, defaultValue(tpe))
+        offset = ref(offsetSymbol)
+        getFlag = Select(ref(defn.LazyValsModule), lazyNme.RLazyVals.get)
+        setFlag = Select(ref(defn.LazyValsModule), lazyNme.RLazyVals.setFlag)
+        wait = Select(ref(defn.LazyValsModule), lazyNme.RLazyVals.wait4Notification)
+        state = Select(ref(defn.LazyValsModule), lazyNme.RLazyVals.state)
+        cas = Select(ref(defn.LazyValsModule), lazyNme.RLazyVals.cas)
 
-        val accessor =
+        accessor =
             mkThreadSafeDefLegacy(
                 x.symbol.asTerm,
                 claz,

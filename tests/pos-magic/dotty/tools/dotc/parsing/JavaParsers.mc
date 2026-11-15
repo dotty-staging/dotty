@@ -38,7 +38,7 @@ object JavaParsers:
             """ This is the general parse entry point.
                 Overridden by ScriptParser
             """
-            val t = compilationUnit()
+            t = compilationUnit()
             accept(EOF)
             t
 
@@ -117,7 +117,7 @@ object JavaParsers:
             ValDef(name, tpt, EmptyTree).withFlags(Flags.JavaDefined | Flags.Param)
 
         def makeConstructor(formals: List[Tree], tparams: List[TypeDef], body: Tree, flags: FlagSet = Flags.JavaDefined): DefDef =
-            val vparams =
+            vparams =
                 formals.zipWithIndex.map:
                     case (p, i): makeSyntheticParam(i + 1, p).withAddedFlags(flags)
 
@@ -158,10 +158,10 @@ object JavaParsers:
 
                @return The offset at the start of the token to accept
             """
-            val offset = `in`.offset
+            offset = `in`.offset
             if (`in`.token != token):
-                val offsetToReport = `in`.offset
-                val msg = em"{tokenString(token)} expected but {tokenString(`in`.token)} found."
+                offsetToReport = `in`.offset
+                msg = em"{tokenString(token)} expected but {tokenString(`in`.token)} found."
                 syntaxError(offsetToReport, msg, skipIt = True)
             if (`in`.token == token): `in`.nextToken()
             offset
@@ -180,7 +180,7 @@ object JavaParsers:
 
         def ident(): Name =
             if (`in`.token == IDENTIFIER):
-                val name = `in`.name.nn
+                name = `in`.name.nn
                 `in`.nextToken()
                 name
             else:
@@ -188,7 +188,7 @@ object JavaParsers:
                 nme.ERROR
 
         def repsep[T <: Tree](p: () => T, sep: Int): List[T] =
-            val buf = ListBuffer[T](p())
+            buf = ListBuffer[T](p())
             while (`in`.token == sep):
                 `in`.nextToken()
                 buf += p()
@@ -224,7 +224,7 @@ object JavaParsers:
         def optArrayBrackets(tpt: Tree): Tree =
             annotations()
             if (`in`.token == LBRACKET):
-                val tpt1 = atSpan(tpt.span.start, `in`.offset)(arrayOf(tpt))
+                tpt1 = atSpan(tpt.span.start, `in`.offset)(arrayOf(tpt))
                 `in`.nextToken()
                 accept(RBRACKET)
                 optArrayBrackets(tpt1)
@@ -264,7 +264,7 @@ object JavaParsers:
         def typ(): Tree =
             var annots := annotations()
 
-            val tp =
+            tp =
                 optArrayBrackets:
                     if (`in`.token == FINAL): `in`.nextToken()
                     if (`in`.token == IDENTIFIER):
@@ -292,18 +292,18 @@ object JavaParsers:
             var wildnum := 0
 
             def typeArg(): Tree =
-                val annots = annotations()
+                annots = annotations()
                 if (`in`.token == QMARK):
-                    val offset = `in`.offset
+                    offset = `in`.offset
                     `in`.nextToken()
 
-                    val hi =
+                    hi =
                         if (`in`.token == EXTENDS):
                             `in`.nextToken()
                             typ()
                         else: ObjectTpt()
 
-                    val lo =
+                    lo =
                         if (`in`.token == SUPER):
                             `in`.nextToken()
                             typ()
@@ -321,14 +321,14 @@ object JavaParsers:
 
             if (`in`.token == LT):
                 `in`.nextToken()
-                val t1 = convertToTypeId(t)
-                val args = repsep(() => typeArg(), COMMA)
+                t1 = convertToTypeId(t)
+                args = repsep(() => typeArg(), COMMA)
                 acceptClosingAngle()
                 atSpan(t1.span.start)(AppliedTypeTree(t1, args))
             else: t
 
         def annotations(): List[Tree] =
-            val annots = new ListBuffer[Tree]
+            annots = new ListBuffer[Tree]
             while (`in`.token == AT):
                 `in`.nextToken()
                 match annotation():
@@ -363,7 +363,7 @@ object JavaParsers:
 
             def array(): Option[Tree] =
                 accept(LBRACE)
-                val buffer = ListBuffer[Option[Tree]]()
+                buffer = ListBuffer[Option[Tree]]()
                 while `in`.token != RBRACE:
                     buffer += argValue()
                     if `in`.token == COMMA: `in`.nextToken()  # using this instead of repsep allows us to handle trailing commas
@@ -371,7 +371,7 @@ object JavaParsers:
                 Option.unless(buffer `contains` `None`)(Apply(scalaDot(nme.Array), buffer.flatten.toList))
 
             def argValue(): Option[Tree] =
-                val tree =
+                tree =
                     match tryConstant:
                     case Some(c): Some(atSpan(`in`.offset)(Literal(c)))
                     case _:
@@ -413,17 +413,17 @@ object JavaParsers:
                     `None`
 
             def annArg(): Option[Tree] =
-                val name =
+                name =
                     if (`in`.token == IDENTIFIER and `in`.lookaheadToken == EQUALS):
-                        val n = ident()
+                        n = ident()
                         accept(EQUALS)
                         n
                     else: nme.value
 
                 argValue().map(NamedArg(name, _))
 
-            val id = convertToTypeId(qualId())
-            val args = ListBuffer[Option[Tree]]()
+            id = convertToTypeId(qualId())
+            args = ListBuffer[Option[Tree]]()
             if `in`.token == LPAREN:
                 `in`.nextToken()
                 if `in`.token != RPAREN:
@@ -483,7 +483,7 @@ object JavaParsers:
                     `in`.nextToken()
                 # JEP-409: Special trick for the 'non-sealed' java keyword
                 case IDENTIFIER if `in`.name == nonName:
-                    val lookahead = `in`.LookaheadScanner()
+                    lookahead = `in`.LookaheadScanner()
                     match:
                         (local:
                             lookahead.nextToken()
@@ -509,7 +509,7 @@ object JavaParsers:
         def typeParams(flags: FlagSet = Flags.JavaDefined | Flags.PrivateLocal | Flags.Param): List[TypeDef] =
             if (`in`.token == LT):
                 `in`.nextToken()
-                val tparams = repsep(() => typeParam(flags), COMMA)
+                tparams = repsep(() => typeParam(flags), COMMA)
                 acceptClosingAngle()
                 tparams
             else: List()
@@ -517,9 +517,9 @@ object JavaParsers:
         def typeParam(flags: FlagSet): TypeDef =
             atSpan(`in`.offset):
                 annotations()
-                val name = identForType()
+                name = identForType()
 
-                val hi =
+                hi =
                     if (`in`.token == EXTENDS):
                         `in`.nextToken()
                         bound()
@@ -529,23 +529,23 @@ object JavaParsers:
 
         def bound(): Tree =
             atSpan(`in`.offset):
-                val buf = ListBuffer[Tree](typ())
+                buf = ListBuffer[Tree](typ())
                 while (`in`.token == AMP):
                     `in`.nextToken()
                     buf += typ()
-                val ts = buf.toList
+                ts = buf.toList
                 if (ts.tail.isEmpty): ts.head else: ts.reduce(makeAndType(_, _))
 
         def formalParams(): List[ValDef] =
             accept(LPAREN)
-            val vparams = if (`in`.token == RPAREN): List() else: repsep(() => formalParam(), COMMA)
+            vparams = if (`in`.token == RPAREN): List() else: repsep(() => formalParam(), COMMA)
             accept(RPAREN)
             vparams
 
         def formalParam(): ValDef =
-            val start = `in`.offset
+            start = `in`.offset
             if (`in`.token == FINAL): `in`.nextToken()
-            val annots = annotations()
+            annots = annotations()
             var t := typ()
             if (`in`.token == DOTDOTDOT):
                 `in`.nextToken()
@@ -574,9 +574,9 @@ object JavaParsers:
         """
 
         def termDecl(start: Offset, mods: Modifiers, parentToken: Int): List[Tree] =
-            val inInterface = definesInterface(parentToken)
-            val tparams = if (`in`.token == LT): typeParams(Flags.JavaDefined | Flags.Param) else: List()
-            val isVoid = `in`.token == VOID
+            inInterface = definesInterface(parentToken)
+            tparams = if (`in`.token == LT): typeParams(Flags.JavaDefined | Flags.Param) else: List()
+            isVoid = `in`.token == VOID
 
             var rtpt :=
                 if (isVoid):
@@ -587,14 +587,14 @@ object JavaParsers:
 
             var nameOffset := `in`.offset
 
-            val rtptName =
+            rtptName =
                 match rtpt:
                 case Ident(name): name
                 case _: nme.EMPTY
 
             if (`in`.token == LPAREN and rtptName != nme.EMPTY and not inInterface):
                 # constructor declaration
-                val vparams = formalParams()
+                vparams = formalParams()
                 optThrows()
                 List:
                     atSpan(start):
@@ -613,23 +613,23 @@ object JavaParsers:
                 var mods1 := mods
                 if (mods.`is`(Flags.Abstract)): mods1 := mods &~ Flags.Abstract
                 nameOffset := `in`.offset
-                val name = ident()
+                name = ident()
                 if (`in`.token == LPAREN):
                     # method declaration
-                    val vparams = formalParams()
+                    vparams = formalParams()
                     if (not isVoid): rtpt := optArrayBrackets(rtpt)
                     optThrows()
-                    val bodyOk = not inInterface or mods.isOneOf(Flags.DefaultMethod | Flags.JavaStatic | Flags.Private)
+                    bodyOk = not inInterface or mods.isOneOf(Flags.DefaultMethod | Flags.JavaStatic | Flags.Private)
 
-                    val body =
+                    body =
                         if (bodyOk and `in`.token == LBRACE): methodBody()
                         else if (parentToken == AT and `in`.token == DEFAULT):
-                            val annot =
+                            annot =
                                 atSpan(nameOffset):
                                     New(Select(Select(scalaDot(nme.annotation), nme.internal), tpnme.AnnotationDefaultATTR), Nil)
 
                             mods1 := mods1.withAddedAnnotation(annot)
-                            val unimplemented = unimplementedExpr
+                            unimplemented = unimplementedExpr
                             skipTo(SEMI)
                             accept(SEMI)
                             unimplemented
@@ -644,7 +644,7 @@ object JavaParsers:
                                 mods1 | Flags.Method
                 else:
                     if (inInterface): mods1 |= Flags.Final | Flags.JavaStatic
-                    val result = fieldDecls(start, nameOffset, mods1, rtpt, name)
+                    result = fieldDecls(start, nameOffset, mods1, rtpt, name)
                     accept(SEMI)
                     result
 
@@ -658,13 +658,13 @@ object JavaParsers:
                 Once we have reached the end of the statement, we know whether
                 these potential definitions are real or not.
             """
-            val buf = ListBuffer[Tree](atSpan(start, firstNameOffset)(varDecl(mods, tpt, name.toTermName)))
-            val maybe = new ListBuffer[Tree]  # potential variable definitions.
+            buf = ListBuffer[Tree](atSpan(start, firstNameOffset)(varDecl(mods, tpt, name.toTermName)))
+            maybe = new ListBuffer[Tree]  # potential variable definitions.
             while (`in`.token == COMMA):
                 `in`.nextToken()
                 if (`in`.token == IDENTIFIER):  # if there's an ident after the comma ...
-                    val nextNameOffset = `in`.offset
-                    val name = ident()
+                    nextNameOffset = `in`.offset
+                    name = ident()
                     if (`in`.token == EQUALS or `in`.token == SEMI):  # ... followed by a `=` or `;`, we know it's a real variable definition
                         buf ++= maybe
                         buf += atSpan(start, nextNameOffset)(varDecl(mods, tpt, name.toTermName))
@@ -685,7 +685,7 @@ object JavaParsers:
             buf.toList
 
         def varDecl(mods: Modifiers, tpt: Tree, name: TermName): ValDef =
-            val tpt1 = optArrayBrackets(tpt)
+            tpt1 = optArrayBrackets(tpt)
 
             def optConstantTpe(): Tree =
                 """ Tries to detect final static literals syntactically and returns a constant type replacement"""
@@ -705,7 +705,7 @@ object JavaParsers:
                             case TypedSplice(tpt2):
                                 if (const.tag == Constants.BooleanTag or const.isNumeric):
                                     #for example, literal 'a' is ok for float. 127 is ok for byte, but 128 is not.
-                                    val converted = const.convertTo(tpt2.tpe)
+                                    converted = const.convertTo(tpt2.tpe)
                                     if (converted == None): tpt1 else: constantTpe(converted)
                                 else: tpt1
                             case _: tpt1
@@ -717,12 +717,12 @@ object JavaParsers:
 
             val tpt2: Tree =
                 if (`in`.token == EQUALS and not mods.`is`(Flags.Param)):
-                    val res = optConstantTpe()
+                    res = optConstantTpe()
                     skipTo(COMMA, SEMI)
                     res
                 else: tpt1
 
-            val mods1 = if (mods.`is`(Flags.Final)): mods else: mods | Flags.Mutable
+            mods1 = if (mods.`is`(Flags.Final)): mods else: mods | Flags.Mutable
             ValDef(name, tpt2, if (mods.`is`(Flags.Param)): EmptyTree else: unimplementedExpr).withMods(mods1)
 
         def memberDecl(start: Offset, mods: Modifiers, parentToken: Int): List[Tree] =
@@ -740,18 +740,18 @@ object JavaParsers:
             List(makeCompanionObject(cdef, statics), cdef)
 
         def importDecl(): List[Tree] =
-            val start = `in`.offset
+            start = `in`.offset
             accept(IMPORT)
-            val buf = new ListBuffer[Name]
+            buf = new ListBuffer[Name]
 
             def collectIdents(): Int =
                 if (`in`.token == ASTERISK):
-                    val starOffset = `in`.offset
+                    starOffset = `in`.offset
                     `in`.nextToken()
                     buf += nme.WILDCARD
                     starOffset
                 else:
-                    val nameOffset = `in`.offset
+                    nameOffset = `in`.offset
                     buf += ident()
                     if (`in`.token == DOT):
                         `in`.nextToken()
@@ -759,21 +759,21 @@ object JavaParsers:
                     else: nameOffset
 
             if (`in`.token == STATIC): `in`.nextToken() else: buf += nme.ROOTPKG
-            val lastnameOffset = collectIdents()
+            lastnameOffset = collectIdents()
             accept(SEMI)
-            val names = buf.toList
+            names = buf.toList
             if (names.length < 2):
                 syntaxError(start, em"illegal import", skipIt = False)
                 List()
             else:
-                val qual = names.tail.init.foldLeft(Ident(names.head): Tree)(Select(_, _))
-                val lastname = names.last
-                val ident = Ident(lastname).withSpan(Span(lastnameOffset))
+                qual = names.tail.init.foldLeft(Ident(names.head): Tree)(Select(_, _))
+                lastname = names.last
+                ident = Ident(lastname).withSpan(Span(lastnameOffset))
                 #        val selector = lastname match {
                 #          case nme.WILDCARD => Pair(ident, Ident(null) withPos Span(-1))
                 #          case _            => Pair(ident, ident)
                 #        }
-                val imp = atSpan(start)(Import(qual, ImportSelector(ident) :: Nil))
+                imp = atSpan(start)(Import(qual, ImportSelector(ident) :: Nil))
                 imp :: Nil
 
         def interfacesOpt(): List[Tree] =
@@ -794,21 +794,21 @@ object JavaParsers:
 
         def classDecl(start: Offset, mods: Modifiers): List[Tree] =
             accept(CLASS)
-            val nameOffset = `in`.offset
-            val name = identForType()
-            val tparams = typeParams()
+            nameOffset = `in`.offset
+            name = identForType()
+            tparams = typeParams()
 
-            val superclass =
+            superclass =
                 if (`in`.token == EXTENDS):
                     `in`.nextToken()
                     typ()
                 else: ObjectTpt()
 
-            val interfaces = interfacesOpt()
-            val permittedSubclasses = permittedSubclassesOpt(mods.`is`(Flags.Sealed))
+            interfaces = interfacesOpt()
+            permittedSubclasses = permittedSubclassesOpt(mods.`is`(Flags.Sealed))
             val (statics, body) = typeBody(CLASS, name)
 
-            val cls =
+            cls =
                 atSpan(start, nameOffset):
                     TypeDef(name, makeTemplate(superclass :: interfaces, body, tparams, needsDummyConstr = True)).withMods:
                         mods
@@ -817,12 +817,12 @@ object JavaParsers:
 
         def recordDecl(start: Offset, mods: Modifiers): List[Tree] =
             accept(RECORD)
-            val nameOffset = `in`.offset
-            val name = identForType()
-            val tparams = typeParams()
-            val header = formalParams()
-            val superclass = javaLangRecord()  # records always extend java.lang.Record
-            val interfaces = interfacesOpt()  # records may implement interfaces
+            nameOffset = `in`.offset
+            name = identForType()
+            tparams = typeParams()
+            header = formalParams()
+            superclass = javaLangRecord()  # records always extend java.lang.Record
+            interfaces = interfacesOpt()  # records may implement interfaces
             val (statics, body) = typeBody(RECORD, name)
             # We need to generate accessors for every param, if no method with the same name is already defined
 
@@ -835,7 +835,7 @@ object JavaParsers:
                 case PostfixOp(_, Ident(tpnme.raw.STAR)): True
                 case _: False
 
-            val isVararg = header.lastOption.exists(v => isVarargComponent(v.tpt))
+            isVararg = header.lastOption.exists(v => isVarargComponent(v.tpt))
 
             # accessor for record's vararg field  (T...) returns array type (T[])
             def adaptVarargsType(tpt: Tree) =
@@ -843,17 +843,17 @@ object JavaParsers:
                 case PostfixOp(tpt2, Ident(tpnme.raw.STAR)): arrayOf(tpt2)
                 case _: tpt
 
-            val accessors =
+            accessors =
                 ([DefDef(name, ListOfNil, adaptVarargsType(tpt), unimplementedExpr).withMods(Modifiers(Flags.JavaDefined | Flags.Method | Flags.Synthetic)) for (name, (tpt, annots)) in fieldsByName]).toList
 
             # generate the canonical constructor
-            val canonicalConstructor =
+            canonicalConstructor =
                 DefDef(nme.CONSTRUCTOR, joinParams(Nil, List(header)), TypeTree(), EmptyTree).withMods:
                     Modifiers(Flags.JavaDefined | Flags.Synthetic, mods.privateWithin)
 
             # return the trees
             # Record the component names and whether it's vararg, see `Applications.javaRecordFields`
-            val recordTypeDef =
+            recordTypeDef =
                 atSpan(start, nameOffset):
                     TypeDef(name, makeTemplate(parents = superclass :: interfaces, stats = canonicalConstructor :: accessors ::: body, tparams = tparams, needsDummyConstr = True)).withMods:
                         mods.withFlags(Flags.JavaDefined | Flags.Final).withAddedAnnotation:
@@ -864,20 +864,20 @@ object JavaParsers:
 
         def interfaceDecl(start: Offset, mods: Modifiers): List[Tree] =
             accept(INTERFACE)
-            val nameOffset = `in`.offset
-            val name = identForType()
-            val tparams = typeParams()
+            nameOffset = `in`.offset
+            name = identForType()
+            tparams = typeParams()
 
-            val parents =
+            parents =
                 if (`in`.token == EXTENDS):
                     `in`.nextToken()
                     repsep(() => typ(), COMMA)
                 else: List(ObjectTpt())
 
-            val permittedSubclasses = permittedSubclassesOpt(mods.`is`(Flags.Sealed))
+            permittedSubclasses = permittedSubclassesOpt(mods.`is`(Flags.Sealed))
             val (statics, body) = typeBody(INTERFACE, name)
 
-            val iface =
+            iface =
                 atSpan(start, nameOffset):
                     TypeDef(name, makeTemplate(parents, body, tparams, needsDummyConstr = False)).withMods:
                         mods | Flags.JavaInterface
@@ -886,16 +886,16 @@ object JavaParsers:
 
         def typeBody(leadingToken: Int, parentName: Name): (List[Tree], List[Tree]) =
             accept(LBRACE)
-            val defs = typeBodyDecls(leadingToken, parentName)
+            defs = typeBodyDecls(leadingToken, parentName)
             accept(RBRACE)
             defs
 
         def typeBodyDecls(parentToken: Int, parentName: Name): (List[Tree], List[Tree]) =
-            val inInterface = definesInterface(parentToken)
-            val statics = new ListBuffer[Tree]
-            val members = new ListBuffer[Tree]
+            inInterface = definesInterface(parentToken)
+            statics = new ListBuffer[Tree]
+            members = new ListBuffer[Tree]
             while (`in`.token != RBRACE and `in`.token != EOF):
-                val start = `in`.offset
+                start = `in`.offset
                 var mods := modifiers(inInterface)
                 if (`in`.token == LBRACE):
                     skipAhead()  # skip init block, we just assume we have seen only static
@@ -905,7 +905,7 @@ object JavaParsers:
                     adaptRecordIdentifier()
                     if (`in`.token == ENUM or `in`.token == RECORD or definesInterface(`in`.token)):
                         mods |= Flags.JavaStatic
-                    val decls = memberDecl(start, mods, parentToken)
+                    decls = memberDecl(start, mods, parentToken)
                     (if (mods.`is`(Flags.JavaStatic) or inInterface and not (decls `exists` (_.isInstanceOf[DefDef]))): statics else: members) ++= decls
             (statics.toList, members.toList)
 
@@ -915,21 +915,21 @@ object JavaParsers:
         def annotationDecl(start: Offset, mods: Modifiers): List[Tree] =
             accept(AT)
             accept(INTERFACE)
-            val nameOffset = `in`.offset
-            val name = identForType()
+            nameOffset = `in`.offset
+            name = identForType()
             val (statics, body) = typeBody(AT, name)
 
-            val constructorParams =
+            constructorParams =
                 body.collect:
                     case (dd: DefDef): makeParam(dd.name, dd.tpt)
 
-            val constr =
+            constr =
                 DefDef(nme.CONSTRUCTOR, List(constructorParams), TypeTree(), EmptyTree).withMods:
                     Modifiers(Flags.JavaDefined)
 
-            val templ = makeTemplate(annotationParents, constr :: body, List(), needsDummyConstr = True)
+            templ = makeTemplate(annotationParents, constr :: body, List(), needsDummyConstr = True)
 
-            val annot =
+            annot =
                 atSpan(start, nameOffset):
                     TypeDef(name, templ).withMods(mods | Flags.JavaInterface | Flags.JavaAnnotation)
 
@@ -937,12 +937,12 @@ object JavaParsers:
 
         def enumDecl(start: Offset, mods: Modifiers): List[Tree] =
             accept(ENUM)
-            val nameOffset = `in`.offset
-            val name = identForType()
+            nameOffset = `in`.offset
+            name = identForType()
             def enumType = Ident(name)
-            val interfaces = interfacesOpt()
+            interfaces = interfacesOpt()
             accept(LBRACE)
-            val buf = new ListBuffer[Tree]
+            buf = new ListBuffer[Tree]
 
             def parseEnumConsts(): Unit =
                 if (`in`.token != RBRACE and `in`.token != SEMI and `in`.token != EOF):
@@ -952,14 +952,14 @@ object JavaParsers:
                         parseEnumConsts()
 
             parseEnumConsts()
-            val consts = buf.toList
+            consts = buf.toList
             val (statics, body) =
                 if (`in`.token == SEMI):
                     `in`.nextToken()
                     typeBodyDecls(ENUM, name)
                 else: (List(), List())
 
-            val predefs =
+            predefs =
                 List(
                     DefDef(nme.values, ListOfNil, arrayOf(enumType), unimplementedExpr).withMods(Modifiers(Flags.JavaDefined | Flags.JavaStatic | Flags.Method)),
                     DefDef(nme.valueOf, List(List(makeParam("name".toTermName, TypeTree(StringType)))), #[ as named by javac (JLS 8.9.3) ]# enumType, unimplementedExpr).withMods(Modifiers(Flags.JavaDefined | Flags.JavaStatic | Flags.Method))
@@ -971,10 +971,10 @@ object JavaParsers:
             val superclazz =
               AppliedTypeTree(javaLangDot(tpnme.Enum), List(enumType))
             ]#
-            val superclazz =
+            superclazz =
                 Apply(TypeApply(Select(New(javaLangDot(tpnme.Enum)), nme.CONSTRUCTOR), List(enumType)), Nil)
 
-            val enumclazz =
+            enumclazz =
                 atSpan(start, nameOffset):
                     TypeDef(name, makeTemplate(superclazz :: interfaces, body, List(), needsDummyConstr = True)).withMods:
                         mods | Flags.JavaEnum
@@ -984,7 +984,7 @@ object JavaParsers:
         def enumConst(enumType: Tree): ValDef =
             annotations()
             atSpan(`in`.offset):
-                val name = ident()
+                name = ident()
                 if (`in`.token == LPAREN):
                     # skip arguments
                     skipAhead()
@@ -1014,14 +1014,14 @@ object JavaParsers:
                 List(errorTypeTree)
 
         def tryConstant: Option[Constant] =
-            val negate =
+            negate =
                 match `in`.token:
                 case MINUS | BANG:
                     `in`.nextToken()
                     True
                 case _: False
 
-            val constant =
+            constant =
                 match `in`.token:
                 case TRUE: Some(Constant(not negate))
                 case FALSE: Some(Constant(negate))
@@ -1038,9 +1038,9 @@ object JavaParsers:
 
         def compilationUnit(): Tree =
             """ CompilationUnit ::= {Annotation} [package QualId semi] {Import} {TypeDecl}"""
-            val buf = ListBuffer.empty[Tree]
+            buf = ListBuffer.empty[Tree]
             var start := `in`.offset
-            val leadingAnnots = if (`in`.token == AT): annotations() else: Nil
+            leadingAnnots = if (`in`.token == AT): annotations() else: Nil
             var packageAnnots: List[Tree] := Nil
 
             val pkg: RefTree =
@@ -1049,7 +1049,7 @@ object JavaParsers:
                         start := `in`.offset
                         packageAnnots := leadingAnnots
                     accept(PACKAGE)
-                    val pkg = qualId()
+                    pkg = qualId()
                     accept(SEMI)
                     pkg
                 else:
@@ -1066,7 +1066,7 @@ object JavaParsers:
             def typeDeclOrCompact(start: Offset, mods: Modifiers): List[Tree] =
                 if (isTypeDeclStart()): typeDecl(start, mods)
                 else:
-                    val ts = termDecl(start, mods, CLASS)
+                    ts = termDecl(start, mods, CLASS)
                     if (ts.nonEmpty): compact := True
                     Nil
 
@@ -1081,11 +1081,11 @@ object JavaParsers:
             while (`in`.token != EOF and `in`.token != RBRACE):
                 while (`in`.token == SEMI): `in`.nextToken()
                 if (`in`.token != EOF):
-                    val start = `in`.offset
-                    val mods = modifiers(inInterface = False)
+                    start = `in`.offset
+                    mods = modifiers(inInterface = False)
                     adaptRecordIdentifier()  # needed for typeDecl
                     buf ++= typeDeclOrCompact(start, mods)
-            val unit = atSpan(start)(PackageDef(pkg, buf.toList))
+            unit = atSpan(start)(PackageDef(pkg, buf.toList))
             accept(EOF)
             if (compact): EmptyTree
             else:

@@ -31,9 +31,9 @@ object ContextOps:
                 if (ctx.owner.isClass):
                     if (ctx.outer.owner == ctx.owner):
                         if (ctx.scope.size == 1):
-                            val elem = ctx.scope.lastEntry.nn
+                            elem = ctx.scope.lastEntry.nn
                             if (elem.name == name): return elem.sym.denot  # return self
-                        val pre = ctx.owner.thisType
+                        pre = ctx.owner.thisType
                         if ctx.isJava:
                             # Note: I didn't verify if there exists a code path that would require `lookInCompanion = true`,
                             # it is just to preserve the original behavior.
@@ -55,10 +55,10 @@ object ContextOps:
             assert(ctx.isJava)
             inContext(ctx):
                 from dotty.tools.dotc.core.NameOps import *
-                val preSym = pre.typeSymbol
+                preSym = pre.typeSymbol
 
                 # 1. Try to search in current type and parents.
-                val directSearch =
+                directSearch =
                     def asModule =
                         if name.isTypeName and name.endsWith(StdNames.str.MODULE_SUFFIX):
                             pre.findMember(name.stripModuleClassSuffix.moduleClassName, pre, required, excluded)
@@ -78,13 +78,13 @@ object ContextOps:
                 # In Java code, static inner classes, which we model as members of the companion object,
                 # can be referenced from an ident in a subclass or by a selection prefixed by the subclass.
                 def searchSuperCompanionObjects =
-                    val toSearch =
+                    toSearch =
                         if preSym.`is`(Flags.Module):
                             if preSym.companionClass.exists: preSym.companionClass.asClass.baseClasses else: Nil
                         else: preSym.asClass.baseClasses
 
                     toSearch.iterator.map: bc =>
-                        val pre1 = bc.companionModule.namedType
+                        pre1 = bc.companionModule.namedType
                         pre1.findMember(name, pre1, required, excluded)
                     .find(_.exists).getOrElse(NoDenotation)
 
@@ -104,7 +104,7 @@ object ContextOps:
                 keep the enclosing owner.
             """
             inContext(ctx):
-                val freshCtx = ctx.fresh.setTree(tree)
+                freshCtx = ctx.fresh.setTree(tree)
                 if owner.exists and not owner.`is`(SelfName): freshCtx.setOwner(owner) else: freshCtx
 
         def defContext(sym: Symbol): Context =
@@ -126,6 +126,6 @@ object ContextOps:
                 if (pkg.`is`(Package)): ctx.fresh.setOwner(pkg.moduleClass).setTree(tree).setNewScope else: ctx
 
         def isRechecking: Boolean =
-            val phaseId = ctx.phaseId
+            phaseId = ctx.phaseId
             0 <= phaseId and phaseId < 64 and (ctx.base.recheckPhaseIds & (1 << phaseId)) != 0
 end ContextOps

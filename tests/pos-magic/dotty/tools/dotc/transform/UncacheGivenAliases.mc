@@ -49,7 +49,7 @@ class UncacheGivenAliases extends MiniPhase, IdentityDenotTransformer:
               this.y
               y
         """
-        val sym = tree.symbol
+        sym = tree.symbol
         if sym.isAllOf(LazyGiven) and not needsCache(sym, tree.rhs):
             sym.copySymDenotation(initFlags = sym.flags &~ Lazy | Method, info = ExprType(sym.info)).installAfter:
                 thisPhase

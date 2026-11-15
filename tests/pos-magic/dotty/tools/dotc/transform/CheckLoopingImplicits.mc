@@ -40,7 +40,7 @@ class CheckLoopingImplicits extends MiniPhase:
     override def transformDefDef(mdef: DefDef)(using Context): Tree = transform(mdef)
 
     def transform(mdef: ValOrDefDef)(using Context): Tree =
-        val sym = mdef.symbol
+        sym = mdef.symbol
 
         def checkNotSelfRef(t: RefTree) =
             if t.symbol `eq` sym:

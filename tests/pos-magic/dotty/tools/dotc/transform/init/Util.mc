@@ -42,7 +42,7 @@ object Util:
         def unapply(tree: Tree)(using Context): Option[(Tree, List[List[Arg]])] =
             match tree:
             case Apply(fn, args):
-                val argTps =
+                argTps =
                     match fn.tpe.widen:
                     case (mt: MethodType): mt.paramInfos
 
@@ -69,7 +69,7 @@ object Util:
         def unapply(tree: Tree)(using Context): Option[(TypeRef, New, Symbol, List[List[Arg]])] =
             match tree:
             case Call(Select(newTree: New, init) as fn, argss) if init == nme.CONSTRUCTOR:
-                val tref = typeRefOf(newTree.tpe)
+                tref = typeRefOf(newTree.tpe)
                 Some((tref, newTree, fn.symbol, argss))
             case _: `None`
 
@@ -77,8 +77,8 @@ object Util:
         def unapply(tree: Tree)(using Context): Option[DefDef] =
             match tree:
             case Block((cdef: TypeDef) :: Nil, Typed(NewExpr(tref, _, _, _), _)) if tref.symbol.isAnonymousClass and tref <:< defn.PolyFunctionType:
-                val body = cdef.rhs.asInstanceOf[Template].body
-                val apply = body.head.asInstanceOf[DefDef]
+                body = cdef.rhs.asInstanceOf[Template].body
+                apply = body.head.asInstanceOf[DefDef]
                 Some(apply)
             case _: `None`
 
@@ -100,9 +100,9 @@ object Util:
         val instantiable: Boolean =
             cls.`is`(Flags.Module) or not cls.isOneOf(Flags.AbstractOrTrait) and:
                 # see `Checking.checkInstantiable` in typer
-                val tp = cls.appliedRef
-                val stp = SkolemType(tp)
-                val selfType = cls.givenSelfType.asSeenFrom(stp, cls)
+                tp = cls.appliedRef
+                stp = SkolemType(tp)
+                selfType = cls.givenSelfType.asSeenFrom(stp, cls)
                 not selfType.exists or stp <:< selfType
 
         # A concrete class may not be instantiated if the self type is not satisfied

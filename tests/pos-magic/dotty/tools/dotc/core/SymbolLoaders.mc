@@ -33,7 +33,7 @@ object SymbolLoaders:
     """
 
     private def enterNew(owner: Symbol, member: Symbol, completer: SymbolLoader, scope: Scope = EmptyScope)(using Context): Symbol =
-        val comesFromScan = completer.isInstanceOf[SourcefileLoader]
+        comesFromScan = completer.isInstanceOf[SourcefileLoader]
         assert(
             comesFromScan or scope.lookup(member.name) == NoSymbol,
             s"{owner.fullName}.{member.name} already has a symbol"
@@ -43,7 +43,7 @@ object SymbolLoaders:
 
     def enterClass(owner: Symbol, name: PreName, completer: SymbolLoader, flags: FlagSet = EmptyFlags, scope: Scope = EmptyScope, privateWithin: Symbol = NoSymbol)(using Context): Symbol =
         """ Enter class with given `name` into scope of `owner`."""
-        val cls =
+        cls =
             newClassSymbol(
                 owner,
                 name.toTypeName.unmangleClassName.decode,
@@ -57,7 +57,7 @@ object SymbolLoaders:
 
     def enterModule(owner: Symbol, name: PreName, completer: SymbolLoader, modFlags: FlagSet = EmptyFlags, clsFlags: FlagSet = EmptyFlags, scope: Scope = EmptyScope, privateWithin: Symbol = NoSymbol)(using Context): Symbol =
         """ Enter module with given `name` into scope of `owner`."""
-        val module =
+        module =
             newModuleSymbol(
                 owner,
                 name.toTermName.decode,
@@ -75,7 +75,7 @@ object SymbolLoaders:
         """ Enter package with given `name` into scope of `owner`
             and give them `completer` as type.
         """
-        val preExisting = owner.info.decls.lookup(pname)
+        preExisting = owner.info.decls.lookup(pname)
         if (preExisting != NoSymbol):
             # Some jars (often, obfuscated ones) include a package and
             # object with the same name. Rather than render them unusable,
@@ -110,9 +110,9 @@ object SymbolLoaders:
         """ Enter class and module with given `name` into scope of `owner`
             and give them `completer` as type.
         """
-        val clazz = enterClass(owner, name, completer, flags, scope, privateWithin)
+        clazz = enterClass(owner, name, completer, flags, scope, privateWithin)
 
-        val module =
+        module =
             enterModule(
                 owner,
                 name,
@@ -131,8 +131,8 @@ object SymbolLoaders:
             All entered symbols are given a source completer of `src` as info.
         """
         if src.exists and not src.isDirectory:
-            val completer = new SourcefileLoader(src)
-            val filePath = owner.ownersIterator.takeWhile(not _.isRoot).map(_.name.toTermName).toList
+            completer = new SourcefileLoader(src)
+            filePath = owner.ownersIterator.takeWhile(not _.isRoot).map(_.name.toTermName).toList
 
             def addPrefix(pid: RefTree, path: List[TermName]): List[TermName] =
                 match pid:
@@ -144,7 +144,7 @@ object SymbolLoaders:
                 def checkPathMatches(path: List[TermName], what: String, tree: NameTree): Boolean =
                     # Ignore empty packages if necessary so we don't warn on top-level package objects
                     # (such as `package object scala` in the top-level "package.scala" of the standard library)
-                    val ok = filePath == path or filePath == path.filter(_ != nme.EMPTY_PACKAGE)
+                    ok = filePath == path or filePath == path.filter(_ != nme.EMPTY_PACKAGE)
                     if (not ok):
                         report.warning(
                             i"{what} {tree.name} is in the wrong directory.\n                           |It was declared to be in package {path.reverse.mkString(".")}\n                           |But it is found in directory     {filePath.reverse.mkString(File.separator)}",
@@ -162,7 +162,7 @@ object SymbolLoaders:
                 def traverse(tree: Tree, path: List[TermName]): Unit =
                     match simpleDesugar(tree):
                     case PackageDef(pid, body) as tree:
-                        val path1 = addPrefix(pid, path)
+                        path1 = addPrefix(pid, path)
                         for stat in body: traverse(stat, path1)
                     case (tree: TypeDef) if tree.isClassDef:
                         if (checkPathMatches(path, "class", tree)):
@@ -178,7 +178,7 @@ object SymbolLoaders:
                     Nil
                 )
 
-            val unit = CompilationUnit(ctx.getSource(src))
+            unit = CompilationUnit(ctx.getSource(src))
             enterScanned(unit)(using ctx.fresh.setCompilationUnit(unit))
 
     def binaryOnly(owner: Symbol, name: String)(using Context): Boolean =
@@ -206,7 +206,7 @@ object SymbolLoaders:
                     report.inform("[symloader] no class or tasty, picked up source file for " + src.path)
                 enterToplevelsFromSource(owner, src)
             case (Some(bin), _):
-                val completer =
+                completer =
                     if bin.ext.isTasty or bin.ext.isBetasty: ctx.platform.newTastyLoader(bin)
                     else: ctx.platform.newClassLoader(bin)
 
@@ -231,8 +231,8 @@ object SymbolLoaders:
                 super.newScopeEntry(name.mangled, sym)
 
             override def lookupEntry(name: Name)(using Context): ScopeEntry | Null =
-                val mangled = name.mangled
-                val e = super.lookupEntry(mangled)
+                mangled = name.mangled
+                e = super.lookupEntry(mangled)
                 if (e != None): e
                 else if (isFlatName(mangled.toSimpleName) and enterFlatClasses.isDefined):
                     Stats.record("package scopes with flatnames entered")
@@ -246,14 +246,14 @@ object SymbolLoaders:
         private[core] val currentDecls: MutableScope = new PackageScope
 
         private def isFlatName(name: SimpleName): Boolean =
-            val idx = name.lastIndexOf("$", name.length - 2)
+            idx = name.lastIndexOf("$", name.length - 2)
             idx >= 0
             and (idx + str.TOPLEVEL_SUFFIX.length + 1 != name.length or not name.endsWith(str.TOPLEVEL_SUFFIX))
 
         def hasFlatName(classRep: ClassRepresentation): Boolean =
             """ Name of class contains `$`, excepted names ending in `$package`"""
-            val name = classRep.name
-            val idx = name.lastIndexOf("$", name.length - 2)
+            name = classRep.name
+            idx = name.lastIndexOf("$", name.length - 2)
             idx >= 0
             and (idx + str.TOPLEVEL_SUFFIX.length + 1 != name.length or not name.endsWith(str.TOPLEVEL_SUFFIX))
 
@@ -274,7 +274,7 @@ object SymbolLoaders:
                 not root.unforcedDecls.lookup(classRep.name.toTypeName).exists
 
             if (not root.isRoot):
-                val classReps =
+                classReps =
                     ClassPath.mergeClassesAndSources(classPath.classes(packageName), classPath.sources(packageName))
 
                 for classRep in classReps:
@@ -286,10 +286,10 @@ object SymbolLoaders:
 
         def doComplete(root: SymDenotation)(using Context): Unit =
             assert(root.`is`(PackageClass), root)
-            val pre = root.owner.thisType
+            pre = root.owner.thisType
             root.info := ClassInfo(pre, root.symbol.asClass, Nil, currentDecls, pre.select(sourceModule))
             if (not sourceModule.isCompleted): sourceModule.completer.complete(sourceModule)
-            val packageName = if (root.isEffectiveRoot): "" else: root.symbol.javaClassName
+            packageName = if (root.isEffectiveRoot): "" else: root.symbol.javaClassName
             enterFlatClasses :=
                 Some: () =>
                     enterFlatClasses := `None`
@@ -297,23 +297,23 @@ object SymbolLoaders:
             enterClasses(root, packageName, flat = False)
             if (not root.isEmptyPackage):
                 for fullName in classPath.packages(packageName):
-                    val name = if (packageName.isEmpty): fullName else: fullName.substring(packageName.length + 1).nn
+                    name = if (packageName.isEmpty): fullName else: fullName.substring(packageName.length + 1).nn
                     # If the directory name conflicts with an existing class or object,
                     # verify it actually contains class/tasty files or sub-packages before
                     # treating it as a package. Spurious directories (e.g., created by a
                     # compiler plugin writing non-class files) should not shadow existing
                     # definitions. See #23043.
-                    val hasConflict = currentDecls.lookup(name.toTermName) != NoSymbol
+                    hasConflict = currentDecls.lookup(name.toTermName) != NoSymbol
                     if not hasConflict or classPath.classes(fullName).nonEmpty or classPath.sources(fullName).nonEmpty or classPath.packages(fullName).nonEmpty:
                         enterPackage(root.symbol, name.toTermName, (module, modcls) => new PackageLoader(module, classPath))
 
     def mergeNewEntries(packageClass: ClassSymbol, fullPackageName: String, jarClasspath: ClassPath, fullClasspath: ClassPath)(using Context): Unit =
-        val hasClasses = jarClasspath.classes(fullPackageName).nonEmpty
+        hasClasses = jarClasspath.classes(fullPackageName).nonEmpty
         if hasClasses:
             # if the package contains classes in jarClasspath, the package is invalidated (or removed if there are no more classes in it)
-            val packageVal = packageClass.sourceModule.asInstanceOf[TermSymbol]
+            packageVal = packageClass.sourceModule.asInstanceOf[TermSymbol]
             if packageClass.isRoot:
-                val loader = new PackageLoader(packageVal, fullClasspath)
+                loader = new PackageLoader(packageVal, fullClasspath)
                 loader.enterClasses(defn.EmptyPackageClass, fullPackageName, flat = False, forceAbsentCheck = True)
                 loader.enterClasses(defn.EmptyPackageClass, fullPackageName, flat = True, forceAbsentCheck = True)
             else if fullClasspath.hasPackage(fullPackageName):
@@ -321,7 +321,7 @@ object SymbolLoaders:
                 # (which would cause cyclic references). Use jarClasspath (not fullClasspath)
                 # to only enter new classes from the JAR.
                 # This allows libraries like scala-parallel-collections and os-lib-watch to work with :dep/:jar
-                val loader = new PackageLoader(packageVal, jarClasspath)
+                loader = new PackageLoader(packageVal, jarClasspath)
                 loader.enterClasses(packageClass, fullPackageName, flat = False, forceAbsentCheck = True)
                 loader.enterClasses(packageClass, fullPackageName, flat = True, forceAbsentCheck = True)
             else: packageClass.owner.info.decls.openForMutations.unlink(packageVal)
@@ -330,12 +330,12 @@ object SymbolLoaders:
         # e.g. scala-parallel-collections adds both classes to scala.collection
         # and the new scala.collection.parallel sub-package.
         for p in jarClasspath.packages(fullPackageName):
-            val subPackageName =
+            subPackageName =
                 if fullPackageName == ClassPath.RootPackage: p.toTermName
                 else: p.substring(p.lastIndexOf(".") + 1).toTermName
 
             # package does not exist in symbol table, create a new symbol
-            val subPackage =
+            subPackage =
                 packageClass.info.decl(subPackageName).orElse:
                     enterPackage(
                         packageClass,
@@ -371,7 +371,7 @@ trait SymbolLoader extends LazyType:
             def description(using Context): String = s"proxy to {_self_.description}"
 
     private inline def profileCompletion[T](root: SymDenotation)(inline body: T)(using Context): T =
-        val sym = root.symbol
+        sym = root.symbol
 
         def associatedFileName =
             match root.symbol.associatedFile:
@@ -384,20 +384,20 @@ trait SymbolLoader extends LazyType:
         profileCompletion(root):
             def loadingMessage(ex: IOException): Message =
                 if (ctx.debug): ex.printStackTrace()
-                val msg = ex.getMessage()
+                msg = ex.getMessage()
                 if msg == None: em"i/o error while loading {root.name}"
                 else: em"error while loading {root.name},\n               |{msg}"
 
             var failure: Option[Diagnostic.LoadingFailure] := `None`
             try:
-                val start = System.currentTimeMillis
+                start = System.currentTimeMillis
                 trace.onDebug("loading")(doComplete(root))
                 report.informTime("loaded " + description, start)
             except ClosedByInterruptException as ex: raise new InterruptedException
             except IOException as ex:
-                val message = loadingMessage(ex)
+                message = loadingMessage(ex)
                 if ctx.retainedSymbolLoadingFailures != None:
-                    val loadFailure = Diagnostic.LoadingFailure(message)
+                    loadFailure = Diagnostic.LoadingFailure(message)
                     failure := Some(loadFailure)
                     report.loadingError(loadFailure)
                 else: report.error(message)
@@ -418,12 +418,12 @@ trait SymbolLoader extends LazyType:
                                 denot.resetFlag(Touched)
                             else: denot.markAbsent()
 
-                val other = if root.isRoot: NoSymbol else: root.scalacLinkedClass
+                other = if root.isRoot: NoSymbol else: root.scalacLinkedClass
                 postProcess(root, other)
                 if (not root.isRoot): postProcess(other, root.symbol)
 
     #[protected]# def rootDenots(rootDenot: ClassDenotation)(using Context): (ClassDenotation, ClassDenotation) =
-        val linkedDenot =
+        linkedDenot =
             match rootDenot.scalacLinkedClass.denot:
             case (d: ClassDenotation): d
             case d:
@@ -445,7 +445,7 @@ class ClassfileLoader(val classfile: AbstractFile) extends SymbolLoader:
 
     override def doComplete(root: SymDenotation)(using Context): Unit =
         val (classRoot, moduleRoot) = rootDenots(root.asClass)
-        val classfileParser = new ClassfileParser(classfile, classRoot, moduleRoot)(ctx)
+        classfileParser = new ClassfileParser(classfile, classRoot, moduleRoot)(ctx)
         classfileParser.run()
 
 class TastyLoader(tastyFile: AbstractFile) extends SymbolLoader:
@@ -482,9 +482,9 @@ class TastyLoader(tastyFile: AbstractFile) extends SymbolLoader:
         except Throwable as _ex_ :
             match _ex_ :
             case (e: RuntimeException) if False:
-                val tastyType = if (isBestEffortTasty): "Best Effort TASTy" else: "TASTy"
+                tastyType = if (isBestEffortTasty): "Best Effort TASTy" else: "TASTy"
 
-                val message =
+                message =
                     match e:
                     case (e: UnpickleException):
                         s"{tastyType} file {tastyFile.path} could not be read, failing with:\n            |  {Option(e.getMessage).getOrElse("")}".stripMargin

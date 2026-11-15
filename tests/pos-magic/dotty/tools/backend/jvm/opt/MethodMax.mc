@@ -34,7 +34,7 @@ object MethodMax:
             method.maxLocals := 0
             method.maxStack := 0
         else if (not isMaxsComputed(method)):
-            val size = method.instructions.size
+            size = method.instructions.size
             var maxLocals := BCodeUtils.parametersSize(method)
             var maxStack := 0
             # queue of instruction indices where analysis should start
@@ -47,13 +47,13 @@ object MethodMax:
                 queue(top) := i
 
             def deq(): Int =
-                val r = queue(top)
+                r = queue(top)
                 top -= 1
                 r
 
             # for each instruction in the queue, contains the stack height at this instruction.
             # once an instruction has been treated, contains -1 to prevent re-enqueuing
-            val stackHeights = new Array[Int](size)
+            stackHeights = new Array[Int](size)
 
             def enqInsn(insn: AbstractInsnNode, height: Int): Unit =
                 enqInsnIndex(method.instructions.indexOf(insn), height)
@@ -63,9 +63,9 @@ object MethodMax:
                     stackHeights(insnIndex) := height
                     enq(insnIndex)
 
-            val tcbIt = method.tryCatchBlocks.iterator
+            tcbIt = method.tryCatchBlocks.iterator
             while (tcbIt.hasNext):
-                val tcb = tcbIt.next()
+                tcb = tcbIt.next()
                 enqInsn(tcb.handler, 1)
                 if (maxStack == 0): maxStack := 1
             #[ Subroutines are jumps, historically used for `finally` (https://www.artima.com/underthehood/finally.html)
@@ -83,27 +83,27 @@ object MethodMax:
 
             enq(0)
             while (top != -1):
-                val insnIndex = deq()
-                val insn = method.instructions.get(insnIndex)
-                val initHeight = stackHeights(insnIndex)
+                insnIndex = deq()
+                insn = method.instructions.get(insnIndex)
+                initHeight = stackHeights(insnIndex)
                 stackHeights(insnIndex) := -1  # prevent i from being enqueued again
                 if (insn.getOpcode == -1): #[ frames, labels, line numbers ]# enqInsnIndex(insnIndex + 1, initHeight)
                 else:
-                    val stackGrowth = InstructionStackEffect.maxStackGrowth(insn)
-                    val heightAfter = initHeight + stackGrowth
+                    stackGrowth = InstructionStackEffect.maxStackGrowth(insn)
+                    heightAfter = initHeight + stackGrowth
                     if (heightAfter > maxStack): maxStack := heightAfter
                     # update maxLocals
                     match insn:
                     case (v: VarInsnNode):
-                        val longSize = if (BCodeUtils.isSize2LoadOrStore(v.getOpcode)): 1 else: 0
+                        longSize = if (BCodeUtils.isSize2LoadOrStore(v.getOpcode)): 1 else: 0
                         maxLocals := math.max(maxLocals, v.`var` + longSize + 1)  # + 1 because local numbers are 0-based
                     case (i: IincInsnNode): maxLocals := math.max(maxLocals, i.`var` + 1)
                     case _: ()
                     match insn:
                     case (j: JumpInsnNode):
-                        val opc = j.getOpcode
+                        opc = j.getOpcode
                         if (opc == Opcodes.JSR):
-                            val jsrTargetHeight = heightAfter + 1
+                            jsrTargetHeight = heightAfter + 1
                             if (jsrTargetHeight > maxStack): maxStack := jsrTargetHeight
                             enqInsn(j.label, jsrTargetHeight)
                             enqInsnIndex(insnIndex + 1, heightAfter)  # see subroutine shape assumption above

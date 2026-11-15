@@ -197,16 +197,16 @@ class LocalOptimizer(callGraph: CallGraph, inliner: Inliner, ts: OptimizerKnownB
 
         var currentTrace: String | Null := None
 
-        val doTrace =
+        doTrace =
             match settings.optTrace:
             case Some(v: String):
-                val prefix = if (v == "_"): "" else: v
+                prefix = if (v == "_"): "" else: v
                 s"{ownerClassName}.{method.name}".startsWith(prefix)
             case _: False
 
         def traceIfChanged(optName: String): Unit =
             if (doTrace):
-                val after = LogUtils.textify(method)
+                after = LogUtils.textify(method)
                 if (currentTrace != after):
                     println(s"after {optName} in {method.name}")
                     println(after)
@@ -215,7 +215,7 @@ class LocalOptimizer(callGraph: CallGraph, inliner: Inliner, ts: OptimizerKnownB
         # Bounds the producer/consumer analysis work for this method, across all rounds and optimizations.
         # Once exhausted, the optimizations that need that analysis are skipped (they report no change);
         # the analysis completes before an optimization rewrites the method, so nothing is left half-done.
-        val budget = AnalysisBudget(settings.optAnalysisBudget)
+        budget = AnalysisBudget(settings.optAnalysisBudget)
         def withinBudget[T](noChange: T)(optimization: => T): T = budget.run(method, noChange)(optimization)
 
         #[
@@ -228,35 +228,35 @@ class LocalOptimizer(callGraph: CallGraph, inliner: Inliner, ts: OptimizerKnownB
             if (maxRecursion == 0): return (False, False)
             traceIfChanged("beforeMethodOpt")
             # NULLNESS OPTIMIZATIONS
-            val runNullness = settings.optNullnessTracking and requestNullness
-            val nullnessOptChanged = runNullness and nullnessOptimizations(method, ownerClassName)
+            runNullness = settings.optNullnessTracking and requestNullness
+            nullnessOptChanged = runNullness and nullnessOptimizations(method, ownerClassName)
             traceIfChanged("nullness")
 
             # UNREACHABLE CODE
             # Both AliasingAnalyzer (used in copyProp) and ProdConsAnalyzer (used in eliminateStaleStores,
             # boxUnboxElimination) require not having unreachable instructions (null frames).
-            val runDCE =
+            runDCE =
                 (settings.optUnreachableCode and (requestDCE or nullnessOptChanged)) or settings.optBoxUnbox
                 or settings.optCopyPropagation
 
-            val codeRemoved =
+            codeRemoved =
                 if (runDCE): LocalOptImpls.removeUnreachableCodeImpl(method, ownerClassName, callGraph) else: False
 
             traceIfChanged("dce")
             # BOX-UNBOX
-            val runBoxUnbox = settings.optBoxUnbox and (requestBoxUnbox or nullnessOptChanged)
+            runBoxUnbox = settings.optBoxUnbox and (requestBoxUnbox or nullnessOptChanged)
 
-            val boxUnboxChanged =
+            boxUnboxChanged =
                 runBoxUnbox and withinBudget(False)(boxUnbox.boxUnboxElimination(method, ownerClassName, budget))
 
             traceIfChanged("boxUnbox")
             # COPY PROPAGATION
-            val runCopyProp = settings.optCopyPropagation and (requestCopyProp or boxUnboxChanged)
-            val copyPropChanged = runCopyProp and copyProp.copyPropagation(method, ownerClassName)
+            runCopyProp = settings.optCopyPropagation and (requestCopyProp or boxUnboxChanged)
+            copyPropChanged = runCopyProp and copyProp.copyPropagation(method, ownerClassName)
             traceIfChanged("copyProp")
 
             # STALE STORES
-            val runStaleStores =
+            runStaleStores =
                 settings.optCopyPropagation
                 and (requestStaleStores or nullnessOptChanged or codeRemoved or boxUnboxChanged or copyPropChanged)
 
@@ -268,7 +268,7 @@ class LocalOptimizer(callGraph: CallGraph, inliner: Inliner, ts: OptimizerKnownB
             traceIfChanged("staleStores")
 
             # REDUNDANT CASTS
-            val runRedundantCasts =
+            runRedundantCasts =
                 settings.optRedundantCasts
                 and (requestRedundantCasts or boxUnboxChanged or intrinsicRewrittenByStaleStores or callInlinedByStaleStores)
 
@@ -276,60 +276,57 @@ class LocalOptimizer(callGraph: CallGraph, inliner: Inliner, ts: OptimizerKnownB
                 if (not runRedundantCasts): (False, False)
                 else: eliminateRedundantCastsAndRewriteSomeIntrinsics(method, ownerClassName)
             traceIfChanged("redundantCasts")
-
             # PUSH-POP
-            val runPushPop =
-                settings.optCopyPropagation and (requestPushPop or storesRemoved or typeInsnChanged)
-
+            runPushPop = settings.optCopyPropagation and (requestPushPop or storesRemoved or typeInsnChanged)
             val (pushPopRemoved, pushPopCastAdded, pushPopNullCheckAdded) =
                 if (not runPushPop): (False, False, False)
                 else: withinBudget((False, False, False))(copyProp.eliminatePushPop(method, ownerClassName, budget))
             traceIfChanged("pushPop")
 
             # STORE-LOAD PAIRS
-            val runStoreLoad =
+            runStoreLoad =
                 settings.optCopyPropagation
                 and (requestStoreLoad or boxUnboxChanged or copyPropChanged or pushPopRemoved)
 
-            val storeLoadRemoved = runStoreLoad and copyProp.eliminateStoreLoad(method)
+            storeLoadRemoved = runStoreLoad and copyProp.eliminateStoreLoad(method)
             traceIfChanged("storeLoadPairs")
 
             # STALE HANDLERS
-            val removeHandlersResult =
+            removeHandlersResult =
                 if (runDCE): removeEmptyExceptionHandlers(method) else: RemoveHandlersResult.NoneRemoved
 
             traceIfChanged("staleHandlers")
             # SIMPLIFY JUMPS
             # almost all of the above optimizations enable simplifying more jumps, so we just run it in every iteration
-            val runSimplifyJumps = settings.optSimplifyJumps
-            val jumpsChanged = runSimplifyJumps and simplifyJumps(method)
+            runSimplifyJumps = settings.optSimplifyJumps
+            jumpsChanged = runSimplifyJumps and simplifyJumps(method)
             traceIfChanged("simplifyJumps")
             # See doc comment in the beginning of this file (optimizations marked UPSTREAM)
-            val runNullnessAgain = boxUnboxChanged or pushPopNullCheckAdded or callInlinedByStaleStores
-            val runDCEAgain = removeHandlersResult.liveHandlerRemoved or jumpsChanged
+            runNullnessAgain = boxUnboxChanged or pushPopNullCheckAdded or callInlinedByStaleStores
+            runDCEAgain = removeHandlersResult.liveHandlerRemoved or jumpsChanged
 
-            val runBoxUnboxAgain =
+            runBoxUnboxAgain =
                 boxUnboxChanged or typeInsnChanged or pushPopRemoved or removeHandlersResult.liveHandlerRemoved
 
-            val runCopyPropAgain = typeInsnChanged
-            val runStaleStoresAgain = pushPopRemoved
-            val runRedundantCastsAgain = typeInsnChanged or pushPopCastAdded
-            val runPushPopAgain = jumpsChanged
-            val runStoreLoadAgain = jumpsChanged
+            runCopyPropAgain = typeInsnChanged
+            runStaleStoresAgain = pushPopRemoved
+            runRedundantCastsAgain = typeInsnChanged or pushPopCastAdded
+            runPushPopAgain = jumpsChanged
+            runStoreLoadAgain = jumpsChanged
 
-            val runAgain =
+            runAgain =
                 runNullnessAgain or runDCEAgain or runBoxUnboxAgain or runCopyPropAgain or runStaleStoresAgain or runRedundantCastsAgain or runPushPopAgain
                 or runStoreLoadAgain
 
-            val downstreamRequireEliminateUnusedLocals =
+            downstreamRequireEliminateUnusedLocals =
                 runAgain
                 and removalRound(requestNullness = runNullnessAgain, requestDCE = runDCEAgain, requestBoxUnbox = runBoxUnboxAgain, requestCopyProp = runCopyPropAgain, requestStaleStores = runStaleStoresAgain, requestRedundantCasts = runRedundantCastsAgain, requestPushPop = runPushPopAgain, requestStoreLoad = runStoreLoadAgain, maxRecursion = maxRecursion - 1)._2
 
-            val requireEliminateUnusedLocals =
+            requireEliminateUnusedLocals =
                 downstreamRequireEliminateUnusedLocals or nullnessOptChanged or #[ nullness opt may eliminate stores / loads, rendering a local unused ]# codeRemoved or #[ see comment in method `methodOptimizations` ]# boxUnboxChanged or #[ box-unbox renders locals (holding boxes) unused ]# storesRemoved or storeLoadRemoved
                 or removeHandlersResult.handlerRemoved
 
-            val codeChanged =
+            codeChanged =
                 nullnessOptChanged or codeRemoved or boxUnboxChanged or copyPropChanged or storesRemoved or intrinsicRewrittenByStaleStores or callInlinedByStaleStores or typeInsnChanged or intrinsicRewrittenByCasts or pushPopRemoved or storeLoadRemoved or removeHandlersResult.handlerRemoved
                 or jumpsChanged
 
@@ -351,7 +348,7 @@ class LocalOptimizer(callGraph: CallGraph, inliner: Inliner, ts: OptimizerKnownB
         if (settings.optUnreachableCode): OptimizerUtils.setDceDone(method)
 
         # (*) Removing stale local variable descriptors is required for correctness, see comment in `methodOptimizations`
-        val localsRemoved =  # also removes unused  # (*)
+        localsRemoved =  # also removes unused  # (*)
             if (settings.optCompactLocals): compactLocalVariables(method)
             else if (requireEliminateUnusedLocals): removeUnusedLocalVariableNodes(method)()
             else: False
@@ -360,7 +357,7 @@ class LocalOptimizer(callGraph: CallGraph, inliner: Inliner, ts: OptimizerKnownB
         # The asm.MethodWriter writes redundant line numbers 1:1 to the classfile, so we filter them out
         # Note that this traversal also cleans up `LABEL_REACHABLE_STATUS` flags that were added to Label's
         # `stats` fields during `removeUnreachableCodeImpl`
-        val lineNumbersRemoved = removeEmptyLineNumbers(method)
+        lineNumbersRemoved = removeEmptyLineNumbers(method)
         traceIfChanged("lineNumbers")
         # assert that local variable annotations are empty (we don't emit them) - otherwise we'd have
         # to eliminate those covering an empty range, similar to removeUnusedLocalVariableNodes.
@@ -386,7 +383,7 @@ class LocalOptimizer(callGraph: CallGraph, inliner: Inliner, ts: OptimizerKnownB
              - scala.runtime.BoxesRunTime.unboxToX(null) is rewritten to a zero-value load
         """
         Limits.sizeOKForNullness(method) and:
-            val nullnessAnalyzer =
+            nullnessAnalyzer =
                 new NullnessAnalyzer(
                     method,
                     ownerClassName,
@@ -404,8 +401,8 @@ class LocalOptimizer(callGraph: CallGraph, inliner: Inliner, ts: OptimizerKnownB
 
             def isNull(insn: AbstractInsnNode, slot: Int) = nullness(insn, slot).contains(NullValue)
             # cannot change instructions while iterating, it gets the analysis out of synch (indexed by instructions)
-            val toReplace = mutable.Map.empty[AbstractInsnNode, List[AbstractInsnNode]]
-            val it = method.instructions.iterator
+            toReplace = mutable.Map.empty[AbstractInsnNode, List[AbstractInsnNode]]
+            it = method.instructions.iterator
             while (it.hasNext):
                 match it.next():
                 case (vi: VarInsnNode) if isNull(vi, vi.`var`):
@@ -414,33 +411,33 @@ class LocalOptimizer(callGraph: CallGraph, inliner: Inliner, ts: OptimizerKnownB
                         for frame in frameAt(vi):
                             if frame.peekStack(0) == NullValue: toReplace(vi) := List(getPop(1))
                 case (ji: JumpInsnNode):
-                    val isIfNull = ji.getOpcode == IFNULL
-                    val isIfNonNull = ji.getOpcode == IFNONNULL
+                    isIfNull = ji.getOpcode == IFNULL
+                    isIfNonNull = ji.getOpcode == IFNONNULL
                     if (isIfNull or isIfNonNull):
                         for frame in frameAt(ji):
-                            val nullness = frame.peekStack(0)
-                            val taken = nullness == NullValue and isIfNull or nullness == NotNullValue and isIfNonNull
-                            val avoided = nullness == NotNullValue and isIfNull or nullness == NullValue and isIfNonNull
+                            nullness = frame.peekStack(0)
+                            taken = nullness == NullValue and isIfNull or nullness == NotNullValue and isIfNonNull
+                            avoided = nullness == NotNullValue and isIfNull or nullness == NullValue and isIfNonNull
                             if (taken or avoided):
-                                val jump = if (taken): List(new JumpInsnNode(GOTO, ji.label)) else: Nil
+                                jump = if (taken): List(new JumpInsnNode(GOTO, ji.label)) else: Nil
                                 toReplace(ji) := getPop(1) :: jump
                     else:
-                        val isIfEq = ji.getOpcode == IF_ACMPEQ
-                        val isIfNe = ji.getOpcode == IF_ACMPNE
+                        isIfEq = ji.getOpcode == IF_ACMPEQ
+                        isIfNe = ji.getOpcode == IF_ACMPNE
                         if (isIfEq or isIfNe):
                             for frame in frameAt(ji):
-                                val aNullness = frame.peekStack(1)
-                                val bNullness = frame.peekStack(0)
-                                val eq = aNullness == NullValue and bNullness == NullValue
+                                aNullness = frame.peekStack(1)
+                                bNullness = frame.peekStack(0)
+                                eq = aNullness == NullValue and bNullness == NullValue
 
-                                val ne =
+                                ne =
                                     aNullness == NullValue and bNullness == NotNullValue
                                     or aNullness == NotNullValue and bNullness == NullValue
 
-                                val taken = isIfEq and eq or isIfNe and ne
-                                val avoided = isIfEq and ne or isIfNe and eq
+                                taken = isIfEq and eq or isIfNe and ne
+                                avoided = isIfEq and ne or isIfNe and eq
                                 if (taken or avoided):
-                                    val jump = if (taken): List(new JumpInsnNode(GOTO, ji.label)) else: Nil
+                                    jump = if (taken): List(new JumpInsnNode(GOTO, ji.label)) else: Nil
                                     toReplace(ji) := getPop(1) :: getPop(1) :: jump
                 case (ti: TypeInsnNode):
                     if (ti.getOpcode == INSTANCEOF):
@@ -454,16 +451,16 @@ class LocalOptimizer(callGraph: CallGraph, inliner: Inliner, ts: OptimizerKnownB
                                 toReplace(mi) := List(getPop(1), loadZeroForTypeSort(Type.getReturnType(mi.desc).getSort))
                     else if mi.owner == "java/lang/Object" and mi.name == "equals" and mi.desc == "(Ljava/lang/Object;)Z":
                         frameAt(mi).foreach: frame =>
-                            val thisNullness = frame.peekStack(1)
-                            val otherNullness = frame.peekStack(0)
+                            thisNullness = frame.peekStack(1)
+                            otherNullness = frame.peekStack(0)
                             if thisNullness == NotNullValue and otherNullness == NullValue:
                                 toReplace(mi) := List(getPop(1), getPop(1), new InsnNode(ICONST_0))
                     else if mi.owner == "java/util/Objects" and mi.name == "equals" and mi.desc == "(Ljava/lang/Object;Ljava/lang/Object;)Z":
                         frameAt(mi).foreach: frame =>
                             # As well as `Objects.equals` (which in Scala can be `x == y`) with `(null, null)`, `(null, nonnull)`, and `(nonnull, null)`
 
-                            val thisNullness = frame.peekStack(1)
-                            val otherNullness = frame.peekStack(0)
+                            thisNullness = frame.peekStack(1)
+                            otherNullness = frame.peekStack(0)
                             if thisNullness == NullValue and otherNullness == NullValue:
                                 toReplace(mi) := List(getPop(1), getPop(1), new InsnNode(ICONST_1))
                             else if (thisNullness == NullValue and otherNullness == NotNullValue) or (thisNullness == NotNullValue and otherNullness == NullValue):
@@ -480,19 +477,19 @@ class LocalOptimizer(callGraph: CallGraph, inliner: Inliner, ts: OptimizerKnownB
                 for newOp in newOps: method.instructions.insertBefore(oldOp, newOp)
                 method.instructions.remove(oldOp)
                 removeFromCallGraph(oldOp)
-            val changed = toReplace.nonEmpty
+            changed = toReplace.nonEmpty
             changed
 
     # Check for an Array.getLength(x) call where x is statically known to be of array type
     private def isArrayGetLengthOnStaticallyKnownArray(mi: MethodInsnNode, typeAnalyzer: NonLubbingTypeFlowAnalyzer): Boolean =
         AnalysisUtils.isArrayGetLength(mi) and:
-            val f = typeAnalyzer.frameAt(mi)
+            f = typeAnalyzer.frameAt(mi)
             f.getValue(f.stackTop).getType.getSort == Type.ARRAY
 
     private def getClassOnStaticallyKnownPrimitiveArray(mi: MethodInsnNode, typeAnalyzer: NonLubbingTypeFlowAnalyzer): Type | Null =
         if (mi.name == "getClass" and mi.owner == "java/lang/Object" and mi.desc == "()Ljava/lang/Class;"):
-            val f = typeAnalyzer.frameAt(mi)
-            val tp = f.getValue(f.stackTop).getType
+            f = typeAnalyzer.frameAt(mi)
+            tp = f.getValue(f.stackTop).getType
             if (tp.getSort == Type.ARRAY): if (tp.getElementType.getSort != Type.OBJECT): return tp
         None
 
@@ -531,8 +528,8 @@ class LocalOptimizer(callGraph: CallGraph, inliner: Inliner, ts: OptimizerKnownB
                     or b.length - 2 == a.length and b(0) == "L" and b.last == ";" and b.regionMatches(1, a, 0, a.length)
 
                 sameClass(aDescOrIntN, bDescOrIntN) or sameClass(bDescOrIntN, ClassBType.javaLangObjectInternalName) or:
-                    val aType = bTypesFromClassfile.bTypeForDescriptorOrInternalNameFromClassfile(aDescOrIntN)
-                    val bType = bTypesFromClassfile.bTypeForDescriptorOrInternalNameFromClassfile(bDescOrIntN)
+                    aType = bTypesFromClassfile.bTypeForDescriptorOrInternalNameFromClassfile(aDescOrIntN)
+                    bType = bTypesFromClassfile.bTypeForDescriptorOrInternalNameFromClassfile(bDescOrIntN)
                     # TODO instead of getOrElse, we should bubble the warning up...
                     aType.flatMap(a => bType.map(b => a.conformsTo(b))).getOrElse(False)
 
@@ -542,7 +539,7 @@ class LocalOptimizer(callGraph: CallGraph, inliner: Inliner, ts: OptimizerKnownB
                     match (aTp, bTp):
                     case (aa: ArrayBType, ba: ArrayBType): impl(aa.elementType, ba.elementType)
                     case (act: ClassBType, bct: ClassBType):
-                        val noItf = not act.isInterface and not bct.isInterface
+                        noItf = not act.isInterface and not bct.isInterface
                         noItf and not bct.conformsTo(act)
                     case (_: PrimitiveBType, _: RefBType) | (_: RefBType, _: PrimitiveBType): True
                     case (_: PrimitiveBType, _: PrimitiveBType):
@@ -550,34 +547,34 @@ class LocalOptimizer(callGraph: CallGraph, inliner: Inliner, ts: OptimizerKnownB
                         aTp != bTp
                     case _: False
 
-                val aType = bTypesFromClassfile.bTypeForDescriptorOrInternalNameFromClassfile(aDescOrIntN)
-                val bType = bTypesFromClassfile.bTypeForDescriptorOrInternalNameFromClassfile(bDescOrIntN)
+                aType = bTypesFromClassfile.bTypeForDescriptorOrInternalNameFromClassfile(aDescOrIntN)
+                bType = bTypesFromClassfile.bTypeForDescriptorOrInternalNameFromClassfile(bDescOrIntN)
                 # TODO instead of getOrElse, we should bubble the warning up...
                 aType.flatMap(a => bType.map(b => impl(a, b))).getOrElse(False)
 
-            val typeAnalyzer = new NonLubbingTypeFlowAnalyzer(method, owner)
+            typeAnalyzer = new NonLubbingTypeFlowAnalyzer(method, owner)
 
-            val nullnessAnalyzer =
+            nullnessAnalyzer =
                 new NullnessAnalyzer(method, owner, ts.isNonNullMethodInvocation, settings.optAssumeModulesNonNull)
 
             # cannot remove instructions while iterating, it gets the analysis out of synch (indexed by instructions)
-            val toReplace = mutable.Map.empty[AbstractInsnNode, List[AbstractInsnNode]]
-            val it = method.instructions.iterator
+            toReplace = mutable.Map.empty[AbstractInsnNode, List[AbstractInsnNode]]
+            it = method.instructions.iterator
             while (it.hasNext):
                 match it.next():
                 case (ti: TypeInsnNode):
-                    val opc = ti.getOpcode
+                    opc = ti.getOpcode
                     if (opc == CHECKCAST or opc == INSTANCEOF):
                         lazy val valueNullness =
-                            val frame = nullnessAnalyzer.frameAt(ti)
+                            frame = nullnessAnalyzer.frameAt(ti)
                             frame.getValue(frame.stackTop)
 
                         if (opc == INSTANCEOF and valueNullness == NullValue):
                             toReplace(ti) := List(getPop(1), new InsnNode(ICONST_0))
                         else:
-                            val valueDesc =
+                            valueDesc =
                                 typeAnalyzer.preciseAaloadTypeDesc:
-                                    val frame = typeAnalyzer.frameAt(ti)
+                                    frame = typeAnalyzer.frameAt(ti)
                                     frame.getValue(frame.stackTop)
 
                             if valueDesc != "Lnull;":
@@ -594,7 +591,7 @@ class LocalOptimizer(callGraph: CallGraph, inliner: Inliner, ts: OptimizerKnownB
                         toReplace(mi) := List(new InsnNode(ARRAYLENGTH))
                     else:
                         # x.getClass where x is statically known to be a primitive array
-                        val getClassTp = getClassOnStaticallyKnownPrimitiveArray(mi, typeAnalyzer)
+                        getClassTp = getClassOnStaticallyKnownPrimitiveArray(mi, typeAnalyzer)
                         if (getClassTp != None): toReplace(mi) := List(getPop(1), new LdcInsnNode(getClassTp))
                 case _: ()
             var typeInsnChanged := False
@@ -628,15 +625,15 @@ object LocalOptImpls:
         # handlers, see scaladoc of def methodOptimizations. Removing a live handler may render more
         # code unreachable and therefore requires running another round.
         def removalRound(): Boolean =
-            val insnsRemoved = removeUnreachableCodeImpl(method, ownerClassName, callGraph)
+            insnsRemoved = removeUnreachableCodeImpl(method, ownerClassName, callGraph)
             if (insnsRemoved):
-                val removeHandlersResult = removeEmptyExceptionHandlers(method)
+                removeHandlersResult = removeEmptyExceptionHandlers(method)
                 if (removeHandlersResult.liveHandlerRemoved): removalRound()
             # Note that `removeUnreachableCodeImpl` adds `LABEL_REACHABLE_STATUS` to label.status fields. We don't clean up
             # this flag here (in `minimalRemoveUnreachableCode`), we rely on that being done later in `methodOptimizations`.
             insnsRemoved
 
-        val changed = removalRound()
+        changed = removalRound()
         if (changed): removeUnusedLocalVariableNodes(method)()
         OptimizerUtils.setDceDone(method)
         changed
@@ -647,7 +644,7 @@ object LocalOptImpls:
            When this method returns, each `labelNode.getLabel` has a status set whether the label is live
            or not. This can be queried using `OptimizerUtils.isLabelReachable`.
         """
-        val size = method.instructions.size
+        size = method.instructions.size
         # queue of instruction indices where analysis should start
         var queue := new Array[Int](8)
         var top := -1
@@ -658,16 +655,16 @@ object LocalOptImpls:
             queue(top) := i
 
         def deq(): Int =
-            val r = queue(top)
+            r = queue(top)
             top -= 1
             r
 
-        val handlers = new Array[mutable.ArrayBuffer[TryCatchBlockNode]](size)
-        val tcbIt = method.tryCatchBlocks.iterator()
+        handlers = new Array[mutable.ArrayBuffer[TryCatchBlockNode]](size)
+        tcbIt = method.tryCatchBlocks.iterator()
         while (tcbIt.hasNext):
-            val tcb = tcbIt.next()
+            tcb = tcbIt.next()
             var i := method.instructions.indexOf(tcb.start)
-            val e = method.instructions.indexOf(tcb.end)
+            e = method.instructions.indexOf(tcb.end)
             while (i < e):
                 var insnHandlers := handlers(i)
                 if (insnHandlers == None):
@@ -675,7 +672,7 @@ object LocalOptImpls:
                     handlers(i) := insnHandlers
                 insnHandlers += tcb
                 i += 1
-        val visited = mutable.BitSet.empty
+        visited = mutable.BitSet.empty
         def enqInsn(insn: AbstractInsnNode): Unit = enqInsnIndex(method.instructions.indexOf(insn))
 
         def enqInsnIndex(insnIndex: Int): Unit =
@@ -696,8 +693,8 @@ object LocalOptImpls:
 
         enq(0)
         while (top != -1):  # TODO suspicious: top never updated in the loop...
-            val insnIndex = deq()
-            val insn = method.instructions.get(insnIndex)
+            insnIndex = deq()
+            insn = method.instructions.get(insnIndex)
             visited.addOne(insnIndex)
             if (insn.getOpcode == -1): #[ frames, labels, line numbers ]# enqInsnIndex(insnIndex + 1)
             else:
@@ -723,16 +720,16 @@ object LocalOptImpls:
                 # the target is already enqueued, see subroutine shape assumption above
 
                 case _: if (insn.getOpcode != ATHROW and not isReturn(insn)): enqInsnIndex(insnIndex + 1)
-            val insnHandlers = handlers(insnIndex)
+            insnHandlers = handlers(insnIndex)
             if (insnHandlers != None): insnHandlers.foreach(h => enqInsn(h.handler))
 
         def dce(): Boolean =
             var i := 0
             var changed := False
-            val itr = method.instructions.iterator()
+            itr = method.instructions.iterator()
             while (itr.hasNext):
-                val insn = itr.next()
-                val isLive = visited.contains(i)
+                insn = itr.next()
+                isLive = visited.contains(i)
                 match insn:
                 case (l: LabelNode):
                     # label nodes are not removed: they might be referenced for example in a LocalVariableNode
@@ -777,9 +774,9 @@ object LocalOptImpls:
                 case _: True
 
         var result: RemoveHandlersResult := RemoveHandlersResult.NoneRemoved
-        val handlersIter = method.tryCatchBlocks.iterator
+        handlersIter = method.tryCatchBlocks.iterator
         while (handlersIter.hasNext):
-            val handler = handlersIter.next()
+            handler = handlersIter.next()
             if (not containsExecutableCode(handler.start, handler.end)):
                 if (not result.handlerRemoved): result := RemoveHandlersResult.HandlerRemoved
                 if (not result.liveHandlerRemoved and OptimizerUtils.isLabelReachable(handler.start)):
@@ -816,11 +813,11 @@ object LocalOptImpls:
                 case (i: IincInsnNode) if i.`var` == varIndex: True
                 case _: variableIsUsed(start.getNext, end, varIndex)
 
-        val initialNumVars = method.localVariables.size
-        val localsIter = method.localVariables.iterator
+        initialNumVars = method.localVariables.size
+        localsIter = method.localVariables.iterator
         while (localsIter.hasNext):
-            val local = localsIter.next()
-            val index = local.index
+            local = localsIter.next()
+            index = local.index
             # parameters and `this` (the lowest indices, starting at 0) are never removed or renumbered
             if (index >= firstLocalIndex):
                 def previousOrSelf(insn: AbstractInsnNode) =
@@ -828,8 +825,8 @@ object LocalOptImpls:
                     case None: insn
                     case i: i
 
-                val storeInsn = previousOrSelf(local.start)  # the start index is after the store, see scala/scala#8897
-                val used = variableIsUsed(storeInsn, local.end, index)
+                storeInsn = previousOrSelf(local.start)  # the start index is after the store, see scala/scala#8897
+                used = variableIsUsed(storeInsn, local.end, index)
                 if (not used): localsIter.remove()
                 else if (renumber(index) != index): local.index := renumber(index)
         method.localVariables.size != initialNumVars
@@ -845,14 +842,14 @@ object LocalOptImpls:
            This could be improved by doing proper register allocation.
         """
         # This array is built up to map local variable indices from old to new.
-        val renumber = collection.mutable.ArrayBuffer.empty[Int]
+        renumber = collection.mutable.ArrayBuffer.empty[Int]
 
         # Add the index of the local variable used by `varIns` to the `renumber` array.
         def addVar(varIns: AbstractInsnNode, slot: Int): Unit =
-            val index = slot
-            val isWide = isSize2LoadOrStore(varIns.getOpcode)
+            index = slot
+            isWide = isSize2LoadOrStore(varIns.getOpcode)
             # Ensure the length of `renumber`. Unused variable indices are mapped to -1.
-            val minLength = if (isWide): index + 2 else: index + 1
+            minLength = if (isWide): index + 2 else: index + 1
             for _ in renumber.length `until` minLength: renumber += -1
             renumber(index) := index
             if (isWide): renumber(index + 1) := index
@@ -861,7 +858,7 @@ object LocalOptImpls:
         # renumber(x) = x, otherwise renumber(x) = -1. if the variable is wide (long or double), set
         # renumber(x+1) = x.
 
-        val firstLocalIndex = parametersSize(method)
+        firstLocalIndex = parametersSize(method)
         for i in 0 `until` firstLocalIndex: renumber += i  # parameters and `this` are always used.
         method.instructions.iterator.asScala.foreach:
             case VarInstruction(varIns, slot): addVar(varIns, slot)
@@ -874,18 +871,15 @@ object LocalOptImpls:
             if renumber(i) != -1:
                 renumber(i) := nextIndex
                 nextIndex += 1
-
         # Update the local variable descriptors according to the renumber table, and eliminate stale entries
-        val removedLocalVariableDescriptors =
-            removeUnusedLocalVariableNodes(method)(firstLocalIndex, renumber)
-
+        removedLocalVariableDescriptors = removeUnusedLocalVariableNodes(method)(firstLocalIndex, renumber)
         if (nextIndex == renumber.length): removedLocalVariableDescriptors
         else:
             # update variable instructions according to the renumber table
             method.maxLocals := nextIndex
             method.instructions.iterator.asScala.foreach:
                 case VarInstruction(varIns, slot):
-                    val oldIndex = slot
+                    oldIndex = slot
                     if (oldIndex >= firstLocalIndex and renumber(oldIndex) != oldIndex):
                         match varIns:
                         case (vi: VarInsnNode): vi.`var` := renumber(slot)
@@ -910,8 +904,8 @@ object LocalOptImpls:
             case n if n.getOpcode >= 0: False
             case n: isEmpty(n)
 
-        val initialSize = method.instructions.size
-        val iterator = method.instructions.iterator
+        initialSize = method.instructions.size
+        iterator = method.instructions.iterator
         var previousLabel: LabelNode | Null := None
         while (iterator.hasNext):
             match iterator.next:
@@ -926,10 +920,10 @@ object LocalOptImpls:
 
     def simplifyJumps(method: MethodNode): Boolean =
         """Apply various simplifications to branching instructions."""
-        val allHandlers = method.tryCatchBlocks.asScala.toSet
+        allHandlers = method.tryCatchBlocks.asScala.toSet
         # A set of all exception handlers that guard the current instruction, required for simplifyGotoReturn
         var activeHandlers := Set.empty[TryCatchBlockNode]
-        val jumpInsns = mutable.LinkedHashMap.empty[JumpInsnNode, Boolean]
+        jumpInsns = mutable.LinkedHashMap.empty[JumpInsnNode, Boolean]
         for insn in method.instructions.iterator.asScala:
             match insn:
             case (l: LabelNode):
@@ -982,7 +976,7 @@ object LocalOptImpls:
         def collapseJumpChains(insn: AbstractInsnNode): Boolean =
             match insn:
             case JumpNonJsr(jump):
-                val target = finalJumpTarget(jump)
+                target = finalJumpTarget(jump)
                 if (jump.label == target): False
                 else:
                     jump.label := target
@@ -1026,7 +1020,7 @@ object LocalOptImpls:
                 match nextExecutableInstruction(jump, alsoKeep = jumpTargets):
                 case Some(Goto(goto)):
                     if (nextExecutableInstruction(goto, alsoKeep = Set(jump.label)).contains(jump.label)):
-                        val newJump = new JumpInsnNode(negateJumpOpcode(jump.getOpcode), goto.label)
+                        newJump = new JumpInsnNode(negateJumpOpcode(jump.getOpcode), goto.label)
                         method.instructions.set(jump, newJump)
                         removeJumpFromMap(jump)
                         jumpInsns(newJump) := inTryBlock
@@ -1087,8 +1081,8 @@ object LocalOptImpls:
             case ConditionalJump(jump):
                 match previousExecutableInstruction(instruction, jumpTargets):
                 case Some(prev):
-                    val prevOp = prev.getOpcode
-                    val isIConst = prevOp >= ICONST_M1 and prevOp <= ICONST_5
+                    prevOp = prev.getOpcode
+                    isIConst = prevOp >= ICONST_M1 and prevOp <= ICONST_5
                     if jump.getOpcode == IFNULL and prevOp == ACONST_NULL: replace(jump, success = True)
                     else if jump.getOpcode == IFNONNULL and prevOp == ACONST_NULL: replace(jump, success = False)
                     else if jump.getOpcode == IFEQ and isIConst: replace(jump, success = prevOp == ICONST_0)

@@ -32,10 +32,10 @@ object DenotTransformers:
         def transformInfo(tp: Type, sym: Symbol)(using Context): Type
 
         def transform(ref: SingleDenotation)(using Context): SingleDenotation =
-            val sym = ref.symbol
+            sym = ref.symbol
             if (sym.exists and not infoMayChange(sym)): ref
             else:
-                val info1 = transformInfo(ref.info, ref.symbol)
+                info1 = transformInfo(ref.info, ref.symbol)
                 if (info1 `eq` ref.info): ref
                 else:
                     match ref:

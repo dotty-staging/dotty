@@ -55,16 +55,16 @@ private[semanticdb] class ExtractSemanticDB private (phaseMode: ExtractSemanticD
 
     private def computeDiagnostics(warnings: Map[SourceFile, List[dotty.tools.dotc.reporting.Diagnostic]], append: ((Path, List[Diagnostic])) => Unit)(using Context): Boolean =
         monitor(phaseName):
-            val unit = ctx.compilationUnit
+            unit = ctx.compilationUnit
             warnings.get(unit.source).foreach: ws =>
-                val outputDir = ExtractSemanticDB.semanticdbPath(unit.source, ExtractSemanticDB.semanticdbOutDir)
+                outputDir = ExtractSemanticDB.semanticdbPath(unit.source, ExtractSemanticDB.semanticdbOutDir)
                 append((outputDir, ws.map(_.toSemanticDiagnostic)))
 
     private def extractSemanticDB(writeSemanticdbText: Boolean)(using Context): Boolean =
         monitor(phaseName):
-            val unit = ctx.compilationUnit
-            val outputDir = ExtractSemanticDB.semanticdbPath(unit.source, ExtractSemanticDB.semanticdbOutDir)
-            val extractor = ExtractSemanticDB.Extractor()
+            unit = ctx.compilationUnit
+            outputDir = ExtractSemanticDB.semanticdbPath(unit.source, ExtractSemanticDB.semanticdbOutDir)
+            extractor = ExtractSemanticDB.Extractor()
             extractor.extract(unit.tpdTree)
             ExtractSemanticDB.write(
                 unit.source,
@@ -76,15 +76,13 @@ private[semanticdb] class ExtractSemanticDB private (phaseMode: ExtractSemanticD
             )
 
     override def runOn(units: List[CompilationUnit])(using ctx: Context): List[CompilationUnit] =
-        val appendDiagnostics = phaseMode == ExtractSemanticDB.PhaseMode.AppendDiagnostics
-        val unitContexts = units.map(ctx.fresh.setCompilationUnit(_).withRootImports)
+        appendDiagnostics = phaseMode == ExtractSemanticDB.PhaseMode.AppendDiagnostics
+        unitContexts = units.map(ctx.fresh.setCompilationUnit(_).withRootImports)
         if (appendDiagnostics):
-            val warningsAndInfos =
-                (ctx.reporter.allWarnings ++ ctx.reporter.allInfos).groupBy(w => w.pos.source)
+            warningsAndInfos = (ctx.reporter.allWarnings ++ ctx.reporter.allInfos).groupBy(w => w.pos.source)
+            buf = mutable.ListBuffer.empty[(Path, Seq[Diagnostic])]
 
-            val buf = mutable.ListBuffer.empty[(Path, Seq[Diagnostic])]
-
-            val units0 =
+            units0 =
                 [unitCtx.compilationUnit for unitCtx in unitContexts if computeDiagnostics(warningsAndInfos, buf += _)(using unitCtx)]
 
             cancellable:
@@ -92,7 +90,7 @@ private[semanticdb] class ExtractSemanticDB private (phaseMode: ExtractSemanticD
                     case (out, diagnostics): ExtractSemanticDB.appendDiagnostics(diagnostics, out)
             units0
         else:
-            val writeSemanticdbText = ctx.settings.semanticdbText.value
+            writeSemanticdbText = ctx.settings.semanticdbText.value
             [unitCtx.compilationUnit for unitCtx in unitContexts if extractSemanticDB(writeSemanticdbText)(using unitCtx)]
 
     override #[protected]# def run(using Context): Unit = unsupported("run")
@@ -139,11 +137,11 @@ private[semanticdb] object ExtractSemanticDB:
                 synthetics = synthetics
             )
 
-        val docs = TextDocuments(List(doc))
+        docs = TextDocuments(List(doc))
         Files.deleteIfExists(outpath)  # ensure if it points to a symlink we replace it
-        val out = Files.newOutputStream(outpath)
+        out = Files.newOutputStream(outpath)
         try:
-            val stream = internal.SemanticdbOutputStream.newInstance(out)
+            stream = internal.SemanticdbOutputStream.newInstance(out)
             docs.writeTo(stream)
             stream.flush()
         finally: out.close()
@@ -153,11 +151,11 @@ private[semanticdb] object ExtractSemanticDB:
         match:
             Using.Manager: use =>
                 val `in` = use(Files.newInputStream(outpath))
-                val sin = internal.SemanticdbInputStream.newInstance(`in`)
-                val docs = TextDocuments.parseFrom(sin)
+                sin = internal.SemanticdbInputStream.newInstance(`in`)
+                docs = TextDocuments.parseFrom(sin)
                 Files.deleteIfExists(outpath)
-                val out = use(Files.newOutputStream(outpath))
-                val sout = internal.SemanticdbOutputStream.newInstance(out)
+                out = use(Files.newOutputStream(outpath))
+                sout = internal.SemanticdbOutputStream.newInstance(out)
                 TextDocuments(docs.documents.map(_.withDiagnostics(diagnostics))).writeTo(sout)
                 sout.flush()
         :
@@ -196,7 +194,7 @@ private[semanticdb] object ExtractSemanticDB:
         def extract(tree: Tree)(using Context): Unit =
             traverse(tree)
 
-            val fakeSyms =
+            fakeSyms =
                 converter.fakeSymbols.map(_.symbolInfo(Set.empty)(using LinkMode.SymlinkChildren, converter))
 
             symbolInfos.appendAll(fakeSyms)
@@ -283,7 +281,7 @@ private[semanticdb] object ExtractSemanticDB:
                     case tree: if not excludeChildren(tree.symbol): traverseChildren(tree)
                     if not excludeDef(tree.symbol) and (tree.span.hasLength or tree.symbol.isAnonymousClass):
                         registerDefinition(tree.symbol, tree.nameSpan, symbolKinds(tree), tree.source)
-                        val privateWithin = tree.symbol.privateWithin
+                        privateWithin = tree.symbol.privateWithin
                         if privateWithin.exists:
                             registerUseGuarded(
                                 `None`,
@@ -297,10 +295,10 @@ private[semanticdb] object ExtractSemanticDB:
             # exclude the symbols and synthetics generated by @main annotation
             # (main class generated by @main has `Invisible` flag, see `MainProxies.scala`).
             case (tree: Template):
-                val ctorSym = tree.constr.symbol
+                ctorSym = tree.constr.symbol
                 for parent in tree.parentsOrDerived:
                     if parent.span.hasLength: traverse(parent)
-                val selfSpan = tree._self_.span
+                selfSpan = tree._self_.span
                 if selfSpan.exists and selfSpan.hasLength: traverse(tree._self_)
                 if tree.symbol != NoSymbol and tree.symbol.owner.isEnumClass:  # the first import statement
                     tree.body.foreachUntilImport(traverse).foreach(traverse)
@@ -311,8 +309,8 @@ private[semanticdb] object ExtractSemanticDB:
                     registerDefinition(ctorSym, tree.constr.nameSpan.startPos, Set.empty, tree.source)
             case ReflectiveSelectableApply(qual, memberName, sel):
                 traverse(sel.qualifier)
-                val qualTpe = qual.symbol.info
-                val member = extractRefinement(qualTpe, memberName)
+                qualTpe = qual.symbol.info
+                member = extractRefinement(qualTpe, memberName)
                 member.foreach(sym => registerUse(sym.symbolName, sel.nameSpan, tree.source))
             case (tree: Apply) if tree.fun.symbol.exists:
                 @tu lazy val genParamSymbol: Name => Option[String] = tree.fun.symbol.funParamSymbol
@@ -326,13 +324,13 @@ private[semanticdb] object ExtractSemanticDB:
                             registerUse(_, tree.span.startPos.withEnd(tree.span.start + name.length), tree.source)
                     case _: traverse(arg)
             case (tree: Assign):
-                val qualSym =
+                qualSym =
                     condOpt(tree.lhs):
                         case Select(qual, _) if qual.symbol.exists: qual.symbol
 
                 if not excludeUse(qualSym, tree.lhs.symbol):
-                    val lhs = tree.lhs.symbol
-                    val setter = lhs.matchingSetter.orElse(lhs)
+                    lhs = tree.lhs.symbol
+                    setter = lhs.matchingSetter.orElse(lhs)
                     match tree.lhs:
                     case (tree: Select): registerUse(setter, selectSpan(tree), tree.source)
                     case tree: registerUse(setter, tree.span, tree.source)
@@ -340,12 +338,12 @@ private[semanticdb] object ExtractSemanticDB:
                 traverse(tree.rhs)
             case (tree: Ident):
                 if tree.name != nme.WILDCARD:
-                    val sym = tree.symbol.adjustIfCtorTyparam
+                    sym = tree.symbol.adjustIfCtorTyparam
                     registerUseGuarded(`None`, sym, tree.span, tree.source)
             case (tree: Select):
-                val qual = tree.qualifier
-                val qualSpan = qual.span
-                val sym = tree.symbol.adjustIfCtorTyparam
+                qual = tree.qualifier
+                qualSpan = qual.span
+                sym = tree.symbol.adjustIfCtorTyparam
                 if qualSpan.exists and qualSpan.hasLength: traverse(qual)
                 if (sym != NoSymbol): registerUseGuarded(qual.symbol.ifExists, sym, selectSpan(tree), tree.source)
                 else:
@@ -355,7 +353,7 @@ private[semanticdb] object ExtractSemanticDB:
                 if tree.span.exists and tree.span.hasLength:
                     traverseChildren(tree)
                     for sel in tree.selectors:
-                        val imported = sel.imported.name
+                        imported = sel.imported.name
                         if imported != nme.WILDCARD:
                             for alt in tree.expr.tpe.member(imported).alternatives:
                                 registerUseGuarded(`None`, alt.symbol, sel.imported.span, tree.source)
@@ -386,7 +384,7 @@ private[semanticdb] object ExtractSemanticDB:
             case _: traverseChildren(tree)
             match tree:
             case (tree: WithEndMarker[t]):
-                val endSpan = tree.endSpan
+                endSpan = tree.endSpan
                 if endSpan.exists and namePresentInSource(tree.symbol, endSpan, tree.source):
                     # non-symbol end marker shouldn't have Symbol Occurrence
                     registerUseGuarded(`None`, tree.symbol, endSpan, tree.source)
@@ -397,7 +395,7 @@ private[semanticdb] object ExtractSemanticDB:
             def loop(site: Type, owner: Symbol): Option[Symbol] =
                 match site:
                 case RefinedType(_, name, info) if name.toString() == memberName:
-                    val flags =
+                    flags =
                         match info:
                         case (_: (ExprType | MethodOrPoly)): Method
                         case _: EmptyFlags
@@ -448,8 +446,8 @@ private[semanticdb] object ExtractSemanticDB:
         end PatternValDef
 
         private def registerSymbol(sym: Symbol, symkinds: Set[SymbolKind])(using Context): Unit =
-            val sname = sym.symbolName
-            val isLocal = sname.isLocal
+            sname = sym.symbolName
+            isLocal = sname.isLocal
             if not isLocal or not localNames.contains(sname):
                 if isLocal: localNames += sname
                 symbolInfos += sym.symbolInfo(symkinds)(using LinkMode.SymlinkChildren, converter)
@@ -457,7 +455,7 @@ private[semanticdb] object ExtractSemanticDB:
         private def registerSymbolSimple(sym: Symbol)(using Context): Unit = registerSymbol(sym, Set.empty)
 
         private def registerOccurrence(symbol: String, span: Span, role: SymbolOccurrence.Role, treeSource: SourceFile)(using Context): Unit =
-            val occ = SymbolOccurrence(range(span, treeSource), symbol, role)
+            occ = SymbolOccurrence(range(span, treeSource), symbol, role)
             if not generated.contains(occ) and occ.symbol.nonEmpty:
                 occurrences += occ
                 generated += occ
@@ -472,9 +470,9 @@ private[semanticdb] object ExtractSemanticDB:
             registerOccurrence(symbol, span, SymbolOccurrence.Role.REFERENCE, treeSource)
 
         private def registerDefinition(sym: Symbol, span: Span, symkinds: Set[SymbolKind], treeSource: SourceFile)(using Context) =
-            val sname = sym.symbolName
+            sname = sym.symbolName
 
-            val finalSpan =
+            finalSpan =
                 if not span.hasLength or not sym.`is`(Given) or namePresentInSource(sym, span, treeSource): span
                 else: Span(span.start)
 
@@ -491,9 +489,9 @@ private[semanticdb] object ExtractSemanticDB:
         """
 
         private def spanOfSymbol(sym: Symbol, span: Span, treeSource: SourceFile)(using Context): Span =
-            val contents = if treeSource.exists: treeSource.textContent() else: ""
-            val idx = contents.indexOf(sym.name.show, span.start)
-            val start = if idx >= 0: idx else: span.start
+            contents = if treeSource.exists: treeSource.textContent() else: ""
+            idx = contents.indexOf(sym.name.show, span.start)
+            start = if idx >= 0: idx else: span.start
             Span(start, start + sym.name.show.length, start)
 
         extension (list: List[List[ValDef]]):
@@ -515,8 +513,8 @@ private[semanticdb] object ExtractSemanticDB:
         end findGetters
 
         private def selectSpan(tree: Select)(using Context) =
-            val end = tree.span.end
-            val limit = tree.qualifier.span.end
+            end = tree.span.end
+            limit = tree.qualifier.span.end
             if limit < end: tree.nameSpan else: Span(limit, end)
 
         extension (span: Span) private def hasLength: Boolean = span.exists and not span.isZeroExtent
@@ -546,7 +544,7 @@ private[semanticdb] object ExtractSemanticDB:
             """Necessary because not all of the eventual flags are propagated from the Tree to the symbol yet."""
             if tree.symbol.isSelfSym: Set.empty
             else:
-                val symkinds = mutable.Set.empty[SymbolKind]
+                symkinds = mutable.Set.empty[SymbolKind]
                 match tree:
                 case (tree: ValDef):
                     if not tree.symbol.`is`(Param):
@@ -570,7 +568,7 @@ private[semanticdb] object ExtractSemanticDB:
                     if not excludeSymbol(vparam.symbol):
                         traverseAnnotsOfDefinition(vparam.symbol)
 
-                        val symkinds =
+                        symkinds =
                             getters.get(vparam.name).fold(SymbolKind.emptySet): getter =>
                                 if getter.mods.`is`(Mutable): SymbolKind.VarSet else: SymbolKind.ValSet
 

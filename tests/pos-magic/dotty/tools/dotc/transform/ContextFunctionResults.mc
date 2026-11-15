@@ -31,7 +31,7 @@ object ContextFunctionResults:
                 case _: 0
             case _: 0
 
-        val meth = mdef.symbol
+        meth = mdef.symbol
 
         # Disable context result annotations for anonymous functions
         # and for implementations of PolyFunction
@@ -39,11 +39,9 @@ object ContextFunctionResults:
             meth.isAnonymousFunction
             or meth.name == nme.apply and meth.owner.isAnonymousClass and meth.owner.info.parents.exists(_.isRef(defn.PolyFunctionClass))
 
-        val count = contextResultCount(mdef.rhs, mdef.tpt.tpe)
+        count = contextResultCount(mdef.rhs, mdef.tpt.tpe)
         if Config.flattenContextFunctionResults and count != 0 and not disabled:
-            val countAnnot =
-                Annotation(defn.ContextResultCountAnnot, Literal(Constant(count)), mdef.symbol.span)
-
+            countAnnot = Annotation(defn.ContextResultCountAnnot, Literal(Constant(count)), mdef.symbol.span)
             mdef.symbol.addAnnotation(countAnnot)
     end annotateContextResults
 
@@ -90,8 +88,8 @@ object ContextFunctionResults:
             if crCount == 0: 0
             else:
                 val defn.ContextFunctionType(params, resTpe) = (tp: @unchecked)
-                val rest = contextParamCount(resTpe, crCount - 1)
-                val nonErasedParams = params.count(not _.hasAnnotation(defn.ErasedParamAnnot))
+                rest = contextParamCount(resTpe, crCount - 1)
+                nonErasedParams = params.count(not _.hasAnnotation(defn.ErasedParamAnnot))
                 nonErasedParams + rest
 
         def normalParamCount(tp: Type): Int =

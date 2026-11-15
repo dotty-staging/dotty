@@ -69,8 +69,8 @@ class PrepJSInterop extends MacroTransform, IdentityDenotTransformer:
 
         private def enterOwner[A](kind: OwnerKind)(body: => A): A =
             require(kind.isBaseKind, kind)
-            val oldEnclosingOwner = enclosingOwner
-            val oldAllEnclosingOwners = allEnclosingOwners
+            oldEnclosingOwner = enclosingOwner
+            oldAllEnclosingOwners = allEnclosingOwners
             enclosingOwner := kind
             allEnclosingOwners |= kind
             try: body
@@ -81,7 +81,7 @@ class PrepJSInterop extends MacroTransform, IdentityDenotTransformer:
         private var dynamicImportEnclosingClasses: Set[Symbol] := Set.empty
 
         private def enterDynamicImportEnclosingClass[A](cls: Symbol)(body: => A): A =
-            val saved = dynamicImportEnclosingClasses
+            saved = dynamicImportEnclosingClasses
             dynamicImportEnclosingClasses := saved + cls
             try: body
             finally: dynamicImportEnclosingClasses := saved
@@ -111,7 +111,7 @@ class PrepJSInterop extends MacroTransform, IdentityDenotTransformer:
             case _: transformStatOrExpr(tree)
 
         private def transformMemberDef(tree: MemberDef)(using Context): Tree =
-            val sym = tree.symbol
+            sym = tree.symbol
             checkInternalAnnotations(sym)
             stripJSAnnotsOnExported(sym)
 
@@ -121,7 +121,7 @@ class PrepJSInterop extends MacroTransform, IdentityDenotTransformer:
              * - if not @js.native, verify that we do not use any other annotation
              *   reserved for @js.native members (namely, JS native load spec annots)
             ]#
-            val isJSNative =
+            isJSNative =
                 match sym.getAnnotation(jsdefn.JSNativeAnnot):
                 case Some(annot):
                     checkJSNativeDefinition(tree, annot.tree, sym)
@@ -135,15 +135,15 @@ class PrepJSInterop extends MacroTransform, IdentityDenotTransformer:
             markExposedIfRequired(tree.symbol)
             match tree:
             case (tree: TypeDef) if tree.isClassDef:
-                val exports = genExport(sym)
+                exports = genExport(sym)
                 if (exports.nonEmpty): exporters.getOrElseUpdate(sym.owner, mutable.ListBuffer.empty) ++= exports
                 if (isJSAny(sym)): transformJSClassDef(tree) else: transformScalaClassDef(tree)
             case (_: TypeDef): super.transform(tree)
             case (tree: ValOrDefDef):
                 # Prepare exports
-                val exports = genExport(sym)
+                exports = genExport(sym)
                 if (exports.nonEmpty):
-                    val target = if (sym.isConstructor): sym.owner.owner else: sym.owner
+                    target = if (sym.isConstructor): sym.owner.owner else: sym.owner
                     exporters.getOrElseUpdate(target, mutable.ListBuffer.empty) ++= exports
                 if (sym.isLocalToBlock): super.transform(tree)
                 else if (isJSNative): transformJSNativeValOrDefDef(tree)
@@ -151,7 +151,7 @@ class PrepJSInterop extends MacroTransform, IdentityDenotTransformer:
                 else: transformScalaValOrDefDef(tree)
 
         private def transformScalaClassDef(tree: TypeDef)(using Context): Tree =
-            val sym = tree.symbol
+            sym = tree.symbol
             # In native JS things, only js.Any stuff is allowed
             if (enclosingOwner `is` OwnerKind.JSNative):
                 #[ We have to allow synthetic companion objects here, as they get
@@ -165,7 +165,7 @@ class PrepJSInterop extends MacroTransform, IdentityDenotTransformer:
                     )
             if (sym == jsdefn.PseudoUnionClass): sym.addAnnotation(jsdefn.JSTypeAnnot)
 
-            val kind =
+            kind =
                 if (sym.isSubClass(jsdefn.scalaEnumeration.EnumerationClass)):
                     if (sym.`is`(Module)): OwnerKind.EnumMod
                     else if (sym == jsdefn.scalaEnumeration.EnumerationClass): OwnerKind.EnumImpl
@@ -177,8 +177,8 @@ class PrepJSInterop extends MacroTransform, IdentityDenotTransformer:
 
         private def transformTemplate(tree: Template)(using Context): Template =
             # First, recursively transform the template
-            val transformedTree = super.transform(tree).asInstanceOf[Template]
-            val clsSym = ctx.owner
+            transformedTree = super.transform(tree).asInstanceOf[Template]
+            clsSym = ctx.owner
             # Check that @JSExportStatic fields come first
             if (clsSym.`is`(ModuleClass)):  # quick check to avoid useless work
                 var foundStatOrNonStaticVal: Boolean := False
@@ -208,7 +208,7 @@ class PrepJSInterop extends MacroTransform, IdentityDenotTransformer:
         private def transformStatOrExpr(tree: Tree)(using Context): Tree =
             match tree:
             case Closure(env, call, functionalInterface):
-                val tpeSym = functionalInterface.tpe.typeSymbol
+                tpeSym = functionalInterface.tpe.typeSymbol
                 if (tpeSym.isJSType):
                     def reportError(reasonAndExplanation: String): Unit =
                         report.error(
@@ -232,7 +232,7 @@ class PrepJSInterop extends MacroTransform, IdentityDenotTransformer:
             ]#
             case TypeApply(ctorOfTree, List(tpeArg)) if ctorOfTree.symbol == jsdefn.JSConstructorTag_materialize:
                 validateJSConstructorOf(tree, tpeArg)
-                val ctorOf = ref(jsdefn.JSPackage_constructorOf).appliedToTypeTree(tpeArg)
+                ctorOf = ref(jsdefn.JSPackage_constructorOf).appliedToTypeTree(tpeArg)
                 ref(jsdefn.Runtime_newConstructorTag).appliedToType(tpeArg.tpe).appliedTo(ctorOf)
             #[ Rewrite js.dynamicImport[T](body) into
              *
@@ -241,20 +241,20 @@ class PrepJSInterop extends MacroTransform, IdentityDenotTransformer:
              * )
             ]#
             case Apply(TypeApply(fun, List(tpeArg)), List(body)) if fun.symbol == jsdefn.JSPackage_dynamicImport:
-                val span = tree.span
-                val currentOwner = ctx.owner
+                span = tree.span
+                currentOwner = ctx.owner
                 assert(currentOwner.isTerm, s"unexpected owner: {currentOwner} at {tree.sourcePos}")
-                val enclosingClass = currentOwner.enclosingClass
+                enclosingClass = currentOwner.enclosingClass
 
                 # new DynamicImportThunk { def apply(): Any = body }
-                val dynamicImportThunkAnonClass =
+                dynamicImportThunkAnonClass =
                     AnonClass(currentOwner, List(jsdefn.DynamicImportThunkType), span): cls =>
-                        val applySym =
+                        applySym =
                             newSymbol(cls, nme.apply, Method, MethodType(Nil, Nil, defn.AnyType), coord = span).entered
 
-                        val transformedBody = enterDynamicImportEnclosingClass(enclosingClass)(transform(body))
-                        val newBody = transformedBody.changeOwnerAfter(currentOwner, applySym, thisPhase)
-                        val applyDefDef = DefDef(applySym, newBody)
+                        transformedBody = enterDynamicImportEnclosingClass(enclosingClass)(transform(body))
+                        newBody = transformedBody.changeOwnerAfter(currentOwner, applySym, thisPhase)
+                        applyDefDef = DefDef(applySym, newBody)
                         List(applyDefDef)
 
                 # runtime.DynamicImport[A](new ...)
@@ -319,7 +319,7 @@ class PrepJSInterop extends MacroTransform, IdentityDenotTransformer:
             case _: False
 
         private def validateJSConstructorOf(tree: Tree, tpeArg: Tree)(using Context): Unit =
-            val tpe = checkClassType(tpeArg.tpe, tpeArg.srcPos, traitReq = False, stablePrefixReq = False)
+            tpe = checkClassType(tpeArg.tpe, tpeArg.srcPos, traitReq = False, stablePrefixReq = False)
             match tpe.underlyingClassRef(refinementOK = False):
             case (typeRef: TypeRef) if typeRef.symbol.isOneOf(Trait | ModuleClass):
                 report.error(em"non-trait class type required but {tpe} found", tpeArg)
@@ -328,8 +328,8 @@ class PrepJSInterop extends MacroTransform, IdentityDenotTransformer:
 
         private def transformJSClassDef(classDef: TypeDef)(using Context): Tree =
             """ Performs checks and rewrites specific to classes / objects extending `js.Any`."""
-            val sym = classDef.symbol.asClass
-            val isJSNative = sym.hasAnnotation(jsdefn.JSNativeAnnot)
+            sym = classDef.symbol.asClass
+            isJSNative = sym.hasAnnotation(jsdefn.JSNativeAnnot)
             sym.addAnnotation(jsdefn.JSTypeAnnot)
             # Forbid @EnableReflectiveInstantiation on JS types
             sym.getAnnotation(jsdefn.EnableReflectiveInstantiationAnnot).foreach: annot =>
@@ -379,12 +379,12 @@ class PrepJSInterop extends MacroTransform, IdentityDenotTransformer:
                 if (sym.`is`(Abstract, butNot = Trait) and sym.isLocalToBlock):
                     report.error("Implementation restriction: local JS classes cannot be abstract", classDef)
             # Check for consistency of JS semantics across overriding
-            val overridingPairsCursor = new OverridingPairs.Cursor(sym)
+            overridingPairsCursor = new OverridingPairs.Cursor(sym)
             while (overridingPairsCursor.hasNext):
-                val overriding = overridingPairsCursor.overriding
-                val overridden = overridingPairsCursor.overridden
+                overriding = overridingPairsCursor.overriding
+                overridden = overridingPairsCursor.overridden
                 overridingPairsCursor.next()  # prepare for next turn
-                val clsSym = sym
+                clsSym = sym
                 if (overriding.isTerm):
                     def errorPos =
                         if (clsSym == overriding.owner): overriding.srcPos
@@ -394,10 +394,10 @@ class PrepJSInterop extends MacroTransform, IdentityDenotTransformer:
                     # Some utils inspired by RefChecks
 
                     def infoString0(sym: Symbol, showLocation: Boolean): String =
-                        val sym1 = sym.underlyingSymbol
+                        sym1 = sym.underlyingSymbol
                         def info = clsSym.thisType.memberInfo(sym1)
-                        val infoStr = if (sym1.`is`(Module)): "" else: i" of type {info}"
-                        val ccStr = s" called from JS as '{sym.jsCallingConvention.displayName}'"
+                        infoStr = if (sym1.`is`(Module)): "" else: i" of type {info}"
+                        ccStr = s" called from JS as '{sym.jsCallingConvention.displayName}'"
                         i"{if (showLocation): sym1.showLocated else: sym1}{infoStr}{ccStr}"
 
                     def infoString(sym: Symbol): String = infoString0(sym, sym.owner != clsSym)
@@ -424,7 +424,7 @@ class PrepJSInterop extends MacroTransform, IdentityDenotTransformer:
                         if (isJSOptional(overriding) and not (overridden.`is`(Deferred) or isJSOptional(overridden))):
                             emitOverrideError("cannot override a concrete member in a non-native JS trait")
 
-            val kind =
+            kind =
                 if (not isJSNative):
                     if (sym.`is`(ModuleClass)): OwnerKind.JSMod
                     else if (sym.`is`(Trait)): OwnerKind.JSTrait
@@ -451,7 +451,7 @@ class PrepJSInterop extends MacroTransform, IdentityDenotTransformer:
                 report.error("non-native JS classes, traits and objects may not have native JS members", annotPos)
             else if (sym.`is`(Trait)):
                 for annot in sym.annotations:
-                    val annotSym = annot.symbol
+                    annotSym = annot.symbol
                     if (isJSNativeLoadingSpecAnnot(annotSym)):
                         report.error(em"Traits may not have an @{annotSym.name} annotation.", annot.tree)
             else: checkJSNativeLoadSpecOf(treePos, sym)
@@ -471,7 +471,7 @@ class PrepJSInterop extends MacroTransform, IdentityDenotTransformer:
                 ]#
                 assert(sym.isClass, s"undetected @js.native val or def {sym.fullName} inside JS type at {pos}")
                 for annot in sym.annotations:
-                    val annotSym = annot.symbol
+                    annotSym = annot.symbol
                     if (isJSNativeLoadingSpecAnnot(annotSym)):
                         report.error(
                             em"Nested JS classes and objects cannot have an @{annotSym.name} annotation.",
@@ -485,14 +485,14 @@ class PrepJSInterop extends MacroTransform, IdentityDenotTransformer:
                                 annot.tree
                             )
                     if (sym.owner.hasAnnotation(jsdefn.JSGlobalScopeAnnot)):
-                        val jsName =
+                        jsName =
                             match sym.jsName:
                             case JSName.Literal(jsName): checkGlobalRefName(jsName)
                             case JSName.Computed(_): ()  # compile error above or in `checkJSNameArgument`
             else:
                 def checkGlobalRefPath(pathName: String): Unit =
-                    val dotIndex = pathName.indexOf(".")
-                    val globalRef = if (dotIndex < 0): pathName else: pathName.substring(0, dotIndex)
+                    dotIndex = pathName.indexOf(".")
+                    globalRef = if (dotIndex < 0): pathName else: pathName.substring(0, dotIndex)
                     checkGlobalRefName(globalRef)
 
                 match checkAndGetJSNativeLoadingSpecAnnotOf(pos, sym):
@@ -502,9 +502,9 @@ class PrepJSInterop extends MacroTransform, IdentityDenotTransformer:
                 case Some(annot) if annot.symbol == jsdefn.JSGlobalAnnot:
                     checkJSGlobalLiteral(annot)
 
-                    val pathName =
+                    pathName =
                         annot.argumentConstantString(0).getOrElse:
-                            val symTermName = sym.name.exclude(NameKinds.ModuleClassName).toTermName
+                            symTermName = sym.name.exclude(NameKinds.ModuleClassName).toTermName
                             if (symTermName == nme.apply):
                                 report.error(
                                     "Native JS definitions named 'apply' must have an explicit name in @JSGlobal",
@@ -521,7 +521,7 @@ class PrepJSInterop extends MacroTransform, IdentityDenotTransformer:
                 case Some(annot) if annot.symbol == jsdefn.JSImportAnnot:
                     checkJSImportLiteral(annot)
                     if (annot.arguments.sizeIs < 2):
-                        val symTermName = sym.name.exclude(NameKinds.ModuleClassName).toTermName
+                        symTermName = sym.name.exclude(NameKinds.ModuleClassName).toTermName
                         if (symTermName == nme.apply):
                             report.error(
                                 "Native JS definitions named 'apply' must have an explicit name in @JSImport",
@@ -542,15 +542,15 @@ class PrepJSInterop extends MacroTransform, IdentityDenotTransformer:
             match tree:
             # Catch ValDefs in enumerations with simple calls to Value
             case (vd: ValDef) if (enclosingOwner `is` OwnerKind.Enum) and jsdefn.scalaEnumeration.isValueMethodNoName(vd.rhs.symbol):
-                val enumDefn = jsdefn.scalaEnumeration
+                enumDefn = jsdefn.scalaEnumeration
 
                 # Extract the Int argument if it is present
-                val optIntArg =
+                optIntArg =
                     match vd.rhs:
                     case (_: Select) | (_: Ident): `None`
                     case Apply(_, intArg :: Nil): Some(intArg)
 
-                val defaultName = vd.name.getterName.encode.toString
+                defaultName = vd.name.getterName.encode.toString
                 #[ Construct the following tree
                  *
                  *   if (nextName != null && nextName.hasNext)
@@ -558,16 +558,16 @@ class PrepJSInterop extends MacroTransform, IdentityDenotTransformer:
                  *   else
                  *     <defaultName>
                 ]#
-                val thisClass = vd.symbol.owner.asClass
-                val nextNameTree = This(thisClass).select(enumDefn.Enumeration_nextName)
-                val nullCompTree = nextNameTree.select(nme.NE).appliedTo(Literal(Constant(None)))
-                val hasNextTree = nextNameTree.select(enumDefn.hasNext)
-                val condTree = nullCompTree.select(nme.ZAND).appliedTo(hasNextTree)
+                thisClass = vd.symbol.owner.asClass
+                nextNameTree = This(thisClass).select(enumDefn.Enumeration_nextName)
+                nullCompTree = nextNameTree.select(nme.NE).appliedTo(Literal(Constant(None)))
+                hasNextTree = nextNameTree.select(enumDefn.hasNext)
+                condTree = nullCompTree.select(nme.ZAND).appliedTo(hasNextTree)
 
-                val nameTree =
+                nameTree =
                     If(condTree, nextNameTree.select(enumDefn.next).appliedToNone, Literal(Constant(defaultName)))
 
-                val newRhs =
+                newRhs =
                     match optIntArg:
                     case `None`: This(thisClass).select(enumDefn.Enumeration_Value_StringArg).appliedTo(nameTree)
                     case Some(intArg):
@@ -578,7 +578,7 @@ class PrepJSInterop extends MacroTransform, IdentityDenotTransformer:
 
         private def transformJSNativeValOrDefDef(tree: ValOrDefDef)(using Context): ValOrDefDef =
             """ Verify a ValOrDefDef that is annotated with `@js.native`."""
-            val sym = tree.symbol
+            sym = tree.symbol
             def annotPos(annotSym: Symbol): SrcPos = sym.getAnnotation(annotSym).get.tree
             if (sym.`is`(Lazy) or sym.isJSSetter):
                 report.error(
@@ -597,10 +597,10 @@ class PrepJSInterop extends MacroTransform, IdentityDenotTransformer:
                 )
             checkRHSCallsJSNative(tree, "@js.native members")
             # Check that we do not override or implement anything from a superclass
-            val overriddenSymbols = sym.allOverriddenSymbols
+            overriddenSymbols = sym.allOverriddenSymbols
             if (overriddenSymbols.hasNext):
-                val overridden = overriddenSymbols.next()
-                val verb = if (overridden.`is`(Deferred)): "implement" else: "override"
+                overridden = overriddenSymbols.next()
+                verb = if (overridden.`is`(Deferred)): "implement" else: "override"
                 report.error(
                     em"An @js.native member cannot {verb} the inherited member {overridden.fullName}",
                     tree
@@ -609,7 +609,7 @@ class PrepJSInterop extends MacroTransform, IdentityDenotTransformer:
 
         private def transformValOrDefDefInJSType(tree: ValOrDefDef)(using Context): Tree =
             """ Verify a ValOrDefDef inside a js.Any"""
-            val sym = tree.symbol
+            sym = tree.symbol
             assert(not sym.isLocalToBlock, i"{tree} at {tree.span}")
             match sym.name:
             case nme.apply if not sym.hasAnnotation(jsdefn.JSNameAnnot) and (not sym.`is`(Method) or sym.isJSGetter):
@@ -642,9 +642,9 @@ class PrepJSInterop extends MacroTransform, IdentityDenotTransformer:
                     #[ Allow an abstract `def apply` only if the owner is a plausible
                      * JS function SAM trait.
                     ]#
-                    val owner = sym.owner
+                    owner = sym.owner
 
-                    val isPlausibleJSFunctionType =
+                    isPlausibleJSFunctionType =
                         owner.`is`(Trait) and owner.asClass.superClass == jsdefn.JSFunctionClass and owner.typeRef.possibleSamMethods.map(_.symbol) == Seq(sym)
                         and not sym.info.isInstanceOf[PolyType]
 
@@ -681,7 +681,7 @@ class PrepJSInterop extends MacroTransform, IdentityDenotTransformer:
                 case JSCallingConvention.BinaryOp(_):
                     checkNoDefaultOrRepeated("methods representing binary operations")
                 case JSCallingConvention.BracketAccess:
-                    val paramCount = sym.info.paramNamess.map(_.size).sum
+                    paramCount = sym.info.paramNamess.map(_.size).sum
                     if (paramCount != 1 and paramCount != 2):
                         report.error("@JSBracketAccess methods must have one or two parameters", tree)
                     else if (paramCount == 2 and not sym.info.finalResultType.isRef(defn.UnitClass)):
@@ -714,7 +714,7 @@ class PrepJSInterop extends MacroTransform, IdentityDenotTransformer:
             if (enclosingOwner `is` OwnerKind.JSNonNative):
                 # Private methods cannot be overloaded
                 if (sym.`is`(Method) and isPrivateMaybeWithin(sym)):
-                    val alts = sym.owner.info.memberBasedOnFlags(sym.name, required = Method)
+                    alts = sym.owner.info.memberBasedOnFlags(sym.name, required = Method)
                     if (alts.isOverloaded):
                         report.error(
                             "Private methods in non-native JS classes cannot be overloaded. Use different names instead.",
@@ -788,10 +788,10 @@ class PrepJSInterop extends MacroTransform, IdentityDenotTransformer:
                 - `js.annotation.*`
             """
             if not sym.`is`(Exported): return  # only remove annotations from exported definitions
-            val JSNativeAnnot = jsdefn.JSNativeAnnot
-            val JSAnnotPackage = jsdefn.JSAnnotPackage
+            JSNativeAnnot = jsdefn.JSNativeAnnot
+            JSAnnotPackage = jsdefn.JSAnnotPackage
             extension (sym: Symbol) def isJSAnnot = (sym `eq` JSNativeAnnot) or (sym.owner `eq` JSAnnotPackage)
-            val newAnnots = sym.annotations.filterConserve(not _.symbol.isJSAnnot)
+            newAnnots = sym.annotations.filterConserve(not _.symbol.isJSAnnot)
             if newAnnots `ne` sym.annotations: sym.annotations := newAnnots
         end stripJSAnnotsOnExported
 
@@ -804,7 +804,7 @@ class PrepJSInterop extends MacroTransform, IdentityDenotTransformer:
             case (rhs: Ident) if rhs.symbol == jsdefn.JSPackage_native: ()
             # ok
             case _:
-                val pos = if (tree.rhs != EmptyTree): tree.rhs.srcPos else: tree.srcPos
+                pos = if (tree.rhs != EmptyTree): tree.rhs.srcPos else: tree.srcPos
                 report.error(s"{longKindStr} may only call js.native.", pos)
             # Check that the result type was explicitly specified
             # (This is stronger than Scala 2, which only warns, and only if it was inferred as Nothing.)
@@ -827,7 +827,7 @@ class PrepJSInterop extends MacroTransform, IdentityDenotTransformer:
                 # ok
 
         private def checkJSNameAnnots(sym: Symbol)(using Context): Unit =
-            val allJSNameAnnots = sym.annotations.filter(_.symbol == jsdefn.JSNameAnnot).reverse
+            allJSNameAnnots = sym.annotations.filter(_.symbol == jsdefn.JSNameAnnot).reverse
             for annot in allJSNameAnnots.headOption:
                 # Check everything about the first @JSName annotation
                 if (sym.isLocalToBlock or (enclosingOwner `isnt` OwnerKind.JSType)):
@@ -845,14 +845,14 @@ class PrepJSInterop extends MacroTransform, IdentityDenotTransformer:
                 Reports an error on each annotation where this is not the case.
                 One one `@JSName` annotation is allowed, but that is handled somewhere else.
             """
-            val argTree = annot.arguments.head
+            argTree = annot.arguments.head
             if (argTree.tpe.derivesFrom(defn.StringClass)):
                 # We have a String. It must be a literal.
                 if (not annot.argumentConstantString(0).isDefined):
                     report.error("A String argument to JSName must be a literal string", argTree)
             else:
                 # We have a js.Symbol. It must be a stable reference.
-                val sym = argTree.symbol
+                sym = argTree.symbol
                 if (not sym.isStatic or not sym.isStableMember):
                     report.error("A js.Symbol argument to JSName must be a static, stable identifier", argTree)
                 else if ((enclosingOwner `is` OwnerKind.JSNonNative) and sym.owner == memberSym.owner):
@@ -869,14 +869,14 @@ class PrepJSInterop extends MacroTransform, IdentityDenotTransformer:
                 annotations as literal strings, so we specifically constant-fold them
                 here.
             """
-            val annots = sym.annotations
+            annots = sym.annotations
 
-            val newAnnots =
+            newAnnots =
                 annots.mapConserve: annot =>
                     if (annot.symbol == jsdefn.JSExportTopLevelAnnot or annot.symbol == jsdefn.JSExportStaticAnnot or annot.symbol == jsdefn.JSNameAnnot):
                         match annot.tree:
                         case Apply(fun, args) as app:
-                            val newArgs =
+                            newArgs =
                                 args.mapConserve: arg =>
                                     match arg:
                                     case (_: Literal): arg
@@ -1000,8 +1000,8 @@ object PrepJSInterop:
 
             Reports error messages otherwise.
         """
-        val typeStr = if (exported): "Exported" else: "JS"
-        val tpe = sym.info
+        typeStr = if (exported): "Exported" else: "JS"
+        tpe = sym.info
         # The result type must be Unit
         if (not tpe.resultType.isRef(defn.UnitClass)):
             report.error(s"{typeStr} setters must return Unit", pos)
@@ -1027,7 +1027,7 @@ object PrepJSInterop:
         """
         if (annot.arguments.nonEmpty):
             assert(annot.arguments.size == 1, s"@JSGlobal annotation {annot} has more than 1 argument")
-            val argIsValid = annot.argumentConstantString(0).isDefined
+            argIsValid = annot.argumentConstantString(0).isDefined
             if (not argIsValid):
                 report.error("The argument to @JSGlobal must be a literal string.", annot.arguments.head)
 
@@ -1039,17 +1039,17 @@ object PrepJSInterop:
 
             Reports an error on the annotation if it is not the case.
         """
-        val args = annot.arguments
-        val argCount = args.size
+        args = annot.arguments
+        argCount = args.size
         assert(
             argCount >= 1 and argCount <= 3,
             i"@JSImport annotation {annot} does not have between 1 and 3 arguments"
         )
-        val firstArgIsValid = annot.argumentConstantString(0).isDefined
+        firstArgIsValid = annot.argumentConstantString(0).isDefined
         if (not firstArgIsValid):
             report.error("The first argument to @JSImport must be a literal string.", args.head)
 
-        val secondArgIsValid =
+        secondArgIsValid =
             argCount < 2 or annot.argumentConstantString(1).isDefined
             or args(1).symbol == jsdefn.JSImportNamespaceModule
 
@@ -1058,7 +1058,7 @@ object PrepJSInterop:
                 "The second argument to @JSImport must be literal string or the JSImport.Namespace object.",
                 args(1)
             )
-        val thirdArgIsValid = argCount < 3 or annot.argumentConstantString(2).isDefined
+        thirdArgIsValid = argCount < 3 or annot.argumentConstantString(2).isDefined
         if (not thirdArgIsValid):
             report.error("The third argument to @JSImport, when present, must be a literal string.", args(2))
 
@@ -1069,9 +1069,9 @@ object PrepJSInterop:
             report.error("@JSName can only be used on members of JS types.", annot.tree)
         # Must have exactly one JS native load spec annotation
 
-        val annots = sym.annotations.filter(annot => isJSNativeLoadingSpecAnnot(annot.symbol))
+        annots = sym.annotations.filter(annot => isJSNativeLoadingSpecAnnot(annot.symbol))
 
-        val badAnnotCountMsg =
+        badAnnotCountMsg =
             if (sym.`is`(Module)):
                 "Native JS objects must have exactly one annotation among @JSGlobal, @JSImport and @JSGlobalScope."
             else:

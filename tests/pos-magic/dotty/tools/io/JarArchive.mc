@@ -29,12 +29,12 @@ object JarArchive:
         require(path.ext.isJar)
         # creating a new zip file system by using the JAR URL syntax:
         # https://docs.oracle.com/javase/7/docs/technotes/guides/io/fsp/zipfilesystemprovider.html
-        val env = Map(("create", create.toString)).asJava
-        val uri = java.net.URI.create("jar:" + path.toAbsolute.toURI.toString)
+        env = Map(("create", create.toString)).asJava
+        uri = java.net.URI.create("jar:" + path.toAbsolute.toURI.toString)
 
-        val fs =
+        fs =
             try: FileSystems.newFileSystem(uri, env)
             except FileSystemAlreadyExistsException: FileSystems.getFileSystem(uri)
 
-        val root = fs.getRootDirectories().iterator.next()
+        root = fs.getRootDirectories().iterator.next()
         new JarArchive(path, Directory(root))

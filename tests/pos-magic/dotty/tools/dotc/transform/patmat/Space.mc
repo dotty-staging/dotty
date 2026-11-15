@@ -67,9 +67,9 @@ private val ExpandingCaseClassesKey = new Property.Key[mutable.Set[Symbol]]
 sealed trait Space extends Showable:
     """ space definition"""
     def isSubspace(b: Space)(using Context): Boolean =
-        val a = self
-        val a2 = a.simplify
-        val b2 = b.simplify
+        a = self
+        a2 = a.simplify
+        b2 = b.simplify
         if (a `ne` a2) or (b `ne` b2): a2.isSubspace(b2)
         else if a == Empty: True
         else if b == Empty: False
@@ -78,9 +78,9 @@ sealed trait Space extends Showable:
     @sharable private var mySimplified: Space | Null := None
 
     def simplify(using Context): Space =
-        val simplified = mySimplified
+        simplified = mySimplified
         if simplified == None:
-            val simplified = SpaceEngine.computeSimplify(self)
+            simplified = SpaceEngine.computeSimplify(self)
             mySimplified := simplified
             simplified
         else: simplified
@@ -107,9 +107,9 @@ case class Typ(tp: Type, decomposed: Boolean = True) extends Space:
     def canDecompose(using Context): Boolean = decompose != ListOfTypNoType
 
     def decompose(using Context): List[Typ] =
-        val decompose = myDecompose
+        decompose = myDecompose
         if decompose == None:
-            val decompose =
+            decompose =
                 match tp:
                 case Parts(parts): parts.map(Typ(_, decomposed = True))
                 case _: ListOfTypNoType
@@ -137,13 +137,13 @@ object SpaceEngine:
         trace(i"simplify({space})"):
             match space:
             case Prod(tp, fun, spaces):
-                val sps = spaces.mapconserve(simplify)
+                sps = spaces.mapconserve(simplify)
                 if sps.contains(Empty): Empty
                 else if decompose(tp).isEmpty: Empty
                 else if sps `eq` spaces: space
                 else: Prod(tp, fun, sps)
             case Or(spaces):
-                val spaces2 = spaces.map(simplify).filter(_ != Empty)
+                spaces2 = spaces.map(simplify).filter(_ != Empty)
                 if spaces2.isEmpty: Empty
                 else if spaces2.lengthIs == 1: spaces2.head
                 else if spaces2.corresponds(spaces)(_ `eq` _): space
@@ -151,7 +151,7 @@ object SpaceEngine:
             case (typ: Typ):
                 if decompose(typ).isEmpty: Empty
                 else:
-                    val cls = typ.tp.classSymbol
+                    cls = typ.tp.classSymbol
                     match ctx.property(ExpandingCaseClassesKey):
                     case Some(expanding) if cls.`is`(CaseClass) and not cls.isOneOf(AbstractOrTrait) and not expanding.contains(cls):
                         expanding += cls
@@ -167,17 +167,17 @@ object SpaceEngine:
         """ Try to expand a case class type into a Prod space with its field types.
             Returns null if the expansion is not possible (no companion, custom unapply, etc).
         """
-        val cls = tp.classSymbol
-        val companion = cls.companionModule
+        cls = tp.classSymbol
+        companion = cls.companionModule
         if not companion.exists: return None
-        val companionRef = companion.termRef
-        val unapplyDenot = companionRef.member(nme.unapply)
+        companionRef = companion.termRef
+        unapplyDenot = companionRef.member(nme.unapply)
         if not unapplyDenot.exists or unapplyDenot.hasAltWith(not _.symbol.`is`(Synthetic)) or companionRef.member(nme.unapplySeq).exists:
             return None
-        val fun = TermRef(companionRef, nme.unapply, unapplyDenot)
-        val arity = productArity(tp)
+        fun = TermRef(companionRef, nme.unapply, unapplyDenot)
+        arity = productArity(tp)
         if arity <= 0: return None
-        val sig = signature(fun, tp, arity)
+        sig = signature(fun, tp, arity)
         Prod(tp, fun, sig.map(Typ(_, False)))
 
     def dedup(spaces: Seq[Space])(using Context): Seq[Space] =
@@ -187,7 +187,7 @@ object SpaceEngine:
         """
         if (spaces.lengthCompare(1) <= 0 or spaces.lengthCompare(10) >= 0): spaces
         else:
-            val res =
+            res =
                 spaces.map(sp => (sp, spaces.filter(_ `ne` sp))).find:
                     case (sp, sps): isSubspace(sp, Or(LazyList(*sps)))
 
@@ -197,7 +197,7 @@ object SpaceEngine:
         """ Flatten space to get rid of `Or` for pretty print"""
         match space:
         case Prod(tp, fun, spaces):
-            val ss = LazyList(*spaces).map(flatten)
+            ss = LazyList(*spaces).map(flatten)
             ss.foldLeft(LazyList(Nil: List[Space]))((acc, flat) => [sps :+ s for sps in acc for s in flat]).map: sps =>
                 Prod(tp, fun, sps)
         case Or(spaces): LazyList(*spaces).flatMap(flatten)
@@ -217,8 +217,8 @@ object SpaceEngine:
                     False
                 case _: True
 
-            val a2 = simplify(a)
-            val b2 = simplify(b)
+            a2 = simplify(a)
+            b2 = simplify(b)
             if (a `ne` a2) or (b `ne` b2): isSubspace(a2, b2)
             else:
                 match (a, b):
@@ -277,7 +277,7 @@ object SpaceEngine:
                 else: a
             case (Typ(tp1, _) as a, Prod(tp2, fun, ss)):
                 # rationale: every instance of `tp1` is covered by `tp2(_)`
-                val applicable = isSubType(tp1.stripNamedTuple, tp2) or tp1.classSymbol == tp2.classSymbol
+                applicable = isSubType(tp1.stripNamedTuple, tp2) or tp1.classSymbol == tp2.classSymbol
                 if applicable and covers(fun, tp1, ss.length):
                     minus(Prod(tp1, fun, signature(fun, tp1, ss.length).map(Typ(_, False))), b)
                 else if canDecompose(a): minus(Or(decompose(a)), b)
@@ -292,8 +292,8 @@ object SpaceEngine:
             case (Prod(tp1, fun1, ss1), Prod(tp2, fun2, ss2)) if fun1.symbol.name == nme.unapply and ss1.length != ss2.length:
                 a
             case (Prod(tp1, fun1, ss1) as a, Prod(tp2, fun2, ss2)):
-                val range = ss1.indices.toList
-                val cache = Array.fill[Space | Null](ss2.length)(None)
+                range = ss1.indices.toList
+                cache = Array.fill[Space | Null](ss2.length)(None)
 
                 def sub(i: Int) =
                     if cache(i) == None: cache(i) := minus(ss1(i), ss2(i))
@@ -303,9 +303,7 @@ object SpaceEngine:
                 else if cache.forall(sub => isSubspace(sub.nn, Empty)): Empty
                 else:
                     # `(_, _, _) - (Some, None, _)` becomes `(None, _, _) | (_, Some, _) | (_, _, Empty)`
-                    val spaces =
-                        LazyList(*range).flatMap(i => flatten(sub(i)).map(s => Prod(tp1, fun1, ss1.updated(i, s))))
-
+                    spaces = LazyList(*range).flatMap(i => flatten(sub(i)).map(s => Prod(tp1, fun1, ss1.updated(i, s))))
                     Or(spaces)
 
     private def javaRecordUnapplyParam(unapp: TermRef)(using Context): Option[Type] =
@@ -318,7 +316,7 @@ object SpaceEngine:
         """ Is the unapply or unapplySeq irrefutable?
             @param  unapp   The unapply function reference
         """
-        val unappResult = unapp.widen.finalResultType
+        unappResult = unapp.widen.finalResultType
         unappResult.isRef(defn.SomeClass) or unappResult <:< ConstantType(Constant(True)) or (unapp.symbol.`is`(Synthetic) and unapp.symbol.owner.linkedClass.`is`(Case)) or unapplySeqTypeElemTp(unappResult).exists or isProductMatch(unappResult.stripNamedTuple, argLen) or javaRecordUnapplyParam(unapp).isDefined or extractorMemberType(unappResult, nme.isEmpty, NoSourcePosition) <:< ConstantType(Constant(False)) or unappResult.derivesFrom(defn.NonEmptyTupleClass)  # only for unapply  # scala2 compatibility  # only for unapplySeq  # a Java record's extractor always matches
         or unapp.symbol == defn.TupleXXL_unapplySeq
         # Fixes TupleXXL.unapplySeq which returns Some but declares Option
@@ -379,8 +377,8 @@ object SpaceEngine:
             case Bind(_, pat): project(pat)
             case SeqLiteral(pats, _): projectSeq(pats)
             case UnApply(fun, _, pats):
-                val fun1 = funPart(fun)
-                val funRef = fun1.tpe.asInstanceOf[TermRef]
+                fun1 = funPart(fun)
+                funRef = fun1.tpe.asInstanceOf[TermRef]
                 if (fun.symbol.name == nme.unapplySeq):
                     val (arity, elemTp, resultTp) = unapplySeqInfo(fun.tpe.widen.finalResultType, fun.srcPos)
                     if fun.symbol.owner == defn.SeqFactoryClass and toUnderlying(pat.tpe).dealias.derivesFrom(defn.ListClass):
@@ -461,16 +459,16 @@ object SpaceEngine:
             If `isValue` is true, then pattern-bound symbols are erased to its upper bound.
             This is needed to avoid spurious unreachable warnings. See tests/patmat/i6197.scala.
         """
-        val inArr = if inArray: " inArray" else: ""
-        val isVal = if isValue: " isValue" else: ""
-        val isTyp = if isTyped: " isTyped" else: ""
+        inArr = if inArray: " inArray" else: ""
+        isVal = if isValue: " isValue" else: ""
+        isTyp = if isTyped: " isTyped" else: ""
         trace(i"erase({tp} {tp.className}{inArr}{isVal}{isTyp})"):
             match tp:
             case AppliedType(tycon, args) as tp if tycon.typeSymbol.isPatternBound: WildcardType
             case AppliedType(tycon, args) as tp:
-                val inArray = tycon.isRef(defn.ArrayClass) or tp.translucentSuperType.isRef(defn.ArrayClass)
+                inArray = tycon.isRef(defn.ArrayClass) or tp.translucentSuperType.isRef(defn.ArrayClass)
 
-                val args2 =
+                args2 =
                     if isTyped and not inArray: args.map(_ => WildcardType)
                     else: args.map(arg => erase(arg, inArray = inArray, isValue = False, isTyped = False))
 
@@ -498,9 +496,9 @@ object SpaceEngine:
             if (isWildcardStarArg(pats.last)):
                 (pats.init, Typ(defn.ListType.appliedTo(pats.last.tpe.elemType), False))
             else: (pats, Typ(defn.NilType, False))
-        val unapplyTp = defn.ConsType.classSymbol.companionModule.termRef.select(nme.unapply)
+        unapplyTp = defn.ConsType.classSymbol.companionModule.termRef.select(nme.unapply)
         items.foldRight[Space](zero): (pat, acc) =>
-            val consTp = defn.ConsType.appliedTo(pats.head.tpe.widen)
+            consTp = defn.ConsType.appliedTo(pats.head.tpe.widen)
             Prod(consTp, unapplyTp, project(pat) :: acc :: Nil)
 
     def isPrimToBox(tp: Type, pt: Type)(using Context): Boolean =
@@ -537,7 +535,7 @@ object SpaceEngine:
             Parameter types of the case class type `tp`. Adapted from `unapplyPlan` in patternMatcher
         """
         trace(i"signature({unapp}, {scrutineeTp}, {argLen})"):
-            val unappSym = unapp.symbol
+            unappSym = unapp.symbol
 
             val mt: MethodType =
                 match unapp.widen:
@@ -551,10 +549,10 @@ object SpaceEngine:
                         # the unapply parameter type
                         pt.instantiate(targs).asInstanceOf[MethodType]
                     case _:
-                        val locked = ctx.typerState.ownedVars
-                        val tvars = constrained(pt)
-                        val mt = pt.instantiate(tvars).asInstanceOf[MethodType]
-                        val unapplyArgType = mt.paramInfos.head
+                        locked = ctx.typerState.ownedVars
+                        tvars = constrained(pt)
+                        mt = pt.instantiate(tvars).asInstanceOf[MethodType]
+                        unapplyArgType = mt.paramInfos.head
                         scrutineeTp <:< unapplyArgType
                         # force type inference to infer a narrower type: could be singleton
                         # see tests/patmat/i4227.scala
@@ -588,27 +586,27 @@ object SpaceEngine:
             # Case unapplySeq:
             # 1. return the type `List[T]` where `T` is the element type of the unapplySeq return type `Seq[T]`
 
-            val resTp =
+            resTp =
                 var resTp0 := mt.resultType
                 if mt.isResultDependent:
                     resTp0 := ctx.typeAssigner.safeSubstParam(resTp0, mt.paramRefs.head, scrutineeTp)
                 wildApprox(resTp0.finalResultType.stripNamedTuple)
 
-            val sig =
+            sig =
                 if (resTp.isRef(defn.BooleanClass)): List()
                 else:
-                    val isUnapplySeq = unappSym.name == nme.unapplySeq
+                    isUnapplySeq = unappSym.name == nme.unapplySeq
                     if (isUnapplySeq):
                         val (arity, elemTp, resultTp) = unapplySeqInfo(resTp, unappSym.srcPos)
                         if (elemTp.exists): defn.ListType.appliedTo(elemTp) :: Nil
                         else:
-                            val sels = productSeqSelectors(resultTp, arity, unappSym.srcPos)
+                            sels = productSeqSelectors(resultTp, arity, unappSym.srcPos)
                             sels.init :+ defn.ListType.appliedTo(sels.last)
                     else:
-                        val arity = productArity(resTp, unappSym.srcPos)
+                        arity = productArity(resTp, unappSym.srcPos)
                         if (arity > 0): productSelectorTypes(resTp, unappSym.srcPos)
                         else:
-                            val getTp = extractorMemberType(resTp, nme.get, unappSym.srcPos).stripNamedTuple
+                            getTp = extractorMemberType(resTp, nme.get, unappSym.srcPos).stripNamedTuple
                             if (argLen == 1): getTp :: Nil else: productSelectorTypes(getTp, unappSym.srcPos)
 
             sig.map:
@@ -683,7 +681,7 @@ object SpaceEngine:
                             getAppliedClass(tycon.superType.applyIfParameterized(tp.args))
                         case tp: tp
 
-                    val tp = getAppliedClass(tpOriginal)
+                    tp = getAppliedClass(tpOriginal)
 
                     def getChildren(sym: Symbol): List[Symbol] =  # i3145: sealed trait Baz, val x = new Baz {}, Baz.children returns Baz...  # TupleN and TupleXXL classes are used for Tuple, but they aren't Tuple's children
                         sym.children.flatMap: child =>
@@ -692,13 +690,13 @@ object SpaceEngine:
                             else if child.`is`(Sealed) and child.isOneOf(AbstractOrTrait): getChildren(child)
                             else: List(child)
 
-                    val children = trace(i"getChildren({tp})")(getChildren(tp.classSymbol))
+                    children = trace(i"getChildren({tp})")(getChildren(tp.classSymbol))
 
-                    val parts =
+                    parts =
                         children.map: sym =>
-                            val sym1 = if (sym.`is`(ModuleClass)): sym.sourceModule else: sym
+                            sym1 = if (sym.`is`(ModuleClass)): sym.sourceModule else: sym
 
-                            val refined =
+                            refined =
                                 trace(i"refineUsingParent({tp}, {sym1}, {mixins})")(TypeOps.refineUsingParent(tp, sym1, mixins))
 
                             def containsUninhabitedField(tp: Type): Boolean =
@@ -726,7 +724,7 @@ object SpaceEngine:
 
     extension (tp: Type):
         def isDecomposableToChildren(using Context): Boolean =
-            val cls = tp.classSymbol  # e.g. Foo[List[Int]] = class List
+            cls = tp.classSymbol  # e.g. Foo[List[Int]] = class List
             tp.hasSimpleKind and cls.`is`(Sealed) and cls.isOneOf(AbstractOrTrait) and not cls.hasAnonymousChild and cls.children.nonEmpty  # can't decompose higher-kinded types  # ignore sealed non-abstract classes  # can't name anonymous classes as counter-examples  # can't decompose without children
             and cls != defn.PairClass
             # `*:` children are Tuple1..Tuple22, not TupleXXL
@@ -776,7 +774,7 @@ object SpaceEngine:
         def genConstraint(space: Space): List[(Type, Type)] =
             match space:
             case Prod(tp, unappTp, ss):
-                val tps = signature(unappTp, tp, ss.length)
+                tps = signature(unappTp, tp, ss.length)
                 ss.zip(tps).flatMap:
                     case (sp: Prod, tp): (sp.tp, tp) :: genConstraint(sp)
                     case (Typ(tp1, _), tp2): (tp1, tp2) :: Nil
@@ -785,9 +783,9 @@ object SpaceEngine:
             case _: impossible
 
         def checkConstraint(constrs: List[(Type, Type)], leaves: List[Type])(using Context): Boolean =
-            val tvarMap = collection.mutable.Map.empty[Symbol, TypeVar]
+            tvarMap = collection.mutable.Map.empty[Symbol, TypeVar]
 
-            val typeParamMap =
+            typeParamMap =
                 new TypeMap():
                     override def apply(tp: Type): Type =
                         match tp:
@@ -798,23 +796,23 @@ object SpaceEngine:
             constrs.forall:
                 case (tp1, tp2): typeParamMap(tp1) <:< typeParamMap(tp2)
             and:
-                val constraint = ctx.typerState.constraint
+                constraint = ctx.typerState.constraint
 
-                val instantiateTVars =
+                instantiateTVars =
                     new TypeMap:
                         override def apply(tp: Type): Type =
                             match tp:
                             case (tvar: TypeVar):
-                                val inst = tvar.instanceOpt
+                                inst = tvar.instanceOpt
                                 if inst.exists: inst
                                 else if constraint.entry(tvar.origin).exists:
-                                    val bounds = TypeComparer.fullBounds(tvar.origin)
+                                    bounds = TypeComparer.fullBounds(tvar.origin)
                                     if bounds.lo =:= bounds.hi: bounds.lo else: tvar
                                 else: tvar
                             case tp: mapOver(tp)
 
                 leaves.forall: leaf =>
-                    val inst = instantiateTVars(typeParamMap(leaf))
+                    inst = instantiateTVars(typeParamMap(leaf))
                     inst.existsPart(_.isInstanceOf[TypeVar]) or simplify(Typ(inst, decomposed = False)) != Empty
 
         checkConstraint(genConstraint(sp), getLeaves(sp))(using ctx.fresh.setNewTyperState())
@@ -826,7 +824,7 @@ object SpaceEngine:
 
             def hasCustomUnapply(sym: Symbol): Boolean =
                 """ does the companion object of the given symbol have custom unapply"""
-                val companion = sym.companionModule
+                companion = sym.companionModule
                 companion.findMember(nme.unapply, NoPrefix, required = EmptyFlags, excluded = Synthetic).exists
                 or companion.findMember(nme.unapplySeq, NoPrefix, required = EmptyFlags, excluded = Synthetic).exists
 
@@ -836,7 +834,7 @@ object SpaceEngine:
                 case Typ(c: ConstantType, _): c.value.show
                 case Typ(tp: TermRef, _): if (flattenList and tp <:< defn.NilType): "" else: tp.symbol.showName
                 case Typ(tp, decomposed):
-                    val cls = tp.classSymbol
+                    cls = tp.classSymbol
                     if ctx.definitions.isTupleNType(tp.stripNamedTuple):
                         params(tp.stripNamedTuple).map(_ => "_").mkString("(", ", ", ")")
                     else if defn.ListType.isRef(cls): if flattenList: "_*" else: "_: List"
@@ -850,15 +848,15 @@ object SpaceEngine:
                 case Prod(tp, fun, params):
                     if ctx.definitions.isTupleNType(tp): "(" + params.map(doShow(_)).mkString(", ") + ")"
                     else if tp.isRef(defn.ConsType.symbol):
-                        val body = params.map(doShow(_, flattenList = True)).filter(_.nonEmpty).mkString(", ")
+                        body = params.map(doShow(_, flattenList = True)).filter(_.nonEmpty).mkString(", ")
                         if flattenList: body else: s"List({body})"
                     else if tp.classSymbol.isJavaRecord:
                         tp.typeConstructor.show + params.map(doShow(_)).mkString("(", ", ", ")")
                     else:
-                        val isUnapplySeq = fun.symbol.name `eq` nme.unapplySeq
-                        val paramsStr = params.map(doShow(_, flattenList = isUnapplySeq)).mkString("(", ", ", ")")
+                        isUnapplySeq = fun.symbol.name `eq` nme.unapplySeq
+                        paramsStr = params.map(doShow(_, flattenList = isUnapplySeq)).mkString("(", ", ", ")")
 
-                        val prefix =
+                        prefix =
                             match fun.prefix:
                             case (pre: TermRef): pre.symbol.typeRef
                             case pre: pre
@@ -877,8 +875,8 @@ object SpaceEngine:
             # Possible to check everything, but be compatible with scalac by default
             def isCheckable(tp: Type): Boolean =
                 trace(i"isCheckable({tp} {tp.className})"):
-                    val tpw = tp.widen.dealias.stripUnsafeNulls()
-                    val classSym = tpw.classSymbol
+                    tpw = tp.widen.dealias.stripUnsafeNulls()
+                    classSym = tpw.classSymbol
                     # requires an unknown number of changes to make work
                     classSym.`is`(Sealed) and not tpw.isLargeGenericTuple or #[ exclude large generic tuples from exhaustivity ]# tpw.isInstanceOf[OrType] or:
                         tpw.isInstanceOf[AndType] and:
@@ -886,7 +884,7 @@ object SpaceEngine:
                             isCheckable(`and`.tp1) or isCheckable(`and`.tp2)
                     or tpw.isRef(defn.BooleanClass) or classSym.isAllOf(JavaEnum) or classSym.`is`(Case) or classSym.isJavaRecord or tpw.isNamedTupleType or:
                         tpw.isInstanceOf[TypeRef] and:
-                            val tref = tpw.asInstanceOf[TypeRef]
+                            tref = tpw.asInstanceOf[TypeRef]
                             tref.isUpperBoundedAbstract and isCheckable(tref.info.hiBound)
 
             not sel.tpe.hasAnnotation(defn.UncheckedAnnot) and not sel.tpe.hasAnnotation(defn.RuntimeCheckedAnnot)
@@ -939,7 +937,7 @@ object SpaceEngine:
             val (selector, pat) = args
             match unbind(pat):
             case UnApply(_, _, pats):
-                val idx =
+                idx =
                     pats.indexWhere:
                         case (b: Bind): b.symbol == selector.symbol
                         case _: False
@@ -956,9 +954,9 @@ object SpaceEngine:
         def unapply(args: (Tree, Tree))(using Context): Option[Int] =
             match args:
             case (Select(qual, fieldName), b: Bind) if b.symbol == qual.symbol:
-                val cls = toUnderlying(qual.tpe).classSymbol
+                cls = toUnderlying(qual.tpe).classSymbol
                 if cls.`is`(CaseClass) and not cls.isOneOf(AbstractOrTrait):
-                    val idx = cls.caseAccessors.indexWhere(_.name == fieldName)
+                    idx = cls.caseAccessors.indexWhere(_.name == fieldName)
                     Option.when(idx >= 0)(idx)
                 else: `None`
             case _: `None`
@@ -968,7 +966,7 @@ object SpaceEngine:
             val Prod(tp, unappTp, params) = prod
             if idx >= params.length: `None`
             else:
-                val narrowedParam = simplify(intersect(params(idx), subSpace))
+                narrowedParam = simplify(intersect(params(idx), subSpace))
                 Some(simplify(Prod(tp, unappTp, params.updated(idx, narrowedParam))))
 
         match patSpace:
@@ -985,7 +983,7 @@ object SpaceEngine:
 
     private def projectSubMatch(pat: Tree, sm: SubMatch)(using Context): Option[Space] =
         val Match(selector, cases) = sm
-        val subSpace = Or(cases.map(projectCaseDef))
+        subSpace = Or(cases.map(projectCaseDef))
         if simplify(subSpace) == Empty: return `None`  # all sub-cases are guarded or empty; treat outer case as partial
         def selTyp = toUnderlying(selector.tpe)
         def patSpace = project(pat)
@@ -1018,23 +1016,23 @@ object SpaceEngine:
 
     def checkExhaustivity(m: Match)(using Context): Boolean =
         trace(i"checkExhaustivity({m})"):
-            val selTyp = toUnderlying(m.selector.tpe.stripUnsafeNulls()).dealias
-            val targetSpace = trace(i"targetSpace({selTyp})")(project(selTyp))
+            selTyp = toUnderlying(m.selector.tpe.stripUnsafeNulls()).dealias
+            targetSpace = trace(i"targetSpace({selTyp})")(project(selTyp))
 
-            val patternSpace =
+            patternSpace =
                 Or:
                     m.cases.foldLeft(List.empty[Space]): (acc, x) =>
-                        val space = trace(i"projectCaseDef({x.pat})")(projectCaseDef(x))
+                        space = trace(i"projectCaseDef({x.pat})")(projectCaseDef(x))
                         space :: acc
 
-            val checkGADTSAT = shouldCheckExamples(selTyp)
+            checkGADTSAT = shouldCheckExamples(selTyp)
 
-            val uncovered =
+            uncovered =
                 flatten(simplify(minus(targetSpace, patternSpace))).filter: s =>
                     s != Empty and (not checkGADTSAT or satisfiable(s))
 
             if uncovered.nonEmpty:
-                val deduped = dedup(uncovered)
+                deduped = dedup(uncovered)
                 report.warning(PatternMatchExhaustivity(deduped, m), m.selector)
                 False
             else: True
@@ -1051,10 +1049,10 @@ object SpaceEngine:
 
     def checkReachability(m: Match)(using Context): Unit =
         trace(i"checkReachability({m})"):
-            val selTyp = toUnderlying(m.selector.tpe).dealias
-            val isNullable = FlexibleType.isInstance(selTyp) or selTyp.classSymbol.isNullableClass
+            selTyp = toUnderlying(m.selector.tpe).dealias
+            isNullable = FlexibleType.isInstance(selTyp) or selTyp.classSymbol.isNullableClass
 
-            val targetSpace =
+            targetSpace =
                 trace(i"targetSpace({selTyp})"):
                     if isNullable and not ctx.mode.`is`(Mode.SafeNulls):
                         project(OrType(selTyp, ConstantType(Constant(None)), soft = False))
@@ -1071,8 +1069,8 @@ object SpaceEngine:
                 case Nil: ()
                 case (CaseDef(pat, _, _) as c) :: rest:
                     val (curr, maybePartial) = resolveCaseDef(c, projectPat)
-                    val covered = trace("covered")(simplify(intersect(curr, targetSpace)))
-                    val prev = trace("prev")(simplify(Or(prevs)))
+                    covered = trace("covered")(simplify(intersect(curr, targetSpace)))
+                    prev = trace("prev")(simplify(Or(prevs)))
                     if prev == Empty and covered == Empty: #[ defer until a case is reachable ]# recur(rest, prevs, pat :: deferred)
                     else:
                         for deferral in deferred.reverseIterator: report.warning(MatchCaseUnreachable(), deferral.srcPos)
@@ -1089,7 +1087,7 @@ object SpaceEngine:
                                 hadNullOnly := True
                                 report.warning(MatchCaseOnlyNullWarning(), pat.srcPos)
                         # in redundancy check, take guard as false for a sound approximation
-                        val newPrev = if maybePartial: prevs else: covered :: prevs
+                        newPrev = if maybePartial: prevs else: covered :: prevs
                         recur(rest, newPrev, Nil)
 
             recur(m.cases, Nil, Nil)
@@ -1100,7 +1098,7 @@ object SpaceEngine:
         # `maximizeType` adds pattern-bound symbols to the GADT state of its context:
         # keep them local to this match rather than the phase (and run) context.
         inContext(ctx.fresh.setFreshGADTBounds.setProperty(IsSubspaceCacheKey, mutable.Map.empty)):
-            val isExhaustive =
+            isExhaustive =
                 exhaustivityCheckable(m.selector)
                 and inContext(ctx.withProperty(ExpandingCaseClassesKey, Some(mutable.Set.empty)))(checkExhaustivity(m))
 

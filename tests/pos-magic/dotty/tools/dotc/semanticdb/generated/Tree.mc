@@ -65,28 +65,28 @@ object Tree:
     private def __computeSerializedSize(): _root_.scala.Int =
         var __size := 0
         if (sealedValue.applyTree.isDefined):
-            val __value = sealedValue.applyTree.get
+            __value = sealedValue.applyTree.get
             __size += 1 + SemanticdbOutputStream.computeUInt32SizeNoTag(__value.serializedSize) + __value.serializedSize
         if (sealedValue.functionTree.isDefined):
-            val __value = sealedValue.functionTree.get
+            __value = sealedValue.functionTree.get
             __size += 1 + SemanticdbOutputStream.computeUInt32SizeNoTag(__value.serializedSize) + __value.serializedSize
         if (sealedValue.idTree.isDefined):
-            val __value = sealedValue.idTree.get
+            __value = sealedValue.idTree.get
             __size += 1 + SemanticdbOutputStream.computeUInt32SizeNoTag(__value.serializedSize) + __value.serializedSize
         if (sealedValue.literalTree.isDefined):
-            val __value = sealedValue.literalTree.get
+            __value = sealedValue.literalTree.get
             __size += 1 + SemanticdbOutputStream.computeUInt32SizeNoTag(__value.serializedSize) + __value.serializedSize
         if (sealedValue.macroExpansionTree.isDefined):
-            val __value = sealedValue.macroExpansionTree.get
+            __value = sealedValue.macroExpansionTree.get
             __size += 1 + SemanticdbOutputStream.computeUInt32SizeNoTag(__value.serializedSize) + __value.serializedSize
         if (sealedValue.originalTree.isDefined):
-            val __value = sealedValue.originalTree.get
+            __value = sealedValue.originalTree.get
             __size += 1 + SemanticdbOutputStream.computeUInt32SizeNoTag(__value.serializedSize) + __value.serializedSize
         if (sealedValue.selectTree.isDefined):
-            val __value = sealedValue.selectTree.get
+            __value = sealedValue.selectTree.get
             __size += 1 + SemanticdbOutputStream.computeUInt32SizeNoTag(__value.serializedSize) + __value.serializedSize
         if (sealedValue.typeApplyTree.isDefined):
-            val __value = sealedValue.typeApplyTree.get
+            __value = sealedValue.typeApplyTree.get
             __size += 1 + SemanticdbOutputStream.computeUInt32SizeNoTag(__value.serializedSize) + __value.serializedSize
         __size
 
@@ -99,42 +99,42 @@ object Tree:
 
     def writeTo(`_output__`: SemanticdbOutputStream): _root_.scala.Unit =
         sealedValue.applyTree.foreach: __v =>
-            val __m = __v
+            __m = __v
             _output__.writeTag(1, 2)
             _output__.writeUInt32NoTag(__m.serializedSize)
             __m.writeTo(_output__)
         sealedValue.functionTree.foreach: __v =>
-            val __m = __v
+            __m = __v
             _output__.writeTag(2, 2)
             _output__.writeUInt32NoTag(__m.serializedSize)
             __m.writeTo(_output__)
         sealedValue.idTree.foreach: __v =>
-            val __m = __v
+            __m = __v
             _output__.writeTag(3, 2)
             _output__.writeUInt32NoTag(__m.serializedSize)
             __m.writeTo(_output__)
         sealedValue.literalTree.foreach: __v =>
-            val __m = __v
+            __m = __v
             _output__.writeTag(4, 2)
             _output__.writeUInt32NoTag(__m.serializedSize)
             __m.writeTo(_output__)
         sealedValue.macroExpansionTree.foreach: __v =>
-            val __m = __v
+            __m = __v
             _output__.writeTag(5, 2)
             _output__.writeUInt32NoTag(__m.serializedSize)
             __m.writeTo(_output__)
         sealedValue.originalTree.foreach: __v =>
-            val __m = __v
+            __m = __v
             _output__.writeTag(6, 2)
             _output__.writeUInt32NoTag(__m.serializedSize)
             __m.writeTo(_output__)
         sealedValue.selectTree.foreach: __v =>
-            val __m = __v
+            __m = __v
             _output__.writeTag(7, 2)
             _output__.writeUInt32NoTag(__m.serializedSize)
             __m.writeTo(_output__)
         sealedValue.typeApplyTree.foreach: __v =>
-            val __m = __v
+            __m = __v
             _output__.writeTag(8, 2)
             _output__.writeUInt32NoTag(__m.serializedSize)
             __m.writeTo(_output__)
@@ -208,7 +208,7 @@ object TreeMessage extends SemanticdbGeneratedMessageCompanion[dotty.tools.dotc.
 
         var _done__ := False
         while (not _done__):
-            val _tag__ = _input__.readTag()
+            _tag__ = _input__.readTag()
             match _tag__ :
             case 0: _done__ := True
             case 10:
@@ -376,13 +376,13 @@ object TreeMessage extends SemanticdbGeneratedMessageCompanion[dotty.tools.dotc.
 
     private def __computeSerializedSize(): _root_.scala.Int =
         var __size := 0
-        val __value = dotty.tools.dotc.semanticdb.ApplyTree._typemapper_function.toBase(function)
+        __value = dotty.tools.dotc.semanticdb.ApplyTree._typemapper_function.toBase(function)
         if (__value.serializedSize != 0):
             __size += 1 + SemanticdbOutputStream.computeUInt32SizeNoTag(__value.serializedSize) + __value.serializedSize
         arguments.foreach: __item =>
-            val __value = dotty.tools.dotc.semanticdb.ApplyTree._typemapper_arguments.toBase(__item)
+            __value = dotty.tools.dotc.semanticdb.ApplyTree._typemapper_arguments.toBase(__item)
             __size += 1 + SemanticdbOutputStream.computeUInt32SizeNoTag(__value.serializedSize) + __value.serializedSize
-        val __value = properties
+        __value = properties
         if (__value != 0): __size += SemanticdbOutputStream.computeInt32Size(3, __value)
         __size
 
@@ -394,17 +394,17 @@ object TreeMessage extends SemanticdbGeneratedMessageCompanion[dotty.tools.dotc.
         __size - 1
 
     def writeTo(`_output__`: SemanticdbOutputStream): _root_.scala.Unit =
-        val __v = dotty.tools.dotc.semanticdb.ApplyTree._typemapper_function.toBase(function)
+        __v = dotty.tools.dotc.semanticdb.ApplyTree._typemapper_function.toBase(function)
         if (__v.serializedSize != 0):
             _output__.writeTag(1, 2)
             _output__.writeUInt32NoTag(__v.serializedSize)
             __v.writeTo(_output__)
         arguments.foreach: __v =>
-            val __m = dotty.tools.dotc.semanticdb.ApplyTree._typemapper_arguments.toBase(__v)
+            __m = dotty.tools.dotc.semanticdb.ApplyTree._typemapper_arguments.toBase(__v)
             _output__.writeTag(2, 2)
             _output__.writeUInt32NoTag(__m.serializedSize)
             __m.writeTo(_output__)
-        val __v = properties
+        __v = properties
         if (__v != 0): _output__.writeInt32(3, __v)
 
     def withFunction(__v: dotty.tools.dotc.semanticdb.Tree): ApplyTree = copy(function = __v)
@@ -433,7 +433,7 @@ object ApplyTree extends SemanticdbGeneratedMessageCompanion[dotty.tools.dotc.se
         var __properties: _root_.scala.Int := 0
         var _done__ := False
         while (not _done__):
-            val _tag__ = _input__.readTag()
+            _tag__ = _input__.readTag()
             match _tag__ :
             case 0: _done__ := True
             case 10:
@@ -479,9 +479,9 @@ object ApplyTree extends SemanticdbGeneratedMessageCompanion[dotty.tools.dotc.se
     private def __computeSerializedSize(): _root_.scala.Int =
         var __size := 0
         parameters.foreach: __item =>
-            val __value = __item
+            __value = __item
             __size += 1 + SemanticdbOutputStream.computeUInt32SizeNoTag(__value.serializedSize) + __value.serializedSize
-        val __value = dotty.tools.dotc.semanticdb.FunctionTree._typemapper_body.toBase(body)
+        __value = dotty.tools.dotc.semanticdb.FunctionTree._typemapper_body.toBase(body)
         if (__value.serializedSize != 0):
             __size += 1 + SemanticdbOutputStream.computeUInt32SizeNoTag(__value.serializedSize) + __value.serializedSize
         __size
@@ -495,11 +495,11 @@ object ApplyTree extends SemanticdbGeneratedMessageCompanion[dotty.tools.dotc.se
 
     def writeTo(`_output__`: SemanticdbOutputStream): _root_.scala.Unit =
         parameters.foreach: __v =>
-            val __m = __v
+            __m = __v
             _output__.writeTag(1, 2)
             _output__.writeUInt32NoTag(__m.serializedSize)
             __m.writeTo(_output__)
-        val __v = dotty.tools.dotc.semanticdb.FunctionTree._typemapper_body.toBase(body)
+        __v = dotty.tools.dotc.semanticdb.FunctionTree._typemapper_body.toBase(body)
         if (__v.serializedSize != 0):
             _output__.writeTag(2, 2)
             _output__.writeUInt32NoTag(__v.serializedSize)
@@ -528,7 +528,7 @@ object FunctionTree extends SemanticdbGeneratedMessageCompanion[dotty.tools.dotc
         var __body: _root_.scala.Option[dotty.tools.dotc.semanticdb.TreeMessage] := _root_.scala.`None`
         var _done__ := False
         while (not _done__):
-            val _tag__ = _input__.readTag()
+            _tag__ = _input__.readTag()
             match _tag__ :
             case 0: _done__ := True
             case 10: __parameters += LiteParser.readMessage[dotty.tools.dotc.semanticdb.IdTree](_input__)
@@ -564,7 +564,7 @@ object FunctionTree extends SemanticdbGeneratedMessageCompanion[dotty.tools.dotc
 
     private def __computeSerializedSize(): _root_.scala.Int =
         var __size := 0
-        val __value = symbol
+        __value = symbol
         if (not __value.isEmpty): __size += SemanticdbOutputStream.computeStringSize(1, __value)
         __size
 
@@ -576,7 +576,7 @@ object FunctionTree extends SemanticdbGeneratedMessageCompanion[dotty.tools.dotc
         __size - 1
 
     def writeTo(`_output__`: SemanticdbOutputStream): _root_.scala.Unit =
-        val __v = symbol
+        __v = symbol
         if (not __v.isEmpty): _output__.writeString(1, __v)
 
     def withSymbol(__v: _root_.scala.Predef.String): IdTree = copy(symbol = __v)
@@ -590,7 +590,7 @@ object IdTree extends SemanticdbGeneratedMessageCompanion[dotty.tools.dotc.seman
         var __symbol: _root_.scala.Predef.String := ""
         var _done__ := False
         while (not _done__):
-            val _tag__ = _input__.readTag()
+            _tag__ = _input__.readTag()
             match _tag__ :
             case 0: _done__ := True
             case 10: __symbol := _input__.readStringRequireUtf8()
@@ -609,7 +609,7 @@ object IdTree extends SemanticdbGeneratedMessageCompanion[dotty.tools.dotc.seman
 
     private def __computeSerializedSize(): _root_.scala.Int =
         var __size := 0
-        val __value = dotty.tools.dotc.semanticdb.LiteralTree._typemapper_constant.toBase(constant)
+        __value = dotty.tools.dotc.semanticdb.LiteralTree._typemapper_constant.toBase(constant)
         if (__value.serializedSize != 0):
             __size += 1 + SemanticdbOutputStream.computeUInt32SizeNoTag(__value.serializedSize) + __value.serializedSize
         __size
@@ -622,7 +622,7 @@ object IdTree extends SemanticdbGeneratedMessageCompanion[dotty.tools.dotc.seman
         __size - 1
 
     def writeTo(`_output__`: SemanticdbOutputStream): _root_.scala.Unit =
-        val __v = dotty.tools.dotc.semanticdb.LiteralTree._typemapper_constant.toBase(constant)
+        __v = dotty.tools.dotc.semanticdb.LiteralTree._typemapper_constant.toBase(constant)
         if (__v.serializedSize != 0):
             _output__.writeTag(1, 2)
             _output__.writeUInt32NoTag(__v.serializedSize)
@@ -641,7 +641,7 @@ object LiteralTree extends SemanticdbGeneratedMessageCompanion[dotty.tools.dotc.
 
         var _done__ := False
         while (not _done__):
-            val _tag__ = _input__.readTag()
+            _tag__ = _input__.readTag()
             match _tag__ :
             case 0: _done__ := True
             case 10:
@@ -673,12 +673,12 @@ object LiteralTree extends SemanticdbGeneratedMessageCompanion[dotty.tools.dotc.
 
     private def __computeSerializedSize(): _root_.scala.Int =
         var __size := 0
-        val __value =
+        __value =
             dotty.tools.dotc.semanticdb.MacroExpansionTree._typemapper_beforeExpansion.toBase(beforeExpansion)
 
         if (__value.serializedSize != 0):
             __size += 1 + SemanticdbOutputStream.computeUInt32SizeNoTag(__value.serializedSize) + __value.serializedSize
-        val __value = dotty.tools.dotc.semanticdb.MacroExpansionTree._typemapper_tpe.toBase(tpe)
+        __value = dotty.tools.dotc.semanticdb.MacroExpansionTree._typemapper_tpe.toBase(tpe)
         if (__value.serializedSize != 0):
             __size += 1 + SemanticdbOutputStream.computeUInt32SizeNoTag(__value.serializedSize) + __value.serializedSize
         __size
@@ -691,14 +691,14 @@ object LiteralTree extends SemanticdbGeneratedMessageCompanion[dotty.tools.dotc.
         __size - 1
 
     def writeTo(`_output__`: SemanticdbOutputStream): _root_.scala.Unit =
-        val __v =
+        __v =
             dotty.tools.dotc.semanticdb.MacroExpansionTree._typemapper_beforeExpansion.toBase(beforeExpansion)
 
         if (__v.serializedSize != 0):
             _output__.writeTag(1, 2)
             _output__.writeUInt32NoTag(__v.serializedSize)
             __v.writeTo(_output__)
-        val __v = dotty.tools.dotc.semanticdb.MacroExpansionTree._typemapper_tpe.toBase(tpe)
+        __v = dotty.tools.dotc.semanticdb.MacroExpansionTree._typemapper_tpe.toBase(tpe)
         if (__v.serializedSize != 0):
             _output__.writeTag(2, 2)
             _output__.writeUInt32NoTag(__v.serializedSize)
@@ -721,7 +721,7 @@ object MacroExpansionTree extends SemanticdbGeneratedMessageCompanion[dotty.tool
         var __tpe: _root_.scala.Option[dotty.tools.dotc.semanticdb.TypeMessage] := _root_.scala.`None`
         var _done__ := False
         while (not _done__):
-            val _tag__ = _input__.readTag()
+            _tag__ = _input__.readTag()
             match _tag__ :
             case 0: _done__ := True
             case 10:
@@ -765,7 +765,7 @@ object MacroExpansionTree extends SemanticdbGeneratedMessageCompanion[dotty.tool
     private def __computeSerializedSize(): _root_.scala.Int =
         var __size := 0
         if (range.isDefined):
-            val __value = range.get
+            __value = range.get
             __size += 1 + SemanticdbOutputStream.computeUInt32SizeNoTag(__value.serializedSize) + __value.serializedSize
         __size
 
@@ -778,7 +778,7 @@ object MacroExpansionTree extends SemanticdbGeneratedMessageCompanion[dotty.tool
 
     def writeTo(`_output__`: SemanticdbOutputStream): _root_.scala.Unit =
         range.foreach: __v =>
-            val __m = __v
+            __m = __v
             _output__.writeTag(1, 2)
             _output__.writeUInt32NoTag(__m.serializedSize)
             __m.writeTo(_output__)
@@ -798,7 +798,7 @@ object OriginalTree extends SemanticdbGeneratedMessageCompanion[dotty.tools.dotc
         var __range: _root_.scala.Option[dotty.tools.dotc.semanticdb.Range] := _root_.scala.`None`
         var _done__ := False
         while (not _done__):
-            val _tag__ = _input__.readTag()
+            _tag__ = _input__.readTag()
             match _tag__ :
             case 0: _done__ := True
             case 10:
@@ -821,11 +821,11 @@ object OriginalTree extends SemanticdbGeneratedMessageCompanion[dotty.tools.dotc
 
     private def __computeSerializedSize(): _root_.scala.Int =
         var __size := 0
-        val __value = dotty.tools.dotc.semanticdb.SelectTree._typemapper_qualifier.toBase(qualifier)
+        __value = dotty.tools.dotc.semanticdb.SelectTree._typemapper_qualifier.toBase(qualifier)
         if (__value.serializedSize != 0):
             __size += 1 + SemanticdbOutputStream.computeUInt32SizeNoTag(__value.serializedSize) + __value.serializedSize
         if (id.isDefined):
-            val __value = id.get
+            __value = id.get
             __size += 1 + SemanticdbOutputStream.computeUInt32SizeNoTag(__value.serializedSize) + __value.serializedSize
         __size
 
@@ -837,13 +837,13 @@ object OriginalTree extends SemanticdbGeneratedMessageCompanion[dotty.tools.dotc
         __size - 1
 
     def writeTo(`_output__`: SemanticdbOutputStream): _root_.scala.Unit =
-        val __v = dotty.tools.dotc.semanticdb.SelectTree._typemapper_qualifier.toBase(qualifier)
+        __v = dotty.tools.dotc.semanticdb.SelectTree._typemapper_qualifier.toBase(qualifier)
         if (__v.serializedSize != 0):
             _output__.writeTag(1, 2)
             _output__.writeUInt32NoTag(__v.serializedSize)
             __v.writeTo(_output__)
         id.foreach: __v =>
-            val __m = __v
+            __m = __v
             _output__.writeTag(2, 2)
             _output__.writeUInt32NoTag(__m.serializedSize)
             __m.writeTo(_output__)
@@ -866,7 +866,7 @@ object SelectTree extends SemanticdbGeneratedMessageCompanion[dotty.tools.dotc.s
         var __id: _root_.scala.Option[dotty.tools.dotc.semanticdb.IdTree] := _root_.scala.`None`
         var _done__ := False
         while (not _done__):
-            val _tag__ = _input__.readTag()
+            _tag__ = _input__.readTag()
             match _tag__ :
             case 0: _done__ := True
             case 10:
@@ -906,11 +906,11 @@ object SelectTree extends SemanticdbGeneratedMessageCompanion[dotty.tools.dotc.s
 
     private def __computeSerializedSize(): _root_.scala.Int =
         var __size := 0
-        val __value = dotty.tools.dotc.semanticdb.TypeApplyTree._typemapper_function.toBase(function)
+        __value = dotty.tools.dotc.semanticdb.TypeApplyTree._typemapper_function.toBase(function)
         if (__value.serializedSize != 0):
             __size += 1 + SemanticdbOutputStream.computeUInt32SizeNoTag(__value.serializedSize) + __value.serializedSize
         typeArguments.foreach: __item =>
-            val __value = dotty.tools.dotc.semanticdb.TypeApplyTree._typemapper_typeArguments.toBase(__item)
+            __value = dotty.tools.dotc.semanticdb.TypeApplyTree._typemapper_typeArguments.toBase(__item)
             __size += 1 + SemanticdbOutputStream.computeUInt32SizeNoTag(__value.serializedSize) + __value.serializedSize
         __size
 
@@ -922,13 +922,13 @@ object SelectTree extends SemanticdbGeneratedMessageCompanion[dotty.tools.dotc.s
         __size - 1
 
     def writeTo(`_output__`: SemanticdbOutputStream): _root_.scala.Unit =
-        val __v = dotty.tools.dotc.semanticdb.TypeApplyTree._typemapper_function.toBase(function)
+        __v = dotty.tools.dotc.semanticdb.TypeApplyTree._typemapper_function.toBase(function)
         if (__v.serializedSize != 0):
             _output__.writeTag(1, 2)
             _output__.writeUInt32NoTag(__v.serializedSize)
             __v.writeTo(_output__)
         typeArguments.foreach: __v =>
-            val __m = dotty.tools.dotc.semanticdb.TypeApplyTree._typemapper_typeArguments.toBase(__v)
+            __m = dotty.tools.dotc.semanticdb.TypeApplyTree._typemapper_typeArguments.toBase(__v)
             _output__.writeTag(2, 2)
             _output__.writeUInt32NoTag(__m.serializedSize)
             __m.writeTo(_output__)
@@ -958,7 +958,7 @@ object TypeApplyTree extends SemanticdbGeneratedMessageCompanion[dotty.tools.dot
 
         var _done__ := False
         while (not _done__):
-            val _tag__ = _input__.readTag()
+            _tag__ = _input__.readTag()
             match _tag__ :
             case 0: _done__ := True
             case 10:

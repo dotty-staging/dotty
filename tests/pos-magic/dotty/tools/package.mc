@@ -18,7 +18,7 @@ object tools:
         """
         if getter != None: getter
         else:
-            val res = value
+            res = value
             setter(res)
             res
 

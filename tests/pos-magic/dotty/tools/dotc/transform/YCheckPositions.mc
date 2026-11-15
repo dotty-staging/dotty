@@ -18,7 +18,7 @@ class YCheckPositions extends Phase:
     override def checkPostCondition(tree: Tree)(using Context): Unit =
         match tree:
         case PackageDef(pid, _) if tree.symbol.owner == defn.RootClass:
-            val checker =
+            checker =
                 new TreeTraverser:
                     private var sources: List[SourceFile] := ctx.source :: Nil
 
@@ -27,7 +27,7 @@ class YCheckPositions extends Phase:
                         assert(ctx.source == sources.head)
                         if (not tree.isEmpty and not tree.isInstanceOf[untpd.TypedSplice] and not tree.isInstanceOf[Inlined] and ctx.typerState.isGlobalCommittable):  # TODO also check types, currently we do not add Inlined(EmptyTree, _, _) for types. We should.  # TODO check inline proxies (see tests/tun/lst)
                             if not tree.isType and not tree.symbol.`is`(InlineProxy):
-                                val currentSource = sources.head
+                                currentSource = sources.head
                                 assert(
                                     tree.source == currentSource,
                                     i"wrong source set for {tree} # {tree.uniqueId} of {tree.getClass}, set to {tree.source} but context had {currentSource}\n {tree.symbol.flagsString}"
@@ -37,7 +37,7 @@ class YCheckPositions extends Phase:
                             match tree:
                             case Inlined(_, bindings, expansion) as tree if tree.inlinedFromOuterScope:
                                 assert(bindings.isEmpty)
-                                val old = sources
+                                old = sources
                                 sources := old.tail
                                 traverse(expansion)(using inlineContext(tree).withSource(sources.head))
                                 sources := old
@@ -53,7 +53,7 @@ class YCheckPositions extends Phase:
         case _: ()
 
     private def isBootstrappedPredefWithPatchedMethods(call: Tree)(using Context) =
-        val sym = call.symbol
+        sym = call.symbol
         (sym.`is`(Inline) and sym.owner == defn.ScalaPredefModuleClass and sym.owner.`is`(Scala2Tasty))
         or (sym == defn.ScalaPredefModuleClass and sym.`is`(Scala2Tasty))
 

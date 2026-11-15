@@ -28,12 +28,9 @@ class OptimizerKnownBTypes(ts: BTypeLoader)(using @constructorOnly initctx: Cont
     private def _javaBoxMethods(using Context): Map[InternalName, MethodNameAndType] =
         Map.`from`:
             defn.ScalaValueClassesNoUnit().map: primitive =>
-                val boxed = defn.boxedClass(primitive)
-                val unboxed = ts.bTypeFromSymbol(primitive)
-
-                val method =
-                    MethodNameAndType("valueOf", MethodBType(List(unboxed), boxedClassOfPrimitive(unboxed)))
-
+                boxed = defn.boxedClass(primitive)
+                unboxed = ts.bTypeFromSymbol(primitive)
+                method = MethodNameAndType("valueOf", MethodBType(List(unboxed), boxedClassOfPrimitive(unboxed)))
                 (ts.classBTypeFromSymbol(boxed).internalName, method)
 
     # java/lang/Boolean -> MethodNameAndType(booleanValue,()Z)
@@ -42,16 +39,16 @@ class OptimizerKnownBTypes(ts: BTypeLoader)(using @constructorOnly initctx: Cont
     private def _javaUnboxMethods(using Context): Map[InternalName, MethodNameAndType] =
         Map.`from`:
             defn.ScalaValueClassesNoUnit().map: primitive =>
-                val boxed = defn.boxedClass(primitive)
-                val name = primitive.name.toString.toLowerCase + "Value"
+                boxed = defn.boxedClass(primitive)
+                name = primitive.name.toString.toLowerCase + "Value"
                 (ts.classBTypeFromSymbol(boxed).internalName, MethodNameAndType(name, MethodBType(Nil, ts.bTypeFromSymbol(primitive))))
 
     private def predefBoxingMethods(isBox: Boolean, getName: (String, String) => String)(using Context): Map[String, MethodBType] =
         Map.`from`:
             defn.ScalaValueClassesNoUnit().map: primitive =>
-                val unboxed = ts.bTypeFromSymbol(primitive)
-                val boxed = boxedClassOfPrimitive(unboxed)
-                val name = getName(primitive.name.toString, defn.boxedClass(primitive).name.toString)
+                unboxed = ts.bTypeFromSymbol(primitive)
+                boxed = boxedClassOfPrimitive(unboxed)
+                name = getName(primitive.name.toString, defn.boxedClass(primitive).name.toString)
                 (name, MethodBType(List(if isBox: unboxed else: boxed), if isBox: boxed else: unboxed))
 
     # boolean2Boolean -> (Z)Ljava/lang/Boolean;
@@ -72,13 +69,10 @@ class OptimizerKnownBTypes(ts: BTypeLoader)(using @constructorOnly initctx: Cont
     private def _srRefCreateMethods(using Context): Map[InternalName, MethodNameAndType] =
         Map.`from`:
             defn.ScalaValueClassesNoUnit().union(Set(defn.ObjectClass)).flatMap: primitive =>
-                val boxed = if primitive == defn.ObjectClass: primitive else: defn.boxedClass(primitive)
-                val unboxed = if primitive == defn.ObjectClass: ObjectRef else: ts.bTypeFromSymbol(primitive)
-                val refClass = Symbols.requiredClass("scala.runtime." + primitive.name.toString + "Ref")
-
-                val volatileRefClass =
-                    Symbols.requiredClass("scala.runtime.Volatile" + primitive.name.toString + "Ref")
-
+                boxed = if primitive == defn.ObjectClass: primitive else: defn.boxedClass(primitive)
+                unboxed = if primitive == defn.ObjectClass: ObjectRef else: ts.bTypeFromSymbol(primitive)
+                refClass = Symbols.requiredClass("scala.runtime." + primitive.name.toString + "Ref")
+                volatileRefClass = Symbols.requiredClass("scala.runtime.Volatile" + primitive.name.toString + "Ref")
                 List(
                     (ts.classBTypeFromSymbol(refClass).internalName, MethodNameAndType(nme.create.toString, MethodBType(List(unboxed), ts.bTypeFromSymbol(refClass)))),
                     (ts.classBTypeFromSymbol(volatileRefClass).internalName, MethodNameAndType(nme.create.toString, MethodBType(List(unboxed), ts.bTypeFromSymbol(volatileRefClass))))
@@ -90,12 +84,9 @@ class OptimizerKnownBTypes(ts: BTypeLoader)(using @constructorOnly initctx: Cont
     private def _srRefZeroMethods(using Context): Map[InternalName, MethodNameAndType] =
         Map.`from`:
             defn.ScalaValueClassesNoUnit().union(Set(defn.ObjectClass)).flatMap: primitive =>
-                val boxed = if primitive == defn.ObjectClass: primitive else: defn.boxedClass(primitive)
-                val refClass = Symbols.requiredClass("scala.runtime." + primitive.name.toString + "Ref")
-
-                val volatileRefClass =
-                    Symbols.requiredClass("scala.runtime.Volatile" + primitive.name.toString + "Ref")
-
+                boxed = if primitive == defn.ObjectClass: primitive else: defn.boxedClass(primitive)
+                refClass = Symbols.requiredClass("scala.runtime." + primitive.name.toString + "Ref")
+                volatileRefClass = Symbols.requiredClass("scala.runtime.Volatile" + primitive.name.toString + "Ref")
                 List(
                     (ts.classBTypeFromSymbol(refClass).internalName, MethodNameAndType(nme.zero.toString, MethodBType(List(), ts.bTypeFromSymbol(refClass)))),
                     (ts.classBTypeFromSymbol(volatileRefClass).internalName, MethodNameAndType(nme.zero.toString, MethodBType(List(), ts.bTypeFromSymbol(volatileRefClass))))
@@ -108,8 +99,8 @@ class OptimizerKnownBTypes(ts: BTypeLoader)(using @constructorOnly initctx: Cont
     private def _primitiveBoxConstructors(using Context): Map[InternalName, MethodNameAndType] =
         Map.`from`:
             defn.ScalaValueClassesNoUnit().map: primitive =>
-                val boxed = defn.boxedClass(primitive)
-                val unboxed = ts.bTypeFromSymbol(primitive)
+                boxed = defn.boxedClass(primitive)
+                unboxed = ts.bTypeFromSymbol(primitive)
                 (ts.classBTypeFromSymbol(boxed).internalName, MethodNameAndType(nme.CONSTRUCTOR.toString, MethodBType(List(unboxed), UNIT)))
 
     # Z -> MethodNameAndType(boxToBoolean,(Z)Ljava/lang/Boolean;)
@@ -119,9 +110,9 @@ class OptimizerKnownBTypes(ts: BTypeLoader)(using @constructorOnly initctx: Cont
     private def _srBoxesRuntimeBoxToMethods(using Context): Map[BType, MethodNameAndType] =
         Map.`from`:
             defn.ScalaValueClassesNoUnit().map: primitive =>
-                val bType = ts.bTypeFromSymbol(primitive)
-                val boxed = boxedClassOfPrimitive(bType)
-                val name = "boxTo" + defn.boxedClass(primitive).name.toString
+                bType = ts.bTypeFromSymbol(primitive)
+                boxed = boxedClassOfPrimitive(bType)
+                name = "boxTo" + defn.boxedClass(primitive).name.toString
                 (bType, MethodNameAndType(name, MethodBType(List(bType), boxed)))
 
     # Z -> MethodNameAndType(unboxToBoolean,(Ljava/lang/Object;)Z)
@@ -131,8 +122,8 @@ class OptimizerKnownBTypes(ts: BTypeLoader)(using @constructorOnly initctx: Cont
     private def _srBoxesRuntimeUnboxToMethods(using Context): Map[BType, MethodNameAndType] =
         Map.`from`:
             defn.ScalaValueClassesNoUnit().map: primitive =>
-                val bType = ts.bTypeFromSymbol(primitive)
-                val name = "unboxTo" + primitive.name.toString
+                bType = ts.bTypeFromSymbol(primitive)
+                name = "unboxTo" + primitive.name.toString
                 (bType, MethodNameAndType(name, MethodBType(List(ObjectRef), bType)))
 
     # scala/runtime/BooleanRef -> MethodNameAndType(<init>,(Z)V)
@@ -141,13 +132,10 @@ class OptimizerKnownBTypes(ts: BTypeLoader)(using @constructorOnly initctx: Cont
     private def _srRefConstructors(using Context): Map[InternalName, MethodNameAndType] =
         Map.`from`:
             defn.ScalaValueClassesNoUnit().union(Set(defn.ObjectClass)).flatMap: primitive =>
-                val boxed = if primitive == defn.ObjectClass: primitive else: defn.boxedClass(primitive)
-                val unboxed = if primitive == defn.ObjectClass: ObjectRef else: ts.bTypeFromSymbol(primitive)
-                val refClass = Symbols.requiredClass("scala.runtime." + primitive.name.toString + "Ref")
-
-                val volatileRefClass =
-                    Symbols.requiredClass("scala.runtime.Volatile" + primitive.name.toString + "Ref")
-
+                boxed = if primitive == defn.ObjectClass: primitive else: defn.boxedClass(primitive)
+                unboxed = if primitive == defn.ObjectClass: ObjectRef else: ts.bTypeFromSymbol(primitive)
+                refClass = Symbols.requiredClass("scala.runtime." + primitive.name.toString + "Ref")
+                volatileRefClass = Symbols.requiredClass("scala.runtime.Volatile" + primitive.name.toString + "Ref")
                 List(
                     (ts.classBTypeFromSymbol(refClass).internalName, MethodNameAndType(nme.CONSTRUCTOR.toString, MethodBType(List(unboxed), UNIT))),
                     (ts.classBTypeFromSymbol(volatileRefClass).internalName, MethodNameAndType(nme.CONSTRUCTOR.toString, MethodBType(List(unboxed), UNIT)))
@@ -162,19 +150,19 @@ class OptimizerKnownBTypes(ts: BTypeLoader)(using @constructorOnly initctx: Cont
         _tupleClassConstructors(using initctx)
 
     private def _tupleClassConstructors(using Context): Map[InternalName, MethodNameAndType] =
-        val spec1 = List(defn.DoubleClass, defn.IntClass, defn.LongClass)
-        val spec2 = List(defn.CharClass, defn.DoubleClass, defn.IntClass, defn.LongClass, defn.BooleanClass)
+        spec1 = List(defn.DoubleClass, defn.IntClass, defn.LongClass)
+        spec2 = List(defn.CharClass, defn.DoubleClass, defn.IntClass, defn.LongClass, defn.BooleanClass)
         Map.`from`:
             Iterator.concat((1 `to` 22).map(n => ("scala/Tuple" + n, MethodNameAndType(nme.CONSTRUCTOR.toString, MethodBType(List.fill(n)(ObjectRef), UNIT)))), local:
                 spec1.map: sp1 =>
-                    val prim = ts.bTypeFromSymbol(sp1)
+                    prim = ts.bTypeFromSymbol(sp1)
                     ("scala/Tuple1$mc" + prim.descriptor + "$sp", MethodNameAndType(nme.CONSTRUCTOR.toString, MethodBType(List(), UNIT)))
             , local:
                 spec2.traverse: sp2a =>
                     for sp2b in spec2:
                         yield:
-                            val primA = ts.bTypeFromSymbol(sp2a)
-                            val primB = ts.bTypeFromSymbol(sp2b)
+                            primA = ts.bTypeFromSymbol(sp2a)
+                            primB = ts.bTypeFromSymbol(sp2b)
                             ("scala/Tuple2$mc" + primA.descriptor + primB.descriptor + "$sp", MethodNameAndType(nme.CONSTRUCTOR.toString, MethodBType(List(primA, primB), UNIT)))
             )
 

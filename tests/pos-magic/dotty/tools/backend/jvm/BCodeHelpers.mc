@@ -42,10 +42,10 @@ trait BCodeHelpers(val bTypeLoader: BTypeLoader) extends BCodeIdiomatic:
 
     #[protected]# def classfileVersion(using Context): Int =
         if cachedClassfileVersion == None:
-            val releaseValue = Option(ctx.settings.javaOutputVersion.value).filter(_.nonEmpty)
-            val targetValue = Option(ctx.settings.XuncheckedJavaOutputVersion.value).filter(_.nonEmpty)
+            releaseValue = Option(ctx.settings.javaOutputVersion.value).filter(_.nonEmpty)
+            targetValue = Option(ctx.settings.XuncheckedJavaOutputVersion.value).filter(_.nonEmpty)
 
-            val target =
+            target =
                 match (releaseValue, targetValue):
                 case (Some(release), `None`): release
                 case (`None`, Some(target)): target
@@ -98,9 +98,9 @@ trait BCodeHelpers(val bTypeLoader: BTypeLoader) extends BCodeIdiomatic:
         def emitAnnotations(cw: asm.ClassVisitor, annotations: List[Annotation])(using Context): Unit =
             for annot in annotations:
                 if shouldEmitAnnotation(annot):
-                    val typ = annot.tree.tpe
-                    val assocs = assocsFromApply(annot.tree)
-                    val av = cw.visitAnnotation(bTypeLoader.bTypeFromType(typ).descriptor, isRuntimeVisible(annot))
+                    typ = annot.tree.tpe
+                    assocs = assocsFromApply(annot.tree)
+                    av = cw.visitAnnotation(bTypeLoader.bTypeFromType(typ).descriptor, isRuntimeVisible(annot))
                     emitAssocs(av, assocs)
 
         #[
@@ -109,9 +109,9 @@ trait BCodeHelpers(val bTypeLoader: BTypeLoader) extends BCodeIdiomatic:
         def emitAnnotations(mw: asm.MethodVisitor, annotations: List[Annotation])(using Context): Unit =
             for annot in annotations:
                 if shouldEmitAnnotation(annot):
-                    val typ = annot.tree.tpe
-                    val assocs = assocsFromApply(annot.tree)
-                    val av = mw.visitAnnotation(bTypeLoader.bTypeFromType(typ).descriptor, isRuntimeVisible(annot))
+                    typ = annot.tree.tpe
+                    assocs = assocsFromApply(annot.tree)
+                    av = mw.visitAnnotation(bTypeLoader.bTypeFromType(typ).descriptor, isRuntimeVisible(annot))
                     emitAssocs(av, assocs)
 
         #[
@@ -120,9 +120,9 @@ trait BCodeHelpers(val bTypeLoader: BTypeLoader) extends BCodeIdiomatic:
         def emitAnnotations(fw: asm.FieldVisitor, annotations: List[Annotation])(using Context): Unit =
             for annot in annotations:
                 if shouldEmitAnnotation(annot):
-                    val typ = annot.tree.tpe
-                    val assocs = assocsFromApply(annot.tree)
-                    val av = fw.visitAnnotation(bTypeLoader.bTypeFromType(typ).descriptor, isRuntimeVisible(annot))
+                    typ = annot.tree.tpe
+                    assocs = assocsFromApply(annot.tree)
+                    av = fw.visitAnnotation(bTypeLoader.bTypeFromType(typ).descriptor, isRuntimeVisible(annot))
                     emitAssocs(av, assocs)
 
         #[
@@ -138,12 +138,12 @@ trait BCodeHelpers(val bTypeLoader: BTypeLoader) extends BCodeIdiomatic:
          * must-single-thread
         ]#
         def emitParamAnnotations(jmethod: asm.MethodVisitor, pannotss: List[List[Annotation]])(using Context): Unit =
-            val annotationss = pannotss.map(_.filter(shouldEmitAnnotation))
+            annotationss = pannotss.map(_.filter(shouldEmitAnnotation))
             if (annotationss.forall(_.isEmpty)): return
             for (annots, idx) in annotationss.zipWithIndex:
                 for annot in annots:
-                    val typ = annot.tree.tpe
-                    val assocs = assocsFromApply(annot.tree)
+                    typ = annot.tree.tpe
+                    assocs = assocsFromApply(annot.tree)
 
                     val pannVisitor: asm.AnnotationVisitor =
                         jmethod.visitParameterAnnotation(
@@ -162,10 +162,10 @@ trait BCodeHelpers(val bTypeLoader: BTypeLoader) extends BCodeIdiomatic:
             av.visitEnd()
 
         private def emitArgument(av: AnnotationVisitor, name: String | Null, arg: Tree)(using Context): Unit =
-            val narg = normalizeArgument(arg)
+            narg = normalizeArgument(arg)
             # Transformation phases are not run on annotation trees, so we need to run
             # `constToLiteral` at this point.
-            val t = atPhase(erasurePhase)(constToLiteral(narg))
+            t = atPhase(erasurePhase)(constToLiteral(narg))
             match t:
             case Literal(Constant(_) as const):
                 match const.tag:
@@ -177,8 +177,8 @@ trait BCodeHelpers(val bTypeLoader: BTypeLoader) extends BCodeIdiomatic:
             case Ident(nme.WILDCARD): ()
             # An underscore argument indicates that we want to use the default value for this parameter, so do not emit anything
             case (t: tpd.RefTree) if t.symbol.owner.linkedClass.isAllOf(JavaEnum):
-                val edesc = bTypeLoader.bTypeFromType(t.tpe).descriptor  # the class descriptor of the enumeration class.
-                val evalue = t.symbol.javaSimpleName  # value the actual enumeration value.
+                edesc = bTypeLoader.bTypeFromType(t.tpe).descriptor  # the class descriptor of the enumeration class.
+                evalue = t.symbol.javaSimpleName  # value the actual enumeration value.
                 av.visitEnum(name, edesc, evalue)
             # Handle final val aliases to Java enum values.
             # Check if the symbol's pre-erasure type was a singleton of a Java enum value.
@@ -188,9 +188,9 @@ trait BCodeHelpers(val bTypeLoader: BTypeLoader) extends BCodeIdiomatic:
                     case (tr: TermRef): tr.termSymbol.owner.linkedClass.isAllOf(JavaEnum)
                     case _: False
             :
-                val enumRef = atPhase(erasurePhase)(t.symbol.info.finalResultType.asInstanceOf[TermRef])
-                val edesc = bTypeLoader.bTypeFromType(enumRef).descriptor
-                val evalue = enumRef.termSymbol.javaSimpleName
+                enumRef = atPhase(erasurePhase)(t.symbol.info.finalResultType.asInstanceOf[TermRef])
+                edesc = bTypeLoader.bTypeFromType(enumRef).descriptor
+                evalue = enumRef.termSymbol.javaSimpleName
                 av.visitEnum(name, edesc, evalue)
             case (t: SeqLiteral):
                 val arrAnnotV: AnnotationVisitor = av.visitArray(name)
@@ -199,13 +199,13 @@ trait BCodeHelpers(val bTypeLoader: BTypeLoader) extends BCodeIdiomatic:
             case Apply(fun, args) if fun.symbol == defn.ArrayClass.primaryConstructor or toDenot(fun.symbol).owner == defn.ArrayClass.linkedClass and fun.symbol.name == nme.apply:
                 val arrAnnotV: AnnotationVisitor = av.visitArray(name)
 
-                val actualArgs =
+                actualArgs =
                     if (fun.tpe.isImplicitMethod):
                         # generic array method, need to get implicit argument out of the way
                         fun.asInstanceOf[Apply].args
                     else: args
 
-                val flatArgs =
+                flatArgs =
                     actualArgs.flatMap: arg =>
                         match normalizeArgument(arg):
                         case (t: tpd.SeqLiteral): t.elems
@@ -226,10 +226,10 @@ trait BCodeHelpers(val bTypeLoader: BTypeLoader) extends BCodeIdiomatic:
                     }          // for the lazy val in ScalaSigBytes to be GC'ed, the invoker of emitAnnotations() should hold the ScalaSigBytes in a method-local var that doesn't escape.
             ]#
             case Apply(constr, args) as t if t.tpe.classSymbol.`is`(JavaAnnotation):
-                val typ = t.tpe.classSymbol.denot.info
-                val assocs = assocsFromApply(t)
-                val desc = bTypeLoader.bTypeFromType(typ).descriptor  # the class descriptor of the nested annotation class
-                val nestedVisitor = av.visitAnnotation(name, desc)
+                typ = t.tpe.classSymbol.denot.info
+                assocs = assocsFromApply(t)
+                desc = bTypeLoader.bTypeFromType(typ).descriptor  # the class descriptor of the nested annotation class
+                nestedVisitor = av.visitAnnotation(name, desc)
                 emitAssocs(nestedVisitor, assocs)
             case Inlined(_, _, expansion): emitArgument(av, name, arg = expansion)
             case t: report.error(em"Annotation argument is not a constant", t.sourcePos)
@@ -273,8 +273,8 @@ trait BCodeHelpers(val bTypeLoader: BTypeLoader) extends BCodeIdiomatic:
          * must-single-thread
         ]#
         private def addForwarder(jclass: asm.ClassVisitor, module: Symbol, m: Symbol, isSynthetic: Boolean)(using Context): Unit =
-            val moduleName = bTypeLoader.classBTypeFromSymbol(module).internalName
-            val methodInfo = module.thisType.memberInfo(m)
+            moduleName = bTypeLoader.classBTypeFromSymbol(module).internalName
+            methodInfo = module.thisType.memberInfo(m)
             val paramJavaTypes: List[BType] = methodInfo.firstParamTypes.map(bTypeLoader.bTypeFromType)
 
             # val paramNames     = 0 until paramJavaTypes.length.map("x_" + _)
@@ -284,18 +284,18 @@ trait BCodeHelpers(val bTypeLoader: BTypeLoader) extends BCodeIdiomatic:
              *  and we don't know what classes might be subclassing the companion class.  See SI-4827.
             ]#
             # TODO: evaluate the other flags we might be dropping on the floor here.
-            val flags =
+            flags =
                 asm.Opcodes.ACC_PUBLIC | asm.Opcodes.ACC_STATIC | (if (m.`is`(JavaVarargs)): asm.Opcodes.ACC_VARARGS else: 0) | (if (isSynthetic): asm.Opcodes.ACC_SYNTHETIC else: 0)
 
             # TODO needed? for(ann <- m.annotations) { ann.symbol.initialize }
-            val jReturnType = bTypeLoader.bTypeFromType(methodInfo.resultType)
-            val mdesc = MethodBType(paramJavaTypes, jReturnType).descriptor
-            val jgensig = BCSignatureGen.getStaticForwarderGenericSignature(m, module, mdesc)
+            jReturnType = bTypeLoader.bTypeFromType(methodInfo.resultType)
+            mdesc = MethodBType(paramJavaTypes, jReturnType).descriptor
+            jgensig = BCSignatureGen.getStaticForwarderGenericSignature(m, module, mdesc)
             val (throws, others) = m.annotations.partition(_.symbol `eq` defn.ThrowsAnnot)
             val thrownExceptions: List[String] = getExceptions(throws)
-            val mirrorMethodName = m.javaSimpleName
+            mirrorMethodName = m.javaSimpleName
 
-            val lengthOk =
+            lengthOk =
                 if jgensig `ne` None: BCodeUtils.checkConstantStringLength(jgensig)
                 else: BCodeUtils.checkConstantStringLength(mirrorMethodName, mdesc)
 
@@ -352,7 +352,7 @@ trait BCodeHelpers(val bTypeLoader: BTypeLoader) extends BCodeIdiomatic:
         def addForwarders(jclass: asm.ClassVisitor, jclassName: String, moduleClass: Symbol)(using Context): Unit =
             assert(moduleClass.`is`(ModuleClass), moduleClass)
             report.debuglog(s"Dumping mirror class for object: {moduleClass}")
-            val linkedClass = moduleClass.companionClass
+            linkedClass = moduleClass.companionClass
 
             lazy val conflictingNames: Set[Name] =
                 linkedClass.info.allMembers.collect:
@@ -361,7 +361,7 @@ trait BCodeHelpers(val bTypeLoader: BTypeLoader) extends BCodeIdiomatic:
 
             report.debuglog(s"Potentially conflicting names for forwarders: {conflictingNames}")
             for m0 in sortedMembersBasedOnFlags(moduleClass.info, required = Method, excluded = ExcludedForwarder):
-                val m = if (m0.isOneOf(Bridge | MixedIn)): m0.nextOverriddenSymbol else: m0
+                m = if (m0.isOneOf(Bridge | MixedIn)): m0.nextOverriddenSymbol else: m0
                 if (m == NoSymbol):
                     report.log:
                         s"{m0} is a bridge method that overrides nothing, something went wrong in a previous phase."
@@ -376,7 +376,7 @@ trait BCodeHelpers(val bTypeLoader: BTypeLoader) extends BCodeIdiomatic:
                     # It would be simpler to not generate forwarders for these methods,
                     # but that wouldn't be binary-compatible with Scala 3.0.0, so instead
                     # we generate ACC_SYNTHETIC forwarders so Java compilers ignore them.
-                    val isSynthetic = m0.name.`is`(NameKinds.SyntheticSetterName) or m0.`is`(Bridge)
+                    isSynthetic = m0.name.`is`(NameKinds.SyntheticSetterName) or m0.`is`(Bridge)
                     addForwarder(jclass, moduleClass, m, isSynthetic)
 
         private def sortedMembersBasedOnFlags(tp: Type, required: Flag, excluded: FlagSet)(using Context): Seq[Symbol] =
@@ -384,7 +384,7 @@ trait BCodeHelpers(val bTypeLoader: BTypeLoader) extends BCodeIdiomatic:
                 The members are sorted by name and signature to guarantee a stable ordering.
             """
             # The output of `memberNames` is a Set, sort it to guarantee a stable ordering.
-            val names = tp.memberNames(takeAllFilter).toSeq.sorted
+            names = tp.memberNames(takeAllFilter).toSeq.sorted
             names.flatMap: name =>
                 tp.memberBasedOnFlags(name, required, excluded).alternatives.sortBy(_.signature)(using Signature.lexicographicOrdering).map:
                     _.symbol
@@ -428,10 +428,10 @@ trait BCodeHelpers(val bTypeLoader: BTypeLoader) extends BCodeIdiomatic:
         private def genMirrorClass(moduleClass: Symbol)(using Context): asm.tree.ClassNode =
             assert(moduleClass.`is`(ModuleClass))
             assert(moduleClass.companionClass == NoSymbol, moduleClass)
-            val bType = bTypeLoader.mirrorClassBTypeFromSymbol(moduleClass)
-            val moduleName = bTypeLoader.classBTypeFromSymbol(moduleClass).internalName
-            val mirrorName = bType.internalName
-            val mirrorClass = new asm.tree.ClassNode
+            bType = bTypeLoader.mirrorClassBTypeFromSymbol(moduleClass)
+            moduleName = bTypeLoader.classBTypeFromSymbol(moduleClass).internalName
+            mirrorName = bType.internalName
+            mirrorClass = new asm.tree.ClassNode
             if not BCodeUtils.checkConstantStringLength(mirrorName):
                 report.error("Mirror class name is too long for the JVM", moduleClass.srcPos)
                 return mirrorClass  # not filled, but we cannot create it, and we just reported an error
@@ -482,7 +482,7 @@ trait BCodeHelpers(val bTypeLoader: BTypeLoader) extends BCodeIdiomatic:
                             if sym.getter.exists: return sym.getter.denot.info.resultType
                             # there might be a getter created after erasure by the mixin phase,
                             # and if so we must use the information that the mixin phase stored for it.
-                            val mixinGetter = atPhase(mixinPhase.next)(sym.getter)
+                            mixinGetter = atPhase(mixinPhase.next)(sym.getter)
                             if mixinGetter.exists:
                                 match mixinPhase.asInstanceOf[Mixin].mixinGenericInfos.get(mixinGetter):
                                 case Some(ExprType(genericInfo)): return genericInfo  # since we're looking for the getter, we get an ExprType
@@ -491,7 +491,7 @@ trait BCodeHelpers(val bTypeLoader: BTypeLoader) extends BCodeIdiomatic:
 
             if ctx.base.settings.XnoGenericSig.value: None
             else:
-                val genSig = getGenericSignatureHelper(sym, computeMemberType())
+                genSig = getGenericSignatureHelper(sym, computeMemberType())
                 if genSig == None or (descriptor != None and descriptor.contentEquals(genSig)): None
                 else: genSig.toString
 
@@ -499,9 +499,9 @@ trait BCodeHelpers(val bTypeLoader: BTypeLoader) extends BCodeIdiomatic:
             # We must ensure all classes used in generic signatures are known to the loader so they can later be resolved
             # if necessary; and to do so, we must have a context with flattened names, because the callback is called with an erasure-time context.
             # The one exception is `scala.Array`, which can end up in a signature like `class C extends T[Array]` with `trait T[C[_]]`.
-            val loadingCtx = ctx
+            loadingCtx = ctx
 
-            val jsOpt =
+            jsOpt =
                 GenericSignatures.javaSig(
                     sym,
                     memberTpe,
@@ -536,10 +536,10 @@ trait BCodeHelpers(val bTypeLoader: BTypeLoader) extends BCodeIdiomatic:
             # (one that doesn't erase to the actual signature). See run/t3452b for a test case.
 
             if not ctx.base.settings.XnoGenericSig.value:
-                val memberTpe = atPhase(erasurePhase)(moduleClass.denot.thisType.memberInfo(sym))
-                val erasedMemberType = ElimErasedValueType.elimEVT(TypeErasure.transformInfo(sym, memberTpe))
+                memberTpe = atPhase(erasurePhase)(moduleClass.denot.thisType.memberInfo(sym))
+                erasedMemberType = ElimErasedValueType.elimEVT(TypeErasure.transformInfo(sym, memberTpe))
                 if (erasedMemberType =:= sym.denot.info):
-                    val gensig = getGenericSignatureHelper(sym, memberTpe)
+                    gensig = getGenericSignatureHelper(sym, memberTpe)
                     if gensig == None or (descriptor != None and descriptor.contentEquals(gensig)): None
                     else: gensig.toString
                 else: None

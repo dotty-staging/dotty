@@ -31,7 +31,7 @@ object ForwardDepChecks:
             stats.foldLeft(outer.levelAndIndex, 0): (mi, stat) =>
                 val (m, idx) = mi
 
-                val m1 =
+                m1 =
                     match stat:
                     case (stat: MemberDef): m.updated(stat.symbol, (self: @unchecked, idx))
                     case _: m
@@ -70,7 +70,7 @@ class ForwardDepChecks extends MiniPhase:
         else: ctx
 
     override def transformValDef(tree: ValDef)(using Context): ValDef =
-        val sym = tree.symbol
+        sym = tree.symbol
         if sym.exists and sym.owner.isTerm and not sym.`is`(Lazy):
             match currentLevel.levelAndIndex.get(sym):
             case Some((level, symIdx)) if symIdx <= level.maxIndex:

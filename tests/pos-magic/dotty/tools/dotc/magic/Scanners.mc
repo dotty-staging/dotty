@@ -128,7 +128,7 @@ object Scanners:
             """ Clear buffer and set name and token.
                 If `target` is different from `this`, don't treat identifiers as end tokens.
             """
-            val idname = termName(litBuf.toString)
+            idname = termName(litBuf.toString)
             litBuf.setLength(0)
             name := idname
             token := if idtoken == IDENTIFIER: kwMap.getOrElse(idname, IDENTIFIER) else: idtoken
@@ -180,7 +180,7 @@ object Scanners:
 
         private def lastKnownIndentWidth: IndentWidth =
             def recur(r: Region): IndentWidth =
-                val knownWidth = r.knownWidth
+                knownWidth = r.knownWidth
                 if knownWidth == None: recur(r.enclosing) else: knownWidth
 
             recur(currentRegion)
@@ -189,7 +189,7 @@ object Scanners:
 
         def skip(): Unit =
             """ Skip on error to next safe point."""
-            val lastRegion = currentRegion
+            lastRegion = currentRegion
             skipping := True
 
             def atStop =
@@ -218,7 +218,7 @@ object Scanners:
 
         def skipToken(): Offset =
             """ read next token and return last offset"""
-            val off = offset
+            off = offset
             nextToken()
             off
 
@@ -261,7 +261,7 @@ object Scanners:
 
         def nextToken(): Unit =
             """ Produce next token, filling TokenData fields of Scanner."""
-            val lastToken = token
+            lastToken = token
             adjustRegions(lastToken)
             getNextToken(lastToken)
             if isAfterLineEnd: handleNewLine(lastToken)
@@ -311,7 +311,7 @@ object Scanners:
                     (canStartExprTokens.contains(lexeme.token) or lexeme.token == COLON)
                     and (not lexeme.isOperator or nme.raw.isUnary(lexeme.name))
 
-                val lookahead = LookaheadScanner()
+                lookahead = LookaheadScanner()
                 lookahead.allowLeadingInfixOperators := False
                 # force a NEWLINE a after current token if it is on its own line
                 lookahead.nextToken()
@@ -334,7 +334,7 @@ object Scanners:
             def recur(idx: Int, ch: Char, n: Int, k: IndentWidth => IndentWidth): IndentWidth =
                 if (idx < 0): k(Run(ch, n))
                 else:
-                    val nextChar = buf.charAt(idx)
+                    nextChar = buf.charAt(idx)
                     if (nextChar == LF): k(Run(ch, n))
                     else if (nextChar == " " or nextChar == "\t"):
                         if (nextChar == ch): recur(idx - 1, ch, n + 1, k)
@@ -401,7 +401,7 @@ object Scanners:
             """
             var lastWidth := IndentWidth.Zero
             var indentPrefix := EMPTY
-            val nextWidth = indentWidth(offset)
+            nextWidth = indentWidth(offset)
 
             # If nextWidth is an indentation level not yet seen by enclosing indentation
             # region, invoke `handler`.
@@ -437,8 +437,8 @@ object Scanners:
             # can emit DEDENT if line is not non-empty blank line at EOF
             inline def isTrailingBlankLine: Boolean =
                 token == EOF and:
-                    val end = endIdx - 1  # take terminal NL as empty last line
-                    val prev = buf.lastIndexWhere(not isWhitespace(_), end = end)
+                    end = endIdx - 1  # take terminal NL as empty last line
+                    prev = buf.lastIndexWhere(not isWhitespace(_), end = end)
                     prev < 0 or end - prev > 0 and isLineBreakChar(buf.charAt(prev))
 
             inline def canDedent: Boolean =
@@ -456,7 +456,7 @@ object Scanners:
                             if next.token == DOT and not nextWidth.isClose(r.indentWidth) and not nextWidth.isClose(ir.indentWidth):
                                 ir.otherIndentWidths += nextWidth
                             else:
-                                val lw = lastWidth
+                                lw = lastWidth
                                 errorButContinue:
                                     em"The start of this line does not match any of the previous indentation widths.\n                        |Indentation width of current line : {nextWidth}\n                        |This falls between previous widths: {ir.width} and {lw}"
                         )
@@ -469,7 +469,7 @@ object Scanners:
                     currentRegion := Indented(nextWidth, lastToken, currentRegion)
                     insert(INDENT, offset)
             else if lastWidth != nextWidth:
-                val lw = lastWidth
+                lw = lastWidth
                 errorButContinue(spaceTabMismatchMsg(lw, nextWidth))
             if token != DEDENT: handleNewIndentWidth(currentRegion, _.otherIndentWidths += nextWidth)
         end handleNewLine
@@ -514,11 +514,11 @@ object Scanners:
                 A blank line consists only of characters <= ' '.
                 @pre  afterLineEnd().
             """
-            val end = offset
+            end = offset
 
             def recur(idx: Offset, isBlank: Boolean): Boolean =
                 idx < end and:
-                    val ch = buf.charAt(idx)
+                    ch = buf.charAt(idx)
                     if (ch == LF or ch == FF): isBlank or recur(idx + 1, True)
                     else: recur(idx + 1, isBlank and ch <= " ")
 
@@ -526,7 +526,7 @@ object Scanners:
 
         # f"\\u$c%04x" or f"${"\\"}u$c%04x"
         private def toUnicode(c: Char): String =
-            val s = c.toInt.toHexString
+            s = c.toInt.toHexString
             "\\u" + "0" * (4 - s.length) + s
 
         inline def recognizeInterpolationId() =
@@ -639,15 +639,15 @@ object Scanners:
                 nextCommentChar()
                 skipBlockComment()
 
-            val start = lastCharOffset
+            start = lastCharOffset
             nextCommentChar()
             if ch == "[":
                 nextCommentChar()
                 skipBlockComment()
             else: skipLineComment()
             if keepComments:
-                val pos = Span(start, charOffset - 1, start)
-                val comment = Comment(pos, currentCommentBuf.toString)
+                pos = Span(start, charOffset - 1, start)
+                comment = Comment(pos, currentCommentBuf.toString)
                 currentCommentBuf.setLength(0)
                 commentBuf += comment
         end skipComment
@@ -675,7 +675,7 @@ object Scanners:
 
         def inModifierPosition(): Boolean =
             """ Is the current token in a position where a modifier is allowed?"""
-            val lookahead = LookaheadScanner()
+            lookahead = LookaheadScanner()
             while:
                 lookahead.nextToken()
                 lookahead.token == NEWLINE or lookahead.isSoftModifier
@@ -735,8 +735,8 @@ object Scanners:
                 together on a separate line?
             """
             isIdent(nme.end) and isAfterLineEnd and:
-                val endLine = source.offsetToLine(offset)
-                val lookahead = new LookaheadScanner
+                endLine = source.offsetToLine(offset)
+                lookahead = new LookaheadScanner
                 lookahead.nextToken()
                 lookahead.isIdent and source.offsetToLine(lookahead.offset) == endLine and:
                     lookahead.nextToken()
@@ -920,7 +920,7 @@ object Scanners:
                 digit := digit2int(ch, 16)
                 n -= 1
             if n > 0:
-                val unicode = if count == 2: "" else: "unicode "
+                unicode = if count == 2: "" else: "unicode "
                 error(em"invalid character in {unicode}escape sequence", charOffset - 1)
             putChar(cp.asInstanceOf[Char])
 
@@ -1022,7 +1022,7 @@ object Scanners:
 
         def indentWidth: IndentWidth =
             """ The indentation width, Zero if not known"""
-            val known = knownWidth
+            known = knownWidth
             if known == None: IndentWidth.Zero else: known
 
         # TODO: Make knownWidth immutable
@@ -1055,9 +1055,9 @@ object Scanners:
         private var myColonExpected: Boolean := False
 
         inline def withCommasExpected[T](inline op: => T): T =
-            val saved = myCommasExpected
+            saved = myCommasExpected
             myCommasExpected := True
-            val res = op
+            res = op
             myCommasExpected := saved
             res
 
@@ -1067,9 +1067,9 @@ object Scanners:
             """ Evaluate `op` where a `:` is expected to follow, as in a condition
                 or a selector before a suite. This disables colon-application `f: ...`.
             """
-            val saved = myColonExpected
+            saved = myColonExpected
             myColonExpected := True
-            val res = op
+            res = op
             myColonExpected := saved
             res
 
@@ -1088,7 +1088,7 @@ object Scanners:
         def existsEnclosing(p: Region => Boolean): Boolean = findEnclosing(p) != None
 
         def toList: List[Region] =
-            val outer = self.outer
+            outer = self.outer
             self :: (if outer == None: Nil else: outer.toList)
 
         private def delimiter =
@@ -1151,7 +1151,7 @@ object Scanners:
                     while i < n and buf.charAt(start + i) == ch: i += 1
                     if i < n: -1 else: n
             case Conc(w1, w2):
-                val len1 = w1.advance(buf, start)
+                len1 = w1.advance(buf, start)
                 if len1 < 0: len1 else: w2.advance(buf, start + len1)
 
         def isClose(that: IndentWidth): Boolean =

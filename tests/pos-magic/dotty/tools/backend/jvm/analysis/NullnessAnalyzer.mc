@@ -92,10 +92,10 @@ class NullnessInterpreter(knownNonNullInvocation: MethodInsnNode => Boolean, mod
 
     override def newParameterValue(isInstanceMethod: Boolean, local: Int, tp: Type): NullnessValue =
         # For instance methods, the `this` parameter is known to be not null.
-        val isThis =
+        isThis =
             local == 0 and:
                 isInstanceMethod or method.parameters != None and not method.parameters.isEmpty and:
-                    val p = method.parameters.get(0)
+                    p = method.parameters.get(0)
                     (p.access & Opcodes.ACC_SYNTHETIC) != 0 and p.name == s"$this"
 
         if (isThis): NotNullValue else: super.newParameterValue(isInstanceMethod, local, tp)
@@ -108,7 +108,7 @@ class NullnessInterpreter(knownNonNullInvocation: MethodInsnNode => Boolean, mod
             case (_: String) | (_: Type): NotNullValue
             case _: NullnessValue.unknown(insn)
         case Opcodes.GETSTATIC:
-            val fi = insn.asInstanceOf[FieldInsnNode]
+            fi = insn.asInstanceOf[FieldInsnNode]
             if (modulesNonNull and AnalysisUtils.isModuleLoad(fi, _ == fi.owner)): NotNullValue
             else: NullnessValue.unknown(insn)
         # for Opcodes.NEW, we use Unknown. The value will become NotNull after the constructor call.
@@ -149,12 +149,12 @@ class NullnessFrame(nLocals: Int, nStack: Int) extends AliasingFrame[NullnessVal
     }>}}
 
     private def setNullness(s: AliasSet | Null, v: NullnessValue): Unit =
-        val it = s.nn.iterator
+        it = s.nn.iterator
         while (it.hasNext): self.setValue(it.next(), v)
 
     override def initJumpTarget(opcode: Int, target: LabelNode | Null): Unit =
         # when `target` is defined, we're in the case where the branch condition is true
-        val conditionTrue = target != None
+        conditionTrue = target != None
         if (opcode == Opcodes.IFNULL):
             setNullness(ifNullAliases, if (conditionTrue): NullValue else: NotNullValue)
         else if (opcode == Opcodes.IFNONNULL):
@@ -179,8 +179,8 @@ class NullnessFrame(nLocals: Int, nStack: Int) extends AliasingFrame[NullnessVal
             case GETFIELD: aliasesOf(self.stackTop)
             case PUTFIELD: aliasesOf(self.stackTop - 1)
             case INVOKEVIRTUAL | INVOKESPECIAL | INVOKEINTERFACE:
-                val desc = insn.asInstanceOf[MethodInsnNode].desc
-                val numArgs = Type.getArgumentTypes(desc).length
+                desc = insn.asInstanceOf[MethodInsnNode].desc
+                numArgs = Type.getArgumentTypes(desc).length
                 aliasesOf(self.stackTop - numArgs)
             case INVOKESTATIC:
                 var nullChecked := AnalysisUtils.argumentsNullCheckedByCallee(insn.asInstanceOf[MethodInsnNode])
@@ -188,7 +188,7 @@ class NullnessFrame(nLocals: Int, nStack: Int) extends AliasingFrame[NullnessVal
                 var res: AliasSet | Null := None
                 while (nullChecked > 0):
                     if ((nullChecked & 1) != 0):
-                        val a = aliasesOf(self.stackTop - i)
+                        a = aliasesOf(self.stackTop - i)
                         if (res == None): res := a else: a.iterator.foreach(res.+=)
                     i += 1
                     nullChecked >>= 1

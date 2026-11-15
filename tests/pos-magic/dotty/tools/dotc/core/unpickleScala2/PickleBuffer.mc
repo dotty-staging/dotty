@@ -17,7 +17,7 @@ class PickleBuffer(data: Array[Byte], `from`: Int, to: Int):
 
     private def dble(): Unit =
         """ Double bytes array"""
-        val bytes1 = new Array[Byte](bytes.length * 2)
+        bytes1 = new Array[Byte](bytes.length * 2)
         System.arraycopy(bytes, 0, bytes1, 0, writeIndex)
         bytes := bytes1
 
@@ -44,11 +44,11 @@ class PickleBuffer(data: Array[Byte], `from`: Int, to: Int):
            Int.MAX_VALUE.
         """
         def writeNatPrefix(x: Long): Unit =
-            val y = x >>> 7
+            y = x >>> 7
             if (y != 0): writeNatPrefix(y)
             writeByte(((x & 0x7f) | 0x80).toInt)
 
-        val y = x >>> 7
+        y = x >>> 7
         if (y != 0): writeNatPrefix(y)
         writeByte((x & 0x7f).toInt)
 
@@ -63,11 +63,11 @@ class PickleBuffer(data: Array[Byte], `from`: Int, to: Int):
             writeByte(0)
             System.arraycopy(bytes, pos, bytes, pos + 1, writeIndex - (pos + 1))
             bytes(pos) := ((x & 0x7f) | 0x80).toByte
-            val y = x >>> 7
+            y = x >>> 7
             if (y != 0): patchNatPrefix(y)
 
         bytes(pos) := (x & 0x7f).toByte
-        val y = x >>> 7
+        y = x >>> 7
         if (y != 0): patchNatPrefix(y)
 
     def writeLong(x: Long): Unit =
@@ -75,8 +75,8 @@ class PickleBuffer(data: Array[Byte], `from`: Int, to: Int):
 
             @param x The long number to be written.
         """
-        val y = x >> 8
-        val z = x & 0xff
+        y = x >> 8
+        z = x & 0xff
         if (-y != (z >> 7)): writeLong(y)
         writeByte(z.toInt)
 
@@ -87,7 +87,7 @@ class PickleBuffer(data: Array[Byte], `from`: Int, to: Int):
 
     def readByte(): Int =
         """ Read a byte"""
-        val x = bytes(readIndex)
+        x = bytes(readIndex)
         readIndex += 1
         x
 
@@ -113,23 +113,23 @@ class PickleBuffer(data: Array[Byte], `from`: Int, to: Int):
         while (i < len):
             x := (x << 8) + (readByte() & 0xff)
             i += 1
-        val leading = 64 - (len << 3)
+        leading = 64 - (len << 3)
         x << leading >> leading
 
     def toIndexedSeq: IndexedSeq[(Int, Array[Byte])] =
         """ Returns the buffer as a sequence of (Int, Array[Byte]) representing
             (tag, data) of the individual entries.  Saves and restores buffer state.
         """
-        val saved = readIndex
+        saved = readIndex
         readIndex := 0
         readNat()
         readNat()  # discarding version
-        val result = new Array[(Int, Array[Byte])](readNat())
+        result = new Array[(Int, Array[Byte])](readNat())
         result.indices `foreach` local:
             index =>
-                val tag = readNat()
-                val len = readNat()
-                val bytes = data.slice(readIndex, len + readIndex)
+                tag = readNat()
+                len = readNat()
+                bytes = data.slice(readIndex, len + readIndex)
                 readIndex += len
                 result(index) := (tag, bytes)
         readIndex := saved
@@ -160,7 +160,7 @@ class PickleBuffer(data: Array[Byte], `from`: Int, to: Int):
             @return an array mapping entry numbers to locations in
             the byte array where the entries start.
         """
-        val index = new Array[Int](readNat())  # nbEntries_Nat
+        index = new Array[Int](readNat())  # nbEntries_Nat
         for i in 0 `until` index.length:
             index(i) := readIndex
             readByte()  # skip type_Nat
@@ -175,7 +175,7 @@ object PickleBuffer:
     private val (scalaTermFlagMap, scalaTypeFlagMap) =
         from Scala2Flags import *
 
-        val corr =
+        corr =
             Map(
                 (PROTECTED_PKL, Protected),
                 (OVERRIDE_PKL, Override),
@@ -218,8 +218,8 @@ object PickleBuffer:
             )
 
         # generate initial maps from Scala flags to Dotty flags
-        val termMap = new Array[Long](64)
-        val typeMap = new Array[Long](64)
+        termMap = new Array[Long](64)
+        typeMap = new Array[Long](64)
         for idx in 0 `until` ScalaFlagEnd:
             match corr `get` (1 << idx):
             case Some((termFlag: FlagSet @unchecked, typeFlag: FlagSet @unchecked)):
@@ -233,8 +233,8 @@ object PickleBuffer:
         # Convert map so that it maps chunks of ChunkBits size at once
         # instead of single bits.
         def chunkMap(xs: Array[Long]): FlagMap =
-            val size = (xs.length + ChunkBits - 1) / ChunkBits
-            val chunked = Array.ofDim[Long](size, ChunkSize)
+            size = (xs.length + ChunkBits - 1) / ChunkBits
+            chunked = Array.ofDim[Long](size, ChunkSize)
             var i := 0
             while (i < size):
                 var j := 0
@@ -251,8 +251,8 @@ object PickleBuffer:
 
     def unpickleScalaFlags(sflags: Long, isType: Boolean): FlagSet =
         val map: FlagMap = if (isType): scalaTypeFlagMap else: scalaTermFlagMap
-        val shift = ChunkBits
-        val mask = ChunkSize - 1
+        shift = ChunkBits
+        mask = ChunkSize - 1
         assert(6 * ChunkBits == ScalaFlagEnd)
         FlagSet:
             map(0)((sflags >>> (shift * 0)).toInt & mask) | map(1)((sflags >>> (shift * 1)).toInt & mask) | map(2)((sflags >>> (shift * 2)).toInt & mask) | map(3)((sflags >>> (shift * 3)).toInt & mask) | map(4)((sflags >>> (shift * 4)).toInt & mask) | map(5)((sflags >>> (shift * 5)).toInt & mask)

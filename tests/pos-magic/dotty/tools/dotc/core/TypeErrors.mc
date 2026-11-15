@@ -54,9 +54,9 @@ class MalformedType(pre: Type, denot: Denotation, absMembers: Set[Name])(using C
 class MissingType(val pre: Type, val name: Name)(using Context) extends TypeError:
     def reason(using Context): String =
         def missingClassFile = "The classfile defining the type might be missing from the classpath"
-        val cls = pre.classSymbol
+        cls = pre.classSymbol
 
-        val givenSelf =
+        givenSelf =
             match cls:
             case (cls: ClassSymbol): cls.givenSelfType
             case _: NoType
@@ -89,9 +89,9 @@ class CyclicReference(val denot: SymDenotation, val optTrace: Array[CyclicRefere
     def isVal = not isMethod and cycleSym.isTerm
 
     override def toMessage(using Context): Message =
-        val unsafeFlags = cycleSym.flagsUNSAFE
-        val isMethod = unsafeFlags.`is`(Method)
-        val isVal = not isMethod and cycleSym.isTerm
+        unsafeFlags = cycleSym.flagsUNSAFE
+        isMethod = unsafeFlags.`is`(Method)
+        isVal = not isMethod and cycleSym.isTerm
 
         #[ This CyclicReference might have arisen from asking for `m`'s type while trying to infer it.
          * To try to diagnose this, walk the context chain searching for context in
@@ -117,17 +117,17 @@ class CyclicReference(val denot: SymDenotation, val optTrace: Array[CyclicRefere
 
 object CyclicReference:
     private def traceElements(using Context): Array[TraceElement] | Null =
-        val run = ctx.run
+        run = ctx.run
         if run == None: None
         else:
-            val trace = run.cyclicReferenceTrace
+            trace = run.cyclicReferenceTrace
             if trace == None: None else: trace.toArray
 
     def apply(denot: SymDenotation)(using Context): CyclicReference =
-        val ex = new CyclicReference(denot, traceElements)
+        ex = new CyclicReference(denot, traceElements)
         if ex.computeStackTrace:
             cyclicErrors.println(s"Cyclic reference involving {denot}")
-            val sts = ex.getStackTrace.asInstanceOf[Array[StackTraceElement]]
+            sts = ex.getStackTrace.asInstanceOf[Array[StackTraceElement]]
             for elem in sts `take` 200: cyclicErrors.println(elem.toString)
         ex
 
@@ -135,8 +135,8 @@ object CyclicReference:
     type Trace = mutable.ArrayBuffer[TraceElement]
 
     inline def trace[T](info: TraceElement)(inline op: => T)(using Context): T =
-        val run = ctx.run
-        val traceCycles = run != None and run.cyclicReferenceTrace != None
+        run = ctx.run
+        traceCycles = run != None and run.cyclicReferenceTrace != None
         try:
             if traceCycles: run.nn.cyclicReferenceTrace.nn += info
             op
@@ -148,7 +148,7 @@ end CyclicReference
 
 class UnpicklingError(denot: Denotation, where: String, cause: Throwable)(using Context) extends TypeError:
     override def toMessage(using Context): Message =
-        val debugUnpickling =
+        debugUnpickling =
             match cause:
             case (cause: UnpicklingError): ""
             case _:

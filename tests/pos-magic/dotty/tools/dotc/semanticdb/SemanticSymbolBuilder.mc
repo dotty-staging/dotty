@@ -26,12 +26,12 @@ private[semanticdb] class SemanticSymbolBuilder:
     """ The local symbol(s) starting at given offset"""
 
     def symbolName(sym: Symbol)(using Context): String =
-        val b = StringBuilder(20)
+        b = StringBuilder(20)
         addSymName(b, sym, Some(self))
         b.toString
 
     def symbolName(sym: FakeSymbol)(using Context): String =
-        val b = StringBuilder(20)
+        b = StringBuilder(20)
         match sym:
         case (sym: WildcardTypeSymbol):
             addSymName(b, sym.owner, Some(self))
@@ -53,7 +53,7 @@ private[semanticdb] class SemanticSymbolBuilder:
 
     def funParamSymbol(sym: Symbol)(using Context): Name => Option[String] =
         if sym.isGlobal:
-            val funSymbol = symbolName(sym)
+            funSymbol = symbolName(sym)
             name => Some(s"{funSymbol}({name})")
         else:
             # Fall back to paramSymss: synthetic apply params of local case classes may not be in
@@ -63,7 +63,7 @@ private[semanticdb] class SemanticSymbolBuilder:
                     sym.paramSymss.flatten.find(p => p.isTerm and p.name == name).map(symbolName)
 
     private def addLocalSymName(b: StringBuilder): Unit =
-        val idx = nextLocalIdx
+        idx = nextLocalIdx
         nextLocalIdx += 1
         b.append(Symbols.LocalPrefix).append(idx)
 
@@ -71,7 +71,7 @@ private[semanticdb] class SemanticSymbolBuilder:
         """ The index of local symbol `sym`. Symbols with the same name and
            the same starting position have the same index.
         """
-        val startPos =
+        startPos =
             # assert(sym.span.exists, s"$sym should have a span")
             if sym.span.exists: Some(sym.span.start) else: `None`
 
@@ -82,7 +82,7 @@ private[semanticdb] class SemanticSymbolBuilder:
                 match ([found for pos in startPos for syms in symsAtOffset.get(pos) for found in syms.find(_.name == sym.name)]):
                 case Some(other): computeLocalIdx(other)
                 case `None`:
-                    val idx = nextLocalIdx
+                    idx = nextLocalIdx
                     nextLocalIdx += 1
                     locals(sym) := idx
                     startPos.foreach(pos => symsAtOffset(pos) += sym)
@@ -96,7 +96,7 @@ private[semanticdb] object SemanticSymbolBuilder:
     def inverseSymbol(sym: String)(using ctx: Context): List[Symbol] =
         def stripBackticks(s: String): String = s.stripPrefix("`").stripSuffix("`")
         from Scala3.StringOps import *
-        val defns = ctx.definitions
+        defns = ctx.definitions
         from defns import *
 
         def loop(s: String): List[Symbol] =
@@ -104,12 +104,12 @@ private[semanticdb] object SemanticSymbolBuilder:
             else if s.isEmptyPackage: EmptyPackageVal :: Nil
             else if s.isPackage:
                 try:
-                    val pkg = s.split("/").map(stripBackticks).mkString(".")
+                    pkg = s.split("/").map(stripBackticks).mkString(".")
                     requiredPackage(pkg) :: Nil
                 except Exception: Nil
             else:
                 val (desc, parent) = DescriptorParser(s)
-                val parentSymbol = loop(parent)
+                parentSymbol = loop(parent)
 
                 def tryMember(sym: Symbol): List[Symbol] =
                     match sym:
@@ -118,7 +118,7 @@ private[semanticdb] object SemanticSymbolBuilder:
                         match desc:
                         case Descriptor.`None`: Nil
                         case Descriptor.Type(value):
-                            val typeSym = owner.info.decl(typeName(value)).symbol
+                            typeSym = owner.info.decl(typeName(value)).symbol
                             # Semanticdb describes java static members as a reference from type
                             #   while scalac puts static members into synthetic companion class - term
                             # To avoid issues with resolving static members return type and term in case of Java type
@@ -135,7 +135,7 @@ private[semanticdb] object SemanticSymbolBuilder:
                             else if typeSym == NoSymbol: owner.info.member(typeName(value)).symbol :: Nil
                             else: typeSym :: Nil
                         case Descriptor.Term(value):
-                            val outSymbol = owner.info.decl(termName(value)).symbol
+                            outSymbol = owner.info.decl(termName(value)).symbol
                             if outSymbol.exists: outSymbol :: Nil
                             else if owner.`is`(Package):
                                 # Fallback for type companion objects,
@@ -167,13 +167,13 @@ private[semanticdb] object SemanticSymbolBuilder:
                 parentSymbol.flatMap(tryMember)
 
         try:
-            val res = loop(sym)
+            res = loop(sym)
             res.filterNot(_ == NoSymbol)
         except Exception as e: Nil
     end inverseSymbol
 
     private def addName(b: StringBuilder, name: Name): Unit =
-        val str = name.toString.unescapeUnicode
+        str = name.toString.unescapeUnicode
         if str.isJavaIdent: b.append(str) else: b.append("`").append(str).append("`")
 
     private def addSymName(b: StringBuilder, sym: Symbol, sb: Option[SemanticSymbolBuilder])(using Context): Unit =
@@ -186,28 +186,28 @@ private[semanticdb] object SemanticSymbolBuilder:
 
         def addOverloadIdx(initSym: Symbol): Unit =
             # revert from the compiler-generated overload of the signature polymorphic method
-            val sym = initSym.originalSignaturePolymorphic.symbol.orElse(initSym)
+            sym = initSym.originalSignaturePolymorphic.symbol.orElse(initSym)
 
-            val decls =
-                val decls0 = sym.owner.info.decls.lookupAll(sym.name)
+            decls =
+                decls0 = sym.owner.info.decls.lookupAll(sym.name)
                 if sym.owner.isAllOf(JavaModule): decls0 ++ sym.owner.companionClass.info.decls.lookupAll(sym.name)
                 else: decls0
             end decls
 
-            val alts =
+            alts =
                 decls.filter(_.isOneOf(Method | Mutable)).toList.reverse.partition(not _.`is`(Synthetic)).toList.flatten
 
             def find(filter: Symbol => Boolean) =
                 match alts:
                 case notSym :: rest if not filter(notSym):
-                    val idx = rest.indexWhere(filter)
+                    idx = rest.indexWhere(filter)
                     if idx >= 0: b.append("+").append(idx + 1)
                 case _: ()
             end find
 
             try:
-                val sig = sym.signature
-                val targetName = sym.targetName
+                sig = sym.signature
+                targetName = sym.targetName
                 find(sym => sym.signature == sig and sym.targetName == targetName)
             except Throwable as _ex_ :
                 # sym.signature might not exist
@@ -249,6 +249,6 @@ private[semanticdb] object SemanticSymbolBuilder:
     end addSymName
 
     def symbolName(sym: Symbol)(using Context): String =
-        val b = StringBuilder(20)
+        b = StringBuilder(20)
         addSymName(b, sym, `None`)
         b.toString

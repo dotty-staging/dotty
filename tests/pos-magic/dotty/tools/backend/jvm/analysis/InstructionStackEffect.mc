@@ -49,7 +49,7 @@ object InstructionStackEffect:
            If a precise result is needed, invoke the `forAsmAnalysis` and provide a `frame` value that
            allows looking up the sizes of values on the stack.
         """
-        val prodCons = computeConsProd(insn, forClassfile = False, conservative = True)
+        prodCons = computeConsProd(insn, forClassfile = False, conservative = True)
         prod(prodCons) - cons(prodCons)
 
     def forClassfile(insn: AbstractInsnNode): Int =
@@ -62,19 +62,19 @@ object InstructionStackEffect:
     def instructionResultSize(insn: AbstractInsnNode): Int = prod(forClassfile(insn))
 
     private def invokeConsProd(methodDesc: String, insn: AbstractInsnNode, forClassfile: Boolean): Int =
-        val consumesReceiver = insn.getOpcode != INVOKESTATIC and insn.getOpcode != INVOKEDYNAMIC
+        consumesReceiver = insn.getOpcode != INVOKESTATIC and insn.getOpcode != INVOKEDYNAMIC
         if (forClassfile):
-            val sizes = Type.getArgumentsAndReturnSizes(methodDesc)
-            val cons = (sizes >> 2) - (if (consumesReceiver): 0 else: 1)
-            val prod = sizes & 0x03
+            sizes = Type.getArgumentsAndReturnSizes(methodDesc)
+            cons = (sizes >> 2) - (if (consumesReceiver): 0 else: 1)
+            prod = sizes & 0x03
             t(cons, prod)
         else:
-            val cons = Type.getArgumentTypes(methodDesc).length + (if (consumesReceiver): 1 else: 0)
-            val prod = if (Type.getReturnType(methodDesc) == Type.VOID_TYPE): 0 else: 1
+            cons = Type.getArgumentTypes(methodDesc).length + (if (consumesReceiver): 1 else: 0)
+            prod = if (Type.getReturnType(methodDesc) == Type.VOID_TYPE): 0 else: 1
             t(cons, prod)
 
     private def fieldInsnIsLongOrDouble(insn: AbstractInsnNode) =
-        val d = insn.asInstanceOf[FieldInsnNode].desc
+        d = insn.asInstanceOf[FieldInsnNode].desc
         d == "J" or d == "D"
 
     private def computeConsProd[V <: Value](insn: AbstractInsnNode, forClassfile: Boolean, conservative: Boolean, frame: Frame[V] | Null = None): Int =
@@ -104,34 +104,34 @@ object InstructionStackEffect:
             if (forClassfile): t(2, 0)
             else if (conservative): t(1, 0)
             else:
-                val isSize2 = peekStack(0).getSize == 2
+                isSize2 = peekStack(0).getSize == 2
                 if (isSize2): t(1, 0) else: t(2, 0)
         case DUP: t(1, 2)
         case DUP_X1: t(2, 3)
         case DUP_X2:
             if (forClassfile or conservative): t(3, 4)
             else:
-                val isSize2 = peekStack(1).getSize == 2
+                isSize2 = peekStack(1).getSize == 2
                 if (isSize2): t(2, 3) else: t(3, 4)
         case DUP2:
             if (forClassfile or conservative): t(2, 4)
             else:
-                val isSize2 = peekStack(0).getSize == 2
+                isSize2 = peekStack(0).getSize == 2
                 if (isSize2): t(1, 2) else: t(2, 4)
         case DUP2_X1:
             if (forClassfile or conservative): t(3, 5)
             else:
-                val isSize2 = peekStack(0).getSize == 2
+                isSize2 = peekStack(0).getSize == 2
                 if (isSize2): t(2, 3) else: t(3, 5)
         case DUP2_X2:
             if (forClassfile or conservative): t(4, 6)
             else:
-                val v1isSize2 = peekStack(0).getSize == 2
+                v1isSize2 = peekStack(0).getSize == 2
                 if (v1isSize2):
-                    val v2isSize2 = peekStack(1).getSize == 2
+                    v2isSize2 = peekStack(1).getSize == 2
                     if (v2isSize2): t(2, 3) else: t(3, 4)
                 else:
-                    val v3isSize2 = peekStack(2).getSize == 2
+                    v3isSize2 = peekStack(2).getSize == 2
                     if (v3isSize2): t(3, 5) else: t(4, 6)
         case SWAP: t(2, 2)
         case IADD | FADD | ISUB | FSUB | IMUL | FMUL | IDIV | FDIV | IREM | FREM: t(2, 1)
@@ -160,16 +160,16 @@ object InstructionStackEffect:
         case LRETURN | DRETURN: if (forClassfile): t(2, 0) else: t(1, 0)
         case RETURN: t(0, 0)  # Frame.execute does not change the stack
         case GETSTATIC:
-            val prod = if (forClassfile and fieldInsnIsLongOrDouble(insn)): 2 else: 1
+            prod = if (forClassfile and fieldInsnIsLongOrDouble(insn)): 2 else: 1
             t(0, prod)
         case PUTSTATIC:
-            val cons = if (forClassfile and fieldInsnIsLongOrDouble(insn)): 2 else: 1
+            cons = if (forClassfile and fieldInsnIsLongOrDouble(insn)): 2 else: 1
             t(cons, 0)
         case GETFIELD:
-            val prod = if (forClassfile and fieldInsnIsLongOrDouble(insn)): 2 else: 1
+            prod = if (forClassfile and fieldInsnIsLongOrDouble(insn)): 2 else: 1
             t(1, prod)
         case PUTFIELD:
-            val cons = if (forClassfile and fieldInsnIsLongOrDouble(insn)): 3 else: 2
+            cons = if (forClassfile and fieldInsnIsLongOrDouble(insn)): 3 else: 2
             t(cons, 0)
         case INVOKEVIRTUAL | INVOKESPECIAL | INVOKESTATIC | INVOKEINTERFACE:
             invokeConsProd(insn.asInstanceOf[MethodInsnNode].desc, insn, forClassfile)

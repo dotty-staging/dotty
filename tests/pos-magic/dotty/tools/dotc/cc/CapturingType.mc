@@ -44,7 +44,7 @@ object CapturingType:
             case CapturingType(parent1, refs1) as parent if boxed or not parent.isBoxed:
                 apply(parent1, refs ++ refs1, boxed)
             case _:
-                val refs1 = if parent.derivesFromStateful: refs.associateWithStateful() else: refs
+                refs1 = if parent.derivesFromStateful: refs.associateWithStateful() else: refs
                 refs1.adoptClassifier(parent.inheritedClassifier)
                 AnnotatedType(parent, CaptureAnnotation(refs1, boxed)(defn.RetainsAnnot))
 

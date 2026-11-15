@@ -113,8 +113,8 @@ class TailRec extends MiniPhase:
     override def runsAfter: Set[String] = Set(Erasure.name)  # tailrec assumes erased types
 
     override def transformDefDef(tree: DefDef)(using Context): Tree =
-        val method = tree.symbol
-        val mandatory = method.hasAnnotation(defn.TailrecAnnot)
+        method = tree.symbol
+        mandatory = method.hasAnnotation(defn.TailrecAnnot)
 
         def noTailTransform(failureReported: Boolean) =
             # FIXME: want to report this error on `tree.nameSpan`, but
@@ -125,27 +125,25 @@ class TailRec extends MiniPhase:
             if (mandatory and not failureReported): report.error(TailrecNotApplicable(method), method.srcPos)
             tree
 
-        val isCandidate =
-            method.isEffectivelyFinal and not (method.`is`(Accessor) or tree.rhs.eq(EmptyTree))
-
+        isCandidate = method.isEffectivelyFinal and not (method.`is`(Accessor) or tree.rhs.eq(EmptyTree))
         if (isCandidate):
-            val enclosingClass = method.enclosingClass.asClass
+            enclosingClass = method.enclosingClass.asClass
 
             # Note: this can be split in two separate transforms(in different groups),
             # than first one will collect info about which transformations and rewritings should be applied
             # and second one will actually apply,
             # now this speculatively transforms tree and throws away result in many cases
-            val transformer =
+            transformer =
                 new TailRecElimination(method, enclosingClass, tree.termParamss.head.map(_.symbol), mandatory)
 
-            val rhsSemiTransformed = transformer.transform(tree.rhs)
+            rhsSemiTransformed = transformer.transform(tree.rhs)
             if (transformer.rewrote):
-                val varForRewrittenThis = transformer.varForRewrittenThis
-                val rewrittenParamSyms = transformer.rewrittenParamSyms
-                val varsForRewrittenParamSyms = transformer.varsForRewrittenParamSyms
+                varForRewrittenThis = transformer.varForRewrittenThis
+                rewrittenParamSyms = transformer.rewrittenParamSyms
+                varsForRewrittenParamSyms = transformer.varsForRewrittenParamSyms
 
-                val initialVarDefs =
-                    val initialParamVarDefs =
+                initialVarDefs =
+                    initialParamVarDefs =
                         rewrittenParamSyms.lazyZip(varsForRewrittenParamSyms).map: (param, local) =>
                             ValDef(local.asTerm, ref(param))
 
@@ -153,12 +151,12 @@ class TailRec extends MiniPhase:
                     case Some(local): ValDef(local.asTerm, This(enclosingClass)) :: initialParamVarDefs
                     case none: initialParamVarDefs
 
-                val rhsFullyTransformed =
+                rhsFullyTransformed =
                     match varForRewrittenThis:
                     case Some(localThisSym):
-                        val thisRef = localThisSym.termRef
+                        thisRef = localThisSym.termRef
 
-                        val substitute =
+                        substitute =
                             new TreeTypeMap(
                                 typeMap = _.substThisUnlessStatic(enclosingClass, thisRef).subst(rewrittenParamSyms, varsForRewrittenParamSyms.map(_.termRef)),
                                 treeMap = local:
@@ -171,7 +169,7 @@ class TailRec extends MiniPhase:
                         # super, mapping them back to the original `This` reference. This is not
                         # very elegant, but I did not manage to find a cleaner way to handle this.
                         # See pos/tailrec-super.scala for a test case.
-                        val cleanup =
+                        cleanup =
                             new TreeMap:
                                 override def transform(t: Tree)(using Context) =
                                     match t:
@@ -243,19 +241,17 @@ class TailRec extends MiniPhase:
             match varForRewrittenThis:
             case Some(sym): sym
             case none:
-                val tpe =
+                tpe =
                     if (enclosingClass.`is`(Module)): enclosingClass.thisType else: enclosingClass.classInfo.selfType
 
-                val sym = newSymbol(method, TailLocalName.fresh(nme.SELF), Synthetic | Mutable, tpe)
+                sym = newSymbol(method, TailLocalName.fresh(nme.SELF), Synthetic | Mutable, tpe)
                 varForRewrittenThis := Some(sym)
                 sym
 
         private def getVarForRewrittenParam(param: Symbol)(using Context): Symbol =
             match rewrittenParamSyms.indexOf(param):
             case -1:
-                val sym =
-                    newSymbol(method, TailLocalName.fresh(param.name.toTermName), Synthetic | Mutable, param.info)
-
+                sym = newSymbol(method, TailLocalName.fresh(param.name.toTermName), Synthetic | Mutable, param.info)
                 rewrittenParamSyms ::= param
                 varsForRewrittenParamSyms ::= sym
                 sym
@@ -270,7 +266,7 @@ class TailRec extends MiniPhase:
             """ Rewrite this tree to contain no tail recursive calls"""
             if (inTailPosition == tailPosition): transform(tree)
             else:
-                val saved = inTailPosition
+                saved = inTailPosition
                 inTailPosition := tailPosition
                 try: transform(tree)
                 finally: inTailPosition := saved
@@ -284,7 +280,7 @@ class TailRec extends MiniPhase:
         override def transform(tree: Tree)(using Context): Tree =
             #[ Rewrite an Apply to be considered for tail call transformation. ]#
             def rewriteApply(tree: Apply): Tree =
-                val arguments = noTailTransforms(tree.args)
+                arguments = noTailTransforms(tree.args)
                 def `continue` = cpy.Apply(tree)(noTailTransform(tree.fun), arguments)
 
                 def fail(reason: String) =
@@ -294,15 +290,15 @@ class TailRec extends MiniPhase:
                     else: tailrec.println("Cannot rewrite recursive call at: " + tree.span + " because: " + reason)
                     `continue`
 
-                val calledMethod = tree.fun.symbol
+                calledMethod = tree.fun.symbol
 
-                val prefix =
+                prefix =
                     match tree.fun:
                     case Select(qual, _): qual
                     case (x: Ident) if x.symbol `eq` method: EmptyTree
                     case x: x
 
-                val isRecursiveCall = calledMethod `eq` method
+                isRecursiveCall = calledMethod `eq` method
 
                 def isRecursiveSuperCall =
                     (method.name `eq` calledMethod.name) and method.matches(calledMethod)
@@ -317,7 +313,7 @@ class TailRec extends MiniPhase:
                             Some(index)
                         else: `None`
 
-                    val stripped = InstrumentCoverage.stripLeadingCoverage(arg)
+                    stripped = InstrumentCoverage.stripLeadingCoverage(arg)
                     fromSymbol(stripped.symbol).orElse:
                         match stripped:
                         case (id: Ident):
@@ -336,7 +332,7 @@ class TailRec extends MiniPhase:
                         tailrec.println("Rewriting tail recursive call:  " + tree.span)
                         rewrote := True
 
-                        val assignParamPairs =
+                        assignParamPairs =
                             [(getVarForRewrittenParam(param), arg)
                             for (param, arg) in paramSyms.zip(arguments)
                             if arg.matchWith:
@@ -344,7 +340,7 @@ class TailRec extends MiniPhase:
                                 case _: True
                             ]
 
-                        val assignThisAndParamPairs =
+                        assignThisAndParamPairs =
                             match prefix:
                             case EmptyTree: assignParamPairs
                             case (prefix: This) if prefix.symbol == enclosingClass:
@@ -355,7 +351,7 @@ class TailRec extends MiniPhase:
                                 assignParamPairs
                             case _: (getVarForRewrittenThis(), noTailTransform(prefix)) :: assignParamPairs
 
-                        val assignments =
+                        assignments =
                             match assignThisAndParamPairs:
                             case (lhs, rhs) :: Nil: Assign(ref(lhs), rhs) :: Nil
                             case _ :: _:
@@ -364,7 +360,7 @@ class TailRec extends MiniPhase:
                                         assignThisAndParamPairs.traverse:
                                             case (lhs, rhs):
                                                 yield:
-                                                    val temp = newSymbol(method, TailTempName.fresh(lhs.name.toTermName), Synthetic, lhs.info)
+                                                    temp = newSymbol(method, TailTempName.fresh(lhs.name.toTermName), Synthetic, lhs.info)
                                                     (ValDef(temp, rhs), Assign(ref(lhs), ref(temp)).withSpan(tree.span))
                                     .unzip
                                 tempValDefs ::: assigns
@@ -374,7 +370,7 @@ class TailRec extends MiniPhase:
                          * Without it, lubbing in enclosing if/else or match can infer a different type,
                          * which can cause Ycheck errors.
                         ]#
-                        val tpt = TypeTree(method.info.resultType)
+                        tpt = TypeTree(method.info.resultType)
                         seq(assignments, Typed(Return(unitLiteral.withSpan(tree.span), continueLabel), tpt))
                     else: fail("it is not in tail position")
                 else if (isRecursiveSuperCall): fail("it targets a supertype")
@@ -382,12 +378,12 @@ class TailRec extends MiniPhase:
 
             match tree:
             case Apply(fun, args) as tree:
-                val meth = fun.symbol
+                meth = fun.symbol
                 if (meth == defn.Boolean_|| or meth == defn.Boolean_&&):
                     cpy.Apply(tree)(noTailTransform(fun), transform(args))
                 else: rewriteApply(tree)
             case Select(qual, name) as tree:
-                val qual1 =  # synthetic cast is still tailrec
+                qual1 =  # synthetic cast is still tailrec
                     if tree.symbol == defn.Any_asInstanceOf and tree.span.isSynthetic: transform(qual)
                     else: noTailTransform(qual)
 
@@ -398,7 +394,7 @@ class TailRec extends MiniPhase:
             case (tree: CaseDef): cpy.CaseDef(tree)(body = transform(tree.body))
             case Match(selector, cases) as tree: cpy.Match(tree)(noTailTransform(selector), transformSub(cases))
             case (tree: Try):
-                val expr = noTailTransform(tree.expr)
+                expr = noTailTransform(tree.expr)
                 if (tree.finalizer `eq` EmptyTree):
                     # SI-1672 Catches are in tail position when there is no finalizer
                     cpy.Try(tree)(expr, transformSub(tree.cases), EmptyTree)
@@ -427,8 +423,8 @@ class TailRec extends MiniPhase:
                 try: cpy.Labeled(tree)(bind, transform(expr))
                 finally: if (inTailPosition): tailPositionLabeledSyms -= bind.symbol
             case Return(expr, `from`):
-                val fromSym = `from`.symbol
-                val inTailPosition = tailPositionLabeledSyms.contains(fromSym) or (fromSym `eq` method)  # Label returns are only tail if the label is in tail position  # Method returns are only tail if we are looking at the original method
+                fromSym = `from`.symbol
+                inTailPosition = tailPositionLabeledSyms.contains(fromSym) or (fromSym `eq` method)  # Label returns are only tail if the label is in tail position  # Method returns are only tail if we are looking at the original method
                 cpy.Return(tree)(transform(expr, inTailPosition), `from`)
             case _: super.transform(tree)
 

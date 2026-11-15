@@ -28,7 +28,7 @@ class InlineReducer(inliner: Inliner)(using Context):
             """ same as widenTermRefExpr, but preserves modules and singleton enum values"""
             match tp.stripTypeVar:
             case (tp: TermRef):
-                val sym = tp.termSymbol
+                sym = tp.termSymbol
                 if sym.isAllOf(EnumCase, butNot = JavaDefined) or sym.`is`(Module): tp
                 else if not tp.isOverloaded: tp.underlying.widenExpr.widenInlineScrutinee
                 else: tp
@@ -56,7 +56,7 @@ class InlineReducer(inliner: Inliner)(using Context):
                 case Select(New(tpt), nme.CONSTRUCTOR): Some((tpt.tpe.classSymbol, args, Nil, False))
                 case TypeApply(Select(New(tpt), nme.CONSTRUCTOR), _): Some((tpt.tpe.classSymbol, args, Nil, False))
                 case _:
-                    val meth = fn.symbol
+                    meth = fn.symbol
                     if (meth.name == nme.apply and meth.flags.`is`(Synthetic) and meth.owner.linkedClass.`is`(Case)):
                         Some(meth.owner.linkedClass, args, Nil, False)
                     else: `None`
@@ -64,7 +64,7 @@ class InlineReducer(inliner: Inliner)(using Context):
                 # drop the ascribed tpt. We only need it if we can't find a NewInstance
                 unapply(inner)
             case Ident(_):
-                val binding = tree.symbol.defTree
+                binding = tree.symbol.defTree
                 [(cls, reduced, prefix, precomputed or binding.isInstanceOf[ValDef]) for (cls, reduced, prefix, precomputed) in unapply(binding)]
             case Inlined(_, bindings, expansion): unapplyLet(bindings, expansion)
             case Block(stats, expr) if isElideableExpr(tree): unapplyLet(stats, expr)
@@ -86,12 +86,12 @@ class InlineReducer(inliner: Inliner)(using Context):
                         param.name == underlying and selection.info.isInstanceOf[ExprType]
                     case _: False
 
-            val idx = cls.asClass.paramAccessors.indexWhere(matches(_, tree.symbol))
+            idx = cls.asClass.paramAccessors.indexWhere(matches(_, tree.symbol))
             if (idx >= 0 and idx < args.length):
                 def finish(arg: Tree) =  # make sure local bindings in argument have fresh symbols
                     new TreeTypeMap.transform(arg).showing(i"projecting {tree} -> {result}", inlining)
 
-                val arg = args(idx)
+                arg = args(idx)
                 if (precomputed): if (isElideableExpr(arg)): finish(arg) else: tree  # nothing we can do here, projection would duplicate side effect
                 else:
                     # newInstance is evaluated in place, need to reflect side effects of
@@ -99,16 +99,16 @@ class InlineReducer(inliner: Inliner)(using Context):
                     def collectImpure(`from`: Int, end: Int) =
                         (`from` `until` end).filterNot(i => isElideableExpr(args(i))).toList.map(args)
 
-                    val leading = collectImpure(0, idx)
-                    val trailing = collectImpure(idx + 1, args.length)
+                    leading = collectImpure(0, idx)
+                    trailing = collectImpure(idx + 1, args.length)
 
-                    val argInPlace =
+                    argInPlace =
                         if (trailing.isEmpty): arg
                         else:
                             def argsSpan = trailing.map(_.span).foldLeft(arg.span)(_.union(_))
                             letBindUnless(TreeInfo.Pure, arg)(Block(trailing, _).withSpan(argsSpan))
 
-                    val blockSpan = (prefix ::: leading).map(_.span).foldLeft(argInPlace.span)(_.union(_))
+                    blockSpan = (prefix ::: leading).map(_.span).foldLeft(argInPlace.span)(_.union(_))
                     finish(seq(prefix, seq(leading, argInPlace)).withSpan(blockSpan))
             else: tree
         case Block(stats, expr) if stats.forall(isPureBinding):
@@ -120,10 +120,10 @@ class InlineReducer(inliner: Inliner)(using Context):
              - reduce its rhs if it is a projection and adjust its type accordingly,
              - record symbol -> rhs in the InlineBindings context propery.
         """
-        val binding1 =
+        binding1 =
             match binding:
             case (binding: ValDef):
-                val rhs1 = reduceProjection(binding.rhs)
+                rhs1 = reduceProjection(binding.rhs)
                 binding.symbol.defTree := rhs1
                 if (rhs1 `eq` binding.rhs): binding
                 else:
@@ -155,7 +155,7 @@ class InlineReducer(inliner: Inliner)(using Context):
              @return    optionally, if match can be reduced to a matching case: A pair of
                         bindings for all pattern-bound variables and the RHS of the case.
         """
-        val isImplicit = scrutinee.isEmpty
+        isImplicit = scrutinee.isEmpty
         val unusable: util.EqHashSet[Symbol] = util.EqHashSet()
 
         def isTrulyErased(sym: Symbol): Boolean = sym.isErased and not sym.`is`(Macro)
@@ -184,21 +184,21 @@ class InlineReducer(inliner: Inliner)(using Context):
                 """ Create a binding of a pattern bound variable with matching part of
                     scrutinee as RHS and type that corresponds to RHS.
                 """
-                val copied =
+                copied =
                     sym.copy(info = rhs.tpe.widenInlineScrutinee, coord = sym.coord, flags = sym.flags &~ Case).asTerm
 
                 adjustErased(copied, rhs)
                 caseBindingMap += (sym, ValDef(copied, inlinedConstToLiteral(rhs)).withSpan(sym.span))
 
             def newTypeBinding(sym: TypeSymbol, alias: Type): Unit =
-                val copied = sym.copy(info = TypeAlias(alias), coord = sym.coord).asType
+                copied = sym.copy(info = TypeAlias(alias), coord = sym.coord).asType
                 caseBindingMap += (sym, TypeDef(copied))
 
             def searchImplicit(sym: TermSymbol, tpt: Tree) =
-                val evTyper = new Typer(ctx.nestingLevel + 1)
-                val evCtx = ctx.fresh.setTyper(evTyper)
+                evTyper = new Typer(ctx.nestingLevel + 1)
+                evCtx = ctx.fresh.setTyper(evTyper)
                 inContext(evCtx):
-                    val evidence = evTyper.inferImplicitArg(tpt.tpe, tpt.span)
+                    evidence = evTyper.inferImplicitArg(tpt.tpe, tpt.span)
                     match evidence.tpe:
                     case (fail: Implicits.AmbiguousImplicits):
                         report.error(evTyper.missingArgMsg(evidence, tpt.tpe, ""), tpt.srcPos)
@@ -223,26 +223,26 @@ class InlineReducer(inliner: Inliner)(using Context):
                 #   Unapply[t](pats)(implicits) : T[t @ t]
                 # and the binds will be found in the type tree instead
                 # Test case is pos-macros/i15971
-                val tptBinds = tpt.bindTypeSymbols.toSet
+                tptBinds = tpt.bindTypeSymbols.toSet
 
                 val binds: Set[TypeSymbol] =
                     match pat:
                     case UnApply(TypeApply(_, tpts), _, _): tpts.flatMap(_.bindTypeSymbols).toSet ++ tptBinds
                     case _: tptBinds
 
-                val extractBindVariance =
+                extractBindVariance =
                     new TypeAccumulator[TypeBindsMap]:
                         def apply(syms: TypeBindsMap, t: Type) =
-                            val syms1 =
+                            syms1 =
                                 match t:
                                 # `binds` is used to check if the symbol was actually bound by the pattern we're processing
                                 case (tr: TypeRef) if tr.symbol.`is`(Case) and binds.contains(tr.symbol.asType):
-                                    val trSym = tr.symbol.asType
+                                    trSym = tr.symbol.asType
 
                                     # Exact same logic as in IsFullyDefinedAccumulator:
                                     # the binding is to be maximized iff it only occurs contravariantly in the type
                                     val wasToBeMinimized: Boolean =
-                                        val v = syms(trSym)
+                                        v = syms(trSym)
                                         if (v != None): v else: False
 
                                     syms.updated(trSym, wasToBeMinimized or variance >= 0: java.lang.Boolean)
@@ -265,13 +265,13 @@ class InlineReducer(inliner: Inliner)(using Context):
 
             match pat:
             case Typed(pat1, tpt):
-                val typeBinds = getTypeBindsMap(pat1, tpt)
+                typeBinds = getTypeBindsMap(pat1, tpt)
                 registerAsGadtSyms(typeBinds)
                 scrut <:< tpt.tpe and:
                     addTypeBindings(typeBinds)
                     reducePattern(caseBindingMap, scrut, pat1)
             case Bind(name: TermName, Typed(_, tpt)) as pat if isImplicit:
-                val typeBinds = getTypeBindsMap(tpt, tpt)
+                typeBinds = getTypeBindsMap(tpt, tpt)
                 registerAsGadtSyms(typeBinds)
                 searchImplicit(pat.symbol.asTerm, tpt) and:
                     addTypeBindings(typeBinds)
@@ -294,21 +294,21 @@ class InlineReducer(inliner: Inliner)(using Context):
                         match (pats, selectors):
                         case (Nil, Nil): True
                         case (pat :: pats1, selector :: selectors1):
-                            val elem = newSym(InlineBinderName.fresh(), Synthetic, selector.tpe.widenInlineScrutinee).asTerm
+                            elem = newSym(InlineBinderName.fresh(), Synthetic, selector.tpe.widenInlineScrutinee).asTerm
                             adjustErased(elem, selector)
-                            val rhs = inlinedConstToLiteral(selector)
+                            rhs = inlinedConstToLiteral(selector)
                             elem.defTree := rhs
                             caseBindingMap += (NoSymbol, ValDef(elem, rhs).withSpan(elem.span))
                             reducePattern(caseBindingMap, elem.termRef, pat) and reduceSubPatterns(pats1, selectors1)
                         case _: False
 
-                    val paramType = mt.paramInfos.head
-                    val paramCls = paramType.classSymbol
+                    paramType = mt.paramInfos.head
+                    paramCls = paramType.classSymbol
                     if (paramCls.`is`(Case) and unapp.symbol.`is`(Synthetic) and scrut <:< paramType):
-                        val caseAccessors =
+                        caseAccessors =
                             if paramCls.`is`(Scala2x): paramCls.caseAccessors else: paramCls.asClass.paramAccessors
 
-                        val selectors =
+                        selectors =
                             [inlinedConstToLiteral(reduceProjection(ref(scrut).select(accessor).ensureApplied)) for accessor in caseAccessors]
 
                         caseAccessors.length == pats.length and reduceSubPatterns(pats, selectors)
@@ -328,7 +328,7 @@ class InlineReducer(inliner: Inliner)(using Context):
             case (ref: TermRef) if not isImplicit and ref.prefix == NoPrefix and tpd.isPureExpr(scrutinee):
                 (ref, `None`)
             case _:
-                val scrutineeSym = newSym(InlineScrutineeName.fresh(), Synthetic, scrutType).asTerm
+                scrutineeSym = newSym(InlineScrutineeName.fresh(), Synthetic, scrutType).asTerm
                 # If scrutinee has embedded references to `compiletime.erasedValue` or to
                 # other erased values, mark scrutineeSym as Erased. In addition, if scrutinee
                 # is not a pure expression, mark scrutineeSym as unusable. The reason is that
@@ -341,11 +341,11 @@ class InlineReducer(inliner: Inliner)(using Context):
                 if scrutinee.existsSubTree(t => isTrulyErased(t.symbol)):
                     scrutineeSym.setFlag(Erased)
                     if not tpd.isPureExpr(scrutinee): unusable += scrutineeSym
-                val binding = normalizeBinding(ValDef(scrutineeSym, scrutinee))
+                binding = normalizeBinding(ValDef(scrutineeSym, scrutinee))
                 (scrutineeSym.termRef, Some(binding))
 
         def reduceCase(cdef: CaseDef): MatchReduxWithGuard =
-            val caseBindingMap = new mutable.ListBuffer[(Symbol, MemberDef)]
+            caseBindingMap = new mutable.ListBuffer[(Symbol, MemberDef)]
 
             def substBindings(bindings: List[(Symbol, MemberDef)]): (List[MemberDef], List[Symbol], List[Symbol]) =
                 val (`from`, to) =
@@ -354,14 +354,14 @@ class InlineReducer(inliner: Inliner)(using Context):
                     .unzip
                 to.foreach(sym => sym.info := sym.info.substSym(`from`, to))
 
-                val substituted =
+                substituted =
                     bindings.map:
                         case (sym, bnd): bnd.subst(`from`, to)
 
                 (substituted, `from`, to)
 
             for binding in scrutineeBinding: caseBindingMap += (NoSymbol, binding)
-            val gadtCtx = ctx.fresh.setFreshGADTBounds.addMode(Mode.GadtConstraintInference)
+            gadtCtx = ctx.fresh.setFreshGADTBounds.addMode(Mode.GadtConstraintInference)
             if (reducePattern(caseBindingMap, scrutineeRef, cdef.pat)(using gadtCtx)):
                 val (caseBindings, `from`, to) = substBindings(caseBindingMap.toList)
                 val (guardOK, canReduceGuard) =
@@ -393,7 +393,7 @@ class InlineReducer(inliner: Inliner)(using Context):
             case (bindings, expr):
                 # drop unusable vals and check that no referenes to unusable symbols remain
                 yield:
-                    val cleanupUnusable =
+                    cleanupUnusable =
                         new TreeMap:
                             var inType: Boolean := False
                             """ Whether we are currently in a type position"""
@@ -413,14 +413,14 @@ class InlineReducer(inliner: Inliner)(using Context):
                                         )
                                     tree
                                 case _ if tree.isType:
-                                    val saved = inType
+                                    saved = inType
                                     inType := True
-                                    val tree1 = super.transform(tree)
+                                    tree1 = super.transform(tree)
                                     inType := saved
                                     tree1
                                 case _: super.transform(tree)
 
-                    val bindings1 =
+                    bindings1 =
                         bindings.mapConserve(cleanupUnusable.transform).collect:
                             case (mdef: MemberDef): mdef
 

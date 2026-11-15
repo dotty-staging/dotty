@@ -51,7 +51,7 @@ object Phases:
         """
 
         def recordRecheckPhase(phase: Recheck): Unit =
-            val id = phase.id
+            id = phase.id
             assert(id < 64, s"Recheck phase with id {id} outside range 0..63, cannot use Long bits encoding")
             myRecheckPhaseIds |= 1 << id
 
@@ -82,7 +82,7 @@ object Phases:
                 not stop and not stopBeforePhases.contains(p.phaseName) and not phasesToSkip.contains(p.phaseName)
                 and p.isEnabled
 
-            val filteredPhases =
+            filteredPhases =
                 phasess.map: _ =>
                     _.filter: p =>
                         try: isEnabled(p)
@@ -91,35 +91,32 @@ object Phases:
             var i := 0
             while (i < filteredPhases.length):
                 if (filteredPhases(i).nonEmpty):  #could be empty due to filtering
-                    val filteredPhaseBlock = filteredPhases(i)
+                    filteredPhaseBlock = filteredPhases(i)
 
-                    val phaseToAdd =
+                    phaseToAdd =
                         if (filteredPhaseBlock.length > 1):
                             for phase in filteredPhaseBlock:
                                 match phase:
                                 case (p: MiniPhase):
-                                    val unmetRequirements = p.runsAfterGroupsOf &~ prevPhases
+                                    unmetRequirements = p.runsAfterGroupsOf &~ prevPhases
                                     assert(
                                         unmetRequirements.isEmpty,
                                         s"{phase.phaseName} requires {unmetRequirements.mkString(", ")} to be in different TreeTransformer"
                                     )
                                 case _: assert(False, s"Only tree transforms can be fused, {phase.phaseName} can not be fused")
-                            val superPhase = new MegaPhase(filteredPhaseBlock.asInstanceOf[List[MiniPhase]].toArray)
+                            superPhase = new MegaPhase(filteredPhaseBlock.asInstanceOf[List[MiniPhase]].toArray)
                             prevPhases ++= filteredPhaseBlock.map(_.phaseName)
                             superPhase
                         else:
                             # block of a single phase, no fusion
-                            val phase = filteredPhaseBlock.head
+                            phase = filteredPhaseBlock.head
                             prevPhases += phase.phaseName
                             phase
 
                     fusedPhases += phaseToAdd
-
-                    val shouldAddYCheck =
-                        filteredPhases(i).exists(_.isCheckable) and YCheckAfter.containsPhase(phaseToAdd)
-
+                    shouldAddYCheck = filteredPhases(i).exists(_.isCheckable) and YCheckAfter.containsPhase(phaseToAdd)
                     if (shouldAddYCheck):
-                        val checker = new TreeChecker
+                        checker = new TreeChecker
                         fusedPhases += checker
                 i += 1
             fusedPhases.toList
@@ -130,7 +127,7 @@ object Phases:
                 if fusion is enabled, phases in same subgroup will be fused to single phase.
             """
             myRecheckPhaseIds := 0
-            val flatPhases = collection.mutable.ArrayBuilder.make[Phase]
+            flatPhases = collection.mutable.ArrayBuilder.make[Phase]
             flatPhases += NoPhase
             phasess.foreach:
                 case (p: MegaPhase): flatPhases ++= p.miniPhases
@@ -147,7 +144,7 @@ object Phases:
                 phaseId  # starting from 1 as NoPhase is 0
 
             def checkRequirements(p: Phase) =
-                val unmetPrecedeRequirements = p.runsAfter -- phasesAfter
+                unmetPrecedeRequirements = p.runsAfter -- phasesAfter
                 assert(
                     unmetPrecedeRequirements.isEmpty,
                     s"phase {p} has unmet requirement: {unmetPrecedeRequirements.mkString(", ")} should precede this phase"
@@ -156,10 +153,10 @@ object Phases:
 
             var i := 0
             while (i < phasess.length):
-                val phase = phasess(i)
+                phase = phasess(i)
                 match phase:
                 case (p: MegaPhase):
-                    val miniPhases = p.miniPhases
+                    miniPhases = p.miniPhases
                     for phase in miniPhases:
                         checkRequirements(phase)
                         # Given phases a chance to initialize state based on the run context.
@@ -182,7 +179,7 @@ object Phases:
             var lastTransformerId := i
             while (i > 0):
                 i -= 1
-                val phase = phases(i)
+                phase = phases(i)
                 match phase:
                 case (_: DenotTransformer): lastTransformerId := i
                 case _: ()
@@ -210,7 +207,7 @@ object Phases:
             while id >= 0:
                 match phases(id):
                 case (transformer: DenotTransformer) if nextDenotTransformerId(id) == id:  # linked
-                    val isIdentity = transformer.isInstanceOf[IdentityDenotTransformer]
+                    isIdentity = transformer.isInstanceOf[IdentityDenotTransformer]
                     if not isIdentity: nextNonIdentity := id
                     denotTransformers(id) :=
                         DenotTransformerInfo(
@@ -379,7 +376,7 @@ object Phases:
             # otherwise drop Java sources at the end of TyperPhase.
             # Checks if the last Java phase is before this phase,
             # which always fails if the terminal phase is before lastJavaPhase.
-            val lastJavaPhase = if ctx.settings.XjavaTasty.value: sbtExtractAPIPhase else: typerPhase
+            lastJavaPhase = if ctx.settings.XjavaTasty.value: sbtExtractAPIPhase else: typerPhase
             lastJavaPhase <= self
 
         #[protected]# def run(using Context): Unit
@@ -389,16 +386,16 @@ object Phases:
 
         def runOn(units: List[CompilationUnit])(using runCtx: Context): List[CompilationUnit] =
             """ @pre `isRunnable` returns true"""
-            val buf = List.newBuilder[CompilationUnit]
+            buf = List.newBuilder[CompilationUnit]
             # Test that we are in a state where we need to check if the phase should be skipped for a java file,
             # this prevents checking the expensive `unit.typedAsJava` unnecessarily.
-            val doCheckJava = skipIfJava and not isAfterLastJavaPhase
+            doCheckJava = skipIfJava and not isAfterLastJavaPhase
             for unit in units:
                 ctx.profiler.onUnit(self, unit):
                     witness val unitCtx: Context =
                         runCtx.fresh.setPhase(self.start).setCompilationUnit(unit).withRootImports
 
-                    val previousTyperState = unitCtx.typerState.snapshot()
+                    previousTyperState = unitCtx.typerState.snapshot()
                     if ctx.run.enterUnit(unit):
                         try:
                             if doCheckJava and unit.typedAsJava: () else: run
@@ -411,7 +408,7 @@ object Phases:
                                 raise ex
                             case _: raise
                         finally: ctx.run.advanceUnit()
-            val res = buf.result()
+            res = buf.result()
             ctx.run.nn.checkSuspendedUnits(res)
             res
         end runOn

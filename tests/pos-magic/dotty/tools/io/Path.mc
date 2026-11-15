@@ -28,12 +28,12 @@ object Path:
         ''Note:  This library is considered experimental and should not be used unless you know what you are doing.''
     """
     def fileExtension(name: String): FileExtension =
-        val i = name.lastIndexOf(".")
+        i = name.lastIndexOf(".")
         if (i < 0): FileExtension.Empty else: FileExtension.`from`(name.substring(i + 1))
 
     def fileName(name: String): String =
         """ strip anything after and including trailing the extension"""
-        val i = name.lastIndexOf(".")
+        i = name.lastIndexOf(".")
         if (i < 0): name else: name.substring(0, i)
 
     def apply(path: String): Path = apply(new java.io.File(path).toPath)
@@ -122,7 +122,7 @@ class Path private[io] (val jpath: JPath):
             case x: Directory(x)
 
     def parents: List[Directory] =
-        val p = parent
+        p = parent
         if p.toCanonical == self.toCanonical: Nil else: p :: p.parents
 
     def ext: FileExtension = Path.fileExtension(name)
@@ -135,8 +135,8 @@ class Path private[io] (val jpath: JPath):
     # changes the existing extension out for a new one, or adds it
     # if the current path has none.
     def changeExtension(ext: String): Path =
-        val name0 = name
-        val dropExtension = Path.fileName(name0)
+        name0 = name
+        dropExtension = Path.fileName(name0)
         if dropExtension `eq` name0: addExtension(ext)
         else: new Path(jpath.resolveSibling(dropExtension + "." + ext))
 

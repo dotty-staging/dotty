@@ -12,7 +12,7 @@ inline val TypeNameHash = 1993  # 301st prime
 inline val InlineParamHash = 1997  # 302nd prime
 
 def asyncZincPhaseCompleted(pending: Option[BufferingReporter], phase: String)(signal: => Unit): BufferingReporter =
-    val zincReporter =
+    zincReporter =
         match pending:
         case Some(buffered): buffered
         case `None`: BufferingReporter()

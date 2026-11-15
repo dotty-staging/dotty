@@ -165,8 +165,8 @@ class BCodeRepository(classPath: ClassPath):
                             findInSuperClasses(c, publicInstanceOnly = isInterface(owner))
 
         def findInInterfaces(initialOwner: ClassNode): Either[ClassNotFound, Option[(MethodNode, InternalName)]] =
-            val visited = mutable.Set.empty[InternalName]
-            val found = mutable.ListBuffer.empty[(MethodNode, ClassNode)]
+            visited = mutable.Set.empty[InternalName]
+            found = mutable.ListBuffer.empty[(MethodNode, ClassNode)]
 
             def findIn(owner: ClassNode): Option[ClassNotFound] =
                 owner.interfaces.asScala.filter(not visited(_)).collectFirst:
@@ -185,10 +185,10 @@ class BCodeRepository(classPath: ClassPath):
             match findIn(initialOwner):
             case Some(cnf): Left(cnf)
             case _:
-                val result =
+                result =
                     if (found.sizeIs <= 1): found.headOption
                     else:
-                        val maxSpecific =
+                        maxSpecific =
                             found.filterNot:
                                 case (method, owner):
                                     found.exists:
@@ -206,10 +206,10 @@ class BCodeRepository(classPath: ClassPath):
                         # with it at the call sites, but it's a bigger refactoring that affects the
                         # `CallGraph`. in any case, it should not occur in Scala bytecode as we emit mixin
                         # forwarders.
-                        val nonAbs = maxSpecific.filterNot(p => isAbstractMethod(p._1))
+                        nonAbs = maxSpecific.filterNot(p => isAbstractMethod(p._1))
                         if (nonAbs.sizeIs == 1): nonAbs.headOption
                         else:
-                            val foundNonAbs = found.filterNot(p => isAbstractMethod(p._1))
+                            foundNonAbs = found.filterNot(p => isAbstractMethod(p._1))
                             if (foundNonAbs.sizeIs == 1): foundNonAbs.headOption  # (*)
                             else if (foundNonAbs.isEmpty): found.headOption
                             else: `None`
@@ -237,20 +237,20 @@ class BCodeRepository(classPath: ClassPath):
 
     private def removeLineNumbers(classNode: ClassNode): Unit =
         for m in classNode.methods.asScala:
-            val iter = m.instructions.iterator
+            iter = m.instructions.iterator
             while (iter.hasNext):
-                val insn = iter.next()
+                insn = iter.next()
                 match insn.getType:
                 case AbstractInsnNode.LINE: iter.remove()
                 case _: ()
 
     private def parseClass(internalName: InternalName): Either[ClassNotFound, ClassAndModuleNodes] =
         try:
-            val fullName = internalName.replace("/", ".")
+            fullName = internalName.replace("/", ".")
             match classPath.findClassFile(fullName):
             case Some(classFile):
-                val classNode = new ClassNode1
-                val classReader = new ClassReader(classFile.toByteArray)
+                classNode = new ClassNode1
+                classReader = new ClassReader(classFile.toByteArray)
                 # Passing the InlineInfoAttributePrototype makes the ClassReader invoke the specific `read`
                 # method of the InlineInfoAttribute class, instead of putting the byte array into a generic
                 # Attribute.
@@ -270,10 +270,10 @@ class BCodeRepository(classPath: ClassPath):
                 #   https://jcp.org/aboutJava/communityprocess/final/jsr045/index.html
                 removeLineNumbers(classNode)
 
-                val moduleNode =
+                moduleNode =
                     classPath.findClassFile("module-info.class").map: f =>
-                        val node = new ClassNode1
-                        val moduleReader = new ClassReader(f.toByteArray)
+                        node = new ClassNode1
+                        moduleReader = new ClassReader(f.toByteArray)
                         moduleReader.accept(node, ClassReader.SKIP_CODE | ClassReader.SKIP_DEBUG | ClassReader.SKIP_FRAMES)
                         node.module
 

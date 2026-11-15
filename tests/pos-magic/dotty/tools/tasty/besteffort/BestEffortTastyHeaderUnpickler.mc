@@ -29,26 +29,26 @@ class BestEffortTastyHeaderUnpickler(config: UnpicklerConfig, reader: TastyReade
     {{<def this(bytes: Array[Byte]) = this(new TastyReader(bytes))>}}
 
     def readFullHeader(): BestEffortTastyHeader =
-        val hasBestEffortHeader =
-            val readHeader = ([readByte() for i in 0 `until` header.length]).toArray
+        hasBestEffortHeader =
+            readHeader = ([readByte() for i in 0 `until` header.length]).toArray
             if (readHeader.sameElements(header)): False
             else if (readHeader.sameElements(bestEffortHeader)): True
             else: raise new UnpickleException("not a TASTy or Best Effort TASTy file")
 
-        val fileMajor = readNat()
-        val fileMinor = readNat()
-        val filePatch = if hasBestEffortHeader: Some(readNat()) else: `None`
-        val fileExperimental = readNat()
+        fileMajor = readNat()
+        fileMinor = readNat()
+        filePatch = if hasBestEffortHeader: Some(readNat()) else: `None`
+        fileExperimental = readNat()
 
-        val toolingVersion =
-            val length = readNat()
-            val start = currentAddr
-            val end = start + length
+        toolingVersion =
+            length = readNat()
+            start = currentAddr
+            end = start + length
             goto(end)
             new String(bytes, start.index, length)
 
         checkValidVersion(fileMajor, fileMinor, fileExperimental, toolingVersion, config)
-        val uuid = new UUID(readUncompressedLong(), readUncompressedLong())
+        uuid = new UUID(readUncompressedLong(), readUncompressedLong())
         new BestEffortTastyHeader(uuid, fileMajor, fileMinor, filePatch, fileExperimental, toolingVersion)
 
 # Copy pasted from dotty.tools.tasty.TastyHeaderUnpickler
@@ -64,7 +64,7 @@ object BestEffortTastyHeaderUnpickler:
         val toolMinor: Int = config.minorVersion
         val toolExperimental: Int = config.experimentalVersion
 
-        val validVersion =
+        validVersion =
             TastyFormat.isVersionCompatible(
                 fileMajor = fileMajor,
                 fileMinor = fileMinor,
@@ -83,15 +83,15 @@ object BestEffortTastyHeaderUnpickler:
             # - older experimental in the same minor, in which case the compiler is also experimental, and the library
             #   should be recompiled by the current compiler
             # - forward incompatible, in which case the compiler must be upgraded to the same version as the file.
-            val fileVersion = TastyVersion(fileMajor, fileMinor, fileExperimental)
-            val toolVersion = TastyVersion(toolMajor, toolMinor, toolExperimental)
-            val compat = Compatibility.failReason(file = fileVersion, read = toolVersion)
-            val what = if (compat < 0): "Backward" else: "Forward"
-            val signature = signatureString(fileVersion, toolVersion, what, tool = Some(toolingVersion))
+            fileVersion = TastyVersion(fileMajor, fileMinor, fileExperimental)
+            toolVersion = TastyVersion(toolMajor, toolMinor, toolExperimental)
+            compat = Compatibility.failReason(file = fileVersion, read = toolVersion)
+            what = if (compat < 0): "Backward" else: "Forward"
+            signature = signatureString(fileVersion, toolVersion, what, tool = Some(toolingVersion))
 
-            val fix =
+            fix =
                 if (compat < 0):
-                    val newCompiler =
+                    newCompiler =
                         if (compat == Compatibility.BackwardIncompatibleMajor): toolVersion.minStable
                         else if (compat == Compatibility.BackwardIncompatibleExperimental): fileVersion.nextStable
                         else: toolVersion
@@ -104,17 +104,17 @@ object BestEffortTastyHeaderUnpickler:
         )
 
     private def signatureString(fileVersion: TastyVersion, toolVersion: TastyVersion, what: String, tool: Option[String]) =
-        val optProducedBy = tool.fold("")(t => s", produced by {t}")
+        optProducedBy = tool.fold("")(t => s", produced by {t}")
         s"{what} incompatible TASTy file has version {fileVersion.show}{optProducedBy},\n      |  expected {toolVersion.validRange}.\n      |".stripMargin
 
     private def recompileFix(producerVersion: TastyVersion, config: UnpicklerConfig) =
-        val addendum = config.recompileAdditionalInfo
-        val newTool = config.upgradedProducerTool(producerVersion)
+        addendum = config.recompileAdditionalInfo
+        newTool = config.upgradedProducerTool(producerVersion)
         s"  The source of this file should be recompiled by {newTool}.{addendum}".stripMargin
 
     private def upgradeFix(fileVersion: TastyVersion, config: UnpicklerConfig) =
-        val addendum = config.upgradeAdditionalInfo(fileVersion)
-        val newTool = config.upgradedReaderTool(fileVersion)
+        addendum = config.upgradeAdditionalInfo(fileVersion)
+        newTool = config.upgradedReaderTool(fileVersion)
         s"  To read this {fileVersion.kind} file, use {newTool}.{addendum}".stripMargin
 
     private def tastyAddendum: String =

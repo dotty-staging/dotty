@@ -70,7 +70,7 @@ case class Signature(paramsSig: List[ParamSig], resSig: TypeName):
         if (self == that): self
         else if (not self.paramsSig.hasSameLengthAs(that.paramsSig)): that
         else:
-            val mapped =
+            mapped =
                 Signature(self.paramsSig.zipWithConserve(that.paramsSig)(update), update(self.resSig, that.resSig))
 
             if (mapped == self): self else: mapped
@@ -180,5 +180,5 @@ object Signature:
 
             def compare(x: Signature, y: Signature): Int =
                 from scala.math.Ordering.Implicits import seqOrdering
-                val paramsOrdering = seqOrdering(using paramSigOrdering).compare(x.paramsSig, y.paramsSig)
+                paramsOrdering = seqOrdering(using paramSigOrdering).compare(x.paramsSig, y.paramsSig)
                 if (paramsOrdering != 0): paramsOrdering else: summon[Ordering[Name]].compare(x.resSig, y.resSig)

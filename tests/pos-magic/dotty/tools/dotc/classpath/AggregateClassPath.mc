@@ -18,10 +18,10 @@ private case class AggregateClassPath(aggregates: List[ClassPath]) extends Class
     # This class is used a lot. It's important to keep it efficient and low-allocation.
 
     override def findClassFile(className: String): Option[AbstractFile] =
-        val pkg = PackageNameUtils.separatePackageName(className)
-        val iterator = aggregatesForPackage(pkg).iterator
+        pkg = PackageNameUtils.separatePackageName(className)
+        iterator = aggregatesForPackage(pkg).iterator
         while iterator.hasNext:
-            val file = iterator.next().findClassFile(className)
+            file = iterator.next().findClassFile(className)
             if file.nonEmpty: return file
         `None`
 
@@ -32,7 +32,7 @@ private case class AggregateClassPath(aggregates: List[ClassPath]) extends Class
         synchronized(packageIndex.getOrElseUpdate(pkg, aggregates.filter(_.hasPackage(pkg))))
 
     override def packages(inPackage: String): Iterable[String] =
-        val result = mutable.Set.empty[String]
+        result = mutable.Set.empty[String]
         for classpath in aggregates:
             for pkg in classpath.packages(inPackage): result.add(pkg)
         result
@@ -47,13 +47,13 @@ private case class AggregateClassPath(aggregates: List[ClassPath]) extends Class
     override def searchLocations: Iterable[AbstractFile] = aggregates.flatMap(_.searchLocations)
 
     private inline def getDistinctEntries[EntryType <: ClassRepresentation](inline getEntries: ClassPath => Iterable[EntryType]): Iterable[EntryType] =
-        val seenNames = mutable.Set.empty[String]
-        val result = mutable.ArrayBuffer.empty[EntryType]
-        val iterator = aggregates.iterator
+        seenNames = mutable.Set.empty[String]
+        result = mutable.ArrayBuffer.empty[EntryType]
+        iterator = aggregates.iterator
         while iterator.hasNext:
-            val entries = getEntries(iterator.next()).iterator
+            entries = getEntries(iterator.next()).iterator
             while entries.hasNext:
-                val entry = entries.next()
+                entry = entries.next()
                 if seenNames.add(entry.name): result.addOne(entry)
         result
 

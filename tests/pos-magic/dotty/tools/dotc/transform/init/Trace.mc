@@ -50,16 +50,16 @@ object Trace:
                 var lastLineNum := -1
                 val lines: mutable.ArrayBuffer[String] = new mutable.ArrayBuffer
                 trace.foreach: tree =>
-                    val isLastTraceItem = tree `eq` trace.last
-                    val pos = tree.sourcePos
-                    val hasSource = fileExists(pos.source)
+                    isLastTraceItem = tree `eq` trace.last
+                    pos = tree.sourcePos
+                    hasSource = fileExists(pos.source)
 
-                    val line =
+                    line =
                         if pos.exists:
                             # Show more information for external code without source
-                            val file = if hasSource: pos.source.name else: pos.source.path
-                            val loc = file + ":" + (pos.line + 1)
-                            val code = if hasSource: SyntaxHighlighting.highlight(pos.lineContent.trim) else: "(no source)"
+                            file = if hasSource: pos.source.name else: pos.source.path
+                            loc = file + ":" + (pos.line + 1)
+                            code = if hasSource: SyntaxHighlighting.highlight(pos.lineContent.trim) else: "(no source)"
                             i"{code}\t[ {loc} ]"
                         else:
                             match tree:
@@ -68,17 +68,17 @@ object Trace:
                                 defDef.symbol.showFullName
                             case _: tree.show.split(System.lineSeparator(), 2).head
 
-                    val positionMarkerLine =
+                    positionMarkerLine =
                         if pos.exists and hasSource:
                             (if isLastTraceItem: EMPTY_PADDING else: CONNECTING_INDENT) + positionMarker(pos)
                         else: ""
 
                     # always use the more precise trace location
                     if lastLineNum >= 0 and lastLineNum == pos.line: lines.dropRightInPlace(1)
-                    val prefix = if isLastTraceItem: LAST_CHILD else: CHILD
+                    prefix = if isLastTraceItem: LAST_CHILD else: CHILD
                     lines += prefix + line + System.lineSeparator() + positionMarkerLine
                     lastLineNum := pos.line
-                val sb = new StringBuilder
+                sb = new StringBuilder
                 for line in lines: sb.append(line)
                 sb.toString
 
@@ -86,10 +86,10 @@ object Trace:
         """ Used to underline source positions in the stack trace
             pos.source must exist
         """
-        val trimmed = pos.source.lineContent(pos.start).takeWhile(c => c.isWhitespace).length
-        val padding = pos.startColumnPadding.substring(trimmed)
+        trimmed = pos.source.lineContent(pos.start).takeWhile(c => c.isWhitespace).length
+        padding = pos.startColumnPadding.substring(trimmed)
 
-        val carets =
+        carets =
             if (pos.startLine == pos.endLine): "^" * math.max(1, pos.endColumn - pos.startColumn) else: "^"
 
         s"{padding}{carets}" + System.lineSeparator()

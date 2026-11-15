@@ -43,7 +43,7 @@ class RecursionOverflow(ops: List[RecursiveOperation])(using val ctx: Context) e
     override def fillInStackTrace(): Throwable = self
 
     private def opsString(rs: List[RecursiveOperation]): String =
-        val maxShown = 20
+        maxShown = 20
         if (rs.lengthCompare(maxShown) > 0):
             i"{opsString(rs.take(maxShown / 2))}\n         |  ...\n         |{opsString(rs.takeRight(maxShown / 2))}"
         else: rs.map(_.explanation).mkString("\n  ", "\n|  ", "")
@@ -54,8 +54,8 @@ class RecursionOverflow(ops: List[RecursiveOperation])(using val ctx: Context) e
         .getOrElse(NoSourcePosition)
 
     def toMessage: Message =
-        val mostCommon = ops.groupBy(_.title).toList.maxBy(_._2.length)._2
-        val reason = opsString(mostCommon).stripMargin
+        mostCommon = ops.groupBy(_.title).toList.maxBy(_._2.length)._2
+        reason = opsString(mostCommon).stripMargin
         em"Recursion limit exceeded.\n        |Maybe there is an illegal cyclic reference?\n        |If that's not the case, you could try to increase the fuel and stack size: https://docs.scala-lang.org/overviews/compiler-options/compiling-deeply-nested-code.html\n        |For the unprocessed stack overflow trace, compile with -Xno-enrich-error-messages.\n        |A recurring operation is (inner to outer):\n        |{reason}"
 
 object RecursionOverflow:
@@ -65,7 +65,7 @@ object RecursionOverflow:
            @param rawOps the recursive operations, most recent last
            rawOverflow* = The op that caused an overflow
         """
-        val ops =
+        ops =
             RecursiveOperation(rawOverflowTitle, rawOverflowDetails, rawOverflowPosition) :: rawOps.map(_.copy()).reverse.toList
 
         new RecursionOverflow(ops)

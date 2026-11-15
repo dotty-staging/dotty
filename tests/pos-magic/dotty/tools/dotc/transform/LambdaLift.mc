@@ -67,16 +67,16 @@ object LambdaLift:
 
         private def generateProxies()(using Context): Unit =
             for owner in deps.tracked:
-                val fvs = deps.freeVars(owner).toList
-                val newFlags = Synthetic | (if (owner.isClass): PrivateParamAccessor else: Param)
+                fvs = deps.freeVars(owner).toList
+                newFlags = Synthetic | (if (owner.isClass): PrivateParamAccessor else: Param)
                 report.debuglog(i"free var proxy of {owner.showLocated}: {fvs}%, %")
 
-                val freeProxyPairs =
+                freeProxyPairs =
                     fvs.traverse: fv =>
                         yield:
-                            val proxyName = newName(fv)
+                            proxyName = newName(fv)
 
-                            val proxy =
+                            proxy =
                                 newSymbol(owner, proxyName.asTermName, newFlags, fv.info, coord = fv.coord).enteredAfter(thisPhase)
 
                             (fv, proxy)
@@ -86,7 +86,7 @@ object LambdaLift:
         private def liftedInfo(local: Symbol)(using Context): Type =
             match local.info:
             case MethodTpe(pnames, ptypes, restpe):
-                val ps = proxies(local)
+                ps = proxies(local)
                 MethodType(ps.map(_.name.asTermName) ++ pnames, ps.map(_.info) ++ ptypes, restpe)
             case info: info
 
@@ -109,7 +109,7 @@ object LambdaLift:
 
                     # If local was a local method inside an @static method, mark the lifted local as @static as well
                     def isLocalToScalaStatic(sym: Symbol): Boolean =
-                        val owner = sym.owner
+                        owner = sym.owner
                         owner.`is`(Method) and (owner.hasAnnotation(defn.ScalaStaticAnnot) or isLocalToScalaStatic(owner))
 
                     if isLocalToScalaStatic(local): local.addAnnotation(Annotation(defn.ScalaStaticAnnot, local.span))
@@ -144,12 +144,12 @@ object LambdaLift:
             if (inCurrentOwner(sym)): sym else: searchIn(currentEnclosure)
 
         def memberRef(sym: Symbol)(using Context): Tree =
-            val clazz = sym.enclosingClass
+            clazz = sym.enclosingClass
 
-            val qual =
+            qual =
                 if (clazz.isStaticOwner or ctx.owner.enclosingClass == clazz): singleton(clazz.thisType)
                 else:
-                    val ownerOuterParam =
+                    ownerOuterParam =
                         ctx.owner.ownersIterator.filter(_.isConstructor).flatMap(outerParam.get).nextOption()
 
                     match ownerOuterParam:
@@ -159,20 +159,20 @@ object LambdaLift:
             thisPhase.transformFollowingDeep(qual.select(sym))
 
         def proxyRef(sym: Symbol)(using Context): Tree =
-            val psym = atPhase(thisPhase)(proxy(sym))
+            psym = atPhase(thisPhase)(proxy(sym))
             thisPhase.transformFollowingDeep(if (psym.owner.isTerm): ref(psym) else: memberRef(psym))
 
         def addFreeArgs(sym: Symbol, args: List[Tree])(using Context): List[Tree] =
-            val fvs = deps.freeVars(sym)
+            fvs = deps.freeVars(sym)
             if fvs.nonEmpty: fvs.toList.map(proxyRef(_)) ++ args else: args
 
         def addFreeParams(tree: Tree, proxies: List[Symbol])(using Context): Tree =
             match proxies:
             case Nil: tree
             case proxies:
-                val sym = tree.symbol
+                sym = tree.symbol
 
-                val freeParamDefs =
+                freeParamDefs =
                     proxies.map: proxy =>
                         thisPhase.transformFollowingDeep(ValDef(proxy.asTerm).withSpan(tree.span)).asInstanceOf[ValDef]
 
@@ -181,9 +181,9 @@ object LambdaLift:
 
                 def copyParams(rhs: Tree) =
                     """ Initialize proxy fields from proxy parameters and map `rhs` from fields to parameters"""
-                    val fvs = deps.freeVars(sym.owner).toList
-                    val classProxies = fvs.map(proxyOf(sym.owner, _))
-                    val constrProxies = fvs.map(proxyOf(sym, _))
+                    fvs = deps.freeVars(sym.owner).toList
+                    classProxies = fvs.map(proxyOf(sym.owner, _))
+                    constrProxies = fvs.map(proxyOf(sym, _))
                     report.debuglog:
                         i"copy params {constrProxies.map(_.showLocated)}%, % to {classProxies.map(_.showLocated)}%, %}}"
                     seq(classProxies.lazyZip(constrProxies).map(proxyInit), rhs)
@@ -197,7 +197,7 @@ object LambdaLift:
                 case (tree: Template): cpy.Template(tree)(body = freeParamDefs ++ tree.body)
 
         def liftDef(tree: MemberDef)(using Context): Tree =
-            val buf = liftedDefs(tree.symbol.owner)
+            buf = liftedDefs(tree.symbol.owner)
             thisPhase.transformFollowing(rename(tree, tree.symbol.name)).foreachInThicket(buf += _)
             EmptyTree
 
@@ -268,9 +268,9 @@ class LambdaLift extends MiniPhase, IdentityDenotTransformer:
     override def transformIdent(tree: Ident)(using Context): Tree =
         match tree.tpe:
         case TermRef(prefix, _) as tpe:
-            val lft = lifter
+            lft = lifter
             if prefix `eq` NoPrefix:
-                val sym = tree.symbol
+                sym = tree.symbol
                 if sym.enclosure != lft.currentEnclosure and not sym.isStatic:
                     (if sym.`is`(Method): lft.memberRef(sym) else: lft.proxyRef(sym)).withSpan(tree.span)
                 else if sym.owner.isClass: #[ sym was lifted out ]# ref(sym).withSpan(tree.span)
@@ -280,8 +280,8 @@ class LambdaLift extends MiniPhase, IdentityDenotTransformer:
         case _: tree
 
     override def transformSelect(tree: Select)(using Context): Tree =
-        val denot = tree.denot
-        val sym = denot.symbol
+        denot = tree.denot
+        sym = denot.symbol
         # The Lifter updates the type of symbols using `installAfter` to give them a
         # new `SymDenotation`, but that doesn't affect non-sym denotations, so we
         # reload them manually here.
@@ -298,10 +298,10 @@ class LambdaLift extends MiniPhase, IdentityDenotTransformer:
         cpy.Closure(tree)(env = lifter.addFreeArgs(tree.meth.symbol, tree.env))
 
     override def transformDefDef(tree: DefDef)(using Context): Tree =
-        val sym = tree.symbol
-        val lft = lifter
+        sym = tree.symbol
+        lft = lifter
 
-        val paramsAdded =
+        paramsAdded =
             if lft.deps.freeVars(sym).nonEmpty: lft.addFreeParams(tree, lft.proxies(sym)).asInstanceOf[DefDef]
             else: tree
 
@@ -313,9 +313,9 @@ class LambdaLift extends MiniPhase, IdentityDenotTransformer:
         case _: tree
 
     override def transformTemplate(tree: Template)(using Context): Template =
-        val cls = ctx.owner
-        val lft = lifter
-        val impl = lft.addFreeParams(tree, lft.proxies(cls)).asInstanceOf[Template]
+        cls = ctx.owner
+        lft = lifter
+        impl = lft.addFreeParams(tree, lft.proxies(cls)).asInstanceOf[Template]
         cpy.Template(impl)(body = impl.body ++ lft.liftedDefs.remove(cls).get)
 
     override def transformTypeDef(tree: TypeDef)(using Context): Tree =

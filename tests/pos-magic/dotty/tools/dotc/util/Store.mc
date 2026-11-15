@@ -7,7 +7,7 @@ class Store(private val elems: Array[AnyRef | Null]) extends AnyVal:
     from Store import *
 
     def newLocation[T](): (Location[T], Store) =
-        val elems1 = new Array[AnyRef | Null](elems.length + 1)
+        elems1 = new Array[AnyRef | Null](elems.length + 1)
         System.arraycopy(elems, 0, elems1, 0, elems.length)
         (new Location(elems.length), new Store(elems1))
 
@@ -17,7 +17,7 @@ class Store(private val elems: Array[AnyRef | Null]) extends AnyVal:
         (loc, store)
 
     def updated[T](loc: Location[T], value: T): Store =
-        val elems1 = elems.clone
+        elems1 = elems.clone
         elems1(loc.idx) := value.asInstanceOf[AnyRef | Null]
         new Store(elems1)
 

@@ -19,7 +19,7 @@ from collection import mutable
 
     def doRecord(fn: String, n: Int) =
         if (monitored):
-            val name = if (fn.startsWith("member-")): "member" else: fn
+            name = if (fn.startsWith("member-")): "member" else: fn
             hits(name) += n
 
     def doRecordSize(fn: String, coll: scala.collection.Iterable[?]): {coll} =
@@ -30,7 +30,7 @@ from collection import mutable
 
     def doTrackTime[T](fn: String)(op: => T): T =
         if (monitored):
-            val start = System.nanoTime
+            start = System.nanoTime
             try: op
             finally: record(fn, ((System.nanoTime - start) / 1000).toInt, skip = False)
         else: op
@@ -39,7 +39,7 @@ from collection import mutable
 
     private def aggregate(): Unit =
         """ Aggregate all counts of all keys with a common prefix, followed by `:`"""
-        val groups = hits.keys.filter(_.contains(GroupChar)).groupBy(_.takeWhile(_ != GroupChar))
+        groups = hits.keys.filter(_.contains(GroupChar)).groupBy(_.takeWhile(_ != GroupChar))
         for (prefix, names) in groups:
             for name in names: hits(s"Total {prefix}") += hits(name)
 

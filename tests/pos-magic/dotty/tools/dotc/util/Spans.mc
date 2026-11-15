@@ -49,7 +49,7 @@ object Spans:
         def point: Int =
             """ The point of this span, returns start for synthetic spans"""
             assert(exists, "point of NoSpan")
-            val poff = pointDelta
+            poff = pointDelta
             if (poff == SyntheticPointDelta): start else: start + poff
 
         def pointMayBeIncorrect = pointDelta == 0 and end - start >= SyntheticPointDelta
@@ -134,7 +134,7 @@ object Spans:
 
     def Span(start: Int, end: Int, point: Int): Span =
         """ A source-derived span with given start, end, and point delta"""
-        val pointDelta = (point - start) `max` 0
+        pointDelta = (point - start) `max` 0
         fromOffsets(start, end, if (pointDelta >= SyntheticPointDelta): 0 else: pointDelta)
 
     def Span(start: Int): Span = Span(start, start)

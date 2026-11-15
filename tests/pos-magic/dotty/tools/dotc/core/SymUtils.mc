@@ -26,8 +26,8 @@ class SymUtils:
                 through the superclass. Traits are given in the order they appear in the
                 parents clause (which is the reverse of their order in baseClasses)
             """
-            val superCls = _self_.asClass.superClass
-            val baseClasses = _self_.asClass.baseClasses
+            superCls = _self_.asClass.superClass
+            baseClasses = _self_.asClass.baseClasses
             if (baseClasses.isEmpty): Nil
             else:
                 def recur(bcs: List[ClassSymbol], acc: List[ClassSymbol]): List[ClassSymbol] =
@@ -70,7 +70,7 @@ class SymUtils:
 
         def isDerivedValueClass(using Context): Boolean =
             _self_.isClass and:
-                val d = _self_.denot
+                d = _self_.denot
                 not d.isRefinementClass and d.isValueClass and (d.initial.symbol `ne` defn.AnyValClass) and #[ Compare the initial symbol because AnyVal does not exist after erasure ]# (d.initial.symbol `ne` defn.NullClass)
                 and not d.isPrimitiveValueClass
 
@@ -92,7 +92,7 @@ class SymUtils:
                 """
                 def isAccessible(sym: Symbol): Boolean = ctx.owner.isContainedIn(sym)
                 def isSub(sym: Symbol): Boolean = ctx.owner.ownersIterator.exists(_.derivesFrom(sym))
-                val ctor = _self_.primaryConstructor
+                ctor = _self_.primaryConstructor
                 (not ctor.isOneOf(Private | Protected) or isSub(_self_))  # we cant access the ctor because we do not extend cls
                 and (not ctor.privateWithin.exists or isAccessible(ctor.privateWithin))
                 # check scope is compatible
@@ -174,9 +174,9 @@ class SymUtils:
             if (not _self_.`is`(Sealed)): s"it is not a sealed {_self_.kindString}"
             else if (not _self_.isOneOf(AbstractOrTrait)): "it is not an abstract class"
             else:
-                val children = _self_.children
-                val companionMirror = _self_.useCompanionAsSumMirror
-                val ownerScope = if pre.isInstanceOf[SingletonType]: pre.classSymbols else: Nil
+                children = _self_.children
+                companionMirror = _self_.useCompanionAsSumMirror
+                ownerScope = if pre.isInstanceOf[SingletonType]: pre.classSymbols else: Nil
 
                 def problem(child: Symbol) =
                     def accessibleMessage(sym: Symbol): String =
@@ -196,15 +196,15 @@ class SymUtils:
                         else: ""
                     end accessibleMessage
 
-                    val childAccessible = accessibleMessage(child.owner)
+                    childAccessible = accessibleMessage(child.owner)
                     if (child == _self_): "it has anonymous or inaccessible subclasses"  # its a singleton enum value
                     else if (not childAccessible.isEmpty): i"its child {child} is not accessible {childAccessible}"
                     else if (not child.isClass): ""
                     else:
-                        val s = child.whyNotGenericProduct
+                        s = child.whyNotGenericProduct
                         if s.isEmpty: s
                         else if child.`is`(Sealed):
-                            val s = child.whyNotGenericSum(pre)
+                            s = child.whyNotGenericSum(pre)
                             if s.isEmpty: s else: i"its child {child} is not a generic sum because {s}"
                         else: i"its child {child} is not a generic product because {s}"
 
@@ -259,9 +259,9 @@ class SymUtils:
             else: accessorNamed(Mixin.traitSetterName(_self_.asTerm))
 
         def field(using Context): Symbol =
-            val thisName = _self_.name.asTermName
+            thisName = _self_.name.asTermName
 
-            val fieldName =
+            fieldName =
                 if (_self_.hasAnnotation(defn.ScalaStaticAnnot)): thisName.getterName else: thisName.fieldName
 
             _self_.owner.info.decl(fieldName).suchThat(not _.`is`(Method)).symbol
@@ -324,7 +324,7 @@ class SymUtils:
 
         @tailrec def isLocal(using Context): Boolean =
             """ Is symbol directly or indirectly owned by a term symbol?"""
-            val owner = _self_.maybeOwner
+            owner = _self_.maybeOwner
             if (not owner.exists): False
             else if (isLocalToBlock): True
             else if (owner.`is`(Package)): False
@@ -360,7 +360,7 @@ class SymUtils:
         private inline def isInFeatureScope(checkAnnotation: ClassSymbol, checkSymbol: Symbol => Boolean, checkOwner: Symbol => Boolean)(using Context): Boolean =
             def isDefaultArgumentOfCheckedMethod =
                 _self_.name.`is`(DefaultGetterName) and _self_.owner.isClass and:
-                    val overloads = _self_.owner.asClass.membersNamed(_self_.name.firstPart)
+                    overloads = _self_.owner.asClass.membersNamed(_self_.name.firstPart)
                     match overloads.filterWithFlags(HasDefaultParams, EmptyFlags):
                     case (denot: SymDenotation): checkSymbol(denot.symbol)
                     case _: False
@@ -422,7 +422,7 @@ class SymUtils:
                    @param  paramss  the parameters of the anonymous functions
                                     enclosing the return expression
                 """
-                val ift = defn.asContextFunctionType(pt)
+                ift = defn.asContextFunctionType(pt)
                 if ift.exists:
                     match ift.nonPrivateMember(nme.apply).info:
                     case (appType: MethodType):

@@ -53,8 +53,8 @@ trait TypeAssigner:
         avoidingType(expr.tpe, bindings)
 
     def avoidingType(tpe: Type, bindings: List[Tree])(using Context): Type =
-        val syms = localSyms(bindings).filterConserve(_.isTerm)
-        val replacements = bindings.flatMap(b => b.getAttachment(InlineProxySkolem).map((b.symbol, _)))
+        syms = localSyms(bindings).filterConserve(_.isTerm)
+        replacements = bindings.flatMap(b => b.getAttachment(InlineProxySkolem).map((b.symbol, _)))
         if replacements.isEmpty: TypeOps.avoid(tpe, syms) else: TypeOps.avoid(tpe, syms, replacements.toMap)
 
     def avoidPrivateLeaks(sym: Symbol)(using Context): Type =
@@ -73,7 +73,7 @@ trait TypeAssigner:
             match denot:
             case (denot: SymDenotation): denot.exists and not denot.isAbsent()
             case (denot: SingleDenotation):
-                val sym = denot.symbol
+                sym = denot.symbol
                 (sym `eq` NoSymbol) or reallyExists(sym.denot)
             case _: True
         except StaleSymbol as ex: False
@@ -91,24 +91,24 @@ trait TypeAssigner:
         else:
             match tpe:
             case (tpe: NamedType):
-                val tpe1 = tpe.makePackageObjPrefixExplicit
+                tpe1 = tpe.makePackageObjPrefixExplicit
                 if tpe1 `ne` tpe: accessibleType(tpe1, superAccess)
                 else:
-                    val pre = tpe.prefix
-                    val name = tpe.name
-                    val d = tpe.denot.accessibleFrom(pre, superAccess)
+                    pre = tpe.prefix
+                    name = tpe.name
+                    d = tpe.denot.accessibleFrom(pre, superAccess)
                     if d `eq` tpe.denot: tpe
                     else if d.exists: tpe.withDenot(d)
                     else:
                         # it could be that we found an inaccessible private member, but there is
                         # an inherited non-private member with the same name and signature.
-                        val d2 = pre.nonPrivateMember(name).accessibleFrom(pre, superAccess)
+                        d2 = pre.nonPrivateMember(name).accessibleFrom(pre, superAccess)
                         if reallyExists(d2): tpe.withDenot(d2) else: NoType
             case tpe: tpe
 
     def ensureAccessible(tpe: Type, superAccess: Boolean, pos: SrcPos)(using Context): Type =
         """ Try to make `tpe` accessible, emit error if not possible"""
-        val tpe1 = accessibleType(tpe, superAccess)
+        tpe1 = accessibleType(tpe, superAccess)
         if tpe1.exists: tpe1
         else:
             match tpe:
@@ -128,8 +128,8 @@ trait TypeAssigner:
 
     def selectionType(tree: untpd.RefTree, qual1: Tree)(using Context): Type =
         """ The type of the selection `tree`, where `qual1` is the typed qualifier part."""
-        val qualType =
-            val qualType0 = qual1.tpe.widenIfUnstable
+        qualType =
+            qualType0 = qual1.tpe.widenIfUnstable
             if not qualType0.hasSimpleKind and tree.name != nme.CONSTRUCTOR:
                 # constructors are selected on type constructor, type arguments are passed afterwards
                 errorType(em"{qualType0} takes type parameters", qual1.srcPos)
@@ -144,8 +144,8 @@ trait TypeAssigner:
                 report.error(em"Expected Array but was {qualType}", tree.srcPos)
                 defn.NothingType
 
-        val name = tree.name
-        val p = nme.primitive
+        name = tree.name
+        p = nme.primitive
         match name:
         case p.arrayApply: MethodType(defn.IntType :: Nil, arrayElemType)
         case p.arrayUpdate: MethodType(defn.IntType :: arrayElemType :: Nil, defn.UnitType)
@@ -156,9 +156,9 @@ trait TypeAssigner:
         # is casted to T[] by javac. Since the return type of Array[T]#clone() is Array[T],
         # this is exactly what Erasure will do.
         case _:
-            val pre = maybeSkolemizePrefix(qualType, name)
+            pre = maybeSkolemizePrefix(qualType, name)
 
-            val mbr =
+            mbr =
                 if ctx.isJava:
                     # don't look in the companion class here if qual is a module,
                     # we use backtracking to instead change the qual to the companion class
@@ -174,14 +174,14 @@ trait TypeAssigner:
     def importSuggestionAddendum(pt: Type)(using Context): String = ""
 
     def notAMemberErrorType(tree: untpd.Select, qual: Tree, proto: Type)(using Context): ErrorType =
-        val qualType = qual.tpe.widenIfUnstable
+        qualType = qual.tpe.widenIfUnstable
         def kind = if tree.isType: "type" else: "value"
 
-        val foundWithoutNull =
+        foundWithoutNull =
             match qualType:
             case OrNull(qualType1) if ctx.explicitNulls and qualType1 <:< defn.ObjectType:
-                val name = tree.name
-                val pre = maybeSkolemizePrefix(qualType1, name)
+                name = tree.name
+                pre = maybeSkolemizePrefix(qualType1, name)
                 reallyExists(qualType1.findMember(name, pre))
             case _: False
 
@@ -200,7 +200,7 @@ trait TypeAssigner:
     def processAppliedType(tp: Type)(using Context): Type =
         match tp:
         case AppliedType(tycon, args):
-            val constr = tycon.typeSymbol
+            constr = tycon.typeSymbol
             if constr == defn.andType: AndType(args(0), args(1))
             else if constr == defn.orType: OrType(args(0), args(1), soft = False)
             else: tp
@@ -217,9 +217,9 @@ trait TypeAssigner:
         ConstFold.Select(tree.withType(tp))
 
     def assignType(tree: untpd.Select, qual: Tree)(using Context): Select =
-        val rawType = selectionType(tree, qual)
-        val checkedType = ensureAccessible(rawType, qual.isInstanceOf[Super], tree.srcPos)
-        val ownType = checkedType.orElse(notAMemberErrorType(tree, qual, WildcardType))
+        rawType = selectionType(tree, qual)
+        checkedType = ensureAccessible(rawType, qual.isInstanceOf[Super], tree.srcPos)
+        ownType = checkedType.orElse(notAMemberErrorType(tree, qual, WildcardType))
         assignType(tree, ownType)
 
     def typeOfNew(tpt: Tree)(using Context): Type =
@@ -234,14 +234,14 @@ trait TypeAssigner:
 
     def assignType(tree: untpd.Literal)(using Context): Literal =
         tree.withType:
-            val value = tree.const
+            value = tree.const
             match value.tag:
             case UnitTag: defn.UnitType
             case NullTag: defn.NullType
             case _: if (ctx.erasedTypes): value.tpe else: ConstantType(value)
 
     def assignType(tree: untpd.This)(using Context): This =
-        val cls = qualifyingClass(tree, tree.qual.name, packageOK = False)
+        cls = qualifyingClass(tree, tree.qual.name, packageOK = False)
         tree.withType:
             if (cls.isClass): cls.thisType
             else: errorType(em"not a legal qualifying class for this", tree.srcPos)
@@ -250,7 +250,7 @@ trait TypeAssigner:
         match qualType:
         case (err: ErrorType): err
         case ThisType(_) as qtype:
-            val cls = qtype.cls
+            cls = qtype.cls
 
             def findMixinSuper(site: Type): Type =
                 match site.parents `filter` (_.typeSymbol.name == mix.name):
@@ -258,12 +258,12 @@ trait TypeAssigner:
                 case Nil: errorType(SuperQualMustBeParent(mix, cls), pos)
                 case p :: q :: _: errorType(em"ambiguous parent class qualifier", pos)
 
-            val owntype =
+            owntype =
                 if (mixinClass.exists): mixinClass.typeRef
                 else if (not mix.isEmpty): findMixinSuper(cls.info)
                 else if (ctx.erasedTypes): cls.info.firstParent.typeConstructor
                 else:
-                    val ps = cls.classInfo.parents
+                    ps = cls.classInfo.parents
                     if ps.isEmpty: defn.AnyType else: ps.reduceLeft(AndType(_, _))
 
             SuperType(cls.thisType, owntype)
@@ -280,10 +280,10 @@ trait TypeAssigner:
             If skolemization happens the new SkolemType is passed to `recordSkolem`
             provided the latter is non-null.
         """
-        val tp1 = tp.substParam(pref, argType)
+        tp1 = tp.substParam(pref, argType)
         if (tp1 `eq` tp) or argType.isStable: tp1
         else:
-            val narrowed = SkolemType(argType.widen)
+            narrowed = SkolemType(argType.widen)
             if recordSkolem != None: recordSkolem(narrowed)
             tp.substParam(pref, narrowed)
 
@@ -295,14 +295,14 @@ trait TypeAssigner:
         """
         match args:
         case arg :: args1:
-            val tp1 = safeSubstParam(tp, params.head, arg.tpe, sk => skolems += (arg, sk))
+            tp1 = safeSubstParam(tp, params.head, arg.tpe, sk => skolems += (arg, sk))
             safeSubstParams(tp1, params.tail, args1, skolems)
         case Nil: tp
 
     def assignType(tree: untpd.Apply, fn: Tree, args: List[Tree])(using Context): Apply =
         var skolems: SkolemBuffer | Null := None
 
-        val ownType =
+        ownType =
             match fn.tpe.widen:
             case (fntpe: MethodType):
                 if fntpe.paramInfos.hasSameLengthAs(args) or ctx.phase.prev.relaxedTyping:
@@ -313,7 +313,7 @@ trait TypeAssigner:
                 else:
                     # fast path optimization
 
-                    val erroringPhase =
+                    erroringPhase =
                         if Splicer.inMacroExpansion: i"{ctx.phase} (while expanding macro)" else: ctx.phase.prev.toString
 
                     errorType(
@@ -325,7 +325,7 @@ trait TypeAssigner:
                 if (ctx.settings.Ydebug.value): new FatalError("").printStackTrace()
                 errorType(err.takesNoParamsMsg(fn, ""), tree.srcPos)
 
-        val app = tree.withType(ownType)
+        app = tree.withType(ownType)
         if skolems != None and skolems.nn.nonEmpty and skolems.nn.size == skolems.nn.toSet.size:  # @notional why is `.nn` needed here?  # each skolemized argument is unique
             app.putAttachment(SkolemizedArgs, skolems.nn.toMap)
         ConstFold.Apply(app)
@@ -336,21 +336,21 @@ trait TypeAssigner:
             match fn.tpe.widen:
             case (pt: TypeLambda):
                 tree.withType:
-                    val paramNames = pt.paramNames
+                    paramNames = pt.paramNames
                     if (hasNamedArg(args)):
-                        val paramBoundsByName = paramNames.zip(pt.paramInfos).toMap
+                        paramBoundsByName = paramNames.zip(pt.paramInfos).toMap
                         # Type arguments which are specified by name (immutable after this first loop)
-                        val namedArgMap = mutable.Map.empty[Name, Type]
+                        namedArgMap = mutable.Map.empty[Name, Type]
                         for case NamedArg(name, arg) in args:
                             if (namedArgMap.contains(name)): report.error(DuplicateNamedTypeParameter(name), arg.srcPos)
                             else if (not paramNames.contains(name)):
                                 report.error(UndefinedNamedTypeParameter(name, paramNames), arg.srcPos)
                             else: namedArgMap(name) := arg.tpe
                         # Holds indexes of non-named typed arguments in paramNames
-                        val gapBuf = new mutable.ListBuffer[Int]
+                        gapBuf = new mutable.ListBuffer[Int]
 
                         def nextPoly(idx: Int) =
-                            val newIndex = gapBuf.length
+                            newIndex = gapBuf.length
                             gapBuf += idx
                             # Re-index unassigned type arguments that remain after transformation
                             pt.paramRefs(newIndex)
@@ -360,17 +360,17 @@ trait TypeAssigner:
                             paramNames.zipWithIndex.map:
                                 case (pname, idx): namedArgMap.getOrElse(pname, nextPoly(idx))
 
-                        val transform =
+                        transform =
                             new TypeMap:
                                 def apply(t: Type) =
                                     match t:
                                     case TypeParamRef(`pt`, idx): normArgs(idx)
                                     case _: mapOver(t)
 
-                        val resultType1 = transform(pt.resultType)
+                        resultType1 = transform(pt.resultType)
                         if (gapBuf.isEmpty): resultType1
                         else:
-                            val gaps = gapBuf.toList
+                            gaps = gapBuf.toList
                             pt.derivedLambdaType(
                                 gaps.map(paramNames),
                                 gaps.map(idx => transform(pt.paramInfos(idx)).bounds),
@@ -385,20 +385,20 @@ trait TypeAssigner:
                         # reference to a polytype would have to be a fresh copy of that type,
                         # but we want to avoid that because it would increase compilation cost.
                         # See pos/i6682a.scala for a test case where the defensive copying matters.
-                        val needsFresh = new ExistsAccumulator(_ `eq` pt, StopAt.`None`, forceLazy = False)
-                        val argTypes = args.tpes
+                        needsFresh = new ExistsAccumulator(_ `eq` pt, StopAt.`None`, forceLazy = False)
+                        argTypes = args.tpes
 
-                        val pt1 =
+                        pt1 =
                             if argTypes.exists(needsFresh(False, _)): pt.newLikeThis(pt.paramNames, pt.paramInfos, pt.resType)
                             else: pt
 
                         pt1.instantiate(argTypes)
             case (err: ErrorType): tree.withType(err)
             case (ref: TermRef) if ref.isOverloaded:
-                val disambiguated = ref.denot.suchThat(_.info.isInstanceOf[PolyType])
+                disambiguated = ref.denot.suchThat(_.info.isInstanceOf[PolyType])
                 if (disambiguated.exists):
-                    val fn1 = fn.withType(ref.withDenot(disambiguated))
-                    val tree1 = untpd.cpy.TypeApply(tree)(fn1, args)
+                    fn1 = fn.withType(ref.withDenot(disambiguated))
+                    tree1 = untpd.cpy.TypeApply(tree)(fn1, args)
                     assignType(tree1, fn1, args)
                 else: fail
             case _:
@@ -424,20 +424,20 @@ trait TypeAssigner:
                 def methTypeWithoutEnv(info: Type): Type =
                     match info:
                     case (mt: MethodType):
-                        val dropLast = tree.env.length
-                        val paramNames = mt.paramNames.dropRight(dropLast)
-                        val paramInfos = mt.paramInfos.dropRight(dropLast)
+                        dropLast = tree.env.length
+                        paramNames = mt.paramNames.dropRight(dropLast)
+                        paramInfos = mt.paramInfos.dropRight(dropLast)
                         mt.derivedLambdaType(paramNames, paramInfos)
                     case (pt: PolyType): pt.derivedLambdaType(resType = methTypeWithoutEnv(pt.resType))
 
-                val methodicType = if tree.env.isEmpty: meth.tpe.widen else: methTypeWithoutEnv(meth.tpe.widen)
+                methodicType = if tree.env.isEmpty: meth.tpe.widen else: methTypeWithoutEnv(meth.tpe.widen)
 
                 # Gross hack to support bootstrapping with 3.8.4:
                 # PickleQuotes expected a quote closure to be of FunctionN form.
                 # This is now fixed, but 3.8.4 still has the old behavior. So we cannot
                 # generate closures with RefinedTypes under 3.8.4.
                 # TODO: Remove quotesException once we bootstrap with 3.10.
-                val quotesException =
+                quotesException =
                     match meth.tpe.widen:
                     case (mt: MethodType): mt.paramInfos.exists(pinfo => pinfo.typeSymbol == defn.QuotesClass)
                     case _: False
@@ -447,7 +447,7 @@ trait TypeAssigner:
                 # type, so they print and appear in capture sets as written. We do
                 # this only for closures that actually carry meaningful names
                 # originating from user source.
-                val keepsParamNamesUnderCC =  # RefinedType is invalid after erasure  # skip empty/synthetic/wildcard/contextual params
+                keepsParamNamesUnderCC =  # RefinedType is invalid after erasure  # skip empty/synthetic/wildcard/contextual params
                     Feature.ccEnabled and not ctx.erasedTypes and methodicType.hasMeaningfulParamNames
                     and not quotesException
                 # TODO drop once we bootstrap with 3.10
@@ -459,22 +459,22 @@ trait TypeAssigner:
             else: target.tpe
 
     def assignType(tree: untpd.CaseDef, pat: Tree, body: Tree)(using Context): CaseDef =
-        val ownType =
+        ownType =
             if (body.isType):
-                val params1 = pat.bindTypeSymbols
+                params1 = pat.bindTypeSymbols
 
-                val params2 =
+                params2 =
                     match pat.tpe:
                     case AppliedType(tycon, args):
-                        val tparams = tycon.typeParamSymbols
+                        tparams = tycon.typeParamSymbols
                         params1.mapconserve: param =>
-                            val info1 = param.info
-                            val info2 = info1.subst(tparams, args)
+                            info1 = param.info
+                            info2 = info1.subst(tparams, args)
                             if info2 `eq` info1: param else: param.copy(info = info2).asType
                     case _: params1
 
-                val matchCase1 = defn.MatchCase(pat.tpe, body.tpe)
-                val matchCase2 = if params2 `eq` params1: matchCase1 else: matchCase1.substSym(params1, params2)
+                matchCase1 = defn.MatchCase(pat.tpe, body.tpe)
+                matchCase2 = if params2 `eq` params1: matchCase1 else: matchCase1.substSym(params1, params2)
                 HKTypeLambda.fromParams(params2, matchCase2)
             else: body.tpe
 
@@ -504,36 +504,36 @@ trait TypeAssigner:
             Refinements are typed as if they were members of refinement class `refineCls`.
         """
         def addRefinement(parent: Type, refinement: Tree): Type =
-            val rsym = refinement.symbol
-            val rinfo = if (rsym.`is`(Accessor)): rsym.info.resultType else: rsym.info
+            rsym = refinement.symbol
+            rinfo = if (rsym.`is`(Accessor)): rsym.info.resultType else: rsym.info
             if (rinfo.isError): rinfo  # can happen after failure in self type definition
             else if (not rinfo.exists): parent
             else: RefinedType(parent, rsym.name, rinfo.curryPolyFunction(parent.typeSymbol))
 
-        val refined = refinements.foldLeft(parent.tpe)(addRefinement)
+        refined = refinements.foldLeft(parent.tpe)(addRefinement)
         tree.withType(RecType.closeOver(rt => refined.substThis(refineCls, rt.recThis)))
 
     def assignType(tree: untpd.AppliedTypeTree, tycon: Tree, args: List[Tree])(using Context): AppliedTypeTree =
         assert(not hasNamedArg(args) or ctx.reporter.errorsReported, tree)
-        val tparams = tycon.tpe.typeParams
+        tparams = tycon.tpe.typeParams
 
-        val ownType =
+        ownType =
             if tparams.hasSameLengthAs(args): processAppliedType(tycon.tpe.appliedTo(args.tpes))
             else: wrongNumberOfTypeArgs(tycon.tpe, tparams, args, tree.srcPos)
 
         tree.withType(ownType)
 
     def assignType(tree: untpd.LambdaTypeTree, tparamDefs: List[TypeDef], body: Tree)(using Context): LambdaTypeTree =
-        val validParams =
+        validParams =
             tparamDefs.filterConserve: tdef =>
-                val ok = tdef.symbol.isType
+                ok = tdef.symbol.isType
                 if not ok: assert(ctx.reporter.errorsReported)
                 ok
 
         tree.withType(HKTypeLambda.fromParams(validParams.map(_.symbol.asType), body.tpe))
 
     def assignType(tree: untpd.MatchTypeTree, bound: Tree, scrutinee: Tree, cases: List[CaseDef])(using Context): MatchTypeTree =
-        val boundType = if (bound.isEmpty): defn.AnyType else: bound.tpe
+        boundType = if (bound.isEmpty): defn.AnyType else: bound.tpe
         tree.withType(MatchType(boundType, scrutinee.tpe, cases.tpes))
 
     def assignType(tree: untpd.ByNameTypeTree, result: Tree)(using Context): ByNameTypeTree =
@@ -554,7 +554,7 @@ trait TypeAssigner:
     def assignType(tree: untpd.UnApply, proto: Type)(using Context): UnApply = tree.withType(proto)
 
     def assignType(tree: untpd.Splice, expr: Tree)(using Context): Splice =
-        val tpe =  # Quotes ?=> Expr[T]  # Expr[T]
+        tpe =  # Quotes ?=> Expr[T]  # Expr[T]
             expr.tpe.baseType(defn.FunctionSymbol(1, isContextual = True)).argTypes.last.baseType(defn.QuotedExprClass).argTypes.head
         # T
 

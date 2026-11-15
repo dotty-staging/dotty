@@ -60,7 +60,7 @@ class TypeUtils:
             """ A decorator that provides methods on types
                 that are needed in the transformer pipeline.
             """
-            val widenSkolemsMap =
+            widenSkolemsMap =
                 new TypeMap:
                     def apply(tp: Type) = mapOver(tp.widenSkolem)
 
@@ -92,7 +92,7 @@ class TypeUtils:
                         else: `None`
                     case (tp: TypeProxy) if not tp.typeSymbol.isClass:
                         if normalize:
-                            val st = tp.superType
+                            st = tp.superType
                             if st `ne` tp: recur(st, bound) else: `None`
                         else: `None`
                     case _:
@@ -146,12 +146,12 @@ class TypeUtils:
                 that are needed in the transformer pipeline.
             """
             def extractNamesTypes(nmes: Type, vals: Type): List[(TermName, Type)] =
-                val names =
+                names =
                     nmes.tupleElementTypesUpTo(bound, normalize).getOrElse(Nil).map(_.dealias).map:
                         case ConstantType(Constant(str: String)): str.toTermName
                         case t: raise TypeError(em"Malformed NamedTuple: names must be string types, but {t} was found.")
 
-                val values = vals.tupleElementTypesUpTo(bound, normalize).getOrElse(Nil)
+                values = vals.tupleElementTypesUpTo(bound, normalize).getOrElse(Nil)
                 names.zip(values)
 
             match (if normalize: _self_.normalized else: _self_).dealias:
@@ -191,7 +191,7 @@ class TypeUtils:
             match _self_.normalized.dealias:
             case defn.NamedTuple(_, vals): vals
             case AnnotatedType(tp, annot) as _self_ :
-                val tp1 = tp.stripNamedTuple
+                tp1 = tp.stripNamedTuple
                 if tp1 `ne` tp: AnnotatedType(tp1, annot) else: _self_
             case _: _self_
 
@@ -219,7 +219,7 @@ class TypeUtils:
             match _self_ :
             case AndType(tp1, tp2): tp1.isTransparent(traitOnly) and tp2.isTransparent(traitOnly)
             case _:
-                val cls = _self_.underlyingClassRef(refinementOK = False).typeSymbol
+                cls = _self_.underlyingClassRef(refinementOK = False).typeSymbol
                 cls.isTransparentClass and (not traitOnly or cls.`is`(Trait))
 
         def isThisTypeOf(cls: Symbol)(using Context) =
@@ -247,7 +247,7 @@ class TypeUtils:
                         # otherwise we would get "is already defined" errors. So we can take the first
                         # symbol we see.
                         sym := tpe.denot.alternatives.head.symbol
-                    val pobj = pkg.packageObjFor(sym)
+                    pobj = pkg.packageObjFor(sym)
                     if pobj.exists: tpe.derivedSelect(pobj.termRef) else: tpe
                 case _: tpe
 

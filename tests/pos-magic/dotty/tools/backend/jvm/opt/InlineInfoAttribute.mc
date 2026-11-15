@@ -45,7 +45,7 @@ case class InlineInfoAttribute(inlineInfo: InlineInfo) extends Attribute(InlineI
         """Serialize the `inlineInfo` into a byte array. Strings are added to the constant pool and serialized
            as references.
         """
-        val result = new ByteVector
+        result = new ByteVector
         result.putByte(InlineInfoAttribute.VERSION)
         var flags := 0
         if (inlineInfo.isEffectivelyFinal): flags |= 1
@@ -82,51 +82,51 @@ case class InlineInfoAttribute(inlineInfo: InlineInfo) extends Attribute(InlineI
         var next := off
 
         def nextByte() =
-            val r = cr.readByte(next)
+            r = cr.readByte(next)
             next += 1
             r
 
         def nextUTF8() =
-            val r = cr.readUTF8(next, buf)
+            r = cr.readUTF8(next, buf)
             next += 2
             r
 
         def nextShort() =
-            val r = cr.readShort(next)
+            r = cr.readShort(next)
             next += 2
             r
 
-        val version = nextByte()
+        version = nextByte()
         if (version == 1):
-            val flags = nextByte()
-            val isFinal = (flags & 1) != 0
-            val hasSelf = (flags & 2) != 0
-            val hasSam = (flags & 4) != 0
-            val isAccessible = (flags & 8) != 0
+            flags = nextByte()
+            isFinal = (flags & 1) != 0
+            hasSelf = (flags & 2) != 0
+            hasSam = (flags & 4) != 0
+            isAccessible = (flags & 8) != 0
             if (hasSelf): nextUTF8()  # no longer used
 
-            val sam =
+            sam =
                 if (not hasSam): `None`
                 else:
-                    val name = nextUTF8()
-                    val desc = nextUTF8()
+                    name = nextUTF8()
+                    desc = nextUTF8()
                     Some(name + desc)
 
-            val numEntries = nextShort()
-            val infos = new mutable.TreeMap[(String, String), MethodInlineInfo]
+            numEntries = nextShort()
+            infos = new mutable.TreeMap[(String, String), MethodInlineInfo]
             (0 `until` numEntries).foreach: _ =>
-                val name = nextUTF8()
-                val desc = nextUTF8()
-                val inlineInfo = nextByte()
-                val isFinal = (inlineInfo & 1) != 0
+                name = nextUTF8()
+                desc = nextUTF8()
+                inlineInfo = nextByte()
+                isFinal = (inlineInfo & 1) != 0
                 #             = (inlineInfo & 2) != 0 // no longer used
-                val isInline = (inlineInfo & 4) != 0
-                val isNoInline = (inlineInfo & 8) != 0
+                isInline = (inlineInfo & 4) != 0
+                isNoInline = (inlineInfo & 8) != 0
                 infos((name, desc)) := MethodInlineInfo(isFinal, isInline, isNoInline)
-            val info = InlineInfo(isFinal, sam, infos, `None`, isAccessible)
+            info = InlineInfo(isFinal, sam, infos, `None`, isAccessible)
             InlineInfoAttribute(info)
         else:
-            val msg = UnknownScalaInlineInfoVersion(cr.getClassName, version)
+            msg = UnknownScalaInlineInfoVersion(cr.getClassName, version)
             InlineInfoAttribute(InlineInfo.empty.copy(warning = Some(msg)))
 
 object InlineInfoAttribute:

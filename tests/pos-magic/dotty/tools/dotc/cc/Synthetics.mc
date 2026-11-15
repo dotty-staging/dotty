@@ -71,8 +71,8 @@ object Synthetics:
             case AnnotatedType(parent, annot) as info:
                 info.derivedAnnotatedType(transformDefaultGetterCaptures(parent, owner, idx), annot)
             case _ if idx < owner.asClass.paramGetters.length:
-                val param = owner.asClass.paramGetters(idx)
-                val pinfo = param.info
+                param = owner.asClass.paramGetters(idx)
+                pinfo = param.info
                 atPhase(ctx.phase.next):
                     if pinfo.captureSet.isAlwaysEmpty: info
                     else: CapturingType(pinfo.stripCapturing, CaptureSet(param.termRef))
@@ -85,8 +85,8 @@ object Synthetics:
             match info:
             case (info: MethodType):
                 val paramInfo :: Nil = info.paramInfos.runtimeChecked
-                val newParamInfo = CapturingType(paramInfo, CaptureSet.universal)
-                val trackedParam = info.paramRefs.head
+                newParamInfo = CapturingType(paramInfo, CaptureSet.universal)
+                trackedParam = info.paramRefs.head
 
                 def newResult(tp: Type): Type =
                     match tp:
@@ -110,7 +110,7 @@ object Synthetics:
             val (pt: PolyType) = info.runtimeChecked
             val (mt: MethodType) = pt.resType.runtimeChecked
             val (enclThis: ThisType) = owner.thisType.runtimeChecked
-            val paramCaptures = CaptureSet(enclThis, GlobalAny)
+            paramCaptures = CaptureSet(enclThis, GlobalAny)
             pt.derivedLambdaType(resType = MethodType(mt.paramNames)(
                 mt1 => mt.paramInfos.map(_.capturing(paramCaptures)),
                 mt1 => CapturingType(mt.resType, CaptureSet(enclThis, mt1.paramRefs.head))

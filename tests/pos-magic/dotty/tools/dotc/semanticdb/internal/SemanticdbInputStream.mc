@@ -11,12 +11,12 @@ object SemanticdbInputStream:
     def newInstance(buf: Array[Byte]): SemanticdbInputStream = newInstance(buf, 0, buf.length)
 
     def newInstance(buf: Array[Byte], off: Int, len: Int): SemanticdbInputStream =
-        val result = new SemanticdbInputStream(buf, off, len)
+        result = new SemanticdbInputStream(buf, off, len)
         result.pushLimit(len)
         result
 
     @throws[InvalidProtocolBufferException] def readRawVarint32(input: InputStream): Int =
-        val firstByte = input.read()
+        firstByte = input.read()
         if (firstByte == -1): raise InvalidProtocolBufferException.truncatedMessage()
         readRawVarint32(firstByte, input)
 
@@ -25,13 +25,13 @@ object SemanticdbInputStream:
         var result := firstByte & 0x7f
         var offset := 7
         while (offset < 32):
-            val b = input.read()
+            b = input.read()
             if (b == -1): raise InvalidProtocolBufferException.truncatedMessage()
             result |= (b & 0x7f) << offset
             if ((b & 0x80) == 0): return result
             offset += 7
         while (offset < 64):
-            val b = input.read()
+            b = input.read()
             if (b == -1): raise InvalidProtocolBufferException.truncatedMessage()
             if ((b & 0x80) == 0): return result
             offset += 7
@@ -146,7 +146,7 @@ class SemanticdbInputStream private (buffer: Array[Byte], input: InputStream | N
            @return the old limit.
         """
         if (byteLimit0 < 0): raise InvalidProtocolBufferException.negativeSize()
-        val byteLimit = byteLimit0 + totalBytesRetired + bufferPos
+        byteLimit = byteLimit0 + totalBytesRetired + bufferPos
         val oldLimit: Int = currentLimit
         if (byteLimit > oldLimit): raise InvalidProtocolBufferException.truncatedMessage()
         currentLimit := byteLimit

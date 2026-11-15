@@ -14,14 +14,14 @@ class Attributes private[tasty] (private[tasty] val booleanTags: BitSet, private
 
 object Attributes:
     def apply(sourceFile: String, scala2StandardLibrary: Boolean, explicitNulls: Boolean, captureChecked: Boolean, withPureFuns: Boolean, isJava: Boolean, isOutline: Boolean): Attributes =
-        val booleanTags = BitSet.newBuilder
+        booleanTags = BitSet.newBuilder
         if scala2StandardLibrary: booleanTags += SCALA2STANDARDLIBRARYattr
         if explicitNulls: booleanTags += EXPLICITNULLSattr
         if captureChecked: booleanTags += CAPTURECHECKEDattr
         if withPureFuns: booleanTags += WITHPUREFUNSattr
         if isJava: booleanTags += JAVAattr
         if isOutline: booleanTags += OUTLINEattr
-        val stringTagValues = List.newBuilder[(Int, String)]
+        stringTagValues = List.newBuilder[(Int, String)]
         stringTagValues += (SOURCEFILEattr, sourceFile)
         new Attributes(booleanTags.result(), stringTagValues.result())
     end apply

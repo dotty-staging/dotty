@@ -24,7 +24,7 @@ class LogicalSourcePath(val sourcepath: String, rootPackage: LogicalPackage) ext
     private def sourcesIn(pkg: LogicalPackage) = pkg.sources.map(p => SourceFileEntry(p))
 
     private def packagesIn(pkg: LogicalPackage, prefix: String) =
-        val pre = if (prefix.isEmpty): prefix else: s"{prefix}."
+        pre = if (prefix.isEmpty): prefix else: s"{prefix}."
         pkg.packages.map(p => pre + p.name)
 
     override def searchLocations: Iterable[AbstractFile] =

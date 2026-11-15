@@ -32,7 +32,7 @@ private[dotty] trait MarkupParserCommon:
             [40] STag         ::= '<' Name { S Attribute } [S]
             [44] EmptyElemTag ::= '<' Name { S Attribute } [S]
         """
-        val name = xName
+        name = xName
         xSpaceOpt()
         (name, mkAttributes(name, pscope))
 
@@ -41,7 +41,7 @@ private[dotty] trait MarkupParserCommon:
 
            see [15]
         """
-        val n = xName
+        n = xName
         xSpaceOpt()
         xTakeUntil(mkProcInstr(_, n, _), () => tmppos, "?>")
 
@@ -49,7 +49,7 @@ private[dotty] trait MarkupParserCommon:
         """ attribute value, terminated by either `'` or `"`. value may not contain `<`.
            @param endCh either `'` or `"`
         """
-        val buf = new StringBuilder
+        buf = new StringBuilder
         while (ch != endCh):
             # well-formedness constraint
             if (ch == "<"): return errorAndResult("'<' not allowed in attrib value", "")
@@ -60,12 +60,12 @@ private[dotty] trait MarkupParserCommon:
         buf.toString
 
     def xAttributeValue(): String =
-        val str = xAttributeValue(ch_returning_nextch)
+        str = xAttributeValue(ch_returning_nextch)
         # well-formedness constraint
         normalizeAttributeValue(str)
 
     private def takeUntilChar(it: Iterator[Char], end: Char): String =
-        val buf = new StringBuilder
+        buf = new StringBuilder
         while (it.hasNext):
             match it.next():
             case `end`: return buf.toString
@@ -91,7 +91,7 @@ private[dotty] trait MarkupParserCommon:
         if (ch == SU): truncatedError("")
         else if (not isNameStart(ch)):
             return errorAndResult("name expected, but char '%s' cannot start a name" `format` ch, "")
-        val buf = new StringBuilder
+        buf = new StringBuilder
         while:
             buf `append` ch_returning_nextch
             isNameChar(ch)
@@ -115,8 +115,8 @@ private[dotty] trait MarkupParserCommon:
         """ Replaces only character references right now.
             see spec 3.3.3
         """
-        val buf = new StringBuilder
-        val it = attval.iterator.buffered
+        buf = new StringBuilder
+        it = attval.iterator.buffered
         while (it.hasNext):
             buf `append` it.next().matchWith:
                 case " " | "\t" | "\n" | "\r": " "
@@ -196,7 +196,7 @@ private[dotty] trait MarkupParserCommon:
 
     def saving[A, B](getter: A, setter: A => Unit)(body: => B): B =
         """ Execute body with a variable saved and restored after execution"""
-        val saved = getter
+        saved = getter
         try: body
         finally: setter(saved)
 
@@ -205,9 +205,9 @@ private[dotty] trait MarkupParserCommon:
             is seen.  Once seen, the accumulated characters are passed
             along with the current Position to the supplied handler function.
         """
-        val sb = new StringBuilder
-        val head = until.head
-        val rest = until.tail
+        sb = new StringBuilder
+        head = until.head
+        rest = until.tail
         while (True):
             if (ch == head and peek(rest)): return handler(positioner(), sb.toString)
             else if (ch == SU): truncatedError("")

@@ -77,7 +77,7 @@ trait AbstractFile extends dotty.tools.dotc.interfaces.AbstractFile:
     def file: JFile | Null =
         """ Returns the underlying File if any and null otherwise."""
         try:
-            val jpath = self.jpath
+            jpath = self.jpath
             if (jpath == None): None else: jpath.toFile
         except UnsupportedOperationException: None
 
@@ -157,7 +157,7 @@ trait AbstractFile extends dotty.tools.dotc.interfaces.AbstractFile:
     private def fileOrSubdirectoryNamed(name: String, isDir: Boolean): AbstractFile =
         match lookupName(name, isDir):
         case None:
-            val jpath = self.jpath.nn
+            jpath = self.jpath.nn
             # the optional exception may be thrown for symlinks, notably /tmp on macOS.
             # isDirectory tests for existing directory. The default behavior is hypothetical isDirectory(jpath, FOLLOW_LINKS).
             try: Files.createDirectories(jpath)
@@ -166,7 +166,7 @@ trait AbstractFile extends dotty.tools.dotc.interfaces.AbstractFile:
                 case (_: FileAlreadyExistsException) if Files.isDirectory(jpath): ()
                 case _: raise
             # a race condition in creating the entry after the failed lookup may throw
-            val path = jpath.resolve(name)
+            path = jpath.resolve(name)
             try: if (isDir): Files.createDirectory(path) else: Files.createFile(path)
             except FileAlreadyExistsException: ()
             new PlainFile(new File(path))

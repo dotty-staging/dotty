@@ -52,7 +52,7 @@ object PrepareInlineable:
         trait MakeInlineableMap(val inlineSym: Symbol) extends TreeMap, Insert:
             """ A tree map which inserts accessors for non-public term members accessed from inlined code."""
             def accessorNameOf(name: TermName, site: Symbol)(using Context): TermName =
-                val accName = InlineAccessorName(name)
+                accName = InlineAccessorName(name)
                 if site.isExtensibleClass: accName.expandedName(site) else: accName
 
             def needsAccessor(refTree: RefTree | TypeApply | Apply)(using Context): Boolean =
@@ -76,7 +76,7 @@ object PrepareInlineable:
                     case Select(qual, _): qual.tpe.isInstanceOf[ThisType] and qual.symbol.isContainedIn(inlineSym)
                     case _: False
 
-                val sym = refTree.symbol
+                sym = refTree.symbol
                 sym.isTerm and (sym.isOneOf(AccessFlags) or sym.privateWithin.exists) and not sym.isContainedIn(inlineSym) and not sym.hasPublicInBinary and not (sym.`is`(Protected) and referencesInlineContainedClassDef(refTree)) and not (sym.isStableMember and sym.info.widenTermRefExpr.isInstanceOf[ConstantType]) and not sym.isInlineMethod
                 and (Inlines.inInlineMethod or StagingLevel.level > 0)
 
@@ -93,7 +93,7 @@ object PrepareInlineable:
 
             #[protected]# def checkUnstableAccessor(accessedTree: Tree, accessor: Symbol)(using Context): Unit =
                 if ctx.settings.Whas.unstableInlineAccessors:
-                    val accessorTree = accessorDef(accessor, accessedTree.symbol)
+                    accessorTree = accessorDef(accessor, accessedTree.symbol)
                     report.warning(reporting.UnstableInlineAccessor(accessedTree.symbol, accessorTree), accessedTree)
 
         class MakeInlineableDirect(inlineSym: Symbol) extends MakeInlineableMap(inlineSym):
@@ -109,7 +109,7 @@ object PrepareInlineable:
                         report.error("Private constructors used in inline methods require @publicInBinary", tree.srcPos)
                         tree
                     else:
-                        val accessor = useAccessor(tree)
+                        accessor = useAccessor(tree)
                         if tree != accessor:
                             checkUnstableAccessor(tree, accessor.symbol)
                             # Keep the member's path-dependent type (e.g. `ctx.T`). The receiver of a private inline
@@ -159,23 +159,23 @@ object PrepareInlineable:
             def preTransform(tree: Tree)(using Context): Tree =
                 match tree:
                 case (tree: (Apply | TypeApply | RefTree)) if needsAccessor(tree) and tree.isTerm and not tree.symbol.isConstructor:
-                    val refPart = funPart(tree)
-                    val argss = allArgss(tree)
-                    val qual = qualifier(refPart)
+                    refPart = funPart(tree)
+                    argss = allArgss(tree)
+                    qual = qualifier(refPart)
                     inlining.println:
                         i"adding receiver passing inline accessor for {tree}/{refPart} -> ({qual.tpe}, {refPart}: {refPart.getClass}, {argss}%, %"
 
                     # Need to dealias in order to catch all possible references to abstracted over types in
                     # substitutions
-                    val dealiasMap =
+                    dealiasMap =
                         new TypeMap:
                             def apply(t: Type) = mapOver(t.dealias)
 
-                    val qualType = dealiasMap(qual.tpe.widen)
+                    qualType = dealiasMap(qual.tpe.widen)
 
                     # The types that are local to the inline method, and that therefore have
                     # to be abstracted out in the accessor, which is external to the inline method
-                    val localRefs =
+                    localRefs =
                         qualType.namedPartsWith(ref => ref.isType and ref.symbol.isContainedIn(inlineSym)).toList
 
                     # Add qualifier type as leading method argument to argument `tp`
@@ -191,10 +191,10 @@ object PrepareInlineable:
                         if (localRefs.isEmpty): mtpe
                         else: PolyType.fromParams(localRefs.map(_.symbol.asType), mtpe).asInstanceOf[PolyType].flatten
 
-                    val accessed = refPart.symbol.asTerm
-                    val accessedType = refPart.tpe.widen
+                    accessed = refPart.symbol.asTerm
+                    accessedType = refPart.tpe.widen
 
-                    val accessor =
+                    accessor =
                         accessorSymbol(
                             owner = inlineSym.owner,
                             accessorName = InlineAccessorName(UniqueInlineName.fresh(accessed.name)),
@@ -205,7 +205,7 @@ object PrepareInlineable:
                     checkUnstableAccessor(tree, accessor)
                     val (leadingTypeArgs, otherArgss) = splitArgs(argss)
 
-                    val argss1 =
+                    argss1 =
                         joinArgs(
                             localRefs.map(TypeTree(_)) ++ leadingTypeArgs,
                             #[ TODO: pass type parameters in two sections? ]# if qualType.typeSymbol.`is`(Package): Nil :: otherArgss else: (qual :: Nil) :: otherArgss
@@ -236,7 +236,7 @@ object PrepareInlineable:
                 @return If there are accessors generated, a thicket consisting of the rewritten `tree`
                         and all accessors, otherwise the original tree.
             """
-            val inlineSym = ctx.owner
+            inlineSym = ctx.owner
             if (inlineSym.owner.isTerm):
                 # Inlineable methods in local scopes can only be called in the scope they are defined,
                 # so no accessors are needed for them.
@@ -252,7 +252,7 @@ object PrepareInlineable:
 
     def wrapRHS(original: untpd.DefDef, tpt: Tree, rhs: Tree)(using Context): Tree =
         """ The type ascription `rhs: tpt`, unless `original` is `transparent`."""
-        val isInferred =
+        isInferred =
             match tpt:
             case (tpt: TypeTree): tpt.isInferred
             case _: False
@@ -264,7 +264,7 @@ object PrepareInlineable:
         """ Return result of evaluating `op`, but drop `Inline` flag and `Body` annotation
             of `sym` in case that leads to errors.
         """
-        val initialErrorCount = ctx.reporter.errorCount
+        initialErrorCount = ctx.reporter.errorCount
         try: op
         finally:
             if ctx.reporter.errorCount != initialErrorCount:
@@ -286,7 +286,7 @@ object PrepareInlineable:
         case Some(ann: LazyBodyAnnotation) if ann.isEvaluated or ann.isEvaluating: ()
         case _:
             if (not ctx.isAfterTyper):
-                val inlineCtx = ctx
+                inlineCtx = ctx
                 inlined.updateAnnotation:
                     LazyBodyAnnotation:
                         witness val ctx: Context = inlineCtx

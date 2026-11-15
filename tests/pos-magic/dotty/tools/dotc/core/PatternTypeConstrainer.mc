@@ -19,8 +19,8 @@ trait PatternTypeConstrainer:
         trace(i"constrainPatternType({scrut}, {pat})", gadts):
             def classesMayBeCompatible: Boolean =
                 from Flags import *
-                val patCls = pat.classSymbol
-                val scrCls = scrut.classSymbol
+                patCls = pat.classSymbol
+                scrCls = scrut.classSymbol
                 not patCls.exists or not scrCls.exists or:
                     if (patCls.`is`(Final)): patCls.derivesFrom(scrCls)
                     else if (scrCls.`is`(Final)): scrCls.derivesFrom(patCls)
@@ -29,8 +29,8 @@ trait PatternTypeConstrainer:
                     else: True
 
             def tryConstrainSimplePatternType(pat: Type, scrut: Type) =
-                val patCls = pat.classSymbol
-                val scrCls = scrut.classSymbol
+                patCls = pat.classSymbol
+                scrCls = scrut.classSymbol
                 patCls.exists and scrCls.exists and (patCls.derivesFrom(scrCls) or scrCls.derivesFrom(patCls))
                 and constrainSimplePatternType(pat, scrut, forceInvariantRefinement)
 
@@ -50,11 +50,11 @@ trait PatternTypeConstrainer:
                     match scrut:
                     case (scrut: TypeRef) if scrut.symbol.isClass:
                         # consider all parents
-                        val parents = scrut.parents
-                        val andType = buildAndType(parents)
+                        parents = scrut.parents
+                        andType = buildAndType(parents)
                         not andType.exists or constrainPatternType(pat, andType)
                     case AppliedType(tycon: TypeRef, _) as scrut if tycon.symbol.isClass:
-                        val patCls = pat.classSymbol
+                        patCls = pat.classSymbol
 
                         # find all shared parents in the inheritance hierarchy between pat and scrut
                         def allParentsSharedWithPat(tp: Type, tpClassSym: ClassSymbol): List[Symbol] =
@@ -62,12 +62,12 @@ trait PatternTypeConstrainer:
                             if parents.nonEmpty and parents.head.classSymbol == defn.ObjectClass: parents := parents.tail
                             parents `flatMap` local:
                                 tp =>
-                                    val sym = tp.classSymbol.asClass
+                                    sym = tp.classSymbol.asClass
                                     if patCls.derivesFrom(sym): List(sym) else: allParentsSharedWithPat(tp, sym)
 
-                        val allSyms = allParentsSharedWithPat(tycon, tycon.symbol.asClass)
-                        val baseClasses = allSyms `map` scrut.baseType
-                        val andType = buildAndType(baseClasses)
+                        allSyms = allParentsSharedWithPat(tycon, tycon.symbol.asClass)
+                        baseClasses = allSyms `map` scrut.baseType
+                        andType = buildAndType(baseClasses)
                         not andType.exists or constrainPatternType(pat, andType)
                     case _:
                         def tryGadtBounds =
@@ -75,7 +75,7 @@ trait PatternTypeConstrainer:
                             case (scrut: TypeRef):
                                 match ctx.gadt.bounds(scrut.symbol):
                                 case (tb: TypeBounds):
-                                    val hi = tb.hi
+                                    hi = tb.hi
                                     constrainPatternType(pat, hi)
                                 case None: True
                             case _: True
@@ -166,21 +166,21 @@ trait PatternTypeConstrainer:
         def widenVariantParams(tp: Type) =
             match tp:
             case AppliedType(tycon, args) as tp:
-                val args1 =
+                args1 =
                     args.zipWithConserve(tycon.typeParams): (arg, tparam) =>
                         if (tparam.paramVarianceSign != 0): TypeBounds.empty else: arg
 
                 tp.derivedAppliedType(tycon, args1)
             case tp: tp
 
-        val patternCls = patternTp.classSymbol
-        val scrutineeCls = scrutineeTp.classSymbol
+        patternCls = patternTp.classSymbol
+        scrutineeCls = scrutineeTp.classSymbol
         # NOTE: we already know that there is a derives-from relationship in either direction
-        val base = if patternCls.derivesFrom(scrutineeCls): scrutineeCls else: patternCls
-        val pt = patternTp.baseType(base)
-        val tp = scrutineeTp.baseType(base)
+        base = if patternCls.derivesFrom(scrutineeCls): scrutineeCls else: patternCls
+        pt = patternTp.baseType(base)
+        tp = scrutineeTp.baseType(base)
 
-        val assumeInvariantRefinement =
+        assumeInvariantRefinement =
             migrateTo3 or forceInvariantRefinement or refinementIsInvariant(patternTp)
 
         trace(i"constraining simple pattern type {tp} >:< {pt}", gadts, (res: Boolean) => i"{res} gadt = {ctx.gadt}"):
@@ -188,7 +188,7 @@ trait PatternTypeConstrainer:
             case (AppliedType(tyconS, argsS), AppliedType(tyconP, argsP)):
                 rollbackConstraintsUnless:
                     tyconS.typeParams.lazyZip(argsS).lazyZip(argsP).forall: (param, argS, argP) =>
-                        val variance = param.paramVarianceSign
+                        variance = param.paramVarianceSign
                         # As a special case, when pattern and scrutinee types have the same type constructor,
                         # we infer better bounds for pattern-bound abstract types.
                         if variance == 0 or assumeInvariantRefinement or argP.typeSymbol.isPatternBound and patternTp.classSymbol == scrutineeTp.classSymbol:
