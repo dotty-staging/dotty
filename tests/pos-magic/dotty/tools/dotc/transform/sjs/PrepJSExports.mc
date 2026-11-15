@@ -51,7 +51,7 @@ object PrepJSExports:
         val exports = if (isScalaClass or isModuleClassCtor): Nil else: exportsOf(sym)
         assert(
             exports.isEmpty or not sym.`is`(Bridge),
-            s"found exports for bridge symbol {sym}. exports: {exports}",
+            s"found exports for bridge symbol {sym}. exports: {exports}"
         )
         # For normal exports, generate exporter methods.
         val normalExports = exports.filter(_.destination == ExportDestination.Normal)
@@ -104,7 +104,7 @@ object PrepJSExports:
                     val exportPos: SrcPos = if (isExportAll): sym else: annot.tree
                     assert(
                         not isTopLevelExport or hasExplicitName,
-                        em"Found a top-level export without an explicit name at {exportPos.sourcePos}",
+                        em"Found a top-level export without an explicit name at {exportPos.sourcePos}"
                     )
 
                     val name =
@@ -117,7 +117,7 @@ object PrepJSExports:
                             if (name.endsWith(str.SETTER_SUFFIX) and not sym.isJSSetter):
                                 report.error(
                                     "You must set an explicit name when exporting a non-setter with a name ending in _=",
-                                    exportPos,
+                                    exportPos
                                 )
                             name
 
@@ -144,7 +144,7 @@ object PrepJSExports:
                         if (symOwner.`is`(Package) or symOwner.isPackageObject):
                             report.error(
                                 "@JSExport is forbidden on top-level definitions. Use @JSExportTopLevel instead.",
-                                exportPos,
+                                exportPos
                             )
 
                         # Make sure we do not override the default export of toString
@@ -155,7 +155,7 @@ object PrepJSExports:
                         if (isIllegalToString):
                             report.error(
                                 "You may not export a zero-argument method named other than 'toString' under the name 'toString'",
-                                exportPos,
+                                exportPos
                             )
                         #[ Illegal function application exports, i.e., method named 'apply'
                          * without an explicit export name.
@@ -171,7 +171,7 @@ object PrepJSExports:
                             if (not shouldBeTolerated):
                                 report.error(
                                     "A member cannot be exported to function application. " + "Add @JSExport(\"apply\") to export under the name apply.",
-                                    exportPos,
+                                    exportPos
                                 )
                     case (_: ExportDestination.TopLevel):
                         if (sym.`is`(Lazy)): report.error("You may not export a lazy val to the top level", exportPos)
@@ -192,14 +192,14 @@ object PrepJSExports:
                         if (not symOwner.isStatic or not symOwner.`is`(ModuleClass) or not companionIsNonNativeJSClass):
                             report.error(
                                 "Only a static object whose companion class is a non-native JS class may export its members as static.",
-                                exportPos,
+                                exportPos
                             )
                         if (sym.`is`(Lazy)): report.error("You may not export a lazy val as static", exportPos)
                         # Illegal function application export
                         if (not hasExplicitName and sym.name == nme.apply):
                             report.error(
                                 "A member cannot be exported to function application as " + "static. Use @JSExportStatic(\"apply\") to export it under " + "the name 'apply'.",
-                                exportPos,
+                                exportPos
                             )
                         if (sym.isClass or sym.isConstructor):
                             report.error("Implementation restriction: cannot export a class or object as static", exportPos)
@@ -228,7 +228,7 @@ object PrepJSExports:
                     case (_: ExportDestination.TopLevel):
                         report.error(
                             "Fields (val or var) cannot be exported both as static and at the top-level",
-                            duplicate.pos,
+                            duplicate.pos
                         )
         allExportInfos.distinct
 
@@ -350,7 +350,7 @@ object PrepJSExports:
             else if (trgSym.`is`(ModuleClass)):
                 assert(
                     argss.isEmpty,
-                    s"got a module export with non-empty paramss. target: {trgSym}, proxy: {proxySym} at {span}",
+                    s"got a module export with non-empty paramss. target: {trgSym}, proxy: {proxySym} at {span}"
                 )
                 ref(trgSym.sourceModule)
             else if (trgSym.isClass):
@@ -378,6 +378,6 @@ object PrepJSExports:
         case (tpe: PolyType):
             PolyType(tpe.paramNames)(
                 x => tpe.paramInfos.mapConserve(_.subst(tpe, x).bounds),
-                x => finalResultTypeToAny(tpe.resultType.subst(tpe, x)),
+                x => finalResultTypeToAny(tpe.resultType.subst(tpe, x))
             )
         case _: defn.AnyType

@@ -270,7 +270,7 @@ class Setup extends PreRecheck, SymTransformer, SetupAPI:
                 if expand:
                     depFun(args.init, args.last, isContextual = defn.isContextFunctionClass(tycon.classSymbol)).showing(
                         i"add function refinement {tp} ({tycon}, {args.init}, {args.last}) --> {result}",
-                        capt,
+                        capt
                     )
                 else: tp
             case _: tp
@@ -345,7 +345,7 @@ class Setup extends PreRecheck, SymTransformer, SetupAPI:
                                     val getterType = mapInferred(inCaptureRefinement = True)(tp.memberInfo(getter)).strippedDealias
                                     RefinedType.precise(core, getter.name, CapturingType(getterType, CaptureSet.VarInTypeTree(ctx.owner, isRefining = True))).showing(
                                         i"add capture refinement {tp} --> {result}",
-                                        capt,
+                                        capt
                                     )
                                 else: core
                         case _: tp
@@ -357,7 +357,7 @@ class Setup extends PreRecheck, SymTransformer, SetupAPI:
                         addCaptureRefinements(normalizeCaptures(normalizeFunctions(tp1, orig))),
                         CaptureSet.VarInTypeTree(ctx.owner, _, nestedOK = not ctx.mode.`is`(Mode.CCPreciseOwner), isRefining = inCaptureRefinement),
                         transformExplicitType(_, sym, initialVariance = variance),
-                        typeArgFormal,
+                        typeArgFormal
                     )
 
                 override def mapRefinedFunction(tp: Type, rinfo: MethodType): Type =
@@ -428,7 +428,7 @@ class Setup extends PreRecheck, SymTransformer, SetupAPI:
                 val paramType =
                     AnnotatedType(
                         defn.CanThrowClass.typeRef.appliedTo(exc),
-                        Annotation(defn.ErasedParamAnnot, defn.CanThrowClass.span),
+                        Annotation(defn.ErasedParamAnnot, defn.CanThrowClass.span)
                     )
 
                 val resDecomposed = throwsAlias.unapply(res)
@@ -517,7 +517,7 @@ class Setup extends PreRecheck, SymTransformer, SetupAPI:
 
                     apply(copyAnnots(depFun(args.init, args.last, isContextual = defn.isContextFunctionClass(tycon.classSymbol)), t.dealiasKeepAnnots)).showing(
                         i"convert dep {t} to {result}",
-                        capt,
+                        capt
                     )
                 case (t: (LazyRef | TypeVar)): mapConserveSuper(t)
                 case t:
@@ -644,7 +644,7 @@ class Setup extends PreRecheck, SymTransformer, SetupAPI:
                                 TryOwnerName.fresh(),
                                 Method | Synthetic,
                                 ExprType(defn.NothingType),
-                                coord = tree.span,
+                                coord = tree.span
                             )
                         case _: ctx.owner
 
@@ -702,7 +702,7 @@ class Setup extends PreRecheck, SymTransformer, SetupAPI:
                             printOnAssertionError(i"error while mapping params {mt.paramInfos} of {sym}"):
                                 mt.derivedLambdaType(
                                     paramInfos = psymss.head.lazyZip(mt.paramInfos).map(localCapToGlobal),
-                                    resType = paramsToCap(psymss.tail, mt.resType),
+                                    resType = paramsToCap(psymss.tail, mt.resType)
                                 )
                         case (mt: PolyType): mt.derivedLambdaType(resType = paramsToCap(psymss.tail, mt.resType))
                         case _: mt
@@ -811,7 +811,7 @@ class Setup extends PreRecheck, SymTransformer, SetupAPI:
                             if not (isMethodParam and sym.isTerm) and not (sym.`is`(Method) and sym.owner.isClass):
                                 report.error(
                                     em"consume cannot be used here. Only member methods and their term parameters\n                    |can have a consume modifier.",
-                                    tree.srcPos,
+                                    tree.srcPos
                                 )
                 case _: ()
     end setupTraverser

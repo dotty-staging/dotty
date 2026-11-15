@@ -233,7 +233,7 @@ object PickledQuotes:
                 treePkl.treeAnnots,
                 treePkl.typeAnnots,
                 ctx.compilationUnit.source,
-                tree :: Nil,
+                tree :: Nil
             )
         val pickled = pickler.assembleParts()
         quotePickling.println:

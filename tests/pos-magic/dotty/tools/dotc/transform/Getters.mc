@@ -70,7 +70,7 @@ class Getters extends MiniPhase, SymTransformer:
                 val maybeStable = if (d.isStableMember): StableRealizable else: EmptyFlags
                 d.copySymDenotation(
                     initFlags = d.flags | maybeStable | AccessorCreationFlags,
-                    info = ExprType(d.info),
+                    info = ExprType(d.info)
                 )
                 # Note: This change will only affect the SymDenotation itself, not
                 # SingleDenotations referring to a getter. In this case it does not

@@ -39,7 +39,7 @@ trait MacroTransform extends Phase:
                         transform(impl.parents)(using ctx.superCallContext),
                         Nil,
                         transformSelf(_self_),
-                        transformStats(impl.body, tree.symbol),
+                        transformStats(impl.body, tree.symbol)
                     )
                 case _: super.transform(tree)
             except TypeError as ex:

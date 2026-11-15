@@ -80,7 +80,7 @@ class CheckUnused private (phaseMode: PhaseMode, suffix: String) extends MiniPha
                     name,
                     tree.typeOpt.importPrefix.skipPackageObject,
                     tree.srcPos,
-                    resolvingImports,
+                    resolvingImports
                 )
         else if tree.hasType:
             resolveUsage(tree.tpe.classSymbol, name, tree.tpe.importPrefix.skipPackageObject, tree.srcPos)

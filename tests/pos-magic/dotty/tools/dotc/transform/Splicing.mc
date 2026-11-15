@@ -180,7 +180,7 @@ class Splicing extends MacroTransform:
                 case _:
                     report.error(
                         em"Can not use reference to staged local {tree.symbol} defined in an outer quote.\n\nThis can work if {tree.symbol.owner} would extend a top level interface that defines {tree.symbol}.",
-                        tree,
+                        tree
                     )
                     tree
             case (tree: RefTree):
@@ -279,7 +279,7 @@ class Splicing extends MacroTransform:
                     spliceOwner,
                     UniqueName.fresh(tree.symbol.name.toTermName).toTermName,
                     Param,
-                    defn.QuotedExprClass.typeRef.appliedTo(tpe),
+                    defn.QuotedExprClass.typeRef.appliedTo(tpe)
                 )
 
             val bindingSym = refBindingMap.getOrElseUpdate(tree.symbol, (tree, newBinding))._2
@@ -290,7 +290,7 @@ class Splicing extends MacroTransform:
                 spliceOwner,
                 UniqueName.fresh(nme.Type).toTermName,
                 Param,
-                defn.QuotedTypeClass.typeRef.appliedTo(tpe),
+                defn.QuotedTypeClass.typeRef.appliedTo(tpe)
             )
 
         private def capturedType(tree: Tree)(using Context): Symbol =
@@ -334,7 +334,7 @@ class Splicing extends MacroTransform:
                 val meth = newSymbol(ctx.owner, nme.ANON_FUN, Synthetic | Method, methTpe)
                 Closure(
                     meth,
-                    argss => withCurrentQuote(argss.head.head)(body(using ctx.withOwner(meth)).changeOwner(ctx.owner, meth)),
+                    argss => withCurrentQuote(argss.head.head)(body(using ctx.withOwner(meth)).changeOwner(ctx.owner, meth))
                 )
 
             Splice(closure, tpe)

@@ -51,13 +51,13 @@ class ElimRepeated extends MiniPhase, InfoTransformer:
                     if not validJava:
                         report.error(
                             em"To generate java-compatible varargs:\n                      |  - there must be a single repeated parameter\n                      |  - it must be the last argument in the last parameter list\n                      |",
-                            sym.sourcePos,
+                            sym.sourcePos
                         )
                     else: addVarArgsForwarder(sym, isJavaVarargsOverride, hasAnnotation, parentHasAnnotation)
             else if hasAnnotation:
                 report.error(
                     "A method without repeated parameters cannot be annotated with @varargs",
-                    sym.sourcePos,
+                    sym.sourcePos
                 )
 
         end
@@ -145,7 +145,7 @@ class ElimRepeated extends MiniPhase, InfoTransformer:
                 else:
                     ref(defn.DottyArraysModule).select(nme.seqToArray).appliedToType(elemTp).appliedTo(
                         tree,
-                        clsOf(elemTp),
+                        clsOf(elemTp)
                     )
 
             # This seemingly redundant type ascription is needed because the result
@@ -251,7 +251,7 @@ class ElimRepeated extends MiniPhase, InfoTransformer:
 
             report.error(
                 s"{src} produces a forwarder method that conflicts with {conflict.showDcl}",
-                original.srcPos,
+                original.srcPos
             )
         case Nil: forwarder.enteredAfter(thisPhase)
     end addVarArgsForwarder

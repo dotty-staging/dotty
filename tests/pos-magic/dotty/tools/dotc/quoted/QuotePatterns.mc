@@ -52,7 +52,7 @@ object QuotePatterns:
                         if tree.name.`is`(NameKinds.WildcardParamName):
                             report.warning(
                                 "Use of `_` for lambda in quoted pattern. Use explicit lambda instead or use `$_` to match any term.",
-                                tree.srcPos,
+                                tree.srcPos
                             )
                         if tree.name.isTermName and not tree.nameSpan.isSynthetic and tree.name != nme.ANON_FUN and tree.name.startsWith("$"):
                             report.error("Names cannot start with $ quote pattern", tree.namePos)
@@ -104,13 +104,13 @@ object QuotePatterns:
                         if not boundTypeVars.contains(typearg.symbol):
                             report.error(
                                 "Type arguments of a hoas pattern needs to be defined inside the quoted pattern",
-                                typearg.srcPos,
+                                typearg.srcPos
                             )
                     for arg in tree.args:  # case (2)
                         if not uncapturedTypeVars(arg, tree.typeargs).isEmpty:
                             report.error(
                                 "Type variables that this argument depends on are not captured in this hoas pattern",
-                                arg.srcPos,
+                                arg.srcPos
                             )
                 case _: traverseChildren(tree)
         .traverse(quotePattern.body)
@@ -232,7 +232,7 @@ object QuotePatterns:
             fun = unapplyFun.appliedToTypeTrees(typeBindingsTuple :: TypeTree(patType) :: Nil),
             implicits = quotedShape :: Nil,
             patterns = splicePat :: Nil,
-            quotePattern.tpe,
+            quotePattern.tpe
         )
 
     private def splitQuotePattern(body: Tree)(using Context): (List[Tree], Tree) =

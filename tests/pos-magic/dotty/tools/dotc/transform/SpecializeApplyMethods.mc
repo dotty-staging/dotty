@@ -84,7 +84,7 @@ class SpecializeApplyMethods extends MiniPhase, InfoTransformer:
                 val ddef =
                     DefDef(
                         applySym.asTerm,
-                        vparamss => This(cls).select(nme.apply).appliedToArgss(vparamss).ensureConforms(applySym.info.finalResultType),
+                        vparamss => This(cls).select(nme.apply).appliedToArgss(vparamss).ensureConforms(applySym.info.finalResultType)
                     )
 
                 applyBuf += ddef

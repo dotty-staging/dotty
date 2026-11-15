@@ -384,7 +384,7 @@ class CopyProp(callGraph: CallGraph, inliner: Inliner, ts: OptimizerKnownBTypes,
                         # these are excluded in method `producerHasSingleOutput`
                         assert(
                             False,
-                            s"Cannot eliminate value pushed by an instruction with multiple output values; {prodString}",
+                            s"Cannot eliminate value pushed by an instruction with multiple output values; {prodString}"
                         )
                     case IDIV | LDIV | IREM | LREM: popAfterProd()  # keep potential division by zero
                     case IADD | LADD | FADD | DADD | ISUB | LSUB | FSUB | DSUB | IMUL | LMUL | FMUL | DMUL | FDIV | DDIV | FREM | DREM | LSHL | LSHR | LUSHR | IAND | IOR | IXOR | LAND | LOR | LXOR | LCMP | FCMPL | FCMPG | DCMPL | DCMPG:

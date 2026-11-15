@@ -165,7 +165,7 @@ object ExplicitOuter:
                 SyntheticArtifact | flags,
                 info,
                 coord = cls.coord,
-                nestingLevel = currentNestingLevel,
+                nestingLevel = currentNestingLevel
             )
 
     private def newOuterParamAccessor(cls: ClassSymbol)(using Context) =
@@ -437,7 +437,7 @@ object ExplicitOuter:
 
                         assert(
                             outerAcc.exists,
-                            i"failure to construct path from {ctx.owner.ownersIterator.toList}%/% to `this` of {toCls.showLocated};\n{treeCls.showLocated} does not have an outer accessor",
+                            i"failure to construct path from {ctx.owner.ownersIterator.toList}%/% to `this` of {toCls.showLocated};\n{treeCls.showLocated} does not have an outer accessor"
                         )
                         loop(tree.select(outerAcc).ensureApplied, count - 1)
 

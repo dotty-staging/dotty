@@ -50,7 +50,7 @@ class GenBCode extends Phase:
                             callGraph,
                             optimizerKnownBTypes,
                             bTypesFromClassfile,
-                            optSettings,
+                            optSettings
                         )
 
                     val heuristics =
@@ -64,7 +64,7 @@ class GenBCode extends Phase:
                             byteCodeRepository,
                             heuristics,
                             closureOptimizer,
-                            optSettings,
+                            optSettings
                         )
 
                     val localOpt =

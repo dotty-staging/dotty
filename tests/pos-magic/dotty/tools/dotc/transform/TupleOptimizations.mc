@@ -73,7 +73,7 @@ class TupleOptimizations extends MiniPhase, IdentityDenotTransformer:
                 evalOnce(tup.asInstance(defn.ProductClass.typeRef).select(nme.productIterator)): it =>
                     Block(
                         it.select(nme.next).ensureApplied :: Nil,
-                        knownTupleFromIterator(size - 1, it).asInstance(tree.tpe),
+                        knownTupleFromIterator(size - 1, it).asInstance(tree.tpe)
                     )
             else:
                 # tup.asInstanceOf[TupleXXL].tailXXL

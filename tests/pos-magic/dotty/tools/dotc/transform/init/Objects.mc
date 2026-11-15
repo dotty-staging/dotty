@@ -88,7 +88,7 @@ class Objects(using Context @constructorOnly):
             HashMap_EmptyMap,
             ManifestFactory_ObjectTYPE,
             ManifestFactory_NothingTYPE,
-            ManifestFactory_NullTYPE,
+            ManifestFactory_NullTYPE
         )
 
     val BestEffort: Boolean = True
@@ -275,7 +275,7 @@ class Objects(using Context @constructorOnly):
         """
         assert(
             SafeValue.safeTypeSymbols.contains(typeSymbol),
-            "Invalid creation of SafeValue! Type = " + typeSymbol,
+            "Invalid creation of SafeValue! Type = " + typeSymbol
         )
         def show(using Context): String = "SafeValue of " + typeSymbol.show
 
@@ -392,7 +392,7 @@ class Objects(using Context @constructorOnly):
                     except OutOfQuotaException:
                         report.warning(
                             "Giving up checking initialization of " + classSym + " due to exhausted budget",
-                            classSym.sourcePos,
+                            classSym.sourcePos
                         )
                         data.addQuotaExhausted(obj)
                         data.addChecked(obj)
@@ -400,7 +400,7 @@ class Objects(using Context @constructorOnly):
                         return obj
                     assert(
                         data.checkingObjects.last.klass == classSym,
-                        "Expect = " + classSym.show + ", found = " + data.checkingObjects.last.klass,
+                        "Expect = " + classSym.show + ", found = " + data.checkingObjects.last.klass
                     )
                     data.popChecking()
                 val hasError = ctx.reporter.pendingMessages.nonEmpty
@@ -412,7 +412,7 @@ class Objects(using Context @constructorOnly):
                         if not BestEffort:
                             report.warning(
                                 "Giving up checking initialization of " + classSym + " due to iteration > = " + count,
-                                classSym.sourcePos,
+                                classSym.sourcePos
                             )
                         data.addChecked(obj)
                         obj
@@ -441,7 +441,7 @@ class Objects(using Context @constructorOnly):
                     val pos = clazz.defTree.sourcePos.focus
                     report.warning(
                         "Cyclic initialization: " + cycle.map(_.klass.show).mkString(" -> ") + " -> " + clazz.show + ". " + callTrace,
-                        pos,
+                        pos
                     )
                 data.checkingObjects(index)
             else:
@@ -510,7 +510,7 @@ class Objects(using Context @constructorOnly):
             else:
                 report.warning(
                     "[Internal error] Value not found " + x.show + "\nenv = " + env.show + ". " + Trace.show,
-                    Trace.position,
+                    Trace.position
                 )
                 Bottom
 
@@ -554,7 +554,7 @@ class Objects(using Context @constructorOnly):
 
                     assert(
                         filter.isEmpty or filter.size == envSet.envs.size,
-                        "Either all scopes or no scopes contain " + target,
+                        "Either all scopes or no scopes contain " + target
                     )
                     if (not filter.isEmpty):
                         val resultSet = EnvSet(filter)
@@ -661,7 +661,7 @@ class Objects(using Context @constructorOnly):
                     heap :=
                         heap.updated(
                             ref,
-                            new InstanceBody(valsMap = newValsMap, outersMap = current.outersMap, outerEnvs = current.outerEnvs),
+                            new InstanceBody(valsMap = newValsMap, outersMap = current.outersMap, outerEnvs = current.outerEnvs)
                         )
 
             private[Heap] def writeJoinOuter(ref: Ref, parentSymbol: Symbol, outers: Value): Unit =
@@ -674,7 +674,7 @@ class Objects(using Context @constructorOnly):
                     heap :=
                         heap.updated(
                             ref,
-                            new InstanceBody(valsMap = current.valsMap, outersMap = newOutersMap, outerEnvs = current.outerEnvs),
+                            new InstanceBody(valsMap = current.valsMap, outersMap = newOutersMap, outerEnvs = current.outerEnvs)
                         )
 
             private[Heap] def writeJoinOuterEnv(ref: Ref, outerEnvs: Env.EnvSet): Unit =
@@ -687,7 +687,7 @@ class Objects(using Context @constructorOnly):
                     heap :=
                         heap.updated(
                             ref,
-                            new InstanceBody(valsMap = current.valsMap, outersMap = current.outersMap, outerEnvs = newOuterEnvs),
+                            new InstanceBody(valsMap = current.valsMap, outersMap = current.outersMap, outerEnvs = newOuterEnvs)
                         )
         end MutableData
 
@@ -749,7 +749,7 @@ class Objects(using Context @constructorOnly):
                     envMap :=
                         envMap.updated(
                             env,
-                            new EnvBody(valsMap = newValsMap, thisV = current.thisV, outerEnvs = current.outerEnvs),
+                            new EnvBody(valsMap = newValsMap, thisV = current.thisV, outerEnvs = current.outerEnvs)
                         )
 
             private[EnvMap] def writeJoinThisV(env: Env.EnvRef, thisV: ThisValue): Unit =
@@ -762,7 +762,7 @@ class Objects(using Context @constructorOnly):
                     envMap :=
                         envMap.updated(
                             env,
-                            new EnvBody(valsMap = current.valsMap, thisV = newThisV, outerEnvs = current.outerEnvs),
+                            new EnvBody(valsMap = current.valsMap, thisV = newThisV, outerEnvs = current.outerEnvs)
                         )
 
             private[EnvMap] def writeJoinOuterEnv(env: Env.EnvRef, outerEnvs: Env.EnvSet): Unit =
@@ -775,7 +775,7 @@ class Objects(using Context @constructorOnly):
                     envMap :=
                         envMap.updated(
                             env,
-                            new EnvBody(valsMap = current.valsMap, thisV = current.thisV, outerEnvs = newOuterEnvs),
+                            new EnvBody(valsMap = current.valsMap, thisV = current.thisV, outerEnvs = newOuterEnvs)
                         )
         end EnvMapMutableData
 
@@ -857,7 +857,7 @@ class Objects(using Context @constructorOnly):
             val returnData = data.remove(data.size - 1)
             assert(
                 returnData.method == meth,
-                "Symbol mismatch in return handlers, expect = " + meth + ", found = " + returnData.method,
+                "Symbol mismatch in return handlers, expect = " + meth + ", found = " + returnData.method
             )
             returnData.values.join
 
@@ -867,7 +867,7 @@ class Objects(using Context @constructorOnly):
             case `None`:
                 report.warning(
                     "[Internal error] Unhandled return for method " + meth + " in " + meth.owner.show + ". Trace:\n" + Trace.show,
-                    Trace.position,
+                    Trace.position
                 )
 
     type Contextual[T] = (Context, State.Data, Scope, Cache.Data, Heap.MutableData, EnvMap.EnvMapMutableData, Regions.Data, Returns.Data, Trace) ?=> T
@@ -883,7 +883,7 @@ class Objects(using Context @constructorOnly):
             def join(b: Value): Value =
                 assert(
                     not a.isInstanceOf[Package] and not b.isInstanceOf[Package],
-                    "Unexpected join between " + a + " and " + b,
+                    "Unexpected join between " + a + " and " + b
                 )
                 match (a, b):
                 case (Bottom, b): b
@@ -986,7 +986,7 @@ class Objects(using Context @constructorOnly):
                 else:
                     report.warning(
                         "[Internal error] Unexpected call on package = " + value.show + ", meth = " + meth.show + Trace.show,
-                        Trace.position,
+                        Trace.position
                     )
                     Bottom
             case SafeValue(_) as v:
@@ -1068,7 +1068,7 @@ class Objects(using Context @constructorOnly):
                 else if ref.klass.isSubClass(receiver.widenSingleton.classSymbol):
                     report.warning(
                         "[Internal error] Unexpected resolution failure: ref.klass = " + ref.klass.show + ", meth = " + meth.show + Trace.show,
-                        Trace.position,
+                        Trace.position
                     )
                     Bottom
                 else:
@@ -1102,7 +1102,7 @@ class Objects(using Context @constructorOnly):
                         # Should be unreachable, by-name closures are handled by readLocal
                         report.warning(
                             "[Internal error] Only DefDef should be possible here, but found " + code.show + ". " + Trace.show,
-                            Trace.position,
+                            Trace.position
                         )
                         Bottom
             case ValueSet(vs): vs.map(v => call(v, meth, args, receiver, superType)).join
@@ -1142,7 +1142,7 @@ class Objects(using Context @constructorOnly):
             case _:
                 report.warning(
                     "[Internal error] unexpected constructor call, meth = " + ctor + ", this = " + value + Trace.show,
-                    Trace.position,
+                    Trace.position
                 )
                 Bottom
 
@@ -1161,7 +1161,7 @@ class Objects(using Context @constructorOnly):
             case (arr: ArrayRef):
                 report.warning(
                     "[Internal error] unexpected tree in selecting an array, array = " + arr.show + Trace.show,
-                    Trace.position,
+                    Trace.position
                 )
                 Bottom
             case SafeValue(_) as v:
@@ -1169,7 +1169,7 @@ class Objects(using Context @constructorOnly):
                     # selection on Null is sensible on AST level; no warning for it
                     report.warning(
                         "[Internal error] Unexpected selection on safe value " + v.show + ", field = " + field.show + ". " + Trace.show,
-                        Trace.position,
+                        Trace.position
                     )
                 Bottom
             case Package(packageModuleClass):
@@ -1178,7 +1178,7 @@ class Objects(using Context @constructorOnly):
                 else:
                     report.warning(
                         "[Internal error] Unexpected selection on package " + packageModuleClass.show + ", field = " + field.show + Trace.show,
-                        Trace.position,
+                        Trace.position
                     )
                     Bottom
             case (ref: Ref):
@@ -1216,7 +1216,7 @@ class Objects(using Context @constructorOnly):
                 else if ref.klass.isSubClass(receiver.widenSingleton.classSymbol):
                     report.warning(
                         "[Internal error] Unexpected resolution failure: ref.klass = " + ref.klass.show + ", field = " + field.show + Trace.show,
-                        Trace.position,
+                        Trace.position
                     )
                     Bottom
                 else:
@@ -1226,7 +1226,7 @@ class Objects(using Context @constructorOnly):
             case (fun: Fun):
                 report.warning(
                     "[Internal error] unexpected tree in selecting a function, fun = " + fun.code.show + Trace.show,
-                    fun.code,
+                    fun.code
                 )
                 Bottom
             case Bottom: Bottom
@@ -1247,17 +1247,17 @@ class Objects(using Context @constructorOnly):
             case (p: Package):
                 report.warning(
                     "[Internal error] unexpected tree in assignment, package = " + p.show + Trace.show,
-                    Trace.position,
+                    Trace.position
                 )
             case (fun: Fun):
                 report.warning(
                     "[Internal error] unexpected tree in assignment, fun = " + fun.code.show + Trace.show,
-                    Trace.position,
+                    Trace.position
                 )
             case (arr: ArrayRef):
                 report.warning(
                     "[Internal error] unexpected tree in assignment, array = " + arr.show + " field = " + field + Trace.show,
-                    Trace.position,
+                    Trace.position
                 )
             case SafeValue(_):
                 report.warning("Assigning to base value is forbidden. " + Trace.show, Trace.position)
@@ -1269,7 +1269,7 @@ class Objects(using Context @constructorOnly):
                 else:
                     report.warning(
                         "Mutating a field before its initialization: " + field.show + ". " + Trace.show,
-                        Trace.position,
+                        Trace.position
                     )
             Bottom
 
@@ -1288,7 +1288,7 @@ class Objects(using Context @constructorOnly):
             case (_: Fun) | (_: ArrayRef) | SafeValue(_):
                 report.warning(
                     "[Internal error] unexpected outer in instantiating a class, outer = " + outer.show + ", class = " + klass.show + ", " + Trace.show,
-                    Trace.position,
+                    Trace.position
                 )
                 Bottom
             case UnknownValue:
@@ -1310,7 +1310,7 @@ class Objects(using Context @constructorOnly):
                             if klass.owner.`is`(Flags.Package):
                                 report.warning(
                                     "[Internal error] top-level class should have `Package` as outer, class = " + klass.show + ", outer = " + outer.show + ", " + Trace.show,
-                                    Trace.position,
+                                    Trace.position
                                 )
                                 (Bottom, Env.NoEnv)
                             else:
@@ -1360,7 +1360,7 @@ class Objects(using Context @constructorOnly):
                 case (_: Ref) | (_: ArrayRef) | (_: Package) | SafeValue(_):
                     report.warning(
                         "[Internal error] Unexpected by-name value " + value.show + ". " + Trace.show,
-                        Trace.position,
+                        Trace.position
                     )
                     Bottom
             end evalByNameParam
@@ -1421,7 +1421,7 @@ class Objects(using Context @constructorOnly):
                 if not obj.isAfterSuperCall:
                     report.warning(
                         "Accessing " + obj.klass + " before the super constructor of the object finishes! " + Trace.show,
-                        Trace.position,
+                        Trace.position
                     )
                 obj
             else:
@@ -1599,7 +1599,7 @@ class Objects(using Context @constructorOnly):
                     meth,
                     List(ArgInfo(arr, summon[Trace], EmptyTree)),
                     module.typeRef,
-                    NoType,
+                    NoType
                 )
             case Inlined(call, bindings, expansion):
                 evalExprs(bindings, thisV, klass)
@@ -1739,7 +1739,7 @@ class Objects(using Context @constructorOnly):
                             # elemTp must conform to the signature in sequence match
                             assert(
                                 elemTp.exists,
-                                "Product sequence match fails on " + pat + " since last element type of product is " + toSeqResTp,
+                                "Product sequence match fails on " + pat + " since last element type of product is " + toSeqResTp
                             )
                             evalSeqPatterns(toSeqRes, toSeqResTp, elemTp, seqPats)
                     else if isProductMatch(unapplyResTp, pats.length):
@@ -1797,7 +1797,7 @@ class Objects(using Context @constructorOnly):
                     ArgInfo(UnknownValue, summon[Trace], EmptyTree) :: Nil,
                     scrutineeType,
                     superType = NoType,
-                    needResolve = True,
+                    needResolve = True
                 )
             else:
                 val lengthDenot = getMemberMethod(scrutineeType, nme.length, lengthType)
@@ -1812,7 +1812,7 @@ class Objects(using Context @constructorOnly):
                     ArgInfo(SafeValue(defn.IntType), summon[Trace], EmptyTree) :: Nil,
                     scrutineeType,
                     superType = NoType,
-                    needResolve = True,
+                    needResolve = True
                 )
 
             if isWildcardStarArgList(pats):
@@ -1835,7 +1835,7 @@ class Objects(using Context @constructorOnly):
                             ArgInfo(SafeValue(defn.IntType), summon[Trace], EmptyTree) :: Nil,
                             scrutineeType,
                             superType = NoType,
-                            needResolve = True,
+                            needResolve = True
                         )
 
                     for pat in pats.init: evalPattern(applyRes, pat)
@@ -2096,6 +2096,6 @@ class Objects(using Context @constructorOnly):
             if not BestEffort:
                 report.warning(
                     "Access uninitialized field of quota exhausted object " + field.show + ". " + Trace.show,
-                    Trace.position,
+                    Trace.position
                 )
         else: report.warning("Access uninitialized field " + field.show + ". " + Trace.show, Trace.position)

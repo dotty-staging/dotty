@@ -112,7 +112,7 @@ trait BCodeBodyBuilder(val primitives: ScalaPrimitives) extends BCodeSkelBuilder
                 var resKind := tpeTK(larg)
                 assert(
                     resKind.isNumericType or (resKind == BOOL),
-                    s"{resKind} is not a numeric or boolean type [operation: {fun.symbol}]",
+                    s"{resKind} is not a numeric or boolean type [operation: {fun.symbol}]"
                 )
                 from ScalaPrimitivesOps import *
                 match args:
@@ -131,7 +131,7 @@ trait BCodeBodyBuilder(val primitives: ScalaPrimitives) extends BCodeSkelBuilder
                     if (isShift or isBitwiseOp(code)):
                         assert(
                             resKind.isIntegralType or (resKind == BOOL),
-                            s"{resKind} incompatible with arithmetic modulo operation.",
+                            s"{resKind} incompatible with arithmetic modulo operation."
                         )
                     genLoad(larg, resKind)
                     stack.push(resKind)
@@ -321,7 +321,7 @@ trait BCodeBodyBuilder(val primitives: ScalaPrimitives) extends BCodeSkelBuilder
                 val symIsModuleClass = sym.`is`(ModuleClass)
                 assert(
                     sym == claszSymbol or symIsModuleClass,
-                    s"Trying to access the this of another class: tree.symbol = {sym}, class symbol = {claszSymbol} compilation unit: {ctx.compilationUnit}",
+                    s"Trying to access the this of another class: tree.symbol = {sym}, class symbol = {claszSymbol} compilation unit: {ctx.compilationUnit}"
                 )
                 if (symIsModuleClass and sym != claszSymbol): generatedType := genLoadModule(tree)
                 else:
@@ -335,7 +335,7 @@ trait BCodeBodyBuilder(val primitives: ScalaPrimitives) extends BCodeSkelBuilder
             case DesugaredSelect(Ident(nme.EMPTY_PACKAGE), module):
                 assert(
                     tree.symbol.`is`(Module),
-                    s"Selection of non-module from empty package: {tree} sym: {tree.symbol} at: {tree.span}",
+                    s"Selection of non-module from empty package: {tree} sym: {tree.symbol} at: {tree.span}"
                 )
                 genLoadModule(tree)
             case DesugaredSelect(qualifier, _):
@@ -592,7 +592,7 @@ trait BCodeBodyBuilder(val primitives: ScalaPrimitives) extends BCodeSkelBuilder
                     if (cast):
                         mnode.visitTypeInsn(
                             asm.Opcodes.NEW,
-                            bTypeLoader.classBTypeFromSymbol(defn.ClassCastExceptionClass).internalName,
+                            bTypeLoader.classBTypeFromSymbol(defn.ClassCastExceptionClass).internalName
                         )
                         bc.dup(bTypes.ObjectRef)
                         emit(asm.Opcodes.ATHROW)
@@ -614,7 +614,7 @@ trait BCodeBodyBuilder(val primitives: ScalaPrimitives) extends BCodeSkelBuilder
             if (argsSize > dims):
                 report.error(
                     em"too many arguments for array constructor: found {args.length} but array has only {dims} dimension(s)",
-                    ctx.source.atSpan(app.span),
+                    ctx.source.atSpan(app.span)
                 )
             if (argsSize < dims):
                 #[ In one step:
@@ -684,7 +684,7 @@ trait BCodeBodyBuilder(val primitives: ScalaPrimitives) extends BCodeSkelBuilder
                 case (rt: ClassBType):
                     assert(
                         bTypeLoader.classBTypeFromSymbol(ctor.owner) == rt,
-                        s"Symbol {ctor.owner.showFullName} is different from {rt}",
+                        s"Symbol {ctor.owner.showFullName} is different from {rt}"
                     )
                     mnode.visitTypeInsn(asm.Opcodes.NEW, rt.internalName)
                     bc.dup(generatedType)
@@ -704,7 +704,7 @@ trait BCodeBodyBuilder(val primitives: ScalaPrimitives) extends BCodeSkelBuilder
                     methodName,
                     BTypes.methodDescriptor(nativeKind, returnType),
                     itf = False,
-                    app,
+                    app
                 )
                 generatedType := returnType
             case Apply(fun, List(expr)) if Erasure.Boxing.isUnbox(fun.symbol) and fun.symbol.denot.owner != defn.UnitModuleClass:
@@ -717,7 +717,7 @@ trait BCodeBodyBuilder(val primitives: ScalaPrimitives) extends BCodeSkelBuilder
                     methodName,
                     BTypes.methodDescriptor(bTypes.ObjectRef, boxType),
                     itf = False,
-                    app,
+                    app
                 )
             case Apply(fun, args) as app:
                 val sym = fun.symbol
@@ -762,7 +762,7 @@ trait BCodeBodyBuilder(val primitives: ScalaPrimitives) extends BCodeSkelBuilder
                                 if invokeStyle == InvokeStyle.Static and sym.`is`(JavaDefined) and qualSym.isJavaStaticsClass:
                                     assert(
                                         qualSym == sym.owner or not sym.owner.companionClass.`is`(Trait),
-                                        s"static interface method {sym.showFullName} called through {qualSym.showFullName}",
+                                        s"static interface method {sym.showFullName} called through {qualSym.showFullName}"
                                     )
                                     qualSym
                                 else: None
@@ -937,7 +937,7 @@ trait BCodeBodyBuilder(val primitives: ScalaPrimitives) extends BCodeSkelBuilder
                     genLoadIfTo(
                         If(tree.selector.select(defn.Any_==).appliedTo(nullLiteral), Literal(Constant(0)), tree.selector.select(defn.Any_hashCode).appliedToNone),
                         INT,
-                        LoadDestination.FallThrough,
+                        LoadDestination.FallThrough
                     )
                     bc.emitSWITCH(flatKeysAndTargets, default.nn, MIN_SWITCH_DENSITY)
                     # emit blocks for each hash case
@@ -1111,7 +1111,7 @@ trait BCodeBodyBuilder(val primitives: ScalaPrimitives) extends BCodeSkelBuilder
                     asm.Opcodes.GETSTATIC,
                     mbt.internalName #[ + "$" ]#,
                     str.MODULE_INSTANCE_FIELD,
-                    mbt.descriptor,
+                    mbt.descriptor
                 )
 
         def genConversion(`from`: BType, to: BType, cast: Boolean): Unit =
@@ -1222,7 +1222,7 @@ trait BCodeBodyBuilder(val primitives: ScalaPrimitives) extends BCodeSkelBuilder
                         TagArg.toString * countConcats,
                         Seq.fill(countConcats)(bTypes.StringRef.toASMType),
                         Seq.empty,
-                        bTypes,
+                        bTypes
                     )
             bTypes.StringRef
 
@@ -1514,7 +1514,7 @@ trait BCodeBodyBuilder(val primitives: ScalaPrimitives) extends BCodeSkelBuilder
                     bTypeLoader.classBTypeFromSymbol(lambdaTarget.owner).internalName,
                     lambdaTarget.javaSimpleName,
                     bTypeLoader.methodBTypeFromSymbol(lambdaTarget).descriptor,
-                    #[ itf = ]# isInterface,
+                    #[ itf = ]# isInterface
                 )
 
             var (capturedParamsTypes, lambdaParamTypes) :=
@@ -1552,7 +1552,7 @@ trait BCodeBodyBuilder(val primitives: ScalaPrimitives) extends BCodeSkelBuilder
             val instantiatedMethodBType =
                 MethodBType(
                     lambdaParamTypes.map(bTypeLoader.bTypeFromType),
-                    boxInstantiated(bTypeLoader.bTypeFromType(lambdaTarget.info.resultType), samMethodBType.returnType),
+                    boxInstantiated(bTypeLoader.bTypeFromType(lambdaTarget.info.resultType), samMethodBType.returnType)
                 )
 
             val instantiatedMethodType = instantiatedMethodBType.toASMType

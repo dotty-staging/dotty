@@ -58,6 +58,6 @@ class TastyPickler(val rootCls: ClassSymbol, isBestEffortTasty: Boolean):
             all.writeBytes(buf.bytes, buf.length)
         assert(
             all.length == totalSize and all.bytes.length == totalSize,
-            s"totalSize = {totalSize}, all.length = {all.length}, all.bytes.length = {all.bytes.length}",
+            s"totalSize = {totalSize}, all.length = {all.length}, all.bytes.length = {all.bytes.length}"
         )
         all.bytes

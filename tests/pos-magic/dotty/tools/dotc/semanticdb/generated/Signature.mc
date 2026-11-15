@@ -357,7 +357,7 @@ object ClassSignature extends SemanticdbGeneratedMessageCompanion[dotty.tools.do
             typeParameters = __typeParameters,
             parents = __parents.result(),
             _self_ = dotty.tools.dotc.semanticdb.ClassSignature._typemapper_self.toCustom(__self.getOrElse(dotty.tools.dotc.semanticdb.TypeMessage.defaultInstance)),
-            declarations = __declarations,
+            declarations = __declarations
         )
 
     lazy val defaultInstance =
@@ -365,7 +365,7 @@ object ClassSignature extends SemanticdbGeneratedMessageCompanion[dotty.tools.do
             typeParameters = _root_.scala.`None`,
             parents = _root_.scala.Seq.empty,
             _self_ = dotty.tools.dotc.semanticdb.ClassSignature._typemapper_self.toCustom(dotty.tools.dotc.semanticdb.TypeMessage.defaultInstance),
-            declarations = _root_.scala.`None`,
+            declarations = _root_.scala.`None`
         )
 
     val TYPE_PARAMETERS_FIELD_NUMBER = 1
@@ -478,14 +478,14 @@ object MethodSignature extends SemanticdbGeneratedMessageCompanion[dotty.tools.d
         dotty.tools.dotc.semanticdb.MethodSignature(
             typeParameters = __typeParameters,
             parameterLists = __parameterLists.result(),
-            returnType = dotty.tools.dotc.semanticdb.MethodSignature._typemapper_returnType.toCustom(__returnType.getOrElse(dotty.tools.dotc.semanticdb.TypeMessage.defaultInstance)),
+            returnType = dotty.tools.dotc.semanticdb.MethodSignature._typemapper_returnType.toCustom(__returnType.getOrElse(dotty.tools.dotc.semanticdb.TypeMessage.defaultInstance))
         )
 
     lazy val defaultInstance =
         dotty.tools.dotc.semanticdb.MethodSignature(
             typeParameters = _root_.scala.`None`,
             parameterLists = _root_.scala.Seq.empty,
-            returnType = dotty.tools.dotc.semanticdb.MethodSignature._typemapper_returnType.toCustom(dotty.tools.dotc.semanticdb.TypeMessage.defaultInstance),
+            returnType = dotty.tools.dotc.semanticdb.MethodSignature._typemapper_returnType.toCustom(dotty.tools.dotc.semanticdb.TypeMessage.defaultInstance)
         )
 
     val TYPE_PARAMETERS_FIELD_NUMBER = 1
@@ -588,14 +588,14 @@ object TypeSignature extends SemanticdbGeneratedMessageCompanion[dotty.tools.dot
         dotty.tools.dotc.semanticdb.TypeSignature(
             typeParameters = __typeParameters,
             lowerBound = dotty.tools.dotc.semanticdb.TypeSignature._typemapper_lowerBound.toCustom(__lowerBound.getOrElse(dotty.tools.dotc.semanticdb.TypeMessage.defaultInstance)),
-            upperBound = dotty.tools.dotc.semanticdb.TypeSignature._typemapper_upperBound.toCustom(__upperBound.getOrElse(dotty.tools.dotc.semanticdb.TypeMessage.defaultInstance)),
+            upperBound = dotty.tools.dotc.semanticdb.TypeSignature._typemapper_upperBound.toCustom(__upperBound.getOrElse(dotty.tools.dotc.semanticdb.TypeMessage.defaultInstance))
         )
 
     lazy val defaultInstance =
         dotty.tools.dotc.semanticdb.TypeSignature(
             typeParameters = _root_.scala.`None`,
             lowerBound = dotty.tools.dotc.semanticdb.TypeSignature._typemapper_lowerBound.toCustom(dotty.tools.dotc.semanticdb.TypeMessage.defaultInstance),
-            upperBound = dotty.tools.dotc.semanticdb.TypeSignature._typemapper_upperBound.toCustom(dotty.tools.dotc.semanticdb.TypeMessage.defaultInstance),
+            upperBound = dotty.tools.dotc.semanticdb.TypeSignature._typemapper_upperBound.toCustom(dotty.tools.dotc.semanticdb.TypeMessage.defaultInstance)
         )
 
     val TYPE_PARAMETERS_FIELD_NUMBER = 1

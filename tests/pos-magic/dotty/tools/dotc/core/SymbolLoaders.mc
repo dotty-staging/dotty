@@ -36,7 +36,7 @@ object SymbolLoaders:
         val comesFromScan = completer.isInstanceOf[SourcefileLoader]
         assert(
             comesFromScan or scope.lookup(member.name) == NoSymbol,
-            s"{owner.fullName}.{member.name} already has a symbol",
+            s"{owner.fullName}.{member.name} already has a symbol"
         )
         owner.asClass.enter(member, scope)
         member
@@ -50,7 +50,7 @@ object SymbolLoaders:
                 flags,
                 completer,
                 privateWithin,
-                compUnitInfo = completer.compilationUnitInfo,
+                compUnitInfo = completer.compilationUnitInfo
             )
 
         enterNew(owner, cls, completer, scope)
@@ -65,7 +65,7 @@ object SymbolLoaders:
                 clsFlags,
                 (module, _) => completer.proxy.withDecls(newScope).withSourceModule(module),
                 privateWithin,
-                compUnitInfo = completer.compilationUnitInfo,
+                compUnitInfo = completer.compilationUnitInfo
             )
 
         enterNew(owner, module, completer, scope)
@@ -120,7 +120,7 @@ object SymbolLoaders:
                 modFlags = flags.toTermFlags & RetainedModuleValFlags,
                 clsFlags = flags.toTypeFlags & RetainedModuleClassFlags,
                 scope = scope,
-                privateWithin = privateWithin,
+                privateWithin = privateWithin
             )
 
     def enterToplevelsFromSource(owner: Symbol, src: AbstractFile, scope: Scope = EmptyScope)(using Context): Unit =
@@ -148,7 +148,7 @@ object SymbolLoaders:
                     if (not ok):
                         report.warning(
                             i"{what} {tree.name} is in the wrong directory.\n                           |It was declared to be in package {path.reverse.mkString(".")}\n                           |But it is found in directory     {filePath.reverse.mkString(File.separator)}",
-                            tree.srcPos.focus,
+                            tree.srcPos.focus
                         )
                     ok
 
@@ -175,7 +175,7 @@ object SymbolLoaders:
 
                 traverse(
                     if (unit.isJava): new OutlineJavaParser(unit.source).parse() else: new OutlineParser(unit.source).parse(),
-                    Nil,
+                    Nil
                 )
 
             val unit = CompilationUnit(ctx.getSource(src))
@@ -340,7 +340,7 @@ object SymbolLoaders:
                     enterPackage(
                         packageClass,
                         subPackageName,
-                        (module, modcls) => new PackageLoader(module, fullClasspath),
+                        (module, modcls) => new PackageLoader(module, fullClasspath)
                     )
 
             mergeNewEntries(subPackage.asSymDenotation.moduleClass.asClass, p, jarClasspath, fullClasspath)

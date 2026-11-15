@@ -33,7 +33,7 @@ object semanticdb:
             text = sourceCode,
             md5 = MD5.compute(sourceCode),
             symbols = extractor.symbolInfos.toList,
-            occurrences = extractor.occurrences.toList,
+            occurrences = extractor.occurrences.toList
         )
 
     def symbolsFromName(sym: String)(using ctx: Context): List[Symbol] =

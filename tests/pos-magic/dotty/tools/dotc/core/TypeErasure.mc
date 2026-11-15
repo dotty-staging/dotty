@@ -227,7 +227,7 @@ object TypeErasure:
                 semiEraseVCs = not sourceLanguage.isJava,
                 isConstructor = False,
                 isSymbol = False,
-                inSigName = True,
+                inSigName = True
             )
 
         erase.sigName(normTp)(using preErasureCtx)
@@ -262,7 +262,7 @@ object TypeErasure:
             tp.derivedLambdaType(
                 tp.paramNames,
                 tp.paramNames `map` (Function.const(TypeBounds.upper(defn.ObjectType))),
-                tp.resultType,
+                tp.resultType
             )
 
         if (defn.isPolymorphicAfterErasure(sym)): eraseParamBounds(sym.info.asInstanceOf[PolyType])
@@ -283,7 +283,7 @@ object TypeErasure:
                     # a `PolyFunction` parent by a `FunctionN` parent.
                     einfo.derivedLambdaType(
                         paramInfos = einfo.paramInfos.map(_ => defn.ObjectType),
-                        resType = defn.ObjectType,
+                        resType = defn.ObjectType
                     )
                 else: einfo
             case einfo:

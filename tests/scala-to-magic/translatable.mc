@@ -416,7 +416,7 @@ object Main:
         val a =
             f(resType = g(1000000000)(
                 2000000000 + 3000000000 + 4000000000 + 4000000000,
-                5000000000 + 6000000000 + 7000000000 + 8000000000,
+                5000000000 + 6000000000 + 7000000000 + 8000000000
             ))
 
         val b =
@@ -566,14 +566,15 @@ object Tuples:
     val calls = collection.mutable.ArrayBuffer[(Int, Any)]()
 
     def add(call: Int, callee: Either[String, Int]) =
-        calls += (call, callee.fold(w => Unknown(instruction = call, method = "methodNode", owner = "definingClass", warning = w), c =>
-            Known(
+        calls += (call, callee.fold(
+            w => Unknown(instruction = call, method = "methodNode", owner = "definingClass", warning = w),
+            c => Known(
                 instruction = call,
                 method = "methodNode",
                 owner = "definingClass",
                 callee = c,
                 args = Nil,
-                height = 0,
+                height = 0
             )
         ))
 

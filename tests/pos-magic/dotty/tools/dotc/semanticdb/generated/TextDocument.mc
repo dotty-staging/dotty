@@ -177,7 +177,7 @@ object TextDocument extends SemanticdbGeneratedMessageCompanion[dotty.tools.dotc
             symbols = __symbols.result(),
             occurrences = __occurrences.result(),
             diagnostics = __diagnostics.result(),
-            synthetics = __synthetics.result(),
+            synthetics = __synthetics.result()
         )
 
     lazy val defaultInstance =
@@ -190,7 +190,7 @@ object TextDocument extends SemanticdbGeneratedMessageCompanion[dotty.tools.dotc
             symbols = _root_.scala.Seq.empty,
             occurrences = _root_.scala.Seq.empty,
             diagnostics = _root_.scala.Seq.empty,
-            synthetics = _root_.scala.Seq.empty,
+            synthetics = _root_.scala.Seq.empty
         )
 
     val SCHEMA_FIELD_NUMBER = 1
@@ -213,6 +213,6 @@ object TextDocument extends SemanticdbGeneratedMessageCompanion[dotty.tools.dotc
             symbols,
             occurrences,
             diagnostics,
-            synthetics,
+            synthetics
         )
     # @@protoc_insertion_point(GeneratedMessageCompanion[dotty.tools.dotc.semanticdb.TextDocument])

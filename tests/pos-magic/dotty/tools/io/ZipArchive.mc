@@ -90,7 +90,7 @@ private[io] class FileZipArchive(jpath: JPath, release: String) extends ZipArchi
                     file,
                     True,
                     ZipFile.OPEN_READ,
-                    if release == "": Runtime.version() else: Runtime.Version.parse(release),
+                    if release == "": Runtime.version() else: Runtime.Version.parse(release)
                 )
             else: new ZipFile(file)
         except IOException as ioe: raise new IOException("Error accessing " + file.nn.getPath, ioe)

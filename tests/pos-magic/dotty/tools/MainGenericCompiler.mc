@@ -68,7 +68,7 @@ object MainGenericCompiler:
         case "-script" :: targetScript :: tail:
             process(
                 Nil,
-                settings.withCompileMode(CompileMode.Script).withJavaProps(("script.path", targetScript)).withTargetScript(targetScript).withScriptArgs(*tail),
+                settings.withCompileMode(CompileMode.Script).withJavaProps(("script.path", targetScript)).withTargetScript(targetScript).withScriptArgs(*tail)
             )
         case "-compile" :: tail: process(tail, settings.withCompileMode(CompileMode.Compile))
         case "-decompile" :: tail: process(tail, settings.withCompileMode(CompileMode.Decompile))

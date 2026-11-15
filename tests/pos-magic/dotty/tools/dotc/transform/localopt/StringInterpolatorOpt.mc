@@ -31,7 +31,7 @@ class StringInterpolatorOpt extends MiniPhase:
             val sym = tree.symbol
             assert(
                 not isCompilerIntrinsic(sym),
-                i"{tree} in {ctx.owner.showLocated} should have been rewritten by phase {phaseName}",
+                i"{tree} in {ctx.owner.showLocated} should have been rewritten by phase {phaseName}"
             )
         case _: ()
 
@@ -200,7 +200,7 @@ class StringInterpolatorOpt extends MiniPhase:
             val process =
                 tpd.Lambda(
                     stringToString,
-                    args => if isRaw: args.head else: ref(defn.StringContextModule_processEscapes).appliedToTermArgs(args),
+                    args => if isRaw: args.head else: ref(defn.StringContextModule_processEscapes).appliedToTermArgs(args)
                 )
 
             evalOnce(pre): sc =>

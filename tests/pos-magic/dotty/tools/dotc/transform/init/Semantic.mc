@@ -518,7 +518,7 @@ object Semantic:
                 def isParamUpdate = field.isOneOf(Flags.ParamAccessor | Flags.Param) and obj.field(field) == value
                 assert(
                     not obj.hasField(field) or isParamUpdate,
-                    field.show + " already init, new = " + value + ", old = " + obj.field(field) + ", ref = " + ref,
+                    field.show + " already init, new = " + value + ", old = " + obj.field(field) + ", ref = " + ref
                 )
                 val obj2 = obj.copy(fields = obj.fields.updated(field, value))
                 if changed: cache.updateObject(ref, obj2)
@@ -533,7 +533,7 @@ object Semantic:
                 # See the comment in `updateField` for setting the value twice.
                 assert(
                     not obj.hasOuter(klass) or obj.outer(klass) == value,
-                    klass.show + " already has outer, new = " + value + ", old = " + obj.outer(klass) + ", ref = " + ref,
+                    klass.show + " already has outer, new = " + value + ", old = " + obj.outer(klass) + ", ref = " + ref
                 )
                 val obj2 = obj.copy(outers = obj.outers.updated(klass, value))
                 cache.updateObject(ref, obj2)
@@ -597,13 +597,13 @@ object Semantic:
                         else:
                             report.warning(
                                 "[Internal error] Unexpected resolution failure: ref.klass = " + ref.klass.show + ", field = " + field.show + Trace.show,
-                                Trace.position,
+                                Trace.position
                             )
                             Hot
                     case (fun: Fun):
                         report.warning(
                             "[Internal error] unexpected tree in selecting a function, fun = " + fun.expr.show + Trace.show,
-                            fun.expr,
+                            fun.expr
                         )
                         Hot
                     case RefSet(refs): refs.map(_.select(field, receiver)).join
@@ -728,7 +728,7 @@ object Semantic:
                         else:
                             report.warning(
                                 "[Internal error] Unexpected resolution failure: ref.klass = " + ref.klass.show + ", meth = " + meth.show + Trace.show,
-                                Trace.position,
+                                Trace.position
                             )
                             Hot
                     case Fun(body, thisV, klass):
@@ -746,7 +746,7 @@ object Semantic:
                     val params = ctorDef.termParamss.flatten.map(_.symbol)
                     assert(
                         args.size == params.size,
-                        "arguments = " + args.size + ", params = " + params.size + ", ctor = " + ctor.show,
+                        "arguments = " + args.size + ", params = " + params.size + ", ctor = " + ctor.show
                     )
                     for (param, value) in params.zip(args):
                         ref.updateField(param, value)
@@ -756,7 +756,7 @@ object Semantic:
                 case Hot | Cold | (_: RefSet) | (_: Fun):
                     report.warning(
                         "[Internal error] unexpected constructor call, meth = " + ctor + ", value = " + value + Trace.show,
-                        Trace.position,
+                        Trace.position
                     )
                     Hot
                 case (ref: Warm) if ref.isPopulatingParams:
@@ -852,7 +852,7 @@ object Semantic:
                     case Fun(body, thisV, klass):
                         report.warning(
                             "[Internal error] unexpected tree in instantiating a function, fun = " + body.show + Trace.show,
-                            Trace.position,
+                            Trace.position
                         )
                         Hot
                     case RefSet(refs): refs.map(_.instantiate(klass, ctor, args)).join
@@ -869,7 +869,7 @@ object Semantic:
                 case _:
                     report.warning(
                         "[Internal error] unexpected this value accessing local variable, sym = " + sym.show + ", thisValue = " + thisValue2.show + Trace.show,
-                        Trace.position,
+                        Trace.position
                     )
                     Hot
             else if sym.`is`(Flags.Param): Hot
@@ -886,7 +886,7 @@ object Semantic:
                     case _:
                         report.warning(
                             "[Internal error] unexpected this value when accessing local variable, sym = " + sym.show + ", thisValue = " + thisValue2.show + Trace.show,
-                            Trace.position,
+                            Trace.position
                         )
                         Hot
                 case _: Hot
@@ -1006,7 +1006,7 @@ object Semantic:
                     if subClassSegmentHot and not isHotSegment:
                         report.warning(
                             "[Internal error] Expect current segment to be transitively initialized (Hot) in promotion, current klass = " + klass.show + ", subclass = " + subClass.show + Trace.show,
-                            Trace.position,
+                            Trace.position
                         )
                     # If the outer and parameters of a class are all hot, then accessing fields and methods of the current
                     # segment of the object should be OK. They may only create problems via virtual method calls on `this`, but
@@ -1287,7 +1287,7 @@ object Semantic:
         case _:
             report.warning(
                 "[Internal error] unexpected tree: " + expr.getClass + ", trace:\n" + Trace.show,
-                expr,
+                expr
             )
             Hot
 
@@ -1352,7 +1352,7 @@ object Semantic:
                 case (fun: Fun):
                     report.warning(
                         "[Internal error] unexpected thisV = " + thisV + ", target = " + target.show + ", klass = " + klass.show + Trace.show,
-                        Trace.position,
+                        Trace.position
                     )
                     Cold
                 case Cold: Cold

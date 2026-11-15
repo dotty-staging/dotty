@@ -84,7 +84,7 @@ trait Migrations:
         report.errorOrMigrationWarning(
             em"The trailing ` _` for eta-expansion is unnecessary;\n        |the compiler performs eta-expansion automatically, so you can write the function value directly instead.{rewrite}",
             tree.srcPos,
-            mversion,
+            mversion
         )
         if mversion.needsPatch:
             patch(Span(tree.span.start), prefix)
@@ -107,7 +107,7 @@ trait Migrations:
             report.errorOrMigrationWarning(
                 em"Context bounds will map to context parameters.\n            |A `using` clause is needed to pass explicit arguments to them.{rewriteMsg}",
                 tree.srcPos,
-                mversion,
+                mversion
             )
             match tree:
             case Apply(TypeApply(Select(New(_), _), _) as ta, Nil):
@@ -135,7 +135,7 @@ trait Migrations:
                     CodeAction(
                         title = "Add `using` clause",
                         description = `None`,
-                        patches = List(ActionPatch(pt.args.head.startPos.sourcePos, "using ")),
+                        patches = List(ActionPatch(pt.args.head.startPos.sourcePos, "using "))
                     )
 
                 message.withActions(codeAction)
@@ -222,14 +222,14 @@ trait Migrations:
                 if derivesDelayedInit:
                     report.warning(
                         em"{cls} inherits from the deprecated `DelayedInit`, for which there is no automatic rewrite.\n                |`DelayedInit` is not an application entry point; refactor the deferred-initialization pattern by hand (for example into an explicit method or the constructor body).",
-                        cdef.srcPos,
+                        cdef.srcPos
                     )
                 return
 
             def cannot(reason: String): Unit =
                 report.warning(
                     em"{cls} inherits from the deprecated `App` but could not be rewritten to an explicit `main` method: {reason}.\n              |Migrate it by hand, preferably to a `@main` method: https://docs.scala-lang.org/scala3/book/methods-main-methods.html",
-                    cdef.srcPos,
+                    cdef.srcPos
                 )
 
             val appParent = typedImpl.parents.find(_.tpe.classSymbol == defn.AppClass)

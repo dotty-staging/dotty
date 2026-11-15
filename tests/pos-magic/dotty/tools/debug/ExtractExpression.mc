@@ -138,7 +138,7 @@ private class ExtractExpression(config: ExpressionCompilerConfig, expressionStor
                 callConstructor(tree)(
                     getTransformedQualifierOfNew(tree),
                     tree.symbol.asTerm,
-                    getTransformedArgs(tree),
+                    getTransformedArgs(tree)
                 )
             # inaccessible methods
             case (tree: (Ident | Select | Apply | TypeApply)) if tree.symbol.isRealMethod and not isAccessibleMember(tree):
@@ -292,12 +292,12 @@ private class ExtractExpression(config: ExpressionCompilerConfig, expressionStor
             List(
                 qualifier,
                 Literal(Constant(strategy.toString)),
-                #[ only useful for debugging, when printing trees ]# JavaSeqLiteral(args, TypeTree(ctx.definitions.ObjectType)),
+                #[ only useful for debugging, when printing trees ]# JavaSeqLiteral(args, TypeTree(ctx.definitions.ObjectType))
             )
 
         cpy.Apply(tree)(Select(This(config.expressionClass), termName("reflectEval")), evalArgs).withAttachment(
             ReflectEvalStrategy,
-            strategy,
+            strategy
         )
 
     private def isStaticObject(symbol: Symbol)(using Context): Boolean =

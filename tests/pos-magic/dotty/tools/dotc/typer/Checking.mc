@@ -127,7 +127,7 @@ object Checking:
                     report.errorOrMigrationWarning(
                         showInferred(UnreducibleApplication(tycon), tp, tpt),
                         tree.srcPos,
-                        MigrationVersion.Scala2to3,
+                        MigrationVersion.Scala2to3
                     )
             case _: ()
 
@@ -160,7 +160,7 @@ object Checking:
                                 if not (tycon.typeSymbol.`is`(JavaDefined) and ctx.compilationUnit.isJava) and (not isCaptureChecking or tycon.typeSymbol.`is`(CaptureChecked)):
                                     checkAppliedType(
                                         untpd.AppliedTypeTree(TypeTree(tycon), argTypes.map(TypeTree(_))).withType(tp).withSpan(tpt.span.toSynthetic),
-                                        tpt,
+                                        tpt
                                     )
                                 traverseChildren(tp)
                         case _: traverseChildren(tp)
@@ -220,7 +220,7 @@ object Checking:
             report.errorOrMigrationWarning(
                 em"{tp} is not a legal {what}\nsince it{rstatus.msg}",
                 pos,
-                MigrationVersion.Scala2to3,
+                MigrationVersion.Scala2to3
             )
 
     def checkTraitInheritance(parent: Symbol, cls: ClassSymbol, pos: SrcPos)(using Context): Unit =
@@ -247,7 +247,7 @@ object Checking:
             if (not ok):
                 report.error(
                     em"illegal trait inheritance: super{csuper} does not derive from {parent}'s super{psuper}",
-                    pos,
+                    pos
                 )
         case _: ()
 
@@ -385,7 +385,7 @@ object Checking:
             case (name: SimpleName) if name.isOperatorName and not name.isSetterName and not name.isConstructorName and not sym.getAnnotation(defn.TargetNameAnnot).isDefined and not sym.`is`(Synthetic):
                 report.warning(
                     i"{sym} has an operator name; it should come with an @targetName annotation",
-                    sym.srcPos,
+                    sym.srcPos
                 )
             case _: ()
 
@@ -556,7 +556,7 @@ object Checking:
         if sym.`is`(Implicit):
             assert(
                 not sym.owner.`is`(Package),
-                s"top-level implicit {sym} should be wrapped by a package after typer",
+                s"top-level implicit {sym} should be wrapped by a package after typer"
             )
             if sym.isType and (not sym.isClass or sym.`is`(Trait)): fail(TypesAndTraitsCantBeImplicit())
             else: checkScala2Implicit(sym)
@@ -615,7 +615,7 @@ object Checking:
             fail(em"Inline traits are experimental and must be enabled")
         checkApplicable(
             Inline,
-            sym.isTerm and not sym.`is`(Module) and not sym.isMutableVarOrAccessor or sym.`is`(Trait),
+            sym.isTerm and not sym.`is`(Module) and not sym.isMutableVarOrAccessor or sym.`is`(Trait)
         )
         checkApplicable(Lazy, not sym.isOneOf(Method | Mutable))
         if (sym.isType and not sym.isOneOf(Deferred | JavaDefined)):
@@ -732,7 +732,7 @@ object Checking:
 
                     tp.derivedClassInfo(
                         prefix = apply(tp.prefix),
-                        declaredParents = tp.declaredParents.map(p => transformedParent(apply(p))),
+                        declaredParents = tp.declaredParents.map(p => transformedParent(apply(p)))
                     )
                 case AnnotatedType(underlying, annot: RetainingAnnotation) as tp:
                     val underlying1 = self(underlying)
@@ -810,7 +810,7 @@ object Checking:
                 if p1.`is`(Inline) != p2.`is`(Inline):
                     report.error(
                         if p2.`is`(Inline): "Cannot override inline parameter with a non-inline parameter" else: "Cannot override non-inline parameter with an inline parameter",
-                        p1.srcPos,
+                        p1.srcPos
                     )
 
     def checkAndAdaptExperimentalImports(trees: List[Tree])(using Context): Unit =
@@ -869,7 +869,7 @@ object Checking:
         case Some(parent):
             report.error(
                 s"`PolyFunction` marker trait is reserved for compiler generated refinements",
-                parent.srcPos,
+                parent.srcPos
             )
         case `None`: ()
 
@@ -890,7 +890,7 @@ object Checking:
                     report.errorOrMigrationWarning(
                         NonNamedArgumentInJavaAnnotation(),
                         param,
-                        MigrationVersion.NonNamedArgumentInJavaAnnotation,
+                        MigrationVersion.NonNamedArgumentInJavaAnnotation
                     )
                     if MigrationVersion.NonNamedArgumentInJavaAnnotation.needsPatch:
                         annotationFieldNamesByIdx.get(paramIdx).foreach: paramName =>
@@ -984,7 +984,7 @@ trait Checking:
             def rewriteMsg =
                 Message.rewriteNotice(
                     "This patch",
-                    if isPatDef and sourceVersion.isAtLeast(`3.8`): `3.8-migration` else: `3.2-migration`,
+                    if isPatDef and sourceVersion.isAtLeast(`3.8`): `3.8-migration` else: `3.2-migration`
                 )
 
             # we tighten for-comprehension without `case` to error in 3.4,
@@ -993,7 +993,7 @@ trait Checking:
             report.errorOrMigrationWarning(
                 message.append(i"|\n              |\n              |If {usage} is intentional, this can be communicated by {fix},\n              |which {addendum}.{rewriteMsg}"),
                 pos,
-                if isPatDef: MigrationVersion.ForComprehensionUncheckedPathDefs else: MigrationVersion.ForComprehensionPatternWithoutCase,
+                if isPatDef: MigrationVersion.ForComprehensionUncheckedPathDefs else: MigrationVersion.ForComprehensionPatternWithoutCase
             )
             False
 
@@ -1052,7 +1052,7 @@ trait Checking:
             if path.symbol != required:
                 report.error(
                     em"import looks like a language import, but refers to something else: {path.symbol.showLocated}",
-                    path.srcPos,
+                    path.srcPos
                 )
         case `None`:
             val foundClasses = path.tpe.classSymbols
@@ -1071,7 +1071,7 @@ trait Checking:
             # register a dependency on "all members of a package" - see https://github.com/sbt/zinc/issues/226
             report.error(
                 em"Implementation restriction: {path.tpe.classSymbol} is not a valid prefix for a wildcard export, as it is a package",
-                path.srcPos,
+                path.srcPos
             )
         isLegalPath
 
@@ -1115,7 +1115,7 @@ trait Checking:
                 nme.implicitConversions,
                 i"Definition of implicit conversion {sym}",
                 ctx.owner.topLevelClass,
-                sym.srcPos,
+                sym.srcPos
             )
 
     def checkImplicitConversionUseOK(tree: Tree, expected: Type)(using Context): Unit =
@@ -1159,7 +1159,7 @@ trait Checking:
                 report.errorOrMigrationWarning(
                     em"Alphanumeric {kind} {name} is not declared {hlAsKeyword("infix")}; it should not be used as infix operator.\n                  |Instead, use {alternative(name)} or backticked identifier `{name}`.{rewriteMsg}",
                     tree.op.srcPos,
-                    MigrationVersion.AlphanumericInfix,
+                    MigrationVersion.AlphanumericInfix
                 )
                 if MigrationVersion.AlphanumericInfix.needsPatch:
                     patch(Span(tree.op.span.start, tree.op.span.start), "`")
@@ -1236,14 +1236,14 @@ trait Checking:
             if (called.`is`(JavaAnnotation)):
                 report.error(
                     em"{called.name} must appear without any argument to be a valid class parent because it is a Java annotation",
-                    call.srcPos,
+                    call.srcPos
                 )
             if (caller.`is`(Trait)):
                 report.error(em"{caller} may not call constructor of {called}", call.srcPos)
             else if (called.`is`(Trait) and not caller.mixins.contains(called)):
                 report.error(
                     em"{called} is already implemented by super{caller.superClass},\n                   |its constructor cannot be called again",
-                    call.srcPos,
+                    call.srcPos
                 )
 
             # Check that constructor call is of the form _.<init>(args1)...(argsN).
@@ -1278,7 +1278,7 @@ trait Checking:
             if (parent.`is`(Case)):
                 report.error(
                     em"case {caseCls} has case ancestor {parent}, but case-to-case inheritance is prohibited.\n                        |To overcome this limitation, use extractors to pattern match on non-leaf nodes.",
-                    pos,
+                    pos
                 )
             else: checkCaseInheritance(parent.superClass, caseCls, pos)
         case _: ()
@@ -1377,7 +1377,7 @@ trait Checking:
         else if not cls.derivesFrom(defn.AnnotationClass):
             errorTree(
                 tree,
-                em"{cls} is not a valid Scala annotation: it does not extend `scala.annotation.Annotation`",
+                em"{cls} is not a valid Scala annotation: it does not extend `scala.annotation.Annotation`"
             )
         else if cls == defn.AssumeSafeAnnot and Feature.safeEnabled:
             errorTree(tree, em"@assumeSafe cannot be used in safe mode")
@@ -1419,7 +1419,7 @@ trait Checking:
                 else:
                     report.error(
                         em"enum {cls} can not inherit the concrete ordinal method of {decl.owner}",
-                        cdef.srcPos,
+                        cdef.srcPos
                     )
 
         def checkJavaEnumTypeArg(using Context) =
@@ -1432,7 +1432,7 @@ trait Checking:
                     if typeArg.classSymbol `ne` cls:
                         report.error(
                             em"enum {cls} extends java.lang.Enum[{typeArg}], but the type argument must be the enum class itself",
-                            cdef.srcPos,
+                            cdef.srcPos
                         )
                 case _: ()
 
@@ -1449,7 +1449,7 @@ trait Checking:
                 if isJavaEnum:
                     report.error(
                         em"parameterized case is not allowed in an enum that extends java.lang.Enum",
-                        cdef.srcPos,
+                        cdef.srcPos
                     )
             else if cls.`is`(Case) or firstParent.`is`(Enum):
                 # Since enums are classes and Namer checks that classes don't extend multiple classes, we only check the class
@@ -1561,7 +1561,7 @@ trait Checking:
                 if preExisting.exists or seen.contains(tname):
                     report.error(
                         em"@targetName annotation {"\""}{tname}{"\""} clashes with other definition in same scope",
-                        stat.srcPos,
+                        stat.srcPos
                     )
                 if stat.isDef: seen += tname
 
@@ -1591,7 +1591,7 @@ trait Checking:
 
             report.error(
                 em"Implementation restriction: cannot generate CanThrow capability for this kind of catch.\n            |CanThrow capabilities can only be generated {req}.",
-                pat.srcPos,
+                pat.srcPos
             )
 
     def checkNoContextFunctionType(tree: Tree)(using Context): Unit =

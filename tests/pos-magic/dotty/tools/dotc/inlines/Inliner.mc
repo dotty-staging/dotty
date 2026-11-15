@@ -352,7 +352,7 @@ class Inliner(val call: tpd.Tree)(using Context):
                 argss,
                 formalss,
                 skolemss,
-                buf,
+                buf
             )
         case (tp: MethodType):
             if argss.isEmpty:
@@ -534,7 +534,7 @@ class Inliner(val call: tpd.Tree)(using Context):
             binding.symbol.info := mapOpaques.typeMap(binding.symbol.info)
             mapOpaques.transform(binding).asInstanceOf[ValDef].showing(
                 i"transformed this binding exposing opaque aliases: {result}",
-                inlining,
+                inlining
             )
     end accountForOpaques
 
@@ -970,7 +970,7 @@ class Inliner(val call: tpd.Tree)(using Context):
                 if (tree.isInline):
                     errorTree(
                         tree,
-                        em"Cannot reduce `inline if` because its condition is not a constant value: {cond1}",
+                        em"Cannot reduce `inline if` because its condition is not a constant value: {cond1}"
                     )
                 else:
                     cond1.computeNullableDeeply()
@@ -1055,7 +1055,7 @@ class Inliner(val call: tpd.Tree)(using Context):
                 else:
                     errorTree(
                         tree1,
-                        em"Macro expansion has type {actualTp}, which does not conform to the expected type {expectedTp}",
+                        em"Macro expansion has type {actualTp}, which does not conform to the expected type {expectedTp}"
                     )
             case tree1: tree1
 
@@ -1322,7 +1322,7 @@ class Inliner(val call: tpd.Tree)(using Context):
                         errorTree(
                             ref(defn.Predef_undefined).withSpan(splicePos.span),
                             em"could not expand macro, suspended units are disabled by -Yno-suspended-units",
-                            splicePos,
+                            splicePos
                         )
                 else: ctx.compilationUnit.suspend(hints.nn.toList.mkString(", "))
             # this throws a SuspendException

@@ -224,7 +224,7 @@ class CrossStageSafety extends TreeMapWithStages:
 
         report.error(
             em"access to {symStr} from wrong staging level:\n          | - the definition is at level {levelOf(sym)},\n          | - but the access is at level {level}.{hint}",
-            pos,
+            pos
         )
         tp
 

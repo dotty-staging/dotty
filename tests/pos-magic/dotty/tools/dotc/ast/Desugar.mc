@@ -334,7 +334,7 @@ object desugar:
             case _:
                 addEvidenceParams(
                     cpy.DefDef(meth)(name = normalizeName(meth, tpt).asTermName, paramss = newParamss),
-                    evidenceParamBuf.toList,
+                    evidenceParamBuf.toList
                 )
         case PolyFunction(tparams, body) as meth:
             val PolyFunction(tparams: List[untpd.TypeDef] @unchecked, body) = (meth: @unchecked)
@@ -471,7 +471,7 @@ object desugar:
                         val normFlags = param.mods.flags &~ GivenOrImplicit | (mparam.mods.flags & (GivenOrImplicit))
                         param.withMods(param.mods.withFlags(normFlags)).showing(
                             i"adapted param {result} {result.mods.flags} for {methName}",
-                            Printers.desugar,
+                            Printers.desugar
                         )
                 else: params
 
@@ -619,7 +619,7 @@ object desugar:
                 evidenceBuf,
                 (tdef.mods.flags.toTermFlags & AccessFlags) | Lazy | DeferredGivenFlags,
                 inventGivenName,
-                Nil,
+                Nil
             )
 
         if tdef.mods.flags.`is`(Into, butNot = Opaque):
@@ -763,7 +763,7 @@ object desugar:
                             defDef:
                                 addEvidenceParams(
                                     cpy.DefDef(ddef)(paramss = joinParams(constrTparams, ddef.paramss)),
-                                    evidenceParams(constr1).map(toMethParam(_, KeepAnnotations.`None`, keepDefault = False)),
+                                    evidenceParams(constr1).map(toMethParam(_, KeepAnnotations.`None`, keepDefault = False))
                                 )
                     case stat: stat
 
@@ -783,7 +783,7 @@ object desugar:
                     val enumImport =
                         Import(
                             enumCompanionRef,
-                            enumCases.flatMap(caseIds).map(enumCase => ImportSelector(enumCase.withSpan(enumCase.span.startPos))),
+                            enumCases.flatMap(caseIds).map(enumCase => ImportSelector(enumCase.withSpan(enumCase.span.startPos)))
                         )
 
                     (enumImport :: enumStats, enumCases, enumCompanionRef)
@@ -958,7 +958,7 @@ object desugar:
                         def scala2LibCompatUnapplyRhs(unapplyParamName: Name) =
                             assert(
                                 arity <= Definitions.MaxTupleArity,
-                                "Unexpected case class with tuple larger than 22: " + cdef.show,
+                                "Unexpected case class with tuple larger than 22: " + cdef.show
                             )
                             match derivedVparamss.head:
                             case vparam :: Nil: Apply(scalaDot(nme.Option), Select(Ident(unapplyParamName), vparam.name))
@@ -1087,7 +1087,7 @@ object desugar:
             checkPackageName(mdef)
             PackageDef(
                 Ident(moduleName),
-                cpy.ModuleDef(mdef)(nme.PACKAGE, impl).withMods(mods &~ Package) :: Nil,
+                cpy.ModuleDef(mdef)(nme.PACKAGE, impl).withMods(mods &~ Package) :: Nil
             )
         else: mdef
 
@@ -1209,7 +1209,7 @@ object desugar:
         else if tree.name.startsWith("$") and not tree.isBackquoted:
             report.error(
                 "Quoted pattern variable names starting with $ are not supported anymore.\n          |Use lower cases type pattern name instead.\n          |".stripMargin,
-                tree.srcPos,
+                tree.srcPos
             )
             tree
         else: tree
@@ -1345,7 +1345,7 @@ object desugar:
                         id.name.asTermName,
                         mods,
                         definesLookups,
-                        Span(id.span.start, id.span.end, id.span.start),
+                        Span(id.span.start, id.span.end, id.span.start)
                     )
 
                 val ids = pats.asInstanceOf[List[Ident]]
@@ -1424,7 +1424,7 @@ object desugar:
                     else:
                         report.error(
                             em"{hl("given")} patterns are not allowed in a {hl("val")} definition,\n                             |please bind to an identifier and use an alias given.",
-                            b,
+                            b
                         )
                         False
                 )
@@ -1568,13 +1568,13 @@ object desugar:
                                     if mods.`is`(Lazy):
                                         DefDef(named.name.asTermName, Nil, tpt, selector(idx)).withMods(mods &~ Lazy).withSpan(named.span).withAttachment(
                                             PatternVar,
-                                            (),
+                                            ()
                                         )
                                     else:
                                         valDef:
                                             ValDef(named.name.asTermName, tpt, selector(idx)).withMods(mods).withSpan(named.span).withAttachment(
                                                 PatternVar,
-                                                (),
+                                                ()
                                             )
 
                 flatTree(firstDef ++ restDefs)
@@ -1661,7 +1661,7 @@ object desugar:
         case EmptyTree:
             cpy.Block(tree)(
                 tree.stats,
-                syntheticUnitLiteral.withSpan(if (tree.stats.isEmpty): tree.span else: tree.span.endPos),
+                syntheticUnitLiteral.withSpan(if (tree.stats.isEmpty): tree.span else: tree.span.endPos)
             )
         case _: tree
 
@@ -1713,7 +1713,7 @@ object desugar:
             if name.startsWith("_") and name.toString.tail.toIntOption.isDefined:
                 report.error(
                     em"{name} cannot be used as the name of a tuple element because it is a regular tuple selector",
-                    arg.srcPos,
+                    arg.srcPos
                 )
         match elems:
         case elem :: elems1:
@@ -1770,14 +1770,14 @@ object desugar:
                 withModeBits(ctx.mode &~ Mode.Pattern | Mode.Type):
                     tuple(
                         Tuple(names.map(name => SingletonTypeTree(Literal(Constant(name.toString))).withSpan(tree.span))),
-                        WildcardType,
+                        WildcardType
                     )
 
             if ctx.mode.`is`(Mode.Type): AppliedTypeTree(ref(defn.NamedTupleTypeRef), namesTuple :: tup :: Nil)
             else:
                 Apply(
                     Apply(TypeApply(Select(ref(defn.NamedTupleModule), nme.build), #[ NamedTuple.build ]# namesTuple :: Nil), #[ ++ [(names...)] ]# Nil),
-                    #[ ++ () ]# tup :: Nil,
+                    #[ ++ () ]# tup :: Nil
                 )
             # .++ ((values...))
 
@@ -1873,7 +1873,7 @@ object desugar:
         """
         Block(
             DefDef(nme.ANON_FUN, params :: Nil, if (tpt == None): TypeTree() else: tpt, body).withSpan(span).withMods(synthetic | Artifact),
-            Closure(Nil, Ident(nme.ANON_FUN), EmptyTree).withSpan(span),
+            Closure(Nil, Ident(nme.ANON_FUN), EmptyTree).withSpan(span)
         )
 
     def makeCaseLambda(cases: List[CaseDef], checkMode: MatchCheck, nparams: Int = 1)(using Context): Function =
@@ -1926,7 +1926,7 @@ object desugar:
         val param =
             makeSyntheticParameter(
                 tpt = if params.exists(_.tpt.isEmpty): TypeTree() else: Tuple(params.map(_.tpt)),
-                flags = if params.nonEmpty and params.head.mods.`is`(Given): SyntheticTermParam | Given else: SyntheticTermParam,
+                flags = if params.nonEmpty and params.head.mods.`is`(Given): SyntheticTermParam | Given else: SyntheticTermParam
             )
 
         def paramIsUsed(name: Name, body: Tree): Boolean =
@@ -1985,7 +1985,7 @@ object desugar:
         val vdef =
             ValDef(named.name.asTermName, tpt, rhs).withMods(mods).withSpan(originalSpan.withPoint(named.span.start)).withAttachment(
                 PatternVar,
-                (),
+                ()
             )
 
         val mayNeedSetter = valDef(vdef)
@@ -2195,7 +2195,7 @@ object desugar:
                     val cases =
                         List(
                             CaseDef(pat, EmptyTree, Literal(Constant(True))),
-                            CaseDef(Ident(nme.WILDCARD), EmptyTree, Literal(Constant(False))),
+                            CaseDef(Ident(nme.WILDCARD), EmptyTree, Literal(Constant(False)))
                         )
 
                     Apply(Select(rhs, nme.withFilter), makeCaseLambda(cases, MatchCheck.`None`))
@@ -2402,7 +2402,7 @@ object desugar:
                     If(
                         Apply(Select(tmpId, nme.isDefinedAt), excId),
                         Apply(Select(tmpId, nme.apply), excId),
-                        Throw(excId),
+                        Throw(excId)
                     )
 
                 Block(init :: Nil, test)

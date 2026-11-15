@@ -39,7 +39,7 @@ class Staging extends MacroTransform:
                                     val errMsg = s"\nin {ctx.owner.fullName}"
                                     assert(
                                         ctx.owner.hasAnnotation(defn.QuotedRuntime_SplicedTypeAnnot) or (sym.isType and levelOf(sym) > 0),
-                                        em"access to {symStr} from wrong staging level:\n                      | - the definition is at level {levelOf(sym)},\n                      | - but the access is at level {level}.{errMsg}",
+                                        em"access to {symStr} from wrong staging level:\n                      | - the definition is at level {levelOf(sym)},\n                      | - but the access is at level {level}.{errMsg}"
                                     )
                                     tp
                             .apply(tpe)
@@ -51,7 +51,7 @@ class Staging extends MacroTransform:
             case (tree: RefTree):
                 assert(
                     level != 0 or tree.symbol != defn.QuotedTypeModule_of,
-                    "scala.quoted.Type.of at level 0 should have been replaced with Quote AST in staging phase",
+                    "scala.quoted.Type.of at level 0 should have been replaced with Quote AST in staging phase"
                 )
             case _: ()
             match tree.tpe:

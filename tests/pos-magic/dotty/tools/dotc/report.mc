@@ -178,7 +178,7 @@ object report:
                     ("mode", ctx.mode),
                     ("library version", scala.util.Properties.versionString),
                     ("compiler version", dotty.tools.dotc.config.Properties.versionString),
-                    ("settings", settings.map(showSetting).mkString(" ")),
+                    ("settings", settings.map(showSetting).mkString(" "))
                 )
 
         val fileAReportMsg =

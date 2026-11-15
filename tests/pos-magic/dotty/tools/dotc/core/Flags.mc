@@ -391,7 +391,7 @@ object Flags:
             Transparent,
             Erased,
             Synchronized,
-            Inline,
+            Inline
         )
 
     val TypeSourceModifierFlags: FlagSet =
@@ -421,7 +421,7 @@ object Flags:
             Into,
             Erased,
             Mutable,
-            MagicConsume,
+            MagicConsume
         )
 
     val MagicModifierFlags: FlagSet = MagicLocalModifierFlags | commonFlags(Private, Opaque, Override)
@@ -459,7 +459,7 @@ object Flags:
             Inline,
             Macro,
             PhantomSymbol,
-            Invisible,
+            Invisible
         )
 
     val AfterLoadFlags: FlagSet =
@@ -478,7 +478,7 @@ object Flags:
             SelfName,
             JavaDefined,
             JavaAnnotation,
-            Transparent,
+            Transparent
         )
 
     val UnstableValueFlags: FlagSet = Mutable | Method

@@ -97,7 +97,7 @@ object Plugin:
             Failure:
                 new PluginLoadException(
                     classname,
-                    s"Error: class not found: {e.getMessage} required by {classname}",
+                    s"Error: class not found: {e.getMessage} required by {classname}"
                 )
 
     def loadAllFrom(paths: List[List[Path]], dirs: List[Path], ignoring: List[String]): List[Try[Plugin]] =

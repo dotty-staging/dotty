@@ -60,5 +60,5 @@ object APIUtils:
             Array.empty,
             Array.empty,
             topLevel,
-            Array.empty,
+            Array.empty
         )

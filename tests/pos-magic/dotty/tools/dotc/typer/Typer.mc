@@ -74,7 +74,7 @@ object Typer:
         if not tree.isEmpty and not tree.isInstanceOf[untpd.TypedSplice] and ctx.typerState.isGlobalCommittable and not ctx.mode.`is`(Interactive):
             assert(
                 tree.span.exists,
-                i"position not set for {tree} # {tree.uniqueId} of {tree.getClass} in {tree.source}",
+                i"position not set for {tree} # {tree.uniqueId} of {tree.getClass} in {tree.source}"
             )
 
     val InferredGadtConstraints = new Property.StickyKey[core.GadtConstraint]
@@ -280,7 +280,7 @@ class Typer(@constructorOnly nestingLevel: Int = 0) extends Namer, TypeAssigner,
                                 newPrec,
                                 prevPrec,
                                 prevCtx,
-                                isExtension = previous.termSymbol.`is`(ExtensionMethod) and found.termSymbol.`is`(ExtensionMethod),
+                                isExtension = previous.termSymbol.`is`(ExtensionMethod) and found.termSymbol.`is`(ExtensionMethod)
                             )
                     previous
 
@@ -484,12 +484,12 @@ class Typer(@constructorOnly nestingLevel: Int = 0) extends Namer, TypeAssigner,
                                     report.errorOrMigrationWarning(
                                         AmbiguousReference(name, Definition, Inheritance, prevCtx)(using outer),
                                         pos,
-                                        MigrationVersion.Scala2to3,
+                                        MigrationVersion.Scala2to3
                                     )
                                     if MigrationVersion.Scala2to3.needsPatch:
                                         patch(
                                             Span(pos.span.start),
-                                            if prevCtx.owner == refctx.owner.enclosingClass: "this." else: s"{prevCtx.owner.name}.this.",
+                                            if prevCtx.owner == refctx.owner.enclosingClass: "this." else: s"{prevCtx.owner.name}.this."
                                         )
                             else: checkNoOuterDefs(denot, outer, prevCtx)
 
@@ -635,7 +635,7 @@ class Typer(@constructorOnly nestingLevel: Int = 0) extends Namer, TypeAssigner,
                 if foundUnderScala2.exists and not (foundUnderScala2 =:= found):
                     report.migrationWarning(
                         em"Name resolution will change.\n              | currently selected                          : {foundUnderScala2}\n              | in the future, without -source 3.0-migration: {found}",
-                        tree.srcPos,
+                        tree.srcPos
                     )
                     foundUnderScala2
                 else: found
@@ -818,7 +818,7 @@ class Typer(@constructorOnly nestingLevel: Int = 0) extends Namer, TypeAssigner,
 
                         report.migrationWarning(
                             em"Previously this selected the extension {symOld}{symOld.showExtendedLocation}\n                  |Now it selects {selName} on the opaque type's underlying type{underlying}\n                  |\n                  |You can change this back by selecting {adaptedOld}\n                  |Or by defining the extension method outside of the opaque type's scope.\n                  |",
-                            tree0,
+                            tree0
                         )
                 adapted
             else: EmptyTree
@@ -831,12 +831,12 @@ class Typer(@constructorOnly nestingLevel: Int = 0) extends Namer, TypeAssigner,
                 if namedTupleElems.forall(_._1 != nme.apply):
                     typed(
                         untpd.Apply(untpd.Select(untpd.TypedSplice(qual), nme.apply), untpd.Literal(Constant(nameIdx))),
-                        pt,
+                        pt
                     )
                 else:
                     report.error(
                         em"Named tuples that define an `apply` field do not allow field selection.\n                |The `apply` field should be renamed to something else.",
-                        tree0.srcPos,
+                        tree0.srcPos
                     )
                     EmptyTree
             else: EmptyTree
@@ -861,7 +861,7 @@ class Typer(@constructorOnly nestingLevel: Int = 0) extends Namer, TypeAssigner,
                     qual,
                     ctx.typerState.ownedVars,
                     self,
-                    inSelect = True,
+                    inSelect = True
                 )
             else: EmptyTree
 
@@ -921,7 +921,7 @@ class Typer(@constructorOnly nestingLevel: Int = 0) extends Namer, TypeAssigner,
                         # Reject corner case where selectDynamic needs annother selectDynamic to be called. E.g. as in neg/unselectable-fields.scala.
                         report.error(
                             i"Cannot use selectDynamic here since it needs another selectDynamic to be invoked",
-                            tree.srcPos,
+                            tree.srcPos
                         )
                     case _: ()
                     adapt(dynSelected, defn.AnyType).ensureConforms(fieldType)
@@ -1012,7 +1012,7 @@ class Typer(@constructorOnly nestingLevel: Int = 0) extends Namer, TypeAssigner,
         case multiAlts:
             report.error(
                 em"Ambiguous witness reference. None of the following alternatives is more specific than the other:\n              |{multiAlts.map((alt, _, witness) => i"\n  {witness}.{tree.name}: {alt.tpe.widen}")}",
-                tree.srcPos,
+                tree.srcPos
             )
             EmptyTree
     end typedCBSelect
@@ -1288,7 +1288,7 @@ class Typer(@constructorOnly nestingLevel: Int = 0) extends Namer, TypeAssigner,
             cases(
                 ifPat = ascription(TypeTree(defn.RepeatedParamType.appliedTo(pt)), isWildcard = True),
                 ifExpr = typedWildcardStarArgExpr,
-                wildName = nme.WILDCARD_STAR,
+                wildName = nme.WILDCARD_STAR
             )
         else:
             def typedTpt = checkSimpleKinded(typedType(tree.tpt, mapPatternBounds = True))
@@ -1308,7 +1308,7 @@ class Typer(@constructorOnly nestingLevel: Int = 0) extends Namer, TypeAssigner,
             cases(
                 ifPat = handlePattern,
                 ifExpr = ascription(typedTpt, isWildcard = False),
-                wildName = nme.WILDCARD,
+                wildName = nme.WILDCARD
             )
 
     def tryWithTypeTest(tree: Typed, pt: Type)(using Context): Tree =
@@ -1332,7 +1332,7 @@ class Typer(@constructorOnly nestingLevel: Int = 0) extends Namer, TypeAssigner,
             if tag.symbol.maybeOwner == defn.ClassTagClass and config.Feature.sourceVersion.isAtLeast(config.SourceVersion.future):
                 report.warning(
                     "Use of `scala.reflect.ClassTag` for type testing may be unsound. Consider using `scala.reflect.TypeTest` instead.",
-                    tree.srcPos,
+                    tree.srcPos
                 )
             tag
 
@@ -1482,7 +1482,7 @@ class Typer(@constructorOnly nestingLevel: Int = 0) extends Namer, TypeAssigner,
         ensureNoLocalRefs(
             cpy.Block(tree)(stats1, expr1).withType(expr1.tpe).withNotNullInfo(stats1.foldRight(expr1.notNullInfo)(_.notNullInfo.seq(_))),
             pt,
-            localSyms(stats1),
+            localSyms(stats1)
         )
 
     def escapingRefs(block: Tree, localSyms: => List[Symbol])(using Context): List[NamedType] =
@@ -1527,7 +1527,7 @@ class Typer(@constructorOnly nestingLevel: Int = 0) extends Namer, TypeAssigner,
             # `ptDefined` needed because of special case of anonymous classes
             assert(
                 ptDefined or noLeaks(tree1) or tree1.tpe.isErroneous,
-                i"leak: {escapingRefs(tree1, localSyms).toList}%, % in {tree1}",
+                i"leak: {escapingRefs(tree1, localSyms).toList}%, % in {tree1}"
             )
             tree1
 
@@ -1620,7 +1620,7 @@ class Typer(@constructorOnly nestingLevel: Int = 0) extends Namer, TypeAssigner,
             case (mt: MethodType) if mt.isResultDependent and defn.isContextFunctionType(mt.resultType):
                 report.error(
                     em"Implementation restriction: Expected result type {pt1}\n                |is a curried dependent context function type. Such types are not yet supported.",
-                    pos,
+                    pos
                 )
             case _: ()
         match pt1:
@@ -1721,7 +1721,7 @@ class Typer(@constructorOnly nestingLevel: Int = 0) extends Namer, TypeAssigner,
             if (mt.isParamDependent):
                 report.error(
                     em"{mt} is an illegal function type because it has inter-parameter dependencies",
-                    tree.srcPos,
+                    tree.srcPos
                 )
             # Restart typechecking if there are erased classes that we want to mark erased
             if mt.paramErasureStatuses.lazyZip(mt.paramInfos).exists((paramErased, info) => not paramErased and info.derivesFrom(defn.ErasedClass)):
@@ -1983,7 +1983,7 @@ class Typer(@constructorOnly nestingLevel: Int = 0) extends Namer, TypeAssigner,
                                             else:
                                                 errorType(
                                                     AnonymousFunctionMissingParamType(param, tree, inferredType = formal, expectedType = pt),
-                                                    param.srcPos,
+                                                    param.srcPos
                                                 )
 
                                 val untpdTpt =
@@ -2030,7 +2030,7 @@ class Typer(@constructorOnly nestingLevel: Int = 0) extends Namer, TypeAssigner,
                 # type parameters, infer the result type from the expected type.
                 untpd.InLambdaTypeTree(
                     isResult = True,
-                    (tsyms, _) => poly.resultType.substParams(poly, tsyms.map(_.typeRef)),
+                    (tsyms, _) => poly.resultType.substParams(poly, tsyms.map(_.typeRef))
                 )
             case _: untpd.TypeTree()
 
@@ -2049,7 +2049,7 @@ class Typer(@constructorOnly nestingLevel: Int = 0) extends Namer, TypeAssigner,
                         if defn.isContextFunctionType(mt.resultType):
                             report.error(
                                 em"Implementation restriction: cannot convert this expression to `{samParent}`\n                        |because its result type `{mt.resultType}` is a contextual function type.",
-                                tree.srcPos,
+                                tree.srcPos
                             )
 
                         val targetTpe =
@@ -2065,7 +2065,7 @@ class Typer(@constructorOnly nestingLevel: Int = 0) extends Namer, TypeAssigner,
                         else if hasCaptureConversionArg(mt.resType):
                             errorTree(
                                 tree,
-                                em"cannot turn method type {mt} into closure\n                        |because it has capture conversion skolem types",
+                                em"cannot turn method type {mt} into closure\n                        |because it has capture conversion skolem types"
                             )
                         else: EmptyTree
                 case PolyType(_, mt: MethodType) as poly:
@@ -2174,7 +2174,7 @@ class Typer(@constructorOnly nestingLevel: Int = 0) extends Namer, TypeAssigner,
 
                     tpd.cpy.Match(result)(
                         selector = tpd.Typed(sel, tpd.TypeTree(runtimeCheckedTpe, inferred = True)),
-                        cases = result.cases,
+                        cases = result.cases
                     )
                 case _: result
             case _: result
@@ -2287,7 +2287,7 @@ class Typer(@constructorOnly nestingLevel: Int = 0) extends Namer, TypeAssigner,
                 ensureNoLocalRefs(
                     typedExpr(tree.body, pt1)(using ctx.addNotNullInfo(guard1.notNullInfoIf(True))),
                     pt1,
-                    ctx.scope.toList,
+                    ctx.scope.toList
                 )
 
             if ctx.gadt.isNarrowing:
@@ -2462,7 +2462,7 @@ class Typer(@constructorOnly nestingLevel: Int = 0) extends Namer, TypeAssigner,
             res :=
                 Typed(
                     res,
-                    TypeTree(AnnotatedType(res.tpe, Annotation(defn.RequiresCapabilityAnnot, ctEvidence, tree.span))),
+                    TypeTree(AnnotatedType(res.tpe, Annotation(defn.RequiresCapabilityAnnot, ctEvidence, tree.span)))
                 )
         res.withNotNullInfo(expr1.notNullInfo.terminatedInfo)
 
@@ -2587,7 +2587,7 @@ class Typer(@constructorOnly nestingLevel: Int = 0) extends Namer, TypeAssigner,
                 case _:
                     report.error(
                         em"Malformed PolyFunction refinement,\n                  |only an `apply` method with one parameter list is allowed.",
-                        refinement.srcPos,
+                        refinement.srcPos
                     )
             else if rsym.info.isInstanceOf[PolyType] and rsym.allOverriddenSymbols.isEmpty:
                 report.error(PolymorphicMethodMissingTypeInParent(rsym, tpt1.symbol), refinement.srcPos)
@@ -2802,7 +2802,7 @@ class Typer(@constructorOnly nestingLevel: Int = 0) extends Namer, TypeAssigner,
             tpd.cpy.UnApply(body1)(
                 fn,
                 Nil,
-                typed(untpd.Bind(tree.name, untpd.TypedSplice(arg)).withSpan(tree.span), arg.tpe) :: Nil,
+                typed(untpd.Bind(tree.name, untpd.TypedSplice(arg)).withSpan(tree.span), arg.tpe) :: Nil
             )
         case _:
             var name := tree.name
@@ -2993,7 +2993,7 @@ class Typer(@constructorOnly nestingLevel: Int = 0) extends Namer, TypeAssigner,
                                     case `None`:
                                         report.error(
                                             em"the first argument of {hl("@deprecatedName")} must be a constant",
-                                            annot.tree.srcPos,
+                                            annot.tree.srcPos
                                         )
                             seen.addOne(p.name)
                     checkNoForwardDependencies(vparams)
@@ -3065,7 +3065,7 @@ class Typer(@constructorOnly nestingLevel: Int = 0) extends Namer, TypeAssigner,
                     for annot in sym.paramSymss.flatten.filter(_.isTerm).flatMap(_.getAnnotation(defn.ImplicitNotFoundAnnot)):
                         report.warning(
                             i"The annotation {defn.ImplicitNotFoundAnnot} is not allowed on parameters of methods defined inside a refinement and it will have no effect",
-                            annot.tree.sourcePos,
+                            annot.tree.sourcePos
                         )
                 val ddef2 = assignType(cpy.DefDef(ddef)(name, paramss1, tpt1, rhs1), sym)
                 migrate(ImplicitToGiven.defDef(ddef2))
@@ -3105,18 +3105,18 @@ class Typer(@constructorOnly nestingLevel: Int = 0) extends Namer, TypeAssigner,
                     if not isCap and (loIsCap ^ hiIsCap):
                         report.error(
                             em"Illegal type bounds: >: {lo} <: {hi}. Capture-set bounds cannot be mixed with type bounds of other kinds",
-                            rhs.srcPos,
+                            rhs.srcPos
                         )
                     if isCap and not (loIsCap and hiIsCap):
                         report.error(
                             em"Illegal type bounds: >: {lo} <: {hi}. {name}^ can only have capture sets as bounds",
-                            rhs.srcPos,
+                            rhs.srcPos
                         )
                     attachCap := not isCap and loIsCap and hiIsCap
                 case LambdaTypeTree(_, _) if isCap:
                     report.error(
                         em"`{name}` cannot have type parameters, because it ranges over capture sets",
-                        rhs.srcPos,
+                        rhs.srcPos
                     )
                 case _: ()
             val res = assignType(cpy.TypeDef(tdef)(name, rhs1), sym)
@@ -3232,7 +3232,7 @@ class Typer(@constructorOnly nestingLevel: Int = 0) extends Namer, TypeAssigner,
                         if dcl.`is`(Method):
                             report.error(
                                 em"Cannnot infer the implementation of the deferred {dcl.showLocated}\n                  |since that given is parameterized. An implementing given needs to be written explicitly.",
-                                cdef.srcPos,
+                                cdef.srcPos
                             )
                             False
                         else: True
@@ -3278,7 +3278,7 @@ class Typer(@constructorOnly nestingLevel: Int = 0) extends Namer, TypeAssigner,
                         case (tp: NamedType) if tp.prefix.typeSymbol == cls and tp.name == mbr.name and not tp.typeSymbol.`is`(Method):
                             report.error(
                                 em"Inferred implementation of the deferred {dcl.showLocated} is self-recursive.\n                    |An implementing given needs to be written explicitly.",
-                                cdef.srcPos,
+                                cdef.srcPos
                             )
                             EmptyTree
                         case _: ValDef(impl, anchorParams.transform(rhs)).withSpan(impl.span.endPos)
@@ -3322,7 +3322,7 @@ class Typer(@constructorOnly nestingLevel: Int = 0) extends Namer, TypeAssigner,
             val parents1 =
                 parentTrees(
                     cls.classInfo.declaredParents,
-                    parents.mapconserve(typedParent).filterConserve(not _.isEmpty),
+                    parents.mapconserve(typedParent).filterConserve(not _.isEmpty)
                 )
 
             val firstParentTpe = parents1.head.tpe.dealias
@@ -3356,7 +3356,7 @@ class Typer(@constructorOnly nestingLevel: Int = 0) extends Namer, TypeAssigner,
                     body1.map(_.symbol).filter(_.isInlineTrait).foreach: innerInlTrait =>
                         report.error(
                             em"Implementation restriction: an inline trait cannot be defined inside of another inline trait",
-                            innerInlTrait.srcPos,
+                            innerInlTrait.srcPos
                         )
                     val membersToInline = body1.filter(member => Inlines.isInlineableFromInlineTrait(cls, member))
                     membersToInline.foreach:
@@ -3366,7 +3366,7 @@ class Typer(@constructorOnly nestingLevel: Int = 0) extends Namer, TypeAssigner,
                                 case (param :: _) :: _ if param.isTerm:
                                     report.error(
                                         em"Implementation restriction: inner classes inside inline traits cannot have term parameters",
-                                        param.srcPos,
+                                        param.srcPos
                                     )
                                 case _ :: paramss: rec(paramss)
                                 case _: ()
@@ -3398,7 +3398,7 @@ class Typer(@constructorOnly nestingLevel: Int = 0) extends Namer, TypeAssigner,
                         "extension of type scala.Dynamic",
                         cls,
                         severity,
-                        cdef.srcPos,
+                        cdef.srcPos
                     )
                 checkNonCyclicInherited(cls.thisType, cls.info.parents, cls.info.decls, cdef.srcPos)
                 # check value class constraints
@@ -3463,7 +3463,7 @@ class Typer(@constructorOnly nestingLevel: Int = 0) extends Namer, TypeAssigner,
             case _:
                 errorTree(
                     `from`,
-                    em"Illegal import selector: {`from`}\n                |The selector is not a member of an object or package.",
+                    em"Illegal import selector: {`from`}\n                |The selector is not a member of an object or package."
                 )
         else: typd(imp.expr, AnySelectionProto)
 
@@ -3484,7 +3484,7 @@ class Typer(@constructorOnly nestingLevel: Int = 0) extends Namer, TypeAssigner,
         case _:
             errorTree(
                 exp,
-                em"exports are only allowed from objects and classes, they can not belong to local blocks",
+                em"exports are only allowed from objects and classes, they can not belong to local blocks"
             )
 
     def typedPackageDef(tree: untpd.PackageDef)(using Context): Tree =
@@ -3524,7 +3524,7 @@ class Typer(@constructorOnly nestingLevel: Int = 0) extends Namer, TypeAssigner,
             # Package will not exist if a duplicate type has already been entered, see `tests/neg/1708.scala`
             errorTree(
                 tree,
-                if pkg.exists: PackageNameAlreadyDefined(pkg) else: em"package {tree.pid.name} does not exist",
+                if pkg.exists: PackageNameAlreadyDefined(pkg) else: em"package {tree.pid.name} does not exist"
             )
     end typedPackageDef
 
@@ -3888,7 +3888,7 @@ class Typer(@constructorOnly nestingLevel: Int = 0) extends Namer, TypeAssigner,
                     if p1s.corresponds(p2s)(_ =:= _):
                         report.warning(
                             em"Context function adapts a lambda with the same parameter types, possibly ?=> was intended.",
-                            tree.srcPos,
+                            tree.srcPos
                         )
                 case _: ()
             case _: ()
@@ -4183,7 +4183,7 @@ class Typer(@constructorOnly nestingLevel: Int = 0) extends Namer, TypeAssigner,
         def nestedFailure(ex: TypeError) =
             rememberSearchFailure(
                 qual,
-                SearchFailure(qual.withType(NestedFailure(ex.toMessage, selectionProto))),
+                SearchFailure(qual.withType(NestedFailure(ex.toMessage, selectionProto)))
             )
 
         if qual.symbol.isNoValue: return EmptyTree
@@ -4200,7 +4200,7 @@ class Typer(@constructorOnly nestingLevel: Int = 0) extends Namer, TypeAssigner,
                 val tree = if app.isEmpty: qual else: app
                 rememberSearchFailure(
                     qual,
-                    SearchFailure(tree.withType(FailedExtension(tree, selectionProto, err.msg))),
+                    SearchFailure(tree.withType(FailedExtension(tree, selectionProto, err.msg)))
                 )
         except TypeError as ex: nestedFailure(ex)
         # try an implicit conversion or given extension
@@ -4272,7 +4272,7 @@ class Typer(@constructorOnly nestingLevel: Int = 0) extends Namer, TypeAssigner,
     private def adapt1(tree: Tree, pt: Type, locked: TypeVars)(using Context): Tree =
         assert(
             pt.exists and not pt.isInstanceOf[ExprType] or ctx.reporter.errorsReported,
-            i"tree: {tree}, pt: {pt}",
+            i"tree: {tree}, pt: {pt}"
         )
         def readapt(tree: Tree)(using Context) = adapt(tree, pt, locked)
         def readaptSimplified(tree: Tree)(using Context) = readapt(simplify(tree, pt, locked))
@@ -4413,7 +4413,7 @@ class Typer(@constructorOnly nestingLevel: Int = 0) extends Namer, TypeAssigner,
                         lazy val defaultArg =
                             findDefaultArgument(argIndex).showing(
                                 i"default argument: for {formal}, {tree}, {argIndex} = {result}",
-                                typr,
+                                typr
                             )
 
                         def argHasDefault = hasDefaultParams and not defaultArg.isEmpty
@@ -4641,7 +4641,7 @@ class Typer(@constructorOnly nestingLevel: Int = 0) extends Namer, TypeAssigner,
                         case SAMType(_, samParent) if not pt1.classSymbol.hasAnnotation(defn.FunctionalInterfaceAnnot):
                             report.warning(
                                 em"{tree.symbol} is eta-expanded even though {samParent} does not have the @FunctionalInterface annotation.",
-                                tree.srcPos,
+                                tree.srcPos
                             )
                         case _: ()
                     simplify(typed(etaExpand(tree, wtp, arity), pt), pt, locked)
@@ -4657,7 +4657,7 @@ class Typer(@constructorOnly nestingLevel: Int = 0) extends Namer, TypeAssigner,
                 functionExpected and tree.symbol.`is`(Module) and tree.symbol.companionClass.`is`(Case) and not tree.tpe.baseClasses.exists(defn.isFunctionClass) and:
                     report.warning(
                         "The method `apply` is inserted. The auto insertion will be deprecated, please write `" + tree.show + ".apply` explicitly.",
-                        tree.sourcePos,
+                        tree.sourcePos
                     )
                     True
 
@@ -4685,14 +4685,14 @@ class Typer(@constructorOnly nestingLevel: Int = 0) extends Namer, TypeAssigner,
 
                         report.warning(
                             "Scala 2 macro cannot be used in Scala 3, this call will crash at runtime. See https://docs.scala-lang.org/scala3/reference/dropped-features/macros.html",
-                            tree.srcPos.startPos,
+                            tree.srcPos.startPos
                         )
                         Throw(New(defn.MatchErrorClass.typeRef, Literal(Constant(s"Reached unexpanded Scala 2 macro call to {tree.symbol.showFullName} compiled with -Xignore-scala2-macros.")) :: Nil)).withType(tree.tpe).withSpan:
                             tree.span
                     else:
                         report.error(
                             em"Scala 2 macro cannot be used in Scala 3. See https://docs.scala-lang.org/scala3/reference/dropped-features/macros.html\n                  |To turn this error into a warning, pass -Xignore-scala2-macros to the compiler",
-                            tree.srcPos.startPos,
+                            tree.srcPos.startPos
                         )
                         tree
                 else:
@@ -4944,7 +4944,7 @@ class Typer(@constructorOnly nestingLevel: Int = 0) extends Namer, TypeAssigner,
 
             typed(untpd.Select(untpd.New(untpd.TypedSplice(tpt.withType(tycon))), nme.CONSTRUCTOR), pt).showing(
                 i"convert creator {tree} -> {result}",
-                typr,
+                typr
             )
 
         def applyProxyResultType(tree: Tree): Type =
@@ -5131,7 +5131,7 @@ class Typer(@constructorOnly nestingLevel: Int = 0) extends Namer, TypeAssigner,
                 if not config.Feature.scala2ExperimentalMacroEnabled:
                     report.error(
                         em"Scala 2 macro definition needs to be enabled\n                  |by making the implicit value scala.language.experimental.macros visible.\n                  |This can be achieved by adding the import clause 'import scala.language.experimental.macros'\n                  |or by setting the compiler option -language:experimental.macros.\n                ",
-                        call.srcPos,
+                        call.srcPos
                     )
             match call:
             case (call: untpd.Ident): typedIdent(call, defn.AnyType)

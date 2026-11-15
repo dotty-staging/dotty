@@ -38,5 +38,5 @@ object MacroClassLoader:
             new AbstractFileClassLoader(
                 dirs ++ Seq(out),
                 ctx.settings.javaOutputVersion.value,
-                getClass.getClassLoader,
+                getClass.getClassLoader
             )

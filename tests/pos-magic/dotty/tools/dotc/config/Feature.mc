@@ -82,7 +82,7 @@ object Feature:
             (magic, "Enable extensions for working with coding agents"),
             (inlineTraits, "Allow inline traits"),
             (specializedTraits, "Allow specialized traits"),
-            (methodBlockEndMarkers, "Enable experimental end markers for method blocks"),
+            (methodBlockEndMarkers, "Enable experimental end markers for method blocks")
         )
 
     val deprecatedFeatures: List[(TermName, String)] =
@@ -99,7 +99,7 @@ object Feature:
             (experimental("betterFors"), "`experimental.betterFors` is now standard, no language import is needed"),
             (experimental("into"), "`experimental.into` is now standard, no language import is needed"),
             (experimental("packageObjectValues"), "The `experimental.packageObjectValues` language import is no longer needed; the feature is now in preview and can be enabled with the -preview flag"),
-            (experimental("relaxedLambdaSyntax"), "The `experimental.relaxedLambdaSyntax` language import is no longer needed; the feature is now in preview and can be enabled with the -preview flag"),
+            (experimental("relaxedLambdaSyntax"), "The `experimental.relaxedLambdaSyntax` language import is no longer needed; the feature is now in preview and can be enabled with the -preview flag")
         )
 
     def deprecatedSettingFeatures(using Context): List[(TermName, String)] =

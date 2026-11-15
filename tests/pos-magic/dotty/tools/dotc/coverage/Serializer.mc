@@ -67,7 +67,7 @@ object Serializer:
         val headerFirstLine = lines.next()
         require(
             headerFirstLine == s"# Coverage data, format version: {CoverageDataFormatVersion}",
-            "Wrong file format",
+            "Wrong file format"
         )
         val linesWithoutHeader = lines.dropWhile(_.startsWith("#"))
         val coverage = Coverage()

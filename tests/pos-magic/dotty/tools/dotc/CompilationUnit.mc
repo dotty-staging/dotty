@@ -155,7 +155,7 @@ object CompilationUnit:
             SourceFile(file, ctx.settings.sourceroot.value, Codec(ctx.settings.encoding.value)),
             unpickled,
             forceTrees,
-            compilationUnitInfo,
+            compilationUnitInfo
         )
 
     def apply(source: SourceFile, unpickled: Tree, forceTrees: Boolean, info: CompilationUnitInfo)(using Context): CompilationUnit =

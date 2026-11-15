@@ -329,7 +329,7 @@ object Tokens extends TokensCommon:
             ARROW,
             CTXARROW,
             MATCH,
-            FORSOME,
+            FORSOME
         )
 
     val templateIntroTokens: TokenSet = BitSet(CLASS, TRAIT, OBJECT, ENUM, CASECLASS, CASEOBJECT)

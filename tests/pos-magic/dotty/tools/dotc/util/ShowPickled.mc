@@ -241,7 +241,7 @@ object ShowPickled:
                     "BAD ENTRY END: computed = %d, actual = %d, bytes = %s".format(
                         end,
                         buf.readIndex,
-                        buf.bytes.slice(index(i), (end `max` buf.readIndex)).mkString(", "),
+                        buf.bytes.slice(index(i), (end `max` buf.readIndex)).mkString(", ")
                     )
 
         for i in 0 `until` index.length: printEntry(i)

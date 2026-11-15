@@ -199,7 +199,7 @@ object PrepareInlineable:
                             owner = inlineSym.owner,
                             accessorName = InlineAccessorName(UniqueInlineName.fresh(accessed.name)),
                             accessorInfo = abstractQualType(addQualType(dealiasMap(accessedType))),
-                            accessed = accessed,
+                            accessed = accessed
                         )
 
                     checkUnstableAccessor(tree, accessor)
@@ -208,7 +208,7 @@ object PrepareInlineable:
                     val argss1 =
                         joinArgs(
                             localRefs.map(TypeTree(_)) ++ leadingTypeArgs,
-                            #[ TODO: pass type parameters in two sections? ]# if qualType.typeSymbol.`is`(Package): Nil :: otherArgss else: (qual :: Nil) :: otherArgss,
+                            #[ TODO: pass type parameters in two sections? ]# if qualType.typeSymbol.`is`(Package): Nil :: otherArgss else: (qual :: Nil) :: otherArgss
                         )
 
                     ref(accessor).appliedToArgss(argss1).withSpan(tree.span)
@@ -295,7 +295,7 @@ object PrepareInlineable:
                             inlinedBody :=
                                 dropInlineIfError(
                                     inlined,
-                                    checkInlineMethod(inlined, PrepareInlineable.makeInlineable(inlinedBody)),
+                                    checkInlineMethod(inlined, PrepareInlineable.makeInlineable(inlinedBody))
                                 )
                         inlining.println(i"Body to inline for {inlined}: {inlinedBody}")
                         inlinedBody
@@ -304,7 +304,7 @@ object PrepareInlineable:
         if Inlines.inInlineMethod(using ctx.outer):
             report.error(
                 em"Implementation restriction: nested inline methods are not supported",
-                inlined.srcPos,
+                inlined.srcPos
             )
         if (inlined.`is`(Macro) and not ctx.isAfterTyper):
             def checkMacro(tree: Tree): Unit =
@@ -321,12 +321,12 @@ object PrepareInlineable:
                     # TODO Support this pattern
                     report.error(
                         "Macros using a return type of the form `foo(): X ?=> Y` are not yet supported.\n              |\n              |Place the implicit as an argument (`foo()(using X): Y`) to overcome this limitation.\n              |".stripMargin,
-                        tree.srcPos,
+                        tree.srcPos
                     )
                 case _:
                     report.error(
                         "Malformed macro.\n              |\n              |Expected the splice ${...} to be at the top of the RHS:\n              |  inline def foo(inline x: X, ..., y: Y): Int = ${ impl('x, ... 'y) }\n              |\n              | * The contents of the splice must call a static method\n              | * All arguments must be quoted\n            ".stripMargin,
-                        inlined.srcPos,
+                        inlined.srcPos
                     )
 
             checkMacro(body)

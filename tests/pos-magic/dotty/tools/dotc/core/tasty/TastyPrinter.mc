@@ -99,7 +99,7 @@ class TastyPrinter(bytes: Array[Byte], isBestEffortTasty: Boolean, val testPickl
                 name = "Names",
                 count = (unpickler.namesEnd.index - unpickler.namesStart.index).toString,
                 base = showBase(unpickler.namesStart.index),
-                lineEnd = True,
+                lineEnd = True
             )
         for (name, idx) in nameAtRef.zipWithIndex:
             val index = nameStr("%6d".format(idx))

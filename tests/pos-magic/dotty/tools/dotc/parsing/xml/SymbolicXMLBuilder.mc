@@ -102,7 +102,7 @@ class SymbolicXMLBuilder(parser: Parser, preserveWS: Boolean)(using Context):
         def nonpat =
             New(
                 _scala_xml_Elem,
-                List(List(pre, label, attrs, scope, if (empty): Literal(Constant(True)) else: Literal(Constant(False))) ::: starArgs),
+                List(List(pre, label, attrs, scope, if (empty): Literal(Constant(True)) else: Literal(Constant(False))) ::: starArgs)
             )
 
         atSpan(span)(if (isPattern): pat else: nonpat)

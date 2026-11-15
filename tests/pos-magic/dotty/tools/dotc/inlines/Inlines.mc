@@ -258,7 +258,7 @@ object Inlines:
                     errorTree(
                         tree,
                         em"|Maximal number of {reason} ({setting.value}) exceeded,\n               |Maybe this is caused by a recursive inline method?\n               |You can use {setting.name} to change the limit.",
-                        (tree :: enclosingInlineds).last.srcPos,
+                        (tree :: enclosingInlineds).last.srcPos
                     )
 
             # if tree0 (inline call tree before expansion) is transparent
@@ -310,12 +310,12 @@ object Inlines:
             if not member.`is`(Override) and not other.`is`(Deferred) and member.owner == clsSym:
                 report.error(
                     OverrideError("needs `override` modifier", other.info, member, other, NoType, NoType),
-                    member.srcPos,
+                    member.srcPos
                 )
             else if member.owner != clsSym and other.owner != clsSym and not other.owner.derivesFrom(member.owner) and not (member.isAnyOverride or member.hasAnnotation(defn.UncheckedOverrideAnnot)) and (not other.`is`(Deferred) or other.isAllOf(Given | HasDefault)) and not member.`is`(Deferred) and not other.name.`is`(DefaultGetterName):
                 report.error(
                     OverrideError(s"{clsSym} inherits conflicting members:\n  " + err.infoString(other, clsSym.asClass.thisType, showLocation = True) + "  and\n  " + err.infoString(member, clsSym.thisType, showLocation = True) + "\n(Note: this can be resolved by declaring an override in " + clsSym + ".)", other.info, member, other, NoType, NoType),
-                    clsSym.srcPos,
+                    clsSym.srcPos
                 )
 
         OverridingPairsChecker(clsSym, clsSym.thisType).checkAll(checkInlineTraitOverride)
@@ -354,7 +354,7 @@ object Inlines:
                     errorPos.foreach: pos =>
                         report.error(
                             s"Inlining of inline traits looped. Tried to inline {parentSym} into its own body.",
-                            pos,
+                            pos
                         )
                     errorPos.nonEmpty
 
@@ -382,7 +382,7 @@ object Inlines:
                     if not otherstat.symbol.`is`(ParamAccessor) and otherstat.denot.matches(pacc.denot.asSingleDenotation):
                         report.error(
                             s"Inlining of inline trait created name conflict on {pacc.denot.name}. Constructor parameters of inline receivers may not collide with members of inline traits.",
-                            pacc.srcPos,
+                            pacc.srcPos
                         )
             val impl1 = cpy.Template(impl)(body = newbody)
             cpy.TypeDef(cls)(rhs = impl1)
@@ -464,7 +464,7 @@ object Inlines:
         retainer.deriveTargetNameAnnotation(meth, name => BodyRetainerName(name.asTermName))
         DefDef(retainer, prefss => inlineCall(ref(meth).appliedToArgss(prefss).withSpan(mdef.rhs.span.startPos))(using ctx.withOwner(retainer))).showing(
             i"retainer for {meth}: {result}",
-            inlining,
+            inlining
         )
 
     def indirectBodyRetainer(sym: Symbol, impl: Symbol, cls: ClassSymbol)(using Context): DefDef =
@@ -485,7 +485,7 @@ object Inlines:
 
         DefDef(
             retainer,
-            prefss => inlineCall(This(cls).select(impl).appliedToArgss(prefss).withSpan(cls.span))(using ctx.withOwner(retainer)),
+            prefss => inlineCall(This(cls).select(impl).appliedToArgss(prefss).withSpan(cls.span))(using ctx.withOwner(retainer))
         )
 
     def dropInlined(inlined: Inlined)(using Context): Tree =
@@ -604,7 +604,7 @@ object Inlines:
                         List(
                             (classOf[InlineVals], () => new InlineVals),
                             (classOf[ElimRepeated], () => new ElimRepeated),
-                            (classOf[RefChecks], () => new RefChecks),
+                            (classOf[RefChecks], () => new RefChecks)
                         )
 
                 transformPhases.flatMap: (megaPhaseList: List[(Class[?], () => MiniPhase)]) =>
@@ -666,7 +666,7 @@ object Inlines:
             case t:
                 report.error(
                     em"argument to compileError must be a statically known String but was: {codeArg}",
-                    codeArg1.srcPos,
+                    codeArg1.srcPos
                 )
                 Nil
 
@@ -679,7 +679,7 @@ object Inlines:
                 lit(error.message),
                 lit(if error.pos.source.textContent().length > 0: error.pos.lineContent.reverse.dropWhile("\n ".contains).reverse else: "<no source available>"),
                 lit(error.pos.column),
-                if kind == ErrorKind.Parser: parserErrorKind else: typerErrorKind,
+                if kind == ErrorKind.Parser: parserErrorKind else: typerErrorKind
             )
 
         private def packErrors(errors: List[(ErrorKind, Error)], pos: SrcPos)(using Context): Tree =
@@ -898,7 +898,7 @@ object Inlines:
                         # inline receiver class.
                         Select(
                             This(ctx.owner.asClass),
-                            paramAccessorsMapper.getParamAccessorName(sel.symbol.owner, name).getOrElse(name),
+                            paramAccessorsMapper.getParamAccessorName(sel.symbol.owner, name).getOrElse(name)
                         )
                     case tree: tree
                 )
@@ -926,7 +926,7 @@ object Inlines:
                     else:
                         report.error(
                             "Inline traits may not contain superclass references to classes or non-inline traits.",
-                            sel.srcPos,
+                            sel.srcPos
                         )
                         sel
                 # potentially from a different file. Recreating it discards that info.
@@ -1038,7 +1038,7 @@ object Inlines:
                                     tree.symbol.owner.thisType,
                                     newSym.asClass,
                                     tree.symbol.asClass.parentTypes,
-                                    Scopes.newScope,
+                                    Scopes.newScope
                                 )
                             val newConstructorSymbol = tree.symbol.primaryConstructor.copy(owner = newSym)
                             val rt = newSym.typeRef.appliedTo(newSym.typeParams.map(_.typeRef))

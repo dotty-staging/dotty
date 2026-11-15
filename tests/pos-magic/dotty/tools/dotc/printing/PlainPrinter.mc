@@ -641,7 +641,7 @@ class PlainPrinter(_ctx: Context) extends Printer:
                 def nextOuter(innerKind: String): Text =
                     recur(
                         ownr.effectiveOwner,
-                        if (not innerLocation.isEmpty): innerLocation else: s" in an anonymous {innerKind}",
+                        if (not innerLocation.isEmpty): innerLocation else: s" in an anonymous {innerKind}"
                     )
 
                 def showLocation(ownr: Symbol, where: String): Text =

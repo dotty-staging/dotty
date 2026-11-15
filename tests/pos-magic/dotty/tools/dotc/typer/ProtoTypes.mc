@@ -508,7 +508,7 @@ object ProtoTypes:
                     arg,
                     typer.typedUnadapted(_, wideFormal, locked)(using argCtx),
                     force = True,
-                    wideFormal,
+                    wideFormal
                 )
 
             val targ1 = typer.adapt(targ, wideFormal, locked)
@@ -519,7 +519,7 @@ object ProtoTypes:
                 val tp = stripCast(targ1).tpe
                 errorTree(
                     targ1,
-                    em"argument for by-name parameter is not a value\n              |and contains wildcard arguments: {tp}\n              |\n              |Assign it to a val and pass that instead.\n              |",
+                    em"argument for by-name parameter is not a value\n              |and contains wildcard arguments: {tp}\n              |\n              |Assign it to a val and pass that instead.\n              |"
                 )
             else: targ1
 
@@ -721,7 +721,7 @@ object ProtoTypes:
         if (tl.isInstanceOf[PolyType]):
             assert(
                 not ctx.typerState.isCommittable or addTypeVars,
-                s"inconsistent: no typevars were added to committable constraint {state.constraint}",
+                s"inconsistent: no typevars were added to committable constraint {state.constraint}"
             )
         # hk type lambdas can be added to constraints without typevars during match reduction
         val added = state.constraint.ensureFresh(tl)
@@ -757,7 +757,7 @@ object ProtoTypes:
         constrained(
             tl,
             owningTree,
-            alwaysAddTypeVars = tl.isInstanceOf[PolyType] and ctx.typerState.isCommittable,
+            alwaysAddTypeVars = tl.isInstanceOf[PolyType] and ctx.typerState.isCommittable
         )
 
     def constrained(tl: TypeLambda)(using Context): List[TypeVar] =
@@ -799,7 +799,7 @@ object ProtoTypes:
         """ Create a new TypeVar that represents a dependent method parameter singleton `ref`"""
         newTypeVar(
             TypeBounds.upper(AndType(ref.underlying.widenExpr, defn.SingletonClass.typeRef)),
-            represents = ref,
+            represents = ref
         )
 
     def resultTypeApprox(mt: MethodType, wildcardOnly: Boolean = False)(using Context): Type =
@@ -887,13 +887,13 @@ object ProtoTypes:
             #[ default case, inlined for speed ]# tp.derivedRefinedType(
                 wildApprox(tp.parent, theMap, seen, internal),
                 tp.refinedName,
-                wildApprox(tp.refinedInfo, theMap, seen, internal),
+                wildApprox(tp.refinedInfo, theMap, seen, internal)
             )
         case (tp: AliasingBounds): #[ default case, inlined for speed ]# tp.derivedAlias(wildApprox(tp.alias, theMap, seen, internal))
         case (tp: TypeBounds):
             tp.derivedTypeBounds(
                 wildApprox(tp.lo, theMap, seen, internal),
-                wildApprox(tp.hi, theMap, seen, internal),
+                wildApprox(tp.hi, theMap, seen, internal)
             )
         case TypeParamRef(tl, _) as tp if internal.contains(tl): tp
         case TypeParamRef(poly, pnum) as tp:
@@ -939,12 +939,12 @@ object ProtoTypes:
                 tp.name,
                 wildApprox(tp.memberProto, theMap, seen, internal),
                 NoViewsAllowed,
-                tp.nameSpan,
+                tp.nameSpan
             )
         case (tp: ViewProto):
             tp.derivedViewProto(
                 wildApprox(tp.argType, theMap, seen, internal),
-                wildApprox(tp.resultType, theMap, seen, internal),
+                wildApprox(tp.resultType, theMap, seen, internal)
             )
         case (tp: FunProto):
             val args =
@@ -965,7 +965,7 @@ object ProtoTypes:
             val internal1 = internal + tl
             tl.derivedLambdaType(
                 paramInfos = tl.paramInfos.mapConserve(wildApprox(_, theMap, seen, internal1).bounds),
-                resType = wildApprox(tl.resType, theMap, seen, internal1),
+                resType = wildApprox(tl.resType, theMap, seen, internal1)
             )
         case AnnotatedType(parent, _) as tp:
             # This case avoids approximating types in the annotation tree, which can

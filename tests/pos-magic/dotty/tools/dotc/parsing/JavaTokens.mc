@@ -34,7 +34,7 @@ object JavaTokens extends TokensCommon:
             FINALLY,
             WHILE,
             RETURN,
-            SEALED,
+            SEALED
         )
 
     val primTypes: TokenSet = tokenRange(VOID, DOUBLE)

@@ -71,7 +71,7 @@ object CheckCaptures:
         case (captured: CaptureSet.Var):
             assert(
                 captured.owner == owner,
-                i"owner discrepancy env owner = {owner} but its captureset {captured} has owner {captured.owner}",
+                i"owner discrepancy env owner = {owner} but its captureset {captured} has owner {captured.owner}"
             )
         case _: ()
         def outer = outer0.nn
@@ -112,7 +112,7 @@ object CheckCaptures:
         if ann.symbol.maybeOwner == defn.RetainsCapAnnot and parent.tpe.derivesFromCapSet and parent.tpe.dealias.typeSymbol != defn.Caps_CapSet:
             report.error(
                 em"Postfix `^` is not allowed on the capture-set variable {parent.tpe};\n            |it adds the root capability `caps.any`. Write `{parent.tpe}` or `{{{parent.tpe}}}` to refer to its capture set.",
-                parent.srcPos,
+                parent.srcPos
             )
 
         def check(elem: Type): Unit =
@@ -129,7 +129,7 @@ object CheckCaptures:
                 if not cls.isClassifiedCapabilityClass and not cls.isTopClassifier:
                     report.error(
                         em"{ref.showRef}.only[{cls.name}] is not well-formed since {cls} is not a classifier class.\n                |A classifier class is a class extending `caps.Capability` and directly extending `caps.Classifier`.",
-                        ann.srcPos,
+                        ann.srcPos
                     )
                 check(ref)
             case ExceptCapability(ref, cls):
@@ -142,7 +142,7 @@ object CheckCaptures:
 
                     report.error(
                         em"{refStr}.except[{cls.name}] is not well-formed since {cls} is not a classifier class.\n                |A classifier class is a class extending `caps.Capability` and directly extending `caps.Classifier`.",
-                        ann.srcPos,
+                        ann.srcPos
                     )
                 check(ref)
             case elem: report.error(em"{elem} is not a legal element of a capture set", ann.srcPos)
@@ -191,7 +191,7 @@ object CheckCaptures:
 
                                 report.error(
                                     em"{what} cannot {have} {tp} since\n                      |{part}that type captures the root capability `any`.{addendum}",
-                                    pos,
+                                    pos
                                 )
                         traverse(parent)
                     case defn.RefinedFunctionOf(mt): traverse(mt)
@@ -493,7 +493,7 @@ class CheckCaptures extends Recheck, SymTransformer:
                 cs,
                 owner,
                 provenance,
-                pos,
+                pos
             )
 
         def checkSubset(cs1: CaptureSet, cs2: CaptureSet, pos: SrcPos, owner: Symbol = NoSymbol, provenance: => String = "")(using Context) =
@@ -548,7 +548,7 @@ class CheckCaptures extends Recheck, SymTransformer:
                     if elem.isExclusive():
                         report.error(
                             em"Read-only {meth} accesses exclusive capability `{elem.showAsCapability}`;\n                    |{meth} should be declared an update method to allow this.",
-                            tree.srcPos,
+                            tree.srcPos
                         )
 
             def recur(cs: CaptureSet, env: Env, lastEnv: Env | Null): Unit =
@@ -618,7 +618,7 @@ class CheckCaptures extends Recheck, SymTransformer:
                         i"Type variable {pname} of {sym}",
                         "be instantiated to",
                         addendum,
-                        errTree.srcPos,
+                        errTree.srcPos
                     )
                     val param = fn.symbol.paramNamed(pname)
                     if param.isCapsetParam: markFree(arg.nuType.deepCaptureSet, errTree)
@@ -758,7 +758,7 @@ class CheckCaptures extends Recheck, SymTransformer:
                 if qualCs.mightSubcapture(selCs) and not pt.stripCapturing.isInstanceOf[SingletonType]:
                     selWiden.stripCapturing.capturing(qualCs).showing(
                         i"alternate type for select {tree}: {selType} --> {result}, {qualCs} / {selCs}",
-                        capt,
+                        capt
                     )
                 else: selType
         #.showing(i"recheck sel $tree, $qualType = $result")
@@ -799,7 +799,7 @@ class CheckCaptures extends Recheck, SymTransformer:
             val argType =
                 recheck(arg, instantiatedFormal).showing(
                     i"recheck arg {arg} vs {instantiatedFormal} = {result}",
-                    capt,
+                    capt
                 )
 
             if formal.hasAnnotation(defn.ConsumeAnnot):
@@ -844,7 +844,7 @@ class CheckCaptures extends Recheck, SymTransformer:
                 val callCaptures = argCaptures.foldLeft(qualCaptures)(_ ++ _)
                 appType.derivedCapturingType(appType1, callCaptures).showing(
                     i"narrow {tree}: {appType}, refs = {refs}, qual-cs = {qualType.captureSet} = {result}",
-                    capt,
+                    capt
                 )
             case appType: appType
 
@@ -946,7 +946,7 @@ class CheckCaptures extends Recheck, SymTransformer:
 
             augmentConstructorType(resType, cls.mapClassCaptures(resType, cls.useSet)).showing(
                 i"constr type {mt} with {argTypes}%, % in {cls} = {result}",
-                capt,
+                capt
             )
         end refineConstructorInstance
 
@@ -1002,7 +1002,7 @@ class CheckCaptures extends Recheck, SymTransformer:
                     argRefs,
                     boundRefs,
                     arg.srcPos,
-                    provenance = i"\nof the type parameter bound {formal.bounds.hi}",
+                    provenance = i"\nof the type parameter bound {formal.bounds.hi}"
                 )
             argType
 
@@ -1038,7 +1038,7 @@ class CheckCaptures extends Recheck, SymTransformer:
             capt.println(i"typing closure {tree} with cvs {cs}")
             super.recheckClosure(tree, pt, forceDependent).capturing(cs).showing(
                 i"rechecked closure {tree} / {pt} = {result}",
-                capt,
+                capt
             )
 
         override def recheckClosureBlock(mdef: DefDef, expr: Closure, pt: Type)(using Context): Type =
@@ -1222,7 +1222,7 @@ class CheckCaptures extends Recheck, SymTransformer:
                     if ccConfig.strictMutability and sym.owner.isClass and not sym.owner.derivesFrom(defn.Caps_Stateful) and not sym.hasAnnotation(defn.UntrackedCapturesAnnot):
                         report.error(
                             em"Mutable {sym} is defined in a class that does not extend `Stateful` or `Mutable`.\n                  |The variable needs to be annotated with `untrackedCaptures` to allow this.",
-                            tree.namePos,
+                            tree.namePos
                         )
                 # Lazy vals need their own environment to track captures from their RHS,
                 # similar to how methods work
@@ -1315,7 +1315,7 @@ class CheckCaptures extends Recheck, SymTransformer:
                 def maybeResult = if sym.`is`(Method): " result" else: ""
                 report.error(
                     em"{sym} needs an explicit{maybeResult} type because the inferred type does not conform to\n              |the type that is externally visible in other compilation units.\n              |\n              | Inferred type          : {tree.tpe}\n              | Externally visible type: {expected}",
-                    tree.srcPos,
+                    tree.srcPos
                 )
 
             def addendum(expected: Type) =
@@ -1351,7 +1351,7 @@ class CheckCaptures extends Recheck, SymTransformer:
                             if not covers(classCapset, fieldClassifiers):
                                 report.error(
                                     em"{sym} needs an explicit type because it captures a root capability in its type {tree.tpt.nuType}.\n                      |Fields capturing a root capability need to be given an explicit type unless the capability is already\n                      |subsumed by the computed capability of the enclosing class.",
-                                    tpt.srcPos,
+                                    tpt.srcPos
                                 )
             case _: ()
             tp
@@ -1367,7 +1367,7 @@ class CheckCaptures extends Recheck, SymTransformer:
                         val captures = if ref.isTerminalCapability: "" else: i" captures {ref.showAsCapability} which"
                         report.error(
                             em"{fld}'s type {fld.info}{captures} is {classified},\n                  |but it is a field of {cls} which is classied as {cls.classifier.typeRef}.\n                  |Field classifiers have to conform to the classifier of the containing class.",
-                            pos,
+                            pos
                         )
 
                     match ref.transClassifiers:
@@ -1389,7 +1389,7 @@ class CheckCaptures extends Recheck, SymTransformer:
                 if cls.isPackageObject:
                     report.error(
                         em"{fields} need to be put in an object that extends Capability",
-                        capFields.head.srcPos,
+                        capFields.head.srcPos
                     )
                 else: report.error(em"{cls} needs to extend Capability since it has {fields}.", cls.srcPos)
 
@@ -1447,7 +1447,7 @@ class CheckCaptures extends Recheck, SymTransformer:
                     parent.tpe.classSymbol.useSet,
                     localSet,
                     parent.srcPos,
-                    provenance = i"\nof the references allowed to be captured by {cls}",
+                    provenance = i"\nof the references allowed to be captured by {cls}"
                 )
             val saved = curEnv
             curEnv := Env(cls, EnvKind.Regular, localSet, curEnv)
@@ -1473,7 +1473,7 @@ class CheckCaptures extends Recheck, SymTransformer:
                     checkSubset(
                         thisSet,
                         CaptureSet.empty.withDescription(i"of pure base class {pureBase}"),
-                        selfTypeTree.srcPos,
+                        selfTypeTree.srcPos
                     )
                 # (5) Check AppliedType parents
                 for case (tpt: TypeTree) in impl.parents:
@@ -1520,7 +1520,7 @@ class CheckCaptures extends Recheck, SymTransformer:
                     "The result of `try`",
                     "have type",
                     "\nThis is often caused by a locally generated exception capability leaking as part of its result.",
-                    tree.srcPos,
+                    tree.srcPos
                 )
             tp
 
@@ -1689,7 +1689,7 @@ class CheckCaptures extends Recheck, SymTransformer:
                         val core = RetractResult(SimpleIdentitySet(*mappable))(actual)
                         core.capturing(core.impliedLambdaCaptures).showing(
                             i"try existential widen {actual} to {result}",
-                            capt,
+                            capt
                         )
                 case _: NoType
 
@@ -1802,7 +1802,7 @@ class CheckCaptures extends Recheck, SymTransformer:
                                     outerRef,
                                     eref.cls.useSet,
                                     pos,
-                                    provenance = i" of the enclosing class {eref.cls}.\n                         |The reference was included since we tried to establish that {arefs} <: {erefs}",
+                                    provenance = i" of the enclosing class {eref.cls}.\n                         |The reference was included since we tried to establish that {arefs} <: {erefs}"
                                 )
                         erefs ++ outerRefs
                     case _: erefs
@@ -1849,7 +1849,7 @@ class CheckCaptures extends Recheck, SymTransformer:
                                 curEnv.owner,
                                 if boxed: EnvKind.Boxed else: EnvKind.NestedInOwner,
                                 CaptureSet.Var(curEnv.owner),
-                                if boxed: None else: curEnv,
+                                if boxed: None else: curEnv
                             )
                         try:
                             val (eargs, eres) =
@@ -1897,7 +1897,7 @@ class CheckCaptures extends Recheck, SymTransformer:
                         recur(
                             CapturingType(OrType(parent1, parent2, actual.isSoft), refs1 ++ refs2, tp1.isBoxed),
                             expected,
-                            covariant,
+                            covariant
                         )
                 case _: ()
                 # Decompose the actual type into the inner shape type, the capture set and the box status
@@ -1923,7 +1923,7 @@ class CheckCaptures extends Recheck, SymTransformer:
                         if not leaked.subCaptures(cs):
                             report.error(
                                 em"{expected} cannot be box-converted to {actual.capturing(leaked)}\n                    |since the additional capture set {leaked} resulting from box conversion is not allowed in {actual}",
-                                tree.srcPos,
+                                tree.srcPos
                             )
                         cs
 
@@ -1972,7 +1972,7 @@ class CheckCaptures extends Recheck, SymTransformer:
                 case CapturingType(p, refs) as widened if ref.singletonCaptureSet.mightSubcapture(refs) and not widened.isBoxed:
                     widened.derivedCapturingType(p, ref.singletonCaptureSet).showing(
                         i"improve {widened} to {result}",
-                        capt,
+                        capt
                     )
                 case _: widened
             case _: widened
@@ -2088,7 +2088,7 @@ class CheckCaptures extends Recheck, SymTransformer:
 
                                 report.error(
                                     OverrideError(msg, _self_, member, other, _self_.memberInfo(member), _self_.memberInfo(other)),
-                                    if member.owner == clazz: member.srcPos else: clazz.srcPos,
+                                    if member.owner == clazz: member.srcPos else: clazz.srcPos
                                 )
 
                         checkConsume(member, other)
@@ -2174,7 +2174,7 @@ class CheckCaptures extends Recheck, SymTransformer:
                                 # self type in a parent.
                                 report.error(
                                     em"{root} needs an explicitly declared self type since its\n                        |inferred self type {selfType}\n                        |is not visible in other compilation units that define subclasses.",
-                                    root.srcPos,
+                                    root.srcPos
                                 )
                             case _: ()
                             capt.println(i"checked {root} with {selfType}")
@@ -2301,7 +2301,7 @@ class CheckCaptures extends Recheck, SymTransformer:
 
                             report.error(
                                 em"illegal inheritance: {cls} which extends `Stateful` is not allowed to also extend {pcls}\n                    |since {pcls} {parentExclusivity} but does not extend `Stateful`.",
-                                parent.srcPos,
+                                parent.srcPos
                             )
 
         def postCheck(unit: tpd.Tree)(using Context): Unit =

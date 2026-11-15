@@ -57,7 +57,7 @@ class CapturedVars extends MiniPhase, IdentityDenotTransformer:
             val newd =
                 atPhase(thisPhase)(sym.denot).copySymDenotation(
                     info = refClass(sym.info.classSymbol, sym.hasAnnotation(defn.VolatileAnnot)).typeRef,
-                    initFlags = sym.flags &~ Mutable,
+                    initFlags = sym.flags &~ Mutable
                 )
 
             newd.removeAnnotation(defn.VolatileAnnot)
@@ -72,7 +72,7 @@ class CapturedVars extends MiniPhase, IdentityDenotTransformer:
 
             cpy.ValDef(vdef)(
                 rhs = boxMethod(nme.create).appliedTo(vdef.rhs),
-                tpt = TypeTree(vble.info).withSpan(vdef.tpt.span),
+                tpt = TypeTree(vble.info).withSpan(vdef.tpt.span)
             )
         else: vdef
 

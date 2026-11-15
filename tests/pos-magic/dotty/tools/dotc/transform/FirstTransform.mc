@@ -66,7 +66,7 @@ class FirstTransform extends MiniPhase, SymTransformer:
             val qualTpe = qual.tpe
             assert(
                 qualTpe.widenDealias.isErasedValueType or qualTpe.derivesFrom(tree.symbol.owner) or tree.symbol.`is`(JavaStatic) and qualTpe.derivesFrom(tree.symbol.enclosingClass) or isInheritedJavaStatic(tree.symbol, qualTpe),
-                i"non member selection of {tree.symbol.showLocated} from {qualTpe} in {tree}",
+                i"non member selection of {tree.symbol.showLocated} from {qualTpe} in {tree}"
             )
         case (_: TypeTree): ()
         case (_: Export) | (_: NamedArg) | (_: TypTree): assert(False, i"illegal tree: {tree}")
@@ -127,7 +127,7 @@ class FirstTransform extends MiniPhase, SymTransformer:
         if meth.hasAnnotation(defn.NativeAnnot):
             DefDef(
                 meth,
-                _ => ref(defn.Sys_error.termRef).withSpan(ddef.span).appliedTo(Literal(Constant(s"native method stub"))),
+                _ => ref(defn.Sys_error.termRef).withSpan(ddef.span).appliedTo(Literal(Constant(s"native method stub")))
             )
         else: ddef
 

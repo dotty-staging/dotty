@@ -83,7 +83,7 @@ object Diagnostic extends SemanticdbGeneratedMessageCompanion[dotty.tools.dotc.s
         dotty.tools.dotc.semanticdb.Diagnostic(
             range = _root_.scala.`None`,
             severity = dotty.tools.dotc.semanticdb.Diagnostic.Severity.UNKNOWN_SEVERITY,
-            message = "",
+            message = ""
         )
 
     sealed trait Severity(val value: _root_.scala.Int) extends SemanticdbGeneratedEnum derives CanEqual:

@@ -27,7 +27,7 @@ object DottyUnpickler:
                 compilationUnitInfo,
                 posUnpickler,
                 commentUnpickler,
-                isBestEffortTasty,
+                isBestEffortTasty
             )
 
     class PositionsSectionUnpickler extends SectionUnpickler[PositionUnpickler](PositionsSection):
@@ -80,7 +80,7 @@ class DottyUnpickler(tastyFile: AbstractFile, isBestEffortTasty: Boolean, mode: 
             compilationUnitInfo,
             posUnpicklerOpt,
             commentUnpicklerOpt,
-            withBestEffortTasty,
+            withBestEffortTasty
         )
 
     #[protected]# def computeRootTrees(using Context): List[Tree] = treeUnpickler.unpickle(mode)

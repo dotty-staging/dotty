@@ -205,7 +205,7 @@ trait BCodeSkelBuilder(val bTypes: KnownBTypes) extends BCodeHelpers:
                                     JavaStatic | Method,
                                     MethodType(Nil)(_ => Nil, _ => defn.UnitType),
                                     privateWithin = NoSymbol,
-                                    coord = claszSymbol.coord,
+                                    coord = claszSymbol.coord
                                 )
 
                         val moduleField =
@@ -215,7 +215,7 @@ trait BCodeSkelBuilder(val bTypes: KnownBTypes) extends BCodeHelpers:
                                 JavaStatic | Final,
                                 claszSymbol.typeRef,
                                 privateWithin = NoSymbol,
-                                coord = claszSymbol.coord,
+                                coord = claszSymbol.coord
                             )
 
                         # While we could use `.entered` on `moduleField` to have it handled like any other field later,
@@ -266,7 +266,7 @@ trait BCodeSkelBuilder(val bTypes: KnownBTypes) extends BCodeHelpers:
                             if (vuid.isEmpty):
                                 report.error(
                                     "The argument passed to @SerialVersionUID must be a constant",
-                                    annot.argument(0).getOrElse(annot.tree).sourcePos,
+                                    annot.argument(0).getOrElse(annot.tree).sourcePos
                                 )
                             vuid
 
@@ -323,7 +323,7 @@ trait BCodeSkelBuilder(val bTypes: KnownBTypes) extends BCodeHelpers:
                     "$deserializeLambda$",
                     serializedLambdaObjDesc,
                     None,
-                    None,
+                    None
                 )
 
             def emitLambdaDeserializeIndy(targetMethods: Seq[Handle])(using Context): Unit =
@@ -332,7 +332,7 @@ trait BCodeSkelBuilder(val bTypes: KnownBTypes) extends BCodeHelpers:
                     "lambdaDeserialize",
                     serializedLambdaObjDesc,
                     bTypes.jliLambdaDeserializeBootstrapHandle,
-                    *targetMethods,
+                    *targetMethods
                 )
 
             val targetMethodGroupLimit = 255 - 1 - 3  # JVM limit. See MAX_MH_ARITY in CallSite.java
@@ -444,7 +444,7 @@ trait BCodeSkelBuilder(val bTypes: KnownBTypes) extends BCodeHelpers:
             import GenBCodeOps.addFlagIf
             BCodeUtils.javaFlags(sym).addFlagIf(sym.hasAnnotation(defn.TransientAnnot), ACC_TRANSIENT).addFlagIf(sym.hasAnnotation(defn.VolatileAnnot), ACC_VOLATILE).addFlagIf(
                 not sym.`is`(Mutable),
-                ACC_FINAL,
+                ACC_FINAL
             )
 
         private def addClassField(f: Symbol)(using Context): Unit =
@@ -453,7 +453,7 @@ trait BCodeSkelBuilder(val bTypes: KnownBTypes) extends BCodeHelpers:
             val flags = javaFieldFlags(f)
             assert(
                 not f.isStaticMember or not claszSymbol.`is`(Trait) or not f.`is`(Mutable),
-                s"interface {claszSymbol} cannot have non-final static field {f}",
+                s"interface {claszSymbol} cannot have non-final static field {f}"
             )
             val jfield = new asm.tree.FieldNode(flags, f.javaSimpleName, descriptor, javagensig, None)  # no initial value
             cnode.fields.add(jfield)
@@ -490,26 +490,26 @@ trait BCodeSkelBuilder(val bTypes: KnownBTypes) extends BCodeHelpers:
         def registerJumpDest(labelSym: Symbol, expectedType: BType, dest: LoadDestination)(using Context): Unit =
             assert(
                 labelSym.`is`(Label),
-                s"trying to register a jump-dest for a non-label symbol, at: {labelSym.span}",
+                s"trying to register a jump-dest for a non-label symbol, at: {labelSym.span}"
             )
             assert(
                 dest != LoadDestination.FallThrough,
-                s"trying to register a FallThrough dest for label, at: {labelSym.span}",
+                s"trying to register a FallThrough dest for label, at: {labelSym.span}"
             )
             assert(
                 not jumpDest.contains(labelSym),
-                s"trying to register a second jump-dest for label, at: {labelSym.span}",
+                s"trying to register a second jump-dest for label, at: {labelSym.span}"
             )
             jumpDest += (labelSym, (expectedType, dest))
 
         def findJumpDest(labelSym: Symbol)(using Context): (BType, LoadDestination) =
             assert(
                 labelSym.`is`(Label),
-                s"trying to map a non-label symbol to an asm.Label, at: {labelSym.span}",
+                s"trying to map a non-label symbol to an asm.Label, at: {labelSym.span}"
             )
             jumpDest.getOrElse(
                 labelSym,
-                raise new AssertionError(s"unknown label symbol, for label at: {labelSym.span}"),
+                raise new AssertionError(s"unknown label symbol, for label at: {labelSym.span}")
             )
 
         #[
@@ -550,7 +550,7 @@ trait BCodeSkelBuilder(val bTypes: KnownBTypes) extends BCodeHelpers:
             if (finCleanup != None):
                 assert(
                     cleanups.head `eq` finCleanup,
-                    s"Bad nesting of cleanup operations: {cleanups} trying to unregister: {finCleanup}",
+                    s"Bad nesting of cleanup operations: {cleanups} trying to unregister: {finCleanup}"
                 )
                 cleanups := cleanups.tail
 
@@ -684,7 +684,7 @@ trait BCodeSkelBuilder(val bTypes: KnownBTypes) extends BCodeHelpers:
             # check previous invocation of genDefDef unregistered as many cleanups as it registered.
             assert(
                 cleanups == Nil,
-                "Previous invocation of genDefDef didn't unregister as many cleanups as it registered.",
+                "Previous invocation of genDefDef didn't unregister as many cleanups as it registered."
             )
             earlyReturnVar := None
             shouldEmitCleanup := False
@@ -819,7 +819,7 @@ trait BCodeSkelBuilder(val bTypes: KnownBTypes) extends BCodeHelpers:
                 val params = paramss.head
                 tpd.Apply(params.head.select(origSym), params.tail).withAttachment(
                     BCodeHelpers.UseInvokeSpecial,
-                    (),
+                    ()
                 )
             )
 
@@ -851,7 +851,7 @@ trait BCodeSkelBuilder(val bTypes: KnownBTypes) extends BCodeHelpers:
                 val info = if paramsSize == params.length: "" else: " (Long and Double count as 2)"  # https://docs.oracle.com/javase/specs/jvms/se8/html/jvms-4.html#jvms-4.3.3
                 report.error(
                     em"Platform restriction: a parameter list's length cannot exceed {MaximumJvmParameters}{info}.",
-                    ctx.source.atSpan(methSymbol.span),
+                    ctx.source.atSpan(methSymbol.span)
                 )
                 return
             val isNative = methSymbol.hasAnnotation(defn.NativeAnnot)
@@ -864,7 +864,7 @@ trait BCodeSkelBuilder(val bTypes: KnownBTypes) extends BCodeHelpers:
                 import GenBCodeOps.addFlagIf
                 BCodeUtils.javaFlags(methSymbol).addFlagIf(isAbstractMethod, asm.Opcodes.ACC_ABSTRACT).addFlagIf(
                     isNative,
-                    asm.Opcodes.ACC_NATIVE,
+                    asm.Opcodes.ACC_NATIVE
                 )
                 # native methods of objects are generated in mirror classes
 
@@ -910,7 +910,7 @@ trait BCodeSkelBuilder(val bTypes: KnownBTypes) extends BCodeHelpers:
                     if trimmedRhs == tpd.EmptyTree:
                         report.error(
                             em"Concrete method has no definition: {dd}{if (ctx.settings.Ydebug.value): "(found: " + methSymbol.owner.info.decls.toList.mkString(", ") + ")" else: ""}",
-                            ctx.source.atSpan(NoSpan),
+                            ctx.source.atSpan(NoSpan)
                         )
                     else if methSymbol.`is`(Synchronized) and methSymbol.owner.`is`(Trait):
                         bc.aloadThis()
@@ -928,7 +928,7 @@ trait BCodeSkelBuilder(val bTypes: KnownBTypes) extends BCodeHelpers:
                                 None,
                                 veryFirstProgramPoint,
                                 onePastLastProgramPoint,
-                                0,
+                                0
                             )
                         for p in params:
                             emitLocalVarScope(p.symbol, veryFirstProgramPoint, onePastLastProgramPoint, force = True)

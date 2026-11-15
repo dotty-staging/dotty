@@ -62,7 +62,7 @@ class AnalysisBudget(limit: Long):
         """ Called when an analysis charging this budget starts."""
         assert(
             runStart == MethodFingerprint.NoFingerprint or MethodFingerprint(method) == runStart,
-            s"{owner}.{method.name}{method.desc} was changed by an optimization before its analysis started; " + "an exhausted analysis budget would abandon it half-rewritten",
+            s"{owner}.{method.name}{method.desc} was changed by an optimization before its analysis started; " + "an exhausted analysis budget would abandon it half-rewritten"
         )
 
 object AnalysisBudget:

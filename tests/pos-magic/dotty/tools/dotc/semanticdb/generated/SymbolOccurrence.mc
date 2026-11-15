@@ -81,7 +81,7 @@ object SymbolOccurrence extends SemanticdbGeneratedMessageCompanion[dotty.tools.
         dotty.tools.dotc.semanticdb.SymbolOccurrence(
             range = _root_.scala.`None`,
             symbol = "",
-            role = dotty.tools.dotc.semanticdb.SymbolOccurrence.Role.UNKNOWN_ROLE,
+            role = dotty.tools.dotc.semanticdb.SymbolOccurrence.Role.UNKNOWN_ROLE
         )
 
     sealed trait Role(val value: _root_.scala.Int) extends SemanticdbGeneratedEnum derives CanEqual:

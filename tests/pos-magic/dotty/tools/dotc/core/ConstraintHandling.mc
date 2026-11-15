@@ -424,13 +424,13 @@ trait ConstraintHandling:
         val boundKept =
             constraint.validBoundsFor(
                 pKept,
-                constraint.nonParamBounds(pKept).substParam(pRemoved, pKept).bounds,
+                constraint.nonParamBounds(pKept).substParam(pRemoved, pKept).bounds
             )
 
         var boundRemoved :=
             constraint.validBoundsFor(
                 pKept,
-                constraint.nonParamBounds(pRemoved).substParam(pRemoved, pKept).bounds,
+                constraint.nonParamBounds(pRemoved).substParam(pRemoved, pKept).bounds
             )
 
         if level1 != level2:

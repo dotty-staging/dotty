@@ -781,7 +781,7 @@ object Contexts:
             c._store :=
                 initialStore.updated(settingsStateLoc, settingsGroup.defaultState).updated(notNullInfosLoc, Nil).updated(compilationUnitLoc, NoCompilationUnit).updated(
                     profilerLoc,
-                    Profiler.NoOp,
+                    Profiler.NoOp
                 )
             c._searchHistory := new SearchRoot
             c._gadtState := GadtState(GadtConstraint.empty)

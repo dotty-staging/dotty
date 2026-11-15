@@ -390,7 +390,7 @@ class ClassfileParser(classfile: AbstractFile, classRoot: ClassDenotation, modul
                     sflags,
                     completer,
                     getPrivateWithin(jflags),
-                    coord = start,
+                    coord = start
                 )
 
             completer.attrCompleter := parseAttributes(member)
@@ -647,7 +647,7 @@ class ClassfileParser(classfile: AbstractFile, classRoot: ClassDenotation, modul
                         # when the parent is a local class of a generic method, e.g., `<T> Y<T> y() { return new Y<T>() { ... } }`
                         assert(
                             isParent and owner != None,
-                            s"Unknown key {n} for sig = {sig}, owner = {owner}, classTparams = {classTParams}, tparams = {tparams}",
+                            s"Unknown key {n} for sig = {sig}, owner = {owner}, classTparams = {classTParams}, tparams = {tparams}"
                         )
 
                         val s =
@@ -656,7 +656,7 @@ class ClassfileParser(classfile: AbstractFile, classRoot: ClassDenotation, modul
                                 n,
                                 owner.typeParamCreationFlags,
                                 typeParamCompleter(index),
-                                coord = indexCoord(index),
+                                coord = indexCoord(index)
                             )
 
                         if (owner.isClass): owner.asClass.enter(s)
@@ -692,7 +692,7 @@ class ClassfileParser(classfile: AbstractFile, classRoot: ClassDenotation, modul
                         tpname,
                         owner.typeParamCreationFlags,
                         typeParamCompleter(index),
-                        coord = indexCoord(index),
+                        coord = indexCoord(index)
                     )
 
                 if (owner.isClass): owner.asClass.enter(s)
@@ -1091,7 +1091,7 @@ class ClassfileParser(classfile: AbstractFile, classRoot: ClassDenotation, modul
                 new ClassfileLoader(file),
                 classTranslation.flags(jflags),
                 getScope(jflags),
-                getPrivateWithin(jflags),
+                getPrivateWithin(jflags)
             )
 
         for entry in innerClasses.valuesIterator:
@@ -1133,7 +1133,7 @@ class ClassfileParser(classfile: AbstractFile, classRoot: ClassDenotation, modul
                 def failUnless(cond: Boolean) =
                     assert(
                         cond,
-                        s"Unpickling {classRoot.symbol.showLocated} from {classRoot.symbol.associatedFile} is not allowed with -Yscala2-unpickler {allowed}",
+                        s"Unpickling {classRoot.symbol.showLocated} from {classRoot.symbol.associatedFile} is not allowed with -Yscala2-unpickler {allowed}"
                     )
 
                 if (allowed != "always"):
@@ -1173,7 +1173,7 @@ class ClassfileParser(classfile: AbstractFile, classRoot: ClassDenotation, modul
 
                 report.error(
                     s"Loading Scala 3 binary from {classfile}. It should have been loaded from `.tasty` file. {hint}",
-                    NoSourcePosition,
+                    NoSourcePosition
                 )
                 return `None`
             if scan(tpnme.ScalaATTR) and not scalaUnpickleAllowlist.contains(classRoot.name) and not (classRoot.name.startsWith("Tuple") and classRoot.name.endsWith("$sp")) and not (classRoot.name.startsWith("Product") and classRoot.name.endsWith("$sp")):

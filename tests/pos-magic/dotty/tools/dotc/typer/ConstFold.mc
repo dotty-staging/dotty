@@ -33,7 +33,7 @@ object ConstFold:
             nme.SUB,
             nme.MUL,
             nme.DIV,
-            nme.MOD,
+            nme.MOD
         )
 
     # toByte and toShort are NOT included because we cannot write
@@ -48,7 +48,7 @@ object ConstFold:
             nme.toInt,
             nme.toFloat,
             nme.toLong,
-            nme.toDouble,
+            nme.toDouble
         )
 
     def Apply[T <: Apply](tree: T)(using Context): T =

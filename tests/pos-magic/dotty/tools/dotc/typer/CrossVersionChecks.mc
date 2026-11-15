@@ -71,7 +71,7 @@ class CrossVersionChecks extends MiniPhase:
             if (not concrOvers.isEmpty):
                 report.deprecationWarning(
                     em"{symbol} overrides concrete, non-deprecated definition(s):\n              |    {concrOvers.map(_.name).mkString(", ")}",
-                    tree.srcPos,
+                    tree.srcPos
                 )
 
     def checkDeprecatedInheritance(parents: List[Tree])(using Context): Unit =
@@ -179,12 +179,12 @@ object CrossVersionChecks:
                 if not erasesToObject(resTp):
                     report.deprecationWarning(
                         em"using the cast to set the result type of signature polymorphic method {name} is deprecated;\n                |use a type ascription instead: `(... : {resTp.stripNull()})`",
-                        app.srcPos,
+                        app.srcPos
                     )
                 else if not erasesToObject(targ.tpe):
                     report.warning(
                         em"the cast does not set the result type of signature polymorphic method {name}, the call returns Object;\n                |use a type ascription instead: `(... : {targ.tpe})`",
-                        app.srcPos,
+                        app.srcPos
                     )
         case _: ()
 

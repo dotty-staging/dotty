@@ -82,7 +82,7 @@ object DesugarEnums:
 
                         errorType(
                             em"cannot determine type argument for enum parent {enumClass},\n                      |type parameter {tparam} {problem}",
-                            ctx.source.atSpan(span),
+                            ctx.source.atSpan(span)
                         )
 
         TypeTree(enumClass.typeRef.appliedTo(targs)).withSpan(span)
@@ -133,13 +133,13 @@ object DesugarEnums:
                 val msg =
                     Apply(
                         Select(Literal(Constant(s"enum {enumClass.fullName} has no case with name: ")), nme.PLUS),
-                        Ident(nme.nameDollar),
+                        Ident(nme.nameDollar)
                     )
 
                 CaseDef(
                     Ident(nme.WILDCARD),
                     EmptyTree,
-                    Throw(New(TypeTree(defn.IllegalArgumentExceptionType), List(msg :: Nil))),
+                    Throw(New(TypeTree(defn.IllegalArgumentExceptionType), List(msg :: Nil)))
                 )
 
             val stringCases =
@@ -164,7 +164,7 @@ object DesugarEnums:
                 val msg =
                     Apply(
                         Select(Literal(Constant(s"enum {enumClass.fullName} has no case with ordinal: ")), nme.PLUS),
-                        Select(ordinal, nme.toString_),
+                        Select(ordinal, nme.toString_)
                     )
 
                 Throw(New(TypeTree(defn.NoSuchElementExceptionType), List(msg :: Nil)))
@@ -179,7 +179,7 @@ object DesugarEnums:
                     fromOrdinalMeth: ordinal =>
                         Match(
                             ordinal,
-                            constraints.enumCases.map((i, enumValue) => CaseDef(Literal(Constant(i)), EmptyTree, enumValue)) :+ default(ordinal),
+                            constraints.enumCases.map((i, enumValue) => CaseDef(Literal(Constant(i)), EmptyTree, enumValue)) :+ default(ordinal)
                         )
 
         if not enumClass.exists:
@@ -200,7 +200,7 @@ object DesugarEnums:
             New:
                 Template(constr = emptyConstructor, parents = enumClassRef :: scalaRuntimeDot(tpnme.EnumValue) :: Nil, derived = Nil, _self_ = EmptyValDef, body = Nil).withAttachment(
                     ExtendsSingletonMirror,
-                    (),
+                    ()
                 )
 
         DefDef(nme.DOLLAR_NEW, List(List(param(nme.ordinalDollar_, defn.IntType), param(nme.nameDollar, defn.StringType))), TypeTree(), creator).withFlags:
@@ -304,7 +304,7 @@ object DesugarEnums:
             val impl1 =
                 cpy.Template(impl)(parents = impl.parents :+ scalaRuntimeDot(tpnme.EnumValue), body = Nil).withAttachment(
                     ExtendsSingletonMirror,
-                    (),
+                    ()
                 )
 
             val vdef = ValDef(name, TypeTree(), New(impl1)).withMods(mods.withAddedFlags(EnumValue, span))

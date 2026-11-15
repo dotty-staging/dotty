@@ -729,7 +729,8 @@ extends MagicPrinterComments(sourceComments):
   private def multiLineArgDoc(arg: Tree, doc: Doc, prefix: Doc = Doc(""),
       block: Tree => Doc = localDoc): Doc =
     arg match
-      case _: Function if !arg.isInstanceOf[WildcardFunction] && endsInSuite(doc) => prefix ~ doc
+      case Function(_, body) if !arg.isInstanceOf[WildcardFunction]
+          && (endsInSuite(doc) || isMultiLineCall(body, blockDoc(body))) => prefix ~ doc
       case _: Apply if !endsInSuite(doc) => prefix ~ doc // a call with one argument per line
       case tree @ Match(selector, cases) if !selector.isEmpty => // `match x:` with indented cases
         prefix ~ matchDoc(if tree.isInline then "inline match" else "match", selector, cases,
@@ -1114,7 +1115,7 @@ extends MagicPrinterComments(sourceComments):
         case arg :: Nil if canBeSuite && isSuiteable(arg) && (isSuiteArg(arg) || !fits(inline)) =>
           arg match
             case Function(params, body) if !arg.isInstanceOf[WildcardFunction] =>
-              lambdaBody(colon(fnDoc) ~ " " ~ lambdaHead(params), body)
+              lambdaBody(colon(fnDoc) ~ " " ~ lambdaHead(params), body, callInline = false)
             case _ =>
               colon(fnDoc).block(blockDoc(arg))
         case arg :: Nil if !fits(inline) && inline.isSingleLine =>
@@ -1124,10 +1125,25 @@ extends MagicPrinterComments(sourceComments):
           else fnDoc ~ (if isUsing(tree) then "(using " else "(") ~ argDoc1 ~ ")"
         case _ :: _ :: _ if !fits(inline) && inline.isSingleLine =>
           // one argument per line
-          val argDocs = args.map(arg => noBreaks(elemExpr(arg)) ~ ",")
-          fnDoc ~ Doc(if isUsing(tree) then "(using" else "(").over(Doc.lines(argDocs).indented).over(Doc(")"))
+          val argDocs = args.map(arg => noBreaks(elemExpr(arg)))
+          argsPerLine(fnDoc, argDocs, isUsing(tree))
+        case _ :: _ :: _ if !inline.isSingleLine && !inPattern && !inType =>
+          // Some arguments span several lines. They are printed one per line if none of
+          // them ends in a suite, and if an argument other than the last spans several
+          // lines or the first line would be too long.
+          val argDocs = args.map(arg => noBreaks(argDoc(arg)))
+          val multiLineArgs = argDocs.dropWhile(_.isSingleLine)
+          if !argDocs.exists(endsInSuite) && (multiLineArgs.length > 1 || inline.firstWidth > MaxLineWidth)
+          then argsPerLine(fnDoc, argDocs, isUsing(tree))
+          else inline
         case _ =>
           inline
+
+  /** `fn(` followed by the arguments on separate lines, separated by `,`, and `)` */
+  private def argsPerLine(fnDoc: Doc, argDocs: List[Doc], isUsing: Boolean): Doc =
+    val open = Doc(if isUsing then "(using" else "(")
+    val lines = argDocs.init.map(_ ~ ",") :+ argDocs.last
+    fnDoc ~ open.over(Doc.lines(lines).indented).over(Doc(")"))
 
   /** Can `arg` be written as a trailing suite `f: arg` and parse to the same tree? */
   private def isSuiteable(arg: Tree): Boolean = arg match
@@ -1161,11 +1177,24 @@ extends MagicPrinterComments(sourceComments):
   private def lambda(tree: Function): Doc =
     lambdaBody(lambdaHead(tree.args), tree.body)
 
-  private def lambdaBody(head: Doc, body: Tree): Doc =
+  /** `head body`, or `head` followed by `body` as a suite. If `callInline` is set,
+   *  a call with one argument per line stays on the line of `head`:
+   *
+   *      x => f(
+   *          a = x,
+   *          b = 2
+   *      )
+   */
+  private def lambdaBody(head: Doc, body: Tree, callInline: Boolean = true): Doc =
     val doc = blockDoc(body)
     val inline = head ~ " " ~ doc
     if doc.isSingleLine && !isBlockLike(body) && fits(inline) then inline
+    else if callInline && isMultiLineCall(body, doc) && inline.firstWidth <= MaxLineWidth then inline
     else head.block(doc)
+
+  /** Is `doc`, the printed `tree`, a call with one argument per line? */
+  private def isMultiLineCall(tree: Tree, doc: Doc): Boolean =
+    tree.isInstanceOf[Apply] && !doc.isSingleLine && !endsInSuite(doc)
 
   private def functionType(tree: Function): Doc =
     val arrow = tree match

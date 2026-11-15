@@ -282,7 +282,7 @@ object Message:
                 seen.record(
                     arrow(isContextual, isPure = False),
                     isType = True,
-                    refs.elems.nth(0).asInstanceOf[RootCapability],
+                    refs.elems.nth(0).asInstanceOf[RootCapability]
                 )
             case _: super.funMiddleText(isContextual, isPure, refs)
 

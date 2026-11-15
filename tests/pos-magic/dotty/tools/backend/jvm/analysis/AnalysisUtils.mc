@@ -16,7 +16,7 @@ object AnalysisUtils:
             ("Int", asm.Type.INT_TYPE),
             ("Float", asm.Type.FLOAT_TYPE),
             ("Long", asm.Type.LONG_TYPE),
-            ("Double", asm.Type.DOUBLE_TYPE),
+            ("Double", asm.Type.DOUBLE_TYPE)
         )
 
     def isModuleLoad(insn: AbstractInsnNode, nameMatches: InternalName => Boolean): Boolean =
@@ -50,7 +50,7 @@ object AnalysisUtils:
                 "java/lang/invoke/LambdaMetafactory",
                 "metafactory",
                 "(Ljava/lang/invoke/MethodHandles$Lookup;Ljava/lang/String;Ljava/lang/invoke/MethodType;Ljava/lang/invoke/MethodType;Ljava/lang/invoke/MethodHandle;Ljava/lang/invoke/MethodType;)Ljava/lang/invoke/CallSite;",
-                #[ itf = ]# False,
+                #[ itf = ]# False
             )
 
         private val lambdaMetaFactoryAltMetafactoryHandle =
@@ -59,7 +59,7 @@ object AnalysisUtils:
                 "java/lang/invoke/LambdaMetafactory",
                 "altMetafactory",
                 "(Ljava/lang/invoke/MethodHandles$Lookup;Ljava/lang/String;Ljava/lang/invoke/MethodType;[Ljava/lang/Object;)Ljava/lang/invoke/CallSite;",
-                #[ itf = ]# False,
+                #[ itf = ]# False
             )
 
         def unapply(insn: AbstractInsnNode): Option[(InvokeDynamicInsnNode, asm.Type, Handle, asm.Type, Array[asm.Type])] =

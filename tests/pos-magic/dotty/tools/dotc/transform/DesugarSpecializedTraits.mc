@@ -103,7 +103,7 @@ class DesugarSpecializedTraits extends MiniPhase, IdentityDenotTransformer:
                 tm(specialization.symbol.asClass.classInfo.selfType),
                 specialization.symbol.privateWithin,
                 spanCoord(specialization.span),
-                specialization.symbol.compilationUnitInfo,
+                specialization.symbol.compilationUnitInfo
             )
 
         buildTypeParameters(traitSymbol, specialization)
@@ -145,7 +145,7 @@ class DesugarSpecializedTraits extends MiniPhase, IdentityDenotTransformer:
                 owner,
                 specialization.unspecializedTypeParams.map(_.typeSymbol.name.asTypeName),
                 EmptyFlags,
-                targets => targets.map(t => specialization.symbol.typeParams.find(_.name == t.name).get.info.bounds),
+                targets => targets.map(t => specialization.symbol.typeParams.find(_.name == t.name).get.info.bounds)
             )
 
         tps.foreach(owner.enter(_, EmptyScope))
@@ -168,7 +168,7 @@ class DesugarSpecializedTraits extends MiniPhase, IdentityDenotTransformer:
                 owner,
                 owner.info.parents.map(freshTypeVarMap(_)),
                 owner.info.decls,
-                mapSelfType(owner.classInfo.selfInfo),
+                mapSelfType(owner.classInfo.selfInfo)
             )
 
     # Order is depended on in Erasure::typedClassDef and TypeErasure:eraseParent
@@ -179,7 +179,7 @@ class DesugarSpecializedTraits extends MiniPhase, IdentityDenotTransformer:
         val originalTraitSpecializedParent =
             AppliedType(
                 specialization.symbol.typeRef,
-                specialization.mapTypeArguments(tpe => specializationOf(tpe), specialization.unspecializedTypeParams),
+                specialization.mapTypeArguments(tpe => specializationOf(tpe), specialization.unspecializedTypeParams)
             )
 
         (defn.ObjectType, specializedTrait, originalTraitSpecializedParent)
@@ -201,7 +201,7 @@ class DesugarSpecializedTraits extends MiniPhase, IdentityDenotTransformer:
                 NoType,
                 specialization.symbol.privateWithin,
                 spanCoord(specialization.span),
-                specialization.symbol.compilationUnitInfo,
+                specialization.symbol.compilationUnitInfo
             )
 
         specialization.symbol.addAnnotation:
@@ -245,12 +245,11 @@ class DesugarSpecializedTraits extends MiniPhase, IdentityDenotTransformer:
             nonTypeParams `map` local:
                 symbols =>
                     symbols `map` local:
-                        param =>
-                            param.copy(
-                                owner = init,
-                                info = typeMap(param.info).substSym(oldTypeParams, initTypeParams),
-                                name = param.name.expandedName(cls),
-                            )
+                        param => param.copy(
+                            owner = init,
+                            info = typeMap(param.info).substSym(oldTypeParams, initTypeParams),
+                            name = param.name.expandedName(cls)
+                        )
 
         initTypeParams.foreach(_.entered)
         init.setParamss(initTypeParams :: valueParams)
@@ -258,23 +257,21 @@ class DesugarSpecializedTraits extends MiniPhase, IdentityDenotTransformer:
         init.info :=
             specialization.symbol.primaryConstructor.info.appliedTo:
                 specialization.constructorTypeParams `map` local:
-                    param =>
-                        specialization.specializedConstructorParamToArgumentTypeMap.applyOrElse(
-                            param,
-                            _.subst(oldTypeParams, cls.typeParams.map(_.typeRef)),
-                        )
+                    param => specialization.specializedConstructorParamToArgumentTypeMap.applyOrElse(
+                        param,
+                        _.subst(oldTypeParams, cls.typeParams.map(_.typeRef))
+                    )
         fixConstructor(init, cls, valueParams.map(_.map(_.name.asTermName)))
 
         #[ Build param accessors ]#
         val paramAccessorss =
             valueParams.map: params =>
                 params `map` local:
-                    sym =>
-                        sym.copy(
-                            owner = cls,
-                            flags = (sym.flags | Flags.LocalParamAccessor) &~ Flags.Param,
-                            info = sym.info.subst(initTypeParams, cls.typeParams.map(_.typeRef)),
-                        )
+                    sym => sym.copy(
+                        owner = cls,
+                        flags = (sym.flags | Flags.LocalParamAccessor) &~ Flags.Param,
+                        info = sym.info.subst(initTypeParams, cls.typeParams.map(_.typeRef))
+                    )
 
         paramAccessorss.foreach(_.foreach(cls.enter(_)))
         #[ Build class def tree ]#
@@ -401,7 +398,7 @@ class DesugarSpecializedTraits extends MiniPhase, IdentityDenotTransformer:
             Specialization(
                 spec.symbol,
                 spec.mapTypeArguments(_ => defn.AnyClass.typeRef, spec.unspecializedTypeArgs),
-                spec.span,
+                spec.span
             )
 
         if not cache.contains(CacheKind.Implementation, erased):
@@ -426,7 +423,7 @@ class DesugarSpecializedTraits extends MiniPhase, IdentityDenotTransformer:
                         # but this still doesn't work cross-CU, so for now we ban.
                         report.error(
                             "\n                  Specialized traits may not be defined inside classes or traits \n                  this would make them path-dependent which is not currently supported); \n                  They may be defined inside objects.\n                ",
-                            tdef.symbol.srcPos,
+                            tdef.symbol.srcPos
                         )
                     tdef.symbol.typeParams.foreach: param =>
                         val isVariant =
@@ -452,11 +449,10 @@ class DesugarSpecializedTraits extends MiniPhase, IdentityDenotTransformer:
                             case (_: RealTypeBounds): True
                             case tpe: False
                         `foreach` local:
-                            tpe =>
-                                report.error(
-                                    "Wildcard types may not be substituted for Specialized type parameters.",
-                                    ctx.source.atSpan(specialization.span),
-                                )
+                            tpe => report.error(
+                                "Wildcard types may not be substituted for Specialized type parameters.",
+                                ctx.source.atSpan(specialization.span)
+                            )
                     if (specialization.isSpecialized): addInterface(specialization, cache)
                     else:
                         # Check foo[S: Specialized] <= Vec[S: Specialized]
@@ -482,7 +478,7 @@ class DesugarSpecializedTraits extends MiniPhase, IdentityDenotTransformer:
                                 if tpe.denot.symbol.srcPos.span.exists:
                                     report.error(
                                         s"{tpe.typeSymbol} used in a Specialized position, so it must be marked as Specialized at its definition.",
-                                        tpe.denot.symbol.srcPos,
+                                        tpe.denot.symbol.srcPos
                                     )
                     traverseChildren(tree)
                 case Apply(_, _) as app:

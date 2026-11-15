@@ -841,7 +841,7 @@ object CaptureSet:
                 for elem1 in mappedSet(elem, tm, variance = 1).elems:
                     assert(
                         elem.subsumes(elem1),
-                        i"Skipped map {tm.getClass} maps newly added {elem} to {elem1} in {self}",
+                        i"Skipped map {tm.getClass} maps newly added {elem} to {elem1} in {self}"
                     )
 
         #[protected]# def includeElem(elem: Capability)(using Context, VarState): Unit =
@@ -958,7 +958,7 @@ object CaptureSet:
                 val approx =  # local -> global
                     upperApprox(empty).map(GlobalCapToLocal(Origin.Unknown).inverse).showing(
                         i"solve {self} = {result}",
-                        capt,
+                        capt
                     )
 
                 #println(i"solving var $this $approx ${approx.isConst} deps = ${deps.toList}")

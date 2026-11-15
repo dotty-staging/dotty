@@ -552,7 +552,7 @@ object InlineInfo:
             sam = `None`,
             methodInfos = SortedMap.empty,
             warning = `None`,
-            isAccessible = False,
+            isAccessible = False
         )
 
 trait InlineInfoLoader:
@@ -596,7 +596,7 @@ case class ClassBType private (internalName: String) extends RefBType:
         def isJLO(t: ClassBType) = t.internalName == ClassBType.javaLangObjectInternalName
         assert(
             not ClassBType.isInternalPhantomType(internalName),
-            s"Cannot create ClassBType for phantom type {self}",
+            s"Cannot create ClassBType for phantom type {self}"
         )
         assert(local:
             if (info.superClass.isEmpty): ClassBType.hasNoSuper(internalName)
@@ -605,7 +605,7 @@ case class ClassBType private (internalName: String) extends RefBType:
         , s"Invalid superClass in {self}: {info.superClass}")
         assert(
             info.interfaces.forall(c => ifInit(c)(_.isInterface)),
-            s"Invalid interfaces in {self}: {info.interfaces}",
+            s"Invalid interfaces in {self}: {info.interfaces}"
         )
         assert(info.nestedClasses.forall(c => ifInit(c)(_.isNestedClass)), info.nestedClasses)
 
@@ -677,7 +677,7 @@ case class ClassBType private (internalName: String) extends RefBType:
         def isNotNullOrNothing(c: ClassBType) = not c.isNull and not c.isNothing
         assert(
             isNotNullOrNothing(self) and isNotNullOrNothing(other),
-            s"jvmWiseLUB for null or nothing: {self} - {other}",
+            s"jvmWiseLUB for null or nothing: {self} - {other}"
         )
 
         val res: ClassBType =
@@ -726,7 +726,7 @@ object ClassBType:
             "scala/Long",
             "scala/Double",
             javaLangObjectInternalName,
-            "scala/AnyKind",
+            "scala/AnyKind"
         )
 
     private val isInternalPhantomType = Set("scala/Null", "scala/Nothing")

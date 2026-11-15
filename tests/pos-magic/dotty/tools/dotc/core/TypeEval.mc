@@ -77,7 +77,7 @@ object TypeEval:
                 # occur since the type signature of the operation enforces the proper number of args.
                 assert(
                     tp.args.length == expectedNum,
-                    s"Type operation expects {expectedNum} arguments but found {tp.args.length}",
+                    s"Type operation expects {expectedNum} arguments but found {tp.args.length}"
                 )
 
             def natValue(tp: Type): Option[Int] = intValue(tp).filter(n => n >= 0 and n < Int.MaxValue)

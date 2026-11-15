@@ -708,14 +708,14 @@ object TypeRef extends SemanticdbGeneratedMessageCompanion[dotty.tools.dotc.sema
         dotty.tools.dotc.semanticdb.TypeRef(
             prefix = dotty.tools.dotc.semanticdb.TypeRef._typemapper_prefix.toCustom(__prefix.getOrElse(dotty.tools.dotc.semanticdb.TypeMessage.defaultInstance)),
             symbol = __symbol,
-            typeArguments = __typeArguments.result(),
+            typeArguments = __typeArguments.result()
         )
 
     lazy val defaultInstance =
         dotty.tools.dotc.semanticdb.TypeRef(
             prefix = dotty.tools.dotc.semanticdb.TypeRef._typemapper_prefix.toCustom(dotty.tools.dotc.semanticdb.TypeMessage.defaultInstance),
             symbol = "",
-            typeArguments = _root_.scala.Seq.empty,
+            typeArguments = _root_.scala.Seq.empty
         )
 
     val PREFIX_FIELD_NUMBER = 1
@@ -785,13 +785,13 @@ object SingleType extends SemanticdbGeneratedMessageCompanion[dotty.tools.dotc.s
             case tag: _input__.skipField(tag)
         dotty.tools.dotc.semanticdb.SingleType(
             prefix = dotty.tools.dotc.semanticdb.SingleType._typemapper_prefix.toCustom(__prefix.getOrElse(dotty.tools.dotc.semanticdb.TypeMessage.defaultInstance)),
-            symbol = __symbol,
+            symbol = __symbol
         )
 
     lazy val defaultInstance =
         dotty.tools.dotc.semanticdb.SingleType(
             prefix = dotty.tools.dotc.semanticdb.SingleType._typemapper_prefix.toCustom(dotty.tools.dotc.semanticdb.TypeMessage.defaultInstance),
-            symbol = "",
+            symbol = ""
         )
 
     val PREFIX_FIELD_NUMBER = 1
@@ -902,13 +902,13 @@ object SuperType extends SemanticdbGeneratedMessageCompanion[dotty.tools.dotc.se
             case tag: _input__.skipField(tag)
         dotty.tools.dotc.semanticdb.SuperType(
             prefix = dotty.tools.dotc.semanticdb.SuperType._typemapper_prefix.toCustom(__prefix.getOrElse(dotty.tools.dotc.semanticdb.TypeMessage.defaultInstance)),
-            symbol = __symbol,
+            symbol = __symbol
         )
 
     lazy val defaultInstance =
         dotty.tools.dotc.semanticdb.SuperType(
             prefix = dotty.tools.dotc.semanticdb.SuperType._typemapper_prefix.toCustom(dotty.tools.dotc.semanticdb.TypeMessage.defaultInstance),
-            symbol = "",
+            symbol = ""
         )
 
     val PREFIX_FIELD_NUMBER = 1
@@ -1243,13 +1243,13 @@ object StructuralType extends SemanticdbGeneratedMessageCompanion[dotty.tools.do
             case tag: _input__.skipField(tag)
         dotty.tools.dotc.semanticdb.StructuralType(
             tpe = dotty.tools.dotc.semanticdb.StructuralType._typemapper_tpe.toCustom(__tpe.getOrElse(dotty.tools.dotc.semanticdb.TypeMessage.defaultInstance)),
-            declarations = __declarations,
+            declarations = __declarations
         )
 
     lazy val defaultInstance =
         dotty.tools.dotc.semanticdb.StructuralType(
             tpe = dotty.tools.dotc.semanticdb.StructuralType._typemapper_tpe.toCustom(dotty.tools.dotc.semanticdb.TypeMessage.defaultInstance),
-            declarations = _root_.scala.`None`,
+            declarations = _root_.scala.`None`
         )
 
     val TPE_FIELD_NUMBER = 4
@@ -1331,13 +1331,13 @@ object AnnotatedType extends SemanticdbGeneratedMessageCompanion[dotty.tools.dot
             case tag: _input__.skipField(tag)
         dotty.tools.dotc.semanticdb.AnnotatedType(
             annotations = __annotations.result(),
-            tpe = dotty.tools.dotc.semanticdb.AnnotatedType._typemapper_tpe.toCustom(__tpe.getOrElse(dotty.tools.dotc.semanticdb.TypeMessage.defaultInstance)),
+            tpe = dotty.tools.dotc.semanticdb.AnnotatedType._typemapper_tpe.toCustom(__tpe.getOrElse(dotty.tools.dotc.semanticdb.TypeMessage.defaultInstance))
         )
 
     lazy val defaultInstance =
         dotty.tools.dotc.semanticdb.AnnotatedType(
             annotations = _root_.scala.Seq.empty,
-            tpe = dotty.tools.dotc.semanticdb.AnnotatedType._typemapper_tpe.toCustom(dotty.tools.dotc.semanticdb.TypeMessage.defaultInstance),
+            tpe = dotty.tools.dotc.semanticdb.AnnotatedType._typemapper_tpe.toCustom(dotty.tools.dotc.semanticdb.TypeMessage.defaultInstance)
         )
 
     val ANNOTATIONS_FIELD_NUMBER = 3
@@ -1418,13 +1418,13 @@ object ExistentialType extends SemanticdbGeneratedMessageCompanion[dotty.tools.d
             case tag: _input__.skipField(tag)
         dotty.tools.dotc.semanticdb.ExistentialType(
             tpe = dotty.tools.dotc.semanticdb.ExistentialType._typemapper_tpe.toCustom(__tpe.getOrElse(dotty.tools.dotc.semanticdb.TypeMessage.defaultInstance)),
-            declarations = __declarations,
+            declarations = __declarations
         )
 
     lazy val defaultInstance =
         dotty.tools.dotc.semanticdb.ExistentialType(
             tpe = dotty.tools.dotc.semanticdb.ExistentialType._typemapper_tpe.toCustom(dotty.tools.dotc.semanticdb.TypeMessage.defaultInstance),
-            declarations = _root_.scala.`None`,
+            declarations = _root_.scala.`None`
         )
 
     val TPE_FIELD_NUMBER = 1
@@ -1505,13 +1505,13 @@ object UniversalType extends SemanticdbGeneratedMessageCompanion[dotty.tools.dot
             case tag: _input__.skipField(tag)
         dotty.tools.dotc.semanticdb.UniversalType(
             typeParameters = __typeParameters,
-            tpe = dotty.tools.dotc.semanticdb.UniversalType._typemapper_tpe.toCustom(__tpe.getOrElse(dotty.tools.dotc.semanticdb.TypeMessage.defaultInstance)),
+            tpe = dotty.tools.dotc.semanticdb.UniversalType._typemapper_tpe.toCustom(__tpe.getOrElse(dotty.tools.dotc.semanticdb.TypeMessage.defaultInstance))
         )
 
     lazy val defaultInstance =
         dotty.tools.dotc.semanticdb.UniversalType(
             typeParameters = _root_.scala.`None`,
-            tpe = dotty.tools.dotc.semanticdb.UniversalType._typemapper_tpe.toCustom(dotty.tools.dotc.semanticdb.TypeMessage.defaultInstance),
+            tpe = dotty.tools.dotc.semanticdb.UniversalType._typemapper_tpe.toCustom(dotty.tools.dotc.semanticdb.TypeMessage.defaultInstance)
         )
 
     val TYPE_PARAMETERS_FIELD_NUMBER = 3
@@ -1715,13 +1715,13 @@ object MatchType extends SemanticdbGeneratedMessageCompanion[dotty.tools.dotc.se
             case tag: _input__.skipField(tag)
         dotty.tools.dotc.semanticdb.MatchType(
             scrutinee = dotty.tools.dotc.semanticdb.MatchType._typemapper_scrutinee.toCustom(__scrutinee.getOrElse(dotty.tools.dotc.semanticdb.TypeMessage.defaultInstance)),
-            cases = __cases.result(),
+            cases = __cases.result()
         )
 
     lazy val defaultInstance =
         dotty.tools.dotc.semanticdb.MatchType(
             scrutinee = dotty.tools.dotc.semanticdb.MatchType._typemapper_scrutinee.toCustom(dotty.tools.dotc.semanticdb.TypeMessage.defaultInstance),
-            cases = _root_.scala.Seq.empty,
+            cases = _root_.scala.Seq.empty
         )
 
     @SerialVersionUID(0) case class CaseType(key: dotty.tools.dotc.semanticdb.Type = dotty.tools.dotc.semanticdb.MatchType.CaseType._typemapper_key.toCustom(dotty.tools.dotc.semanticdb.TypeMessage.defaultInstance), body: dotty.tools.dotc.semanticdb.Type = dotty.tools.dotc.semanticdb.MatchType.CaseType._typemapper_body.toCustom(dotty.tools.dotc.semanticdb.TypeMessage.defaultInstance)) extends SemanticdbGeneratedMessage derives CanEqual:
@@ -1785,13 +1785,13 @@ object MatchType extends SemanticdbGeneratedMessageCompanion[dotty.tools.dotc.se
                 case tag: _input__.skipField(tag)
             dotty.tools.dotc.semanticdb.MatchType.CaseType(
                 key = dotty.tools.dotc.semanticdb.MatchType.CaseType._typemapper_key.toCustom(__key.getOrElse(dotty.tools.dotc.semanticdb.TypeMessage.defaultInstance)),
-                body = dotty.tools.dotc.semanticdb.MatchType.CaseType._typemapper_body.toCustom(__body.getOrElse(dotty.tools.dotc.semanticdb.TypeMessage.defaultInstance)),
+                body = dotty.tools.dotc.semanticdb.MatchType.CaseType._typemapper_body.toCustom(__body.getOrElse(dotty.tools.dotc.semanticdb.TypeMessage.defaultInstance))
             )
 
         lazy val defaultInstance =
             dotty.tools.dotc.semanticdb.MatchType.CaseType(
                 key = dotty.tools.dotc.semanticdb.MatchType.CaseType._typemapper_key.toCustom(dotty.tools.dotc.semanticdb.TypeMessage.defaultInstance),
-                body = dotty.tools.dotc.semanticdb.MatchType.CaseType._typemapper_body.toCustom(dotty.tools.dotc.semanticdb.TypeMessage.defaultInstance),
+                body = dotty.tools.dotc.semanticdb.MatchType.CaseType._typemapper_body.toCustom(dotty.tools.dotc.semanticdb.TypeMessage.defaultInstance)
             )
 
         val KEY_FIELD_NUMBER = 1
@@ -1888,13 +1888,13 @@ object LambdaType extends SemanticdbGeneratedMessageCompanion[dotty.tools.dotc.s
             case tag: _input__.skipField(tag)
         dotty.tools.dotc.semanticdb.LambdaType(
             parameters = __parameters,
-            returnType = dotty.tools.dotc.semanticdb.LambdaType._typemapper_returnType.toCustom(__returnType.getOrElse(dotty.tools.dotc.semanticdb.TypeMessage.defaultInstance)),
+            returnType = dotty.tools.dotc.semanticdb.LambdaType._typemapper_returnType.toCustom(__returnType.getOrElse(dotty.tools.dotc.semanticdb.TypeMessage.defaultInstance))
         )
 
     lazy val defaultInstance =
         dotty.tools.dotc.semanticdb.LambdaType(
             parameters = _root_.scala.`None`,
-            returnType = dotty.tools.dotc.semanticdb.LambdaType._typemapper_returnType.toCustom(dotty.tools.dotc.semanticdb.TypeMessage.defaultInstance),
+            returnType = dotty.tools.dotc.semanticdb.LambdaType._typemapper_returnType.toCustom(dotty.tools.dotc.semanticdb.TypeMessage.defaultInstance)
         )
 
     val PARAMETERS_FIELD_NUMBER = 1

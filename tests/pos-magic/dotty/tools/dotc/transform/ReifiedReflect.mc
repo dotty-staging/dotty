@@ -34,7 +34,7 @@ trait ReifiedReflect:
         val argTrees = tpd.mkList(args, TermTpt)
         _self_.select(defn.Quotes_reflect_Apply).select(defn.Quotes_reflect_Apply_apply).appliedTo(
             fn,
-            argTrees,
+            argTrees
         )
 
     def TypeApply(fn: Tree, args: List[Tree])(using Context) =
@@ -42,14 +42,14 @@ trait ReifiedReflect:
         val argTrees = tpd.mkList(args, TypeTreeTpt)
         _self_.select(defn.Quotes_reflect_TypeApply).select(defn.Quotes_reflect_TypeApply_apply).appliedTo(
             fn,
-            argTrees,
+            argTrees
         )
 
     def Assign(lhs: Tree, rhs: Tree)(using Context) =
         """ Create tree for `quotes.reflect.Assign(<lhs>, <rhs>)`"""
         _self_.select(defn.Quotes_reflect_Assign).select(defn.Quotes_reflect_Assign_apply).appliedTo(
             lhs,
-            rhs,
+            rhs
         )
 
     def Inferred(typeTree: Tree)(using Context) =

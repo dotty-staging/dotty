@@ -97,7 +97,7 @@ object ExtractDependencies:
         """ Report an internal error in incremental compilation."""
         report.error(
             em"Internal error in the incremental compiler while compiling {ctx.compilationUnit.source}: {msg}",
-            pos,
+            pos
         )
 
 private class ExtractDependenciesCollector(rec: DependencyRecorder) extends AbstractExtractDependenciesCollector(rec):
@@ -553,7 +553,7 @@ class DependencyRecorder:
                 case _:
                     internalError(
                         s"Ignoring dependency {depFile} of unknown class {depFile.getClass}",
-                        fromClass.srcPos,
+                        fromClass.srcPos
                     )
 
             if isTasty or depFile.ext.isClass or depFile.ext.isSig: processExternalDependency()
@@ -617,6 +617,6 @@ class DependencyRecorder:
             if (not _responsibleForImports.nn.exists):
                 report.warning(
                     "|No class, trait or object is defined in the compilation unit.\n                            |The incremental compiler cannot record the dependency information in such case.\n                            |Some errors like unused import referring to a non-existent class might not be reported.\n                            |".stripMargin,
-                    tree.sourcePos,
+                    tree.sourcePos
                 )
         _responsibleForImports.nn

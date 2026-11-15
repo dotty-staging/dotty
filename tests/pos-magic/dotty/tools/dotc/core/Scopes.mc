@@ -244,7 +244,7 @@ object Scopes:
             if (sym.isType and ctx.phaseId <= typerPhase.id):
                 assert(
                     lookup(sym.name) == NoSymbol,
-                    s"duplicate {sym.debugString}; previous was {lookup(sym.name).debugString}",
+                    s"duplicate {sym.debugString}; previous was {lookup(sym.name).debugString}"
                 )
             # !!! DEBUG
             enter(sym.name, sym)

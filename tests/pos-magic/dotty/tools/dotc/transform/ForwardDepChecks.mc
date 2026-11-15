@@ -76,7 +76,7 @@ class ForwardDepChecks extends MiniPhase:
             case Some((level, symIdx)) if symIdx <= level.maxIndex:
                 report.error(
                     ForwardReferenceExtendsOverDefinition(sym, level.refSym),
-                    ctx.source.atSpan(level.refSpan),
+                    ctx.source.atSpan(level.refSpan)
                 )
             case _: ()
         tree
@@ -109,7 +109,7 @@ class ForwardDepChecks extends MiniPhase:
                 report.debuglog("refsym = " + level.refSym.showLocated)
                 report.error(
                     "forward reference not allowed from self constructor invocation",
-                    ctx.source.atSpan(level.refSpan),
+                    ctx.source.atSpan(level.refSpan)
                 )
         case _: assert(False, s"{ctx.owner.showLocated}")
     end checkSelfConstructorCall

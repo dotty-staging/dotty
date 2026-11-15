@@ -448,7 +448,7 @@ class MagicPrinter(scalaPrinter: RefinedPrinter, fromScala: Boolean = False, sou
         val name = nameStr(param)
         anchored(
             param,
-            ascribed(Doc(modsStr(mods, isUsingParam = True) + keyword + name)) ~ typ(param.tpt) ~ default,
+            ascribed(Doc(modsStr(mods, isUsingParam = True) + keyword + name)) ~ typ(param.tpt) ~ default
         )
 
     private def typeParam(tparam: TypeDef, varianceOK: Boolean = True): Doc =  # F[_] or _
@@ -554,7 +554,7 @@ class MagicPrinter(scalaPrinter: RefinedPrinter, fromScala: Boolean = False, sou
             templateDoc(
                 cpy.Template(impl)(_self_ = EmptyValDef, body = selfStat ++ selfAlias ++ impl.body),
                 owner,
-                end,
+                end
             )
         else:
             val (`uses`, derived) = impl.derived.partition(_.isInstanceOf[UseRef])
@@ -740,7 +740,8 @@ class MagicPrinter(scalaPrinter: RefinedPrinter, fromScala: Boolean = False, sou
             a suite.
         """
         match arg:
-        case (_: Function) if not arg.isInstanceOf[WildcardFunction] and endsInSuite(doc): prefix ~ doc
+        case Function(_, body) if not arg.isInstanceOf[WildcardFunction] and (endsInSuite(doc) or isMultiLineCall(body, blockDoc(body))):
+            prefix ~ doc
         case (_: Apply) if not endsInSuite(doc): prefix ~ doc  # a call with one argument per line
         case Match(selector, cases) as tree if not selector.isEmpty:
             #[ `match x:` with indented cases ]# prefix ~ matchDoc(if tree.isInline: "inline match" else: "match", selector, cases, endOf(tree), casesIndented = True)
@@ -1137,7 +1138,7 @@ class MagicPrinter(scalaPrinter: RefinedPrinter, fromScala: Boolean = False, sou
             case arg :: Nil if canBeSuite and isSuiteable(arg) and (isSuiteArg(arg) or not fits(inline)):
                 match arg:
                 case Function(params, body) if not arg.isInstanceOf[WildcardFunction]:
-                    lambdaBody(colon(fnDoc) ~ " " ~ lambdaHead(params), body)
+                    lambdaBody(colon(fnDoc) ~ " " ~ lambdaHead(params), body, callInline = False)
                 case _: colon(fnDoc).block(blockDoc(arg))
             case arg :: Nil if not fits(inline) and inline.isSingleLine:
                 # A long argument, such as `name = g(a)(b, c)`, spans several lines
@@ -1146,9 +1147,24 @@ class MagicPrinter(scalaPrinter: RefinedPrinter, fromScala: Boolean = False, sou
                 else: fnDoc ~ (if isUsing(tree): "(using " else: "(") ~ argDoc1 ~ ")"
             case _ :: _ :: _ if not fits(inline) and inline.isSingleLine:
                 # one argument per line
-                val argDocs = args.map(arg => noBreaks(elemExpr(arg)) ~ ",")
-                fnDoc ~ Doc(if isUsing(tree): "(using" else: "(").over(Doc.lines(argDocs).indented).over(Doc(")"))
+                val argDocs = args.map(arg => noBreaks(elemExpr(arg)))
+                argsPerLine(fnDoc, argDocs, isUsing(tree))
+            case _ :: _ :: _ if not inline.isSingleLine and not inPattern and not inType:
+                # Some arguments span several lines. They are printed one per line if none of
+                # them ends in a suite, and if an argument other than the last spans several
+                # lines or the first line would be too long.
+                val argDocs = args.map(arg => noBreaks(argDoc(arg)))
+                val multiLineArgs = argDocs.dropWhile(_.isSingleLine)
+                if not argDocs.exists(endsInSuite) and (multiLineArgs.length > 1 or inline.firstWidth > MaxLineWidth):
+                    argsPerLine(fnDoc, argDocs, isUsing(tree))
+                else: inline
             case _: inline
+
+    private def argsPerLine(fnDoc: Doc, argDocs: List[Doc], isUsing: Boolean): Doc =
+        """ `fn(` followed by the arguments on separate lines, separated by `,`, and `)`"""
+        val open = Doc(if isUsing: "(using" else: "(")
+        val lines = argDocs.init.map(_ ~ ",") :+ argDocs.last
+        fnDoc ~ open.over(Doc.lines(lines).indented).over(Doc(")"))
 
     private def isSuiteable(arg: Tree): Boolean =
         """ Can `arg` be written as a trailing suite `f: arg` and parse to the same tree?"""
@@ -1188,10 +1204,24 @@ class MagicPrinter(scalaPrinter: RefinedPrinter, fromScala: Boolean = False, sou
 
     private def lambda(tree: Function): Doc = lambdaBody(lambdaHead(tree.args), tree.body)
 
-    private def lambdaBody(head: Doc, body: Tree): Doc =
+    private def lambdaBody(head: Doc, body: Tree, callInline: Boolean = True): Doc =
+        """ `head body`, or `head` followed by `body` as a suite. If `callInline` is set,
+            a call with one argument per line stays on the line of `head`:
+
+                x => f(
+                    a = x,
+                    b = 2
+                )
+        """
         val doc = blockDoc(body)
         val inline = head ~ " " ~ doc
-        if doc.isSingleLine and not isBlockLike(body) and fits(inline): inline else: head.block(doc)
+        if doc.isSingleLine and not isBlockLike(body) and fits(inline): inline
+        else if callInline and isMultiLineCall(body, doc) and inline.firstWidth <= MaxLineWidth: inline
+        else: head.block(doc)
+
+    private def isMultiLineCall(tree: Tree, doc: Doc): Boolean =
+        tree.isInstanceOf[Apply] and not doc.isSingleLine and not endsInSuite(doc)
+    """ Is `doc`, the printed `tree`, a call with one argument per line?"""
 
     private def functionType(tree: Function): Doc =
         val arrow =

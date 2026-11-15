@@ -35,7 +35,7 @@ class Interpreter(pos: SrcPos, classLoader0: ClassLoader)(using Context):
             new AbstractFileClassLoader(
                 ctx.settings.outputDir.value,
                 ctx.settings.javaOutputVersion.value,
-                classLoader0,
+                classLoader0
             )
         else: classLoader0
 
@@ -56,7 +56,7 @@ class Interpreter(pos: SrcPos, classLoader0: ClassLoader)(using Context):
             # TODO upgrade to a full type tag check or something similar
             report.error(
                 em"Interpreted tree returned a result of an unexpected type. Expected {ct.runtimeClass} but was {obj.getClass}",
-                pos,
+                pos
             )
             `None`
 
@@ -85,7 +85,7 @@ class Interpreter(pos: SrcPos, classLoader0: ClassLoader)(using Context):
                     interpretedStaticMethodCall(
                         fn.qualifier.symbol.moduleClass,
                         fn.symbol,
-                        interpretArgs(args, fn.symbol.info),
+                        interpretArgs(args, fn.symbol.info)
                     )
             else if (env.contains(fn.symbol)): env(fn.symbol)
             else if (tree.symbol.`is`(InlineProxy)):
@@ -203,7 +203,7 @@ class Interpreter(pos: SrcPos, classLoader0: ClassLoader)(using Context):
             new AbstractFileClassLoader(
                 ctx.settings.outputDir.value,
                 ctx.settings.javaOutputVersion.value,
-                classLoader,
+                classLoader
             )
 
         lineClassloader.loadClass(moduleClass.name.firstPart.toString)
@@ -408,13 +408,13 @@ object Interpreter:
             raise:
                 StopInterpretation(
                     em"Macro code depends on {sym.showLocated} found on the classpath, but could not be loaded while evaluating the macro.\n              |  This is likely because class files could not be found in the classpath entry for the symbol.\n              |\n              |  A possible cause is if the origin of this symbol was built with pipelined compilation;\n              |  in which case, this problem may go away by disabling pipelining for that origin.\n              |\n              |  {sym} is defined in file {sym.associatedFile}",
-                    pos,
+                    pos
                 )
         else if ctx.settings.YnoSuspendedUnits.value:
             raise:
                 StopInterpretation(
                     em"suspension triggered by a dependency on missing {sym.showLocated} not allowed with -Yno-suspended-units",
-                    pos,
+                    pos
                 )
         else:
             ctx.compilationUnit.suspend(i"suspension triggered by a dependency on missing {sym.showLocated}")

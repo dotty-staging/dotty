@@ -62,10 +62,11 @@ class SpecializeFunctions extends MiniPhase:
             newSymbol(cls, specName.nn, (sym.flags | Flags.Synthetic) &~ Flags.Private, #[ Private flag can be set if the name is a BodyRetainerName ]# sym.info).entered
 
         val specializedDecl =
-            DefDef(specializedApply.asTerm, vparamss =>
-                ddef.rhs.changeOwner(ddef.symbol, specializedApply).subst(
+            DefDef(
+                specializedApply.asTerm,
+                vparamss => ddef.rhs.changeOwner(ddef.symbol, specializedApply).subst(
                     ddef.termParamss.head.map(_.symbol),
-                    vparamss.head.map(_.symbol),
+                    vparamss.head.map(_.symbol)
                 )
             )
 

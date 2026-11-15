@@ -105,7 +105,7 @@ object PathResolver:
                 scalaLibDirFound,
                 scalaLibFound,
                 ppcp(scalaBootClassPath),
-                ppcp(scalaPluginPath),
+                ppcp(scalaPluginPath)
             )
 
     def main(args: Array[String]): Unit =
@@ -181,7 +181,7 @@ class PathResolver(precomputedSourcePackages: Option[LogicalPackage] = `None`)(u
                 #[ 4. The Java application class path. ]# ClassPathFactory.classesInPath(scalaBootClassPath, expandStar = False),
                 #[ 5. The Scala boot class path. ]# ClassPathFactory.contentsOfDirsInPath(scalaExtDirs),
                 #[ 6. The Scala extension class path. ]# ClassPathFactory.classesInPath(userClassPath, expandStar = True),
-                #[ 7. The Scala application class path. ]# ClassPathFactory.sourcesInPath(sourcePath, precomputedSourcePackages),
+                #[ 7. The Scala application class path. ]# ClassPathFactory.sourcesInPath(sourcePath, precomputedSourcePackages)
             )
 
         lazy val containers: List[ClassPath] = basis.flatten.distinct
@@ -196,7 +196,7 @@ class PathResolver(precomputedSourcePackages: Option[LogicalPackage] = `None`)(u
                 ppcp(scalaBootClassPath),
                 ppcp(scalaExtDirs),
                 ppcp(userClassPath),
-                ppcp(sourcePath),
+                ppcp(sourcePath)
             )
 
     lazy val result: ClassPath =

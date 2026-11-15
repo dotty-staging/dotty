@@ -56,5 +56,5 @@ class ExpressionCompilerConfig private[debug] (packageName: String, outputClassN
             localVariables,
             errorReporter,
             testMode,
-            oldSyntax,
+            oldSyntax
         )

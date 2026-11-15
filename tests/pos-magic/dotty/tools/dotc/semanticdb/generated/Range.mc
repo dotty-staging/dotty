@@ -69,7 +69,7 @@ object Range extends SemanticdbGeneratedMessageCompanion[dotty.tools.dotc.semant
             startLine = __startLine,
             startCharacter = __startCharacter,
             endLine = __endLine,
-            endCharacter = __endCharacter,
+            endCharacter = __endCharacter
         )
 
     lazy val defaultInstance =

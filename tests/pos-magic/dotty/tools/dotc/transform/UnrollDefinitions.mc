@@ -72,7 +72,7 @@ class UnrollDefinitions extends MacroTransform, IdentityDenotTransformer:
                         assert(not annotated.isLocal, i"{annotated} is local")
                         assert(
                             annotated.isEffectivelyFinal or annotated.name.`is`(DefaultGetterName),
-                            i"{annotated} is not final&concrete, or a constructor",
+                            i"{annotated} is not final&concrete, or a constructor"
                         )
                     indices
             )
@@ -157,12 +157,12 @@ class UnrollDefinitions extends MacroTransform, IdentityDenotTransformer:
                         if (defdef.symbol.isConstructor):
                             makeSelect(
                                 ref(defdef.symbol.owner.companionModule),
-                                DefaultGetterName(defdef.name, n + defaultOffset),
+                                DefaultGetterName(defdef.name, n + defaultOffset)
                             )
                         else if (isCaseApply):
                             makeSelect(
                                 ref(defdef.symbol.owner.companionModule),
-                                DefaultGetterName(termName("<init>"), n + defaultOffset),
+                                DefaultGetterName(termName("<init>"), n + defaultOffset)
                             )
                         else:
                             makeSelect(This(defdef.symbol.owner.asClass), DefaultGetterName(defdef.name, n + defaultOffset))
@@ -235,14 +235,14 @@ class UnrollDefinitions extends MacroTransform, IdentityDenotTransformer:
                             val src = syntheticDefs.origin
                             report.error(
                                 i"Unrolled {replaced} clashes with existing declaration.\n              |Please remove the clashing definition, or the @unroll annotation.\n              |Unrolled from {hl(src.showDcl)} {symLocation(src)}".stripMargin,
-                                existing.srcPos,
+                                existing.srcPos
                             )
         cpy.Template(tmpl)(
             tmpl.constr,
             tmpl.parents,
             tmpl.derived,
             tmpl._self_,
-            tmpl.body ++ allGenerated.flatMap(_.forwarders),
+            tmpl.body ++ allGenerated.flatMap(_.forwarders)
         )
 
 object UnrollDefinitions:

@@ -202,7 +202,7 @@ object Capabilities:
             else:
                 hiddenSet.derivedCaps.getOrElseUpdate(
                     newPrefix,
-                    LocalCap(newPrefix)(owner, origin, hiddenSet, atInvariantPos),
+                    LocalCap(newPrefix)(owner, origin, hiddenSet, atInvariantPos)
                 )
 
         var skolems: immutable.Map[Symbol, TermRef] := immutable.Map.empty
@@ -902,7 +902,7 @@ object Capabilities:
                     case Classified(y1, only, `except`):
                         `except`.foldLeft(self)((c, e) => c.stripExcluded(e)).stripRestricted(only).maxSubsumes(
                             y1,
-                            canAddHidden,
+                            canAddHidden
                         )
                     case _: False
 

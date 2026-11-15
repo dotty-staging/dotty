@@ -152,7 +152,7 @@ object Periods:
                 Period(
                     self.runId,
                     self.firstPhaseId `max` that.firstPhaseId,
-                    self.lastPhaseId `min` that.lastPhaseId,
+                    self.lastPhaseId `min` that.lastPhaseId
                 )
             else: Nowhere
 
@@ -161,7 +161,7 @@ object Periods:
             Period(
                 self.runId,
                 self.firstPhaseId `min` that.firstPhaseId,
-                self.lastPhaseId `max` that.lastPhaseId,
+                self.lastPhaseId `max` that.lastPhaseId
             )
 
         inline def <(that: Period): Boolean = Integer.compareUnsigned(self.code, that.code) < 0

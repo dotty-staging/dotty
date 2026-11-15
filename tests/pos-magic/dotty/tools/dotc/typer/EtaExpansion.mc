@@ -74,7 +74,7 @@ trait Lifter:
                     liftedFlags | Synthetic,
                     liftedType,
                     coord = spanCoord(expr.span),
-                    nestingLevel = ctx.nestingLevel + 1,
+                    nestingLevel = ctx.nestingLevel + 1
                 )
 
             val liftedTree = liftedDef(lifted, expr).withSpan(expr.span).changeNonLocalOwners(lifted).setDefTree
@@ -91,7 +91,7 @@ trait Lifter:
         case Apply(MaybePoly(Select(pre, name) as fn, targs), args):
             cpy.Apply(tree)(
                 cpy.Select(fn)(lift(defs, pre), name).appliedToTypeTrees(targs),
-                liftArgs(defs, fn.tpe, args),
+                liftArgs(defs, fn.tpe, args)
             )
         case Select(pre, name): cpy.Select(tree)(lift(defs, pre), name)
         case _: tree

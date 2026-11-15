@@ -275,7 +275,7 @@ object ErrorReporting:
                     suggestImports:
                         ViewProto(
                             qualType.widen,
-                            SelectionProto(tree.name, WildcardType, NoViewsAllowed, privateOK = False, NoSpan),
+                            SelectionProto(tree.name, WildcardType, NoViewsAllowed, privateOK = False, NoSpan)
                         )
 
                 if add.isEmpty: "" else: ", but could be made available as an extension method." + add

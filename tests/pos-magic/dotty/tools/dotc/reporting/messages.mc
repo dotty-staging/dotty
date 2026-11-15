@@ -207,7 +207,7 @@ class MissingIdent(tree: untpd.Ident, treeKind: String, val name: Name, proto: T
         val wrongKind =
             inScopeCandidates(not name.isTypeName, isApplied = proto.isInstanceOf[FunProto], rootImportOK = True).closestTo(
                 missing,
-                maxDist = 0,
+                maxDist = 0
             )
 
         if wrongKind.nonEmpty:
@@ -310,7 +310,7 @@ class TypeMismatch(val found: Type, expected: Type, val inTree: Option[untpd.Tre
                 CodeAction(
                     title = "Add .nn",
                     description = `None`,
-                    patches = List(ActionPatch(tree.srcPos.sourcePos, replacement)),
+                    patches = List(ActionPatch(tree.srcPos.sourcePos, replacement))
                 )
         case _: List()
 
@@ -406,7 +406,7 @@ class RepeatedModifier(modifier: String, source: SourceFile, span: Span)(#[impli
             CodeAction(
                 title = s"Remove repeated modifier: \"{modifier}\"",
                 description = `None`,
-                patches = List(ActionPatch(SourcePosition(source, span), "")),
+                patches = List(ActionPatch(SourcePosition(source, span), ""))
             )
 
 class InterpolatedStringError()(#[implicit]# ctx: Context) extends SyntaxMsg(InterpolatedStringErrorID):
@@ -573,14 +573,14 @@ class PatternMatchExhaustivity(uncoveredCases: Seq[Space], tree: untpd.Match)(us
             List:
                 ActionPatch(
                     srcPos = endPos,
-                    replacement = casesWithoutColor.map(c => indent(s"case {c} => ???", startColumn)).mkString("\n", "\n", ""),
+                    replacement = casesWithoutColor.map(c => indent(s"case {c} => ???", startColumn)).mkString("\n", "\n", "")
                 )
 
         List:
             CodeAction(
                 title = s"Insert missing cases ({casesWithoutColor.size})",
                 description = `None`,
-                patches = pathes,
+                patches = pathes
             )
 
     private def indent(text: String, margin: Int): String = " " * margin + text
@@ -1237,7 +1237,7 @@ class OnlyFunctionsCanBeFollowedByUnderscore(tp: Type, tree: untpd.PostfixOp)(us
             CodeAction(
                 title = "Rewrite to function value",
                 description = `None`,
-                patches = List(ActionPatch(SourcePosition(tree.source, Span(tree.span.start)), "(() => "), ActionPatch(SourcePosition(tree.source, Span(qual.span.end, tree.span.end)), ")")),
+                patches = List(ActionPatch(SourcePosition(tree.source, Span(tree.span.start)), "(() => "), ActionPatch(SourcePosition(tree.source, Span(qual.span.end, tree.span.end)), ")"))
             )
 
 class MissingEmptyArgumentList(method: String, tree: tpd.Tree)(using Context) extends SyntaxMsg(MissingEmptyArgumentListID):
@@ -1252,7 +1252,7 @@ class MissingEmptyArgumentList(method: String, tree: tpd.Tree)(using Context) ex
             CodeAction(
                 title = "Insert ()",
                 description = `None`,
-                patches = List(ActionPatch(SourcePosition(tree.source, tree.span.endPos), "()")),
+                patches = List(ActionPatch(SourcePosition(tree.source, tree.span.endPos), "()"))
             )
 
 class DuplicateNamedTypeParameter(name: Name)(using Context) extends SyntaxMsg(DuplicateNamedTypeParameterID):
@@ -1856,7 +1856,7 @@ class MissingImplicitArgument(arg: tpd.Tree, pt: Type, where: String, paramSymWi
         userDefinedErrorString(
             rawMsg,
             paramNames = (paramNames ::: substitutableTypesSymbols.map(_.name)).map(_.unexpandedName.toString),
-            args = args ::: substitutableTypesSymbols.map(_.typeRef).map(substituteType),
+            args = args ::: substitutableTypesSymbols.map(_.typeRef).map(substituteType)
         )
 
     def userDefinedMsg(sym: Symbol, cls: Symbol)(using Context) =
@@ -1893,7 +1893,7 @@ class MissingImplicitArgument(arg: tpd.Tree, pt: Type, where: String, paramSymWi
                     sym.owner,
                     methodTypeParams,
                     methodTypeArgs,
-                    _.asSeenFrom(methodOwnerType, methodOwner),
+                    _.asSeenFrom(methodOwnerType, methodOwner)
                 )
 
     def userDefinedImplicitNotFoundTypeMessage(using Context): Option[String] =
@@ -2376,7 +2376,7 @@ class UnnecessaryNN(reason: String, sourcePosition: SourcePosition)(using Contex
             CodeAction(
                 title = "Remove unnecessary .nn",
                 description = `None`,
-                patches = List(ActionPatch(nnSourcePosition, "")),
+                patches = List(ActionPatch(nnSourcePosition, ""))
             )
 
 class ErasedNotPure(tree: tpd.Tree, isArgument: Boolean, isImplicit: Boolean)(using Context) extends TypeMsg(ErasedNotPureID):

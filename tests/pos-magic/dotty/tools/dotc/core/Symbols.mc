@@ -205,7 +205,7 @@ object Symbols extends SymUtils:
                     else: owner.ensureFreshScopeAfter(phase)
                     assert(
                         self.`is`(Private) or phase.changesMembers,
-                        i"{self} entered in {owner} at undeclared phase {phase}",
+                        i"{self} entered in {owner} at undeclared phase {phase}"
                     )
                     entered
                 case _: self
@@ -226,7 +226,7 @@ object Symbols extends SymUtils:
                 self.owner.asClass.ensureFreshScopeAfter(phase)
                 assert(
                     self.`is`(Private) or phase.changesMembers,
-                    i"{self} deleted in {self.owner} at undeclared phase {phase}",
+                    i"{self} deleted in {self.owner} at undeclared phase {phase}"
                 )
                 drop()
 
@@ -366,7 +366,7 @@ object Symbols extends SymUtils:
                     _ => info,
                     privateWithin,
                     coord1,
-                    compilationUnitInfo1,
+                    compilationUnitInfo1
                 )
             else: newSymbol(owner, name, flags, info, privateWithin, coord1)
 
@@ -522,7 +522,7 @@ object Symbols extends SymUtils:
             ClassInfo(owner.thisType, _, parents, decls, selfInfo),
             privateWithin,
             coord,
-            compUnitInfo,
+            compUnitInfo
         )
 
     def newNormalizedClassSymbol(owner: Symbol, name: TypeName, flags: FlagSet, parentTypes: List[Type], selfInfo: Type = NoType, privateWithin: Symbol = NoSymbol, coord: Coord = NoCoord, compUnitInfo: CompilationUnitInfo | Null = None)(using Context): ClassSymbol =
@@ -550,7 +550,7 @@ object Symbols extends SymUtils:
                     val parents = parentTypes(cls).map(_.dealias)
                     assert(
                         parents.nonEmpty and not parents.head.typeSymbol.`is`(dotc.core.Flags.Trait),
-                        "First parent must be a class",
+                        "First parent must be a class"
                     )
                     denot.info := ClassInfo(owner.thisType, cls, parents, decls, selfInfo)
                     denot.annotations := annotations.map(Annotations.Annotation(_))
@@ -564,7 +564,7 @@ object Symbols extends SymUtils:
             NonMember,
             parents = Nil,
             newScope,
-            coord = coord,
+            coord = coord
         )
 
     def newModuleSymbol(owner: Symbol, name: TermName, modFlags: FlagSet, clsFlags: FlagSet, infoFn: (TermSymbol, ClassSymbol) => Type, #[ typically a ModuleClassCompleterWithDecls ]# privateWithin: Symbol = NoSymbol, coord: Coord = NoCoord, compUnitInfo: CompilationUnitInfo | Null = None)(using Context): TermSymbol =
@@ -587,7 +587,7 @@ object Symbols extends SymUtils:
                 infoFn(module, _),
                 privateWithin,
                 coord,
-                compUnitInfo,
+                compUnitInfo
             )
 
         module.info :=
@@ -608,7 +608,7 @@ object Symbols extends SymUtils:
             (module, modcls) => ClassInfo(owner.thisType, modcls, parents, decls, TermRef(owner.thisType, module)),
             privateWithin,
             coord,
-            compUnitInfo,
+            compUnitInfo
         )
 
     def newNormalizedModuleSymbol(owner: Symbol, name: TermName, modFlags: FlagSet, clsFlags: FlagSet, parentTypes: List[Type], decls: Scope, privateWithin: Symbol = NoSymbol, coord: Coord = NoCoord, compUnitInfo: CompilationUnitInfo | Null = None)(using Context): TermSymbol =
@@ -631,7 +631,7 @@ object Symbols extends SymUtils:
             (module, modcls) => completer(module),
             privateWithin,
             coord,
-            compUnitInfo,
+            compUnitInfo
         )
 
     def newNormalizedModuleSymbol(owner: Symbol, name: TermName, modFlags: FlagSet, clsFlags: FlagSet, parentTypes: ClassSymbol => List[Type], decls: Scope, privateWithin: Symbol, coord: Coord, compUnitInfo: CompilationUnitInfo | Null)(using Context): TermSymbol =
@@ -646,7 +646,7 @@ object Symbols extends SymUtils:
                     val parents = parentTypes(cls).map(_.dealias)
                     assert(
                         parents.nonEmpty and not parents.head.typeSymbol.`is`(dotc.core.Flags.Trait),
-                        "First parent must be a class",
+                        "First parent must be a class"
                     )
                     denot.info := ClassInfo(owner.thisType, cls, parents, decls, TermRef(owner.thisType, module))
 
@@ -658,7 +658,7 @@ object Symbols extends SymUtils:
             (module, modcls) => completer(module),
             privateWithin,
             coord,
-            compUnitInfo,
+            compUnitInfo
         )
 
     def newPackageSymbol(owner: Symbol, name: TermName, infoFn: (TermSymbol, ClassSymbol) => LazyType)(using Context): TermSymbol =
@@ -677,7 +677,7 @@ object Symbols extends SymUtils:
             modFlags | PackageCreationFlags,
             clsFlags | PackageCreationFlags,
             Nil,
-            decls,
+            decls
         )
 
     def newPatternBoundSymbol(name: Name, info: Type, span: Span, addToGadt: Boolean = True, flags: FlagSet = EmptyFlags)(using Context): Symbol =
@@ -706,7 +706,7 @@ object Symbols extends SymUtils:
                     EmptyFlags,
                     EmptyFlags,
                     stubCompleter,
-                    compUnitInfo = compUnitInfo,
+                    compUnitInfo = compUnitInfo
                 )
             case (name: TypeName):
                 newClassSymbol(normalizedOwner, name, EmptyFlags, stubCompleter, compUnitInfo = compUnitInfo)
@@ -741,7 +741,7 @@ object Symbols extends SymUtils:
             flags | Method,
             MethodType(paramNames, paramTypes, cls.typeRef),
             privateWithin,
-            coord,
+            coord
         )
 
     def newAnonFun(owner: Symbol, info: Type, coord: Coord = NoCoord)(using Context): TermSymbol =
@@ -806,7 +806,7 @@ object Symbols extends SymUtils:
                             flags = odenot.flags &~ Touched,
                             info = NoCompleter,
                             privateWithin = ttmap.mapOwner(odenot.privateWithin),
-                            coord = original.coord,
+                            coord = original.coord
                         )
 
             val ttmap1 = ttmap.withSubstitution(originals, copies)

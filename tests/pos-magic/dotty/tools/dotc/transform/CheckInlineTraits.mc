@@ -40,7 +40,7 @@ class CheckInlineTraits extends MiniPhase:
         if sym.exists and not sym.`is`(Synthetic) and sym.owner.isInlineTrait and sym.isAllOf(Private, butNot = Local):
             report.error(
                 "\n          implementation restriction: inline traits cannot have non-local private members.\n          This also means no retained inline methods.\n          ",
-                srcPos,
+                srcPos
             )
 
     override def transformValDef(tree: ValDef)(using Context): Tree =
@@ -57,7 +57,7 @@ class CheckInlineTraits extends MiniPhase:
                 if SpecializedEvidence.unapply(param.tpe.widen.dealias).nonEmpty:
                     report.error(
                         "Only inline traits and inline functions may take Specialized type parameters",
-                        param.srcPos,
+                        param.srcPos
                     )
         tree
 
@@ -97,7 +97,7 @@ class CheckInlineTraits extends MiniPhase:
                                 if spec.hasSpecializedParams:
                                     report.error(
                                         "\n                Anonymous classes acting as instances of Specialized traits may not mix in other traits; \n                You can make a named object instead if you like.\n                ",
-                                        anon.srcPos,
+                                        anon.srcPos
                                     )
 
             match anon.typeTree.tpe:
@@ -111,7 +111,7 @@ class CheckInlineTraits extends MiniPhase:
                         if not anon.body.forall(x => x.symbol.name.`is`(ContextBoundParamName)):
                             report.error(
                                 "\n                      Anonymous classes acting as instances of Specialized traits may not have additional members; \n                      you can make a named object instead if you like.\n                      ",
-                                anon.srcPos,
+                                anon.srcPos
                             )
 
                         def hasOnlyValidParents: Boolean =
@@ -128,7 +128,7 @@ class CheckInlineTraits extends MiniPhase:
                         if not hasOnlyValidParents:
                             report.error(
                                 "\n                      Anonymous classes acting as instances of Specialized traits may not mix in other traits; \n                      you can make a named object instead if you like.\n                      ",
-                                anon.srcPos,
+                                anon.srcPos
                             )
                         registerSpecializationsInUnit
                 tree

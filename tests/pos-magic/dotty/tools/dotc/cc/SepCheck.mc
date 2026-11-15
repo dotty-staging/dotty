@@ -192,7 +192,7 @@ object SepCheck:
                                 recur(
                                     seen + newElem,
                                     acc + newElem,
-                                    newElem.captureSetOfInfo.dropEmpties().elems.toList ++ newElems1,
+                                    newElem.captureSetOfInfo.dropEmpties().elems.toList ++ newElems1
                                 )
                     case Nil: acc
 
@@ -420,7 +420,7 @@ class SepCheck(checker: CheckCaptures.CheckerAPI) extends tpd.TreeTraverser:
         val clashFootprint = clashSet.completeFootprint
         report.error(
             em"Separation failure: argument of type  {polyArg.nuType}\n          |to {funStr}\n          |corresponds to capture-polymorphic formal parameter {formalName}of type  {polyArg.formalType}\n          |and hides capabilities  {CaptureSet(hiddenSet)}.\n          |Some of these overlap with the captures of the {clashArgStr.trim}{clashTypeStr}.\n          |\n          |  Hidden set of current argument        : {CaptureSet(hiddenSet)}\n          |  Hidden footprint of current argument  : {CaptureSet(hiddenFootprint.nonPeaks)}\n          |  Capture set of {clashArgStr}        : {CaptureSet(clashSet)}\n          |  Footprint set of {clashArgStr}      : {CaptureSet(clashFootprint.nonPeaks)}\n          |  The two sets overlap at               : {overlapStr(hiddenFootprint, clashFootprint)}",
-            polyArg.srcPos,
+            polyArg.srcPos
         )
 
     def sepUseError(tree: Tree, clashingDef: ValOrDefDef | Null, used: Refs, hidden: Refs)(using Context): Unit =
@@ -438,12 +438,12 @@ class SepCheck(checker: CheckCaptures.CheckerAPI) extends tpd.TreeTraverser:
             #println(i"sep use error: previous ${clashingDef.tpt.nuType}, ref = $used")
             report.error(
                 em"Separation failure: Illegal access to {overlapStr(hidden, used)} which is hidden by the previous definition\n            |of {clashingDef.symbol} with{resultStr} type {clashingDef.tpt.nuType}.\n            |This type hides capabilities  {CaptureSet(hidden)}{synthNote(tree)}",
-                tree.srcPos,
+                tree.srcPos
             )
         else:
             report.error(
                 em"Separation failure: illegal access to {overlapStr(hidden, used)} which is hidden by some previous definitions\n            |No clashing definitions were found. This might point to an internal error.",
-                tree.srcPos,
+                tree.srcPos
             )
 
     def consumeError(ref: Capability, loc: (SrcPos, TypeRole), pos: SrcPos)(using Context): Unit =
@@ -455,7 +455,7 @@ class SepCheck(checker: CheckCaptures.CheckerAPI) extends tpd.TreeTraverser:
         val (locPos, role) = loc
         report.error(
             em"Separation failure: Illegal access to {ref}, which was {role.howConsumed}\n          |on line {locPos.line + 1} and therefore is no longer available.",
-            pos,
+            pos
         )
 
     def consumeInLoopError(ref: Capability, loc: (SrcPos, TypeRole))(using Context): Unit =
@@ -466,7 +466,7 @@ class SepCheck(checker: CheckCaptures.CheckerAPI) extends tpd.TreeTraverser:
         val (pos, role) = loc
         report.error(
             em"Separation failure: {ref} appears in a loop, therefore it cannot\n          |be {role.howConsumed}.",
-            pos,
+            pos
         )
 
     # ------------ Checks -----------------------------------------------------
@@ -515,7 +515,7 @@ class SepCheck(checker: CheckCaptures.CheckerAPI) extends tpd.TreeTraverser:
             val argPeaks =
                 PeaksPair(
                     spanCaptures(arg).allPeaks,
-                    if arg.needsSepCheck: formalCaptures(arg).transHiddenSet.allPeaks else: emptyRefs,
+                    if arg.needsSepCheck: formalCaptures(arg).transHiddenSet.allPeaks else: emptyRefs
                 )
 
             val argDeps = deps(arg)
@@ -582,7 +582,7 @@ class SepCheck(checker: CheckCaptures.CheckerAPI) extends tpd.TreeTraverser:
                 rhs.nuType,
                 TypeRole.RHS(rhs, lhs.symbol),
                 s"the value assigned to {lhs.symbol} refers to",
-                tree.srcPos,
+                tree.srcPos
             )
         case _: ()
     end checkAssign
@@ -696,7 +696,7 @@ class SepCheck(checker: CheckCaptures.CheckerAPI) extends tpd.TreeTraverser:
                     if not encl.`is`(Synthetic) and not encl.hasAnnotation(defn.ConsumeAnnot):
                         report.error(
                             em"Separation failure: {descr} enclosing instance of class {ref.cls}.\n                    |The access must be in a consume method to allow this.",
-                            pos,
+                            pos
                         )
                 case _: ()
         if badParams.nonEmpty:
@@ -709,7 +709,7 @@ class SepCheck(checker: CheckCaptures.CheckerAPI) extends tpd.TreeTraverser:
             val (pluralS, singleS) = if badParams.tail.isEmpty: ("", "s") else: ("s", "")
             report.error(
                 em"Separation failure: {descr} parameter{pluralS} {paramsStr(badParams.toList)}.\n            |The parameter{pluralS} need{singleS} to be annotated with consume to allow this.",
-                pos,
+                pos
             )
         match role:
         case (_: TypeRole.Argument) | (_: TypeRole.Qualifier) | (_: TypeRole.RHS):
@@ -748,7 +748,7 @@ class SepCheck(checker: CheckCaptures.CheckerAPI) extends tpd.TreeTraverser:
             if deepClashSet.isEmpty: deepClashSet := clashSet.completeFootprint.pruned
             report.error(
                 em"Separation failure in {role.description} {tpe}.\n            |One part,  {genPart}, hides capabilities  {CaptureSet(hiddenSet)}.\n            |Another part,  {otherPart},  captures capabilities  {CaptureSet(deepClashSet)}.\n            |The two sets overlap at  {overlapStr(hiddenSet, deepClashSet)}.",
-                pos,
+                pos
             )
 
         def checkParts(parts: List[Type]): Unit =
@@ -835,7 +835,7 @@ class SepCheck(checker: CheckCaptures.CheckerAPI) extends tpd.TreeTraverser:
                     case Origin.InDecl(sym, _) if sym.isAbstractOrParamType:
                         report.error(
                             em"Separation failure: {descr} {ref}, which appears in the bound of {sym}.\n                      |This is not allowed. The {sym} has to be returned explicitly in the result type.",
-                            pos,
+                            pos
                         )
                     case _: ()
                 case _: ()
@@ -873,7 +873,7 @@ class SepCheck(checker: CheckCaptures.CheckerAPI) extends tpd.TreeTraverser:
                         tpe,
                         role,
                         i"argument to consume parameter with type {arg.nuType} refers to",
-                        pos,
+                        pos
                     )
             case _: ()
 
@@ -888,7 +888,7 @@ class SepCheck(checker: CheckCaptures.CheckerAPI) extends tpd.TreeTraverser:
         checkType(
             tpt.nuType,
             tpt.srcPos,
-            TypeRole.Result(sym, inferred = tpt.isInstanceOf[InferredTypeTree]),
+            TypeRole.Result(sym, inferred = tpt.isInstanceOf[InferredTypeTree])
         )
 
     private def collectMethodTypes(tp: Type): List[TermLambda] =
@@ -1047,7 +1047,7 @@ class SepCheck(checker: CheckCaptures.CheckerAPI) extends tpd.TreeTraverser:
                         qual.nuType,
                         TypeRole.Qualifier(qual, tree.symbol),
                         i"call prefix of consume {tree.symbol} refers to",
-                        qual.srcPos,
+                        qual.srcPos
                     )
                 case (tree: GenericApply):
                     traverseChildren(tree)

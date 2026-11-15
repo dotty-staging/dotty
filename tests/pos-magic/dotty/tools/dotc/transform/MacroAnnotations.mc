@@ -68,7 +68,7 @@ object MacroAnnotations:
                         case (_, Nil):
                             report.error(
                                 i"Transformed tree for {tree.symbol} was not return by `({annot.tree}).transform(..)` during macro expansion",
-                                annot.tree.srcPos,
+                                annot.tree.srcPos
                             )
                             lastResult
                     else: lastResult
@@ -109,7 +109,7 @@ object MacroAnnotations:
                 case (_, result):
                     report.error(
                         i"Transformed companion for {tree.symbol} was returned more than once by `({annot.tree}).transform(..)` during macro expansion",
-                        annot.tree,
+                        annot.tree
                     )
                     (result, companion)
         except InvocationTargetException as ex0:
@@ -122,7 +122,7 @@ object MacroAnnotations:
                 if not ctx.reporter.hasErrors:
                     report.error(
                         "Macro expansion was aborted by the macro without any errors reported. Macros should issue errors to end-users when aborting a macro expansion with StopMacroExpansion.",
-                        annot.tree,
+                        annot.tree
                     )
                 (List(tree), companion)
             case Interpreter.MissingClassValidInCurrentRun(sym, origin):
@@ -151,12 +151,12 @@ object MacroAnnotations:
         else if sym.owner != annotated.owner and not (annotated.owner.isPackageObject and (sym.isClass or sym.`is`(Module)) and sym.owner == annotated.owner.owner):
             report.error(
                 i"macro annotation {annot} added {sym} with an inconsistent owner. Expected it to be owned by {annotated.owner} but was owned by {sym.owner}.",
-                annot.tree,
+                annot.tree
             )
         else if annotated.isClass and annotated.owner.`is`(Package) #[&& !sym.isClass]#:
             report.error(
                 i"macro annotation can not add top-level {sym.showKind}. {annot} tried to add {sym}.",
-                annot.tree,
+                annot.tree
             )
     end checkMacroDef
 
@@ -172,7 +172,7 @@ object MacroAnnotations:
                             if tree.symbol.owner != tdef.symbol:
                                 report.error(
                                     em"Macro added a definition with the wrong owner - {tree.symbol.owner} - {tdef.symbol} in {tree.source}",
-                                    tree.srcPos,
+                                    tree.srcPos
                                 )
                             else if not isSymbolInDecls(tree.symbol): tree.symbol.enteredAfter(phase)
                     traverseChildren(tree)

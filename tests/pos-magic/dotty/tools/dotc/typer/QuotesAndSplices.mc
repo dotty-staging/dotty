@@ -42,7 +42,7 @@ trait QuotesAndSplices:
         case (_: untpd.Splice) if tree.isTerm and not ctx.mode.`is`(Mode.Pattern):
             report.warning(
                 "Canceled splice directly inside a quote. '{ ${ XYZ } } is equivalent to XYZ.",
-                tree.srcPos,
+                tree.srcPos
             )
         case _: ()
         val quotes = inferImplicitArg(defn.QuotesClass.typeRef, tree.span)
@@ -80,7 +80,7 @@ trait QuotesAndSplices:
         case untpd.Quote(innerExpr, Nil) if innerExpr.isTerm:
             report.warning(
                 "Canceled quote directly inside a splice. ${ '{ XYZ } } is equivalent to XYZ.",
-                tree.srcPos,
+                tree.srcPos
             )
             return typed(innerExpr, pt)
         case _: ()
@@ -123,7 +123,7 @@ trait QuotesAndSplices:
                         if bounds != None and bounds != TypeBounds.empty:
                             report.error(
                                 "Implementation restriction: Type arguments to Open pattern are expected to have no bounds",
-                                typearg.srcPos,
+                                typearg.srcPos
                             )
                         typedTypearg
                     case arg:
@@ -151,7 +151,7 @@ trait QuotesAndSplices:
             errorTree(
                 tree,
                 em"Type must be fully defined.\nConsider annotating the splice using a type ascription:\n  ({tree}: XYZ).",
-                tree.body.srcPos,
+                tree.body.srcPos
             )
 
     def typedHole(tree: untpd.Hole, pt: Type)(using Context): Tree =
@@ -223,7 +223,7 @@ trait QuotesAndSplices:
                     if ctx.mode.`is`(Mode.QuotedExprPattern): ("'{", "}") else: ("'[", "]")
                 report.warning(
                     em"Ignored bound{typeSymInfo}\n\nConsider defining bounds explicitly:\n  {openQuote} {typeSym}{typeSym.info & typeSymInfo}; ... {closeQuote}",
-                    tree.srcPos,
+                    tree.srcPos
                 )
 
         match getQuotedPatternTypeVariable(tree.name.asTypeName):
@@ -247,7 +247,7 @@ trait QuotesAndSplices:
         else if (level < 0):
             report.error(
                 em"Splice ${{...}} at level {level}.\n            |\n            |Inline method may contain a splice at level 0 but the contents of this splice cannot have a splice.\n            |",
-                tree.srcPos,
+                tree.srcPos
             )
 
     private def typedQuotePattern(tree: untpd.Quote, pt: Type, quotes: Tree)(using Context): Tree =
@@ -344,7 +344,7 @@ object QuotesAndSplices:
         """ Context used to type the contents of a quote pattern"""
         quoteContext.fresh.setNewScope.retractMode(Mode.Pattern).setProperty(
             TypeVariableKey,
-            collection.mutable.Map.empty,
+            collection.mutable.Map.empty
         )
 
     def quotePatternSpliceContext(using Context): Context =

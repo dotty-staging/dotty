@@ -213,7 +213,7 @@ class InstrumentCoverage extends MacroTransform, IdentityDenotTransformer:
         private def echoSkippedLargeTreeCoverage(tree: MemberDef, subject: String, nodeCount: Int)(using Context): Unit =
             report.echo(
                 s"Skipping coverage instrumentation for large {subject} ({nodeCount} tree nodes exceeds threshold {InstrumentCoverage.MaxInstrumentableTreeNodes}); compilation will continue but no coverage data will be recorded for it.",
-                tree.srcPos,
+                tree.srcPos
             )
 
         private def invokeCall(id: Int, span: Span)(using Context): Apply =
@@ -309,7 +309,7 @@ class InstrumentCoverage extends MacroTransform, IdentityDenotTransformer:
                 val transformed =
                     cpy.Apply(tree)(
                         transformInnerApply(tree.fun),
-                        transformApplyArgs(tree.args, erasedParamStatuses(tree)),
+                        transformApplyArgs(tree.args, erasedParamStatuses(tree))
                     )
 
                 InstrumentedParts.notCovered(transformed)
@@ -323,7 +323,7 @@ class InstrumentCoverage extends MacroTransform, IdentityDenotTransformer:
                     else:
                         cpy.Apply(tree)(
                             transformInnerApply(tree.fun),
-                            transformApplyArgs(tree.args, erasedParamStatuses(tree)),
+                            transformApplyArgs(tree.args, erasedParamStatuses(tree))
                         )
 
                 if needsLift(app):
@@ -346,7 +346,7 @@ class InstrumentCoverage extends MacroTransform, IdentityDenotTransformer:
                 val transformed =
                     cpy.Apply(tree)(
                         transformInnerApply(tree.fun),
-                        transformApplyArgs(tree.args, erasedParamStatuses(tree)),
+                        transformApplyArgs(tree.args, erasedParamStatuses(tree))
                     )
 
                 InstrumentedParts.notCovered(transformed)
@@ -442,13 +442,13 @@ class InstrumentCoverage extends MacroTransform, IdentityDenotTransformer:
                     cpy.If(tree)(
                         cond = transformCondition(tree.cond),
                         thenp = transformBranch(tree.thenp),
-                        elsep = transformBranch(tree.elsep),
+                        elsep = transformBranch(tree.elsep)
                     )
                 case (tree: Try):
                     cpy.Try(tree)(
                         expr = transformBranch(tree.expr),
                         cases = tree.cases.map(transformCaseDef),
-                        finalizer = transformBranch(tree.finalizer),
+                        finalizer = transformBranch(tree.finalizer)
                     )
                 # f(args)
                 case (tree: Apply): tryInstrument(tree).toTree
@@ -508,7 +508,7 @@ class InstrumentCoverage extends MacroTransform, IdentityDenotTransformer:
                         transformTemplateParents(tree.parents)(using ctx.superCallContext),
                         tree.derived,
                         tree._self_,
-                        transformStats(tree.body, tree.symbol),
+                        transformStats(tree.body, tree.symbol)
                     )
                 case (tree: Inlined):
                     # Inlined code contents might come from another file (or project),
@@ -848,7 +848,7 @@ object InstrumentCoverage:
         """
         require(
             pre.isEmpty or (pre.nonEmpty and not invokeCall.isEmpty),
-            "if pre isn't empty then invokeCall shouldn't be empty",
+            "if pre isn't empty then invokeCall shouldn't be empty"
         )
 
         def toTree(using Context): Tree =

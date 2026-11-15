@@ -104,12 +104,12 @@ class ExpandSAMs extends MiniPhase:
 
                     cpy.Block(tree)(
                         fn :: wrapperDef :: Nil,
-                        transformFollowingDeep(AnonClass(List(tpe1), List((samDenot.symbol.asTerm.name, wrapperSym)), refinements.toList, adaptVarargs = True)),
+                        transformFollowingDeep(AnonClass(List(tpe1), List((samDenot.symbol.asTerm.name, wrapperSym)), refinements.toList, adaptVarargs = True))
                     )
                 else:
                     cpy.Block(tree)(
                         stats,
-                        transformFollowingDeep(AnonClass(List(tpe1), List((samDenot.symbol.asTerm.name, implSym)), refinements.toList, adaptVarargs = True)),
+                        transformFollowingDeep(AnonClass(List(tpe1), List((samDenot.symbol.asTerm.name, implSym)), refinements.toList, adaptVarargs = True))
                     )
         case _: tree
 
@@ -177,7 +177,7 @@ class ExpandSAMs extends MiniPhase:
                 checkMatch()
                 Match(
                     ref(param.symbol),
-                    CaseDef(untpd.Ident(nme.WILDCARD).withType(param.symbol.info), EmptyTree, tree) :: Nil,
+                    CaseDef(untpd.Ident(nme.WILDCARD).withType(param.symbol.info), EmptyTree, tree) :: Nil
                 )
 
         val pfRHS = partialFunRHS(anon.rhs)
@@ -187,7 +187,7 @@ class ExpandSAMs extends MiniPhase:
         val parents =
             List(
                 defn.AbstractPartialFunctionClass.typeRef.appliedTo(anonTpe.firstParamTypes.head, anonTpe.resultType),
-                defn.SerializableType,
+                defn.SerializableType
             )
 
         AnonClass(anonSym.owner, parents, tree.span): pfSym =>
@@ -214,7 +214,7 @@ class ExpandSAMs extends MiniPhase:
                 # And we need to update all references to 'param'
                 cpy.Match(tree)(selector, cases1).subst(param.symbol :: Nil, pfParam :: Nil).changeOwner(
                     anonSym,
-                    owner,
+                    owner
                 )
 
             def isDefinedAtRhs(paramRefss: List[List[Tree]])(using Context) =

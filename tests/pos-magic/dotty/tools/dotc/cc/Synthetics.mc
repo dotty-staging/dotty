@@ -97,7 +97,7 @@ object Synthetics:
 
                 info.derivedLambdaType(paramInfos = newParamInfo :: Nil, resType = newResult(info.resType)).showing(
                     i"augment unapply type {info} to {result}",
-                    capt,
+                    capt
                 )
             case (info: PolyType): info.derivedLambdaType(resType = transformUnapplyCaptures(info.resType))
 
@@ -113,7 +113,7 @@ object Synthetics:
             val paramCaptures = CaptureSet(enclThis, GlobalAny)
             pt.derivedLambdaType(resType = MethodType(mt.paramNames)(
                 mt1 => mt.paramInfos.map(_.capturing(paramCaptures)),
-                mt1 => CapturingType(mt.resType, CaptureSet(enclThis, mt1.paramRefs.head)),
+                mt1 => CapturingType(mt.resType, CaptureSet(enclThis, mt1.paramRefs.head))
             ))
 
         def transformCurriedTupledCaptures(info: Type, owner: Symbol) =

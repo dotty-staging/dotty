@@ -33,7 +33,7 @@ class CheckNoSuperThis extends MiniPhase:
                     def fail(t: Tree) =
                         report.error(
                             em"super constructor cannot be passed a self reference {t} unless parameter is declared by-name",
-                            t.srcPos,
+                            t.srcPos
                         )
 
                     for arg in superArgs:

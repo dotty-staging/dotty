@@ -60,7 +60,7 @@ object JSEncoding:
         def reserveLocalName(name: LocalName): Unit =
             require(
                 usedLocalNames.isEmpty,
-                s"Trying to reserve the name '{name}' but names have already been allocated",
+                s"Trying to reserve the name '{name}' but names have already been allocated"
             )
             usedLocalNames += name
 
@@ -158,7 +158,7 @@ object JSEncoding:
     private def encodeFieldSymAsString(sym: Symbol)(using Context): String =
         require(
             sym.owner.isClass and sym.isTerm and not sym.isOneOf(MethodOrModule),
-            "encodeFieldSym called with non-field symbol: " + sym,
+            "encodeFieldSym called with non-field symbol: " + sym
         )
         val name0 = sym.javaSimpleName
         if (name0.charAt(name0.length() - 1) != " "): name0 else: name0.substring(0, name0.length() - 1)
@@ -185,14 +185,14 @@ object JSEncoding:
     def encodeJSNativeMemberSym(sym: Symbol)(using Context, ir.Position): js.MethodIdent =
         require(
             sym.hasAnnotation(jsdefn.JSNativeAnnot),
-            "encodeJSNativeMemberSym called with non-native symbol: " + sym,
+            "encodeJSNativeMemberSym called with non-native symbol: " + sym
         )
         if (sym.`is`(Method)): encodeMethodSym(sym) else: encodeFieldSymAsMethod(sym)
 
     def encodeStaticMemberSym(sym: Symbol)(using Context, ir.Position): js.MethodIdent =
         require(
             sym.`is`(Flags.JavaStaticTerm),
-            "encodeStaticMemberSym called with non-static symbol: " + sym,
+            "encodeStaticMemberSym called with non-static symbol: " + sym
         )
         encodeFieldSymAsMethod(sym)
 
@@ -218,7 +218,7 @@ object JSEncoding:
     def encodeLocalSymName(sym: Symbol)(using ctx: Context, localNames: LocalNameGenerator): LocalName =
         require(
             not sym.owner.isClass and sym.isTerm and not sym.`is`(Flags.Method) and not sym.`is`(Flags.Module),
-            "encodeLocalSym called with non-local symbol: " + sym,
+            "encodeLocalSym called with non-local symbol: " + sym
         )
         localNames.localSymbolName(sym)
 

@@ -199,7 +199,7 @@ object JSSymUtils:
                 (nme.UNARY_+, (js.JSUnaryOp.+, True)),
                 (nme.UNARY_-, (js.JSUnaryOp.-, True)),
                 (nme.UNARY_~, (js.JSUnaryOp.~, True)),
-                (nme.UNARY_!, (js.JSUnaryOp.!, True)),
+                (nme.UNARY_!, (js.JSUnaryOp.!, True))
             )
 
         def unapply(name: TermName): Option[(js.JSUnaryOp.Code, Boolean)] = map.get(name)
@@ -237,7 +237,7 @@ object JSSymUtils:
                 (nme.GE, (js.JSBinaryOp.>=, True)),
                 (nme.ZAND, (js.JSBinaryOp.&&, True)),
                 (nme.ZOR, (js.JSBinaryOp.||, True)),
-                (termName("**"), (js.JSBinaryOp.**, False)),
+                (termName("**"), (js.JSBinaryOp.**, False))
             )
 
         def unapply(name: TermName): Option[(js.JSBinaryOp.Code, Boolean)] = map.get(name)

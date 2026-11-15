@@ -102,7 +102,7 @@ object Recheck:
         case (tp: MethodType):
             tp.derivedLambdaType(
                 paramInfos = tp.paramInfos.mapConserve(mapExprType),
-                resType = normalizeByName(tp.resType),
+                resType = normalizeByName(tp.resType)
             )
         case RefinedType(parent, nme.apply, rinfo) as tp if defn.isFunctionType(tp):
             tp.derivedRefinedType(parent, nme.apply, normalizeByName(rinfo))
@@ -224,7 +224,7 @@ trait Recheck extends Phase, SymTransformer:
                 tree,
                 recheck(tree.qualifier, selectionProto(tree, pt)).widenIfUnstable,
                 tree.name,
-                pt,
+                pt
             )
 
         def selectionProto(tree: Select, pt: Type)(using Context): Type =
@@ -420,7 +420,7 @@ trait Recheck extends Phase, SymTransformer:
             if tree.tpt.isEmpty:
                 tree.meth.tpe.widen.toFunctionType(
                     tree.meth.symbol.`is`(JavaDefined),
-                    alwaysDependent = forceDependent,
+                    alwaysDependent = forceDependent
                 )
             else if defn.isByNameFunction(tree.tpt.tpe):
                 val MethodType(Nil) as mt = (tree.meth.tpe.widen: @unchecked)

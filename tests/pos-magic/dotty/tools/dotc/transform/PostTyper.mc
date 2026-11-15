@@ -256,7 +256,7 @@ class PostTyper extends MacroTransform, InfoTransformer:
                         if cls.isOneOf(GivenOrImplicit):
                             sym.updateAnnotationsAfter(
                                 thisPhase,
-                                atPhase(thisPhase)(cls.annotationsCarrying(Set(defn.CompanionMethodMetaAnnot))) ++ sym.annotations,
+                                atPhase(thisPhase)(cls.annotationsCarrying(Set(defn.CompanionMethodMetaAnnot))) ++ sym.annotations
                             )
                 else if sym.`is`(Param):
                     registerIfUnrolledParam(sym)
@@ -265,13 +265,13 @@ class PostTyper extends MacroTransform, InfoTransformer:
                     sym.keepAnnotationsCarrying(
                         thisPhase,
                         Set(defn.GetterMetaAnnot, defn.FieldMetaAnnot),
-                        andAlso = defn.NonBeanParamAccessorAnnots,
+                        andAlso = defn.NonBeanParamAccessorAnnots
                     )
                 else:
                     sym.keepAnnotationsCarrying(
                         thisPhase,
                         Set(defn.GetterMetaAnnot, defn.FieldMetaAnnot),
-                        orNoneOf = defn.NonBeanMetaAnnots,
+                        orNoneOf = defn.NonBeanMetaAnnots
                     )
                 # Allow scala.reflect.materializeClassTag to be able to compile scala/reflect/package.scala
                 # This should be removed on Scala 3.x
@@ -574,7 +574,7 @@ class PostTyper extends MacroTransform, InfoTransformer:
                                 tree.srcPos,
                                 traitReq = False,
                                 stablePrefixReq = stablePrefixReq,
-                                refinementOK = Feature.enabled(Feature.modularity),
+                                refinementOK = Feature.enabled(Feature.modularity)
                             )
 
                         checkClassType(tree.tpe, stablePrefixReq = True)
@@ -629,7 +629,7 @@ class PostTyper extends MacroTransform, InfoTransformer:
                     cpy.Inlined(tree)(
                         callTrace,
                         transformSub(bindings),
-                        transform(expansion)(using inlineContext(tree)),
+                        transform(expansion)(using inlineContext(tree))
                     )
                 case (templ: Template):
                     Checking.checkPolyFunctionExtension(templ)
@@ -659,7 +659,7 @@ class PostTyper extends MacroTransform, InfoTransformer:
                             sym.keepAnnotationsCarrying(
                                 thisPhase,
                                 Set(defn.CompanionClassMetaAnnot),
-                                orNoneOf = defn.MetaAnnots,
+                                orNoneOf = defn.MetaAnnots
                             )
                         match tree.rhs:
                         case (impl: Template):
@@ -680,7 +680,7 @@ class PostTyper extends MacroTransform, InfoTransformer:
                                 if illegalRefs.nonEmpty:
                                     report.error(
                                         em"The type of a class parent cannot refer to constructor parameters, but {parent.tpe} refers to {illegalRefs.map(_.name.show).mkString(",")}",
-                                        parent.srcPos,
+                                        parent.srcPos
                                     )
                     else:
                         if not sym.`is`(Param) and not sym.owner.isOneOf(AbstractOrTrait):
@@ -748,7 +748,7 @@ class PostTyper extends MacroTransform, InfoTransformer:
                     cpy.MatchTypeTree(tree)(
                         super.transform(bounds),
                         super.transform(selector),
-                        cases.mapConserve(transformIgnoringBoundsCheck),
+                        cases.mapConserve(transformIgnoringBoundsCheck)
                     )
                 case Block(_, Closure(_, _, tpt)) if ExpandSAMs.needsWrapperClass(tpt.tpe):
                     superAcc.withInvalidCurrentClass(super.transform(tree))

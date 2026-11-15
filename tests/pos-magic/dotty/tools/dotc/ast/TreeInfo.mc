@@ -419,7 +419,7 @@ trait TreeInfo[T <: Untyped]:
             untpd.TypedSplice:
                 tpd.New(
                     defn.WitnessNamesAnnot.typeRef,
-                    tpd.SeqLiteral(names.map(n => tpd.Literal(Constant(n.toString))), tpd.TypeTree(defn.StringType)) :: Nil,
+                    tpd.SeqLiteral(names.map(n => tpd.Literal(Constant(n.toString))), tpd.TypeTree(defn.StringType)) :: Nil
                 )
 
         def unapply(tree: Tree)(using Context): Option[List[TermName]] =
@@ -441,7 +441,7 @@ trait TreeInfo[T <: Untyped]:
         def tpdTree(isVararg: Boolean, names: List[String])(using Context): tpd.Tree =
             tpd.New(
                 defn.JavaRecordFieldsAnnot.typeRef,
-                List(tpd.Literal(Constant(isVararg)), tpd.SeqLiteral(names.map(n => tpd.Literal(Constant(n))), tpd.TypeTree(defn.StringType))),
+                List(tpd.Literal(Constant(isVararg)), tpd.SeqLiteral(names.map(n => tpd.Literal(Constant(n))), tpd.TypeTree(defn.StringType)))
             )
 
         def apply(isVararg: Boolean, names: List[String])(using Context): untpd.Tree =

@@ -396,7 +396,7 @@ object SpaceEngine:
                         Prod(
                             erase(pat.tpe.stripAnnots, isValue = False),
                             funRef,
-                            pats.take(arity - 1).map(project) :+ projectSeq(pats.drop(arity - 1)),
+                            pats.take(arity - 1).map(project) :+ projectSeq(pats.drop(arity - 1))
                         )
                 else: Prod(erase(pat.tpe.stripAnnots, isValue = False), funRef, pats.map(project))
             case Typed(UnApply(_, _, _) as pat, _): project(pat)
@@ -483,7 +483,7 @@ object SpaceEngine:
                 tp.derivedRefinedType(
                     erase(parent, inArray, isValue, isTyped),
                     name,
-                    erase(info, inArray, isValue, isTyped),
+                    erase(info, inArray, isValue, isTyped)
                 )
             case (tref: TypeRef) if tref.symbol.isPatternBound:
                 if inArray: erase(tref.underlying, inArray, isValue, isTyped)

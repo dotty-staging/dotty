@@ -143,7 +143,7 @@ class ExplicitJSClasses extends MiniPhase, InfoTransformer:
                 for innerObject in innerObjectsForAdHocExposed:
                     assert(
                         clsIsJSClass and cls.`is`(ModuleClass) and cls.isStatic,
-                        i"trying to ad-hoc expose objects in non-JS static object {cls.fullName}",
+                        i"trying to ad-hoc expose objects in non-JS static object {cls.fullName}"
                     )
                     val getterName = jsobjectGetterNameFor(innerObject)
                     val getterFlags = Method | SyntheticArtifact
@@ -269,7 +269,7 @@ class ExplicitJSClasses extends MiniPhase, InfoTransformer:
                 ref(jsdefn.Runtime_createLocalJSClass).appliedTo(
                     clazzValue,
                     superClassCtor,
-                    ref(defn.Predef_undefined),
+                    ref(defn.Predef_undefined)
                 )
 
             val jsclassVal = myState.localClass2jsclassVal(sym)
@@ -375,7 +375,7 @@ class ExplicitJSClasses extends MiniPhase, InfoTransformer:
         # This should not have passed the checks in PrepJSInterop
         assert(
             not cls.isOneOf(Trait | ModuleClass),
-            i"non-trait class type required but {tpe} found for genJSConstructorOf at {tree.sourcePos}",
+            i"non-trait class type required but {tpe} found for genJSConstructorOf at {tree.sourcePos}"
         )
         if (isInnerJSClass(cls)):
             # Use the $jsclass field in the outer instance

@@ -291,7 +291,7 @@ object Applications:
                 if varArgs.nonEmpty and unapplyName != nme.unapplySeq and not isProductSeqMatch:
                     report.error(
                         em"Sequence wildcard pattern is not allowed for {unapplyName}, only unapplySeq is allowed",
-                        varArgs.head.srcPos,
+                        varArgs.head.srcPos
                     )
                     True
                 else if varArgs.nonEmpty and unapplyName == nme.unapplySeq:
@@ -300,7 +300,7 @@ object Applications:
                     if sym.exists and sym.owner.info.member(nme.unapply).exists:
                         report.error(
                             em"Sequence wildcard pattern is not allowed when the extractor also defines unapply, only unapplySeq is allowed",
-                            varArgs.head.srcPos,
+                            varArgs.head.srcPos
                         )
                         True
                     else: False
@@ -317,7 +317,7 @@ object Applications:
                 report.error(em"Only one spread pattern allowed in sequence", varArgs(1).srcPos)
             alignedArgs.lazyZip(alignedArgTypes).map(typer.typed(_, _)).showing(
                 i"unapply patterns = {result}",
-                unapp,
+                unapp
             )
     end UnapplyArgs
 
@@ -1473,7 +1473,7 @@ trait Applications extends Compatibility:
                     if not Feature.namedTypeArgsEnabled:
                         report.error(
                             em"Named type arguments are experimental,\n              |they must be enabled with a `experimental.namedTypeArguments` language import or setting",
-                            arg.srcPos,
+                            arg.srcPos
                         )
                     val argtpt1 = typedType(argtpt)
                     cpy.NamedArg(arg)(id, argtpt1).withType(argtpt1.tpe)
@@ -1495,7 +1495,7 @@ trait Applications extends Compatibility:
             val args = (fun.args ++ tree.args).map(_.show).mkString(", ")
             errorTree(
                 tree,
-                em"illegal repeated type application\n                            |You might have meant something like:\n                            |{function}[{args}]",
+                em"illegal repeated type application\n                            |You might have meant something like:\n                            |{function}[{args}]"
             )
         case typedFn:
             match typedFn.tpe.widen:
@@ -1779,7 +1779,7 @@ trait Applications extends Compatibility:
                 else:
                     PolyType(tparams.map(_.name))(
                         pt => tparams.map(_.info.subst(tparams, pt.paramRefs).bounds),
-                        pt => methType(recType.appliedTo(pt.paramRefs)),
+                        pt => methType(recType.appliedTo(pt.paramRefs))
                     )
 
             val methName = if isVararg: nme.unapplySeq else: nme.unapply
@@ -1924,7 +1924,7 @@ trait Applications extends Compatibility:
             val result =
                 assignType(
                     cpy.UnApply(tree)(newUnapplyFn, unapplyImplicits(dummyArg, unapplyApp), unapplyPatterns),
-                    ownType,
+                    ownType
                 )
 
             if (ownType.stripped `eq` selType.stripped) or selType.isBottomType or ownType.isError: result
@@ -2484,7 +2484,7 @@ trait Applications extends Compatibility:
                     defn.FunctionNOf(
                         args.map(Function.const(defn.AnyType)),
                         typeShape(body),
-                        isContextual = untpd.isContextualClosure(tree),
+                        isContextual = untpd.isContextualClosure(tree)
                     )
                 case Match(EmptyTree, _):
                     defn.PartialFunctionClass.typeRef.appliedTo(defn.AnyType :: defn.NothingType :: Nil)
@@ -2912,7 +2912,7 @@ trait Applications extends Compatibility:
             typed(
                 untpd.Apply(core, untpd.TypedSplice(receiver, isExtensionReceiver = True) :: Nil),
                 pt1,
-                ctx.typerState.ownedVars,
+                ctx.typerState.ownedVars
             )
 
     def tryApplyingExtensionMethod(methodRef: TermRef, receiver: Tree)(using Context): Option[Tree] =

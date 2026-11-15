@@ -724,7 +724,7 @@ class TreePickler(pickler: TastyPickler, attributes: Attributes):
                 case Quote(body, Nil) as tree:
                     assert(
                         body.isTerm,
-                        "Quote with type should not be pickled.\n              |Quote with type should only exists after staging phase at staging level 0.".stripMargin,
+                        "Quote with type should not be pickled.\n              |Quote with type should only exists after staging phase at staging level 0.".stripMargin
                     )
                     writeByte(QUOTE)
                     withLength:

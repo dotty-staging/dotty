@@ -33,7 +33,7 @@ object SafeRefs:
             "java.time",
             "java.util.function",
             "java.util.regex",
-            "java.util.stream",
+            "java.util.stream"
         )
 
     private def rejectSafe(sym: Symbol)(using Context): Unit =
@@ -122,7 +122,7 @@ object SafeRefs:
         assumeSafe("java.lang.Comparable")
         assumeSafe(
             "java.lang.Class",
-            `except` = List("accessFlags", "asSubclass", "cast", "describeConstable", "descriptorString", "desiredAssertionStatus", "forName", "forPrimitiveName", "getAnnotatedInterfaces", "getAnnotatedSuperclass", "getAnnotation", "getAnnotations", "getAnnotationsByType", "getCanonicalName", "getClasses", "getClassLoader", "getComponentType", "getConstructor", "getConstructors", "getDeclaredAnnotation", "getDeclaredAnnotations", "getDeclaredAnnotationsByType", "getDeclaredClasses", "getDeclaredConstructor", "getDeclaredConstructors", "getDeclaredField", "getDeclaredFields", "getDeclaredMethod", "getDeclaredMethods", "getDeclaringClass", "getEnclosingClass", "getEnclosingConstructor", "getEnclosingMethod", "getEnumConstants", "getField", "getFields", "getMethod", "getMethods", "getModifiers", "getModule", "getNestHost", "getNestMembers", "getPackage", "getPackageName", "getPermittedSubclasses", "getProtectionDomain", "getRecordComponents", "getResource", "getResourceAsStream", "getSigners", "getTypeParameters", "getTypeName", "newInstance", "cast", "toGenericString"),
+            `except` = List("accessFlags", "asSubclass", "cast", "describeConstable", "descriptorString", "desiredAssertionStatus", "forName", "forPrimitiveName", "getAnnotatedInterfaces", "getAnnotatedSuperclass", "getAnnotation", "getAnnotations", "getAnnotationsByType", "getCanonicalName", "getClasses", "getClassLoader", "getComponentType", "getConstructor", "getConstructors", "getDeclaredAnnotation", "getDeclaredAnnotations", "getDeclaredAnnotationsByType", "getDeclaredClasses", "getDeclaredConstructor", "getDeclaredConstructors", "getDeclaredField", "getDeclaredFields", "getDeclaredMethod", "getDeclaredMethods", "getDeclaringClass", "getEnclosingClass", "getEnclosingConstructor", "getEnclosingMethod", "getEnumConstants", "getField", "getFields", "getMethod", "getMethods", "getModifiers", "getModule", "getNestHost", "getNestMembers", "getPackage", "getPackageName", "getPermittedSubclasses", "getProtectionDomain", "getRecordComponents", "getResource", "getResourceAsStream", "getSigners", "getTypeParameters", "getTypeName", "newInstance", "cast", "toGenericString")
         )
         assumeSafe("java.util.Locale", `except` = List("setDefault"))
         assumeSafe("java.util.TimeZone", `except` = List("setDefault", "setID", "setRawOffset"))
@@ -178,7 +178,7 @@ object SafeRefs:
     private def fail(sym: Symbol, reason: String, pos: SrcPos)(using Context) =
         report.error(
             em"Cannot refer to {sym.sanitizedDescription}{sym.showExtendedLocation} from safe code since {reason}",
-            pos,
+            pos
         )
         False
 

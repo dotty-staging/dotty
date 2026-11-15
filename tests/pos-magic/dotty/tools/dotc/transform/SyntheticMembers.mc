@@ -161,7 +161,7 @@ class SyntheticMembers(thisPhase: DenotTransformer):
 
                     assert(
                         candidate.isDefined,
-                        i"could not find child for {vdef} in {parentEnum.children}%, % of {parentEnum}",
+                        i"could not find child for {vdef} in {parentEnum.children}%, % of {parentEnum}"
                     )
                     Literal(Constant(candidate.get))
 
@@ -307,7 +307,7 @@ class SyntheticMembers(thisPhase: DenotTransformer):
             val pattern =
                 Bind(
                     thatAsClazz,
-                    wildcardAscription(AnnotatedType(clazzType, Annotation(defn.UncheckedAnnot, thatAsClazz.span))),
+                    wildcardAscription(AnnotatedType(clazzType, Annotation(defn.UncheckedAnnot, thatAsClazz.span)))
                 )
             # x$0 @ (_: C @unchecked)
 
@@ -380,7 +380,7 @@ class SyntheticMembers(thisPhase: DenotTransformer):
                 ref(defn.MurmurHash3Module).select(defn.MurmurHash3_productHash).appliedTo(
                     This(clazz),
                     Literal(Constant(Statics.mix(0xcafebabe, ownName.hashCode))),
-                    Literal(Constant(True)),
+                    Literal(Constant(True))
                 )
 
         def caseHashCodeBody(using Context): Tree =
@@ -408,7 +408,7 @@ class SyntheticMembers(thisPhase: DenotTransformer):
             val mixPrefix =
                 Assign(
                     ref(acc),
-                    ref(defn.staticsMethod("mix")).appliedTo(ref(acc), Literal(Constant(ownName.hashCode))),
+                    ref(defn.staticsMethod("mix")).appliedTo(ref(acc), Literal(Constant(ownName.hashCode)))
                 )
 
             val mixes =
@@ -483,13 +483,11 @@ class SyntheticMembers(thisPhase: DenotTransformer):
         """
         if clazz.`is`(Module) and clazz.isStatic and not hasWriteReplace(clazz) and ctx.platform.shouldReceiveJavaSerializationMethods(clazz):
             List:
-                DefDef(writeReplaceDef(clazz), _ =>
-                    New(
-                        defn.ModuleSerializationProxyClass.typeRef,
-                        defn.ModuleSerializationProxyConstructor,
-                        List(Literal(Constant(clazz.sourceModule.termRef))),
-                    )
-                ).withSpan(ctx.owner.span.focus)
+                DefDef(writeReplaceDef(clazz), _ => New(
+                    defn.ModuleSerializationProxyClass.typeRef,
+                    defn.ModuleSerializationProxyConstructor,
+                    List(Literal(Constant(clazz.sourceModule.termRef)))
+                )).withSpan(ctx.owner.span.focus)
         else: Nil
 
     extension (cls: ClassSymbol):
@@ -586,7 +584,7 @@ class SyntheticMembers(thisPhase: DenotTransformer):
                 Some:
                     SyntheticValDef(
                         nme.arity,
-                        productParam.select(defn.Product_productArity).withSpan(ctx.owner.span.focus),
+                        productParam.select(defn.Product_productArity).withSpan(ctx.owner.span.focus)
                     )
             else: `None`
 
@@ -601,7 +599,7 @@ class SyntheticMembers(thisPhase: DenotTransformer):
                     pref.paramName.freshened,
                     Synthetic,
                     pref.underlying.translateFromRepeated(toArray = False),
-                    coord = ctx.owner.span.focus,
+                    coord = ctx.owner.span.focus
                 )
 
         val bindingRefs = bindingSyms.map(TermRef(NoPrefix, _))
@@ -625,7 +623,7 @@ class SyntheticMembers(thisPhase: DenotTransformer):
                             If(
                                 arityRefTree.get.select(defn.Int_>).appliedTo(Literal(Constant(idx))),
                                 thenp = selection,
-                                elsep = defaultGetterAtIndex(idx),
+                                elsep = defaultGetterAtIndex(idx)
                             )
                         else: selection
                     .ensureConforms(bindingSym.info)
@@ -722,7 +720,7 @@ class SyntheticMembers(thisPhase: DenotTransformer):
                         tpnme.MirroredMonoType,
                         Synthetic,
                         TypeAlias(linked.reachableRawTypeRef),
-                        coord = clazz.coord,
+                        coord = clazz.coord
                     )
 
                 newBody := newBody :+ TypeDef(monoType).withSpan(ctx.owner.span.focus)
@@ -736,7 +734,7 @@ class SyntheticMembers(thisPhase: DenotTransformer):
                 nme.fromProduct,
                 MethodType(defn.ProductClass.typeRef :: Nil, monoType.typeRef),
                 cls,
-                fromProductBody(_, _, optInfo).ensureConforms(monoType.typeRef),
+                fromProductBody(_, _, optInfo).ensureConforms(monoType.typeRef)
             )
             # t4758.scala or i3381.scala are examples where a cast is needed
 
@@ -746,7 +744,7 @@ class SyntheticMembers(thisPhase: DenotTransformer):
                 nme.ordinal,
                 MethodType(monoType.typeRef :: Nil, defn.IntType),
                 cls,
-                ordinalBody(_, _, optInfo),
+                ordinalBody(_, _, optInfo)
             )
 
         if (clazz.`is`(Module)):

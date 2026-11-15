@@ -115,18 +115,18 @@ object Settings:
             for dep in alias.deprecation: assert(dep.replacedBy.isEmpty, msg)
         assert(
             name.startsWith(s"-{category.prefixLetter}"),
-            s"Setting {name} does not start with category -{category}",
+            s"Setting {name} does not start with category -{category}"
         )
         assert(
             legacyArgs or not choices.exists(_.contains("")),
-            s"Empty string is not supported as a choice for setting {name}",
+            s"Empty string is not supported as a choice for setting {name}"
         )
         validateSettingTag(ct)
         # Without the following assertion, it would be easy to mistakenly try to pass a file to a setting that ignores invalid args.
         # Example: -opt Main.scala would be interpreted as -opt:Main.scala, and the source file would be ignored.
         assert(
             not (ct == ListTag and ignoreInvalidArgs),
-            s"Ignoring invalid args is not supported for multivalue settings: {name}",
+            s"Ignoring invalid args is not supported for multivalue settings: {name}"
         )
         val allFullNames: List[String] = s"{name}" :: s"-{name}" :: aliases.map(_.name)
         def valueIn(state: SettingsState): T = state.value(idx).asInstanceOf[T]
@@ -225,7 +225,7 @@ object Settings:
                 case Some(choices) if not choices.contains(argValue):
                     state.fail(
                         s"{argValue} is not a valid choice for {name}.\nExpected a {helpArg}.\nAvailable choices: {choices.mkString(", ")}",
-                        args,
+                        args
                     )
                 case _:
                     if changed and argValue != valueIn(sstate).asInstanceOf[String]:
@@ -240,7 +240,7 @@ object Settings:
                     case Some(choices) if not choices.contains(intValue):
                         state.fail(
                             s"{argValue} is not a valid choice for {name}.\nExpected a {helpArg}.\nAvailable choices: {choices.mkString(", ")}",
-                            args,
+                            args
                         )
                     case _:
                         val dubious = changed and intValue != valueIn(sstate).asInstanceOf[Int]
@@ -444,7 +444,7 @@ object Settings:
             processArguments(
                 ArgsSummary(settingsState, arguments, errors = Nil, warnings = Nil),
                 processAll,
-                skipped = Nil,
+                skipped = Nil
             )
 
         private def publish[T](settingf: Int => Setting[T]): Setting[T] =
@@ -466,7 +466,7 @@ object Settings:
                     aliases = aliases,
                     preferPrevious = preferPrevious,
                     deprecation = deprecation,
-                    ignoreInvalidArgs = ignoreInvalidArgs,
+                    ignoreInvalidArgs = ignoreInvalidArgs
                 )
 
         #[protected]# def StringSetting(category: SettingCategory, name: String, helpArg: String, descr: String, default: String, aliases: List[SettingAlias] = Nil, deprecation: Option[Deprecation] = `None`, depends: SettingDependencies = Nil): Setting[String] =
@@ -479,7 +479,7 @@ object Settings:
                     helpArg,
                     aliases = aliases,
                     deprecation = deprecation,
-                    depends = depends,
+                    depends = depends
                 )
 
         #[protected]# def ChoiceSetting(category: SettingCategory, name: String, helpArg: String, descr: String, choices: List[String], default: String, aliases: List[SettingAlias] = Nil, legacyArgs: Boolean = False, deprecation: Option[Deprecation] = `None`): Setting[String] =
@@ -493,7 +493,7 @@ object Settings:
                     Some(choices),
                     aliases = aliases,
                     legacyArgs = legacyArgs,
-                    deprecation = deprecation,
+                    deprecation = deprecation
                 )
 
         #[protected]# def MultiChoiceSetting(category: SettingCategory, name: String, helpArg: String, descr: String, choices: List[String], default: List[String] = Nil, legacyChoices: List[String] = Nil, aliases: List[SettingAlias] = Nil, deprecation: Option[Deprecation] = `None`): Setting[List[String]] =
@@ -507,7 +507,7 @@ object Settings:
                     Some(choices),
                     legacyChoices = Some(legacyChoices),
                     aliases = aliases,
-                    deprecation = deprecation,
+                    deprecation = deprecation
                 )
 
         #[protected]# def MultiChoiceHelpSetting(category: SettingCategory, name: String, helpArg: String, descr: String, choices: List[ChoiceWithHelp[String]], default: List[ChoiceWithHelp[String]], legacyChoices: List[String] = Nil, aliases: List[SettingAlias] = Nil, deprecation: Option[Deprecation] = `None`): Setting[List[ChoiceWithHelp[String]]] =
@@ -521,7 +521,7 @@ object Settings:
                     Some(choices),
                     legacyChoices = Some(legacyChoices),
                     aliases = aliases,
-                    deprecation = deprecation,
+                    deprecation = deprecation
                 )
 
         #[protected]# def IntSetting(category: SettingCategory, name: String, descr: String, default: Int, aliases: List[SettingAlias] = Nil, deprecation: Option[Deprecation] = `None`): Setting[Int] =
@@ -537,7 +537,7 @@ object Settings:
                     default,
                     helpArg,
                     choices = Some(choices),
-                    deprecation = deprecation,
+                    deprecation = deprecation
                 )
 
         #[protected]# def MultiStringSetting(category: SettingCategory, name: String, helpArg: String, descr: String, default: List[String] = Nil, aliases: List[SettingAlias] = Nil, deprecation: Option[Deprecation] = `None`): Setting[List[String]] =
@@ -549,7 +549,7 @@ object Settings:
                     default,
                     helpArg,
                     aliases = aliases,
-                    deprecation = deprecation,
+                    deprecation = deprecation
                 )
 
         #[protected]# def FileContainerSetting(category: SettingCategory, name: String, allowsJar: Boolean, descr: String, default: AbstractFile, aliases: List[SettingAlias] = Nil, preferPrevious: Boolean = False, deprecation: Option[Deprecation] = `None`, ignoreInvalidArgs: Boolean = False): Setting[AbstractFile] =
@@ -563,7 +563,7 @@ object Settings:
                     aliases = aliases,
                     preferPrevious = preferPrevious,
                     deprecation = deprecation,
-                    ignoreInvalidArgs = ignoreInvalidArgs,
+                    ignoreInvalidArgs = ignoreInvalidArgs
                 )
 
         #[protected]# def OptionalFileContainerSetting(category: SettingCategory, name: String, allowsJar: Boolean, descr: String, aliases: List[SettingAlias] = Nil, preferPrevious: Boolean = False, deprecation: Option[Deprecation] = `None`, ignoreInvalidArgs: Boolean = False): Setting[Option[AbstractFile]] =
@@ -577,7 +577,7 @@ object Settings:
                     aliases = aliases,
                     preferPrevious = preferPrevious,
                     deprecation = deprecation,
-                    ignoreInvalidArgs = ignoreInvalidArgs,
+                    ignoreInvalidArgs = ignoreInvalidArgs
                 )
 
         #[protected]# def PathSetting(category: SettingCategory, name: String, descr: String, default: String, aliases: List[SettingAlias] = Nil, deprecation: Option[Deprecation] = `None`): Setting[String] =
@@ -593,7 +593,7 @@ object Settings:
                     if (default.isEmpty): Nil else: List(default),
                     aliases = aliases,
                     deprecation = deprecation,
-                    depends = depends,
+                    depends = depends
                 )
 
         #[protected]# def PrefixSetting(category: SettingCategory, name0: String, descr: String, deprecation: Option[Deprecation] = `None`): Setting[List[String]] =
@@ -610,7 +610,7 @@ object Settings:
                     descr,
                     default,
                     legacyArgs = legacyArgs,
-                    deprecation = deprecation,
+                    deprecation = deprecation
                 )
     end SettingGroup
 end Settings

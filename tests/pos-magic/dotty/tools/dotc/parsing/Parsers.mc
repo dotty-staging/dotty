@@ -372,7 +372,7 @@ object Parsers:
         def syntaxVersionError(option: String, span: Span) =
             syntaxError(
                 em"This construct is not allowed under {option}.{rewriteNotice(`3.0-migration`, option)}",
-                span,
+                span
             )
 
         def rewriteToNewSyntax(span: Span = Span(`in`.offset)): Boolean =
@@ -449,7 +449,7 @@ object Parsers:
                 report.errorOrMigrationWarning(
                     em"parentheses are required around the parameter of a lambda{rewriteNotice()}",
                     `in`.sourcePos(),
-                    MigrationVersion.Scala2to3,
+                    MigrationVersion.Scala2to3
                 )
                 if MigrationVersion.Scala2to3.needsPatch:
                     patch(source, t.span.startPos, "(")
@@ -549,7 +549,7 @@ object Parsers:
             report.errorOrMigrationWarning(
                 em"XML literals are no longer supported.\n             |See https://docs.scala-lang.org/scala3/reference/dropped-features/xml.html",
                 tree.srcPos,
-                MigrationVersion.XmlLiteral,
+                MigrationVersion.XmlLiteral
             )
             tree
 
@@ -645,7 +645,7 @@ object Parsers:
                     if `in`.isNewLine and not (nextIndentWidth < startIndentWidth):
                         warning(
                             if startIndentWidth <= nextIndentWidth: IndentationWarning(missing = LBRACE, before = t.tryToShow) else: `in`.spaceTabMismatchMsg(startIndentWidth, nextIndentWidth),
-                            `in`.next.offset,
+                            `in`.next.offset
                         )
                     t
                 else: body()
@@ -827,7 +827,7 @@ object Parsers:
                 patch(
                     source,
                     Span(start, start + 1),
-                    if (testChar(start - 1, Chars.isIdentifierPart)): " " else: "",
+                    if (testChar(start - 1, Chars.isIdentifierPart)): " " else: ""
                 )
             val closingStartsLine = testChar(skipBlanks(`in`.lastOffset - 2, -1), Chars.LF)
             val preFill = if (closingStartsLine or endStr.isEmpty): "" else: " "
@@ -1174,7 +1174,7 @@ object Parsers:
                     report.errorOrMigrationWarning(
                         IllegalIdentifier(nameTree.name),
                         nameTree.srcPos,
-                        MigrationVersion.IdentifierDollars,
+                        MigrationVersion.IdentifierDollars
                     )
                 nameTree
 
@@ -1349,7 +1349,7 @@ object Parsers:
                                 report.errorOrMigrationWarning(
                                     em"symbol literal '{name} is no longer supported,\n                    |use a string literal \"{name}\" or an application Symbol(\"{name}\") instead,\n                    |or enclose in braces '{{{name}}} if you want a quoted expression.\n                    |For now, you can also `import language.deprecated.symbolLiterals` to accept\n                    |the idiom, but this possibility might no longer be available in the future.",
                                     `in`.sourcePos(),
-                                    MigrationVersion.Scala2to3,
+                                    MigrationVersion.Scala2to3
                                 )
                                 if MigrationVersion.Scala2to3.needsPatch:
                                     patch(source, Span(`in`.offset, `in`.offset + 1), "Symbol(\"")
@@ -1388,7 +1388,7 @@ object Parsers:
                 def nextSegment(literalOffset: Offset) =
                     segmentBuf += Thicket(
                         literal(literalOffset, inPattern = inPattern, inStringInterpolation = True),
-                        interpolationExpr(),
+                        interpolationExpr()
                     )
 
                 var offsetCorrection := `in`.delimCount
@@ -1406,12 +1406,12 @@ object Parsers:
                                     dedentWidth,
                                     isFirst = i == 0,
                                     isLast = i == segmentBuf.length - 1,
-                                    isSpec = interpolator == nme.SPEC,
+                                    isSpec = interpolator == nme.SPEC
                                 )
                 if interpolatorsFromAny(interpolator):
                     report.warning(
                         UseOfAnyMethodAsInterpolator(interpolator),
-                        source.atSpan(Span(startOffset, `in`.charOffset)),
+                        source.atSpan(Span(startOffset, `in`.charOffset))
                     )
                 InterpolatedString(interpolator, segmentBuf.toList)
 
@@ -1453,7 +1453,7 @@ object Parsers:
                 else:
                     syntaxError(
                         em"Last line of dedented string literal must contain only whitespace before closing delimiter",
-                        strOffset + i,
+                        strOffset + i
                     )
                     Nil
 
@@ -1468,7 +1468,7 @@ object Parsers:
                         if cs(i) != Chars.LF:
                             #[ lines consisting only of whitespace are ignored ]# syntaxError(
                                 em"Line in dedented string literal must be indented at least as much as the closing delimiter\n                    |This indent   : {`in`.indentWidth(i, cs)}\n                    |Closing indent: {width}",
-                                strOffset + i,
+                                strOffset + i
                             )
                     cut.length > 0
 
@@ -1542,7 +1542,7 @@ object Parsers:
                     report.errorOrMigrationWarning(
                         em"This opening brace will start a new statement in Scala 3.\n                |It needs to be indented to the right to keep being treated as\n                |an argument to the previous expression.{rewriteNotice()}",
                         `in`.sourcePos(),
-                        MigrationVersion.Scala2to3,
+                        MigrationVersion.Scala2to3
                     )
                     if MigrationVersion.Scala2to3.needsPatch: patch(source, Span(`in`.offset), "  ")
 
@@ -1777,7 +1777,7 @@ object Parsers:
 
                                 commaSeparatedRest(
                                     typedFunParam(paramStart, name.toTermName, leadingMods),
-                                    () => funParam(`in`.offset),
+                                    () => funParam(`in`.offset)
                                 )
                             case t:
                                 if leadingMods.`is`(Erased):
@@ -1875,7 +1875,7 @@ object Parsers:
                 operand,
                 Location.Elsewhere,
                 ParseKind.Type,
-                isOperator = not followingIsVararg() and not isPureArrow and not (isIdent(nme.`as`) and sourceVersion.enablesNewGivens and inContextBound) and nextCanFollowOperator(canStartInfixTypeTokens),
+                isOperator = not followingIsVararg() and not isPureArrow and not (isIdent(nme.`as`) and sourceVersion.enablesNewGivens and inContextBound) and nextCanFollowOperator(canStartInfixTypeTokens)
             )
 
         val refinedTypeFn: Location => Tree = _ => refinedType()
@@ -1934,7 +1934,7 @@ object Parsers:
                     report.errorOrMigrationWarning(
                         DeprecatedWithOperator(rewriteNotice(`3.4-migration`)),
                         source.atSpan(withSpan),
-                        MigrationVersion.WithOperator,
+                        MigrationVersion.WithOperator
                     )
                     if MigrationVersion.WithOperator.needsPatch: patch(source, withSpan, "&")
                     val rest = withType()
@@ -2039,7 +2039,7 @@ object Parsers:
                         report.errorOrMigrationWarning(
                             em"`_` is deprecated for wildcard arguments of types: use `?` instead{rewriteNotice(`3.4-migration`)}",
                             `in`.sourcePos(),
-                            MigrationVersion.WildcardType,
+                            MigrationVersion.WildcardType
                         )
                     val start = `in`.skipToken()
                     typeBounds().withSpan(Span(start, `in`.lastOffset, start)).tap: tbt =>
@@ -2106,7 +2106,7 @@ object Parsers:
                             def fail(): Tree =
                                 syntaxError(
                                     em"λ requires a single argument of the form X => ... or (X, Y) => ...",
-                                    Span(startOffset(t), `in`.lastOffset),
+                                    Span(startOffset(t), `in`.lastOffset)
                                 )
                                 AppliedTypeTree(applied, args)
 
@@ -2272,7 +2272,7 @@ object Parsers:
                             report.errorOrMigrationWarning(
                                 em"Multiple context bounds should be enclosed in `{{ ... }}`",
                                 `in`.sourcePos(),
-                                MigrationVersion.GivenSyntax,
+                                MigrationVersion.GivenSyntax
                             )
                             contextBounds(pname)
                         else: Nil
@@ -2282,7 +2282,7 @@ object Parsers:
                 report.errorOrMigrationWarning(
                     em"view bounds `<%' are no longer supported, use a context bound `:' instead",
                     `in`.sourcePos(),
-                    MigrationVersion.Scala2to3,
+                    MigrationVersion.Scala2to3
                 )
                 atSpan(`in`.skipToken())(Function(Ident(pname) :: Nil, toplevelTyp())) :: contextBounds(pname)
             else: Nil
@@ -2320,7 +2320,7 @@ object Parsers:
                             inSepRegion(InCond):
                                 expr1Rest(
                                     postfixExprRest(simpleExprRest(t, Location.Elsewhere), Location.Elsewhere),
-                                    Location.Elsewhere,
+                                    Location.Elsewhere
                                 )
                         else:
                             if rewriteToNewSyntax(t.span): dropParensOrBraces(t.span.start, tokenString(altToken).nn)
@@ -2379,7 +2379,7 @@ object Parsers:
                 report.errorOrMigrationWarning(
                     em"`implicit` lambdas are no longer supported, use a lambda with `?=>` instead",
                     `in`.sourcePos(),
-                    MigrationVersion.Scala2Implicits,
+                    MigrationVersion.Scala2Implicits
                 )
                 closure(start, location, modifiers(BitSet(IMPLICIT)))
             case LBRACKET:
@@ -2390,7 +2390,7 @@ object Parsers:
                 if getFunction(body).isEmpty:
                     syntaxError(
                         em"Implementation restriction: polymorphic function literals must have a value parameter",
-                        arrowOffset,
+                        arrowOffset
                     )
                 atSpan(start, arrowOffset)(PolyFunction(tparams, body))
             case CASE if Feature.isPreviewEnabled or `in`.featureEnabled(Feature.relaxedLambdaSyntax):
@@ -2434,7 +2434,7 @@ object Parsers:
                 report.errorOrMigrationWarning(
                     em"`do <body> while <cond>` is no longer supported,\n              |use `while <body> ; <cond> do ()` instead.{rewriteNotice()}",
                     `in`.sourcePos(),
-                    MigrationVersion.Scala2to3,
+                    MigrationVersion.Scala2to3
                 )
                 val start = `in`.skipToken()
                 val outerInMigratedDoWhile = inMigratedDoWhile
@@ -2524,7 +2524,7 @@ object Parsers:
                         report.errorOrMigrationWarning(
                             em"The syntax `x: _*` is no longer supported for vararg splices; use `x*` instead{rewriteNotice(`3.4-migration`)}",
                             `in`.sourcePos(uscoreStart),
-                            MigrationVersion.VarargSpliceAscription,
+                            MigrationVersion.VarargSpliceAscription
                         )
                         if MigrationVersion.VarargSpliceAscription.needsPatch:
                             patch(source, Span(t.span.end, `in`.lastOffset), "*")
@@ -2532,7 +2532,7 @@ object Parsers:
                         report.errorOrMigrationWarning(
                             em"`_*` can be used only for last argument of method application.\n                  |It is no longer allowed in operands of infix operations.",
                             `in`.sourcePos(uscoreStart),
-                            MigrationVersion.Scala2to3,
+                            MigrationVersion.Scala2to3
                         )
                     else: syntaxError(SeqWildcardPatternPos(), uscoreStart)
                     Typed(t, atSpan(uscoreStart)(Ident(tpnme.WILDCARD_STAR)))
@@ -2633,7 +2633,7 @@ object Parsers:
                         report.errorOrMigrationWarning(
                             em"This syntax is no longer supported; parameter needs to be enclosed in (...){rewriteNotice(`future-migration`)}",
                             source.atSpan(Span(start, `in`.lastOffset)),
-                            MigrationVersion.ParameterEnclosedByParenthesis,
+                            MigrationVersion.ParameterEnclosedByParenthesis
                         )
                         `in`.nextToken()
                         val t = infixType()
@@ -2669,7 +2669,7 @@ object Parsers:
                     if params.isEmpty:
                         syntaxError(
                             em"context function literals require at least one formal parameter",
-                            Span(start, `in`.lastOffset),
+                            Span(start, `in`.lastOffset)
                         )
                     `in`.nextToken()
                 else: accept(ARROW)
@@ -2700,7 +2700,7 @@ object Parsers:
                 prefixExpr,
                 location,
                 ParseKind.Expr,
-                isOperator = not (location.inArgs and followingIsVararg()) and nextCanFollowOperator(canStartInfixExprTokens),
+                isOperator = not (location.inArgs and followingIsVararg()) and nextCanFollowOperator(canStartInfixExprTokens)
             )
 
         val prefixExpr: Location => Tree =
@@ -3221,7 +3221,7 @@ object Parsers:
 
                                 report.warning(
                                     em"Typed pattern is not a variable pattern but could be written `{x.name} @ (_: {tpt})`",
-                                    pat.sourcePos,
+                                    pat.sourcePos
                                 )
                             True
                         case _: False
@@ -3230,7 +3230,7 @@ object Parsers:
                         report.errorOrMigrationWarning(
                             em"Type ascriptions after patterns other than:\n                  |  * variable pattern, e.g. `case x: String =>`\n                  |  * number literal pattern, e.g. `case 10.5: Double =>`\n                  |are no longer supported. Remove the type ascription or move it to a separate variable pattern.",
                             pat.sourcePos,
-                            MigrationVersion.AscriptionAfterPattern,
+                            MigrationVersion.AscriptionAfterPattern
                         )
 
         def pattern1(location: Location = Location.InPattern): Tree =
@@ -3287,7 +3287,7 @@ object Parsers:
                 simplePatternFn,
                 Location.InPattern,
                 ParseKind.Pattern,
-                isOperator = (`in`.name: TermName | Null) != (nme.raw.BAR: TermName | Null) and not followingIsVararg() and nextCanFollowOperator(canStartPatternTokens),
+                isOperator = (`in`.name: TermName | Null) != (nme.raw.BAR: TermName | Null) and not followingIsVararg() and nextCanFollowOperator(canStartPatternTokens)
             )
 
         def simplePattern(): Tree =
@@ -3426,7 +3426,7 @@ object Parsers:
                     report.errorOrMigrationWarning(
                         em"Ignoring [this] qualifier.\n                  |The syntax `{p}[this]` will be deprecated in the future; just write `{p}` instead.\n                  |See: https://docs.scala-lang.org/scala3/reference/dropped-features/this-qualifier.html{rewriteNotice(`3.4-migration`)}",
                         `in`.sourcePos().withSpan(span),
-                        MigrationVersion.RemoveThisQualifier,
+                        MigrationVersion.RemoveThisQualifier
                     )
                     if MigrationVersion.RemoveThisQualifier.needsPatch: patch(source, span, "")
                 mods1
@@ -3505,7 +3505,7 @@ object Parsers:
                     if prevIsTypeClause:
                         syntaxError(
                             em"Type parameter lists must be separated by a term or using parameter list",
-                            `in`.offset,
+                            `in`.offset
                         )
                     typeParamClause(paramOwner) :: recur(numLeadParams, firstClause, prevIsTypeClause = True)
                 else: Nil
@@ -3584,7 +3584,7 @@ object Parsers:
                 commaSeparated(() => paramTypeOf(() => toplevelTyp())),
                 paramOwner,
                 numLeadParams,
-                impliedMods,
+                impliedMods
             )
 
         def typesToParams(tps: List[Tree], paramOwner: ParamOwner, numLeadParams: Int, impliedMods: Modifiers): List[ValDef] =
@@ -3629,7 +3629,7 @@ object Parsers:
                     report.errorOrMigrationWarning(
                         em"`implicit` parameters are no longer supported, use a `using` clause instead{rewriteNotice(`future-migration`)}",
                         `in`.sourcePos(),
-                        MigrationVersion.Scala2Implicits,
+                        MigrationVersion.Scala2Implicits
                     )
                     val startImplicit = `in`.offset
                     addParamMod: () =>
@@ -3674,7 +3674,7 @@ object Parsers:
                                     expected = COLONop,
                                     found = `in`.token,
                                     nme.`using`,
-                                    paramModAdvice,
+                                    paramModAdvice
                                 )
 
                             val span = Span(`in`.offset, `in`.offset + (if `in`.name != None: `in`.name.nn.show.length else: 0))
@@ -3862,7 +3862,7 @@ object Parsers:
                     report.errorOrMigrationWarning(
                         em"`_` is no longer supported for a wildcard {exprName}; use `*` instead{rewriteNotice(`future-migration`)}",
                         `in`.sourcePos(),
-                        MigrationVersion.ImportWildcard,
+                        MigrationVersion.ImportWildcard
                     )
                     if MigrationVersion.ImportWildcard.needsPatch:
                         patch(source, Span(`in`.offset, `in`.offset + 1), "*")
@@ -3872,7 +3872,7 @@ object Parsers:
                 """ 'given [InfixType]'"""
                 ImportSelector(
                     atSpan(`in`.skipToken())(Ident(nme.EMPTY)),
-                    bound = if canStartInfixTypeTokens.contains(`in`.token): rejectWildcardType(infixType()) else: EmptyTree,
+                    bound = if canStartInfixTypeTokens.contains(`in`.token): rejectWildcardType(infixType()) else: EmptyTree
                 )
 
             def namedSelector(`from`: Ident) =
@@ -3882,13 +3882,13 @@ object Parsers:
                         report.errorOrMigrationWarning(
                             em"The {exprName} renaming `a => b` is no longer supported ; use `a as b` instead{rewriteNotice(`future-migration`)}",
                             `in`.sourcePos(),
-                            MigrationVersion.ImportRename,
+                            MigrationVersion.ImportRename
                         )
                         if MigrationVersion.ImportRename.needsPatch:
                             patch(
                                 source,
                                 Span(`in`.offset, `in`.offset + 2),
-                                if testChar(`in`.offset - 1, " ") and testChar(`in`.offset + 2, " "): "as" else: " as ",
+                                if testChar(`in`.offset - 1, " ") and testChar(`in`.offset + 2, " "): "as" else: " as "
                             )
                     atSpan(startOffset(`from`), `in`.skipToken()):
                         val to = if `in`.token == USCORE: wildcardIdent() else: termIdent()
@@ -3996,7 +3996,7 @@ object Parsers:
                             report.errorOrMigrationWarning(
                                 em"`= _` has been deprecated; use `= uninitialized` instead.\n                        |`uninitialized` can be imported with `scala.compiletime.uninitialized`.{rewriteNotice(`3.4-migration`)}",
                                 `in`.sourcePos(rhsOffset),
-                                MigrationVersion.UninitializedVars,
+                                MigrationVersion.UninitializedVars
                             )
                             if MigrationVersion.UninitializedVars.needsPatch:
                                 patch(source, Span(rhsOffset, rhsOffset + 1), "scala.compiletime.uninitialized")
@@ -4037,7 +4037,7 @@ object Parsers:
                         report.errorOrMigrationWarning(
                             em"Procedure syntax no longer supported; `{toInsert}` should be inserted here{rewriteNotice()}",
                             `in`.sourcePos(),
-                            MigrationVersion.Scala2to3,
+                            MigrationVersion.Scala2to3
                         )
                         if MigrationVersion.Scala2to3.needsPatch: patch(source, Span(`in`.lastOffset), toInsert)
                         True
@@ -4268,7 +4268,7 @@ object Parsers:
                         `in`.getDocComment(start).foreach: comm =>
                             warning(
                                 em"Ambiguous Scaladoc comment on multiple cases is ignored.\n                     |Remove the comment or make separate cases to add Scaladoc comments to each of them.",
-                                comm.span.start,
+                                comm.span.start
                             )
                     PatDef(mods1, id :: ids, TypeTree(), EmptyTree)
                 else:
@@ -4297,14 +4297,14 @@ object Parsers:
                 if stat.mods.`is`(ExtensionMethod) and vparamss.nonEmpty:
                     syntaxError(
                         em"no extension method allowed here since leading parameter was already given",
-                        stat.span,
+                        stat.span
                     )
                 else if not stat.mods.`is`(ExtensionMethod) and vparamss.isEmpty:
                     syntaxError(em"an extension method is required here", stat.span)
                 else if tparams.nonEmpty and stat.leadingTypeParams.nonEmpty:
                     syntaxError(
                         em"extension method cannot have type parameters since some were already given previously",
-                        stat.leadingTypeParams.head.span,
+                        stat.leadingTypeParams.head.span
                     )
                 else if stat.rhs.isEmpty: syntaxError(em"extension method cannot be abstract", stat.span)
             case EmptyTree: ()
@@ -4403,7 +4403,7 @@ object Parsers:
                             report.errorOrMigrationWarning(
                                 em"This old given syntax is no longer supported; use `=>` instead of `:`",
                                 `in`.sourcePos(),
-                                MigrationVersion.GivenSyntax,
+                                MigrationVersion.GivenSyntax
                             )
                             newSyntaxAllowed := False
                             val tparamsOld = typeParamClauseOpt(ParamOwner.Given)
@@ -4441,13 +4441,13 @@ object Parsers:
                         if name.isEmpty:
                             syntaxError(
                                 em"Anonymous given cannot be abstract, or maybe you want to define a concrete given and are missing a `()` argument?",
-                                `in`.lastOffset,
+                                `in`.lastOffset
                             )
                         if newSyntaxAllowed:
                             report.errorOrMigrationWarning(
                                 em"This defines an abstract given, which is no longer supported. Use a `deferred` given instead.\n                  |Or, if you intend to define a concrete given, follow the type with `()` arguments.",
                                 `in`.sourcePos(`in`.lastOffset),
-                                MigrationVersion.GivenSyntax,
+                                MigrationVersion.GivenSyntax
                             )
                         DefDef(name, adjustDefParams(joinParams(tparams, vparamss)), parents.head, EmptyTree)
                     else:
@@ -4612,7 +4612,7 @@ object Parsers:
                         report.errorOrMigrationWarning(
                             em"`extends` must be followed by at least one parent",
                             `in`.sourcePos(),
-                            MigrationVersion.Scala2to3,
+                            MigrationVersion.Scala2to3
                         )
                         Nil
                     else: constrApps()
@@ -4675,7 +4675,7 @@ object Parsers:
             report.errorOrMigrationWarning(
                 em"Given member definitions starting with `with` are no longer supported; use `{{...}}` or `:` followed by newline instead",
                 `in`.sourcePos(),
-                MigrationVersion.GivenSyntax,
+                MigrationVersion.GivenSyntax
             )
             accept(WITH)
             val (_self_, stats) = templateBody(parents, rewriteWithColon = False)
@@ -4701,7 +4701,7 @@ object Parsers:
 
                 syntaxErrorOrIncomplete(
                     ExpectedTokenButFound(LBRACE, `in`.token, prefix = prefix, suffix = suffix),
-                    `in`.lastOffset,
+                    `in`.lastOffset
                 )
             val stats = inDefScopeBraces(topStatSeq(), rewriteWithColon = True)
             makePackaging(start, pkg, stats)
@@ -4859,7 +4859,7 @@ object Parsers:
                         report.errorOrMigrationWarning(
                             em"`implicit` lambdas are no longer supported, use a lambda with `?=>` instead",
                             `in`.sourcePos(),
-                            MigrationVersion.Scala2Implicits,
+                            MigrationVersion.Scala2Implicits
                         )
                         stats += closure(`in`.offset, Location.InBlock, modifiers(BitSet(IMPLICIT)))
                     else if isIdent(nme.`extension`) and followingIsExtension(): stats += `extension`()

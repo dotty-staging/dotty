@@ -64,7 +64,7 @@ private class InsertExpression(config: ExpressionCompilerConfig) extends Phase:
                     expressionInserted := False
                     cpy.PackageDef(transformed)(
                         transformed.pid,
-                        transformed.stats ++ expressionClass.map(_.withSpan(tree.span)),
+                        transformed.stats ++ expressionClass.map(_.withSpan(tree.span))
                     )
                 else: transformed
             case DefDef(name, paramss, tpt, rhs) as tree if rhs != EmptyTree and isOnBreakpoint(tree):
@@ -124,7 +124,7 @@ private class InsertExpression(config: ExpressionCompilerConfig) extends Phase:
             val effect =
                 Apply(
                     Select(Select(Ident(termName("scala")), termName("Predef")), termName("print")),
-                    List(Literal(Constant(""))),
+                    List(Literal(Constant("")))
                 )
 
             Block(List(valDef, effect), tree)

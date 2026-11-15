@@ -110,7 +110,7 @@ trait FullParameterization:
             val firstArgType = if (liftThisType): thisParamType & clazz.thisType else: thisParamType
             MethodType(nme.SELF :: Nil)(
                 mt => firstArgType :: Nil,
-                mt => mapClassParams(origResult).substThisUnlessStatic(clazz, mt.newParamRef(0)),
+                mt => mapClassParams(origResult).substThisUnlessStatic(clazz, mt.newParamRef(0))
             )
 
         def mapClassParams(tp: Type, pt: PolyType): Type =

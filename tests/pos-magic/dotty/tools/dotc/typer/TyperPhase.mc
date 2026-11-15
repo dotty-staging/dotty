@@ -74,7 +74,7 @@ class TyperPhase(addRootImports: Boolean = True) extends Phase:
             if p.firstXmlPos.exists and not defn.ScalaXmlPackageClass.exists and Feature.sourceVersion == SourceVersion.future:
                 report.error(
                     "To support XML literals, your project must depend on scala-xml.\n              |See https://github.com/scala/scala-xml for more information.".stripMargin,
-                    p.firstXmlPos,
+                    p.firstXmlPos
                 )
         case _: ()
 

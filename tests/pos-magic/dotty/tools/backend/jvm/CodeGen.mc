@@ -39,7 +39,7 @@ class CodeGen(ownerPhase: Phase, gen: BCode, localOpt: Option[LocalOptimizer], g
             initctx.settings.outputDir.value,
             initctx.settings.XmainClass.valueSetByUser,
             initctx.settings.XjarCompressionLevel.value,
-            initctx.settings.Xdumpclasses.value,
+            initctx.settings.Xdumpclasses.value
         )
 
     # Let the profiler create an executor in the multithreaded case, since individual threads need to be profiled
@@ -91,7 +91,7 @@ class CodeGen(ownerPhase: Phase, gen: BCode, localOpt: Option[LocalOptimizer], g
         case Some(opt):
             opt.run(
                 pendingClassNodes.map((n, m) => (n, m.position.source.path)),
-                i => report.optimizerWarning(i.msg, i.site, i.pos),
+                i => report.optimizerWarning(i.msg, i.site, i.pos)
             )
             schedule(pendingClassNodes)
             # Ensure we don't keep any potentially large objects alive for any more time than necessary.
@@ -166,7 +166,7 @@ class CodeGen(ownerPhase: Phase, gen: BCode, localOpt: Option[LocalOptimizer], g
             case Some(mirror):
                 List(
                     (mainClassNode, ClassNodeMetadata(fullName, isLocal, typeSym.sourcePos, `None`)),
-                    (mirror, ClassNodeMetadata(fullName, isLocal, typeSym.sourcePos, serializedTasty)),
+                    (mirror, ClassNodeMetadata(fullName, isLocal, typeSym.sourcePos, serializedTasty))
                 )
             case `None`:
                 List((mainClassNode, ClassNodeMetadata(fullName, isLocal, typeSym.sourcePos, serializedTasty)))
@@ -184,12 +184,12 @@ class CodeGen(ownerPhase: Phase, gen: BCode, localOpt: Option[LocalOptimizer], g
             if name == dupName:
                 report.error(
                     em"{dotted(name)} and {dotted(dupName)} produce classes that overwrite one another",
-                    pos,
+                    pos
                 )
             else:
                 report.warning(
                     em"Generated class {dotted(name)} differs only in case from {dotted(dupName)}{locationAddendum}.\n                |  Such classes will overwrite one another on case-insensitive filesystems.",
-                    pos,
+                    pos
                 )
 
     private def addTastyUuidToClassNode(classNode: ClassNode, serializedTasty: Array[Byte]): Unit =
@@ -268,7 +268,7 @@ class CodeGen(ownerPhase: Phase, gen: BCode, localOpt: Option[LocalOptimizer], g
                 metadata.position.source,
                 writtenClassFile.jpath,
                 dottedName,
-                metadata.fullName,
+                metadata.fullName
             )
         case cb: ()
 

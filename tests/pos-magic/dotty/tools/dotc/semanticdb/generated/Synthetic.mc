@@ -73,13 +73,13 @@ object Synthetic extends SemanticdbGeneratedMessageCompanion[dotty.tools.dotc.se
             case tag: _input__.skipField(tag)
         dotty.tools.dotc.semanticdb.Synthetic(
             range = __range,
-            tree = dotty.tools.dotc.semanticdb.Synthetic._typemapper_tree.toCustom(__tree.getOrElse(dotty.tools.dotc.semanticdb.TreeMessage.defaultInstance)),
+            tree = dotty.tools.dotc.semanticdb.Synthetic._typemapper_tree.toCustom(__tree.getOrElse(dotty.tools.dotc.semanticdb.TreeMessage.defaultInstance))
         )
 
     lazy val defaultInstance =
         dotty.tools.dotc.semanticdb.Synthetic(
             range = _root_.scala.`None`,
-            tree = dotty.tools.dotc.semanticdb.Synthetic._typemapper_tree.toCustom(dotty.tools.dotc.semanticdb.TreeMessage.defaultInstance),
+            tree = dotty.tools.dotc.semanticdb.Synthetic._typemapper_tree.toCustom(dotty.tools.dotc.semanticdb.TreeMessage.defaultInstance)
         )
 
     val RANGE_FIELD_NUMBER = 1

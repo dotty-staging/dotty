@@ -103,7 +103,7 @@ class TreeBuffer extends TastyBuffer(50000):
                 val len2 = adjusted(original + start.index, scratch) - adjusted(start, scratch).index
                 assert(
                     len1 == len2,
-                    s"adjusting offset #{i}: {at}, original = {original}, len1 = {len1}, len2 = {len2}",
+                    s"adjusting offset #{i}: {at}, original = {original}, len1 = {len1}, len2 = {len2}"
                 )
                 len1
             else: adjusted(original, scratch)

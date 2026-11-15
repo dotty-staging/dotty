@@ -214,7 +214,7 @@ object PickleBuffer:
                 (SPECIALIZED, Specialized),
                 (VBRIDGE, EmptyFlags),
                 (VARARGS, JavaVarargs),
-                (ENUM, Enum),
+                (ENUM, Enum)
             )
 
         # generate initial maps from Scala flags to Dotty flags

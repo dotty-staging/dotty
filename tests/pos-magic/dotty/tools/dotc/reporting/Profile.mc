@@ -101,7 +101,7 @@ class ActiveProfile(details: Int) extends Profile:
                     info.tokenCount,
                     Profile.chunks(info.tastySize),
                     s"{"%6.2f".format(complexity)}  {explanation}",
-                    path,
+                    path
                 )
 
         def safeMax(xs: Array[Int]) = if xs.isEmpty: 10 else: xs.max.max(10).min(50)
@@ -117,7 +117,7 @@ class ActiveProfile(details: Int) extends Profile:
                     layout,
                     unit.source.name,
                     info,
-                    if file == None: "<no file>" else: file.container.map(_.path).getOrElse("<no file>"),
+                    if file == None: "<no file>" else: file.container.map(_.path).getOrElse("<no file>")
                 )
                 agg.lineCount += info.lineCount
                 agg.tokenCount += info.tokenCount
@@ -148,7 +148,7 @@ class ActiveProfile(details: Int) extends Profile:
                         layout,
                         header,
                         info,
-                        if file == None: "<no file>" else: file.container.map(_.path).getOrElse("<no file>"),
+                        if file == None: "<no file>" else: file.container.map(_.path).getOrElse("<no file>")
                     )
 
         val agg = printAndAggregateSourceInfos()

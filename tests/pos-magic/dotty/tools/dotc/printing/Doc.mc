@@ -20,6 +20,9 @@ private[printing] sealed trait Doc:
     def lastWidth: Int
     """ The length of the last line, not counting indentation"""
 
+    def firstWidth: Int
+    """ The length of the first line, not counting comments"""
+
     def isEmpty: Boolean = isSingleLine and lastWidth == 0
 
     def text: String = flatten.map(_.text).mkString("; ")
@@ -149,12 +152,14 @@ private[printing] object Doc:
         def lastIndent = 0
         def lastIsRaw = isRaw
         def lastWidth = str.length
+        def firstWidth = str.length
 
     private case class Above(top: Doc, bottom: Doc) extends Doc:
         def isSingleLine = False
         val lastIndent = bottom.lastIndent
         val lastIsRaw = bottom.lastIsRaw
         val lastWidth = bottom.lastWidth
+        val firstWidth = top.firstWidth
 
     private case class Beside(left: Doc, right: Doc) extends Doc:
         """ The first line of `right` appended to the last line of `left`. The other lines
@@ -169,6 +174,7 @@ private[printing] object Doc:
             else: left.lastIndent + right.lastIndent
 
         val lastWidth = if right.isSingleLine: left.lastWidth + right.lastWidth else: right.lastWidth
+        val firstWidth = if left.isSingleLine: left.lastWidth + right.firstWidth else: left.firstWidth
 
     sealed trait Slot(val start: Int, val end: Int, val body: Doc) extends Doc:
         """ `body`, the printed tree that spans `start` to `end` in the source, together
@@ -179,6 +185,7 @@ private[printing] object Doc:
         def lastIndent = body.lastIndent
         def lastIsRaw = body.lastIsRaw
         def lastWidth = body.lastWidth
+        def firstWidth = body.firstWidth
 
         var visited := False
         """ Has this node been visited by `traverseSlots`?"""
@@ -230,6 +237,7 @@ private[printing] object Doc:
         def lastIsRaw = doc.lastIsRaw
         val lastIndent = if doc.lastIsRaw: 0 else: n + doc.lastIndent
         def lastWidth = doc.lastWidth
+        def firstWidth = doc.firstWidth
 
     private class OutLine(val indent: Int, val isRaw: Boolean, val text: StringBuilder)
     """ A line of rendered output, with an absolute indentation level"""
