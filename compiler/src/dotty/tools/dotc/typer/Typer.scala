@@ -2588,7 +2588,7 @@ class Typer(@constructorOnly nestingLevel: Int = 0) extends Namer
    *  also be typed using nninfo.
    */
   def typedTry(tree: untpd.Try, pt: Type)(using Context): Try =
-    val expr2 :: cases2x = harmonic(harmonize, pt) {
+    val expr2 :: cases2x = harmonic(harmonize, pt):
       // We want to type check tree.expr first to comput NotNullInfo, but `addCanThrowCapabilities`
       // uses the types of patterns in `tree.cases` to determine the capabilities.
       // Hence, we create a copy of cases with empty body and type check that first, then type check
@@ -2603,7 +2603,7 @@ class Typer(@constructorOnly nestingLevel: Int = 0) extends Namer
       val casesCtx = ctx.addNotNullInfo(expr1.notNullInfo.retractedInfo)
       val cases1 = typedCases(tree.cases, EmptyTree, defn.ThrowableType, pt.dropIfProto)(using casesCtx)
       expr1 :: cases1
-    }: @unchecked
+    .runtimeChecked
     val cases2 = cases2x.asInstanceOf[List[CaseDef]]
     val exprNNInfo = expr2.notNullInfo
     val casesNNInfo =

@@ -2411,22 +2411,21 @@ class Typer(@constructorOnly nestingLevel: Int = 0) extends Namer, TypeAssigner,
             also be typed using nninfo.
         """
         val expr2 :: cases2x =
-            ({{<harmonic(harmonize, pt) {
-            // We want to type check tree.expr first to comput NotNullInfo, but `addCanThrowCapabilities`
-            // uses the types of patterns in `tree.cases` to determine the capabilities.
-            // Hence, we create a copy of cases with empty body and type check that first, then type check
-            // the rest of the tree in order.
-            // It may seem that invalid references can be created if the type of the pattern contains
-            // type binds, but this is not a valid `CanThrow` capability (checked by `addCanThrowCapabilities`),
-            // so it is not a problem.
-            val casesEmptyBody1 = tree.cases.mapconserve(cpy.CaseDef(_)(body = EmptyTree))
-            val casesEmptyBody2 = typedCases(casesEmptyBody1, EmptyTree, defn.ThrowableType, WildcardType)
-            val expr1 = typed(addCanThrowCapabilities(tree.expr, casesEmptyBody2), pt.dropIfProto)
-
-            val casesCtx = ctx.addNotNullInfo(expr1.notNullInfo.retractedInfo)
-            val cases1 = typedCases(tree.cases, EmptyTree, defn.ThrowableType, pt.dropIfProto)(using casesCtx)
-            expr1 :: cases1
-            }: @unchecked>}})
+            harmonic(harmonize, pt):
+                # We want to type check tree.expr first to comput NotNullInfo, but `addCanThrowCapabilities`
+                # uses the types of patterns in `tree.cases` to determine the capabilities.
+                # Hence, we create a copy of cases with empty body and type check that first, then type check
+                # the rest of the tree in order.
+                # It may seem that invalid references can be created if the type of the pattern contains
+                # type binds, but this is not a valid `CanThrow` capability (checked by `addCanThrowCapabilities`),
+                # so it is not a problem.
+                val casesEmptyBody1 = tree.cases.mapconserve(cpy.CaseDef(_)(body = EmptyTree))
+                val casesEmptyBody2 = typedCases(casesEmptyBody1, EmptyTree, defn.ThrowableType, WildcardType)
+                val expr1 = typed(addCanThrowCapabilities(tree.expr, casesEmptyBody2), pt.dropIfProto)
+                val casesCtx = ctx.addNotNullInfo(expr1.notNullInfo.retractedInfo)
+                val cases1 = typedCases(tree.cases, EmptyTree, defn.ThrowableType, pt.dropIfProto)(using casesCtx)
+                expr1 :: cases1
+            .runtimeChecked
         val cases2 = cases2x.asInstanceOf[List[CaseDef]]
         val exprNNInfo = expr2.notNullInfo
         val casesNNInfo = cases2.map(_.notNullInfo).foldLeft(NotNullInfo.empty.terminatedInfo)(_.alt(_))
@@ -3310,7 +3309,17 @@ class Typer(@constructorOnly nestingLevel: Int = 0) extends Namer, TypeAssigner,
                         cls.baseClasses.tail.exists(bc => bc.derivesFrom(sym.owner) and bc.derivesFrom(impl.owner))
 
                     val indirectBodyRetainers =  # let's not interfere with inline traits
-                        [Inlines.indirectBodyRetainer(sym, impl, cls) for bc in cls.baseClasses.tail for sym in bc.info.decls.toList if sym.`is`(DeferredTerm) and not sym.`is`(JavaDefined) and hasMatchingInlineMethod(cls, sym) and not RefChecks.ignoreDeferred(cls, sym, checkJavaErasedOverriding = False) for impl = RefChecks.implementationOf(cls, sym).toDenot(cls.thisType).symbol if impl.exists and not impl.owner.flags.`is`(Flags.Inline) and not impl.allOverriddenSymbols.contains(sym) and impl.isInlineMethod and not alreadyHandledByBaseClass(cls, sym, impl)]
+                        [Inlines.indirectBodyRetainer(sym, impl, cls)
+                        for bc in cls.baseClasses.tail
+                        for sym in bc.info.decls.toList
+                        if local:
+                            sym.`is`(DeferredTerm) and not sym.`is`(JavaDefined) and hasMatchingInlineMethod(cls, sym)
+                            and not RefChecks.ignoreDeferred(cls, sym, checkJavaErasedOverriding = False)
+                        for impl = RefChecks.implementationOf(cls, sym).toDenot(cls.thisType).symbol
+                        if local:
+                            impl.exists and not impl.owner.flags.`is`(Flags.Inline) and not impl.allOverriddenSymbols.contains(sym) and impl.isInlineMethod
+                            and not alreadyHandledByBaseClass(cls, sym, impl)
+                        ]
 
                     body ++ indirectBodyRetainers
             end addIndirectInlineRetainers

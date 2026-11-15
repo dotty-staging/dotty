@@ -76,7 +76,7 @@ class TreeChecker extends Phase with SymTransformer {
       assert(validSuperclass, i"$sym has no superclass set")
 
        // Multiple references to specialized traits will specialize multiple times, but they lead to the same
-       // interface and implementation classes every time, so we can allow duplicates and pick one arbitrarily.  
+       // interface and implementation classes every time, so we can allow duplicates and pick one arbitrarily.
       if !(sym.isSpecializedTraitInterface || sym.isSpecializedTraitImplementationClass) then
         testDuplicate(sym, seenClasses, "class")
     }
@@ -150,7 +150,7 @@ class TreeChecker extends Phase with SymTransformer {
     * Checks that `New` nodes are always wrapped inside `Select` nodes.
     */
   def assertSelectWrapsNew(tree: Tree)(using Context): Unit =
-    (new TreeAccumulator[tpd.Tree] {
+    val acc = new TreeAccumulator[tpd.Tree]:
       override def apply(parent: Tree, tree: Tree)(using Context): Tree = {
         tree match {
           case tree: New if !parent.isInstanceOf[tpd.Select] =>
@@ -163,7 +163,7 @@ class TreeChecker extends Phase with SymTransformer {
         }
         parent // return the old parent so that my siblings see it
       }
-    })(tpd.EmptyTree, tree)
+    acc(tpd.EmptyTree, tree)
 }
 
 object TreeChecker {
@@ -651,7 +651,7 @@ object TreeChecker {
       def isNonMagicalMember(x: Symbol) =
         !x.isValueClassConvertMethod &&
         !x.name.is(DocArtifactName)
-      
+
       val decls   = cls.classInfo.decls.toList.toSet.filter(isNonMagicalMember)
       val defined = impl.body.map(_.symbol)
 

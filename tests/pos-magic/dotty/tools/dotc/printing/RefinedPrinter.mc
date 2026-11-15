@@ -289,9 +289,12 @@ class RefinedPrinter(_ctx: Context) extends PlainPrinter(_ctx):
                 # don't eta contract if the application would be printed specially
                 toText(tycon)
             case (tp: RefinedType) if defn.isFunctionType(tp) and not printDebug:
-                toTextMethodAsFunction(tp.refinedInfo, isPure = Feature.pureFunsEnabled and not tp.typeSymbol.name.isImpureFunction, refs = match tp.parent:
-                    case CapturingType(_, cs): cs
-                    case _: None
+                toTextMethodAsFunction(
+                    tp.refinedInfo,
+                    isPure = Feature.pureFunsEnabled and not tp.typeSymbol.name.isImpureFunction,
+                    refs = match tp.parent:
+                        case CapturingType(_, cs): cs
+                        case _: None
                 )
             case (tp: TypeRef):
                 if (tp.symbol.isAnonymousClass and not showUniqueIds): toText(tp.info)

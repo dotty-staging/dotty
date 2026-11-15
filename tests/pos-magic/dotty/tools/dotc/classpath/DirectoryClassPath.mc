@@ -73,9 +73,8 @@ private trait JFileDirectoryLookup[FileEntryType] extends DirectoryLookup[FileEn
             #
             # Note this behaviour can be enabled in javac with `javac -XDsortfiles`, but that's only
             # intended to improve determinism of the compiler for compiler hackers.
-            java.util.Arrays.sort(listing, local:
-                new java.util.Comparator[JFile]:
-                    def compare(o1: JFile, o2: JFile) = o1.getName.compareTo(o2.getName)
+            java.util.Arrays.sort(listing, new java.util.Comparator[JFile]:
+                def compare(o1: JFile, o2: JFile) = o1.getName.compareTo(o2.getName)
             )
             listing
         else: Iterable.empty

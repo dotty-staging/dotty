@@ -175,15 +175,14 @@ class Path private[io] (val jpath: JPath):
         """
         if (not exists): False
         else:
-            Files.walkFileTree(jpath, local:
-                new SimpleFileVisitor[JPath]():
-                    override def visitFile(file: JPath, attrs: BasicFileAttributes): FileVisitResult =
-                        Files.delete(file)
-                        FileVisitResult.CONTINUE
+            Files.walkFileTree(jpath, new SimpleFileVisitor[JPath]():
+                override def visitFile(file: JPath, attrs: BasicFileAttributes): FileVisitResult =
+                    Files.delete(file)
+                    FileVisitResult.CONTINUE
 
-                    override def postVisitDirectory(dir: JPath, exc: IOException): FileVisitResult =
-                        Files.delete(dir)
-                        FileVisitResult.CONTINUE
+                override def postVisitDirectory(dir: JPath, exc: IOException): FileVisitResult =
+                    Files.delete(dir)
+                    FileVisitResult.CONTINUE
             )
             True
 

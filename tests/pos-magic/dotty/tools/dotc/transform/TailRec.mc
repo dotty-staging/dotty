@@ -159,9 +159,11 @@ class TailRec extends MiniPhase:
                         val thisRef = localThisSym.termRef
 
                         val substitute =
-                            new TreeTypeMap(typeMap = _.substThisUnlessStatic(enclosingClass, thisRef).subst(rewrittenParamSyms, varsForRewrittenParamSyms.map(_.termRef)), treeMap =
-                                case (tree: This) if tree.symbol == enclosingClass: Ident(thisRef)
-                                case tree: tree
+                            new TreeTypeMap(
+                                typeMap = _.substThisUnlessStatic(enclosingClass, thisRef).subst(rewrittenParamSyms, varsForRewrittenParamSyms.map(_.termRef)),
+                                treeMap = local:
+                                    case (tree: This) if tree.symbol == enclosingClass: Ident(thisRef)
+                                    case tree: tree
                             )
 
                         # The previous map will map `This` references to `Ident`s even under `Super`.
@@ -335,10 +337,12 @@ class TailRec extends MiniPhase:
                         rewrote := True
 
                         val assignParamPairs =
-                            [(getVarForRewrittenParam(param), arg) for (param, arg) in paramSyms.zip(arguments) if {{<(arg match {
-                            case arg: Ident => arg.symbol != param
-                            case _ => true
-                            })>}}]
+                            [(getVarForRewrittenParam(param), arg)
+                            for (param, arg) in paramSyms.zip(arguments)
+                            if arg.matchWith:
+                                case (arg: Ident): arg.symbol != param
+                                case _: True
+                            ]
 
                         val assignThisAndParamPairs =
                             match prefix:

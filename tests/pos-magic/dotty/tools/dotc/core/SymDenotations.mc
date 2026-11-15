@@ -1721,10 +1721,13 @@ object SymDenotations:
                         val notSeen = lvl2.filterConserve(not seen.contains(_))
                         if notSeen.isEmpty: #[ we found children, but we had already seen them, scan the rest of explore1 ]# findLvl2(lvl1, explore1, seen)
                         else:
-                            #[ found unseen recursive children, we should fallback to the loop ]# findLvlN(explore = mutable.ArrayDeque.`from`(explore1).appendAll(notSeen), seen =
-                                seen ++= notSeen
-                                seen
-                            , acc = mutable.ListBuffer.`from`(lvl1).appendAll(notSeen))
+                            #[ found unseen recursive children, we should fallback to the loop ]# findLvlN(
+                                explore = mutable.ArrayDeque.`from`(explore1).appendAll(notSeen),
+                                seen =
+                                    seen ++= notSeen
+                                    seen
+                                , acc = mutable.ListBuffer.`from`(lvl1).appendAll(notSeen)
+                            )
                 case nil: lvl1
             end findLvl2
 

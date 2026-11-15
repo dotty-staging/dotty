@@ -593,12 +593,14 @@ class Namer:
                         val modTempl = modCls.rhs.asInstanceOf[Template]
 
                         val r =
-                            cpy.TypeDef(modCls)(rhs = cpy.Template(modTempl)(derived = if (fromTempl.derived.nonEmpty): fromTempl.derived else: modTempl.derived, body =
-                                fromTempl.body.filter:
-                                    case (stat: DefDef): stat.name != nme.toString_
-                                    # toString should only be generated if explicit companion is missing
-                                    case _: True
-                                ++ modTempl.body
+                            cpy.TypeDef(modCls)(rhs = cpy.Template(modTempl)(
+                                derived = if (fromTempl.derived.nonEmpty): fromTempl.derived else: modTempl.derived,
+                                body =
+                                    fromTempl.body.filter:
+                                        case (stat: DefDef): stat.name != nme.toString_
+                                        # toString should only be generated if explicit companion is missing
+                                        case _: True
+                                    ++ modTempl.body
                             ))
 
                         if (fromTempl.derived.nonEmpty):

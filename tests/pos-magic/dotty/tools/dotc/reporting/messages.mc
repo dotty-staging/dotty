@@ -335,9 +335,12 @@ class NotAMember(site: Type, val name: Name, selected: String, proto: Type, adde
             if addendum.nonEmpty: prefixEnumClause(addendum)
             else:
                 val hint =
-                    didYouMean(memberCandidates(site, name.isTypeName, isApplied = proto.isInstanceOf[FunProto]).closestTo(missing).map((d, sym) => (d, Binding(sym.name, sym, site))), proto, prefix = match site:
-                        case (site: NamedType): i"{site.name}."
-                        case site: i"{site}."
+                    didYouMean(
+                        memberCandidates(site, name.isTypeName, isApplied = proto.isInstanceOf[FunProto]).closestTo(missing).map((d, sym) => (d, Binding(sym.name, sym, site))),
+                        proto,
+                        prefix = match site:
+                            case (site: NamedType): i"{site.name}."
+                            case site: i"{site}."
                     )
 
                 if hint.isEmpty: prefixEnumClause("") else: hint + enumClause

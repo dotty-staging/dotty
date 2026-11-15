@@ -230,11 +230,13 @@ class ElimRepeated extends MiniPhase, InfoTransformer:
 
         # The java-compatible forwarder symbol
         val forwarder =
-            original.copy(flags =
-                if isBridge: flags | Artifact
-                else if hasAnnotation and not parentHasAnnotation: flags &~ Override
-                else: flags
-            , info = toJavaVarArgs(original.info)).asTerm
+            original.copy(
+                flags =
+                    if isBridge: flags | Artifact
+                    else if hasAnnotation and not parentHasAnnotation: flags &~ Override
+                    else: flags
+                , info = toJavaVarArgs(original.info)
+            ).asTerm
 
         # Find methods that would conflict with the forwarder if the latter existed.
         # This needs to be done at thisPhase so that parent @varargs don't conflict.

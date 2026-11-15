@@ -198,10 +198,14 @@ trait FullParameterization:
                 case _: tpe
 
             local:
-                new TreeTypeMap(typeMap = rewireType(_).subst(origLeadingTypeParamSyms ++ origOtherParamSyms, (trefs ++ argRefs).tpes).substThisUnlessStatic(origClass, thisRef.tpe), treeMap =
-                    case (tree: This) if tree.symbol == origClass: thisRef.withSpan(tree.span)
-                    case tree: rewireTree(tree, Nil) `orElse` tree
-                , oldOwners = origMeth :: Nil, newOwners = derived :: Nil)
+                new TreeTypeMap(
+                    typeMap = rewireType(_).subst(origLeadingTypeParamSyms ++ origOtherParamSyms, (trefs ++ argRefs).tpes).substThisUnlessStatic(origClass, thisRef.tpe),
+                    treeMap = local:
+                        case (tree: This) if tree.symbol == origClass: thisRef.withSpan(tree.span)
+                        case tree: rewireTree(tree, Nil) `orElse` tree
+                    , oldOwners = origMeth :: Nil,
+                    newOwners = derived :: Nil
+                )
             .transform(originalDef.rhs)
         )
 

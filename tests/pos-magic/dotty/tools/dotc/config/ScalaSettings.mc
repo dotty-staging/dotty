@@ -648,8 +648,13 @@ private sealed trait WarningSettings:
         def strictNoImplicitWarn(using Context) = isChoiceSet("strict-no-implicit-warn")
 
     val Wconf: Setting[List[String]] =
-        MultiStringSetting(WarningSetting, "Wconf", "patterns", default = List(), descr =
-            r"""Configure compiler warnings.
+        MultiStringSetting(
+            WarningSetting,
+            "Wconf",
+            "patterns",
+            default = List(),
+            descr =
+                r"""Configure compiler warnings.
          |Syntax: -Wconf:<filters>:<action>,<filters>:<action>,...
          |multiple <filters> are combined with &, i.e., <filter>&...&<filter>
          |
@@ -697,7 +702,8 @@ private sealed trait WarningSettings:
          |  - silence warnings in src_managed directory: -Wconf:src=src_managed/.*:s
          |
          |Note: on the command-line you might need to quote configurations containing `*` or `&`
-         |to prevent the shell from expanding patterns.""".stripMargin)
+         |to prevent the shell from expanding patterns.""".stripMargin
+        )
 
     val Wshadow: Setting[List[ChoiceWithHelp[String]]] =
         MultiChoiceHelpSetting(

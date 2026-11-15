@@ -613,7 +613,7 @@ trait ImplicitRunInfo:
 
             def iscopeRefs(t: Type): TermRefSet =
                 match implicitScopeCache.lookup(t):
-                case (`is`: OfTypeImplicits): `is`.companionRefs
+                case (imps: OfTypeImplicits): imps.companionRefs
                 case None:
                     if seen.contains(t):
                         incomplete += tp  # all references for `t` will be accounted for in `seen` so we return `EmptySet`.
@@ -722,9 +722,9 @@ trait ImplicitRunInfo:
              - If `T` is some other type, S includes the implicit scopes of all anchors of `T`.
         """
         match implicitScopeCache.lookup(tp):
-        case (`is`: OfTypeImplicits):
+        case (imps: OfTypeImplicits):
             record("implicitScope cache hit")
-            `is`
+            imps
         case None:
             record(i"implicitScope")
 
@@ -1927,16 +1927,16 @@ class SearchRoot extends SearchHistory:
                     val vsymMap = (vsyms `zip` nsyms).toMap
 
                     def substVsymRefs(t: tpd.Tree, termRefMap: TermRef => Type, identMap: Ident => tpd.Tree): tpd.Tree =
-                        {{<TreeTypeMap(
-                        typeMap = new TypeMap {
-                        def apply(tp: Type): Type = tp match
-                          case ref: TermRef if vsymMap.contains(ref.symbol) => termRefMap(ref)
-                          case _ => mapOver(tp)
-                        },
-                        treeMap = {
-                        case id: Ident if vsymMap.contains(id.symbol) => identMap(id)
-                        case tree => tree
-                        })>}}(t)
+                        new TreeTypeMap(
+                            typeMap = new TypeMap:
+                                def apply(tp: Type): Type =
+                                    match tp:
+                                    case (ref: TermRef) if vsymMap.contains(ref.symbol): termRefMap(ref)
+                                    case _: mapOver(tp)
+                            , treeMap = local:
+                                case (id: Ident) if vsymMap.contains(id.symbol): identMap(id)
+                                case tree: tree
+                        )(t)
 
                     val rhss = pruned.map(_._2)
 

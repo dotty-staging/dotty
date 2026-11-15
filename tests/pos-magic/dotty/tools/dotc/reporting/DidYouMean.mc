@@ -25,10 +25,12 @@ object DidYouMean:
         """ The names of all non-synthetic, non-private members of `site`
             that are of the same type/term kind as the missing member.
         """
-        [sym for bc in site.widen.baseClasses.toSet for sym in {{<bc.info.decls.filter(sym =>
-        kindOK(sym, isType, isApplied)
-        && !sym.isConstructor
-        && !sym.flagsUNSAFE.isOneOf(Synthetic | Private))>}}]
+        [sym
+        for bc in site.widen.baseClasses.toSet
+        for sym in bc.info.decls.filter: sym =>
+            kindOK(sym, isType, isApplied) and not sym.isConstructor
+            and not sym.flagsUNSAFE.isOneOf(Synthetic | Private)
+        ]
 
     case class Binding(name: Name, sym: Symbol, site: Type)
 
