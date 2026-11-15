@@ -1,30 +1,30 @@
 # package dotty.tools.backend.jvm
-import dotty.tools.backend.jvm.BTypes.InternalName
+from dotty.tools.backend.jvm.BTypes import InternalName
 from dotty.tools.backend.jvm.opt import GlobalOptimizer, LocalOptimizer
-import dotty.tools.dotc.ast.Trees.PackageDef
+from dotty.tools.dotc.ast.Trees import PackageDef
 from dotty.tools.dotc.ast.tpd import EmptyTree, Tree, TypeDef, ValDef
 from dotty.tools.dotc.core.Contexts import Context, atPhase
-import dotty.tools.dotc.core.Decorators.em
+from dotty.tools.dotc.core.Decorators import em
 from dotty.tools.dotc.core.Phases import Phase, sbtExtractDependenciesPhase
-import dotty.tools.dotc.core.StdNames.nme
-import dotty.tools.dotc.core.Symbols.ClassSymbol
-import dotty.tools.dotc.core.TypeError
-import dotty.tools.dotc.core.tasty.TastyUnpickler
-import dotty.tools.dotc.interfaces.CompilerCallback
-import dotty.tools.dotc.profile.ProfiledThreadPool
+from dotty.tools.dotc.core.StdNames import nme
+from dotty.tools.dotc.core.Symbols import ClassSymbol
+from dotty.tools.dotc.core import TypeError
+from dotty.tools.dotc.core.tasty import TastyUnpickler
+from dotty.tools.dotc.interfaces import CompilerCallback
+from dotty.tools.dotc.profile import ProfiledThreadPool
 from dotty.tools.dotc import CompilationUnit, report
-import dotty.tools.dotc.sbt.ExtractDependencies
-import dotty.tools.dotc.sbt.interfaces.IncrementalCallback
-import dotty.tools.dotc.util.SourcePosition
-import dotty.tools.io.FileWriters
+from dotty.tools.dotc.sbt import ExtractDependencies
+from dotty.tools.dotc.sbt.interfaces import IncrementalCallback
+from dotty.tools.dotc.util import SourcePosition
+from dotty.tools.io import FileWriters
 from org.objectweb.asm import ClassTooLargeException, ClassWriter, MethodTooLargeException
-import org.objectweb.asm.tree.ClassNode
-import java.io.IOException
-import java.nio.channels.ClosedByInterruptException
+from org.objectweb.asm.tree import ClassNode
+from java.io import IOException
+from java.nio.channels import ClosedByInterruptException
 from java.util.concurrent import ExecutionException, Executor, ExecutorService, Future, FutureTask
-import scala.annotation.constructorOnly
-import scala.collection.mutable
-import scala.collection.mutable.ListBuffer
+from scala.annotation import constructorOnly
+from scala.collection import mutable
+from scala.collection.mutable import ListBuffer
 
 class CodeGen(ownerPhase: Phase, gen: BCode, localOpt: Option[LocalOptimizer], globalOpt: Option[GlobalOptimizer])(using @constructorOnly initctx: Context):
     # Save the compiler callbacks to avoid having to capture a Context

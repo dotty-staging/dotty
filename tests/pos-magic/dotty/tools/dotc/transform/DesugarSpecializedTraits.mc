@@ -1,59 +1,59 @@
 # package dotty.tools.dotc.transform
-import dotty.tools.dotc.ast.tpd
-import dotty.tools.dotc.transform.MegaPhase.MiniPhase
+from dotty.tools.dotc.ast import tpd
+from dotty.tools.dotc.transform.MegaPhase import MiniPhase
 from dotty.tools.dotc.core.Contexts import *
-import dotty.tools.dotc.core.Decorators.i
-import dotty.tools.dotc.core.Decorators.className
+from dotty.tools.dotc.core.Decorators import i
+from dotty.tools.dotc.core.Decorators import className
 from dotty.tools.dotc.core.Symbols import Symbol, ClassSymbol, newNormalizedClassSymbol
-import dotty.tools.dotc.CompilationUnit
+from dotty.tools.dotc import CompilationUnit
 from dotty.tools.dotc.core.StdNames import *
 from dotty.tools.dotc.core.Types import *
-import dotty.tools.dotc.core.Flags
-import dotty.tools.dotc.core.Symbols.newClassSymbol
-import scala.Function.const
-import dotty.tools.dotc.core.Names.TypeName
-import dotty.tools.dotc.core.Symbols.TypeSymbol
+from dotty.tools.dotc.core import Flags
+from dotty.tools.dotc.core.Symbols import newClassSymbol
+from scala.Function import const
+from dotty.tools.dotc.core.Names import TypeName
+from dotty.tools.dotc.core.Symbols import TypeSymbol
 from dotty.tools.dotc.core.Symbols import *
-import dotty.tools.dotc.ast.untpd
-import dotty.tools.dotc.core.Symbols.defn
-import dotty.tools.dotc.core.Flags.EmptyFlags
-import dotty.tools.dotc.ast.TreeTypeMap
-import dotty.tools.dotc.core.Scopes.EmptyScope
-import dotty.tools.dotc.core.StdNames.str.SPECIALIZED_TRAIT_SUFFIX
-import dotty.tools.dotc.core.Names.Name
+from dotty.tools.dotc.ast import untpd
+from dotty.tools.dotc.core.Symbols import defn
+from dotty.tools.dotc.core.Flags import EmptyFlags
+from dotty.tools.dotc.ast import TreeTypeMap
+from dotty.tools.dotc.core.Scopes import EmptyScope
+from dotty.tools.dotc.core.StdNames.str import SPECIALIZED_TRAIT_SUFFIX
+from dotty.tools.dotc.core.Names import Name
 from tpd import *
-import scala.collection.mutable
-import scala.annotation.unspecialized
-import dotty.tools.dotc.typer.Synthesizer
-import dotty.tools.dotc.core.NameKinds
-import dotty.tools.dotc.core.Flags.GivenOrImplicit
-import dotty.tools.dotc.core.NameKinds.ContextBoundParamName
-import dotty.tools.dotc.core.NameKinds.FlatName
-import dotty.tools.dotc.inlines.Inlines
-import dotty.tools.dotc.util.Spans.Span
-import dotty.tools.dotc.report
-import dotty.tools.dotc.core.Flags.InlineTrait
-import dotty.tools.dotc.core.Annotations.Annotation
-import dotty.tools.dotc.core.Constants.Constant
-import dotty.tools.dotc.util.SrcPos
-import dotty.tools.dotc.core.Decorators.nestedMap
-import dotty.tools.dotc.core.NameOps.expandedName
-import dotty.tools.dotc.core.DenotTransformers.DenotTransformer
-import dotty.tools.dotc.core.Denotations.SingleDenotation
-import dotty.tools.dotc.core.Flags.InlineMethod
-import dotty.tools.dotc.core.DenotTransformers.IdentityDenotTransformer
-import dotty.tools.dotc.core.Names.TermName
-import dotty.tools.dotc.util.Spans.spanCoord
-import dotty.tools.dotc.util.Spans.NoSpan
-import dotty.tools.dotc.transform.DesugarSpecializedTraits.specializationOf
-import dotty.tools.dotc.transform.DesugarSpecializedTraits.isTopClass
-import dotty.tools.dotc.reporting.VarianceInSpecializedTraitsLimitation
-import dotty.tools.dotc.transform.DesugarSpecializedTraits.isTopClassOrNothing
-import dotty.tools.dotc.inlines.Inlines.InlineTraitState
-import dotty.tools.dotc.core.Decorators.em
+from scala.collection import mutable
+from scala.annotation import unspecialized
+from dotty.tools.dotc.typer import Synthesizer
+from dotty.tools.dotc.core import NameKinds
+from dotty.tools.dotc.core.Flags import GivenOrImplicit
+from dotty.tools.dotc.core.NameKinds import ContextBoundParamName
+from dotty.tools.dotc.core.NameKinds import FlatName
+from dotty.tools.dotc.inlines import Inlines
+from dotty.tools.dotc.util.Spans import Span
+from dotty.tools.dotc import report
+from dotty.tools.dotc.core.Flags import InlineTrait
+from dotty.tools.dotc.core.Annotations import Annotation
+from dotty.tools.dotc.core.Constants import Constant
+from dotty.tools.dotc.util import SrcPos
+from dotty.tools.dotc.core.Decorators import nestedMap
+from dotty.tools.dotc.core.NameOps import expandedName
+from dotty.tools.dotc.core.DenotTransformers import DenotTransformer
+from dotty.tools.dotc.core.Denotations import SingleDenotation
+from dotty.tools.dotc.core.Flags import InlineMethod
+from dotty.tools.dotc.core.DenotTransformers import IdentityDenotTransformer
+from dotty.tools.dotc.core.Names import TermName
+from dotty.tools.dotc.util.Spans import spanCoord
+from dotty.tools.dotc.util.Spans import NoSpan
+from dotty.tools.dotc.transform.DesugarSpecializedTraits import specializationOf
+from dotty.tools.dotc.transform.DesugarSpecializedTraits import isTopClass
+from dotty.tools.dotc.reporting import VarianceInSpecializedTraitsLimitation
+from dotty.tools.dotc.transform.DesugarSpecializedTraits import isTopClassOrNothing
+from dotty.tools.dotc.inlines.Inlines import InlineTraitState
+from dotty.tools.dotc.core.Decorators import em
 
 class DesugarSpecializedTraits extends MiniPhase, IdentityDenotTransformer:
-    import SpecializationCache.CacheKind
+    from SpecializationCache import CacheKind
     override def phaseName: String = DesugarSpecializedTraits.name
     override def description: String = DesugarSpecializedTraits.description
     override def changesMembers: Boolean = False

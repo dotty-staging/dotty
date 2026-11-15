@@ -1,5 +1,5 @@
 # package dotty.tools.dotc.util
-import scala.compiletime.uninitialized
+from scala.compiletime import uninitialized
 
 object PerfectHashing:
     inline val DenseLimit = 16
@@ -20,7 +20,7 @@ class PerfectHashing[Key](initialCapacity: Int = 8, capacityMultiple: Int = 2):
                                  However, a table of size up to DenseLimit will be re-sized only
                                  once the number of elements reaches the table's size.
     """
-    import PerfectHashing.DenseLimit
+    from PerfectHashing import DenseLimit
     private var used: Int := uninitialized
     private var table: Array[Int] := uninitialized
     private var keys: Array[AnyRef] := uninitialized

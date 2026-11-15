@@ -1,7 +1,7 @@
 # package dotty.tools.dotc
 # package transform
 from core import *
-import MegaPhase.MiniPhase
+from MegaPhase import MiniPhase
 from dotty.tools.dotc.core.Contexts import *
 from ast import *
 from Flags import *
@@ -9,9 +9,9 @@ from Symbols import *
 from Contexts import *
 from Decorators import *
 from DenotTransformers import *
-import ExplicitOuter.isOuterParamAccessor
-import CountOuterAccesses.mightBeDropped
-import collection.mutable
+from ExplicitOuter import isOuterParamAccessor
+from CountOuterAccesses import mightBeDropped
+from collection import mutable
 
 object DropOuterAccessors:
     val name: String = "dropOuterAccessors"

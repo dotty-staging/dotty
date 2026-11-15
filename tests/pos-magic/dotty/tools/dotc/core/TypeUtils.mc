@@ -1,7 +1,7 @@
 # package dotty.tools
 # package dotc
 # package core
-import TypeErasure.ErasedValueType
+from TypeErasure import ErasedValueType
 from Types import *
 from Contexts import *
 from Symbols import *
@@ -9,10 +9,10 @@ from Flags import *
 from Decorators import *
 from SymDenotations import *
 from Names import Name, TermName
-import Constants.Constant
-import Names.Name
-import StdNames.nme
-import config.Feature
+from Constants import Constant
+from Names import Name
+from StdNames import nme
+from config import Feature
 
 class TypeUtils:
     extension (_self_ : Type):

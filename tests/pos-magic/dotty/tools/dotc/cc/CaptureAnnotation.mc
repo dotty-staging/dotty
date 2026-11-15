@@ -9,9 +9,9 @@ from Annotations import *
 from ast.Trees import *
 from ast import tpd, untpd
 from Decorators import *
-import config.Printers.capt
-import printing.Printer
-import printing.Texts.Text
+from config.Printers import capt
+from printing import Printer
+from printing.Texts import Text
 from cc.Capabilities import Capability, RootCapability
 
 case class CaptureAnnotation(refs: CaptureSet, boxed: Boolean)(cls: Symbol) extends Annotation:

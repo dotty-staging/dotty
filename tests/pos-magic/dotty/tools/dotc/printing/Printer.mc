@@ -5,19 +5,19 @@ from core import *
 from Texts import *
 from ast.Trees import *
 from Types import Type, SingletonType, LambdaParam, LambdaType, NamedType, RefinedType
-import Symbols.Symbol
-import Scopes.Scope
-import Constants.Constant
-import Names.Name
+from Symbols import Symbol
+from Scopes import Scope
+from Constants import Constant
+from Names import Name
 from Denotations import *
-import Annotations.Annotation
-import Contexts.Context
+from Annotations import Annotation
+from Contexts import Context
 from typer.Implicits import *
-import util.SourcePosition
-import typer.ImportInfo
-import cc.CaptureSet
-import cc.Capabilities.Capability
-import scala.annotation.internal.sharable
+from util import SourcePosition
+from typer import ImportInfo
+from cc import CaptureSet
+from cc.Capabilities import Capability
+from scala.annotation.internal import sharable
 
 trait Printer:
     """ The base class of all printers"""

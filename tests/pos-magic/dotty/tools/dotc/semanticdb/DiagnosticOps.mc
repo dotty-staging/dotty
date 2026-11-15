@@ -1,8 +1,8 @@
 # package dotty.tools.dotc.semanticdb
-import dotty.tools.dotc.reporting.Diagnostic
+from dotty.tools.dotc.reporting import Diagnostic
 import dotty.tools.dotc.semanticdb as s
 from dotty.tools.dotc.interfaces.Diagnostic import ERROR, INFO, WARNING
-import scala.annotation.internal.sharable
+from scala.annotation.internal import sharable
 
 private[semanticdb] object DiagnosticOps:
     @sharable private val asciiColorCodes = "\u001b\\[[;\\d]*m".r

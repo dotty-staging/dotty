@@ -3,8 +3,8 @@
 # package config
 from core.Decorators import *
 from core.Contexts import *
-import Feature.isPreviewEnabled
-import util.Property
+from Feature import isPreviewEnabled
+from util import Property
 
 enum SourceVersion:
     case `3.0-migration`, `3.0`

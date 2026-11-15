@@ -5,7 +5,7 @@ from Types import *
 from Contexts import *
 from Symbols import *
 from Decorators import *
-import StdNames.nme
+from StdNames import nme
 from ast import *
 
 trait FullParameterization:

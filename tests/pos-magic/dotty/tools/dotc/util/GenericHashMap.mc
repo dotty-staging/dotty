@@ -1,6 +1,6 @@
 # package dotty.tools
 # package dotc.util
-import scala.compiletime.uninitialized
+from scala.compiletime import uninitialized
 
 object GenericHashMap:
     inline val DenseLimit = 8
@@ -24,7 +24,7 @@ trait GenericHashMap[Key, Value](initialCapacity: Int, capacityMultiple: Int) ex
                                  However, a table of size up to DenseLimit will be re-sized only
                                  once the number of elements reaches the table's size.
     """
-    import GenericHashMap.DenseLimit
+    from GenericHashMap import DenseLimit
     #[protected]# var used: Int := uninitialized
     #[protected]# var limit: Int := uninitialized
     #[protected]# var table: Array[AnyRef | Null] := uninitialized

@@ -1,7 +1,7 @@
 # package dotty.tools.dotc
 # package parsing
 # package xml
-import scala.collection.mutable
+from scala.collection import mutable
 
 object Utility:
     """The `Utility` object provides utility functions for processing instances
@@ -9,7 +9,7 @@ object Utility:
 
        @author Burak Emir
     """
-    import util.Chars.SU
+    from util.Chars import SU
     private val unescMap = Map(("lt", "<"), ("gt", ">"), ("amp", "&"), ("quot", "\""), ("apos", "'"))
 
     private def unescape(ref: String, s: StringBuilder): StringBuilder | Null =

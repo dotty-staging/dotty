@@ -14,8 +14,8 @@ from Trees import *
 from Decorators import *
 from util import Property, SourceFile
 from typer.ErrorReporting import *
-import transform.SyntheticMembers.ExtendsSingletonMirror
-import scala.annotation.internal.sharable
+from transform.SyntheticMembers import ExtendsSingletonMirror
+from scala.annotation.internal import sharable
 
 object DesugarEnums:
     """ Helper methods to desugar enums"""

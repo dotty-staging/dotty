@@ -2,28 +2,28 @@
 # package backend
 # package jvm
 from scala.annotation import switch, tailrec
-import scala.collection.mutable.SortedMap
-import org.objectweb.asm
+from scala.collection.mutable import SortedMap
+from org.objectweb import asm
 from org.objectweb.asm import Handle, Opcodes
-import BCodeHelpers.InvokeStyle
-import dotty.tools.dotc.ast.tpd
+from BCodeHelpers import InvokeStyle
+from dotty.tools.dotc.ast import tpd
 from dotty.tools.dotc.core.Constants import *
 from dotty.tools.dotc.core.Flags import Label as LabelFlag, *
 from dotty.tools.dotc.core.Types import *
 from dotty.tools.dotc.core.StdNames import nme, str
 from dotty.tools.dotc.core.Symbols import *
-import dotty.tools.dotc.transform.Erasure
+from dotty.tools.dotc.transform import Erasure
 from dotty.tools.dotc.util.Spans import *
 from dotty.tools.dotc.core.Contexts import *
 from dotty.tools.dotc.core.Phases import *
-import dotty.tools.dotc.core.Decorators.em
+from dotty.tools.dotc.core.Decorators import em
 from dotty.tools.dotc.core.Names import *
-import dotty.tools.dotc.report
-import dotty.tools.dotc.ast.Trees.SyntheticUnit
-import dotty.tools.dotc.ast.Positioned
+from dotty.tools.dotc import report
+from dotty.tools.dotc.ast.Trees import SyntheticUnit
+from dotty.tools.dotc.ast import Positioned
 from tpd import *
 from SymbolUtils import *
-import dotty.tools.dotc.util.SrcPos
+from dotty.tools.dotc.util import SrcPos
 
 #[
  *

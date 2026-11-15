@@ -1,20 +1,20 @@
 # package dotty.tools.dotc.semanticdb
-import dotty.tools.dotc.core
+from dotty.tools.dotc import core
 from core.Symbols import Symbol, defn, NoSymbol
 from core.Contexts import *
-import core.Names
-import core.Names.Name
+from core import Names
+from core.Names import Name
 from core.Types import Type, TypeBounds
 from core.Flags import *
-import core.NameKinds
-import core.StdNames.nme
+from core import NameKinds
+from core.StdNames import nme
 import SymbolInformation.Kind as k
-import dotty.tools.dotc.util.SourceFile
-import dotty.tools.dotc.util.Spans.Span
-import dotty.tools.dotc.core.Names.Designator
+from dotty.tools.dotc.util import SourceFile
+from dotty.tools.dotc.util.Spans import Span
+from dotty.tools.dotc.core.Names import Designator
 from java.lang.Character import isJavaIdentifierPart, isJavaIdentifierStart
-import scala.annotation.internal.sharable
-import scala.annotation.switch
+from scala.annotation.internal import sharable
+from scala.annotation import switch
 
 private[semanticdb] object Scala3:
     from Symbols import *

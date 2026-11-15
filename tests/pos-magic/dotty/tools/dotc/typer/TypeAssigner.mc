@@ -16,14 +16,14 @@ from Annotations import *
 from Denotations import *
 from SymDenotations import *
 from StdNames import *
-import util.SrcPos
+from util import SrcPos
 from NameOps import *
-import collection.mutable
+from collection import mutable
 from reporting import *
 from Checking import checkNoPrivateLeaks, checkNoWildcard
-import util.Property
-import transform.Splicer
-import config.Feature
+from util import Property
+from transform import Splicer
+from config import Feature
 
 trait TypeAssigner:
     from tpd import *

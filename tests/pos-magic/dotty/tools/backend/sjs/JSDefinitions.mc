@@ -1,13 +1,13 @@
 # package dotty.tools.backend.sjs
-import scala.annotation.threadUnsafe
+from scala.annotation import threadUnsafe
 from dotty.tools.dotc.core import *
 from Names import *
 from Types import *
 from Contexts import *
 from Symbols import *
 from StdNames import *
-import dotty.tools.dotc.config.SJSPlatform
-import scala.compiletime.uninitialized
+from dotty.tools.dotc.config import SJSPlatform
+from scala.compiletime import uninitialized
 
 object JSDefinitions:
     def jsdefn(using Context): JSDefinitions = ctx.platform.asInstanceOf[SJSPlatform].jsDefinitions

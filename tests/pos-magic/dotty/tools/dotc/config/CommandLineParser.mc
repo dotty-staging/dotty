@@ -1,8 +1,8 @@
 # package dotty.tools.dotc.config
-import java.lang.Character.isWhitespace
+from java.lang.Character import isWhitespace
 from java.nio.file import Files, Paths
-import scala.annotation.tailrec
-import scala.collection.mutable.ArrayBuffer
+from scala.annotation import tailrec
+from scala.collection.mutable import ArrayBuffer
 from scala.jdk.CollectionConverters import *
 
 object CommandLineParser:

@@ -1,18 +1,18 @@
 # package dotty.tools.debug
 from dotty.tools.dotc.ast.untpd import *
-import dotty.tools.dotc.core.Constants.Constant
+from dotty.tools.dotc.core.Constants import Constant
 from dotty.tools.dotc.core.Contexts import *
 from dotty.tools.dotc.core.Names import *
-import dotty.tools.dotc.core.Phases.Phase
-import dotty.tools.dotc.parsing.Parsers
-import dotty.tools.dotc.report
-import dotty.tools.dotc.util.NoSourcePosition
-import dotty.tools.dotc.util.SourceFile
-import dotty.tools.dotc.util.SourcePosition
-import dotty.tools.dotc.util.Spans.Span
-import dotty.tools.dotc.util.SrcPos
-import dotty.tools.io.VirtualFile
-import java.nio.charset.StandardCharsets
+from dotty.tools.dotc.core.Phases import Phase
+from dotty.tools.dotc.parsing import Parsers
+from dotty.tools.dotc import report
+from dotty.tools.dotc.util import NoSourcePosition
+from dotty.tools.dotc.util import SourceFile
+from dotty.tools.dotc.util import SourcePosition
+from dotty.tools.dotc.util.Spans import Span
+from dotty.tools.dotc.util import SrcPos
+from dotty.tools.io import VirtualFile
+from java.nio.charset import StandardCharsets
 
 private class InsertExpression(config: ExpressionCompilerConfig) extends Phase:
     """This phase inserts the expression being evaluated at the line of the breakpoint

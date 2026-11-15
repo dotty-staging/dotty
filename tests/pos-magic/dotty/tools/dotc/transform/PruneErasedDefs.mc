@@ -2,12 +2,12 @@
 # package transform
 from core import *
 from Contexts import *
-import DenotTransformers.SymTransformer
+from DenotTransformers import SymTransformer
 from Flags import *
 from SymDenotations import *
 from Symbols import *
-import typer.RefChecks
-import MegaPhase.MiniPhase
+from typer import RefChecks
+from MegaPhase import MiniPhase
 
 class PruneErasedDefs extends MiniPhase, SymTransformer:
     """ This phase makes all erased term members of classes private so that they cannot

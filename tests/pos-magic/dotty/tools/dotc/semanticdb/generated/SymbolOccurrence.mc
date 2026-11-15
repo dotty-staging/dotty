@@ -6,7 +6,7 @@
 
 # package dotty.tools.dotc.semanticdb
 from dotty.tools.dotc.semanticdb.internal import *
-import scala.annotation.internal.sharable
+from scala.annotation.internal import sharable
 
 @SerialVersionUID(0) case class SymbolOccurrence(range: _root_.scala.Option[dotty.tools.dotc.semanticdb.Range] = _root_.scala.`None`, symbol: _root_.scala.Predef.String = "", role: dotty.tools.dotc.semanticdb.SymbolOccurrence.Role = dotty.tools.dotc.semanticdb.SymbolOccurrence.Role.UNKNOWN_ROLE) extends SemanticdbGeneratedMessage derives CanEqual:
     @transient @sharable private var __serializedSizeMemoized: _root_.scala.Int := 0

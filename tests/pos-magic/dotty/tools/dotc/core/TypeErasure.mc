@@ -8,19 +8,19 @@ from Flags import *
 from Names import *
 from StdNames import *
 from Phases import *
-import Flags.JavaDefined
-import Uniques.unique
-import backend.sjs.JSDefinitions
+from Flags import JavaDefined
+from Uniques import unique
+from backend.sjs import JSDefinitions
 from transform.ExplicitOuter import *
-import transform.Specialization
+from transform import Specialization
 from transform.ValueClasses import *
 from transform.ContextFunctionResults import *
-import unpickleScala2.Scala2Erasure
+from unpickleScala2 import Scala2Erasure
 from Decorators import *
-import Definitions.MaxImplementedFunctionArity
-import scala.annotation.tailrec
-import dotty.tools.dotc.transform.DesugarSpecializedTraits
-import dotty.tools.dotc.util.Property
+from Definitions import MaxImplementedFunctionArity
+from scala.annotation import tailrec
+from dotty.tools.dotc.transform import DesugarSpecializedTraits
+from dotty.tools.dotc.util import Property
 
 enum SourceLanguage:
     """ The language in which the definition being erased was written."""

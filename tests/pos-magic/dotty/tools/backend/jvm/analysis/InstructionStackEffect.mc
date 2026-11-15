@@ -13,12 +13,12 @@
 # package dotty.tools
 # package backend.jvm
 # package analysis
-import scala.annotation.switch
+from scala.annotation import switch
 from org.objectweb.asm.Opcodes import *
-import org.objectweb.asm.Type
+from org.objectweb.asm import Type
 from org.objectweb.asm.tree import *
 from org.objectweb.asm.tree.analysis import Frame, Value
-import dotty.tools.backend.jvm.BCodeUtils.FrameExtensions
+from dotty.tools.backend.jvm.BCodeUtils import FrameExtensions
 
 object InstructionStackEffect:
     private val consShift = 3

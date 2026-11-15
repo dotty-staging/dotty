@@ -1,13 +1,13 @@
 # package dotty.tools.backend.jvm.opt
-import dotty.tools.backend.jvm.BTypes.InternalName
+from dotty.tools.backend.jvm.BTypes import InternalName
 from dotty.tools.backend.jvm import *
-import dotty.tools.backend.jvm.analysis.AnalysisUtils
-import dotty.tools.dotc.core.Definitions
-import java.util.concurrent.ConcurrentHashMap
-import scala.annotation.switch
+from dotty.tools.backend.jvm.analysis import AnalysisUtils
+from dotty.tools.dotc.core import Definitions
+from java.util.concurrent import ConcurrentHashMap
+from scala.annotation import switch
 from scala.collection import BitSet, mutable
 from scala.jdk.CollectionConverters import *
-import org.objectweb.asm
+from org.objectweb import asm
 from org.objectweb.asm.tree import *
 from org.objectweb.asm import Handle, Opcodes, Type
 

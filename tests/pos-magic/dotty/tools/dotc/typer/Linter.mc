@@ -8,7 +8,7 @@ from Symbols import *
 from Flags import *
 from Constants import *
 from reporting import *
-import Decorators.i
+from Decorators import i
 
 object Linter:
     """ A module for linter checks done at typer"""

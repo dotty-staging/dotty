@@ -3,8 +3,8 @@
 from tpd import *
 from core.Contexts import *
 from core.Symbols import *
-import util.Property
-import scala.collection.mutable
+from util import Property
+from scala.collection import mutable
 
 trait TreeMapWithTrackedStats extends TreeMapWithImplicits:
     """It is safe to assume that the companion of a tree is in the same scope.

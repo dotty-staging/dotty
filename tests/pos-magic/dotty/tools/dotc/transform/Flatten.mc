@@ -1,14 +1,14 @@
 # package dotty.tools.dotc
 # package transform
 from core import *
-import DenotTransformers.SymTransformer
+from DenotTransformers import SymTransformer
 from Contexts import *
 from Flags import *
-import SymDenotations.SymDenotation
-import collection.mutable
-import MegaPhase.MiniPhase
-import util.Store
-import scala.compiletime.uninitialized
+from SymDenotations import SymDenotation
+from collection import mutable
+from MegaPhase import MiniPhase
+from util import Store
+from scala.compiletime import uninitialized
 
 class Flatten extends MiniPhase, SymTransformer:
     """ Lift nested classes to toplevel"""

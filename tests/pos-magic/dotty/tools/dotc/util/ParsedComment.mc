@@ -1,11 +1,11 @@
 # package dotty.tools.dotc.util
 from dotty.tools.dotc.core.Comments import Comment, docCtx
 from dotty.tools.dotc.core.Contexts import *
-import dotty.tools.dotc.core.Names.TermName
+from dotty.tools.dotc.core.Names import TermName
 from dotty.tools.dotc.core.Symbols import *
-import dotty.tools.dotc.printing.SyntaxHighlighting
+from dotty.tools.dotc.printing import SyntaxHighlighting
 from scala.Console import BOLD, RESET
-import scala.collection.immutable.ListMap
+from scala.collection.immutable import ListMap
 
 class ParsedComment(val comment: Comment):
     """A parsed doc comment.

@@ -8,8 +8,8 @@ from Flags import *
 from Decorators import *
 from MegaPhase import *
 from Names import *
-import Constants.Constant
-import scala.compiletime.uninitialized
+from Constants import Constant
+from scala.compiletime import uninitialized
 
 class Instrumentation extends MiniPhase:
     """ The phase is enabled if the -Yinstrument option is set.

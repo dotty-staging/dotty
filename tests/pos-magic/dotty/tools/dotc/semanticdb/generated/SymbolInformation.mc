@@ -6,7 +6,7 @@
 
 # package dotty.tools.dotc.semanticdb
 from dotty.tools.dotc.semanticdb.internal import *
-import scala.annotation.internal.sharable
+from scala.annotation.internal import sharable
 
 @SerialVersionUID(0) case class SymbolInformation(symbol: _root_.scala.Predef.String = "", language: dotty.tools.dotc.semanticdb.Language = dotty.tools.dotc.semanticdb.Language.UNKNOWN_LANGUAGE, kind: dotty.tools.dotc.semanticdb.SymbolInformation.Kind = dotty.tools.dotc.semanticdb.SymbolInformation.Kind.UNKNOWN_KIND, properties: _root_.scala.Int = 0, displayName: _root_.scala.Predef.String = "", signature: dotty.tools.dotc.semanticdb.Signature = dotty.tools.dotc.semanticdb.SymbolInformation._typemapper_signature.toCustom(dotty.tools.dotc.semanticdb.SignatureMessage.defaultInstance), annotations: _root_.scala.Seq[dotty.tools.dotc.semanticdb.Annotation] = _root_.scala.Seq.empty, access: dotty.tools.dotc.semanticdb.Access = dotty.tools.dotc.semanticdb.SymbolInformation._typemapper_access.toCustom(dotty.tools.dotc.semanticdb.AccessMessage.defaultInstance), overriddenSymbols: _root_.scala.Seq[_root_.scala.Predef.String] = _root_.scala.Seq.empty, documentation: _root_.scala.Option[dotty.tools.dotc.semanticdb.Documentation] = _root_.scala.`None`) extends SemanticdbGeneratedMessage derives CanEqual:
     @transient @sharable private var __serializedSizeMemoized: _root_.scala.Int := 0

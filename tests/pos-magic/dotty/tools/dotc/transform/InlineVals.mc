@@ -7,9 +7,9 @@ from Decorators import *
 from Symbols import *
 from Flags import *
 from Types import *
-import MegaPhase.MiniPhase
-import inlines.Inlines
-import ast.tpd
+from MegaPhase import MiniPhase
+from inlines import Inlines
+from ast import tpd
 
 class InlineVals extends MiniPhase:
     """ Check that `tree.rhs` can be right hand-side of an `inline` value definition."""

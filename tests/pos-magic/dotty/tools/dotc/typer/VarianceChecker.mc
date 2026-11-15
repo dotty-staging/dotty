@@ -11,11 +11,11 @@ from Decorators import *
 from Variances import *
 from NameKinds import *
 from util import NoSourcePosition, SrcPos
-import config.Printers.variances
-import config.Feature.migrateTo3
-import reporting.trace
-import printing.Formatting.hl
-import scala.compiletime.uninitialized
+from config.Printers import variances
+from config.Feature import migrateTo3
+from reporting import trace
+from printing.Formatting import hl
+from scala.compiletime import uninitialized
 
 object VarianceChecker:
     """ Provides `check` method to check that all top-level definitions

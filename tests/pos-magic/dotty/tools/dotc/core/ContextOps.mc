@@ -6,9 +6,9 @@ from Types import *
 from Flags import *
 from Denotations import *
 from SymDenotations import *
-import Names.Name
-import StdNames.nme
-import ast.untpd
+from Names import Name
+from StdNames import nme
+from ast import untpd
 
 object ContextOps:
     """ Extension methods for contexts where we want to keep the ctx.<methodName> syntax"""

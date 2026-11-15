@@ -8,9 +8,9 @@ from Types import *
 from Flags import *
 from Symbols import *
 from Names import *
-import NameKinds.UniqueName
+from NameKinds import UniqueName
 from util.Spans import *
-import collection.mutable
+from collection import mutable
 from Trees import *
 
 trait Lifter:

@@ -1,7 +1,7 @@
 # package dotty.tools.dotc.core.tasty
 from dotty.tools.tasty.TastyFormat import *
-import scala.collection.immutable.BitSet
-import scala.collection.immutable.TreeMap
+from scala.collection.immutable import BitSet
+from scala.collection.immutable import TreeMap
 
 class Attributes private[tasty] (private[tasty] val booleanTags: BitSet, private[tasty] val stringTagValues: List[(Int, String)]):
     def scala2StandardLibrary: Boolean = booleanTags(SCALA2STANDARDLIBRARYattr)

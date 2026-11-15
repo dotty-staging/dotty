@@ -1,5 +1,5 @@
 # package dotty
-import scala.annotation.nowarn
+from scala.annotation import nowarn
 
 object tools:
     val ListOfNil: List[{Nil}] = Nil :: Nil

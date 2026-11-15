@@ -1,13 +1,13 @@
 # package dotty.tools.dotc
 # package parsing
-import dotty.tools.dotc.config.Config
+from dotty.tools.dotc.config import Config
 from dotty.tools.dotc.core.Contexts import Context, ctx
-import dotty.tools.dotc.core.Phases.Phase
-import dotty.tools.dotc.typer.ImportInfo.withRootImports
+from dotty.tools.dotc.core.Phases import Phase
+from dotty.tools.dotc.typer.ImportInfo import withRootImports
 from dotty.tools.dotc import CompilationUnit, ast, report
 from dotty.tools.dotc.util import NoSourcePosition, SourcePosition
-import dotty.tools.dotc.util.Stats.record
-import dotty.tools.unsupported
+from dotty.tools.dotc.util.Stats import record
+from dotty.tools import unsupported
 
 class Parser extends Phase:
     override def phaseName: String = Parser.name

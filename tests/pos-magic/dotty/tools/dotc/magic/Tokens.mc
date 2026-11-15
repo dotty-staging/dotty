@@ -1,9 +1,9 @@
 # package dotty.tools
 # package dotc
 # package magic
-import collection.immutable.BitSet
+from collection.immutable import BitSet
 from core.Decorators import *
-import core.StdNames.nme
+from core.StdNames import nme
 from dotty.tools.dotc.core.Names import *
 
 object Tokens:

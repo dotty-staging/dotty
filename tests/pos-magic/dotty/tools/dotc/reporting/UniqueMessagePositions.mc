@@ -1,8 +1,8 @@
 # package dotty.tools
 # package dotc
 # package reporting
-import scala.collection.mutable
-import util.SourceFile
+from scala.collection import mutable
+from util import SourceFile
 from core.Contexts import *
 
 trait UniqueMessagePositions extends Reporter:

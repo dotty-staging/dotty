@@ -1,14 +1,14 @@
 # package dotty.tools
 # package backend
 # package jvm
-import java.util.concurrent.ConcurrentHashMap
-import org.objectweb.asm
-import dotty.tools.backend.jvm.BTypes.InternalName
-import dotty.tools.backend.jvm.ClassBType.runtimeNullInternalName
+from java.util.concurrent import ConcurrentHashMap
+from org.objectweb import asm
+from dotty.tools.backend.jvm.BTypes import InternalName
+from dotty.tools.backend.jvm.ClassBType import runtimeNullInternalName
 from dotty.tools.backend.jvm.opt import InlineInfoAttribute, OptimizerWarning
-import dotty.tools.dotc.core.Definitions
-import scala.collection.SortedMap
-import org.objectweb.asm.Opcodes
+from dotty.tools.dotc.core import Definitions
+from scala.collection import SortedMap
+from org.objectweb.asm import Opcodes
 
 #[*
  * The BTypes component defines The BType class hierarchy. BTypes encapsulates all type information

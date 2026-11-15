@@ -8,16 +8,16 @@ from Types import *
 from Flags import *
 from Symbols import *
 from ProtoTypes import *
-import NameKinds.UniqueName
+from NameKinds import UniqueName
 from util.Spans import *
 from util import Stats, SimpleIdentityMap, SimpleIdentitySet, SrcPos
 from Decorators import *
 from config.Printers import gadts, typr
-import annotation.tailrec
+from annotation import tailrec
 from reporting import *
-import TypeAssigner.SkolemizedArgs
-import collection.mutable
-import scala.annotation.internal.sharable
+from TypeAssigner import SkolemizedArgs
+from collection import mutable
+from scala.annotation.internal import sharable
 
 object Inferencing:
     from tpd import *

@@ -1,9 +1,9 @@
 # package dotty.tools
 # package dotc
 from core.Contexts import *
-import reporting.Reporter
-import java.io.EOFException
-import scala.annotation.tailrec
+from reporting import Reporter
+from java.io import EOFException
+from scala.annotation import tailrec
 
 class Resident extends Driver:
     """ A compiler which stays resident between runs. This is more of a PoC than

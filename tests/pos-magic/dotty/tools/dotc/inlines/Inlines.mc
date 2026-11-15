@@ -10,34 +10,34 @@ from Decorators import *
 from Constants import *
 from Contexts import *
 from TypeOps import *
-import Names.Name
+from Names import Name
 from StdNames import str, tpnme, nme
 from NameOps import *
 from typer import *
-import NameKinds.BodyRetainerName
-import SymDenotations.SymDenotation
-import config.Printers.inlining
-import ErrorReporting.errorTree
+from NameKinds import BodyRetainerName
+from SymDenotations import SymDenotation
+from config.Printers import inlining
+from ErrorReporting import errorTree
 from dotty.tools.dotc.util import SourceFile, SourcePosition, SrcPos
 from dotty.tools.dotc.transform import *
-import dotty.tools.dotc.transform.MegaPhase
-import dotty.tools.dotc.transform.MegaPhase.MiniPhase
-import parsing.Parsers.Parser
+from dotty.tools.dotc.transform import MegaPhase
+from dotty.tools.dotc.transform.MegaPhase import MiniPhase
+from parsing.Parsers import Parser
 from transform import PostTyper, Inlining, CrossVersionChecks
-import staging.StagingLevel
-import cc.CleanupRetains
-import collection.mutable
+from staging import StagingLevel
+from cc import CleanupRetains
+from collection import mutable
 from reporting import NotConstant, trace
-import util.Property
+from util import Property
 from util.Spans import Span, spanCoord
-import dotty.tools.dotc.core.Periods.PhaseId
+from dotty.tools.dotc.core.Periods import PhaseId
 from dotty.tools.dotc.util.chaining import *
-import NameOps.expandedName
-import dotty.tools.dotc.reporting.OverrideError
-import dotty.tools.dotc.typer.RefChecks.OverridingPairsChecker
-import dotty.tools.dotc.typer.ErrorReporting.err
-import dotty.tools.dotc.core.NameKinds.DefaultGetterName
-import dotty.tools.dotc.core.Phases.Phase
+from NameOps import expandedName
+from dotty.tools.dotc.reporting import OverrideError
+from dotty.tools.dotc.typer.RefChecks import OverridingPairsChecker
+from dotty.tools.dotc.typer.ErrorReporting import err
+from dotty.tools.dotc.core.NameKinds import DefaultGetterName
+from dotty.tools.dotc.core.Phases import Phase
 
 object Inlines:
     """ Support for querying inlineable methods and for inlining calls to such methods"""
@@ -560,7 +560,7 @@ object Inlines:
         else: Ident(topLevelCls.typeRef).withSpan(pos.span)
 
     private object Intrinsics:
-        import dotty.tools.dotc.reporting.Diagnostic.Error
+        from dotty.tools.dotc.reporting.Diagnostic import Error
 
         private enum ErrorKind:
             case Parser, Typer

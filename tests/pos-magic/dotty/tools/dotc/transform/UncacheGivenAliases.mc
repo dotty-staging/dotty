@@ -1,12 +1,12 @@
 # package dotty.tools.dotc
 # package transform
 from MegaPhase import *
-import core.DenotTransformers.IdentityDenotTransformer
+from core.DenotTransformers import IdentityDenotTransformer
 from core.Symbols import *
 from core.Contexts import *
 from core.Types import *
 from core.Flags import *
-import ast.tpd
+from ast import tpd
 
 object UncacheGivenAliases:
     val name: String = "uncacheGivenAliases"

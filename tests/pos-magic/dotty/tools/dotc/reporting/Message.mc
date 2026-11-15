@@ -9,12 +9,12 @@ from Types import *
 from Flags import *
 from printing import RefinedPrinter, MessageLimiter, ErrorMessageLimiter
 from printing.Texts import Text, Str
-import printing.Formatting.hl
-import config.SourceVersion
-import util.SimpleIdentitySet
-import cc.CaptureSet
+from printing.Formatting import hl
+from config import SourceVersion
+from util import SimpleIdentitySet
+from cc import CaptureSet
 from cc.Capabilities import *
-import scala.annotation.threadUnsafe
+from scala.annotation import threadUnsafe
 
 object Message:
     """ ## Tips for error message generation

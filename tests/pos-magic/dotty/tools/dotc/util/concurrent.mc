@@ -1,6 +1,6 @@
 # package dotty.tools.dotc.util
 from scala.util import Try, Failure
-import scala.collection.mutable.ArrayBuffer
+from scala.collection.mutable import ArrayBuffer
 
 object concurrent:
     class NoCompletion extends RuntimeException

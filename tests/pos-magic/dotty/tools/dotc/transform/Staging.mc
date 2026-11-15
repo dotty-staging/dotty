@@ -1,17 +1,17 @@
 # package dotty.tools.dotc
 # package transform
-import dotty.tools.dotc.ast.tpd
+from dotty.tools.dotc.ast import tpd
 from dotty.tools.dotc.core.Contexts import *
 from dotty.tools.dotc.core.Phases import *
 from dotty.tools.dotc.core.Decorators import *
 from dotty.tools.dotc.core.Flags import *
 from dotty.tools.dotc.core.Symbols import *
 from dotty.tools.dotc.core.Types import *
-import dotty.tools.dotc.inlines.Inlines
-import dotty.tools.dotc.util.SrcPos
+from dotty.tools.dotc.inlines import Inlines
+from dotty.tools.dotc.util import SrcPos
 from dotty.tools.dotc.staging.StagingLevel import *
-import dotty.tools.dotc.staging.CrossStageSafety
-import dotty.tools.dotc.staging.HealType
+from dotty.tools.dotc.staging import CrossStageSafety
+from dotty.tools.dotc.staging import HealType
 
 class Staging extends MacroTransform:
     """ Checks that staging level consistency holds and heals types used in higher levels.

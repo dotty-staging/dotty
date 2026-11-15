@@ -1,12 +1,12 @@
 # package dotty.tools.dotc.sbt
-import dotty.tools.dotc.core.Contexts.Context
-import dotty.tools.dotc.core.Symbols.Symbol
-import dotty.tools.dotc.core.NameOps.stripModuleClassSuffix
-import dotty.tools.dotc.core.Names.Name
-import dotty.tools.dotc.core.Names.termName
-import interfaces.IncrementalCallback
-import dotty.tools.dotc.transform.Pickler.BufferingReporter
-import dotty.tools.dotc.core.Decorators.em
+from dotty.tools.dotc.core.Contexts import Context
+from dotty.tools.dotc.core.Symbols import Symbol
+from dotty.tools.dotc.core.NameOps import stripModuleClassSuffix
+from dotty.tools.dotc.core.Names import Name
+from dotty.tools.dotc.core.Names import termName
+from interfaces import IncrementalCallback
+from dotty.tools.dotc.transform.Pickler import BufferingReporter
+from dotty.tools.dotc.core.Decorators import em
 inline val TermNameHash = 1987  # 300th prime
 inline val TypeNameHash = 1993  # 301st prime
 inline val InlineParamHash = 1997  # 302nd prime

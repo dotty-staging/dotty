@@ -2,16 +2,16 @@
 # package dotc
 # package reporting
 from dotty.tools.dotc.core.Contexts import *
-import dotty.tools.dotc.core.Mode
+from dotty.tools.dotc.core import Mode
 from dotty.tools.dotc.core.Symbols import NoSymbol, Symbol
 from dotty.tools.dotc.reporting.Diagnostic import *
 from dotty.tools.dotc.reporting.Message import *
-import dotty.tools.dotc.rewrites.Rewrites
-import dotty.tools.dotc.util.NoSourcePosition
+from dotty.tools.dotc.rewrites import Rewrites
+from dotty.tools.dotc.util import NoSourcePosition
 from java.io import BufferedReader, PrintWriter
-import scala.annotation.internal.sharable
-import scala.collection.mutable
-import scala.collection.mutable.ListBuffer
+from scala.annotation.internal import sharable
+from scala.collection import mutable
+from scala.collection.mutable import ListBuffer
 from core.Decorators import em, toMessage
 
 object Reporter:

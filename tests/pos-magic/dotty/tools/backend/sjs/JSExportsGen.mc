@@ -1,25 +1,25 @@
 # package dotty.tools.backend.sjs
-import scala.annotation.tailrec
-import scala.collection.mutable
+from scala.annotation import tailrec
+from scala.collection import mutable
 from dotty.tools.dotc.core import *
 from Contexts import *
 from Decorators import *
 from Denotations import *
 from Flags import *
 from Names import *
-import NameKinds.DefaultGetterName
+from NameKinds import DefaultGetterName
 from NameOps import *
 from Phases import *
 from Symbols import *
 from Types import *
-import TypeErasure.ErasedValueType
+from TypeErasure import ErasedValueType
 from dotty.tools.dotc.util import SourcePosition, SrcPos
-import dotty.tools.dotc.report
+from dotty.tools.dotc import report
 from dotty.tools.sjs.ir import Position, Names as jsNames, Trees as js, Types as jstpe, WellKnownNames as jswkn
-import dotty.tools.sjs.ir.OriginalName.NoOriginalName
-import dotty.tools.sjs.ir.Position.NoPosition
-import dotty.tools.sjs.ir.Trees.OptimizerHints
-import dotty.tools.sjs.ir.Version.Unversioned
+from dotty.tools.sjs.ir.OriginalName import NoOriginalName
+from dotty.tools.sjs.ir.Position import NoPosition
+from dotty.tools.sjs.ir.Trees import OptimizerHints
+from dotty.tools.sjs.ir.Version import Unversioned
 from dotty.tools.dotc.transform.sjs.JSExportUtils import *
 from dotty.tools.dotc.transform.sjs.JSSymUtils import *
 from JSEncoding import *
@@ -695,7 +695,7 @@ class JSExportsGen(jsCodeGen: JSCodeGen)(using Context):
         match tpe:
         case (tpe: ErasedValueType): InstanceOfTypeTest(tpe.tycon.typeSymbol.typeRef)
         case _:
-            import dotty.tools.sjs.ir.Names
+            from dotty.tools.sjs.ir import Names
             match (toIRType(tpe): @unchecked):
             case jstpe.AnyType | jstpe.AnyNotNullType: NoTypeTest
             case jstpe.VoidType: PrimitiveTypeTest(jstpe.UndefType, 0)

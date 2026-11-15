@@ -4,7 +4,7 @@ from core import *
 from Contexts import *
 from Texts import *
 from Decorators import *
-import config.Config.summarizeDepth
+from config.Config import summarizeDepth
 
 trait Showable extends Any:
     def toText(printer: Printer): Text

@@ -8,7 +8,7 @@ from StdNames import *
 from Decorators import *
 from typer.ProtoTypes import *
 from ast import tpd, untpd
-import util.Spans.Span
+from util.Spans import Span
 from Nullables import *
 from staging.StagingLevel import *
 

@@ -2,16 +2,16 @@
 # package dotc
 # package config
 from io import *
-import classpath.ClassPath
+from classpath import ClassPath
 from core import *
 from Symbols import *
 from Types import *
 from Contexts import *
 from StdNames import *
 from Flags import *
-import interactive.LogicalPackage
-import transform.ExplicitOuter
-import scala.util.Properties.isJavaAtLeast
+from interactive import LogicalPackage
+from transform import ExplicitOuter
+from scala.util.Properties import isJavaAtLeast
 
 class JavaPlatform(precomputedSourcePackages: Option[LogicalPackage] = `None`) extends Platform:
     private var currentClassPath: Option[ClassPath] := `None`

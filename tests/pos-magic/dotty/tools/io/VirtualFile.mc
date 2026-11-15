@@ -5,7 +5,7 @@
 
 # package dotty.tools.io
 from java.io import ByteArrayInputStream, ByteArrayOutputStream, InputStream, OutputStream
-import java.net.URI
+from java.net import URI
 
 class VirtualFile(override val path: String, initialContents: Array[Byte]) extends AbstractFile:
     """ This class implements an in-memory file.

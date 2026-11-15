@@ -8,23 +8,23 @@ from dotty.tools.dotc.core.Annotations import *
 from dotty.tools.dotc.core.Contexts import *
 from dotty.tools.dotc.core.Decorators import *
 from dotty.tools.dotc.core.Flags import *
-import dotty.tools.dotc.core.NameKinds.PatMatGivenVarName
+from dotty.tools.dotc.core.NameKinds import PatMatGivenVarName
 from dotty.tools.dotc.core.Names import *
 from dotty.tools.dotc.core.StdNames import *
 from dotty.tools.dotc.core.Symbols import *
 from dotty.tools.dotc.core.Types import *
-import dotty.tools.dotc.inlines.PrepareInlineable
-import dotty.tools.dotc.quoted.QuotePatterns
+from dotty.tools.dotc.inlines import PrepareInlineable
+from dotty.tools.dotc.quoted import QuotePatterns
 from dotty.tools.dotc.staging.StagingLevel import *
-import dotty.tools.dotc.typer.ErrorReporting.errorTree
+from dotty.tools.dotc.typer.ErrorReporting import errorTree
 from dotty.tools.dotc.typer.Implicits import *
 from dotty.tools.dotc.typer.Inferencing import *
-import dotty.tools.dotc.util.Property
+from dotty.tools.dotc.util import Property
 from dotty.tools.dotc.util.Spans import *
-import dotty.tools.dotc.util.Stats.record
-import dotty.tools.dotc.reporting.IllegalVariableInPatternAlternative
-import scala.collection.mutable
-import scala.collection.SeqMap
+from dotty.tools.dotc.util.Stats import record
+from dotty.tools.dotc.reporting import IllegalVariableInPatternAlternative
+from scala.collection import mutable
+from scala.collection import SeqMap
 
 trait QuotesAndSplices:
     """ Type quotes `'{ ... }` and splices `${ ... }`"""

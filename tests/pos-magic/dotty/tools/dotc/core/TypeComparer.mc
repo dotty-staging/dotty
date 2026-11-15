@@ -10,33 +10,33 @@ from NameOps import *
 from Denotations import *
 from Decorators import *
 from Phases import gettersPhase, elimByNamePhase
-import StdNames.nme
-import TypeOps.refineUsingParent
-import collection.mutable
+from StdNames import nme
+from TypeOps import refineUsingParent
+from collection import mutable
 from util import Stats, NoSourcePosition, EqHashMap
-import config.Config
+from config import Config
 from config.Feature import migrateTo3, sourceVersion
 from config.Printers import subtyping, gadts, matchTypes, capt, noPrinter
-import config.SourceVersion
+from config import SourceVersion
 from TypeErasure import erasedLub, erasedGlb
 from TypeApplications import *
 from Variances import Variance, variancesConform
-import Constants.Constant
-import typer.ProtoTypes.constrained
-import typer.Applications.productSelectorTypes
-import reporting.trace
-import annotation.constructorOnly
+from Constants import Constant
+from typer.ProtoTypes import constrained
+from typer.Applications import productSelectorTypes
+from reporting import trace
+from annotation import constructorOnly
 from cc import *
-import Capabilities.Capability
-import NameKinds.WildcardParamName
-import MatchTypes.isConcrete
-import reporting.Message.Note
-import reporting.IllegalVarianceInSpecializedTraitsNote
-import scala.util.boundary
-import boundary.`break`
-import dotty.tools.dotc.transform.Specialization
-import dotty.tools.dotc.transform.DesugarSpecializedTraits
-import scala.util.control.NonFatal
+from Capabilities import Capability
+from NameKinds import WildcardParamName
+from MatchTypes import isConcrete
+from reporting.Message import Note
+from reporting import IllegalVarianceInSpecializedTraitsNote
+from scala.util import boundary
+from boundary import `break`
+from dotty.tools.dotc.transform import Specialization
+from dotty.tools.dotc.transform import DesugarSpecializedTraits
+from scala.util.control import NonFatal
 
 class TypeComparer(@constructorOnly initctx: Context) extends ConstraintHandling, PatternTypeConstrainer:
     """ Provides methods to compare types."""
@@ -3092,7 +3092,7 @@ class TypeComparer(@constructorOnly initctx: Context) extends ConstraintHandling
     """
 
 object TypeComparer:
-    import util.Property
+    from util import Property
 
     val ComparingJavaMethods = new Property.Key[Unit]
     """ A property key to indicate we're comparing Java-defined methods.

@@ -13,17 +13,17 @@
 # package dotty.tools
 # package backend.jvm
 # package opt
-import java.util.regex.Pattern
-import scala.annotation.tailrec
-import scala.collection.mutable
+from java.util.regex import Pattern
+from scala.annotation import tailrec
+from scala.collection import mutable
 from scala.jdk.CollectionConverters import *
-import org.objectweb.asm.Type
-import org.objectweb.asm.tree.MethodNode
-import dotty.tools.backend.jvm.BTypes.InternalName
+from org.objectweb.asm import Type
+from org.objectweb.asm.tree import MethodNode
+from dotty.tools.backend.jvm.BTypes import InternalName
 from dotty.tools.backend.jvm.opt.InlinerHeuristics import *
-import dotty.tools.backend.jvm.BCodeUtils.isSynchronizedMethod
-import dotty.tools.backend.jvm.analysis.AnalysisUtils
-import dotty.tools.dotc.report
+from dotty.tools.backend.jvm.BCodeUtils import isSynchronizedMethod
+from dotty.tools.backend.jvm.analysis import AnalysisUtils
+from dotty.tools.dotc import report
 from OptimizerUtils import *
 
 class InlinerHeuristics(byteCodeRepository: BCodeRepository, callGraph: OptimizerCallGraph, ts: OptimizerKnownBTypes, settings: OptimizerSettings):

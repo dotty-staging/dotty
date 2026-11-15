@@ -1,10 +1,10 @@
 # package dotty.tools.dotc
 # package core.tasty
-import scala.collection.immutable.BitSet
-import scala.collection.immutable.TreeMap
+from scala.collection.immutable import BitSet
+from scala.collection.immutable import TreeMap
 from dotty.tools.tasty import TastyFormat, TastyReader, TastyBuffer
 from TastyFormat import isBooleanAttrTag, isStringAttrTag
-import dotty.tools.dotc.core.tasty.TastyUnpickler.NameTable
+from dotty.tools.dotc.core.tasty.TastyUnpickler import NameTable
 
 class AttributeUnpickler(reader: TastyReader, nameAtRef: NameTable):
     from reader import *

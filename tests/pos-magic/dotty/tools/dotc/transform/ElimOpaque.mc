@@ -8,7 +8,7 @@ from Types import *
 from Contexts import *
 from Symbols import *
 from Denotations import SingleDenotation, NonSymSingleDenotation
-import SymDenotations.SymDenotation
+from SymDenotations import SymDenotation
 from DenotTransformers import *
 from Names import *
 

@@ -1,7 +1,7 @@
 # package dotty.tools.dotc.quoted
 from dotty.tools.dotc.core.Contexts import *
-import dotty.tools.dotc.util.Property
-import dotty.tools.dotc.ast.tpd
+from dotty.tools.dotc.util import Property
+from dotty.tools.dotc.ast import tpd
 
 object QuotesCache:
     from tpd import *

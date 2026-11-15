@@ -1,7 +1,7 @@
 # package dotty.tools.dotc
 # package cc
 from core.Contexts import Context, ctx
-import config.Printers.capt
+from config.Printers import capt
 
 trait CaptureRunInfo:
     val self: Run

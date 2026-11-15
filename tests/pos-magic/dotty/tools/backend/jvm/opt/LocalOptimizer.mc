@@ -14,13 +14,13 @@
 # package backend.jvm
 # package opt
 from scala.annotation import switch, tailrec
-import scala.collection.mutable
+from scala.collection import mutable
 from scala.jdk.CollectionConverters import *
 from org.objectweb.asm.Opcodes import *
-import org.objectweb.asm.Type
+from org.objectweb.asm import Type
 from org.objectweb.asm.tree import *
-import org.objectweb.asm.tree.analysis.Frame
-import dotty.tools.backend.jvm.BTypes.InternalName
+from org.objectweb.asm.tree.analysis import Frame
+from dotty.tools.backend.jvm.BTypes import InternalName
 from dotty.tools.backend.jvm.analysis import *
 from BCodeUtils import *
 from OptimizerUtils import *

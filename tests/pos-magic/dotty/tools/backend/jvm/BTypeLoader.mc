@@ -1,22 +1,22 @@
 # package dotty.tools
 # package backend
 # package jvm
-import java.util.concurrent.ConcurrentHashMap
-import BTypes.InternalName
-import dotty.tools.backend.jvm.BCodeUtils.isAnonymousOrLocalClass
-import dotty.tools.backend.jvm.SymbolUtils.symExtensions
+from java.util.concurrent import ConcurrentHashMap
+from BTypes import InternalName
+from dotty.tools.backend.jvm.BCodeUtils import isAnonymousOrLocalClass
+from dotty.tools.backend.jvm.SymbolUtils import symExtensions
 from dotty.tools.dotc.core.Symbols import ClassSymbol, NoSymbol, Symbol, defn
 from dotty.tools.dotc.core.Contexts import *
-import dotty.tools.dotc.core.Decorators.toTermName
+from dotty.tools.dotc.core.Decorators import toTermName
 from dotty.tools.dotc.core.Flags import Final, JavaDefined, Method, ModuleClass, ModuleVal, PackageClass, PhantomSymbol, Private, Trait
 from dotty.tools.dotc.core.Phases import Phase, flattenPhase, lambdaLiftPhase, picklerPhase
-import dotty.tools.dotc.core.StdNames.nme
+from dotty.tools.dotc.core.StdNames import nme
 from dotty.tools.dotc.core import StdNames, Types
 from dotty.tools.dotc.core.Types import JavaArrayType, Type, TypeRef, abstractTermNameFilter
-import dotty.tools.dotc.util.EqHashMap
-import scala.annotation.tailrec
-import org.objectweb.asm
-import org.objectweb.asm.tree.ClassNode
+from dotty.tools.dotc.util import EqHashMap
+from scala.annotation import tailrec
+from org.objectweb import asm
+from org.objectweb.asm.tree import ClassNode
 
 class BTypeLoader(primitives: ScalaPrimitives, val cache: ClassBType.Cache, inlineInfoLoader: Option[InlineInfoLoader]):
     # Cache only for `classBTypeFromSymbol`, since it is heavily called.

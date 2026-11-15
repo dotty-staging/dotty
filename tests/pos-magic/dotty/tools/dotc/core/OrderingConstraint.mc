@@ -7,16 +7,16 @@ from Symbols import *
 from Decorators import *
 from TypeApplications import *
 from util import SimpleIdentitySet, SimpleIdentityMap
-import collection.mutable
-import printing.Printer
+from collection import mutable
+from printing import Printer
 from printing.Texts import *
-import config.Config
-import config.Printers.constr
-import reflect.ClassTag
-import annotation.tailrec
-import annotation.internal.sharable
+from config import Config
+from config.Printers import constr
+from reflect import ClassTag
+from annotation import tailrec
+from annotation.internal import sharable
 from cc import CapturingType, derivedCapturingType
-import scala.compiletime.uninitialized
+from scala.compiletime import uninitialized
 
 object OrderingConstraint:
     private val optimizeReplace = True

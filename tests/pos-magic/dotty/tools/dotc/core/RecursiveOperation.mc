@@ -3,8 +3,8 @@
 # package core
 from dotty.tools.dotc.core.Contexts import *
 from dotty.tools.dotc.core.Decorators import *
-import dotty.tools.dotc.printing.Showable
-import dotty.tools.dotc.reporting.Message
+from dotty.tools.dotc.printing import Showable
+from dotty.tools.dotc.reporting import Message
 from dotty.tools.dotc.util import NoSourcePosition, SrcPos
 # If possible, we want to directly reference a Showable to avoid allocating a closure for every `handleRecursive` call
 type RecursiveOperationDetails = Showable | (() => String)

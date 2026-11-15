@@ -2,14 +2,14 @@
 # package backend
 # package jvm
 from scala.collection import immutable, mutable
-import org.objectweb.asm
-import dotty.tools.dotc.core.StdNames.nme
+from org.objectweb import asm
+from dotty.tools.dotc.core.StdNames import nme
 from dotty.tools.dotc.core.Symbols import *
-import dotty.tools.dotc.ast.tpd
-import dotty.tools.dotc.core.Contexts.Context
+from dotty.tools.dotc.ast import tpd
+from dotty.tools.dotc.core.Contexts import Context
 from tpd import *
-import dotty.tools.dotc.core.TypeComparer
-import dotty.tools.dotc.transform.TryCatchPatterns
+from dotty.tools.dotc.core import TypeComparer
+from dotty.tools.dotc.transform import TryCatchPatterns
 
 #[
  *

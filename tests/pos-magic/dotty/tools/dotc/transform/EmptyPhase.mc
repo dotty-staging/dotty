@@ -1,8 +1,8 @@
 # package dotty.tools.dotc
 # package transform
 from core import *
-import Contexts.Context
-import Phases.Phase
+from Contexts import Context
+from Phases import Phase
 
 class EmptyPhase extends Phase:
     """ A phase that can be inserted directly after a phase that cannot

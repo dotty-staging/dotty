@@ -1,6 +1,6 @@
 # package dotty.tools.dotc
 # package transform
-import ast.tpd
+from ast import tpd
 from core import *
 from Contexts import *
 from Symbols import *

@@ -1,16 +1,16 @@
 # package dotty.tools.dotc
 # package core
 # package tasty
-import java.util.UUID
+from java.util import UUID
 from dotty.tools.tasty import TastyFormat, TastyVersion, TastyBuffer, TastyReader, TastyHeaderUnpickler, UnpicklerConfig
 from dotty.tools.tasty.besteffort import BestEffortTastyHeader, BestEffortTastyHeaderUnpickler
 from TastyFormat.NameTags import *
-import TastyFormat.nameTagToString
-import TastyBuffer.NameRef
-import scala.collection.mutable
+from TastyFormat import nameTagToString
+from TastyBuffer import NameRef
+from scala.collection import mutable
 from Names import TermName, termName, EmptyTermName
 from NameKinds import *
-import dotty.tools.tasty.TastyHeader
+from dotty.tools.tasty import TastyHeader
 
 case class CommonTastyHeader(uuid: UUID, majorVersion: Int, minorVersion: Int, experimentalVersion: Int, toolingVersion: String):
     {{<def this(h: TastyHeader) =

@@ -1,7 +1,7 @@
 # package dotty.tools.backend.jvm.analysis
-import dotty.tools.backend.jvm.BTypes.InternalName
+from dotty.tools.backend.jvm.BTypes import InternalName
 from dotty.tools.backend.jvm import BCodeUtils, ClassBType
-import org.objectweb.asm
+from org.objectweb import asm
 from org.objectweb.asm import Handle, Opcodes
 from org.objectweb.asm.tree import AbstractInsnNode, FieldInsnNode, InvokeDynamicInsnNode, MethodInsnNode, MethodNode
 

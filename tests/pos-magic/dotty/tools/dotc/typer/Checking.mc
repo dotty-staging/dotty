@@ -13,35 +13,35 @@ from Trees import *
 from ProtoTypes import *
 from Scopes import *
 from CheckRealizable import *
-import ErrorReporting.errorTree
-import util.Spans.Span
-import Phases.refchecksPhase
-import Constants.Constant
-import util.SrcPos
-import util.Spans.Span
-import rewrites.Rewrites.patch
-import inlines.Inlines
+from ErrorReporting import errorTree
+from util.Spans import Span
+from Phases import refchecksPhase
+from Constants import Constant
+from util import SrcPos
+from util.Spans import Span
+from rewrites.Rewrites import patch
+from inlines import Inlines
 from Decorators import *
 from ErrorReporting import err, errorType
 from config.Printers import typr, patmatch
-import NameKinds.DefaultGetterName
+from NameKinds import DefaultGetterName
 from NameOps import *
 from SymDenotations import NoCompleter, NoDenotation
-import Applications.UnapplyArgs
-import Inferencing.isFullyDefined
+from Applications import UnapplyArgs
+from Inferencing import isFullyDefined
 from transform.patmat.SpaceEngine import isIrrefutable, isIrrefutableQuotePattern
-import transform.ValueClasses.underlyingOfValueClass
-import config.Feature
+from transform.ValueClasses import underlyingOfValueClass
+from config import Feature
 from Feature import sourceVersion, modularity
 from config.SourceVersion import *
-import config.MigrationVersion
-import printing.Formatting.hlAsKeyword
+from config import MigrationVersion
+from printing.Formatting import hlAsKeyword
 from cc import isCaptureChecking, RetainingAnnotation, isRetainsLike, isDisallowedInCapset
-import cc.Mutability.isUpdateMethod
-import collection.mutable
+from cc.Mutability import isUpdateMethod
+from collection import mutable
 from reporting import *
-import report.Severity
-import Annotations.ExperimentalAnnotation
+from report import Severity
+from Annotations import ExperimentalAnnotation
 
 object Checking:
     from tpd import *

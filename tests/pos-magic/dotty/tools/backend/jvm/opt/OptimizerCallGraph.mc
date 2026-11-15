@@ -13,15 +13,15 @@
 # package dotty.tools
 # package backend.jvm
 # package opt
-import scala.collection.concurrent.TrieMap
-import scala.collection.immutable.IntMap
+from scala.collection.concurrent import TrieMap
+from scala.collection.immutable import IntMap
 from scala.collection import concurrent, mutable
 from scala.jdk.CollectionConverters import *
 from org.objectweb.asm.tree import *
 from org.objectweb.asm import Opcodes, Type
 from dotty.tools.backend.jvm.analysis.TypeFlowInterpreter import LMFValue, ParamValue
 from dotty.tools.backend.jvm.analysis import AnalysisUtils, *
-import AnalysisUtils.LambdaMetaFactoryCall
+from AnalysisUtils import LambdaMetaFactoryCall
 from BCodeUtils import *
 from dotty.tools.dotc.util import NoSourcePosition, SourcePosition
 

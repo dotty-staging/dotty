@@ -5,12 +5,12 @@ from core import *
 from Decorators import *
 from Contexts import *
 from Symbols import Symbol, ClassSymbol
-import SymDenotations.ClassDenotation
-import Denotations.staticRef
+from SymDenotations import ClassDenotation
+from Denotations import staticRef
 from NameOps import *
-import ast.Trees.Tree
-import Phases.Phase
-import core.tasty.Attributes
+from ast.Trees import Tree
+from Phases import Phase
+from core.tasty import Attributes
 
 class ReadTasty extends Phase:
     """ Load trees from TASTY files"""

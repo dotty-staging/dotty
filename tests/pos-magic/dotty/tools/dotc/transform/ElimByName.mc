@@ -7,14 +7,14 @@ from Symbols import *
 from Types import *
 from Flags import *
 from SymDenotations import *
-import DenotTransformers.InfoTransformer
-import NameKinds.SuperArgName
-import core.StdNames.nme
+from DenotTransformers import InfoTransformer
+from NameKinds import SuperArgName
+from core.StdNames import nme
 from MegaPhase import *
 from Decorators import *
-import typer.RefChecks
-import reporting.trace
-import dotty.tools.dotc.core.Names.Name
+from typer import RefChecks
+from reporting import trace
+from dotty.tools.dotc.core.Names import Name
 
 class ElimByName extends MiniPhase, InfoTransformer:
     """ This phase implements the following transformations:

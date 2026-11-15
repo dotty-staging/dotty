@@ -2,21 +2,21 @@
 # package dotc
 from core import *
 from Contexts import *
-import SymDenotations.ClassDenotation
+from SymDenotations import ClassDenotation
 from Symbols import *
-import Comments.Comment
+from Comments import Comment
 from util import FreshNameCreator, SourceFile, NoSource
-import util.Spans.Span
+from util.Spans import Span
 from ast import tpd, untpd
 from tpd import Tree, TreeTraverser
 from ast.Trees import Import, Ident
-import typer.Nullables
+from typer import Nullables
 from core.Decorators import *
 from config import SourceVersion, Feature
-import scala.annotation.internal.sharable
-import scala.util.control.NoStackTrace
-import transform.MacroAnnotations.isMacroAnnotation
-import scala.io.Codec
+from scala.annotation.internal import sharable
+from scala.util.control import NoStackTrace
+from transform.MacroAnnotations import isMacroAnnotation
+from scala.io import Codec
 
 class CompilationUnit #[protected]# (val source: SourceFile, val info: CompilationUnitInfo | Null):
     override def toString: String = source.toString

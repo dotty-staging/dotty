@@ -5,7 +5,7 @@ from dotty.tools.dotc.transform.MegaPhase import *
 from Flags import *
 from Contexts import *
 from Symbols import *
-import dotty.tools.dotc.ast.tpd
+from dotty.tools.dotc.ast import tpd
 from reporting import *
 
 class CheckStatic extends MiniPhase:

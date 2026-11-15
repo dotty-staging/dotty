@@ -7,7 +7,7 @@
 from java.nio.file import *
 from java.net import URI, URL
 from java.nio.file.attribute import BasicFileAttributes, FileTime
-import java.io.IOException
+from java.io import IOException
 from scala.jdk.CollectionConverters import *
 
 object Path:

@@ -4,12 +4,12 @@ from core import *
 from Contexts import *
 from Phases import *
 from dotty.tools.io import *
-import transform.MegaPhase.MiniPhase
-import java.io.InputStream
-import java.util.Properties
+from transform.MegaPhase import MiniPhase
+from java.io import InputStream
+from java.util import Properties
 from scala.util import Failure, Success, Try
-import scala.annotation.nowarn
-import scala.collection.mutable
+from scala.annotation import nowarn
+from scala.collection import mutable
 
 trait PluginPhase extends MiniPhase:
     def runsBefore: Set[String] = Set.empty

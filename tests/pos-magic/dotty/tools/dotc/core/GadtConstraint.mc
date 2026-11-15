@@ -5,13 +5,13 @@ from Contexts import *
 from Decorators import *
 from Symbols import *
 from Types import *
-import NameKinds.UniqueName
+from NameKinds import UniqueName
 from config.Printers import gadts, gadtsConstr
 from util import SimpleIdentitySet, SimpleIdentityMap
 from printing import *
-import scala.annotation.tailrec
-import scala.annotation.internal.sharable
-import scala.collection.mutable
+from scala.annotation import tailrec
+from scala.annotation.internal import sharable
+from scala.collection import mutable
 
 object GadtConstraint:
     @sharable val empty: GadtConstraint =
@@ -173,7 +173,7 @@ sealed trait GadtState:
     """
 
     def addToConstraint(params: List[Symbol])(using Context): Boolean =
-        import NameKinds.DepParamName
+        from NameKinds import DepParamName
 
         val poly1 =
             PolyType(params.map(sym => DepParamName.fresh(sym.name.toTypeName)))(pt =>

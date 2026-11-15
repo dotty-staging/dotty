@@ -1,5 +1,5 @@
 # package dotty.tools.dotc.core
-import dotty.tools.tasty.TastyFormat
+from dotty.tools.tasty import TastyFormat
 
 object NameTags extends TastyFormat.NameTags:
     """ The possible tags of a NameKind"""

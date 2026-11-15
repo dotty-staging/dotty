@@ -1,5 +1,5 @@
 # package dotty.tools.backend.jvm.opt
-import dotty.tools.backend.jvm.analysis.InitialProducer
+from dotty.tools.backend.jvm.analysis import InitialProducer
 from scala.jdk.CollectionConverters import *
 from java.io import PrintWriter, StringWriter
 from org.objectweb.asm.tree import AbstractInsnNode, ClassNode, InsnList, MethodNode

@@ -2,7 +2,7 @@
 # package backend
 # package jvm
 from org.objectweb.asm.util import Textifier, TraceClassVisitor, TraceMethodVisitor
-import org.objectweb.asm.ClassReader
+from org.objectweb.asm import ClassReader
 from org.objectweb.asm.tree import *
 from java.io import PrintWriter, StringWriter
 

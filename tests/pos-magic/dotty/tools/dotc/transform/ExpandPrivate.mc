@@ -1,14 +1,14 @@
 # package dotty.tools.dotc
 # package transform
 from core import *
-import dotty.tools.dotc.core.DenotTransformers.IdentityDenotTransformer
+from dotty.tools.dotc.core.DenotTransformers import IdentityDenotTransformer
 from Contexts import *
 from Symbols import *
 from Flags import *
 from SymDenotations import *
 from Decorators import *
 from MegaPhase import *
-import java.io.File.separatorChar
+from java.io.File import separatorChar
 from ValueClasses import *
 
 class ExpandPrivate extends MiniPhase, IdentityDenotTransformer:

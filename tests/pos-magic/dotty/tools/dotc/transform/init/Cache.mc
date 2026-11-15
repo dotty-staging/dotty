@@ -3,8 +3,8 @@
 # package init
 from core import *
 from Contexts import *
-import ast.tpd
-import tpd.Tree
+from ast import tpd
+from tpd import Tree
 
 class Cache[Config, Res]:
     """ The co-inductive cache used for analysis

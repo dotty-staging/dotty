@@ -4,12 +4,12 @@
 # package init
 from ast.tpd import *
 from core import *
-import util.Property
-import util.SourcePosition
+from util import Property
+from util import SourcePosition
 from Types import *
 from Symbols import *
 from Contexts import *
-import Trace.Trace
+from Trace import Trace
 
 object Errors:
     private val IsFromPromotion = new Property.Key[Boolean]

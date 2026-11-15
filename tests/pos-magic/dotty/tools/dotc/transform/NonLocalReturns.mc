@@ -7,10 +7,10 @@ from Types import *
 from Flags import *
 from StdNames import *
 from MegaPhase import *
-import NameKinds.NonLocalReturnKeyName
+from NameKinds import NonLocalReturnKeyName
 from config.SourceVersion import *
-import Decorators.em
-import dotty.tools.dotc.config.MigrationVersion
+from Decorators import em
+from dotty.tools.dotc.config import MigrationVersion
 
 object NonLocalReturns:
     from ast.tpd import *

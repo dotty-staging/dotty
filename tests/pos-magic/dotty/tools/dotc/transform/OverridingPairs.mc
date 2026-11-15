@@ -7,14 +7,14 @@ from Symbols import *
 from Contexts import *
 from Scopes import *
 from Decorators import *
-import Types.Type
-import NameKinds.DefaultGetterName
+from Types import Type
+from NameKinds import DefaultGetterName
 from NullOpsDecorator import *
-import collection.immutable.BitSet
-import scala.annotation.tailrec
+from collection.immutable import BitSet
+from scala.annotation import tailrec
 from cc import isCaptureChecking, CCState
-import scala.compiletime.uninitialized
-import scala.collection.mutable
+from scala.compiletime import uninitialized
+from scala.collection import mutable
 
 object OverridingPairs:
     """ A module that can produce a kind of iterator (`Cursor`),

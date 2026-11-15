@@ -15,7 +15,7 @@
 # package analysis
 from org.objectweb.asm.tree.analysis import *
 from org.objectweb.asm.tree import AbstractInsnNode, MethodNode
-import dotty.tools.backend.jvm.BCodeUtils.AnalyzerExtensions
+from dotty.tools.backend.jvm.BCodeUtils import AnalyzerExtensions
 
 trait AsmAnalyzer[V <: Value](methodNode: MethodNode, classInternalName: String, analyzer: Analyzer[V]):
     """A wrapper to make ASM's Analyzer a bit easier to use."""

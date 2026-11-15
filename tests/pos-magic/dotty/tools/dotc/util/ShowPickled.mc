@@ -1,11 +1,11 @@
 # package dotty.tools.dotc
 # package util
-import java.io.PrintStream
-import java.nio.charset.StandardCharsets
-import java.lang.Long.toHexString
-import java.lang.Float.intBitsToFloat
-import java.lang.Double.longBitsToDouble
-import core.unpickleScala2.PickleBuffer
+from java.io import PrintStream
+from java.nio.charset import StandardCharsets
+from java.lang.Long import toHexString
+from java.lang.Float import intBitsToFloat
+from java.lang.Double import longBitsToDouble
+from core.unpickleScala2 import PickleBuffer
 from core.Names import *
 
 object ShowPickled:

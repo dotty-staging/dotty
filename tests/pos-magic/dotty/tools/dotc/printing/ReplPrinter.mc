@@ -1,14 +1,14 @@
 # package dotty.tools.dotc.printing
-import dotty.tools.dotc.core.Constants
-import dotty.tools.dotc.core.Constants.Constant
+from dotty.tools.dotc.core import Constants
+from dotty.tools.dotc.core.Constants import Constant
 from dotty.tools.dotc.core.Contexts import *
 from dotty.tools.dotc.core.Flags import *
 from dotty.tools.dotc.core.NameOps import *
-import dotty.tools.dotc.core.Names.Name
+from dotty.tools.dotc.core.Names import Name
 from dotty.tools.dotc.core.Symbols import *
 from dotty.tools.dotc.core.Types import *
 from dotty.tools.dotc.printing.Texts import *
-import dotty.tools.dotc.typer.ImportInfo
+from dotty.tools.dotc.typer import ImportInfo
 
 class ReplPrinter(_ctx: Context) extends RefinedPrinter(_ctx):
     val debugPrint = _ctx.settings.YprintDebug.value

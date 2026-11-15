@@ -6,7 +6,7 @@
 
 # package dotty.tools.dotc.semanticdb
 from dotty.tools.dotc.semanticdb.internal import *
-import scala.annotation.internal.sharable
+from scala.annotation.internal import sharable
 
 @SerialVersionUID(0) case class Documentation(message: _root_.scala.Predef.String = "", format: dotty.tools.dotc.semanticdb.Documentation.Format = dotty.tools.dotc.semanticdb.Documentation.Format.HTML) extends SemanticdbGeneratedMessage derives CanEqual:
     @transient @sharable private var __serializedSizeMemoized: _root_.scala.Int := 0

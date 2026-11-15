@@ -1,7 +1,7 @@
 # package dotty.tools.dotc
 # package transform
-import core.Phases.Phase
-import core.DenotTransformers.DenotTransformer
+from core.Phases import Phase
+from core.DenotTransformers import DenotTransformer
 from core.Contexts import Context, ctx
 
 trait PreRecheck extends Phase, DenotTransformer:

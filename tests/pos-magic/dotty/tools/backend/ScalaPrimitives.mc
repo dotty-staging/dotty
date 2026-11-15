@@ -3,11 +3,11 @@ from dotty.tools.dotc.core.Contexts import *
 from dotty.tools.dotc.core.Names import *
 from dotty.tools.dotc.core.StdNames import *
 from dotty.tools.dotc.core.Symbols import MutableSymbolMap, NoSymbol, Symbol, defn
-import dotty.tools.dotc.ast.Trees.Select
+from dotty.tools.dotc.ast.Trees import Select
 from dotty.tools.dotc.ast.tpd import *
 from dotty.tools.dotc.util import ReadOnlyMap, EqHashMap
 from dotty.tools.backend.ScalaPrimitivesOps import *
-import scala.annotation.constructorOnly
+from scala.annotation import constructorOnly
 
 class ScalaPrimitives(using @constructorOnly initCtx: Context):
     """ Scala primitive operations are represented as methods in `Any` and

@@ -6,7 +6,7 @@
 
 # package dotty.tools.dotc.semanticdb
 from dotty.tools.dotc.semanticdb.internal import *
-import scala.annotation.internal.sharable
+from scala.annotation.internal import sharable
 
 @SerialVersionUID(0) case class TextDocument(schema: dotty.tools.dotc.semanticdb.Schema = dotty.tools.dotc.semanticdb.Schema.LEGACY, uri: _root_.scala.Predef.String = "", text: _root_.scala.Predef.String = "", md5: _root_.scala.Predef.String = "", language: dotty.tools.dotc.semanticdb.Language = dotty.tools.dotc.semanticdb.Language.UNKNOWN_LANGUAGE, symbols: _root_.scala.Seq[dotty.tools.dotc.semanticdb.SymbolInformation] = _root_.scala.Seq.empty, occurrences: _root_.scala.Seq[dotty.tools.dotc.semanticdb.SymbolOccurrence] = _root_.scala.Seq.empty, diagnostics: _root_.scala.Seq[dotty.tools.dotc.semanticdb.Diagnostic] = _root_.scala.Seq.empty, synthetics: _root_.scala.Seq[dotty.tools.dotc.semanticdb.Synthetic] = _root_.scala.Seq.empty) extends SemanticdbGeneratedMessage derives CanEqual:
     @transient @sharable private var __serializedSizeMemoized: _root_.scala.Int := 0

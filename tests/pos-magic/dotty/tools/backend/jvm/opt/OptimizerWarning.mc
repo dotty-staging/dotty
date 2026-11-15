@@ -1,8 +1,8 @@
 # package dotty.tools.backend.jvm.opt
-import dotty.tools.backend.jvm.BTypes.InternalName
-import dotty.tools.dotc.reporting.Message
+from dotty.tools.backend.jvm.BTypes import InternalName
+from dotty.tools.dotc.reporting import Message
 from dotty.tools.dotc.util import SourcePosition, SrcPos
-import org.objectweb.asm.tree.AbstractInsnNode
+from org.objectweb.asm.tree import AbstractInsnNode
 class OptimizerIssue(val msg: String, val site: String, val pos: SrcPos)
 
 sealed trait OptimizerWarning:

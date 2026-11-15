@@ -2,7 +2,7 @@
 # package dotc
 # package core
 # package tasty
-import Comments.docCtx
+from Comments import docCtx
 from Contexts import *
 from Symbols import *
 from Types import *
@@ -18,30 +18,30 @@ from Annotations import *
 from NameKinds import *
 from NamerOps import *
 from ContextOps import *
-import Variances.Invariant
-import TastyUnpickler.NameTable
-import typer.ConstFold
-import typer.Checking.checkNonCyclic
+from Variances import Invariant
+from TastyUnpickler import NameTable
+from typer import ConstFold
+from typer.Checking import checkNonCyclic
 from typer.Nullables import *
 from util.Spans import *
 from util import SourceFile, Property
 from ast import Trees, tpd, untpd
 from Trees import *
 from Decorators import *
-import config.Feature
-import quoted.QuotePatterns
+from config import Feature
+from quoted import QuotePatterns
 from dotty.tools.tasty import TastyBuffer, TastyReader
 from TastyBuffer import *
 from scala.annotation import switch, tailrec
-import scala.collection.mutable.ListBuffer
-import scala.collection.mutable
-import scala.util.control.NonFatal
-import config.Printers.pickling
+from scala.collection.mutable import ListBuffer
+from scala.collection import mutable
+from scala.util.control import NonFatal
+from config.Printers import pickling
 from dotty.tools.tasty.TastyFormat import *
-import dotty.tools.tasty.besteffort.BestEffortTastyFormat.ERRORtype
-import scala.annotation.constructorOnly
-import scala.annotation.internal.sharable
-import scala.compiletime.uninitialized
+from dotty.tools.tasty.besteffort.BestEffortTastyFormat import ERRORtype
+from scala.annotation import constructorOnly
+from scala.annotation.internal import sharable
+from scala.compiletime import uninitialized
 
 class TreeUnpickler(reader: TastyReader, nameAtRef: NameTable, compilationUnitInfo: CompilationUnitInfo, posUnpicklerOpt: Option[PositionUnpickler], commentUnpicklerOpt: Option[CommentUnpickler], isBestEffortTasty: Boolean = False):
     """ Unpickler for typed trees

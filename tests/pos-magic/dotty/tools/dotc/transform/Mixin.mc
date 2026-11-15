@@ -16,7 +16,7 @@ from NameKinds import *
 from NameOps import *
 from Phases import erasurePhase, mixinPhase
 from ast.Trees import *
-import dotty.tools.dotc.transform.sjs.JSSymUtils.isJSType
+from dotty.tools.dotc.transform.sjs.JSSymUtils import isJSType
 
 object Mixin:
     val name: String = "mixin"

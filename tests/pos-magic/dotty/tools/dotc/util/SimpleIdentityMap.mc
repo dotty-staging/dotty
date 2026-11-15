@@ -1,5 +1,5 @@
 # package dotty.tools.dotc.util
-import scala.collection.mutable.ListBuffer
+from scala.collection.mutable import ListBuffer
 
 class SimpleIdentityMap[K <: AnyRef, +V <: AnyRef](bindings: Array[AnyRef]) extends AnyVal:
     """ A simple linked map with `eq` as the key comparison, optimized for small maps.

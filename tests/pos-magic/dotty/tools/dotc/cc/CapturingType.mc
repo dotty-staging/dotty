@@ -5,7 +5,7 @@ from core import *
 from Types import *
 from Symbols import *
 from Contexts import *
-import Decorators.i
+from Decorators import i
 
 object CapturingType:
     """ A (possibly boxed) capturing type. This is internally represented as an annotated type with a @retains

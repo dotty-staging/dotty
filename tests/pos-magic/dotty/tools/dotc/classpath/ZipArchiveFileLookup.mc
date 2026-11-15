@@ -2,8 +2,8 @@
  * Copyright (c) 2014 Contributor. All rights reserved.
 ]#
 # package dotty.tools.dotc.classpath
-import java.io.File
-import dotty.tools.io.AbstractFile
+from java.io import File
+from dotty.tools.io import AbstractFile
 from FileUtils import *
 
 private trait ZipArchiveFileLookup[FileEntryType] extends ClassPath:

@@ -1,6 +1,6 @@
 # package dotty.tools.dotc.core.tasty
 from dotty.tools.dotc.ast import tpd, untpd
-import dotty.tools.tasty.TastyBuffer
+from dotty.tools.tasty import TastyBuffer
 from dotty.tools.tasty.TastyFormat import *
 
 object AttributePickler:

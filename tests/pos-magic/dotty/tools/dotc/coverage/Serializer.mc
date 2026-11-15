@@ -1,10 +1,10 @@
 # package dotty.tools.dotc
 # package coverage
-import java.nio.charset.StandardCharsets.UTF_8
+from java.nio.charset.StandardCharsets import UTF_8
 from java.nio.file import Path, Paths, Files
-import java.io.Writer
-import scala.collection.mutable.StringBuilder
-import scala.io.Source
+from java.io import Writer
+from scala.collection.mutable import StringBuilder
+from scala.io import Source
 
 object Serializer:
     """Serializes scoverage data.

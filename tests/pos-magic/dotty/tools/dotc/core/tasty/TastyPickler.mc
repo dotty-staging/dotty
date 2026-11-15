@@ -3,11 +3,11 @@
 # package core
 # package tasty
 from dotty.tools.tasty import TastyBuffer, TastyFormat, TastyHash
-import dotty.tools.tasty.besteffort.BestEffortTastyFormat
+from dotty.tools.tasty.besteffort import BestEffortTastyFormat
 from TastyFormat import *
 from TastyBuffer import *
-import collection.mutable
-import core.Symbols.ClassSymbol
+from collection import mutable
+from core.Symbols import ClassSymbol
 from Decorators import *
 
 object TastyPickler:

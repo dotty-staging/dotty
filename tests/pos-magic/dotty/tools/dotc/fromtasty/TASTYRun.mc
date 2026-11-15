@@ -3,8 +3,8 @@
 # package fromtasty
 from io import JarArchive, AbstractFile, Path, FileExtension
 from core.Contexts import *
-import core.Decorators.em
-import java.io.File
+from core.Decorators import em
+from java.io import File
 
 class TASTYRun(comp: Compiler, ictx: Context) extends Run(comp, ictx):
     override def compile(files: List[AbstractFile]): Unit =

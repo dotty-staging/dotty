@@ -4,13 +4,13 @@
 from core.Contexts import *
 from core.Symbols import *
 from core.Flags import *
-import core.MissingType
+from core import MissingType
 from core.NameOps import *
 from core.Names import *
-import core.StdNames.tpnme
+from core.StdNames import tpnme
 from Scala3 import *
-import scala.annotation.tailrec
-import scala.collection.mutable
+from scala.annotation import tailrec
+from scala.collection import mutable
 
 # The API here is a little tricky because it's used both as a stateful builder with local symbols,
 # and for non-local symbols that do not need any state through the companion object.

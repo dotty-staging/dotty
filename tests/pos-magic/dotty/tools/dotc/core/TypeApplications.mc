@@ -4,14 +4,14 @@
 from Types import *
 from Contexts import *
 from Symbols import *
-import SymDenotations.LazyType
+from SymDenotations import LazyType
 from Decorators import *
 from util.Stats import *
-import config.Feature.sourceVersion
+from config.Feature import sourceVersion
 from Names import *
-import StdNames.nme
+from StdNames import nme
 from Flags import Module, Provisional
-import dotty.tools.dotc.config.Config
+from dotty.tools.dotc.config import Config
 
 object TypeApplications:
     type TypeParamInfo = ParamInfo.Of[TypeName]

@@ -1,7 +1,7 @@
 # package dotty.tools.debug
-import java.nio.file.Path
-import dotty.tools.dotc.core.Contexts.Context
-import dotty.tools.dotc.Driver
+from java.nio.file import Path
+from dotty.tools.dotc.core.Contexts import Context
+from dotty.tools.dotc import Driver
 
 # IMPORTANT: This is a public class used externally, e.g., scala-debug-adapter instantiates it
 #            and calls `run` via reflection!

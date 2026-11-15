@@ -10,16 +10,16 @@ from Names import *
 from StdNames import *
 from NameOps import *
 from Symbols import *
-import Annotations.Annotation
-import NameKinds.ContextBoundParamName
-import typer.ConstFold
-import reporting.trace
-import config.Feature
-import util.SrcPos
+from Annotations import Annotation
+from NameKinds import ContextBoundParamName
+from typer import ConstFold
+from reporting import trace
+from config import Feature
+from util import SrcPos
 from Decorators import *
-import Constants.Constant
-import scala.collection.mutable
-import scala.annotation.tailrec
+from Constants import Constant
+from scala.collection import mutable
+from scala.annotation import tailrec
 
 trait TreeInfo[T <: Untyped]:
     val self: Trees.Instance[T]
@@ -272,7 +272,7 @@ trait TreeInfo[T <: Untyped]:
 
     def isAscribedToUnit(tree: Tree): Boolean =
         """ Expression was written `e: Unit` to quell warnings. Looks into adapted tree."""
-        import typer.Typer.AscribedToUnit
+        from typer.Typer import AscribedToUnit
         tree.hasAttachment(AscribedToUnit) or:
             def loop(tree: Tree): Boolean =
                 match tree:

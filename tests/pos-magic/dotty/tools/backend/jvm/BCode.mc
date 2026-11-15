@@ -1,8 +1,8 @@
 # package dotty.tools.backend.jvm
-import dotty.tools.dotc.ast.tpd.TypeDef
+from dotty.tools.dotc.ast.tpd import TypeDef
 from dotty.tools.dotc.core.Contexts import *
-import dotty.tools.backend.ScalaPrimitives
-import org.objectweb.asm.tree.ClassNode
+from dotty.tools.backend import ScalaPrimitives
+from org.objectweb.asm.tree import ClassNode
 
 class BCode(knownBTypes: KnownBTypes, bTypeLoader: BTypeLoader, primitives: ScalaPrimitives, callGraph: CallGraph):
     """ Interface to the series of `BCode*` traits."""

@@ -2,13 +2,13 @@
 # package config
 from core.Contexts import *
 from dotty.tools.io import AbstractFile, Directory, JarArchive, PlainDirectory
-import annotation.tailrec
-import annotation.internal.unshared
-import collection.mutable
-import mutable.ArrayBuffer
-import reflect.ClassTag
+from annotation import tailrec
+from annotation.internal import unshared
+from collection import mutable
+from mutable import ArrayBuffer
+from reflect import ClassTag
 from scala.util import Success, Failure
-import config.Settings.Setting.ChoiceWithHelp
+from config.Settings.Setting import ChoiceWithHelp
 from util.chaining import *
 
 object Settings:
@@ -378,7 +378,7 @@ object Settings:
             override def toString(): String =
                 s"\n- {name}{if description.isEmpty(): "" else: s" :\n\t{description.replace("\n", "\n\t")}"}"
 
-        import ScalaSettingCategories.RootSetting
+        from ScalaSettingCategories import RootSetting
 
         def internal[T: ClassTag](name: String, value: T): Setting[T] =
             Setting(RootSetting, name, "internal", default = value)(-1)

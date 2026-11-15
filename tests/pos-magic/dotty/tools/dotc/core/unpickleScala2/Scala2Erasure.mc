@@ -10,7 +10,7 @@ from Names import *
 from StdNames import *
 from Phases import *
 from Decorators import *
-import scala.collection.mutable.ListBuffer
+from scala.collection.mutable import ListBuffer
 
 object Scala2Erasure:
     """ Erasure logic specific to Scala 2 symbols."""

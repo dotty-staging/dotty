@@ -7,17 +7,17 @@ from Contexts import *
 from Symbols import *
 from Decorators import *
 from Constants import *
-import annotation.tailrec
-import StdNames.nme
-import util.Property
-import Names.Name
-import util.Spans.Span
+from annotation import tailrec
+from StdNames import nme
+from util import Property
+from Names import Name
+from util.Spans import Span
 from Flags import *
 from NullOpsDecorator import *
-import collection.mutable
-import config.Printers.nullables
+from collection import mutable
+from config.Printers import nullables
 from ast import tpd, untpd
-import ast.Trees.mods
+from ast.Trees import mods
 
 object Nullables:
     """ Operations for implementing a flow analysis for nullability"""

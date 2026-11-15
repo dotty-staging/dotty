@@ -4,18 +4,18 @@
 from core import *
 from Symbols import *
 from Annotations import *
-import util.Spans.NoSpan
+from util.Spans import NoSpan
 from util import Property, SrcPos
 from Contexts import Context, ctx, inContext
-import Constants.Constant
+from Constants import Constant
 from Decorators import *
 from ast.tpd import *
 from SymDenotations import *
 from Flags import *
 from Types import *
-import Names.Name
-import NameOps.isReplWrapperName
-import config.Printers.capt
+from Names import Name
+from NameOps import isReplWrapperName
+from config.Printers import capt
 
 object SafeRefs:
     """ Check whether references from safe mode should be allowed"""

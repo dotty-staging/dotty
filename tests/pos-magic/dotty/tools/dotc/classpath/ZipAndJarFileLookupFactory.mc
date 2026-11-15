@@ -3,8 +3,8 @@
 ]#
 # package dotty.tools.dotc
 # package classpath
-import java.io.File
-import java.nio.file.Files
+from java.io import File
+from java.nio.file import Files
 from java.nio.file.attribute import BasicFileAttributes, FileTime
 from dotty.tools.io import AbstractFile, FileZipArchive
 from dotty.tools.dotc.core.Contexts import *

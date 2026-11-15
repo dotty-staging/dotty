@@ -5,38 +5,38 @@ from Contexts import *
 from Periods import *
 from Symbols import *
 from Scopes import *
-import Names.Name
-import Denotations.Denotation
-import typer.Typer
-import typer.ImportInfo.withRootImports
+from Names import Name
+from Denotations import Denotation
+from typer import Typer
+from typer.ImportInfo import withRootImports
 from Decorators import *
-import io.AbstractFile
+from io import AbstractFile
 from Phases import unfusedPhases, Phase
-import sbt.interfaces.ProgressCallback
+from sbt.interfaces import ProgressCallback
 from util import *
 from reporting import Suppression, Action, Profile, ActiveProfile, MessageFilter, NoProfile, WConf
-import reporting.Diagnostic
-import Diagnostic.Warning
-import rewrites.Rewrites
-import profile.Profiler
-import quoted.QuotesCache
-import printing.XprintMode
-import typer.ImplicitRunInfo
-import config.Feature
-import StdNames.nme
-import Spans.Span
+from reporting import Diagnostic
+from Diagnostic import Warning
+from rewrites import Rewrites
+from profile import Profiler
+from quoted import QuotesCache
+from printing import XprintMode
+from typer import ImplicitRunInfo
+from config import Feature
+from StdNames import nme
+from Spans import Span
 from java.io import BufferedWriter, OutputStreamWriter
-import java.nio.charset.StandardCharsets
-import scala.collection.mutable
-import mutable.ListBuffer
-import scala.io.Codec
-import Run.Progress
-import Comments.docCtx
-import inlines.Inlines.InlineTraitState
-import scala.compiletime.uninitialized
-import dotty.tools.dotc.transform.MegaPhase
-import dotty.tools.dotc.transform.Pickler
-import dotty.tools.dotc.transform.Pickler.AsyncTastyHolder
+from java.nio.charset import StandardCharsets
+from scala.collection import mutable
+from mutable import ListBuffer
+from scala.io import Codec
+from Run import Progress
+from Comments import docCtx
+from inlines.Inlines import InlineTraitState
+from scala.compiletime import uninitialized
+from dotty.tools.dotc.transform import MegaPhase
+from dotty.tools.dotc.transform import Pickler
+from dotty.tools.dotc.transform.Pickler import AsyncTastyHolder
 from dotty.tools.dotc.util.chaining import *
 from java.util import Timer, TimerTask
 
@@ -257,7 +257,7 @@ class Run(comp: Compiler, ictx: Context) extends ImplicitRunInfo, ConstraintRunI
     private def initializeAsyncTasty()(using Context): () => Unit =
         # should we provide a custom ExecutionContext?
         # currently it is just used to call the `apiPhaseCompleted` and `dependencyPhaseCompleted` callbacks in Zinc
-        import scala.concurrent.ExecutionContext.Implicits.global
+        from scala.concurrent.ExecutionContext.Implicits import global
         val async = AsyncTastyHolder.init
         _asyncTasty := Some(async)
         () => async.cancel()
@@ -271,7 +271,7 @@ class Run(comp: Compiler, ictx: Context) extends ImplicitRunInfo, ConstraintRunI
         for async in _asyncTasty:
             for bufferedReporter in async.sync():
                 for report in bufferedReporter.resetReports():
-                    import reporting.Diagnostic
+                    from reporting import Diagnostic
                     match report:
                     case Pickler.Report.Error(msg, pos): ctx.reporter.report(Diagnostic.Error(msg(ctx), pos))
                     case Pickler.Report.Warning(msg, pos): ctx.reporter.report(Diagnostic.Warning(msg(ctx), pos))

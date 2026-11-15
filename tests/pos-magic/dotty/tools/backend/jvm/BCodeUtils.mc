@@ -12,17 +12,17 @@
 
 # package dotty.tools.backend.jvm
 from dotty.tools.backend.jvm.GenBCode import *
-import dotty.tools.backend.jvm.SymbolUtils.symExtensions
-import dotty.tools.dotc.core.Contexts.Context
+from dotty.tools.backend.jvm.SymbolUtils import symExtensions
+from dotty.tools.dotc.core.Contexts import Context
 from dotty.tools.dotc.core.Flags import AbstractOrTrait, Artifact, Bridge, Deferred, Enum, Final, JavaEnum, JavaVarargs, Method, Mutable, Private, Synchronized, Synthetic, Trait
 from dotty.tools.dotc.core.Symbols import *
-import dotty.tools.dotc.report
+from dotty.tools.dotc import report
 from scala.annotation import switch, tailrec
-import scala.collection.mutable
+from scala.collection import mutable
 from scala.jdk.CollectionConverters import *
-import org.objectweb.asm
+from org.objectweb import asm
 from org.objectweb.asm.Opcodes import *
-import org.objectweb.asm.commons.CodeSizeEvaluator
+from org.objectweb.asm.commons import CodeSizeEvaluator
 from org.objectweb.asm.tree import *
 from org.objectweb.asm.tree.analysis import *
 from org.objectweb.asm import ClassWriter, Label, Type
@@ -418,7 +418,7 @@ object BCodeUtils:
             and not sym.enclosingClass.`is`(Trait)
 
         from asm.Opcodes import *
-        import GenBCodeOps.addFlagIf
+        from GenBCodeOps import addFlagIf
         # Primitives are "abstract final" to prohibit instantiation
         # without having to provide any implementations, but that is an
         # illegal combination of modifiers at the bytecode level so

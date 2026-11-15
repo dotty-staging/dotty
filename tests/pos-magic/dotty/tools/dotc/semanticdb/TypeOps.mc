@@ -2,13 +2,13 @@
 # package dotc
 # package semanticdb
 from core.Symbols import *
-import core.Contexts.Context
+from core.Contexts import Context
 from core.Types import *
-import core.Annotations.Annotation
-import core.Flags
-import core.Names.Name
-import core.StdNames.tpnme
-import collection.mutable
+from core.Annotations import Annotation
+from core import Flags
+from core.Names import Name
+from core.StdNames import tpnme
+from collection import mutable
 import dotty.tools.dotc.semanticdb as s
 from Scala3 import FakeSymbol, SemanticSymbol, WildcardTypeSymbol, TypeParamRefSymbol, TermParamRefSymbol, RefinementSymbol
 from dotty.tools.dotc.util.chaining import *

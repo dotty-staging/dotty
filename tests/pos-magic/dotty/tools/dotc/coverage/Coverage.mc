@@ -1,6 +1,6 @@
 # package dotty.tools.dotc
 # package coverage
-import scala.collection.mutable
+from scala.collection import mutable
 
 class Coverage:
     """ Holds a list of statements to include in the coverage reports."""

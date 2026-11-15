@@ -1,37 +1,36 @@
 # package dotty.tools
 # package dotc
 # package magic
-import scala.annotation.tailrec
-import scala.annotation.threadUnsafe as tu
+from scala.annotation import tailrec
 from scala.collection.mutable import ListBuffer, ArrayBuffer
-import scala.collection.immutable.BitSet
-import util.SourceFile
+from scala.collection.immutable import BitSet
+from util import SourceFile
 from Tokens import *
 from Scanners import *
 from core import *
 from Flags import *
 from Contexts import *
 from Names import *
-import NameKinds.WildcardParamName
+from NameKinds import WildcardParamName
 from NameOps import *
 from ast import Positioned, Trees
 from ast.Trees import *
-import ast.untpd
+from ast import untpd
 from StdNames import *
 from util.Spans import *
 from util.chaining import *
 from Constants import *
-import Symbols.NoSymbol
+from Symbols import NoSymbol
 from Decorators import *
-import util.Chars
+from util import Chars
 from rewrites.Rewrites import patch, unpatch
 from reporting import *
-import config.Feature
-import config.Feature.sourceVersion
+from config import Feature
+from config.Feature import sourceVersion
 from config.SourceVersion import *
-import config.SourceVersion
+from config import SourceVersion
 from Chars import isWhitespace, isScalaLetter
-import Comments.Comment
+from Comments import Comment
 
 object Parsers:
     from ast.untpd import *
@@ -1608,7 +1607,7 @@ object Parsers:
 
         def argument: () => Tree =
             """ Argument  ::=  [id '=']('*' SimpleExpr | ExprInParens [Generator])"""
-            #[ def needed to silence the initialization checker ]# maybeNamed: () =>
+            #[ `def` instead of `val` needed to silence the initialization checker ]# maybeNamed: () =>
                 if followingIsPrefixSpread(): atSpan(`in`.offset)(PrefixOp(termIdent(), simpleExpr()))
                 else:
                     val t = exprInParens()

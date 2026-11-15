@@ -10,7 +10,7 @@
 from java.io import File as JavaIoFile, *
 from java.nio.file import Files, LinkOption, Paths
 from java.nio.file.StandardOpenOption import *
-import scala.io.Codec
+from scala.io import Codec
 
 object File:
     """''Note:  This library is considered experimental and should not be used unless you know what you are doing.''"""

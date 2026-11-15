@@ -1,8 +1,8 @@
 # package dotty.tools.dotc.semanticdb.internal
-import java.io.IOException
-import java.io.OutputStream
-import java.nio.ByteBuffer
-import java.nio.charset.StandardCharsets
+from java.io import IOException
+from java.io import OutputStream
+from java.nio import ByteBuffer
+from java.nio.charset import StandardCharsets
 from SemanticdbOutputStream import *
 
 object SemanticdbOutputStream:

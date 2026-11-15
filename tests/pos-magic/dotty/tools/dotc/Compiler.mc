@@ -3,10 +3,10 @@
 from core import *
 from Contexts import *
 from typer import TyperPhase, RefChecks
-import parsing.Parser
-import Phases.Phase
+from parsing import Parser
+from Phases import Phase
 from transform import *
-import backend.jvm.GenBCode
+from backend.jvm import GenBCode
 from localopt import StringInterpolatorOpt, DropForMap
 
 class Compiler:

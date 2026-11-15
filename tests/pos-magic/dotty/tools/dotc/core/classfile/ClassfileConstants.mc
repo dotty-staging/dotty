@@ -1,7 +1,7 @@
 # package dotty.tools.dotc
 # package core
 # package classfile
-import scala.annotation.switch
+from scala.annotation import switch
 
 object ClassfileConstants:
     inline val JAVA_MAGIC = 0xCAFEBABE

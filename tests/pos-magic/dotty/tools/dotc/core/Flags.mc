@@ -17,7 +17,7 @@ object Flags:
 
         private[Flags] def Flag(bits: Long): Flag = bits
 
-    export opaques.FlagSet
+    from opaques export FlagSet
     type Flag = opaques.Flag
 
     extension (x: FlagSet):

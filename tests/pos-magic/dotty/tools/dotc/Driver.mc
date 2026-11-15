@@ -1,16 +1,16 @@
 # package dotty.tools.dotc
-import dotty.tools.FatalError
-import config.CompilerCommand
+from dotty.tools import FatalError
+from config import CompilerCommand
 from core.Comments import ContextDoc, ContextDocstrings
 from core.Contexts import *
 from core import MacroClassLoader, RecursionOverflow, TypeError
-import dotty.tools.dotc.ast.Positioned
+from dotty.tools.dotc.ast import Positioned
 from dotty.tools.io import AbstractFile, FileExtension
 from reporting import *
 from core.Decorators import *
 from util.chaining import *
 from fromtasty import TASTYCompiler, TastyFileUtil
-import scala.annotation.nowarn
+from scala.annotation import nowarn
 
 class Driver:
     """ Run the Dotty compiler.

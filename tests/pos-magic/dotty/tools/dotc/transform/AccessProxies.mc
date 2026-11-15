@@ -9,9 +9,9 @@ from Names import *
 from NameOps import *
 from Decorators import *
 from Types import *
-import util.Spans.Span
-import config.Printers.transforms
-import Annotations.ExperimentalAnnotation
+from util.Spans import Span
+from config.Printers import transforms
+from Annotations import ExperimentalAnnotation
 
 trait AccessProxies:
     """ A utility class for generating access proxies. Currently used for

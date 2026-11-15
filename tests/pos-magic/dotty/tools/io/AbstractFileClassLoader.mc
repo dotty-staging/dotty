@@ -12,9 +12,9 @@
 
 # package dotty.tools
 # package io
-import java.io.InputStream
+from java.io import InputStream
 from java.net import URL, URLConnection
-import scala.jdk.CollectionConverters.IteratorHasAsJava
+from scala.jdk.CollectionConverters import IteratorHasAsJava
 
 class AbstractFileClassLoader(entries: Seq[AbstractFile], jarVersion: String, parent: ClassLoader) extends ClassLoader(parent):
     {{<def this(dir: AbstractFile, jarVersion: String, parent: ClassLoader) = this(Seq(dir), jarVersion, parent)>}}

@@ -2,8 +2,8 @@
 # package dotc
 # package transform
 from core import *
-import core.TypeErasure.erasure
-import Scopes.newScope
+from core.TypeErasure import erasure
+from Scopes import newScope
 from Contexts import *
 from Symbols import *
 from Types import *
@@ -12,10 +12,10 @@ from Decorators import *
 from StdNames import *
 from Constants import *
 from MegaPhase import *
-import Names.TypeName
+from Names import TypeName
 from NullOpsDecorator import *
-import ast.untpd
-import scala.collection.mutable.ListBuffer
+from ast import untpd
+from scala.collection.mutable import ListBuffer
 
 object ExpandSAMs:
     """ Expand SAM closures that cannot be represented by the JVM as lambdas to anonymous classes.

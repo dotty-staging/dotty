@@ -3,10 +3,10 @@
 # package printing
 from core import *
 from Contexts import *
-import Comments.Comment
+from Comments import Comment
 from ast.untpd import *
 from util import SourceFile, NoSource
-import Doc.NoEnd
+from Doc import NoEnd
 
 private[printing] trait MagicPrinterComments(sourceComments: List[Comment])(using Context):
     """ The printing of source comments by `MagicPrinter`. Statements and case clauses

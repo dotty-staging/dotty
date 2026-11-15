@@ -1,8 +1,8 @@
 # package dotty.tools
 # package backend.jvm
 # package analysis
-import scala.util.control.ControlThrowable
-import org.objectweb.asm.tree.MethodNode
+from scala.util.control import ControlThrowable
+from org.objectweb.asm.tree import MethodNode
 
 class AnalysisBudget(limit: Long):
     """Bounds the work done by producer/consumer analyses of a single method.

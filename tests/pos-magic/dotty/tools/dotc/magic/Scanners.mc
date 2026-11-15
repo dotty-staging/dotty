@@ -7,14 +7,14 @@ from core.Decorators import *
 from util.Spans import *
 from core.StdNames import *
 from core.Comments import *
-import util.SourceFile
+from util import SourceFile
 from util.Chars import *
-import util.SourcePosition
-import util.Spans.Span
+from util import SourcePosition
+from util.Spans import Span
 from Tokens import *
 from scala.annotation import switch, tailrec
-import scala.collection.mutable
-import config.Feature
+from scala.collection import mutable
+from config import Feature
 from reporting import *
 from Character import isUnicodeIdentifierPart, isUnicodeIdentifierStart, isValidCodePoint, toCodePoint
 

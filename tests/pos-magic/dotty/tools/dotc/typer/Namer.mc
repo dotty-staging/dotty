@@ -19,30 +19,30 @@ from Flags import *
 from Decorators import *
 from Comments import *
 from NameKinds import DefaultGetterName, ModuleClassName
-import ast.desugar
+from ast import desugar
 from ast.desugar import *
 from ProtoTypes import *
 from util.Spans import *
-import util.Property
-import collection.mutable
-import mutable.ListBuffer
-import tpd.tpes
-import Variances.alwaysInvariant
+from util import Property
+from collection import mutable
+from mutable import ListBuffer
+from tpd import tpes
+from Variances import alwaysInvariant
 from config import Config, Feature, MigrationVersion
-import config.Printers.typr
+from config.Printers import typr
 from inlines import Inlines, PrepareInlineable
-import parsing.JavaParsers.JavaParser
-import parsing.Parsers.Parser
+from parsing.JavaParsers import JavaParser
+from parsing.Parsers import Parser
 from Annotations import *
 from Inferencing import *
 from Nullables import *
 from transform.ValueClasses import *
-import TypeErasure.erasure
+from TypeErasure import erasure
 from reporting import *
 from config.Feature import sourceVersion, modularity
 from config.SourceVersion import *
-import rewrites.Rewrites.patch
-import scala.compiletime.uninitialized
+from rewrites.Rewrites import patch
+from scala.compiletime import uninitialized
 
 class Namer:
     """ This class creates symbols from definitions and imports and gives them

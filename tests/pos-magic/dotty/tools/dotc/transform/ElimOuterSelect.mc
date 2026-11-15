@@ -1,10 +1,10 @@
 # package dotty.tools.dotc
 # package transform
 from core import *
-import MegaPhase.MiniPhase
+from MegaPhase import MiniPhase
 from Contexts import *
 from Types import *
-import NameKinds.OuterSelectName
+from NameKinds import OuterSelectName
 
 class ElimOuterSelect extends MiniPhase:
     """ This phase rewrites outer selects `E.n_<outer>` which were introduced by

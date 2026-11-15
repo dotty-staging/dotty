@@ -1,22 +1,22 @@
 # package dotty.tools.dotc
 # package transform
 from MegaPhase import *
-import core.Annotations.Annotation
-import core.Denotations.NonSymSingleDenotation
+from core.Annotations import Annotation
+from core.Denotations import NonSymSingleDenotation
 from core.DenotTransformers import *
 from core.Symbols import *
 from core.Contexts import *
 from core.Types import *
 from core.Flags import *
 from core.Decorators import *
-import core.StdNames.nme
+from core.StdNames import nme
 from core.Names import *
 from core.NameOps import *
-import core.NameKinds.ExpandPrefixName
-import ExplicitOuter.outer
-import util.Store
+from core.NameKinds import ExpandPrefixName
+from ExplicitOuter import outer
+from util import Store
 from collection.mutable import HashMap, LinkedHashMap, ListBuffer
-import scala.compiletime.uninitialized
+from scala.compiletime import uninitialized
 
 object LambdaLift:
     from ast.tpd import *

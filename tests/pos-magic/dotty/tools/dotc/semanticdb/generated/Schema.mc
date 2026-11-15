@@ -6,7 +6,7 @@
 
 # package dotty.tools.dotc.semanticdb
 from dotty.tools.dotc.semanticdb.internal import *
-import scala.annotation.internal.sharable
+from scala.annotation.internal import sharable
 
 sealed trait Schema(val value: _root_.scala.Int) extends SemanticdbGeneratedEnum derives CanEqual:
     type EnumType = Schema

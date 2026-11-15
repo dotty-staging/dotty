@@ -14,26 +14,26 @@ from StdNames import *
 from Denotations import *
 from Phases import *
 from SymDenotations import *
-import NameKinds.DefaultGetterName
+from NameKinds import DefaultGetterName
 from util.Spans import *
 from scala.collection import mutable, immutable
 from ast import *
 from MegaPhase import *
-import inlines.Inlines
+from inlines import Inlines
 from config.Printers import checks, noPrinter, capt
 from Decorators import *
 from NullOpsDecorator import *
-import OverridingPairs.isOverridingPair
+from OverridingPairs import isOverridingPair
 from typer.ErrorReporting import *
 from config.Feature import warnOnMigration, migrateTo3, sourceVersion
-import config.SourceVersion.`3.0`
-import config.MigrationVersion
-import config.Printers.refcheck
+from config.SourceVersion import `3.0`
+from config import MigrationVersion
+from config.Printers import refcheck
 from reporting import *
-import Annotations.Annotation
-import Constants.Constant
+from Annotations import Annotation
+from Constants import Constant
 from cc import stripCapturing, CCState
-import cc.Mutability.isUpdateMethod
+from cc.Mutability import isUpdateMethod
 from dotty.tools.dotc.util.Chars import isLineBreakChar, isWhitespace
 
 object RefChecks:
@@ -1220,7 +1220,7 @@ object RefChecks:
             As with [[createAddMissingMethodsAction]], if the class has no node in
             the untyped AST (e.g. macro-generated) we skip silently.
         """
-        import dotty.tools.dotc.rewrites.Rewrites.ActionPatch
+        from dotty.tools.dotc.rewrites.Rewrites import ActionPatch
 
         val ineligible =
             clazz.`is`(Module) or clazz.isAnonymousClass or clazz.`is`(Case) or clazz.`is`(Final)
@@ -1236,7 +1236,7 @@ object RefChecks:
             case _: Nil
 
     private def addMissingMethodsActionPatch(clazz: ClassSymbol, methods: List[String], untypedTree: untpd.Tree)(using Context): List[CodeAction] =
-        import dotty.tools.dotc.rewrites.Rewrites.ActionPatch
+        from dotty.tools.dotc.rewrites.Rewrites import ActionPatch
         val classSrcPos = clazz.srcPos
         val content = classSrcPos.sourcePos.source.textContent()
         val span = classSrcPos.endPos.span

@@ -5,10 +5,10 @@
 
 # package dotty.tools.io
 from java.io import FilterInputStream, IOException, InputStream, OutputStream
-import java.nio.file.Files
+from java.nio.file import Files
 from java.util.zip import ZipEntry, ZipFile
-import java.util.jar.JarFile
-import scala.collection.mutable
+from java.util.jar import JarFile
+from scala.collection import mutable
 
 private[io] object ZipArchive:
     """ An abstraction for zip files and streams.  Everything is written the way

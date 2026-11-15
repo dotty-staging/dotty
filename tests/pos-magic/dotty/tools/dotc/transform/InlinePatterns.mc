@@ -9,7 +9,7 @@ from Types import *
 from Decorators import *
 from NameOps import *
 from Names import *
-import scala.collection.mutable.ListBuffer
+from scala.collection.mutable import ListBuffer
 
 class InlinePatterns extends MiniPhase:
     """ Rewrite an application

@@ -1,6 +1,6 @@
 # package dotty.tools.dotc.decompiler
 from dotty.tools.dotc.fromtasty import *
-import dotty.tools.dotc.core.Phases.Phase
+from dotty.tools.dotc.core.Phases import Phase
 
 class TASTYDecompiler extends TASTYCompiler:
     """ Compiler from tasty to user readable high text representation

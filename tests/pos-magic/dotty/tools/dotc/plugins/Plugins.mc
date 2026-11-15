@@ -2,13 +2,13 @@
 # package plugins
 from core import *
 from Contexts import *
-import Decorators.em
-import config.PathResolver
+from Decorators import em
+from config import PathResolver
 from dotty.tools.io import *
-import dotty.tools.dotc.classpath.ClassPath
+from dotty.tools.dotc.classpath import ClassPath
 from Phases import *
 import config.Printers.plugins.println as debug
-import config.Properties
+from config import Properties
 
 trait Plugins:
     """ Support for run-time loading of compiler plugins.

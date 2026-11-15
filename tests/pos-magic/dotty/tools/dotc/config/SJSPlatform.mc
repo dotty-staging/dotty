@@ -2,8 +2,8 @@
 from dotty.tools.dotc.core import *
 from Contexts import *
 from Symbols import *
-import dotty.tools.backend.sjs.JSDefinitions
-import dotty.tools.dotc.interactive.LogicalPackage
+from dotty.tools.backend.sjs import JSDefinitions
+from dotty.tools.dotc.interactive import LogicalPackage
 
 object SJSPlatform:
     def sjsPlatform(using Context): SJSPlatform = ctx.platform.asInstanceOf[SJSPlatform]

@@ -15,16 +15,16 @@ from Symbols import *
 from Denotations import *
 from StdNames import *
 from Comments import *
-import collection.mutable.ListBuffer
-import printing.Printer
-import printing.Texts.Text
+from collection.mutable import ListBuffer
+from printing import Printer
+from printing.Texts import Text
 from util import Stats, Attachment, Property, SourceFile, NoSource, SrcPos, SourcePosition
-import config.Config
-import config.Printers.overload
-import annotation.internal.sharable
-import annotation.unchecked.uncheckedVariance
-import annotation.constructorOnly
-import compiletime.uninitialized
+from config import Config
+from config.Printers import overload
+from annotation.internal import sharable
+from annotation.unchecked import uncheckedVariance
+from annotation import constructorOnly
+from compiletime import uninitialized
 from Decorators import *
 from staging.StagingLevel import *
 
@@ -1771,7 +1771,7 @@ object Trees:
                 @param expectedType  An expected type of the application used to guide overloading resolution
             """
             witness val ctx: Context = parentCtx.retractMode(Mode.ImplicitsEnabled)
-            import dotty.tools.dotc.ast.tpd.TreeOps
+            from dotty.tools.dotc.ast.tpd import TreeOps
             val typer = ctx.typer
             val proto = FunProto(args, expectedType)
             val denot = receiver.tpe.member(method)

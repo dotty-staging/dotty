@@ -17,27 +17,27 @@ from Scopes import *
 from NameOps import *
 from NameKinds import *
 from Phases import Phase, typerPhase, unfusedPhases
-import Constants.Constant
-import TypeApplications.TypeParamInfo
-import Scopes.Scope
-import dotty.tools.io.AbstractFile
+from Constants import Constant
+from TypeApplications import TypeParamInfo
+from Scopes import Scope
+from dotty.tools.io import AbstractFile
 from Decorators import *
 from ast import *
 from ast.Trees import LambdaTypeTree, TypeBoundsTree
-import Trees.Literal
-import Variances.Variance
-import annotation.tailrec
-import util.SimpleIdentityMap
-import util.Stats
-import java.util.WeakHashMap
-import config.Config
+from Trees import Literal
+from Variances import Variance
+from annotation import tailrec
+from util import SimpleIdentityMap
+from util import Stats
+from java.util import WeakHashMap
+from config import Config
 from reporting import *
-import reporting.Diagnostic.LoadingFailure
-import collection.mutable
+from reporting.Diagnostic import LoadingFailure
+from collection import mutable
 from cc import CapturingType, derivedCapturingType, stripCapturing
-import scala.annotation.internal.sharable
-import scala.compiletime.uninitialized
-import dotty.tools.dotc.transform.Specialization
+from scala.annotation.internal import sharable
+from scala.compiletime import uninitialized
+from dotty.tools.dotc.transform import Specialization
 
 object SymDenotations:
     class SymDenotation private[SymDenotations] (symbol: Symbol, val maybeOwner: Symbol, val name: Name, initFlags: FlagSet, initInfo: Type, initPrivateWithin: Symbol = NoSymbol) extends SingleDenotation(symbol, initInfo, name.isTypeName):
@@ -1744,7 +1744,7 @@ object SymDenotations:
 
     class ClassDenotation private[SymDenotations] (symbol: Symbol, maybeOwner: Symbol, name: Name, initFlags: FlagSet, initInfo: Type, initPrivateWithin: Symbol) extends SymDenotation(symbol, maybeOwner, name, initFlags, initInfo, initPrivateWithin):
         """ The contents of a class definition during a period"""
-        import util.EqHashMap
+        from util import EqHashMap
         # ----- caches -------------------------------------------------------
 
         private var myTypeParams: List[TypeSymbol] | Null := None

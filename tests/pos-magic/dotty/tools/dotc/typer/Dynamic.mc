@@ -3,21 +3,21 @@
 # package typer
 from dotty.tools.dotc.ast.Trees import *
 from dotty.tools.dotc.ast import tpd, untpd
-import dotty.tools.dotc.core.Constants.Constant
+from dotty.tools.dotc.core.Constants import Constant
 from dotty.tools.dotc.core.Contexts import *
 from dotty.tools.dotc.core.Flags import *
-import dotty.tools.dotc.core.Mode
+from dotty.tools.dotc.core import Mode
 from dotty.tools.dotc.core.Names import Name, TermName
 from dotty.tools.dotc.core.StdNames import *
 from dotty.tools.dotc.core.Types import *
 from dotty.tools.dotc.core.Decorators import *
-import dotty.tools.dotc.core.TypeErasure
+from dotty.tools.dotc.core import TypeErasure
 from util.Spans import *
 from core.Symbols import *
-import transform.ValueClasses
+from transform import ValueClasses
 from ErrorReporting import *
 from reporting import *
-import inlines.Inlines
+from inlines import Inlines
 
 object Dynamic:
     private def isDynamicMethod(name: Name): Boolean =

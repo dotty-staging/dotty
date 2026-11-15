@@ -1,15 +1,15 @@
 # package dotty.tools.dotc
 # package transform.localopt
-import scala.annotation.tailrec
-import scala.collection.mutable.ListBuffer
-import scala.util.matching.Regex.Match
+from scala.annotation import tailrec
+from scala.collection.mutable import ListBuffer
+from scala.util.matching.Regex import Match
 from dotty.tools.dotc.ast.tpd import Match as _, *
 from dotty.tools.dotc.core.Contexts import *
 from dotty.tools.dotc.core.Symbols import *
 from dotty.tools.dotc.core.Types import *
-import dotty.tools.dotc.core.Phases.typerPhase
-import dotty.tools.dotc.reporting.BadFormatInterpolation
-import dotty.tools.dotc.util.Spans.Span
+from dotty.tools.dotc.core.Phases import typerPhase
+from dotty.tools.dotc.reporting import BadFormatInterpolation
+from dotty.tools.dotc.util.Spans import Span
 from dotty.tools.dotc.util.chaining import *
 
 class TypedFormatChecker(partsElems: List[Tree], parts: List[String], args: List[Tree])(using Context):
@@ -42,7 +42,7 @@ class TypedFormatChecker(partsElems: List[Tree], parts: List[String], args: List
         (arg <:< target).tap(if _: actuals += args(argi))
 
     def argConvertsTo(argi: Int, arg: Type, target: Type): Boolean =
-        import typer.Implicits.SearchSuccess
+        from typer.Implicits import SearchSuccess
         atPhase(typerPhase):
             match ctx.typer.inferView(args(argi), target):
             case SearchSuccess(view, ref, _, _):

@@ -1,22 +1,22 @@
 # package dotty.tools.dotc
 # package transform
-import java.util.IdentityHashMap
-import ast.tpd
-import core.Annotations.Annotation
-import core.Constants.Constant
+from java.util import IdentityHashMap
+from ast import tpd
+from core.Annotations import Annotation
+from core.Constants import Constant
 from core.Contexts import *
 from core.Decorators import *
-import core.DenotTransformers.IdentityDenotTransformer
+from core.DenotTransformers import IdentityDenotTransformer
 from core.Flags import *
 from core.NameKinds import ExpandedName, LazyBitMapName, LazyLocalInitName, LazyLocalName, LazyVarHandleName
-import core.StdNames.nme
+from core.StdNames import nme
 from core.Symbols import *
 from core.Types import *
 from core import Names, StdNames
-import dotty.tools.dotc.config.Feature
-import transform.MegaPhase.MiniPhase
-import scala.collection.mutable
-import scala.compiletime.uninitialized
+from dotty.tools.dotc.config import Feature
+from transform.MegaPhase import MiniPhase
+from scala.collection import mutable
+from scala.compiletime import uninitialized
 
 class LazyVals extends MiniPhase, IdentityDenotTransformer:
     from LazyVals import *
@@ -634,7 +634,7 @@ object LazyVals:
     val description: String = "expand lazy vals"
 
     object lazyNme:
-        import Names.TermName
+        from Names import TermName
 
         object RLazyVals:
             import scala.runtime.LazyVals.Names as N

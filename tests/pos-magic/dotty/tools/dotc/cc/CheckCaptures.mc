@@ -17,31 +17,31 @@ from config.Printers import capt, recheckr, noPrinter
 from config import Config, Feature
 from ast import tpd, untpd, Trees
 from Trees import *
-import typer.ForceDegree
-import typer.Inferencing.isFullyDefined
+from typer import ForceDegree
+from typer.Inferencing import isFullyDefined
 from typer.RefChecks import checkAllOverrides, checkSelfAgainstParents, OverridingPairsChecker
 from typer.Checking import checkBounds, checkAppliedTypesIn
-import typer.ErrorReporting.err
+from typer.ErrorReporting import err
 from typer.ProtoTypes import LhsProto, WildcardSelectionProto, SelectionProto
 from util import SimpleIdentitySet, EqHashMap, EqHashSet, SrcPos, Property
-import util.chaining.tap
+from util.chaining import tap
 from transform import Recheck, PreRecheck, CapturedVars
 from Recheck import *
-import scala.collection.mutable
+from scala.collection import mutable
 from CaptureSet import withCaptureSetsExplained, IncludeFailure, MutAdaptFailure, VarState
 from CCState import *
-import StdNames.nme
+from StdNames import nme
 from NameKinds import DefaultGetterName, WildcardParamName, UniqueNameKind
 from NameOps import isReplWrapperName, isSelectorName, selectorIndex
 from reporting import *
-import reporting.Message.Note
-import Annotations.Annotation
-import Constants.Constant
+from reporting.Message import Note
+from Annotations import Annotation
+from Constants import Constant
 from Capabilities import *
 from Mutability import *
-import util.common.alwaysTrue
-import scala.annotation.constructorOnly
-import dotty.tools.dotc.cc.CaptureSet.VarInTypeTree
+from util.common import alwaysTrue
+from scala.annotation import constructorOnly
+from dotty.tools.dotc.cc.CaptureSet import VarInTypeTree
 
 object CheckCaptures:
     """ The capture checker"""

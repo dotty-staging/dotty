@@ -2,10 +2,10 @@
 # package config
 from Settings import *
 from core.Contexts import *
-import printing.Highlighting
-import reporting.NoExplanation
+from printing import Highlighting
+from reporting import NoExplanation
 from dotty.tools.dotc.util.chaining import *
-import scala.PartialFunction.cond
+from scala.PartialFunction import cond
 
 trait CliCommand:
     type ConcreteSettings <: CommonScalaSettings & Settings.SettingGroup

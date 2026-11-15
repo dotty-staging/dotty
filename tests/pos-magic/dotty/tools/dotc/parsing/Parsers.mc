@@ -1,14 +1,14 @@
 # package dotty.tools
 # package dotc
 # package parsing
-import scala.annotation.tailrec
+from scala.annotation import tailrec
 import scala.annotation.threadUnsafe as tu
 from scala.collection.mutable import ListBuffer, ArrayBuffer
-import scala.collection.immutable.BitSet
+from scala.collection.immutable import BitSet
 from util import SourceFile, SourcePosition, NoSourcePosition, SrcPos
 from Tokens import *
 from Scanners import *
-import xml.MarkupParsers.MarkupParser
+from xml.MarkupParsers import MarkupParser
 from core import *
 from Flags import *
 from Contexts import *
@@ -17,21 +17,21 @@ from NameKinds import WildcardParamName, QualifiedName
 from NameOps import *
 from ast import Positioned, Trees
 from ast.Trees import *
-import ast.untpd
+from ast import untpd
 from StdNames import *
 from util.Spans import *
 from util.chaining import *
 from Constants import *
-import Symbols.NoSymbol
+from Symbols import NoSymbol
 from Decorators import *
-import util.Chars
+from util import Chars
 from rewrites.Rewrites import overlapsPatch, patch, unpatch
 from reporting import *
-import config.Feature
+from config import Feature
 from config.Feature import sourceVersion, migrateTo3
 from config.SourceVersion import *
 from config import SourceVersion, MigrationVersion
-import Chars.isWhitespace
+from Chars import isWhitespace
 
 object Parsers:
     from ast.untpd import *

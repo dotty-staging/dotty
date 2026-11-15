@@ -6,25 +6,25 @@ from Contexts import *
 from Names import *
 from NameKinds import *
 from StdNames import *
-import Symbols.NoSymbol
+from Symbols import NoSymbol
 from Symbols import *
 from Types import *
 from Periods import *
-import Phases.DenotTransformerInfo
+from Phases import DenotTransformerInfo
 from Flags import *
 from DenotTransformers import *
 from Decorators import *
 from Signature.MatchDegree import *
 from printing.Texts import *
-import printing.Printer
-import io.AbstractFile
-import config.Config
-import config.Printers.overload
+from printing import Printer
+from io import AbstractFile
+from config import Config
+from config.Printers import overload
 from util.common import *
-import typer.ProtoTypes.NoViewsAllowed
-import reporting.Message
-import collection.mutable.ListBuffer
-import scala.compiletime.uninitialized
+from typer.ProtoTypes import NoViewsAllowed
+from reporting import Message
+from collection.mutable import ListBuffer
+from scala.compiletime import uninitialized
 
 object Denotations:
     """ Denotations represent the meaning of symbols and named types.

@@ -2,13 +2,13 @@
 # package transform
 from core import *
 from Contexts import *
-import DenotTransformers.SymTransformer
+from DenotTransformers import SymTransformer
 from Flags import *
 from SymDenotations import *
 from Symbols import *
-import MegaPhase.MiniPhase
-import ast.tpd
-import dotty.tools.dotc.core.StdNames.str
+from MegaPhase import MiniPhase
+from ast import tpd
+from dotty.tools.dotc.core.StdNames import str
 
 class PruneInlineTraits extends MiniPhase, SymTransformer:
     private val thisTransform: {self} = self

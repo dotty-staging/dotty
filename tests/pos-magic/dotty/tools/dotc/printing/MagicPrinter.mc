@@ -8,16 +8,16 @@ from Names import *
 from NameOps import *
 from StdNames import *
 from Constants import *
-import NameKinds.WildcardParamName
-import Comments.Comment
+from NameKinds import WildcardParamName
+from Comments import Comment
 from ast import Trees, untpd
 from untpd import *
 from Texts import *
-import util.Chars
-import config.Feature
-import magic.Tokens
-import Trees.Backquoted
-import Doc.NoEnd
+from util import Chars
+from config import Feature
+from magic import Tokens
+from Trees import Backquoted
+from Doc import NoEnd
 
 class MagicPrinter(scalaPrinter: RefinedPrinter, fromScala: Boolean = False, sourceComments: List[Comment] = Nil)(using Context) extends MagicPrinterComments(sourceComments):
     """ A printer for untyped trees that come from Magic (`.mc`) sources. Trees are
@@ -637,7 +637,9 @@ class MagicPrinter(scalaPrinter: RefinedPrinter, fromScala: Boolean = False, sou
         case Nil: Doc(s"{keyword} {source}")
         case (ImportSelector(imported, _, _) as sel) :: Nil if imported.name.isEmpty:
             Doc(s"{keyword} {source}{renamingStr(sel)}")
-        case sel :: Nil if sel.imported.name != nme.WILDCARD and expr.isInstanceOf[RefTree]:
+        case sel :: Nil if sel.imported.name != nme.WILDCARD and not sel.renamed.isEmpty and expr.isInstanceOf[RefTree]:
+            # `import p.x as y`. As in Python, `import p.x` without a renaming would not
+            # make `x` available, so it is printed as `from p import x`.
             Doc(s"{keyword} {source}.{selectorStr(sel)}")
         case _: Doc(s"from {source} {keyword} {selectors.map(selectorStr).mkString(", ")}")
 

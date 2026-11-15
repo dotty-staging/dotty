@@ -1,6 +1,6 @@
 # package dotty.tools.dotc.util
-import scala.annotation.tailrec
-import scala.collection.mutable
+from scala.annotation import tailrec
+from scala.collection import mutable
 
 object DiffUtil:
     val EOF: String = new String("EOF")  # Unique string up to reference

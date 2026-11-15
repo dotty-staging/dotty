@@ -1,6 +1,6 @@
 # package dotty.tools.dotc.fromtasty
-import dotty.tools.dotc.CompilationUnit
-import dotty.tools.dotc.util.NoSource
+from dotty.tools.dotc import CompilationUnit
+from dotty.tools.dotc.util import NoSource
 
 class AlreadyLoadedCompilationUnit(val className: String) extends CompilationUnit(NoSource, None)
 """ A marker CompilationUnit to return up the call stack from ReadTasty.  This will tell us that we've

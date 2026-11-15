@@ -6,8 +6,8 @@ from Contexts import *
 from Symbols import *
 from Types import *
 from StdNames import *
-import NameKinds.OuterSelectName
-import NameKinds.SuperAccessorName
+from NameKinds import OuterSelectName
+from NameKinds import SuperAccessorName
 from ast.tpd import *
 import config.Printers.init as printer
 import reporting.trace as log
@@ -15,8 +15,8 @@ from Errors import *
 from Trace import *
 from Util import *
 from Cache import *
-import scala.collection.mutable
-import scala.annotation.tailrec
+from scala.collection import mutable
+from scala.annotation import tailrec
 
 object Semantic:
     """Checks safe initialization of objects

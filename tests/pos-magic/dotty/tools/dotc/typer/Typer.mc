@@ -1,7 +1,7 @@
 # package dotty.tools
 # package dotc
 # package typer
-import backend.sjs.JSDefinitions
+from backend.sjs import JSDefinitions
 from core import *
 from ast import *
 from Trees import *
@@ -25,33 +25,33 @@ from Decorators import *
 from ErrorReporting import *
 from Checking import *
 from Inferencing import *
-import Dynamic.isDynamicExpansion
-import EtaExpansion.etaExpand
-import TypeComparer.CompareResult
+from Dynamic import isDynamicExpansion
+from EtaExpansion import etaExpand
+from TypeComparer import CompareResult
 from inlines import Inlines, PrepareInlineable
 from util.Spans import *
 from util.chaining import *
 from util.common import *
 from util import Property, SimpleIdentityMap, SrcPos
 from Applications import defaultArgument, wrapDefs
-import collection.mutable
+from collection import mutable
 from Implicits import *
-import util.Stats.record
+from util.Stats import record
 from config.Printers import gadts, typr
-import config.Feature
+from config import Feature
 from Feature import migrateTo3, modularity, sourceVersion, warnOnMigration
 from config.SourceVersion import *
-import rewrites.Rewrites
-import Rewrites.patch
-import staging.StagingLevel
+from rewrites import Rewrites
+from Rewrites import patch
+from staging import StagingLevel
 from reporting import *
 from Nullables import *
 from NullOpsDecorator import *
 from cc import Setup, CheckCaptures, isRetainsLike, derivesFromCapSet
-import config.MigrationVersion
-import dotty.tools.dotc.core.Mode.Interactive
-import transform.CheckUnused.withOriginalName
-import dotty.tools.dotc.printing.Formatting.hl
+from config import MigrationVersion
+from dotty.tools.dotc.core.Mode import Interactive
+from transform.CheckUnused import withOriginalName
+from dotty.tools.dotc.printing.Formatting import hl
 from scala.annotation import unchecked as _, *
 from dotty.tools.dotc.util.chaining import *
 
@@ -164,7 +164,7 @@ class Typer(@constructorOnly nestingLevel: Int = 0) extends Namer, TypeAssigner,
     """
     from Typer import *
     from tpd import cpy as _, *
-    import untpd.cpy
+    from untpd import cpy
 
     val scope: MutableScope = newScope(nestingLevel)
     """ The scope of the typer.

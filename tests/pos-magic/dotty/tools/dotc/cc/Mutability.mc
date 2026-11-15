@@ -9,12 +9,12 @@ from Contexts import *
 from Names import *
 from Decorators import *
 from Capabilities import *
-import util.SrcPos
-import config.Printers.capt
-import config.Feature
-import ast.tpd.Tree
-import typer.ProtoTypes.LhsProto
-import StdNames.nme
+from util import SrcPos
+from config.Printers import capt
+from config import Feature
+from ast.tpd import Tree
+from typer.ProtoTypes import LhsProto
+from StdNames import nme
 
 object Mutability:
     """ Handling mutability and read-only access"""

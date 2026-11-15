@@ -5,9 +5,9 @@ from Contexts import *
 from Symbols import *
 from Phases import *
 from NameKinds import LazyBitMapName, LazyLocalName
-import dotty.tools.dotc.core.Names.TermName
-import dotty.tools.dotc.core.StdNames.nme
-import dotty.tools.dotc.core.Types.MethodType
+from dotty.tools.dotc.core.Names import TermName
+from dotty.tools.dotc.core.StdNames import nme
+from dotty.tools.dotc.core.Types import MethodType
 
 object SymbolUtils:
     def traitSuperAccessorName(sym: Symbol)(using Context): String =

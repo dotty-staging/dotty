@@ -6,11 +6,11 @@ from Types import *
 from Symbols import *
 from Names import *
 from Flags import *
-import Denotations.SingleDenotation
+from Denotations import SingleDenotation
 from Decorators import *
-import collection.mutable
-import config.SourceVersion.future
-import config.Feature.sourceVersion
+from collection import mutable
+from config.SourceVersion import future
+from config.Feature import sourceVersion
 
 object CheckRealizable:
     """ Realizability status"""

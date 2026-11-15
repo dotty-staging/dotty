@@ -1,8 +1,8 @@
 # package dotty.tools.dotc
 # package core
-import scala.collection.mutable
-import scala.annotation.switch
-import scala.annotation.internal.sharable
+from scala.collection import mutable
+from scala.annotation import switch
+from scala.annotation.internal import sharable
 from Names import *
 from Symbols import *
 from Contexts import *

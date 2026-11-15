@@ -3,7 +3,7 @@
 from MegaPhase import *
 from core.DenotTransformers import *
 from core.Contexts import *
-import ast.tpd
+from ast import tpd
 
 class TransformWildcards extends MiniPhase, IdentityDenotTransformer:
     """ This phase transforms wildcards in valdefs with their default value.

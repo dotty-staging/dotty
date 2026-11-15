@@ -13,15 +13,15 @@
 # package dotty.tools
 # package backend.jvm
 # package opt
-import scala.annotation.switch
-import scala.collection.immutable.IntMap
-import scala.collection.mutable
+from scala.annotation import switch
+from scala.collection.immutable import IntMap
+from scala.collection import mutable
 from scala.jdk.CollectionConverters import *
 from org.objectweb.asm.Opcodes import *
-import org.objectweb.asm.Type
+from org.objectweb.asm import Type
 from org.objectweb.asm.tree import *
-import dotty.tools.dotc.util.NoSourcePosition
-import dotty.tools.backend.jvm.BTypes.InternalName
+from dotty.tools.dotc.util import NoSourcePosition
+from dotty.tools.backend.jvm.BTypes import InternalName
 from dotty.tools.backend.jvm.analysis import AnalysisUtils, AsmAnalyzer, ProdConsAnalyzer
 from BCodeUtils import *
 from OptimizerUtils import *

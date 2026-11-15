@@ -1,10 +1,10 @@
 # package dotty.tools
 # package dotc
 # package core
-import java.security.MessageDigest
-import java.nio.CharBuffer
-import scala.io.Codec
-import Int.MaxValue
+from java.security import MessageDigest
+from java.nio import CharBuffer
+from scala.io import Codec
+from Int import MaxValue
 from Names import *
 from StdNames import *
 from Contexts import *

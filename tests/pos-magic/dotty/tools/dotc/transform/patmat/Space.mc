@@ -15,7 +15,7 @@ from NameOps import *
 from StdNames import *
 from ast import *
 from tpd import *
-import config.Printers.exhaustivity
+from config.Printers import exhaustivity
 from printing import Printer, *
 from Texts import *
 from reporting import *
@@ -24,9 +24,9 @@ from Applications import *
 from Inferencing import *
 from ProtoTypes import *
 from util import *
-import scala.annotation.internal.sharable
-import scala.annotation.tailrec
-import scala.collection.mutable
+from scala.annotation.internal import sharable
+from scala.annotation import tailrec
+from scala.collection import mutable
 from SpaceEngine import *
 
 #[ Space logic for checking exhaustivity and unreachability of pattern matching

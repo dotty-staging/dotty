@@ -3,8 +3,8 @@
 # package printing
 from core import *
 from Contexts import *
-import util.Property
-import Texts.Text
+from util import Property
+from Texts import Text
 
 trait MessageLimiter:
     #[protected]# def recurseLimit = 100

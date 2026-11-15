@@ -1,5 +1,5 @@
 # package dotty.tools.dotc.util
-import collection.mutable
+from collection import mutable
 
 class SimpleIdentitySet[+Elem <: AnyRef](private val xs: Array[AnyRef]):
     """ A simple linked set with `eq` as the comparison, optimized for small sets.

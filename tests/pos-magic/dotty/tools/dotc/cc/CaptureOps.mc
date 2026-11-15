@@ -11,19 +11,19 @@ from Names import Name, TermName
 from ast import tpd, untpd
 from Decorators import *
 from NameOps import *
-import config.Printers.capt
-import util.Property.Key
+from config.Printers import capt
+from util.Property import Key
 from tpd import *
-import Annotations.Annotation
-import CaptureSet.VarState
+from Annotations import Annotation
+from CaptureSet import VarState
 from Capabilities import *
-import Mutability.isStatefulType
+from Mutability import isStatefulType
 from StdNames import nme, tpnme
-import config.Feature
+from config import Feature
 from NameKinds import TryOwnerName, DefaultGetterName
-import TypeOps.AsSeenFromMap
-import typer.ProtoTypes.WildcardSelectionProto
-import scala.collection.mutable
+from TypeOps import AsSeenFromMap
+from typer.ProtoTypes import WildcardSelectionProto
+from scala.collection import mutable
 
 def isCaptureChecking(using Context): Boolean = ctx.phaseId == Phases.checkCapturesPhaseId
 """ Are we at checkCaptures phase?"""

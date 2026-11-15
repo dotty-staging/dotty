@@ -9,29 +9,29 @@ from Flags import *
 from Names import *
 from Symbols import *
 from NameOps import *
-import TypeErasure.ErasedValueType
+from TypeErasure import ErasedValueType
 from Contexts import *
-import Annotations.Annotation
+from Annotations import Annotation
 from Denotations import *
 from SymDenotations import *
 from StdNames import nme, tpnme
 from ast import Trees, tpd, untpd
-import tpd.closureDef
+from tpd import closureDef
 from typer import Implicits, Namer, Applications
 from typer.ProtoTypes import *
 from Trees import *
 from TypeApplications import *
 from NameKinds import WildcardParamName, DefaultGetterName
-import util.Chars.isOperatorPart
+from util.Chars import isOperatorPart
 from config import Config, Feature
-import config.Feature.sourceVersion
+from config.Feature import sourceVersion
 from config.SourceVersion import *
-import dotty.tools.dotc.util.SourcePosition
+from dotty.tools.dotc.util import SourcePosition
 from dotty.tools.dotc.ast.untpd import MemberDef, Modifiers, PackageDef, RefTree, Template, TypeDef, ValOrDefDef
 from cc import *
-import cc.Mutability.isUpdateMethod
-import dotty.tools.dotc.parsing.JavaParsers
-import dotty.tools.dotc.transform.TreeExtractors.BinaryOp
+from cc.Mutability import isUpdateMethod
+from dotty.tools.dotc.parsing import JavaParsers
+from dotty.tools.dotc.transform.TreeExtractors import BinaryOp
 
 class RefinedPrinter(_ctx: Context) extends PlainPrinter(_ctx):
     private var enclosingDef: untpd.Tree := untpd.EmptyTree

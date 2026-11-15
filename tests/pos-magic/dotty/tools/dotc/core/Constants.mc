@@ -4,9 +4,9 @@
 from Types import *
 from Symbols import *
 from Contexts import *
-import NullOpsDecorator.stripNull
-import printing.Printer
-import printing.Texts.Text
+from NullOpsDecorator import stripNull
+from printing import Printer
+from printing.Texts import Text
 
 object Constants:
     inline val NoTag = 0
@@ -24,8 +24,8 @@ object Constants:
     inline val ClazzTag = 12
 
     class Constant(val value: Any, val tag: Int) extends printing.Showable, Product1[Any]:
-        import java.lang.Double.doubleToRawLongBits
-        import java.lang.Float.floatToRawIntBits
+        from java.lang.Double import doubleToRawLongBits
+        from java.lang.Float import floatToRawIntBits
         def isByteRange: Boolean = isIntRange and Byte.MinValue <= intValue and intValue <= Byte.MaxValue
         def isShortRange: Boolean = isIntRange and Short.MinValue <= intValue and intValue <= Short.MaxValue
         def isCharRange: Boolean = isIntRange and Char.MinValue <= intValue and intValue <= Char.MaxValue

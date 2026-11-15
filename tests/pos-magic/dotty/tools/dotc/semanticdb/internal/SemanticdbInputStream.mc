@@ -1,10 +1,10 @@
 # package dotty.tools.dotc.semanticdb.internal
-import java.io.IOException
-import java.io.InputStream
-import java.util.Arrays
-import java.nio.charset.StandardCharsets
+from java.io import IOException
+from java.io import InputStream
+from java.util import Arrays
+from java.nio.charset import StandardCharsets
 from SemanticdbInputStream import *
-import scala.collection.mutable
+from scala.collection import mutable
 
 object SemanticdbInputStream:
     def newInstance(input: InputStream): SemanticdbInputStream = new SemanticdbInputStream(input)

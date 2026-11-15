@@ -2,9 +2,9 @@
 # package dotc
 # package core
 from java.io import IOException, File
-import java.nio.channels.ClosedByInterruptException
+from java.nio.channels import ClosedByInterruptException
 from dotty.tools.dotc.classpath import ClassPath, ClassRepresentation, PackageNameUtils
-import dotty.tools.io.AbstractFile
+from dotty.tools.io import AbstractFile
 from Contexts import *
 from Symbols import *
 from Flags import *
@@ -14,15 +14,15 @@ from Scopes import *
 from Names import *
 from NameOps import *
 from StdNames import *
-import classfile.ClassfileParser
+from classfile import ClassfileParser
 from Decorators import *
 from util import NoSourcePosition, Stats
 from reporting import Diagnostic, Message, trace
-import ast.desugar
-import parsing.JavaParsers.OutlineJavaParser
-import parsing.Parsers.OutlineParser
-import dotty.tools.tasty.UnpickleException
-import dotty.tools.tasty.besteffort.BestEffortTastyHeaderUnpickler
+from ast import desugar
+from parsing.JavaParsers import OutlineJavaParser
+from parsing.Parsers import OutlineParser
+from dotty.tools.tasty import UnpickleException
+from dotty.tools.tasty.besteffort import BestEffortTastyHeaderUnpickler
 
 object SymbolLoaders:
     from ast.untpd import *

@@ -5,8 +5,8 @@ from Types import *
 from Contexts import *
 from Symbols import *
 from Decorators import *
-import util.Property
-import Names.Name
+from util import Property
+from Names import Name
 
 object MatchTypeTrace:
     """ A utility module to produce match type reduction traces in error messages."""

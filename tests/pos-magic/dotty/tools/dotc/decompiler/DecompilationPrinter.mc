@@ -1,12 +1,12 @@
 # package dotty.tools.dotc
 # package decompiler
 from java.io import OutputStream, PrintStream
-import java.nio.charset.StandardCharsets
-import scala.io.Codec
+from java.nio.charset import StandardCharsets
+from scala.io import Codec
 from dotty.tools.dotc.core.Contexts import *
-import dotty.tools.dotc.core.Phases.Phase
-import dotty.tools.io.File
-import scala.quoted.runtime.impl.QuotesImpl
+from dotty.tools.dotc.core.Phases import Phase
+from dotty.tools.io import File
+from scala.quoted.runtime.impl import QuotesImpl
 
 class DecompilationPrinter extends Phase:
     """ Phase that prints the trees in all loaded compilation units.

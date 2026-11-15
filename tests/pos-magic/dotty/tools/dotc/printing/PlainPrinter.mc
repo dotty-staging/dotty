@@ -11,20 +11,20 @@ from Constants import *
 from Denotations import *
 from StdNames import *
 from Contexts import *
-import Scopes.Scope
-import Denotations.Denotation
-import Annotations.Annotation
-import StdNames.nme
+from Scopes import Scope
+from Denotations import Denotation
+from Annotations import Annotation
+from StdNames import nme
 from ast.Trees import *
 from typer.Implicits import *
-import typer.ImportInfo
-import Variances.varianceSign
+from typer import ImportInfo
+from Variances import varianceSign
 from util import Chars, SourcePosition
-import scala.annotation.switch
+from scala.annotation import switch
 from config import Config, Feature
 from ast import tpd, untpd
 from cc import *
-import CaptureSet.Mutability
+from CaptureSet import Mutability
 from Capabilities import *
 
 class PlainPrinter(_ctx: Context) extends Printer:

@@ -1,8 +1,8 @@
 # package dotty.tools
 # package dotc
 # package cc
-import ast.tpd
-import collection.mutable
+from ast import tpd
+from collection import mutable
 from core import *
 from Symbols import *
 from Types import *
@@ -11,14 +11,14 @@ from Contexts import *
 from Names import *
 from Decorators import *
 from CaptureSet import Refs, emptyRefs, HiddenSet
-import NameKinds.WildcardParamName
-import config.Printers.capt
-import StdNames.nme
-import transform.LiftCoverage
+from NameKinds import WildcardParamName
+from config.Printers import capt
+from StdNames import nme
+from transform import LiftCoverage
 from util import SimpleIdentitySet, EqHashMap, SrcPos
 from tpd import *
-import reflect.ClassTag
-import reporting.trace
+from reflect import ClassTag
+from reporting import trace
 from Capabilities import *
 
 object SepCheck:

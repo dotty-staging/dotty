@@ -1,9 +1,9 @@
 # package dotty.tools.dotc.semanticdb
 import dotty.tools.dotc.semanticdb as s
-import scala.collection.mutable
+from scala.collection import mutable
 from dotty.tools.dotc.semanticdb.Scala3 import *
 from SymbolInformation.Kind import *
-import dotty.tools.dotc.util.SourceFile
+from dotty.tools.dotc.util import SourceFile
 
 private[semanticdb] class SymbolInformationPrinter(symtab: PrinterSymtab):
     val notes = InfoNotes()

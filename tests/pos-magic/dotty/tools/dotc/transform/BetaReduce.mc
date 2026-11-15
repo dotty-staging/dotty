@@ -8,10 +8,10 @@ from Symbols import *
 from Contexts import *
 from Types import *
 from Decorators import *
-import StdNames.nme
-import ast.TreeTypeMap
-import Constants.Constant
-import scala.collection.mutable.ListBuffer
+from StdNames import nme
+from ast import TreeTypeMap
+from Constants import Constant
+from scala.collection.mutable import ListBuffer
 
 class BetaReduce extends MiniPhase:
     """ Rewrite an application

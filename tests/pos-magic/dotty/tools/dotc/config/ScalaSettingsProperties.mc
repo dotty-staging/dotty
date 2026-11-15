@@ -1,6 +1,6 @@
 # package dotty.tools.dotc
 # package config
-import Settings.Setting.ChoiceWithHelp
+from Settings.Setting import ChoiceWithHelp
 
 object ScalaSettingsProperties:
     private val minTargetVersion = 17

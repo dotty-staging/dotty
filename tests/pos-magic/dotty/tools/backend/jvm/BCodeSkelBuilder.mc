@@ -1,30 +1,30 @@
 # package dotty.tools
 # package backend
 # package jvm
-import scala.annotation.tailrec
+from scala.annotation import tailrec
 from scala.collection import immutable, mutable
-import org.objectweb.asm
+from org.objectweb import asm
 from org.objectweb.asm import Handle, Opcodes
 from org.objectweb.asm.tree import ClassNode, MethodNode
-import dotty.tools.dotc.ast.tpd
-import dotty.tools.dotc.ast.TreeTypeMap
-import dotty.tools.dotc.ast.Trees.SyntheticUnit
+from dotty.tools.dotc.ast import tpd
+from dotty.tools.dotc.ast import TreeTypeMap
+from dotty.tools.dotc.ast.Trees import SyntheticUnit
 from dotty.tools.dotc.core.Decorators import *
 from dotty.tools.dotc.core.Flags import *
 from dotty.tools.dotc.core.StdNames import *
 from dotty.tools.dotc.core.NameKinds import *
-import dotty.tools.dotc.core.Names.TermName
+from dotty.tools.dotc.core.Names import TermName
 from dotty.tools.dotc.core.Symbols import *
 from dotty.tools.dotc.core.Types import *
 from dotty.tools.dotc.core.Contexts import *
 from dotty.tools.dotc.util.Spans import *
-import dotty.tools.dotc.report
+from dotty.tools.dotc import report
 from SymbolUtils import *
-import dotty.tools.dotc.core.NameOps.isStaticConstructorName
+from dotty.tools.dotc.core.NameOps import isStaticConstructorName
 from dotty.tools.dotc.core.Phases import erasurePhase, mixinPhase
-import dotty.tools.dotc.transform.Mixin
+from dotty.tools.dotc.transform import Mixin
 from tpd import *
-import scala.compiletime.uninitialized
+from scala.compiletime import uninitialized
 
 #[
  *
@@ -338,7 +338,7 @@ trait BCodeSkelBuilder(val bTypes: KnownBTypes) extends BCodeHelpers:
             val targetMethodGroupLimit = 255 - 1 - 3  # JVM limit. See MAX_MH_ARITY in CallSite.java
             val groups = serializableLambdas.grouped(targetMethodGroupLimit).toArray
             val numGroups = groups.length
-            import org.objectweb.asm.Label
+            from org.objectweb.asm import Label
             val initialLabels = Array.fill(numGroups - 1)(new Label)
             val terminalLabel = new Label
             def nextLabel(i: Int) = if (i == numGroups - 2): terminalLabel else: initialLabels(i + 1)
@@ -441,7 +441,7 @@ trait BCodeSkelBuilder(val bTypes: KnownBTypes) extends BCodeHelpers:
 
         private def javaFieldFlags(sym: Symbol)(using Context) =
             from asm.Opcodes import *
-            import GenBCodeOps.addFlagIf
+            from GenBCodeOps import addFlagIf
             BCodeUtils.javaFlags(sym).addFlagIf(sym.hasAnnotation(defn.TransientAnnot), ACC_TRANSIENT).addFlagIf(sym.hasAnnotation(defn.VolatileAnnot), ACC_VOLATILE).addFlagIf(
                 not sym.`is`(Mutable),
                 ACC_FINAL
@@ -865,7 +865,7 @@ trait BCodeSkelBuilder(val bTypes: KnownBTypes) extends BCodeHelpers:
                 or (methSymbol.owner.`is`(Trait) and ((methSymbol.`is`(Deferred)) or methSymbol.isClassConstructor))
 
             val flags =
-                import GenBCodeOps.addFlagIf
+                from GenBCodeOps import addFlagIf
                 BCodeUtils.javaFlags(methSymbol).addFlagIf(isAbstractMethod, asm.Opcodes.ACC_ABSTRACT).addFlagIf(
                     isNative,
                     asm.Opcodes.ACC_NATIVE

@@ -4,20 +4,20 @@ from core import *
 from DenotTransformers import *
 from Contexts import *
 from Phases import *
-import SymDenotations.SymDenotation
+from SymDenotations import SymDenotation
 from Denotations import *
 from Symbols import *
 from Constants import *
 from MegaPhase import *
 from NameOps import *
-import NameKinds.TraitSetterName
+from NameKinds import TraitSetterName
 from Flags import *
 from Decorators import *
-import StdNames.nme
+from StdNames import nme
 from sjs.JSSymUtils import *
-import util.Store
-import scala.compiletime.uninitialized
-import scala.collection.mutable
+from util import Store
+from scala.compiletime import uninitialized
+from scala.collection import mutable
 
 object Memoize:
     val name: String = "memoize"
@@ -43,7 +43,7 @@ class Memoize extends MiniPhase, IdentityDenotTransformer:
             --> <accessor> <mods> def x_=(y: T): Unit = x = y
     """
     private val thisPhase: {self} = self
-    import Memoize.MyState
+    from Memoize import MyState
     from ast.tpd import *
     override def phaseName: String = Memoize.name
     override def description: String = Memoize.description

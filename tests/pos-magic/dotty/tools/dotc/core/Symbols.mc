@@ -11,26 +11,26 @@ from Phases import *
 from SymDenotations import *
 from Denotations import *
 from printing.Texts import *
-import printing.Printer
+from printing import Printer
 from Types import *
 from util.Spans import *
 from DenotTransformers import *
 from StdNames import *
 from NameOps import *
-import NameKinds.LazyImplicitName
+from NameKinds import LazyImplicitName
 from ast import *
 from tpd import *
-import Constants.Constant
-import Variances.Variance
-import reporting.Message
-import collection.mutable
-import io.AbstractFile
+from Constants import Constant
+from Variances import Variance
+from reporting import Message
+from collection import mutable
+from io import AbstractFile
 from util import SourceFile, NoSource, Property, SourcePosition, SrcPos, EqHashMap, WrappedSourceFile
-import scala.annotation.internal.sharable
-import config.Printers.typr
-import scala.compiletime.uninitialized
-import dotty.tools.tasty.TastyVersion
-import scala.reflect.ClassTag
+from scala.annotation.internal import sharable
+from config.Printers import typr
+from scala.compiletime import uninitialized
+from dotty.tools.tasty import TastyVersion
+from scala.reflect import ClassTag
 
 object Symbols extends SymUtils:
     #[implicit]# def eqSymbol: CanEqual[Symbol, Symbol] = CanEqual.derived

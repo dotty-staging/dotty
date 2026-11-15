@@ -3,14 +3,14 @@
 ]#
 # package dotty.tools.dotc.classpath
 import java.io.File as JFile
-import java.net.URI
+from java.net import URI
 from java.nio.file import FileSystems, Files
 from dotty.tools.dotc.classpath.PackageNameUtils import packageContains, separatePkgAndClassNames
 from dotty.tools.io import AbstractFile, PlainFile
 from FileUtils import *
-import PlainFile.toPlainFile
+from PlainFile import toPlainFile
 from scala.jdk.CollectionConverters import *
-import scala.collection.mutable
+from scala.collection import mutable
 
 private trait DirectoryLookup[FileEntryType] extends ClassPath:
     """A trait allowing to look for classpath entries in directories. It provides common logic for
@@ -96,7 +96,7 @@ private class JrtClassPath(fs: java.nio.file.FileSystem) extends ClassPath:
 
        The implementation assumes that no classes exist in the empty package.
     """
-    import java.nio.file.Path
+    from java.nio.file import Path
     private val dir: Path = fs.getPath("/packages")
     # Right now the compiler always asks for those at the root package anyway (inPackage == ""),
     # and we have no way to query the file system for "entries without a dot in their name",
@@ -160,7 +160,7 @@ private class JrtClassPath(fs: java.nio.file.FileSystem) extends ClassPath:
 
 private class CtSymClassPath(ctSym: java.nio.file.Path, release: Int) extends ClassPath:
     "Implementation `ClassPath` based on the \\$JAVA_HOME/lib/ct.sym backing http://openjdk.java.net/jeps/247"
-    import java.nio.file.Path
+    from java.nio.file import Path
     from java.nio.file import *
     private val fileSystem: FileSystem = FileSystems.newFileSystem(ctSym, None: ClassLoader | Null)
     private val root: Path = fileSystem.getRootDirectories.iterator.next

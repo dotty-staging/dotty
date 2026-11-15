@@ -2,17 +2,17 @@
 # package dotc
 # package typer
 from core import *
-import Run.SubPhase
+from Run import SubPhase
 from Phases import *
 from Contexts import *
 from Symbols import *
-import ImportInfo.withRootImports
+from ImportInfo import withRootImports
 import parsing.Parser as ParserPhase
-import config.Printers.typr
-import inlines.PrepareInlineable
+from config.Printers import typr
+from inlines import PrepareInlineable
 from util.Stats import *
-import dotty.tools.dotc.config.Feature
-import dotty.tools.dotc.config.SourceVersion
+from dotty.tools.dotc.config import Feature
+from dotty.tools.dotc.config import SourceVersion
 
 class TyperPhase(addRootImports: Boolean = True) extends Phase:
     """@param addRootImports Set to false in the REPL. Calling [[ImportInfo.withRootImports]] on the `Context`

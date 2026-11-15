@@ -2,7 +2,7 @@
 # package dotc
 # package core
 # package classfile
-import dotty.tools.tasty.UnpickleException
+from dotty.tools.tasty import UnpickleException
 from Contexts import *
 from Symbols import *
 from Types import *
@@ -19,18 +19,18 @@ from util.Spans import *
 from Phases import *
 from ast import tpd, untpd
 from ast.tpd import *
-import dotty.tools.dotc.classpath.ClassPath
+from dotty.tools.dotc.classpath import ClassPath
 from util import *
-import java.io.IOException
-import java.lang.Integer.toHexString
-import scala.collection.immutable
-import scala.collection.mutable
+from java.io import IOException
+from java.lang.Integer import toHexString
+from scala.collection import immutable
+from scala.collection import mutable
 from scala.collection.mutable import ListBuffer, ArrayBuffer
-import scala.annotation.switch
-import typer.Checking.checkNonCyclic
-import io.AbstractFile
-import dotty.tools.dotc.config.Printers
-import scala.compiletime.uninitialized
+from scala.annotation import switch
+from typer.Checking import checkNonCyclic
+from io import AbstractFile
+from dotty.tools.dotc.config import Printers
+from scala.compiletime import uninitialized
 
 object ClassfileParser:
     object Header:

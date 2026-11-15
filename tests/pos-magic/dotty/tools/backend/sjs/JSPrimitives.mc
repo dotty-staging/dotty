@@ -1,15 +1,15 @@
 # package dotty.tools.backend.sjs
 from dotty.tools.dotc.core import *
-import Names.TermName
+from Names import TermName
 from Types import *
 from Contexts import *
 from Symbols import *
-import Decorators.em
-import dotty.tools.backend.ScalaPrimitives
+from Decorators import em
+from dotty.tools.backend import ScalaPrimitives
 from dotty.tools.dotc.ast.tpd import *
-import dotty.tools.dotc.report
-import dotty.tools.dotc.util.ReadOnlyMap
-import scala.annotation.constructorOnly
+from dotty.tools.dotc import report
+from dotty.tools.dotc.util import ReadOnlyMap
+from scala.annotation import constructorOnly
 
 object JSPrimitives:
     inline val FirstJSPrimitiveCode = 300

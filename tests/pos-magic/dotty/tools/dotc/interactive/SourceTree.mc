@@ -1,7 +1,7 @@
 # package dotty.tools
 # package dotc
 # package interactive
-import ast.tpd
+from ast import tpd
 from core import *
 from Contexts import *
 from NameOps import *

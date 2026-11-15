@@ -11,14 +11,14 @@
 ]#
 
 # package dotty.tools.backend.jvm.opt
-import dotty.tools.backend.jvm.BTypes.InternalName
+from dotty.tools.backend.jvm.BTypes import InternalName
 from dotty.tools.backend.jvm.opt import BCodeRepository, ClassNotFound, NoClassBTypeInfo, OptimizerWarning
 from dotty.tools.backend.jvm import *
-import dotty.tools.dotc.core.StdNames.nme
+from dotty.tools.dotc.core.StdNames import nme
 from scala.annotation import switch, unused
-import scala.collection.mutable
+from scala.collection import mutable
 from scala.jdk.CollectionConverters import *
-import org.objectweb.asm.Opcodes
+from org.objectweb.asm import Opcodes
 from org.objectweb.asm.tree import ClassNode, InnerClassNode, ModuleNode
 
 class BTypesFromClassfile(byteCodeRepository: BCodeRepository, cache: ClassBType.Cache) extends InlineInfoLoader:

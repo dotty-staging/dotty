@@ -1,15 +1,15 @@
 # package dotty.tools
 # package dotc
 # package transform
-import ast.tpd
+from ast import tpd
 from core import *
 from Contexts import *
 from Decorators import *
 from Symbols import *
 from Flags import *
 from StdNames import *
-import reporting.trace
-import util.Property
+from reporting import trace
+from util import Property
 from MegaPhase import *
 
 class ArrayApply extends MiniPhase:

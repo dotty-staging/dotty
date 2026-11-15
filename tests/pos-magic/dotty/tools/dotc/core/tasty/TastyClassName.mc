@@ -2,13 +2,13 @@
 # package core
 # package tasty
 from dotty.tools.tasty import TastyBuffer, TastyReader
-import TastyBuffer.NameRef
+from TastyBuffer import NameRef
 from Contexts import *
 from Decorators import *
-import Names.TermName
-import StdNames.nme
+from Names import TermName
+from StdNames import nme
 from TastyUnpickler import *
-import dotty.tools.tasty.TastyFormat.ASTsSection
+from dotty.tools.tasty.TastyFormat import ASTsSection
 
 class TastyClassName(bytes: Array[Byte], isBestEffortTasty: Boolean = False):
     """ Reads the package and class name of the class contained in this TASTy"""

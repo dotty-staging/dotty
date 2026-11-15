@@ -1,7 +1,7 @@
 # package dotty.tools.dotc
 # package transform
 from core import *
-import MegaPhase.MiniPhase
+from MegaPhase import MiniPhase
 from Contexts import *
 from Types import *
 from Symbols import *

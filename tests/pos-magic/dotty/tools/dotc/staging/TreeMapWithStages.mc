@@ -1,12 +1,12 @@
 # package dotty.tools.dotc
 # package staging
 from dotty.tools.dotc.ast import TreeMapWithImplicits, tpd
-import dotty.tools.dotc.config.Printers.staging
+from dotty.tools.dotc.config.Printers import staging
 from dotty.tools.dotc.core.Decorators import *
 from dotty.tools.dotc.core.Contexts import *
 from dotty.tools.dotc.core.Symbols import *
 from dotty.tools.dotc.staging.StagingLevel import *
-import scala.collection.mutable
+from scala.collection import mutable
 
 trait TreeMapWithStages extends TreeMapWithImplicits:
     """ TreeMap that keeps track of staging levels using StagingLevel."""

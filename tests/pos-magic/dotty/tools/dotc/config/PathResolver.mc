@@ -1,14 +1,14 @@
 # package dotty.tools
 # package dotc
 # package config
-import WrappedProperties.AccessControl
-import io.Directory
+from WrappedProperties import AccessControl
+from io import Directory
 from classpath import ClassPath, ClassPathFactory
-import PartialFunction.condOpt
+from PartialFunction import condOpt
 from core.Contexts import *
 from Settings import *
-import dotty.tools.io.File
-import dotty.tools.dotc.interactive.LogicalPackage
+from dotty.tools.io import File
+from dotty.tools.dotc.interactive import LogicalPackage
 
 object PathResolver:
     # Imports property/environment functions which suppress
@@ -129,7 +129,7 @@ object PathResolver:
 from PathResolver import Defaults, ppcp
 
 class PathResolver(precomputedSourcePackages: Option[LogicalPackage] = `None`)(using c: Context):
-    import c.base.settings
+    from c.base import settings
 
     private def cmdLineOrElse(name: String, alt: String) =
         match commandLineFor(name):

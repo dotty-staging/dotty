@@ -1,5 +1,5 @@
 # package dotty.tools.dotc.interactive
-import dotty.tools.io.AbstractFile
+from dotty.tools.io import AbstractFile
 
 trait LogicalPackage:
     """A logical package representation. This is disconnected from the file system, and faithfully

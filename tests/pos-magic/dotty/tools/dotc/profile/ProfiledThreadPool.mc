@@ -1,8 +1,8 @@
 # package dotty.tools.dotc.profile
 from java.util.concurrent import *
-import java.util.concurrent.atomic.AtomicInteger
-import dotty.tools.dotc.core.Phases.Phase
-import java.util.concurrent.ThreadPoolExecutor.CallerRunsPolicy
+from java.util.concurrent.atomic import AtomicInteger
+from dotty.tools.dotc.core.Phases import Phase
+from java.util.concurrent.ThreadPoolExecutor import CallerRunsPolicy
 
 object ProfiledThreadPool:
     def newExecutor(phase: Phase, profiler: Profiler, nThreads: Int, maxQueueSize: Int, shortId: String): ThreadPoolExecutor =

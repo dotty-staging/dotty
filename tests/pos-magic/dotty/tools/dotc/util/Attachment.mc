@@ -1,6 +1,6 @@
 # package dotty.tools.dotc
 # package util
-import core.Contexts.Context
+from core.Contexts import Context
 
 object Attachment:
     """ A class inheriting from Attachment.Container supports

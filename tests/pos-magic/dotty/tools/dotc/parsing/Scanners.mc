@@ -7,25 +7,25 @@ from core.Decorators import *
 from util.Spans import *
 from core.StdNames import *
 from core.Comments import *
-import util.SourceFile
+from util import SourceFile
 from util.Chars import *
-import util.SourcePosition
-import util.Spans.Span
-import config.Config
+from util import SourcePosition
+from util.Spans import Span
+from config import Config
 from Tokens import *
 from scala.annotation import switch, tailrec
-import scala.collection.mutable
-import scala.collection.immutable.SortedMap
-import rewrites.Rewrites.patch
-import config.Feature
+from scala.collection import mutable
+from scala.collection.immutable import SortedMap
+from rewrites.Rewrites import patch
+from config import Feature
 from config.Feature import migrateTo3, sourceVersion
 from config.SourceVersion import `3.0`, `3.0-migration`
-import config.MigrationVersion
+from config import MigrationVersion
 from reporting import *
-import cc.SafeRefs
-import java.util.Objects
-import dotty.tools.dotc.reporting.Message.rewriteNotice
-import dotty.tools.dotc.config.Feature.sourceVersion
+from cc import SafeRefs
+from java.util import Objects
+from dotty.tools.dotc.reporting.Message import rewriteNotice
+from dotty.tools.dotc.config.Feature import sourceVersion
 
 object Scanners:
     type Offset = Int

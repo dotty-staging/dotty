@@ -2,9 +2,9 @@
 # package dotc
 # package core
 # package unpickleScala2
-import java.io.IOException
-import java.lang.Float.intBitsToFloat
-import java.lang.Double.longBitsToDouble
+from java.io import IOException
+from java.lang.Float import intBitsToFloat
+from java.lang.Double import longBitsToDouble
 from Contexts import *
 from Symbols import *
 from Types import *
@@ -23,23 +23,23 @@ from NameKinds import Scala2MethodNameKinds, SuperAccessorName, ExpandedName
 from util.Spans import *
 from dotty.tools.dotc.ast import tpd, untpd
 from ast.tpd import *
-import ast.untpd.Modifiers
-import backend.sjs.JSDefinitions
+from ast.untpd import Modifiers
+from backend.sjs import JSDefinitions
 from printing.Texts import *
-import printing.Printer
-import io.AbstractFile
+from printing import Printer
+from io import AbstractFile
 from util.common import *
-import util.NoSourcePosition
-import typer.Checking.checkNonCyclic
+from util import NoSourcePosition
+from typer.Checking import checkNonCyclic
 from typer.Nullables import *
 from PickleBuffer import *
 from PickleFormat import *
 from Decorators import *
 from TypeApplications import *
-import classfile.ClassfileParser
-import scala.collection.mutable
-import scala.collection.mutable.ListBuffer
-import scala.annotation.switch
+from classfile import ClassfileParser
+from scala.collection import mutable
+from scala.collection.mutable import ListBuffer
+from scala.annotation import switch
 from reporting import *
 
 object Scala2Unpickler:

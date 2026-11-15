@@ -2,15 +2,15 @@
 # package transform
 from core import *
 from reporting import *
-import DenotTransformers.SymTransformer
+from DenotTransformers import SymTransformer
 from Contexts import *
-import SymDenotations.SymDenotation
+from SymDenotations import SymDenotation
 from Types import *
 from Symbols import *
 from MegaPhase import *
 from Flags import *
 from NameOps import *
-import scala.collection.mutable
+from scala.collection import mutable
 
 class Getters extends MiniPhase, SymTransformer:
     """ Performs the following rewritings for fields of a class:

@@ -1,11 +1,11 @@
 # package dotty.tools.dotc
 # package core.tasty
-import core.Comments.Comment
-import util.Spans.Span
-import scala.collection.mutable
+from core.Comments import Comment
+from util.Spans import Span
+from scala.collection import mutable
 from dotty.tools.tasty import TastyReader, TastyBuffer
-import TastyBuffer.Addr
-import java.nio.charset.StandardCharsets
+from TastyBuffer import Addr
+from java.nio.charset import StandardCharsets
 
 class CommentUnpickler(reader: TastyReader):
     from reader import *

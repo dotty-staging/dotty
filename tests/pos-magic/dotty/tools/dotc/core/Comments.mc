@@ -4,16 +4,16 @@
 from ast import tpd, untpd
 from Symbols import *
 from Contexts import *
-import dotty.tools.dotc.core.Decorators.em
-import dotty.tools.dotc.core.Types.ClassInfo
-import dotty.tools.dotc.printing.Formatting.hl
+from dotty.tools.dotc.core.Decorators import em
+from dotty.tools.dotc.core.Types import ClassInfo
+from dotty.tools.dotc.printing.Formatting import hl
 from util import ReadOnlyMap, SourceFile
 from util.Spans import *
 from util.CommentParsing import *
-import util.Property.Key
-import parsing.Parsers.Parser
-import reporting.ProperDefinitionNotFound
-import scala.annotation.tailrec
+from util.Property import Key
+from parsing.Parsers import Parser
+from reporting import ProperDefinitionNotFound
+from scala.annotation import tailrec
 
 object Comments:
     val ContextDoc: Key[ContextDocstrings] = new Key[ContextDocstrings]
@@ -142,8 +142,8 @@ object Comments:
            @author Martin Odersky
            @author Felix Mulder
         """
-        import dotc.config.Printers.scaladoc
-        import scala.collection.mutable
+        from dotc.config.Printers import scaladoc
+        from scala.collection import mutable
 
         def expand(sym: Symbol, site: Symbol)(using Context): String =
             val parent = if site != NoSymbol: site else: sym

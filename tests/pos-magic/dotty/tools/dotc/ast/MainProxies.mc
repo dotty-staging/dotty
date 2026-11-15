@@ -8,8 +8,8 @@ from Decorators import *
 from util.Spans import *
 from Flags import *
 from Constants import *
-import StdNames.nme
-import printing.Formatting.hl
+from StdNames import nme
+from printing.Formatting import hl
 from ast.Trees import *
 
 object MainProxies:

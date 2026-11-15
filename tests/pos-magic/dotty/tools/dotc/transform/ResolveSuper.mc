@@ -12,7 +12,7 @@ from NameOps import *
 from NameKinds import *
 from NullOpsDecorator import *
 from ResolveSuper import *
-import reporting.IllegalSuperAccessor
+from reporting import IllegalSuperAccessor
 
 class ResolveSuper extends MiniPhase, IdentityDenotTransformer:
     """ This phase implements super accessors in classes that need them.

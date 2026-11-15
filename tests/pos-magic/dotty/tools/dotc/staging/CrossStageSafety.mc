@@ -9,12 +9,12 @@ from dotty.tools.dotc.core.NameKinds import *
 from dotty.tools.dotc.core.StdNames import *
 from dotty.tools.dotc.core.Symbols import *
 from dotty.tools.dotc.core.Types import *
-import dotty.tools.dotc.quoted.QuotePatterns
+from dotty.tools.dotc.quoted import QuotePatterns
 from dotty.tools.dotc.staging.QuoteTypeTags import *
 from dotty.tools.dotc.staging.StagingLevel import *
-import dotty.tools.dotc.util.Property
+from dotty.tools.dotc.util import Property
 from dotty.tools.dotc.util.Spans import *
-import dotty.tools.dotc.util.SrcPos
+from dotty.tools.dotc.util import SrcPos
 
 class CrossStageSafety extends TreeMapWithStages:
     """ Checks that staging level consistency holds and heals staged types.

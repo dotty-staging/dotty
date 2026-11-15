@@ -6,7 +6,7 @@ from dotty.tools.dotc.core.Decorators import *
 from dotty.tools.dotc.core.Flags import *
 from dotty.tools.dotc.core.Phases import Phase, postTyperPhase
 from dotty.tools.dotc.core.Symbols import *
-import dotty.tools.dotc.util.SourceFile
+from dotty.tools.dotc.util import SourceFile
 
 class YCheckPositions extends Phase:
     """ Ycheck inlined positions"""

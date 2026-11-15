@@ -1,12 +1,12 @@
 # package dotty.tools.dotc
 # package core
-import scala.annotation.tailrec
+from scala.annotation import tailrec
 from Names import *
 from Types import *
 from Contexts import *
 from StdNames import *
 from Decorators import *
-import TypeErasure.sigName
+from TypeErasure import sigName
 from Signature import *
 
 case class Signature(paramsSig: List[ParamSig], resSig: TypeName):
@@ -179,6 +179,6 @@ object Signature:
                             case (y: Int): x - y
 
             def compare(x: Signature, y: Signature): Int =
-                import scala.math.Ordering.Implicits.seqOrdering
+                from scala.math.Ordering.Implicits import seqOrdering
                 val paramsOrdering = seqOrdering(using paramSigOrdering).compare(x.paramsSig, y.paramsSig)
                 if (paramsOrdering != 0): paramsOrdering else: summon[Ordering[Name]].compare(x.resSig, y.resSig)

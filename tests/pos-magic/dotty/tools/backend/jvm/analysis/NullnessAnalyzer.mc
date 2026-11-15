@@ -13,12 +13,12 @@
 # package dotty.tools
 # package backend.jvm
 # package analysis
-import java.util
-import scala.annotation.switch
+from java import util
+from scala.annotation import switch
 from org.objectweb.asm.tree.analysis import *
 from org.objectweb.asm.tree import *
 from org.objectweb.asm import Opcodes, Type
-import dotty.tools.backend.jvm.BCodeUtils.FrameExtensions
+from dotty.tools.backend.jvm.BCodeUtils import FrameExtensions
 
 #[*
  * See the package object `analysis` for details on the ASM analysis framework.

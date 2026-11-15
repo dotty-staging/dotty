@@ -1,37 +1,37 @@
 # package dotty.tools.dotc.interactive
-import dotty.tools.dotc.ast.untpd
-import dotty.tools.dotc.ast.tpd
-import dotty.tools.dotc.ast.NavigateAST
-import dotty.tools.dotc.config.Printers.interactiv
+from dotty.tools.dotc.ast import untpd
+from dotty.tools.dotc.ast import tpd
+from dotty.tools.dotc.ast import NavigateAST
+from dotty.tools.dotc.config.Printers import interactiv
 from dotty.tools.dotc.core.Contexts import *
 from dotty.tools.dotc.core.Decorators import *
-import dotty.tools.dotc.core.Denotations.SingleDenotation
+from dotty.tools.dotc.core.Denotations import SingleDenotation
 from dotty.tools.dotc.core.Flags import *
 from dotty.tools.dotc.core.Names import Name, TermName
-import dotty.tools.dotc.core.NameKinds.SimpleNameKind
+from dotty.tools.dotc.core.NameKinds import SimpleNameKind
 from dotty.tools.dotc.core.NameOps import *
-import dotty.tools.dotc.core.Phases
+from dotty.tools.dotc.core import Phases
 from dotty.tools.dotc.core.Scopes import *
 from dotty.tools.dotc.core.Symbols import NoSymbol, Symbol, defn, newSymbol
-import dotty.tools.dotc.core.StdNames.nme
-import dotty.tools.dotc.core.SymDenotations.SymDenotation
-import dotty.tools.dotc.core.TypeError
-import dotty.tools.dotc.core.Phases
+from dotty.tools.dotc.core.StdNames import nme
+from dotty.tools.dotc.core.SymDenotations import SymDenotation
+from dotty.tools.dotc.core import TypeError
+from dotty.tools.dotc.core import Phases
 from dotty.tools.dotc.core.Types import AppliedType, ExprType, MethodOrPoly, NameFilter, NoType, RefinedType, TermRef, Type, TypeProxy
-import dotty.tools.dotc.parsing.Tokens
-import dotty.tools.dotc.typer.Implicits.SearchSuccess
-import dotty.tools.dotc.typer.Inferencing
-import dotty.tools.dotc.util.Chars
-import dotty.tools.dotc.util.SourcePosition
-import scala.collection.mutable
-import dotty.tools.dotc.core.ContextOps.localContext
-import dotty.tools.dotc.core.Names
-import dotty.tools.dotc.core.Types
-import dotty.tools.dotc.core.Symbols
-import dotty.tools.dotc.core.Constants
-import dotty.tools.dotc.core.TypeOps
-import dotty.tools.dotc.core.StdNames
-import java.util.logging.Logger
+from dotty.tools.dotc.parsing import Tokens
+from dotty.tools.dotc.typer.Implicits import SearchSuccess
+from dotty.tools.dotc.typer import Inferencing
+from dotty.tools.dotc.util import Chars
+from dotty.tools.dotc.util import SourcePosition
+from scala.collection import mutable
+from dotty.tools.dotc.core.ContextOps import localContext
+from dotty.tools.dotc.core import Names
+from dotty.tools.dotc.core import Types
+from dotty.tools.dotc.core import Symbols
+from dotty.tools.dotc.core import Constants
+from dotty.tools.dotc.core import TypeOps
+from dotty.tools.dotc.core import StdNames
+from java.util.logging import Logger
 
 case class Completion(label: String, description: String, symbols: List[Symbol])
 """One of the results of a completion query.

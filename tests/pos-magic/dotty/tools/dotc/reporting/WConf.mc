@@ -3,12 +3,12 @@
 # package reporting
 from dotty.tools.dotc.core.Contexts import *
 from dotty.tools.dotc.util import NoSourcePosition, SourcePosition
-import dotty.tools.dotc.interfaces.SourceFile
-import dotty.tools.dotc.reporting.MessageFilter.SourcePattern
-import java.util.regex.PatternSyntaxException
-import scala.PartialFunction.cond
-import scala.annotation.internal.sharable
-import scala.util.matching.Regex
+from dotty.tools.dotc.interfaces import SourceFile
+from dotty.tools.dotc.reporting.MessageFilter import SourcePattern
+from java.util.regex import PatternSyntaxException
+from scala.PartialFunction import cond
+from scala.annotation.internal import sharable
+from scala.util.matching import Regex
 
 enum MessageFilter:
     def matches(message: Diagnostic): Boolean =

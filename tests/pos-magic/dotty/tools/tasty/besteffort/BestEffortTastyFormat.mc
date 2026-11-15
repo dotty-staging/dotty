@@ -1,5 +1,5 @@
 # package dotty.tools.tasty.besteffort
-import dotty.tools.tasty.TastyFormat
+from dotty.tools.tasty import TastyFormat
 
 object BestEffortTastyFormat:
     """***********************************************************************************

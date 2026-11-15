@@ -5,28 +5,28 @@ from core import *
 from Contexts import *
 from Symbols import *
 from Types import *
-import Denotations.Denotation
+from Denotations import Denotation
 from StdNames import *
-import Names.TermName
-import NameKinds.OuterSelectName
-import NameKinds.SuperAccessorName
+from Names import TermName
+from NameKinds import OuterSelectName
+from NameKinds import SuperAccessorName
 from Decorators import *
 from ast.tpd import *
 from util import SourcePosition, NoSourcePosition
 import config.Printers.init as printer
-import reporting.StoreReporter
+from reporting import StoreReporter
 import reporting.trace as log
 import reporting.trace.force as forcelog
 from typer.Applications import *
 from Errors import *
 from Trace import *
 from Util import *
-import scala.collection.immutable.ListSet
-import scala.collection.mutable
-import scala.annotation.tailrec
-import scala.annotation.constructorOnly
-import dotty.tools.dotc.core.Flags.AbstractOrTrait
-import dotty.tools.dotc.util.SrcPos
+from scala.collection.immutable import ListSet
+from scala.collection import mutable
+from scala.annotation import tailrec
+from scala.annotation import constructorOnly
+from dotty.tools.dotc.core.Flags import AbstractOrTrait
+from dotty.tools.dotc.util import SrcPos
 
 class Objects(using Context @constructorOnly):
     """ Check initialization safety of static objects

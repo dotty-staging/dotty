@@ -1,11 +1,11 @@
 # package dotty.tools.dotc.transform
-import dotty.tools.dotc.ast.tpd
+from dotty.tools.dotc.ast import tpd
 from dotty.tools.dotc.core.Contexts import *
 from dotty.tools.dotc.core.Flags import *
-import dotty.tools.dotc.core.Symbols.Symbol
-import dotty.tools.dotc.transform.MegaPhase.MiniPhase
-import scala.collection.mutable
-import java.util.IdentityHashMap
+from dotty.tools.dotc.core.Symbols import Symbol
+from dotty.tools.dotc.transform.MegaPhase import MiniPhase
+from scala.collection import mutable
+from java.util import IdentityHashMap
 
 object CollectNullableFields:
     val name: String = "collectNullableFields"

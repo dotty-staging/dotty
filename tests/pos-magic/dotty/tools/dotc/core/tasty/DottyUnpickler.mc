@@ -5,15 +5,15 @@
 from Contexts import *
 from SymDenotations import *
 from Decorators import *
-import dotty.tools.dotc.ast.tpd
+from dotty.tools.dotc.ast import tpd
 from TastyUnpickler import *
-import classfile.ClassfileParser
-import Names.SimpleName
-import TreeUnpickler.UnpickleMode
-import dotty.tools.tasty.TastyReader
+from classfile import ClassfileParser
+from Names import SimpleName
+from TreeUnpickler import UnpickleMode
+from dotty.tools.tasty import TastyReader
 from dotty.tools.tasty.TastyFormat import ASTsSection, PositionsSection, CommentsSection, AttributesSection
-import dotty.tools.tasty.TastyVersion
-import dotty.tools.io.AbstractFile
+from dotty.tools.tasty import TastyVersion
+from dotty.tools.io import AbstractFile
 
 object DottyUnpickler:
     class BadSignature(msg: String) extends RuntimeException(msg)

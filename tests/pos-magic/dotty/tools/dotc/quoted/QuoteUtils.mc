@@ -1,5 +1,5 @@
 # package dotty.tools.dotc.quoted
-import dotty.tools.dotc.ast.tpd
+from dotty.tools.dotc.ast import tpd
 from dotty.tools.dotc.core.Contexts import *
 from dotty.tools.dotc.core.Symbols import *
 

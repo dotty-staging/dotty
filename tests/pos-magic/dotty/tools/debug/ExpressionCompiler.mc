@@ -1,7 +1,7 @@
 # package dotty.tools.debug
-import dotty.tools.dotc.Compiler
-import dotty.tools.dotc.core.Phases.Phase
-import dotty.tools.dotc.transform.ElimByName
+from dotty.tools.dotc import Compiler
+from dotty.tools.dotc.core.Phases import Phase
+from dotty.tools.dotc.transform import ElimByName
 
 class ExpressionCompiler(config: ExpressionCompilerConfig) extends Compiler:
     """The expression compiler powers the debug console in Metals and the IJ Scala plugin,

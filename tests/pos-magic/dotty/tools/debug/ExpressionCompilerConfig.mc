@@ -5,9 +5,9 @@ from dotty.tools.dotc.core.Types import *
 from dotty.tools.dotc.core.Names import *
 from dotty.tools.dotc.core.Flags import *
 from dotty.tools.dotc.core.Contexts import *
-import dotty.tools.dotc.core.SymUtils
+from dotty.tools.dotc.core import SymUtils
 import java.util as ju
-import ju.function.Consumer
+from ju.function import Consumer
 
 class ExpressionCompilerConfig private[debug] (packageName: String, outputClassName: String, private[debug] val breakpointLine: Int, private[debug] val expression: String, private[debug] val localVariables: ju.Set[String], private[debug] val errorReporter: Consumer[String], private[debug] val testMode: Boolean, private[debug] val oldSyntax: Boolean):
     {{<def this() = this(

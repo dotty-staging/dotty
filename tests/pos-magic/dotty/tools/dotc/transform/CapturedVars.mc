@@ -6,15 +6,15 @@ from core.Symbols import *
 from core.Contexts import *
 from core.Flags import *
 from core.Decorators import *
-import core.StdNames.nme
+from core.StdNames import nme
 from core.Names import *
-import core.NameKinds.TempResultName
+from core.NameKinds import TempResultName
 from core.Constants import *
-import util.Store
-import dotty.tools.initialize
+from util import Store
+from dotty.tools import initialize
 from ast.tpd import *
-import scala.annotation.threadUnsafe
-import scala.collection.mutable
+from scala.annotation import threadUnsafe
+from scala.collection import mutable
 
 class CapturedVars extends MiniPhase, IdentityDenotTransformer:
     """ This phase translates variables that are captured in closures to

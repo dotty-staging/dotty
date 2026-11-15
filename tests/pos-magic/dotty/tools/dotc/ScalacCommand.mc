@@ -1,6 +1,6 @@
 # package dotty.tools.dotc
 from config.Properties import *
-import config.CompilerCommand
+from config import CompilerCommand
 
 object ScalacCommand extends CompilerCommand:
     override def cmdName: String = "scalac"

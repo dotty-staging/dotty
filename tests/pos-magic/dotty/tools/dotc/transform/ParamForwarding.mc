@@ -10,7 +10,7 @@ from DenotTransformers import *
 from StdNames import *
 from Decorators import *
 from MegaPhase import *
-import NameKinds.ParamAccessorName
+from NameKinds import ParamAccessorName
 
 class ParamForwarding extends MiniPhase, IdentityDenotTransformer:
     """ For all private parameter accessors
@@ -37,7 +37,7 @@ class ParamForwarding extends MiniPhase, IdentityDenotTransformer:
         The aim of this transformation is to avoid redundant parameter accessor fields.
     """
     from ast.tpd import *
-    import ParamForwarding.inheritedAccessor
+    from ParamForwarding import inheritedAccessor
     private def thisPhase: ParamForwarding = self
     override def phaseName: String = ParamForwarding.name
     override def description: String = ParamForwarding.description

@@ -1,10 +1,10 @@
 # package dotty.tools.dotc.core.tasty
 from dotty.tools.dotc.ast import tpd, untpd
-import dotty.tools.dotc.core.Comments.Comment
-import dotty.tools.tasty.TastyBuffer
+from dotty.tools.dotc.core.Comments import Comment
+from dotty.tools.tasty import TastyBuffer
 from TastyBuffer import Addr, NoAddr
-import dotty.tools.tasty.TastyFormat.CommentsSection
-import java.nio.charset.StandardCharsets
+from dotty.tools.tasty.TastyFormat import CommentsSection
+from java.nio.charset import StandardCharsets
 
 object CommentPickler:
     def pickleComments(pickler: TastyPickler, addrOfTree: PositionPickler.TreeToAddr, docString: untpd.MemberDef => Option[Comment], root: tpd.Tree, buf: TastyBuffer = new TastyBuffer(5000)): Unit =

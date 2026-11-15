@@ -19,33 +19,33 @@ from Denotations import *
 from Periods import *
 from CheckRealizable import *
 from Variances import Variance, setStructuralVariances, Invariant
-import typer.Nullables
+from typer import Nullables
 from util.Stats import *
 from util import SimpleIdentityMap, SimpleIdentitySet
 from ast.tpd import *
-import ast.TreeTypeMap
+from ast import TreeTypeMap
 from printing.Texts import *
-import printing.Printer
+from printing import Printer
 from Hashable import *
 from Uniques import *
-import collection.mutable
-import config.Config
-import config.Feature.sourceVersion
-import config.SourceVersion
+from collection import mutable
+from config import Config
+from config.Feature import sourceVersion
+from config import SourceVersion
 from annotation import tailrec, constructorOnly
 import scala.util.hashing.MurmurHash3 as hashing
 from config.Printers import core, typr, matchTypes
 from reporting import trace, Message
-import java.lang.ref.WeakReference
-import compiletime.uninitialized
-import ContextOps.isRechecking
+from java.lang.ref import WeakReference
+from compiletime import uninitialized
+from ContextOps import isRechecking
 from cc import *
-import CaptureSet.IdentityCaptRefMap
+from CaptureSet import IdentityCaptRefMap
 from Capabilities import *
-import transform.Recheck.currentRechecker
-import scala.annotation.internal.sharable
-import scala.annotation.threadUnsafe
-import scala.util.control.NonFatal
+from transform.Recheck import currentRechecker
+from scala.annotation.internal import sharable
+from scala.annotation import threadUnsafe
+from scala.util.control import NonFatal
 
 object Types extends TypeUtils:
     @sharable private var nextId := 0
@@ -6347,7 +6347,7 @@ object Types extends TypeUtils:
                 - A null value means that `k` does not appear at all.
             """
 
-    export VarianceMap.VarianceMap
+    from VarianceMap export VarianceMap
 
     #   ----- Name Filters --------------------------------------------------
 

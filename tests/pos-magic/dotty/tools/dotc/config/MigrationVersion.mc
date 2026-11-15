@@ -3,7 +3,7 @@
 # package config
 from SourceVersion import *
 from Feature import *
-import core.Contexts.Context
+from core.Contexts import Context
 
 enum MigrationVersion(val warnFrom: SourceVersion, val errorFrom: SourceVersion):
     case Scala2to3 extends MigrationVersion(`3.0`, `3.0`)

@@ -1,10 +1,10 @@
 # package dotty.tools
 # package dotc
 # package config
-import scala.annotation.internal.sharable
-import java.io.IOException
-import java.util.jar.Attributes
-import java.nio.charset.StandardCharsets
+from scala.annotation.internal import sharable
+from java.io import IOException
+from java.util.jar import Attributes
+from java.nio.charset import StandardCharsets
 
 object Properties extends PropertiesTrait:
     """ Loads `compiler.properties` from the jar."""

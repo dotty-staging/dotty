@@ -10,10 +10,10 @@ from SymDenotations import *
 from Denotations import *
 from Decorators import *
 from reporting import *
-import ast.untpd
-import util.Property
+from ast import untpd
+from util import Property
 from config.Printers import cyclicErrors, noPrinter
-import collection.mutable
+from collection import mutable
 
 trait TypeError(using creationContext: Context) extends Exception(""):
     def computeStackTrace: Boolean =

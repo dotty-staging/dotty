@@ -3,7 +3,7 @@
 # package core
 # package tasty
 from dotty.tools.tasty.TastyFormat import *
-import dotty.tools.tasty.besteffort.BestEffortTastyFormat.ERRORtype
+from dotty.tools.tasty.besteffort.BestEffortTastyFormat import ERRORtype
 from dotty.tools.tasty.TastyBuffer import *
 from ast.Trees import *
 from ast import untpd, tpd
@@ -17,19 +17,19 @@ from Annotations import *
 from Flags import *
 from Comments import Comment, docCtx
 from NameKinds import *
-import StdNames.nme
-import config.Config
-import config.Feature.sourceVersion
-import collection.mutable
+from StdNames import nme
+from config import Config
+from config.Feature import sourceVersion
+from collection import mutable
 from reporting import Profile, NoProfile
-import dotty.tools.tasty.TastyFormat.ASTsSection
-import scala.util.control.NonFatal
+from dotty.tools.tasty.TastyFormat import ASTsSection
+from scala.util.control import NonFatal
 
 class TreePickler(pickler: TastyPickler, attributes: Attributes):
     val buf: TreeBuffer = new TreeBuffer
     pickler.newSection(ASTsSection, buf)
     from buf import *
-    import pickler.nameBuffer.nameIndex
+    from pickler.nameBuffer import nameIndex
     from tpd import *
     private val symRefs = Symbols.MutableSymbolMap[Addr](256)
     private val forwardSymRefs = Symbols.MutableSymbolMap[List[Addr]]()

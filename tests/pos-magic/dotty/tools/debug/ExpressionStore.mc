@@ -5,7 +5,7 @@ from dotty.tools.dotc.core.Types import *
 from dotty.tools.dotc.core.Names import *
 from dotty.tools.dotc.core.Flags import *
 from dotty.tools.dotc.core.Contexts import *
-import dotty.tools.dotc.core.SymUtils
+from dotty.tools.dotc.core import SymUtils
 
 private class ExpressionStore:
     var symbol: TermSymbol | Null := None

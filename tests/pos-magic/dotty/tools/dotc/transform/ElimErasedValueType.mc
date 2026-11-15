@@ -13,10 +13,10 @@ from Phases import *
 from Symbols import *
 from StdNames import *
 from Trees import *
-import TypeErasure.ErasedValueType
+from TypeErasure import ErasedValueType
 from ValueClasses import *
 from reporting import *
-import NameKinds.SuperAccessorName
+from NameKinds import SuperAccessorName
 
 object ElimErasedValueType:
     val name: String = "elimErasedValueType"
@@ -41,7 +41,7 @@ class ElimErasedValueType extends MiniPhase, InfoTransformer:
     """
     private val thisPhase: {self} = self
     from tpd import *
-    import ElimErasedValueType.elimEVT
+    from ElimErasedValueType import elimEVT
     override def phaseName: String = ElimErasedValueType.name
     override def description: String = ElimErasedValueType.description
     override def runsAfter: Set[String] = Set(Erasure.name)

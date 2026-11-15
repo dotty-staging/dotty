@@ -11,17 +11,17 @@ from Denotations import *
 from Symbols import *
 from Implicits import *
 from Flags import *
-import Constants.Constant
+from Constants import Constant
 from Trees import *
 from NameOps import *
-import util.Spans.NoSpan
-import util.SrcPos
-import config.Feature
-import inlines.Inlines
+from util.Spans import NoSpan
+from util import SrcPos
+from config import Feature
+from inlines import Inlines
 from reporting import *
-import Message.Note
-import collection.mutable
-import cc.isCaptureChecking
+from Message import Note
+from collection import mutable
+from cc import isCaptureChecking
 
 object ErrorReporting:
     from tpd import *

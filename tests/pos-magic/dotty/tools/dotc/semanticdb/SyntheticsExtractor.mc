@@ -2,8 +2,8 @@
 from dotty.tools.dotc.ast.tpd import *
 from dotty.tools.dotc.core.Contexts import *
 from dotty.tools.dotc.core.Flags import *
-import dotty.tools.dotc.core.StdNames.nme
-import dotty.tools.dotc.core.NameKinds
+from dotty.tools.dotc.core.StdNames import nme
+from dotty.tools.dotc.core import NameKinds
 import dotty.tools.dotc.semanticdb as s
 
 private[semanticdb] class SyntheticsExtractor:

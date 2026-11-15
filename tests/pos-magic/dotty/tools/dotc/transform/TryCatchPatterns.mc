@@ -1,17 +1,17 @@
 # package dotty.tools.dotc
 # package transform
 from core.Contexts import *
-import core.Flags
-import core.NameKinds.ExceptionBinderName
+from core import Flags
+from core.NameKinds import ExceptionBinderName
 from core.Symbols import *
 from core.StdNames import *
 from core.Types import *
-import reporting.UnreasonableCatch
+from reporting import UnreasonableCatch
 from util.chaining import *
-import util.Spans.Span
-import util.SrcPos
-import MegaPhase.MiniPhase
-import scala.annotation.tailrec
+from util.Spans import Span
+from util import SrcPos
+from MegaPhase import MiniPhase
+from scala.annotation import tailrec
 
 class TryCatchPatterns extends MiniPhase:
     """ Compiles the cases that can not be handled by primitive catch cases as a common pattern match.
@@ -43,7 +43,7 @@ class TryCatchPatterns extends MiniPhase:
          - `case _: T =>` where `T` is not `Throwable`
     """
     from ast.tpd import *
-    import TryCatchPatterns.SimpleMultiCatch
+    from TryCatchPatterns import SimpleMultiCatch
     override def phaseName: String = TryCatchPatterns.name
     override def description: String = TryCatchPatterns.description
     override def runsAfter: Set[String] = Set(ElimRepeated.name)
@@ -121,5 +121,5 @@ class TryCatchPatterns extends MiniPhase:
 object TryCatchPatterns:
     val name: String = "tryCatchPatterns"
     val description: String = "compile cases in try/catch"
-    import util.Property
+    from util import Property
     val SimpleMultiCatch: Property.StickyKey[List[Type]] = Property.StickyKey()

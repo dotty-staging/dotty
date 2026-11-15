@@ -1,9 +1,9 @@
 # package dotty.tools.dotc.interactive
-import dotty.tools.dotc.classpath.SourceFileEntry
-import dotty.tools.dotc.classpath.ClassPath
+from dotty.tools.dotc.classpath import SourceFileEntry
+from dotty.tools.dotc.classpath import ClassPath
 from dotty.tools.io import *
-import dotty.tools.io.PlainFile.toPlainFile
-import java.io.File
+from dotty.tools.io.PlainFile import toPlainFile
+from java.io import File
 
 class LogicalSourcePath(val sourcepath: String, rootPackage: LogicalPackage) extends ClassPath:
     """A ClassPath implementation that can find sources regardless of the directory where they're declared."""

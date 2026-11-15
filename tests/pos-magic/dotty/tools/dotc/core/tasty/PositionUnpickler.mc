@@ -2,13 +2,13 @@
 # package dotc
 # package core
 # package tasty
-import scala.compiletime.uninitialized
-import scala.collection.mutable
+from scala.compiletime import uninitialized
+from scala.collection import mutable
 from dotty.tools.tasty import TastyFormat, TastyBuffer, TastyReader
-import TastyFormat.SOURCE
+from TastyFormat import SOURCE
 from TastyBuffer import Addr, NameRef
 from util.Spans import *
-import Names.TermName
+from Names import TermName
 
 class PositionUnpickler(reader: TastyReader, nameAtRef: Int => TermName):
     """ Unpickler for tree positions"""

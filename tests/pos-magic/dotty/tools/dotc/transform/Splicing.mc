@@ -11,16 +11,16 @@ from ast.Trees import *
 from ast import TreeTypeMap, untpd
 from util.Spans import *
 from NameKinds import *
-import dotty.tools.dotc.ast.tpd
-import scala.collection.mutable
+from dotty.tools.dotc.ast import tpd
+from scala.collection import mutable
 from dotty.tools.dotc.core.Annotations import *
 from dotty.tools.dotc.core.Names import *
 from dotty.tools.dotc.core.StdNames import *
 from dotty.tools.dotc.quoted import *
 from dotty.tools.dotc.staging.StagingLevel import *
-import dotty.tools.dotc.staging.QuoteTypeTags
+from dotty.tools.dotc.staging import QuoteTypeTags
 from dotty.tools.dotc.staging.QuoteTypeTags import *
-import scala.annotation.constructorOnly
+from scala.annotation import constructorOnly
 
 object Splicing:
     val name: String = "splicing"

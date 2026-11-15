@@ -6,10 +6,10 @@ from core.NameKinds import *
 from core.Symbols import *
 from core.Flags import *
 from core.Decorators import *
-import core.Names.TermName
-import MegaPhase.MiniPhase
-import config.Printers.transforms
-import dotty.tools.dotc.util.Property
+from core.Names import TermName
+from MegaPhase import MiniPhase
+from config.Printers import transforms
+from dotty.tools.dotc.util import Property
 
 object ProtectedAccessors:
     """ Add accessors for all protected accesses. An accessor is needed if

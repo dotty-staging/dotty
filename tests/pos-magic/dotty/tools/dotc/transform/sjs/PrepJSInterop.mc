@@ -1,11 +1,11 @@
 # package dotty.tools.dotc
 # package transform
 # package sjs
-import scala.collection.mutable
-import ast.tpd
+from scala.collection import mutable
+from ast import tpd
 from core import *
-import typer.Checking
-import util.SrcPos
+from typer import Checking
+from util import SrcPos
 from Annotations import *
 from Constants import *
 from Contexts import *
@@ -18,8 +18,8 @@ from StdNames import *
 from Symbols import *
 from Types import *
 from JSSymUtils import *
-import dotty.tools.sjs.ir.Trees.JSGlobalRef
-import dotty.tools.backend.sjs.JSDefinitions.jsdefn
+from dotty.tools.sjs.ir.Trees import JSGlobalRef
+from dotty.tools.backend.sjs.JSDefinitions import jsdefn
 
 class PrepJSInterop extends MacroTransform, IdentityDenotTransformer:
     """ A macro transform that runs after typer and before pickler to perform

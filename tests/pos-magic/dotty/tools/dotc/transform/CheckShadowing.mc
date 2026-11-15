@@ -1,18 +1,18 @@
 # package dotty.tools.dotc.transform
-import dotty.tools.dotc.ast.tpd
-import dotty.tools.dotc.transform.MegaPhase.MiniPhase
-import dotty.tools.dotc.report
+from dotty.tools.dotc.ast import tpd
+from dotty.tools.dotc.transform.MegaPhase import MiniPhase
+from dotty.tools.dotc import report
 from dotty.tools.dotc.reporting import Message, TypeParameterShadowsType, PrivateShadowsType
 from dotty.tools.dotc.core.Contexts import *
 from dotty.tools.dotc.core.Flags import *
 from dotty.tools.dotc.util import Property, SrcPos
-import dotty.tools.dotc.core.Names.Name
-import dotty.tools.dotc.core.Symbols.Symbol
-import dotty.tools.dotc.ast.tpd.TreeTraverser
-import dotty.tools.dotc.core.Symbols
-import dotty.tools.dotc.core.Denotations.SingleDenotation
-import dotty.tools.dotc.ast.Trees.Ident
-import dotty.tools.dotc.core.Names.SimpleName
+from dotty.tools.dotc.core.Names import Name
+from dotty.tools.dotc.core.Symbols import Symbol
+from dotty.tools.dotc.ast.tpd import TreeTraverser
+from dotty.tools.dotc.core import Symbols
+from dotty.tools.dotc.core.Denotations import SingleDenotation
+from dotty.tools.dotc.ast.Trees import Ident
+from dotty.tools.dotc.core.Names import SimpleName
 
 class CheckShadowing extends MiniPhase:
     from CheckShadowing import *

@@ -1,9 +1,9 @@
 # package dotty.tools.dotc.transform
-import dotty.tools.dotc.transform.MegaPhase.MiniPhase
-import dotty.tools.dotc.ast.tpd
-import dotty.tools.dotc.core.Contexts.Context
-import dotty.tools.dotc.core.DenotTransformers.IdentityDenotTransformer
-import dotty.tools.dotc.typer.Typer
+from dotty.tools.dotc.transform.MegaPhase import MiniPhase
+from dotty.tools.dotc.ast import tpd
+from dotty.tools.dotc.core.Contexts import Context
+from dotty.tools.dotc.core.DenotTransformers import IdentityDenotTransformer
+from dotty.tools.dotc.typer import Typer
 
 object DropParentRefinements:
     val name: String = "dropParentRefinements"

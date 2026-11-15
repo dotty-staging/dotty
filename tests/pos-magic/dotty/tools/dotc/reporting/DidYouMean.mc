@@ -8,8 +8,8 @@ from Symbols import *
 from Names import *
 from Types import *
 from Flags import *
-import typer.ProtoTypes.SelectionProto
-import collection.mutable
+from typer.ProtoTypes import SelectionProto
+from collection import mutable
 
 object DidYouMean:
     """ A utility object to support "did you mean" hinting"""

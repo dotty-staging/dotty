@@ -1,7 +1,7 @@
 # package dotty.tools.dotc
 # package transform
 from core import *
-import Constants.Constant
+from Constants import Constant
 from Contexts import *
 from Flags import *
 from Definitions import *

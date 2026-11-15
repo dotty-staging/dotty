@@ -1,7 +1,7 @@
 # package dotty.tools.dotc.transform
-import dotty.tools.dotc.ast.tpd
+from dotty.tools.dotc.ast import tpd
 from dotty.tools.dotc.core.Contexts import *
-import dotty.tools.dotc.core.Phases.Phase
+from dotty.tools.dotc.core.Phases import Phase
 
 class SetRootTree extends Phase:
     """ Set the `rootTreeOrProvider` property of class symbols."""

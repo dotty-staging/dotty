@@ -1,13 +1,13 @@
 # package dotty.tools
 # package dotc
 # package transform
-import scala.compiletime.uninitialized
+from scala.compiletime import uninitialized
 from core import *
 from Contexts import *
 from Phases import *
 from Symbols import *
 from Decorators import *
-import Flags.PackageVal
+from Flags import PackageVal
 from staging.StagingLevel import *
 
 object MegaPhase:

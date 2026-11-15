@@ -3,7 +3,7 @@
 from ast import *
 from desugar import ForArtifact, PatternVar, UntupledParam
 from tpd import *
-import untpd.ImportSelector
+from untpd import ImportSelector
 from core import *
 from Contexts import *
 from Decorators import *
@@ -11,23 +11,23 @@ from Flags import *
 from Names import Name, SimpleName, DerivedName, TermName, termName
 from NameKinds import BodyRetainerName, ContextFunctionParamName, DefaultGetterName, WildcardParamName
 from NameOps import isReplWrapperName, setterName
-import Scopes.newScope
-import StdNames.nme
+from Scopes import newScope
+from StdNames import nme
 from Symbols import NoSymbol, Symbol, defn, isDeprecated
 from Types import *
 from reporting import CodeAction, Diagnostic, UnusedSymbol
-import rewrites.Rewrites.ActionPatch
-import MegaPhase.MiniPhase
+from rewrites.Rewrites import ActionPatch
+from MegaPhase import MiniPhase
 from typer import ImportInfo, Typer, TyperPhase
-import typer.Deriving.OriginalTypeClass
-import typer.Implicits.RenamedImplicitRef
+from typer.Deriving import OriginalTypeClass
+from typer.Implicits import RenamedImplicitRef
 from util import Property, Spans, SrcPos
-import Spans.Span
+from Spans import Span
 from util.Chars import isLineBreakChar, isWhitespace
 from util.chaining import *
-import java.util.IdentityHashMap
-import scala.collection.mutable
-import mutable.ArrayBuilder
+from java.util import IdentityHashMap
+from scala.collection import mutable
+from mutable import ArrayBuilder
 from CheckUnused import *
 
 class CheckUnused private (phaseMode: PhaseMode, suffix: String) extends MiniPhase:

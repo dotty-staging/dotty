@@ -1,19 +1,19 @@
 # package dotty.tools.dotc
 # package transform
 from ast import TreeTypeMap, tpd
-import config.Printers.tailrec
+from config.Printers import tailrec
 from core import *
 from Contexts import *
 from Flags import *
 from Symbols import *
 from Decorators import *
-import Constants.Constant
+from Constants import Constant
 from NameKinds import DefaultGetterName, TailLabelName, TailLocalName, TailTempName
-import StdNames.nme
+from StdNames import nme
 from reporting import *
-import transform.MegaPhase.MiniPhase
-import scala.collection.immutable
-import dotty.tools.initialize
+from transform.MegaPhase import MiniPhase
+from scala.collection import immutable
+from dotty.tools import initialize
 
 class TailRec extends MiniPhase:
     """ A Tail Rec Transformer.

@@ -2,8 +2,8 @@
 # package dotc
 # package reporting
 from core.Contexts import *
-import collection.mutable
-import config.Printers.typr
+from collection import mutable
+from config.Printers import typr
 from Diagnostic import *
 
 class StoreReporter(outer: Reporter | Null = Reporter.NoReporter, fromTyperState: Boolean = False) extends Reporter:
