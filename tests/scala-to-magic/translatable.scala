@@ -299,4 +299,47 @@ object Main {
       -1
     } else 0
   }
+  def longNamedArg(f: (resType: Int) => Int, g: Int => (Int, Int) => Int) = {
+    val a = f(resType = g(1000000000)(2000000000 + 3000000000 + 4000000000 + 4000000000, 5000000000 + 6000000000 + 7000000000 + 8000000000))
+    val b = f(resType = {
+      val y = 1
+      y
+    })
+    (a, b)
+  }
+}
+
+/** A class with
+ *  a multi-line doc
+ */
+class Documented(x: Int) {
+  /** One-line body
+   *  with two doc lines
+   */
+  def f = x + 1
+
+  /** Multi-line body */
+  def g = {
+    val y = x
+    y * 2
+  }
+
+  /** Abstract
+   *
+   *  with a blank line
+   */
+  def h: Int
+}
+
+/** No body */
+class NoBody(y: Int)
+
+/** One-line body object */
+object OneLine { val z = 1 }
+
+trait EmptyBodies[T] {
+  def f1: {}
+  def f2(a: T): Unit { }
+  def it = new {}
+  val x = (new {}: Any) match { case _ => 1 }
 }

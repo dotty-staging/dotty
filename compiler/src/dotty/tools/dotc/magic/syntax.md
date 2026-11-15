@@ -146,7 +146,9 @@ Type1             ::=  FunType
                     |  InfixType
 FunType           ::=  ParamsOfFunType (Arrow | ContextArrow) Type
                     |  TypeParams '->' Type
-MatchType         ::=  'match' InfixType ':' TypeCaseClause {[nl] TypeCaseClause}
+MatchType         ::=  'match' InfixType ':' TypeCaseClauses
+TypeCaseClauses   ::=  TypeCaseClause {[nl] TypeCaseClause}
+                    |  INDENT TypeCaseClause {[nl] TypeCaseClause} DEDENT
 TypeCaseClause    ::=  ‘case’ (InfixType | ‘_’) ':' Type
 InfixType         ::=  CapType
                     |  InfixTypeArg op InfixTypeArg {op InfixTypeArg}
@@ -206,6 +208,7 @@ ElsePart          ::=  ['else' Suite | ('elif' | 'else' 'if') Conditional]
 Except            ::=  'except' [InfixType ['as' id]] Suite
 MatchExpr         ::=  'match' SuiteExpr ':' CaseClauses
 CaseClauses       ::=  CaseClause {[nl] CaseClause}
+                    |  INDENT CaseClause {[nl] CaseClause} DEDENT
 CaseClause        ::=  ‘case’ Pattern [Guard] (Suite | 'if' MatchExpr)
 Guard             ::=  'if' OrExpr
 Assignee          ::=  [SimpleExpr '.'] id
@@ -323,8 +326,8 @@ ClsParams         ::=  '(' {ClsParam}_',' ')'
                     |  '(' 'using' (ContextTypes | {ClsParam}_',') ')'
 ConstrParams      ::=  DefParams  |  UsingParams
 
-DefParam          ::=  {Annotation} {DefParamModifier} Param
-ClsParam          ::=  {Annotation} {ClsParamModifier} ['val' | 'var'] Param
+DefParam          ::=  {Annotation [nl]} {DefParamModifier [nl]} Param
+ClsParam          ::=  {Annotation [nl]} {ClsParamModifier [nl]} ['val' | 'var'] Param
 Param             ::=  id ':' ParamTypeSpread ['=' Expr]
 ParamType         ::=  [Arrow] Type
 ParamTypeSpread   ::=  [Arrow] (['*'] Type)
@@ -337,7 +340,7 @@ Binding           ::=  '_' [‘:’ Type]
 
 TypeAndCtxBounds  ::=  TypeBounds [‘:’ ContextBounds]
 ContextBounds     ::=  ContextBound
-                    |  '{' ContextBound {',' ContextBound} '}'
+                    |  '(' {ContextBound}_',' ')'
 ContextBound      ::=  Type ['as' id]
 ```
 

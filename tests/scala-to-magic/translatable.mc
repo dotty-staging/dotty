@@ -12,8 +12,9 @@ trait Abs(x: Int):
     val fl = (1.5: Float)
 
 class Base(val x: Int, y: String) extends Serializable:
-    """A class with a self alias.
-The docstring has two lines."""
+    """ A class with a self alias.
+        The docstring has two lines.
+    """
     val self: Serializable
     private val outer: {self} = self
     def f(xs: *Int): Int = g(*xs)
@@ -33,7 +34,7 @@ The docstring has two lines."""
         def get = outer.x
 
 class SelfC:
-    """A self alias named `self`"""
+    """ A self alias named `self`"""
     val self: SelfD
     private val _self_ : {self} = self
     def foo = 2
@@ -46,7 +47,7 @@ trait Ord:
     type Self
 
 object Givens:
-    """An infix type as a parent"""
+    """ An infix type as a parent"""
     witness object _anonymous_ extends (Int `is` Ord):
         def zero = 0
 
@@ -121,7 +122,7 @@ object Main:
                 y > 0
 
     def plusBlock =
-        x + locally:
+        x + local:
             val y = x * 2
             y
 
@@ -155,7 +156,7 @@ object Main:
     def g(x: Any, y: Any): Int = 0
 
     val args1 =
-        g(1, locally:
+        g(1, local:
             val y = 1
             y
         )
@@ -167,14 +168,13 @@ object Main:
         , 2)
 
     val args3 =
-        g(x, locally:
-            match x:
+        g(x, match x:
             case 1: "one"
             case _: "other"
         )
 
     val args4 =
-        g(y = locally:
+        g(y =
             val y = 1
             y
         , x = 1)
@@ -250,18 +250,17 @@ object Main:
         (i += 1) += 2
         i += 1 += 2
         i += (if (j > 0): 1 else: 2)
-        i += locally:
+        i += local:
             if (j > 0):
                 val k = j + 1
                 k
             else: 2
         buf ++= xs.map(_ + 1)
-        buf += locally:
+        buf += local:
             val k = i + j
             k * 2
         buf += i
-        i += locally:
-            match xs:
+        i += xs.matchWith:
             case Nil: 0
             case x :: _: x
 
@@ -273,8 +272,7 @@ object Main:
             or b
 
         val c =
-            1 - locally:
-                match xs:
+            1 - xs.matchWith:
                 case Nil: 0
                 case x :: _: x
             - 3
@@ -286,7 +284,7 @@ object Main:
             * 2 + 1
 
         val e =
-            1 + locally:
+            1 + local:
                 if (b):
                     val y = 2
                     y
@@ -298,20 +296,19 @@ object Main:
 
     def receivers(xs: List[List[Int]], tree: Any) =
         val v =
-            locally:
-                match tree:
+            tree.matchWith:
                 case 1: "one"
                 case _: "other"
             .length
 
         val z =
-            locally:
+            local:
                 val y = 1
                 y
             .toString
 
         val q =
-            locally:
+            local:
                 (i: String) =>
                     match i:
                     case "a": 1
@@ -408,9 +405,60 @@ object Main:
             x + 1
 
         if (x > 0): 1
-        elif (x < 0):
+        else if (x < 0):
             #[ A comment before the
              * expression of a branch
             ]#
             -1
         else: 0
+
+    def longNamedArg(f: (resType: Int) => Int, g: Int => (Int, Int) => Int) =
+        val a =
+            f(resType = g(1000000000)(
+                2000000000 + 3000000000 + 4000000000 + 4000000000,
+                5000000000 + 6000000000 + 7000000000 + 8000000000,
+            ))
+
+        val b =
+            f(resType =
+                val y = 1
+                y
+            )
+
+        (a, b)
+
+class Documented(x: Int):
+    """ A class with
+        a multi-line doc
+    """
+    def f = x + 1
+    """ One-line body
+        with two doc lines
+    """
+
+    def g =
+        """ Multi-line body"""
+        val y = x
+        y * 2
+
+    def h: Int
+    """ Abstract
+
+        with a blank line
+    """
+
+class NoBody(y: Int)
+""" No body"""
+
+object OneLine:
+    val z = 1
+""" One-line body object"""
+
+trait EmptyBodies[T]:
+    def f1: AnyRef
+    def f2(a: T): Unit
+    def it = new AnyRef
+
+    val x =
+        match ((new AnyRef): Any):
+        case _: 1
