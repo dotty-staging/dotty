@@ -389,3 +389,20 @@ object Projections {
   type W = (A { type B = Int })#B
   type L[X] = ({ type F[Y] = Map[X, Y] })#F
 }
+
+object Guards {
+  def atPhase[T](p: Int)(op: => T): T = op
+  def g(x: Any) = x match {
+    case x: String if atPhase(1) {
+      val y = x.length
+      y > 0
+    } =>
+      println(x)
+      x
+    case x: Int if x > 0 && {
+      val y = x + 1
+      y > 2
+    } => x
+    case _ => 0
+  }
+}

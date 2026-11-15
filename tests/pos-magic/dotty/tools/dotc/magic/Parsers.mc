@@ -1373,19 +1373,20 @@ object Parsers:
 
         def caseClause(): CaseDef =
             """ CaseClause     ::=  ‘case’ Pattern [Guard] (Suite | 'if' MatchExpr)
-                Guard          ::=  'if' OrExpr
+                Guard          ::=  [nl] 'if' (OrExpr | Suite)
             """
             atSpan(accept(CASE)):
                 val pat = `in`.currentRegion.withColonExpected(withMode(currentMode | Mode.Pattern)(pattern()))
+                newLineOptWhenFollowedBy(IF)
 
                 val guard =
                     if `in`.token == IF and `in`.lookahead.token != MATCH:
                         `in`.nextToken()
-                        `in`.currentRegion.withColonExpected(orExpr())
+                        `in`.currentRegion.withColonExpected(suiteOr(orExpr()))
                     else: EmptyTree
 
                 val rhs = if tryAccept(IF): matchExpr(`in`.offset, SubMatch) else: suite()
-                CaseDef(pat, guard, rhs)
+                CaseDef(pat, guard, rhs).showing(s"CLAUSE {result}")
 
         def testExpr(): Tree =
             """ TestExpr    ::=  OrExpr ['if' OrExpr 'else' TestExpr]"""

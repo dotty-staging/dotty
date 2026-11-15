@@ -4704,14 +4704,15 @@ class Typer(@constructorOnly nestingLevel: Int = 0) extends Namer, TypeAssigner,
                             typr.println(i"adapt to subtype {tree.tpe} !<:< {pt}")
                             #typr.println(TypeComparer.explained(tree.tpe <:< pt))
                             adaptToSubType(wtp, notes)
-                    case CompareResult.OKwithGADTUsed if {{<pt.isValueType
-                    && !inContext(ctx.fresh.setGadtState(GadtState(GadtConstraint.empty))) {
-                      val res = (tree.tpe.widenExpr frozen_<:< pt)
-                      if res then
-                        // we overshot; a cast is not needed, after all.
-                        gadts.println(i"unnecessary GADTused for $tree: ${tree.tpe.widenExpr} vs $pt in ${ctx.source}")
-                      res
-                     }>}}: insertGadtCast(tree, wtp, pt)
+                    case CompareResult.OKwithGADTUsed if:
+                        pt.isValueType and not:
+                            inContext(ctx.fresh.setGadtState(GadtState(GadtConstraint.empty))):
+                                val res = (tree.tpe.widenExpr `frozen_<:<` pt)
+                                if res:
+                                    # we overshot; a cast is not needed, after all.
+                                    gadts.println(i"unnecessary GADTused for {tree}: {tree.tpe.widenExpr} vs {pt} in {ctx.source}")
+                                res
+                    : insertGadtCast(tree, wtp, pt)
                     case CompareResult.OKwithOpaquesUsed if not tree.tpe.frozen_<:<(pt)(using ctx.withOwner(defn.RootClass)):
                         # guard to avoid extra Typed trees, eg. from testSubType(O.T, O.T) which returns OKwithOpaquesUsed
                         Typed(tree, TypeTree(pt)).withAttachment(InsertedTyped, ())
@@ -4753,9 +4754,14 @@ class Typer(@constructorOnly nestingLevel: Int = 0) extends Namer, TypeAssigner,
             var resMatch: Boolean := False
             match wtp:
             case (wtp: ExprType): readaptSimplified(tree.withType(wtp.resultType))
-            case (wtp: MethodType) if {{<wtp.isImplicitMethod
-            && ({ resMatch = constrainResult(tree.symbol, wtp, sharpenedPt); resMatch} || !functionExpected)
-            && !ctx.mode.is(Mode.InQuotePatternHoasArgs)>}}:
+            case (wtp: MethodType) if:
+                wtp.isImplicitMethod and:
+                    local:
+                        resMatch := constrainResult(tree.symbol, wtp, sharpenedPt)
+                        resMatch
+                    or not functionExpected
+                and not ctx.mode.`is`(Mode.InQuotePatternHoasArgs)
+            :
                 if (resMatch or ctx.mode.`is`(Mode.ImplicitsEnabled)): adaptNoArgsImplicitMethod(wtp)
                 else:
                     # Don't proceed with implicit search if result type cannot match - the search
