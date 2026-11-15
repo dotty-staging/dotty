@@ -2361,12 +2361,12 @@ object Parsers {
 
     /** [':' ContextBounds]
      *  ContextBounds     ::=  ContextBound
-     *                      |  '{' ContextBound {',' ContextBound} '}'
+     *                      |  '(' ContextBound {',' ContextBound} ')'
      */
     def contextBoundsOpt(pname: TypeName): List[Tree] =
       if tryAccept(COLON) then
-        if in.token == LBRACE then
-          inBracesWithCommas:
+        if in.token == LPAREN then
+          inParensWithCommas:
             commaSeparated(() => contextBound(pname))
         else
           contextBound(pname) :: Nil
@@ -2375,7 +2375,6 @@ object Parsers {
 
     /** ContextBound      ::=  Type [`as` id] */
     def contextBound(pname: TypeName): Tree =
-      val start = in.offset
       val t = typ()
       atSpan(startOffset(t)):
         val (isBackquoted, ownName) =
