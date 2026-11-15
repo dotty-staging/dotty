@@ -17,8 +17,8 @@ class ParsedLogicalPackage(val name: String, val parent: Option[ParsedLogicalPac
         s"Unexpected package name `{name}` and parent `{parent}`.",
     )
 
-    {{def this(name: String, parent: ParsedLogicalPackage) =
-      this(name, Some(parent))}}
+    {{<def this(name: String, parent: ParsedLogicalPackage) =
+      this(name, Some(parent))>}}
 
     private val subpackages = mutable.LinkedHashMap.empty[String, ParsedLogicalPackage]
     private val directSources = mutable.ListBuffer.empty[AbstractFile]

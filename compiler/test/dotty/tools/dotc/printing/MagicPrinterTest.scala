@@ -51,7 +51,7 @@ class MagicPrinterTest extends DottyTest:
 
   /** For every Scala source in `tests/scala-to-magic`, the translation to Magic must
    *  be the same as the contents of the `.mc` file of the same name. Translations
-   *  without untranslatable parts in `{{...}}` must parse as Magic without errors.
+   *  without untranslatable parts in `{{<...>}}` must parse as Magic without errors.
    *  If a translation differs, it is written to a `.mc.out` file.
    */
   @Test def scalaToMagic: Unit =

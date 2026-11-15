@@ -2,8 +2,8 @@
 class ScopedVar[A <: AnyRef] private (init: A | Null, internal: Boolean):
     import ScopedVar.Assignment
     private[ScopedVar] var value: A | Null := init
-    {{def this(init: A) = this(init, true)}}
-    {{def this() = this(null, true)}}
+    {{<def this(init: A) = this(init, true)>}}
+    {{<def this() = this(null, true)>}}
 
     def get: A =
         val v = value

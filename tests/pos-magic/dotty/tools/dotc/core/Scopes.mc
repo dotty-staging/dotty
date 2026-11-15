@@ -177,12 +177,12 @@ object Scopes:
             unlinking entries.
             Note: constructor is protected to force everyone to use the factory methods instead.
         """
-        {{protected[Scopes] def this(base: Scope)(using Context) =
+        {{<protected[Scopes] def this(base: Scope)(using Context) =
           this(base.lastEntry, base.size, base.nestingLevel + 1)
-          ensureCapacity(MinHashedScopeSize)}}
+          ensureCapacity(MinHashedScopeSize)>}}
         """ Scope shares elements with `base`"""
 
-        {{def this(nestingLevel: Int) = this(null, 0, nestingLevel)}}
+        {{<def this(nestingLevel: Int) = this(null, 0, nestingLevel)>}}
         private[dotc] var lastEntry: ScopeEntry | Null := initElems
 
         private var _size := initSize

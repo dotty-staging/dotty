@@ -14,7 +14,7 @@ class RetainingAnnotation(tpe: Type) extends CompactAnnotation(tpe):
         We make sure that all annotations with these classes are represented
         as RetainingAnnotations.
     """
-    {{def this(cls: ClassSymbol, args: Type*)(using Context) = this(cls.typeRef.appliedTo(args.toList))}}
+    {{<def this(cls: ClassSymbol, args: Type*)(using Context) = this(cls.typeRef.appliedTo(args.toList))>}}
 
     override #[protected]# def sanitize(tp: Type)(using Context): Type =
         """ Sanitize @retains arguments to approximate illegal types that could cause a compilation

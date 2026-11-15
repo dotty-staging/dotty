@@ -942,7 +942,7 @@ object Parsers:
                             val qual = typ()
                             accept(RPAREN)
                             accept(DOT)
-                            typeArgsOpt(convertToTypeId(selector(qual)))
+                            withMode(currentMode | Mode.Type)(typeArgsOpt(convertToTypeId(selector(qual))))
                         case args:
                             accept(RPAREN)
                             if `in`.isArrow: Thicket(args) else: makeTupleOrParens(args.mapConserve(convertToElem))  # will be picked up in enclosing typ()
@@ -1606,13 +1606,13 @@ object Parsers:
 
         val argument: () => Tree =
             """ Argument  ::=  [id '=']('*' SimpleExpr | ExprInParens [Generator])"""
-            ({{(maybeNamed: () =>
+            ({{<(maybeNamed: () =>
               if followingIsPrefixSpread() then
                 atSpan(in.offset):
                   PrefixOp(termIdent(), simpleExpr())
               else
                 val t = exprInParens()
-                if in.token == FOR then generator(t) else t): @unchecked}})
+                if in.token == FOR then generator(t) else t): @unchecked>}})
         # silence initialization error
 
         def newExpr(): Tree =

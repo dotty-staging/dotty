@@ -66,7 +66,7 @@ object TastyPrinter:
         if printLastLine: println(line)
 
 class TastyPrinter(bytes: Array[Byte], isBestEffortTasty: Boolean, val testPickler: Boolean):
-    {{def this(bytes: Array[Byte]) = this(bytes, isBestEffortTasty = false, testPickler = false)}}
+    {{<def this(bytes: Array[Byte]) = this(bytes, isBestEffortTasty = false, testPickler = false)>}}
 
     class TastyPrinterUnpickler extends TastyUnpickler(bytes, isBestEffortTasty):
         var namesStart: Addr := uninitialized

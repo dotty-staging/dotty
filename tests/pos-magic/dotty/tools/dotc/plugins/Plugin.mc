@@ -188,7 +188,7 @@ object Plugin:
     """
 
 class PluginLoadException(val path: String, message: String, cause: Exception | Null) extends Exception(message, cause):
-    {{def this(path: String, message: String) = this(path, message, null)}}
+    {{<def this(path: String, message: String) = this(path, message, null)>}}
 
 class MissingPluginException(path: String) extends PluginLoadException(path, s"No plugin in path {path}"):
-    {{def this(paths: List[Path]) = this(paths mkString File.pathSeparator)}}
+    {{<def this(paths: List[Path]) = this(paths mkString File.pathSeparator)>}}

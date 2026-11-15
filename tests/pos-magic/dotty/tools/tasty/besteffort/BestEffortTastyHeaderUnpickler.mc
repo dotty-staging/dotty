@@ -25,8 +25,8 @@ sealed #[abstract]# case class BestEffortTastyHeader(uuid: UUID, majorVersion: I
 class BestEffortTastyHeaderUnpickler(config: UnpicklerConfig, reader: TastyReader):
     from BestEffortTastyHeaderUnpickler import *
     from reader import *
-    {{def this(reader: TastyReader) = this(UnpicklerConfig.generic, reader)}}
-    {{def this(bytes: Array[Byte]) = this(new TastyReader(bytes))}}
+    {{<def this(reader: TastyReader) = this(UnpicklerConfig.generic, reader)>}}
+    {{<def this(bytes: Array[Byte]) = this(new TastyReader(bytes))>}}
 
     def readFullHeader(): BestEffortTastyHeader =
         val hasBestEffortHeader =

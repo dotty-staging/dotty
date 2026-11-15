@@ -10,7 +10,7 @@ import java.util as ju
 import ju.function.Consumer
 
 class ExpressionCompilerConfig private[debug] (packageName: String, outputClassName: String, private[debug] val breakpointLine: Int, private[debug] val expression: String, private[debug] val localVariables: ju.Set[String], private[debug] val errorReporter: Consumer[String], private[debug] val testMode: Boolean, private[debug] val oldSyntax: Boolean):
-    {{def this() = this(
+    {{<def this() = this(
       packageName = "",
       outputClassName = "",
       breakpointLine = -1,
@@ -19,7 +19,7 @@ class ExpressionCompilerConfig private[debug] (packageName: String, outputClassN
       errorReporter = _ => (),
       testMode = false,
       oldSyntax = false,
-    )}}
+    )>}}
 
     def withPackageName(packageName: String): ExpressionCompilerConfig = copy(packageName = packageName)
 

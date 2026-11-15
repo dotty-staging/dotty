@@ -143,10 +143,10 @@ class NullnessFrame(nLocals: Int, nStack: Int) extends AliasingFrame[NullnessVal
     private var ifNullAliases: AliasSet | Null := None
 
     # Auxiliary constructor required for implementing `NullnessAnalyzer.newFrame`
-    {{def this(src: Frame[? <: NullnessValue]) = {
+    {{<def this(src: Frame[? <: NullnessValue]) = {
       this(src.getLocals, src.getMaxStackSize)
       init(src)
-    }}}
+    }>}}
 
     private def setNullness(s: AliasSet | Null, v: NullnessValue): Unit =
         val it = s.nn.iterator

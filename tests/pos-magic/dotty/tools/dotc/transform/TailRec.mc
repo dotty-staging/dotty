@@ -335,10 +335,10 @@ class TailRec extends MiniPhase:
                         rewrote := True
 
                         val assignParamPairs =
-                            [(getVarForRewrittenParam(param), arg) for (param, arg) in paramSyms.zip(arguments) if {{(arg match {
+                            [(getVarForRewrittenParam(param), arg) for (param, arg) in paramSyms.zip(arguments) if {{<(arg match {
                             case arg: Ident => arg.symbol != param
                             case _ => true
-                            })}}]
+                            })>}}]
 
                         val assignThisAndParamPairs =
                             match prefix:

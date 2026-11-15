@@ -566,14 +566,14 @@ class SyntheticMembers(thisPhase: DenotTransformer):
             match (constr.info: @unchecked):
             case (tl: PolyType):
                 val targs =
-                    {{for
+                    {{<for
                     tvars = constrained(tl)
                     (tvar, pref) <- tvars.lazyZip(tl.paramRefs)
                     fBounded = tvar.origin.occursIn(ctx.typerState.constraint.nonParamBounds(tvar.origin).hi)
                     yield
                     if fBounded
                     then tvar.instantiateWith(tl.paramInfos(pref.paramNum).hi.substParams(tl, List.fill(tl.paramNames.size)(defn.NothingType)))
-                    else tvar.instantiate(fromBelow = false)}}
+                    else tvar.instantiate(fromBelow = false)>}}
 
                 (AppliedType(classRef, targs), tl.instantiate(targs).asInstanceOf[MethodType], symss(1))
             case (mt: MethodType): (classRef, mt, symss.head)
