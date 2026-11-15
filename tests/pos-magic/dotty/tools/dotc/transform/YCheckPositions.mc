@@ -30,7 +30,7 @@ class YCheckPositions extends Phase:
                                 val currentSource = sources.head
                                 assert(
                                     tree.source == currentSource,
-                                    i"wrong source set for {tree} # {tree.uniqueId} of {tree.getClass}, set to {tree.source} but context had {currentSource}\n {tree.symbol.flagsString}",
+                                    i"wrong source set for {tree} # {tree.uniqueId} of {tree.getClass}, set to {tree.source} but context had {currentSource}\n {tree.symbol.flagsString}"
                                 )
                         # Recursively check children while keeping track of current source
                         reporting.trace(i"check pos {tree.getClass} {tree.source} {sources.head} {tree}"):

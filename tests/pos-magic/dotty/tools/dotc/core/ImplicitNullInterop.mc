@@ -174,7 +174,7 @@ object ImplicitNullInterop:
         def skipCurrentIf(cond: Boolean, defaultMode: NullMode): NullMapState =
             NullMapState(
                 resultTypeMode = defaultMode,
-                currentTypeMode = if cond: NullMode.Skip else: defaultMode,
+                currentTypeMode = if cond: NullMode.Skip else: defaultMode
             )
 
     private class ImplicitNullMap(val javaDefined: Boolean, val defaultMode: NullMode, var state: NullMapState)(using Context) extends TypeMap:

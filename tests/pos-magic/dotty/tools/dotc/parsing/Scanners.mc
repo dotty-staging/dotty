@@ -249,7 +249,7 @@ object Scanners:
                     report.errorOrMigrationWarning(
                         em"{what} is now a keyword, write `{what}` instead of {what} to keep it as an identifier{rewriteNotice("This", `3.0-migration`)}",
                         sourcePos(),
-                        MigrationVersion.Scala2to3,
+                        MigrationVersion.Scala2to3
                     )
                     if MigrationVersion.Scala2to3.needsPatch:
                         patch(source, Span(offset), "`")
@@ -436,7 +436,7 @@ object Scanners:
                     report.errorOrMigrationWarning(
                         em"{what} starts with an operator;\n                |it is now treated as a continuation of the {previous},\n                |not as a separate statement.",
                         sourcePos(),
-                        MigrationVersion.Scala2to3,
+                        MigrationVersion.Scala2to3
                     )
                 True
 
@@ -612,7 +612,7 @@ object Scanners:
                 if token == COLONop and inTemplate:
                     report.deprecationWarning(
                         em"`:` after symbolic operator is deprecated; use backticks around operator instead",
-                        sourcePos(offset),
+                        sourcePos(offset)
                     )
                     True
                 else: token == COLONfollow and (inTemplate or sourceVersion.enablesFewerBraces)
@@ -903,14 +903,14 @@ object Scanners:
                         token := ARROW
                         report.deprecationWarning(
                             em"The unicode arrow `⇒` is deprecated, use `=>` instead. If you still wish to display it as one character, consider using a font with programming ligatures such as Fira Code.",
-                            sourcePos(offset),
+                            sourcePos(offset)
                         )
                     else if ch == "←":
                         nextChar()
                         token := LARROW
                         report.deprecationWarning(
                             em"The unicode arrow `←` is deprecated, use `<-` instead. If you still wish to display it as one character, consider using a font with programming ligatures such as Fira Code.",
-                            sourcePos(offset),
+                            sourcePos(offset)
                         )
                     else if isUnicodeIdentifierStart(ch):
                         putChar(ch)
@@ -1189,7 +1189,7 @@ object Scanners:
                 else:
                     error(
                         em"invalid string interpolation: `$$`, `${delimChar}`, `$`ident or `$`BlockExpr expected",
-                        off = charOffset - 2,
+                        off = charOffset - 2
                     )
                     putChar("$")
                     getStringPart()

@@ -142,7 +142,7 @@ trait AccessProxies:
                 if (tree.symbol.isConstructor):
                     report.error(
                         "Cannot use private constructors in inline methods. You can use @publicInBinary to make constructor accessible in inline methods.",
-                        tree.srcPos,
+                        tree.srcPos
                     )
                     tree  # TODO: create a proper accessor for the private constructor
                 else: useAccessor(tree)

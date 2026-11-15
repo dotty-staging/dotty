@@ -72,7 +72,7 @@ class ProtectedAccessors extends MiniPhase:
                     transforms.println(i"{curCls.ownersIterator.toList}%, %")
                     report.error(
                         em"illegal access to protected {reference.symbol.showLocated} from {curCls}",
-                        reference.srcPos,
+                        reference.srcPos
                     )
                     reference
 

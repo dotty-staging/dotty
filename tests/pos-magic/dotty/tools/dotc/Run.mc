@@ -351,7 +351,7 @@ class Run(comp: Compiler, ictx: Context) extends ImplicitRunInfo, ConstraintRunI
                     pluginPlan,
                     ctx.settings.Yskip.value,
                     ctx.settings.YstopBefore.value,
-                    ctx.settings.Ycheck.value,
+                    ctx.settings.Ycheck.value
                 )
 
             ctx.base.usePhases(phases, runCtx)

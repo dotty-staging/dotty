@@ -49,7 +49,7 @@ class MoveStatics extends MiniPhase, SymTransformer:
                                 orig.symbol,
                                 nme.STATIC_CONSTRUCTOR,
                                 Flags.Synthetic | Flags.Method | Flags.Private,
-                                MethodType(Nil, defn.UnitType),
+                                MethodType(Nil, defn.UnitType)
                             )
 
                         staticCostructor.addAnnotation(Annotation(defn.ScalaStaticAnnot, staticCostructor.span))

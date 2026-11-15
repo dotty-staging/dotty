@@ -73,14 +73,14 @@ object RefChecks:
                         if (haveDefaults.exists(x => not x.isConstructor) or owners.distinct.size < haveDefaults.size):
                             report.error(
                                 em"in {clazz}, multiple overloaded alternatives of {haveDefaults.head} define default arguments{if owners.forall(_ == clazz): "." else: i".\nThe members with defaults are defined in {owners.map(_.showLocated).mkString("", " and ", ".")}"}",
-                                clazz.srcPos,
+                                clazz.srcPos
                             )
         # Check for doomed attempt to overload applyDynamic
         if clazz.derivesFrom(defn.DynamicClass):
             for case (_, m1 :: m2 :: _) in clazz.info.member(nme.applyDynamic).alternatives.groupBy(_.symbol.typeParams.length):
                 report.error(
                     "implementation restriction: applyDynamic cannot be overloaded except by methods with different numbers of type parameters, e.g. applyDynamic[T1](method: String)(arg: T1) and applyDynamic[T1, T2](method: String)(arg1: T1, arg2: T2)",
-                    m1.symbol.srcPos,
+                    m1.symbol.srcPos
                 )
 
     private def upwardsThisType(cls: Symbol)(using Context) =
@@ -113,7 +113,7 @@ object RefChecks:
                     if not CCState.withGlobalCapAsRoot(#[ OK? We need this here since self types use `caps.any` instead of a LocalCap ]# cinfo.selfType <:< otherSelf):
                         report.error(
                             DoesNotConformToSelfType("illegal inheritance", cinfo.selfType, cls, otherSelf, "parent", other),
-                            cls.srcPos,
+                            cls.srcPos
                         )
 
             for psym in parents: checkSelfConforms(psym.asClass)
@@ -435,7 +435,7 @@ object RefChecks:
                         memberTp,
                         other,
                         otherTp,
-                        fallBack = warnOnMigration(overrideErrorMsg("no longer has compatible type"), (if member.owner == clazz: member else: clazz).srcPos, version = `3.0`),
+                        fallBack = warnOnMigration(overrideErrorMsg("no longer has compatible type"), (if member.owner == clazz: member else: clazz).srcPos, version = `3.0`)
                     )
                 except MissingType as ex:
                     # can happen when called with upwardsSelf as qualifier of memberTp and otherTp,
@@ -618,7 +618,7 @@ object RefChecks:
                 #[ (1.12) ]# report.errorOrMigrationWarning(
                     em"cannot override val parameter {other.showLocated}",
                     member.srcPos,
-                    MigrationVersion.OverrideValParameter,
+                    MigrationVersion.OverrideValParameter
                 )
             else if not other.isExperimental and member.hasAnnotation(defn.ExperimentalAnnot):
                 #[ (1.13) ]# overrideError("may not override non-experimental member")
@@ -841,7 +841,7 @@ object RefChecks:
                                 report.errorOrMigrationWarning(
                                     em"{mbr.showLocated} is not a legal implementation of `{name}` in {clazz}\n                      |  its type             {mbrType}\n                      |  does not conform to  {mbrd.info}",
                                     (if (mbr.owner == clazz): mbr else: clazz).srcPos,
-                                    MigrationVersion.Scala2to3,
+                                    MigrationVersion.Scala2to3
                                 )
 
             def checkCaseClassInheritanceInvariant() =
@@ -1123,7 +1123,7 @@ object RefChecks:
             if resTp.existsPart(FlexibleType.isInstance(_), StopAt.Static):
                 report.warning(
                     em"{sym.show} exposes a flexible type in its inferred result type {resTp}. Consider annotating the type explicitly",
-                    sym.srcPos,
+                    sym.srcPos
                 )
 
     private object checkImplicitNotFoundAnnotation:

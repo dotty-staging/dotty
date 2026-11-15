@@ -53,7 +53,7 @@ class ExpandPrivate extends MiniPhase, IdentityDenotTransformer:
             if (fail.exists):
                 assert(
                     False,
-                    i"{sym.showFullName}: {sym.info} has weaker access than superclass method {fail.showFullName}: {fail.info}",
+                    i"{sym.showFullName}: {sym.info} has weaker access than superclass method {fail.showFullName}: {fail.info}"
                 )
         case _: ()
 
@@ -90,7 +90,7 @@ class ExpandPrivate extends MiniPhase, IdentityDenotTransformer:
 
             assert(
                 accessOK,
-                s"private {d.symbol.showLocated} in {d.symbol.source} accessed from {ctx.owner.showLocated} in {ctx.owner.source}",
+                s"private {d.symbol.showLocated} in {d.symbol.source} accessed from {ctx.owner.showLocated} in {ctx.owner.source}"
             )
             d.ensureNotPrivate.installAfter(thisPhase)
 

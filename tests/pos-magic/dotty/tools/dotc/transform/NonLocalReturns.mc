@@ -45,7 +45,7 @@ class NonLocalReturns extends MiniPhase:
         """ Return non-local return key for given method"""
         nonLocalReturnKeys.getOrElseUpdate(
             meth,
-            newSymbol(meth, NonLocalReturnKeyName.fresh(), Synthetic, defn.ObjectType, coord = meth.span),
+            newSymbol(meth, NonLocalReturnKeyName.fresh(), Synthetic, defn.ObjectType, coord = meth.span)
         )
 
     private def nonLocalReturnThrow(expr: Tree, meth: Symbol)(using Context) =
@@ -59,7 +59,7 @@ class NonLocalReturns extends MiniPhase:
         Throw:
             New(
                 nonLocalReturnControl,
-                ref(nonLocalReturnKey(meth)) :: expr.ensureConforms(defn.ObjectType) :: Nil,
+                ref(nonLocalReturnKey(meth)) :: expr.ensureConforms(defn.ObjectType) :: Nil
             )
 
     private def nonLocalReturnTry(body: Tree, key: TermSymbol, meth: Symbol)(using Context) =
@@ -84,7 +84,7 @@ class NonLocalReturns extends MiniPhase:
             If(
                 ref(ex).select(nme.key).appliedToNone.select(nme.eq).appliedTo(ref(key)),
                 ref(ex).select(nme.value).ensureConforms(meth.info.finalResultType),
-                Throw(ref(ex)),
+                Throw(ref(ex))
             )
 
         val catches = CaseDef(pat, EmptyTree, rhs) :: Nil
@@ -101,7 +101,7 @@ class NonLocalReturns extends MiniPhase:
             report.errorOrMigrationWarning(
                 em"Non local returns are no longer supported; use `boundary` and `boundary.break` in `scala.util` instead",
                 tree.srcPos,
-                MigrationVersion.NonLocalReturns,
+                MigrationVersion.NonLocalReturns
             )
             nonLocalReturnThrow(tree.expr, tree.`from`.symbol).withSpan(tree.span)
         else: tree

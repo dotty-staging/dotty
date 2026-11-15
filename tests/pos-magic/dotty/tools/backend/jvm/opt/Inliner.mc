@@ -51,7 +51,7 @@ class GlobalOptimizer(callGraph: OptimizerCallGraph, classBTypeCache: ClassBType
                     closureOptimizer.rewriteClosureApplyInvocations(
                         specificMethodsForClosureRewriting,
                         inlinerState,
-                        issueSink,
+                        issueSink
                     )
             var logs := List.empty[(MethodNode, InlineLog)]
             for m in inlinerState.keySet:
@@ -113,7 +113,7 @@ class GlobalOptimizer(callGraph: OptimizerCallGraph, classBTypeCache: ClassBType
                     val inlined =
                         InlinedCallsite(
                             r.callsite,
-                            w.map(iw => iw.copy(instructions = iw.instructions.map(instructionMap))),
+                            w.map(iw => iw.copy(instructions = iw.instructions.map(instructionMap)))
                         )
 
                     instructionMap.valuesIterator.foreach:
@@ -128,7 +128,7 @@ class GlobalOptimizer(callGraph: OptimizerCallGraph, classBTypeCache: ClassBType
                         r,
                         sizeBefore,
                         method.instructions.size,
-                        state.outerCallsite(r.callsite.callsiteInstruction),
+                        state.outerCallsite(r.callsite.callsiteInstruction)
                     )
                     changed := True
                     instructionMap
@@ -164,7 +164,7 @@ class GlobalOptimizer(callGraph: OptimizerCallGraph, classBTypeCache: ClassBType
                                 state.inlineLog.logRollback(
                                     r.callsite,
                                     "The callsite could not be inlined, keeping it would cause an IllegalAccessError",
-                                    state.outerCallsite(r.callsite.callsiteInstruction),
+                                    state.outerCallsite(r.callsite.callsiteInstruction)
                                 )
                                 state.undoLog.foreach(_.rollback())
                                 currentMethodRolledBack := True
@@ -176,7 +176,7 @@ class GlobalOptimizer(callGraph: OptimizerCallGraph, classBTypeCache: ClassBType
                                         OptimizerIssue(
                                             s"{rw.toString + inlineChainSuffix(r.callsite, state.inlineChain(inlinedCallsite.eliminatedCallsite.callsiteInstruction, skipForwarders = True))}",
                                             OptimizerUtils.siteString(inlinedCallsite.eliminatedCallsite.callsiteClass.internalName, inlinedCallsite.eliminatedCallsite.callsiteMethod.name),
-                                            inlinedCallsite.eliminatedCallsite.callsitePosition,
+                                            inlinedCallsite.eliminatedCallsite.callsitePosition
                                         )
                             case _:
                                 if (w.emitWarning(settings)):
@@ -184,7 +184,7 @@ class GlobalOptimizer(callGraph: OptimizerCallGraph, classBTypeCache: ClassBType
                                         OptimizerIssue(
                                             s"{w.toString + inlineChainSuffix(r.callsite, state.inlineChain(r.callsite.callsiteInstruction, skipForwarders = True))}",
                                             OptimizerUtils.siteString(r.callsite.callsiteClass.internalName, r.callsite.callsiteMethod.name),
-                                            r.callsite.callsitePosition,
+                                            r.callsite.callsitePosition
                                         )
                 if (changed):
                     callGraph.refresh(method, rs.head.callsite.callsiteClass)
@@ -216,7 +216,7 @@ class GlobalOptimizer(callGraph: OptimizerCallGraph, classBTypeCache: ClassBType
                     heuristics.selectRequestsForMethodSize(
                         method,
                         rs.toList.sorted(using inlineRequestOrdering),
-                        mutable.Map.empty,
+                        mutable.Map.empty
                     )
 
                 match state.illegalAccessInstructions.find(insn => newRequests.forall(_.callsite.callsiteInstruction != insn)):
@@ -232,14 +232,14 @@ class GlobalOptimizer(callGraph: OptimizerCallGraph, classBTypeCache: ClassBType
                         state.inlineLog.logRollback(
                             callsite,
                             s"Instruction {LogUtils.textify(notInlinedIllegalInsn)} would cause an IllegalAccessError, and is not selected for (or failed) inlining",
-                            state.outerCallsite(notInlinedIllegalInsn),
+                            state.outerCallsite(notInlinedIllegalInsn)
                         )
                         if (w.emitWarning(settings)):
                             issueSink:
                                 OptimizerIssue(
                                     s"{w.toString + inlineChainSuffix(callsite, state.inlineChain(callsite.callsiteInstruction, skipForwarders = True))}",
                                     OptimizerUtils.siteString(callsite.callsiteClass.internalName, callsite.callsiteMethod.name),
-                                    callsite.callsitePosition,
+                                    callsite.callsitePosition
                                 )
                     case _:
                         # TODO: replace by dev warning after testing
@@ -372,7 +372,7 @@ class GlobalOptimizer(callGraph: OptimizerCallGraph, classBTypeCache: ClassBType
                 callee,
                 labelsMap,
                 callsite.callsitePosition,
-                keepLineNumbers = sameSourceFile,
+                keepLineNumbers = sameSourceFile
             )
         val refLocals = mutable.BitSet.empty
         val calleAsmType = asm.Type.getMethodType(callee.desc)
@@ -605,7 +605,7 @@ class GlobalOptimizer(callGraph: OptimizerCallGraph, classBTypeCache: ClassBType
         callsite.callsiteMethod.maxStack :=
             math.max(
                 MethodMax.maxStack(callsite.callsiteMethod),
-                math.max(stackHeightAtNullCheck, maxStackOfInlinedCode),
+                math.max(stackHeightAtNullCheck, maxStackOfInlinedCode)
             )
         # Don't remove the inlined instruction from callsitePositions, inlineAnnotatedCallsites so that
         # the information is still there in case the method is rolled back (UndoLog).
@@ -658,7 +658,7 @@ class GlobalOptimizer(callGraph: OptimizerCallGraph, classBTypeCache: ClassBType
         assert(not BCodeUtils.isAbstractMethod(callee), s"Callee is abstract: {calleeDesc}")
         assert(
             callsite.callsiteMethod.instructions.contains(callsite.callsiteInstruction),
-            s"Callsite {LogUtils.textify(callsite.callsiteInstruction)} is not an instruction of {callsite.callsiteClass}.{callsite.callsiteMethod.name}{callsite.callsiteMethod.desc}",
+            s"Callsite {LogUtils.textify(callsite.callsiteInstruction)} is not an instruction of {callsite.callsiteClass}.{callsite.callsiteMethod.name}{callsite.callsiteMethod.desc}"
         )
 
         # When an exception is thrown, the stack is cleared before jumping to the handler. When
@@ -688,7 +688,7 @@ class GlobalOptimizer(callGraph: OptimizerCallGraph, classBTypeCache: ClassBType
                     callsite.isInlineAnnotated,
                     callsite.callsiteClass.internalName,
                     callsite.callsiteMethod.name,
-                    callsite.callsiteMethod.desc,
+                    callsite.callsiteMethod.desc
                 )
 
             Some(warning)
@@ -701,7 +701,7 @@ class GlobalOptimizer(callGraph: OptimizerCallGraph, classBTypeCache: ClassBType
                     callsite.isInlineAnnotated,
                     callsite.callsiteClass.internalName,
                     callsite.callsiteMethod.name,
-                    callsite.callsiteMethod.desc,
+                    callsite.callsiteMethod.desc
                 )
 
             Some(warning)
@@ -716,7 +716,7 @@ class GlobalOptimizer(callGraph: OptimizerCallGraph, classBTypeCache: ClassBType
                         callee.desc,
                         callsite.isInlineAnnotated,
                         callsite.callsiteClass.internalName,
-                        illegalAccessInsns,
+                        illegalAccessInsns
                     )
 
                 Some(warning)
@@ -729,7 +729,7 @@ class GlobalOptimizer(callGraph: OptimizerCallGraph, classBTypeCache: ClassBType
                         callsite.isInlineAnnotated,
                         callsite.callsiteClass.internalName,
                         illegalAccessIns,
-                        cause,
+                        cause
                     )
 
                 Some(warning)
@@ -829,7 +829,7 @@ class GlobalOptimizer(callGraph: OptimizerCallGraph, classBTypeCache: ClassBType
                             mi.name,
                             mi.desc,
                             Type.getReturnType(mi.desc).getDescriptor,
-                            mi.getOpcode == Opcodes.INVOKESPECIAL,
+                            mi.getOpcode == Opcodes.INVOKESPECIAL
                         )
             case (_: InvokeDynamicInsnNode) if destinationClass == calleeDeclarationClass:
                 # Within the same class, any indy instruction can be inlined. Since that class is currently
@@ -886,7 +886,7 @@ class GlobalOptimizer(callGraph: OptimizerCallGraph, classBTypeCache: ClassBType
                     implMethod.getOwner,
                     implMethod.getName,
                     implMethod.getDesc,
-                    Type.getReturnType(indy.desc).getDescriptor,
+                    Type.getReturnType(indy.desc).getDescriptor
                 )
             case (_: InvokeDynamicInsnNode): Left(UnknownInvokeDynamicInstruction)
             case (ci: LdcInsnNode):
@@ -902,7 +902,7 @@ class GlobalOptimizer(callGraph: OptimizerCallGraph, classBTypeCache: ClassBType
                             h.getOwner,
                             h.getName,
                             h.getDesc,
-                            isInvokeSpecial = h.getTag == Opcodes.H_INVOKESPECIAL,
+                            isInvokeSpecial = h.getTag == Opcodes.H_INVOKESPECIAL
                         )
                 case (d: asm.ConstantDynamic): Right(destinationClass == calleeDeclarationClass)  # same condition as for INDYs above
                 case _: Right(True)
@@ -1110,7 +1110,7 @@ class MethodInlinerState(optLogInline: Option[String]):
         def isForwarder(callsite: KnownCallsite) =
             AnalysisUtils.isTraitSuperAccessorOrMixinForwarder(
                 callsite.callee.callee,
-                callsite.callee.calleeDeclarationClass,
+                callsite.callee.calleeDeclarationClass
             )
 
         def result(res: Option[InlinedCallsite]) =

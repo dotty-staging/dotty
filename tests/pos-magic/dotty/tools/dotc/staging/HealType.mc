@@ -85,7 +85,7 @@ class HealType(pos: SrcPos)(using Context) extends TypeMap:
         case (_: SearchFailureType):
             report.error(
                 ctx.typer.missingArgMsg(tag, reqType, "").prepend(i"Reference to {tp} within quotes requires a given {reqType} in scope.\n").append("\n"),
-                pos,
+                pos
             )
             tp
         case _:
@@ -95,6 +95,6 @@ class HealType(pos: SrcPos)(using Context) extends TypeMap:
     private def levelError(sym: Symbol, tp: Type, pos: SrcPos): {tp} =
         report.error(
             em"access to {sym} from wrong staging level:\n          | - the definition is at level {levelOf(sym)},\n          | - but the access is at level {level}",
-            pos,
+            pos
         )
         tp

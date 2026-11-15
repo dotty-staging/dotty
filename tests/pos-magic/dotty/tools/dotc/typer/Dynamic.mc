@@ -199,7 +199,7 @@ trait Dynamic:
             val base =
                 untpd.Apply(
                     untpd.Select(untpd.TypedSplice(selectable), selectorName).withSpan(fun.span),
-                    (Literal(Constant(name.encode.toString)) :: Nil).map(untpd.TypedSplice(_)),
+                    (Literal(Constant(name.encode.toString)) :: Nil).map(untpd.TypedSplice(_))
                 )
 
             val scall =
@@ -208,7 +208,7 @@ trait Dynamic:
                     handleRepeated(
                         base,
                         vargss,
-                        qual.tpe.isReflectSelectableTypeRef or selectable.tpe.isReflectSelectableTypeRef,
+                        qual.tpe.isReflectSelectableTypeRef or selectable.tpe.isReflectSelectableTypeRef
                     )
 
             # If function is an `applyDynamic` that takes a Class* parameter,

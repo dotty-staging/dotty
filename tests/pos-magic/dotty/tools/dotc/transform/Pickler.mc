@@ -131,7 +131,7 @@ object Pickler:
                     AsyncTastyHolder.State(
                         hasErrors = ctx.reporter.hasErrors,
                         done = done,
-                        pending = ctx.reporter.toBuffered,
+                        pending = ctx.reporter.toBuffered
                     )
         end signalAsyncTastyWritten
     end AsyncTastyHolder
@@ -382,7 +382,7 @@ class Pickler extends Phase:
                     unit.source,
                     tree :: Nil,
                     scratch.positionBuffer,
-                    scratch.pickledIndices,
+                    scratch.pickledIndices
                 )
             if not dropComments:
                 CommentPickler.pickleComments(
@@ -390,7 +390,7 @@ class Pickler extends Phase:
                     treePkl.buf.addrOfTree,
                     treePkl.docString,
                     tree,
-                    scratch.commentBuffer,
+                    scratch.commentBuffer
                 )
             AttributePickler.pickleAttributes(attributes, pickler, scratch.attributeBuffer)
             val pickled = pickler.assembleParts()
@@ -432,7 +432,7 @@ class Pickler extends Phase:
                         captureChecked = Feature.ccEnabled,
                         withPureFuns = Feature.pureFunsEnabled,
                         isJava = isJavaAttr,
-                        isOutline = isOutline,
+                        isOutline = isOutline
                     )
 
                 val pickler = new TastyPickler(cls, isBestEffortTasty = isBestEffort)
@@ -518,7 +518,7 @@ class Pickler extends Phase:
             val ctx2 =
                 ctx.fresh.setSetting(ctx.settings.XreadComments, True).setSetting(
                     ctx.settings.YshowPrintErrors,
-                    True,
+                    True
                 )
 
             testUnpickler(using ctx2.setPeriod(Period(ctx.runId + 1, ctx.base.typerPhase.id)).addMode(Mode.ReadPositions))

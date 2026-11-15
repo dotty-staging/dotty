@@ -227,7 +227,7 @@ object Parsers:
             else:
                 syntaxError(
                     em"{tokens.map(showToken).mkString(" or ")} expected but {showToken(`in`.token)} found",
-                    expectedOffset,
+                    expectedOffset
                 )
                 False
 
@@ -761,7 +761,7 @@ object Parsers:
                 else:
                     syntaxError(
                         em"Last line of dedented string literal must contain only whitespace before closing delimiter",
-                        strOffset + i,
+                        strOffset + i
                     )
                     Nil
 
@@ -776,7 +776,7 @@ object Parsers:
                         if cs(i) != Chars.LF:
                             #[ lines consisting only of whitespace are ignored ]# syntaxError(
                                 em"Line in dedented string literal must be indented at least as much as the closing delimiter\n                    |This indent   : {`in`.indentWidth(i, cs)}\n                    |Closing indent: {width}",
-                                strOffset + i,
+                                strOffset + i
                             )
                     cut.length > 0
 
@@ -991,7 +991,7 @@ object Parsers:
 
                         commaSeparatedRest(
                             funParamRest(paramStart, name.toTermName, id, leadingMods),
-                            () => funParam(`in`.offset),
+                            () => funParam(`in`.offset)
                         )
                     case t:
                         if leadingMods.`is`(Erased):
@@ -1274,7 +1274,7 @@ object Parsers:
             if `in`.token == CTXARROW and params.isEmpty:
                 #[ TODO: Move to desugar ]# syntaxError(
                     em"context function literals require at least one formal parameter",
-                    Span(startOffset(paramExpr), `in`.lastOffset),
+                    Span(startOffset(paramExpr), `in`.lastOffset)
                 )
 
             val isTypeParams =
@@ -1295,7 +1295,7 @@ object Parsers:
                             case _:
                                 syntaxError(
                                     em"Implementation restriction: polymorphic function literals must have a value parameter",
-                                    arrowOffset,
+                                    arrowOffset
                                 )
 
                         checkFunction(body)
@@ -1471,7 +1471,7 @@ object Parsers:
             infixOps(
                 t,
                 () => suiteOr(prefixExpr()),
-                `in`.isOperator and not symbolicCompareOperatorNames.contains(`in`.name.nn),
+                `in`.isOperator and not symbolicCompareOperatorNames.contains(`in`.name.nn)
             )
 
         # Comparison operators are handled in `comparisonRest`
@@ -2630,7 +2630,7 @@ object Parsers:
             case _:
                 syntaxError(
                     em"misaligned end marker - does not follow a definition",
-                    Span(start, `in`.lastCharOffset),
+                    Span(start, `in`.lastCharOffset)
                 )
                 accept(IDENTIFIER)
 

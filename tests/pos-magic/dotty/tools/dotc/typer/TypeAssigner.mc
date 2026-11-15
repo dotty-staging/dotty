@@ -45,7 +45,7 @@ trait TypeAssigner:
         case _:
             report.error(
                 if qual.isEmpty: em"{tree} can be used only in a class, object, or template" else: em"{qual} is not an enclosing class",
-                tree.srcPos,
+                tree.srcPos
             )
             NoSymbol
 
@@ -318,7 +318,7 @@ trait TypeAssigner:
 
                     errorType(
                         em"wrong number of arguments at {erroringPhase} for {fntpe}: {fn.tpe}, expected: {fntpe.paramInfos.length}, found: {args.length}",
-                        tree.srcPos,
+                        tree.srcPos
                     )
             case (err: ErrorType): err
             case t:
@@ -374,7 +374,7 @@ trait TypeAssigner:
                             pt.derivedLambdaType(
                                 gaps.map(paramNames),
                                 gaps.map(idx => transform(pt.paramInfos(idx)).bounds),
-                                resultType1,
+                                resultType1
                             )
                     else if not args.hasSameLengthAs(paramNames):
                         wrongNumberOfTypeArgs(fn.tpe, pt.typeParams, args, tree.srcPos)
@@ -454,7 +454,7 @@ trait TypeAssigner:
 
                 methodicType.toFunctionType(
                     isJava = meth.symbol.`is`(JavaDefined),
-                    alwaysDependent = keepsParamNamesUnderCC,
+                    alwaysDependent = keepsParamNamesUnderCC
                 )
             else: target.tpe
 

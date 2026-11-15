@@ -214,7 +214,7 @@ object SymDenotations:
             if (isCompleting):
                 assert(
                     myInfo.isInstanceOf[ModuleCompleter | SymbolLoader],
-                    s"Illegal call to `setPrivateWithin({pw})` while completing {self} using completer {myInfo}",
+                    s"Illegal call to `setPrivateWithin({pw})` while completing {self} using completer {myInfo}"
                 )
             myPrivateWithin := pw
 
@@ -587,7 +587,7 @@ object SymDenotations:
             if (isCompleting):
                 assert(
                     myInfo.isInstanceOf[ModuleCompleter | SymbolLoader],
-                    s"Illegal attempt to mark {self} absent while completing using completer {myInfo}",
+                    s"Illegal attempt to mark {self} absent while completing using completer {myInfo}"
                 )
             myInfo := NoType
 
@@ -1608,7 +1608,7 @@ object SymDenotations:
             if (ctx.isAfterTyper and changedClassParents(info, info1, completersMatter = False)):
                 assert(
                     ctx.phase.changesParents,
-                    i"undeclared parent change at {ctx.phase} for {self}, was: {info}, now: {info1}",
+                    i"undeclared parent change at {ctx.phase} for {self}, was: {info}, now: {info1}"
                 )
             val privateWithin1 = if (privateWithin != None): privateWithin else: self.privateWithin
             val annotations1 = if (annotations != None): annotations else: self.annotations
@@ -2056,7 +2056,7 @@ object SymDenotations:
                     val denots1 = computeMembersNamed(name)
                     assert(
                         denots.exists == denots1.exists,
-                        s"cache inconsistency: cached: {denots}, computed {denots1}, name = {name}, owner = {self}",
+                        s"cache inconsistency: cached: {denots}, computed {denots1}, name = {name}, owner = {self}"
                     )
                 denots
             else: computeMembersNamed(name)
@@ -2444,7 +2444,7 @@ object SymDenotations:
                     val assocFiles =
                         multi.filterWithPredicate(_.symbol.maybeOwner.isPackageObject).aggregate(
                             d => if d.symbol.associatedFile == None: Set.empty else: Set(d.symbol.associatedFile.nn),
-                            _ `union` _,
+                            _ `union` _
                         )
 
                     if assocFiles.size <= 1: multi  # they are all overloaded variants from the same file

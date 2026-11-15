@@ -245,7 +245,7 @@ object TypeOps:
                     case AppliedType(tycon2, args2):
                         tp1.derivedAppliedType(
                             mergeRefinedOrApplied(tycon1, tycon2),
-                            TypeComparer.lubArgs(args1, args2, tycon1.typeParams),
+                            TypeComparer.lubArgs(args1, args2, tycon1.typeParams)
                         )
                     case _: fallback
                 case TypeRef(pre1, _) as tp1:
@@ -987,7 +987,7 @@ object TypeOps:
         val (parentRest, childRest) =
             stripCommonPrefix(
                 parent.owner.ownersIterator.toList.reverse,
-                child.owner.ownersIterator.toList.reverse,
+                child.owner.ownersIterator.toList.reverse
             )
         val commonPrefix = subPrefixAt(pre, parentRest.size)  # unwind parent owners up to common prefix
         if commonPrefix.exists: selectAll(commonPrefix, childRest) else: NoType

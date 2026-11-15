@@ -289,7 +289,7 @@ class Constructors extends MiniPhase, IdentityDenotTransformer:
                         if (param.hasAnnotation(defn.ConstructorOnlyAnnot)):
                             report.error(
                                 em"{acc.name} is marked `@constructorOnly` but it is retained as a field in {acc.owner}",
-                                acc.srcPos,
+                                acc.srcPos
                             )
                         val target = if (acc.`is`(Method)): acc.field else: acc
                         if (not target.exists): Nil  # this case arises when the parameter accessor is an alias
@@ -302,7 +302,7 @@ class Constructors extends MiniPhase, IdentityDenotTransformer:
                                     If(
                                         ref(param).select(defn.Object_eq).appliedTo(nullLiteral),
                                         Throw(New(defn.NullPointerExceptionClass.typeRef, Nil)),
-                                        unitLiteral,
+                                        unitLiteral
                                     )
 
                                 nullTest :: assigns

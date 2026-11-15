@@ -148,7 +148,7 @@ private[profile] object RealProfiler:
             allocatedBytes = threadMx.getThreadAllocatedBytes(Thread.currentThread().getId),
             heapBytes = readHeapUsage(),
             totalClassesLoaded = classLoaderMx.getTotalLoadedClassCount,
-            totalJITCompilationTime = compileMx.getTotalCompilationTime,
+            totalJITCompilationTime = compileMx.getTotalCompilationTime
         )
 
     private def readHeapUsage() = RealProfiler.memoryMx.getHeapMemoryUsage.getUsed
@@ -243,7 +243,7 @@ private[profile] class RealProfiler(reporter: ProfileReporter)(using Context) ex
         traceThreadSnapshotCounters()
         reporter.reportForeground(
             self,
-            ProfileRange(snapBefore, finalSnap, phase, "", 0, Thread.currentThread),
+            ProfileRange(snapBefore, finalSnap, phase, "", 0, Thread.currentThread)
         )
 
     override def beforePhase(phase: Phase): (TracedEventId, ProfileSnap) =
@@ -278,13 +278,13 @@ private[profile] class RealProfiler(reporter: ProfileReporter)(using Context) ex
                 "classesLoaded",
                 "classesLoaded",
                 snap.totalClassesLoaded,
-                processWide = True,
+                processWide = True
             )
             chromeTrace.traceCounterEvent(
                 "jitCompilationTime",
                 "jitCompilationTime",
                 snap.totalJITCompilationTime,
-                processWide = True,
+                processWide = True
             )
             chromeTrace.traceCounterEvent("userTime", "userTime", snap.userTimeNanos, processWide = False)
             chromeTrace.traceCounterEvent("cpuTime", "cpuTime", snap.cpuTimeNanos, processWide = False)

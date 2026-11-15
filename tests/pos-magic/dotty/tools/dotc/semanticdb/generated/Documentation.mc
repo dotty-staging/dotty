@@ -61,7 +61,7 @@ object Documentation extends SemanticdbGeneratedMessageCompanion[dotty.tools.dot
     lazy val defaultInstance =
         dotty.tools.dotc.semanticdb.Documentation(
             message = "",
-            format = dotty.tools.dotc.semanticdb.Documentation.Format.HTML,
+            format = dotty.tools.dotc.semanticdb.Documentation.Format.HTML
         )
 
     sealed trait Format(val value: _root_.scala.Int) extends SemanticdbGeneratedEnum derives CanEqual:

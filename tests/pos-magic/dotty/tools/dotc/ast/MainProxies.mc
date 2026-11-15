@@ -64,7 +64,7 @@ object MainProxies:
                             val arg =
                                 Apply(
                                     TypeApply(ref(parserSym.termRef), TypeTree(formalElem) :: Nil),
-                                    argsRef :: Literal(Constant(idx + n)) :: Nil,
+                                    argsRef :: Literal(Constant(idx + n)) :: Nil
                                 )
 
                             if (formal.isRepeatedParam): repeated(arg) else: arg
@@ -93,7 +93,7 @@ object MainProxies:
                 CaseDef(
                     Typed(errVar, TypeTree(defn.CLP_ParseError.typeRef)),
                     EmptyTree,
-                    Apply(ref(defn.CLP_showError.termRef), errVar :: Nil),
+                    Apply(ref(defn.CLP_showError.termRef), errVar :: Nil)
                 )
 
             val body = Try(call, handler :: Nil, EmptyTree)

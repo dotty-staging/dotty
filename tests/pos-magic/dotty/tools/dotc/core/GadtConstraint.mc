@@ -199,7 +199,7 @@ sealed trait GadtState:
                     val tb = param.info.bounds
                     tb.derivedTypeBounds(
                         lo = substDependentSyms(tb.lo, isUpper = False),
-                        hi = substDependentSyms(tb.hi, isUpper = True),
+                        hi = substDependentSyms(tb.hi, isUpper = True)
                     )
             , pt => defn.AnyType)
 
@@ -212,7 +212,7 @@ sealed trait GadtState:
         # The replaced symbols are picked up here.
         addToConstraint(poly1, tvars).showing(
             i"added to constraint: [{poly1}] {params}%, % gadt = {gadt}",
-            gadts,
+            gadts
         )
 
     def addBound(sym: Symbol, bound: Type, isUpper: Boolean)(using Context): Boolean =

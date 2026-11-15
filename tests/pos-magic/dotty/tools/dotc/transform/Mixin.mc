@@ -205,7 +205,7 @@ class Mixin extends MiniPhase, SymTransformer:
         getter.copy(
             name = Mixin.traitSetterName(getter),
             flags = Method | Accessor | Deferred,
-            info = MethodType(getter.info.resultType :: Nil, defn.UnitType),
+            info = MethodType(getter.info.resultType :: Nil, defn.UnitType)
         )
 
     override def transformTemplate(impl: Template)(using Context): Template =
@@ -272,11 +272,11 @@ class Mixin extends MiniPhase, SymTransformer:
                 else:
                     assert(
                         impl.parents.forall(_.tpe.typeSymbol != mixin),
-                        i"missing parameters for {mixin} from {impl} should have been caught in typer",
+                        i"missing parameters for {mixin} from {impl} should have been caught in typer"
                     )
                     report.error(
                         em"parameterized {mixin} is indirectly implemented,\n                  |needs to be implemented directly so that arguments can be passed",
-                        cls.srcPos,
+                        cls.srcPos
                     )
                     EmptyTree
 
@@ -293,7 +293,7 @@ class Mixin extends MiniPhase, SymTransformer:
                                         if getter.`is`(Scala2x):
                                             report.error(
                                                 em"Implementation restriction: cannot extend the Scala 2 trait {mixin}\n                          |containing the object {getter} that extends js.Any",
-                                                cls.srcPos,
+                                                cls.srcPos
                                             )
                                         transformFollowing(superRef(getter).appliedToNone)
                                     else: New(getter.info.resultType, List(This(cls)))

@@ -72,7 +72,7 @@ private[semanticdb] class ExtractSemanticDB private (phaseMode: ExtractSemanticD
                 extractor.symbolInfos.toList,
                 extractor.synthetics.toList,
                 outputDir,
-                writeSemanticdbText,
+                writeSemanticdbText
             )
 
     override def runOn(units: List[CompilationUnit])(using ctx: Context): List[CompilationUnit] =
@@ -136,7 +136,7 @@ private[semanticdb] object ExtractSemanticDB:
                 md5 = internal.MD5.compute(source.textContent()),
                 symbols = symbolInfos,
                 occurrences = occurrences,
-                synthetics = synthetics,
+                synthetics = synthetics
             )
 
         val docs = TextDocuments(List(doc))
@@ -289,7 +289,7 @@ private[semanticdb] object ExtractSemanticDB:
                                 `None`,
                                 privateWithin,
                                 spanOfSymbol(privateWithin, tree.span, tree.source),
-                                tree.source,
+                                tree.source
                             )
                     else if not excludeSymbol(tree.symbol): registerSymbol(tree.symbol, symbolKinds(tree))
             case (tree: Template) if tree.symbol != NoSymbol and tree.symbol.owner.`is`(Invisible): ()

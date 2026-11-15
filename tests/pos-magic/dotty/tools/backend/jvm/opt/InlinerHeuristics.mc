@@ -57,7 +57,7 @@ class InlinerHeuristics(byteCodeRepository: BCodeRepository, callGraph: Optimize
                                 OptimizerIssue(
                                     w.toString,
                                     OptimizerUtils.siteString(callsite.callsiteClass.internalName, callsite.callsiteMethod.name),
-                                    callsite.callsitePosition,
+                                    callsite.callsitePosition
                                 )
                     case `None`:
                         if (callsiteWarning.exists(_.emitWarning(settings))):
@@ -65,7 +65,7 @@ class InlinerHeuristics(byteCodeRepository: BCodeRepository, callGraph: Optimize
                                 OptimizerIssue(
                                     s"there was a problem determining if method {callee.name} can be inlined: \n{callsiteWarning.get.toString}",
                                     OptimizerUtils.siteString(callsite.callsiteClass.internalName, callsite.callsiteMethod.name),
-                                    pos,
+                                    pos
                                 )
                 case UnknownCallsite(ins, meth, clas, pos, _, warning) as callsite:
                     if (warning.emitWarning(settings)):
@@ -73,7 +73,7 @@ class InlinerHeuristics(byteCodeRepository: BCodeRepository, callGraph: Optimize
                             OptimizerIssue(
                                 s"failed to determine if {ins.name} should be inlined:\n{warning.toString}",
                                 OptimizerUtils.siteString(clas.internalName, meth.name),
-                                pos,
+                                pos
                             )
             (methodNode, requests)
         .filterNot(_._2.isEmpty).toMap
@@ -132,7 +132,7 @@ class InlinerHeuristics(byteCodeRepository: BCodeRepository, callGraph: Optimize
                     calleeDeclarationClass.internalName,
                     callee.name,
                     callee.desc,
-                    callsite.isInlineAnnotated,
+                    callsite.isInlineAnnotated
                 )
         else if (callee.instructions.size == 0):
             Some:
@@ -140,7 +140,7 @@ class InlinerHeuristics(byteCodeRepository: BCodeRepository, callGraph: Optimize
                     calleeDeclarationClass.internalName,
                     callee.name,
                     callee.desc,
-                    callsite.isInlineAnnotated,
+                    callsite.isInlineAnnotated
                 )
         else: `None`
 
@@ -174,7 +174,7 @@ class InlinerHeuristics(byteCodeRepository: BCodeRepository, callGraph: Optimize
                                 callee.calleeDeclarationClass.internalName,
                                 callee.callee.name,
                                 callee.callee.desc,
-                                callsite.isInlineAnnotated,
+                                callsite.isInlineAnnotated
                             )
                 else: `None`
             else:
@@ -187,7 +187,7 @@ class InlinerHeuristics(byteCodeRepository: BCodeRepository, callGraph: Optimize
                                 callsite,
                                 reason,
                                 settings.optLogInline.isEmpty,
-                                settings.optInlineHeuristics == "everything",
+                                settings.optInlineHeuristics == "everything"
                             )
 
         # don't inline into synthetic forwarders (anonfun-adapted methods, bridges, etc.). the heuristics
@@ -249,7 +249,7 @@ class InlinerHeuristics(byteCodeRepository: BCodeRepository, callGraph: Optimize
                             ts.looksLikeForwarderOrFactoryOrTrivial(
                                 callee.callee,
                                 callee.calleeDeclarationClass.internalName,
-                                allowPrivateCalls,
+                                allowPrivateCalls
                             )
 
                         if (forwarderKind < 0): None

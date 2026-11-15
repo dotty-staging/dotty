@@ -68,7 +68,7 @@ class Instrumentation extends MiniPhase:
             "mapconserve",
             "filterConserve",
             "zipWithConserve",
-            "mapWithIndexConserve",
+            "mapWithIndexConserve"
         )
 
     private val namesOfInterest =

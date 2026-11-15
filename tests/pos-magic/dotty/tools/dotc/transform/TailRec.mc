@@ -209,7 +209,7 @@ class TailRec extends MiniPhase:
                 if isInfiniteRecCall(rhsFullyTransformed): report.warning("Infinite recursive call", tree.srcPos)
                 cpy.DefDef(tree)(rhs = Block(
                     initialVarDefs,
-                    WhileDo(EmptyTree, Labeled(transformer.continueLabel.asTerm, Return(rhsFullyTransformed, method))),
+                    WhileDo(EmptyTree, Labeled(transformer.continueLabel.asTerm, Return(rhsFullyTransformed, method)))
                 ))
             else: noTailTransform(failureReported = transformer.failureReported)
         else: noTailTransform(failureReported = False)
@@ -225,7 +225,7 @@ class TailRec extends MiniPhase:
             initialize(
                 myContinueLabel,
                 myContinueLabel := _,
-                newSymbol(method, TailLabelName.fresh(), Label, defn.UnitType),
+                newSymbol(method, TailLabelName.fresh(), Label, defn.UnitType)
             )
 
         var varForRewrittenThis: Option[Symbol] := `None`

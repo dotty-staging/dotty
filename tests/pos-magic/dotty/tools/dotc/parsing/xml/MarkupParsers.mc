@@ -131,7 +131,7 @@ object MarkupParsers:
                     case _:
                         errorAndResult(
                             "' or \" delimited attribute value or '{' scala-expr '}' expected",
-                            Literal(Constant("<syntax-error>")),
+                            Literal(Constant("<syntax-error>"))
                         )
 
                 # well-formedness constraint: unique attribute names

@@ -16,5 +16,5 @@ class InteractiveCompiler extends Compiler:
             List(new Parser),
             List(new TyperPhase),
             List(new transform.SetRootTree),
-            List(new transform.CookComments),
+            List(new transform.CookComments)
         )

@@ -26,7 +26,7 @@ object Nullables:
     def importUnsafeNulls(using Context): Import =
         Import(
             ref(defn.LanguageModule),
-            List(untpd.ImportSelector(untpd.Ident(nme.unsafeNulls), EmptyTree, EmptyTree)),
+            List(untpd.ImportSelector(untpd.Ident(nme.unsafeNulls), EmptyTree, EmptyTree))
         )
 
     inline def unsafeNullsEnabled(using Context): Boolean =
@@ -583,7 +583,7 @@ object Nullables:
                         if nestedCtx.reporter.hasErrors or not (arg2.tpe <:< formal):
                             report.error(
                                 em"This argument was typed using flow assumptions about mutable variables\n                                |but it is passed to a by-name parameter where such flow assumptions are unsound.\n                                |Wrapping the argument in `byName(...)` fixes the problem by disabling the flow assumptions.\n                                |\n                                |`byName` needs to be imported from the `scala.compiletime` package.",
-                                arg.srcPos,
+                                arg.srcPos
                             )
                             arg
                         else:

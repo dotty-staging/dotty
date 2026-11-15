@@ -71,7 +71,7 @@ object BestEffortTastyHeaderUnpickler:
                 fileExperimental = fileExperimental,
                 compilerMajor = toolMajor,
                 compilerMinor = toolMinor,
-                compilerExperimental = toolExperimental,
+                compilerExperimental = toolExperimental
             )
 
         check(validVersion, local:

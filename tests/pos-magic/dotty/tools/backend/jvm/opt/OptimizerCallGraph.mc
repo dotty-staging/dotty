@@ -176,7 +176,7 @@ class OptimizerCallGraph(byteCodeRepository: BCodeRepository, bTypesFromClassfil
                                                 annotatedInline = info.annotatedInline,
                                                 annotatedNoInline = info.annotatedNoInline,
                                                 samParamTypes = info.samParamTypes,
-                                                calleeInfoWarning = info.warning,
+                                                calleeInfoWarning = info.warning
                                             )
 
                     val argInfos = computeArgInfos(callee, call, paramTps, typeAnalyzer)
@@ -186,17 +186,16 @@ class OptimizerCallGraph(byteCodeRepository: BCodeRepository, bTypesFromClassfil
                     # graph (or when inlining).
                     val receiverNotNull = call.getOpcode == Opcodes.INVOKESTATIC
                     val pos = callsitePositions.getOrElse(call, NoSourcePosition)
-                    methodCallsites += (call, callee.fold(w =>
-                        UnknownCallsite(
+                    methodCallsites += (call, callee.fold(
+                        w => UnknownCallsite(
                             callsiteInstruction = call,
                             callsiteMethod = methodNode,
                             callsiteClass = definingClass,
                             argInfos = argInfos,
                             callsitePosition = pos,
-                            warning = w,
-                        )
-                    , c =>
-                        KnownCallsite(
+                            warning = w
+                        ),
+                        c => KnownCallsite(
                             callsiteInstruction = call,
                             callsiteMethod = methodNode,
                             callsiteClass = definingClass,
@@ -206,7 +205,7 @@ class OptimizerCallGraph(byteCodeRepository: BCodeRepository, bTypesFromClassfil
                             receiverKnownNotNull = receiverNotNull,
                             callsitePosition = pos,
                             annotatedInline = inlineAnnotatedCallsites(call),
-                            annotatedNoInline = noInlineAnnotatedCallsites(call),
+                            annotatedNoInline = noInlineAnnotatedCallsites(call)
                         )
                     ))
                 case LambdaMetaFactoryCall(indy, samMethodType, implMethod, instantiatedMethodType, indyParamTypes) if typeAnalyzer.frameAt(indy) != None:
@@ -384,7 +383,7 @@ class OptimizerCallGraph(byteCodeRepository: BCodeRepository, bTypesFromClassfil
                             calleeDeclarationClassBType.internalName,
                             calleeMethodNode.name,
                             calleeMethodNode.desc,
-                            _,
+                            _
                         )
 
                 match samParamTypes(calleeMethodNode, paramTps, receiverType):
@@ -397,7 +396,7 @@ class OptimizerCallGraph(byteCodeRepository: BCodeRepository, bTypesFromClassfil
                         annotatedInline = methodInlineInfo.annotatedInline,
                         annotatedNoInline = methodInlineInfo.annotatedNoInline,
                         samParamTypes = spts,
-                        warning = warning,
+                        warning = warning
                     )
         case `None`:
             if OptimizerUtils.isSCoverage(calleeDeclarationClassBType.internalName):
@@ -408,7 +407,7 @@ class OptimizerCallGraph(byteCodeRepository: BCodeRepository, bTypesFromClassfil
                         calleeDeclarationClassBType.internalName,
                         calleeMethodNode.name,
                         calleeMethodNode.desc,
-                        calleeDeclarationClassBType.info.inlineInfo.warning,
+                        calleeDeclarationClassBType.info.inlineInfo.warning
                     )
 
                 CallsiteInfo(warning = Some(warning))

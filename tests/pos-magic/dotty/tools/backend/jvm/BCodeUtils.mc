@@ -210,7 +210,7 @@ object BCodeUtils:
             # we can't remove JSR: its execution does not only jump, it also adds a return address to the stack
             assert(
                 jump.getOpcode == GOTO,
-                s"Cannot remove JSR instruction in {method.name} (at {method.instructions.indexOf(jump)}",
+                s"Cannot remove JSR instruction in {method.name} (at {method.instructions.indexOf(jump)}"
             )
         instructions.remove(jump)
 
@@ -353,7 +353,7 @@ object BCodeUtils:
                     localVariable.signature,
                     labelMap(localVariable.start),
                     labelMap(localVariable.end),
-                    newIdx,
+                    newIdx
                 )
         res.toList
 
@@ -361,14 +361,12 @@ object BCodeUtils:
         """Clone the local try/catch blocks of `methodNode` and map their `start` and `end` and `handler`
            labels according to the `labelMap`.
         """
-        methodNode.tryCatchBlocks.iterator.asScala.map(tryCatch =>
-            new TryCatchBlockNode(
-                labelMap(tryCatch.start),
-                labelMap(tryCatch.end),
-                labelMap(tryCatch.handler),
-                tryCatch.`type`,
-            )
-        ).toList
+        methodNode.tryCatchBlocks.iterator.asScala.map(tryCatch => new TryCatchBlockNode(
+            labelMap(tryCatch.start),
+            labelMap(tryCatch.end),
+            labelMap(tryCatch.handler),
+            tryCatch.`type`
+        )).toList
 
     #[implicit]# class AnalyzerExtensions[V <: Value](val analyzer: Analyzer[V]) extends AnyVal:
         def frameAt(instruction: AbstractInsnNode, methodNode: MethodNode): Frame[V] =
@@ -431,7 +429,7 @@ object BCodeUtils:
         # The JVM does not support synchronized interface methods, we implement those ourselves
         0.addFlagIf(privateFlag, ACC_PRIVATE).addFlagIf(not privateFlag, ACC_PUBLIC).addFlagIf(sym.`is`(Deferred) or sym.isOneOf(AbstractOrTrait), ACC_ABSTRACT).addFlagIf(sym.`is`(Trait), ACC_INTERFACE).addFlagIf(finalFlag and not sym.isOneOf(AbstractOrTrait) and not sym.`is`(Bridge), ACC_FINAL).addFlagIf(sym.isStaticMember and not sym.isClass, ACC_STATIC).addFlagIf(sym.`is`(Bridge), ACC_BRIDGE | ACC_SYNTHETIC).addFlagIf(sym.`is`(Artifact), ACC_SYNTHETIC).addFlagIf(sym.isClass and not sym.`is`(Trait), ACC_SUPER).addFlagIf(sym.isAllOf(JavaEnum), ACC_ENUM).addFlagIf(sym.`is`(JavaVarargs), ACC_VARARGS).addFlagIf(sym.`is`(Synchronized) and not sym.owner.`is`(Trait), ACC_SYNCHRONIZED).addFlagIf(sym.isDeprecated, ACC_DEPRECATED).addFlagIf(
             sym.`is`(Enum),
-            ACC_ENUM,
+            ACC_ENUM
         )
 
     def isAnonymousOrLocalClass(classSym: Symbol)(using ctx: Context): Boolean =
@@ -509,7 +507,7 @@ object BCodeUtils:
                 EnclosingMethodEntry(
                     classDesc(enclosingClassForEnclosingMethodAttribute(classSym)),
                     methodOpt.map(_.javaSimpleName).orNull,
-                    methodOpt.map(methodDesc).orNull,
+                    methodOpt.map(methodDesc).orNull
                 )
         else: `None`
 

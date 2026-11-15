@@ -51,15 +51,15 @@ class BTypeLoader(primitives: ScalaPrimitives, val cache: ClassBType.Cache, inli
             assert(classSym.isClass, s"Cannot create ClassBType from non-class symbol {classSym}")  # also covers the NoSymbol case
             assert(
                 classSym != defn.NothingClass and classSym != defn.NullClass,
-                s"Cannot create ClassBType for special class symbol {classSym.showFullName}",
+                s"Cannot create ClassBType for special class symbol {classSym.showFullName}"
             )
             assert(
                 classSym != defn.ArrayClass or compilingArray,
-                s"Found {classSym} while compiling {ctx.compilationUnit.source.name}",
+                s"Found {classSym} while compiling {ctx.compilationUnit.source.name}"
             )
             assert(
                 not classSym.isPrimitiveValueClass or compilingPrimitive,
-                s"Found {classSym} while compiling {ctx.compilationUnit.source.name}",
+                s"Found {classSym} while compiling {ctx.compilationUnit.source.name}"
             )
             val result = cache(classSym.javaBinaryName)(ct => createClassInfo(ct, classSym.asClass))
             classBTypeCacheBySymbol.update(classSym0, result)
@@ -75,7 +75,7 @@ class BTypeLoader(primitives: ScalaPrimitives, val cache: ClassBType.Cache, inli
                 flags = asm.Opcodes.ACC_SUPER | asm.Opcodes.ACC_PUBLIC | asm.Opcodes.ACC_FINAL,
                 nestedClasses = getMemberClasses(moduleClassSym).map(classBTypeFromSymbol),
                 nestedInfo = `None`,
-                inlineInfo = InlineInfo.empty,
+                inlineInfo = InlineInfo.empty
             )
 
     #[
@@ -324,7 +324,7 @@ class BTypeLoader(primitives: ScalaPrimitives, val cache: ClassBType.Cache, inli
                 MethodInlineInfo(
                     effectivelyFinal = methodSym.isEffectivelyFinal and not methodSym.`is`(ModuleVal),
                     annotatedInline = methodSym.hasAnnotation(defn.InlineAnnot),
-                    annotatedNoInline = methodSym.hasAnnotation(defn.NoInlineAnnot),
+                    annotatedNoInline = methodSym.hasAnnotation(defn.NoInlineAnnot)
                 )
 
             methodInlineInfos(signature) := info
@@ -355,7 +355,7 @@ class BTypeLoader(primitives: ScalaPrimitives, val cache: ClassBType.Cache, inli
             "Int.scala",
             "Float.scala",
             "Long.scala",
-            "Double.scala",
+            "Double.scala"
         )
 
     private def compilingPrimitive(using Context) =

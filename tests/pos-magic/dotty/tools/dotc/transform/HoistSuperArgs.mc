@@ -196,7 +196,7 @@ class HoistSuperArgs extends MiniPhase, IdentityDenotTransformer:
             case Apply(fn, args):
                 cpy.Apply(superCall)(
                     hoistSuperArgsFromCall(fn, cdef, lifted),
-                    args.mapconserve(hoistSuperArg(_, cdef, lifted.toList)),
+                    args.mapconserve(hoistSuperArg(_, cdef, lifted.toList))
                 )
             case _: superCall
 
@@ -209,7 +209,7 @@ class HoistSuperArgs extends MiniPhase, IdentityDenotTransformer:
                     case Block((superCall :: stats1) as stats, expr: Literal):
                         cpy.Block(constr.rhs)(
                             stats.derivedCons(hoistSuperArgsFromCall(superCall, constr, lifted), stats1),
-                            expr,
+                            expr
                         )
                     case _: hoistSuperArgsFromCall(constr.rhs, constr, lifted)
                 )

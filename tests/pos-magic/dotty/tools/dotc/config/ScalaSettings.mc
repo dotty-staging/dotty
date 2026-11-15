@@ -35,14 +35,14 @@ trait AllScalaSettings extends CommonScalaSettings, PluginSettings, VerboseSetti
             RootSetting,
             "semanticdb-target",
             "Specify an alternative output directory for SemanticDB files.",
-            "",
+            ""
         )
 
     val semanticdbText: Setting[Boolean] =
         BooleanSetting(
             RootSetting,
             "semanticdb-text",
-            "Specifies whether to include source code in SemanticDB files or not.",
+            "Specifies whether to include source code in SemanticDB files or not."
         )
 
     val source: Setting[String] =
@@ -53,7 +53,7 @@ trait AllScalaSettings extends CommonScalaSettings, PluginSettings, VerboseSetti
             "source version",
             ScalaSettingsProperties.supportedSourceVersions,
             SourceVersion.defaultSourceVersion.toString,
-            aliases = List("--source"),
+            aliases = List("--source")
         )
 
     val uniqid: Setting[Boolean] =
@@ -61,7 +61,7 @@ trait AllScalaSettings extends CommonScalaSettings, PluginSettings, VerboseSetti
             RootSetting,
             "uniqid",
             "Uniquely tag all identifiers in debugging output.",
-            aliases = List("--unique-id"),
+            aliases = List("--unique-id")
         )
 
     val rewrite: Setting[Boolean] =
@@ -69,7 +69,7 @@ trait AllScalaSettings extends CommonScalaSettings, PluginSettings, VerboseSetti
             RootSetting,
             "rewrite",
             "When used in conjunction with a `...-migration` source version, rewrites sources to migrate to new version.",
-            aliases = List("--rewrite"),
+            aliases = List("--rewrite")
         )
 
     val fromTasty: Setting[Boolean] =
@@ -77,7 +77,7 @@ trait AllScalaSettings extends CommonScalaSettings, PluginSettings, VerboseSetti
             RootSetting,
             "from-tasty",
             "Compile classes from tasty files. The arguments are .tasty or .jar files.",
-            aliases = List("--from-tasty"),
+            aliases = List("--from-tasty")
         )
 
     val newSyntax: Setting[Boolean] =
@@ -90,7 +90,7 @@ trait AllScalaSettings extends CommonScalaSettings, PluginSettings, VerboseSetti
         BooleanSetting(
             RootSetting,
             "indent",
-            "Together with -rewrite, remove {...} syntax when possible due to significant indentation.",
+            "Together with -rewrite, remove {...} syntax when possible due to significant indentation."
         )
 
     val noindent: Setting[Boolean] =
@@ -98,7 +98,7 @@ trait AllScalaSettings extends CommonScalaSettings, PluginSettings, VerboseSetti
             RootSetting,
             "no-indent",
             "Require classical {...} syntax, indentation is not significant.",
-            aliases = List("-noindent"),
+            aliases = List("-noindent")
         )
 
     #[ Decompiler settings ]#
@@ -110,7 +110,7 @@ trait AllScalaSettings extends CommonScalaSettings, PluginSettings, VerboseSetti
         BooleanSetting(
             RootSetting,
             "scalajs-genStaticForwardersForNonTopLevelObjects",
-            "Generate static forwarders even for non-top-level objects (Scala.js only).",
+            "Generate static forwarders even for non-top-level objects (Scala.js only)."
         )
 
     val scalajsMapSourceURI: Setting[List[String]] =
@@ -118,7 +118,7 @@ trait AllScalaSettings extends CommonScalaSettings, PluginSettings, VerboseSetti
             RootSetting,
             "scalajs-mapSourceURI",
             "uri1[->uri2]",
-            "rebases source URIs from uri1 to uri2 (or to a relative URI) for source maps (Scala.js only).",
+            "rebases source URIs from uri1 to uri2 (or to a relative URI) for source maps (Scala.js only)."
         )
 
     val projectUrl: Setting[String] =
@@ -127,14 +127,14 @@ trait AllScalaSettings extends CommonScalaSettings, PluginSettings, VerboseSetti
             "project-url",
             "project repository homepage",
             "The source repository of your project.",
-            "",
+            ""
         )
 
     val wikiSyntax: Setting[Boolean] =
         BooleanSetting(
             AdvancedSetting,
             "Xwiki-syntax",
-            "Retains the Scala2 behavior of using Wiki Syntax in Scaladoc.",
+            "Retains the Scala2 behavior of using Wiki Syntax in Scaladoc."
         )
 
     val jvmargs = PrefixSetting(RootSetting, "J<flag>", "Pass -J<flag> directly to the runtime system.")
@@ -143,7 +143,7 @@ trait AllScalaSettings extends CommonScalaSettings, PluginSettings, VerboseSetti
         PrefixSetting(
             RootSetting,
             "D<property=value>",
-            "Pass -D<property=value> directly to the runtime system.",
+            "Pass -D<property=value> directly to the runtime system."
         )
 end AllScalaSettings
 
@@ -159,7 +159,7 @@ trait CommonScalaSettings:
             "bootclasspath",
             "Override location of bootstrap class files.",
             Defaults.scalaBootClassPath,
-            aliases = List("--boot-class-path"),
+            aliases = List("--boot-class-path")
         )
 
     val extdirs: Setting[String] =
@@ -168,7 +168,7 @@ trait CommonScalaSettings:
             "extdirs",
             "Override location of installed extensions.",
             Defaults.scalaExtDirs,
-            aliases = List("--extension-directories"),
+            aliases = List("--extension-directories")
         )
 
     val javabootclasspath: Setting[String] =
@@ -177,7 +177,7 @@ trait CommonScalaSettings:
             "javabootclasspath",
             "Override java boot classpath.",
             Defaults.javaBootClassPath,
-            aliases = List("--java-boot-class-path"),
+            aliases = List("--java-boot-class-path")
         )
 
     val javaextdirs: Setting[String] =
@@ -186,7 +186,7 @@ trait CommonScalaSettings:
             "javaextdirs",
             "Override java extdirs classpath.",
             Defaults.javaExtDirs,
-            aliases = List("--java-extension-directories"),
+            aliases = List("--java-extension-directories")
         )
 
     val sourcepath: Setting[String] =
@@ -195,7 +195,7 @@ trait CommonScalaSettings:
             "sourcepath",
             "Specify location(s) of source files.",
             Defaults.scalaSourcePath,
-            aliases = List("--source-path"),
+            aliases = List("--source-path")
         )
 
     val sourceroot: Setting[AbstractFile] =
@@ -204,7 +204,7 @@ trait CommonScalaSettings:
             "sourceroot",
             allowsJar = False,
             "Specify workspace root directory.",
-            new PlainDirectory(Directory(".")),
+            new PlainDirectory(Directory("."))
         )
 
     val classpath: Setting[String] =
@@ -213,7 +213,7 @@ trait CommonScalaSettings:
             "classpath",
             "Specify where to find user class files.",
             ScalaSettingsProperties.defaultClasspath,
-            aliases = List("-cp", "--class-path"),
+            aliases = List("-cp", "--class-path")
         )
 
     val outputDir: Setting[AbstractFile] =
@@ -222,7 +222,7 @@ trait CommonScalaSettings:
             "d",
             allowsJar = True,
             "Destination for generated classfiles.",
-            new PlainDirectory(Directory(".")),
+            new PlainDirectory(Directory("."))
         )
 
     val color: Setting[String] =
@@ -233,7 +233,7 @@ trait CommonScalaSettings:
             "Colored output",
             List("always", "never" #[, "auto"]#),
             "always" #[ "auto" ]#,
-            aliases = List("--color"),
+            aliases = List("--color")
         )
 
     val verbose: Setting[Boolean] =
@@ -241,7 +241,7 @@ trait CommonScalaSettings:
             RootSetting,
             "verbose",
             "Output messages about what the compiler is doing.",
-            aliases = List("--verbose"),
+            aliases = List("--verbose")
         )
 
     val version: Setting[Boolean] =
@@ -249,7 +249,7 @@ trait CommonScalaSettings:
             RootSetting,
             "version",
             "Print product version and exit.",
-            aliases = List("--version"),
+            aliases = List("--version")
         )
 
     val help: Setting[Boolean] =
@@ -257,7 +257,7 @@ trait CommonScalaSettings:
             RootSetting,
             "help",
             "Print a synopsis of standard options.",
-            aliases = List("--help", "-h"),
+            aliases = List("--help", "-h")
         )
 
     val pageWidth: Setting[Int] =
@@ -266,7 +266,7 @@ trait CommonScalaSettings:
             "pagewidth",
             "Set page width",
             ScalaSettingsProperties.defaultPageWidth,
-            aliases = List("--page-width"),
+            aliases = List("--page-width")
         )
 
     val silentWarnings: Setting[Boolean] =
@@ -280,7 +280,7 @@ trait CommonScalaSettings:
             "Compile code with classes specific to the given version of the Java platform available on the classpath and emit bytecode for this version. Corresponds to -release flag in javac.",
             ScalaSettingsProperties.supportedReleaseVersions,
             "",
-            aliases = List("-release", "--release"),
+            aliases = List("-release", "--release")
         )
 
     val deprecation: Setting[Boolean] =
@@ -288,7 +288,7 @@ trait CommonScalaSettings:
             RootSetting,
             "deprecation",
             "Emit warning and location for usages of deprecated APIs.",
-            aliases = List("--deprecation"),
+            aliases = List("--deprecation")
         )
 
     val feature: Setting[Boolean] =
@@ -296,7 +296,7 @@ trait CommonScalaSettings:
             RootSetting,
             "feature",
             "Emit warning and location for usages of features that should be imported explicitly.",
-            aliases = List("--feature"),
+            aliases = List("--feature")
         )
 
     val explain: Setting[Boolean] =
@@ -304,7 +304,7 @@ trait CommonScalaSettings:
             RootSetting,
             "explain",
             "Explain errors in more detail.",
-            aliases = List("--explain"),
+            aliases = List("--explain")
         )
 
     # -explain-types setting is necessary for cross compilation, since it is mentioned in sbt-tpolecat, for instance
@@ -314,7 +314,7 @@ trait CommonScalaSettings:
             RootSetting,
             "explain-types",
             "Explain type errors in more detail (deprecated, use -explain instead).",
-            aliases = List("--explain-types", "-explaintypes"),
+            aliases = List("--explain-types", "-explaintypes")
         )
 
     val explainCyclic: Setting[Boolean] =
@@ -322,7 +322,7 @@ trait CommonScalaSettings:
             RootSetting,
             "explain-cyclic",
             "Explain cyclic reference errors in more detail.",
-            aliases = List("--explain-cyclic"),
+            aliases = List("--explain-cyclic")
         )
 
     val unchecked: Setting[Boolean] =
@@ -331,7 +331,7 @@ trait CommonScalaSettings:
             "unchecked",
             "Enable additional warnings where generated code depends on assumptions.",
             initialValue = True,
-            aliases = List("--unchecked"),
+            aliases = List("--unchecked")
         )
 
     val language: Setting[List[ChoiceWithHelp[String]]] =
@@ -343,21 +343,21 @@ trait CommonScalaSettings:
             choices = ScalaSettingsProperties.supportedLanguageFeatures,
             legacyChoices = ScalaSettingsProperties.legacyLanguageFeatures,
             default = Nil,
-            aliases = List("--language"),
+            aliases = List("--language")
         )
 
     val experimental: Setting[Boolean] =
         BooleanSetting(
             RootSetting,
             "experimental",
-            "Annotate all top-level definitions with @experimental. This enables the use of experimental features anywhere in the project.",
+            "Annotate all top-level definitions with @experimental. This enables the use of experimental features anywhere in the project."
         )
 
     val preview: Setting[Boolean] =
         BooleanSetting(
             RootSetting,
             "preview",
-            "Enable the use of preview features anywhere in the project.",
+            "Enable the use of preview features anywhere in the project."
         )
 
     #[ Coverage settings ]#
@@ -367,7 +367,7 @@ trait CommonScalaSettings:
             "coverage-out",
             "Destination for coverage classfiles and instrumentation data.",
             "",
-            aliases = List("--coverage-out"),
+            aliases = List("--coverage-out")
         )
 
     val coverageExcludeClasslikes: Setting[List[String]] =
@@ -376,7 +376,7 @@ trait CommonScalaSettings:
             "coverage-exclude-classlikes",
             "packages, classes and modules",
             "List of regexes for packages, classes and modules to exclude from coverage.",
-            aliases = List("--coverage-exclude-classlikes"),
+            aliases = List("--coverage-exclude-classlikes")
         )
 
     val coverageExcludeFiles: Setting[List[String]] =
@@ -385,7 +385,7 @@ trait CommonScalaSettings:
             "coverage-exclude-files",
             "files",
             "List of regexes for files to exclude from coverage.",
-            aliases = List("--coverage-exclude-files"),
+            aliases = List("--coverage-exclude-files")
         )
 
     #[ Other settings ]#
@@ -396,7 +396,7 @@ trait CommonScalaSettings:
             "encoding",
             "Specify character encoding used by source files.",
             Properties.sourceEncoding,
-            aliases = List("--encoding"),
+            aliases = List("--encoding")
         )
 
     val scalajs: Setting[Boolean] =
@@ -404,7 +404,7 @@ trait CommonScalaSettings:
             RootSetting,
             "scalajs",
             "Compile in Scala.js mode (requires scalajs-library.jar on the classpath).",
-            aliases = List("--scalajs"),
+            aliases = List("--scalajs")
         )
 
     val replInitScript: Setting[String] =
@@ -414,7 +414,7 @@ trait CommonScalaSettings:
             "code",
             "The code will be run on REPL startup.",
             "",
-            aliases = List("--repl-init-script"),
+            aliases = List("--repl-init-script")
         )
 
     val replQuitAfterInit: Setting[Boolean] =
@@ -422,7 +422,7 @@ trait CommonScalaSettings:
             RootSetting,
             "repl-quit-after-init",
             "Quit REPL after evaluating the init script.",
-            aliases = List("--repl-quit-after-init"),
+            aliases = List("--repl-quit-after-init")
         )
 
     #[ YSettings shared with scaladoc ]#
@@ -431,7 +431,7 @@ trait CommonScalaSettings:
             ForkSetting,
             "Yusejavacp",
             "Utilize the java.class.path in classpath resolution.",
-            aliases = List("--use-java-class-path", "-usejavacp", "--usejavacp"),
+            aliases = List("--use-java-class-path", "-usejavacp", "--usejavacp")
         )
 end CommonScalaSettings
 
@@ -451,7 +451,7 @@ private sealed trait PluginSettings:
             AdvancedSetting,
             "Xplugin-require",
             "plugin",
-            "Abort if a named plugin is not loaded.",
+            "Abort if a named plugin is not loaded."
         )
 
     val showPlugins: Setting[Boolean] =
@@ -463,7 +463,7 @@ private sealed trait PluginSettings:
             "Xpluginsdir",
             "path",
             "Path to search for plugin archives.",
-            Defaults.scalaPluginPath,
+            Defaults.scalaPluginPath
         )
 
     val pluginOptions: Setting[List[String]] =
@@ -471,7 +471,7 @@ private sealed trait PluginSettings:
             RootSetting,
             "P",
             "plugin:opt",
-            "Pass an option to a plugin, e.g. -P:<plugin>:<opt>",
+            "Pass an option to a plugin, e.g. -P:<plugin>:<opt>"
         )
 
 private sealed trait VerboseSettings:
@@ -487,7 +487,7 @@ private sealed trait VerboseSettings:
             VerboseSetting,
             "Vprint",
             "Print out program after",
-            aliases = SettingAlias("-Xprint", Deprecation()) :: Nil,
+            aliases = SettingAlias("-Xprint", Deprecation()) :: Nil
         )
 
     val XshowPhases: Setting[Boolean] =
@@ -495,14 +495,14 @@ private sealed trait VerboseSettings:
             VerboseSetting,
             "Vphases",
             "List compiler phases.",
-            aliases = SettingAlias("-Xshow-phases", Deprecation()) :: Nil,
+            aliases = SettingAlias("-Xshow-phases", Deprecation()) :: Nil
         )
 
     val Vprofile: Setting[Boolean] =
         BooleanSetting(
             VerboseSetting,
             "Vprofile",
-            "Show metrics about sources and internal representations to estimate compile-time complexity.",
+            "Show metrics about sources and internal representations to estimate compile-time complexity."
         )
 
     val VprofileSortedBy =
@@ -512,7 +512,7 @@ private sealed trait VerboseSettings:
             "key",
             "Show metrics about sources and internal representations sorted by given column name",
             List("name", "path", "lines", "tokens", "tasty", "complexity"),
-            "",
+            ""
         )
 
     val VprofileDetails =
@@ -520,7 +520,7 @@ private sealed trait VerboseSettings:
             VerboseSetting,
             "Vprofile-details",
             "Show metrics about sources and internal representations of the most complex methods",
-            0,
+            0
         )
 
 private sealed trait WarningSettings:
@@ -536,7 +536,7 @@ private sealed trait WarningSettings:
             WarningSetting,
             "Werror",
             "Fail the compilation if there are any warnings.",
-            aliases = SettingAlias("-Xfatal-warnings", Deprecation()) :: Nil,
+            aliases = SettingAlias("-Xfatal-warnings", Deprecation()) :: Nil
         )
 
     val Wall: Setting[Boolean] = BooleanSetting(WarningSetting, "Wall", "Enable all warning settings.")
@@ -545,56 +545,56 @@ private sealed trait WarningSettings:
         BooleanSetting(
             WarningSetting,
             "Wvalue-discard",
-            "Warn when non-Unit expression results are unused.",
+            "Warn when non-Unit expression results are unused."
         )
 
     private val WNonUnitStatement =
         BooleanSetting(
             WarningSetting,
             "Wnonunit-statement",
-            "Warn when block statements are non-Unit expressions.",
+            "Warn when block statements are non-Unit expressions."
         )
 
     private val WenumCommentDiscard =
         BooleanSetting(
             WarningSetting,
             "Wenum-comment-discard",
-            "Warn when a comment ambiguously assigned to multiple enum cases is discarded.",
+            "Warn when a comment ambiguously assigned to multiple enum cases is discarded."
         )
 
     private val WimplausiblePatterns =
         BooleanSetting(
             WarningSetting,
             "Wimplausible-patterns",
-            "Warn if comparison with a pattern value looks like it might always fail.",
+            "Warn if comparison with a pattern value looks like it might always fail."
         )
 
     private val WunstableInlineAccessors =
         BooleanSetting(
             WarningSetting,
             "WunstableInlineAccessors",
-            "Warn an inline methods has references to non-stable binary APIs.",
+            "Warn an inline methods has references to non-stable binary APIs."
         )
 
     private val WtoStringInterpolated =
         BooleanSetting(
             WarningSetting,
             "Wtostring-interpolated",
-            "Warn a standard interpolator used toString on a reference type.",
+            "Warn a standard interpolator used toString on a reference type."
         )
 
     private val WrecurseWithDefault =
         BooleanSetting(
             WarningSetting,
             "Wrecurse-with-default",
-            "Warn when a method calls itself with a default argument.",
+            "Warn when a method calls itself with a default argument."
         )
 
     private val WwrongArrow =
         BooleanSetting(
             WarningSetting,
             "Wwrong-arrow",
-            "Warn if function arrow was used instead of context literal ?=>.",
+            "Warn if function arrow was used instead of context literal ?=>."
         )
 
     private val WinferUnion =
@@ -607,7 +607,7 @@ private sealed trait WarningSettings:
         BooleanSetting(
             WarningSetting,
             "Wunreasonable-catch",
-            "Warn when catching errors that should normally not be caught.",
+            "Warn when catching errors that should normally not be caught."
         )
 
     #ChoiceWithHelp("inlined", "Apply -Wunused to inlined expansions"), // TODO
@@ -618,7 +618,7 @@ private sealed trait WarningSettings:
             helpArg = "warning",
             descr = "Enable or disable specific `unused` warnings",
             choices = List(ChoiceWithHelp("nowarn", ""), ChoiceWithHelp("all", ""), ChoiceWithHelp("imports", "Warn if an import selector is not referenced."), ChoiceWithHelp("privates", "Warn if a private member is unused"), ChoiceWithHelp("locals", "Warn if a local definition is unused"), ChoiceWithHelp("explicits", "Warn if an explicit parameter is unused"), ChoiceWithHelp("implicits", "Warn if an implicit parameter is unused"), ChoiceWithHelp("params", "Enable -Wunused:explicits,implicits"), ChoiceWithHelp("patvars", "Warn if a variable bound in a pattern is unused"), ChoiceWithHelp("unused", "Warn if an `@unused` parameter is used"), ChoiceWithHelp("linted", "Enable -Wunused:imports,privates,locals,implicits")),
-            default = Nil,
+            default = Nil
         )
 
     object WunusedHas:
@@ -706,7 +706,7 @@ private sealed trait WarningSettings:
             helpArg = "warning",
             descr = "Enable or disable specific `shadow` warnings",
             choices = List(ChoiceWithHelp("all", ""), ChoiceWithHelp("private-shadow", "Warn if a private field or class parameter shadows a superclass field"), ChoiceWithHelp("type-parameter-shadow", "Warn when a type parameter shadows a type already in the scope")),
-            default = Nil,
+            default = Nil
         )
 
     object WshadowHas:
@@ -747,7 +747,7 @@ private sealed trait OptimizerSettings:
             helpArg = "optimization",
             descr = "Enable specific optimizations: `-Yopt-specific:unreachable-code`; `-Yopt-specific:help` for details.",
             choices = List(ChoiceWithHelp("unreachable-code", "Eliminate unreachable code, exception handlers guarding no instructions, redundant metadata (debug information, line numbers)."), ChoiceWithHelp("simplify-jumps", "Simplify branching instructions, eliminate unnecessary ones."), ChoiceWithHelp("compact-locals", "Eliminate empty slots in the sequence of local variables."), ChoiceWithHelp("copy-propagation", "Eliminate redundant local variables and unused values (including closures). Enables unreachable-code."), ChoiceWithHelp("redundant-casts", "Eliminate redundant casts using a type propagation analysis."), ChoiceWithHelp("box-unbox", "Eliminate box-unbox pairs within the same method (also tuples, xRefs, value class instances). Enables unreachable-code."), ChoiceWithHelp("nullness-tracking", "Track nullness / non-nullness of local variables and apply optimizations."), ChoiceWithHelp("closure-invocations", "Rewrite closure invocations to the implementation method."), ChoiceWithHelp("allow-skip-core-module-init", "Allow eliminating unused module loads for core modules of the standard library (e.g., Predef, ClassTag)."), ChoiceWithHelp("assume-modules-non-null", "Assume loading a module never results in null (happens if the module is accessed in its super constructor)."), ChoiceWithHelp("allow-skip-class-loading", "Allow optimizations that can skip or delay class loading.")),
-            default = Nil,
+            default = Nil
         )
 
     private def optEnabled(s: String)(using Context): Boolean =
@@ -781,7 +781,7 @@ private sealed trait OptimizerSettings:
             helpArg = "strategy",
             descr = "Set the heuristics for inlining decisions.",
             choices = List("at-inline-annotated", "everything", "default"),
-            default = "default",
+            default = "default"
         )
 
     val Wopt =
@@ -791,7 +791,7 @@ private sealed trait OptimizerSettings:
             helpArg = "warning",
             descr = "Enable optimizer warnings, `help` for details.",
             choices = List(ChoiceWithHelp("all", ""), ChoiceWithHelp("at-inline-failed-summary", "One-line summary if there were @inline method calls that could not be inlined."), ChoiceWithHelp("at-inline-failed", "A detailed warning for each @inline method call that could not be inlined."), ChoiceWithHelp("any-inline-failed", "A detailed warning for every callsite that was chosen for inlining by the heuristics, but could not be inlined."), ChoiceWithHelp("no-inline-mixed", "In mixed compilation, warn at callsites methods defined in java sources (the inlining decision cannot be made without bytecode)."), ChoiceWithHelp("no-inline-missing-bytecode", "Warn if an inlining decision cannot be made because a the bytecode of a class or member cannot be found on the compilation classpath."), ChoiceWithHelp("no-inline-missing-attribute", "Warn if an inlining decision cannot be made because a Scala classfile does not have an inline info attribute.")),
-            default = Nil,
+            default = Nil
         )
 
     private def optWarningsEnabled(s: String)(using Context): Boolean =
@@ -818,7 +818,7 @@ private sealed trait OptimizerSettings:
             "Yopt-log-inline",
             "package/Class.method",
             "Print a summary of inliner activity; `_` to print all, prefix match to select.",
-            "",
+            ""
         )
 
     val YoptAnalysisBudget: Setting[Int] =
@@ -826,7 +826,7 @@ private sealed trait OptimizerSettings:
             ForkSetting,
             "Yopt-analysis-budget",
             "Per-method limit on the work of the producer/consumer analysis used by the box-unbox and copy-propagation optimizations (see -Yopt-specific), counted in merged producer-set elements. Methods that exceed it keep the other optimizations but skip these. The default affects only a few dozen of the largest methods of the standard library; raise it to optimize more methods at the cost of compile time.",
-            10000000,
+            10000000
         )
 
     val YoptTrace =
@@ -835,7 +835,7 @@ private sealed trait OptimizerSettings:
             "Yopt-trace",
             "package/Class.method",
             "Trace the optimizer progress for methods; `_` to print all, prefix match to select.",
-            "",
+            ""
         )
 
 private sealed trait XSettings:
@@ -850,7 +850,7 @@ private sealed trait XSettings:
         BooleanSetting(
             AdvancedSetting,
             "Xno-forwarders",
-            "Do not generate static forwarders in mirror classes.",
+            "Do not generate static forwarders in mirror classes."
         )
 
     val XmaxInlines: Setting[Int] =
@@ -864,7 +864,7 @@ private sealed trait XSettings:
             AdvancedSetting,
             "Xmigration",
             "Warn about constructs whose behavior may have changed since version.",
-            legacyArgs = True,
+            legacyArgs = True
         )
 
     val XprintTypes: Setting[Boolean] =
@@ -877,7 +877,7 @@ private sealed trait XSettings:
         BooleanSetting(
             AdvancedSetting,
             "Xprint-diff-del",
-            "Print changed parts of the tree since last print including deleted parts.",
+            "Print changed parts of the tree since last print including deleted parts."
         )
 
     val XprintInline: Setting[Boolean] =
@@ -887,7 +887,7 @@ private sealed trait XSettings:
         BooleanSetting(
             AdvancedSetting,
             "Xprint-suspension",
-            "Show when code is suspended until macros are compiled.",
+            "Show when code is suspended until macros are compiled."
         )
 
     val Xprompt: Setting[Boolean] =
@@ -898,7 +898,7 @@ private sealed trait XSettings:
             AdvancedSetting,
             "Xrepl-disable-evaluation",
             "Do not evaluate or display definitions in the REPL.",
-            aliases = SettingAlias("-Xrepl-disable-display", Deprecation("Use -Xrepl-disable-evaluation instead.")) :: Nil,
+            aliases = SettingAlias("-Xrepl-disable-display", Deprecation("Use -Xrepl-disable-evaluation instead.")) :: Nil
         )
 
     val XreplPrintHeight: Setting[Int] =
@@ -906,7 +906,7 @@ private sealed trait XSettings:
             AdvancedSetting,
             "Xrepl-print-height",
             "Set the row height for pretty-printing in the REPL.",
-            50,
+            50
         )
 
     val XreplInterruptInstrumentation: Setting[String] =
@@ -915,21 +915,21 @@ private sealed trait XSettings:
             "Xrepl-interrupt-instrumentation",
             "true|false|local",
             "pass `false` to disable bytecode instrumentation for interrupt handling in REPL, or `local` to limit interrupt support to only REPL-defined classes",
-            "true",
+            "true"
         )
 
     val XverifySignatures: Setting[Boolean] =
         BooleanSetting(
             AdvancedSetting,
             "Xverify-signatures",
-            "Verify generic signatures in generated bytecode.",
+            "Verify generic signatures in generated bytecode."
         )
 
     val XignoreScala2Macros: Setting[Boolean] =
         BooleanSetting(
             AdvancedSetting,
             "Xignore-scala2-macros",
-            "Ignore errors when compiling code that calls Scala2 macros, these will fail at runtime.",
+            "Ignore errors when compiling code that calls Scala2 macros, these will fail at runtime."
         )
 
     val XimportSuggestionTimeout: Setting[Int] =
@@ -937,7 +937,7 @@ private sealed trait XSettings:
             AdvancedSetting,
             "Ximport-suggestion-timeout",
             "Timeout (in ms) for searching for import suggestions when errors are reported.",
-            8000,
+            8000
         )
 
     val Xsemanticdb: Setting[Boolean] =
@@ -945,7 +945,7 @@ private sealed trait XSettings:
             AdvancedSetting,
             "Xsemanticdb",
             "Store information in SemanticDB.",
-            aliases = List("-Ysemanticdb"),
+            aliases = List("-Ysemanticdb")
         )
 
     val XuncheckedJavaOutputVersion: Setting[String] =
@@ -956,7 +956,7 @@ private sealed trait XSettings:
             "Emit bytecode for the specified version of the Java platform. This might produce bytecode that will break at runtime. Corresponds to -target flag in javac. When on JDK 9+, consider -java-output-version as a safer alternative.",
             ScalaSettingsProperties.supportedTargetVersions,
             "",
-            aliases = List("-Xtarget", "--Xtarget"),
+            aliases = List("-Xtarget", "--Xtarget")
         )
 
     val XcheckMacros: Setting[Boolean] =
@@ -964,7 +964,7 @@ private sealed trait XSettings:
             AdvancedSetting,
             "Xcheck-macros",
             "Check some invariants of macro generated code while expanding macros",
-            aliases = List("--Xcheck-macros"),
+            aliases = List("--Xcheck-macros")
         )
 
     val XmainClass: Setting[String] =
@@ -973,7 +973,7 @@ private sealed trait XSettings:
             "Xmain-class",
             "path",
             "Class for manifest's Main-Class entry (only useful with -d <jar>)",
-            "",
+            ""
         )
 
     val XimplicitSearchLimit: Setting[Int] =
@@ -981,7 +981,7 @@ private sealed trait XSettings:
             AdvancedSetting,
             "Ximplicit-search-limit",
             "Maximal number of expressions to be generated in an implicit search",
-            50000,
+            50000
         )
 
     val XtermConflict: Setting[String] =
@@ -991,14 +991,14 @@ private sealed trait XSettings:
             "strategy",
             "Resolve term conflicts",
             List("package", "object", "error"),
-            "error",
+            "error"
         )
 
     val XnoGenericSig: Setting[Boolean] =
         BooleanSetting(
             AdvancedSetting,
             "Xno-generic-signatures",
-            "Suppress generation of generic signatures for Java.",
+            "Suppress generation of generic signatures for Java."
         )
 
     val Xdumpclasses: Setting[Option[AbstractFile]] =
@@ -1006,7 +1006,7 @@ private sealed trait XSettings:
             AdvancedSetting,
             "Xdump-classes",
             False,
-            "Dump the generated bytecode to .class files (useful for reflective compilation that utilizes in-memory classloaders).",
+            "Dump the generated bytecode to .class files (useful for reflective compilation that utilizes in-memory classloaders)."
         )
 
     val XjarCompressionLevel: Setting[Int] =
@@ -1016,7 +1016,7 @@ private sealed trait XSettings:
             "compression level",
             "compression level to use when writing jar files",
             Deflater.DEFAULT_COMPRESSION `to` Deflater.BEST_COMPRESSION,
-            Deflater.DEFAULT_COMPRESSION,
+            Deflater.DEFAULT_COMPRESSION
         )
 
     val XkindProjector: Setting[String] =
@@ -1027,7 +1027,7 @@ private sealed trait XSettings:
             "Allow `*` as type lambda placeholder to be compatible with kind projector. When invoked as -Xkind-projector:underscores will repurpose `_` to be a type parameter placeholder, this will disable usage of underscore as a wildcard.",
             List("disable", "", "underscores"),
             "disable",
-            legacyArgs = True,
+            legacyArgs = True
         )
 
     val XmaxFuel: Setting[Int] =
@@ -1035,7 +1035,7 @@ private sealed trait XSettings:
             AdvancedSetting,
             "Xmax-fuel",
             "Max fuel for recursive operations before abandoning.",
-            550,
+            550
         )
 
     val XdropComments: Setting[Boolean] =
@@ -1044,7 +1044,7 @@ private sealed trait XSettings:
             AdvancedSetting,
             "Xdrop-docs",
             "Drop documentation when scanning source files.",
-            aliases = List("-Xdrop-comments"),
+            aliases = List("-Xdrop-comments")
         )
 
     val XcookComments: Setting[Boolean] =
@@ -1052,7 +1052,7 @@ private sealed trait XSettings:
             AdvancedSetting,
             "Xcook-docs",
             "Cook the documentation (type check `@usecase`, etc.)",
-            aliases = List("-Xcook-comments"),
+            aliases = List("-Xcook-comments")
         )
 
     val XreadComments: Setting[Boolean] =
@@ -1064,7 +1064,7 @@ private sealed trait XSettings:
             AdvancedSetting,
             "Xno-enrich-error-messages",
             "Show raw error messages, instead of enriching them with contextual information.",
-            aliases = List("Xno-decode-stacktraces"),
+            aliases = List("Xno-decode-stacktraces")
         )
 
     val XdebugMacros: Setting[Boolean] =
@@ -1077,7 +1077,7 @@ private sealed trait XSettings:
             "Xjava-tasty",
             "Pickler phase should compute TASTy for .java defined symbols for use by build tools",
             aliases = List("-Xpickle-java", "-Yjava-tasty", "-Ypickle-java"),
-            preferPrevious = True,
+            preferPrevious = True
         )
 
     val XearlyTastyOutput: Setting[Option[AbstractFile]] =
@@ -1088,7 +1088,7 @@ private sealed trait XSettings:
             "Destination to write generated .tasty files to for use in pipelined compilation.",
             aliases = List("-Xpickle-write", "-Yearly-tasty-output", "-Ypickle-write"),
             ignoreInvalidArgs = True,
-            preferPrevious = True,
+            preferPrevious = True
         )
 
     val XallowOutlineFromTasty: Setting[Boolean] =
@@ -1096,7 +1096,7 @@ private sealed trait XSettings:
             AdvancedSetting,
             "Xallow-outline-from-tasty",
             "Allow outline TASTy to be loaded with the -from-tasty option.",
-            aliases = List("-Yallow-outline-from-tasty"),
+            aliases = List("-Yallow-outline-from-tasty")
         )
 
     val XmixinForceForwarders =
@@ -1106,7 +1106,7 @@ private sealed trait XSettings:
             helpArg = "mode",
             descr = "Generate forwarder methods in classes inheriting concrete methods from traits.",
             choices = List("true", "junit", "false"),
-            default = "true",
+            default = "true"
         )
 
     object mixinForwarderChoices:
@@ -1118,7 +1118,7 @@ private sealed trait XSettings:
             AdvancedSetting,
             "Xmacro-settings",
             "setting1,setting2,..settingN",
-            "List of settings which exposed to the macros",
+            "List of settings which exposed to the macros"
         )
 end XSettings
 
@@ -1137,7 +1137,7 @@ private sealed trait YSettings:
         BooleanSetting(
             ForkSetting,
             "Ycheck-mods",
-            "Check that symbols and their defining trees have modifiers in sync.",
+            "Check that symbols and their defining trees have modifiers in sync."
         )
 
     val Ydebug: Setting[Boolean] =
@@ -1153,7 +1153,7 @@ private sealed trait YSettings:
         BooleanSetting(
             ForkSetting,
             "Ydebug-missing-refs",
-            "Print a stacktrace when a required symbol is missing.",
+            "Print a stacktrace when a required symbol is missing."
         )
 
     val YdebugNames: Setting[Boolean] =
@@ -1167,7 +1167,7 @@ private sealed trait YSettings:
             ForkSetting,
             "Ydebug-tree-with-id",
             "Print the stack trace when the tree with the given id is created.",
-            Int.MinValue,
+            Int.MinValue
         )
 
     val YdebugTypeError: Setting[Boolean] =
@@ -1175,7 +1175,7 @@ private sealed trait YSettings:
             ForkSetting,
             "Ydebug-type-error",
             "Print the stack trace when a TypeError is caught",
-            False,
+            False
         )
 
     val YdebugError: Setting[Boolean] =
@@ -1183,7 +1183,7 @@ private sealed trait YSettings:
             ForkSetting,
             "Ydebug-error",
             "Print the stack trace when any error is caught.",
-            False,
+            False
         )
 
     val YdebugUnpickling: Setting[Boolean] =
@@ -1191,7 +1191,7 @@ private sealed trait YSettings:
             ForkSetting,
             "Ydebug-unpickling",
             "Print the stack trace when an error occurs when reading Tasty.",
-            False,
+            False
         )
 
     val YdebugCyclic: Setting[Boolean] =
@@ -1199,7 +1199,7 @@ private sealed trait YSettings:
             ForkSetting,
             "Ydebug-cyclic",
             "Print the stack trace when a cyclic reference error occurs.",
-            False,
+            False
         )
 
     val Ylog: Setting[List[String]] = PhasesSetting(ForkSetting, "Ylog", "Log operations during")
@@ -1208,14 +1208,14 @@ private sealed trait YSettings:
         BooleanSetting(
             ForkSetting,
             "Ylog-classpath",
-            "Output information about what classpath is being applied.",
+            "Output information about what classpath is being applied."
         )
 
     val YdisableFlatCpCaching: Setting[Boolean] =
         BooleanSetting(
             ForkSetting,
             "YdisableFlatCpCaching",
-            "Do not cache flat classpath representation of classpath elements from jars across compiler instances.",
+            "Do not cache flat classpath representation of classpath elements from jars across compiler instances."
         )
 
     val Yreporter: Setting[String] =
@@ -1224,7 +1224,7 @@ private sealed trait YSettings:
             name = "Yreporter",
             helpArg = "<class>",
             descr = "Specify a dotty.tools.dotc.reporting.Reporter",
-            default = "dotty.tools.dotc.reporting.ConsoleReporter",
+            default = "dotty.tools.dotc.reporting.ConsoleReporter"
         )
 
     val Yscala2Unpickler: Setting[String] =
@@ -1233,14 +1233,14 @@ private sealed trait YSettings:
             "Yscala2-unpickler",
             "",
             "Control where we may get Scala 2 symbols from. This is either \"always\", \"never\", or a classpath.",
-            "always",
+            "always"
         )
 
     val YnoImports: Setting[Boolean] =
         BooleanSetting(
             ForkSetting,
             "Yno-imports",
-            "Compile without importing scala.*, java.lang.*, or Predef.",
+            "Compile without importing scala.*, java.lang.*, or Predef."
         )
 
     val Yimports: Setting[List[String]] =
@@ -1248,7 +1248,7 @@ private sealed trait YSettings:
             ForkSetting,
             "Yimports",
             helpArg = "",
-            "Custom root imports. If set, none of scala.*, java.lang.*, or Predef.* will be imported unless explicitly included.",
+            "Custom root imports. If set, none of scala.*, java.lang.*, or Predef.* will be imported unless explicitly included."
         )
 
     val YnoPredef: Setting[Boolean] =
@@ -1263,7 +1263,7 @@ private sealed trait YSettings:
             "parallelism level",
             "maximum worker threads for backend",
             1 `to` 16,
-            1,
+            1
         )
 
     val YbackendWorkerQueue: Setting[Int] =
@@ -1273,7 +1273,7 @@ private sealed trait YSettings:
             "queue size",
             "backend threads worker queue size",
             0 `to` 1000,
-            0,
+            0
         )
 
     val YstopAfter: Setting[List[String]] =
@@ -1281,7 +1281,7 @@ private sealed trait YSettings:
             ForkSetting,
             "Ystop-after",
             "Stop after the phase group containing the named phase. Mini-phases fused into a MegaPhase share a group, so the rest of that group still runs.",
-            aliases = List("-stop"),
+            aliases = List("-stop")
         )
     # backward compat
 
@@ -1291,21 +1291,21 @@ private sealed trait YSettings:
         BooleanSetting(
             ForkSetting,
             "Yshow-suppressed-errors",
-            "Also show follow-on errors and warnings that are normally suppressed.",
+            "Also show follow-on errors and warnings that are normally suppressed."
         )
 
     val YlogicalPackageLoading: Setting[Boolean] =
         BooleanSetting(
             ForkSetting,
             "Ylogical-package-loading",
-            "Enable logical package loading. This will load the logical package structure by preparsing the source files to discover the package structure. To be used together with -sourcepath option.",
+            "Enable logical package loading. This will load the logical package structure by preparsing the source files to discover the package structure. To be used together with -sourcepath option."
         )
 
     val YdetailedStats: Setting[Boolean] =
         BooleanSetting(
             ForkSetting,
             "Ydetailed-stats",
-            "Show detailed internal compiler stats (needs Stats.enabled to be set to true).",
+            "Show detailed internal compiler stats (needs Stats.enabled to be set to true)."
         )
 
     val YprintPos: Setting[Boolean] = BooleanSetting(ForkSetting, "Yprint-pos", "Show tree positions.")
@@ -1317,14 +1317,14 @@ private sealed trait YSettings:
         BooleanSetting(
             ForkSetting,
             "Yno-deep-subtypes",
-            "Throw an exception on deep subtyping call stacks.",
+            "Throw an exception on deep subtyping call stacks."
         )
 
     val YnoSuspendedUnits: Setting[Boolean] =
         BooleanSetting(
             ForkSetting,
             "Yno-suspended-units",
-            "Do not suspend units, e.g. when calling a macro defined in the same run. This will error instead of suspending.",
+            "Do not suspend units, e.g. when calling a macro defined in the same run. This will error instead of suspending."
         )
 
     val YnoPatmatOpt: Setting[Boolean] =
@@ -1337,21 +1337,21 @@ private sealed trait YSettings:
         BooleanSetting(
             ForkSetting,
             "Yprint-syms",
-            "When printing trees print info in symbols instead of corresponding info in trees.",
+            "When printing trees print info in symbols instead of corresponding info in trees."
         )
 
     val YprintDebug: Setting[Boolean] =
         BooleanSetting(
             ForkSetting,
             "Yprint-debug",
-            "When printing trees, print some extra information useful for debugging.",
+            "When printing trees, print some extra information useful for debugging."
         )
 
     val YprintDebugOwners: Setting[Boolean] =
         BooleanSetting(
             ForkSetting,
             "Yprint-debug-owners",
-            "When printing trees, print owners of definitions.",
+            "When printing trees, print owners of definitions."
         )
 
     val YprintLevel: Setting[Boolean] =
@@ -1361,7 +1361,7 @@ private sealed trait YSettings:
         BooleanSetting(
             ForkSetting,
             "Yshow-print-errors",
-            "Don't suppress exceptions thrown during tree printing.",
+            "Don't suppress exceptions thrown during tree printing."
         )
 
     val YprintTasty: Setting[Boolean] =
@@ -1371,63 +1371,63 @@ private sealed trait YSettings:
         BooleanSetting(
             ForkSetting,
             "Yscala-to-magic",
-            "Print Scala sources in Magic syntax after parsing, then stop. Constructs without a Magic equivalent are printed in Scala syntax, enclosed in `{{` and `}}`.",
+            "Print Scala sources in Magic syntax after parsing, then stop. Constructs without a Magic equivalent are printed in Scala syntax, enclosed in `{{` and `}}`."
         )
 
     val YtestPickler: Setting[Boolean] =
         BooleanSetting(
             ForkSetting,
             "Ytest-pickler",
-            "Self-test for pickling functionality; should be used with -Ystop-after:pickler.",
+            "Self-test for pickling functionality; should be used with -Ystop-after:pickler."
         )
 
     val YtestPicklerCheck: Setting[Boolean] =
         BooleanSetting(
             ForkSetting,
             "Ytest-pickler-check",
-            "Self-test for pickling -print-tasty output; should be used with -Ytest-pickler.",
+            "Self-test for pickling -print-tasty output; should be used with -Ytest-pickler."
         )
 
     val YcheckReentrant: Setting[Boolean] =
         BooleanSetting(
             ForkSetting,
             "Ycheck-reentrant",
-            "Check that compiled program does not contain vars that can be accessed from a global root.",
+            "Check that compiled program does not contain vars that can be accessed from a global root."
         )
 
     val YforceSbtPhases: Setting[Boolean] =
         BooleanSetting(
             ForkSetting,
             "Yforce-sbt-phases",
-            "Run the phases used by sbt for incremental compilation (ExtractDependencies and ExtractAPI) even if the compiler is ran outside of sbt, for debugging.",
+            "Run the phases used by sbt for incremental compilation (ExtractDependencies and ExtractAPI) even if the compiler is ran outside of sbt, for debugging."
         )
 
     val YdumpSbtInc: Setting[Boolean] =
         BooleanSetting(
             ForkSetting,
             "Ydump-sbt-inc",
-            "For every compiled foo.scala, output the API representation and dependencies used for sbt incremental compilation in foo.inc, implies -Yforce-sbt-phases.",
+            "For every compiled foo.scala, output the API representation and dependencies used for sbt incremental compilation in foo.inc, implies -Yforce-sbt-phases."
         )
 
     val YcheckAllPatmat: Setting[Boolean] =
         BooleanSetting(
             ForkSetting,
             "Ycheck-all-patmat",
-            "Check exhaustivity and redundancy of all pattern matching (used for testing the algorithm).",
+            "Check exhaustivity and redundancy of all pattern matching (used for testing the algorithm)."
         )
 
     val YcheckConstraintDeps: Setting[Boolean] =
         BooleanSetting(
             ForkSetting,
             "Ycheck-constraint-deps",
-            "Check dependency tracking in constraints (used for testing the algorithm).",
+            "Check dependency tracking in constraints (used for testing the algorithm)."
         )
 
     val YretainTrees: Setting[Boolean] =
         BooleanSetting(
             ForkSetting,
             "Yretain-trees",
-            "Retain trees for top-level classes, accessible from ClassSymbol#tree",
+            "Retain trees for top-level classes, accessible from ClassSymbol#tree"
         )
 
     val YshowTreeIds: Setting[Boolean] =
@@ -1438,14 +1438,14 @@ private sealed trait YSettings:
             ForkSetting,
             "Yfrom-tasty-ignore-list",
             "file",
-            "List of `tasty` files in jar files that will not be loaded when using -from-tasty.",
+            "List of `tasty` files in jar files that will not be loaded when using -from-tasty."
         )
 
     val YlegacyLazyVals: Setting[Boolean] =
         BooleanSetting(
             ForkSetting,
             "Ylegacy-lazy-vals",
-            "Use legacy (pre 3.3.0) implementation of lazy vals.",
+            "Use legacy (pre 3.3.0) implementation of lazy vals."
         )
 
     val YprofileEnabled: Setting[Boolean] =
@@ -1458,7 +1458,7 @@ private sealed trait YSettings:
             "file",
             "Where to send profiling output - specify a file, default is to the console.",
             "",
-            depends = List((YprofileEnabled, True)),
+            depends = List((YprofileEnabled, True))
         )
 
     val YprofileExternalTool: Setting[List[String]] =
@@ -1467,7 +1467,7 @@ private sealed trait YSettings:
             "Yprofile-external-tool",
             "Enable profiling for a phase using an external tool hook. Generally only useful for a single phase.",
             "typer",
-            depends = List((YprofileEnabled, True)),
+            depends = List((YprofileEnabled, True))
         )
 
     val YprofileRunGcBetweenPhases: Setting[List[String]] =
@@ -1476,7 +1476,7 @@ private sealed trait YSettings:
             "Yprofile-run-gc",
             "Run a GC between phases - this allows heap size to be accurate at the expense of more time. Specify a list of phases, or *",
             "_",
-            depends = List((YprofileEnabled, True)),
+            depends = List((YprofileEnabled, True))
         )
 
     val YprofileTrace: Setting[String] =
@@ -1486,21 +1486,21 @@ private sealed trait YSettings:
             "file",
             s"Capture trace of compilation in JSON Chrome Trace format to the specified file. This option requires {YprofileEnabled.name}. The output file can be visualized using https://ui.perfetto.dev/.",
             "",
-            depends = List((YprofileEnabled, True)),
+            depends = List((YprofileEnabled, True))
         )
 
     val YbestEffort: Setting[Boolean] =
         BooleanSetting(
             ForkSetting,
             "Ybest-effort",
-            "Enable best-effort compilation attempting to produce betasty to the META-INF/best-effort directory, regardless of errors, as part of the pickler phase.",
+            "Enable best-effort compilation attempting to produce betasty to the META-INF/best-effort directory, regardless of errors, as part of the pickler phase."
         )
 
     val YwithBestEffortTasty: Setting[Boolean] =
         BooleanSetting(
             ForkSetting,
             "Ywith-best-effort-tasty",
-            "Allow to compile using best-effort tasty files. If such file is used, the compiler will stop after the pickler phase.",
+            "Allow to compile using best-effort tasty files. If such file is used, the compiler will stop after the pickler phase."
         )
 
     val YmagicOffsetHeader: Setting[String] =
@@ -1509,7 +1509,7 @@ private sealed trait YSettings:
             "Ymagic-offset-header",
             "header",
             "Specify the magic header comment that marks the start of the actual code in generated wrapper scripts. Example: -Ymagic-offset-header:SOURCE_CODE_START. Then, in the source, the magic comment `///SOURCE_CODE_START:<ORIGINAL_FILE_PATH>` marks the start of user code. The comment should be suffixed by `:<ORIGINAL_FILE_PATH>` to indicate the original file.",
-            "",
+            ""
         )
 
     # Experimental language features
@@ -1517,21 +1517,21 @@ private sealed trait YSettings:
         BooleanSetting(
             ForkSetting,
             "Yexplicit-nulls",
-            "Make reference types non-nullable. Nullable types can be expressed with unions: e.g. String|Null.",
+            "Make reference types non-nullable. Nullable types can be expressed with unions: e.g. String|Null."
         )
 
     val YnoFlexibleTypes: Setting[Boolean] =
         BooleanSetting(
             ForkSetting,
             "Yno-flexible-types",
-            "Disable turning nullable Java return types and parameter types into flexible types, which behave like abstract types with a nullable lower bound and non-nullable upper bound.",
+            "Disable turning nullable Java return types and parameter types into flexible types, which behave like abstract types with a nullable lower bound and non-nullable upper bound."
         )
 
     val YflexifyTasty: Setting[Boolean] =
         BooleanSetting(
             ForkSetting,
             "Yflexify-tasty",
-            "Apply flexification to Scala code compiled without -Yexplicit-nulls, when reading from tasty.",
+            "Apply flexification to Scala code compiled without -Yexplicit-nulls, when reading from tasty."
         )
 
     val YsafeInitGlobal: Setting[Boolean] =
@@ -1541,7 +1541,7 @@ private sealed trait YSettings:
         BooleanSetting(
             ForkSetting,
             "Yrequire-targetName",
-            "Warn if an operator is defined without a @targetName annotation.",
+            "Warn if an operator is defined without a @targetName annotation."
         )
 
     val YrecheckTest: Setting[Boolean] =
@@ -1551,21 +1551,21 @@ private sealed trait YSettings:
         BooleanSetting(
             ForkSetting,
             "Ycc-debug",
-            "Used in conjunction with captureChecking language import, debug info for captured references.",
+            "Used in conjunction with captureChecking language import, debug info for captured references."
         )
 
     val YccNew: Setting[Boolean] =
         BooleanSetting(
             ForkSetting,
             "Ycc-new",
-            "Used in conjunction with captureChecking language import, try out new variants (debug option)",
+            "Used in conjunction with captureChecking language import, try out new variants (debug option)"
         )
 
     val YccLog: Setting[Boolean] =
         BooleanSetting(
             ForkSetting,
             "Ycc-log",
-            "Used in conjunction with captureChecking language import, print tracing and debug info",
+            "Used in conjunction with captureChecking language import, print tracing and debug info"
         )
 
     val YccVerbose: Setting[Boolean] =
@@ -1575,7 +1575,7 @@ private sealed trait YSettings:
         BooleanSetting(
             ForkSetting,
             "Ycc-print-setup",
-            "Used in conjunction with captureChecking language import, print trees after cc.Setup phase",
+            "Used in conjunction with captureChecking language import, print trees after cc.Setup phase"
         )
 
     val YexplainLowlevel: Setting[Boolean] =
@@ -1583,14 +1583,14 @@ private sealed trait YSettings:
         BooleanSetting(
             ForkSetting,
             "Yexplain-lowlevel",
-            "When explaining type errors, show types at a lower level.",
+            "When explaining type errors, show types at a lower level."
         )
 
     val YnoDoubleBindings: Setting[Boolean] =
         BooleanSetting(
             ForkSetting,
             "Yno-double-bindings",
-            "Assert no namedtype is bound twice (should be enabled only if program is error-free).",
+            "Assert no namedtype is bound twice (should be enabled only if program is error-free)."
         )
 
     val YshowVarBounds: Setting[Boolean] =
@@ -1600,28 +1600,28 @@ private sealed trait YSettings:
         BooleanSetting(
             ForkSetting,
             "Yinstrument",
-            "Add instrumentation code that counts allocations and closure creations.",
+            "Add instrumentation code that counts allocations and closure creations."
         )
 
     val YinstrumentDefs: Setting[Boolean] =
         BooleanSetting(
             ForkSetting,
             "Yinstrument-defs",
-            "Add instrumentation code that counts method calls; needs -Yinstrument to be set, too.",
+            "Add instrumentation code that counts method calls; needs -Yinstrument to be set, too."
         )
 
     val YimplicitToGiven: Setting[Boolean] =
         BooleanSetting(
             ForkSetting,
             "Yimplicit-to-given",
-            "Allows to rewrite the implicit keywords to their scala-3 given counterparts. Does not adjust imports. Use in conjunction with --rewrite.",
+            "Allows to rewrite the implicit keywords to their scala-3 given counterparts. Does not adjust imports. Use in conjunction with --rewrite."
         )
 
     val YappToMain: Setting[Boolean] =
         BooleanSetting(
             ForkSetting,
             "Yapp-to-main",
-            "Rewrite `object X extends App { ... }` to an object with an explicit `main` method. Use in conjunction with --rewrite.",
+            "Rewrite `object X extends App { ... }` to an object with an explicit `main` method. Use in conjunction with --rewrite."
         )
 
     # Should be removed but causes a lot of breakage in practice, e.g., with old versions of the sbt-typelevel plugin
@@ -1634,6 +1634,6 @@ private sealed trait YSettings:
             List("disable", "", "underscores"),
             "disable",
             legacyArgs = True,
-            deprecation = Deprecation.renamed("-Xkind-projector"),
+            deprecation = Deprecation.renamed("-Xkind-projector")
         )
 end YSettings

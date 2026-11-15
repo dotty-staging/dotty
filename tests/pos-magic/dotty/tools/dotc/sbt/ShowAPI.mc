@@ -102,7 +102,7 @@ object ShowAPI:
             pl.parameters.map(mp => mp.name + ": " + showParameterModifier(showType(mp.tpe), mp.modifier) + (if (mp.hasDefault): "= ..." else: "")).mkString(
                 if (pl.isImplicit): "(implicit " else: "(",
                 ", ",
-                ")",
+                ")"
             )
         ).mkString("")
 

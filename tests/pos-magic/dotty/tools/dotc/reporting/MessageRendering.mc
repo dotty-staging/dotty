@@ -171,7 +171,7 @@ trait MessageRendering:
         """
         assert(
             message.errorId.isActive,
-            "|Attempting to use an ErrorMessageID that is marked as inactive.\n         |The ID either needs to be marked as active or you need to use another.".stripMargin,
+            "|Attempting to use an ErrorMessageID that is marked as inactive.\n         |The ID either needs to be marked as active or you need to use another.".stripMargin
         )
         if (pos.source != NoSourcePosition.source):
             hl:

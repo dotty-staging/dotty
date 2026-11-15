@@ -393,7 +393,7 @@ class SymUtils:
                     Annotation(
                         defn.TargetNameAnnot,
                         Literal(Constant(nameFn(original.targetName).toString)).withSpan(original.span),
-                        original.span,
+                        original.span
                     )
 
         def localReturnType(using Context): Type =

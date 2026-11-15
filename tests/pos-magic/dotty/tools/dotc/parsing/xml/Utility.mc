@@ -38,7 +38,7 @@ object Utility:
                             () => c,
                             () => c := it.next(),
                             s => raise new RuntimeException(s),
-                            s => raise new RuntimeException(s),
+                            s => raise new RuntimeException(s)
                         )
 
                     sb.append(theChar)

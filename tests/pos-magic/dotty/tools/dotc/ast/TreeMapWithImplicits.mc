@@ -40,7 +40,7 @@ class TreeMapWithImplicits extends tpd.TreeMapWithPreciseStatContexts:
                         tree.name,
                         transformParamss(tree.paramss),
                         transform(tree.tpt),
-                        transform(tree.rhs)(using nestedScopeCtx(tree.paramss.flatten)),
+                        transform(tree.rhs)(using nestedScopeCtx(tree.paramss.flatten))
                     )
             case Template(constr, _, _self_, _) as impl:
                 cpy.Template(tree)(
@@ -48,14 +48,14 @@ class TreeMapWithImplicits extends tpd.TreeMapWithPreciseStatContexts:
                     transform(impl.parents)(using ctx.superCallContext),
                     Nil,
                     transformSelf(_self_),
-                    transformStats(impl.body, tree.symbol),
+                    transformStats(impl.body, tree.symbol)
                 )
             case (tree: CaseDef):
                 val patCtx = patternScopeCtx(tree.pat)(using ctx)
                 cpy.CaseDef(tree)(
                     transform(tree.pat),
                     transform(tree.guard)(using patCtx),
-                    transform(tree.body)(using patCtx),
+                    transform(tree.body)(using patCtx)
                 )
             case _: super.transform(tree)
         except TypeError as ex:

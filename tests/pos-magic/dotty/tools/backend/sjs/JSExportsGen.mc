@@ -92,7 +92,7 @@ class JSExportsGen(jsCodeGen: JSCodeGen)(using Context):
                 bad := True
                 report.error(
                     em"export overload conflicts with export of {firstSym}: they are of different types ({kind.tryToShow} / {overallKind.tryToShow})",
-                    info.pos,
+                    info.pos
                 )
         if (bad): `None` else: Some(overallKind)
 
@@ -102,7 +102,7 @@ class JSExportsGen(jsCodeGen: JSCodeGen)(using Context):
         for (info, _) in tups.tail:
             report.error(
                 em"export overload conflicts with export of {firstSym}: a field may not share its exported name with another export",
-                info.pos,
+                info.pos
             )
         firstSym
 
@@ -169,7 +169,7 @@ class JSExportsGen(jsCodeGen: JSCodeGen)(using Context):
         val allExports =
             classInfo.memberDenots(
                 takeAllFilter,
-                (name, buf) => if (isExportName(name)): buf ++= classInfo.member(name).alternatives,
+                (name, buf) => if (isExportName(name)): buf ++= classInfo.member(name).alternatives
             )
 
         val newlyDeclaredExports =
@@ -193,7 +193,7 @@ class JSExportsGen(jsCodeGen: JSCodeGen)(using Context):
 
         assert(
             not alts.isEmpty,
-            em"Ended up with no alternatives for {classSym.fullName}::{name}.\n            |Original set was {alts} with types {alts.map(_.info)}",
+            em"Ended up with no alternatives for {classSym.fullName}::{name}.\n            |Original set was {alts} with types {alts.map(_.info)}"
         )
         val (jsName, isProp) = exportNameInfo(name)
         # Check if we have a conflicting export of the other kind
@@ -228,7 +228,7 @@ class JSExportsGen(jsCodeGen: JSCodeGen)(using Context):
             val firstAlt = alts.head
             report.error(
                 em"Conflicting properties and methods for {classSym.fullName}::{name}.",
-                firstAlt.srcPos,
+                firstAlt.srcPos
             )
             #[implicit]# val pos = firstAlt.span
             js.JSPropertyDef(js.MemberFlags.empty, genExpr(name)(using firstAlt.sourcePos), `None`, `None`):
@@ -256,7 +256,7 @@ class JSExportsGen(jsCodeGen: JSCodeGen)(using Context):
                 genApplyForSingleExported(
                     new FormalArgsRegistry(0, False),
                     new ExportedSymbol(getterSym, static),
-                    static,
+                    static
                 )
 
         val setterArgAndBody =
@@ -271,7 +271,7 @@ class JSExportsGen(jsCodeGen: JSCodeGen)(using Context):
                         formalArgsRegistry,
                         setters.map(new ExportedSymbol(_, static)),
                         jstpe.AnyType,
-                        `None`,
+                        `None`
                     )
 
                 Some((arg, body))
@@ -296,7 +296,7 @@ class JSExportsGen(jsCodeGen: JSCodeGen)(using Context):
         val (formalArgs, restParam, body) = genOverloadDispatch(jsName, overloads, jstpe.AnyType)
         js.JSMethodDef(flags, genExpr(jsName), formalArgs, restParam, body)(
             OptimizerHints.empty,
-            Unversioned,
+            Unversioned
         )
 
     def genOverloadDispatch(jsName: JSName, alts: List[Exported], tpe: jstpe.Type)(using pos: SourcePosition): (List[js.ParamDef], Option[js.ParamDef], js.Tree) =
@@ -475,7 +475,7 @@ class JSExportsGen(jsCodeGen: JSCodeGen)(using Context):
         val altsTypesInfo = alts.map(_.info.show).sorted.mkString("\n  ")
         report.error(
             em"Cannot disambiguate overloads for {fullKind} {displayName} with types\n  {altsTypesInfo}",
-            pos,
+            pos
         )
 
     private def genApplyForSingleExported(formalArgsRegistry: FormalArgsRegistry, exported: Exported, static: Boolean): js.Tree =
@@ -494,7 +494,7 @@ class JSExportsGen(jsCodeGen: JSCodeGen)(using Context):
         val sym = exported.sym
         assert(
             not sym.isClassConstructor,
-            s"Trying to genApplyForSingleExportedJSSuperCall for the constructor {sym.fullName}",
+            s"Trying to genApplyForSingleExportedJSSuperCall for the constructor {sym.fullName}"
         )
         val allArgs = formalArgsRegistry.genAllArgsRefsForForwarder()
 
@@ -511,7 +511,7 @@ class JSExportsGen(jsCodeGen: JSCodeGen)(using Context):
         else if (sym.isJSSetter):
             assert(
                 allArgs.size == 1 and allArgs.head.isInstanceOf[js.Tree],
-                s"setter symbol {sym} does not have a setter signature",
+                s"setter symbol {sym} does not have a setter signature"
             )
             js.Assign(js.JSSuperSelect(superClass, receiver, nameTree), allArgs.head.asInstanceOf[js.Tree])
         else: js.JSSuperMethodCall(superClass, receiver, nameTree, allArgs)
@@ -586,13 +586,13 @@ class JSExportsGen(jsCodeGen: JSCodeGen)(using Context):
                     ]#
                     assert(
                         sym.isClassConstructor,
-                        s"got non-constructor method {sym} with default method in JS native companion",
+                        s"got non-constructor method {sym} with default method in JS native companion"
                     )
                     js.Undefined()
                 else:
                     report.error(
                         "When overriding a native method with default arguments, " + "the overriding method must explicitly repeat the default arguments.",
-                        sym.srcPos,
+                        sym.srcPos
                     )
                     js.Undefined()
             else: genApplyMethod(targetTree, defaultGetter, defaultGetterArgs)
@@ -606,7 +606,7 @@ class JSExportsGen(jsCodeGen: JSCodeGen)(using Context):
     private def defaultGetterDenot(targetSym: Symbol, sym: Symbol, paramIndex: Int): Denotation =
         targetSym.info.memberBasedOnFlags(
             DefaultGetterName(sym.name.asTermName, paramIndex),
-            excluded = Bridge,
+            excluded = Bridge
         )
 
     private def defaultGetterDenot(sym: Symbol, paramIndex: Int): Denotation =
@@ -748,7 +748,7 @@ class JSExportsGen(jsCodeGen: JSCodeGen)(using Context):
         def genVarargRef(fixedParamCount: Int)(#[implicit]# pos: Position): js.Tree =
             assert(
                 fixedParamCount >= minArgc,
-                s"genVarargRef({fixedParamCount}) with minArgc = {minArgc} at {pos}",
+                s"genVarargRef({fixedParamCount}) with minArgc = {minArgc} at {pos}"
             )
             val restParam = genRestArgRef()
             if (fixedParamCount == minArgc): restParam
@@ -756,7 +756,7 @@ class JSExportsGen(jsCodeGen: JSCodeGen)(using Context):
                 js.JSMethodApply(
                     restParam,
                     js.StringLiteral("slice"),
-                    List(js.IntLiteral(fixedParamCount - minArgc)),
+                    List(js.IntLiteral(fixedParamCount - minArgc))
                 )
 
         def genRestArgRef()(#[implicit]# pos: Position): js.Tree =

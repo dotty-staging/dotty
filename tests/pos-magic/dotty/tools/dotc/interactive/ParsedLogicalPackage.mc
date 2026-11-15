@@ -14,7 +14,7 @@ class ParsedLogicalPackage(val name: String, val parent: Option[ParsedLogicalPac
     """
     require(
         (name.trim.isEmpty and parent.isEmpty) or (name.trim.nonEmpty and parent.nonEmpty),
-        s"Unexpected package name `{name}` and parent `{parent}`.",
+        s"Unexpected package name `{name}` and parent `{parent}`."
     )
 
     {{<def this(name: String, parent: ParsedLogicalPackage) =

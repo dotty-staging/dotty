@@ -164,7 +164,7 @@ class TyperState():
         # committing new TyperStates into the captured one after it's been committed.
         assert(
             not targetState.isCommitted or nothingToCommit or targetState.reporter.hasErrors or targetState.reporter.hasWarnings,
-            s"Attempt to commit {self} into already committed {targetState}",
+            s"Attempt to commit {self} into already committed {targetState}"
         )
         reporter.flush()
         setCommittable(False)
@@ -287,11 +287,11 @@ class TyperState():
                 val tvarState = tvar.owningState.nn.get
                 assert(
                     tvarState `eq` self,
-                    s"Inconsistent state in {self}: it owns {tvar} whose owningState is {tvarState}",
+                    s"Inconsistent state in {self}: it owns {tvar} whose owningState is {tvarState}"
                 )
                 assert(
                     not tvar.isPermanentlyInstantiated,
-                    s"Inconsistent state in {self}: it owns {tvar} which is already instantiated",
+                    s"Inconsistent state in {self}: it owns {tvar} which is already instantiated"
                 )
                 val inst = constraint.instType(tvar)
                 if inst.exists:

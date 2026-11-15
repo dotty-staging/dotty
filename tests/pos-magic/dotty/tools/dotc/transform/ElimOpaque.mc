@@ -33,7 +33,7 @@ class ElimOpaque extends MiniPhase, DenotTransformer:
         case (ref: SymDenotation) if sym.isOpaqueAlias:
             ref.copySymDenotation(
                 info = TypeAlias(ref.opaqueAlias),
-                initFlags = ref.flags &~ (Opaque | Deferred),
+                initFlags = ref.flags &~ (Opaque | Deferred)
             )
         case (ref: SymDenotation) if sym.containsOpaques:
             def stripOpaqueRefinements(tp: Type): Type =
@@ -46,7 +46,7 @@ class ElimOpaque extends MiniPhase, DenotTransformer:
             val strippedSelfType = stripOpaqueRefinements(cinfo.selfType)
             ref.copySymDenotation(
                 info = cinfo.derivedClassInfo(selfInfo = strippedSelfType),
-                initFlags = ref.flags &~ Opaque,
+                initFlags = ref.flags &~ Opaque
             )
         case (ref: NonSymSingleDenotation) if sym.isOpaqueAlias:
             ref.derivedSingleDenotation(sym, TypeAlias(sym.opaqueAlias.asSeenFrom(ref.prefix, sym.owner)))

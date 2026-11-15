@@ -123,13 +123,13 @@ class Synthesizer(typer: Typer)(using @constructorOnly c: Context):
                         If(
                             arg.isInstance(tp2),
                             ref(defn.SomeClass.companionModule.termRef).select(nme.apply).appliedToType(t).appliedTo(arg.select(nme.asInstanceOf_).appliedToType(t)),
-                            ref(defn.NoneModule),
+                            ref(defn.NoneModule)
                         )
 
                     val tpe =
                         MethodType(List(nme.s))(
                             _ => List(tp1),
-                            mth => defn.OptionClass.typeRef.appliedTo(mth.newParamRef(0) & tp2),
+                            mth => defn.OptionClass.typeRef.appliedTo(mth.newParamRef(0) & tp2)
                         )
 
                     val meth = newAnonFun(ctx.owner, tpe, coord = span)
@@ -272,7 +272,7 @@ class Synthesizer(typer: Typer)(using @constructorOnly c: Context):
         val newImpl =
             untpd.Template(constr = untpd.emptyConstructor, parents = untpd.TypeTree(defn.ObjectType) :: untpd.TypeTree(defn.JavaSerializableClass.typeRef) :: Nil, derived = Nil, _self_ = EmptyValDef, body = monoTypeDef :: Nil).withAttachment(
                 ExtendsSumOrProductMirror,
-                impl,
+                impl
             )
 
         typer.typed(untpd.New(newImpl).withSpan(span))
@@ -288,7 +288,7 @@ class Synthesizer(typer: Typer)(using @constructorOnly c: Context):
         """
         parentClass.typeRef.refinedWith(tpnme.MirroredMonoType, TypeAlias(monoType)).refinedWith(tpnme.MirroredType, TypeAlias(mirroredType)).refinedWith(
             tpnme.MirroredLabel,
-            TypeAlias(ConstantType(Constant(label.toString))),
+            TypeAlias(ConstantType(Constant(label.toString)))
         )
 
     private def companionPath(pre: Type, cls: Symbol, span: Span)(using Context) =
@@ -482,7 +482,7 @@ class Synthesizer(typer: Typer)(using @constructorOnly c: Context):
                 formal.constrained_& :
                     mirrorCore(defn.Mirror_ProductClass, monoType, mirroredType, label).refinedWith(tpnme.MirroredElemTypes, TypeAlias(elemsType)).refinedWith(
                         tpnme.MirroredElemLabels,
-                        TypeAlias(elemsLabels),
+                        TypeAlias(elemsLabels)
                     )
 
             withNoErrors(mirrorRef(monoType).cast(mirrorType).withSpan(span))
@@ -552,7 +552,7 @@ class Synthesizer(typer: Typer)(using @constructorOnly c: Context):
             def internalError(msg: => String)(using Context): Unit =
                 report.error(
                     em"Internal error when synthesizing sum mirror for {cls}:\n                         |{msg}",
-                    ctx.source.atSpan(span),
+                    ctx.source.atSpan(span)
                 )
 
             def childPrefix(child: Symbol)(using Context): Type =
@@ -634,7 +634,7 @@ class Synthesizer(typer: Typer)(using @constructorOnly c: Context):
                 formal.constrained_& :
                     mirrorCore(defn.Mirror_SumClass, monoType, mirroredType, cls.name).refinedWith(tpnme.MirroredElemTypes, TypeAlias(elemsType)).refinedWith(
                         tpnme.MirroredElemLabels,
-                        TypeAlias(labels),
+                        TypeAlias(labels)
                     )
 
             val mirrorRef =
@@ -732,7 +732,7 @@ class Synthesizer(typer: Typer)(using @constructorOnly c: Context):
                     nme.wildcardType,
                     tp,
                     singletonManifest(nme.Nothing),
-                    synthesize(hi, Full, topLevel),
+                    synthesize(hi, Full, topLevel)
                 )
 
             def synthArgManifests(tp: Manifestable): List[Tree] =
@@ -784,13 +784,13 @@ class Synthesizer(typer: Typer)(using @constructorOnly c: Context):
                     synthesize(
                         fullyDefinedType(arg, "Manifest argument", ctx.source.atSpan(span)),
                         kind,
-                        topLevel = True,
+                        topLevel = True
                     )
 
                 if manifest != EmptyTree:
                     report.deprecationWarning(
                         em"Compiler synthesis of Manifest and OptManifest is deprecated, instead\n                |replace with the type `scala.reflect.ClassTag[{arg}]`.\n                |Alternatively, consider using the new metaprogramming features of Scala 3,\n                |see https://docs.scala-lang.org/scala3/reference/metaprogramming.html",
-                        ctx.source.atSpan(span),
+                        ctx.source.atSpan(span)
                     )
                 withNoErrors(manifest)
             case _: EmptyTreeNoError
@@ -813,7 +813,7 @@ class Synthesizer(typer: Typer)(using @constructorOnly c: Context):
             (defn.OptManifestClass, synthesizedOptManifest),
             (defn.SingletonClass, synthesizedSingleton),
             (defn.PreciseClass, synthesizedPrecise),
-            (defn.SpecializedClass, synthesizedSpecialized),
+            (defn.SpecializedClass, synthesizedSpecialized)
         )
 
     def tryAll(formal: Type, span: Span)(using Context): TreeWithErrors =

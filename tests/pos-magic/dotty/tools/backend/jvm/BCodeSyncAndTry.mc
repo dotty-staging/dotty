@@ -420,7 +420,7 @@ trait BCodeSyncAndTry extends BCodeBodyBuilder:
             val excInternalName: String | Null = if (excType == None): None else: excType.internalName
             assert(
                 start != end,
-                "protecting a range of zero instructions leads to illegal class format. Solution: add a NOP to that range.",
+                "protecting a range of zero instructions leads to illegal class format. Solution: add a NOP to that range."
             )
             mnode.visitTryCatchBlock(start, end, handler, excInternalName)
 

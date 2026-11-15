@@ -43,7 +43,7 @@ trait CliCommand:
                     s.deprecationMessage,
                     s.description(shortDescription),
                     if defaultValue.nonEmpty: s"Default {defaultValue}" else: "",
-                    if s.legalChoices.nonEmpty: s"Choices: {s.legalChoices}" else: "",
+                    if s.legalChoices.nonEmpty: s"Choices: {s.legalChoices}" else: ""
                 )
 
             (s.name, info.filter(_.nonEmpty).mkString("\n"))

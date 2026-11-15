@@ -108,7 +108,7 @@ trait Deriving:
                     underlyingClassType.orElse(originalTypeClassType),
                     derived.srcPos,
                     traitReq = False,
-                    stablePrefixReq = True,
+                    stablePrefixReq = True
                 )
 
             val typeClass = typeClassType.classSymbol
@@ -121,7 +121,7 @@ trait Deriving:
             def cannotBeUnified =
                 report.error(
                     em"{cls.name} cannot be unified with the type argument of {typeClass.name}",
-                    derived.srcPos,
+                    derived.srcPos
                 )
 
             def addInstance(derivedParams: List[TypeSymbol], evidenceParamInfos: List[List[Type]], instanceTypes: List[Type], shape: TypeClassShape): Unit =
@@ -138,7 +138,7 @@ trait Deriving:
                     originalTypeClassTree,
                     originalTypeClassType.typeSymbol.name,
                     derivedInfo,
-                    derived.srcPos,
+                    derived.srcPos
                 )
 
             def deriveSingleParameter(shape: TypeClassShape): Unit =
@@ -214,7 +214,7 @@ trait Deriving:
                             val derivedParamTypes = derivedParams.map(_.typeRef)
                             HKTypeLambda(typeClassParamInfos.map(_.paramName))(
                                 tl => typeClassParamInfos.map(_.paramInfo.bounds),
-                                tl => clsType.appliedTo(derivedParamTypes ++ tl.paramRefs.takeRight(clsArity)),
+                                tl => clsType.appliedTo(derivedParamTypes ++ tl.paramRefs.takeRight(clsArity))
                             )
 
                     addInstance(derivedParams, Nil, List(instanceType), shape)
@@ -286,7 +286,7 @@ trait Deriving:
                     clsParamss.flatten,
                     evidenceParamInfos,
                     instanceTypes,
-                    TypeClassShape.Applied(typeClassType),
+                    TypeClassShape.Applied(typeClassType)
                 )
 
             if (typeClassArity == 1): deriveSingleParameter(TypeClassShape.Applied(typeClassType))
@@ -297,7 +297,7 @@ trait Deriving:
                 else:
                     report.error(
                         em"type {typeClass.name} in derives clause of {cls.name} has no type parameters",
-                        derived.srcPos,
+                        derived.srcPos
                     )
             else: cannotBeUnified
 
@@ -341,12 +341,12 @@ trait Deriving:
                     if not companion.termSymbol.exists:
                         errorTree(
                             rhs,
-                            em"{resultType} cannot be derived since {resultType.typeSymbol} has no companion object",
+                            em"{resultType} cannot be derived since {resultType.typeSymbol} has no companion object"
                         )
                     else if hasExplicitParams(derivedMember.symbol):
                         errorTree(
                             rhs,
-                            em"derived instance {resultType} failed to generate:\n            |method `derived` from object {module} takes explicit term parameters",
+                            em"derived instance {resultType} failed to generate:\n            |method `derived` from object {module} takes explicit term parameters"
                         )
                     else: typed(rhs, resultType)
             end typeclassInstance

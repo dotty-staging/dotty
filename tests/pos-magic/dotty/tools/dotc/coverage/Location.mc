@@ -36,5 +36,5 @@ object Location:
             s"{packageName}.{className}",
             classType,
             methodName,
-            source.pathRelativeToSourceRoot,
+            source.pathRelativeToSourceRoot
         )

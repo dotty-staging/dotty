@@ -222,7 +222,7 @@ object Signatures:
                 findCurrentParamIndex(
                     untpdArgs,
                     span,
-                    alternativeSymbol.paramSymss(safeParamssListIndex).length - 1,
+                    alternativeSymbol.paramSymss(safeParamssListIndex).length - 1
                 )
 
             val pre = treeQualifier(fun)
@@ -396,7 +396,7 @@ object Signatures:
         val productAccessors =
             resultType.memberDenots(
                 underscoreMembersFilter,
-                (name, buf) => buf += resultType.member(name).asSingleDenotation,
+                (name, buf) => buf += resultType.member(name).asSingleDenotation
             )
 
         val getMethod = resultType.member(core.Names.termName("get"))
@@ -495,7 +495,7 @@ object Signatures:
                             name.show,
                             info.widenTermRefExpr.show,
                             docComment.flatMap(_.paramDoc(name)),
-                            isImplicit = tp.isImplicitMethod,
+                            isImplicit = tp.isImplicitMethod
                         )
 
                 val finalParams =

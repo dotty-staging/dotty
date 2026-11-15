@@ -61,7 +61,7 @@ object Splicer:
                 if not ctx.reporter.hasErrors:
                     report.error(
                         "Macro expansion was aborted by the macro without any errors reported. Macros should issue errors to end-users when aborting a macro expansion with StopMacroExpansion.",
-                        splicePos,
+                        splicePos
                     )
                 # errors have been emitted
                 ref(defn.Predef_undefined).withType(ErrorType(em"macro expansion was stopped"))
@@ -99,7 +99,7 @@ object Splicer:
                     val sym = tree.symbol
                     report.error(
                         em"While expanding a macro, a reference to {sym} was used outside the scope where it was defined",
-                        tree.srcPos,
+                        tree.srcPos
                     )
                 case (tree: Ident) if isEscapedConstructorParam(tree.symbol):
                     val sym = tree.symbol
@@ -189,7 +189,7 @@ object Splicer:
                     val extra = if tree.span.isZeroExtent: ": " + tree.show else: ""
                     report.error(
                         s"Malformed macro parameter{extra}\n              |\n              |Parameters may only be:\n              | * Quoted parameters or fields\n              | * Literal values of primitive types\n              | * References to `inline val`s\n              |".stripMargin,
-                        tree.srcPos,
+                        tree.srcPos
                     )
 
             def checkIfValidStaticCall(tree: Tree)(using Env): Unit =
@@ -211,12 +211,12 @@ object Splicer:
                     # TODO suggest use of @binaryAPI once we have the annotation
                     report.error(
                         i"Macro implementation is not statically accessible.\n              |\n              |Non-static inline accessor was generated in {fn.symbol.owner}\n              |".stripMargin,
-                        tree.srcPos,
+                        tree.srcPos
                     )
                 case _:
                     report.error(
                         "Malformed macro.\n              |\n              |Expected the splice ${...} to contain a single call to a static method.\n              |".stripMargin,
-                        tree.srcPos,
+                        tree.srcPos
                     )
 
             checkIfValidStaticCall(tree)(using Set.empty)
@@ -246,7 +246,7 @@ object Splicer:
 
                 new ExprImpl(
                     Inlined(EmptyTree, Nil, QuoteUtils.changeOwnerOfTree(body1, ctx.owner)).withSpan(body1.span),
-                    SpliceScope.getCurrent,
+                    SpliceScope.getCurrent
                 )
             # Interpret level -1 `Type.of[T]`
             case Apply(TypeApply(fn, quoted :: Nil), _) if fn.symbol == defn.QuotedTypeModule_of:

@@ -153,7 +153,7 @@ trait Positioned(@constructorOnly #[implicit]# src: SourceFile) extends SrcPos, 
                 case (p: Positioned):
                     assert(
                         span.contains(p.span),
-                        i"position error, parent span does not contain child span\n             |parent      = {self} # {uniqueId},\n             |parent span = {span},\n             |child       = {p} # {p.uniqueId},\n             |child span  = {p.span}".stripMargin,
+                        i"position error, parent span does not contain child span\n             |parent      = {self} # {uniqueId},\n             |parent span = {span},\n             |child       = {p} # {p.uniqueId},\n             |child span  = {p.span}".stripMargin
                     )
                     match p:
                     case (tree: Tree) if not tree.isEmpty:
@@ -169,7 +169,7 @@ trait Positioned(@constructorOnly #[implicit]# src: SourceFile) extends SrcPos, 
                         case _:
                             assert(
                                 not last.span.exists or not p.span.exists or last.span.end <= p.span.start,
-                                i"position error, child positions overlap or in wrong order\n                   |parent         = {self}\n                   |1st child      = {last.positioned}\n                   |1st child span = {last.span}\n                   |2nd child      = {p}\n                   |2nd child span = {p.span}".stripMargin,
+                                i"position error, child positions overlap or in wrong order\n                   |parent         = {self}\n                   |1st child      = {last.positioned}\n                   |1st child span = {last.span}\n                   |2nd child      = {p}\n                   |2nd child span = {p.span}".stripMargin
                             )
                         last.positioned := p
                         last.span := p.span

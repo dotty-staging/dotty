@@ -50,7 +50,7 @@ class CompleteJavaEnums extends MiniPhase, InfoTransformer:
             case _:
                 tp.derivedLambdaType(
                     paramNames = tp.paramNames ++ List(nameParamName, ordinalParamName),
-                    paramInfos = tp.paramInfos ++ List(defn.StringType, defn.IntType),
+                    paramInfos = tp.paramInfos ++ List(defn.StringType, defn.IntType)
                 )
 
     private def addedParams(owner: Symbol, isLocal: Boolean, flag: FlagSet)(using Context): List[ValDef] =
@@ -182,7 +182,7 @@ class CompleteJavaEnums extends MiniPhase, InfoTransformer:
             val addedForwarders = addedEnumForwarders(cls)
             cpy.Template(templ)(
                 parents = addEnumConstrArgs(defn.JavaEnumClass, templ.parents, addedSyms.map(ref)),
-                body = params ++ addedDefs ++ addedForwarders ++ rest,
+                body = params ++ addedDefs ++ addedForwarders ++ rest
             )
         else if isJavaEnumValueImpl(cls):
             def creatorParamRef(name: TermName) = ref(cls.owner.paramSymss.head.find(_.name == name).get)

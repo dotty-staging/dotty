@@ -478,7 +478,7 @@ object Denotations:
                                 jointInfo,
                                 denot1.validFor & denot2.validFor,
                                 pre,
-                                denot1.isRefinedMethod or denot2.isRefinedMethod,
+                                denot1.isRefinedMethod or denot2.isRefinedMethod
                             )
                         else if symScore == 2: denot1
                         else if symScore == -2: denot2
@@ -548,7 +548,7 @@ object Denotations:
                         tp1.derivedLambdaType(
                             mergeParamNames(tp1, tp2),
                             tp1.paramInfos.zipWithConserve(tp2.paramInfos)(_ & _),
-                            resType,
+                            resType
                         )
                     else: NoType
                 case _: NoType
@@ -699,7 +699,7 @@ object Denotations:
         private def updateValidity()(using Context): {self} =
             assert(  # mixing test pickler with debug printing can travel back in time  # no use to be picky when printing error messages
                 ctx.runId >= validFor.runId or ctx.settings.YtestPickler.value or ctx.mode.`is`(Mode.Printing) or symbol.isOneOf(ValidForeverFlags) or ctx.tolerateErrorsForBestEffort,
-                s"denotation {self} invalid in run {ctx.runId}. ValidFor: {validFor}",
+                s"denotation {self} invalid in run {ctx.runId}. ValidFor: {validFor}"
             )
             var d: SingleDenotation := self
             while:
@@ -776,7 +776,7 @@ object Denotations:
                 case (d: ClassDenotation):
                     assert(
                         not d.`is`(Package),
-                        s"illegal transformation of package denotation by transformer {transformer}",
+                        s"illegal transformation of package denotation by transformer {transformer}"
                     )
                 case _: ()
 
@@ -1184,7 +1184,7 @@ object Denotations:
         def denot2: PreDenotation
         assert(
             denot1.exists and denot2.exists,
-            s"Union of non-existing denotations ({denot1}) and ({denot2})",
+            s"Union of non-existing denotations ({denot1}) and ({denot2})"
         )
         def first: Denotation = denot1.first
         def last: Denotation = denot2.last
@@ -1195,7 +1195,7 @@ object Denotations:
         def mapInherited(owndenot: PreDenotation, prevdenot: PreDenotation, pre: Type)(using Context): PreDenotation =
             derivedUnion(
                 denot1.mapInherited(owndenot, prevdenot, pre),
-                denot2.mapInherited(owndenot, prevdenot, pre),
+                denot2.mapInherited(owndenot, prevdenot, pre)
             )
 
         def filterWithPredicate(p: SingleDenotation => Boolean): PreDenotation =
@@ -1238,7 +1238,7 @@ object Denotations:
             else:
                 derivedUnionDenotation(
                     denot1.atSignature(sig, targetName, site, relaxed),
-                    denot2.atSignature(sig, targetName, site, relaxed),
+                    denot2.atSignature(sig, targetName, site, relaxed)
                 )
 
         def current(using Context): Denotation = derivedUnionDenotation(denot1.current, denot2.current)

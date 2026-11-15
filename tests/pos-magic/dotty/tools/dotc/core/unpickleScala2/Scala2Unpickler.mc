@@ -522,13 +522,13 @@ class Scala2Unpickler(bytes: Array[Byte], classRoot: ClassDenotation, moduleClas
                     completeRoot(
                         classRoot,
                         rootClassUnpickler(start, classRoot.symbol, NoSymbol, infoRef),
-                        privateWithin,
+                        privateWithin
                     )
                 else if (isModuleClassRoot):
                     completeRoot(
                         moduleClassRoot,
                         rootClassUnpickler(start, moduleClassRoot.symbol, moduleClassRoot.sourceModule, infoRef),
-                        privateWithin,
+                        privateWithin
                     )
                 else:
                     def completer(cls: Symbol) =
@@ -552,7 +552,7 @@ class Scala2Unpickler(bytes: Array[Byte], classRoot: ClassDenotation, moduleClas
                         flags,
                         new LocalUnpickler.withModuleClass(owner.info.decls.lookup(name.moduleClassName).suchThat(_.`is`(Module)).symbol),
                         privateWithin,
-                        coord = start,
+                        coord = start
                     )
             case _: errorBadSignature("bad symbol tag: " + tag)
 
@@ -625,7 +625,7 @@ class Scala2Unpickler(bytes: Array[Byte], classRoot: ClassDenotation, moduleClas
 
                 atReadPos(
                     startCoord(denot).toIndex,
-                    () => withMode(Mode.Scala2Unpickling)(atPhaseBeforeTransforms(parseToCompletion(denot))),
+                    () => withMode(Mode.Scala2Unpickling)(atPhaseBeforeTransforms(parseToCompletion(denot)))
                 )
             except RuntimeException as ex: handleRuntimeException(ex)
 
@@ -731,7 +731,7 @@ class Scala2Unpickler(bytes: Array[Byte], classRoot: ClassDenotation, moduleClas
             val tp2 = tp1.subst(boundSyms, boundBounds).subst(boundSyms, anyTypes)
             report.warning(
                 FailureToEliminateExistential(tp, tp1, tp2, boundSyms, classRoot.symbol),
-                NoSourcePosition,
+                NoSourcePosition
             )
             tp2
         else: tp1

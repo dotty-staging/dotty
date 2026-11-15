@@ -118,7 +118,7 @@ class TypedFormatChecker(partsElems: List[Tree], parts: List[String], args: List
         else:
             assert(
                 argc == actuals.size,
-                s"Expected {argc} args but got {actuals.size} for [{parts.mkString(", ")}]",
+                s"Expected {argc} args but got {actuals.size} for [{parts.mkString(", ")}]"
             )
             (amended.toList, actuals.toList)
     end checked

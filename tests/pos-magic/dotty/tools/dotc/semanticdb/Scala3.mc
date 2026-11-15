@@ -109,7 +109,7 @@ private[semanticdb] object Scala3:
                         signature = signature,
                         access = s.symbolAccess(kind),
                         overriddenSymbols = s.overriddenSymbols,
-                        annotations = symbolAnnotations,
+                        annotations = symbolAnnotations
                     )
                 case (s: WildcardTypeSymbol):
                     SymbolInformation(
@@ -117,7 +117,7 @@ private[semanticdb] object Scala3:
                         language = Language.SCALA,
                         kind = SymbolInformation.Kind.TYPE,
                         displayName = nme.WILDCARD.show,
-                        signature = s.bounds.toSemanticSig(s.owner),
+                        signature = s.bounds.toSemanticSig(s.owner)
                     )
                 case (s: TermParamRefSymbol):
                     SymbolInformation(
@@ -125,7 +125,7 @@ private[semanticdb] object Scala3:
                         language = Language.SCALA,
                         kind = SymbolInformation.Kind.PARAMETER,
                         displayName = s.name.show.unescapeUnicode,
-                        signature = s.tp.toSemanticSig(s.owner),
+                        signature = s.tp.toSemanticSig(s.owner)
                     )
                 case (s: TypeParamRefSymbol):
                     SymbolInformation(
@@ -133,7 +133,7 @@ private[semanticdb] object Scala3:
                         language = Language.SCALA,
                         kind = SymbolInformation.Kind.TYPE_PARAMETER,
                         displayName = s.name.show.unescapeUnicode,
-                        signature = s.tp.toSemanticSig(s.owner),
+                        signature = s.tp.toSemanticSig(s.owner)
                     )
                 case (s: RefinementSymbol):
                     val signature = s.tp.toSemanticSig(s.owner)
@@ -151,7 +151,7 @@ private[semanticdb] object Scala3:
                         kind = kind,
                         displayName = s.name.show.unescapeUnicode,
                         properties = SymbolInformation.Property.ABSTRACT.value,
-                        signature = signature,
+                        signature = signature
                     )
     end SemanticSymbolOps
 

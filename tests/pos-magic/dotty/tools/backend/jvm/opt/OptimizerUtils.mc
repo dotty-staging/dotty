@@ -36,7 +36,7 @@ object OptimizerUtils:
                 ClassBType.scalaRuntimeBoxesRunTimeInternalName,
                 name,
                 methodBType.descriptor,
-                #[itf =]# False,
+                #[itf =]# False
             )
 
         def getScalaUnbox(primitiveType: asm.Type): MethodInsnNode =
@@ -47,7 +47,7 @@ object OptimizerUtils:
                 ClassBType.scalaRuntimeBoxesRunTimeInternalName,
                 name,
                 methodBType.descriptor,
-                #[itf =]# False,
+                #[itf =]# False
             )
 
         def isScalaUnbox(insn: MethodInsnNode): Boolean =
@@ -83,7 +83,7 @@ object OptimizerUtils:
                 Opcodes.GETSTATIC,
                 ts.srBoxedUnitRef.internalName,
                 "UNIT",
-                ts.srBoxedUnitRef.descriptor,
+                ts.srBoxedUnitRef.descriptor
             )
 
         def isBoxedUnit(insn: AbstractInsnNode): Boolean =
@@ -178,7 +178,7 @@ object OptimizerUtils:
             (asm.Type.INT, INT),
             (asm.Type.LONG, LONG),
             (asm.Type.FLOAT, FLOAT),
-            (asm.Type.DOUBLE, DOUBLE),
+            (asm.Type.DOUBLE, DOUBLE)
         )
 
     private val ACC_DCE_DONE = 0x2000000

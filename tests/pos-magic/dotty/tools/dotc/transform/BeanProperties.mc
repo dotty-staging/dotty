@@ -29,7 +29,7 @@ class BeanProperties(thisPhase: DenotTransformer):
             val meth =
                 newSymbol(owner = ctx.owner, name = prefixedName(prefix, valDef.name), flags = Method | Synthetic | Invisible, info = MethodType(Nil, valDef.denot.info), coord = annot.tree.span).enteredAfter(thisPhase).asTerm.withAnnotationsCarrying(
                     valDef.symbol,
-                    defn.BeanGetterMetaAnnot,
+                    defn.BeanGetterMetaAnnot
                 )
 
             val body: Tree = ref(valDef.symbol)
@@ -42,7 +42,7 @@ class BeanProperties(thisPhase: DenotTransformer):
                 val meth =
                     newSymbol(owner, name = prefixedName("set", valDef.name), flags = Method | Synthetic | Invisible, info = MethodType(valDef.name :: Nil, valDef.denot.info :: Nil, defn.UnitType), coord = annot.tree.span).enteredAfter(thisPhase).asTerm.withAnnotationsCarrying(
                         valDef.symbol,
-                        defn.BeanSetterMetaAnnot,
+                        defn.BeanSetterMetaAnnot
                     )
 
                 def body(params: List[List[Tree]]): Tree = Assign(ref(valDef.symbol), params.head.head)

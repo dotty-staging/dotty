@@ -449,14 +449,14 @@ object ApplyTree extends SemanticdbGeneratedMessageCompanion[dotty.tools.dotc.se
         dotty.tools.dotc.semanticdb.ApplyTree(
             function = dotty.tools.dotc.semanticdb.ApplyTree._typemapper_function.toCustom(__function.getOrElse(dotty.tools.dotc.semanticdb.TreeMessage.defaultInstance)),
             arguments = __arguments.result(),
-            properties = __properties,
+            properties = __properties
         )
 
     lazy val defaultInstance =
         dotty.tools.dotc.semanticdb.ApplyTree(
             function = dotty.tools.dotc.semanticdb.ApplyTree._typemapper_function.toCustom(dotty.tools.dotc.semanticdb.TreeMessage.defaultInstance),
             arguments = _root_.scala.Seq.empty,
-            properties = 0,
+            properties = 0
         )
 
     val FUNCTION_FIELD_NUMBER = 1
@@ -540,13 +540,13 @@ object FunctionTree extends SemanticdbGeneratedMessageCompanion[dotty.tools.dotc
             case tag: _input__.skipField(tag)
         dotty.tools.dotc.semanticdb.FunctionTree(
             parameters = __parameters.result(),
-            body = dotty.tools.dotc.semanticdb.FunctionTree._typemapper_body.toCustom(__body.getOrElse(dotty.tools.dotc.semanticdb.TreeMessage.defaultInstance)),
+            body = dotty.tools.dotc.semanticdb.FunctionTree._typemapper_body.toCustom(__body.getOrElse(dotty.tools.dotc.semanticdb.TreeMessage.defaultInstance))
         )
 
     lazy val defaultInstance =
         dotty.tools.dotc.semanticdb.FunctionTree(
             parameters = _root_.scala.Seq.empty,
-            body = dotty.tools.dotc.semanticdb.FunctionTree._typemapper_body.toCustom(dotty.tools.dotc.semanticdb.TreeMessage.defaultInstance),
+            body = dotty.tools.dotc.semanticdb.FunctionTree._typemapper_body.toCustom(dotty.tools.dotc.semanticdb.TreeMessage.defaultInstance)
         )
 
     val PARAMETERS_FIELD_NUMBER = 1
@@ -737,13 +737,13 @@ object MacroExpansionTree extends SemanticdbGeneratedMessageCompanion[dotty.tool
             case tag: _input__.skipField(tag)
         dotty.tools.dotc.semanticdb.MacroExpansionTree(
             beforeExpansion = dotty.tools.dotc.semanticdb.MacroExpansionTree._typemapper_beforeExpansion.toCustom(__beforeExpansion.getOrElse(dotty.tools.dotc.semanticdb.TreeMessage.defaultInstance)),
-            tpe = dotty.tools.dotc.semanticdb.MacroExpansionTree._typemapper_tpe.toCustom(__tpe.getOrElse(dotty.tools.dotc.semanticdb.TypeMessage.defaultInstance)),
+            tpe = dotty.tools.dotc.semanticdb.MacroExpansionTree._typemapper_tpe.toCustom(__tpe.getOrElse(dotty.tools.dotc.semanticdb.TypeMessage.defaultInstance))
         )
 
     lazy val defaultInstance =
         dotty.tools.dotc.semanticdb.MacroExpansionTree(
             beforeExpansion = dotty.tools.dotc.semanticdb.MacroExpansionTree._typemapper_beforeExpansion.toCustom(dotty.tools.dotc.semanticdb.TreeMessage.defaultInstance),
-            tpe = dotty.tools.dotc.semanticdb.MacroExpansionTree._typemapper_tpe.toCustom(dotty.tools.dotc.semanticdb.TypeMessage.defaultInstance),
+            tpe = dotty.tools.dotc.semanticdb.MacroExpansionTree._typemapper_tpe.toCustom(dotty.tools.dotc.semanticdb.TypeMessage.defaultInstance)
         )
 
     val BEFORE_EXPANSION_FIELD_NUMBER = 1
@@ -882,13 +882,13 @@ object SelectTree extends SemanticdbGeneratedMessageCompanion[dotty.tools.dotc.s
             case tag: _input__.skipField(tag)
         dotty.tools.dotc.semanticdb.SelectTree(
             qualifier = dotty.tools.dotc.semanticdb.SelectTree._typemapper_qualifier.toCustom(__qualifier.getOrElse(dotty.tools.dotc.semanticdb.TreeMessage.defaultInstance)),
-            id = __id,
+            id = __id
         )
 
     lazy val defaultInstance =
         dotty.tools.dotc.semanticdb.SelectTree(
             qualifier = dotty.tools.dotc.semanticdb.SelectTree._typemapper_qualifier.toCustom(dotty.tools.dotc.semanticdb.TreeMessage.defaultInstance),
-            id = _root_.scala.`None`,
+            id = _root_.scala.`None`
         )
 
     val QUALIFIER_FIELD_NUMBER = 1
@@ -972,13 +972,13 @@ object TypeApplyTree extends SemanticdbGeneratedMessageCompanion[dotty.tools.dot
             case tag: _input__.skipField(tag)
         dotty.tools.dotc.semanticdb.TypeApplyTree(
             function = dotty.tools.dotc.semanticdb.TypeApplyTree._typemapper_function.toCustom(__function.getOrElse(dotty.tools.dotc.semanticdb.TreeMessage.defaultInstance)),
-            typeArguments = __typeArguments.result(),
+            typeArguments = __typeArguments.result()
         )
 
     lazy val defaultInstance =
         dotty.tools.dotc.semanticdb.TypeApplyTree(
             function = dotty.tools.dotc.semanticdb.TypeApplyTree._typemapper_function.toCustom(dotty.tools.dotc.semanticdb.TreeMessage.defaultInstance),
-            typeArguments = _root_.scala.Seq.empty,
+            typeArguments = _root_.scala.Seq.empty
         )
 
     val FUNCTION_FIELD_NUMBER = 1

@@ -188,7 +188,7 @@ object FileWriters:
                         raise:
                             new FileConflictException(
                                 s"Can't create directory {parent}; there is an existing (non-directory) file in its path",
-                                e,
+                                e
                             )
                 builtPaths.put(baseDir, TRUE)
                 var current := parent

@@ -92,7 +92,7 @@ class ElimByName extends MiniPhase, InfoTransformer:
 
             tp.derivedLambdaType(
                 paramInfos = tp.paramInfos.zipWithConserve(tp.paramNames)(exprToFun),
-                resType = transformInfo(tp.resType, sym),
+                resType = transformInfo(tp.resType, sym)
             )
         case (tp: PolyType): tp.derivedLambdaType(resType = transformInfo(tp.resType, sym))
         case _: tp

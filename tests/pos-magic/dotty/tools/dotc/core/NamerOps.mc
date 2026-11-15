@@ -119,7 +119,7 @@ object NamerOps:
                     else:
                         MethodType.companion(
                             isContextual = params.head.`is`(Given),
-                            isImplicit = params.head.`is`(Implicit),
+                            isImplicit = params.head.`is`(Implicit)
                         )
 
                 if isJava:
@@ -205,7 +205,7 @@ object NamerOps:
                             modcls,
                             defn.AnyType :: Nil,
                             addConstructorApplies(newScope, cls, modcls),
-                            TermRef(prefix, modul),
+                            TermRef(prefix, modul)
                         )
 
             _anonymous_()
@@ -225,7 +225,7 @@ object NamerOps:
                 constructorCompanionCompleter(cls),
                 cls.privateWithin,
                 cls.coord,
-                cls.compUnitInfo,
+                cls.compUnitInfo
             )
 
         companion.moduleClass.registerCompanion(cls)
@@ -240,7 +240,7 @@ object NamerOps:
             tsym.name.toTermName,
             flags,
             ExprType(prefix.select(proxy)),
-            coord = tsym.coord,
+            coord = tsym.coord
         )
 
     def addConstructorProxies(cls: ClassSymbol)(using Context): Unit =
@@ -340,7 +340,7 @@ object NamerOps:
                 ctx.owner,
                 companionName,
                 (tsym.flagsUNSAFE & (AccessFlags)).toTermFlags | Synthetic,
-                cbtype,
+                cbtype
             )
 
         typr.println(s"context bound companion created {cbc} for {witnessNames} in {ctx.owner}")

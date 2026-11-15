@@ -151,7 +151,7 @@ class JUnitBootstrappers extends MiniPhase:
                 genCallOnParam(classSym, junitNme.after, testClass, junitdefn.AfterAnnotClass),
                 genTests(classSym, testMethods),
                 genInvokeTest(classSym, testClass, testMethods),
-                genNewInstance(classSym, testClass),
+                genNewInstance(classSym, testClass)
             )
 
         sbt.APIUtils.registerDummyClass(classSym)
@@ -161,7 +161,7 @@ class JUnitBootstrappers extends MiniPhase:
         val sym = newDefaultConstructor(owner).entered
         DefDef(
             sym,
-            Block(Super(This(owner), tpnme.EMPTY).select(defn.ObjectClass.primaryConstructor).appliedToNone :: Nil, unitLiteral),
+            Block(Super(This(owner), tpnme.EMPTY).select(defn.ObjectClass.primaryConstructor).appliedToNone :: Nil, unitLiteral)
         )
 
     private def genCallOnModule(owner: ClassSymbol, name: TermName, module: Symbol, annot: Symbol)(using Context): DefDef =
@@ -219,7 +219,7 @@ class JUnitBootstrappers extends MiniPhase:
 
                                     report.error(
                                         em"{shownName} is an unsupported argument for the JUnit @Test annotation in this position",
-                                        other.sourcePos,
+                                        other.sourcePos
                                     )
                                     `None`
 
@@ -241,16 +241,17 @@ class JUnitBootstrappers extends MiniPhase:
             val castInstanceSym =
                 newSymbol(sym, junitNme.castInstance, Synthetic, testClass.typeRef, coord = owner.span)
 
-            Block(ValDef(castInstanceSym, instanceParamRef.cast(testClass.typeRef)) :: Nil, tests.foldRight[Tree]:
-                val tp = junitdefn.NoSuchMethodExceptionType
-                Throw(resolveConstructor(tp, nameParamRef :: Nil))
-            .apply((test, next) =>
-                If(
+            Block(
+                ValDef(castInstanceSym, instanceParamRef.cast(testClass.typeRef)) :: Nil,
+                tests.foldRight[Tree]:
+                    val tp = junitdefn.NoSuchMethodExceptionType
+                    Throw(resolveConstructor(tp, nameParamRef :: Nil))
+                .apply((test, next) => If(
                     Literal(Constant(test.name.mangledString)).select(defn.Any_equals).appliedTo(nameParamRef),
                     genTestInvocation(testClass, test, ref(castInstanceSym)),
-                    next,
-                )
-            ))
+                    next
+                ))
+            )
         )
 
     private def genTestInvocation(testClass: ClassSymbol, testMethod: Symbol, instance: Tree)(using Context): Tree =
@@ -260,7 +261,7 @@ class JUnitBootstrappers extends MiniPhase:
             val newSuccess = ref(junitdefn.SuccessModule_apply).appliedTo(ref(defn.BoxedUnit_UNIT))
             Block(
                 instance.select(testMethod).appliedToNone :: Nil,
-                ref(junitdefn.FutureModule_successful).appliedTo(newSuccess),
+                ref(junitdefn.FutureModule_successful).appliedTo(newSuccess)
             )
         else if (resultType.isRef(junitdefn.FutureClass)): instance.select(testMethod).appliedToNone
         else:

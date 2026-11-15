@@ -43,12 +43,12 @@ class InlineVals extends MiniPhase:
                 if tp.typeSymbol.`is`(Opaque):
                     report.error(
                         em"The type of an `inline val` cannot be an opaque type.\n\nTo inline, consider using `inline def` instead",
-                        rhs,
+                        rhs
                     )
                 else if tp.derivesFrom(defn.UnitClass):
                     report.error(
                         em"`inline val` of type `Unit` is not supported.\n\nTo inline a `Unit` consider using `inline def`",
-                        rhs,
+                        rhs
                     )
                 else if tp.derivesFrom(defn.StringClass) or defn.ScalaValueClasses().exists(tp.derivesFrom(_)):
                     val pos = if tpt.span.isZeroExtent: rhs.srcPos else: tpt.srcPos
@@ -56,12 +56,12 @@ class InlineVals extends MiniPhase:
                 else if tp.derivesFrom(defn.NullClass):
                     report.error(
                         em"`inline val` with `null` is not supported.\n\nTo inline a `null` consider using `inline def`",
-                        rhs,
+                        rhs
                     )
                 else:
                     report.error(
                         em"inline value must contain a literal constant value.\n\nTo inline more complex types consider using `inline def`",
-                        rhs,
+                        rhs
                     )
 
 object InlineVals:

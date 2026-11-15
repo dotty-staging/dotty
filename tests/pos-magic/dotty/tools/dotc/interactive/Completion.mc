@@ -81,7 +81,7 @@ object Completion:
             adjustedPath,
             untpdPath,
             customMatcher,
-            calculatedScopeContext,
+            calculatedScopeContext
         )
 
     def completionMode(path: List[untpd.Tree], pos: SourcePosition): Mode =
@@ -375,7 +375,7 @@ object Completion:
                         accessibleMembers(ctx.owner.thisType).groupByName.foreach: (name, denots) =>
                             addMapping(
                                 name,
-                                ScopedDenotations(CompletionDenotation(denots, Some(ctx.owner.thisType)), ctx, include(_, name)),
+                                ScopedDenotations(CompletionDenotation(denots, Some(ctx.owner.thisType)), ctx, include(_, name))
                             )
                     else if ctx.scope `ne` EmptyScope:
                         ctx.scope.toList.filter(symbol => include(symbol, symbol.name)).flatMap(_.alternatives).groupByName.foreach: (name, denots) =>
@@ -481,7 +481,7 @@ object Completion:
                 val results = givenImports ++ wildcardMembers ++ explicitMembers
                 CompletionResult(
                     results.map((name, denots) => (name, CompletionDenotation(denots, Some(imp.site)))),
-                    renames.toMap,
+                    renames.toMap
                 )
         end importedCompletions
 

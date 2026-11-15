@@ -111,7 +111,7 @@ object PatternMatcher:
                 PatMatStdBinderName.fresh(),
                 SyntheticCase | flags,
                 sanitize(tpe),
-                coord = rhs.span,
+                coord = rhs.span
             )
 
         # TODO: Drop Case once we use everywhere else `isPatmatGenerated`.
@@ -355,7 +355,7 @@ object PatternMatcher:
                         getResult,
                         leading,
                         LengthTest(leading.length + trailing.length, exact = False),
-                        matchRemaining,
+                        matchRemaining
                     )
                 case _: matchElemsPlan(getResult, args, LengthTest(args.length, exact = True), onSuccess)
 
@@ -382,7 +382,7 @@ object PatternMatcher:
                 def tupleApp(i: Int, receiver: Tree) =
                     #[ manually inlining the call to NonEmptyTuple#apply, because it's an inline method ]# ref(defn.RuntimeTuplesModule).select(defn.RuntimeTuples_apply).appliedTo(
                         receiver.ensureConforms(defn.NonEmptyTupleTypeRef),
-                        #[ If scrutinee is a named tuple, cast to underlying tuple ]# Literal(Constant(i)),
+                        #[ If scrutinee is a named tuple, cast to underlying tuple ]# Literal(Constant(i))
                     )
 
                 def getOfGetMatch(gm: Tree) = gm.select(nme.get, _.info.isParameterless)
@@ -531,10 +531,13 @@ object PatternMatcher:
                     patternPlan(scrutinee, body, LetPlan(bound, onSuccess), isDefinitelyCatchAll)
             case Alternative(alts):
                 altsLabeledAbstract: onf =>
-                    SeqPlan(altsLabeledAbstract(ons =>
-                        alts.foldRight(onf): (alt, next) =>
-                            SeqPlan(patternPlan(scrutinee, alt, ons, isDefinitelyCatchAll and (next `eq` onf)), next)
-                    ), onSuccess)
+                    SeqPlan(
+                        altsLabeledAbstract(ons =>
+                            alts.foldRight(onf): (alt, next) =>
+                                SeqPlan(patternPlan(scrutinee, alt, ons, isDefinitelyCatchAll and (next `eq` onf)), next)
+                        ),
+                        onSuccess
+                    )
             # When match against a `this.type` (say case a: this.type => ???),
             # the typer will transform the pattern to a `Bind(..., Typed(Ident(a), ThisType(...)))`,
             # then post typer will change all the `Ident` with a `ThisType` to a `This`.

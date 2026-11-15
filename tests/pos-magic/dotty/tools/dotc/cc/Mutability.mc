@@ -132,7 +132,7 @@ object Mutability:
             """
             if ref.derivesFromStateful and (pt.expectsReadOnly or ref.exclusivityInContext() != Exclusivity.OK): ref.readOnly else: ref.showing(
                 i"Adjust RO {ref} vs {pt} = {result}",
-                capt,
+                capt
             )
 
     def checkUpdate(qualType: Type, pos: SrcPos)(msg: => String)(using Context): Unit =
@@ -211,7 +211,7 @@ object Mutability:
                     actual.derivedRefinedType(
                         adaptReadOnlyToExpected(aparent, eparent),
                         aname,
-                        adaptReadOnlyToExpected(ainfo, einfo),
+                        adaptReadOnlyToExpected(ainfo, einfo)
                     )
                 case _: actual
             case AnnotatedType(parent, ann) as actual:
@@ -236,7 +236,7 @@ object Mutability:
         case CapturingType(parent, refs) as improved if parent.derivesFromStateful and expected.isValueType and refs.isExclusive() and not original.exclusivityInContext().isOK:
             improved.derivedCapturingType(parent, refs.readOnly).showing(
                 i"Adapted readonly {improved} for {tree} with original = {original} in {ctx.owner} --> {result}",
-                capt,
+                capt
             )
         case improved: improved
 
@@ -252,7 +252,7 @@ object Mutability:
             if not Feature.sepChecksEnabled:
                 report.warning(
                     em"freeze is safe only if separation checking is enabled.\n              |You can enable separation checking with the language import\n              |\n              |   import language.experimental.separationChecking",
-                    pos,
+                    pos
                 )
             tpw.derivedCapturingType(parent, CaptureSet.emptyOfStateful)
         case _: tp

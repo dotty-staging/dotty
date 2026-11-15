@@ -161,7 +161,7 @@ class RefinedPrinter(_ctx: Context) extends PlainPrinter(_ctx):
             tp,
             refs,
             isContextual = tsym.name.isContextFunction,
-            isPure = Feature.pureFunsEnabled and not tsym.name.isImpureFunction,
+            isPure = Feature.pureFunsEnabled and not tsym.name.isImpureFunction
         )
 
     #[protected]# def funMiddleText(isContextual: Boolean, isPure: Boolean, refs: GeneralCaptureSet | Null): Text =
@@ -826,7 +826,7 @@ class RefinedPrinter(_ctx: Context) extends PlainPrinter(_ctx):
         untpd.Modifiers(
             sym.flagsUNSAFE & (if (sym.isType): ModifierFlags | VarianceFlags else: ModifierFlags),
             if (sym.privateWithin.exists): sym.privateWithin.asType.name else: tpnme.EMPTY,
-            sym.annotationsUNSAFE.filterNot(ann => dropAnnotForModText(ann.symbol)).map(_.tree),
+            sym.annotationsUNSAFE.filterNot(ann => dropAnnotForModText(ann.symbol)).map(_.tree)
         )
 
     #[protected]# def dropAnnotForModText(sym: Symbol): Boolean = sym == defn.BodyAnnot
@@ -919,7 +919,7 @@ class RefinedPrinter(_ctx: Context) extends PlainPrinter(_ctx):
                         val leadingParamss = paramss.take(paramss.length - trailingParamss.length)
                         addParamssText(
                             addParamssText(keywordStr("extension "), leadingParamss) ~~ (defKeyword ~~ valDefText(nameIdText(tree))).close,
-                            trailingParamss,
+                            trailingParamss
                         )
                     else: addParamssText(defKeyword ~~ valDefText(nameIdText(tree)), tree.paramss)
 

@@ -94,7 +94,7 @@ class SuperAccessors(thisPhase: DenotTransformer):
                 if (not accDefs.contains(clazz)):
                     report.error(
                         em"Internal error: unable to store accessor definition in {clazz}. clazz.hasPackageFlag={clazz.`is`(Package)}. Accessor required for {sel.toString} ({sel})",
-                        sel.srcPos,
+                        sel.srcPos
                     )
                 else: accDefs(clazz) += DefDef(acc, EmptyTree).withSpan(accRange)
                 acc
@@ -120,7 +120,7 @@ class SuperAccessors(thisPhase: DenotTransformer):
             if (not mix.name.isEmpty or not member.exists or not (member.`is`(AbsOverride) and member.isIncompleteIn(clazz))):
                 report.error(
                     em"{sym.showLocated} is accessed from super. It may not be abstract unless it is overridden by a member declared `abstract' and `override'",
-                    sel.srcPos,
+                    sel.srcPos
                 )
             else:
                 report.log(i"ok super {sel} {sym.showLocated} {member} {clazz} {member.isIncompleteIn(clazz)}")
@@ -134,7 +134,7 @@ class SuperAccessors(thisPhase: DenotTransformer):
                         if (overriding.`is`(Deferred, butNot = AbsOverride) and not overriding.owner.`is`(Trait)):
                             report.error(
                                 em"{sym.showLocated} cannot be directly accessed from {clazz} because {overriding.owner} redeclares it as abstract",
-                                sel.srcPos,
+                                sel.srcPos
                             )
                 else:
                     # scala/scala-dev#143:
@@ -151,7 +151,7 @@ class SuperAccessors(thisPhase: DenotTransformer):
                     if (owner != superCls and hasClassOverride(sym, superCls)):
                         report.error(
                             em"Super call cannot be emitted: the selected {sym} is declared in {owner}, which is not the direct superclass of {clazz}.\n              |An unqualified super call (super.{sym.name}) would be allowed.",
-                            sel.srcPos,
+                            sel.srcPos
                         )
 
         val needAccessor =  # Types don't need super accessors  # Inline methods are not called at runtime so they don't need superaccessors.  # Inline traits deal with super calls in their own way
@@ -194,7 +194,7 @@ class SuperAccessors(thisPhase: DenotTransformer):
                 if sym.`is`(JavaDefined):
                     report.error(
                         em"{ctx.owner} accesses protected {sym} inside a concrete trait method: use super.{sel.name} instead",
-                        sel.srcPos,
+                        sel.srcPos
                     )
                 sel
             else: superAccessorCall(sel)

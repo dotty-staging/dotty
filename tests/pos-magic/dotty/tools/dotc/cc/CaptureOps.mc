@@ -490,7 +490,7 @@ extension (tp: Type):
 
             tp.impliedCaptures(impliedClr, Nil, localCaps.forall(_.isReadOnly)).showing(
                 i"implied lambda captures of {tp} = {result}",
-                capt,
+                capt
             )
         case RefinedType(_, rname, rinfo) if rname == nme.apply: rinfo.impliedLambdaCaptures
         case CapturingType(parent, _): parent.impliedLambdaCaptures
@@ -767,7 +767,7 @@ extension (sym: Symbol):
     def varMirror(using Context): Symbol =
         ccState.varMirrors.getOrElseUpdate(
             sym,
-            sym.copy(flags = Flags.EmptyFlags, info = defn.Caps_Var.typeRef.appliedTo(sym.info).capturing(LocalCap(sym, Origin.InDecl(sym)))),
+            sym.copy(flags = Flags.EmptyFlags, info = defn.Caps_Var.typeRef.appliedTo(sym.info).capturing(LocalCap(sym, Origin.InDecl(sym))))
         )
 
     def contributesLocalCapsToClass(using Context): Boolean =

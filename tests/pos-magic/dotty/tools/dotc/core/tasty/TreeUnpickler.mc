@@ -285,7 +285,7 @@ class TreeUnpickler(reader: TastyReader, nameAtRef: NameTable, compilationUnitIn
             case Some(sym):
                 assert(
                     ctx.owner == sym.owner,
-                    i"owner discrepancy for {locatedSymbol(sym)}, expected: {locatedSymbol(ctx.owner)}, found: {locatedSymbol(sym.owner)}",
+                    i"owner discrepancy for {locatedSymbol(sym)}, expected: {locatedSymbol(ctx.owner)}, found: {locatedSymbol(sym.owner)}"
                 )
                 sym
             case `None`: createSymbol()
@@ -328,7 +328,7 @@ class TreeUnpickler(reader: TastyReader, nameAtRef: NameTable, compilationUnitIn
                             val (paramNames, mods) = nameReader.readParamNamesAndMods(end)
                             companionOp(mods)(paramNames.map(nameMap))(
                                 pt => registeringType(pt, paramReader.readParamTypes[PInfo](paramNames.length)),
-                                pt => readType(),
+                                pt => readType()
                             )
                         )
 
@@ -616,7 +616,7 @@ class TreeUnpickler(reader: TastyReader, nameAtRef: NameTable, compilationUnitIn
                             completer,
                             privateWithin,
                             coord,
-                            compilationUnitInfo,
+                            compilationUnitInfo
                         )
                     else: newSymbol(ctx.owner, name, flags, completer, privateWithin, coord)
 
@@ -813,7 +813,7 @@ class TreeUnpickler(reader: TastyReader, nameAtRef: NameTable, compilationUnitIn
             case Some(tree):
                 assert(
                     tree != PoisonTree,
-                    s"Cyclic reference while unpickling definition at address {currentAddr.index} in unit {ctx.compilationUnit}",
+                    s"Cyclic reference while unpickling definition at address {currentAddr.index} in unit {ctx.compilationUnit}"
                 )
                 skipTree()
                 tree
@@ -1105,7 +1105,7 @@ class TreeUnpickler(reader: TastyReader, nameAtRef: NameTable, compilationUnitIn
                         localDummy,
                         ctx.mode,
                         ctx.source,
-                        _.readParents(withArgs = True).map(_.changeOwner(localDummy, constr.symbol)),
+                        _.readParents(withArgs = True).map(_.changeOwner(localDummy, constr.symbol))
                     )
                 else: parents
 
@@ -1137,7 +1137,7 @@ class TreeUnpickler(reader: TastyReader, nameAtRef: NameTable, compilationUnitIn
 
             setSpan(
                 start,
-                untpd.Template(constr, mappedParents, _self_, strictOrLazyStats).withType(localDummy.termRef),
+                untpd.Template(constr, mappedParents, _self_, strictOrLazyStats).withType(localDummy.termRef)
             )
 
         def skipToplevel()(using Context): Unit =
@@ -1535,7 +1535,7 @@ class TreeUnpickler(reader: TastyReader, nameAtRef: NameTable, compilationUnitIn
                             if cls.exists:
                                 cls.asClass.classDenot.findMember(name, cls.thisType, EmptyFlags, excluded = Private).atSignature(
                                     sig,
-                                    target,
+                                    target
                                 )
                             else: NoDenotation
 

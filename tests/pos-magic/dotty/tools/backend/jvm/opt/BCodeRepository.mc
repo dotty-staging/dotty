@@ -259,7 +259,7 @@ class BCodeRepository(classPath: ClassPath):
                 classReader.accept(
                     classNode,
                     Array[Attribute](InlineInfoAttributePrototype),
-                    ClassReader.SKIP_FRAMES,
+                    ClassReader.SKIP_FRAMES
                 )
                 # SKIP_FRAMES leaves line number nodes. Remove them because they are not correct after
                 # inlining.

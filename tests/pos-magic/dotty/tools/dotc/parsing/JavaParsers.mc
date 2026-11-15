@@ -962,7 +962,7 @@ object JavaParsers:
             val predefs =
                 List(
                     DefDef(nme.values, ListOfNil, arrayOf(enumType), unimplementedExpr).withMods(Modifiers(Flags.JavaDefined | Flags.JavaStatic | Flags.Method)),
-                    DefDef(nme.valueOf, List(List(makeParam("name".toTermName, TypeTree(StringType)))), #[ as named by javac (JLS 8.9.3) ]# enumType, unimplementedExpr).withMods(Modifiers(Flags.JavaDefined | Flags.JavaStatic | Flags.Method)),
+                    DefDef(nme.valueOf, List(List(makeParam("name".toTermName, TypeTree(StringType)))), #[ as named by javac (JLS 8.9.3) ]# enumType, unimplementedExpr).withMods(Modifiers(Flags.JavaDefined | Flags.JavaStatic | Flags.Method))
                 )
 
             accept(RBRACE)

@@ -29,7 +29,7 @@ class KnownBTypes(loader: BTypeLoader)(using @constructorOnly initctx: Context):
         initialize(
             _jliMethodHandlesLookupRef,
             _jliMethodHandlesLookupRef := _,
-            loader.classBTypeFromSymbol(defn.MethodHandlesLookupClass),
+            loader.classBTypeFromSymbol(defn.MethodHandlesLookupClass)
         )
 
     private var _jliMethodTypeRef: ClassBType | Null := None
@@ -38,7 +38,7 @@ class KnownBTypes(loader: BTypeLoader)(using @constructorOnly initctx: Context):
         initialize(
             _jliMethodTypeRef,
             _jliMethodTypeRef := _,
-            loader.classBTypeFromSymbol(requiredClass[java.lang.invoke.MethodType]),
+            loader.classBTypeFromSymbol(requiredClass[java.lang.invoke.MethodType])
         )
 
     private var _jliMethodHandleRef: ClassBType | Null := None
@@ -47,7 +47,7 @@ class KnownBTypes(loader: BTypeLoader)(using @constructorOnly initctx: Context):
         initialize(
             _jliMethodHandleRef,
             _jliMethodHandleRef := _,
-            loader.classBTypeFromSymbol(defn.MethodHandleClass),
+            loader.classBTypeFromSymbol(defn.MethodHandleClass)
         )
 
     private var _jliCallSiteRef: ClassBType | Null := None
@@ -56,7 +56,7 @@ class KnownBTypes(loader: BTypeLoader)(using @constructorOnly initctx: Context):
         initialize(
             _jliCallSiteRef,
             _jliCallSiteRef := _,
-            loader.classBTypeFromSymbol(requiredClass[java.lang.invoke.CallSite]),
+            loader.classBTypeFromSymbol(requiredClass[java.lang.invoke.CallSite])
         )
 
     private var _jliLambdaDeserializeBootstrapHandle: Handle | Null := None
@@ -65,7 +65,7 @@ class KnownBTypes(loader: BTypeLoader)(using @constructorOnly initctx: Context):
         initialize(
             _jliLambdaDeserializeBootstrapHandle,
             _jliLambdaDeserializeBootstrapHandle := _,
-            new Handle(Opcodes.H_INVOKESTATIC, srLambdaDeserializeInternalName, "bootstrap", MethodBType(List(jliMethodHandlesLookupRef, StringRef, jliMethodTypeRef, ArrayBType(jliMethodHandleRef)), jliCallSiteRef).descriptor, #[ itf = ]# False),
+            new Handle(Opcodes.H_INVOKESTATIC, srLambdaDeserializeInternalName, "bootstrap", MethodBType(List(jliMethodHandlesLookupRef, StringRef, jliMethodTypeRef, ArrayBType(jliMethodHandleRef)), jliCallSiteRef).descriptor, #[ itf = ]# False)
         )
 
     private var _jliLambdaMetaFactoryMetafactoryHandle: Handle | Null := None
@@ -74,7 +74,7 @@ class KnownBTypes(loader: BTypeLoader)(using @constructorOnly initctx: Context):
         initialize(
             _jliLambdaMetaFactoryMetafactoryHandle,
             _jliLambdaMetaFactoryMetafactoryHandle := _,
-            new Handle(Opcodes.H_INVOKESTATIC, jliLambdaMetafactoryInternalName, "metafactory", MethodBType(List(jliMethodHandlesLookupRef, StringRef, jliMethodTypeRef, jliMethodTypeRef, jliMethodHandleRef, jliMethodTypeRef), jliCallSiteRef).descriptor, #[ itf = ]# False),
+            new Handle(Opcodes.H_INVOKESTATIC, jliLambdaMetafactoryInternalName, "metafactory", MethodBType(List(jliMethodHandlesLookupRef, StringRef, jliMethodTypeRef, jliMethodTypeRef, jliMethodHandleRef, jliMethodTypeRef), jliCallSiteRef).descriptor, #[ itf = ]# False)
         )
 
     private var _jliLambdaMetaFactoryAltMetafactoryHandle: Handle | Null := None
@@ -83,7 +83,7 @@ class KnownBTypes(loader: BTypeLoader)(using @constructorOnly initctx: Context):
         initialize(
             _jliLambdaMetaFactoryAltMetafactoryHandle,
             _jliLambdaMetaFactoryAltMetafactoryHandle := _,
-            new Handle(Opcodes.H_INVOKESTATIC, jliLambdaMetafactoryInternalName, "altMetafactory", MethodBType(List(jliMethodHandlesLookupRef, StringRef, jliMethodTypeRef, ArrayBType(ObjectRef)), jliCallSiteRef).descriptor, #[ itf = ]# False),
+            new Handle(Opcodes.H_INVOKESTATIC, jliLambdaMetafactoryInternalName, "altMetafactory", MethodBType(List(jliMethodHandlesLookupRef, StringRef, jliMethodTypeRef, ArrayBType(ObjectRef)), jliCallSiteRef).descriptor, #[ itf = ]# False)
         )
 
     private var _jliStringConcatFactoryMakeConcatWithConstantsHandle: Handle | Null := None
@@ -92,7 +92,7 @@ class KnownBTypes(loader: BTypeLoader)(using @constructorOnly initctx: Context):
         initialize(
             _jliStringConcatFactoryMakeConcatWithConstantsHandle,
             _jliStringConcatFactoryMakeConcatWithConstantsHandle := _,
-            new Handle(Opcodes.H_INVOKESTATIC, jliStringConcatFactoryInternalName, "makeConcatWithConstants", MethodBType(List(jliMethodHandlesLookupRef, StringRef, jliMethodTypeRef, StringRef, ArrayBType(ObjectRef)), jliCallSiteRef).descriptor, #[ itf = ]# False),
+            new Handle(Opcodes.H_INVOKESTATIC, jliStringConcatFactoryInternalName, "makeConcatWithConstants", MethodBType(List(jliMethodHandlesLookupRef, StringRef, jliMethodTypeRef, StringRef, ArrayBType(ObjectRef)), jliCallSiteRef).descriptor, #[ itf = ]# False)
         )
 
     private val _boxedClassesOfPrimitive = mutable.Map.empty[PrimitiveBType, ClassBType]
@@ -101,5 +101,5 @@ class KnownBTypes(loader: BTypeLoader)(using @constructorOnly initctx: Context):
         """Map from primitive types to their boxed class type."""
         _boxedClassesOfPrimitive.getOrElseUpdate(
             bType,
-            loader.classBTypeFromSymbol(requiredClass(bType.boxedClass.getName)),
+            loader.classBTypeFromSymbol(requiredClass(bType.boxedClass.getName))
         )

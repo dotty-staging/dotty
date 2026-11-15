@@ -62,7 +62,7 @@ class AddLocalJSFakeNews extends MiniPhase:
                     # this shouldn't happen
                     report.error(
                         em"unexpected {classValueArg} for the first argument to `createLocalJSClass`",
-                        classValueArg,
+                        classValueArg
                     )
                     jsdefn.JSObjectClass
 

@@ -257,7 +257,7 @@ class InlineReducer(inliner: Inliner)(using Context):
                     case (sym, shouldBeMinimized):
                         newTypeBinding(
                             sym,
-                            ctx.gadtState.approximation(sym, fromBelow = shouldBeMinimized, maxLevel = Int.MaxValue),
+                            ctx.gadtState.approximation(sym, fromBelow = shouldBeMinimized, maxLevel = Int.MaxValue)
                         )
 
             def registerAsGadtSyms(typeBinds: TypeBindsMap)(using Context): Unit =
@@ -409,7 +409,7 @@ class InlineReducer(inliner: Inliner)(using Context):
                                     if not inType or (realizability(id.tpe.widen) `ne` Realizable):
                                         report.error(
                                             em"{id.symbol} is unusable in {ctx.owner} because it refers to an erased expression\n                      |in the selector of an inline match that reduces to\n                      |\n                      |{Block(bindings, expr)}",
-                                            tree.srcPos,
+                                            tree.srcPos
                                         )
                                     tree
                                 case _ if tree.isType:

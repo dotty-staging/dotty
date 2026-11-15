@@ -88,7 +88,7 @@ class ExtensionMethods extends MiniPhase, DenotTransformer, FullParameterization
                         moduleSym,
                         nme.U2EVT,
                         Synthetic | Method,
-                        MethodType(List(nme.x_0), List(underlying), evt),
+                        MethodType(List(nme.x_0), List(underlying), evt)
                     )
 
                 val evt2uSym =
@@ -96,7 +96,7 @@ class ExtensionMethods extends MiniPhase, DenotTransformer, FullParameterization
                         moduleSym,
                         nme.EVT2U,
                         Synthetic | Method,
-                        MethodType(List(nme.x_0), List(evt), underlying),
+                        MethodType(List(nme.x_0), List(evt), underlying)
                     )
 
                 enterInModuleClass(u2evtSym)
@@ -140,7 +140,7 @@ class ExtensionMethods extends MiniPhase, DenotTransformer, FullParameterization
                 (imeth.flags | Final) &~ (Override | Protected | AbsOverride),
                 fullyParameterizedType(imeth.info, imeth.owner.asClass),
                 privateWithin = imeth.privateWithin,
-                coord = imeth.coord,
+                coord = imeth.coord
             )
 
         atPhase(thisPhase)(extensionMeth.addAnnotations(imeth.annotations))
@@ -171,7 +171,7 @@ class ExtensionMethods extends MiniPhase, DenotTransformer, FullParameterization
             val staticClass = origClass.linkedClass
             assert(
                 staticClass.exists,
-                s"{origClass} lacks companion, {origClass.owner.definedPeriodsString} {origClass.owner.info.decls} {origClass.owner.info.decls}",
+                s"{origClass} lacks companion, {origClass.owner.definedPeriodsString} {origClass.owner.info.decls} {origClass.owner.info.decls}"
             )
             val extensionMeth = extensionMethod(origMeth)
             report.log:
@@ -213,7 +213,7 @@ object ExtensionMethods:
             val matching = candidates.filter(matches)
             assert(
                 matching.nonEmpty,
-                i"no extension method found for:\n          |\n          |  {imeth}:{imeth.info.show} with signature {imeth.info.signature} in {companion.moduleClass}\n          |\n          | Candidates:\n          |\n          | {candidates.map(c => s"{c.name}:{c.info.show}").mkString("\n")}\n          |\n          | Candidates (signatures normalized):\n          |\n          | {candidates.map(c => s"{c.name}:{c.info.signature}:{FullParameterization.memberSignature(c.info)}").mkString("\n")}",
+                i"no extension method found for:\n          |\n          |  {imeth}:{imeth.info.show} with signature {imeth.info.signature} in {companion.moduleClass}\n          |\n          | Candidates:\n          |\n          | {candidates.map(c => s"{c.name}:{c.info.show}").mkString("\n")}\n          |\n          | Candidates (signatures normalized):\n          |\n          | {candidates.map(c => s"{c.name}:{c.info.signature}:{FullParameterization.memberSignature(c.info)}").mkString("\n")}"
             )
             if matching.tail.nonEmpty:
                 # this case will report a "have the same erasure" error later at erasure phase

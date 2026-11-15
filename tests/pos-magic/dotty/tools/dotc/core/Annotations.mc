@@ -85,7 +85,7 @@ object Annotations:
             case arg :: Nil if symbol.isRetainsLike:
                 assert(
                     False,
-                    s"unexpected symbol {symbol} for ConcreteAnnotation {self} in {ctx.source}, this should be a CompactAnnotation",
+                    s"unexpected symbol {symbol} for ConcreteAnnotation {self} in {ctx.source}, this should be a CompactAnnotation"
                 )
             case args:
                 # Checks if `tm` would result in any change by applying it to types

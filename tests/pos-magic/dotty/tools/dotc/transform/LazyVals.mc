@@ -231,7 +231,7 @@ class LazyVals extends MiniPhase, IdentityDenotTransformer:
             If(
                 flagRef.ensureApplied.select(nme.UNARY_!).ensureApplied,
                 Block(stats.init, stats.last),
-                unitLiteral,
+                unitLiteral
             )
 
         DefDef(sym.asTerm, Block(List(init), targetRef.ensureApplied))
@@ -336,7 +336,7 @@ class LazyVals extends MiniPhase, IdentityDenotTransformer:
         val casFlag =
             typer.Applications.retypeSignaturePolymorphicFn(
                 #[ must be retyped to avoid wrapping into Array[Object] ]# Select(varHandle, lazyNme.compareAndSet),
-                MethodType(List(defn.ObjectType, defn.ObjectType, defn.ObjectType), defn.BooleanType),
+                MethodType(List(defn.ObjectType, defn.ObjectType, defn.ObjectType), defn.BooleanType)
             )
 
         val accessorMethodSymbol = memberDef.symbol.asTerm
@@ -347,7 +347,7 @@ class LazyVals extends MiniPhase, IdentityDenotTransformer:
                 claz,
                 lazyInitMethodName,
                 Synthetic | Method | Private,
-                MethodType(Nil)(_ => Nil, _ => defn.ObjectType),
+                MethodType(Nil)(_ => Nil, _ => defn.ObjectType)
             )
 
         val rhs = memberDef.rhs
@@ -363,7 +363,7 @@ class LazyVals extends MiniPhase, IdentityDenotTransformer:
         val accessorBody =  # else return x_compute()
             Block(
                 ValDef(valueSymbol, ref(target)) :: Nil,
-                If(#[ if _x != null && !_x.isInstanceOf[LazyValControlState] then ]# immediateValueCondition, ref(valueSymbol).ensureConforms(tp), #[ then return _x.asInstanceOf[A] ]# If(ref(valueSymbol).select(defn.Object_eq).appliedTo(nullValue), nullLiteral.ensureConforms(tp), ref(lazyInitMethodSymbol).ensureApplied.ensureConforms(tp))),
+                If(#[ if _x != null && !_x.isInstanceOf[LazyValControlState] then ]# immediateValueCondition, ref(valueSymbol).ensureConforms(tp), #[ then return _x.asInstanceOf[A] ]# If(ref(valueSymbol).select(defn.Object_eq).appliedTo(nullValue), nullLiteral.ensureConforms(tp), ref(lazyInitMethodSymbol).ensureApplied.ensureConforms(tp)))
             )
 
         val accessorDef = DefDef(accessorMethodSymbol, accessorBody)
@@ -381,7 +381,7 @@ class LazyVals extends MiniPhase, IdentityDenotTransformer:
                 val lockSymb = newSymbol(lazyInitMethodSymbol, lazyNme.lock, Synthetic, waiting.typeOpt)
                 Block(
                     ValDef(lockSymb, ref(target).cast(waiting.typeOpt)) :: casFlag.appliedTo(thiz, ref(lockSymb), ref(resSymb)) :: Nil,
-                    ref(lockSymb).select(lazyNme.RLazyVals.waitingRelease).ensureApplied,
+                    ref(lockSymb).select(lazyNme.RLazyVals.waitingRelease).ensureApplied
                 )
 
             # finally block
@@ -389,7 +389,7 @@ class LazyVals extends MiniPhase, IdentityDenotTransformer:
                 If(
                     casFlag.appliedTo(thiz, evaluating, ref(resSymb)).select(nme.UNARY_!).appliedToNone,
                     lockRel,
-                    unitLiteral,
+                    unitLiteral
                 )
 
             # entire try block
@@ -397,7 +397,7 @@ class LazyVals extends MiniPhase, IdentityDenotTransformer:
                 Try(
                     Block((Assign(ref(resSymbNullable), if needsBoxing(tp) and rhsMappedOwner != EmptyTree: rhsMappedOwner.ensureConforms(defn.boxedType(tp)) else: rhsMappedOwner) :: If(ref(resSymbNullable).select(defn.Object_eq).appliedTo(nullLiteral), Assign(ref(resSymb), nullValue), Assign(ref(resSymb), ref(resSymbNullable))) :: Nil) ::: nullOut(nullableFor(accessorMethodSymbol)), unitLiteral),
                     Nil,
-                    fin,
+                    fin
                 )
 
             # if CAS(_, null, Evaluating)
@@ -419,13 +419,13 @@ class LazyVals extends MiniPhase, IdentityDenotTransformer:
             If(
                 ref(current).select(defn.Any_isInstanceOf).appliedToTypeTree(controlState),
                 If(ref(current).select(defn.Object_eq).appliedTo(evaluating), Block(casFlag.appliedTo(thiz, ref(current), Select(New(waiting), StdNames.nme.CONSTRUCTOR).ensureApplied) :: Nil, unitLiteral), If(ref(current).select(defn.Any_isInstanceOf).appliedToTypeTree(waiting), ref(current).select(defn.Any_asInstanceOf).appliedToTypeTree(waiting).select(lazyNme.RLazyVals.waitingAwaitRelease, _.info.paramInfoss.exists(_.size == 0)).ensureApplied, Return(nullLiteral, lazyInitMethodSymbol))),
-                Return(ref(current), lazyInitMethodSymbol),
+                Return(ref(current), lazyInitMethodSymbol)
             )
 
         val initBody =
             Block(
                 ValDef(current, ref(target)) :: Nil,
-                If(ref(current).select(defn.Object_eq).appliedTo(nullLiteral), initialize, ifNotUninitialized).withType(defn.UnitType),
+                If(ref(current).select(defn.Object_eq).appliedTo(nullLiteral), initialize, ifNotUninitialized).withType(defn.UnitType)
             )
 
         val initMainLoop = WhileDo(EmptyTree, initBody)  # becomes: while (true) do { body }
@@ -455,7 +455,7 @@ class LazyVals extends MiniPhase, IdentityDenotTransformer:
             ref(defn.MethodHandlesClass).select(defn.MethodHandles_lookup).appliedToNone.select(defn.MethodHandlesLookup_FindVarHandle).appliedTo(
                 thizClass,
                 Literal(Constant(containerName.mangledString)),
-                Literal(Constant(defn.ObjectType)),
+                Literal(Constant(defn.ObjectType))
             )
 
         val varHandleTree = ValDef(varHandleSymbol, getVarHandle)
@@ -528,21 +528,21 @@ class LazyVals extends MiniPhase, IdentityDenotTransformer:
             CaseDef(
                 Bind(caseSymbol, ref(caseSymbol)),
                 EmptyTree,
-                Block(List(triggerRetry), Throw(ref(caseSymbol))),
+                Block(List(triggerRetry), Throw(ref(caseSymbol)))
             )
 
         val initialize =
             If(
                 casFlag.appliedTo(thiz, offset, flagRef, computeState, fieldId),
                 Try(compute, List(retryCase), EmptyTree),
-                unitLiteral,
+                unitLiteral
             )
 
         val condition =
             If(
                 stateRef.equal(computedState),
                 Return(ref(target), methodSymbol),
-                If(stateRef.equal(initState), initialize, waitOnLock.appliedTo(thiz, offset, flagRef, fieldId)),
+                If(stateRef.equal(initState), initialize, waitOnLock.appliedTo(thiz, offset, flagRef, fieldId))
             )
 
         val loop = WhileDo(EmptyTree, Block(List(flagDef, stateDef), condition))
@@ -623,7 +623,7 @@ class LazyVals extends MiniPhase, IdentityDenotTransformer:
                 state,
                 cas,
                 setFlag,
-                wait,
+                wait
             )
 
         if (flag `eq` EmptyTree): Thicket(containerTree, accessor)

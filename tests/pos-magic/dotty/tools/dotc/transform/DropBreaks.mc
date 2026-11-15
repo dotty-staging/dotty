@@ -138,7 +138,7 @@ class DropBreaks extends MiniPhase:
             val goto = newSymbol(ctx.owner, BoundaryName.fresh(), Synthetic | Label, tree.tpe)
             ctx.fresh.setProperty(
                 LabelUsages,
-                mapSoFar.updated(label, LabelUsage(goto, ctx.owner.enclosingMethod)),
+                mapSoFar.updated(label, LabelUsage(goto, ctx.owner.enclosingMethod))
             )
         case _: ctx
 

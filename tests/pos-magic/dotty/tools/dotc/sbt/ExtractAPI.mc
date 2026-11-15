@@ -123,7 +123,7 @@ class ExtractAPI extends Phase:
             val pw =
                 new PrintWriter(
                     File(sourceFileJPath.get().toPath).changeExtension(FileExtension.Inc).toFile.bufferedWriter(append = True),
-                    True,
+                    True
                 )
 
             try: classes.foreach(source => pw.println(DefaultShowAPI(source)))
@@ -295,7 +295,7 @@ private class ExtractAPICollector(nonLocalClassSymbols: mutable.Set[Symbol])(usi
                 Constants.emptyStringArray,
                 childrenOfSealedClass,
                 topLevel,
-                tparams,
+                tparams
             )
 
         allNonLocalClassesInSrc += cl
@@ -344,7 +344,7 @@ private class ExtractAPICollector(nonLocalClassSymbols: mutable.Set[Symbol])(usi
         api.Structure.of(
             api.SafeLazy.strict(apiBases.toArray),
             api.SafeLazy.strict(apiDecls.toArray),
-            apiInherited,
+            apiInherited
         )
 
     def linearizedAncestorTypes(info: ClassInfo): List[Type] =
@@ -387,7 +387,7 @@ private class ExtractAPICollector(nonLocalClassSymbols: mutable.Set[Symbol])(usi
                 apiAccess(sym),
                 apiModifiers(sym),
                 apiAnnotations(sym, inlineOrigin).toArray,
-                apiType(sym.info),
+                apiType(sym.info)
             )
         else if (sym.isStableMember and not sym.isRealMethod):
             api.Val.of(
@@ -395,7 +395,7 @@ private class ExtractAPICollector(nonLocalClassSymbols: mutable.Set[Symbol])(usi
                 apiAccess(sym),
                 apiModifiers(sym),
                 apiAnnotations(sym, inlineOrigin).toArray,
-                apiType(sym.info),
+                apiType(sym.info)
             )
         else: apiDef(sym.asTerm, inlineOrigin)
 
@@ -428,7 +428,7 @@ private class ExtractAPICollector(nonLocalClassSymbols: mutable.Set[Symbol])(usi
                         param.name.toString,
                         apiType(ptype),
                         param.`is`(HasDefault),
-                        api.ParameterModifier.Plain,
+                        api.ParameterModifier.Plain
                     )
 
             api.ParameterList.of(apiParams.toArray, mt.isImplicitMethod)
@@ -439,7 +439,7 @@ private class ExtractAPICollector(nonLocalClassSymbols: mutable.Set[Symbol])(usi
             case MethodTpe(pnames, ptypes, restpe) as mt:
                 assert(
                     paramss.nonEmpty and paramss.head.hasSameLengthAs(pnames),
-                    i"mismatch for {sym}, {sym.info}, {sym.paramSymss}",
+                    i"mismatch for {sym}, {sym.info}, {sym.paramSymss}"
                 )
                 paramList(mt, paramss.head) :: paramLists(restpe, paramss.tail)
             case _: Nil
@@ -465,7 +465,7 @@ private class ExtractAPICollector(nonLocalClassSymbols: mutable.Set[Symbol])(usi
             tparamsExtras.map: (index, tparams) =>
                 api.Annotation.of(
                     api.Polymorphic.of(api.Constant.of(Constants.emptyType, s"tparamsExtra{index}"), tparams.toArray),
-                    Array(),
+                    Array()
                 )
 
         val annotations = inlineExtrasAnnot ++: tparamsExtraAnnots ++: apiAnnotations(sym, inlineOrigin)
@@ -476,7 +476,7 @@ private class ExtractAPICollector(nonLocalClassSymbols: mutable.Set[Symbol])(usi
             annotations.toArray,
             tparams.toArray,
             vparamss.toArray,
-            apiType(retTp),
+            apiType(retTp)
         )
 
     def apiTypeMember(sym: TypeSymbol): api.TypeMember =
@@ -497,7 +497,7 @@ private class ExtractAPICollector(nonLocalClassSymbols: mutable.Set[Symbol])(usi
                 `as`.toArray,
                 typeParams,
                 apiType(tpe.bounds.lo),
-                apiType(tpe.bounds.hi),
+                apiType(tpe.bounds.hi)
             )
 
     # Hack to represent dotty types which don't have an equivalent in xsbti
@@ -505,7 +505,7 @@ private class ExtractAPICollector(nonLocalClassSymbols: mutable.Set[Symbol])(usi
         api.Structure.of(
             api.SafeLazy.strict(apiTps.toArray),
             api.SafeLazy.strict(Array()),
-            api.SafeLazy.strict(Array()),
+            api.SafeLazy.strict(Array())
         )
 
     def apiType(tp: Type): api.Type = typeCache.getOrElseUpdate(tp, computeType(tp))
@@ -564,7 +564,7 @@ private class ExtractAPICollector(nonLocalClassSymbols: mutable.Set[Symbol])(usi
                         Array(),
                         Array(),
                         apiType(lo),
-                        apiType(hi),
+                        apiType(hi)
                     )
 
             val decl =
@@ -600,7 +600,7 @@ private class ExtractAPICollector(nonLocalClassSymbols: mutable.Set[Symbol])(usi
                 api.Structure.of(
                     api.SafeLazy.strict(Array(parent)),
                     api.SafeLazy.strict(adecl),
-                    api.SafeLazy.strict(Array()),
+                    api.SafeLazy.strict(Array())
                 )
             )
         case (tp: RecType): apiType(tp.parent)
@@ -650,7 +650,7 @@ private class ExtractAPICollector(nonLocalClassSymbols: mutable.Set[Symbol])(usi
             tparam.paramName.toString,
             tparam.paramVarianceSign,
             tparam.paramInfo.bounds.lo,
-            tparam.paramInfo.bounds.hi,
+            tparam.paramInfo.bounds.hi
         )
 
     def apiTypeParameter(name: String, variance: Int, lo: Type, hi: Type): api.TypeParameter =
@@ -688,7 +688,7 @@ private class ExtractAPICollector(nonLocalClassSymbols: mutable.Set[Symbol])(usi
             sym.isOneOf(GivenOrImplicit),
             sym.`is`(Lazy),
             sym.`is`(Macro),
-            sym.isSuperAccessor,
+            sym.isSuperAccessor
         )
 
     def apiAnnotations(s: Symbol, inlineOrigin: Symbol): List[api.Annotation] =
@@ -834,5 +834,5 @@ private class ExtractAPICollector(nonLocalClassSymbols: mutable.Set[Symbol])(usi
         # annotated @org.junit.Test).
         api.Annotation.of(
             apiType(annot.tree.tpe),
-            #[ Used by sbt to find tests to run ]# Array(api.AnnotationArgument.of("TREE_HASH", treeHash(annot.tree, inlineOrigin = NoSymbol).toString)),
+            #[ Used by sbt to find tests to run ]# Array(api.AnnotationArgument.of("TREE_HASH", treeHash(annot.tree, inlineOrigin = NoSymbol).toString))
         )

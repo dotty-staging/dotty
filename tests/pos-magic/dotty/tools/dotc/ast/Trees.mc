@@ -1540,7 +1540,7 @@ object Trees:
                                 transform(tree.parents),
                                 Nil,
                                 transformSub(_self_),
-                                transformStats(tree.body, tree.symbol),
+                                transformStats(tree.body, tree.symbol)
                             )
                         case Import(expr, selectors): cpy.Import(tree)(transform(expr), selectors)
                         case Export(expr, selectors): cpy.Export(tree)(transform(expr), selectors)
@@ -1662,7 +1662,7 @@ object Trees:
             def foldMoreCases(x: X, tree: Tree)(using Context): X =
                 assert(
                     ctx.reporter.hasUnreportedErrors or ctx.reporter.errorsReported or ctx.mode.`is`(Mode.Interactive),
-                    tree,
+                    tree
                 )
                 # In interactive mode, errors might come from previous runs.
                 # In case of errors it may be that typed trees point to untyped ones.
@@ -1795,7 +1795,7 @@ object Trees:
                     val alternatives = ctx.typer.resolveOverloaded(allAlts, proto)
                     assert(
                         alternatives.size == 1,
-                        i"{if (alternatives.isEmpty): "no" else: "multiple"} overloads available for " + i"{method} on {receiver.tpe.widenDealiasKeepAnnots} with targs: {targs}%, %; args: {args}%, %; expectedType: {expectedType}." + i"all alternatives: {allAlts.map(_.symbol.showDcl).mkString(", ")}\n" + i"matching alternatives: {alternatives.map(_.symbol.showDcl).mkString(", ")}.",
+                        i"{if (alternatives.isEmpty): "no" else: "multiple"} overloads available for " + i"{method} on {receiver.tpe.widenDealiasKeepAnnots} with targs: {targs}%, %; args: {args}%, %; expectedType: {expectedType}." + i"all alternatives: {allAlts.map(_.symbol.showDcl).mkString(", ")}\n" + i"matching alternatives: {alternatives.map(_.symbol.showDcl).mkString(", ")}."
                     )
                     # this is parsed from bytecode tree. there's nothing user can do about it
                     alternatives.head

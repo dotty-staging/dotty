@@ -120,7 +120,7 @@ class ClosureOptimizer(byteCodeRepository: BCodeRepository, callGraph: Optimizer
                     invocation,
                     stackHeight,
                     localsForCapturedValues,
-                    argumentLocalsList,
+                    argumentLocalsList
                 )
             # toInit is sorted by `closureInitOrdering`, so multiple closure inits within a method are next to each other
             if (closureInit.ownerMethod != previousMethod):
@@ -133,7 +133,7 @@ class ClosureOptimizer(byteCodeRepository: BCodeRepository, callGraph: Optimizer
                 state.inlineLog.logClosureRewrite(
                     closureInit,
                     invocations,
-                    invocations.headOption.flatMap(p => state.outerCallsite(p._1)),
+                    invocations.headOption.flatMap(p => state.outerCallsite(p._1))
                 )
         changedMethods
 
@@ -314,7 +314,7 @@ class ClosureOptimizer(byteCodeRepository: BCodeRepository, callGraph: Optimizer
             invocation,
             ownerMethod,
             argumentLocalsList,
-            adaptStoredArguments(closureInit, invocation),
+            adaptStoredArguments(closureInit, invocation)
         )
         # drop the closure from the stack
         ownerMethod.instructions.insertBefore(invocation, new InsnNode(POP))
@@ -348,7 +348,7 @@ class ClosureOptimizer(byteCodeRepository: BCodeRepository, callGraph: Optimizer
                 lambdaBodyHandle.getOwner,
                 lambdaBodyHandle.getName,
                 lambdaBodyHandle.getDesc,
-                lambdaBodyHandle.isInterface,
+                lambdaBodyHandle.isInterface
             )
 
         ownerMethod.instructions.insertBefore(invocation, bodyInvocation)
@@ -378,7 +378,7 @@ class ClosureOptimizer(byteCodeRepository: BCodeRepository, callGraph: Optimizer
             byteCodeRepository.methodNode(
                 lambdaBodyHandle.getOwner,
                 lambdaBodyHandle.getName,
-                lambdaBodyHandle.getDesc,
+                lambdaBodyHandle.getDesc
             )
 
         val sourceFilePath = byteCodeRepository.compilingClasses.get(lambdaBodyHandle.getOwner).map(_._2)
@@ -396,7 +396,7 @@ class ClosureOptimizer(byteCodeRepository: BCodeRepository, callGraph: Optimizer
                                 annotatedInline = False,
                                 annotatedNoInline = False,
                                 samParamTypes = spts,
-                                calleeInfoWarning = `None`,
+                                calleeInfoWarning = `None`
                             )
 
         val argInfos =
@@ -408,17 +408,16 @@ class ClosureOptimizer(byteCodeRepository: BCodeRepository, callGraph: Optimizer
         val pos = originalCallsite.map(_.callsitePosition).getOrElse(NoSourcePosition)
 
         val bodyMethodCallsite =
-            callee.fold(w =>
-                UnknownCallsite(
+            callee.fold(
+                w => UnknownCallsite(
                     callsiteInstruction = bodyInvocation,
                     callsiteMethod = ownerMethod,
                     callsiteClass = closureInit.ownerClass,
                     callsitePosition = pos,
                     argInfos = argInfos,
-                    warning = w,
-                )
-            , c =>
-                KnownCallsite(
+                    warning = w
+                ),
+                c => KnownCallsite(
                     callsiteInstruction = bodyInvocation,
                     callsiteMethod = ownerMethod,
                     callsiteClass = closureInit.ownerClass,
@@ -428,7 +427,7 @@ class ClosureOptimizer(byteCodeRepository: BCodeRepository, callGraph: Optimizer
                     receiverKnownNotNull = True,
                     #[ see below (*) ]# callsitePosition = pos,
                     annotatedInline = False,
-                    annotatedNoInline = False,
+                    annotatedNoInline = False
                 )
             )
 

@@ -196,7 +196,7 @@ object SymbolInformation extends SemanticdbGeneratedMessageCompanion[dotty.tools
             annotations = __annotations.result(),
             access = dotty.tools.dotc.semanticdb.SymbolInformation._typemapper_access.toCustom(__access.getOrElse(dotty.tools.dotc.semanticdb.AccessMessage.defaultInstance)),
             overriddenSymbols = __overriddenSymbols.result(),
-            documentation = __documentation,
+            documentation = __documentation
         )
 
     lazy val defaultInstance =
@@ -210,7 +210,7 @@ object SymbolInformation extends SemanticdbGeneratedMessageCompanion[dotty.tools
             annotations = _root_.scala.Seq.empty,
             access = dotty.tools.dotc.semanticdb.SymbolInformation._typemapper_access.toCustom(dotty.tools.dotc.semanticdb.AccessMessage.defaultInstance),
             overriddenSymbols = _root_.scala.Seq.empty,
-            documentation = _root_.scala.`None`,
+            documentation = _root_.scala.`None`
         )
 
     sealed trait Kind(val value: _root_.scala.Int) extends SemanticdbGeneratedEnum derives CanEqual:
@@ -339,7 +339,7 @@ object SymbolInformation extends SemanticdbGeneratedMessageCompanion[dotty.tools
                 PACKAGE_OBJECT,
                 CLASS,
                 TRAIT,
-                INTERFACE,
+                INTERFACE
             )
 
         def fromValue(__value: _root_.scala.Int): Kind =
@@ -524,7 +524,7 @@ object SymbolInformation extends SemanticdbGeneratedMessageCompanion[dotty.tools
                 OPEN,
                 TRANSPARENT,
                 INFIX,
-                OPAQUE,
+                OPAQUE
             )
 
         def fromValue(__value: _root_.scala.Int): Property =
@@ -580,6 +580,6 @@ object SymbolInformation extends SemanticdbGeneratedMessageCompanion[dotty.tools
             annotations,
             access,
             overriddenSymbols,
-            documentation,
+            documentation
         )
     # @@protoc_insertion_point(GeneratedMessageCompanion[dotty.tools.dotc.semanticdb.SymbolInformation])

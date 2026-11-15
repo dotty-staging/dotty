@@ -797,7 +797,7 @@ object Types extends TypeUtils:
                             pdenot.meet(
                                 new JointRefDenotation(NoSymbol, rinfo, Period.allInRun(ctx.runId), pre, isRefinedMethod),
                                 pre,
-                                safeIntersection = ctx.base.pendingMemberSearches.contains(name),
+                                safeIntersection = ctx.base.pendingMemberSearches.contains(name)
                             )
 
                     match joint:
@@ -941,7 +941,7 @@ object Types extends TypeUtils:
             record("abstractTermMembers")
             memberDenots(
                 abstractTermNameFilter,
-                (name, buf) => buf ++= nonPrivateMember(name).altsWith(_.`is`(Deferred)),
+                (name, buf) => buf ++= nonPrivateMember(name).altsWith(_.`is`(Deferred))
             )
 
         def possibleSamMethods(using Context): Seq[SingleDenotation] =
@@ -969,7 +969,7 @@ object Types extends TypeUtils:
             record("abstractTypeMembers")
             memberDenots(
                 abstractTypeNameFilter,
-                (name, buf) => buf += nonPrivateMember(name).asSingleDenotation,
+                (name, buf) => buf += nonPrivateMember(name).asSingleDenotation
             )
 
         def nonClassTypeMembers(using Context): Seq[SingleDenotation] =
@@ -1007,7 +1007,7 @@ object Types extends TypeUtils:
             record("membersBasedOnFlags")
             memberDenots(
                 takeAllFilter,
-                (name, buf) => buf ++= memberBasedOnFlags(name, required, excluded).alternatives,
+                (name, buf) => buf ++= memberBasedOnFlags(name, required, excluded).alternatives
             )
 
         def allMembers(using Context): Seq[SingleDenotation] =
@@ -1131,7 +1131,7 @@ object Types extends TypeUtils:
             case (TypeBounds(lo1, hi1), TypeBounds(lo2, hi2)):
                 TypeBounds(
                     OrType.makeHk(lo1.stripLazyRef, lo2.stripLazyRef),
-                    AndType.makeHk(hi1.stripLazyRef, hi2.stripLazyRef),
+                    AndType.makeHk(hi1.stripLazyRef, hi2.stripLazyRef)
                 )
             case _: self & that
 
@@ -1815,7 +1815,7 @@ object Types extends TypeUtils:
                     defn.FunctionNOf(
                         mt.paramInfos.mapConserve(_.translateFromRepeated(toArray = isJava)),
                         result1,
-                        isContextual,
+                        isContextual
                     )
 
                 if mt.hasErasedParams or mt.isParamDependent:
@@ -2379,7 +2379,7 @@ object Types extends TypeUtils:
             val lastSym = lastSymbol
             assert(  # package objects can be visited before we get around to index them
                 (lastSym == None) or (lastSym `eq` sym) or not denotationIsCurrent or lastSym.infoOrCompleter.isInstanceOf[ErrorType] or not sym.exists or not lastSym.exists or sym.isPackageObject or sym.owner != lastSym.owner and (sym.owner.derivesFrom(lastSym.owner) or selfTypeOf(sym).derivesFrom(lastSym.owner) or selfTypeOf(lastSym).derivesFrom(sym.owner)) or sym == defn.AnyClass.primaryConstructor,
-                if lastSym == None: s"data race? overwriting {lastSym} with {sym} in type {self},\n             |period = {ctx.phase} at run {ctx.runId}" else: s"data race? overwriting {lastSym} with {sym} in type {self},\n             |last sym id = {lastSym.id}, new sym id = {sym.id},\n             |last owner = {lastSym.owner}, new owner = {sym.owner},\n             |period = {ctx.phase} at run {ctx.runId}",
+                if lastSym == None: s"data race? overwriting {lastSym} with {sym} in type {self},\n             |period = {ctx.phase} at run {ctx.runId}" else: s"data race? overwriting {lastSym} with {sym} in type {self},\n             |last sym id = {lastSym.id}, new sym id = {sym.id},\n             |last owner = {lastSym.owner}, new owner = {sym.owner},\n             |period = {ctx.phase} at run {ctx.runId}"
             )
 
         private def infoDependsOnPrefix(symd: SymDenotation, prefix: Type)(using Context): Boolean =
@@ -2580,7 +2580,7 @@ object Types extends TypeUtils:
                             denot.symbol,
                             denot.info,
                             Period(ctx.runId, ctx.phaseId, denot.validFor.lastPhaseId),
-                            self.prefix,
+                            self.prefix
                         )
                 case _: adapted.setDenot(denot)
                 adapted.asInstanceOf[ThisType]
@@ -2597,7 +2597,7 @@ object Types extends TypeUtils:
                         disambiguate(
                             d,
                             if (sym.signature == Signature.NotAMethod): Signature.NotAMethod else: sym.asSeenFrom(prefix).signature,
-                            sym.targetName,
+                            sym.targetName
                         )
                 NamedType(prefix, name, d)
 
@@ -3254,7 +3254,7 @@ object Types extends TypeUtils:
                         tp1.widenUnionWithoutNull,
                         tp2.widenUnionWithoutNull,
                         canConstrain = isSoft,
-                        isSoft = isSoft,
+                        isSoft = isSoft
                     )
 
                 myUnion :=
@@ -3742,7 +3742,7 @@ object Types extends TypeUtils:
                             if ann.symbol.isRetainsLike:
                                 range(
                                     AnnotatedType(parent1, RetainingAnnotation(defn.RetainsAnnot, defn.NothingType)),
-                                    AnnotatedType(parent1, RetainingAnnotation(defn.RetainsCapAnnot)),
+                                    AnnotatedType(parent1, RetainingAnnotation(defn.RetainsCapAnnot))
                                 )
                             else: parent1
                         case _: mapOver(tp)
@@ -3804,7 +3804,7 @@ object Types extends TypeUtils:
             else:
                 apply(params.map(_.paramName))(
                     tl => params.map(param => toPInfo(tl.integrate(params, param.paramInfo))),
-                    tl => tl.integrate(params, resultType),
+                    tl => tl.integrate(params, resultType)
                 )
 
     trait TermLambdaCompanion[LT <: TermLambda] extends LambdaTypeCompanion[TermName, Type, LT]:
@@ -3826,7 +3826,7 @@ object Types extends TypeUtils:
             " Produce method type from parameter symbols, with special mappings for repeated\n and inline parameters:\n  - replace `@repeated` annotations on Seq or Array types by <repeated> types\n  - map into annotations to \\$into annotations\n  - add `@inlineParam` to inline parameters\n  - add `@erasedParam` to erased parameters\n  - map `T @\\$into` types to `into[T]`"
             apply(params.map(_.name.asTermName))(
                 tl => params.map(p => tl.integrate(params, adaptParamInfo(p))),
-                tl => tl.integrate(params, resultType),
+                tl => tl.integrate(params, resultType)
             )
 
         def adaptParamInfo(param: Symbol, pinfo: Type)(using Context): Type =
@@ -3923,7 +3923,7 @@ object Types extends TypeUtils:
             case TypeBounds(lo, hi) as resType:
                 resType.derivedTypeBounds(
                     if (lo.isRef(defn.NothingClass)): lo else: newLikeThis(paramNames, paramInfos, lo),
-                    newLikeThis(paramNames, paramInfos, hi),
+                    newLikeThis(paramNames, paramInfos, hi)
                 )
             case _: derivedLambdaType(paramNames, paramInfos, resType)
 
@@ -3975,7 +3975,7 @@ object Types extends TypeUtils:
         def newLikeThis(paramNames: List[ThisName], variances: List[Variance], paramInfos: List[PInfo], resType: Type)(using Context): This =
             HKTypeLambda(paramNames, variances)(
                 x => paramInfos.mapConserve(_.subst(self, x).asInstanceOf[PInfo]),
-                x => resType.subst(self, x),
+                x => resType.subst(self, x)
             )
 
         def withVariances(variances: List[Variance])(using Context): This =
@@ -4020,7 +4020,7 @@ object Types extends TypeUtils:
 
                 PolyType(paramNames ++ that.paramNames)(
                     x => self.paramInfos.mapConserve(_.subst(self, x).bounds) ++ that.paramInfos.mapConserve(shiftedSubst(x)(_).bounds),
-                    x => shiftedSubst(x)(that.resultType).subst(self, x),
+                    x => shiftedSubst(x)(that.resultType).subst(self, x)
                 )
             case _: self
 
@@ -4076,7 +4076,7 @@ object Types extends TypeUtils:
                 if params.nonEmpty and useVariances:
                     apply(params.map(_.paramName), params.map(_.paramVariance))(
                         tl => params.map(param => toPInfo(tl.integrate(params, param.paramInfo))),
-                        tl => tl.integrate(params, tp),
+                        tl => tl.integrate(params, tp)
                     )
                 else: super.fromParams(params, tp)
 
@@ -4093,7 +4093,7 @@ object Types extends TypeUtils:
             case TypeBounds(lo, hi):
                 bounds.derivedTypeBounds(
                     if lo.isRef(defn.NothingClass): lo else: expand(lo, True),
-                    expand(hi, True),
+                    expand(hi, True)
                 )
 
     object PolyType extends TypeLambdaCompanion[PolyType]:
@@ -4557,13 +4557,13 @@ object Types extends TypeUtils:
             assert(tp `ne` self, i"self instantiation of {origin}, constraint = {ctx.typerState.constraint}")
             assert(
                 not inst.exists,
-                i"{origin} is already instantiated to {inst} but we attempted to instantiate it to {tp}",
+                i"{origin} is already instantiated to {inst} but we attempted to instantiate it to {tp}"
             )
             typr.println(i"instantiating {self} with {tp}")
             if Config.checkConstraintsSatisfiable:
                 assert(
                     currentEntry.bounds.contains(tp),
-                    i"{origin} is constrained to be {currentEntry} but attempted to instantiate it to {tp}",
+                    i"{origin} is constrained to be {currentEntry} but attempted to instantiate it to {tp}"
                 )
             if ((ctx.typerState `eq` owningState.nn.get) and not TypeComparer.subtypeCheckInProgress):
                 setPermanentInst(tp)
@@ -6092,7 +6092,7 @@ object Types extends TypeUtils:
                     if cases.exists(isRange):
                         Range(
                             tp.derivedMatchType(bound, scrutinee, cases.map(lower)),
-                            tp.derivedMatchType(bound, scrutinee, cases.map(upper)),
+                            tp.derivedMatchType(bound, scrutinee, cases.map(upper))
                         )
                     else: tp.derivedMatchType(bound, scrutinee, cases)
 
@@ -6116,7 +6116,7 @@ object Types extends TypeUtils:
                 if formals.exists(isRange):
                     range(
                         derivedLambdaType(tp)(formals.map(upper(_).asInstanceOf[tp.PInfo]), restpe),
-                        derivedLambdaType(tp)(formals.map(lower(_).asInstanceOf[tp.PInfo]), restpe),
+                        derivedLambdaType(tp)(formals.map(lower(_).asInstanceOf[tp.PInfo]), restpe)
                     )
                 else: tp.derivedLambdaType(tp.paramNames, formals, restpe)
 

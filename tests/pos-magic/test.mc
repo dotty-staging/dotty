@@ -1,8 +1,22 @@
-
-match a:
-case (x: B) if:
-    atPhase:
-        val y = 2
-        y > 0
-: b
-
+          methodCallsites += (call, callee.fold(
+            w => UnknownCallsite(
+              callsiteInstruction = call,
+              callsiteMethod = methodNode,
+              callsiteClass = definingClass,
+              argInfos = argInfos,
+              callsitePosition = pos,
+              warning = w
+            ),
+            c => KnownCallsite(
+                   callsiteInstruction = call,
+                   callsiteMethod = methodNode,
+                   callsiteClass = definingClass,
+                   callee = c,
+                   argInfos = argInfos,
+                   callsiteStackHeight = typeAnalyzer.frameAt(call).getStackSize,
+                   receiverKnownNotNull = receiverNotNull,
+                   callsitePosition = pos,
+                   annotatedInline = inlineAnnotatedCallsites(call),
+                   annotatedNoInline = noInlineAnnotatedCallsites(call)
+                 )
+          ))

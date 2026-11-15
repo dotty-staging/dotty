@@ -82,7 +82,7 @@ object Scope extends SemanticdbGeneratedMessageCompanion[dotty.tools.dotc.semant
     lazy val defaultInstance =
         dotty.tools.dotc.semanticdb.Scope(
             symlinks = _root_.scala.Seq.empty,
-            hardlinks = _root_.scala.Seq.empty,
+            hardlinks = _root_.scala.Seq.empty
         )
 
     val SYMLINKS_FIELD_NUMBER = 1

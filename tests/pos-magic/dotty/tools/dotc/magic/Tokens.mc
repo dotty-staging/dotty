@@ -272,7 +272,7 @@ object Tokens:
             nme.SEALEDkw,
             nme.transparent,
             nme.update,
-            nme.witness,
+            nme.witness
         )
 
     val symbolicCompareOperatorNames = Set(nme.LT, nme.LE, nme.EQ, nme.NE, nme.GT, nme.GE)

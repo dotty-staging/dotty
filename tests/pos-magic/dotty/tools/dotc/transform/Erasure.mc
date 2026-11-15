@@ -109,14 +109,14 @@ class Erasure extends Phase, DenotTransformer:
                             name = newName,
                             initFlags = newFlags,
                             info = newInfo,
-                            annotations = newAnnotations,
+                            annotations = newAnnotations
                         )
             case (ref: JointRefDenotation):
                 new UniqueRefDenotation(
                     ref.symbol,
                     transformInfo(ref.symbol, ref.symbol.info),
                     currentStablePeriod,
-                    ref.prefix,
+                    ref.prefix
                 )
             case _: ref.derivedSingleDenotation(ref.symbol, transformInfo(ref.symbol, ref.symbol.info))
         except MissingType as ex:
@@ -134,7 +134,7 @@ class Erasure extends Phase, DenotTransformer:
         """ erased classes get erased to empty traits with Object as parent and an empty constructor"""
         cls.classInfo.derivedClassInfo(
             declaredParents = defn.ObjectClass.typeRef :: Nil,
-            decls = newScopeWith(newConstructor(cls, Flags.EmptyFlags, Nil, Nil)),
+            decls = newScopeWith(newConstructor(cls, Flags.EmptyFlags, Nil, Nil))
         )
 
     override def checkPostCondition(tree: tpd.Tree)(using Context): Unit =
@@ -144,7 +144,7 @@ class Erasure extends Phase, DenotTransformer:
         case (res: tpd.This):
             assert(
                 not ExplicitOuter.referencesOuter(ctx.owner.lexicallyEnclosingClass, res),
-                i"Reference to {res} from {ctx.owner.showLocated}",
+                i"Reference to {res} from {ctx.owner.showLocated}"
             )
         case (ret: tpd.Return):
             # checked only after erasure, as checking before erasure is complicated
@@ -153,7 +153,7 @@ class Erasure extends Phase, DenotTransformer:
             val rType = `from`.info.finalResultType
             assert(
                 ret.expr.tpe <:< rType,
-                i"Returned value:{ret.expr}  does not conform to result type({ret.expr.tpe.widen} of method {`from`}",
+                i"Returned value:{ret.expr}  does not conform to result type({ret.expr.tpe.widen} of method {`from`}"
             )
         case _: ()
 
@@ -170,7 +170,7 @@ class Erasure extends Phase, DenotTransformer:
             case (ref: TermRef):
                 assert(
                     ref.denot.isInstanceOf[SymDenotation] or ref.denot.isInstanceOf[UniqueRefDenotation],
-                    i"non-sym type {ref} of class {ref.getClass} with denot of class {ref.denot.getClass} of {tree}",
+                    i"non-sym type {ref} of class {ref.getClass} with denot of class {ref.denot.getClass} of {tree}"
                 )
             case _: ()
 
@@ -180,7 +180,7 @@ class Erasure extends Phase, DenotTransformer:
 
         assert(
             isErasedType(tp) or isAllowed(defn.AnyValClass, "AnyVal.scala") or isAllowed(defn.ArrayClass, "Array.scala") or isAllowed(defn.TupleClass, "Tuple.scala") or isAllowed(defn.NonEmptyTupleClass, "Tuple.scala") or isAllowed(defn.PairClass, "Tuple.scala") or isAllowed(defn.PureClass, #[ caps/ ]# "Pure.scala"),
-            i"The type {tp} - {tp.toString} of class {tp.getClass} of tree {tree} : {tree.tpe} / {tree.getClass} is illegal after erasure, phase = {ctx.phase.prev}",
+            i"The type {tp} - {tp.toString} of class {tp.getClass} of tree {tree} : {tree.tpe} / {tree.getClass} is illegal after erasure, phase = {ctx.phase.prev}"
         )
 
 object Erasure:
@@ -418,7 +418,7 @@ object Erasure:
                         ctx.owner,
                         AdaptedClosureName(meth.symbol.name.asTermName),
                         Flags.Synthetic | Flags.Method | Flags.Bridge,
-                        bridgeType,
+                        bridgeType
                     )
 
                 Closure(bridge, bridgeParamss =>
@@ -668,7 +668,7 @@ object Erasure:
                                     return:
                                         errorTree(
                                             qual1,
-                                            em"Unable to emit reference to {sym.showLocated}, {sym.owner} is not accessible in {ctx.owner.enclosingClass}",
+                                            em"Unable to emit reference to {sym.showLocated}, {sym.owner} is not accessible in {ctx.owner.enclosingClass}"
                                         )
                                 tp
 
@@ -829,7 +829,7 @@ object Erasure:
                 trace(i"erasing {vdef}"):
                     super.typedValDef(
                         untpd.cpy.ValDef(vdef)(tpt = untpd.TypedSplice(TypeTree(sym.info).withSpan(vdef.tpt.span))),
-                        sym,
+                        sym
                     )
 
         override def typedAssign(tree: untpd.Assign, pt: Type)(using Context): Tree =
@@ -885,7 +885,7 @@ object Erasure:
                     untpd.cpy.DefDef(ddef)(
                         paramss = vparams :: Nil,
                         tpt = untpd.TypedSplice(TypeTree(restpe).withSpan(ddef.tpt.span)),
-                        rhs = rhs1,
+                        rhs = rhs1
                     )
 
                 super.typedDefDef(ddef1, sym)
@@ -960,7 +960,7 @@ object Erasure:
                             oldOwners = rdef.symbol :: Nil,
                             newOwners = stat.symbol :: Nil,
                             substFrom = fromParams,
-                            substTo = toParams,
+                            substTo = toParams
                         )
 
                     cpy.DefDef(stat)(rhs = mapBody.transform(rdef.rhs))
@@ -1085,7 +1085,7 @@ object Erasure:
                                             oldOwners = helperSym :: Nil,
                                             newOwners = newSym :: Nil,
                                             substFrom = untpd.allParamSyms(stat),
-                                            substTo = prefss.flatten.map(_.symbol),
+                                            substTo = prefss.flatten.map(_.symbol)
                                         )
 
                                     mapBody.transform(stat.rhs)

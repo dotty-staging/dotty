@@ -44,7 +44,7 @@ private class ResolveReflectEval(config: ExpressionCompilerConfig, expressionSto
                 val gen =
                     new Gen(Apply(
                         Select(This(config.expressionClass), reflectEvalName),
-                        List(nullLiteral, nullLiteral, nullLiteral),
+                        List(nullLiteral, nullLiteral, nullLiteral)
                     ))
 
                 val rhs = gen.unboxIfValueClass(expressionStore.symbol.nn, transform(tree.rhs))
@@ -182,7 +182,7 @@ private class ResolveReflectEval(config: ExpressionCompilerConfig, expressionSto
         def getOuter(qualifier: Tree, outerCls: ClassSymbol): Tree =
             Apply(
                 Select(expressionThis, termName("getOuter")),
-                List(qualifier, Literal(Constant(JavaEncoding.encode(outerCls)))),
+                List(qualifier, Literal(Constant(JavaEncoding.encode(outerCls))))
             )
 
         def getClassCapture(tree: Tree)(qualifier: Tree, originalName: Name, cls: ClassSymbol): Option[Tree] =
@@ -202,7 +202,7 @@ private class ResolveReflectEval(config: ExpressionCompilerConfig, expressionSto
         def getStaticObject(obj: ClassSymbol): Tree =
             Apply(
                 Select(expressionThis, termName("getStaticObject")),
-                List(Literal(Constant(JavaEncoding.encode(obj)))),
+                List(Literal(Constant(JavaEncoding.encode(obj))))
             )
 
         def getField(tree: Tree)(qualifier: Tree, field: TermSymbol): Tree =
@@ -212,7 +212,7 @@ private class ResolveReflectEval(config: ExpressionCompilerConfig, expressionSto
             else:
                 Apply(
                     Select(expressionThis, termName("getField")),
-                    List(qualifier, Literal(Constant(JavaEncoding.encode(field.owner.asType))), Literal(Constant(JavaEncoding.encode(field.name)))),
+                    List(qualifier, Literal(Constant(JavaEncoding.encode(field.owner.asType))), Literal(Constant(JavaEncoding.encode(field.name))))
                 )
 
         def setField(tree: Tree)(qualifier: Tree, field: TermSymbol, value: Tree): Tree =
@@ -222,7 +222,7 @@ private class ResolveReflectEval(config: ExpressionCompilerConfig, expressionSto
             else:
                 Apply(
                     Select(expressionThis, termName("setField")),
-                    List(qualifier, Literal(Constant(JavaEncoding.encode(field.owner.asType))), Literal(Constant(JavaEncoding.encode(field.name))), value),
+                    List(qualifier, Literal(Constant(JavaEncoding.encode(field.owner.asType))), Literal(Constant(JavaEncoding.encode(field.name))), value)
                 )
 
         def evaluateByName(function: Tree): Tree =
@@ -260,7 +260,7 @@ private class ResolveReflectEval(config: ExpressionCompilerConfig, expressionSto
             val result =
                 Apply(
                     Select(expressionThis, termName("callMethod")),
-                    List(qualifier, Literal(Constant(JavaEncoding.encode(method.owner.asType))), Literal(Constant(methodName)), paramTypesArray, Literal(Constant(returnTypeName)), JavaSeqLiteral(capturedArgs ++ unboxedArgs, TypeTree(ctx.definitions.ObjectType))),
+                    List(qualifier, Literal(Constant(JavaEncoding.encode(method.owner.asType))), Literal(Constant(methodName)), paramTypesArray, Literal(Constant(returnTypeName)), JavaSeqLiteral(capturedArgs ++ unboxedArgs, TypeTree(ctx.definitions.ObjectType)))
                 )
 
             match erasedMethodInfo.resType:
@@ -297,7 +297,7 @@ private class ResolveReflectEval(config: ExpressionCompilerConfig, expressionSto
 
             Apply(
                 Select(expressionThis, termName("callConstructor")),
-                List(Literal(Constant(clsName)), paramTypesArray, JavaSeqLiteral(capturedArgs ++ unboxedArgs, TypeTree(ctx.definitions.ObjectType))),
+                List(Literal(Constant(clsName)), paramTypesArray, JavaSeqLiteral(capturedArgs ++ unboxedArgs, TypeTree(ctx.definitions.ObjectType)))
             )
         end callConstructor
 

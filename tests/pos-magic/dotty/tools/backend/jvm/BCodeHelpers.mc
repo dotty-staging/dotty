@@ -149,7 +149,7 @@ trait BCodeHelpers(val bTypeLoader: BTypeLoader) extends BCodeIdiomatic:
                         jmethod.visitParameterAnnotation(
                             idx,
                             bTypeLoader.bTypeFromType(typ).descriptor,
-                            isRuntimeVisible(annot),
+                            isRuntimeVisible(annot)
                         )
 
                     emitAssocs(pannVisitor, assocs)
@@ -309,7 +309,7 @@ trait BCodeHelpers(val bTypeLoader: BTypeLoader) extends BCodeIdiomatic:
                     mirrorMethodName,
                     mdesc,
                     jgensig,
-                    if thrownExceptions.isEmpty: None else: thrownExceptions.toArray,
+                    if thrownExceptions.isEmpty: None else: thrownExceptions.toArray
                 )
 
             BCAnnotGen.emitAnnotations(mirrorMethod, others)
@@ -324,7 +324,7 @@ trait BCodeHelpers(val bTypeLoader: BTypeLoader) extends BCodeIdiomatic:
                 asm.Opcodes.GETSTATIC,
                 moduleName,
                 str.MODULE_INSTANCE_FIELD,
-                bTypeLoader.classBTypeFromSymbol(module).descriptor,
+                bTypeLoader.classBTypeFromSymbol(module).descriptor
             )
             var index := 0
             for jparamType in paramJavaTypes:
@@ -336,7 +336,7 @@ trait BCodeHelpers(val bTypeLoader: BTypeLoader) extends BCodeIdiomatic:
                 moduleName,
                 mirrorMethodName,
                 bTypeLoader.methodBTypeFromSymbol(m).descriptor,
-                False,
+                False
             )
             mirrorMethod.visitInsn(jReturnType.typedOpcode(asm.Opcodes.IRETURN))
             mirrorMethod.visitMaxs(0, 0)  # just to follow protocol, dummy arguments
@@ -413,7 +413,7 @@ trait BCodeHelpers(val bTypeLoader: BTypeLoader) extends BCodeIdiomatic:
             else:
                 report.log(
                     s"No mirror class for module with linked class: {moduleClass.fullName}",
-                    NoSourcePosition,
+                    NoSourcePosition
                 )
                 None
 
@@ -441,7 +441,7 @@ trait BCodeHelpers(val bTypeLoader: BTypeLoader) extends BCodeIdiomatic:
                 mirrorName,
                 None #[ no java-generic-signature ]#,
                 ClassBType.javaLangObjectInternalName,
-                EMPTY_STRING_ARRAY,
+                EMPTY_STRING_ARRAY
             )
             if (emitSource): mirrorClass.visitSource("" + ctx.compilationUnit.source.name, None #[ SourceDebugExtension ]#)
             mirrorClass.visitAttribute(createScalaJAttribute())
@@ -505,7 +505,7 @@ trait BCodeHelpers(val bTypeLoader: BTypeLoader) extends BCodeIdiomatic:
                 GenericSignatures.javaSig(
                     sym,
                     memberTpe,
-                    c => if c != defn.ArrayClass: bTypeLoader.classBTypeFromSymbol(c)(using loadingCtx),
+                    c => if c != defn.ArrayClass: bTypeLoader.classBTypeFromSymbol(c)(using loadingCtx)
                 )
 
             if (jsOpt != None and ctx.settings.XverifySignatures.value): verifySignature(sym, jsOpt.toString)
@@ -519,7 +519,7 @@ trait BCodeHelpers(val bTypeLoader: BTypeLoader) extends BCodeIdiomatic:
                 except Exception as ex:
                     report.error(
                         em"|compiler bug: created invalid generic signature for {sym} in {sym.denot.owner.showFullName}\n                 |signature: {sig}\n                 |if this is reproducible, please report bug at https://github.com/scala/scala3/issues\n               ",
-                        sym.sourcePos,
+                        sym.sourcePos
                     )
                     raise ex
 

@@ -382,7 +382,7 @@ object Comments:
                             case `None`:
                                 report.warning(
                                     em"Variable ${hl(vname)} undefined in comment for {sym}.\n(You can escape with \"\\$\" to produce a single '$' if necessary)",
-                                    site,
+                                    site
                                 )
                 if (out.isEmpty):
                     # Now that we're done, we fix up the escapes;

@@ -295,7 +295,7 @@ class Namer:
                     flags,
                     ctx.owner,
                     cls => adjustIfModule(new ClassCompleter(cls, tree)(ctx), tree),
-                    newClassSymbol(ctx.owner, name, _, _, _, tree.nameSpan, ctx.compilationUnit.info),
+                    newClassSymbol(ctx.owner, name, _, _, _, tree.nameSpan, ctx.compilationUnit.info)
                 )
 
             cls.completer.asInstanceOf[ClassCompleter].init()
@@ -343,7 +343,7 @@ class Namer:
                 flags,
                 ctx.owner,
                 _ => info,
-                (fs, _, pwithin) => newSymbol(ctx.owner, name, fs, info, pwithin, tree.nameSpan),
+                (fs, _, pwithin) => newSymbol(ctx.owner, name, fs, info, pwithin, tree.nameSpan)
             )
         case (tree: Import): recordSym(importSymbol(tree), tree)
         case _: NoSymbol
@@ -538,7 +538,7 @@ class Namer:
                 else:
                     assert(
                         childStart != other.span.start or child.source != other.source,
-                        i"duplicate child annotation {child} / {other}",
+                        i"duplicate child annotation {child} / {other}"
                     )
                     val (prefix, otherAnnot :: rest) = (annots.span(ann => not isReady(ann)): @unchecked)
                     prefix ::: otherAnnot :: insertInto(rest)
@@ -868,7 +868,7 @@ class Namer:
             if ctx.runId > creationRunId:
                 assert(
                     ctx.mode.`is`(Mode.Interactive),
-                    s"completing {denot} in wrong run {ctx.runId}, was created in {creationRunId}",
+                    s"completing {denot} in wrong run {ctx.runId}, was created in {creationRunId}"
                 )
                 denot.info := UnspecifiedErrorType
             else:
@@ -961,7 +961,7 @@ class Namer:
                     else:
                         report.error(
                             em"children of {parentCls} were already queried before {sym} was discovered.\n                          |As a remedy, you could move {sym} on the same nesting level as {parentCls}.",
-                            child.srcPos,
+                            child.srcPos
                         )
 
             if denot.isClass and not sym.isEnumAnonymClass and not sym.isRefinementClass:
@@ -1256,7 +1256,7 @@ class Namer:
                                 forwarderName,
                                 Exported | (sym.flags & RetainedExportTypeFlags) | (if Feature.enabled(modularity): EmptyFlags else: Final),
                                 TypeAlias(target),
-                                coord = span,
+                                coord = span
                             )
                         else:
                             # Note: This will always create unparameterzied aliases. So even if the original type is
@@ -1284,7 +1284,7 @@ class Namer:
                                             case (info: MethodOrPoly):
                                                 info.derivedLambdaType(
                                                     paramNames = info.paramNames.mapConserve(pname => if defines(pathType, pname): pname.freshened else: pname),
-                                                    resType = avoidNameClashes(info.resType),
+                                                    resType = avoidNameClashes(info.resType)
                                                 )
                                             case info: info
 
@@ -1428,7 +1428,7 @@ class Namer:
                         if cmp == 0:
                             report.error(
                                 em"Clashing exports: The exported\n                      |     {forwarder.rhs.symbol}: {alt1.widen}\n                      |and  {forwarder1.rhs.symbol}: {alt2.widen}\n                      |have the same signature after erasure and overloading resolution could not disambiguate.",
-                                exp.srcPos,
+                                exp.srcPos
                             )
                         avoidClashWith(if cmp < 0: forwarder1 else: forwarder, forwarders1)
                     else:
@@ -1611,7 +1611,7 @@ class Namer:
                             if Feature.enabled(modularity): ptype.separateRefinements(cls, parentRefinements) else: ptype,
                             parent.srcPos,
                             traitReq = parent `ne` parents.head,
-                            stablePrefixReq = not isJava,
+                            stablePrefixReq = not isJava
                         )
 
                     if (pt.derivesFrom(cls)):
@@ -1636,7 +1636,7 @@ class Namer:
                                     nme.adhocExtensions,
                                     i"Unless {pclazz} is declared 'open', its extension in a separate file",
                                     cls.topLevelClass,
-                                    parent.srcPos,
+                                    parent.srcPos
                                 )
                         pt
 
@@ -1846,7 +1846,7 @@ class Namer:
                         if (not hygienicType.isValueType or not (hygienicType <:< tpt.tpe)):
                             report.error(
                                 em"return type {tpt.tpe} of lambda cannot be made hygienic\n                      |it is not a supertype of the hygienic type {hygienicType}",
-                                mdef.srcPos,
+                                mdef.srcPos
                             )
                 #println(i"lifting $rhsType over $termParamss -> $hygienicType = ${tpt.tpe}")
                 #println(TypeComparer.explained { implicit ctx => hygienicType <:< tpt.tpe })
@@ -1913,7 +1913,7 @@ class Namer:
             normalizeIfConstructor(
                 ddef.paramss.nestedMap(symbolOfTree),
                 isConstructor,
-                Some(ddef.nameSpan.startPos),
+                Some(ddef.nameSpan.startPos)
             )
 
         sym.setParamss(paramSymss)

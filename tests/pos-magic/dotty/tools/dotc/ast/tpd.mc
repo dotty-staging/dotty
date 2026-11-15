@@ -60,7 +60,7 @@ object tpd extends Trees.Instance[Type], TypedTreeInfo:
         case _:
             assert(
                 ctx.reporter.errorsReported or ctx.tolerateErrorsForBestEffort,
-                s"unexpected tree for type application: {fn}",
+                s"unexpected tree for type application: {fn}"
             )
             ta.assignType(untpd.TypeApply(fn, args), fn, args)
 
@@ -228,12 +228,15 @@ object tpd extends Trees.Instance[Type], TypedTreeInfo:
 
     def DefDef(sym: TermSymbol, paramss: List[List[Symbol]], resultType: Type, rhs: Tree)(using Context): DefDef =
         sym.setParamss(paramss)
-        ta.assignType(untpd.DefDef(sym.name, local:
-            paramss.map:
-                case TypeSymbols(params): params.map(param => TypeDef(param).withSpan(param.span))
-                case TermSymbols(params): params.map(param => ValDef(param).withSpan(param.span))
-                case _: unreachable()
-        , TypeTree(resultType), rhs), sym)
+        ta.assignType(
+            untpd.DefDef(sym.name, local:
+                paramss.map:
+                    case TypeSymbols(params): params.map(param => TypeDef(param).withSpan(param.span))
+                    case TermSymbols(params): params.map(param => ValDef(param).withSpan(param.span))
+                    case _: unreachable()
+            , TypeTree(resultType), rhs),
+            sym
+        )
 
     def DefDef(sym: TermSymbol, rhs: Tree = EmptyTree)(using Context): DefDef =
         ta.assignType(DefDef(sym, Function.const(rhs)), sym)
@@ -331,13 +334,13 @@ object tpd extends Trees.Instance[Type], TypedTreeInfo:
                     case Nil:
                         assert(
                             False,
-                            i"no applicable parent constructor of {firstParent} for supercall arguments {superArgs}",
+                            i"no applicable parent constructor of {firstParent} for supercall arguments {superArgs}"
                         )
                     case constr :: Nil: constr
                     case _:
                         assert(
                             False,
-                            i"multiple applicable parent constructors of {firstParent} for supercall arguments {superArgs}",
+                            i"multiple applicable parent constructors of {firstParent} for supercall arguments {superArgs}"
                         )
 
                 New(firstParent, parentConstr.asTerm, adaptedSuperArgs(parentConstr.info))
@@ -1148,7 +1151,7 @@ object tpd extends Trees.Instance[Type], TypedTreeInfo:
                         newAnonFun(
                             ctx.owner,
                             MethodType.companion(isContextual = True)(argTypes, resType),
-                            coord = ctx.owner.coord,
+                            coord = ctx.owner.coord
                         )
 
                     def lambdaBody(refss: List[List[Tree]]) =
@@ -1458,7 +1461,7 @@ object tpd extends Trees.Instance[Type], TypedTreeInfo:
                 lookup(name.toTermName),
                 lookup(name.toTypeName),
                 lookup(name.moduleClassName),
-                lookup(name.sourceModuleName),
+                lookup(name.sourceModuleName)
             )
 
         symbols.map(_.sourceSymbol).filter(_.exists).distinct

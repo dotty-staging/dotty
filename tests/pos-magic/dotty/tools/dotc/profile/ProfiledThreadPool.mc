@@ -26,7 +26,7 @@ private[profile] class ThreadPoolFactory(phase: Phase):
             TimeUnit.MILLISECONDS,
             new ArrayBlockingQueue[Runnable](maxQueueSize),
             threadFactory,
-            new CallerRunsPolicy,
+            new CallerRunsPolicy
         )
 
     private def childGroup(name: String) = new ThreadGroup(baseGroup, name)
@@ -58,7 +58,7 @@ private[profile] class ProfilingThreadPoolFactory(phase: Phase, private val prof
             0,
             TimeUnit.MILLISECONDS,
             new ArrayBlockingQueue[Runnable](maxQueueSize),
-            threadFactory,
+            threadFactory
         )
 
     override #[protected]# def wrapWorker(worker: Runnable, shortId: String): Runnable =

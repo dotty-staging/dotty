@@ -589,7 +589,7 @@ trait ImplicitRunInfo:
                         case (t: TypeParamRef):
                             assert(
                                 not ctx.typerState.constraint.contains(t),
-                                i"`wildApprox` failed to remove uninstantiated {t}",
+                                i"`wildApprox` failed to remove uninstantiated {t}"
                             )
                             traverse(t.underlying)
                         case (t: TermParamRef): traverse(t.underlying)
@@ -640,7 +640,7 @@ trait ImplicitRunInfo:
                         addPath(pre)
                         addCompanion(
                             pre,
-                            if sym.isClass: sym.companionModule else: pre.member(sym.name.toTermName).suchThat(companion => companion.`is`(Module) and companion.owner == sym.owner).symbol,
+                            if sym.isClass: sym.companionModule else: pre.member(sym.name.toTermName).suchThat(companion => companion.`is`(Module) and companion.owner == sym.owner).symbol
                         )
                         # The companion of `js.|` defines an implicit conversions from
                         # `A | Unit` to `js.UndefOrOps[A]`. To keep this conversion in scope
@@ -812,7 +812,7 @@ trait Implicits:
                 case SearchSuccess(_, ref, _, False) if isOldStyleFunctionConversion(ref.underlying):
                     report.migrationWarning(
                         em"The conversion {ref} will not be applied implicitly here in Scala 3 because only implicit methods and instances of Conversion class will continue to work as implicit views.",
-                        `from`,
+                        `from`
                     )
                 case _: ()
                 inferred
@@ -898,7 +898,7 @@ trait Implicits:
             where,
             paramSymWithMethodCallTree,
             ignoredInstanceNormalImport,
-            ignoredConvertibleImplicits,
+            ignoredConvertibleImplicits
         )
 
     def implicitParamString(paramName: TermName, methodStr: String, tree: Tree)(using Context): String =
@@ -975,7 +975,7 @@ trait Implicits:
                 record("inferImplicit")
                 assert(
                     ctx.phase.allowsImplicitSearch,
-                    if (argument.isEmpty): i"missing implicit parameter of type {pt} after typer at phase {ctx.phase}" else: i"type error: {argument.tpe} does not conform to {pt}{err.whyNoMatchStr(argument.tpe, pt)}",
+                    if (argument.isEmpty): i"missing implicit parameter of type {pt} after typer at phase {ctx.phase}" else: i"type error: {argument.tpe} does not conform to {pt}{err.whyNoMatchStr(argument.tpe, pt)}"
                 )
 
                 val usableForInference =
@@ -1023,7 +1023,7 @@ trait Implicits:
                             case (altResult: SearchSuccess):
                                 report.migrationWarning(
                                     result.reason.msg.prepend(s"According to new implicit resolution rules, this will be ambiguous:\n"),
-                                    ctx.source.atSpan(span),
+                                    ctx.source.atSpan(span)
                                 )
                                 altResult
                             case _: result
@@ -1067,7 +1067,7 @@ trait Implicits:
                                 if ref.symbol.isOneOf(GivenOrImplicit) and producesConversion(ref.symbol.info):
                                     untpd.Select(
                                         untpd.TypedSplice(adapt(generated, defn.ConversionClass.typeRef.appliedTo(argument.tpe, pt), locked)),
-                                        nme.apply,
+                                        nme.apply
                                     )
                                 else: untpdGenerated
 
@@ -1128,7 +1128,7 @@ trait Implicits:
         """ An implicit search; parameters as in `inferImplicit`"""
         assert(
             argument.isEmpty or argument.tpe.isValueType or argument.tpe.isInstanceOf[ExprType],
-            em"found: {argument}: {argument.tpe}, expected: {pt}",
+            em"found: {argument}: {argument.tpe}, expected: {pt}"
         )
         private def searchContext() = ctx.fresh.setMode(ctx.mode &~ Mode.ImplicitsEnabled)
         private def isCoherent = pt.isRef(defn.CanEqualClass)
@@ -1375,7 +1375,7 @@ trait Implicits:
                     case (_: SearchFailure):
                         SearchSuccess(ref(defn.NotGiven_value), defn.NotGiven_value.termRef, 0)(
                             ctx.typerState.fresh().setCommittable(True),
-                            ctx.gadt,
+                            ctx.gadt
                         )
                     case (_: SearchSuccess): NoMatchingImplicitsFailure
                 else: result
@@ -1383,7 +1383,7 @@ trait Implicits:
             def warnAmbiguousNegation(ambi: AmbiguousImplicits) =
                 report.migrationWarning(
                     em"Ambiguous implicits {ambi.alt1.ref.symbol.showLocated} and {ambi.alt2.ref.symbol.showLocated}\n              |seem to be used to implement a local failure in order to negate an implicit search.\n              |According to the new implicit resolution rules this is no longer possible;\n              |the search will fail with a global ambiguity error instead.\n              |\n              |Consider using the scala.util.NotGiven class to implement similar functionality.",
-                    srcPos,
+                    srcPos
                 )
 
             def compareBaseClassesLength(sym1: Symbol, sym2: Symbol): Int =
@@ -1796,7 +1796,7 @@ class SearchRoot extends SearchHistory:
         initialize(
             myImplicitDictionary,
             myImplicitDictionary := _,
-            mutable.Map.empty[Type, (TermRef, tpd.Tree)],
+            mutable.Map.empty[Type, (TermRef, tpd.Tree)]
         )
 
     override def linkBynameImplicit(tpe: Type)(using Context): TermRef =
@@ -1846,7 +1846,7 @@ class SearchRoot extends SearchHistory:
             implicitDictionary.put(tpe, (ref, result.tree))
             SearchSuccess(tpd.ref(ref).withSpan(result.tree.span), result.ref, result.level)(
                 result.tstate,
-                result.gstate,
+                result.gstate
             )
         case `None`: result
 
@@ -1916,7 +1916,7 @@ class SearchRoot extends SearchHistory:
                             LazyImplicitName.fresh().toTypeName,
                             Synthetic | Final,
                             parents,
-                            coord = span,
+                            coord = span
                         )
 
                     val vsyms = pruned.map(_._1.symbol)
@@ -1946,7 +1946,7 @@ class SearchRoot extends SearchHistory:
                             substVsymRefs(
                                 _,
                                 ref => classSym.thisType.select(vsymMap(ref.symbol)),
-                                id => tpd.ref(vsymMap(id.symbol))(using ctx.withSource(id.source)).withSpan(id.span),
+                                id => tpd.ref(vsymMap(id.symbol))(using ctx.withSource(id.source)).withSpan(id.span)
                             )
 
                     val vdefs =
@@ -1963,7 +1963,7 @@ class SearchRoot extends SearchHistory:
                         substVsymRefs(
                             success.tree,
                             ref => valSym.termRef.select(vsymMap(ref.symbol)),
-                            id => Select(tpd.ref(valSym), id.name),
+                            id => Select(tpd.ref(valSym), id.name)
                         )
 
                     val blk = Block(classDef :: inst :: Nil, res).withSpan(span)

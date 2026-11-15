@@ -251,7 +251,7 @@ object TypeTestsCasts:
                                     New(
                                         defn.ClassCastExceptionClass.typeRef,
                                         defn.ClassCastExceptionClass_stringConstructor,
-                                        Literal(Constant("Cannot cast to scala.Nothing")) :: Nil,
+                                        Literal(Constant("Cannot cast to scala.Nothing")) :: Nil
                                     )
 
                             Block(expr :: Nil, throwCCE).withSpan(expr.span)

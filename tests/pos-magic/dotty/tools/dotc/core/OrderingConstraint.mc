@@ -122,7 +122,7 @@ object OrderingConstraint:
             SimpleIdentityMap.empty,
             SimpleIdentityMap.empty,
             SimpleIdentityMap.empty,
-            SimpleIdentitySet.empty,
+            SimpleIdentitySet.empty
         )
 
 from OrderingConstraint import *
@@ -525,7 +525,7 @@ class OrderingConstraint(private val boundsMap: ParamBounds, private val lowerMa
     def validBoundsFor(param: TypeParamRef, bounds: TypeBounds)(using Context): Type =
         bounds.derivedTypeBounds(
             validBoundFor(param, bounds.lo, isUpper = False),
-            validBoundFor(param, bounds.hi, isUpper = True),
+            validBoundFor(param, bounds.hi, isUpper = True)
         )
 
     def order(current: This, param1: TypeParamRef, param2: TypeParamRef, direction: UnificationDirection = NoUnification)(using Context): This =
@@ -834,7 +834,7 @@ class OrderingConstraint(private val boundsMap: ParamBounds, private val lowerMa
                 for srcParam in params:
                     assert(
                         contains(srcParam) and occursAtVariance(param, v, `in` = entry(srcParam)),
-                        i"wrong {depsName} backwards reference {param} -> {srcParam} in {thisConstraint}",
+                        i"wrong {depsName} backwards reference {param} -> {srcParam} in {thisConstraint}"
                     )
 
         def checkForward(srcParam: TypeParamRef)(using Context) =
@@ -850,7 +850,7 @@ class OrderingConstraint(private val boundsMap: ParamBounds, private val lowerMa
                         def check(deps: ReverseDeps, directDeps: List[TypeParamRef], depsName: String) =
                             assert(
                                 deps.at(param).contains(srcParam) or directDeps.contains(srcParam),
-                                i"missing {depsName} backwards reference {param} -> {srcParam} in {thisConstraint}",
+                                i"missing {depsName} backwards reference {param} -> {srcParam} in {thisConstraint}"
                             )
 
                         match entry(param):
@@ -889,7 +889,7 @@ class OrderingConstraint(private val boundsMap: ParamBounds, private val lowerMa
                 val inst = entry(param)
                 assert(
                     not isLess(param, param),
-                    s"cyclic ordering involving {param} in {self.show}, upper = {inst}",
+                    s"cyclic ordering involving {param} in {self.show}, upper = {inst}"
                 )
                 assert(not occursAtToplevel(param, inst), s"cyclic bound for {param}: {inst.show} in {self.show}")
         if Config.checkConstraintDeps or ctx.settings.YcheckConstraintDeps.value:
@@ -909,7 +909,7 @@ class OrderingConstraint(private val boundsMap: ParamBounds, private val lowerMa
             if tp != None:
                 assert(
                     not tp.existsPart(isFreeTypeParamRef),
-                    i"unclosed constraint: {self} refers to {tp} in {where}",
+                    i"unclosed constraint: {self} refers to {tp} in {where}"
                 )
 
         boundsMap.foreachBinding((_, tps) => tps.foreach(checkClosedType(_, "bounds")))

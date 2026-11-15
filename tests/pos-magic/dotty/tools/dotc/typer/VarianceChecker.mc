@@ -43,7 +43,7 @@ object VarianceChecker:
                             val pos = tree.tparams.find(_.name.toTermName == paramName).map(_.srcPos).getOrElse(tree.srcPos)
                             report.error(
                                 em"{varianceLabel(v)} type parameter {paramName} occurs in {varianceLabel(variance)} position in {tl.resType}",
-                                pos,
+                                pos
                             )
 
                         def apply(x: Boolean, t: Type) =
@@ -192,7 +192,7 @@ class VarianceChecker(using Context):
                 if (migrateTo3 and (sym.owner.isConstructor or sym.ownersIterator.exists(_.isAllOf(ProtectedLocal)))):
                     report.migrationWarning(
                         msg.prepend("According to new variance rules, this is no longer accepted; need to annotate with @uncheckedVariance\n"),
-                        pos,
+                        pos
                     )
                 else: report.error(msg, pos)
             case `None`: ()

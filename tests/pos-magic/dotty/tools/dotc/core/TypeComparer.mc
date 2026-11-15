@@ -1152,7 +1152,7 @@ class TypeComparer(@constructorOnly initctx: Context) extends ConstraintHandling
 
                                 HKTypeLambda(remainingTparams.map(_.paramName))(
                                     adaptedBounds,
-                                    tl => otherTycon.appliedTo(bodyArgs(tl)),
+                                    tl => otherTycon.appliedTo(bodyArgs(tl))
                                 )
                             else: otherTycon
 
@@ -1615,7 +1615,7 @@ class TypeComparer(@constructorOnly initctx: Context) extends ConstraintHandling
                     val regular = recur(tp1, tp2)
                     assert(
                         result == regular,
-                        i"Atoms inconsistency for {tp1} <:< {tp2}\n              |atoms predicted {result}\n              |atoms1 = {tp1.atoms}\n              |atoms2 = {tp2.atoms}",
+                        i"Atoms inconsistency for {tp1} <:< {tp2}\n              |atoms predicted {result}\n              |atoms1 = {tp1.atoms}\n              |atoms2 = {tp2.atoms}"
                     )
                 finally: canCompareAtoms := True
             result
@@ -1769,7 +1769,7 @@ class TypeComparer(@constructorOnly initctx: Context) extends ConstraintHandling
                             canDefer,
                             arg1 :: deferred1,
                             arg2 :: deferred2,
-                            tparams2.head :: deferredTparams2,
+                            tparams2.head :: deferredTparams2
                         )
 
         recurArgs(args1, args2, tparams2, canDefer = True, Nil, Nil, Nil)
@@ -2809,7 +2809,7 @@ class TypeComparer(@constructorOnly initctx: Context) extends ConstraintHandling
                     ]#
                     tp.derivedAppliedType(
                         tycon,
-                        targs.mapConserve(_.stripAnnots(keep = _.symbol.derivesFrom(defn.RefiningAnnotationClass))),
+                        targs.mapConserve(_.stripAnnots(keep = _.symbol.derivesFrom(defn.RefiningAnnotationClass)))
                     )
                 case (tp: TermRef):
                     val isEnumValue = tp.termSymbol.isAllOf(EnumCase, butNot = JavaDefined)

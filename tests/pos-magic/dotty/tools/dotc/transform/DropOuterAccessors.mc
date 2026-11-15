@@ -69,7 +69,7 @@ class DropOuterAccessors extends MiniPhase, IdentityDenotTransformer:
 
         assert(
             droppedParamAccessors.isEmpty,
-            i"Failed to eliminate: {droppedParamAccessors.toList}\n          when dropping outer accessors for {ctx.owner} with\n          {impl}",
+            i"Failed to eliminate: {droppedParamAccessors.toList}\n          when dropping outer accessors for {ctx.owner} with\n          {impl}"
         )
         cpy.Template(impl)(constr = constr1, body = body1)
     end transformTemplate

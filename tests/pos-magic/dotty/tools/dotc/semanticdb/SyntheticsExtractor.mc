@@ -64,7 +64,7 @@ private[semanticdb] class SyntheticsExtractor:
                 case (tree: TypeApply):
                     s.TypeApplyTree(
                         tree.fun.toSemanticQualifierTree,
-                        tree.args.map(targ => targ.tpe.toSemanticType(targ.symbol)(using LinkMode.SymlinkChildren)),
+                        tree.args.map(targ => targ.tpe.toSemanticType(targ.symbol)(using LinkMode.SymlinkChildren))
                     )
                 case (tree: Ident): tree.toSemanticId
                 case (tree: Select): tree.toSemanticId

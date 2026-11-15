@@ -101,7 +101,7 @@ object Phases:
                                     val unmetRequirements = p.runsAfterGroupsOf &~ prevPhases
                                     assert(
                                         unmetRequirements.isEmpty,
-                                        s"{phase.phaseName} requires {unmetRequirements.mkString(", ")} to be in different TreeTransformer",
+                                        s"{phase.phaseName} requires {unmetRequirements.mkString(", ")} to be in different TreeTransformer"
                                     )
                                 case _: assert(False, s"Only tree transforms can be fused, {phase.phaseName} can not be fused")
                             val superPhase = new MegaPhase(filteredPhaseBlock.asInstanceOf[List[MiniPhase]].toArray)
@@ -150,7 +150,7 @@ object Phases:
                 val unmetPrecedeRequirements = p.runsAfter -- phasesAfter
                 assert(
                     unmetPrecedeRequirements.isEmpty,
-                    s"phase {p} has unmet requirement: {unmetPrecedeRequirements.mkString(", ")} should precede this phase",
+                    s"phase {p} has unmet requirement: {unmetPrecedeRequirements.mkString(", ")} should precede this phase"
                 )
                 phasesAfter += p.phaseName
 
@@ -219,7 +219,7 @@ object Phases:
                             resultPeriod = Period(NoRunId, id + 1, transformer.lastPhaseId),
                             isIdentity,
                             transformer.lastPhaseId,
-                            nextNonIdentity,
+                            nextNonIdentity
                         )
                 case _: ()
                 id -= 1

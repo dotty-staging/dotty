@@ -28,7 +28,7 @@ class ArrayConstructors extends MiniPhase:
                 elemTypeNonVoid,
                 tree.tpe,
                 tree.span,
-                JavaSeqLiteral(dims, TypeTree(defn.IntClass.typeRef)),
+                JavaSeqLiteral(dims, TypeTree(defn.IntClass.typeRef))
             )
 
         if (tree.fun.symbol `eq` defn.ArrayConstructor):

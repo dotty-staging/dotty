@@ -101,7 +101,7 @@ trait BCodeIdiomatic(callGraph: CallGraph):
                 "makeConcatWithConstants",
                 asm.Type.getMethodDescriptor(bTypes.StringRef.toASMType, *argTypes),
                 bTypes.jliStringConcatFactoryMakeConcatWithConstantsHandle,
-                *(recipe +: constants),
+                *(recipe +: constants)
             )
 
         #[
@@ -115,7 +115,7 @@ trait BCodeIdiomatic(callGraph: CallGraph):
         def emitT2T(`from`: BType, to: BType): Unit =
             assert(
                 `from`.isNonVoidPrimitiveType and to.isNonVoidPrimitiveType,
-                s"Cannot emit primitive conversion from {`from`} to {to}",
+                s"Cannot emit primitive conversion from {`from`} to {to}"
             )
 
             def pickOne(opcs: Array[Int]): Unit =  # TODO index on to.sort

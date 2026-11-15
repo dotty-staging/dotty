@@ -73,7 +73,7 @@ class BTypesFromClassfile(byteCodeRepository: BCodeRepository, cache: ClassBType
             case None:
                 assert(
                     classNode.name == ClassBType.javaLangObjectInternalName,
-                    s"class with missing super type: {classNode.name}",
+                    s"class with missing super type: {classNode.name}"
                 )
                 Right(`None`)
             case superName: classBTypeFromParsedClassfile(superName).map(Some.apply)

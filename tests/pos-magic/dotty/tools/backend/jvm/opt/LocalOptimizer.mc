@@ -346,7 +346,7 @@ class LocalOptimizer(callGraph: CallGraph, inliner: Inliner, ts: OptimizerKnownB
                 requestStaleStores = True,
                 requestRedundantCasts = True,
                 requestPushPop = True,
-                requestStoreLoad = True,
+                requestStoreLoad = True
             )
         if (settings.optUnreachableCode): OptimizerUtils.setDceDone(method)
 
@@ -368,7 +368,7 @@ class LocalOptimizer(callGraph: CallGraph, inliner: Inliner, ts: OptimizerKnownB
         assert(nullOrEmpty(method.visibleLocalVariableAnnotations), method.visibleLocalVariableAnnotations)
         assert(
             nullOrEmpty(method.invisibleLocalVariableAnnotations),
-            method.invisibleLocalVariableAnnotations,
+            method.invisibleLocalVariableAnnotations
         )
         # clear the non-official "access" flags once we're done and no longer look at them
         # OptimizerUtils.clearMaxsComputed(method)
@@ -391,7 +391,7 @@ class LocalOptimizer(callGraph: CallGraph, inliner: Inliner, ts: OptimizerKnownB
                     method,
                     ownerClassName,
                     ts.isNonNullMethodInvocation,
-                    settings.optAssumeModulesNonNull,
+                    settings.optAssumeModulesNonNull
                 )
 
             # When running nullness optimizations the method may still have unreachable code. Analyzer

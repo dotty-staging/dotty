@@ -192,7 +192,7 @@ object LambdaLift:
                 case (tree: DefDef):
                     cpy.DefDef(tree)(
                         paramss = tree.termParamss.map(freeParamDefs ++ _),
-                        rhs = if (sym.isPrimaryConstructor and not sym.owner.`is`(Trait)): copyParams(tree.rhs) else: tree.rhs,
+                        rhs = if (sym.isPrimaryConstructor and not sym.owner.`is`(Trait)): copyParams(tree.rhs) else: tree.rhs
                     )
                 case (tree: Template): cpy.Template(tree)(body = freeParamDefs ++ tree.body)
 

@@ -102,7 +102,7 @@ object ParsedComment:
             ("@note", TagFormatter("Note", toMarkdownList)),
             ("@author", TagFormatter("Authors", toMarkdownList)),
             ("@since", TagFormatter("Since", toMarkdownList)),
-            ("@version", TagFormatter("Version", toMarkdownList)),
+            ("@version", TagFormatter("Version", toMarkdownList))
         )
 
     private def toDescriptionList(ctx: Context, items: List[String]): String =

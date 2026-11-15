@@ -229,25 +229,25 @@ trait WeakHashSet[A <: AnyRef](initialCapacity: Int = 8, loadFactor: Double = 0.
                 while (entry != None):
                     assert(
                         entry.get != None,
-                        s"{entry} had a null value indicated that gc activity was happening during diagnostic validation or that a null value was inserted",
+                        s"{entry} had a null value indicated that gc activity was happening during diagnostic validation or that a null value was inserted"
                     )
                     computedCount += 1
                     val cachedHash = entry.hash
                     val realHash = hash(entry.get)
                     assert(
                         cachedHash == realHash,
-                        s"for {entry} cached hash was {cachedHash} but should have been {realHash}",
+                        s"for {entry} cached hash was {cachedHash} but should have been {realHash}"
                     )
                     val computedBucket = index(realHash)
                     assert(
                         computedBucket == bucket,
-                        s"for {entry} the computed bucket was {computedBucket} but should have been {bucket}",
+                        s"for {entry} the computed bucket was {computedBucket} but should have been {bucket}"
                     )
                     entry := entry.tail
                 bucket += 1
             assert(
                 computedCount == count,
-                s"The computed count was {computedCount} but should have been {count}",
+                s"The computed count was {computedCount} but should have been {count}"
             )
 
         def dump: String = java.util.Arrays.toString(table.asInstanceOf[Array[AnyRef | Null]])

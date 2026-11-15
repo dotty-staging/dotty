@@ -50,7 +50,7 @@ class ResolveSuper extends MiniPhase, IdentityDenotTransformer:
                     val fwd = mkForwarderSym(superAcc.asTerm)
                     DefDef(
                         fwd,
-                        forwarderRhsFn(rebindSuper(cls, superAcc)).andThen(_.etaExpandCFT(using ctx.withOwner(fwd))),
+                        forwarderRhsFn(rebindSuper(cls, superAcc)).andThen(_.etaExpandCFT(using ctx.withOwner(fwd)))
                     )
 
         val overrides = mixins.flatMap(superAccessors)
@@ -96,7 +96,7 @@ object ResolveSuper:
                 bcs.head.info.nonPrivateDecl(memberName).filterWithPredicate(denot => mix.isEmpty or denot.symbol.owner.name == mix).matchingDenotation(
                     base.thisType,
                     base.thisType.memberInfo(acc),
-                    targetName,
+                    targetName
                 )
 
             report.debuglog(i"rebindsuper {bcs.head} {other} deferred = {other.symbol.`is`(Deferred)}")
@@ -109,18 +109,18 @@ object ResolveSuper:
                 if not otherTp.overrides(accTp, matchLoosely = True):
                     report.error(
                         IllegalSuperAccessor(base, memberName, targetName, acc, accTp, other.symbol, otherTp),
-                        base.srcPos,
+                        base.srcPos
                     )
             bcs := bcs.tail
         if sym.`is`(Accessor):
             report.error(
                 em"parent {acc.owner} has a super call which binds to the value {sym.showFullName}. Super calls can only target methods.",
-                base,
+                base
             )
         sym.orElse:
             val originalName = acc.name.asTermName.originalOfSuperAccessorName
             report.error(
                 em"Member method {originalName.debugString} of mixin {acc.owner} is missing a concrete super implementation in {base}.",
-                base.srcPos,
+                base.srcPos
             )
             acc

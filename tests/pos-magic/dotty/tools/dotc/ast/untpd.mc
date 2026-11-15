@@ -249,7 +249,7 @@ object untpd extends Trees.Instance[Untyped], UntypedTreeInfo, magic.Untpd:
                     self.flags &~ flags,
                     self.privateWithin,
                     self.annotations,
-                    self.mods.filterNot(_.flags.isOneOf(flags)),
+                    self.mods.filterNot(_.flags.isOneOf(flags))
                 )
             else: self
 
@@ -273,7 +273,7 @@ object untpd extends Trees.Instance[Untyped], UntypedTreeInfo, magic.Untpd:
                 val what = if flags.isTermFlags: "values" else: "types"
                 report.error(
                     em"{(flags & ModifierFlags).flagsString} {what} cannot be {self.flags.flagsString}",
-                    ctx.source.atSpan(span),
+                    ctx.source.atSpan(span)
                 )
                 Modifiers(flags)
 
@@ -287,7 +287,7 @@ object untpd extends Trees.Instance[Untyped], UntypedTreeInfo, magic.Untpd:
                     for m in ms:
                         assert(
                             flags.isAllOf(m.flags) or m.isInstanceOf[Mod.Private] and not privateWithin.isEmpty or (m.isInstanceOf[Mod.Abstract] or m.isInstanceOf[Mod.Override]) and flags.`is`(AbsOverride),
-                            s"unaccounted modifier: {m} in {self} with flags {flags.flagsString} when adding {ms}",
+                            s"unaccounted modifier: {m} in {self} with flags {flags.flagsString} when adding {ms}"
                         )
                 copy(mods = ms)
 
@@ -855,7 +855,7 @@ object untpd extends Trees.Instance[Untyped], UntypedTreeInfo, magic.Untpd:
                     transform(tree.parents),
                     transform(tree.derived),
                     transformSub(tree._self_),
-                    transformStats(tree.body, tree.symbol),
+                    transformStats(tree.body, tree.symbol)
                 )
             case ParsedTry(expr, handler, finalizer):
                 cpy.ParsedTry(tree)(transform(expr), transform(handler), transform(finalizer))

@@ -86,7 +86,7 @@ class Bridges(root: ClassSymbol, thisPhase: DenotTransformer)(using Context):
             if (not member.info.matches(other.info)):
                 report.error(
                     em"bridge generated for member {desc(member)}\n                      |which overrides {desc(other)}\n                      |clashes with definition of the member itself; both have erased type {info(member)(using elimErasedCtx)}.\"",
-                    bridgePosFor(member),
+                    bridgePosFor(member)
                 )
         else if not inContext(preErasureCtx)(site.memberInfo(member).matches(site.memberInfo(other))):
             # Neither symbol signatures nor pre-erasure types seen from root match; this means
