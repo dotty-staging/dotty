@@ -267,9 +267,12 @@ object Decorators:
             match x:
             case (x: Showable):
                 try: x.show
-                except CyclicReference as ex: "... (caught cyclic reference) ..."
-                except {{case ex:[32mException[0m if ! ctx.settings.YshowPrintErrors.value}}:
-                    s"... (cannot display due to {ex.className} {ex.getMessage}) ..."
+                except Throwable as _ex_ :
+                    match _ex_ :
+                    case (ex: CyclicReference): "... (caught cyclic reference) ..."
+                    case (ex: Exception) if not ctx.settings.YshowPrintErrors.value:
+                        s"... (cannot display due to {ex.className} {ex.getMessage}) ..."
+                    case _: raise
             case _: String.valueOf(x)
 
         def className: String = if x == None: "<null>" else: x.getClass.getSimpleName

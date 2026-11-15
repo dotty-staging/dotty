@@ -17,9 +17,10 @@ from core.Decorators import em, toMessage
 object Reporter:
     def fromSimpleReporter(simple: interfaces.SimpleReporter): Reporter =
         """ Convert a SimpleReporter into a real Reporter"""
-        {{new Reporter with UniqueMessagePositions with HideNonSensicalMessages {
-          override def doReport(dia: Diagnostic)(using Context): Unit = simple.report(dia)
-        }}}
+        class _anonymous_ extends Reporter, UniqueMessagePositions, HideNonSensicalMessages:
+            override def doReport(dia: Diagnostic)(using Context): Unit = simple.report(dia)
+
+        _anonymous_()
 
     @sharable object NoReporter extends Reporter:
         """ A reporter that ignores reports, and doesn't record errors"""

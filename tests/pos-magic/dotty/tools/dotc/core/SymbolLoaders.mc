@@ -479,17 +479,20 @@ class TastyLoader(tastyFile: AbstractFile) extends SymbolLoader:
 
     private def handleUnpicklingExceptions[T](thunk: => T): T =
         try: thunk
-        except {{case e:[32mRuntimeException[0m if [32mfalse[0m}}:
-            val tastyType = if (isBestEffortTasty): "Best Effort TASTy" else: "TASTy"
+        except Throwable as _ex_ :
+            match _ex_ :
+            case (e: RuntimeException) if False:
+                val tastyType = if (isBestEffortTasty): "Best Effort TASTy" else: "TASTy"
 
-            val message =
-                match e:
-                case (e: UnpickleException):
-                    s"{tastyType} file {tastyFile.path} could not be read, failing with:\n            |  {Option(e.getMessage).getOrElse("")}".stripMargin
-                case _:
-                    s"{tastyFile} file {tastyFile.path} is broken, reading aborted with {e.getClass}\n            |  {Option(e.getMessage).getOrElse("")}".stripMargin
+                val message =
+                    match e:
+                    case (e: UnpickleException):
+                        s"{tastyType} file {tastyFile.path} could not be read, failing with:\n            |  {Option(e.getMessage).getOrElse("")}".stripMargin
+                    case _:
+                        s"{tastyFile} file {tastyFile.path} is broken, reading aborted with {e.getClass}\n            |  {Option(e.getMessage).getOrElse("")}".stripMargin
 
-            raise IOException(message, e)
+                raise IOException(message, e)
+            case _: raise
 
     private def mayLoadTreesFromTasty(using Context): Boolean =
         ctx.settings.YretainTrees.value or ctx.settings.fromTasty.value

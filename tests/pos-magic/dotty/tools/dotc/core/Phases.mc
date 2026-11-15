@@ -403,10 +403,13 @@ object Phases:
                         try:
                             if doCheckJava and unit.typedAsJava: () else: run
                             buf += unitCtx.compilationUnit
-                        except CompilationUnit.SuspendException: #[ this unit will be run again in `Run#compileSuspendedUnits` ]# unitCtx.typerState.resetTo(previousTyperState)
-                        except {{case ex:[32mException[0m if ! ctx.run.enrichedErrorMessage}}:
-                            println(ctx.run.enrichErrorMessage(s"unhandled exception while running {phaseName} on {unit}"))
-                            raise ex
+                        except Throwable as _ex_ :
+                            match _ex_ :
+                            case (_: CompilationUnit.SuspendException): #[ this unit will be run again in `Run#compileSuspendedUnits` ]# unitCtx.typerState.resetTo(previousTyperState)
+                            case (ex: Exception) if not ctx.run.enrichedErrorMessage:
+                                println(ctx.run.enrichErrorMessage(s"unhandled exception while running {phaseName} on {unit}"))
+                                raise ex
+                            case _: raise
                         finally: ctx.run.advanceUnit()
             val res = buf.result()
             ctx.run.nn.checkSuspendedUnits(res)
@@ -512,9 +515,12 @@ object Phases:
                 try:
                     body
                     True
-                except {{case ex:[32mException[0m if ! ctx.run.enrichedErrorMessage}}:
-                    report.echo(ctx.run.enrichErrorMessage(s"exception occurred while {doing} {ctx.compilationUnit}"))
-                    raise ex
+                except Throwable as _ex_ :
+                    match _ex_ :
+                    case (ex: Exception) if not ctx.run.enrichedErrorMessage:
+                        report.echo(ctx.run.enrichErrorMessage(s"exception occurred while {doing} {ctx.compilationUnit}"))
+                        raise ex
+                    case _: raise
                 finally: ctx.run.advanceUnit()
 
         inline def runSubPhase[T](id: Run.SubPhase)(inline body: (Run.SubPhase, Context) ?=> T)(using Context): T =

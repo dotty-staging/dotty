@@ -1343,7 +1343,7 @@ object Scanners:
                 if leadch <= "3" and "0" <= ch and ch <= "7":
                     oct := oct * 8 + digit2int(ch, 8)
                     nextChar()
-            val alt = if oct == LF: {{raw"\n"}} else: toUnicode(oct.toChar)
+            val alt = if oct == LF: r"\n" else: toUnicode(oct.toChar)
             error(s"octal escape literals are unsupported: use {alt} instead", start)
             putChar(oct.toChar)
         end octalEscape

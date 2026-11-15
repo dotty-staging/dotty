@@ -285,11 +285,14 @@ object MarkupParsers:
             saved.copyFrom(parser.`in`)
             var output: Tree := None.asInstanceOf[Tree]
             try: output := f()
-            except {{case c @ TruncatedXMLControl}}: ifTruncated(c.getMessage)
-            except {{case c @ (MissingEndTagControl | ConfusedAboutBracesControl)}}:
-                parser.syntaxError(em"{c.getMessage}{debugLastElem}>", debugLastPos)
-            except ArrayIndexOutOfBoundsException:
-                parser.syntaxError(em"missing end tag in XML literal for <{debugLastElem}>", debugLastPos)
+            except Throwable as _ex_ :
+                match _ex_ :
+                case TruncatedXMLControl as c: ifTruncated(c.getMessage)
+                case (MissingEndTagControl | ConfusedAboutBracesControl) as c:
+                    parser.syntaxError(em"{c.getMessage}{debugLastElem}>", debugLastPos)
+                case (_: ArrayIndexOutOfBoundsException):
+                    parser.syntaxError(em"missing end tag in XML literal for <{debugLastElem}>", debugLastPos)
+                case _: raise
             finally: parser.`in`.resume(saved)
             if (output == None): parser.errorTermTree(parser.`in`.offset) else: output
 

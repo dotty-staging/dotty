@@ -614,7 +614,9 @@ object Parsers {
       val base = opStack
 
       def recur(top: Tree): Tree =
-        if isOperator && !in.name.nn.isOpAssignmentName then
+        if isOperator
+            && (!in.name.nn.isOpAssignmentName || in.token == BACKQUOTED_IDENT)
+        then
           val op = if isType then typeIdent() else termIdent()
           val top1 = reduceStack(base, top, precedence(op.name), !op.name.isRightAssocOperatorName, op.name)
           opStack = OpInfo(top1, op, in.offset) :: opStack
@@ -2723,7 +2725,7 @@ object Parsers {
      *                 |  'import' ImportSource Renaming
      *  Export       ::=  ‘from’ ImportSource 'export' ImportSelectors
      *                 |  'export' ImportSource Renaming
-     *  ImportSource ::=  PathRef  |  '.' QualId
+     *  ImportSource ::=  Singleton  |  '.' QualId
      */
     def importOrExportClause(allowed: TokenSet): Tree =
       atSpan(in.offset):
@@ -2738,7 +2740,7 @@ object Parsers {
         val source =
           // Relative sources `.p` are represented as selections from EmptyTree.
           if in.token == DOT then dotSelectors(EmptyTree)
-          else pathRef()
+          else singleton()
         if leadToken == FROM then
           val sels =
             if checkOneOf(IMPORT, EXPORT) then

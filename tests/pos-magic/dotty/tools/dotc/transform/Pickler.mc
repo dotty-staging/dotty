@@ -442,9 +442,12 @@ class Pickler extends Phase:
                     try:
                         treePkl.pickle(tree :: Nil)
                         True
-                    except {{case ex:[32mException[0m if ctx.isBestEffort}}:
-                        report.bestEffortError(ex, "Some best-effort tasty files will not be generated.")
-                        False
+                    except Throwable as _ex_ :
+                        match _ex_ :
+                        case (ex: Exception) if ctx.isBestEffort:
+                            report.bestEffortError(ex, "Some best-effort tasty files will not be generated.")
+                            False
+                        case _: raise
 
                 Profile.current.recordTasty(treePkl.buf.length)
                 val internalName = if fastDoAsyncTasty: computeInternalName(cls) else: ""

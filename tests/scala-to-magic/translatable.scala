@@ -343,3 +343,40 @@ trait EmptyBodies[T] {
   def it = new {}
   val x = (new {}: Any) match { case _ => 1 }
 }
+
+object Schemes {
+  trait A; trait B; class C(x: Int)
+  def g(x: Any) = x
+  val m = new A with B {
+    def f = 1
+  }
+  val n = g(new C(1) with A with B {
+    def h = 2
+  })
+  def r = new A with B
+  def t1 = try 1 / 0 catch { case NonFatal(ex) => println(ex); 0 }
+  def t2(cond: Boolean) = try 1 / 0 catch {
+    case ex: Exception if cond => 1
+    case ex: AssertionError => 2
+  }
+  def t3 = try 1 / 0 catch {
+    case e: RuntimeException if false => 1
+    case e => 3
+  } finally println()
+}
+
+object RawStrings {
+  val y = 1
+  val digits = raw"E?(\d+)".r
+  val braces = raw"\{$y}\n"
+  val quoted = raw"""a "b" \s"""
+  val text =
+    raw"""First line.
+         |  second \d line
+         |last""".stripMargin
+}
+
+object Escapes {
+  val s1 = s"a\sb\n"
+  val s2 = f"a\sb"
+}

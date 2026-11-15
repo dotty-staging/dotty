@@ -209,9 +209,12 @@ private[semanticdb] object SemanticSymbolBuilder:
                 val sig = sym.signature
                 val targetName = sym.targetName
                 find(sym => sym.signature == sig and sym.targetName == targetName)
-            except {{case _:[32mMissingType[0m if ctx.usedBestEffortTasty}}: ()
-            # sym.signature might not exist
-            # this solves tests/best-effort/compiler-semanticdb-crash
+            except Throwable as _ex_ :
+                # sym.signature might not exist
+                # this solves tests/best-effort/compiler-semanticdb-crash
+                match _ex_ :
+                case (_: MissingType) if ctx.usedBestEffortTasty: ()
+                case _: raise
 
         @tailrec def addDescriptor(sym: Symbol): Unit =
             if sym.`is`(ModuleClass): addDescriptor(sym.sourceModule)

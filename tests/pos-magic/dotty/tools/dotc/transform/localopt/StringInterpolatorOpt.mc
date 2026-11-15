@@ -92,11 +92,14 @@ class StringInterpolatorOpt extends MiniPhase:
                                 cpy.Literal(str)(Constant(escaped))
 
                         Some(escapedStrs, elems)
-                    except {{case t @ InvalidEscapePosition(p)}}:
-                        val errorSpan = stringPosition.span.startPos.shift(p)
-                        val errorPosition = stringPosition.withSpan(errorSpan)
-                        report.error(t.getMessage() + "\n", errorPosition)
-                        `None`
+                    except Throwable as _ex_ :
+                        match _ex_ :
+                        case InvalidEscapePosition(p) as t:
+                            val errorSpan = stringPosition.span.startPos.shift(p)
+                            val errorPosition = stringPosition.withSpan(errorSpan)
+                            report.error(t.getMessage() + "\n", errorPosition)
+                            `None`
+                        case _: raise
             case _: `None`
 
     override def transformApply(tree: Apply)(using Context): Tree =

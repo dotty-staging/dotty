@@ -288,7 +288,7 @@ trait MessageRendering:
             sb.append(EOL).append(newBox())
             sb.append(EOL).append(offsetBox).append(" Explanation (enabled by `-explain`)")
             sb.append(EOL).append(newBox(soft = True))
-            dia.msg.explanation.split({{raw"\R"}}).foreach: line =>
+            dia.msg.explanation.split(r"\R").foreach: line =>
                 sb.append(EOL).append(offsetBox).append(if line.isEmpty: "" else: " ").append(line)
             sb.append(EOL).append(endBox)
         else if dia.msg.canExplain:

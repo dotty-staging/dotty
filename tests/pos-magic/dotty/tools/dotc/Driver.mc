@@ -32,29 +32,30 @@ class Driver:
                 runOrNull := run
                 run.compile(files)
                 finish(compiler, run)
-            except RecursionOverflow as ro:
-                report.error(ro.toMessage, ro.pos)(using ro.ctx)
-                ro.ctx.reporter.flush()
-            except StackOverflowError as so:
-                # This should be the ONLY point in the compiler where we catch stack overflows.
-                # The JVM cannot be assumed to function 100% properly after a stack overflow is caught.
-                # This is a pure best-effort attempt at helping the user.
-                report.error:
-                    "Stack overflow in the compiler.\n" + "See https://docs.scala-lang.org/overviews/compiler-options/compiling-deeply-nested-code.html\n" + s"Stack trace:\n{so.getStackTrace.mkString("\n  ")}"
-            except FatalError as ex: report.error(ex.getMessage)
-            except {{case ex:[32mException[0m if ctx.usedBestEffortTasty}}:
-                # signals that we should fail compilation.
-
-                report.bestEffortError(ex, "Some best-effort tasty files were not able to be read.")
-                raise ex
-            except {{case ex:[32mTypeError[0m if ! runOrNull.enrichedErrorMessage}}:
-                println:
-                    runOrNull.enrichErrorMessage(s"{ex.toMessage} while compiling {files.map(_.path).mkString(", ")}")
-                raise ex
-            except {{case ex:[32mException[0m if ! runOrNull.enrichedErrorMessage}}:
-                println:
-                    runOrNull.enrichErrorMessage(s"Exception while compiling {files.map(_.path).mkString(", ")}")
-                raise ex
+            except Throwable as _ex_ :
+                match _ex_ :
+                case (ro: RecursionOverflow):
+                    report.error(ro.toMessage, ro.pos)(using ro.ctx)
+                    ro.ctx.reporter.flush()
+                case (so: StackOverflowError):
+                    # This should be the ONLY point in the compiler where we catch stack overflows.
+                    # The JVM cannot be assumed to function 100% properly after a stack overflow is caught.
+                    # This is a pure best-effort attempt at helping the user.
+                    report.error:
+                        "Stack overflow in the compiler.\n" + "See https://docs.scala-lang.org/overviews/compiler-options/compiling-deeply-nested-code.html\n" + s"Stack trace:\n{so.getStackTrace.mkString("\n  ")}"
+                case (ex: FatalError): report.error(ex.getMessage)  # signals that we should fail compilation.
+                case (ex: Exception) if ctx.usedBestEffortTasty:
+                    report.bestEffortError(ex, "Some best-effort tasty files were not able to be read.")
+                    raise ex
+                case (ex: TypeError) if not runOrNull.enrichedErrorMessage:
+                    println:
+                        runOrNull.enrichErrorMessage(s"{ex.toMessage} while compiling {files.map(_.path).mkString(", ")}")
+                    raise ex
+                case (ex: Exception) if not runOrNull.enrichedErrorMessage:
+                    println:
+                        runOrNull.enrichErrorMessage(s"Exception while compiling {files.map(_.path).mkString(", ")}")
+                    raise ex
+                case _: raise
         ctx.reporter
 
     #[protected]# def finish(compiler: Compiler, run: Run)(using Context): Unit =

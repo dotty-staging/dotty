@@ -1093,9 +1093,12 @@ object Semantic:
         for classSym in classes:
             if isConcreteClass(classSym) and not classSym.isStaticObject:
                 try: checkClass(classSym)
-                except {{case TastyTreeException(className)}}:
-                    report.warning:
-                        "Skipping the analysis of " + classSym.show + " due to an error reading the body of " + className + "'s TASTy."
+                except Throwable as _ex_ :
+                    match _ex_ :
+                    case TastyTreeException(className):
+                        report.warning:
+                            "Skipping the analysis of " + classSym.show + " due to an error reading the body of " + className + "'s TASTy."
+                    case _: raise
 
     # ----- Semantic definition --------------------------------
     type ArgInfo = TraceValue[Value]

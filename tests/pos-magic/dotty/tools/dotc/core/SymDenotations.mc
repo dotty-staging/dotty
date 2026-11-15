@@ -1797,11 +1797,11 @@ object SymDenotations:
 
         override def copyCaches(`from`: SymDenotation, phase: Phase)(using Context): {self} =
             match `from`:
-            case (`from`: ClassDenotation):
-                if (`from`.memberNamesCache.isValidAt(phase)): memberNamesCache := `from`.memberNamesCache
-                if (`from`.baseDataCache.isValidAt(phase)):
-                    baseDataCache := `from`.baseDataCache
-                    myBaseTypeCache := `from`.baseTypeCache
+            case (fromc: ClassDenotation):
+                if (fromc.memberNamesCache.isValidAt(phase)): memberNamesCache := fromc.memberNamesCache
+                if (fromc.baseDataCache.isValidAt(phase)):
+                    baseDataCache := fromc.baseDataCache
+                    myBaseTypeCache := fromc.baseTypeCache
             case _: ()
             self
 
@@ -2750,9 +2750,11 @@ object SymDenotations:
 
     object MemberNames:
         #[implicit]# val `None`: MemberNames =
-            {{new InvalidCache with MemberNames {
-            def apply(keepOnly: NameFilter, clsd: ClassDenotation)(implicit onBehalf: MemberNames, ctx: Context) = ???
-            }}}
+            class _anonymous_ extends InvalidCache, MemberNames:
+                def apply(keepOnly: NameFilter, clsd: ClassDenotation)(#[implicit]# onBehalf: MemberNames, ctx: Context) =
+                    ???
+
+            _anonymous_()
 
         def newCache()(using Context): MemberNames = new MemberNamesImpl(ctx.period)
 
@@ -2765,10 +2767,11 @@ object SymDenotations:
 
     object BaseData:
         #[implicit]# val `None`: BaseData =
-            {{new InvalidCache with BaseData {
-            def apply(clsd: ClassDenotation)(implicit onBehalf: BaseData, ctx: Context) = ???
-            def signalProvisional() = ()
-            }}}
+            class _anonymous_ extends InvalidCache, BaseData:
+                def apply(clsd: ClassDenotation)(#[implicit]# onBehalf: BaseData, ctx: Context) = ???
+                def signalProvisional() = ()
+
+            _anonymous_()
 
         def newCache()(using Context): BaseData = new BaseDataImpl(ctx.period)
 

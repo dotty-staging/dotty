@@ -52,7 +52,10 @@ class AnalysisBudget(limit: Long):
             assert(runStart == MethodFingerprint.NoFingerprint, "AnalysisBudget.run is not reentrant")
             runStart := MethodFingerprint(method)
             try: optimization
-            except {{case AnalysisBudget.Exhausted}}: noChange
+            except Throwable as _ex_ :
+                match _ex_ :
+                case AnalysisBudget.Exhausted: noChange
+                case _: raise
             finally: runStart := MethodFingerprint.NoFingerprint
 
     def analysisStarting(method: MethodNode, owner: String): Unit =

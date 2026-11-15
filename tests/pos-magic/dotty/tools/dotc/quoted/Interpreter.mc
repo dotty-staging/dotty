@@ -161,7 +161,10 @@ class Interpreter(pos: SrcPos, classLoader0: ClassLoader)(using Context):
     private def interpretedStaticMethodCall(moduleClass: Symbol, fn: Symbol, args: List[Object]): Object =
         val inst =
             try: loadModule(moduleClass)
-            except {{case MissingClassValidInCurrentRun(sym, origin)}}: suspendOnMissing(sym, origin, pos)
+            except Throwable as _ex_ :
+                match _ex_ :
+                case MissingClassValidInCurrentRun(sym, origin): suspendOnMissing(sym, origin, pos)
+                case _: raise
 
         val clazz = inst.getClass
         val name = fn.name.asTermName
@@ -207,16 +210,22 @@ class Interpreter(pos: SrcPos, classLoader0: ClassLoader)(using Context):
 
     private def loadClass(name: String): Class[?] =
         try: classLoader.loadClass(name)
-        except {{case MissingClassValidInCurrentRun(sym, origin)}}: suspendOnMissing(sym, origin, pos)
+        except Throwable as _ex_ :
+            match _ex_ :
+            case MissingClassValidInCurrentRun(sym, origin): suspendOnMissing(sym, origin, pos)
+            case _: raise
 
     private def getMethod(clazz: Class[?], name: Name, paramClasses: List[Class[?]]): JLRMethod =
         try: clazz.getMethod(name.toString, *paramClasses)
-        except NoSuchMethodException:
-            val msg =
-                em"Could not find method {clazz.getCanonicalName}.{name} with parameters ({paramClasses}%, %)"
+        except Throwable as _ex_ :
+            match _ex_ :
+            case (_: NoSuchMethodException):
+                val msg =
+                    em"Could not find method {clazz.getCanonicalName}.{name} with parameters ({paramClasses}%, %)"
 
-            raise new StopInterpretation(msg, pos)
-        except {{case MissingClassValidInCurrentRun(sym, origin)}}: suspendOnMissing(sym, origin, pos)
+                raise new StopInterpretation(msg, pos)
+            case MissingClassValidInCurrentRun(sym, origin): suspendOnMissing(sym, origin, pos)
+            case _: raise
 
     private def stopIfRuntimeException[T](thunk: => T, method: JLRMethod): T =
         try: thunk

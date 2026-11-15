@@ -326,65 +326,62 @@ class Setup extends PreRecheck, SymTransformer, SetupAPI:
                                  otherwise NotType
         """
         def mapInferred(inCaptureRefinement: Boolean): TypeMap =
-            {{new TypeMap with SetupTypeMap {
-            override def toString = "map inferred"
+            class _anonymous_ extends TypeMap, SetupTypeMap:
+                override def toString = "map inferred"
+                variance := initialVariance
+                var refiningNames: Set[Name] := Set()
 
-            variance = initialVariance
-            var refiningNames: Set[Name] = Set()
+                def addCaptureRefinements(tp: Type): Type =
+                    """ Refine a possibly applied class type C where the class has tracked parameters
+                        x_1: T_1, ..., x_n: T_n to C { val x_1: T_1^{CV_1}, ..., val x_n: T_n^{CV_n} }
+                        where CV_1, ..., CV_n are fresh capture set variables.
+                    """
+                    match tp:
+                    case (_: TypeRef) | (_: AppliedType) if not inCaptureRefinement and tp.typeParams.isEmpty:
+                        match tp.typeSymbol:
+                        case (cls: ClassSymbol) if not defn.isFunctionClass(cls) and cls.`is`(CaptureChecked):  # Don't add a refinement if we have already an explicit one for the same name
+                            cls.paramGetters.foldLeft(tp): (core, getter) =>
+                                if atPhase(thisPhase.next)(getter.hasTrackedParts) and getter.isRefiningParamAccessor and not refiningNames.contains(getter.name):
+                                    val getterType = mapInferred(inCaptureRefinement = True)(tp.memberInfo(getter)).strippedDealias
+                                    RefinedType.precise(core, getter.name, CapturingType(getterType, CaptureSet.VarInTypeTree(ctx.owner, isRefining = True))).showing(
+                                        i"add capture refinement {tp} --> {result}",
+                                        capt,
+                                    )
+                                else: core
+                        case _: tp
+                    case _: tp
 
-            /** Refine a possibly applied class type C where the class has tracked parameters
-            *  x_1: T_1, ..., x_n: T_n to C { val x_1: T_1^{CV_1}, ..., val x_n: T_n^{CV_n} }
-            *  where CV_1, ..., CV_n are fresh capture set variables.
-            */
-            def addCaptureRefinements(tp: Type): Type = tp match
-            case _: TypeRef | _: AppliedType if !inCaptureRefinement && tp.typeParams.isEmpty =>
-            tp.typeSymbol match
-            case cls: ClassSymbol
-            if !defn.isFunctionClass(cls) && cls.is(CaptureChecked) =>
-            cls.paramGetters.foldLeft(tp): (core, getter) =>
-            if atPhase(thisPhase.next)(getter.hasTrackedParts)
-            && getter.isRefiningParamAccessor
-            && !refiningNames.contains(getter.name) // Don't add a refinement if we have already an explicit one for the same name
-            then
-            val getterType =
-            mapInferred(inCaptureRefinement = true)(tp.memberInfo(getter)).strippedDealias
-            RefinedType.precise(core, getter.name,
-            CapturingType(getterType,
-            CaptureSet.VarInTypeTree(ctx.owner, isRefining = true)))
-            .showing(i"add capture refinement $tp --> $result", capt)
-            else
-            core
-            case _ => tp
-            case _ => tp
+                def addVar(tp1: Type, orig: Type) =
+                    """ Normalize `tp1` and add a capture set variable to it if necessary."""
+                    decorate(
+                        addCaptureRefinements(normalizeCaptures(normalizeFunctions(tp1, orig))),
+                        CaptureSet.VarInTypeTree(ctx.owner, _, nestedOK = not ctx.mode.`is`(Mode.CCPreciseOwner), isRefining = inCaptureRefinement),
+                        transformExplicitType(_, sym, initialVariance = variance),
+                        typeArgFormal,
+                    )
 
-            /** Normalize `tp1` and add a capture set variable to it if necessary. */
-            def addVar(tp1: Type, orig: Type) =
-            decorate(
-            addCaptureRefinements(normalizeCaptures(normalizeFunctions(tp1, orig))),
-            CaptureSet.VarInTypeTree(ctx.owner, _, nestedOK = !ctx.mode.is(Mode.CCPreciseOwner), isRefining = inCaptureRefinement),
-            transformExplicitType(_, sym, initialVariance = variance),
-            typeArgFormal)
+                override def mapRefinedFunction(tp: Type, rinfo: MethodType): Type =
+                    addVar(super.mapRefinedFunction(tp, rinfo), tp)
 
-            override def mapRefinedFunction(tp: Type, rinfo: MethodType): Type =
-            addVar(super.mapRefinedFunction(tp, rinfo), tp)
+                def innerApply(tp: Type) =
+                    match tp:
+                    case AnnotatedType(parent, annot) if annot.symbol.isRetains or annot.symbol == defn.InferredAnnot:
+                        # Drop explicit retains and @inferred annotations
+                        addVar(apply(parent), tp)
+                    case AnnotatedType(parent, annot) if annot.symbol == defn.DeclaredAnnot:
+                        transformExplicitType(parent, sym, initialVariance = variance)
+                    case RefinedType(parent, rname, rinfo) as tp:
+                        val saved = refiningNames
+                        refiningNames += rname
 
-            def innerApply(tp: Type) =
-            tp match
-            case AnnotatedType(parent, annot)
-            if annot.symbol.isRetains || annot.symbol == defn.InferredAnnot =>
-            // Drop explicit retains and @inferred annotations
-            addVar(apply(parent), tp)
-            case AnnotatedType(parent, annot)
-            if annot.symbol == defn.DeclaredAnnot =>
-            transformExplicitType(parent, sym, initialVariance = variance)
-            case tp @ RefinedType(parent, rname, rinfo) =>
-            val saved = refiningNames
-            refiningNames += rname
-            val parent1 = try this(parent) finally refiningNames = saved
-            addVar(tp.derivedRefinedType(parent1, rname, this(rinfo)), tp)
-            case _ =>
-            addVar(mapFollowingAliases(tp), tp)
-            }}}
+                        val parent1 =
+                            try: self(parent)
+                            finally: refiningNames := saved
+
+                        addVar(tp.derivedRefinedType(parent1, rname, self(rinfo)), tp)
+                    case _: addVar(mapFollowingAliases(tp), tp)
+
+            _anonymous_()
 
         printOnAssertionError(i"error while mapping inferred {tp}"):
             ccState.withNoVarsMapped(mapInferred(inCaptureRefinement = False)(tp)).tap: tp1 =>
@@ -920,13 +917,15 @@ class Setup extends PreRecheck, SymTransformer, SetupAPI:
 
     private def makeUnchecked(using Context): TypeMap =
         """ Replace all universal capture sets in this type by <fluid>"""
-        {{new TypeMap with FollowAliasesMap:
-        def apply(t: Type) = t match
-        case t @ CapturingType(parent, refs) =>
-        val parent1 = this(parent)
-        if refs.containsTerminalCapability then t.derivedCapturingType(parent1, CaptureSet.Fluid)
-        else t
-        case _ => mapFollowingAliases(t)}}
+        class _anonymous_ extends TypeMap, FollowAliasesMap:
+            def apply(t: Type) =
+                match t:
+                case CapturingType(parent, refs) as t:
+                    val parent1 = self(parent)
+                    if refs.containsTerminalCapability: t.derivedCapturingType(parent1, CaptureSet.Fluid) else: t
+                case _: mapFollowingAliases(t)
+
+        _anonymous_()
 
     def setupUnit(tree: Tree, checker: CheckerAPI)(using Context): Unit =
         setupTraverser(checker).traverse(tree)(using ctx.withPhase(thisPhase))

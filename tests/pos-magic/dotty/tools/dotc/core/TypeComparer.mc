@@ -1479,12 +1479,15 @@ class TypeComparer(@constructorOnly initctx: Context) extends ConstraintHandling
                         needsGc := False
                     if (Stats.monitored): recordStatistics(result, savedSuccessCount)
                     result
-                except {{case NonFatal(ex)}}:
-                    if ex.isInstanceOf[AssertionError]: showGoal(tp1, tp2)
-                    recCount -= 1
-                    restore()
-                    successCount := savedSuccessCount
-                    raise ex
+                except Throwable as _ex_ :
+                    match _ex_ :
+                    case NonFatal(ex):
+                        if ex.isInstanceOf[AssertionError]: showGoal(tp1, tp2)
+                        recCount -= 1
+                        restore()
+                        successCount := savedSuccessCount
+                        raise ex
+                    case _: raise
 
     def rollBack(prevSize: Int): Unit =
         """ Undo all actions in undoLog following prevSize"""

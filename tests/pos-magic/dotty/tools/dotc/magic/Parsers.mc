@@ -559,7 +559,7 @@ object Parsers:
             val base = opStack
 
             def recur(top: Tree): Tree =
-                if isOperator and not `in`.name.nn.isOpAssignmentName:
+                if isOperator and (not `in`.name.nn.isOpAssignmentName or `in`.token == BACKQUOTED_IDENT):
                     val op = if isType: typeIdent() else: termIdent()
 
                     val top1 =
@@ -2454,7 +2454,7 @@ object Parsers:
                                |  'import' ImportSource Renaming
                 Export       ::=  ‘from’ ImportSource 'export' ImportSelectors
                                |  'export' ImportSource Renaming
-                ImportSource ::=  PathRef  |  '.' QualId
+                ImportSource ::=  Singleton  |  '.' QualId
             """
             atSpan(`in`.offset):
                 var leadToken := `in`.token
@@ -2471,7 +2471,7 @@ object Parsers:
 
                 val source =
                     # Relative sources `.p` are represented as selections from EmptyTree.
-                    if `in`.token == DOT: dotSelectors(EmptyTree) else: pathRef()
+                    if `in`.token == DOT: dotSelectors(EmptyTree) else: singleton()
 
                 if leadToken == FROM:
                     val sels =
