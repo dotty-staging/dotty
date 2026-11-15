@@ -380,3 +380,12 @@ object Escapes {
   val s1 = s"a\sb\n"
   val s2 = f"a\sb"
 }
+
+object Projections {
+  trait A { type B; class C }
+  type T = A#B
+  type U = List[A#C]
+  def f(x: A#C): A#B = ???
+  type W = (A { type B = Int })#B
+  type L[X] = ({ type F[Y] = Map[X, Y] })#F
+}

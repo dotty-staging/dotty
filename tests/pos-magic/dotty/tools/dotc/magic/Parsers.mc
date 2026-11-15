@@ -920,6 +920,7 @@ object Parsers:
             """ SimpleType        ::=  PathRef [TypeArgs]
                                     |  ‘(’ [{TypeOrBounds}_','] ‘)’
                                     |  ‘(’ {NameAndType}_',' ‘)’
+                                    |  '(' '_' ':' Type ')'.id [TypeArgs]
                                     |  RefinedType
                                     |  SetType
                                     |  SimpleType '?'
@@ -935,9 +936,16 @@ object Parsers:
                     withMode(currentMode | Mode.Type)(typeArgsOpt(convertToTypeId(pathRef())))
                 case LPAREN:
                     atSpan(`in`.skipToken()):
-                        val args = elemsOrParamsOfFunType()
-                        accept(RPAREN)
-                        if `in`.isArrow: Thicket(args) else: makeTupleOrParens(args.mapConserve(convertToElem))  # will be picked up in enclosing typ()
+                        match elemsOrParamsOfFunType():
+                        case TypeBoundsTree(EmptyTree, EmptyTree, EmptyTree) :: Nil if `in`.token == COLON:
+                            `in`.nextToken()
+                            val qual = typ()
+                            accept(RPAREN)
+                            accept(DOT)
+                            typeArgsOpt(convertToTypeId(selector(qual)))
+                        case args:
+                            accept(RPAREN)
+                            if `in`.isArrow: Thicket(args) else: makeTupleOrParens(args.mapConserve(convertToElem))  # will be picked up in enclosing typ()
                 case LBRACE:
                     atSpan(`in`.offset):
                         inBraces:
@@ -1045,7 +1053,7 @@ object Parsers:
             else: t
 
         def acceptWildcard(): Offset =
-            if `in`.token == USCORE and not currentMode.`is`(Mode.Pattern):
+            if `in`.token == USCORE and not currentMode.`is`(Mode.Pattern) and `in`.lookahead.token != COLON:
                 syntaxError(em"`_` can only be used in a type that occurs in a pattern")
             `in`.skipToken()
 

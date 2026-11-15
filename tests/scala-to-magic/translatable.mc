@@ -525,3 +525,14 @@ object RawStrings:
 object Escapes:
     val s1 = s"a b\n"
     val s2 = f"a b"
+
+object Projections:
+    trait A:
+        type B
+        class C
+
+    type T = (_: A).B
+    type U = List[(_: A).C]
+    def f(x: (_: A).C): (_: A).B = ???
+    type W = (_: {_: A with type B = Int}).B
+    type L[X] = (_: {_: AnyRef with type F[Y] = Map[X, Y]}).F

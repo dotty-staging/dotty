@@ -121,7 +121,7 @@ object desugar:
             """
             def completeConstructor(sym: Symbol) =
                 match sym.infoOrCompleter:
-                case (completer: {{Namer#ClassCompleter}}) if not sym.isCompleting:
+                case (completer: (_: Namer).ClassCompleter) if not sym.isCompleting:
                     # An example, derived from tests/run/t6385.scala
                     #
                     #     class Test():

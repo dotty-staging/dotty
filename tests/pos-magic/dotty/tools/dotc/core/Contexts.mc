@@ -377,7 +377,7 @@ object Contexts:
         def isNonEmptyScopeContext: Boolean = (self.scope `ne` outer.scope) and not self.scope.isEmpty
         """ Is this a context that introduces a non-empty scope?"""
 
-        def isInlineContext: Boolean = typer.isInstanceOf[{{Inliner#InlineTyper}}]
+        def isInlineContext: Boolean = typer.isInstanceOf[(_: Inliner).InlineTyper]
         """ Is this a context for typechecking an inlined body?"""
 
         #[* The next outer context whose tree is a template or package definition

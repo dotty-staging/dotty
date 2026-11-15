@@ -1077,7 +1077,7 @@ class RefinedPrinter(_ctx: Context) extends PlainPrinter(_ctx):
     override def toText(sym: Symbol): Text =
         if (sym.isImport):
             match sym.infoOrCompleter:
-            case (info: {{Namer#Completer}}): return info.original.show
+            case (info: (_: Namer).Completer): return info.original.show
             case (info: ImportType): return s"import {info.expr.show}"
             case _: ()
 

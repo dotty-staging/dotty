@@ -2887,7 +2887,7 @@ class Typer(@constructorOnly nestingLevel: Int = 0) extends Namer, TypeAssigner,
 
         val ctx0 =
             match sym.owner.infoOrCompleter:
-            case (completer: {{Namer#Completer}}) if sym.`is`(Param) and completer.completerTypeParams(sym).nonEmpty:
+            case (completer: (_: Namer).Completer) if sym.`is`(Param) and completer.completerTypeParams(sym).nonEmpty:
                 # Create a new local context with a dummy owner and a scope containing the
                 # type parameters of the enclosing method or class. Thus annotations can see
                 # these type parameters. See i12953.scala for a test case.
@@ -3985,7 +3985,7 @@ class Typer(@constructorOnly nestingLevel: Int = 0) extends Namer, TypeAssigner,
         match mdef.getAttachment(SymOfTree):
         case Some(sym):
             match sym.infoOrCompleter:
-            case (completer: {{Namer#Completer}}):
+            case (completer: (_: Namer).Completer):
                 if completer.creationContext.notNullInfos `ne` ctx.notNullInfos:
                     # The RHS of a val def should know about not null facts established
                     # in preceding statements (unless the DefTree is completed ahead of time,
