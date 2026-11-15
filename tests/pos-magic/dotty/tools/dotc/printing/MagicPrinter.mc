@@ -1491,12 +1491,18 @@ class MagicPrinter(scalaPrinter: RefinedPrinter, fromScala: Boolean = False, sou
     """ `doc: `, as an ascription"""
 
     private def typeSelectDoc(tree: Select): Doc =
-        """ A Scala type selection `qual.T` or type projection `Q#T`. Magic has no type
-            projections and no type paths that start with `self`. A selection
-            `self.T` is printed as `T`.
+        """ A type selection `qual.T` or type projection `Q#T`. Magic writes a type
+            projection as `(_: Q).T` and has no type paths that start with `self`.
+            A selection `self.T` is printed as `T`.
         """
         val Select(qual, name) = tree
-        if qual.isType: untranslatable(tree)
+        if qual.isType:
+            val qual1 =
+                match qual:
+                case Parens(t): t  # any type can follow `(_:`
+                case _: qual
+
+            Doc("(_: ") ~ noBreaks(typ(qual1)) ~ ")." ~ nameStr(tree)
         else:
             val qualDoc = prefixExpr(qual)
             val qualStr = qualDoc.text

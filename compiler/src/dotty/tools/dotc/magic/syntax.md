@@ -156,8 +156,9 @@ InfixTypeArg      ::=  CapType  |  ‘?’  |  '_'
 CapType           ::=  AnnotType ['^' [CapSet]]
 AnnotType         ::=  SimpleType {Annotation}
 SimpleType        ::=  PathRef [TypeArgs]
-                    |  ‘(’ [{TypeOrBounds}_','] ‘)’
-                    |  ‘(’ {NameAndType}_‘,’ ‘)’
+                    |  '(' [{TypeOrBounds}_','] ‘)’
+                    |  '(' {NameAndType}_‘,’ ‘)’
+                    |  '(' '_' ':' Type ')'.id
                     |  RefinedType
                     |  SetType
                     |  SimpleType '?'

@@ -1876,7 +1876,7 @@ class Namer:
     # code with x.modularity
     private inline val testTrackedInference = False
 
-    def defDefSig(ddef: DefDef, sym: Symbol, completer: {{Namer#Completer}})(using Context): Type =
+    def defDefSig(ddef: DefDef, sym: Symbol, completer: (_: Namer).Completer)(using Context): Type =
         """ The type signature of a DefDef with given symbol"""
         # Beware: ddef.name need not match sym.name if sym was freshened!
         val isConstructor = sym.name == nme.CONSTRUCTOR

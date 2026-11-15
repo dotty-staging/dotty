@@ -163,7 +163,7 @@ object Formatting:
             witness val _anonymous_ : Show[parsing.Scanners.Scanner] = ShowAny
             witness val _anonymous_ : Show[util.SourceFile] = ShowAny
             witness val _anonymous_ : Show[util.Spans.Span] = ShowAny
-            witness val _anonymous_ : Show[{{tasty.TreeUnpickler#OwnerTree}}] = ShowAny
+            witness val _anonymous_ : Show[(_: tasty.TreeUnpickler).OwnerTree] = ShowAny
             witness val _anonymous_ : Show[typer.ForceDegree.Value] = ShowAny
         end Show
     end ShownDef

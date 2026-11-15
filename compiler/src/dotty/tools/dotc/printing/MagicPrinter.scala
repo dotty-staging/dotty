@@ -820,7 +820,7 @@ extends MagicPrinterComments(sourceComments):
     case EmptyTree => Doc("")
     case tree: Ident => Doc(nameStr(tree))
     case _ if fromScala && isScalaOnly(tree) => scalaExpr(tree)
-    case tree @ Select(qual, name) if fromScala && inType && name.isTypeName && !qual.isEmpty =>
+    case tree @ Select(qual, name) if inType && name.isTypeName && !qual.isEmpty && (fromScala || qual.isType) =>
       typeSelectDoc(tree)
     case tree @ Select(qual, name) =>
       if qual.isEmpty then Doc("." + nameStr(tree))
@@ -1451,13 +1451,17 @@ extends MagicPrinterComments(sourceComments):
   /** `doc: `, as an ascription */
   private def ascribed(doc: Doc): Doc = colon(doc) ~ " "
 
-  /** A Scala type selection `qual.T` or type projection `Q#T`. Magic has no type
-   *  projections and no type paths that start with `self`. A selection
-   *  `self.T` is printed as `T`.
+  /** A type selection `qual.T` or type projection `Q#T`. Magic writes a type
+   *  projection as `(_: Q).T` and has no type paths that start with `self`.
+   *  A selection `self.T` is printed as `T`.
    */
   private def typeSelectDoc(tree: Select): Doc =
     val Select(qual, name) = tree
-    if qual.isType then untranslatable(tree)
+    if qual.isType then
+      val qual1 = qual match
+        case Parens(t) => t // any type can follow `(_:`
+        case _ => qual
+      Doc("(_: ") ~ noBreaks(typ(qual1)) ~ ")." ~ nameStr(tree)
     else
       val qualDoc = prefixExpr(qual)
       val qualStr = qualDoc.text
