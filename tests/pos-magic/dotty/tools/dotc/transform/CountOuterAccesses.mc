@@ -42,7 +42,7 @@ class CountOuterAccesses extends MiniPhase:
     """ The number of times an outer accessor that might be dropped is accessed"""
 
     private def markAccessed(tree: RefTree)(using Context): Tree =
-        val sym = tree.symbol
+        sym = tree.symbol
         if CountOuterAccesses.mightBeDropped(sym): outerAccessCount(sym) += 1
         tree
 

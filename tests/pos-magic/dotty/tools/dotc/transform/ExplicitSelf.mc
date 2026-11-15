@@ -33,7 +33,7 @@ class ExplicitSelf extends MiniPhase:
         and not cls.derivesFrom(tree.symbol.owner)
 
     private def castQualifier(tree: RefTree, cls: ClassSymbol, thiz: Tree)(using Context) =
-        val selfType = cls.classInfo.selfType
+        selfType = cls.classInfo.selfType
         if selfType.classSymbols.exists(_.isValueClass) and not cls.isUniversalTrait:
             report.error(em"self type {selfType} of {cls} may not be a value class", thiz.srcPos)
         cpy.Select(tree)(thiz.cast(AndType(selfType, thiz.tpe)), tree.name)
@@ -44,14 +44,14 @@ class ExplicitSelf extends MiniPhase:
             report.debuglog(s"owner = {ctx.owner}, context = {ctx}")
             This(tp.cls).withSpan(tree.span)
         case TermRef(thisTp: ThisType, _):
-            val cls = thisTp.cls
+            cls = thisTp.cls
             if needsCast(tree, cls): castQualifier(tree, cls, This(cls)) else: tree
         case _: tree
 
     override def transformSelect(tree: Select)(using Context): Tree =
         match tree:
         case Select(thiz: This, name) if name.isTermName:
-            val cls = thiz.symbol.asClass
+            cls = thiz.symbol.asClass
             if needsCast(tree, cls): castQualifier(tree, cls, thiz) else: tree
         case _: tree
 

@@ -29,14 +29,14 @@ class Staging extends MacroTransform:
             # Recheck that staging level consistency holds but do not heal any inconsistent types as they should already have been heald
             match tree:
             case PackageDef(pid, _) if tree.symbol.owner == defn.RootClass:
-                val checker =
+                checker =
                     new CrossStageSafety:
                         override #[protected]# def healType(pos: SrcPos)(tpe: Type)(using Context) =
                             new HealType(pos):
                                 override #[protected]# def tryHeal(tp: TypeRef): TypeRef =
-                                    val sym = tp.symbol
+                                    sym = tp.symbol
                                     def symStr = if (sym.`is`(ModuleClass)): sym.sourceModule.show else: i"{sym.name}.this"
-                                    val errMsg = s"\nin {ctx.owner.fullName}"
+                                    errMsg = s"\nin {ctx.owner.fullName}"
                                     assert(
                                         ctx.owner.hasAnnotation(defn.QuotedRuntime_SplicedTypeAnnot) or (sym.isType and levelOf(sym) > 0),
                                         em"access to {symStr} from wrong staging level:\n                      | - the definition is at level {levelOf(sym)},\n                      | - but the access is at level {level}.{errMsg}"

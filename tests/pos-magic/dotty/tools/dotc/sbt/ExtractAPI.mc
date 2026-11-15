@@ -59,12 +59,12 @@ class ExtractAPI extends Phase:
     override def runsAfter: Set[String] = Set(transform.Pickler.name)
 
     override def runOn(units: List[CompilationUnit])(using Context): List[CompilationUnit] =
-        val doZincCallback = ctx.runZincPhases
-        val nonLocalClassSymbols = mutable.Set.empty[Symbol]
+        doZincCallback = ctx.runZincPhases
+        nonLocalClassSymbols = mutable.Set.empty[Symbol]
 
-        val units0 =
+        units0 =
             if doZincCallback:
-                val ctx0 = ctx.withProperty(NonLocalClassSymbolsInCurrentUnits, Some(nonLocalClassSymbols))
+                ctx0 = ctx.withProperty(NonLocalClassSymbolsInCurrentUnits, Some(nonLocalClassSymbols))
                 super.runOn(units)(using ctx0)
             else: units
         # still run the phase for the side effects (writing TASTy files to -Yearly-tasty-output)
@@ -75,16 +75,16 @@ class ExtractAPI extends Phase:
 
     private def recordNonLocalClasses(nonLocalClassSymbols: mutable.Set[Symbol], cb: interfaces.IncrementalCallback)(using Context): Unit =
         for cls in nonLocalClassSymbols:
-            val sourceFile = cls.source
+            sourceFile = cls.source
             if sourceFile.exists and cls.isDefinedInCurrentRun: recordNonLocalClass(cls, sourceFile, cb)
         ctx.run.nn.asyncTasty.foreach(_.signalAPISent())
 
     private def recordNonLocalClass(cls: Symbol, sourceFile: SourceFile, cb: interfaces.IncrementalCallback)(using Context): Unit =
         def registerProductNames(fullClassName: String, binaryClassName: String) =
-            val pathToClassFile = s"{binaryClassName.replace(".", java.io.File.separatorChar)}.class"
-            val outDir = ctx.settings.outputDir.value
+            pathToClassFile = s"{binaryClassName.replace(".", java.io.File.separatorChar)}.class"
+            outDir = ctx.settings.outputDir.value
 
-            val classFile =
+            classFile =
                 if outDir.ext.isJar:
                     # important detail here, even on Windows, Zinc expects the separator within the jar
                     # to be the system default, (even if in the actual jar file the entry always uses '/').
@@ -95,12 +95,12 @@ class ExtractAPI extends Phase:
             cb.generatedNonLocalClass(sourceFile, classFile.toPath(), binaryClassName, fullClassName)
         end registerProductNames
 
-        val fullClassName = atPhase(sbtExtractDependenciesPhase)(ExtractDependencies.classNameAsString(cls))
-        val binaryClassName = cls.binaryClassName
+        fullClassName = atPhase(sbtExtractDependenciesPhase)(ExtractDependencies.classNameAsString(cls))
+        binaryClassName = cls.binaryClassName
         registerProductNames(fullClassName, binaryClassName)
 
         # Register the names of top-level module symbols that emit two class files
-        val isTopLevelUniqueModule =
+        isTopLevelUniqueModule =
             cls.owner.`is`(PackageClass) and cls.`is`(ModuleClass) and cls.companionClass == NoSymbol
 
         if isTopLevelUniqueModule:
@@ -108,19 +108,19 @@ class ExtractAPI extends Phase:
     end recordNonLocalClass
 
     #[protected]# def run(using Context): Unit =
-        val unit = ctx.compilationUnit
-        val sourceFile = unit.source
+        unit = ctx.compilationUnit
+        sourceFile = unit.source
         ctx.withIncCallback(cb => cb.startSource(sourceFile))
-        val nonLocalClassSymbols = ctx.property(NonLocalClassSymbolsInCurrentUnits).get
-        val apiTraverser = ExtractAPICollector(nonLocalClassSymbols)
-        val classes = apiTraverser.apiSource(unit.tpdTree)
-        val mainClasses = apiTraverser.mainClasses
+        nonLocalClassSymbols = ctx.property(NonLocalClassSymbolsInCurrentUnits).get
+        apiTraverser = ExtractAPICollector(nonLocalClassSymbols)
+        classes = apiTraverser.apiSource(unit.tpdTree)
+        mainClasses = apiTraverser.mainClasses
         if (ctx.settings.YdumpSbtInc.value):
             # Append to existing file that should have been created by ExtractDependencies
-            val sourceFileJPath = sourceFile.jfile
+            sourceFileJPath = sourceFile.jfile
             assert(sourceFileJPath.isPresent, s"unexpected null jpath for {sourceFile}")
 
-            val pw =
+            pw =
                 new PrintWriter(
                     File(sourceFileJPath.get().toPath).changeExtension(FileExtension.Inc).toFile.bufferedWriter(append = True),
                     True
@@ -264,26 +264,26 @@ private class ExtractAPICollector(nonLocalClassSymbols: mutable.Set[Symbol])(usi
     private def computeClass(sym: ClassSymbol): api.ClassLikeDef =
         import xsbti.api.DefinitionType as dt
 
-        val defType =
+        defType =
             if (sym.`is`(Trait)): dt.Trait
             else if (sym.`is`(ModuleClass)): if (sym.`is`(PackageClass)): dt.PackageModule else: dt.Module
             else: dt.ClassDef
 
-        val selfType = apiType(sym.givenSelfType)
-        val name = ExtractDependencies.classNameAsString(sym)
+        selfType = apiType(sym.givenSelfType)
+        name = ExtractDependencies.classNameAsString(sym)
         # We strip module class suffix. Zinc relies on a class and its companion having the same name
 
-        val tparams = sym.typeParams.map(apiTypeParameter).toArray
-        val structure = apiClassStructure(sym)
-        val acc = apiAccess(sym)
-        val modifiers = apiModifiers(sym)
-        val anns = apiAnnotations(sym, inlineOrigin = NoSymbol).toArray
-        val topLevel = sym.isTopLevelClass
+        tparams = sym.typeParams.map(apiTypeParameter).toArray
+        structure = apiClassStructure(sym)
+        acc = apiAccess(sym)
+        modifiers = apiModifiers(sym)
+        anns = apiAnnotations(sym, inlineOrigin = NoSymbol).toArray
+        topLevel = sym.isTopLevelClass
 
-        val childrenOfSealedClass =
+        childrenOfSealedClass =
             sym.sealedDescendants.sorted(using classFirstSort).map(c => if (c.isClass): apiType(c.typeRef) else: apiType(c.termRef)).toArray
 
-        val cl =
+        cl =
             api.ClassLike.of(
                 name,
                 acc,
@@ -304,10 +304,10 @@ private class ExtractAPICollector(nonLocalClassSymbols: mutable.Set[Symbol])(usi
         api.ClassLikeDef.of(name, acc, modifiers, anns, tparams, defType)
 
     def apiClassStructure(csym: ClassSymbol): api.Structure =
-        val cinfo = csym.classInfo
+        cinfo = csym.classInfo
 
-        val bases =
-            val ancestorTypes0 =
+        bases =
+            ancestorTypes0 =
                 try: linearizedAncestorTypes(cinfo)
                 except TypeError as ex:
                     # See neg/i1750a for an example where a cyclic error can arise.
@@ -316,31 +316,31 @@ private class ExtractAPICollector(nonLocalClassSymbols: mutable.Set[Symbol])(usi
                     defn.ObjectType :: Nil
 
             if (csym.isDerivedValueClass):
-                val underlying = ValueClasses.valueClassUnbox(csym).info.finalResultType
+                underlying = ValueClasses.valueClassUnbox(csym).info.finalResultType
                 # The underlying type of a value class should be part of the name hash
                 # of the value class (see the test `value-class-underlying`), this is accomplished
                 # by adding the underlying type to the list of parent types.
                 underlying :: ancestorTypes0
             else: ancestorTypes0
 
-        val apiBases = bases.map(apiType)
+        apiBases = bases.map(apiType)
         # Synthetic methods that are always present do not affect the API
         # and can therefore be ignored.
         def alwaysPresent(s: Symbol) = csym.`is`(ModuleClass) and s.isConstructor
-        val decls = cinfo.decls.filter(not alwaysPresent(_))
-        val apiDecls = apiDefinitions(decls)
-        val declSet = decls.toSet
+        decls = cinfo.decls.filter(not alwaysPresent(_))
+        apiDecls = apiDefinitions(decls)
+        declSet = decls.toSet
 
         # TODO: We shouldn't have to compute inherited members. Instead, `Structure`
         # should have a lazy `parentStructures` field.
-        val inherited =
+        inherited =
             cinfo.baseClasses.filter(bc => not bc.`is`(Scala2x)).flatMap:
                 _.classInfo.decls.filter(s => not (s.`is`(Private) or declSet.contains(s)))
 
         # Inherited members need to be computed lazily because a class might contain
         # itself as an inherited member, like in `class A { class B extends A }`,
         # this works because of `classLikeCache`
-        val apiInherited = lzy(apiDefinitions(inherited).toArray)
+        apiInherited = lzy(apiDefinitions(inherited).toArray)
         api.Structure.of(
             api.SafeLazy.strict(apiBases.toArray),
             api.SafeLazy.strict(apiDecls.toArray),
@@ -348,7 +348,7 @@ private class ExtractAPICollector(nonLocalClassSymbols: mutable.Set[Symbol])(usi
         )
 
     def linearizedAncestorTypes(info: ClassInfo): List[Type] =
-        val ref = info.appliedRef
+        ref = info.appliedRef
         # Note that the ordering of classes in `baseClasses` is important.
         info.baseClasses.tail.map(ref.baseType)
 
@@ -360,8 +360,8 @@ private class ExtractAPICollector(nonLocalClassSymbols: mutable.Set[Symbol])(usi
     # definitions come later and are not sorted.
     private object classFirstSort extends Ordering[Symbol]:
         override def compare(a: Symbol, b: Symbol) =
-            val aIsClass = a.isClass
-            val bIsClass = b.isClass
+            aIsClass = a.isClass
+            bIsClass = b.isClass
             if (aIsClass == bIsClass):
                 if (aIsClass):
                     if (a.`is`(Module) == b.`is`(Module)): a.fullName.toString.compareTo(b.fullName.toString)
@@ -413,7 +413,7 @@ private class ExtractAPICollector(nonLocalClassSymbols: mutable.Set[Symbol])(usi
                 inlineExtras := hashInlineParam(p, inlineExtras)
 
         def inlineExtrasAnnot: Option[api.Annotation] =
-            val h = inlineExtras
+            h = inlineExtras
             Option.when(seenInlineExtras)(marker(s"{MurmurHash3.finalizeHash(h, "inlineExtras".hashCode)}"))
 
         def tparamList(pt: TypeLambda): List[api.TypeParameter] =
@@ -421,7 +421,7 @@ private class ExtractAPICollector(nonLocalClassSymbols: mutable.Set[Symbol])(usi
                 apiTypeParameter(pname.toString, 0, pbounds.lo, pbounds.hi)
 
         def paramList(mt: MethodType, params: List[Symbol]): api.ParameterList =
-            val apiParams =
+            apiParams =
                 params.lazyZip(mt.paramInfos).map: (param, ptype) =>
                     mixInlineParam(param)
                     api.MethodParameter.of(
@@ -456,19 +456,19 @@ private class ExtractAPICollector(nonLocalClassSymbols: mutable.Set[Symbol])(usi
             case (pt: TypeLambda): (tparamList(pt), tparamLists(pt.resultType, index = 1))
             case (mt: MethodType): (Nil, tparamLists(mt.resultType, index = 1))
             case _: (Nil, Nil)
-        val vparamss = paramLists(sym.info, sym.paramSymss)
-        val retTp = sym.info.finalResultType.widenExpr
+        vparamss = paramLists(sym.info, sym.paramSymss)
+        retTp = sym.info.finalResultType.widenExpr
 
         # Let Zinc hash the parameters structurally: TypeParameter.hashCode includes
         # identity-based enum hashes, which are not stable across JVMs.
-        val tparamsExtraAnnots =
+        tparamsExtraAnnots =
             tparamsExtras.map: (index, tparams) =>
                 api.Annotation.of(
                     api.Polymorphic.of(api.Constant.of(Constants.emptyType, s"tparamsExtra{index}"), tparams.toArray),
                     Array()
                 )
 
-        val annotations = inlineExtrasAnnot ++: tparamsExtraAnnots ++: apiAnnotations(sym, inlineOrigin)
+        annotations = inlineExtrasAnnot ++: tparamsExtraAnnots ++: apiAnnotations(sym, inlineOrigin)
         api.Def.of(
             sym.zincMangledName.toString,
             apiAccess(sym),
@@ -480,12 +480,12 @@ private class ExtractAPICollector(nonLocalClassSymbols: mutable.Set[Symbol])(usi
         )
 
     def apiTypeMember(sym: TypeSymbol): api.TypeMember =
-        val typeParams = Array[api.TypeParameter]()
-        val name = sym.name.toString
-        val access = apiAccess(sym)
-        val modifiers = apiModifiers(sym)
+        typeParams = Array[api.TypeParameter]()
+        name = sym.name.toString
+        access = apiAccess(sym)
+        modifiers = apiModifiers(sym)
         val `as` = apiAnnotations(sym, inlineOrigin = NoSymbol)
-        val tpe = sym.info
+        tpe = sym.info
         if (sym.isAliasType):
             api.TypeAlias.of(name, access, modifiers, `as`.toArray, typeParams, apiType(tpe.bounds.hi))
         else:
@@ -514,11 +514,11 @@ private class ExtractAPICollector(nonLocalClassSymbols: mutable.Set[Symbol])(usi
         # TODO: Never dealias. We currently have to dealias because
         # sbt main class discovery relies on the signature of the main
         # method being fully dealiased. See https://github.com/sbt/zinc/issues/102
-        val tp2 = if (not tp.isLambdaSub): tp.dealiasKeepAnnots else: tp
+        tp2 = if (not tp.isLambdaSub): tp.dealiasKeepAnnots else: tp
         match tp2:
         case NoPrefix | NoType: Constants.emptyType
         case (tp: NamedType):
-            val sym = tp.symbol
+            sym = tp.symbol
             # A type can sometimes be represented by multiple different NamedTypes
             # (they will be `=:=` to each other, but not `==`), and the compiler
             # may choose to use any of these representation, there is no stability
@@ -527,7 +527,7 @@ private class ExtractAPICollector(nonLocalClassSymbols: mutable.Set[Symbol])(usi
             # that some API changed when it didn't, leading to overcompilation
             # (recompiling more things than what is needed for incremental
             # compilation to be correct).
-            val prefix = if (sym.maybeOwner.`is`(Package)): #[ { type T } here T does not have an owner ]# sym.owner.thisType else: tp.prefix
+            prefix = if (sym.maybeOwner.`is`(Package)): #[ { type T } here T does not have an owner ]# sym.owner.thisType else: tp.prefix
             api.Projection.of(apiType(prefix), sym.name.toString)
         case FlexibleType(hi): apiType(hi)
         case AppliedType(tycon, args):
@@ -536,21 +536,21 @@ private class ExtractAPICollector(nonLocalClassSymbols: mutable.Set[Symbol])(usi
                 case TypeBounds(lo, hi) as arg:
                     #[ Handle wildcard parameters ]# if (lo.isDirectRef(defn.NothingClass) and hi.isDirectRef(defn.AnyClass)): Constants.emptyType
                     else:
-                        val name = "_"
-                        val ref = api.ParameterRef.of(name)
+                        name = "_"
+                        ref = api.ParameterRef.of(name)
                         api.Existential.of(ref, Array(apiTypeParameter(name, 0, lo, hi)))
                 case _: apiType(arg)
 
-            val apiTycon = apiType(tycon)
-            val apiArgs = args.map(processArg)
+            apiTycon = apiType(tycon)
+            apiArgs = args.map(processArg)
             api.Parameterized.of(apiTycon, apiArgs.toArray)
         case (tl: TypeLambda):
-            val apiTparams = tl.typeParams.map(apiTypeParameter)
-            val apiRes = apiType(tl.resType)
+            apiTparams = tl.typeParams.map(apiTypeParameter)
+            apiRes = apiType(tl.resType)
             api.Polymorphic.of(apiRes, apiTparams.toArray)
         case (rt: RefinedType):
-            val name = rt.refinedName.toString
-            val parent = apiType(rt.parent)
+            name = rt.refinedName.toString
+            parent = apiType(rt.parent)
 
             def typeRefinement(name: String, tp: TypeBounds): api.TypeMember =
                 match tp:
@@ -567,7 +567,7 @@ private class ExtractAPICollector(nonLocalClassSymbols: mutable.Set[Symbol])(usi
                         apiType(hi)
                     )
 
-            val decl =
+            decl =
                 match rt.refinedInfo:
                 case (rinfo: TypeBounds): typeRefinement(name, rinfo)
                 case _:
@@ -611,11 +611,11 @@ private class ExtractAPICollector(nonLocalClassSymbols: mutable.Set[Symbol])(usi
             apiLazy(recType)
         case (tp: AndType): combineApiTypes(apiType(tp.tp1), apiType(tp.tp2))
         case (tp: OrType):
-            val s = combineApiTypes(apiType(tp.tp1), apiType(tp.tp2))
+            s = combineApiTypes(apiType(tp.tp1), apiType(tp.tp2))
             withMarker(s, orMarker)
         case ExprType(resultType): withMarker(apiType(resultType), byNameMarker)
         case MatchType(bound, scrut, cases):
-            val s = combineApiTypes(*(apiType(bound) :: apiType(scrut) :: cases.map(apiType)))
+            s = combineApiTypes(*(apiType(bound) :: apiType(scrut) :: cases.map(apiType)))
             withMarker(s, matchMarker)
         case ConstantType(constant): api.Constant.of(apiType(constant.tpe), constant.stringValue)
         case AnnotatedType(tpe, annot): api.Annotated.of(apiType(tpe), Array(apiAnnotation(annot)))
@@ -627,7 +627,7 @@ private class ExtractAPICollector(nonLocalClassSymbols: mutable.Set[Symbol])(usi
         case (tp: LazyRef): apiType(tp.ref)
         case (tp: TypeVar): apiType(tp.underlying)
         case SuperType(thistpe, supertpe):
-            val s = combineApiTypes(apiType(thistpe), apiType(supertpe))
+            s = combineApiTypes(apiType(thistpe), apiType(supertpe))
             withMarker(s, superMarker)
         case _:
             internalError(i"Unhandled type {tp} of class {tp.getClass}")
@@ -636,11 +636,11 @@ private class ExtractAPICollector(nonLocalClassSymbols: mutable.Set[Symbol])(usi
     def apiLazy(tp: => Type): api.Type =
         # TODO: The sbt api needs a convenient way to make a lazy type.
         # For now, we repurpose Structure for this.
-        val apiTp = lzy(Array(apiType(tp)))
+        apiTp = lzy(Array(apiType(tp)))
         api.Structure.of(apiTp, api.SafeLazy.strict(Array()), api.SafeLazy.strict(Array()))
 
     def apiThis(sym: Symbol): api.Singleton =
-        val pathComponents =
+        pathComponents =
             sym.ownersIterator.takeWhile(not _.isEffectiveRoot).map(s => api.Id.of(s.name.toString))
 
         api.Singleton.of(api.Path.of(pathComponents.toArray.reverse ++ Array(Constants.thisPath)))
@@ -669,17 +669,17 @@ private class ExtractAPICollector(nonLocalClassSymbols: mutable.Set[Symbol])(usi
         else if (sym.isAllOf(PrivateLocal)): Constants.privateLocal
         else if (sym.isAllOf(ProtectedLocal)): Constants.protectedLocal
         else:
-            val qualifier =
+            qualifier =
                 if (sym.privateWithin `eq` NoSymbol): Constants.unqualified
                 else: api.IdQualifier.of(sym.privateWithin.fullName.toString)
 
             if (sym.`is`(Protected)): api.Protected.of(qualifier) else: api.Private.of(qualifier)
 
     def apiModifiers(sym: Symbol): api.Modifiers =
-        val absOver = sym.`is`(AbsOverride)
+        absOver = sym.`is`(AbsOverride)
         # `Trait | Abstract | Deferred` would be a type-only flag set, missing deferred terms
-        val abs = absOver or sym.isOneOf(Trait | Abstract) or sym.`is`(Deferred)
-        val over = absOver or sym.`is`(Override)
+        abs = absOver or sym.isOneOf(Trait | Abstract) or sym.`is`(Deferred)
+        over = absOver or sym.`is`(Override)
         new api.Modifiers(
             abs,
             over,
@@ -695,8 +695,8 @@ private class ExtractAPICollector(nonLocalClassSymbols: mutable.Set[Symbol])(usi
         """ `inlineOrigin` denotes an optional inline method that we are
             currently hashing the body of.
         """
-        val annots = new mutable.ListBuffer[api.Annotation]
-        val inlineBody = Inlines.bodyToInline(s)
+        annots = new mutable.ListBuffer[api.Annotation]
+        inlineBody = Inlines.bodyToInline(s)
         if not inlineBody.isEmpty:
             # If the body of an inline def changes, all the reverse dependencies of
             # this method need to be recompiled. sbt has no way of tracking method
@@ -707,7 +707,7 @@ private class ExtractAPICollector(nonLocalClassSymbols: mutable.Set[Symbol])(usi
                 assert(seenInlineCache.add(s))  # will fail if already seen, guarded by treeHash
                 treeHash(inlineBody, inlineOrigin)
 
-            val inlineHash =
+            inlineHash =
                 if inlineOrigin.exists: hash(inlineOrigin)
                 else: inlineBodyCache.getOrElseUpdate(s, hash(inlineOrigin = s).tap(_ => seenInlineCache.clear()))
 
@@ -722,7 +722,7 @@ private class ExtractAPICollector(nonLocalClassSymbols: mutable.Set[Symbol])(usi
         #   lead to overcompilation when using zinc's
         #   `IncOptions#useOptimizedSealed`.
         s.annotations.foreach: annot =>
-            val sym = annot.symbol
+            sym = annot.symbol
             # Ignore annotations of type Any, this means we couldn't actually load it,
             # because it's no longer on the classpath compared to when the code we're loading was compiled.
             # See the i25722 special test in explicitNullsPos for an example.
@@ -743,7 +743,7 @@ private class ExtractAPICollector(nonLocalClassSymbols: mutable.Set[Symbol])(usi
         from core.Constants import *
 
         def nameHash(n: Name, initHash: Int): Int =
-            val h =
+            h =
                 if n.isTermName: MurmurHash3.mix(initHash, TermNameHash)
                 else: MurmurHash3.mix(initHash, TypeNameHash)
 
@@ -779,7 +779,7 @@ private class ExtractAPICollector(nonLocalClassSymbols: mutable.Set[Symbol])(usi
             if inlineOrigin.exists:
                 match p:
                 case (ref: RefTree @unchecked):
-                    val sym = ref.symbol
+                    sym = ref.symbol
                     if sym.`is`(Inline, butNot = Param) and not sym.`is`(Trait) and not seenInlineCache.contains(sym):
                         # An inline method that calls another inline method will eventually inline the call
                         # at a non-inline callsite, in this case if the implementation of the nested call
@@ -813,8 +813,8 @@ private class ExtractAPICollector(nonLocalClassSymbols: mutable.Set[Symbol])(usi
             h
         end iteratorHash
 
-        val seed = 4  # https://xkcd.com/221
-        val h = positionedHash(tree, seed)
+        seed = 4  # https://xkcd.com/221
+        h = positionedHash(tree, seed)
         MurmurHash3.finalizeHash(h, 0)
     end treeHash
 

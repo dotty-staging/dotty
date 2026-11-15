@@ -18,7 +18,7 @@ class DecompilationPrinter extends Phase:
     override #[protected]# def run(using Context): Unit =
         if (ctx.settings.outputDir.isDefault): printToOutput(System.out)
         else:
-            val outputDir = ctx.settings.outputDir.value
+            outputDir = ctx.settings.outputDir.value
             var os: OutputStream | Null := None
             var ps: PrintStream | Null := None
             try:
@@ -31,7 +31,7 @@ class DecompilationPrinter extends Phase:
                 if (ps `ne` None): ps.close()
 
     private def printToOutput(out: PrintStream)(using Context): Unit =
-        val unit = ctx.compilationUnit
-        val unitFile = unit.source.toString.replace("\\", "/").replace(".class", ".tasty")
+        unit = ctx.compilationUnit
+        unitFile = unit.source.toString.replace("\\", "/").replace(".class", ".tasty")
         out.println(s"/** Decompiled from {unitFile} */")
         out.println(QuotesImpl.showDecompiledTree(unit.tpdTree))

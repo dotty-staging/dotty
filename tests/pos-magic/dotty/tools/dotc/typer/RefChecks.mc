@@ -56,19 +56,19 @@ object RefChecks:
 
         for defaultGetterClass in List(clazz, clazz.companionModule.moduleClass):
             if defaultGetterClass.isClass:
-                val defaultGetterNames = defaultGetterClass.asClass.memberNames(defaultMethodFilter)
+                defaultGetterNames = defaultGetterClass.asClass.memberNames(defaultMethodFilter)
 
-                val defaultMethodNames =
+                defaultMethodNames =
                     defaultGetterNames `map` local:
                         _ =>
                             _.replace:
                                 case DefaultGetterName(methName, _): methName
 
                 for name in defaultMethodNames:
-                    val methods = clazz.thisType.member(name).alternatives.map(_.symbol)
-                    val haveDefaults = methods.filter(_.hasDefaultParams)
+                    methods = clazz.thisType.member(name).alternatives.map(_.symbol)
+                    haveDefaults = methods.filter(_.hasDefaultParams)
                     if (haveDefaults.length > 1):
-                        val owners = haveDefaults `map` (_.owner)
+                        owners = haveDefaults `map` (_.owner)
                         # constructors of different classes are allowed to have defaults
                         if (haveDefaults.exists(x => not x.isConstructor) or owners.distinct.size < haveDefaults.size):
                             report.error(
@@ -105,7 +105,7 @@ object RefChecks:
                of all its class symbols.
         """
         withMode(Mode.CheckBoundsOrSelfType):
-            val cinfo = cls.classInfo
+            cinfo = cls.classInfo
 
             def checkSelfConforms(other: ClassSymbol) =
                 var otherSelf := other.declaredSelfTypeAsSeenFrom(cls.thisType)
@@ -126,7 +126,7 @@ object RefChecks:
         """
         match cls.info:
         case (cinfo: ClassInfo):
-            val psyms = cls.asClass.parentSyms
+            psyms = cls.asClass.parentSyms
             checkSelfAgainstParents(cls.asClass, psyms)
             def isClassExtendingJavaEnum = not cls.isOneOf(Enum | Trait) and psyms.contains(defn.JavaEnumClass)
             # Prevent wrong `extends` of java.lang.Enum
@@ -136,7 +136,7 @@ object RefChecks:
                     # conditionally error, we allow classes to extend java.lang.Enum in scala 2 migration mode,
                     # however the no-arg constructor is forbidden, we must look at the parent trees to see
                     # which overload is called.
-                    val javaEnumCtor = defn.JavaEnumClass.primaryConstructor
+                    javaEnumCtor = defn.JavaEnumClass.primaryConstructor
                     parentTrees.exists:
                         case tpd.Apply(tpd.TypeApply(fn, _), _) as parent if fn.tpe.termSymbol `eq` javaEnumCtor:
                             # here we are simulating the error for missing arguments to a constructor.
@@ -151,15 +151,15 @@ object RefChecks:
                     in the current class. This is necessary since parameter types might be narrowed
                     through intersection with other parent traits. See neg/i11018.scala.
                 """
-                val parentCls = app.tpe.classSymbol
+                parentCls = app.tpe.classSymbol
                 if parentCls.`is`(Trait):
-                    val params = parentCls.asClass.paramGetters
-                    val args = termArgss(app).flatten
+                    params = parentCls.asClass.paramGetters
+                    args = termArgss(app).flatten
                     for (param, arg) in params.lazyZip(args):  # its type can be narrowed through intersection -> a check is needed
                         if not param.`is`(Private):
-                            val paramType = cls.thisType.memberInfo(param)
+                            paramType = cls.thisType.memberInfo(param)
                             if not (arg.tpe <:< paramType):
-                                val argTypes = args.tpes
+                                argTypes = args.tpes
                                 # it could still be OK but we might need to substitute arguments for parameters
                                 # to account for dependent parameters. See pos/i11993.scala
                                 if not (arg.tpe.subst(params, argTypes) <:< paramType.subst(params, argTypes)):
@@ -176,7 +176,7 @@ object RefChecks:
         """
         match parent.tpe.typeConstructor:
         case TypeRef(ref: TermRef, _):
-            val paramRefs = ref.namedPartsWith(ntp => ntp.symbol.enclosingClass == cls)
+            paramRefs = ref.namedPartsWith(ntp => ntp.symbol.enclosingClass == cls)
             if (paramRefs.nonEmpty): report.error(TraitParameterUsedAsParentPrefix(cls), parent.srcPos)
         case _: ()
 
@@ -188,7 +188,7 @@ object RefChecks:
             def clashes(sym: Symbol) =
                 sym.isClass and sym.name.stripModuleClassSuffix == cls.name.stripModuleClassSuffix
 
-            val others = cls.owner.linkedClass.info.decls.filter(clashes)
+            others = cls.owner.linkedClass.info.decls.filter(clashes)
             others.foreach(other => report.error(ClassAndCompanionNameClash(cls, other), cls.srcPos))
 
     # Override checking ------------------------------------------------------------
@@ -198,8 +198,8 @@ object RefChecks:
         override def matches(sym1: Symbol, sym2: Symbol): Boolean = isOverridingPair(sym1, sym2, _self_)
 
         private def inLinearizationOrder(sym1: Symbol, sym2: Symbol, parent: Symbol): Boolean =
-            val owner1 = sym1.owner
-            val owner2 = sym2.owner
+            owner1 = sym1.owner
+            owner2 = sym2.owner
 
             def precedesIn(bcs: List[ClassSymbol]): Boolean =
                 match (bcs: @unchecked):
@@ -266,7 +266,7 @@ object RefChecks:
     end OverridingPairsChecker
 
     def implementationOf(clazz: ClassSymbol, mbr: Symbol)(using Context): PreDenotation =
-        val mbrDenot = mbr.asSeenFrom(clazz.thisType)
+        mbrDenot = mbr.asSeenFrom(clazz.thisType)
         def isConcrete(sym: Symbol) = sym.exists and not sym.isOneOf(NotConcrete)
         clazz.nonPrivateMembersNamed(mbr.name).filterWithPredicate: impl =>
             isConcrete(impl.symbol)
@@ -326,11 +326,11 @@ object RefChecks:
              @param makeOverridingPairsChecker A function for creating a OverridePairsChecker instance
                                               from the class symbol and the self type
         """
-        val _self_ = clazz.thisType
-        val upwardsSelf = upwardsThisType(clazz)
+        _self_ = clazz.thisType
+        upwardsSelf = upwardsThisType(clazz)
         var hasErrors := False
         case class MixinOverrideError(member: Symbol, msg: Message)
-        val mixinOverrideErrors = new mutable.ListBuffer[MixinOverrideError]
+        mixinOverrideErrors = new mutable.ListBuffer[MixinOverrideError]
 
         def clazzNamePos =
             """ Returns a `SourcePosition` containing the full span (with the correct
@@ -338,7 +338,7 @@ object RefChecks:
             """
             if clazz.name == tpnme.ANON_CLASS: clazz.srcPos
             else:
-                val clazzNameEnd = clazz.srcPos.span.start + clazz.name.stripModuleClassSuffix.lastPart.length
+                clazzNameEnd = clazz.srcPos.span.start + clazz.name.stripModuleClassSuffix.lastPart.length
                 clazz.srcPos.sourcePos.copy(span = clazz.srcPos.span.withEnd(clazzNameEnd))
 
         def isEnumAnonCls =
@@ -359,7 +359,7 @@ object RefChecks:
             if not isEnumAnonCls: clazzNamePos :: Nil
             else if clazz.owner.isAllOf(EnumCase): clazz.owner.srcPos :: Nil
             else:
-                val e = clazz.parentSyms.head
+                e = clazz.parentSyms.head
                 e.children.filter(_.info.typeSymbol == e).map(_.srcPos)
 
         def printMixinOverrideErrors(): Unit =
@@ -367,10 +367,10 @@ object RefChecks:
             case Nil: ()
             case List(MixinOverrideError(_, msg)): report.error(msg, clazz.srcPos)
             case MixinOverrideError(member, msg) :: others:
-                val others1 = others.map(_.member).filter(_.name != member.name).distinct
+                others1 = others.map(_.member).filter(_.name != member.name).distinct
 
                 def othersMsg =
-                    val others1 = others.map(_.member).filter(_.name != member.name).map(_.show).distinct
+                    others1 = others.map(_.member).filter(_.name != member.name).map(_.show).distinct
                     if (others1.isEmpty): "" else: i";\nother members with override errors are:: {others1}%, %"
 
                 report.error(msg.append(othersMsg), clazz.srcPos)
@@ -380,7 +380,7 @@ object RefChecks:
 
         def isInheritedAccessor(mbr: Symbol, other: Symbol): Boolean =
             mbr.`is`(ParamAccessor) and:
-                val next = ParamForwarding.inheritedAccessor(mbr)
+                next = ParamForwarding.inheritedAccessor(mbr)
                 next == other or isInheritedAccessor(next, other)
 
         def incompatibleRepeatedParam(member: Symbol, other: Symbol): Boolean =
@@ -397,7 +397,7 @@ object RefChecks:
             member.`is`(Method, butNot = JavaDefined) and other.`is`(Method, butNot = JavaDefined)
             and atPhase(typerPhase)(loop(member.info.paramInfoss, other.info.paramInfoss))
 
-        val checker =
+        checker =
             if makeOverridingPairsChecker == None: OverridingPairsChecker(clazz, _self_)
             else: makeOverridingPairsChecker(clazz, _self_)
 
@@ -469,16 +469,16 @@ object RefChecks:
 
             def overrideDeprecation(annot: Annotation, member: Symbol, other: Symbol): Unit =
                 if not CrossVersionChecks.skipDeprecation(member):
-                    val message =
+                    message =
                         annot.argumentConstantString(0).filter(_.nonEmpty).getOrElse:
                             s"{infoString(member)} should be removed or renamed."
 
-                    val since = annot.argumentConstantString(1).filter(_.nonEmpty).map(" since " + _).getOrElse("")
+                    since = annot.argumentConstantString(1).filter(_.nonEmpty).map(" since " + _).getOrElse("")
 
-                    val composed =
+                    composed =
                         em"overriding {infoStringWithLocation(other)} is deprecated{since};\n                |  {message}"
 
-                    val pos = if member.owner == clazz: member.srcPos else: clazz.srcPos
+                    pos = if member.owner == clazz: member.srcPos else: clazz.srcPos
                     report.deprecationWarning(msg = composed, pos, origin = other.showFullName)
 
             def autoOverride(sym: Symbol) =
@@ -488,12 +488,12 @@ object RefChecks:
             def overrideAccessError() =
                 report.log(i"member: {member.showLocated} {member.flagsString}")  # DEBUG
                 report.log(i"other: {other.showLocated} {other.flagsString}")  # DEBUG
-                val otherAccess = (other.flags & AccessFlags).flagsString
+                otherAccess = (other.flags & AccessFlags).flagsString
                 overrideError:
                     "has weaker access privileges; it should be " + (if (otherAccess == ""): "public" else: "at least " + otherAccess)
 
             def overrideTargetNameError() =
-                val otherTargetName = i"@targetName({other.targetName})"
+                otherTargetName = i"@targetName({other.targetName})"
                 if not isInlinedFromInlineTrait:
                     if member.hasTargetName(member.name):
                         overrideError(i"misses a target name annotation {otherTargetName}")
@@ -519,8 +519,8 @@ object RefChecks:
                 def protectedOK = not other.`is`(Protected) or member.`is`(Protected)  # if o is protected, so is m
 
                 def accessBoundaryOK =
-                    val ob = other.accessBoundary(member.owner)
-                    val mb = member.accessBoundary(member.owner)
+                    ob = other.accessBoundary(member.owner)
+                    mb = member.accessBoundary(member.owner)
 
                     # restriction isLocalToBlock because companionModule fails under -from-tasty (#14508)
                     def companionBoundaryOK =
@@ -636,8 +636,8 @@ object RefChecks:
         printMixinOverrideErrors()
         # Verifying a concrete class has nothing unimplemented.
         if (not clazz.isOneOf(AbstractOrTrait)):
-            val abstractErrors = new mutable.ListBuffer[String]
-            val concreteClassUnimplementedMethodError = new mutable.ListBuffer[Message]
+            abstractErrors = new mutable.ListBuffer[String]
+            concreteClassUnimplementedMethodError = new mutable.ListBuffer[Message]
 
             def abstractErrorMessage =
                 # a little formatting polish
@@ -661,7 +661,7 @@ object RefChecks:
                 """ Filter out symbols from `syms` that are overridden by a symbol appearing later in the list.
                     Symbols that are not overridden are kept.
                 """
-                val deduplicated =
+                deduplicated =
                     syms.foldLeft(List.empty[Symbol]):
                         case (acc, sym) if acc.exists(s => isOverridingPair(s, sym, clazz.thisType)): acc
                         case (acc, sym): sym :: acc
@@ -674,7 +674,7 @@ object RefChecks:
                     a concrete member might have the same signature as an abstract
                     member in a base class, yet might not override it.
                 """
-                val buf = new mutable.ListBuffer[Symbol]
+                buf = new mutable.ListBuffer[Symbol]
                 for bc in clazz.baseClasses:
                     for sym in bc.info.decls.toList:
                         if sym.`is`(DeferredTerm) and not isImplemented(sym) and not ignoreDeferred(sym): buf += sym
@@ -683,17 +683,17 @@ object RefChecks:
             # 2. Check that only abstract classes have deferred members
             def checkNoAbstractMembers(): Unit =
                 # Avoid spurious duplicates: first gather any missing members.
-                val missing = missingTermSymbols
+                missing = missingTermSymbols
                 # Group missing members by the name of the underlying symbol,
                 # to consolidate getters and setters.
-                val grouped = missing.groupBy(_.underlyingSymbol.name)
+                grouped = missing.groupBy(_.underlyingSymbol.name)
 
                 def isDuplicateSetter(sym: Symbol): Boolean =
                     sym.isSetter and:
-                        val field = sym.accessedFieldOrGetter
+                        field = sym.accessedFieldOrGetter
                         grouped.getOrElse(field.name, Nil).contains(field)
 
-                val missingMethods =
+                missingMethods =
                     grouped.toList.flatMap:
                         case (name, syms):  # Avoid reporting override error for both `x` and setter `x_=`
                             lastOverrides(syms).filterConserve(not isDuplicateSetter(_)).distinctBy(_.signature)
@@ -716,14 +716,14 @@ object RefChecks:
                         s"{sym.mapInfo(_.withCleanParamNames).showDcl} in {sym.owner.showLocated}"
 
                     def undefined(msg: String) =
-                        val addendum = if msg.isEmpty: "" else: s" {msg}"
+                        addendum = if msg.isEmpty: "" else: s" {msg}"
                         concreteClassUnimplementedMethodError += ConcreteClassHasUnimplementedMethods(clazz, missingMethods, addendum, actions)
 
-                    val underlying = member.underlyingSymbol
+                    underlying = member.underlyingSymbol
                     # Give a specific error message for abstract vars based on why it fails:
                     # It could be unimplemented, have only one accessor, or be uninitialized.
                     if underlying.isMutableVarOrAccessor:
-                        val isMultiple = grouped.getOrElse(underlying.name, Nil).size > 1
+                        isMultiple = grouped.getOrElse(underlying.name, Nil).size > 1
                         # If both getter and setter are missing, squelch the setter error.
                         if (member.isSetter and isMultiple): ()
                         else:
@@ -736,29 +736,29 @@ object RefChecks:
                         # If there is a concrete method whose name matches the unimplemented
                         # abstract method, and a cursory examination of the difference reveals
                         # something obvious to us, let's make it more obvious to them.
-                        val abstractParams = underlying.info.firstParamTypes
-                        val matchingName = clazz.info.nonPrivateMember(underlying.name).alternatives
+                        abstractParams = underlying.info.firstParamTypes
+                        matchingName = clazz.info.nonPrivateMember(underlying.name).alternatives
 
-                        val matchingArity =
+                        matchingArity =
                             matchingName `filter` (m => not m.symbol.`is`(Deferred) and m.info.firstParamTypes.length == abstractParams.length)
 
                         match matchingArity:
                         # So far so good: only one candidate method
                         case concrete :: Nil:
-                            val mismatches =
+                            mismatches =
                                 abstractParams.zip(concrete.info.firstParamTypes).filterNot:
                                     case (x, y): x =:= y
 
                             match mismatches:
                             # Only one mismatched parameter: say something useful.
                             case (pa, pc) :: Nil:
-                                val abstractSym = pa.typeSymbol
-                                val concreteSym = pc.typeSymbol
+                                abstractSym = pa.typeSymbol
+                                concreteSym = pc.typeSymbol
 
                                 def subclassMsg(c1: Symbol, c2: Symbol) =
                                     s"{c1.showLocated} is a subclass of {c2.showLocated}, but method parameter types must match exactly."
 
-                                val addendum =
+                                addendum =
                                     if (abstractSym == concreteSym):
                                         match (pa.typeConstructor, pc.typeConstructor):
                                         case (TypeRef(pre1, _), TypeRef(pre2, _)):
@@ -794,9 +794,9 @@ object RefChecks:
             def checkNoAbstractDecls(bc: Symbol): Unit =
                 for decl in bc.info.decls:
                     if (decl.`is`(Deferred)):
-                        val impl = withMode(Mode.IgnoreCaptures)(decl.matchingMember(clazz.thisType))
+                        impl = withMode(Mode.IgnoreCaptures)(decl.matchingMember(clazz.thisType))
                         if (impl == NoSymbol or decl.owner.isSubClass(impl.owner)) and not ignoreDeferred(decl):
-                            val impl1 = clazz.thisType.nonPrivateMember(decl.name)  # DEBUG
+                            impl1 = clazz.thisType.nonPrivateMember(decl.name)  # DEBUG
                             report.log(i"{impl1}: {impl1.info}")  # DEBUG
                             report.log(i"{clazz.thisType.memberInfo(decl)}")  # DEBUG
                             abstractClassError:
@@ -817,8 +817,8 @@ object RefChecks:
                 #    (this is done for efficiency)
                 #  - members in a prefix of inherited parents that all come from Java or Scala2
                 #    (this is done to avoid false positives since Scala2's rules for checking are different)
-                val membersToCheck = new mutable.HashSet[Name](4096, mutable.HashSet.defaultLoadFactor)
-                val seenClasses = new mutable.HashSet[Symbol](256, mutable.HashSet.defaultLoadFactor)
+                membersToCheck = new mutable.HashSet[Name](4096, mutable.HashSet.defaultLoadFactor)
+                seenClasses = new mutable.HashSet[Symbol](256, mutable.HashSet.defaultLoadFactor)
 
                 def addDecls(cls: Symbol): Unit =
                     if (not seenClasses.contains(cls)):
@@ -835,8 +835,8 @@ object RefChecks:
                 withMode(Mode.IgnoreCaptures):
                     for name in membersToCheck:
                         for mbrd in _self_.member(name).alternatives:
-                            val mbr = mbrd.symbol
-                            val mbrType = mbr.info.asSeenFrom(_self_, mbr.owner)
+                            mbr = mbrd.symbol
+                            mbrType = mbr.info.asSeenFrom(_self_, mbr.owner)
                             if (not mbrType.overrides(mbrd.info, matchLoosely = True)):
                                 report.errorOrMigrationWarning(
                                     em"{mbr.showLocated} is not a legal implementation of `{name}` in {clazz}\n                      |  its type             {mbrType}\n                      |  does not conform to  {mbrd.info}",
@@ -861,7 +861,7 @@ object RefChecks:
             if (abstractErrors.isEmpty and concreteClassUnimplementedMethodError.isEmpty):
                 checkNoAbstractDecls(clazz)
             if abstractErrors.nonEmpty:
-                val msg = abstractErrorMessage
+                msg = abstractErrorMessage
                 classErrorPositions.foreach(report.error(msg, _))
             for message in concreteClassUnimplementedMethodError:
                 for pos in classErrorPositions: report.error(message, pos)
@@ -880,7 +880,7 @@ object RefChecks:
             # This is necessary because parameter values are determined directly or indirectly
             # by `Super`. So we cannot pretend they have a different type when seen from `Sub`.
             def checkParameterizedTraitsOK() =
-                val mixins = clazz.mixins
+                mixins = clazz.mixins
                 for cls in clazz.info.baseClasses.tail:
                     if cls.paramAccessors.nonEmpty and not mixins.contains(cls):
                         for problem in variantInheritanceProblems(cls, clazz.asClass.superClass, i"parameterized base {cls}", "super"):
@@ -896,9 +896,9 @@ object RefChecks:
 
                 Return an optional by name error message if this test fails.
             """
-            val superBT = _self_.baseType(middle)
-            val thisBT = _self_.baseType(baseCls)
-            val combinedBT = superBT.baseType(baseCls)
+            superBT = _self_.baseType(middle)
+            thisBT = _self_.baseType(baseCls)
+            combinedBT = superBT.baseType(baseCls)
             if (combinedBT =:= thisBT): `None`  # ok
             else:
                 Some:
@@ -911,7 +911,7 @@ object RefChecks:
         def hasMatchingSym(inclazz: Symbol, member: Symbol): Boolean =
             def isSignatureMatch(sym: Symbol) =
                 sym.isType or:
-                    val _self_ = clazz.thisType
+                    _self_ = clazz.thisType
                     sym.asSeenFrom(_self_).matches(member.asSeenFrom(_self_))
                     and not incompatibleRepeatedParam(sym, member)
 
@@ -945,9 +945,9 @@ object RefChecks:
             if member.isAnyOverride and not clazz.thisType.baseClasses.exists(hasMatchingSym(_, member)):
                 if (checks != noPrinter):
                     for bc in clazz.info.baseClasses.tail:
-                        val sym = bc.info.decl(member.name).symbol
+                        sym = bc.info.decl(member.name).symbol
                         if (sym.exists): checks.println(i"{bc} has {sym}: {clazz.thisType.memberInfo(sym)}")
-                val nonMatching = clazz.info.member(member.name).altsWith(alt => alt.owner != clazz)
+                nonMatching = clazz.info.member(member.name).altsWith(alt => alt.owner != clazz)
                 match nonMatching:
                 case Nil: report.error(OverridesNothing(member), member.srcPos)
                 case ms: report.error(OverridesNothingButNameExists(member, ms), member.srcPos)
@@ -966,7 +966,7 @@ object RefChecks:
             case class `apply` method would have to be renamed to something else.
         """
         if sym.maybeOwner.isClass and sym.`is`(Private) and (sym.isOneOf(MethodOrLazyOrMutable) or not sym.`is`(Local)) and not sym.isConstructor:
-            val cls = sym.owner.asClass
+            cls = sym.owner.asClass
             for bc in cls.baseClasses.tail:
                 var other := sym.matchingDecl(bc, cls.thisType)
                 if not other.exists and sym.targetName != sym.name:
@@ -987,7 +987,7 @@ object RefChecks:
             case (tpe: MethodType):
                 if tpe.isImplicitMethod or tpe.isContextualMethod: checkParameters(tpe.resType)
                 else:
-                    val what =
+                    what =
                         if tpe.paramNames.isEmpty: "empty parameter list.\n\nPossible fix: remove the `()` arguments."
                         else: "parameters"
 
@@ -1069,34 +1069,34 @@ object RefChecks:
                         case (mt: MethodType): False
                         case _: True
 
-                val explicitInfo = sym.info.explicit  # consider explicit value params
+                explicitInfo = sym.info.explicit  # consider explicit value params
 
                 def memberHidesMethod(member: Denotation): Boolean =
-                    val methTp = explicitInfo.resultType  # skip leading implicits and the "receiver" parameter
+                    methTp = explicitInfo.resultType  # skip leading implicits and the "receiver" parameter
                     if methTp.isParamLess: return True  # extension without parens is always hidden by a member of same name
-                    val memberIsImplicit = member.info.hasImplicitParams
+                    memberIsImplicit = member.info.hasImplicitParams
 
                     inline def paramsCorrespond =
-                        val paramTps =
+                        paramTps =
                             if memberIsImplicit: methTp.stripPoly.firstParamTypes else: methTp.explicit.firstParamTypes
 
-                        val memberParamTps = member.info.stripPoly.firstParamTypes
+                        memberParamTps = member.info.stripPoly.firstParamTypes
                         memberParamTps.corresponds(paramTps): (m, x) =>
                             m.typeSymbol.denot.isOpaqueAlias == x.typeSymbol.denot.isOpaqueAlias and (x `frozen_<:<` m)
 
                     memberIsImplicit and not methTp.hasImplicitParams or paramsCorrespond
 
                 def targetOfHiddenExtension: Symbol =
-                    val receiver = explicitInfo.firstParamTypes.head.dealiasKeepOpaques.typeSymbol  # required for extension method, the putative receiver
+                    receiver = explicitInfo.firstParamTypes.head.dealiasKeepOpaques.typeSymbol  # required for extension method, the putative receiver
 
-                    val target =
+                    target =
                         if receiver.isOpaqueAlias:
-                            val hi = receiver.info.hiBound.dealiasKeepOpaques
+                            hi = receiver.info.hiBound.dealiasKeepOpaques
                             if hi.typeSymbol.isOpaqueAlias: NoType else: hi.typeSymbol.info  # use upper bound if not also opaque
                         else: receiver.info
 
                     if target.exists:
-                        val member =
+                        member =
                             target.nonPrivateMember(sym.name).filterWithPredicate: member =>
                                 member.symbol.isPublic and memberHidesMethod(member)
 
@@ -1104,22 +1104,22 @@ object RefChecks:
                     else: NoSymbol
 
                 if sym.`is`(HasDefaultParams):
-                    val getterDenot =
-                        val receiverName = explicitInfo.firstParamNames.head
-                        val num = sym.info.paramNamess.flatten.indexWhere(_ == receiverName)
-                        val getterName = DefaultGetterName(sym.name.toTermName, num = num)
+                    getterDenot =
+                        receiverName = explicitInfo.firstParamNames.head
+                        num = sym.info.paramNamess.flatten.indexWhere(_ == receiverName)
+                        getterName = DefaultGetterName(sym.name.toTermName, num = num)
                         sym.owner.info.member(getterName)
 
                     if getterDenot.exists: report.warning(ExtensionHasDefault(sym), getterDenot.symbol.srcPos)
                 if not sym.nextOverriddenSymbol.exists:
-                    val target = targetOfHiddenExtension
+                    target = targetOfHiddenExtension
                     if target.exists: report.warning(ExtensionNullifiedByMember(sym, target), sym.srcPos)
     end checkExtensionMethods
 
     def checkPublicFlexibleTypes(sym: Symbol)(using Context): Unit =
         """ Check that public (and protected) methods/fields do not expose flexible types."""
         if ctx.explicitNulls and not ctx.isJava and sym.exists and sym.owner.isClass and not sym.owner.isAnonymousClass and not sym.owner.name.isReplWrapperName and not sym.isOneOf(JavaOrPrivateOrSynthetic | InlineProxy | Param | Exported):
-            val resTp = sym.info.finalResultType
+            resTp = sym.info.finalResultType
             if resTp.existsPart(FlexibleType.isInstance(_), StopAt.Static):
                 report.warning(
                     em"{sym.show} exposes a flexible type in its inferred result type {resTp}. Consider annotating the type explicitly",
@@ -1162,28 +1162,28 @@ object RefChecks:
 
         private def reportInvalidReference(span: Span, typeRef: String, variableOffsetinArgumentLiteral: Int, sd: SymDenotation)(using Context) =
             """ Reports an invalid reference to a type variable `typeRef` that was found in `span`"""
-            val typeRefName = s"`{typeRef}`"
+            typeRefName = s"`{typeRef}`"
 
-            val ownerName =
+            ownerName =
                 if sd.isType: s"type `{sd.name.show}`"
                 else if sd.owner.isConstructor: s"the constructor of `{sd.owner.owner.name.show}`"
                 else: s"method `{sd.owner.name.show}`"
 
-            val msg = InvalidReferenceInImplicitNotFoundAnnotation(typeRefName, ownerName)
-            val startPos = span.shift(variableOffsetinArgumentLiteral + 1).startPos  # +1 because of 0-based index
-            val pos = ctx.source.atSpan(startPos)
+            msg = InvalidReferenceInImplicitNotFoundAnnotation(typeRefName, ownerName)
+            startPos = span.shift(variableOffsetinArgumentLiteral + 1).startPos  # +1 because of 0-based index
+            pos = ctx.source.atSpan(startPos)
             report.warning(msg, pos)
 
         private def forEachTypeVariableReferenceIn(s: String)(f: (String, Int) => Unit) =
             " Calls the supplied function for each quoted reference to a type variable in <pre>s</pre>.\n The input\n\n ```scala\n    \"This is a ${T}ype re${F}erence\"\n //  ^0          ^12       ^22\n ```\n\n will lead to two invocations of `f`, once with `(T, 12)` and once with `(F, 22)` as argument.\n\n@param s The string to query for type variable references.\n@param f A function to apply to every pair of (\\<type variable>, \\<position in string>)."
             # matches quoted references such as "${A}", "${ Abc }", etc.
-            val referencePattern = "\\$\\{\\s*([^}\\s]+)\\s*\\}".r
-            val matches = referencePattern.findAllIn(s)
+            referencePattern = "\\$\\{\\s*([^}\\s]+)\\s*\\}".r
+            matches = referencePattern.findAllIn(s)
             for reference in matches:
-                val referenceOffset = matches.start
-                val prefixlessReference = reference.replaceFirst("\\$\\{\\s*", "")
-                val variableOffset = referenceOffset + reference.length - prefixlessReference.length
-                val variableName = prefixlessReference.replaceFirst("\\s*\\}", "")
+                referenceOffset = matches.start
+                prefixlessReference = reference.replaceFirst("\\$\\{\\s*", "")
+                variableOffset = referenceOffset + reference.length - prefixlessReference.length
+                variableName = prefixlessReference.replaceFirst("\\s*\\}", "")
                 f(variableName, variableOffset)
     end checkImplicitNotFoundAnnotation
 
@@ -1192,7 +1192,7 @@ object RefChecks:
             def enclosingClass: Symbol =
                 c.outersIterator.find(_.isClassDefContext).map(_.owner).getOrElse(NoSymbol)
 
-        val sym = tree.symbol
+        sym = tree.symbol
         if sym.exists and defn.topClasses.contains(sym.owner):
             match tree.tpe:
             case (tp: NamedType) if tp.prefix.typeSymbol != ctx.enclosingClass:
@@ -1222,7 +1222,7 @@ object RefChecks:
         """
         from dotty.tools.dotc.rewrites.Rewrites import ActionPatch
 
-        val ineligible =
+        ineligible =
             clazz.`is`(Module) or clazz.isAnonymousClass or clazz.`is`(Case) or clazz.`is`(Final)
             or clazz.`is`(Synthetic)
 
@@ -1230,59 +1230,56 @@ object RefChecks:
         else:
             match NavigateAST.untypedPath(clazz.span):
             case (untypedTree: untpd.Tree) :: _:
-                val insertPos = untypedTree.sourcePos.withSpan(Span(untypedTree.span.start))
-                val patch = ActionPatch(insertPos, "abstract ")
+                insertPos = untypedTree.sourcePos.withSpan(Span(untypedTree.span.start))
+                patch = ActionPatch(insertPos, "abstract ")
                 List(CodeAction(s"Make `{clazz.name.show}` abstract", `None`, List(patch)))
             case _: Nil
 
     private def addMissingMethodsActionPatch(clazz: ClassSymbol, methods: List[String], untypedTree: untpd.Tree)(using Context): List[CodeAction] =
         from dotty.tools.dotc.rewrites.Rewrites import ActionPatch
-        val classSrcPos = clazz.srcPos
-        val content = classSrcPos.sourcePos.source.textContent()
-        val span = classSrcPos.endPos.span
-        val classText = content.substring(untypedTree.span.start, untypedTree.span.end)
-        val classHasBraces = classText.contains("{") and classText.contains("}")
+        classSrcPos = clazz.srcPos
+        content = classSrcPos.sourcePos.source.textContent()
+        span = classSrcPos.endPos.span
+        classText = content.substring(untypedTree.span.start, untypedTree.span.end)
+        classHasBraces = classText.contains("{") and classText.contains("}")
         # Indentation for inserted methods
-        val lineStart = content.lastIndexWhere(isLineBreakChar, end = span.end - 1) + 1
+        lineStart = content.lastIndexWhere(isLineBreakChar, end = span.end - 1) + 1
+        baseIndent = content.toSeq.slice(lineStart, span.end).takeWhile(c => c == " " or c == "\t").mkString
+        indent = baseIndent + "  "
+        formattedMethods = methods.map(m => s"{indent}{m}").mkString("\n")
 
-        val baseIndent =
-            content.toSeq.slice(lineStart, span.end).takeWhile(c => c == " " or c == "\t").mkString
-
-        val indent = baseIndent + "  "
-        val formattedMethods = methods.map(m => s"{indent}{m}").mkString("\n")
-
-        val isBracelessSyntax =
+        isBracelessSyntax =
             match untypedTree:
             case untpd.TypeDef(_, tmpl: untpd.Template): not classText.contains("{") and tmpl.body.nonEmpty
             case _: False
 
         if (classHasBraces):
-            val insertBeforeBrace = untypedTree.sourcePos.withSpan(Span(untypedTree.span.end - 1))
-            val braceStart = classText.indexOf("{")
-            val braceEnd = classText.lastIndexOf("}")
-            val bodyBetweenBraces = classText.slice(braceStart + 1, braceEnd)
-            val bodyIsEmpty = bodyBetweenBraces.forall(_.isWhitespace)
-            val bodyContainsNewLine = bodyBetweenBraces.exists(isLineBreakChar)
-            val prefix = if (bodyContainsNewLine): "" else: "\n"
-            val patchText = prefix + formattedMethods + "\n"
-            val patch = ActionPatch(insertBeforeBrace, patchText)
+            insertBeforeBrace = untypedTree.sourcePos.withSpan(Span(untypedTree.span.end - 1))
+            braceStart = classText.indexOf("{")
+            braceEnd = classText.lastIndexOf("}")
+            bodyBetweenBraces = classText.slice(braceStart + 1, braceEnd)
+            bodyIsEmpty = bodyBetweenBraces.forall(_.isWhitespace)
+            bodyContainsNewLine = bodyBetweenBraces.exists(isLineBreakChar)
+            prefix = if (bodyContainsNewLine): "" else: "\n"
+            patchText = prefix + formattedMethods + "\n"
+            patch = ActionPatch(insertBeforeBrace, patchText)
             List(CodeAction("Add missing methods", `None`, List(patch)))
         else if (isBracelessSyntax):
-            val insertAfterLastDef =
+            insertAfterLastDef =
                 match untypedTree:
                 case untpd.TypeDef(_, tmpl: untpd.Template) if tmpl.body.nonEmpty:
-                    val lastDef = tmpl.body.last
+                    lastDef = tmpl.body.last
                     lastDef.sourcePos.withSpan(Span(lastDef.span.end))
                 case _: untypedTree.sourcePos.withSpan(Span(untypedTree.span.end))
 
-            val patchText = "\n" + formattedMethods
-            val patch = ActionPatch(insertAfterLastDef, patchText)
+            patchText = "\n" + formattedMethods
+            patch = ActionPatch(insertAfterLastDef, patchText)
             List(CodeAction("Add missing methods", `None`, List(patch)))
         else:
             # Class has no body – add whole `{ ... }` after class header, same line
-            val insertAfterHeader = untypedTree.sourcePos.withSpan(Span(untypedTree.span.end))
-            val patchText = " {\n" + formattedMethods + "\n" + "}"
-            val patch = ActionPatch(insertAfterHeader, patchText)
+            insertAfterHeader = untypedTree.sourcePos.withSpan(Span(untypedTree.span.end))
+            patchText = " {\n" + formattedMethods + "\n" + "}"
+            patch = ActionPatch(insertAfterHeader, patchText)
             List(CodeAction("Add missing methods", `None`, List(patch)))
 
 from RefChecks import *
@@ -1327,7 +1324,7 @@ class RefChecks extends MiniPhase:
     # Needs to run after ElimRepeated for override checks involving varargs methods
 
     override def transformValDef(tree: ValDef)(using Context): ValDef =
-        val sym = tree.symbol
+        sym = tree.symbol
         if sym.exists:
             checkNoPrivateOverrides(sym)
             checkVolatile(sym)
@@ -1339,7 +1336,7 @@ class RefChecks extends MiniPhase:
         tree
 
     override def transformDefDef(tree: DefDef)(using Context): DefDef =
-        val sym = tree.symbol
+        sym = tree.symbol
         checkNoPrivateOverrides(sym)
         checkImplicitNotFoundAnnotation.defDef(sym.denot)
         checkUnaryMethods(sym)
@@ -1349,14 +1346,14 @@ class RefChecks extends MiniPhase:
 
     override def transformTypeDef(tree: TypeDef)(using Context): {tree} =
         if tree.isClassDef:
-            val sym = tree.symbol
-            val owner = sym.owner
+            sym = tree.symbol
+            owner = sym.owner
             if sym.`is`(Override) and owner.`is`(Package): report.error(OverridesNothing(sym), sym.srcPos)
         tree
 
     override def transformTemplate(tree: Template)(using Context): Tree =
         try:
-            val cls = ctx.owner.asClass
+            cls = ctx.owner.asClass
             checkOverloadedRestrictions(cls)
             checkParents(cls, tree.parents)
             if (cls.`is`(Trait)): tree.parents.foreach(checkParentPrefix(cls, _))

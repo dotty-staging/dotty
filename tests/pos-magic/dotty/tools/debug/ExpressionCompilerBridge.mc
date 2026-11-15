@@ -9,15 +9,15 @@ class ExpressionCompilerBridge:
     def run(outputDir: Path, classPath: String, options: Array[String], sourceFile: Path, config: ExpressionCompilerConfig): Boolean =
         # Debugging: Print the tree after phases of the debugger
         # "-Vprint:insert-expression,resolve-reflect-eval",
-        val args =
+        args =
             Array("-d", outputDir.toString, "-classpath", classPath, "-Yskip:pureStats") ++ options :+ sourceFile.toString
 
-        val driver =
+        driver =
             new Driver:
                 #[protected]# override def newCompiler(using Context): ExpressionCompiler =
                     ExpressionCompiler(config)
 
-        val reporter = ExpressionReporter(error => config.errorReporter.accept(error))
+        reporter = ExpressionReporter(error => config.errorReporter.accept(error))
         try:
             driver.process(args, reporter)
             not reporter.hasErrors

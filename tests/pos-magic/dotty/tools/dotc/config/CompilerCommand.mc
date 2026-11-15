@@ -21,6 +21,6 @@ trait CompilerCommand extends CliCommand:
 
     def isHelpFlag(using settings: ConcreteSettings)(using SettingsState): Boolean =
         from settings import *
-        val flags = Set(help, Vhelp, Whelp, Xhelp, Yhelp, showPlugins, XshowPhases)
+        flags = Set(help, Vhelp, Whelp, Xhelp, Yhelp, showPlugins, XshowPhases)
         # Check `isHelping` first so that `:help` is detected before we call `_.value` where it would fail if the setting is not a Boolean
         allSettings.exists(isHelping) or flags.exists(_.value)

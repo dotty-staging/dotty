@@ -25,21 +25,21 @@ class Checker extends Phase:
 
     def traverse(traverser: InitTreeTraverser)(using Context): Boolean =
         monitor(phaseName):
-            val unit = ctx.compilationUnit
+            unit = ctx.compilationUnit
             traverser.traverse(unit.tpdTree)
 
     override def runOn(units: List[CompilationUnit])(using Context): List[CompilationUnit] =
-        val checkCtx = ctx.fresh.setPhase(self)
-        val traverser = new InitTreeTraverser
+        checkCtx = ctx.fresh.setPhase(self)
+        traverser = new InitTreeTraverser
 
-        val units0 =
+        units0 =
             [unitContext.compilationUnit for unit in units for unitContext = checkCtx.fresh.setCompilationUnit(unit) if traverse(traverser)(using unitContext)]
 
         cancellable:
-            val classes = traverser.getClasses()
+            classes = traverser.getClasses()
             if ctx.settings.Whas.safeInit: Semantic.checkClasses(classes)(using checkCtx)
             if ctx.settings.YsafeInitGlobal.value:
-                val obj = new Objects
+                obj = new Objects
                 obj.checkClasses(classes)(using checkCtx)
         units0
     end runOn
@@ -58,7 +58,7 @@ class Checker extends Phase:
                 if mdef.name != nme.WILDCARD: mdef.symbol.defTree := tree
                 match mdef:
                 case (tdef: TypeDef) if tdef.isClassDef:
-                    val cls = tdef.symbol.asClass
+                    cls = tdef.symbol.asClass
                     classes.append(cls)
                 case _: ()
             case _: ()

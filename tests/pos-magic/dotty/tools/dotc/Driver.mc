@@ -28,7 +28,7 @@ class Driver:
         if files.nonEmpty:
             var runOrNull := ctx.run
             try:
-                val run = compiler.newRun
+                run = compiler.newRun
                 runOrNull := run
                 run.compile(files)
                 finish(compiler, run)
@@ -61,13 +61,13 @@ class Driver:
     #[protected]# def finish(compiler: Compiler, run: Run)(using Context): Unit =
         run.printSummary()
         if not ctx.reporter.errorsReported and run.suspendedUnits.nonEmpty:
-            val suspendedUnits = run.suspendedUnits.toList
+            suspendedUnits = run.suspendedUnits.toList
             if (ctx.settings.XprintSuspension.value):
-                val suspendedHints = run.suspendedHints.toList
+                suspendedHints = run.suspendedHints.toList
                 report.echo(i"compiling suspended {suspendedUnits}%, %")
                 for (unit, (hint, atInlining)) in suspendedHints:
                     report.echo(s"  {unit} at {if atInlining: "inlining" else: "typer"}: {hint}")
-            val run1 = compiler.newRun
+            run1 = compiler.newRun
             run1.compileSuspendedUnits(suspendedUnits, not run.suspendedAtTyperPhase)
             finish(compiler, run1)(using MacroClassLoader.init(ctx.fresh))
 
@@ -83,14 +83,14 @@ class Driver:
             this method returns a list of files to compile and an updated Context.
             If compilation should be interrupted, this method returns None.
         """
-        val ictx = rootCtx.fresh
-        val summary = command.distill(args, ictx.settings)(ictx.settingsState)
+        ictx = rootCtx.fresh
+        summary = command.distill(args, ictx.settings)(ictx.settingsState)
         ictx.setSettings(summary.sstate)
         inContext(ictx):
             if not ctx.settings.XdropComments.value or ctx.settings.XreadComments.value:
                 ictx.setProperty(ContextDoc, new ContextDocstrings)
 
-            val fileNamesOrNone =
+            fileNamesOrNone =
                 command.checkUsage(summary, sourcesRequired)(using ctx.settings)(using ctx.settingsState)
 
             fileNamesOrNone.map: fileNames =>
@@ -103,7 +103,7 @@ class Driver:
                         case badReporter: report.error(em"Not a reporter: {ctx.settings.Yreporter.value}")
                     except ReflectiveOperationException as e:
                         report.error(em"Could not create reporter {ctx.settings.Yreporter.value}: {e}")
-                val files = fileNames.flatMap(ctx.getFile)
+                files = fileNames.flatMap(ctx.getFile)
                 (files, fromTastySetup(files))
 
     #[protected]# def fromTastySetup(files: List[AbstractFile])(using Context): Context =
@@ -128,11 +128,8 @@ class Driver:
                             `None`
                 .distinct
 
-            val ctx1 = ctx.fresh
-
-            val fullClassPath =
-                (newEntries :+ ctx.settings.classpath.value).mkString(java.io.File.pathSeparator)
-
+            ctx1 = ctx.fresh
+            fullClassPath = (newEntries :+ ctx.settings.classpath.value).mkString(java.io.File.pathSeparator)
             ctx1.setSetting(ctx1.settings.classpath, fullClassPath)
         else: ctx
 
@@ -156,7 +153,7 @@ class Driver:
                               process. No callbacks will be executed if this is `null`.
             @return
         """
-        val reporter = if (simple == None): None else: Reporter.fromSimpleReporter(simple)
+        reporter = if (simple == None): None else: Reporter.fromSimpleReporter(simple)
         process(args, reporter, callback)
 
     def process(args: Array[String], reporter: Reporter | Null = None, callback: interfaces.CompilerCallback | Null = None): Reporter =
@@ -173,7 +170,7 @@ class Driver:
             @return           The `Reporter` used. Use `Reporter#hasErrors` to check
                               if compilation succeeded.
         """
-        val compileCtx = initCtx.fresh
+        compileCtx = initCtx.fresh
         if (reporter != None): compileCtx.setReporter(reporter)
         if (callback != None): compileCtx.setCompilerCallback(callback)
         process(args, compileCtx)

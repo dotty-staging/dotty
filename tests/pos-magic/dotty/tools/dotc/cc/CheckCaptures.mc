@@ -83,7 +83,7 @@ object CheckCaptures:
                 def hasNext = not cur.isRoot
 
                 def next(): Env =
-                    val res = cur
+                    res = cur
                     cur := cur.outer
                     res
 
@@ -118,7 +118,7 @@ object CheckCaptures:
         def check(elem: Type): Unit =
             match elem:
             case (ref: TypeRef):
-                val refSym = ref.symbol
+                refSym = ref.symbol
                 if refSym.isType and not refSym.info.derivesFromCapSet:
                     report.error(em"{elem} is not a legal element of a capture set", ann.srcPos)
             case (ref: CoreCapability):
@@ -136,7 +136,7 @@ object CheckCaptures:
                 if not cls.isClassifiedCapabilityClass and not cls.isTopClassifier:
                     # `ref` can itself carry an `.only` qualifier; show it as a capability
                     # if possible instead of in its raw annotated form.
-                    val refStr =
+                    refStr =
                         try: ref.toCapability.showAsCapability
                         except IllegalCaptureRef: ref.showRef
 
@@ -154,7 +154,7 @@ object CheckCaptures:
             @param  upto  controls up to which owner local LocalCap capabilities should be disallowed.
                           See disallowBadRoots for details.
         """
-        val check =
+        check =
             new TypeTraverser:
                 private val seen = new EqHashSet[TypeRef]
                 # We keep track of open existential scopes here so that we can set these scopes
@@ -169,14 +169,14 @@ object CheckCaptures:
                             traverseChildren(t)
                             # Check the lower bound of path dependent types.
                             # See issue #19330.
-                            val isMember = t.prefix `ne` NoPrefix
+                            isMember = t.prefix `ne` NoPrefix
                             match t.info:
                             case TypeBounds(lo, _) if isMember: traverse(lo)
                             case _: ()
                     case AnnotatedType(_, ann) if ann.symbol == defn.UncheckedCapturesAnnot: ()
                     case CapturingType(parent, refs):
                         if variance >= 0:
-                            val openScopes = openExistentialScopes
+                            openScopes = openExistentialScopes
                             refs.disallowBadRoots(upto): () =>
                                 def part =
                                     if t `eq` tp: ""
@@ -197,7 +197,7 @@ object CheckCaptures:
                     case defn.RefinedFunctionOf(mt): traverse(mt)
                     case (t: MethodType) if t.marksExistentialScope:
                         atVariance(-variance)(t.paramInfos.foreach(traverse))
-                        val saved = openExistentialScopes
+                        saved = openExistentialScopes
                         openExistentialScopes := t :: openExistentialScopes
                         try: traverse(t.resType)
                         finally: openExistentialScopes := saved
@@ -337,7 +337,7 @@ class CheckCaptures extends Recheck, SymTransformer:
                     case defn.RefinedFunctionOf(rinfo) as t: traverse(rinfo)
                     case _: traverseChildren(t)
 
-            val interpolator =
+            interpolator =
                 new TypeTraverser:
                     override def traverse(t: Type) =
                         match t:
@@ -384,7 +384,7 @@ class CheckCaptures extends Recheck, SymTransformer:
             """
             if tpt.isInstanceOf[InferredTypeTree]:
                 interpolate(tpt.nuType, sym).showing(i"solved vars for {sym} in {tpt.nuType}", capt)
-                val stripped = dropSkolemRefinements(tpt.nuType)
+                stripped = dropSkolemRefinements(tpt.nuType)
                 if stripped `ne` tpt.nuType:
                     capt.println(i"dropped skolem refinements for {sym}: {tpt.nuType} --> {stripped}")
                     tpt.updNuType(stripped)
@@ -442,10 +442,10 @@ class CheckCaptures extends Recheck, SymTransformer:
                     val `uses` = cls.useSet
                     if not `uses`.elems.isEmpty: wrap(i"because it uses {`uses`}")
                     else:
-                        val fields = cls.asClass.capturesImpliedByFields(elem).fields
+                        fields = cls.asClass.capturesImpliedByFields(elem).fields
                         if fields.nonEmpty:
-                            val fieldsStr = fields.map(fld => i"{fld.name}: {fld.info}").mkString(",")
-                            val fieldsPrefix = if fields.length == 1: "a field" else: "fields"
+                            fieldsStr = fields.map(fld => i"{fld.name}: {fld.info}").mkString(",")
+                            fieldsPrefix = if fields.length == 1: "a field" else: "fields"
                             wrap(s"because it contains {fieldsPrefix} {fieldsStr}")
                         else: ""
                 else: ""
@@ -462,12 +462,12 @@ class CheckCaptures extends Recheck, SymTransformer:
             case TypeComparer.CompareResult.Fail(notes):
                 val (includeFailures, otherNotes) = notes.partition(_.isInstanceOf[IncludeFailure])
 
-                val realTarget =
+                realTarget =
                     match includeFailures:
                     case (fail: IncludeFailure) :: _ if not fail.cs.isInstanceOf[CaptureSet.EmptyOfBoxed]: fail.cs
                     case _: target
 
-                val whyNotes =
+                whyNotes =
                     match added:
                     case (added: Capability): WhyCapability(added) :: Nil
                     case (added: CaptureSet): added.elems.toList.map(WhyCapability(_))
@@ -498,7 +498,7 @@ class CheckCaptures extends Recheck, SymTransformer:
 
         def checkSubset(cs1: CaptureSet, cs2: CaptureSet, pos: SrcPos, owner: Symbol = NoSymbol, provenance: => String = "")(using Context) =
             """ Check subcapturing `cs1 <: cs2`, report error on failure"""
-            val cs1description = cs1.description
+            cs1description = cs1.description
             checkOK(TypeComparer.compareResult(cs1.subCaptures(cs2)), cs1, cs2, owner, provenance, pos)
 
         # ---- Record Uses with MarkFree ----------------------------------------------------
@@ -514,7 +514,7 @@ class CheckCaptures extends Recheck, SymTransformer:
             var owner := env.owner
             if owner.isConstructor and owner.owner.isPackageObject: owner := owner.owner
             if owner.isAnonymousFunction:
-                val expected = openClosures.find(_._1 == owner).map(_._2).getOrElse(owner.info.toFunctionType())
+                expected = openClosures.find(_._1 == owner).map(_._2).getOrElse(owner.info.toFunctionType())
                 i"\nof an enclosing function literal with expected type {expected}"
             else if owner.isPackageObject: i"\nof the enclosing top-level definitions in {owner.owner}"
             else: i"\nof the enclosing {owner.showLocated}"
@@ -539,7 +539,7 @@ class CheckCaptures extends Recheck, SymTransformer:
             # if `sym` is not defined inside the owner of the environment.
             inline def isVisibleFromEnv(sym: Symbol, env: Env) =
                 sym.exists and:
-                    val effectiveOwner = if env.owner.isConstructor: env.owner.owner else: env.owner
+                    effectiveOwner = if env.owner.isConstructor: env.owner.owner else: env.owner
                     if env.kind == EnvKind.NestedInOwner: not sym.isProperlyContainedIn(effectiveOwner)
                     else: not sym.isContainedIn(effectiveOwner)
 
@@ -555,11 +555,11 @@ class CheckCaptures extends Recheck, SymTransformer:
                 if env.kind != EnvKind.Boxed and not cs.isAlwaysEmpty:
                     # Only captured references that are visible from the environment
                     # should be included.
-                    val included = cs.filter(c => isVisibleFromEnv(c.pathOwner, env))
+                    included = cs.filter(c => isVisibleFromEnv(c.pathOwner, env))
                     checkSubset(included, env.captured, tree.srcPos, env.owner, provenance(env))
                     capt.println(i"Include call or box capture {included} from {cs} in {env.owner} --> {env.captured}")
                     if not env.isRoot:
-                        val nextEnv = nextEnvToCharge(env)
+                        nextEnv = nextEnvToCharge(env)
                         if nextEnv != None and not nextEnv.isRoot:
                             if nextEnv.owner != env.owner and env.owner.isReadOnlyMember and env.owner.owner.derivesFrom(defn.Caps_Stateful):
                                 checkReadOnlyMethod(included, env.owner)
@@ -596,7 +596,7 @@ class CheckCaptures extends Recheck, SymTransformer:
             """
             def isExempt = sym.isTypeTestOrCast or defn.capsErasedValueMethods.contains(sym)
             if not isExempt:
-                val paramNames =
+                paramNames =
                     atPhase(thisPhase.prev):
                         match fn.tpe.widenDealias:
                         case (tl: TypeLambda): tl.paramNames
@@ -620,7 +620,7 @@ class CheckCaptures extends Recheck, SymTransformer:
                         addendum,
                         errTree.srcPos
                     )
-                    val param = fn.symbol.paramNamed(pname)
+                    param = fn.symbol.paramNamed(pname)
                     if param.isCapsetParam: markFree(arg.nuType.deepCaptureSet, errTree)
         end markFreeTypeArgs
 
@@ -640,7 +640,7 @@ class CheckCaptures extends Recheck, SymTransformer:
                  - marking as free the identifier with any selections or .rd
                    modifiers implied by the expected type
             """
-            val sym = tree.symbol
+            sym = tree.symbol
             if sym.isOneOf(MethodOrLazy):
                 # If ident refers to a parameterless method or lazy val, charge its cv to the environment.
                 # Lazy vals are like parameterless methods: accessing them may trigger initialization
@@ -681,7 +681,7 @@ class CheckCaptures extends Recheck, SymTransformer:
             case (pt: PathSelectionProto) if ref.isTracked and not pt.selector.isOneOf(MethodOrLazyOrMutable):
                 # if `ref` is not tracked then the selection could not give anything new
                 # class SerializationProxy in stdlib-cc/../LazyListIterable.scala has an example where this matters.
-                val sel = ref.select(pt.selector).asInstanceOf[TermRef]
+                sel = ref.select(pt.selector).asInstanceOf[TermRef]
                 markPathFree(sel, pt.pt, pt.tree)
             case _: markFree(ref.mapLocalMutable.adjustReadOnly(pt), tree)
 
@@ -698,7 +698,7 @@ class CheckCaptures extends Recheck, SymTransformer:
                 corresponding parameter accessors.
             """
             var normTree := tree
-            val cls = tree.symbol.maybeOwner
+            cls = tree.symbol.maybeOwner
             if cls.`is`(CaseClass) and tree.symbol.name.isSelectorName:
                 match tree.symbol.name.selectorIndex:
                 case Some(idx) if idx >= 0 and idx < cls.caseAccessors.length:
@@ -734,9 +734,9 @@ class CheckCaptures extends Recheck, SymTransformer:
             # an exclusive reference.
             if tree.symbol.isUpdateMethod:
                 checkUpdate(qualType, tree.srcPos)(i"Cannot call update {tree.symbol} of {qualType.showRef}")
-            val origSelType = recheckSelection(tree, qualType, name, disambiguate)
-            val selType = mapResultRoots(origSelType, tree)
-            val selWiden = selType.widen
+            origSelType = recheckSelection(tree, qualType, name, disambiguate)
+            selType = mapResultRoots(origSelType, tree)
+            selWiden = selType.widen
 
             def capturesResult =
                 match origSelType.widenSingleton:
@@ -751,8 +751,8 @@ class CheckCaptures extends Recheck, SymTransformer:
             if noWiden(selType, pt) or tree.hasAttachment(NoWiden) or qualType.hasBoxedCapset or selType.hasBoxedCapset or selWiden.hasBoxedCapset or selType.isTrackableRef or selWiden.captureSet.isAlwaysEmpty or capturesResult:
                 selType
             else:
-                val qualCs = qualType.captureSetInContext
-                val selCs = selType.captureSet
+                qualCs = qualType.captureSetInContext
+                selCs = selType.captureSet
                 capt.println:
                     i"pick one of {qualType}, {selType.widen}, {qualCs}, {selCs} {selWiden.captureSet} in {tree}"
                 if qualCs.mightSubcapture(selCs) and not pt.stripCapturing.isInstanceOf[SingletonType]:
@@ -766,8 +766,8 @@ class CheckCaptures extends Recheck, SymTransformer:
         def applyAssumePure(tree: Apply, pt: Type)(using Context): Type =
             """ Recheck `caps.unsafe.unsafeAssumePure(...)`"""
             val arg :: Nil = (tree.args: @unchecked)
-            val argType0 = recheck(arg, pt.stripCapturing.capturing(LocalCap(Origin.UnsafeAssumePure)))
-            val argType = if argType0.captureSet.isAlwaysEmpty: argType0 else: argType0.widen.stripCapturing
+            argType0 = recheck(arg, pt.stripCapturing.capturing(LocalCap(Origin.UnsafeAssumePure)))
+            argType = if argType0.captureSet.isAlwaysEmpty: argType0 else: argType0.widen.stripCapturing
             capt.println(i"rechecking unsafeAssumePure of {arg} with {pt}: {argType}")
             super.recheckFinish(argType, tree, pt)
 
@@ -776,14 +776,14 @@ class CheckCaptures extends Recheck, SymTransformer:
                 unsafeDiscardUses, and freeze.
                 More work is done in `recheckApplication`, `recheckArg` and `instantiate` below.
             """
-            val meth = tree.fun.symbol
+            meth = tree.fun.symbol
             if meth == defn.Caps_unsafeAssumePure: applyAssumePure(tree, pt)
             else if meth == defn.Caps_unsafeDiscardUses:
                 val arg :: Nil = (tree.args: @unchecked)
                 withDiscardedUses(recheck(arg, pt))
             else if meth == defn.Caps_freeze: freeze(super.recheckApply(tree, pt), tree.srcPos)
             else:
-                val res = super.recheckApply(tree, pt)
+                res = super.recheckApply(tree, pt)
                 includeCallCaptures(meth, res, tree)
                 res
 
@@ -791,12 +791,12 @@ class CheckCaptures extends Recheck, SymTransformer:
             """ Recheck argument against an instantiated version of `formal` where toplevel `any`
                 occurrences are replaced by LocalCap instances.
             """
-            val meth = app.fun.symbol
+            meth = app.fun.symbol
             if meth.isPrimaryConstructor and meth.owner.asClass.refiningGetterNamed(pref.paramName).`is`(Tracked):
                 arg.putAttachment(NoWiden, ())
-            val instantiatedFormal = globalCapToLocal(formal, Origin.Formal(pref, app))
+            instantiatedFormal = globalCapToLocal(formal, Origin.Formal(pref, app))
 
-            val argType =
+            argType =
                 recheck(arg, instantiatedFormal).showing(
                     i"recheck arg {arg} vs {instantiatedFormal} = {result}",
                     capt
@@ -814,7 +814,7 @@ class CheckCaptures extends Recheck, SymTransformer:
 
         #[protected]# override def recheckApplication(tree: Apply, qualType: Type, funType: MethodType, argTypes: List[Type])(using Context): Type =
             " Map existential captures in result to a new local `any` and implement the\n following rule:\n\n E |- q: Tq^Cq\n E |- q.f: Ta^Ca ->Cf Tr^Cr\n E |- a: Ta\n ---------------------\n E |- f(a): Tr^C\n\n Any unboxing of function `f` would be charged to the environment of the function\n so they have to appear in Cq. Since any capabilities of the result of the\n application must already be present in the application, an upper\n approximation of the result capture set is Cq \\union Ca, where `Ca`\n is the capture set of the argument.\n If the approximation might subcapture the declared result Cr, we pick it for C\n otherwise we pick Cr."
-            val instArgs =
+            instArgs =
                 # Improve the argument types with which the method type is instantiated.
                 # If the rechecked argument type is an unboxed capturing type but the previous
                 # argument type is a singleton type, use the previous argument type instead.
@@ -823,7 +823,7 @@ class CheckCaptures extends Recheck, SymTransformer:
                 # exclude boxed capturing types because this might lose uses stemming from unboxing
                 # a function result.
                 if argTypes.hasSameLengthAs(tree.args):
-                    val argTypes1 =
+                    argTypes1 =
                         argTypes.zipWithConserve(tree.args):
                             case (CapturingType(_, _) as nuType, arg: Tree) if arg.tpe.isStable and arg.tpe.isTrackableRef and not nuType.hasBoxedCapset:  # stable --> there might be path dependent types with arg as prefix  # isTrackableRef --> we can get back original capture set by adaptation  # !isBoxed --> no risk of losing uses when unboxing in result
                                 arg.tpe
@@ -833,15 +833,15 @@ class CheckCaptures extends Recheck, SymTransformer:
                     argTypes1
                 else: argTypes
 
-            val resultType = super.recheckApplication(tree, qualType, funType, instArgs)
-            val appType = resultToAny(resultType, Origin.ResultInstance(_, funType, tree))
-            val qualCaptures = qualType.captureSet
-            val argCaptures = argTypes.map(_.captureSet)
+            resultType = super.recheckApplication(tree, qualType, funType, instArgs)
+            appType = resultToAny(resultType, Origin.ResultInstance(_, funType, tree))
+            qualCaptures = qualType.captureSet
+            argCaptures = argTypes.map(_.captureSet)
             match appType:
             # No longer needed since we now ensure monotonicity of closure types
             # && !resultType.captureSet.elems.exists(_.derivesFromCapTrait(defn.Caps_Unscoped))
             case CapturingType(appType1, refs) as appType if qualType.exists and not qualType.hasBoxedCapset and not resultType.hasBoxedCapset and not tree.fun.symbol.isConstructor and not resultType.captureSet.containsResultCapability and qualCaptures.mightSubcapture(refs) and argCaptures.forall(_.mightSubcapture(refs)):
-                val callCaptures = argCaptures.foldLeft(qualCaptures)(_ ++ _)
+                callCaptures = argCaptures.foldLeft(qualCaptures)(_ ++ _)
                 appType.derivedCapturingType(appType1, callCaptures).showing(
                     i"narrow {tree}: {appType}, refs = {refs}, qual-cs = {qualType.captureSet} = {result}",
                     capt
@@ -859,7 +859,7 @@ class CheckCaptures extends Recheck, SymTransformer:
                  - Instantiate result type with actual arguments
                  - if `sym` is a constructor, refine its type with `refineConstructorInstance`
             """
-            val ownType = if not mt.isResultDependent: mt.resType else: SubstParamsMap(mt, argTypes)(mt.resType)
+            ownType = if not mt.isResultDependent: mt.resType else: SubstParamsMap(mt, argTypes)(mt.resType)
             def instCls = ownType.finalResultType.classSymbol.asClass
             if sym.needsResultRefinement: refineConstructorInstance(ownType, mt, argTypes, instCls)
             else if sym.isSecondaryConstructor:
@@ -877,7 +877,7 @@ class CheckCaptures extends Recheck, SymTransformer:
                     for (param, argType) in sym.paramSymss.flatten.filter(_.isTerm).lazyZip(argTypes):
                         for ann in param.annotations.filter(_.matches(defn.ParamAliasAnnot)):
                             for name in ann.argumentConstantString(0): aliasMap := aliasMap.updated(name.toTermName, argType)
-                    val aliasedArgs = instCls.paramGetters.map(param => aliasMap.getOrElse(param.name, NoType))
+                    aliasedArgs = instCls.paramGetters.map(param => aliasMap.getOrElse(param.name, NoType))
                     refineConstructorInstance(ownType, primaryMt, aliasedArgs, instCls)
                 case _: ownType
             else: ownType
@@ -901,10 +901,10 @@ class CheckCaptures extends Recheck, SymTransformer:
                     to tracked parameters, and the capture set implied by the fields of the class.
                 """
                 var refined: Type := core
-                val implied = cls.creationCapset(core)
+                implied = cls.creationCapset(core)
                 var allCaptures: CaptureSet := initCs ++ implied
                 for (getterName, argType) in mt.paramNames.lazyZip(argTypes):
-                    val getter = cls.refiningGetterNamed(getterName)
+                    getter = cls.refiningGetterNamed(getterName)
                     if not getter.`is`(Private) and getter.hasTrackedParts:
                         if argType.exists:
                             if not getter.`is`(Tracked): refined := refined.refinedOverride(getterName, argType.unboxed)
@@ -922,7 +922,7 @@ class CheckCaptures extends Recheck, SymTransformer:
                         # parts of the capset of their infos to the class instance capset. Terminal
                         # parts are already accounted for in capturesImpliedByFields since
                         # contributesLocalCapsToClass is true for consume parameters.
-                        val consumeGetter = cls.consumeGetterNamed(getterName)
+                        consumeGetter = cls.consumeGetterNamed(getterName)
                         if consumeGetter.exists:
                             allCaptures ++= cls.mapClassCaptures(core, consumeGetter.info.captureSet.filter(not _.isTerminalCapability))
                 (refined, allCaptures)
@@ -957,15 +957,15 @@ class CheckCaptures extends Recheck, SymTransformer:
                  - don't allow `any` to appear covariantly in type arguments
                  - special handling of `contains[A, B]` calls
             """
-            val meth =
+            meth =
                 match tree.fun:
                 case Select(qual, nme.apply) as fun: qual.symbol.orElse(fun.symbol)
                 case fun: fun.symbol
 
             def methDescr = if meth.exists: i"{meth}'s type " else: ""
             markFreeTypeArgs(tree.fun, meth, tree.args)
-            val funType = super.recheckTypeApply(tree, pt)
-            val res = resultToAny(funType, Origin.ResultInstance(_, funType, tree))
+            funType = super.recheckTypeApply(tree, pt)
+            res = resultToAny(funType, Origin.ResultInstance(_, funType, tree))
             includeCallCaptures(tree.symbol, res, tree)
             checkContains(tree)
             res
@@ -982,15 +982,15 @@ class CheckCaptures extends Recheck, SymTransformer:
                  - the bound refers to parameters in the same clause, since we can't
                    properly check F-bounded occurrences.
             """
-            val argType = super.recheckTypeArg(arg, formal, binder)
-            val argRefs = argType.captureSet
-            val hiBound = formal.bounds.hi
-            val boundRefs = hiBound.captureSet
+            argType = super.recheckTypeArg(arg, formal, binder)
+            argRefs = argType.captureSet
+            hiBound = formal.bounds.hi
+            boundRefs = hiBound.captureSet
             # Is `hiBound` exactly `Any`, or `FromJavaObject` (Java's `Object` bound)?
             # These are capture polymorphic top types, so they do not constrain arguments.
-            val isPolymorphicTop = hiBound.isExactlyAny or hiBound.isFromJavaObject
+            isPolymorphicTop = hiBound.isExactlyAny or hiBound.isFromJavaObject
 
-            val canCheck =
+            canCheck =
                 not isPolymorphicTop and not hiBound.isRef(defn.SingletonClass) and not:
                     boundRefs.elems.exists:
                         case (ref: TypeParamRef): ref.binder == binder  # F-bounded
@@ -1012,8 +1012,8 @@ class CheckCaptures extends Recheck, SymTransformer:
             """
             match tree:
             case ContainsImpl(csArg, refArg):
-                val cs = csArg.nuType.captureSet
-                val ref = refArg.nuType
+                cs = csArg.nuType.captureSet
+                ref = refArg.nuType
                 capt.println(i"check contains {cs} , {ref}")
                 match ref.stripCapturing:
                 case (ref: Capability) if ref.isTracked: checkElem(ref, cs, tree.srcPos)
@@ -1021,7 +1021,7 @@ class CheckCaptures extends Recheck, SymTransformer:
             case _: ()
 
         override def recheckAssign(tree: Assign)(using Context): Type =
-            val lhsType = recheck(tree.lhs, LhsProto)
+            lhsType = recheck(tree.lhs, LhsProto)
             recheck(tree.rhs, lhsType.widen)
             match lhsType:
             case TermRef(qualType, _) as lhsType if not lhsType.symbol.hasAnnotation(defn.UntrackedCapturesAnnot):
@@ -1034,7 +1034,7 @@ class CheckCaptures extends Recheck, SymTransformer:
                 to the result type. See also `recheckClosureBlock` which rechecks the
                 block containing the anonymous function and the Closure node.
             """
-            val cs = tree.meth.symbol.useSet
+            cs = tree.meth.symbol.useSet
             capt.println(i"typing closure {tree} with cvs {cs}")
             super.recheckClosure(tree, pt, forceDependent).capturing(cs).showing(
                 i"rechecked closure {tree} / {pt} = {result}",
@@ -1047,7 +1047,7 @@ class CheckCaptures extends Recheck, SymTransformer:
                     { def $anonfun(...) = ...; closure($anonfun, ...)}
                 ```
             """
-            val anonfun = mdef.symbol
+            anonfun = mdef.symbol
 
             def hasCapsetVars(tp: Type) =
                 """ Does `tp` contain capturing types with unsolved capture set variables?"""
@@ -1097,7 +1097,7 @@ class CheckCaptures extends Recheck, SymTransformer:
                     case CapturingType(parent, _): matchParamsAndResult(paramss, parent)
                     case defn.PolyFunctionOf(poly: PolyType):
                         assert(params.hasSameLengthAs(poly.paramInfos))
-                        val resType = poly.instantiate(params.map(_.symbol.typeRef))
+                        resType = poly.instantiate(params.map(_.symbol.typeRef))
                         if paramss1.isEmpty:
                             # Polymorphic function without term parameters: `[T] => R`
                             if resType.isValueType and not hasCapsetVars(resType): updateResult(resType)
@@ -1109,7 +1109,7 @@ class CheckCaptures extends Recheck, SymTransformer:
                             for case (argType, param: ValDef) in argTypes.lazyZip(params):
                                 match param.tpt:
                                 case (paramTpt: InferredTypeTree):
-                                    val localArgType = globalCapToLocal(argType, Origin.Parameter(param.symbol))
+                                    localArgType = globalCapToLocal(argType, Origin.Parameter(param.symbol))
                                     adoptCaptures(param.symbol.info, localArgType)
                                 case _: ()
                             # Propagate fully defined result types
@@ -1175,9 +1175,9 @@ class CheckCaptures extends Recheck, SymTransformer:
 
         override def avoidLocals(tp: Type, symsToAvoid: => List[Symbol])(using Context): Type =
             """ Add var mirrors to the list of block-local symbols to avoid"""
-            val locals = symsToAvoid
+            locals = symsToAvoid
 
-            val varMirrors =
+            varMirrors =
                 locals.collect:
                     case local if local.termRef.isLocalMutable: local.varMirror
 
@@ -1197,17 +1197,17 @@ class CheckCaptures extends Recheck, SymTransformer:
                  - Interpolate contravariant capture set variables in result type.
                  - for lazy vals: create a nested environment to track captures (similar to methods)
             """
-            val savedEnv = curEnv
-            val runInConstructor = not sym.isOneOf(Param | ParamAccessor | Lazy | NonMember)
+            savedEnv = curEnv
+            runInConstructor = not sym.isOneOf(Param | ParamAccessor | Lazy | NonMember)
             try:
                 if sym.`is`(Mutable):
                     if not sym.hasAnnotation(defn.UncheckedCapturesAnnot):
-                        val addendum =
+                        addendum =
                             match setup.capturedBy.get(sym):
                             case Some(encl):
-                                val enclStr =
+                                enclStr =
                                     if encl.isAnonymousFunction:
-                                        val location =
+                                        location =
                                             match setup.anonFunCallee.get(encl):
                                             case Some(meth) if meth.exists: i" argument in a call to {meth}"
                                             case _: ""
@@ -1227,7 +1227,7 @@ class CheckCaptures extends Recheck, SymTransformer:
                 # Lazy vals need their own environment to track captures from their RHS,
                 # similar to how methods work
                 if sym.`is`(Lazy):
-                    val localSet = sym.useSet
+                    localSet = sym.useSet
                     if localSet `ne` CaptureSet.empty: curEnv := Env(sym, EnvKind.Regular, localSet, curEnv)
                 else if runInConstructor: pushConstructorEnv()
                 checkInferredResult(super.recheckValDef(tree, sym), tree)
@@ -1260,13 +1260,13 @@ class CheckCaptures extends Recheck, SymTransformer:
             """
             if Synthetics.isExcluded(sym): sym.info
             else:
-                val saved = curEnv
-                val localSet = sym.useSet
+                saved = curEnv
+                localSet = sym.useSet
                 if sym.isAnonymousFunction and not localSet.isConst: constrainClosureCaptures(sym, localSet)
                 if localSet `ne` CaptureSet.empty: curEnv := Env(sym, EnvKind.Regular, localSet, curEnv)
 
                 # ctx with AssumedContains entries for each Contains parameter
-                val bodyCtx =
+                bodyCtx =
                     var ac := CaptureSet.assumedContains
                     for paramSyms in sym.paramSymss:
                         for case ContainsParam(cs, ref) in paramSyms:
@@ -1309,7 +1309,7 @@ class CheckCaptures extends Recheck, SymTransformer:
                     REPL wrapper objects are exempt since they are invisible to the user
                     and should not impose explicit type requirements on REPL definitions.
             """
-            val sym = tree.symbol
+            sym = tree.symbol
 
             def fail(tree: Tree, expected: Type, notes: List[Note]): Unit =
                 def maybeResult = if sym.`is`(Method): " result" else: ""
@@ -1333,7 +1333,7 @@ class CheckCaptures extends Recheck, SymTransformer:
             case (tpt: InferredTypeTree):
                 # Test point (1) of doc comment above
                 if not sym.isExemptFromExplicitChecks and not sym.needsResultRefinement:  # Symbols that can't be seen outside the compilation unit can have inferred types  # If we refine the result type anyway, the inferred type does not matter  # Symbols that can't be seen outside the compilation unit can have inferred types
-                    val expected = tpt.tpe.dropAllRetains
+                    expected = tpt.tpe.dropAllRetains
                     # The check that inferred <: expected is done after recheck so that it
                     # does not interfere with normal rechecking by constraining capture set variables.
                     todoAtPostCheck += (() => withGlobalCapAsRoot(testAdapted(tp, expected, tree.rhs, addendum(expected) :: Nil)(fail)))
@@ -1345,9 +1345,9 @@ class CheckCaptures extends Recheck, SymTransformer:
                 if sym.owner.isClass and not isToplevelDefsInEmptyPackage(sym.owner) and not sym.owner.name.isReplWrapperName and contributesLocalCapToClass(sym) and not CaptureSet.isAssumedPure(sym):  # REPL wrappers are invisible to the user
                     todoAtPostCheck += local:
                         () =>
-                            val cls = sym.owner.asClass
-                            val fieldClassifiers = sym.classifiersOfLocalCapsInInfo
-                            val classCapset = cls.creationCapset()
+                            cls = sym.owner.asClass
+                            fieldClassifiers = sym.classifiersOfLocalCapsInInfo
+                            classCapset = cls.creationCapset()
                             if not covers(classCapset, fieldClassifiers):
                                 report.error(
                                     em"{sym} needs an explicit type because it captures a root capability in its type {tree.tpt.nuType}.\n                      |Fields capturing a root capability need to be given an explicit type unless the capability is already\n                      |subsumed by the computed capability of the enclosing class.",
@@ -1364,7 +1364,7 @@ class CheckCaptures extends Recheck, SymTransformer:
                 for ref in cs.elems:
                     #println(i"checking $fld: $ref, ${ref.transClassifiers}, ${cs.transClassifiers} / ${cs.isConst}")
                     def fail(classified: String) =
-                        val captures = if ref.isTerminalCapability: "" else: i" captures {ref.showAsCapability} which"
+                        captures = if ref.isTerminalCapability: "" else: i" captures {ref.showAsCapability} which"
                         report.error(
                             em"{fld}'s type {fld.info}{captures} is {classified},\n                  |but it is a field of {cls} which is classied as {cls.classifier.typeRef}.\n                  |Field classifiers have to conform to the classifier of the containing class.",
                             pos
@@ -1380,9 +1380,9 @@ class CheckCaptures extends Recheck, SymTransformer:
             """ Check: If `cls` is externally visible and has fields with `any` types, it must
                 extend Capability.
             """
-            val capFields = cls.capturesImpliedByFields(cls.appliedRef).fields
+            capFields = cls.capturesImpliedByFields(cls.appliedRef).fields
             if not cls.isExemptFromExplicitChecks and not cls.derivesFromCapability and capFields.nonEmpty:
-                val fields =
+                fields =
                     if capFields.length == 1: i"a field `{capFields.head.name}` with `any` in its type"
                     else: i"fields `{capFields.map(_.name).mkString("`, `")}` with `any` in their types"
 
@@ -1401,14 +1401,14 @@ class CheckCaptures extends Recheck, SymTransformer:
                 these checks can appear out of order, we need to first create the correct
                 environment for checking the definition.
             """
-            val saved = curEnv
+            saved = curEnv
             try:
                 # Setup environment to reflect the new owner.
                 val envForOwner: Map[Symbol, Env] = curEnv.outersIterator.map(e => (e.owner, e)).toMap
 
                 def restoreEnvFor(sym: Symbol): Env =
                     if definesEnv(sym):
-                        val localSet = sym.useSet
+                        localSet = sym.useSet
                         if localSet `eq` CaptureSet.empty: rootEnv
                         else:
                             match envForOwner.get(sym):
@@ -1440,7 +1440,7 @@ class CheckCaptures extends Recheck, SymTransformer:
                  6. Check that capture sets of fields are compatibe with declared extensions of
                     the class.
             """
-            val localSet = cls.useSet
+            localSet = cls.useSet
             # (1) Capture set of a class includes the capture sets of its parents
             for parent in impl.parents:
                 #[ (1) ]# checkSubset(
@@ -1449,11 +1449,11 @@ class CheckCaptures extends Recheck, SymTransformer:
                     parent.srcPos,
                     provenance = i"\nof the references allowed to be captured by {cls}"
                 )
-            val saved = curEnv
+            saved = curEnv
             curEnv := Env(cls, EnvKind.Regular, localSet, curEnv)
             try:
                 # (2) Capture set of self type includes capture set of class
-                val thisSet = cls.classInfo.selfType.captureSet.withDescription(i"of the self type of {cls}")
+                thisSet = cls.classInfo.selfType.captureSet.withDescription(i"of the self type of {cls}")
                 withGlobalCapAsRoot(#[ OK? We need this here since self types use GlobalAny instead of a LocalCap ]# checkSubset(localSet, thisSet, tree.srcPos))
                 # (3) Capture set of self type includes capture sets of tracked parameters
                 for param in cls.paramGetters:
@@ -1506,13 +1506,13 @@ class CheckCaptures extends Recheck, SymTransformer:
             """ Under the sealed policy and with saferExceptions, disallow `any` in the
                 result type of a try
             """
-            val tryOwner =
+            tryOwner =
                 match Setup.firstCanThrowEvidence(tree.expr):
                 case Some(vd): vd.symbol.owner
                 case `None`: ctx.owner
 
-            val bodyType = inContext(ctx.withOwner(tryOwner))(recheck(tree.expr, pt))
-            val tp = recheckTryRest(bodyType, tree.cases, tree.finalizer, pt)
+            bodyType = inContext(ctx.withOwner(tryOwner))(recheck(tree.expr, pt))
+            tp = recheckTryRest(bodyType, tree.cases, tree.finalizer, pt)
             if Feature.enabled(Feature.saferExceptions):
                 disallowBadRootsIn(
                     tp,
@@ -1545,11 +1545,11 @@ class CheckCaptures extends Recheck, SymTransformer:
                 its primary constructor instead.
             """
             if curEnv.owner.isClass:
-                val constr = curEnv.owner.primaryConstructor
+                constr = curEnv.owner.primaryConstructor
                 if constr.exists: curEnv := Env(constr, EnvKind.Regular, constr.useSet, curEnv)
 
         override def recheckStat(stat: Tree)(using Context): Unit =
-            val saved = curEnv
+            saved = curEnv
             if not stat.isInstanceOf[MemberDef]: pushConstructorEnv()
             try: recheck(stat)
             finally: curEnv := saved
@@ -1562,13 +1562,13 @@ class CheckCaptures extends Recheck, SymTransformer:
                    simulate an unboxing by adding all references in the boxed capture set
                    of the result type to the current environment.
             """
-            val saved = curEnv
+            saved = curEnv
             match tree:
             case (_: RefTree) | closureDef(_) if pt.isBoxed:
                 curEnv := Env(curEnv.owner, EnvKind.Boxed, CaptureSet.Var(curEnv.owner), curEnv)
             case _: ()
 
-            val res =
+            res =
                 printOnAssertionError(i"error while rechecking {tree} against {pt}"):
                     try:
                         if capt `eq` noPrinter: super.recheck(tree, pt)
@@ -1618,7 +1618,7 @@ class CheckCaptures extends Recheck, SymTransformer:
                 If the resulting types are not compatible, try again with an actual type
                 where local capture roots are instantiated to root variables.
             """
-            val saved = ccState.ignoreClassifiers
+            saved = ccState.ignoreClassifiers
             printOnAssertionError(i"error while checking {tree}: {actual} against {expected}"):
                 try:
                     match tree:
@@ -1639,9 +1639,9 @@ class CheckCaptures extends Recheck, SymTransformer:
 
         inline def testAdapted(actual: Type, expected: Type, tree: Tree, notes: List[Note])(fail: (Tree, Type, List[Note]) => Unit)(using Context): Type =
             var expected1 := alignDependentFunction(expected, actual.stripCapturing)
-            val falseDeps = expected1 `ne` expected
+            falseDeps = expected1 `ne` expected
 
-            val actual1 =
+            actual1 =
                 if expected.stripCapturing.isInstanceOf[SelectionProto]:
                     # If the expected type is a `SelectionProto`, we should be careful about cases when
                     # the actual type is a type parameter (for instance, `X <: box IO^`).
@@ -1651,11 +1651,11 @@ class CheckCaptures extends Recheck, SymTransformer:
                     #
                     # Therefore, when the expected type is a selection proto, we conservatively widen
                     # the actual type to strip type parameters.
-                    val hi = findImpureUpperBound(actual)
+                    hi = findImpureUpperBound(actual)
                     if not hi.exists: actual else: hi
                 else: actual
 
-            val actualBoxed = adapt(actual1, expected1, tree)
+            actualBoxed = adapt(actual1, expected1, tree)
             #println(i"check conforms $actualBoxed <<< $expected1")
 
             if actualBoxed `eq` actual:
@@ -1681,7 +1681,7 @@ class CheckCaptures extends Recheck, SymTransformer:
                 """
                 match tree:
                 case closureDef(mdef):
-                    val mappable =
+                    mappable =
                         [rc
                         for case IncludeFailure(cs, rc: ResultCap, _) in notes
                         if local:
@@ -1691,7 +1691,7 @@ class CheckCaptures extends Recheck, SymTransformer:
 
                     if mappable.isEmpty: NoType
                     else:
-                        val core = RetractResult(SimpleIdentitySet(*mappable))(actual)
+                        core = RetractResult(SimpleIdentitySet(*mappable))(actual)
                         core.capturing(core.impliedLambdaCaptures).showing(
                             i"try existential widen {actual} to {result}",
                             capt
@@ -1712,7 +1712,7 @@ class CheckCaptures extends Recheck, SymTransformer:
 
             def tryAltType(altActual: Type)(alt: => Type): Type =
                 if altActual.exists and (altActual `ne` actual):
-                    val altActualBoxed = adapt(altActual, expected1, tree)
+                    altActualBoxed = adapt(altActual, expected1, tree)
                     tryType(altActualBoxed)(_ => alt)
                 else: alt
 
@@ -1730,9 +1730,9 @@ class CheckCaptures extends Recheck, SymTransformer:
                     tryAltType(existentialWiden(cmpNotes)):
                         capt.println(i"conforms failed for {tree}: {actual} vs {expected}")
                         if falseDeps: expected1 := unalignFunction(expected1)
-                        val toAdd0 = notes ++ cmpNotes
-                        val toAdd1 = addApproxAddenda(toAdd0, expected1)
-                        val failTree = if definedSym(tree).exists: tree else: tree.withType(actualBoxed)
+                        toAdd0 = notes ++ cmpNotes
+                        toAdd1 = addApproxAddenda(toAdd0, expected1)
+                        failTree = if definedSym(tree).exists: tree else: tree.withType(actualBoxed)
                         fail(failTree, expected1, toAdd1)
                         actual
 
@@ -1796,7 +1796,7 @@ class CheckCaptures extends Recheck, SymTransformer:
                 (erefs /: erefs.elems): (erefs, eref) =>
                     match eref:
                     case (eref: ThisType) if isPureContext(ctx.owner, eref.cls):
-                        val outerRefs = arefs.filter(aref => eref.cls.isProperlyContainedIn(aref.pathOwner))
+                        outerRefs = arefs.filter(aref => eref.cls.isProperlyContainedIn(aref.pathOwner))
                         # Include implicitly added outer references in the capture set of the class of `eref`.
                         # we don't need to add outer ThisTypes as these are anyway added as path
                         # prefixes at the use site. And this exemption is required since capture sets
@@ -1814,7 +1814,7 @@ class CheckCaptures extends Recheck, SymTransformer:
 
             match expected:
             case CapturingType(ecore, erefs):
-                val erefs1 = augment(erefs, actual.captureSet)
+                erefs1 = augment(erefs, actual.captureSet)
                 if erefs1 `ne` erefs: capt.println(i"augmented {expected} from {actual.captureSet} --> {erefs1}")
                 expected.derivedCapturingType(ecore, erefs1)
             case _: expected
@@ -1823,7 +1823,7 @@ class CheckCaptures extends Recheck, SymTransformer:
         private def debugShowEnvs()(using Context): Unit =
             """ A debugging method for showing the envrionments during capture checking."""
             def showEnv(env: Env): String = i"Env({env.owner}, {env.kind}, {env.captured})"
-            val sb = StringBuilder()
+            sb = StringBuilder()
 
             @annotation.tailrec def walk(env: Env): Unit =
                 if not env.isRoot:
@@ -1848,7 +1848,7 @@ class CheckCaptures extends Recheck, SymTransformer:
                     """
                     match actualShape:
                     case FunctionOrMethod(aargs, ares):
-                        val saved = curEnv
+                        saved = curEnv
                         curEnv :=
                             Env(
                                 curEnv.owner,
@@ -1861,10 +1861,10 @@ class CheckCaptures extends Recheck, SymTransformer:
                                 match expected.dealias.stripCapturing:
                                 case FunctionOrMethod(eargs, eres): (eargs, eres)
                                 case _: (aargs.map(_ => WildcardType), WildcardType)
-                            val aargs1 = aargs.zipWithConserve(eargs)(recur(_, _, not covariant))
-                            val ares1 = recur(ares, eres, covariant)
+                            aargs1 = aargs.zipWithConserve(eargs)(recur(_, _, not covariant))
+                            ares1 = recur(ares, eres, covariant)
 
-                            val resTp =  # optimize to avoid redundant matches
+                            resTp =  # optimize to avoid redundant matches
                                 if (aargs1 `eq` aargs) and (ares1 `eq` ares): actualShape
                                 else: actualShape.derivedFunctionOrMethod(aargs1, ares1)
 
@@ -1888,9 +1888,9 @@ class CheckCaptures extends Recheck, SymTransformer:
                 case (actual: (AppliedType | MatchType)):
                     # Adapt a reducible match type according to its reduct, since the reduct
                     # can be boxed. E.g. `Fst[(box C^{c}, Int)]` reduces to `box C^{c}`.
-                    val reduced = actual.tryNormalize
+                    reduced = actual.tryNormalize
                     if reduced.exists:
-                        val adapted = recur(reduced, expected, covariant)
+                        adapted = recur(reduced, expected, covariant)
                         return if adapted `eq` reduced: actual else: adapted
                 case AndType(CapturingType(parent1, refs1) as tp1, CapturingType(parent2, refs2) as tp2) if tp1.isBoxed == tp2.isBoxed:
                     # Pull out capture sets of intersections, so that they can be unboxed.
@@ -1906,23 +1906,23 @@ class CheckCaptures extends Recheck, SymTransformer:
                         )
                 case _: ()
                 # Decompose the actual type into the inner shape type, the capture set and the box status
-                val actualShape = if actual.isFromJavaObject: actual else: actual.stripCapturing
-                val actualIsBoxed = actual.hasBoxedCapset
+                actualShape = if actual.isFromJavaObject: actual else: actual.stripCapturing
+                actualIsBoxed = actual.hasBoxedCapset
                 # We also need to do adapation if acual has nested boxed capture sets
                 # See neg-custom-args/captures/box-adapt-cov.scala for a test case where
                 # there would be a spurious 3rd error if we only adapt if the toplevel capset of
                 # actual is boxed.
 
                 # A box/unbox should be inserted, if the actual box status mismatches with the expectation
-                val needsAdaptation = actualIsBoxed != expected.isBoxed
+                needsAdaptation = actualIsBoxed != expected.isBoxed
                 # Whether to insert a box or an unbox?
-                val insertBox = needsAdaptation and covariant != actualIsBoxed
+                insertBox = needsAdaptation and covariant != actualIsBoxed
                 # Adapt the inner shape type: get the adapted shape type, and the capture set leaked during adaptation
                 val (adaptedShape, leaked) = adaptShape(actualShape, insertBox)
 
                 # Capture set of the term after adaptation
-                val captures =
-                    val cs = actual.captureSet
+                captures =
+                    cs = actual.captureSet
                     if covariant: cs ++ leaked
                     else:
                         if not leaked.subCaptures(cs):
@@ -1939,7 +1939,7 @@ class CheckCaptures extends Recheck, SymTransformer:
                             resultBoxed
 
                 if needsAdaptation and not insertBox:  # we are unboxing
-                    val criticalSet =
+                    criticalSet =
                         #[ the set with which we unbox ]# if covariant:
                             if expected.expectsReadOnly and actual.derivesFromStateful: captures.readOnly else: captures
                         else: expected.captureSet
@@ -1950,7 +1950,7 @@ class CheckCaptures extends Recheck, SymTransformer:
                 # Compute the adapted type.
                 # The result is boxed if actual is boxed and we don't need to adapt,
                 # or if actual is unboxed and we do need to adapt.
-                val resultIsBoxed = actualIsBoxed != needsAdaptation
+                resultIsBoxed = actualIsBoxed != needsAdaptation
                 if (adaptedShape `eq` actualShape) and leaked.isAlwaysEmpty and actualIsBoxed == resultIsBoxed:
                     actual
                 else:
@@ -2006,10 +2006,10 @@ class CheckCaptures extends Recheck, SymTransformer:
             else:
                 # Compute the widened type. Drop `@consume` annotations from the type,
                 # since they obscure the capturing type.
-                val widened = actual.widen.dealiasKeepAnnots.dropAnnot(defn.ConsumeAnnot)
-                val improvedVAR = improveCaptures(widened, actual)
-                val adaptedReadOnly = adaptReadOnly(improvedVAR, actual, expected, tree)
-                val adapted = adaptBoxed(adaptedReadOnly, expected, tree, covariant = True, alwaysConst = False)
+                widened = actual.widen.dealiasKeepAnnots.dropAnnot(defn.ConsumeAnnot)
+                improvedVAR = improveCaptures(widened, actual)
+                adaptedReadOnly = adaptReadOnly(improvedVAR, actual, expected, tree)
+                adapted = adaptBoxed(adaptedReadOnly, expected, tree, covariant = True, alwaysConst = False)
                 if adapted `eq` improvedVAR: actual  # no read-only-adaptation, no reaches added, no box-adaptation  # might as well use actual instead of improved widened
                 else: adapted.showing(i"adapt {actual} vs {expected} = {adapted}", capt)
         end adapt
@@ -2057,14 +2057,14 @@ class CheckCaptures extends Recheck, SymTransformer:
                                     case Some((mtp, ores)): Some((mtp, otherTp.derivedExprType(ores)))
                                     case `None`: `None`
                                 case _:
-                                    val expected1 =
+                                    expected1 =
                                         alignDependentFunction(addOuterRefs(otherTp, memberTp, tree.srcPos), memberTp.stripCapturing)
 
-                                    val actual1 =
-                                        val saved = curEnv
+                                    actual1 =
+                                        saved = curEnv
                                         try:
                                             curEnv := Env(clazz, EnvKind.NestedInOwner, clazz.useSet, outer0 = curEnv)
-                                            val adapted = adaptBoxed(memberTp, expected1, tree, covariant = True, alwaysConst = True)
+                                            adapted = adaptBoxed(memberTp, expected1, tree, covariant = True, alwaysConst = True)
                                             match memberTp:
                                             case (_: MethodType):
                                                 # We remove the capture set resulted from box adaptation for method types,
@@ -2086,7 +2086,7 @@ class CheckCaptures extends Recheck, SymTransformer:
                         """
                         def checkConsume(mbr: Symbol, oth: Symbol) =
                             if mbr.isConsume and not oth.isConsume:
-                                val msg =
+                                msg =
                                     if mbr.`is`(Param):
                                         i"has a consume parameter {mbr.name} but the corresponding parameter in the overridden definition is not marked consume"
                                     else: i"is a consume method, but the overridden definition is not marked consume"
@@ -2116,8 +2116,8 @@ class CheckCaptures extends Recheck, SymTransformer:
             ccState.start()
             setup.setupUnit(unit.tpdTree, self)
             if ctx.settings.YccPrintSetup.value:
-                val echoHeader = "[[syntax tree at end of cc setup]]"
-                val treeString = show(unit.tpdTree)
+                echoHeader = "[[syntax tree at end of cc setup]]"
+                treeString = show(unit.tpdTree)
                 report.echo(s"{echoHeader}\n{treeString}\n")
             withCaptureSetsExplained:
                 def iterate(): Unit =
@@ -2147,7 +2147,7 @@ class CheckCaptures extends Recheck, SymTransformer:
                 it is checked that the inferred self type is universal, in order to assure
                 that joint and separate compilation give the same result.
             """
-            val parentTrees = mutable.Map.empty[Symbol, List[Tree]]
+            parentTrees = mutable.Map.empty[Symbol, List[Tree]]
             unit.foreachSubTree:
                 case TypeDef(_, impl: Template) as cdef: parentTrees(cdef.symbol) := impl.parents
                 case _: ()
@@ -2162,7 +2162,7 @@ class CheckCaptures extends Recheck, SymTransformer:
             # That means all capture sets of parent self types are constants, so mapping
             # them with asSeenFrom is OK.
             while parentTrees.nonEmpty:
-                val roots =
+                roots =
                     parentTrees.keysIterator.filter: cls =>
                         not parentTrees(cls).exists(ptree => parentTrees.contains(ptree.tpe.classSymbol))
 
@@ -2171,7 +2171,7 @@ class CheckCaptures extends Recheck, SymTransformer:
                     inContext(ctx.fresh.setOwner(root)):
                         checkSelfAgainstParents(root, root.baseClasses)
                         if not root.`is`(Module):
-                            val selfType = root.asClass.classInfo.selfType
+                            selfType = root.asClass.classInfo.selfType
                             interpolate(selfType, root, startingVariance = -1)
                             match selfType:
                             case CapturingType(_, refs: CaptureSet.Var) if not root.isEffectivelySealed and not refs.isUniversal and not root.matchesExplicitRefsInBaseClass(refs):
@@ -2193,7 +2193,7 @@ class CheckCaptures extends Recheck, SymTransformer:
                 underlying capture sets. But now these should no longer be necessary, so
                 instead of errors we use assertions.
             """
-            val checker =
+            checker =
                 new TypeTraverser:
                     private var allowed: SimpleIdentitySet[TermParamRef] := SimpleIdentitySet.empty
 
@@ -2210,7 +2210,7 @@ class CheckCaptures extends Recheck, SymTransformer:
                             traverse(parent)
                         case defn.RefinedFunctionOf(rinfo: MethodType): traverse(rinfo)
                         case (tp: TermLambda):
-                            val saved = allowed
+                            saved = allowed
                             try:
                                 tp.paramRefs.foreach(allowed += _)
                                 traverseChildren(tp)
@@ -2225,13 +2225,13 @@ class CheckCaptures extends Recheck, SymTransformer:
                 methods or classes.
             """
             for (tree, `uses`, env) in useInfos:
-                val seen = util.EqHashSet[Capability]()
+                seen = util.EqHashSet[Capability]()
 
                 # The owner of the innermost environment of kind Boxed
                 def boxedOwner(env: Env): Symbol =
                     if env.kind == EnvKind.Boxed: env.owner
                     else:
-                        val nextEnv = nextEnvToCharge(env)
+                        nextEnv = nextEnvToCharge(env)
                         if nextEnv != None and not nextEnv.isRoot: boxedOwner(nextEnv) else: NoSymbol
 
                 def badUseUnlessBoxed(c: Capability, owner: Symbol) =
@@ -2242,7 +2242,7 @@ class CheckCaptures extends Recheck, SymTransformer:
                             case (c: LocalCap): i"\nYou could try to abstract the capability in a capset variable."
                             case _: i"\nYou could try to abstract the capabilities referred to by {c} in a capset variable."
 
-                        val what =
+                        what =
                             match c:
                             case (_: TypeRef): i"Capture set parameter {c}"
                             case (c: LocalCap):
@@ -2293,15 +2293,15 @@ class CheckCaptures extends Recheck, SymTransformer:
             if cls.derivesFrom(defn.Caps_Stateful):
                 for parent in parents:
                     if not parent.tpe.derivesFromStateful:
-                        val pcls = parent.nuType.classSymbol
+                        pcls = parent.nuType.classSymbol
 
-                        val parentIsExclusive =
+                        parentIsExclusive =
                             if parent.isType:
                                 pcls.useSet.isExclusive() or pcls.asClass.capturesImpliedByFields(parent.nuType).refs.isExclusive()
                             else: parent.nuType.captureSet.isExclusive()
 
                         if parentIsExclusive and pcls != defn.Caps_ExclusiveCapability:
-                            val parentExclusivity =
+                            parentExclusivity =
                                 if pcls.derivesFromCapability: "is an exclusive capability" else: "retains exclusive capabilities"
 
                             report.error(
@@ -2319,10 +2319,10 @@ class CheckCaptures extends Recheck, SymTransformer:
                  - Check that arguments of TypeApplys and AppliedTypes conform to their bounds.
                Run these tests only if preceding checks are error-free.
             """
-            val checker =
+            checker =
                 new TreeTraverser:
                     def traverse(tree: Tree)(using Context): Unit =
-                        val lctx =
+                        lctx =
                             match tree:
                             case (_: DefTree) | (_: TypeDef) if tree.symbol.exists: ctx.withOwner(tree.symbol)
                             case _: ctx
@@ -2336,7 +2336,7 @@ class CheckCaptures extends Recheck, SymTransformer:
                         case TypeApply(fun, args):
                             match fun.nuType.widen:
                             case (tl: PolyType):
-                                val normArgs =
+                                normArgs =
                                     args.lazyZip(tl.paramInfos).map: (arg, bounds) =>
                                         arg.withType(arg.nuType.forceBoxStatus(bounds.hi.isBoxed | bounds.lo.isBoxed))
 
@@ -2346,7 +2346,7 @@ class CheckCaptures extends Recheck, SymTransformer:
                                     args.lazyZip(tl.paramNames).foreach(checkTypeParam(_, _, fun.symbol))
                             case _: ()
                         case TypeDef(_, impl: Template):
-                            val cls = tree.symbol.asClass
+                            cls = tree.symbol.asClass
                             checkStatefulInheritance(cls, impl.parents)
                         case _: ()
             end checker
@@ -2361,7 +2361,7 @@ class CheckCaptures extends Recheck, SymTransformer:
                 # We dont report errors here if previous errors were reported, because other
                 # errors often result in bad applied types, but flagging these bad types gives
                 # often worse error messages than the original errors.
-                val checkAppliedTypes =
+                checkAppliedTypes =
                     new TreeTraverser:
                         def traverse(t: Tree)(using Context) =
                             match t:

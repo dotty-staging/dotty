@@ -14,5 +14,5 @@ object Util:
             else if (mid + 1 < length and x >= candidates(mid + 1)): recur(mid + 1, hi, (mid + 1 + hi) / 2)
             else: mid
 
-        val initMid = if (0 <= hint and hint < length): hint else: length / 2
+        initMid = if (0 <= hint and hint < length): hint else: length / 2
         if (length == 0 or x < candidates(0)): -1 else: recur(0, length, initMid)

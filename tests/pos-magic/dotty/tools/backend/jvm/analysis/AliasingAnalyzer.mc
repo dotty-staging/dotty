@@ -57,7 +57,7 @@ class AliasingFrame[V <: Value](nLocals: Int, nStack: Int) extends Frame[V](nLoc
         match aliases(entry):
         case (set: AliasSet): set
         case None:
-            val init = new AliasSet(new AliasSet.SmallBitSet(entry, -1, -1, -1), 1)
+            init = new AliasSet(new AliasSet.SmallBitSet(entry, -1, -1, -1), 1)
             aliases(entry) := init
             init
 
@@ -67,7 +67,7 @@ class AliasingFrame[V <: Value](nLocals: Int, nStack: Int) extends Frame[V](nLoc
            adds b to the set of aliases of a.
         """
         removeAlias(assignee)
-        val sourceAliases = aliasesOf(source)
+        sourceAliases = aliasesOf(source)
         sourceAliases += assignee
         aliases(assignee) := sourceAliases
 
@@ -90,27 +90,27 @@ class AliasingFrame[V <: Value](nLocals: Int, nStack: Int) extends Frame[V](nLoc
         # Make the extension methods easier to use (otherwise we have to repeat `this`.stackTop)
         def stackTop: Int = self.stackTop
         def peekStack(n: Int): V = self.peekStack(n)
-        val prodCons = InstructionStackEffect.forAsmAnalysis(insn, self)  # needs to be called before super.execute, see its doc
-        val consumed = InstructionStackEffect.cons(prodCons)
-        val produced = InstructionStackEffect.prod(prodCons)
+        prodCons = InstructionStackEffect.forAsmAnalysis(insn, self)  # needs to be called before super.execute, see its doc
+        consumed = InstructionStackEffect.cons(prodCons)
+        produced = InstructionStackEffect.prod(prodCons)
         super.execute(insn, interpreter)
         match (insn.getOpcode: @switch):
         case ILOAD | LLOAD | FLOAD | DLOAD | ALOAD:
             newAlias(assignee = stackTop, source = insn.asInstanceOf[VarInsnNode].`var`)
         case IINC: removeAlias(insn.asInstanceOf[IincInsnNode].`var`)
         case DUP:
-            val top = stackTop
+            top = stackTop
             newAlias(assignee = top, source = top - 1)
         case DUP_X1:
-            val top = stackTop
+            top = stackTop
             newAlias(assignee = top, source = top - 1)
             newAlias(assignee = top - 1, source = top - 2)
             newAlias(assignee = top - 2, source = top)
         case DUP_X2:
             # Check if the second element on the stack is size 2
             # https://docs.oracle.com/javase/specs/jvms/se7/html/jvms-6.html#jvms-6.5.dup_x2
-            val isSize2 = peekStack(1).getSize == 2
-            val top = stackTop
+            isSize2 = peekStack(1).getSize == 2
+            top = stackTop
             newAlias(assignee = top, source = top - 1)
             newAlias(assignee = top - 1, source = top - 2)
             if (isSize2):
@@ -120,15 +120,15 @@ class AliasingFrame[V <: Value](nLocals: Int, nStack: Int) extends Frame[V](nLoc
                 newAlias(assignee = top - 2, source = top - 3)
                 newAlias(assignee = top - 3, source = top)
         case DUP2:
-            val isSize2 = peekStack(0).getSize == 2
-            val top = stackTop
+            isSize2 = peekStack(0).getSize == 2
+            top = stackTop
             if (isSize2): newAlias(assignee = top, source = top - 1)
             else:
                 newAlias(assignee = top - 1, source = top - 3)
                 newAlias(assignee = top, source = top - 2)
         case DUP2_X1:
-            val isSize2 = peekStack(0).getSize == 2
-            val top = stackTop
+            isSize2 = peekStack(0).getSize == 2
+            top = stackTop
             if (isSize2):
                 newAlias(assignee = top, source = top - 1)
                 newAlias(assignee = top - 1, source = top - 2)
@@ -140,13 +140,13 @@ class AliasingFrame[V <: Value](nLocals: Int, nStack: Int) extends Frame[V](nLoc
                 newAlias(assignee = top - 4, source = top)
                 newAlias(assignee = top - 5, source = top - 1)
         case DUP2_X2:
-            val top = stackTop
+            top = stackTop
             # https://docs.oracle.com/javase/specs/jvms/se7/html/jvms-6.html#jvms-6.5.dup2_x2
-            val v1isSize2 = peekStack(0).getSize == 2
+            v1isSize2 = peekStack(0).getSize == 2
             if (v1isSize2):
                 newAlias(assignee = top, source = top - 1)
                 newAlias(assignee = top - 1, source = top - 2)
-                val v2isSize2 = peekStack(1).getSize == 2
+                v2isSize2 = peekStack(1).getSize == 2
                 if (v2isSize2):
                     # Form 4
                     newAlias(assignee = top - 2, source = top)
@@ -158,7 +158,7 @@ class AliasingFrame[V <: Value](nLocals: Int, nStack: Int) extends Frame[V](nLoc
                 newAlias(assignee = top, source = top - 2)
                 newAlias(assignee = top - 1, source = top - 3)
                 newAlias(assignee = top - 2, source = top - 4)
-                val v3isSize2 = peekStack(2).getSize == 2
+                v3isSize2 = peekStack(2).getSize == 2
                 if (v3isSize2):
                     # Form 3
                     newAlias(assignee = top - 3, source = top)
@@ -170,16 +170,16 @@ class AliasingFrame[V <: Value](nLocals: Int, nStack: Int) extends Frame[V](nLoc
                     newAlias(assignee = top - 5, source = top - 1)
         case SWAP:
             # could be written more elegantly with higher-order combinators, but thinking of performance
-            val top = stackTop
+            top = stackTop
 
             def moveNextToTop(): Unit =
-                val nextAliases = aliases(top - 1).nn
+                nextAliases = aliases(top - 1).nn
                 aliases(top) := nextAliases
                 nextAliases -= top - 1
                 nextAliases += top
 
             if (aliases(top) != None):
-                val topAliases = aliases(top).nn
+                topAliases = aliases(top).nn
                 if (aliases(top - 1) != None): moveNextToTop() else: aliases(top) := None
                 # move top to next
                 aliases(top - 1) := topAliases
@@ -192,8 +192,8 @@ class AliasingFrame[V <: Value](nLocals: Int, nStack: Int) extends Frame[V](nLoc
             match (opcode: @switch):
             case ISTORE | LSTORE | FSTORE | DSTORE | ASTORE:
                 # not a separate case: we re-use the code below that removes the consumed stack value from alias sets
-                val stackTopBefore = stackTop - produced + consumed
-                val local = insn.asInstanceOf[VarInsnNode].`var`
+                stackTopBefore = stackTop - produced + consumed
+                local = insn.asInstanceOf[VarInsnNode].`var`
                 newAlias(assignee = local, source = stackTopBefore)
                 # if the value written is size 2, it overwrites the subsequent slot, which is then no
                 # longer an alias of anything. see the corresponding case in `Frame.execute`.
@@ -201,14 +201,14 @@ class AliasingFrame[V <: Value](nLocals: Int, nStack: Int) extends Frame[V](nLoc
                 # if the value at the preceding index is size 2, it is no longer valid, so we remove its
                 # aliasing. see corresponding case in `Frame.execute`
                 if (local > 0):
-                    val precedingValue = getLocal(local - 1)
+                    precedingValue = getLocal(local - 1)
                     if (precedingValue != None and precedingValue.getSize == 2): removeAlias(local - 1)
             case _: ()
             # Remove consumed stack values from aliasing sets.
             # Example: iadd
             #  - before: local1, local2, stack1, consumed1, consumed2
             #  - after:  local1, local2, stack1, produced1             // stackTop = 3
-            val firstConsumed = stackTop - produced + 1  # firstConsumed = 3
+            firstConsumed = stackTop - produced + 1  # firstConsumed = 3
             for i in 0 `until` consumed: removeAlias(firstConsumed + i)  # remove aliases for 3 and 4
 
     override def clearStack(): Unit =
@@ -217,7 +217,7 @@ class AliasingFrame[V <: Value](nLocals: Int, nStack: Int) extends Frame[V](nLoc
            ensure consistent aliasing sets, we need to remove the dropped values from aliasing sets.
         """
         var i := getLocals
-        val end = i + getStackSize
+        end = i + getStackSize
         while (i < end):
             removeAlias(i)
             i += 1
@@ -242,24 +242,24 @@ class AliasingFrame[V <: Value](nLocals: Int, nStack: Int) extends Frame[V](nLoc
 
         # in nullness analysis, super.merge (which actually merges the nullness values) takes 20% of
         # the overall analysis time.
-        val valuesChanged = super.merge(other, interpreter)
+        valuesChanged = super.merge(other, interpreter)
         # in nullness analysis, merging the alias sets takes ~55% of the analysis time. therefore, this
         # code has been heavily optimized. most of the time is spent in the `hasNext` method of the
         # andNotIterator, see its comment.
 
         var aliasesChanged := False
-        val aliasingOther = other.asInstanceOf[AliasingFrame[?]]
-        val numValues = getLocals + getStackSize
+        aliasingOther = other.asInstanceOf[AliasingFrame[?]]
+        numValues = getLocals + getStackSize
         # assume (a, b) are aliases both in this frame, and the other frame. when merging the alias set
         # for a, we already see that a and b will be aliases in the final result. so we can skip over
         # merging the alias set for b. in this case, while merging the sets for a, knownOk(b) will be
         # set to `true`.
-        val knownOk = new Array[Boolean](numValues)
+        knownOk = new Array[Boolean](numValues)
         var i := 0
         while (i < numValues):
             if (not knownOk(i)):
-                val thisAliases = self.aliases(i)
-                val otherAliases = aliasingOther.aliases(i)
+                thisAliases = self.aliases(i)
+                otherAliases = aliasingOther.aliases(i)
                 if (thisAliases != None):
                     if (otherAliases == None):
                         if (thisAliases.size > 1):
@@ -269,12 +269,12 @@ class AliasingFrame[V <: Value](nLocals: Int, nStack: Int) extends Frame[V](nLoc
                         # The iterator yields elements that are in `thisAliases` but not in `otherAliases`.
                         # As a side effect, for every index `i` that is in both alias sets, the iterator sets
                         # `knownOk(i) = true`: the alias sets for these values don't need to be merged again.
-                        val thisNotOtherIt = AliasSet.andNotIterator(thisAliases, otherAliases, knownOk)
+                        thisNotOtherIt = AliasSet.andNotIterator(thisAliases, otherAliases, knownOk)
                         if (thisNotOtherIt.hasNext):
                             aliasesChanged := True
-                            val newSet = AliasSet.empty
+                            newSet = AliasSet.empty
                             while (thisNotOtherIt.hasNext):
-                                val next = thisNotOtherIt.next()
+                                next = thisNotOtherIt.next()
                                 newSet += next
                                 setAliasSet(next, newSet)
             i += 1
@@ -290,7 +290,7 @@ class AliasingFrame[V <: Value](nLocals: Int, nStack: Int) extends Frame[V](nLoc
     override def init(src: Frame[? <: V]): Frame[V] =
         super.init(src)  # very quick (just an arraycopy)
         System.arraycopy(src.asInstanceOf[AliasingFrame[?]].aliases, 0, aliases, 0, aliases.length)  # also quick
-        val newSets = mutable.Map.empty[AliasSet, AliasSet]
+        newSets = mutable.Map.empty[AliasSet, AliasSet]
         # the rest of this method (cloning alias sets) is the second performance˙hotspot (next to
         # AliasingFrame.merge). for nullness, it takes ~20% of the analysis time.
         # the difficulty here is that we have to clone the alias sets correctly. if two values a, b are
@@ -299,16 +299,16 @@ class AliasingFrame[V <: Value](nLocals: Int, nStack: Int) extends Frame[V](nLoc
 
         var i := 0
         while (i < aliases.length):
-            val set = aliases(i)
+            set = aliases(i)
             if (set != None):
                 # size cannot be 0 - alias sets are always at least singletons.
                 # for sets of size 1-4, don't use the `newSets` map - lookup / update is slow
                 if (set.size == 1): aliases(i) := None
                 else if (set.size <= 4):
-                    val small = set.set.asInstanceOf[AliasSet.SmallBitSet]
-                    val firstOfSet = i == min(small)
+                    small = set.set.asInstanceOf[AliasSet.SmallBitSet]
+                    firstOfSet = i == min(small)
                     if (firstOfSet):
-                        val newSet = set.clone()
+                        newSet = set.clone()
                         aliases(small.a) := newSet
                         aliases(small.b) := newSet
                         if (small.c != -1): aliases(small.c) := newSet
@@ -321,7 +321,7 @@ class AliasingFrame[V <: Value](nLocals: Int, nStack: Int) extends Frame[V](nLoc
                     # that already contain the cloned set. iterate through all elements of the cloned set and
                     # assign the cloned set. this approach is 50% slower than using a hash map.
 
-                    val newSet = set.clone()
+                    newSet = set.clone()
                     newSets(set) := newSet
                     aliases(i) := newSet
             i += 1
@@ -464,28 +464,28 @@ object AliasSet:
             Array.copyOf(set, newLength)
 
     private def bsAdd(set: AliasSet, bit: Int): Unit =
-        val bits = set.set.asInstanceOf[Array[Long]]
-        val index = bit >> 6
-        val resSet = bsEnsureCapacity(bits, index)
-        val before = resSet(index)
-        val result = before | (1 << bit)
+        bits = set.set.asInstanceOf[Array[Long]]
+        index = bit >> 6
+        resSet = bsEnsureCapacity(bits, index)
+        before = resSet(index)
+        result = before | (1 << bit)
         if (result != before):
             resSet(index) := result
             set.set := resSet
             set.size += 1
 
     private def bsRemove(set: AliasSet, bit: Int): Unit =
-        val bits = set.set.asInstanceOf[Array[Long]]
-        val index = bit >> 6
+        bits = set.set.asInstanceOf[Array[Long]]
+        index = bit >> 6
         if (index < bits.length):
-            val before = bits(index)
-            val result = before & ~(1 << bit)
+            before = bits(index)
+            result = before & ~(1 << bit)
             if (result != before):
                 bits(index) := result
                 set.size -= 1
 
     private def bsContains(set: Array[Long], bit: Int): Boolean =
-        val index = bit >> 6
+        index = bit >> 6
         bit >= 0 and index < set.length and (set(index) & (1 << bit)) != 0
 
     #  var sizesHist: Array[Int] = new Array[Int](1000)
@@ -496,7 +496,7 @@ object AliasSet:
         var b := -1
         var c := -1
         var i := 0
-        val end = bits.length * 64
+        end = bits.length * 64
         while (i < end):
             if (bsContains(bits, i)):
                 if (a == -1): a := i
@@ -547,7 +547,7 @@ object AliasSet:
         private def checkABCD(x: Int, num: Int): Boolean =
             # assert(x == a && num == 1 || x == b && num == 2 || ...)
             x != -1 and:
-                val otherHasA =
+                otherHasA =
                     x == notA or x == notB or x == notC or x == notD or (notXs != None and bsContains(notXs.nn, x))
 
                 if (otherHasA): setThisAndOther(x) else: abcdNext := x
@@ -561,19 +561,19 @@ object AliasSet:
         # main performance hot spot
         private def checkXs =
             (xs != None) and:
-                val end = xs.nn.length * 64
+                end = xs.nn.length * 64
                 while:
                     i < end and:
-                        val index = i >> 6
+                        index = i >> 6
                         if (xs.nn(index) == 0):  # boom. for nullness, this saves 35% of the overall analysis time.
                             i := ((index + 1) << 6) - 1  # -1 required because i is incremented in the loop body
                             True
                         else:
-                            val mask = 1 << i
+                            mask = 1 << i
                             # if (mask > xs(index)) we could also advance i to the next value, but that didn't pay off in benchmarks
-                            val thisHasI = (xs.nn(index) & mask) != 0
+                            thisHasI = (xs.nn(index) & mask) != 0
                             not thisHasI or:
-                                val otherHasI =
+                                otherHasI =
                                     i == notA or i == notB or i == notC or i == notD
                                     or (notXs != None and index < notXs.nn.length and (notXs.nn(index) & mask) != 0)
 
@@ -593,11 +593,11 @@ object AliasSet:
         def next(): Int =
             if (hasNext):
                 if (abcdNext != -1):
-                    val r = abcdNext
+                    r = abcdNext
                     abcdNext := -1
                     r
                 else:
-                    val r = i
+                    r = i
                     i += 1
                     iValid := False
                     r

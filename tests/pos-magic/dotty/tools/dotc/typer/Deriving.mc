@@ -66,15 +66,15 @@ trait Deriving:
                 an instance with the same name does not exist already.
                 @param  reportErrors  Report an error if an instance with the same name exists already
             """
-            val instanceName = termName("derived$" + clsName.toString)
+            instanceName = termName("derived$" + clsName.toString)
             if (ctx.denotNamed(instanceName).exists):
                 report.error(em"duplicate type class derivation for {clsName}", pos)
             else:
                 # If we set the Synthetic flag here widenGiven will widen too far and the
                 # derived instance will have too low a priority to be selected over a freshly
                 # derived instance at the summoning site.
-                val flags = if info.isInstanceOf[MethodOrPoly]: GivenMethod else: Given | Lazy
-                val sym = newSymbol(ctx.owner, instanceName, flags, info, coord = pos.span).entered
+                flags = if info.isInstanceOf[MethodOrPoly]: GivenMethod else: Given | Lazy
+                sym = newSymbol(ctx.owner, instanceName, flags, info, coord = pos.span).entered
                 synthetics += (derived, sym)
 
         private def processDerivedInstance(derived: untpd.Tree): Unit =
@@ -99,11 +99,11 @@ trait Deriving:
                 the underlying class name. This allows one to disambiguate derivations of type classes
                 that have the same name but different prefixes through selective aliasing.
             """
-            val originalTypeClassTree = typedAheadType(derived, AnyTypeConstructorProto)
-            val originalTypeClassType = originalTypeClassTree.tpe
-            val underlyingClassType = underlyingClassRef(originalTypeClassType)
+            originalTypeClassTree = typedAheadType(derived, AnyTypeConstructorProto)
+            originalTypeClassType = originalTypeClassTree.tpe
+            underlyingClassType = underlyingClassRef(originalTypeClassType)
 
-            val typeClassType =
+            typeClassType =
                 checkClassType(
                     underlyingClassType.orElse(originalTypeClassType),
                     derived.srcPos,
@@ -111,9 +111,9 @@ trait Deriving:
                     stablePrefixReq = True
                 )
 
-            val typeClass = typeClassType.classSymbol
-            val typeClassParams = typeClass.typeParams
-            val typeClassArity = typeClassParams.length
+            typeClass = typeClassType.classSymbol
+            typeClassParams = typeClass.typeParams
+            typeClassArity = typeClassParams.length
 
             def sameParamKinds(xs: List[ParamInfo], ys: List[ParamInfo]): Boolean =
                 xs.corresponds(ys)((x, y) => x.paramInfo.hasSameKindAs(y.paramInfo))
@@ -125,15 +125,13 @@ trait Deriving:
                 )
 
             def addInstance(derivedParams: List[TypeSymbol], evidenceParamInfos: List[List[Type]], instanceTypes: List[Type], shape: TypeClassShape): Unit =
-                val resultType = shape.instance(instanceTypes)
+                resultType = shape.instance(instanceTypes)
 
-                val monoInfo =
+                monoInfo =
                     if evidenceParamInfos.isEmpty: resultType
                     else: ImplicitMethodType(evidenceParamInfos.map(shape.instance), resultType)
 
-                val derivedInfo =
-                    if derivedParams.isEmpty: monoInfo else: PolyType.fromParams(derivedParams, monoInfo)
-
+                derivedInfo = if derivedParams.isEmpty: monoInfo else: PolyType.fromParams(derivedParams, monoInfo)
                 addDerivedInstance(
                     originalTypeClassTree,
                     originalTypeClassType.typeSymbol.name,
@@ -196,22 +194,22 @@ trait Deriving:
                 #     earlier more general multi-parameter type class model for which
                 #     the heuristic is typically a good one.
 
-                val typeClassParamInfos = shape.paramBounds.typeParams
-                val instanceArity = typeClassParamInfos.length
-                val clsType = cls.typeRef
-                val clsParams = cls.typeParams
-                val clsParamInfos = clsType.typeParams
-                val clsArity = clsParamInfos.length
-                val alignedClsParamInfos = clsParamInfos.takeRight(instanceArity)
-                val alignedTypeClassParamInfos = typeClassParamInfos.takeRight(alignedClsParamInfos.length)
+                typeClassParamInfos = shape.paramBounds.typeParams
+                instanceArity = typeClassParamInfos.length
+                clsType = cls.typeRef
+                clsParams = cls.typeParams
+                clsParamInfos = clsType.typeParams
+                clsArity = clsParamInfos.length
+                alignedClsParamInfos = clsParamInfos.takeRight(instanceArity)
+                alignedTypeClassParamInfos = typeClassParamInfos.takeRight(alignedClsParamInfos.length)
                 if ((instanceArity == clsArity or instanceArity > 0) and sameParamKinds(alignedClsParamInfos, alignedTypeClassParamInfos)):
                     # case (a) ... see description above
-                    val derivedParams = clsParams.dropRight(instanceArity)
+                    derivedParams = clsParams.dropRight(instanceArity)
 
-                    val instanceType =
+                    instanceType =
                         if (instanceArity == clsArity): clsType.etaExpand
                         else:
-                            val derivedParamTypes = derivedParams.map(_.typeRef)
+                            derivedParamTypes = derivedParams.map(_.typeRef)
                             HKTypeLambda(typeClassParamInfos.map(_.paramName))(
                                 tl => typeClassParamInfos.map(_.paramInfo.bounds),
                                 tl => clsType.appliedTo(derivedParamTypes ++ tl.paramRefs.takeRight(clsArity))
@@ -220,8 +218,8 @@ trait Deriving:
                     addInstance(derivedParams, Nil, List(instanceType), shape)
                 else if (instanceArity == 0 and not clsParams.exists(_.info.isLambdaSub)):
                     # case (b) ... see description above
-                    val instanceType = clsType.appliedTo(clsParams.map(_.typeRef))
-                    val evidenceParamInfos = clsParams.map(param => List(param.typeRef))
+                    instanceType = clsType.appliedTo(clsParams.map(_.typeRef))
+                    evidenceParamInfos = clsParams.map(param => List(param.typeRef))
                     addInstance(clsParams, evidenceParamInfos, List(instanceType), shape)
                 else: cannotBeUnified
 
@@ -267,18 +265,18 @@ trait Deriving:
 
                 # Retain only rows with L/R params of kind * which CanEqual can be applied to.
                 # No pairwise evidence will be required for params of other kinds.
-                val firstKindedParamss =
+                firstKindedParamss =
                     clsParamss.filter:
                         case param :: _: not param.info.isLambdaSub
                         case _: False
 
                 # The types of the required evidence parameters. In the running example:
                 # CanEqual[T_L, T_R], CanEqual[U_L, U_R], CanEqual[V_L, V_R]
-                val evidenceParamInfos = [row.map(_.typeRef) for row in firstKindedParamss]
+                evidenceParamInfos = [row.map(_.typeRef) for row in firstKindedParamss]
 
                 # The class instances in the result type. Running example:
                 #   A[T_L, U_L, V_L], A[T_R, U_R, V_R]
-                val instanceTypes =
+                instanceTypes =
                     [cls.typeRef.appliedTo(clsParamss.map(row => row(n).typeRef)) for n in List.range(0, typeClassArity)]
 
                 # CanEqual[A[T_L, U_L, V_L], A[T_R, U_R, V_R]]
@@ -315,9 +313,9 @@ trait Deriving:
                 """ The type class instance definition with symbol `sym`"""
                 (paramRefss: List[List[tpd.Tree]]) =>
                     val (tparamRefs, vparamRefss) = splitArgs(paramRefss)
-                    val tparamTypes = tparamRefs.tpes
-                    val tparams = tparamTypes.map(_.typeSymbol.asType)
-                    val vparams = if (vparamRefss.isEmpty): Nil else: vparamRefss.head.map(_.symbol.asTerm)
+                    tparamTypes = tparamRefs.tpes
+                    tparams = tparamTypes.map(_.typeSymbol.asType)
+                    vparams = if (vparamRefss.isEmpty): Nil else: vparamRefss.head.map(_.symbol.asTerm)
                     tparams.foreach(ctx.enter(_))
                     vparams.foreach(ctx.enter(_))
 
@@ -333,11 +331,11 @@ trait Deriving:
                             prefix.select(tp.symbol.companionModule).asInstanceOf[TermRef]
                         case (tp: TypeProxy): companionRef(tp.superType)
 
-                    val resultType = instantiated(sym.info)
-                    val companion = companionRef(resultType)
-                    val module = untpd.ref(companion).withSpan(sym.span)
-                    val rhs = untpd.Select(module, nme.derived)
-                    val derivedMember = companion.member(nme.derived)
+                    resultType = instantiated(sym.info)
+                    companion = companionRef(resultType)
+                    module = untpd.ref(companion).withSpan(sym.span)
+                    rhs = untpd.Select(module, nme.derived)
+                    derivedMember = companion.member(nme.derived)
                     if not companion.termSymbol.exists:
                         errorTree(
                             rhs,

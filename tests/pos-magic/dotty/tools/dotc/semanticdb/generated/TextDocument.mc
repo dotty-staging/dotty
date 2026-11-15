@@ -13,27 +13,27 @@ from scala.annotation.internal import sharable
 
     private def __computeSerializedSize(): _root_.scala.Int =
         var __size := 0
-        val __value = schema.value
+        __value = schema.value
         if (__value != 0): __size += SemanticdbOutputStream.computeEnumSize(1, __value)
-        val __value = uri
+        __value = uri
         if (not __value.isEmpty): __size += SemanticdbOutputStream.computeStringSize(2, __value)
-        val __value = text
+        __value = text
         if (not __value.isEmpty): __size += SemanticdbOutputStream.computeStringSize(3, __value)
-        val __value = md5
+        __value = md5
         if (not __value.isEmpty): __size += SemanticdbOutputStream.computeStringSize(11, __value)
-        val __value = language.value
+        __value = language.value
         if (__value != 0): __size += SemanticdbOutputStream.computeEnumSize(10, __value)
         symbols.foreach: __item =>
-            val __value = __item
+            __value = __item
             __size += 1 + SemanticdbOutputStream.computeUInt32SizeNoTag(__value.serializedSize) + __value.serializedSize
         occurrences.foreach: __item =>
-            val __value = __item
+            __value = __item
             __size += 1 + SemanticdbOutputStream.computeUInt32SizeNoTag(__value.serializedSize) + __value.serializedSize
         diagnostics.foreach: __item =>
-            val __value = __item
+            __value = __item
             __size += 1 + SemanticdbOutputStream.computeUInt32SizeNoTag(__value.serializedSize) + __value.serializedSize
         synthetics.foreach: __item =>
-            val __value = __item
+            __value = __item
             __size += 1 + SemanticdbOutputStream.computeUInt32SizeNoTag(__value.serializedSize) + __value.serializedSize
         __size
 
@@ -45,33 +45,33 @@ from scala.annotation.internal import sharable
         __size - 1
 
     def writeTo(`_output__`: SemanticdbOutputStream): _root_.scala.Unit =
-        val __v = schema.value
+        __v = schema.value
         if (__v != 0): _output__.writeEnum(1, __v)
-        val __v = uri
+        __v = uri
         if (not __v.isEmpty): _output__.writeString(2, __v)
-        val __v = text
+        __v = text
         if (not __v.isEmpty): _output__.writeString(3, __v)
         symbols.foreach: __v =>
-            val __m = __v
+            __m = __v
             _output__.writeTag(5, 2)
             _output__.writeUInt32NoTag(__m.serializedSize)
             __m.writeTo(_output__)
         occurrences.foreach: __v =>
-            val __m = __v
+            __m = __v
             _output__.writeTag(6, 2)
             _output__.writeUInt32NoTag(__m.serializedSize)
             __m.writeTo(_output__)
         diagnostics.foreach: __v =>
-            val __m = __v
+            __m = __v
             _output__.writeTag(7, 2)
             _output__.writeUInt32NoTag(__m.serializedSize)
             __m.writeTo(_output__)
-        val __v = language.value
+        __v = language.value
         if (__v != 0): _output__.writeEnum(10, __v)
-        val __v = md5
+        __v = md5
         if (not __v.isEmpty): _output__.writeString(11, __v)
         synthetics.foreach: __v =>
-            val __m = __v
+            __m = __v
             _output__.writeTag(12, 2)
             _output__.writeUInt32NoTag(__m.serializedSize)
             __m.writeTo(_output__)
@@ -153,7 +153,7 @@ object TextDocument extends SemanticdbGeneratedMessageCompanion[dotty.tools.dotc
 
         var _done__ := False
         while (not _done__):
-            val _tag__ = _input__.readTag()
+            _tag__ = _input__.readTag()
             match _tag__ :
             case 0: _done__ := True
             case 8: __schema := dotty.tools.dotc.semanticdb.Schema.fromValue(_input__.readEnum())

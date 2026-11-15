@@ -7,7 +7,7 @@ object MD5:
     def compute(string: String): String = compute(string.getBytes(StandardCharsets.UTF_8))
 
     def compute(buffer: Array[Byte]): String =
-        val md = MessageDigest.getInstance("MD5")
+        md = MessageDigest.getInstance("MD5")
         md.update(buffer)
         bytesToHex(md.digest())
 
@@ -15,7 +15,7 @@ object MD5:
         Array("0", "1", "2", "3", "4", "5", "6", "7", "8", "9", "A", "B", "C", "D", "E", "F")
 
     private def bytesToHex(bytes: Array[Byte]): String =
-        val hexChars = new Array[Char](bytes.length * 2)
+        hexChars = new Array[Char](bytes.length * 2)
         var j := 0
         while (j < bytes.length):
             val v: Int = bytes(j) & 0xFF

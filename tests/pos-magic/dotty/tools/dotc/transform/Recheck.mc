@@ -45,12 +45,12 @@ object Recheck:
         """
         match tree.getAttachment(RecheckedTypes):
         case Some(nuTypes):
-            val withNuTypes =
+            withNuTypes =
                 new TreeMap:
                     override def transform(tree: Tree)(using Context): Tree =
                         try:
-                            val tree1 = super.transform(tree)
-                            val tpe = nuTypes.lookup(tree)
+                            tree1 = super.transform(tree)
+                            tpe = nuTypes.lookup(tree)
                             if tpe != None: tree1.withType(tpe) else: tree1
                         except TypeError: tree
 
@@ -70,14 +70,14 @@ object Recheck:
                 is reset to what it was before PreRecheck.
             """
             if (sym.info `ne` newInfo) or sym.flags != newFlags or (sym.maybeOwner `ne` newOwner):
-                val flags = if newInfo.isInstanceOf[LazyType]: newFlags &~ Touched else: newFlags
+                flags = if newInfo.isInstanceOf[LazyType]: newFlags &~ Touched else: newFlags
                 sym.copySymDenotation(owner = newOwner, info = newInfo, initFlags = flags).installAfter(prevPhase)
 
         def isUpdatedAfter(phase: Phase) =
             """ Does symbol have a new denotation valid from phase.next that is different
                 from the denotation it had before?
             """
-            val symd = sym.denot
+            symd = sym.denot
             symd.validFor.firstPhaseId == phase.id + 1 and (sym.originDenotation `ne` symd)
 
     def mapExprType(tp: Type)(using Context): Type =
@@ -107,8 +107,8 @@ object Recheck:
         case RefinedType(parent, nme.apply, rinfo) as tp if defn.isFunctionType(tp):
             tp.derivedRefinedType(parent, nme.apply, normalizeByName(rinfo))
         case defn.FunctionOf(pformals, restpe, isContextual) as tp:
-            val pformals1 = pformals.mapConserve(mapExprType)
-            val restpe1 = normalizeByName(restpe)
+            pformals1 = pformals.mapConserve(mapExprType)
+            restpe1 = normalizeByName(restpe)
             if (pformals1 `ne` pformals) or (restpe1 `ne` restpe):
                 defn.FunctionOf(pformals1, restpe1, isContextual)
             else: tp
@@ -142,7 +142,7 @@ trait Recheck extends Phase, SymTransformer:
 
     def transformSym(symd: SymDenotation)(using Context): SymDenotation =
         """ Change denotation back to what it was before (pre-)rechecking`"""
-        val sym = symd.symbol
+        sym = symd.symbol
 
         def updatedAfter(p: Phase): Boolean =
             sym.isUpdatedAfter(p) or p != preRecheckPhase and updatedAfter(p.next)
@@ -151,7 +151,7 @@ trait Recheck extends Phase, SymTransformer:
 
     #[protected]# def run(using Context): Unit =
         ctx.base.recordRecheckPhase(self)
-        val rechecker = newRechecker()
+        rechecker = newRechecker()
         rechecker.checkUnit(ctx.compilationUnit)
         rechecker.reset()
 
@@ -190,7 +190,7 @@ trait Recheck extends Phase, SymTransformer:
 
             def nuType(using Context): Type =
                 """ The new type of the tree, or if none was installed, the original type"""
-                val ntpe = nuTypes.lookup(tree)
+                ntpe = nuTypes.lookup(tree)
                 if ntpe != None: ntpe else: tree.tpe
 
             def hasNuType: Boolean = nuTypes.lookup(tree) != None
@@ -213,8 +213,8 @@ trait Recheck extends Phase, SymTransformer:
 
         #[protected]# def constFold(tree: Tree, tp: Type)(using Context): Type =
             """ Constant-folded rechecked type `tp` of tree `tree`"""
-            val tree1 = tree.withType(tp)
-            val tree2 = ConstFold(tree1)
+            tree1 = tree.withType(tp)
+            tree2 = ConstFold(tree1)
             if tree2 `ne` tree1: tree2.tpe else: tp
 
         def recheckIdent(tree: Ident, pt: Type)(using Context): Type = tree.tpe
@@ -233,17 +233,17 @@ trait Recheck extends Phase, SymTransformer:
         def recheckSelection(tree: Select, qualType: Type, name: Name, sharpen: Denotation => Denotation)(using Context): Type =
             if name.`is`(OuterSelectName): tree.tpe
             else:
-                val pre = ta.maybeSkolemizePrefix(qualType, name)
+                pre = ta.maybeSkolemizePrefix(qualType, name)
 
-                val mbr =
+                mbr =
                     sharpen(qualType.findMember(name, pre, excluded = if tree.symbol.`is`(Private): EmptyFlags else: Private)).suchThat:
                         tree.symbol == _
 
-                val newType =
+                newType =
                     match tree.tpe:
                     case (prevType: NamedType):
-                        val prevDenot = prevType.denot
-                        val newType = qualType.select(name, mbr)
+                        prevDenot = prevType.denot
+                        newType = qualType.select(name, mbr)
                         if (newType `eq` prevType) and (mbr.info `ne` prevDenot.info) and not prevSelDenots.contains(prevType):
                             # remember previous denot of NamedType, so that it can be reset after this phase
                             prevSelDenots(prevType) := prevDenot
@@ -272,11 +272,11 @@ trait Recheck extends Phase, SymTransformer:
             match tree:
             case Labeled(bind, expr):
                 val (bindType: NamedType) = (recheck(bind, pt): @unchecked)
-                val exprType = recheck(expr, defn.UnitType)
+                exprType = recheck(expr, defn.UnitType)
                 bindType.symbol.info
 
         def recheckValDef(tree: ValDef, sym: Symbol)(using Context): Type =
-            val resType = recheck(tree.tpt)
+            resType = recheck(tree.tpt)
 
             def isUninitWildcard =
                 match tree.rhs:
@@ -287,7 +287,7 @@ trait Recheck extends Phase, SymTransformer:
 
         def recheckDefDef(tree: DefDef, sym: Symbol)(using Context): Type =
             inContext(linkConstructorParams(sym).withOwner(sym)):
-                val resType = recheck(tree.tpt)
+                resType = recheck(tree.tpt)
                 if tree.rhs.isEmpty or sym.isInlineMethod: resType else: recheck(tree.rhs, resType)
 
         def recheckTypeDef(tree: TypeDef, sym: Symbol)(using Context): Type =
@@ -307,7 +307,7 @@ trait Recheck extends Phase, SymTransformer:
                 NOTE: It seems this is no longer true, and `mapJavaArgs` is not needed.
                 The invocation is currently disabled in recheckApply.
             """
-            val tm =
+            tm =
                 new TypeMap:
                     def apply(t: Type) =
                         match t:
@@ -341,25 +341,25 @@ trait Recheck extends Phase, SymTransformer:
             val (funtpe0, qualType) =
                 match tree.fun:
                 case (fun: Select):
-                    val qualType = recheck(fun.qualifier, selectionProto(fun, WildcardType)).widenIfUnstable
+                    qualType = recheck(fun.qualifier, selectionProto(fun, WildcardType)).widenIfUnstable
                     (recheckSelection(fun, qualType, fun.name, WildcardType), qualType)
                 case _: (recheck(tree.fun), NoType)
             # reuse the tree's type on signature polymorphic methods, instead of using the (wrong) rechecked one
-            val funtpe1 = if tree.fun.symbol.originalSignaturePolymorphic.exists: tree.fun.tpe else: funtpe0
+            funtpe1 = if tree.fun.symbol.originalSignaturePolymorphic.exists: tree.fun.tpe else: funtpe0
             match funtpe1.widen:
             case (fntpe1: MethodType):
-                val fntpe = prepareFunction(fntpe1, tree.fun.symbol)
+                fntpe = prepareFunction(fntpe1, tree.fun.symbol)
                 assert(fntpe.paramInfos.hasSameLengthAs(tree.args))
 
-                val formals =  # see NOTE in mapJavaArgs
+                formals =  # see NOTE in mapJavaArgs
                     if False and tree.symbol.`is`(JavaDefined): mapJavaArgs(fntpe.paramInfos) else: fntpe.paramInfos
 
                 def recheckArgs(args: List[Tree], formals: List[Type], prefs: List[ParamRef]): List[Type] =
                     match args:
                     case arg :: args1:
-                        val argType = recheckArg(arg, normalizeByName(formals.head), prefs.head, tree)
+                        argType = recheckArg(arg, normalizeByName(formals.head), prefs.head, tree)
 
-                        val formals1 =
+                        formals1 =
                             if fntpe.isParamDependent: formals.tail.map(_.substParam(prefs.head, argType)) else: formals.tail
 
                         argType :: recheckArgs(args1, formals1, prefs.tail)
@@ -367,28 +367,28 @@ trait Recheck extends Phase, SymTransformer:
                         assert(formals.isEmpty)
                         Nil
 
-                val argTypes = recheckArgs(tree.args, formals, fntpe.paramRefs)
+                argTypes = recheckArgs(tree.args, formals, fntpe.paramRefs)
                 recheckApplication(tree, qualType, fntpe, argTypes)
             #.showing(i"typed app $tree : $fntpe with ${tree.args}%, % : $argTypes%, % = $result")
             case tp: assert(False, i"unexpected type of {tree.fun}: {tp}")
 
         def recheckTypeApply(tree: TypeApply, pt: Type)(using Context): Type =
-            val funtpe = recheck(tree.fun)
+            funtpe = recheck(tree.fun)
             match funtpe.widen:
             case (fntpe: PolyType):
                 assert(fntpe.paramInfos.hasSameLengthAs(tree.args))
-                val argTypes = tree.args.lazyZip(fntpe.paramInfos).map(recheckTypeArg(_, _, fntpe))
+                argTypes = tree.args.lazyZip(fntpe.paramInfos).map(recheckTypeArg(_, _, fntpe))
                 constFold(tree, fntpe.instantiate(argTypes))
 
         def recheckTypeArg(arg: Tree, formal: Type, binder: PolyType)(using Context): Type = recheck(arg)
 
         def recheckTyped(tree: Typed)(using Context): Type =
-            val tptType = recheck(tree.tpt)
+            tptType = recheck(tree.tpt)
             recheck(tree.expr, tptType)
             tptType
 
         def recheckAssign(tree: Assign)(using Context): Type =
-            val lhsType = recheck(tree.lhs, LhsProto)
+            lhsType = recheck(tree.lhs, LhsProto)
             recheck(tree.rhs, lhsType.widen)
             defn.UnitType
 
@@ -397,7 +397,7 @@ trait Recheck extends Phase, SymTransformer:
 
         private def recheckBlock(stats: List[Tree], expr: Tree, pt: Type)(using Context): Type =
             recheckStats(stats)
-            val exprType = recheck(expr, pt)
+            exprType = recheck(expr, pt)
             avoidLocals(exprType, localSyms(stats).filterConserve(_.isTerm))
 
         def recheckBlock(tree: Block, pt: Type)(using Context): Type =
@@ -424,13 +424,13 @@ trait Recheck extends Phase, SymTransformer:
                 )
             else if defn.isByNameFunction(tree.tpt.tpe):
                 val MethodType(Nil) as mt = (tree.meth.tpe.widen: @unchecked)
-                val cmt = ContextualMethodType(Nil, Nil, mt.resultType)
+                cmt = ContextualMethodType(Nil, Nil, mt.resultType)
                 cmt.toFunctionType(alwaysDependent = forceDependent)
             else: recheck(tree.tpt)
 
         def recheckMatch(tree: Match, pt: Type)(using Context): Type =
-            val selectorType = recheck(tree.selector)
-            val casesTypes = tree.cases.map(recheckCase(_, selectorType.widen, pt))
+            selectorType = recheck(tree.selector)
+            casesTypes = tree.cases.map(recheckCase(_, selectorType.widen, pt))
             TypeComparer.lub(casesTypes)
 
         def recheckCase(tree: CaseDef, selType: Type, pt: Type)(using Context): Type =
@@ -445,7 +445,7 @@ trait Recheck extends Phase, SymTransformer:
             # for blocks since a case branch is of the form `return[MatchResultN] { ... }`
             # For source-level returns from methods, there's nothing to avoid, since the
             # result type of a method with a return must be given explicitly.
-            val avoidMap =
+            avoidMap =
                 new TypeOps.AvoidMap:
                     def toAvoid(tp: NamedType) = tp.symbol.`is`(Case) and tp.symbol.owner.isContainedIn(ctx.owner)
 
@@ -463,9 +463,9 @@ trait Recheck extends Phase, SymTransformer:
                 case AnnotatedType(tp1, ann) as tp: tp.derivedAnnotatedType(widened(tp1), ann)
                 case _: tp
 
-            val expected = widened(tree.`from`.symbol.returnProto)
-            val rawType = recheck(tree.expr, expected)
-            val ownType = avoidMap(rawType)
+            expected = widened(tree.`from`.symbol.returnProto)
+            rawType = recheck(tree.expr, expected)
+            ownType = avoidMap(rawType)
             checkConforms(ownType, expected, tree)
             defn.NothingType
         end recheckReturn
@@ -479,8 +479,8 @@ trait Recheck extends Phase, SymTransformer:
             recheckTryRest(recheck(tree.expr, pt), tree.cases, tree.finalizer, pt)
 
         #[protected]# def recheckTryRest(bodyType: Type, cases: List[CaseDef], finalizer: Tree, pt: Type)(using Context): Type =
-            val casesTypes = cases.map(recheckCase(_, defn.ThrowableType, pt))
-            val finalizerType = recheck(finalizer, defn.UnitType)
+            casesTypes = cases.map(recheckCase(_, defn.ThrowableType, pt))
+            finalizerType = recheck(finalizer, defn.UnitType)
             TypeComparer.lub(bodyType :: casesTypes)
 
         def seqLiteralElemProto(tree: SeqLiteral, pt: Type, declared: Type)(using Context): Type =
@@ -491,9 +491,9 @@ trait Recheck extends Phase, SymTransformer:
                 case elemtp: elemtp
 
         def recheckSeqLiteral(tree: SeqLiteral, pt: Type)(using Context): Type =
-            val declaredElemType = recheck(tree.elemtpt)
-            val elemProto = seqLiteralElemProto(tree, pt, declaredElemType)
-            val elemTypes = tree.elems.map(recheck(_, elemProto))
+            declaredElemType = recheck(tree.elemtpt)
+            elemProto = seqLiteralElemProto(tree, pt, declaredElemType)
+            elemTypes = tree.elems.map(recheck(_, elemProto))
             seqLitType(tree, TypeComparer.lub(declaredElemType :: elemTypes))
 
         def recheckTypeTree(tree: TypeTree)(using Context): Type = tree.nuType  # allows to install new types at Setup
@@ -501,11 +501,11 @@ trait Recheck extends Phase, SymTransformer:
         def recheckAnnotated(tree: Annotated)(using Context): Type =
             match tree.tpe:
             case (tp: AnnotatedType):
-                val argType = recheck(tree.arg)
+                argType = recheck(tree.arg)
                 tp.derivedAnnotatedType(argType, tp.annot)
 
         def recheckAlternative(tree: Alternative, pt: Type)(using Context): Type =
-            val altTypes = tree.trees.map(recheck(_, pt))
+            altTypes = tree.trees.map(recheck(_, pt))
             TypeComparer.lub(altTypes)
 
         def recheckPackageDef(tree: PackageDef)(using Context): Type =
@@ -542,7 +542,7 @@ trait Recheck extends Phase, SymTransformer:
                 @param pt          the expected result type
             """
             def recheckNamed(tree: NameTree, pt: Type)(using Context): Type =
-                val sym = tree.symbol
+                sym = tree.symbol
                 match tree:
                 case (tree: Ident): recheckIdent(tree, pt)
                 case (tree: Select): recheckSelect(tree, pt)
@@ -600,7 +600,7 @@ trait Recheck extends Phase, SymTransformer:
                 @param tree  the rechecked tree
                 @param pt    the expected type
             """
-            val tpe1 = checkConforms(tpe, pt, tree)
+            tpe1 = checkConforms(tpe, pt, tree)
             tree.setNuType(tpe1)
             tpe1
 
@@ -631,7 +631,7 @@ trait Recheck extends Phase, SymTransformer:
                     case AnnotatedType(t1, ann) as t: t.derivedAnnotatedType(apply(t1), ann)
                     case _: mapOver(t)
 
-            val tp1 = widenSkolems(tp)
+            tp1 = widenSkolems(tp)
             if widenSkolems.didWiden: tp1 else: tp
 
         private val debugSuccesses = False
@@ -648,7 +648,7 @@ trait Recheck extends Phase, SymTransformer:
         def isCompatible(actual: Type, expected: Type)(using Context): Boolean =
             printOnAssertionError(i"fail while {actual} iscompat {expected}"):
                 actual <:< expected or expected.isRepeatedParam and isCompatible(actual, expected.translateFromRepeated(toArray = actual.isRef(defn.ArrayClass))) or:
-                    val widened = widenSkolems(expected)
+                    widened = widenSkolems(expected)
                     (widened `ne` expected) and isCompatible(actual, widened)
 
         def checkConformsExpr(actual: Type, expected: Type, tree: Tree, notes: List[Note] = Nil)(using Context): Type =

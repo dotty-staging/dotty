@@ -34,7 +34,7 @@ object JavaScanners:
 
         def lookaheadToken: Int =
             lookAhead()
-            val t = token
+            t = token
             reset()
             t
 
@@ -348,7 +348,7 @@ object JavaScanners:
                 nextChar()
                 if "0" <= ch and ch <= "7": octal
                 else:
-                    val x =
+                    x =
                         match ch:
                         case "b": "\b"
                         case "s": " "
@@ -375,7 +375,7 @@ object JavaScanners:
             val c: Char =
                 if ch == "\\": greatEscape
                 else:
-                    val res = ch
+                    res = ch
                     nextChar()
                     res
 
@@ -471,7 +471,7 @@ object JavaScanners:
                 putChar(ch)
                 nextChar()
             if (ch == "e" or ch == "E"):
-                val lookahead = lookaheadReader()
+                lookahead = lookaheadReader()
                 lookahead.nextChar()
                 if (lookahead.ch == "+" or lookahead.ch == "-"): lookahead.nextChar()
                 if ("0" <= lookahead.ch and lookahead.ch <= "9"):
@@ -496,16 +496,16 @@ object JavaScanners:
 
         def intVal(negated: Boolean): Long =
             """ convert name to long value"""
-            val strVal = self.strVal.nn
+            strVal = self.strVal.nn
             if (token == CHARLIT and not negated): if (strVal.length > 0): strVal.charAt(0).toLong else: 0
             else:
                 var value: Long := 0
-                val divider = if (base == 10): 1 else: 2
+                divider = if (base == 10): 1 else: 2
                 val limit: Long = if (token == LONGLIT): Long.MaxValue else: Int.MaxValue
                 var i := 0
-                val len = strVal.length
+                len = strVal.length
                 while (i < len):
-                    val d = digit2int(strVal.charAt(i), base)
+                    d = digit2int(strVal.charAt(i), base)
                     if (d < 0):
                         error(em"malformed integer number")
                         return 0
@@ -534,7 +534,7 @@ object JavaScanners:
                 nextChar()
             token := INTLIT
             if (base <= 10 and ch == "."):
-                val lookahead = lookaheadReader()
+                lookahead = lookaheadReader()
                 lookahead.nextChar()
                 match lookahead.ch:
                 case "0" | "1" | "2" | "3" | "4" | "5" | "6" | "7" | "8" | "9" | "d" | "D" | "e" | "E" | "f" | "F":

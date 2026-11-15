@@ -28,7 +28,7 @@ class StringInterpolatorOpt extends MiniPhase:
     override def checkPostCondition(tree: tpd.Tree)(using Context): Unit =
         match tree:
         case (tree: RefTree):
-            val sym = tree.symbol
+            sym = tree.symbol
             assert(
                 not isCompilerIntrinsic(sym),
                 i"{tree} in {ctx.owner.showLocated} should have been rewritten by phase {phaseName}"
@@ -85,18 +85,18 @@ class StringInterpolatorOpt extends MiniPhase:
                     from dotty.tools.dotc.util import SourcePosition
                     var stringPosition: SourcePosition := strs.head.sourcePos  # ok because strs is non-empty
                     try:
-                        val escapedStrs =
+                        escapedStrs =
                             strs.map: str =>
                                 stringPosition := str.sourcePos
-                                val escaped = StringContext.processEscapes(str.const.stringValue)
+                                escaped = StringContext.processEscapes(str.const.stringValue)
                                 cpy.Literal(str)(Constant(escaped))
 
                         Some(escapedStrs, elems)
                     except Throwable as _ex_ :
                         match _ex_ :
                         case InvalidEscapePosition(p) as t:
-                            val errorSpan = stringPosition.span.startPos.shift(p)
-                            val errorPosition = stringPosition.withSpan(errorSpan)
+                            errorSpan = stringPosition.span.startPos.shift(p)
+                            errorPosition = stringPosition.withSpan(errorSpan)
                             report.error(t.getMessage() + "\n", errorPosition)
                             `None`
                         case _: raise
@@ -104,18 +104,18 @@ class StringInterpolatorOpt extends MiniPhase:
 
     override def transformApply(tree: Apply)(using Context): Tree =
         def mkConcat(strs: List[Literal], elems: List[Tree]): Tree =
-            val stri = strs.iterator
-            val elemi = elems.iterator
+            stri = strs.iterator
+            elemi = elems.iterator
             var result: Tree := stri.next()
 
             def concat(tree: Tree): Unit =
                 result := result.select(defn.String_+).appliedTo(tree).withSpan(tree.span)
 
             while elemi.hasNext:
-                val elem = elemi.next()
+                elem = elemi.next()
                 lintToString(elem)
                 concat(elem)
-                val str = stri.next()
+                str = stri.next()
                 if not str.const.stringValue.isEmpty: concat(str)
             result
         end mkConcat
@@ -135,10 +135,10 @@ class StringInterpolatorOpt extends MiniPhase:
 
             if ctx.settings.Whas.toStringInterpolated: (checkIsStringify(t.tpe): Unit)
 
-        val sym = tree.symbol
+        sym = tree.symbol
 
         # Test names first to avoid loading scala.StringContext if not used, and common names first
-        val isInterpolatedMethod =
+        isInterpolatedMethod =
             match sym.name:
             case nme.s: sym `eq` defn.StringContext_s
             case nme.raw_ : sym `eq` defn.StringContext_raw
@@ -167,7 +167,7 @@ class StringInterpolatorOpt extends MiniPhase:
                         (Nil, EmptyTree)
                 def literally(s: String) = Literal(Constant(s))
                 if parts.lengthIs != args.length + 1:
-                    val badParts =
+                    badParts =
                         if parts.isEmpty: "there are no parts"
                         else:
                             s"too {if parts.lengthIs > args.length + 1: "few" else: "many"} arguments for interpolated string"
@@ -175,7 +175,7 @@ class StringInterpolatorOpt extends MiniPhase:
                     report.error(badParts, fun.srcPos)
                     (literally(""), args0)
                 else:
-                    val checker = TypedFormatChecker(partsExpr, parts, args)
+                    checker = TypedFormatChecker(partsExpr, parts, args)
                     val (format, formatArgs) = checker.checked
                     if format.isEmpty: (literally(parts.mkString), args0)  # on error just use unchecked inputs
                     else: (literally(format.mkString), SeqLiteral(formatArgs.toList, elemtpt))
@@ -190,21 +190,21 @@ class StringInterpolatorOpt extends MiniPhase:
         # sc.s(args)    -->   standardInterpolator(processEscapes, args, sc.parts)
         # sc.raw(args)  -->   standardInterpolator(x => x,         args, sc.parts)
         def transformS(fun: Tree, args: Tree, isRaw: Boolean): Tree =
-            val pre =
+            pre =
                 match fun:
                 case Select(pre, _): pre
                 case (intp: Ident): tpd.desugarIdentPrefix(intp)
 
-            val stringToString = defn.StringContextModule_processEscapes.info.asInstanceOf[MethodType]
+            stringToString = defn.StringContextModule_processEscapes.info.asInstanceOf[MethodType]
 
-            val process =
+            process =
                 tpd.Lambda(
                     stringToString,
                     args => if isRaw: args.head else: ref(defn.StringContextModule_processEscapes).appliedToTermArgs(args)
                 )
 
             evalOnce(pre): sc =>
-                val parts = sc.select(defn.StringContext_parts)
+                parts = sc.select(defn.StringContext_parts)
                 ref(defn.StringContextModule_standardInterpolator).appliedToTermArgs(List(process, args, parts))
         end transformS
 

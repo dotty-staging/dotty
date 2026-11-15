@@ -23,16 +23,16 @@ case class SourceTree(tree: tpd.Import | tpd.NameTree, source: SourceFile):
         match tree:
         case (tree: tpd.NameTree):
             # FIXME: Merge with NameTree#namePos ?
-            val treeSpan = tree.span
+            treeSpan = tree.span
             if (treeSpan.isZeroExtent or tree.name.toTermName == nme.ERROR): NoSourcePosition
             else:
                 # Constructors are named `<init>` in the trees, but `this` in the source.
-                val nameLength =
+                nameLength =
                     match tree.name:
                     case nme.CONSTRUCTOR: nme.this_.length
                     case other: other.stripModuleClassSuffix.show.length
 
-                val position =
+                position =
                     # FIXME: This is incorrect in some cases, like with backquoted identifiers,
                     #        see https://github.com/scala/scala3/pull/1634#issuecomment-257079436
                     val (start, end) =
@@ -46,7 +46,7 @@ case class SourceTree(tree: tpd.Import | tpd.NameTree, source: SourceFile):
                 # E.g. The star in a wildcard export is 1 character,
                 # and that is the span of the type alias that results from it
                 # but the name may very well be larger, which we don't want.
-                val span1 = if treeSpan.contains(position): position else: treeSpan
+                span1 = if treeSpan.contains(position): position else: treeSpan
                 source.atSpan(span1)
         case _: NoSourcePosition
 
@@ -68,7 +68,7 @@ object SourceTree:
                 case (imp: tpd.Import): SourceTree(imp, sourceFile) :: Nil
                 case _: Nil
 
-            val tree = sym.rootTreeContaining(id)
+            tree = sym.rootTreeContaining(id)
             match sourceTreeOfClass(tree):
             case Some(namedTree): namedTree :: sourceImports(tree, namedTree.source)
             case `None`: Nil

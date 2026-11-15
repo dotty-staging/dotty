@@ -37,19 +37,19 @@ object Splicer:
         match tree:
         case Quote(quotedTree, Nil): quotedTree
         case _:
-            val owner = ctx.owner
-            val macroOwner = newSymbol(owner, nme.MACROkw, Macro | Synthetic, defn.AnyType, coord = tree.span)
+            owner = ctx.owner
+            macroOwner = newSymbol(owner, nme.MACROkw, Macro | Synthetic, defn.AnyType, coord = tree.span)
             try:
-                val sliceContext = SpliceScope.contextWithNewSpliceScope(splicePos.sourcePos).withOwner(macroOwner)
+                sliceContext = SpliceScope.contextWithNewSpliceScope(splicePos.sourcePos).withOwner(macroOwner)
                 inContext(sliceContext):
-                    val oldContextClassLoader = Thread.currentThread().getContextClassLoader
+                    oldContextClassLoader = Thread.currentThread().getContextClassLoader
                     Thread.currentThread().setContextClassLoader(classLoader)
                     try:
-                        val interpreter = new SpliceInterpreter(splicePos, classLoader)
+                        interpreter = new SpliceInterpreter(splicePos, classLoader)
                         # Some parts of the macro are evaluated during the unpickling performed in quotedExprToTree
-                        val interpretedExpr = interpreter.interpret[Quotes => scala.quoted.Expr[Any]](tree)
+                        interpretedExpr = interpreter.interpret[Quotes => scala.quoted.Expr[Any]](tree)
 
-                        val interpretedTree =
+                        interpretedTree =
                             interpretedExpr.fold(tree): macroClosure =>
                                 PickledQuotes.quotedExprToTree(macroClosure(QuotesImpl()))
 
@@ -69,7 +69,7 @@ object Splicer:
                 report.error(ex.msg, ex.pos)
                 ref(defn.Predef_undefined).withType(ErrorType(ex.msg))
             except Exception as ex:
-                val msg =
+                msg =
                     em"Failed to evaluate macro.\n                |  Caused by {ex.getClass}: {if (ex.getMessage == None): "" else: ex.getMessage}\n                |    {ex.getStackTrace.takeWhile(_.getClassName != "dotty.tools.dotc.transform.Splicer$").drop(1).mkString("\n    ")}\n              "
 
                 report.error(msg, spliceExpansionPos)
@@ -96,29 +96,29 @@ object Splicer:
 
                 match tree:
                 case (tree: Ident) if isEscapedVariable(tree.symbol):
-                    val sym = tree.symbol
+                    sym = tree.symbol
                     report.error(
                         em"While expanding a macro, a reference to {sym} was used outside the scope where it was defined",
                         tree.srcPos
                     )
                 case (tree: Ident) if isEscapedConstructorParam(tree.symbol):
-                    val sym = tree.symbol
+                    sym = tree.symbol
 
-                    val msg =
+                    msg =
                         em"While expanding a macro, a reference to primary constructor {sym} of {sym.owner.owner} was used outside of the primary constructor.\n              |\n              |Hint: Instead of using `Symbol.primaryConstructor.paramSymss` directly, get the analogous field members with `Symbol.fieldMembers`.\n              |"
 
                     report.error(msg, tree.srcPos)
                 case DefDef(_, params, _, _) as tree:
                     markDef(tree)
-                    val last = locals
+                    last = locals
                     params.flatten.foreach(markDef)
                     traverseOver(last)
                 case Block(stats, _):
-                    val last = locals
+                    last = locals
                     stats.foreach(markDef)
                     traverseOver(last)
                 case CaseDef(pat, guard, body):
-                    val last = locals
+                    last = locals
                     tpd.patVars(pat).foreach(markSymbol)
                     traverseOver(last)
                 case _:
@@ -165,7 +165,7 @@ object Splicer:
                 case Block(Nil, expr): checkIfValidArgument(expr)
                 case Typed(expr, _): checkIfValidArgument(expr)
                 case Apply(Select(Quote(body, _), nme.apply), _):
-                    val noSpliceChecker =
+                    noSpliceChecker =
                         new TreeTraverser:
                             def traverse(tree: Tree)(using Context): Unit =
                                 match tree:
@@ -186,7 +186,7 @@ object Splicer:
                 # OK
 
                 case _:
-                    val extra = if tree.span.isZeroExtent: ": " + tree.show else: ""
+                    extra = if tree.span.isZeroExtent: ": " + tree.show else: ""
                     report.error(
                         s"Malformed macro parameter{extra}\n              |\n              |Parameters may only be:\n              | * Quoted parameters or fields\n              | * Literal values of primitive types\n              | * References to `inline val`s\n              |".stripMargin,
                         tree.srcPos
@@ -197,7 +197,7 @@ object Splicer:
                 case closureDef(DefDef(_, ValDefs(ev :: Nil) :: Nil, _, _) as ddef) if ddef.symbol.info.isContextualMethod:
                     checkIfValidStaticCall(ddef.rhs)(using summon[Env] + ev.symbol)
                 case Block(stats, expr):
-                    val newEnv = stats.foldLeft(summon[Env])((env, stat) => checkValidStat(stat)(using env))
+                    newEnv = stats.foldLeft(summon[Env])((env, stat) => checkValidStat(stat)(using env))
                     checkIfValidStaticCall(expr)(using newEnv)
                 case Typed(expr, _): checkIfValidStaticCall(expr)
                 case Apply(Select(Quote(quoted, Nil), nme.apply), _): ()
@@ -236,7 +236,7 @@ object Splicer:
             match tree:
             # Interpret level -1 quoted code `'{...}` (assumed without level 0 splices)
             case Apply(Select(Quote(body, _), nme.apply), _):
-                val body1 =
+                body1 =
                     match body:
                     case (expr: Ident) if expr.symbol.isAllOf(InlineByNameProxy):
                         # inline proxy for by-name parameter

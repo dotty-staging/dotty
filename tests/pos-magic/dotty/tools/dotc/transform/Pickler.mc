@@ -95,13 +95,13 @@ object Pickler:
             prev.zipWith(sent.future): (optState, sentSignal) =>
                 optState.map: state =>
                     if incCallback != None and sentSignal == Signal.Done and state.done and not state.hasErrors:
-                        val reporter = asyncZincPhaseCompleted(state.pending, phase)(signal)
+                        reporter = asyncZincPhaseCompleted(state.pending, phase)(signal)
                         State(hasErrors = reporter.hasErrors, done = True, pending = reporter.toBuffered)
                     else: state
 
         # `dependencyPhaseCompleted` waits for the dependencies, which are sent after the API
         private val backendFuture: StdFuture[Option[BufferingReporter]] =
-            val apiCompleted =
+            apiCompleted =
                 completeZincPhase(asyncTastyWritten.future, asyncAPISent, "API")(incCallback.nn.apiPhaseCompleted())
 
             completeZincPhase(apiCompleted, asyncDependenciesSent, "Dependencies")(incCallback.nn.dependencyPhaseCompleted()).map:
@@ -117,7 +117,7 @@ object Pickler:
 
         def signalAsyncTastyWritten()(using ctx: ReadOnlyContext): Unit =
             """ should only be called once"""
-            val done = not ctx.run.suspendedAtTyperPhase
+            done = not ctx.run.suspendedAtTyperPhase
             if done:
                 try:
                     # when we are done, i.e. no suspended units,
@@ -200,7 +200,7 @@ object Pickler:
 
         def exception(reason: Context ?=> Message, throwable: Throwable): Unit =
             error(local:
-                val trace = throwable.getStackTrace().mkString("\n  ")
+                trace = throwable.getStackTrace().mkString("\n  ")
                 em"An unhandled exception was thrown in the compiler while\n  {reason.message}.\n{throwable}\n  {trace}"
             , NoSourcePosition)
 
@@ -238,7 +238,7 @@ object Pickler:
 
         def resetReports(): List[Report] =
             """ atomically extract and clear the buffered reports, must only be called at a synchronization point."""
-            val curr = _bufferedReports.get()
+            curr = _bufferedReports.get()
             if curr.nonEmpty and not _bufferedReports.compareAndSet(curr, Nil):
                 raise ConcurrentModificationException("concurrent modification of buffered reports")
             else: curr
@@ -313,7 +313,7 @@ class Pickler extends Phase:
     override def skipIfJava(using Context): Boolean = False
 
     private def output(name: String, msg: String) =
-        val s = new PrintStream(name)
+        s = new PrintStream(name)
         s.print(msg)
         s.close
 
@@ -324,9 +324,7 @@ class Pickler extends Phase:
 
     private def dropCompanionModuleClasses(clss: List[ClassSymbol])(using Context): List[ClassSymbol] =
         """ Drop any elements of this list that are linked module classes of other elements in the list"""
-        val companionModuleClasses =
-            clss.filterNot(_.`is`(Module)).map(_.linkedClass).filterNot(_.isAbsent())
-
+        companionModuleClasses = clss.filterNot(_.`is`(Module)).map(_.linkedClass).filterNot(_.isAbsent())
         clss.filterNot(companionModuleClasses.contains)
 
     object serialized:
@@ -348,7 +346,7 @@ class Pickler extends Phase:
 
         def result(): List[(String, Array[Byte])] =
             synchronized:
-                val res = buf.toList
+                res = buf.toList
                 buf.clear()
                 res
 
@@ -363,7 +361,7 @@ class Pickler extends Phase:
 
     private def runFromTasty(unit: CompilationUnit)(using Context): Unit =
         """ only ran under -Ypickle-write and -from-tasty"""
-        val pickled = unit.pickled
+        pickled = unit.pickled
         for (cls, bytes) in pickled: serialized.commit(computeInternalName(cls), bytes())
 
     private def computeInternalName(cls: ClassSymbol)(using Context): String =
@@ -393,7 +391,7 @@ class Pickler extends Phase:
                     scratch.commentBuffer
                 )
             AttributePickler.pickleAttributes(attributes, pickler, scratch.attributeBuffer)
-            val pickled = pickler.assembleParts()
+            pickled = pickler.assembleParts()
 
             def rawBytes =
                 #[ not needed right now, but useful to print raw format. ]# pickled.iterator.grouped(10).toList.zipWithIndex.map:
@@ -405,8 +403,8 @@ class Pickler extends Phase:
             pickled
 
     #[protected]# def run(using Context): Unit =
-        val unit = ctx.compilationUnit
-        val isBestEffort = ctx.reporter.errorsReported or ctx.usedBestEffortTasty
+        unit = ctx.compilationUnit
+        isBestEffort = ctx.reporter.errorsReported or ctx.usedBestEffortTasty
         pickling.println(i"unpickling in run {ctx.runId}")
         if ctx.settings.fromTasty.value:
             # skip the rest of the phase, as tasty is already "pickled",
@@ -418,13 +416,13 @@ class Pickler extends Phase:
             for tree in sliceTopLevel(unit.tpdTree, cls):
                 if ctx.settings.YtestPickler.value:
                     beforePickling(cls) := tree.show(using printerContext(unit.typedAsJava))
-                val isJavaAttr = unit.isJava  # we must always set JAVAattr when pickling Java sources
+                isJavaAttr = unit.isJava  # we must always set JAVAattr when pickling Java sources
                 if isJavaAttr:
                     # assert that Java sources didn't reach Pickler without `-Xjava-tasty`.
                     assert(ctx.settings.XjavaTasty.value, "unexpected Java source file without -Xjava-tasty")
-                val isOutline = isJavaAttr  # TODO: later we may want outline for Scala sources too
+                isOutline = isJavaAttr  # TODO: later we may want outline for Scala sources too
 
-                val attributes =
+                attributes =
                     Attributes(
                         sourceFile = unit.source.pathRelativeToSourceRoot,
                         scala2StandardLibrary = Feature.shouldBehaveAsScala2,
@@ -435,10 +433,10 @@ class Pickler extends Phase:
                         isOutline = isOutline
                     )
 
-                val pickler = new TastyPickler(cls, isBestEffortTasty = isBestEffort)
-                val treePkl = new TreePickler(pickler, attributes)
+                pickler = new TastyPickler(cls, isBestEffortTasty = isBestEffort)
+                treePkl = new TreePickler(pickler, attributes)
 
-                val successful =
+                successful =
                     try:
                         treePkl.pickle(tree :: Nil)
                         True
@@ -450,9 +448,9 @@ class Pickler extends Phase:
                         case _: raise
 
                 Profile.current.recordTasty(treePkl.buf.length)
-                val internalName = if fastDoAsyncTasty: computeInternalName(cls) else: ""
+                internalName = if fastDoAsyncTasty: computeInternalName(cls) else: ""
                 if successful:
-                    val dropComments = ctx.settings.XdropComments.value
+                    dropComments = ctx.settings.XdropComments.value
 
                     # must not depend on a Context as it's passed to the executor, so we fetch settings before
                     def doComputePickled() =
@@ -464,10 +462,10 @@ class Pickler extends Phase:
                             function value.
                         """
                         if useExecutor:
-                            val futurePickled = executor.schedule(doComputePickled)
+                            futurePickled = executor.schedule(doComputePickled)
                             () => futurePickled.force.get
                         else:
-                            val pickled = doComputePickled()
+                            pickled = doComputePickled()
                             if ctx.settings.YprintTasty.value or pickling != noPrinter:
                                 println(i"**** pickled info of {cls}")
                                 println:
@@ -483,8 +481,8 @@ class Pickler extends Phase:
                     unit.pickled += (cls, demandPickled)
 
     override def runOn(units: List[CompilationUnit])(using Context): List[CompilationUnit] =
-        val useExecutor = self.useExecutor
-        val asyncTasty = ctx.run.nn.asyncTasty
+        useExecutor = self.useExecutor
+        asyncTasty = ctx.run.nn.asyncTasty
         if asyncTasty.isDefined: fastDoAsyncTasty := True
 
         val writeTask: Option[(AsyncTastyHolder, () => Unit)] =
@@ -495,7 +493,7 @@ class Pickler extends Phase:
                             witness val _anonymous_ : ReadOnlyContext =
                                 if useExecutor: ReadOnlyContext.buffered else: ReadOnlyContext.eager
 
-                            val writer = Pickler.EarlyFileWriter(out)
+                            writer = Pickler.EarlyFileWriter(out)
                             writeSigFilesAsync(serialized.result(), writer, async)
                         )
 
@@ -505,7 +503,7 @@ class Pickler extends Phase:
                     writeCB(doWrite)
                     async.signalWriteScheduled()
 
-        val result =
+        result =
             if useExecutor:
                 executor.start()
                 # unless we redesign executor to have "Unit" schedule overload, we need some sentinel value.
@@ -518,7 +516,7 @@ class Pickler extends Phase:
             else: runPhase(_())
 
         if ctx.settings.YtestPickler.value:
-            val ctx2 =
+            ctx2 =
                 ctx.fresh.setSetting(ctx.settings.XreadComments, True).setSetting(
                     ctx.settings.YshowPrintErrors,
                     True
@@ -526,7 +524,7 @@ class Pickler extends Phase:
 
             testUnpickler(using ctx2.setPeriod(Period(ctx.runId + 1, ctx.base.typerPhase.id)).addMode(Mode.ReadPositions))
         if ctx.isBestEffort:
-            val outpath =
+            outpath =
                 ctx.settings.outputDir.value.jpath.nn.toAbsolutePath.normalize.resolve("META-INF").resolve:
                     "best-effort"
 
@@ -537,40 +535,38 @@ class Pickler extends Phase:
     private def testUnpickler(using Context): Unit =
         pickling.println(i"testing unpickler at run {ctx.runId}")
         ctx.initialize()
-        val resolveCheck = ctx.settings.YtestPicklerCheck.value
+        resolveCheck = ctx.settings.YtestPicklerCheck.value
 
-        val unpicklers =
+        unpicklers =
             pickledBytes.traverse:
                 case (cls, (unit, bytes)):
                     yield:
-                        val unpickler =
-                            new DottyUnpickler(new VirtualFile(unit.source.path, bytes), isBestEffortTasty = False)
-
+                        unpickler = new DottyUnpickler(new VirtualFile(unit.source.path, bytes), isBestEffortTasty = False)
                         unpickler.enter(roots = Set.empty)
 
-                        val optCheck =
+                        optCheck =
                             if resolveCheck and unit.source.file != None:
-                                val resolved = unit.source.file.resolveSibling(s"{cls.name.mangledString}.tastycheck")
+                                resolved = unit.source.file.resolveSibling(s"{cls.name.mangledString}.tastycheck")
                                 Option(resolved)
                             else: `None`
 
                         (cls, (unit, unpickler, optCheck))
 
         pickling.println("************* entered toplevel ***********")
-        val rootCtx = ctx
+        rootCtx = ctx
         for (cls, (unit, unpickler, optCheck)) in unpicklers:
-            val testJava = unit.typedAsJava
+            testJava = unit.typedAsJava
             if testJava:
                 if unpickler.unpickler.nameAtRef.exists(_ == nme.FromJavaObject):
                     report.error(em"Pickled reference to FromJavaObject in Java defined {cls} in {cls.source}")
-            val unpickled = unpickler.rootTrees
-            val freshUnit = CompilationUnit(rootCtx.compilationUnit.source)
+            unpickled = unpickler.rootTrees
+            freshUnit = CompilationUnit(rootCtx.compilationUnit.source)
             freshUnit.needsCaptureChecking := unit.needsCaptureChecking
             freshUnit.knowsPureFuns := unit.knowsPureFuns
             match optCheck:
             case Some(check):
                 from java.nio.charset.StandardCharsets import UTF_8
-                val checkContents = String(check.toByteArray, UTF_8)
+                checkContents = String(check.toByteArray, UTF_8)
                 inContext(rootCtx.fresh.setCompilationUnit(freshUnit)):
                     testSamePrinted(printedTasty(cls), checkContents, cls, check)
             case `None`: ()
@@ -580,7 +576,7 @@ class Pickler extends Phase:
     private def testSame(unpickled: String, previous: String, cls: ClassSymbol)(using Context) =
         from java.nio.charset.StandardCharsets import UTF_8
         def normal(s: String) = new String(s.getBytes(UTF_8), UTF_8)
-        val unequal = unpickled.length() != previous.length() or normal(unpickled) != normal(previous)
+        unequal = unpickled.length() != previous.length() or normal(unpickled) != normal(previous)
         if unequal:
             output("before-pickling.txt", previous)
             output("after-pickling.txt", unpickled)
@@ -599,14 +595,14 @@ class Pickler extends Phase:
         """ Reuse diff logic from compiler/test/dotty/tools/vulpix/FileDiff.scala"""
         from scala.util import Using
         from scala.io import Source
-        val actualLines = Using(Source.fromString(actual))(_.getLines().toList).get
-        val expectLines = Using(Source.fromString(expect))(_.getLines().toList).get
+        actualLines = Using(Source.fromString(actual))(_.getLines().toList).get
+        expectLines = Using(Source.fromString(expect))(_.getLines().toList).get
         Option.when(not matches(actualLines, expectLines))(actualLines)
 
     private def matches(actual: String, expect: String): Boolean =
         from java.io import File
-        val actual1 = actual.stripLineEnd
-        val expect1 = expect.stripLineEnd
+        actual1 = actual.stripLineEnd
+        expect1 = expect.stripLineEnd
         # handle check file path mismatch on windows
         actual1 == expect1 or File.separatorChar == "\\" and actual1.replace("\\", "/") == expect1
 

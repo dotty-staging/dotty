@@ -38,7 +38,7 @@ class CCState:
 
     inline def withNoVarsMapped[T](op: => T)(using Context): T =
         """ Don't map capset variables with BiTypeMaps during this `op`"""
-        val saved = mapVars
+        saved = mapVars
         myMapVars := False
         try: op
         finally: myMapVars := saved
@@ -66,7 +66,7 @@ class CCState:
     """ Are we currently running separation checks?"""
 
     def inSepCheck(op: => Unit): Unit =
-        val saved = mySepCheck
+        saved = mySepCheck
         mySepCheck := True
         try: op
         finally: mySepCheck := saved
@@ -130,8 +130,8 @@ object CCState:
             a fresh enclosing existential scope `mt`, otherwise perform `op` directly.
         """
         if isCaptureCheckingOrSetup:
-            val ccs = ccState
-            val saved = ccs.openExistentialScopes
+            ccs = ccState
+            saved = ccs.openExistentialScopes
             if mt.marksExistentialScope: ccs.openExistentialScopes := mt :: ccs.openExistentialScopes
             try: op
             finally: ccs.openExistentialScopes := saved
@@ -146,8 +146,8 @@ object CCState:
             for whether it introduces an unsoundness hole.
         """
         if isCaptureCheckingOrSetup:
-            val ccs = ccState
-            val saved = ccs.globalCapIsRoot
+            ccs = ccState
+            saved = ccs.globalCapIsRoot
             ccs.globalCapIsRoot := True
             try: op
             finally: ccs.globalCapIsRoot := saved
@@ -164,8 +164,8 @@ object CCState:
             Is this sound? Test case is neg-custom-args/captures/leaked-curried.scala.
         """
         if isCaptureCheckingOrSetup:
-            val ccs = ccState
-            val saved = ccs.collapseLocalCaps
+            ccs = ccState
+            saved = ccs.collapseLocalCaps
             ccs.collapseLocalCaps := True
             try: op
             finally: ccs.collapseLocalCaps := saved
@@ -177,8 +177,8 @@ object CCState:
     inline def withDiscardedUses[T](op: => T)(using Context): T =
         """ Run `op` but suppress all recording of uses in `markFree`"""
         if isCaptureCheckingOrSetup:
-            val ccs = ccState
-            val saved = ccs.discardUses
+            ccs = ccState
+            saved = ccs.discardUses
             ccs.discardUses := True
             try: op
             finally: ccs.discardUses := saved
@@ -194,8 +194,8 @@ object CCState:
             in its underling set can have cycles, for instance when capability objects
             are mutually dependent. We need to avoid going through such cycles more than once.
         """
-        val ccs = ccState
-        val tried = ccs.triedCapabilities
+        ccs = ccState
+        tried = ccs.triedCapabilities
         not tried.contains(c) and:
             ccs.triedCapabilities := tried + c
             try: op

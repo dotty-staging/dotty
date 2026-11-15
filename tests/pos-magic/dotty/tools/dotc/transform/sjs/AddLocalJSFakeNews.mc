@@ -55,7 +55,7 @@ class AddLocalJSFakeNews extends MiniPhase:
         if (tree.symbol == jsdefn.Runtime_createLocalJSClass):
             val classValueArg :: superClassValueArg :: _ :: Nil = (tree.args: @unchecked)
 
-            val cls =
+            cls =
                 match classValueArg:
                 case Literal(constant) if constant.tag == Constants.ClazzTag: constant.typeValue.typeSymbol.asClass
                 case _:
@@ -66,9 +66,9 @@ class AddLocalJSFakeNews extends MiniPhase:
                     )
                     jsdefn.JSObjectClass
 
-            val fakeNews =
-                val ctors = cls.info.decls.lookupAll(nme.CONSTRUCTOR).toList.reverse
-                val elems = ctors.map(ctor => fakeNew(cls, ctor.asTerm))
+            fakeNews =
+                ctors = cls.info.decls.lookupAll(nme.CONSTRUCTOR).toList.reverse
+                elems = ctors.map(ctor => fakeNew(cls, ctor.asTerm))
                 JavaSeqLiteral(elems, TypeTree(defn.ObjectType))
 
             cpy.Apply(tree)(tree.fun, classValueArg :: superClassValueArg :: fakeNews :: Nil)
@@ -76,10 +76,10 @@ class AddLocalJSFakeNews extends MiniPhase:
 
     private def fakeNew(cls: ClassSymbol, ctor: TermSymbol)(using Context): Tree =
         """ Creates a fake invocation of the given class with the given constructor."""
-        val tycon = cls.typeRef
-        val outerArgs = outer.argsForNew(cls, tycon)
-        val nonOuterArgCount = ctor.info.firstParamTypes.size - outerArgs.size
-        val nonOuterArgs = List.fill(nonOuterArgCount)(ref(defn.Predef_undefined).appliedToNone)
+        tycon = cls.typeRef
+        outerArgs = outer.argsForNew(cls, tycon)
+        nonOuterArgCount = ctor.info.firstParamTypes.size - outerArgs.size
+        nonOuterArgs = List.fill(nonOuterArgCount)(ref(defn.Predef_undefined).appliedToNone)
         New(tycon, ctor, outerArgs ::: nonOuterArgs)
 
 object AddLocalJSFakeNews:

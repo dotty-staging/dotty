@@ -35,7 +35,7 @@ private[semanticdb] class TypeOps:
             match symtab.lookup(binder, name):
             case Some(_) as found: found
             case `None`:
-                val member = binder.member(name).symbol
+                member = binder.member(name).symbol
                 if not member.exists:
                     symbolNotFound(binder, name, parent)
                     `None`
@@ -91,7 +91,7 @@ private[semanticdb] class TypeOps:
                 # for class constructor
                 # class C[T] { ... }
                 case (cls: ClassInfo) if sym.info.isInstanceOf[LambdaType]:
-                    val lam = sym.info.asInstanceOf[LambdaType]
+                    lam = sym.info.asInstanceOf[LambdaType]
                     cls.cls.typeParams.foreach(param => paramRefSymtab((lam, param.name)) := param)
                 # type X[T] = ...
                 case (tb: TypeBounds):
@@ -102,7 +102,7 @@ private[semanticdb] class TypeOps:
             def enterRefined(tpe: Type): Unit =
                 match tpe:
                 case (refined: RefinedType):
-                    val key = (refined, sym.name)
+                    key = (refined, sym.name)
                     refinementSymtab(key) := sym
                 case (rec: RecType): enterRefined(rec.parent)
                 # Register symbol for opaque type,
@@ -163,14 +163,14 @@ private[semanticdb] class TypeOps:
                         case other: (other, paramss, tparams)
 
                     val (resType, paramss, tparams) = flatten(mp, Nil, Nil)
-                    val sparamss = paramss.map(_.sscope)
-                    val stparams = tparams.sscopeOpt
+                    sparamss = paramss.map(_.sscope)
+                    stparams = tparams.sscopeOpt
                     s.MethodSignature(stparams, sparamss, resType.toSemanticType(sym))
                 case (cls: ClassInfo):
-                    val stparams = cls.cls.typeParams.sscopeOpt
-                    val sparents = cls.parents.map(_.toSemanticType(sym))
-                    val sself = cls.selfType.toSemanticType(sym)
-                    val decls = cls.decls.toList.sscopeOpt
+                    stparams = cls.cls.typeParams.sscopeOpt
+                    sparents = cls.parents.map(_.toSemanticType(sym))
+                    sself = cls.selfType.toSemanticType(sym)
+                    decls = cls.decls.toList.sscopeOpt
                     s.ClassSignature(stparams, sparents, sself, decls)
                 case TypeBounds(lo, hi):
                     # for `type X[T] = T` is equivalent to `[T] =>> T`
@@ -190,9 +190,9 @@ private[semanticdb] class TypeOps:
 
                     val (loRes, loParams) = tparams(lo)
                     val (hiRes, hiParams) = tparams(hi)
-                    val stparams = (loParams ++ hiParams).distinctBy(_.name).sscopeOpt
-                    val slo = loRes.toSemanticType(sym)
-                    val shi = hiRes.toSemanticType(sym)
+                    stparams = (loParams ++ hiParams).distinctBy(_.name).sscopeOpt
+                    slo = loRes.toSemanticType(sym)
+                    shi = hiRes.toSemanticType(sym)
                     s.TypeSignature(stparams, slo, shi)
                 case other: s.ValueSignature(other.toSemanticType(sym))
 
@@ -205,7 +205,7 @@ private[semanticdb] class TypeOps:
                 match tpe:
                 case t if t.isFromJavaObject: loop(defn.AnyType)
                 case ExprType(tpe):
-                    val stpe = loop(tpe)
+                    stpe = loop(tpe)
                     s.ByNameType(stpe)
                 # sym of `TypeRef(_, sym)` may not be a Symbol but Name in some cases
                 # e.g. in MatchType,
@@ -213,25 +213,25 @@ private[semanticdb] class TypeOps:
                 # x and xs should have a typebounds <: Any, >: Nothing
                 # but Any (and Nothing) are represented as TypeRef(<scala>, "Any" <- Name)
                 case TypeRef(pre, _) as tr if tr.symbol != NoSymbol:
-                    val spre = if tpe.hasTrivialPrefix: s.Type.Empty else: loop(pre)
-                    val ssym = tr.symbol.symbolName
+                    spre = if tpe.hasTrivialPrefix: s.Type.Empty else: loop(pre)
+                    ssym = tr.symbol.symbolName
                     s.TypeRef(spre, ssym, Seq.empty)
                 # when TypeRef refers the refinement of RefinedType e.g.
                 # TypeRef for `foo.B` in `trait T[A] { val foo: { type B = A } = ???; def bar(b: foo.B) = () }` has NoSymbol
                 case TypeRef(pre, name: Name):
-                    val spre = if tpe.hasTrivialPrefix: s.Type.Empty else: loop(pre)
-                    val maybeSym = pre.widen.dealias.lookupSym(name)
+                    spre = if tpe.hasTrivialPrefix: s.Type.Empty else: loop(pre)
+                    maybeSym = pre.widen.dealias.lookupSym(name)
                     match maybeSym:
                     case Some(sym): s.TypeRef(spre, sym.symbolName, Seq.empty)
                     case `None`: s.Type.Empty
                 case TermRef(pre, _) as tr if tr.symbol != NoSymbol:
-                    val spre = if (tpe.hasTrivialPrefix): s.Type.Empty else: loop(pre)
-                    val ssym = tr.symbol.symbolName
+                    spre = if (tpe.hasTrivialPrefix): s.Type.Empty else: loop(pre)
+                    ssym = tr.symbol.symbolName
                     s.SingleType(spre, ssym)
                 case TermRef(pre, name: Name):
-                    val spre = if tpe.hasTrivialPrefix: s.Type.Empty else: loop(pre)
+                    spre = if tpe.hasTrivialPrefix: s.Type.Empty else: loop(pre)
 
-                    val maybeSym =
+                    maybeSym =
                         match pre.widen.dealias:
                         case (rt: RefinedType): refinementSymtab.lookupOrErr(rt, name, rt.typeSymbol)
                         case _: `None`
@@ -241,7 +241,7 @@ private[semanticdb] class TypeOps:
                     case `None`: s.Type.Empty
                 case ThisType(TypeRef(_, sym: Symbol)): s.ThisType(sym.symbolName)
                 case (tref: TermParamRef):
-                    val tsym =
+                    tsym =
                         match paramRefSymtab.lookup(tref.binder, tref.paramName):
                         case Some(_) as found: found
                         case `None`:
@@ -253,22 +253,22 @@ private[semanticdb] class TypeOps:
                                 symbolNotFound(tref.binder, tref.paramName, sym)
                                 `None`
                             case idx:
-                                val info = tref.binder.paramInfos(idx)
+                                info = tref.binder.paramInfos(idx)
                                 Some(TermParamRefSymbol(sym, tref.paramName, info).tap(registerFakeSymbol))
 
                     match tsym:
                     case Some(ref):
-                        val ssym = ref.symbolName
+                        ssym = ref.symbolName
                         s.SingleType(s.Type.Empty, ssym)
                     case `None`: s.Type.Empty
                 case (tref: TypeParamRef):
-                    val tsym =
+                    tsym =
                         match paramRefSymtab.lookup(tref.binder, tref.paramName):
                         case Some(sym) as found: found
                         case `None`:
                             match tref.binder.typeParams.find(param => param.paramName == tref.paramName):
                             case Some(param):
-                                val info = param.paramInfo
+                                info = param.paramInfo
                                 Some(TypeParamRefSymbol(sym, tref.paramName, info).tap(registerFakeSymbol))
                             case `None`:
                                 symbolNotFound(tref.binder, tref.paramName, sym)
@@ -276,24 +276,24 @@ private[semanticdb] class TypeOps:
 
                     match tsym:
                     case Some(sym):
-                        val ssym = sym.symbolName
+                        ssym = sym.symbolName
                         s.TypeRef(s.Type.Empty, ssym, Seq.empty)
                     case `None`: s.Type.Empty
                 case SuperType(thistpe, supertpe):
-                    val spre = loop(thistpe.typeSymbol.info)
-                    val ssym = supertpe.typeSymbol.symbolName
+                    spre = loop(thistpe.typeSymbol.info)
+                    ssym = supertpe.typeSymbol.symbolName
                     s.SuperType(spre, ssym)
                 # val clazzOf = classOf[...]
                 case ConstantType(const) if const.tag == core.Constants.ClazzTag: loop(const.typeValue)
                 case ConstantType(const): s.ConstantType(const.toSemanticConst)
                 case (matchType: MatchType):
-                    val scases =
+                    scases =
                         matchType.cases.map: caseType =>
                             match caseType:
                             case (lam: HKTypeLambda):  # case Array[t] => t
-                                val paramSyms =
+                                paramSyms =
                                     lam.paramNames.flatMap: paramName =>
-                                        val key = (lam, paramName)
+                                        key = (lam, paramName)
                                         paramRefSymtab.get(key)
                                     .sscope
 
@@ -301,13 +301,13 @@ private[semanticdb] class TypeOps:
                                 case defn.MatchCase(key, body): s.MatchType.CaseType(loop(key), loop(body))
                                 case _: s.MatchType.CaseType()  # shouldn't happen
                             case defn.MatchCase(key, body):
-                                val skey = loop(key)
-                                val sbody = loop(body)
+                                skey = loop(key)
+                                sbody = loop(body)
                                 s.MatchType.CaseType(skey, sbody)
                             case _: s.MatchType.CaseType()  # shouldn't happen
 
-                    val sscrutinee = loop(matchType.scrutinee)
-                    val sbound = loop(matchType.bound)
+                    sscrutinee = loop(matchType.scrutinee)
+                    sbound = loop(matchType.bound)
                     s.MatchType(sscrutinee, scases)
                 case RefinedType(parent, name, info) as rt:
                     # `X { def x: Int; def y: Int }`
@@ -336,21 +336,21 @@ private[semanticdb] class TypeOps:
                         case _: List(loop(parent))
 
                     val (parent, refinedInfos) = flatten(rt, List.empty)
-                    val stpe = s.IntersectionType(flattenParent(parent))
+                    stpe = s.IntersectionType(flattenParent(parent))
 
                     val decls: List[SemanticSymbol] =
                         refinedInfos.map: (name, info) =>
                             refinementSymtab.lookup(rt, name).getOrElse:
                                 RefinementSymbol(sym, name, info).tap(registerFakeSymbol)
 
-                    val sdecls = decls.sscopeOpt(using LinkMode.HardlinkChildren)
+                    sdecls = decls.sscopeOpt(using LinkMode.HardlinkChildren)
                     s.StructuralType(stpe, sdecls)
                 case (rec: RecType): loop(rec.parent)  # should be handled as RefinedType
                 # repeated params: e.g. `Int*`, which is the syntax sugar of
                 # `Seq[Int] @Repeated` (or `Array[Int] @Repeated`)
                 # See: Desugar.scala and TypeApplications.scala
                 case AnnotatedType(AppliedType(_, targs), annot) if annot.matches(defn.RepeatedAnnot) and (targs.length == 1):
-                    val stpe = loop(targs(0))
+                    stpe = loop(targs(0))
                     s.RepeatedType(stpe)
                 case (ann: AnnotatedType) if ann.annot.symbol.info.isInstanceOf[ClassInfo]:
                     def flatten(tpe: Type, annots: List[Annotation]): (Type, List[Annotation]) =
@@ -360,14 +360,14 @@ private[semanticdb] class TypeOps:
                         case other: (other, annots)
 
                     val (parent, annots) = flatten(ann, List.empty)
-                    val sparent = loop(parent)
-                    val sannots = annots.map(a => s.Annotation(loop(a.symbol.info.asInstanceOf[ClassInfo].selfType)))
+                    sparent = loop(parent)
+                    sannots = annots.map(a => s.Annotation(loop(a.symbol.info.asInstanceOf[ClassInfo].selfType)))
                     s.AnnotatedType(sannots, sparent)
                 case AppliedType(tycon, args) if tycon == defn.RepeatedParamType and args.length == 1:
-                    val stpe = loop(args(0))
+                    stpe = loop(args(0))
                     s.RepeatedType(stpe)
                 case AppliedType(tycon, args) as app:
-                    val targs =
+                    targs =
                         args.map: arg =>
                             match arg:
                             # For wildcard type C[_ <: T], it's internal type representation will be
@@ -379,20 +379,20 @@ private[semanticdb] class TypeOps:
                             # display_name: "_" and,
                             # signature: type_signature(..., lo = <Nothing>, hi = <T>)
                             case (bounds: TypeBounds):
-                                val wildcardSym = WildcardTypeSymbol(sym, bounds)
+                                wildcardSym = WildcardTypeSymbol(sym, bounds)
                                 # DO NOT register the wildcard symbol to symbol section here
                                 # since it's not a symbol definition
                                 # registerFakeSymbol(wildcardSym)
-                                val ssym = wildcardSym.symbolName
+                                ssym = wildcardSym.symbolName
                                 (Some(wildcardSym), s.TypeRef(s.Type.Empty, ssym, Seq.empty))
                             case other:
-                                val sarg = loop(other)
+                                sarg = loop(other)
                                 (`None`, sarg)
 
-                    val wildcardSyms = targs.flatMap(_._1)
-                    val sargs = targs.map(_._2)
+                    wildcardSyms = targs.flatMap(_._1)
+                    sargs = targs.map(_._2)
 
-                    val applied =
+                    applied =
                         match loop(tycon):
                         case s.TypeRef(_, _, targs) as ref:
                             # For curried applied type `F[T][U]` and tycon is also an `AppliedType`
@@ -408,7 +408,7 @@ private[semanticdb] class TypeOps:
                         case AndType(ct1, ct2): flatten(ct1) ++ flatten(ct2)
                         case other: List(other)
 
-                    val stpes = flatten(andtp).map(loop)
+                    stpes = flatten(andtp).map(loop)
                     s.IntersectionType(stpes)
                 case (ortp: OrType):
                     def flatten(child: Type): List[Type] =
@@ -416,7 +416,7 @@ private[semanticdb] class TypeOps:
                         case OrType(ct1, ct2): flatten(ct1) ++ flatten(ct2)
                         case other: List(other)
 
-                    val stpes = flatten(ortp).map(loop)
+                    stpes = flatten(ortp).map(loop)
                     s.UnionType(stpes)
                 case (l: LazyRef): loop(l.ref)
                 case NoPrefix: s.Type.Empty
@@ -429,8 +429,8 @@ private[semanticdb] class TypeOps:
                                 paramRefSymtab.lookup(lambda, paramName).getOrElse:
                                     TypeParamRefSymbol(sym, paramName, bounds).tap(registerFakeSymbol)
 
-                    val parameters = paramSyms.sscopeOpt(using LinkMode.HardlinkChildren)
-                    val resType = loop(lambda.resType)
+                    parameters = paramSyms.sscopeOpt(using LinkMode.HardlinkChildren)
+                    resType = loop(lambda.resType)
                     s.LambdaType(parameters, resType)
                 case (tvar: TypeVar): loop(tvar.stripped)
                 case _: s.Type.Empty

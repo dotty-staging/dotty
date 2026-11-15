@@ -26,7 +26,7 @@ object ImportInfo:
             untpd.ImportSelector(untpd.Ident(nme.WILDCARD)) :: untpd.ImportSelector(untpd.Ident(nme.EMPTY)) :: Nil
 
         def sym(using Context) =
-            val expr = tpd.Ident(ref.refFn())  # refFn must be called in the context of ImportInfo.sym
+            expr = tpd.Ident(ref.refFn())  # refFn must be called in the context of ImportInfo.sym
             tpd.Import(expr, selectors).symbol
 
         ImportInfo(sym, selectors, untpd.EmptyTree, isRootImport = True)
@@ -125,19 +125,16 @@ class ImportInfo(symf: Context ?=> Symbol, val selectors: List[untpd.ImportSelec
 
     def importedImplicits(using Context): List[ImplicitRef] =
         """ The implicit references imported by this import clause"""
-        val pre = site
+        pre = site
         if isWildcardImport:
             pre.implicitMembers.flatMap: ref =>
-                val name = ref.name.toTermName
+                name = ref.name.toTermName
                 if excluded.contains(name): Nil
                 else:
-                    val renamed = forwardMapping(ref.name)
+                    renamed = forwardMapping(ref.name)
                     if renamed == None:  # not explicitly named
-                        val isEligible =  # a given import pulls in implicits and givens  # consider both implicits and givens for error reporting
-                            isGivenImport or ctx.mode.`is`(Mode.FindHiddenImplicits) or ref.symbol.`is`(Implicit)
-                        # a wildcard `_` import only pulls in implicits
-
-                        val bound = if isGivenImport: givenBound else: wildcardBound
+                        isEligible = isGivenImport or ctx.mode.`is`(Mode.FindHiddenImplicits) or ref.symbol.`is`(Implicit)  # a given import pulls in implicits and givens  # consider both implicits and givens for error reporting  # a wildcard `_` import only pulls in implicits
+                        bound = if isGivenImport: givenBound else: wildcardBound
                         if isEligible and ref.denot.asSingleDenotation.matchesImportBound(bound): ref :: Nil else: Nil
                     else if renamed == ref.name: ref :: Nil
                     else: RenamedImplicitRef(ref, renamed) :: Nil
@@ -145,8 +142,8 @@ class ImportInfo(symf: Context ?=> Symbol, val selectors: List[untpd.ImportSelec
             reverseMapping.keys.traverse: renamed =>
                 for denot in pre.implicitMembersNamed(reverseMapping(renamed).nn):
                     yield:
-                        val original = reverseMapping(renamed).nn
-                        val ref = TermRef(pre, original, denot)
+                        original = reverseMapping(renamed).nn
+                        ref = TermRef(pre, original, denot)
                         if renamed == original: ref else: RenamedImplicitRef(ref, renamed)
 
     def unimported(using Context): Symbol =
@@ -207,13 +204,13 @@ class ImportInfo(symf: Context ?=> Symbol, val selectors: List[untpd.ImportSelec
         """
         match featureCache(feature):
         case None:
-            val result =
+            result =
                 match mentionsFeature(feature):
                 case Some(bv): bv
                 case `None`:
                     var c := ctx.outer
                     while c.importInfo `eq` ctx.importInfo: c := c.outer
-                    val cinfo = c.importInfo
+                    cinfo = c.importInfo
                     (cinfo != None) and cinfo.featureImported(feature)(using c)
 
             featureCache := featureCache.updated(feature, result)

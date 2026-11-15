@@ -10,15 +10,15 @@ class AttributeUnpickler(reader: TastyReader, nameAtRef: NameTable):
     from reader import *
 
     lazy val attributes: Attributes =
-        val booleanTags = BitSet.newBuilder
-        val stringTagValue = List.newBuilder[(Int, String)]
+        booleanTags = BitSet.newBuilder
+        stringTagValue = List.newBuilder[(Int, String)]
         var lastTag := -1
         while not isAtEnd:
-            val tag = readByte()
+            tag = readByte()
             if isBooleanAttrTag(tag): booleanTags += tag
             else if isStringAttrTag(tag):
-                val utf8Ref = readNameRef()
-                val value = nameAtRef(utf8Ref.index).toString
+                utf8Ref = readNameRef()
+                value = nameAtRef(utf8Ref.index).toString
                 stringTagValue += (tag, value)
             else: assert(False, "unknown attribute tag: " + tag)
             assert(tag != lastTag, s"duplicate attribute tag: {tag}")

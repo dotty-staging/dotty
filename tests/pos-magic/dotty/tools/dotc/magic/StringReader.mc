@@ -37,7 +37,7 @@ trait StringReader:
 
     def nextRawChar(): Unit =
         """ Advance one character, no CR;LF reduction"""
-        val idx = charOffset
+        idx = charOffset
         lastCharOffset := idx
         charOffset := idx + 1
         ch := if idx >= endIdx: SU else: buf.charAt(idx)

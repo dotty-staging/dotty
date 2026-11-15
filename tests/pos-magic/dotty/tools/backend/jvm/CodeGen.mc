@@ -51,7 +51,7 @@ class CodeGen(ownerPhase: Phase, gen: BCode, localOpt: Option[LocalOptimizer], g
             # a new task is executed on the main thread, which provides back-pressure.
             # The queue size is large enough to ensure that running a task on the main thread does
             # not take longer than to exhaust the queue for the backend workers.
-            val queueSize = initctx.settings.YbackendWorkerQueue.valueSetByUser.getOrElse(n * 2)
+            queueSize = initctx.settings.YbackendWorkerQueue.valueSetByUser.getOrElse(n * 2)
             ProfiledThreadPool.newExecutor(ownerPhase, initctx.profiler, n, queueSize, "gen-class-handler")
 
     # Java's Executor doesn't let us tell whether there is ongoing work, so we must keep track of that ourselves.
@@ -72,7 +72,7 @@ class CodeGen(ownerPhase: Phase, gen: BCode, localOpt: Option[LocalOptimizer], g
         # This must be done on the main thread because it requires a Context.
         # Once we have the class node(s), we can emit any necessary error or warning related to names,
         # but order is not deterministic so we enforce lexicographic order for error-reporting
-        val generatedClassNodes =
+        generatedClassNodes =
             iterateTypeDefs(ctx.compilationUnit.tpdTree).flatMap(generateClassNodes).sortBy((cn, _) => cn.name).tapEach: (cn, meta) =>
                 warnCaseInsensitiveOverwrite(cn.name, meta.position)
 
@@ -123,12 +123,12 @@ class CodeGen(ownerPhase: Phase, gen: BCode, localOpt: Option[LocalOptimizer], g
     private def schedule(classNodes: Iterable[(ClassNode, ClassNodeMetadata)]): Unit =
         for (classNode, metadata) in classNodes:
             # We want to release memory for GC as soon as processing is done, even if the Future is still referenced
-            val classNodeRef = scala.runtime.ObjectRef(classNode)
-            val metadataRef = scala.runtime.ObjectRef(metadata)
+            classNodeRef = scala.runtime.ObjectRef(classNode)
+            metadataRef = scala.runtime.ObjectRef(metadata)
 
-            val future =
+            future =
                 FutureTask: () =>
-                    val serializedClassNode = serializeClassNode(classNodeRef.elem)
+                    serializedClassNode = serializeClassNode(classNodeRef.elem)
                     writeSerializedClassNode(classNodeRef.elem, metadataRef.elem, serializedClassNode)
                     classNodeRef.elem := None
                     metadataRef.elem := None
@@ -137,21 +137,21 @@ class CodeGen(ownerPhase: Phase, gen: BCode, localOpt: Option[LocalOptimizer], g
             submittedExecutions += (future, metadata.position.source.path)
 
     private def generateClassNodes(typeDef: TypeDef)(using ctx: Context): List[(ClassNode, ClassNodeMetadata)] =
-        val typeSym = typeDef.symbol
+        typeSym = typeDef.symbol
         try:
             # First, generate the class nodes; the mirror is only generated if needed.
-            val mainClassNode = gen.genClassNode(typeDef)
-            val mirrorClassNode = gen.genMirrorClassNode(typeDef)
+            mainClassNode = gen.genClassNode(typeDef)
+            mirrorClassNode = gen.genMirrorClassNode(typeDef)
 
             # If the type def represents a class, and we have TASTY available, we must emit a TASTY attribute.
             # We must also store the TASTY for later emitting.
-            val serializedTasty =
+            serializedTasty =
                 match typeSym:
                 case (classSymbol: ClassSymbol):
                     match ctx.compilationUnit.pickled.get(classSymbol):
                     case Some(func):
-                        val forced = func()
-                        val nodeWithTastyAttribute = mirrorClassNode.getOrElse(mainClassNode)
+                        forced = func()
+                        nodeWithTastyAttribute = mirrorClassNode.getOrElse(mainClassNode)
                         addTastyUuidToClassNode(nodeWithTastyAttribute, forced)
                         Some(forced)
                     case `None`: `None`
@@ -178,7 +178,7 @@ class CodeGen(ownerPhase: Phase, gen: BCode, localOpt: Option[LocalOptimizer], g
         match caseInsensitiveClassNames.putIfAbsent(name.toLowerCase, (name, pos)):
         case None: ()
         case (dupName, dupPos):
-            val locationAddendum =
+            locationAddendum =
                 if pos.source.path == dupPos.source.path: "" else: s" (defined in {dupPos.source.name})"
 
             if name == dupName:
@@ -195,23 +195,20 @@ class CodeGen(ownerPhase: Phase, gen: BCode, localOpt: Option[LocalOptimizer], g
     private def addTastyUuidToClassNode(classNode: ClassNode, serializedTasty: Array[Byte]): Unit =
         # TASTY attribute is created but only the UUID bytes are stored in it.
         # A TASTY attribute has length 16 if and only if the .tasty file exists.
-        val uuidBytes = TastyUnpickler.getUuidBytes(serializedTasty)
-
-        val dataAttr =
-            BCodeUtils.createJAttribute(nme.TASTYATTR.mangledString, uuidBytes, 0, uuidBytes.length)
-
+        uuidBytes = TastyUnpickler.getUuidBytes(serializedTasty)
+        dataAttr = BCodeUtils.createJAttribute(nme.TASTYATTR.mangledString, uuidBytes, 0, uuidBytes.length)
         classNode.visitAttribute(dataAttr)
 
     private def serializeClassNode(classNode: ClassNode): Array[Byte] =
         def collectNestedClasses(): (Iterable[ClassBType], Iterable[ClassBType]) =
             """ Visit the class node and collect all referenced nested classes."""
-            val c =
+            c =
                 new NestedClassesCollector[ClassBType](nestedOnly = True):
                     override def declaredNestedClasses(internalName: InternalName): List[ClassBType] =
                         gen.classBTypeCache().previouslyConstructedClassBType(internalName).get.info.nestedClasses
 
                     override def getClassIfNested(internalName: InternalName): Option[ClassBType] =
-                        val c = gen.classBTypeCache().previouslyConstructedClassBType(internalName).get
+                        c = gen.classBTypeCache().previouslyConstructedClassBType(internalName).get
                         Option.when(c.isNestedClass)(c)
 
             c.visit(classNode)
@@ -228,7 +225,7 @@ class CodeGen(ownerPhase: Phase, gen: BCode, localOpt: Option[LocalOptimizer], g
                not necessarily that given by `refedInnerClasses`.
             """
             # sorting ensures nested classes are listed after their enclosing class thus satisfying the Eclipse Java compiler
-            val allNestedClasses = new mutable.TreeSet[ClassBType](using Ordering.by(_.internalName))
+            allNestedClasses = new mutable.TreeSet[ClassBType](using Ordering.by(_.internalName))
             allNestedClasses ++= declaredInnerClasses
             refedInnerClasses.foreach(allNestedClasses ++= _.enclosingNestedClassesChain)
             for nestedClass in allNestedClasses:
@@ -243,7 +240,7 @@ class CodeGen(ownerPhase: Phase, gen: BCode, localOpt: Option[LocalOptimizer], g
         val (declared, referred) = collectNestedClasses()
         addInnerClasses(declared, referred)
         # Finally, convert the class node to bytes
-        val writer = new ClassWriterWithBTypeLub(gen.classBTypeCache())
+        writer = new ClassWriterWithBTypeLub(gen.classBTypeCache())
         # Lift all ASM-imposed limits, trust the frontend, otherwise some valid code cannot ebe compiled
         # (e.g., in `tests/pos/t10387b.scala` and `tests/pos/big-code.scala`)
         writer.setComputeLimits(Int.MaxValue, Long.MaxValue)
@@ -252,8 +249,8 @@ class CodeGen(ownerPhase: Phase, gen: BCode, localOpt: Option[LocalOptimizer], g
 
     private def writeSerializedClassNode(classNode: ClassNode, metadata: ClassNodeMetadata, serialized: Array[Byte]): Unit =
         TraceUtils.traceSerializedClassIfRequested(classNode.name, serialized)
-        val dottedName = dotted(classNode.name)
-        val writtenClassFile = classfileWriter.writeClass(dottedName, serialized)
+        dottedName = dotted(classNode.name)
+        writtenClassFile = classfileWriter.writeClass(dottedName, serialized)
         metadata.serializedTasty.foreach(classfileWriter.writeTasty(classNode.name, _))
         match compilerCallback:
         case None: ()
@@ -292,9 +289,9 @@ private class ClassWriterWithBTypeLub(cache: ClassBType.Cache) extends ClassWrit
     override def getCommonSuperClass(inameA: String, inameB: String): String =
         # All types that appear in a class node need to have their ClassBType cached,
         # i.e., have been loaded either from symbols or from class files.
-        val a = cache.previouslyConstructedClassBType(inameA).get
-        val b = cache.previouslyConstructedClassBType(inameB).get
-        val lub = a.jvmWiseLUB(b, objectBType)
-        val lubName = lub.internalName
+        a = cache.previouslyConstructedClassBType(inameA).get
+        b = cache.previouslyConstructedClassBType(inameB).get
+        lub = a.jvmWiseLUB(b, objectBType)
+        lubName = lub.internalName
         assert(lubName != "scala/Any")
         lubName  # ASM caches the answer during the lifetime of a ClassWriter. We outlive that. Not sure whether caching on our side would improve things.

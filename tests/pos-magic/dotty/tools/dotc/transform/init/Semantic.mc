@@ -60,7 +60,7 @@ object Semantic:
             case ThisRef(klass):
                 "the original object of type (" + klass.show + ") where initialization checking started"
             case Warm(klass, outer, ctor, args):
-                val argsText = if args.nonEmpty: ", args = " + args.map(_.show).mkString("(", ", ", ")") else: ""
+                argsText = if args.nonEmpty: ", args = " + args.map(_.show).mkString("(", ", ", ")") else: ""
                 "a non-transitively initialized (Warm) object of type (" + klass.show + ") { outer = " + outer.show + argsText + " }"
             case Fun(expr, thisV, klass): "a function where \"this\" is (" + thisV.show + ")"
             case RefSet(values): values.map(_.show).mkString("Set { ", ", ", " }")
@@ -117,7 +117,7 @@ object Semantic:
             log("populating parameters", printer, (_: Warm).objekt.toString):
                 assert(not populatingParams, "the object is already populating parameters")
                 populatingParams := True
-                val tpl = klass.defTree.asInstanceOf[TypeDef].rhs.asInstanceOf[Template]
+                tpl = klass.defTree.asInstanceOf[TypeDef].rhs.asInstanceOf[Template]
                 extendTrace(klass.defTree)(self.callConstructor(ctor, args.map(arg => new ArgInfo(arg, trace))))
                 populatingParams := False
                 self
@@ -284,7 +284,7 @@ object Semantic:
 
                     All the shared data structures must be immutable.
                 """
-                val cache = new Data
+                cache = new Data
                 cache.stable := self.stable
                 cache.heap := self.heap
                 cache.heapStable := self.heapStable
@@ -396,7 +396,7 @@ object Semantic:
                 The TryReporter cannot be thrown away: either `abort` must be called or
                 the errors must be reported.
             """
-            val reporter = new TryBufferedReporter(cache.backup())
+            reporter = new TryBufferedReporter(cache.backup())
             fn(using reporter)
             reporter
 
@@ -409,8 +409,8 @@ object Semantic:
             except ErrorFound as ex: ex.error :: Nil
 
         def hasErrors(fn: Reporter ?=> Unit)(using Cache.Data): Boolean =
-            val backup = cache.backup()
-            val errors = stopEarly(fn)
+            backup = cache.backup()
+            errors = stopEarly(fn)
             cache.restore(backup)
             errors.nonEmpty
 
@@ -425,7 +425,7 @@ object Semantic:
 
             def checkTemplateBodyValidity(tpl: Template, className: String)(using Context): Unit =
                 if (templatesToSkip.contains(tpl)): raise new TastyTreeException(className)
-                val errorCount = ctx.reporter.errorCount
+                errorCount = ctx.reporter.errorCount
                 tpl.forceFields()
                 if (ctx.reporter.errorCount > errorCount):
                     templatesToSkip.add(tpl)
@@ -434,8 +434,8 @@ object Semantic:
             extension (tree: ValOrDefDef):
                 def getRhs(using Context): Tree =
                     def getTree: Tree =
-                        val errorCount = ctx.reporter.errorCount
-                        val rhs = tree.rhs
+                        errorCount = ctx.reporter.errorCount
+                        rhs = tree.rhs
                         if (ctx.reporter.errorCount > errorCount):
                             emptyTrees.add(tree)
                             report.warning("Ignoring analyses of " + tree.name + " due to error in reading TASTy.")
@@ -462,16 +462,14 @@ object Semantic:
             case (RefSet(refs), b: (Fun | Warm | ThisRef)):  # fix pickling test
                 if refs.exists(_ == b): (a: Value) else: RefSet(b :: refs)
             case (RefSet(refs1), RefSet(refs2)):
-                val diff = refs2.filter(ref => refs1.forall(_ != ref))
+                diff = refs2.filter(ref => refs1.forall(_ != ref))
                 RefSet(refs1 ++ diff)
 
         def widenArg: Contextual[Value] =
             """ Conservatively approximate the value with `Cold` or `Hot`"""
             match a:
             case (_: Ref) | (_: Fun):
-                val hasError =
-                    Reporter.hasErrors(a.promote("Argument is not provably transitively initialized (Hot)"))
-
+                hasError = Reporter.hasErrors(a.promote("Argument is not provably transitively initialized (Hot)"))
                 if hasError: Cold else: Hot
             case RefSet(refs): refs.map(_.widenArg).join
             case _: a
@@ -495,7 +493,7 @@ object Semantic:
             else: ensureFresh()
 
         def ensureFresh()(using Cache.Data): {ref} =
-            val obj = Objekt(ref.klass, fields = Map.empty, outers = Map((ref.klass, ref.outer)))
+            obj = Objekt(ref.klass, fields = Map.empty, outers = Map((ref.klass, ref.outer)))
             printer.println("reset object " + ref)
             cache.updateObject(ref, obj)
             ref
@@ -506,7 +504,7 @@ object Semantic:
                 Invariant: fields are immutable and only set once
             """
             log("set field " + field + " of " + ref + " to " + value):
-                val obj = objekt
+                obj = objekt
                 # We may reset the outers or params of a populated warm object.
                 # This is the case if we need access the field of a warm object, which
                 # requires population of parameters and outers; and later create an
@@ -514,13 +512,13 @@ object Semantic:
                 # the outer and constructor parameters.
                 #
                 # See tests/init/neg/unsound1.scala
-                val changed = not obj.hasField(field) or obj.field(field) != value
+                changed = not obj.hasField(field) or obj.field(field) != value
                 def isParamUpdate = field.isOneOf(Flags.ParamAccessor | Flags.Param) and obj.field(field) == value
                 assert(
                     not obj.hasField(field) or isParamUpdate,
                     field.show + " already init, new = " + value + ", old = " + obj.field(field) + ", ref = " + ref
                 )
-                val obj2 = obj.copy(fields = obj.fields.updated(field, value))
+                obj2 = obj.copy(fields = obj.fields.updated(field, value))
                 if changed: cache.updateObject(ref, obj2)
 
         def updateOuter(klass: ClassSymbol, value: Value): Contextual[Unit] =
@@ -529,13 +527,13 @@ object Semantic:
                 Invariant: outers are immutable and only set once
             """
             log("set outer " + klass + " of " + ref + " to " + value):
-                val obj = objekt
+                obj = objekt
                 # See the comment in `updateField` for setting the value twice.
                 assert(
                     not obj.hasOuter(klass) or obj.outer(klass) == value,
                     klass.show + " already has outer, new = " + value + ", old = " + obj.outer(klass) + ", ref = " + ref
                 )
-                val obj2 = obj.copy(outers = obj.outers.updated(klass, value))
+                obj2 = obj.copy(outers = obj.outers.updated(klass, value))
                 cache.updateObject(ref, obj2)
 
     extension (value: Value):
@@ -546,7 +544,7 @@ object Semantic:
         def filterClass(sym: Symbol)(using Context): Value =
             if not sym.isClass: value
             else:
-                val klass = sym.asClass
+                klass = sym.asClass
                 match value:
                 case Cold: Cold
                 case Hot: Hot
@@ -563,16 +561,16 @@ object Semantic:
                     match value.filterClass(field.owner):
                     case Hot: Hot
                     case Cold:
-                        val error = AccessCold(field)(trace)
+                        error = AccessCold(field)(trace)
                         reporter.report(error)
                         Hot
                     case (ref: Ref):
-                        val target = if needResolve: resolve(ref.klass, field) else: field
+                        target = if needResolve: resolve(ref.klass, field) else: field
                         if target.`is`(Flags.Lazy):
-                            val rhs = target.defTree.asInstanceOf[ValDef].getRhs
+                            rhs = target.defTree.asInstanceOf[ValDef].getRhs
                             eval(rhs, ref, target.owner.asClass, cacheResult = True)
                         else if target.exists:
-                            val obj = ref.objekt
+                            obj = ref.objekt
                             if obj.hasField(target): obj.field(target)
                             else if ref.isInstanceOf[Warm]:
                                 assert(obj.klass.isSubClass(target.owner))
@@ -583,15 +581,15 @@ object Semantic:
                                     # return `Hot` here, errors are reported in checking `ThisRef`
                                     Hot
                                 else if target.hasSource:
-                                    val rhs = target.defTree.asInstanceOf[ValOrDefDef].getRhs
+                                    rhs = target.defTree.asInstanceOf[ValOrDefDef].getRhs
                                     eval(rhs, ref, target.owner.asClass, cacheResult = True)
                                 else:
-                                    val error = CallUnknown(field)(trace)
+                                    error = CallUnknown(field)(trace)
                                     reporter.report(error)
                                     Hot
                             else:
                                 if not receiver.classSymbol.isInlineTrait:  # See tests/pos/inline-trait-y-equals-x-inlined-nowarn.scala
-                                    val error = AccessNonInit(target)(trace)
+                                    error = AccessNonInit(target)(trace)
                                     reporter.report(error)
                                 Hot
                         else:
@@ -620,23 +618,23 @@ object Semantic:
                     (meth `eq` defn.Object_eq) or (meth `eq` defn.Object_ne) or (meth `eq` defn.Any_isInstanceOf)
 
                 def checkArgsWithParametricity() =
-                    val methodType = atPhaseBeforeTransforms(meth.info.stripPoly)
+                    methodType = atPhaseBeforeTransforms(meth.info.stripPoly)
                     var allArgsHot := True
-                    val allParamTypes = methodType.paramInfoss.flatten.map(_.repeatedToSingle)
+                    allParamTypes = methodType.paramInfoss.flatten.map(_.repeatedToSingle)
                     if (allParamTypes.size != args.size):
                         report.warning:
                             "[Internal error] Number of parameters do not match number of arguments in " + meth.name
 
-                    val errors =
+                    errors =
                         allParamTypes.zip(args).flatMap: (info, arg) =>
-                            val tryReporter = Reporter.errorsIn(arg.promote)
+                            tryReporter = Reporter.errorsIn(arg.promote)
                             allArgsHot := allArgsHot and tryReporter.errors.isEmpty
                             if tryReporter.errors.isEmpty: tryReporter.errors
                             else:
                                 match info:
                                 case (typeParamRef: TypeParamRef):
-                                    val bounds = typeParamRef.underlying.bounds
-                                    val isWithinBounds = bounds.lo <:< defn.NothingType and defn.AnyType <:< bounds.hi
+                                    bounds = typeParamRef.underlying.bounds
+                                    isWithinBounds = bounds.lo <:< defn.NothingType and defn.AnyType <:< bounds.hi
 
                                     def otherParamContains =
                                         allParamTypes.exists: param =>
@@ -666,7 +664,7 @@ object Semantic:
                     match filterValue(value):
                     case Hot:
                         if isSyntheticApply(meth) and meth.hasSource:
-                            val klass = meth.owner.companionClass.asClass
+                            klass = meth.owner.companionClass.asClass
                             instantiate(klass, klass.primaryConstructor, args)
                         else if receiver.typeSymbol.isStaticOwner:
                             val (errors, allArgsHot) = checkArgsWithParametricity()
@@ -680,13 +678,13 @@ object Semantic:
                             Hot
                     case Cold:
                         promoteArgs()
-                        val error = CallCold(meth)(trace)
+                        error = CallCold(meth)(trace)
                         reporter.report(error)
                         Hot
                     case (ref: Ref):
-                        val isLocal = not meth.owner.isClass
+                        isLocal = not meth.owner.isClass
 
-                        val target =
+                        target =
                             if not needResolve: meth
                             else if superType.exists: meth
                             else if meth.name.`is`(SuperAccessorName): ResolveSuper.rebindSuper(ref.klass, meth)
@@ -694,15 +692,15 @@ object Semantic:
 
                         if target.isOneOf(Flags.Method):
                             if target.hasSource:
-                                val cls = target.owner.enclosingClass.asClass
-                                val ddef = target.defTree.asInstanceOf[DefDef]
-                                val tryReporter = Reporter.errorsIn(promoteArgs())
+                                cls = target.owner.enclosingClass.asClass
+                                ddef = target.defTree.asInstanceOf[DefDef]
+                                tryReporter = Reporter.errorsIn(promoteArgs())
                                 # normal method call
                                 if tryReporter.errors.nonEmpty and isSyntheticApply(meth):
                                     tryReporter.abort()
-                                    val klass = meth.owner.companionClass.asClass
-                                    val targetCls = klass.owner.lexicallyEnclosingClass.asClass
-                                    val outer = resolveThis(targetCls, ref, meth.owner.asClass)
+                                    klass = meth.owner.companionClass.asClass
+                                    targetCls = klass.owner.lexicallyEnclosingClass.asClass
+                                    outer = resolveThis(targetCls, ref, meth.owner.asClass)
                                     outer.instantiate(klass, klass.primaryConstructor, args)
                                 else:
                                     reporter.reportAll(tryReporter.errors)
@@ -713,17 +711,17 @@ object Semantic:
                                 promoteArgs()
 
                                 # try promoting the receiver as last resort
-                                val hasErrors =
+                                hasErrors =
                                     Reporter.hasErrors:
                                         ref.promote(ref.show + " has no source code and is not provably transitively initialized (Hot).")
 
                                 if hasErrors:
-                                    val error = CallUnknown(target)(trace)
+                                    error = CallUnknown(target)(trace)
                                     reporter.report(error)
                                 Hot
                         else if target.exists:
                             # method call resolves to a field
-                            val obj = ref.objekt
+                            obj = ref.objekt
                             if obj.hasField(target): obj.field(target) else: value.select(target, receiver, needResolve = False)
                         else:
                             report.warning(
@@ -743,7 +741,7 @@ object Semantic:
             log("call " + ctor.show + ", args = " + args.map(_.value.show), printer, (_: Value).show):
                 # init "fake" param fields for parameters of primary and secondary constructors
                 def addParamsAsFields(args: List[Value], ref: Ref, ctorDef: DefDef) =
-                    val params = ctorDef.termParamss.flatten.map(_.symbol)
+                    params = ctorDef.termParamss.flatten.map(_.symbol)
                     assert(
                         args.size == params.size,
                         "arguments = " + args.size + ", params = " + params.size + ", ctor = " + ctor.show
@@ -761,15 +759,15 @@ object Semantic:
                     Hot
                 case (ref: Warm) if ref.isPopulatingParams:
                     if ctor.hasSource:
-                        val cls = ctor.owner.enclosingClass.asClass
-                        val ddef = ctor.defTree.asInstanceOf[DefDef]
-                        val args2 = args.map(_.value).widenArgs
+                        cls = ctor.owner.enclosingClass.asClass
+                        ddef = ctor.defTree.asInstanceOf[DefDef]
+                        args2 = args.map(_.value).widenArgs
                         addParamsAsFields(args2, ref, ddef)
                         if ctor.isPrimaryConstructor:
-                            val tpl = cls.defTree.asInstanceOf[TypeDef].rhs.asInstanceOf[Template]
+                            tpl = cls.defTree.asInstanceOf[TypeDef].rhs.asInstanceOf[Template]
                             extendTrace(cls.defTree)(init(tpl, ref, cls))
                         else:
-                            val initCall =
+                            initCall =
                                 match ddef.getRhs:
                                 case Block(call :: _, _): call
                                 case call: call
@@ -778,19 +776,19 @@ object Semantic:
                     else: Hot
                 case (ref: Ref):
                     if ctor.hasSource:
-                        val cls = ctor.owner.enclosingClass.asClass
-                        val ddef = ctor.defTree.asInstanceOf[DefDef]
-                        val args2 = args.map(_.value).widenArgs
+                        cls = ctor.owner.enclosingClass.asClass
+                        ddef = ctor.defTree.asInstanceOf[DefDef]
+                        args2 = args.map(_.value).widenArgs
                         addParamsAsFields(args2, ref, ddef)
                         if ctor.isPrimaryConstructor:
-                            val tpl = cls.defTree.asInstanceOf[TypeDef].rhs.asInstanceOf[Template]
+                            tpl = cls.defTree.asInstanceOf[TypeDef].rhs.asInstanceOf[Template]
                             extendTrace(cls.defTree)(eval(tpl, ref, cls, cacheResult = True))
                             ref
                         else: extendTrace(ddef)(eval(ddef.getRhs, ref, cls, cacheResult = True))
                     else if ref.canIgnoreMethodCall(ctor): Hot
                     else:
                         # no source code available
-                        val error = CallUnknown(ctor)(trace)
+                        error = CallUnknown(ctor)(trace)
                         reporter.report(error)
                         Hot
 
@@ -798,16 +796,16 @@ object Semantic:
             """ Handle a new expression `new p.C` where `p` is abstracted by `value`"""
             log("instantiating " + klass.show + ", value = " + value + ", args = " + args.map(_.value.show), printer, (_: Value).show):
                 def tryLeak(warm: Warm, nonHotOuterClass: Symbol, argValues: List[Value]): Contextual[Value] =
-                    val argInfos2 = args.zip(argValues).map((argInfo, v) => argInfo.copy(value = v))
+                    argInfos2 = args.zip(argValues).map((argInfo, v) => argInfo.copy(value = v))
 
-                    val errors =
+                    errors =
                         Reporter.stopEarly:
                             witness val _anonymous_ : Trace = Trace.empty
                             warm.callConstructor(ctor, argInfos2)
 
                     if errors.nonEmpty:
-                        val indices = [i + 1 for (arg, i) in argValues.zipWithIndex if arg.isCold]
-                        val error = UnsafeLeaking(errors.head, nonHotOuterClass, indices)(trace)
+                        indices = [i + 1 for (arg, i) in argValues.zipWithIndex if arg.isCold]
+                        error = UnsafeLeaking(errors.head, nonHotOuterClass, indices)(trace)
                         reporter.report(error)
                         Hot
                     else: warm
@@ -818,35 +816,35 @@ object Semantic:
                     case Hot:
                         var allHot := True
 
-                        val args2 =
+                        args2 =
                             args.map: arg =>
-                                val hasErrors = Reporter.hasErrors(arg.promote)
+                                hasErrors = Reporter.hasErrors(arg.promote)
                                 allHot := allHot and not hasErrors
                                 if hasErrors: arg.value.widenArg else: Hot
 
                         if allHot: Hot
                         else:
-                            val outer = Hot
-                            val warm = Warm(klass, outer, ctor, args2).ensureObjectExists()
+                            outer = Hot
+                            warm = Warm(klass, outer, ctor, args2).ensureObjectExists()
                             tryLeak(warm, NoSymbol, args2)
                     case Cold:
-                        val error = CallCold(ctor)(trace)
+                        error = CallCold(ctor)(trace)
                         reporter.report(error)
                         Hot
                     case (ref: Ref):
                         # widen the outer to finitize the domain
-                        val outer =
+                        outer =
                             match ref:
                             case Warm(_, _: Warm, _, _) as warm:
                                 # the widened warm object might not exist in the heap
                                 warm.copy(outer = Cold).ensureObjectExistsAndPopulated()
                             case _: ref
 
-                        val argsWidened = args.map(_.value).widenArgs
-                        val warm = Warm(klass, outer, ctor, argsWidened).ensureObjectExists()
+                        argsWidened = args.map(_.value).widenArgs
+                        warm = Warm(klass, outer, ctor, argsWidened).ensureObjectExists()
                         if argsWidened.exists(_.isCold): tryLeak(warm, klass.owner.lexicallyEnclosingClass, argsWidened)
                         else:
-                            val argInfos2 = args.zip(argsWidened).map((argInfo, v) => argInfo.copy(value = v))
+                            argInfos2 = args.zip(argsWidened).map((argInfo, v) => argInfo.copy(value = v))
                             warm.callConstructor(ctor, argInfos2)
                             warm
                     case Fun(body, thisV, klass):
@@ -859,10 +857,10 @@ object Semantic:
 
     extension (ref: Ref):
         def accessLocal(tmref: TermRef, klass: ClassSymbol): Contextual[Value] =
-            val sym = tmref.symbol
+            sym = tmref.symbol
             if sym.`is`(Flags.Param) and sym.owner.isConstructor:
-                val enclosingClass = sym.owner.enclosingClass.asClass
-                val thisValue2 = resolveThis(enclosingClass, ref, klass)
+                enclosingClass = sym.owner.enclosingClass.asClass
+                thisValue2 = resolveThis(enclosingClass, ref, klass)
                 match thisValue2:
                 case Hot: Hot
                 case (ref: Ref): ref.objekt.field(sym)
@@ -877,8 +875,8 @@ object Semantic:
                 match sym.defTree:
                 case (vdef: ValDef):
                     # resolve this for local variable
-                    val enclosingClass = sym.owner.enclosingClass.asClass
-                    val thisValue2 = resolveThis(enclosingClass, ref, klass)
+                    enclosingClass = sym.owner.enclosingClass.asClass
+                    thisValue2 = resolveThis(enclosingClass, ref, klass)
                     match thisValue2:
                     case Hot: Hot
                     case Cold: Cold
@@ -905,10 +903,10 @@ object Semantic:
                 objects.
             """
             log("isFullyFilled " + ref, printer):
-                val obj = ref.objekt
+                obj = ref.objekt
                 ref.klass.baseClasses.forall: klass =>
                     not klass.hasSource or:
-                        val nonInits =
+                        nonInits =
                             klass.info.decls.filter: member =>
                                 not member.isOneOf(Flags.Method | Flags.Lazy | Flags.Deferred) and not member.isType
                                 and not obj.hasField(member)
@@ -917,7 +915,7 @@ object Semantic:
                         nonInits.isEmpty
 
         def nonInitFields(): Contextual[List[Symbol]] =
-            val obj = ref.objekt
+            obj = ref.objekt
             ref.klass.baseClasses.flatMap: klass =>
                 if klass.hasSource:
                     klass.info.decls.filter: member =>
@@ -944,22 +942,22 @@ object Semantic:
                     case Hot: ()
                     case Cold: reporter.report(PromoteError(msg)(trace))
                     case (thisRef: ThisRef):
-                        val emptyFields = thisRef.nonInitFields()
+                        emptyFields = thisRef.nonInitFields()
                         if emptyFields.isEmpty: promoted.promoteCurrent(thisRef)
                         else:
-                            val fields = "Non initialized field(s): " + emptyFields.map(_.show).mkString(", ") + "."
+                            fields = "Non initialized field(s): " + emptyFields.map(_.show).mkString(", ") + "."
                             reporter.report(PromoteError(msg + "\n" + fields)(trace))
                     case (warm: Warm):
                         if not promoted.contains(warm):
                             promoted.add(warm)
-                            val errors = warm.tryPromote(msg)
+                            errors = warm.tryPromote(msg)
                             if errors.nonEmpty: promoted.remove(warm)
                             reporter.reportAll(errors)
                     case Fun(body, thisV, klass) as fun:
                         if not promoted.contains(fun):
-                            val errors =
+                            errors =
                                 Reporter.stopEarly:
-                                    val res =
+                                    res =
                                         witness val _anonymous_ : Trace = Trace.empty
                                         eval(body, thisV, klass, cacheResult = True)
 
@@ -987,16 +985,16 @@ object Semantic:
                 reports a warning to avoid expensive checks.
             """
             log("promote " + warm.show + ", promoted = " + promoted, printer):
-                val obj = warm.objekt
+                obj = warm.objekt
 
                 def doPromote(klass: ClassSymbol, subClass: ClassSymbol, subClassSegmentHot: Boolean)(using Reporter): Unit =
-                    val outer = obj.outer(klass)
+                    outer = obj.outer(klass)
 
-                    val isHotSegment =
+                    isHotSegment =
                         outer.isHot and:
-                            val ctor = klass.primaryConstructor
-                            val ctorDef = ctor.defTree.asInstanceOf[DefDef]
-                            val params = ctorDef.termParamss.flatten.map(_.symbol)
+                            ctor = klass.primaryConstructor
+                            ctorDef = ctor.defTree.asInstanceOf[DefDef]
+                            params = ctorDef.termParamss.flatten.map(_.symbol)
                             # We have cached all parameters on the object
                             params.forall(param => obj.field(param).isHot)
 
@@ -1014,20 +1012,20 @@ object Semantic:
                     if not isHotSegment:
                         for member in klass.info.decls:
                             if member.isClass:
-                                val error =
+                                error =
                                     PromoteError("Promotion cancelled as the value contains inner " + member.show + ".")(Trace.empty)
 
                                 reporter.report(error)
                             else if not member.isType and not member.isConstructor and not member.`is`(Flags.Deferred):
                                 witness val _anonymous_ : Trace = Trace.empty
                                 if member.`is`(Flags.Method, butNot = Flags.Accessor):
-                                    val args = member.info.paramInfoss.flatten.map(_ => new ArgInfo(Hot: Value, Trace.empty))
-                                    val res = warm.call(member, args, receiver = warm.klass.typeRef, superType = NoType)
+                                    args = member.info.paramInfoss.flatten.map(_ => new ArgInfo(Hot: Value, Trace.empty))
+                                    res = warm.call(member, args, receiver = warm.klass.typeRef, superType = NoType)
                                     withTrace(trace.add(member.defTree)):
                                         res.promote:
                                             "Could not verify that the return value of " + member.show + " is transitively initialized (Hot). It was found to be " + res.show + "."
                                 else:
-                                    val res = warm.select(member, receiver = warm.klass.typeRef)
+                                    res = warm.select(member, receiver = warm.klass.typeRef)
                                     withTrace(trace.add(member.defTree)):
                                         res.promote:
                                             "Could not verify that the field " + member.show + " is transitively initialized (Hot). It was found to be " + res.show + "."
@@ -1036,14 +1034,14 @@ object Semantic:
                     # Note that a parameterized trait may only get parameters from the class that extends the trait.
                     # A trait may not supply constructor arguments to another trait.
                     if not klass.`is`(Flags.Trait):
-                        val superCls = klass.superClass
+                        superCls = klass.superClass
                         if superCls.hasSource: doPromote(superCls.asClass, klass, isHotSegment)
-                        val mixins = klass.baseClasses.tail.takeWhile(_ != superCls)
+                        mixins = klass.baseClasses.tail.takeWhile(_ != superCls)
                         for mixin in mixins:
                             if mixin.hasSource: doPromote(mixin.asClass, klass, isHotSegment)
                 end doPromote
 
-                val errors =
+                errors =
                     Reporter.stopEarly(doPromote(warm.klass, subClass = warm.klass, subClassSegmentHot = False))
 
                 if errors.isEmpty: Nil else: UnsafePromotion(msg, errors.head)(trace) :: Nil
@@ -1055,7 +1053,7 @@ object Semantic:
 
                 Note: assume overriding resolution has been performed.
             """
-            val cls = meth.owner
+            cls = meth.owner
             cls == defn.AnyClass or cls == defn.AnyValClass or cls == defn.ObjectClass
 
     # ----- API --------------------------------
@@ -1065,8 +1063,8 @@ object Semantic:
 
             The class to be checked must be an instantiable concrete class.
         """
-        val thisRef = ThisRef(classSym)
-        val tpl = classSym.defTree.asInstanceOf[TypeDef].rhs.asInstanceOf[Template]
+        thisRef = ThisRef(classSym)
+        tpl = classSym.defTree.asInstanceOf[TypeDef].rhs.asInstanceOf[Template]
 
         @tailrec def iterate(): Unit =
             witness val _anonymous_ : Promoted = Promoted.empty(classSym)
@@ -1139,9 +1137,9 @@ object Semantic:
 
     def evalArgs(args: List[Arg], thisV: Ref, klass: ClassSymbol): Contextual[List[ArgInfo]] =
         """ Evaluate arguments of methods"""
-        val argInfos = new mutable.ArrayBuffer[ArgInfo]
+        argInfos = new mutable.ArrayBuffer[ArgInfo]
         args.foreach: arg =>
-            val res = if arg.isByName: Fun(arg.tree, thisV, klass) else: eval(arg.tree, thisV, klass)
+            res = if arg.isByName: Fun(arg.tree, thisV, klass) else: eval(arg.tree, thisV, klass)
             argInfos += new ArgInfo(res, trace.add(arg.tree))
         argInfos.toList
 
@@ -1154,7 +1152,7 @@ object Semantic:
            @param thisV  The value for `C.this` where `C` is represented by the parameter `klass`.
            @param klass  The enclosing class where the expression `expr` is located.
         """
-        val trace2 = trace.add(expr)
+        trace2 = trace.add(expr)
         match expr:
         case Ident(nme.WILDCARD):
             # TODO:  disallow `var x: T = _`
@@ -1164,19 +1162,19 @@ object Semantic:
             withTrace(trace2)(cases(expr.tpe, thisV, klass))
         case NewExpr(tref, New(tpt), ctor, argss):
             # check args
-            val args = evalArgs(argss.flatten, thisV, klass)
-            val cls = tref.classSymbol.asClass
+            args = evalArgs(argss.flatten, thisV, klass)
+            cls = tref.classSymbol.asClass
             withTrace(trace2):
-                val outer = outerValue(tref, thisV, klass)
+                outer = outerValue(tref, thisV, klass)
                 outer.instantiate(cls, ctor, args)
         case Call(ref, argss):
             # check args
-            val args = evalArgs(argss.flatten, thisV, klass)
+            args = evalArgs(argss.flatten, thisV, klass)
             match ref:
             case Select(supert: Super, _):
                 val SuperType(thisTp, superTp) = (supert.tpe: @unchecked)
 
-                val thisValue2 =
+                thisValue2 =
                     extendTrace(ref):
                         match thisTp:
                         case (thisTp: ThisType): cases(thisTp, thisV, klass)
@@ -1190,28 +1188,28 @@ object Semantic:
 
                 withTrace(trace2)(thisValue2.call(ref.symbol, args, thisTp, superTp))
             case Select(qual, _):
-                val receiver = eval(qual, thisV, klass)
+                receiver = eval(qual, thisV, klass)
                 if ref.symbol.isConstructor: withTrace(trace2)(receiver.callConstructor(ref.symbol, args))
                 else: withTrace(trace2)(receiver.call(ref.symbol, args, receiver = qual.tpe, superType = NoType))
             case (id: Ident):
                 match id.tpe:
                 case TermRef(NoPrefix, _):
                     # resolve this for the local method
-                    val enclosingClass = id.symbol.owner.enclosingClass.asClass
-                    val thisValue2 = extendTrace(ref)(resolveThis(enclosingClass, thisV, klass))
+                    enclosingClass = id.symbol.owner.enclosingClass.asClass
+                    thisValue2 = extendTrace(ref)(resolveThis(enclosingClass, thisV, klass))
                     # local methods are not a member, but we can reuse the method `call`
                     withTrace(trace2):
                         thisValue2.call(id.symbol, args, receiver = NoType, superType = NoType, needResolve = False)
                 case TermRef(prefix, _):
-                    val receiver = cases(prefix, thisV, klass)
+                    receiver = cases(prefix, thisV, klass)
                     if id.symbol.isConstructor: withTrace(trace2)(receiver.callConstructor(id.symbol, args))
                     else: withTrace(trace2)(receiver.call(id.symbol, args, receiver = prefix, superType = NoType))
         case Select(qualifier, name):
-            val qual = eval(qualifier, thisV, klass)
+            qual = eval(qualifier, thisV, klass)
             match name:
             case OuterSelectName(_, _):
-                val current = qualifier.tpe.classSymbol
-                val target = expr.tpe.widenSingleton.classSymbol.asClass
+                current = qualifier.tpe.classSymbol
+                target = expr.tpe.widenSingleton.classSymbol.asClass
                 withTrace(trace2)(resolveThis(target, qual, current.asClass))
             case _: withTrace(trace2)(qual.select(expr.symbol, receiver = qualifier.tpe))
         case (_: This): cases(expr.tpe, thisV, klass)
@@ -1226,12 +1224,12 @@ object Semantic:
             match lhs:
             case Select(qual, _):
                 eval(qual, thisV, klass)
-                val res = eval(rhs, thisV, klass)
+                res = eval(rhs, thisV, klass)
                 extendTrace(expr):
                     res.ensureHot:
                         "The RHS of reassignment must be transitively initialized (Hot). It was found to be " + res.show + ". "
             case (id: Ident):
-                val res = eval(rhs, thisV, klass)
+                res = eval(rhs, thisV, klass)
                 extendTrace(expr):
                     res.ensureHot:
                         "The RHS of reassignment must be transitively initialized (Hot). It was found to be " + res.show + ". "
@@ -1244,13 +1242,13 @@ object Semantic:
         case Annotated(arg, annot):
             if (expr.tpe.hasAnnotation(defn.UncheckedAnnot)): Hot else: eval(arg, thisV, klass)
         case Match(selector, cases):
-            val res = eval(selector, thisV, klass)
+            res = eval(selector, thisV, klass)
             extendTrace(selector):
                 res.ensureHot:
                     "The value to be matched needs to be transitively initialized (Hot). It was found to be " + res.show + ". "
             eval(cases.map(_.body), thisV, klass).join
         case Return(expr, `from`):
-            val res = eval(expr, thisV, klass)
+            res = eval(expr, thisV, klass)
             extendTrace(expr):
                 res.ensureHot:
                     "return expression must be transitively initialized (Hot). It was found to be " + res.show + ". "
@@ -1305,7 +1303,7 @@ object Semantic:
             case (_: ConstantType): Hot
             case (tmref: TermRef) if tmref.prefix == NoPrefix: thisV.accessLocal(tmref, klass)
             case (tmref: TermRef):
-                val cls = tmref.widenSingleton.classSymbol
+                cls = tmref.widenSingleton.classSymbol
                 if cls.exists and cls.isStaticOwner:
                     if klass.isContainedIn(cls): resolveThis(cls.asClass, thisV, klass)
                     else if cls.isContainedIn(promoted.entryClass):
@@ -1313,7 +1311,7 @@ object Semantic:
                     else: Hot
                 else: cases(tmref.prefix, thisV, klass).select(tmref.symbol, receiver = tmref.prefix)
             case ThisType(tref) as tp:
-                val cls = tref.classSymbol.asClass
+                cls = tref.classSymbol.asClass
                 if cls.isStaticOwner and not klass.isContainedIn(cls):
                     # O.this outside the body of the object O
                     Hot
@@ -1339,10 +1337,10 @@ object Semantic:
                 match thisV:
                 case Hot: Hot
                 case (ref: Ref):
-                    val obj = ref.objekt
-                    val outerCls = klass.owner.lexicallyEnclosingClass.asClass
+                    obj = ref.objekt
+                    outerCls = klass.owner.lexicallyEnclosingClass.asClass
                     if not obj.hasOuter(klass):
-                        val error =
+                        error =
                             "[Internal error] outer not yet initialized, target = " + target + ", klass = " + klass + ", object = " + obj + Trace.show
 
                         report.warning(error, Trace.position)
@@ -1364,10 +1362,10 @@ object Semantic:
            @param thisV   The value for `C.this` where `C` is represented by the parameter `klass`.
            @param klass   The enclosing class where the type `tref` is located.
         """
-        val cls = tref.classSymbol.asClass
+        cls = tref.classSymbol.asClass
         if tref.prefix == NoPrefix:
-            val enclosing = cls.owner.lexicallyEnclosingClass.asClass
-            val outerV = resolveThis(enclosing, thisV, klass)
+            enclosing = cls.owner.lexicallyEnclosingClass.asClass
+            outerV = resolveThis(enclosing, thisV, klass)
             outerV
         else if cls.isAllOf(Flags.JavaInterface): Hot
         else: cases(tref.prefix, thisV, klass)
@@ -1382,12 +1380,12 @@ object Semantic:
         log("init " + klass.show, printer, (_: Value).show):
             treeCache.checkTemplateBodyValidity(tpl, klass.show)
 
-            val paramsMap =
+            paramsMap =
                 tpl.constr.termParamss.flatten.map(vdef => (vdef.name, thisV.objekt.field(vdef.symbol))).toMap
 
             # init param fields
             klass.paramGetters.foreach: acc =>
-                val value = paramsMap(acc.name.toTermName)
+                value = paramsMap(acc.name.toTermName)
                 thisV.updateField(acc, value)
                 printer.println(acc.show + " initialized with " + value)
             # Tasks is used to schedule super constructor calls.
@@ -1395,9 +1393,9 @@ object Semantic:
             type Tasks = mutable.ArrayBuffer[() => Unit]
 
             def superCall(tref: TypeRef, ctor: Symbol, args: List[ArgInfo], tasks: Tasks): Unit =
-                val cls = tref.classSymbol.asClass
+                cls = tref.classSymbol.asClass
                 # update outer for super class
-                val res = outerValue(tref, thisV, klass)
+                res = outerValue(tref, thisV, klass)
                 thisV.updateOuter(cls, res)
                 # follow constructor
                 if cls.hasSource:
@@ -1411,27 +1409,27 @@ object Semantic:
                 match parent:
                 case Block(stats, NewExpr(tref, New(tpt), ctor, argss)) as tree:  # can happen
                     eval(stats, thisV, klass)
-                    val args = evalArgs(argss.flatten, thisV, klass)
+                    args = evalArgs(argss.flatten, thisV, klass)
                     superCall(tref, ctor, args, tasks)
                 case NewExpr(tref, New(tpt), ctor, argss) as tree:  # extends A(args)
-                    val args = evalArgs(argss.flatten, thisV, klass)
+                    args = evalArgs(argss.flatten, thisV, klass)
                     superCall(tref, ctor, args, tasks)
                 case _:  # extends A or extends A[T]
-                    val tref = typeRefOf(parent.tpe)
+                    tref = typeRefOf(parent.tpe)
                     superCall(tref, tref.classSymbol.primaryConstructor, Nil, tasks)
 
             # see spec 5.1 about "Template Evaluation".
             # https://www.scala-lang.org/files/archive/spec/2.13/05-classes-and-objects.html
             if not klass.`is`(Flags.Trait):
                 # outers are set first
-                val tasks = new mutable.ArrayBuffer[() => Unit]
+                tasks = new mutable.ArrayBuffer[() => Unit]
                 # 1. first init parent class recursively
                 # 2. initialize traits according to linearization order
-                val superParent = tpl.parents.head
-                val superCls = superParent.tpe.classSymbol.asClass
+                superParent = tpl.parents.head
+                superCls = superParent.tpe.classSymbol.asClass
                 extendTrace(superParent)(initParent(superParent, tasks))
-                val parents = tpl.parents.tail
-                val mixins = klass.baseClasses.tail.takeWhile(_ != superCls)
+                parents = tpl.parents.tail
+                mixins = klass.baseClasses.tail.takeWhile(_ != superCls)
                 # The interesting case is the outers for traits.  The compiler
                 # synthesizes proxy accessors for the outers in the class that extends
                 # the trait. As those outers must be stable values, they are initialized
@@ -1448,8 +1446,8 @@ object Semantic:
                         #
                         # When a trait A extends a parameterized trait B, it cannot provide
                         # term arguments to B. That can only be done in a concrete class.
-                        val tref = typeRefOf(klass.typeRef.baseType(mixin).typeConstructor)
-                        val ctor = tref.classSymbol.primaryConstructor
+                        tref = typeRefOf(klass.typeRef.baseType(mixin).typeConstructor)
+                        ctor = tref.classSymbol.primaryConstructor
                         if ctor.exists:
                             # The parameter check of traits comes late in the mixin phase.
                             # To avoid crash we supply hot values for erroneous parent calls.
@@ -1463,7 +1461,7 @@ object Semantic:
             if thisV.isThisRef or not thisV.asInstanceOf[Warm].isPopulatingParams:
                 tpl.body.foreach:
                     case (vdef: ValDef) if not vdef.symbol.`is`(Flags.Lazy) and not vdef.getRhs.isEmpty:
-                        val res = eval(vdef.getRhs, thisV, klass)
+                        res = eval(vdef.getRhs, thisV, klass)
                         # TODO: Improve promotion to avoid handling enum initialization specially
                         #
                         # The failing case is tests/init/pos/i12544.scala due to promotion failure.
@@ -1486,7 +1484,7 @@ object Semantic:
 
             This is intended to avoid type soundness issues in Dotty.
         """
-        val traverser =
+        traverser =
             new TypeTraverser:
                 def traverse(tp: Type): Unit =
                     match tp:

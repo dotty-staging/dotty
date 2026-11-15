@@ -57,9 +57,9 @@ class CompleteJavaEnums extends MiniPhase, InfoTransformer:
         """ The list of parameter definitions `$name: String, $ordinal: Int`, in given `owner`
             with given flags (either `Param` or `ParamAccessor`)
         """
-        val flags = flag | Synthetic | (if isLocal: Private | Deferred else: EmptyFlags)
-        val nameParam = newSymbol(owner, nameParamName, flags, defn.StringType, coord = owner.span)
-        val ordinalParam = newSymbol(owner, ordinalParamName, flags, defn.IntType, coord = owner.span)
+        flags = flag | Synthetic | (if isLocal: Private | Deferred else: EmptyFlags)
+        nameParam = newSymbol(owner, nameParamName, flags, defn.StringType, coord = owner.span)
+        ordinalParam = newSymbol(owner, ordinalParamName, flags, defn.IntType, coord = owner.span)
         List(ValDef(nameParam), ValDef(ordinalParam))
 
     private def addEnumConstrArgs(targetCls: Symbol, parents: List[Tree], args: List[Tree])(using Context): List[Tree] =
@@ -75,9 +75,9 @@ class CompleteJavaEnums extends MiniPhase, InfoTransformer:
 
     override def transformDefDef(tree: DefDef)(using Context): DefDef =
         " If this is a constructor of a enum class that extends, add \\$name and \\$ordinal parameters to it."
-        val sym = tree.symbol
+        sym = tree.symbol
         if sym.isConstructor and sym.owner.derivesFromJavaEnum:
-            val tree1 =
+            tree1 =
                 cpy.DefDef(tree)(paramss = tree.paramss.init :+ (tree.paramss.last.asInstanceOf[List[ValDef]] ++ addedParams(sym, isLocal = False, Param)))
 
             sym.setParamssFromDefs(tree1.paramss)
@@ -88,27 +88,27 @@ class CompleteJavaEnums extends MiniPhase, InfoTransformer:
         """ Return a list of forwarders for enum values defined in the companion object
             for java interop.
         """
-        val moduleCls = clazz.companionClass
-        val moduleRef = ref(clazz.companionModule)
-        val enums = moduleCls.info.decls.filter(member => member.isAllOf(EnumValue))
-        val forwarderSyms = scala.collection.mutable.ListBuffer[Symbol]()
+        moduleCls = clazz.companionClass
+        moduleRef = ref(clazz.companionModule)
+        enums = moduleCls.info.decls.filter(member => member.isAllOf(EnumValue))
+        forwarderSyms = scala.collection.mutable.ListBuffer[Symbol]()
 
-        val result =
+        result =
             enums.traverse: enumValue =>
                 yield:
                     def forwarderSym(flags: FlagSet, info: Type): {_: Symbol with type ThisName = TermName} =
-                        val sym = newSymbol(clazz, enumValue.name.asTermName, flags, info)
+                        sym = newSymbol(clazz, enumValue.name.asTermName, flags, info)
                         sym.addAnnotation(Annotations.Annotation(defn.ScalaStaticAnnot, sym.span))
                         sym
 
-                    val body = moduleRef.select(enumValue)
+                    body = moduleRef.select(enumValue)
                     if ctx.settings.scalajs.value:
                         # Scala.js has no support for <clinit> so we must avoid assigning static fields in the enum class.
                         # However, since the public contract for reading static fields in the IR ABI is to call "static getters",
                         # we achieve the right contract with static forwarders instead.
                         DefDef(forwarderSym(EnumValue | Method | JavaStatic, MethodType(Nil, enumValue.info)), body)
                     else:
-                        val sym = forwarderSym(EnumValue | JavaStatic | Mutable, enumValue.info)
+                        sym = forwarderSym(EnumValue | JavaStatic | Mutable, enumValue.info)
                         forwarderSyms += sym
                         ValDef(sym, body)
 
@@ -124,13 +124,13 @@ class CompleteJavaEnums extends MiniPhase, InfoTransformer:
         """
         if ctx.settings.scalajs.value: Nil
         else:
-            val enumClass = moduleCls.linkedClass
-            val forwarderSyms = enumForwarders.get(enumClass).getOrElse(Nil)
-            val enums = moduleCls.info.decls.filter(member => member.isAllOf(EnumValue)).toList
+            enumClass = moduleCls.linkedClass
+            forwarderSyms = enumForwarders.get(enumClass).getOrElse(Nil)
+            enums = moduleCls.info.decls.filter(member => member.isAllOf(EnumValue)).toList
             forwarderSyms.zip(enums).map:
                 case (forwarderSym, enumValue):
-                    val lhs = ref(forwarderSym)
-                    val rhs = ref(enumValue)
+                    lhs = ref(forwarderSym)
+                    rhs = ref(enumValue)
                     Assign(lhs, rhs)
 
     private def isJavaEnumValueImpl(cls: Symbol)(using Context): Boolean =
@@ -173,13 +173,13 @@ class CompleteJavaEnums extends MiniPhase, InfoTransformer:
                  }
             ```
         """
-        val cls = templ.symbol.owner
+        cls = templ.symbol.owner
         if cls.derivesFromJavaEnum:
             registerEnumClass(cls)  # invariant: class is visited before cases: see tests/pos/enum-companion-first.scala
             val (params, rest) = decomposeTemplateBody(templ.body)
-            val addedDefs = addedParams(cls, isLocal = True, ParamAccessor)
-            val addedSyms = addedDefs.map(_.symbol.entered)
-            val addedForwarders = addedEnumForwarders(cls)
+            addedDefs = addedParams(cls, isLocal = True, ParamAccessor)
+            addedSyms = addedDefs.map(_.symbol.entered)
+            addedForwarders = addedEnumForwarders(cls)
             cpy.Template(templ)(
                 parents = addEnumConstrArgs(defn.JavaEnumClass, templ.parents, addedSyms.map(ref)),
                 body = params ++ addedDefs ++ addedForwarders ++ rest
@@ -187,7 +187,7 @@ class CompleteJavaEnums extends MiniPhase, InfoTransformer:
         else if isJavaEnumValueImpl(cls):
             def creatorParamRef(name: TermName) = ref(cls.owner.paramSymss.head.find(_.name == name).get)
 
-            val args =
+            args =
                 if cls.owner.isAllOf(EnumCase):
                     List(Literal(Constant(cls.owner.name.toString)), Literal(Constant(ordinalFor(cls.owner))))
                 else: List(creatorParamRef(nme.nameDollar), creatorParamRef(nme.ordinalDollar_))
@@ -196,7 +196,7 @@ class CompleteJavaEnums extends MiniPhase, InfoTransformer:
         else if cls.linkedClass.derivesFromJavaEnum:
             enumCaseOrdinals.clear()  # remove simple cases // invariant: companion is visited after cases
             # Add initialization code for enum forwarders
-            val initializers = enumForwarderInitializers(cls)
+            initializers = enumForwarderInitializers(cls)
             enumForwarders.remove(cls.linkedClass)  # Clear cache after use
             if initializers.isEmpty: templ else: cpy.Template(templ)(body = templ.body ++ initializers)
         else: templ

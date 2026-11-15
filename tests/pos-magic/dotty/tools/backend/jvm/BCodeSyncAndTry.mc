@@ -24,11 +24,11 @@ trait BCodeSyncAndTry extends BCodeBodyBuilder:
     class SyncAndTryBuilder extends PlainBodyBuilder:
         def genSynchronized(tree: Tree, args: List[Tree], expectedType: BType)(using Context): BType =
             """ Precondition: the target of the 'synchronized' call must already be on the stack. (`tree` is only used for positions)"""
-            val monitor = locals.makeLocal(bTypes.ObjectRef, "monitor", defn.ObjectType, tree.span)
-            val monCleanup = new asm.Label
+            monitor = locals.makeLocal(bTypes.ObjectRef, "monitor", defn.ObjectType, tree.span)
+            monCleanup = new asm.Label
             # if the synchronized block returns a result, store it in a local variable.
             # Just leaving it on the stack is not valid in MSIL (stack is cleaned when leaving try-blocks).
-            val hasResult = expectedType != UNIT
+            hasResult = expectedType != UNIT
 
             val monitorResult: Symbol | Null =
                 if (hasResult): locals.makeLocal(tpeTK(args.head), "monitorResult", defn.ObjectType, tree.span)
@@ -47,13 +47,13 @@ trait BCodeSyncAndTry extends BCodeBodyBuilder:
              *            (2.b) whatever protects the whole synchronized expression.
              * ------
             ]#
-            val startProtected = currProgramPoint()
+            startProtected = currProgramPoint()
             registerCleanup(monCleanup)
             genLoad(args.head, expectedType #[ toTypeKind(tree.tpe.resultType) ]#)
             unregisterCleanup(monCleanup)
             if (monitorResult `ne` None): locals.store(monitorResult)
             nopIfNeeded(startProtected)
-            val endProtected = currProgramPoint()
+            endProtected = currProgramPoint()
             #[ ------ (3) monitor-exit after normal, non-early-return, termination of (2).
              *            Reached by fall-through from (2).
              *            Protected by whatever protects the whole synchronized expression.
@@ -62,7 +62,7 @@ trait BCodeSyncAndTry extends BCodeBodyBuilder:
             locals.load(monitor)
             emit(asm.Opcodes.MONITOREXIT)
             if (monitorResult `ne` None): locals.load(monitorResult)
-            val postHandler = new asm.Label
+            postHandler = new asm.Label
             bc.goTo(postHandler)
             #[ ------ (4) exception-handler version of monitor-exit code.
              *            Reached upon abrupt termination of (2).
@@ -100,7 +100,7 @@ trait BCodeSyncAndTry extends BCodeBodyBuilder:
          *  which results in "java.lang.ClassFormatError: Illegal exception table range". See SI-6102.
         ]#
         private def nopIfNeeded(lbl: asm.Label): Unit =
-            val noInstructionEmitted = isAtProgramPoint(lbl)
+            noInstructionEmitted = isAtProgramPoint(lbl)
             if (noInstructionEmitted): emit(asm.Opcodes.NOP)
 
         #[
@@ -172,31 +172,31 @@ trait BCodeSyncAndTry extends BCodeBodyBuilder:
         def genLoadTry(tree: Try)(using Context): BType =
             match tree:
             case Try(block, catches, finalizer):
-                val kind = tpeTK(tree)
+                kind = tpeTK(tree)
 
                 val caseHandlers: List[EHClause] =
                     catches.traverse:
                         case CaseDef(pat, _, caseBody) as cdef:
                             yield:
-                                val maybeSimpleMultiMatchTypes = cdef.getAttachment(TryCatchPatterns.SimpleMultiCatch)
+                                maybeSimpleMultiMatchTypes = cdef.getAttachment(TryCatchPatterns.SimpleMultiCatch)
                                 match pat:
                                 case Typed(Ident(nme.WILDCARD), tpt):
                                     match maybeSimpleMultiMatchTypes:
                                     case Some(types):
-                                        val lubType = TypeComparer.lub(types)
-                                        val classBTypes = types.map(it => symInfoTK(it.typeSymbol).asClassBType)
+                                        lubType = TypeComparer.lub(types)
+                                        classBTypes = types.map(it => symInfoTK(it.typeSymbol).asClassBType)
                                         NamelessEH(symInfoTK(lubType.typeSymbol).asClassBType, classBTypes, caseBody)
                                     case `None`:
-                                        val t = tpeTK(tpt).asClassBType
+                                        t = tpeTK(tpt).asClassBType
                                         NamelessEH(t, List(t), caseBody)
                                 case Ident(nme.WILDCARD): NamelessEH(bTypes.jlThrowableRef, List(bTypes.jlThrowableRef), caseBody)
                                 case Bind(_, _):
                                     match maybeSimpleMultiMatchTypes:
                                     case Some(types):
-                                        val classBTypes = types.map(it => symInfoTK(it.typeSymbol).asClassBType)
+                                        classBTypes = types.map(it => symInfoTK(it.typeSymbol).asClassBType)
                                         BoundEH(pat.symbol, classBTypes, caseBody)
                                     case `None`:
-                                        val t0 = symInfoTK(pat.symbol).asClassBType
+                                        t0 = symInfoTK(pat.symbol).asClassBType
                                         BoundEH(pat.symbol, List(t0), caseBody)
 
                 # ------ locals used later ------
@@ -210,30 +210,30 @@ trait BCodeSyncAndTry extends BCodeBodyBuilder:
                  * The name choice emphasizes that the code section lies "after all exception handlers",
                  * where "all exception handlers" includes those derived from catch-clauses as well as from finally-blocks.
                 ]#
-                val postHandlers = new asm.Label
+                postHandlers = new asm.Label
                 # stack stash
-                val needStackStash = not stack.isEmpty and caseHandlers.nonEmpty
-                val acquiredStack = if needStackStash: stack.acquireFullStack() else: None
+                needStackStash = not stack.isEmpty and caseHandlers.nonEmpty
+                acquiredStack = if needStackStash: stack.acquireFullStack() else: None
 
-                val stashLocals =
+                stashLocals =
                     if acquiredStack == None: None
                     else: acquiredStack.filter(_ != UNIT).map(btpe => locals.makeTempLocal(btpe))
 
-                val hasFinally = finalizer != tpd.EmptyTree
+                hasFinally = finalizer != tpd.EmptyTree
                 #[
                  * used in the finally-clause reached via fall-through from try-catch, if any.
                 ]#
-                val guardResult = hasFinally and (kind != UNIT) and mayCleanStack(finalizer)
+                guardResult = hasFinally and (kind != UNIT) and mayCleanStack(finalizer)
                 #[
                  * please notice `tmp` has type tree.tpe, while `earlyReturnVar` has the method return type.
                  * Because those two types can be different, dedicated vars are needed.
                 ]#
-                val tmp = if (guardResult): locals.makeLocal(tpeTK(tree), "tmp", tree.tpe, tree.span) else: None
+                tmp = if (guardResult): locals.makeLocal(tpeTK(tree), "tmp", tree.tpe, tree.span) else: None
                 #[
                  * upon early return from the try-body or one of its EHs (but not the EH-version of the finally-clause)
                  * AND hasFinally, a cleanup is needed.
                 ]#
-                val finCleanup = if (hasFinally): new asm.Label else: None
+                finCleanup = if (hasFinally): new asm.Label else: None
                 #[ ------ (0) Stash the stack into local variables, if necessary.
                  *            From top of the stack down to the bottom.
                  * ------
@@ -241,7 +241,7 @@ trait BCodeSyncAndTry extends BCodeBodyBuilder:
 
                 if stashLocals != None:
                     for i in (stashLocals.length - 1) `to` 0 `by` -1:
-                        val local = stashLocals(i)
+                        local = stashLocals(i)
                         bc.store(local.idx, local.tk)
                 #[ ------ (1) try-block, protected by:
                  *                       (1.a) the EHs due to case-clauses,   emitted in (2),
@@ -250,12 +250,12 @@ trait BCodeSyncAndTry extends BCodeBodyBuilder:
                  * ------
                 ]#
 
-                val startTryBody = currProgramPoint()
+                startTryBody = currProgramPoint()
                 registerCleanup(finCleanup)
                 genLoad(block, kind)
                 unregisterCleanup(finCleanup)
                 nopIfNeeded(startTryBody)
-                val endTryBody = currProgramPoint()
+                endTryBody = currProgramPoint()
                 bc.goTo(postHandlers)
 
                 def withFreshCleanupScope(body: () => Unit): Unit =
@@ -279,7 +279,7 @@ trait BCodeSyncAndTry extends BCodeBodyBuilder:
                        here makes sure that `shouldEmitCleanup` is only propagated outwards, not inwards to
                        nested `finally` blocks.
                     """
-                    val savedShouldEmitCleanup = shouldEmitCleanup
+                    savedShouldEmitCleanup = shouldEmitCleanup
                     shouldEmitCleanup := False
                     body()
                     shouldEmitCleanup := savedShouldEmitCleanup or shouldEmitCleanup
@@ -295,9 +295,9 @@ trait BCodeSyncAndTry extends BCodeBodyBuilder:
                 for ch in caseHandlers:
                     withFreshCleanupScope: () =>
                         # (2.a) emit case clause proper
-                        val startHandler = currProgramPoint()
+                        startHandler = currProgramPoint()
                         var endHandler: asm.Label | Null := None
-                        val excTypes = mutable.ArrayBuffer.empty[ClassBType]
+                        excTypes = mutable.ArrayBuffer.empty[ClassBType]
                         registerCleanup(finCleanup)
                         match ch:
                         case NamelessEH(typeToDrop, exs, caseBody):
@@ -324,7 +324,7 @@ trait BCodeSyncAndTry extends BCodeBodyBuilder:
                 # Need to save the state of `shouldEmitCleanup` at this point: while emitting the first
                 # version of the `finally` block below, the variable may become true. But this does not mean
                 # that we need a cleanup version for the current block, only for the enclosing ones.
-                val currentFinallyBlockNeedsCleanup = shouldEmitCleanup
+                currentFinallyBlockNeedsCleanup = shouldEmitCleanup
                 #[ ------ (3.A) The exception-handler-version of the finally-clause.
                  *              Reached upon abrupt termination of (1) or one of the EHs in (2).
                  *              Protected only by whatever protects the whole try-catch-finally expression.
@@ -336,7 +336,7 @@ trait BCodeSyncAndTry extends BCodeBodyBuilder:
                 if (hasFinally):
                     withFreshCleanupScope: () =>
                         nopIfNeeded(startTryBody)
-                        val finalHandler = currProgramPoint()  # version of the finally-clause reached via unhandled exception.
+                        finalHandler = currProgramPoint()  # version of the finally-clause reached via unhandled exception.
                         protect(startTryBody, finalHandler, finalHandler, None)
                         val Local(eTK, _, eIdx, _) =
                             locals(locals.makeLocal(bTypes.jlThrowableRef, "exc", defn.ThrowableType, finalizer.span))
@@ -383,14 +383,14 @@ trait BCodeSyncAndTry extends BCodeBodyBuilder:
                 ]#
 
                 if stashLocals != None:
-                    val resultLoc =  # reuse the same local
+                    resultLoc =  # reuse the same local
                         if kind == UNIT: None
                         else if tmp != None: locals(tmp)
                         else: locals.makeTempLocal(kind)
 
                     if resultLoc != None: bc.store(resultLoc.idx, kind)
                     for i in 0 `until` stashLocals.size:
-                        val local = stashLocals(i)
+                        local = stashLocals(i)
                         bc.load(local.idx, local.tk)
                         if local.tk.isRef:
                             bc.nullconst()

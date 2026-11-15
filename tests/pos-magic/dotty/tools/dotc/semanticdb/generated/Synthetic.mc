@@ -14,9 +14,9 @@ from scala.annotation.internal import sharable
     private def __computeSerializedSize(): _root_.scala.Int =
         var __size := 0
         if (range.isDefined):
-            val __value = range.get
+            __value = range.get
             __size += 1 + SemanticdbOutputStream.computeUInt32SizeNoTag(__value.serializedSize) + __value.serializedSize
-        val __value = dotty.tools.dotc.semanticdb.Synthetic._typemapper_tree.toBase(tree)
+        __value = dotty.tools.dotc.semanticdb.Synthetic._typemapper_tree.toBase(tree)
         if (__value.serializedSize != 0):
             __size += 1 + SemanticdbOutputStream.computeUInt32SizeNoTag(__value.serializedSize) + __value.serializedSize
         __size
@@ -30,11 +30,11 @@ from scala.annotation.internal import sharable
 
     def writeTo(`_output__`: SemanticdbOutputStream): _root_.scala.Unit =
         range.foreach: __v =>
-            val __m = __v
+            __m = __v
             _output__.writeTag(1, 2)
             _output__.writeUInt32NoTag(__m.serializedSize)
             __m.writeTo(_output__)
-        val __v = dotty.tools.dotc.semanticdb.Synthetic._typemapper_tree.toBase(tree)
+        __v = dotty.tools.dotc.semanticdb.Synthetic._typemapper_tree.toBase(tree)
         if (__v.serializedSize != 0):
             _output__.writeTag(2, 2)
             _output__.writeUInt32NoTag(__v.serializedSize)
@@ -57,7 +57,7 @@ object Synthetic extends SemanticdbGeneratedMessageCompanion[dotty.tools.dotc.se
         var __tree: _root_.scala.Option[dotty.tools.dotc.semanticdb.TreeMessage] := _root_.scala.`None`
         var _done__ := False
         while (not _done__):
-            val _tag__ = _input__.readTag()
+            _tag__ = _input__.readTag()
             match _tag__ :
             case 0: _done__ := True
             case 10:

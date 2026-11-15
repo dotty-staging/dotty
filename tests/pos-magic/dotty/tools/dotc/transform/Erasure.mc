@@ -70,31 +70,31 @@ class Erasure extends Phase, DenotTransformer:
                 if (ref.symbol `eq` defn.ObjectClass):
                     # After erasure, all former Any members are now Object members
                     val ClassInfo(pre, _, ps, decls, selfInfo) = (ref.info: @unchecked)
-                    val extendedScope = decls.cloneScope
+                    extendedScope = decls.cloneScope
                     for decl in defn.AnyClass.classInfo.decls: if not decl.isConstructor: extendedScope.enter(decl)
                     ref.copySymDenotation(info = transformInfo(ref.symbol, ClassInfo(pre, defn.ObjectClass, ps, extendedScope, selfInfo)))
                 else:
-                    val oldSymbol = ref.symbol
+                    oldSymbol = ref.symbol
 
-                    val newSymbol =
+                    newSymbol =
                         if ((oldSymbol.owner `eq` defn.AnyClass) and oldSymbol.isConstructor):
                             #assert(false)
                             defn.ObjectClass.primaryConstructor
                         else: oldSymbol
 
-                    val oldOwner = ref.owner
-                    val newOwner = if oldOwner == defn.AnyClass: defn.ObjectClass else: oldOwner
-                    val oldName = ref.name
-                    val newName = erasedName
-                    val oldInfo = ref.info
+                    oldOwner = ref.owner
+                    newOwner = if oldOwner == defn.AnyClass: defn.ObjectClass else: oldOwner
+                    oldName = ref.name
+                    newName = erasedName
+                    oldInfo = ref.info
                     var newInfo := transformInfo(oldSymbol, oldInfo)
-                    val oldFlags = ref.flags
+                    oldFlags = ref.flags
 
                     var newFlags :=
                         if oldSymbol.`is`(Flags.TermParam) and isCompacted(oldSymbol.owner.denot): oldFlags &~ Flags.Param
                         else: oldFlags
 
-                    val oldAnnotations = ref.annotations
+                    oldAnnotations = ref.annotations
                     var newAnnotations := oldAnnotations
                     if oldSymbol.isRetainedInlineMethod:
                         newFlags := newFlags &~ Flags.Inline
@@ -127,7 +127,7 @@ class Erasure extends Phase, DenotTransformer:
     private val eraser = new Erasure.Typer(self)
 
     #[protected]# def run(using Context): Unit =
-        val unit = ctx.compilationUnit
+        unit = ctx.compilationUnit
         unit.tpdTree := eraser.typedExpr(unit.tpdTree)(using ctx.fresh.setTyper(eraser).setPhase(self.next))
 
     private def erasedClassInfo(cls: ClassSymbol)(using Context) =
@@ -150,7 +150,7 @@ class Erasure extends Phase, DenotTransformer:
             # checked only after erasure, as checking before erasure is complicated
             # due presence of type params in returned types
             val `from` = if (ret.`from`.isEmpty): ctx.owner.enclosingMethod else: ret.`from`.symbol
-            val rType = `from`.info.finalResultType
+            rType = `from`.info.finalResultType
             assert(
                 ret.expr.tpe <:< rType,
                 i"Returned value:{ret.expr}  does not conform to result type({ret.expr.tpe.widen} of method {`from`}"
@@ -212,7 +212,7 @@ object Erasure:
         """
         match mt.paramInfos:
         case JavaArrayType(elemType) :: Nil if elemType.isRef(defn.ObjectClass):
-            val origArity = totalParamCount(origFun.symbol)(using preErasureCtx)
+            origArity = totalParamCount(origFun.symbol)(using preErasureCtx)
             if origArity > MaxImplementedFunctionArity:
                 MethodType(List.fill(origArity)(defn.ObjectType), mt.resultType)
             else: mt
@@ -250,21 +250,21 @@ object Erasure:
             trace(i"boxing {tree.showSummary()}: {tree.tpe} into {target}"):
                 match tree.tpe.widen:
                 case ErasedValueType(tycon, _):
-                    val cls = tycon.symbol.asClass
-                    val underlying = underlyingOfValueClass(cls)
-                    val ctor = cls.primaryConstructor
-                    val arg = cast(tree, underlying)
+                    cls = tycon.symbol.asClass
+                    underlying = underlyingOfValueClass(cls)
+                    ctor = cls.primaryConstructor
+                    arg = cast(tree, underlying)
                     match transformInfo(ctor, ctor.info):
                     case (mt: MethodType) if mt.paramInfos.nonEmpty:
                         New(tycon, adaptToType(arg, mt.paramInfos.head) :: Nil)
                     case _: New(tycon, arg :: Nil)
                 case tp:
-                    val cls = tp.classSymbol
+                    cls = tp.classSymbol
                     if (cls `eq` defn.UnitClass): constant(tree, ref(defn.BoxedUnit_UNIT))  # a non-terminating expression doesn't need boxing
                     else if (cls `eq` defn.NothingClass): tree
                     else:
                         assert(cls `ne` defn.ArrayClass)
-                        val arg = safelyRemovableUnboxArg(tree)
+                        arg = safelyRemovableUnboxArg(tree)
                         if (arg.isEmpty): ref(boxMethod(cls.asClass)).appliedTo(tree)
                         else:
                             report.log(s"boxing an unbox: {tree.symbol} -> {arg.tpe}")
@@ -280,18 +280,18 @@ object Erasure:
                     # Null unboxing needs to be treated separately since we cannot call a method on null.
                     # "Unboxing" null to underlying is equivalent to doing null.asInstanceOf[underlying]
                     # See tests/pos/valueclasses/nullAsInstanceOfVC.scala for cases where this might happen.
-                    val tree1 =
+                    tree1 =
                         if tree.tpe.isRef(defn.NullClass): adaptToType(tree, underlying)
                         else if not (tree.tpe <:< tycon):
                             assert(not (tree.tpe.typeSymbol.isPrimitiveValueClass))
-                            val nullTree = nullLiteral
-                            val unboxedNull = adaptToType(nullTree, underlying)
+                            nullTree = nullLiteral
+                            unboxedNull = adaptToType(nullTree, underlying)
                             evalOnce(tree)(t => If(t.select(defn.Object_eq).appliedTo(nullTree), unboxedNull, unboxedTree(t)))
                         else: unboxedTree(tree)
 
                     cast(tree1, pt)
                 case _:
-                    val cls = pt.classSymbol
+                    cls = pt.classSymbol
                     if (cls `eq` defn.UnitClass): constant(tree, unitLiteral)
                     else:
                         assert(cls `ne` defn.ArrayClass)
@@ -364,21 +364,21 @@ object Erasure:
             val Closure(env, meth, tpt) = tree
             assert(env.isEmpty, tree)
             # The type of the lambda expression
-            val lambdaType = tree.tpe
+            lambdaType = tree.tpe
             # The interface containing the SAM that this closure should implement
-            val functionalInterface = tpt.tpe
+            functionalInterface = tpt.tpe
             # A lack of an explicit functional interface means we're implementing a scala.FunctionN
-            val isFunction = not functionalInterface.exists
+            isFunction = not functionalInterface.exists
             # The actual type of the implementation method
-            val implType = meth.tpe.widen.asInstanceOf[MethodType]
-            val implParamTypes = implType.paramInfos
-            val implResultType = implType.resultType
-            val implReturnsUnit = implResultType.classSymbol `eq` defn.UnitClass
+            implType = meth.tpe.widen.asInstanceOf[MethodType]
+            implParamTypes = implType.paramInfos
+            implResultType = implType.resultType
+            implReturnsUnit = implResultType.classSymbol `eq` defn.UnitClass
             # The SAM that this closure should implement.
             # At this point it should be already guaranteed that there's only one method to implement
             val Seq(sam: MethodType) = (lambdaType.possibleSamMethods.map(_.info): @unchecked)
-            val samParamTypes = sam.paramInfos
-            val samResultType = sam.resultType
+            samParamTypes = sam.paramInfos
+            samResultType = sam.resultType
             # Check if bridging is needed using the common function from TypeErasure
             val (paramAdaptationNeeded, resultAdaptationNeeded) =
                 additionalAdaptationNeeded(implParamTypes, implResultType, samParamTypes, samResultType)
@@ -389,9 +389,9 @@ object Erasure:
                 # This optimization is skipped when using Scala.js because its backend
                 # does not support closures using custom functional interfaces.
                 if isFunction and not ctx.settings.scalajs.value:
-                    val arity = implParamTypes.length
+                    arity = implParamTypes.length
 
-                    val specializedFunctionalInterface =
+                    specializedFunctionalInterface =
                         if not implType.hasErasedParams and defn.isSpecializableFunctionSAM(implParamTypes, implResultType):
                             # Using these subclasses is critical to avoid boxing since their
                             # SAM is a specialized method `apply$mc*$sp` whose default
@@ -408,12 +408,12 @@ object Erasure:
                         return cpy.Closure(tree)(tpt = TypeTree(requiredClass(specializedFunctionalInterface).typeRef))
 
                 # Otherwise, generate a new closure implemented with a bridge.
-                val bridgeType =
+                bridgeType =
                     if paramAdaptationNeeded:
                         if resultAdaptationNeeded: sam else: implType.derivedLambdaType(paramInfos = samParamTypes)
                     else: implType.derivedLambdaType(resType = samResultType)
 
-                val bridge =
+                bridge =
                     newSymbol(
                         ctx.owner,
                         AdaptedClosureName(meth.symbol.name.asTermName),
@@ -425,7 +425,7 @@ object Erasure:
                     inContext(ctx.withOwner(bridge)):
                         val List(bridgeParams) = bridgeParamss
                         assert(ctx.typer.isInstanceOf[Erasure.Typer])
-                        val rhs = Apply(meth, bridgeParams.lazyZip(implParamTypes).map(ctx.typer.adapt(_, _)))
+                        rhs = Apply(meth, bridgeParams.lazyZip(implParamTypes).map(ctx.typer.adapt(_, _)))
                         ctx.typer.adapt(rhs, bridgeType.resultType)
                 , targetType = functionalInterface).withSpan(tree.span)
             else: tree
@@ -436,7 +436,7 @@ object Erasure:
         from Boxing import *
 
         def isErased(tree: Tree)(using Context): Boolean =
-            val sym = tree.symbol
+            sym = tree.symbol
             match tree:
             case TypeApply(Select(qual, _), _) if sym == defn.Any_typeCast: isErased(qual)
             case _: sym.isEffectivelyErased
@@ -449,7 +449,7 @@ object Erasure:
             """
             if not ctx.mode.`is`(Mode.Type):
                 if isErased(tree):
-                    val msg =
+                    msg =
                         if tree.symbol.`is`(Flags.Inline):
                             em"{tree.symbol} is declared as `inline`, but was not inlined\n                  |\n                  |Try increasing `-Xmax-inlines` above {ctx.settings.XmaxInlines.value}"
                         else: em"{tree.symbol} is declared as `erased`, but is in fact used"
@@ -457,10 +457,10 @@ object Erasure:
                     report.error(msg, tree.srcPos)
                 match tree.symbol.getAnnotation(defn.CompileTimeOnlyAnnot):
                 case Some(annot):
-                    val message =
+                    message =
                         match annot.argumentConstantString(0):
                         case Some(msg):
-                            val addendum =
+                            addendum =
                                 match tree:
                                 case (tree: RefTree) if tree.symbol == defn.Compiletime_deferred and tree.name != nme.deferred:
                                     i".\nNote that `deferred` can only be used under its own name when implementing a given in a trait; `{tree.name}` is not accepted."
@@ -479,7 +479,7 @@ object Erasure:
             """ Check that initializers of erased vals and arguments to erased parameters
                 are pure expressions.
             """
-            val tree1 = tree.asInstanceOf[tpd.Tree]
+            tree1 = tree.asInstanceOf[tpd.Tree]
             inContext(preErasureCtx):
                 if not tpd.isPureExpr(tree1):
                     report.error(ErasedNotPure(tree1, isArgument, isImplicit), tree1.srcPos)
@@ -495,12 +495,12 @@ object Erasure:
                 tpd.EmptyTree
 
         def erasedType(tree: untpd.Tree)(using Context): Type =
-            val tp = tree.typeOpt
+            tp = tree.typeOpt
             if (tree.isTerm): erasedRef(tp) else: valueErasure(tp)
 
         override def promote(tree: untpd.Tree)(using Context): tree.ThisTree[Type] =
             assert(tree.hasType)
-            val erasedTp = erasedType(tree)
+            erasedTp = erasedType(tree)
             report.log(s"promoting {tree.show}: {erasedTp.showWithUnderlying()}")
             tree.withType(erasedTp)
 
@@ -516,13 +516,13 @@ object Erasure:
             val Typed(expr, tpt) = tree
             if tpt.typeOpt.typeSymbol == defn.UnitClass: typed(expr, defn.UnitType)
             else:
-                val tpt1 =
+                tpt1 =
                     match tpt:
                     case Block(_, tpt): tpt  # erase type aliases (statements) from type block
                     case tpt: tpt
 
-                val tpt2 = typedType(tpt1)
-                val expr1 = typed(expr, tpt2.tpe)
+                tpt2 = typedType(tpt1)
+                expr1 = typed(expr, tpt2.tpe)
                 assignType(untpd.cpy.Typed(tree)(expr1, tpt2), tpt2)
 
         override def typedLiteral(tree: untpd.Literal)(using Context): Tree =
@@ -566,23 +566,23 @@ object Erasure:
                     # `Object` due to how we erase intersections (see pos/i13950.scala).
                     # Instead, we manually lookup the type of `apply` in the qualifier.
                     inContext(preErasureCtx):
-                        val qualTp = tree.qualifier.typeOpt.widen
+                        qualTp = tree.qualifier.typeOpt.widen
                         if qualTp.derivesFrom(defn.PolyFunctionClass):
                             erasePolyFunction(qualTp.select(nme.apply).widen).classSymbol
                         else: NoSymbol
                 else:
-                    val owner = sym.maybeOwner
+                    owner = sym.maybeOwner
                     if defn.specialErasure.contains(owner):
                         assert(sym.isConstructor, s"{sym.showLocated}")
                         defn.specialErasure(owner)
                     else if defn.isSyntheticFunctionClass(owner): defn.functionTypeErasure(owner).typeSymbol
                     else: owner
 
-            val origSym = tree.symbol
+            origSym = tree.symbol
             if not origSym.exists and qual1Type.isInstanceOf[JavaArrayType]: return tree.asInstanceOf[Tree]  # we are re-typing a primitive array op
-            val owner = mapOwner(origSym)
+            owner = mapOwner(origSym)
 
-            val sym =
+            sym =
                 (if (owner `eq` origSym.maybeOwner): origSym else: owner.info.decl(tree.name).symbol).orElse:
                     # We fail the sym.exists test for pos/i15158.scala, where we pass an infinitely
                     # recurring match type to an overloaded constructor. An equivalent test
@@ -592,7 +592,7 @@ object Erasure:
                     # Therefore, we apply the fix to use the pre-erasure symbol, but only
                     # for constructors, in order not to mask other possible bugs that would
                     # trigger the assert(sym.exists, ...) below.
-                    val prevSym = tree.symbol(using preErasureCtx)
+                    prevSym = tree.symbol(using preErasureCtx)
                     if prevSym.isConstructor: prevSym else: NoSymbol
 
             assert(sym.exists, i"no owner from {owner}/{origSym.showLocated} in {tree}")
@@ -625,8 +625,8 @@ object Erasure:
             """
 
             @tailrec def recur(qual: Tree): Tree =
-                val qualIsPrimitive = qual.tpe.widen.isPrimitiveValueType
-                val symIsPrimitive = sym.owner.isPrimitiveValueClass
+                qualIsPrimitive = qual.tpe.widen.isPrimitiveValueType
+                symIsPrimitive = sym.owner.isPrimitiveValueClass
 
                 def originalQual: Type =
                     erasure(inContext(preErasureCtx)(tree.qualifier.typeOpt.widen.finalResultType))
@@ -650,20 +650,20 @@ object Erasure:
                         #    a) we see the erased A$sp$Int traits and can point at their members
                         #    b) we make the replacement before boxing in case A.foo is typed with T and B.foo specializes this to e.g. Int
                         #       Otherwise we will end up with Int.unbox(B.foo) instead of directly B.foo which won't typecheck.
-                        val specializedInterfaceSym = qual1Type.classSymbol.asClass
-                        val newSym = inContext(preErasureCtx)(sym.overridingSymbol(specializedInterfaceSym))
+                        specializedInterfaceSym = qual1Type.classSymbol.asClass
+                        newSym = inContext(preErasureCtx)(sym.overridingSymbol(specializedInterfaceSym))
                         qual1.select(newSym)
                     case qual1 if sym.owner.isJavaStaticsClass and qual1.tpe.typeSymbol.isJavaStaticsClass:
                         # a Java static, possibly inherited by the qualifier, needs no receiver
                         select(qual1, sym)
                     case qual1 if not isJvmAccessible(qual1.tpe.typeSymbol) or not qual1.tpe.derivesFrom(sym.owner):
-                        val castTarget =
+                        castTarget =
                             #[ Avoid inaccessible cast targets, see i8661 ]# if isJvmAccessible(sym.owner) and sym.owner.isType: sym.owner.typeRef
                             else:
                                 # If the owner is inaccessible, try going through the qualifier,
                                 # but be careful to not go in an infinite loop in case that doesn't
                                 # work either.
-                                val tp = originalQual
+                                tp = originalQual
                                 if tp =:= qual1Type:
                                     return:
                                         errorTree(
@@ -686,10 +686,10 @@ object Erasure:
                 outer.path(toCls = tree.symbol)
 
         override def typedTypeApply(tree: untpd.TypeApply, pt: Type)(using Context): Tree =
-            val ntree =
+            ntree =
                 atPhase(erasurePhase):
                     # Use erased-type semantic to intercept TypeApply in explicit nulls
-                    val interceptCtx = if ctx.explicitNulls: ctx.retractMode(Mode.SafeNulls) else: ctx
+                    interceptCtx = if ctx.explicitNulls: ctx.retractMode(Mode.SafeNulls) else: ctx
                     interceptTypeApply(tree.asInstanceOf[TypeApply])(using interceptCtx)
                 .withSpan(tree.span)
 
@@ -703,10 +703,10 @@ object Erasure:
                 # parameters and we can simply wait until the first value parameter is passed.
                 typed(fun.qualifier, pt)
             case TypeApply(fun, args):
-                val fun1 = typedExpr(fun, AnyFunctionProto)
+                fun1 = typedExpr(fun, AnyFunctionProto)
                 match fun1.tpe.widen:
                 case (funTpe: PolyType):
-                    val args1 = args.mapconserve(typedType(_))
+                    args1 = args.mapconserve(typedType(_))
                     untpd.cpy.TypeApply(tree)(fun1, args1).withType(funTpe.instantiate(args1.tpes))
                 case _: fun1
             case _: typedExpr(ntree, pt)
@@ -722,11 +722,11 @@ object Erasure:
                             case (obj :: parentsOfSpecTrait) if (spec.isSpecialized or spec.isFullySpecializedToTopClassesOrNothing) and (obj.symbol.owner == ctx.definitions.ObjectClass) and (parentsOfSpecTrait.forall(x => spec.symbol.asClass.baseClasses.exists(p => p == x.symbol.owner))):
                                 val app: Tree = parentsOfSpecTrait.find(p => p.symbol.owner == spec.symbol).get
                                 assert(app.isInstanceOf[Apply])  # At the very least we pass the Specialized instance.
-                                val targetImplName = spec.newImplementationClassName
-                                val implClass = spec.symbol.enclosingPackageClass.info.decls.lookup(targetImplName)
+                                targetImplName = spec.newImplementationClassName
+                                implClass = spec.symbol.enclosingPackageClass.info.decls.lookup(targetImplName)
                                 assert(implClass.exists and implClass.isClass)
 
-                                val erased =  # Skip the type params which are not needed
+                                erased =  # Skip the type params which are not needed
                                     inContext(ctx.withSource(anon.typeTree.source))(Typed(Select(New(ref(implClass)), anon.ctor).appliedToTypeTrees(spec.unspecializedTypeArgs.map(tpd.TypeTree(_))).appliedToArgss(tpd.allArgss(app).tail.nestedMap(_.changeNonLocalOwners(anon.symbol.owner))), anon.typeTree)).withSpan:
                                         anon.typeTree.span
 
@@ -749,11 +749,11 @@ object Erasure:
                 to anonymous functions of arity > 22.
             """
             val Apply(fun, args) = tree
-            val origFun = fun.asInstanceOf[tpd.Tree]
-            val origFunType = origFun.tpe.widen(using preErasureCtx)
-            val insideBridge = ctx.owner.ownersIterator.exists(_.`is`(Flags.Bridge))
+            origFun = fun.asInstanceOf[tpd.Tree]
+            origFunType = origFun.tpe.widen(using preErasureCtx)
+            insideBridge = ctx.owner.ownersIterator.exists(_.`is`(Flags.Bridge))
 
-            val ownArgs =
+            ownArgs =
                 match origFunType:
                 case (mt: MethodType) if mt.hasErasedParams and not insideBridge:
                     args.lazyZip(mt.paramErasureStatuses).flatMap: (arg, isErased) =>
@@ -763,19 +763,19 @@ object Erasure:
                         else: arg :: Nil
                 case _: args
 
-            val fun1 = typedExpr(fun, AnyFunctionProto)
+            fun1 = typedExpr(fun, AnyFunctionProto)
             match fun1.tpe.widen:
             case (mt: MethodType):
                 val (xmt, #[ A method type like `mt` but with bunched arguments expanded to individual ones ]# bunchArgs, #[ whether arguments are bunched ]# outers) =
                     #[ the outer reference parameter(s) ]# if fun1.isInstanceOf[Apply]: (mt, fun1.removeAttachment(BunchedArgs).isDefined, Nil)
                     else:
-                        val xmt = expandedMethodType(mt, origFun)
+                        xmt = expandedMethodType(mt, origFun)
                         (xmt, xmt `ne` mt, outer.args(origFun))
-                val args0 = outers ::: ownArgs
-                val args1 = args0.zipWithConserve(xmt.paramInfos)(typedExpr)
+                args0 = outers ::: ownArgs
+                args1 = args0.zipWithConserve(xmt.paramInfos)(typedExpr)
 
                 def mkApply(finalFun: Tree, finalArgs: List[Tree]) =
-                    val app = untpd.cpy.Apply(tree)(finalFun, finalArgs).withType(applyResultType(xmt, args1))
+                    app = untpd.cpy.Apply(tree)(finalFun, finalArgs).withType(applyResultType(xmt, args1))
                     if bunchArgs: app.withAttachment(BunchedArgs, ()) else: app
 
                 def app(fun1: Tree): Tree =
@@ -848,7 +848,7 @@ object Erasure:
             if sym.isEffectivelyErased or sym.name.`is`(BodyRetainerName) or sym.name.toString.endsWith(IndirectBodyRetainerSuffix):
                 erasedDef(sym)
             else:
-                val restpe = if sym.isConstructor: defn.UnitType else: sym.info.resultType
+                restpe = if sym.isConstructor: defn.UnitType else: sym.info.resultType
 
                 var vparams :=
                     outerParamDefs(sym) ::: ddef.paramss.collect:
@@ -860,7 +860,7 @@ object Erasure:
                     else:
                         match rhs:
                         case closureDef(meth):
-                            val contextParams = meth.termParamss.head
+                            contextParams = meth.termParamss.head
                             for param in contextParams:
                                 if not param.symbol.`is`(Flags.Erased):
                                     param.symbol.copySymDenotation(owner = sym).installAfter(erasurePhase)
@@ -871,17 +871,17 @@ object Erasure:
 
                 var rhs1 := skipContextClosures(ddef.rhs.asInstanceOf[Tree], contextResultCount(sym))
                 if sym.isAnonymousFunction and vparams.length > MaxImplementedFunctionArity:
-                    val bunchedParam = newSymbol(sym, nme.ALLARGS, Flags.TermParam, JavaArrayType(defn.ObjectType))
+                    bunchedParam = newSymbol(sym, nme.ALLARGS, Flags.TermParam, JavaArrayType(defn.ObjectType))
                     def selector(n: Int) = ref(bunchedParam).select(defn.Array_apply).appliedTo(Literal(Constant(n)))
 
-                    val paramDefs =
+                    paramDefs =
                         vparams.zipWithIndex.map:
                             case (paramDef, idx): assignType(untpd.cpy.ValDef(paramDef)(rhs = selector(idx)), paramDef.symbol)
 
                     vparams := ValDef(bunchedParam) :: Nil
                     rhs1 := Block(paramDefs, rhs1)
 
-                val ddef1 =
+                ddef1 =
                     untpd.cpy.DefDef(ddef)(
                         paramss = vparams :: Nil,
                         tpt = untpd.TypedSplice(TypeTree(restpe).withSpan(ddef.tpt.span)),
@@ -896,7 +896,7 @@ object Erasure:
             if constr.isConstructor and needsOuterParam(constr.owner.asClass):
                 match constr.info:
                 case MethodTpe(outerName :: _, outerType :: _, _):
-                    val outerSym = newSymbol(constr, outerName, Flags.Param | Flags.SyntheticArtifact, outerType)
+                    outerSym = newSymbol(constr, outerName, Flags.Param | Flags.SyntheticArtifact, outerType)
                     ValDef(outerSym) :: Nil
                 case _:
                     # There's a possible race condition that a constructor was looked at
@@ -933,15 +933,15 @@ object Erasure:
             lazy val retainerDef: Map[Symbol, DefDef] =
                 stats.collect:
                     case (stat: DefDef @unchecked) if stat.symbol.name.`is`(BodyRetainerName):
-                        val retainer = stat.symbol
-                        val origName = retainer.name.asTermName.exclude(BodyRetainerName)
+                        retainer = stat.symbol
+                        origName = retainer.name.asTermName.exclude(BodyRetainerName)
 
-                        val targetName =
+                        targetName =
                             if retainer.hasAnnotation(defn.TargetNameAnnot):
                                 retainer.targetName.unmangle(BodyRetainerName).exclude(BodyRetainerName)
                             else: origName
 
-                        val inlineMeth =
+                        inlineMeth =
                             atPhase(typerPhase):
                                 retainer.owner.info.decl(origName).matchingDenotation(retainer.owner.thisType, stat.symbol.info, targetName).symbol
 
@@ -950,12 +950,12 @@ object Erasure:
 
             stats.mapConserve:
                 case (stat: DefDef @unchecked) if stat.symbol.isRetainedInlineMethod:
-                    val rdef = retainerDef(stat.symbol)
-                    val fromParams = untpd.allParamSyms(rdef)
-                    val toParams = untpd.allParamSyms(stat)
+                    rdef = retainerDef(stat.symbol)
+                    fromParams = untpd.allParamSyms(rdef)
+                    toParams = untpd.allParamSyms(stat)
                     assert(fromParams.hasSameLengthAs(toParams))
 
-                    val mapBody =
+                    mapBody =
                         TreeTypeMap(
                             oldOwners = rdef.symbol :: Nil,
                             newOwners = stat.symbol :: Nil,
@@ -967,7 +967,7 @@ object Erasure:
                 case stat: stat
 
         override def typedClosure(tree: untpd.Closure, pt: Type)(using Context): Tree =
-            val xxl = defn.isXXLFunctionClass(tree.typeOpt.typeSymbol)
+            xxl = defn.isXXLFunctionClass(tree.typeOpt.typeSymbol)
             var implClosure := super.typedClosure(tree, pt).asInstanceOf[Closure]
             if (xxl): implClosure := cpy.Closure(implClosure)(tpt = TypeTree(defn.FunctionXXLClass.typeRef))
             adaptClosure(implClosure)
@@ -978,10 +978,10 @@ object Erasure:
             # drop Foo[Int] leading to duplicate Foo$sp$Int
             val TypeDef(_, implInit: Template) = (cdef: @unchecked)
             # Match corresponding class info erasure in TypeErasure::apply ClassInfo case
-            val oldParents = implInit.asInstanceOf[Template].parents
-            val superCtxNoSpec = disallowSpecializedCtx(using ctx.superCallContext)
+            oldParents = implInit.asInstanceOf[Template].parents
+            superCtxNoSpec = disallowSpecializedCtx(using ctx.superCallContext)
 
-            val newParents =
+            newParents =
                 # {source: Bar, Foo both specialized traits} inline trait Bar$sp$Int extends Object, Bar, Foo$sp$Int
                 if cls.isSpecializedTraitInterface:
                     val (obj :: originalTrait :: inheritedParents) = (oldParents: @unchecked)
@@ -992,7 +992,7 @@ object Erasure:
                     val (objectParent :: traitSpParent :: originalTraitSpecializedParent :: Nil) =
                         (oldParents: @unchecked)
 
-                    val newParent =
+                    newParent =
                         match originalTraitSpecializedParent:
                         case (_: untpd.Apply): typedExpr(originalTraitSpecializedParent)(using superCtxNoSpec)
                         case _: typedType(originalTraitSpecializedParent)(using superCtxNoSpec)
@@ -1000,7 +1000,7 @@ object Erasure:
                     objectParent :: traitSpParent :: newParent :: Nil
                 else:
                     inContext(preErasureCtx):
-                        val extraSpTraits =
+                        extraSpTraits =
                             oldParents.filter(p => p.symbol.isPrimaryConstructor and p.symbol.owner.isSpecializedTrait).map: p =>
                                 p.tpe.resultType
 
@@ -1014,15 +1014,13 @@ object Erasure:
             cpy.TypeDef(cdef.asInstanceOf[TypeDef])(rhs = cpy.Template(implInit.asInstanceOf[Template])(parents = newParents))
 
         override def typedClassDef(cdef: untpd.TypeDef, cls: ClassSymbol)(using Context): Tree =
-            val cdef1 =
-                if ctx.compilationUnit.hasSpecializations: typedSpecializedClassDef(cdef, cls) else: cdef
-
+            cdef1 = if ctx.compilationUnit.hasSpecializations: typedSpecializedClassDef(cdef, cls) else: cdef
             val TypeDef(name, Template(constr, _, _self_, _) as impl) as typedTree =
                 (super.typedClassDef(cdef1, cls): @unchecked)
 
             # In the case where a trait extends a class, we need to strip any non trait class from the signature
             # and accept the first one (see tests/run/mixins.scala)
-            val newTraits =
+            newTraits =
                 impl.parents.tail.filterConserve: tree =>
                     def isTraitConstructor =
                         match tree:
@@ -1031,9 +1029,7 @@ object Erasure:
 
                     tree.symbol.`is`(Flags.Trait) or isTraitConstructor
 
-            val newParents =
-                if impl.parents.tail `eq` newTraits: impl.parents else: impl.parents.head :: newTraits
-
+            newParents = if impl.parents.tail `eq` newTraits: impl.parents else: impl.parents.head :: newTraits
             cpy.TypeDef(typedTree)(rhs = cpy.Template(impl)(parents = newParents))
 
         override def typedAnnotated(tree: untpd.Annotated, pt: Type)(using Context): Tree =
@@ -1041,12 +1037,10 @@ object Erasure:
 
         override def typedStats(stats: List[untpd.Tree], exprOwner: Symbol)(using Context): (List[Tree], Context) =
             # discard Imports first, since Bridges will use tree's symbol
-            val stats00 = stats.filter(not _.isInstanceOf[untpd.Import])
+            stats00 = stats.filter(not _.isInstanceOf[untpd.Import])
+            stats0 = addRetainedInlineBodies(implementIndirectlyOverriddenInlines(stats00))(using preErasureCtx)
 
-            val stats0 =
-                addRetainedInlineBodies(implementIndirectlyOverriddenInlines(stats00))(using preErasureCtx)
-
-            val stats1 =
+            stats1 =
                 if (takesBridges(ctx.owner)): new Bridges(ctx.owner.asClass, erasurePhase).add(stats0) else: stats0
 
             val (stats2, finalCtx) = super.typedStats(stats1, exprOwner)
@@ -1061,26 +1055,26 @@ object Erasure:
                 The helper itself is subsequently mapped to the empty tree in `typedDefDef`, same as an
                 ordinary `$retainedBody` retainer.
             """
-            val newOverrides =
+            newOverrides =
                 stats.collect:
                     case (stat: DefDef) if stat.symbol.name.toString.endsWith(IndirectBodyRetainerSuffix):
-                        val helperSym = stat.symbol
-                        val cls = helperSym.owner.asClass
-                        val origName = helperSym.name.toString.stripSuffix(IndirectBodyRetainerSuffix).toTermName
+                        helperSym = stat.symbol
+                        cls = helperSym.owner.asClass
+                        origName = helperSym.name.toString.stripSuffix(IndirectBodyRetainerSuffix).toTermName
 
-                        val sym =
+                        sym =
                             cls.baseClasses.iterator.map(_.info.decl(origName).symbol).find(s => s.exists and s.`is`(Flags.Deferred)).getOrElse:
                                 NoSymbol
 
                         if not sym.exists:
                             assert(False, i"illegal state - {stat} retainer doesn't have a corresponding method")
                         else:
-                            val newSym =
+                            newSym =
                                 helperSym.asTerm.copy(owner = cls, name = origName, flags = (helperSym.flags &~ Flags.Private) | Flags.Override | (sym.flags & Flags.Protected), info = sym.info.asSeenFrom(cls.thisType, sym.owner), privateWithin = sym.privateWithin, coord = cls.coord).asTerm.entered
 
                             Some:
                                 DefDef(newSym, prefss =>
-                                    val mapBody =
+                                    mapBody =
                                         TreeTypeMap(
                                             oldOwners = helperSym :: Nil,
                                             newOwners = newSym :: Nil,

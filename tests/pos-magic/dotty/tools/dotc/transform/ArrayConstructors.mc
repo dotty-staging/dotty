@@ -21,7 +21,7 @@ class ArrayConstructors extends MiniPhase:
 
     override def transformApply(tree: tpd.Apply)(using Context): tpd.Tree =
         def expand(elemType: Type, dims: List[Tree]) =
-            val elemTypeNonVoid =
+            elemTypeNonVoid =
                 if elemType.isValueSubType(defn.UnitType): defn.BoxedUnitClass.typeRef else: elemType
 
             tpd.newArray(
@@ -36,7 +36,7 @@ class ArrayConstructors extends MiniPhase:
             expand(targ.tpe, tree.args)
         else if ((tree.fun.symbol.maybeOwner `eq` defn.ArrayModuleClass) and (tree.fun.symbol.name `eq` nme.ofDim) and not tree.tpe.isInstanceOf[MethodicType]):
             val Apply(Apply(TypeApply(_, List(tp)), _), _) = (tree: @unchecked)
-            val cs = tp.tpe.classSymbol
+            cs = tp.tpe.classSymbol
             match tree.fun:
             case Apply(TypeApply(t: Ident, targ), dims) if not TypeErasure.isGenericArrayArg(targ.head.tpe) and not cs.isDerivedValueClass:
                 expand(targ.head.tpe, dims)

@@ -41,7 +41,7 @@ object ClassPath:
         match release:
         case Some(v) if v.toInt < Runtime.version().feature():
             try:
-                val ctSym = Paths.get(Properties.javaHome).resolve("lib").resolve("ct.sym")
+                ctSym = Paths.get(Properties.javaHome).resolve("lib").resolve("ct.sym")
                 if (Files.notExists(ctSym)): `None` else: Some(new CtSymClassPath(ctSym, v.toInt))
             except Exception: `None`
         case _:
@@ -62,7 +62,7 @@ object ClassPath:
 
     private def expandS(pattern: String): List[String] =
         """ Expand single path entry"""
-        val wildSuffix = File.separator + "*"
+        wildSuffix = File.separator + "*"
 
         #[ Get all subdirectories, jars, zips out of a directory. ]#
         def lsDir(dir: Directory, filt: String => Boolean = _ => True) =
@@ -74,7 +74,7 @@ object ClassPath:
             lsDir(Directory(pattern `dropRight` 2))
         else if (pattern.contains("*")):
             try:
-                val regexp = ("^" + pattern.replace("\\*", ".*") + "$").r
+                regexp = ("^" + pattern.replace("\\*", ".*") + "$").r
                 lsDir(Directory(pattern).parent, regexp.findFirstIn(_).isDefined)
             except PatternSyntaxException: List(pattern)
         else: List(pattern)
@@ -88,12 +88,12 @@ object ClassPath:
 
     def classNameToTasty(fileName: String): String =
         """ Transforms a .class file name to a .tasty file name, for use in finding .tasty files."""
-        val classOrModuleName = fileName.stripSuffix(".class")
+        classOrModuleName = fileName.stripSuffix(".class")
 
         # Special case for `object $` in Ammonite.
         # This is an ad-hoc workaround for Ammonite `object $`. See issue #19702
         # This definition is not valid Scala.
-        val className =  # scala.runtime.Null$  # scala.runtime.Nothing$
+        className =  # scala.runtime.Null$  # scala.runtime.Nothing$
             if classOrModuleName.endsWith("$") and classOrModuleName != "Null$" and classOrModuleName != "Nothing$" and classOrModuleName != "$":
                 classOrModuleName.stripSuffix("$")
             else: classOrModuleName
@@ -111,8 +111,8 @@ object ClassPath:
         """
         if sources.isEmpty: return classes
         if classes.isEmpty: return sources
-        val indices = mutable.Map.empty[String, Int]
-        val merged = new mutable.ArrayBuffer[ClassRepresentation](classes.size + sources.size)
+        indices = mutable.Map.empty[String, Int]
+        merged = new mutable.ArrayBuffer[ClassRepresentation](classes.size + sources.size)
         var count := 0
         for entry in classes:
             if not indices.contains(entry.name):

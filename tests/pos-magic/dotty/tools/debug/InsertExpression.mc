@@ -51,14 +51,14 @@ private class InsertExpression(config: ExpressionCompilerConfig) extends Phase:
         s"|class {config.expressionClassName}(thisObject: Any, names: Array[String], values: Array[Any]) {{\n        |  import java.lang.reflect.InvocationTargetException\n        |  val classLoader = getClass.getClassLoader\n        |\n        |  def evaluate(): Any =\n        |    ()\n        |\n        |  def getThisObject(): Any = thisObject\n        |\n        |  def getLocalValue(name: String): Any = {{\n        |    val idx = names.indexOf(name)\n        |    {indexCheck}\n        |    else values(idx)\n        |  }}\n        |\n        |  def setLocalValue(name: String, value: Any): Any = {{\n        |    val idx = names.indexOf(name)\n        |    {indexCheck}\n        |    else values(idx) = value\n        |  }}\n        |\n        |  def callMethod(obj: Any, className: String, methodName: String, paramTypesNames: Array[String], returnTypeName: String, args: Array[Object]): Any = {{\n        |    val clazz = classLoader.loadClass(className)\n        |    val method = clazz.getDeclaredMethods\n        |      .find {{ m =>\n        |        m.getName == methodName &&\n        |          m.getReturnType.getName == returnTypeName &&\n        |          m.getParameterTypes.map(_.getName).toSeq == paramTypesNames.toSeq\n        |      }}\n        |      .getOrElse(throw new NoSuchMethodException(methodName))\n        |    method.setAccessible(true)\n        |    val res = unwrapException(method.invoke(obj, args*))\n        |    {returnTypeCheck}\n        |  }}\n        |\n        |  def callConstructor(className: String, paramTypesNames: Array[String], args: Array[Object]): Any = {{\n        |    val clazz = classLoader.loadClass(className)\n        |    val constructor = clazz.getConstructors\n        |      .find {{ c => c.getParameterTypes.map(_.getName).toSeq == paramTypesNames.toSeq }}\n        |      .getOrElse(throw new NoSuchMethodException(s\"new $className\"))\n        |    constructor.setAccessible(true)\n        |    unwrapException(constructor.newInstance(args*))\n        |  }}\n        |\n        |  def getField(obj: Any, className: String, fieldName: String): Any = {{\n        |    val clazz = classLoader.loadClass(className)\n        |    val field = clazz.getDeclaredField(fieldName)\n        |    field.setAccessible(true)\n        |    field.get(obj)\n        |  }}\n        |\n        |  def setField(obj: Any, className: String, fieldName: String, value: Any): Any = {{\n        |    val clazz = classLoader.loadClass(className)\n        |    val field = clazz.getDeclaredField(fieldName)\n        |    field.setAccessible(true)\n        |    field.set(obj, value)\n        |  }}\n        |\n        |  def getOuter(obj: Any, outerTypeName: String): Any = {{\n        |    val clazz = obj.getClass\n        |    val field = getSuperclassIterator(clazz)\n        |      .flatMap(_.getDeclaredFields.toSeq)\n        |      .find {{ field => field.getName == \"$outer\" && field.getType.getName == outerTypeName }}\n        |      .getOrElse(throw new NoSuchFieldException(\"$outer\"))\n        |    field.setAccessible(true)\n        |    field.get(obj)\n        |  }}\n        |\n        |  def getStaticObject(className: String): Any = {{\n        |    val clazz = classLoader.loadClass(className)\n        |    val field = clazz.getDeclaredField(\"MODULE$\")\n        |    field.setAccessible(true)\n        |    field.get(null)\n        |  }}\n        |\n        |  def getSuperclassIterator(clazz: Class[?]): Iterator[Class[?]] =\n        |    Iterator.iterate(clazz: Class[?] | Null)(_.nn.getSuperclass)\n        |      .takeWhile(_ != null)\n        |      .map(_.nn)\n        |\n        |  // A fake method that is used as a placeholder in the extract-expression phase.\n        |  // The resolve-reflect-eval phase resolves it to a call of one of the other methods in this class.\n        |  def reflectEval(qualifier: Object, term: String, args: Array[Object]): Any = ???\n        |\n        |  private def unwrapException(f: => Any): Any =\n        |    try f catch {{\n        |      case e: InvocationTargetException => throw e.getCause\n        |    }}\n        |}}\n        |".stripMargin
 
     #[protected]# def run(using Context): Unit =
-        val inserter = Inserter(parseExpression, parseExpressionClass)
+        inserter = Inserter(parseExpression, parseExpressionClass)
         ctx.compilationUnit.untpdTree := inserter.transform(ctx.compilationUnit.untpdTree)
 
     private class Inserter(expression: Tree, expressionClass: Seq[Tree]) extends UntypedTreeMap:
         override def transform(tree: Tree)(using Context): Tree =
             match tree:
             case (tree: PackageDef):
-                val transformed = super.transform(tree).asInstanceOf[PackageDef]
+                transformed = super.transform(tree).asInstanceOf[PackageDef]
                 if expressionInserted:
                     # set to `false` to prevent inserting `Expression` class in other `PackageDef`s
                     expressionInserted := False
@@ -93,23 +93,23 @@ private class InsertExpression(config: ExpressionCompilerConfig) extends Phase:
             case tree: super.transform(tree)
 
     private def parseExpression(using Context): Tree =
-        val sourceFile = SourceFile.virtual("<expression>", config.expression)
+        sourceFile = SourceFile.virtual("<expression>", config.expression)
         parse(sourceFile)
 
     private def parseExpressionClass(using Context): Seq[Tree] =
-        val sourceFile = SourceFile.virtual("<expression class>", expressionClassSource)
-        val newCtx = ctx.fresh.setSource(sourceFile)
-        val parser = Parsers.Parser(sourceFile)(using newCtx)
+        sourceFile = SourceFile.virtual("<expression class>", expressionClassSource)
+        newCtx = ctx.fresh.setSource(sourceFile)
+        parser = Parsers.Parser(sourceFile)(using newCtx)
         parser.parse().asInstanceOf[PackageDef].stats
 
     private def parse(sourceFile: SourceFile)(using Context): Tree =
-        val newCtx = ctx.fresh.setSource(sourceFile)
-        val parser = Parsers.Parser(sourceFile)(using newCtx)
-        val stats = parser.blockStatSeq(outermost = True)
+        newCtx = ctx.fresh.setSource(sourceFile)
+        parser = Parsers.Parser(sourceFile)(using newCtx)
+        stats = parser.blockStatSeq(outermost = True)
         if stats.length > 1: Block(stats.take(stats.length - 1), stats.last) else: stats.head
 
     private def isOnBreakpoint(tree: Tree)(using Context): Boolean =
-        val startLine = if tree.span.exists: tree.sourcePos.startLine + 1 else: -1
+        startLine = if tree.span.exists: tree.sourcePos.startLine + 1 else: -1
         startLine == config.breakpointLine
 
     private def mkExprBlock(expr: Tree, tree: Tree)(using Context): Tree =
@@ -118,10 +118,10 @@ private class InsertExpression(config: ExpressionCompilerConfig) extends Phase:
             tree
         else:
             expressionInserted := True
-            val valDef = ValDef(config.expressionTermName, TypeTree(), expr)
+            valDef = ValDef(config.expressionTermName, TypeTree(), expr)
 
             # we insert a fake effectful tree to avoid the constant-folding of the block during the firstTransform phase
-            val effect =
+            effect =
                 Apply(
                     Select(Select(Ident(termName("scala")), termName("Predef")), termName("print")),
                     List(Literal(Constant("")))

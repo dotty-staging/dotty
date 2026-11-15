@@ -35,18 +35,18 @@ object NameOps:
 
                 (+6 for ".class"). MaxNameLength can therefore be computed as follows:
             """
-            val marker = "$$$$"
+            marker = "$$$$"
 
-            val MaxNameLength =
+            MaxNameLength =
                 (CLASSFILE_NAME_CHAR_LIMIT - 6).min(2 * (CLASSFILE_NAME_CHAR_LIMIT - 6 - 2 * marker.length - 32))
 
             def toMD5(s: String, edge: Int): String =
-                val prefix = s.take(edge)
-                val suffix = s.takeRight(edge)
-                val cs = s.toArray
-                val bytes = Codec.toUTF8(CharBuffer.wrap(cs))
+                prefix = s.take(edge)
+                suffix = s.takeRight(edge)
+                cs = s.toArray
+                bytes = Codec.toUTF8(CharBuffer.wrap(cs))
                 md5.update(bytes)
-                val md5chars = md5.digest().map(b => (b & 0xFF).toHexString).mkString
+                md5chars = md5.digest().map(b => (b & 0xFF).toHexString).mkString
                 prefix + marker + md5chars + marker + suffix
 
             if (s.length <= MaxNameLength): s else: toMD5(s, MaxNameLength / 4)
@@ -107,10 +107,10 @@ object NameOps:
                     def isLowerLetterSupplementary: Boolean =
                         from Character import isHighSurrogate, isLowSurrogate, isLetter, isLowerCase, isValidCodePoint, toCodePoint
                         isHighSurrogate(n(0)) and n.length > 1 and isLowSurrogate(n(1)) and:
-                            val codepoint = toCodePoint(n(0), n(1))
+                            codepoint = toCodePoint(n(0), n(1))
                             isValidCodePoint(codepoint) and isLetter(codepoint) and isLowerCase(codepoint)
 
-                    val first = n.head
+                    first = n.head
                     (first.isLower and first.isLetter or first == "_" or isLowerLetterSupplementary) and n != false_ and n != true_
                     and n != null_
             or name.`is`(PatMatGivenVarName)
@@ -152,7 +152,7 @@ object NameOps:
                 it is also called from the backend.
             """
             likeSpacedN:
-                val semName =
+                semName =
                     match name.toTermName:
                     case (name: SimpleName) if name.endsWith(str.MODULE_SUFFIX) and name.lastPart != MODULE_SUFFIX:
                         name.unmangleClassName
@@ -191,7 +191,7 @@ object NameOps:
         """ Do two target names match? An empty target name matches any other name."""
 
         private def functionSuffixStart: Int =
-            val first = name.firstPart
+            first = name.firstPart
             var idx := first.length - 1
             if idx >= 8 and first(idx).isDigit:
                 while:
@@ -204,19 +204,19 @@ object NameOps:
         private def funArity(suffixStart: Int): Int =
             " The arity of a name ending in the suffix `Function{\\d}`, but -1\n if the number is larger than Int.MaxValue / 10.\n @param suffixStart  The index of the suffix"
             inline val MaxSafeInt = MaxValue / 10
-            val first = name.firstPart
+            first = name.firstPart
 
             def collectDigits(acc: Int, idx: Int): Int =
                 if idx == first.length: acc
                 else:
-                    val d = digit2int(first(idx), 10)
+                    d = digit2int(first(idx), 10)
                     if d < 0 or acc > MaxSafeInt: -1 else: collectDigits(acc * 10 + d, idx + 1)
 
             collectDigits(0, suffixStart + 8)
 
         private def isFunctionPrefix(suffixStart: Int, mustHave: String = "")(using Context): Boolean =
             suffixStart >= 0 and:
-                val first = name.firstPart
+                first = name.firstPart
                 var found := mustHave.isEmpty
 
                 def skip(idx: Int, str: String) =
@@ -247,7 +247,7 @@ object NameOps:
             """ Is a function name that contains `mustHave` as a substring
                 and has arity `minArity` or greater.
             """
-            val suffixStart = functionSuffixStart
+            suffixStart = functionSuffixStart
             isFunctionPrefix(suffixStart, mustHave) and funArity(suffixStart) >= minArity
 
         def isContextFunction(using Context): Boolean = isSpecificFunction("Context")
@@ -258,12 +258,12 @@ object NameOps:
                   - FunctionN for N > 22
                   - ContextFunctionN for N >= 0
             """
-            val suffixStart = functionSuffixStart
+            suffixStart = functionSuffixStart
             if suffixStart == 0: funArity(suffixStart) > MaxImplementedFunctionArity
             else: checkedFunArity(suffixStart) >= 0
 
         def functionArity(using Context): Int =
-            val suffixStart = functionSuffixStart
+            suffixStart = functionSuffixStart
             if suffixStart >= 0: checkedFunArity(suffixStart) else: -1
 
         def genericArrayOp: TermName =
@@ -313,7 +313,7 @@ object NameOps:
             """ Returns the name of the class specialised to the provided types,
                 in the given order.  Used for the specialized tuple classes.
             """
-            val sb = new StringBuilder
+            sb = new StringBuilder
             sb.append(name.toString)
             sb.append(nme.specializedTypeNames.prefix.toString)
             sb.append(nme.specializedTypeNames.separator)
@@ -328,7 +328,7 @@ object NameOps:
 
                 `<return type><first type><second type><...>`
             """
-            val sb = new StringBuilder
+            sb = new StringBuilder
             sb.append(name.toString)
             sb.append(nme.specializedTypeNames.prefix.toString)
             sb.append(nme.specializedTypeNames.separator)
@@ -359,14 +359,14 @@ object NameOps:
                                 case (kernel: SimpleName): ExpandedName(prefix, kernel)
 
         def unmangle(kinds: List[NameKind]): N =
-            val unmangled = kinds.foldLeft(name)(_.unmangle(_))
+            unmangled = kinds.foldLeft(name)(_.unmangle(_))
             if (unmangled `eq` name): name else: unmangled.unmangle(kinds)
 
         def firstCodePoint: Int =
-            val first = name.firstPart
+            first = name.firstPart
             from Character import isHighSurrogate, isLowSurrogate, isValidCodePoint, toCodePoint
             if isHighSurrogate(first(0)) and first.length > 1 and isLowSurrogate(first(1)):
-                val codepoint = toCodePoint(first(0), first(1))
+                codepoint = toCodePoint(first(0), first(1))
                 if isValidCodePoint(codepoint): codepoint else: first(0)
             else: first(0)
 
@@ -375,7 +375,7 @@ object NameOps:
         def syntheticSetterName = SyntheticSetterName(name.exclude(FieldName))
 
         def getterName: TermName =
-            val name1 = name.exclude(FieldName)
+            name1 = name.exclude(FieldName)
             if name1.`is`(SyntheticSetterName): name1.exclude(SyntheticSetterName)
             else:
                 name1.mapLast: n =>

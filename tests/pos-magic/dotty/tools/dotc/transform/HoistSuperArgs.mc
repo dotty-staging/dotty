@@ -68,7 +68,7 @@ class HoistSuperArgs extends MiniPhase, IdentityDenotTransformer:
                 @param   lifted Argument definitions that were lifted out in a call prefix
                 @return  The argument after possible hoisting
             """
-            val constr = cdef.symbol
+            constr = cdef.symbol
 
             lazy val origParams =
                 #[ The parameters that can be accessed in the supercall ]# if (constr == cls.primaryConstructor):
@@ -91,11 +91,11 @@ class HoistSuperArgs extends MiniPhase, IdentityDenotTransformer:
                 """ A method representing a hoisted supercall argument"""
                 val (staticFlag, methOwner) =
                     if (cls.owner.`is`(Package)): (JavaStatic, cls) else: (EmptyFlags, cls.owner)
-                val argTypeWrtConstr = argType.widenTermRefExpr.subst(origParams, allParamRefs(constr.info))
+                argTypeWrtConstr = argType.widenTermRefExpr.subst(origParams, allParamRefs(constr.info))
 
                 # argType with references to paramRefs of the primary constructor instead of
                 # local parameter accessors
-                val abstractedArgType =
+                abstractedArgType =
                     if lifted.isEmpty: argTypeWrtConstr else: MethodType.fromSymbols(lifted, argTypeWrtConstr)
 
                 newSymbol(owner = methOwner, name = SuperArgName.fresh(cls.name.toTermName), flags = Synthetic | Private | Method | staticFlag, info = replaceResult(constr.info, abstractedArgType), coord = constr.coord).enteredAfter:
@@ -121,20 +121,20 @@ class HoistSuperArgs extends MiniPhase, IdentityDenotTransformer:
                 """ Only rewire types that are owned by the current Hoister and is an param or accessor"""
                 match tp:
                 case (ntp: NamedType):
-                    val owner = ntp.symbol.maybeOwner
+                    owner = ntp.symbol.maybeOwner
                     (owner == cls or owner == constr) and ntp.symbol.isParamOrAccessor or lifted.contains(ntp.symbol)
                 case _: False
 
             # begin hoistSuperArg
             match arg:
             case _ if arg.existsSubTree(needsHoist):
-                val superMeth = newSuperArgMethod(arg.tpe)
+                superMeth = newSuperArgMethod(arg.tpe)
 
                 var superArgDef :=
                     DefDef(superMeth, prefss =>
-                        val paramSyms = prefss.flatten.map(pref => if pref.isType: pref.tpe.typeSymbol else: pref.symbol)
+                        paramSyms = prefss.flatten.map(pref => if pref.isType: pref.tpe.typeSymbol else: pref.symbol)
 
-                        val tmap =
+                        tmap =
                             new TreeTypeMap(
                                 typeMap = new TypeMap:
                                     lazy val origToParam = (origParams ::: lifted).zip(paramSyms).toMap
@@ -206,7 +206,7 @@ class HoistSuperArgs extends MiniPhase, IdentityDenotTransformer:
             """ Hoist complex arguments in this-constructor call of secondary constructor out of the class."""
             match stat:
             case (constr: DefDef) if constr.symbol.isClassConstructor:
-                val lifted = new mutable.ListBuffer[Symbol]
+                lifted = new mutable.ListBuffer[Symbol]
                 cpy.DefDef(constr)(rhs = match constr.rhs:
                     case Block((superCall :: stats1) as stats, expr: Literal):
                         cpy.Block(constr.rhs)(
@@ -220,9 +220,9 @@ class HoistSuperArgs extends MiniPhase, IdentityDenotTransformer:
     override def transformTypeDef(tdef: TypeDef)(using Context): Tree =
         match tdef.rhs:
         case Template(cdef, superCall :: others, _, _) as impl:
-            val hoist = new Hoister(tdef.symbol)
-            val hoistedSuperCall = hoist.hoistSuperArgsFromCall(superCall, cdef, new mutable.ListBuffer)
-            val hoistedBody = impl.body.mapconserve(hoist.hoistSuperArgsFromConstr)
+            hoist = new Hoister(tdef.symbol)
+            hoistedSuperCall = hoist.hoistSuperArgsFromCall(superCall, cdef, new mutable.ListBuffer)
+            hoistedBody = impl.body.mapconserve(hoist.hoistSuperArgsFromConstr)
             if (hoist.superArgDefs.isEmpty): tdef
             else:
                 val (staticSuperArgDefs, enclSuperArgDefs) =

@@ -58,9 +58,9 @@ class ExtensionMethods extends MiniPhase, DenotTransformer, FullParameterization
         case (moduleClassSym: ClassDenotation) if moduleClassSym.`is`(ModuleClass):
             match moduleClassSym.linkedClass:
             case (valueClass: ClassSymbol) if isDerivedValueClass(valueClass):
-                val cinfo = moduleClassSym.classInfo
-                val decls1 = cinfo.decls.cloneScope
-                val moduleSym = moduleClassSym.symbol.asClass
+                cinfo = moduleClassSym.classInfo
+                decls1 = cinfo.decls.cloneScope
+                moduleSym = moduleClassSym.symbol.asClass
 
                 def enterInModuleClass(sym: Symbol): Unit =
                     decls1.enter(sym)
@@ -80,10 +80,10 @@ class ExtensionMethods extends MiniPhase, DenotTransformer, FullParameterization
                         enterInModuleClass(createExtensionMethod(decl, moduleClassSym.symbol))
                 # Create synthetic methods to cast values between the underlying type
                 # and the ErasedValueType. These methods are removed in ElimErasedValueType.
-                val underlying = valueErasure(underlyingOfValueClass(valueClass))
-                val evt = ErasedValueType(valueClass.typeRef, underlying)
+                underlying = valueErasure(underlyingOfValueClass(valueClass))
+                evt = ErasedValueType(valueClass.typeRef, underlying)
 
-                val u2evtSym =
+                u2evtSym =
                     newSymbol(
                         moduleSym,
                         nme.U2EVT,
@@ -91,7 +91,7 @@ class ExtensionMethods extends MiniPhase, DenotTransformer, FullParameterization
                         MethodType(List(nme.x_0), List(underlying), evt)
                     )
 
-                val evt2uSym =
+                evt2uSym =
                     newSymbol(
                         moduleSym,
                         nme.EVT2U,
@@ -122,7 +122,7 @@ class ExtensionMethods extends MiniPhase, DenotTransformer, FullParameterization
             case ClassInfo(pre, cls, _, _, _) if cls.`is`(ModuleClass):
                 match cls.linkedClass:
                 case (valueClass: ClassSymbol) if isDerivedValueClass(valueClass):
-                    val info1 = atPhase(ctx.phase.next)(cls.denot).asClass.classInfo.derivedClassInfo(prefix = pre)
+                    info1 = atPhase(ctx.phase.next)(cls.denot).asClass.classInfo.derivedClassInfo(prefix = pre)
                     ref.derivedSingleDenotation(ref.symbol, info1)
                 case _: ref
             case _: ref
@@ -133,7 +133,7 @@ class ExtensionMethods extends MiniPhase, DenotTransformer, FullParameterization
         else: NoSymbol
 
     private def createExtensionMethod(imeth: Symbol, staticClass: Symbol)(using Context): TermSymbol =
-        val extensionMeth =
+        extensionMeth =
             newSymbol(
                 staticClass,
                 extensionName(imeth),
@@ -166,17 +166,17 @@ class ExtensionMethods extends MiniPhase, DenotTransformer, FullParameterization
 
     override def transformDefDef(tree: tpd.DefDef)(using Context): tpd.Tree =
         if (isMethodWithExtension(tree.symbol)):
-            val origMeth = tree.symbol
-            val origClass = ctx.owner.asClass
-            val staticClass = origClass.linkedClass
+            origMeth = tree.symbol
+            origClass = ctx.owner.asClass
+            staticClass = origClass.linkedClass
             assert(
                 staticClass.exists,
                 s"{origClass} lacks companion, {origClass.owner.definedPeriodsString} {origClass.owner.info.decls} {origClass.owner.info.decls}"
             )
-            val extensionMeth = extensionMethod(origMeth)
+            extensionMeth = extensionMethod(origMeth)
             report.log:
                 s"Value class {origClass} spawns extension method.\n  Old: {origMeth.showDcl}\n  New: {extensionMeth.showDcl}"
-            val store = extensionDefs.getOrElseUpdate(staticClass, new mutable.ListBuffer[Tree])
+            store = extensionDefs.getOrElseUpdate(staticClass, new mutable.ListBuffer[Tree])
             store += fullyParameterizedDef(extensionMeth, tree)
             cpy.DefDef(tree)(rhs = forwarder(extensionMeth, tree))
         else: tree
@@ -196,9 +196,9 @@ object ExtensionMethods:
         """ Return the extension method that corresponds to given instance method `meth`."""
         atPhase(extensionMethodsPhase.next):
             # FIXME use toStatic instead?
-            val companion = imeth.owner.companionModule
-            val companionInfo = companion.info
-            val candidates = companionInfo.decl(extensionName(imeth)).alternatives
+            companion = imeth.owner.companionModule
+            companionInfo = companion.info
+            candidates = companionInfo.decl(extensionName(imeth)).alternatives
 
             # See the documentation of `memberSignature` to understand why `.stripPoly.ensureMethodic` is needed here.
             def matches(candidate: SingleDenotation) =
@@ -210,7 +210,7 @@ object ExtensionMethods:
                         # imeth has a @targetName annotation, candidate's target name must match
                         imeth.targetName == candidate.symbol.targetName
 
-            val matching = candidates.filter(matches)
+            matching = candidates.filter(matches)
             assert(
                 matching.nonEmpty,
                 i"no extension method found for:\n          |\n          |  {imeth}:{imeth.info.show} with signature {imeth.info.signature} in {companion.moduleClass}\n          |\n          | Candidates:\n          |\n          | {candidates.map(c => s"{c.name}:{c.info.show}").mkString("\n")}\n          |\n          | Candidates (signatures normalized):\n          |\n          | {candidates.map(c => s"{c.name}:{c.info.signature}:{FullParameterization.memberSignature(c.info)}").mkString("\n")}"

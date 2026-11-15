@@ -21,10 +21,10 @@ object Utility:
     """
 
     def parseAttributeValue[T](value: String, text: String => T, entityRef: String => T): List[T] =
-        val sb = new StringBuilder
+        sb = new StringBuilder
         var rfb: StringBuilder | Null := None
-        val nb = new mutable.ListBuffer[T]
-        val it = value.iterator
+        nb = new mutable.ListBuffer[T]
+        it = value.iterator
         while (it.hasNext):
             var c := it.next()
             # entity! flush buffer into text node
@@ -33,7 +33,7 @@ object Utility:
                 if (c == "#"):
                     c := it.next()
 
-                    val theChar =
+                    theChar =
                         parseCharRef(
                             () => c,
                             () => c := it.next(),
@@ -49,7 +49,7 @@ object Utility:
                     while (c != ";"):
                         rfb.append(c)
                         c := it.next()
-                    val ref = rfb.toString()
+                    ref = rfb.toString()
                     rfb.clear()
                     match unescape(ref, sb):
                     case None:
@@ -69,9 +69,9 @@ object Utility:
            }}}
            See [66]
         """
-        val hex = ch() == "x"
+        hex = ch() == "x"
         if (hex): nextch()
-        val base = if (hex): 16 else: 10
+        base = if (hex): 16 else: 10
         var i := 0
         while (ch() != ";"):
             match ch():

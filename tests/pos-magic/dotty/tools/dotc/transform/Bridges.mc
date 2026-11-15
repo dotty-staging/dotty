@@ -75,7 +75,7 @@ class Bridges(root: ClassSymbol, thisPhase: DenotTransformer)(using Context):
         def info(sym: Symbol)(using Context) = sym.info
 
         def desc(sym: Symbol) =
-            val infoStr =
+            infoStr =
                 match info(sym)(using preErasureCtx):
                 case ExprType(info): i": {info}"
                 case info: info.show
@@ -108,7 +108,7 @@ class Bridges(root: ClassSymbol, thisPhase: DenotTransformer)(using Context):
 
     private def addBridge(member: Symbol, other: Symbol) =
         """ Generate bridge between `member` and `other`"""
-        val bridge =
+        bridge =
             other.copy(owner = root, flags = (member.flags | Method | Bridge | Artifact) &~ (Accessor | ParamAccessor | CaseAccessor | Deferred | Lazy | Module), coord = bridgePosFor(member).span).enteredAfter(thisPhase).asTerm
 
         report.debuglog:
@@ -118,7 +118,7 @@ class Bridges(root: ClassSymbol, thisPhase: DenotTransformer)(using Context):
         if (other.owner == root):
             root.delete(other)
             toBeRemoved += other
-        val memberCount = contextResultCount(member)
+        memberCount = contextResultCount(member)
 
         def etaExpand(ref: Tree, args: List[Tree])(using Context): Tree =
             """ Eta expand application `ref(args)` as needed.
@@ -131,19 +131,19 @@ class Bridges(root: ClassSymbol, thisPhase: DenotTransformer)(using Context):
                     assert(ctx.typer.isInstanceOf[Erasure.Typer])
                     ctx.typer.typed(untpd.cpy.Apply(ref)(ref, args), member.info.finalResultType)
                 else:
-                    val mtWithoutErasedParams =
+                    mtWithoutErasedParams =
                         atPhase(erasurePhase):
                             val defn.ContextFunctionType(argTypes, resType) = (tp.dealias: @unchecked)
-                            val paramInfos = argTypes.filterNot(_.hasAnnotation(defn.ErasedParamAnnot))
+                            paramInfos = argTypes.filterNot(_.hasAnnotation(defn.ErasedParamAnnot))
                             MethodType(paramInfos, resType)
 
-                    val anonFun = newAnonFun(ctx.owner, mtWithoutErasedParams, coord = ctx.owner.coord)
+                    anonFun = newAnonFun(ctx.owner, mtWithoutErasedParams, coord = ctx.owner.coord)
                     anonFun.info := transformInfo(anonFun, anonFun.info)
 
                     def lambdaBody(refss: List[List[Tree]]) =
                         val refs :: Nil = (refss: @unchecked)
 
-                        val expandedRefs =
+                        expandedRefs =
                             match refs.map(_.withSpan(ctx.owner.span.endPos)):
                             case (Ident(nme.ALLARGS) as bunchedParam) :: Nil:
                                 mtWithoutErasedParams.paramInfos.indices.toList.map: n =>
@@ -152,18 +152,18 @@ class Bridges(root: ClassSymbol, thisPhase: DenotTransformer)(using Context):
 
                         expand(args ::: expandedRefs, mtWithoutErasedParams.resType, n - 1)(using ctx.withOwner(anonFun))
 
-                    val unadapted = Closure(anonFun, lambdaBody)
+                    unadapted = Closure(anonFun, lambdaBody)
                     cpy.Block(unadapted)(unadapted.stats, adaptClosure(unadapted.expr.asInstanceOf[Closure]))
             end expand
 
-            val otherCount = contextResultCount(other)
-            val start = contextFunctionResultTypeAfter(member, otherCount)(using preErasureCtx)
+            otherCount = contextResultCount(other)
+            start = contextFunctionResultTypeAfter(member, otherCount)(using preErasureCtx)
             expand(args, start, memberCount - otherCount)(using ctx.withOwner(bridge))
         end etaExpand
 
         def bridgeRhs(argss: List[List[Tree]]) =
             assert(argss.tail.isEmpty)
-            val ref = This(root).select(member)
+            ref = This(root).select(member)
             if member.info.isParameterless: ref  # can happen if `member` is a module
             else if memberCount == 0: ref.appliedToTermArgs(argss.head)
             else: etaExpand(ref, argss.head)
@@ -174,7 +174,7 @@ class Bridges(root: ClassSymbol, thisPhase: DenotTransformer)(using Context):
         """ Add all necessary bridges to template statements `stats`, and remove at the same
             time deferred methods in `stats` that are replaced by a bridge with the same signature.
         """
-        val opc = inContext(preErasureCtx)(new BridgesCursor)
+        opc = inContext(preErasureCtx)(new BridgesCursor)
         while opc.hasNext:
             if not opc.overriding.`is`(Deferred): addBridgeIfNeeded(opc.overriding, opc.overridden)
             opc.next()

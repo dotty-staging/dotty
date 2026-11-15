@@ -395,10 +395,10 @@ class JSDefinitions():
 
     def allRefClasses(using Context): Set[Symbol] =
         if (allRefClassesCache == None):
-            val baseNames =
+            baseNames =
                 List("Object", "Boolean", "Character", "Byte", "Short", "Int", "Long", "Float", "Double")
 
-            val fullNames =
+            fullNames =
                 baseNames.flatMap(base => List(s"scala.runtime.{base}Ref", s"scala.runtime.Volatile{base}Ref"))
 
             allRefClassesCache := fullNames.map(name => requiredClass(name)).toSet

@@ -115,7 +115,7 @@ class DropBreaks extends MiniPhase:
             case Apply(Apply(fn, args), id :: Nil) if isBreak(fn.symbol):
                 match stripInlined(id):
                 case (id: Ident):
-                    val arg =
+                    arg =
                         match (args: @unchecked):
                         case arg :: Nil: arg
                         case Nil: unitLiteral.withSpan(tree.span)
@@ -134,8 +134,8 @@ class DropBreaks extends MiniPhase:
         match tree:
         case BreakBoundary(label, _):
             enclosingBoundaries += 1
-            val mapSoFar = ctx.property(LabelUsages).getOrElse(Map.empty)
-            val goto = newSymbol(ctx.owner, BoundaryName.fresh(), Synthetic | Label, tree.tpe)
+            mapSoFar = ctx.property(LabelUsages).getOrElse(Map.empty)
+            goto = newSymbol(ctx.owner, BoundaryName.fresh(), Synthetic | Label, tree.tpe)
             ctx.fresh.setProperty(
                 LabelUsages,
                 mapSoFar.updated(label, LabelUsage(goto, ctx.owner.enclosingMethod))
@@ -149,7 +149,7 @@ class DropBreaks extends MiniPhase:
         """
         match ctx.property(LabelUsages):
         case Some(usesMap):
-            val setSoFar = ctx.property(ShadowedLabels).getOrElse(Set.empty)
+            setSoFar = ctx.property(ShadowedLabels).getOrElse(Set.empty)
             ctx.fresh.setProperty(ShadowedLabels, setSoFar ++ usesMap.keysIterator)
         case _: ctx
 
@@ -176,7 +176,7 @@ class DropBreaks extends MiniPhase:
             enclosingBoundaries -= 1
             val `uses` = ctx.property(LabelUsages).get(label)
 
-            val tree1 =
+            tree1 =
                 if `uses`.otherRefs > 1:
                     # one non-local ref is always in the catch clause; this one does not count
                     tree

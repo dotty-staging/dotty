@@ -38,15 +38,15 @@ class GlobalOptimizer(callGraph: OptimizerCallGraph, classBTypeCache: ClassBType
         var round := 0
         var changedByInliner := Iterable.empty[MethodNode]
         var changedByClosureOptimizer := mutable.LinkedHashSet.empty[MethodNode]
-        val inlinerState = mutable.Map.empty[MethodNode, MethodInlinerState]
+        inlinerState = mutable.Map.empty[MethodNode, MethodInlinerState]
         # Don't try again to inline failed callsites
-        val failedToInline = mutable.Set.empty[MethodInsnNode]
+        failedToInline = mutable.Set.empty[MethodInsnNode]
         while (round < 10 and (round == 0 or (changedByClosureOptimizer.nonEmpty and settings.optInlinerEnabled))):
             if (settings.optInlinerEnabled):
-                val specificMethodsForInlining = if (round == 0): `None` else: Some(changedByClosureOptimizer)
+                specificMethodsForInlining = if (round == 0): `None` else: Some(changedByClosureOptimizer)
                 changedByInliner := runInliner(specificMethodsForInlining, inlinerState, failedToInline, issueSink)
             if (settings.optClosureInvocations):
-                val specificMethodsForClosureRewriting = if (round == 0): `None` else: Some(changedByInliner)
+                specificMethodsForClosureRewriting = if (round == 0): `None` else: Some(changedByInliner)
                 changedByClosureOptimizer :=
                     closureOptimizer.rewriteClosureApplyInvocations(
                         specificMethodsForClosureRewriting,
@@ -56,11 +56,11 @@ class GlobalOptimizer(callGraph: OptimizerCallGraph, classBTypeCache: ClassBType
             var logs := List.empty[(MethodNode, InlineLog)]
             for m in inlinerState.keySet:
                 if not changedByClosureOptimizer(m):
-                    val log = inlinerState.remove(m).get.inlineLog
+                    log = inlinerState.remove(m).get.inlineLog
                     if (log.nonEmpty): logs ::= (m, log)
             if (logs.nonEmpty):
                 # Deterministic inline log
-                val sortedLogs =
+                sortedLogs =
                     logs.sorted(using Ordering.by[(MethodNode, InlineLog), (String, String)](p => (p._1.name, p._1.desc)))
 
                 sortedLogs.foreach(_._2.print())
@@ -76,14 +76,14 @@ class GlobalOptimizer(callGraph: OptimizerCallGraph, classBTypeCache: ClassBType
             if (methods.isEmpty): collectAndOrderInlineRequests(issueSink) else: mutable.Queue.empty
 
         # Methods that were changed (inlined into), they will be checked for more callsites to inline
-        val changedMethods =
-            val r = mutable.Queue.empty[MethodNode]
+        changedMethods =
+            r = mutable.Queue.empty[MethodNode]
             methods.foreach(r.addAll)
             r
 
         var changedMethodHasIllegalAccess := False
         # TODO: remove those that were rolled back to their original form?
-        val overallChangedMethods = mutable.Set.empty[MethodNode]
+        overallChangedMethods = mutable.Set.empty[MethodNode]
 
         # Show chain of inlines that lead to a failure in inliner warnings
         def inlineChainSuffix(callsite: KnownCallsite, chain: List[KnownCallsite]): String =
@@ -103,14 +103,14 @@ class GlobalOptimizer(callGraph: OptimizerCallGraph, classBTypeCache: ClassBType
             # rolled back. This avoids cloning the illegal instructions in case `m` itself gets inlined.
             if (requests.nonEmpty and not changedMethodHasIllegalAccess):
                 val (method, rs) = requests.dequeue()
-                val state = inlinerState.getOrElseUpdate(method, new MethodInlinerState(settings.optLogInline))
+                state = inlinerState.getOrElseUpdate(method, new MethodInlinerState(settings.optLogInline))
                 var changed := False
 
                 def doInline(r: InlineRequest, aliasFrame: AliasingFrame[Value], w: Option[IllegalAccessInstructions]): Map[AbstractInsnNode, AbstractInsnNode] =
-                    val sizeBefore = method.instructions.size  # cheap (a field read)
-                    val instructionMap = inlineCallsite(r.callsite, Some(aliasFrame), updateCallGraph = False)
+                    sizeBefore = method.instructions.size  # cheap (a field read)
+                    instructionMap = inlineCallsite(r.callsite, Some(aliasFrame), updateCallGraph = False)
 
-                    val inlined =
+                    inlined =
                         InlinedCallsite(
                             r.callsite,
                             w.map(iw => iw.copy(instructions = iw.instructions.map(instructionMap)))
@@ -121,7 +121,7 @@ class GlobalOptimizer(callGraph: OptimizerCallGraph, classBTypeCache: ClassBType
                         case _: ()
                     for warn in w:
                         for ins in warn.instructions: state.illegalAccessInstructions += instructionMap(ins)
-                    val callInsn = r.callsite.callsiteInstruction
+                    callInsn = r.callsite.callsiteInstruction
                     state.illegalAccessInstructions.subtractOne(callInsn)
                     if (state.illegalAccessInstructions.isEmpty): state.undoLog := `None`
                     state.inlineLog.logSuccess(
@@ -133,9 +133,9 @@ class GlobalOptimizer(callGraph: OptimizerCallGraph, classBTypeCache: ClassBType
                     changed := True
                     instructionMap
 
-                val rsWithAliasFrames =
-                    val cs = rs.head.callsite
-                    val a = new BasicAliasingAnalyzer(cs.callsiteMethod, cs.callsiteClass.internalName)
+                rsWithAliasFrames =
+                    cs = rs.head.callsite
+                    a = new BasicAliasingAnalyzer(cs.callsiteMethod, cs.callsiteClass.internalName)
                     rs.map(r => (r, a.frameAt(r.callsite.callsiteInstruction).asInstanceOf[AliasingFrame[Value]]))
 
                 var currentMethodRolledBack := False
@@ -145,8 +145,8 @@ class GlobalOptimizer(callGraph: OptimizerCallGraph, classBTypeCache: ClassBType
                         case `None`: doInline(r, aliasFrame, `None`)
                         case Some(w: IllegalAccessInstructions) if callGraph.maybeInlinedLater(r.callsite, w.instructions):
                             if (state.undoLog.isEmpty):
-                                val undo = new UndoLog(callGraph)
-                                val currentState = state.clone()
+                                undo = new UndoLog(callGraph)
+                                currentState = state.clone()
                                 # undo actions for the method and global state
                                 undo.saveMethodState(r.callsite.callsiteClass, method)
                                 undo:
@@ -158,7 +158,7 @@ class GlobalOptimizer(callGraph: OptimizerCallGraph, classBTypeCache: ClassBType
                                 state.undoLog := Some(undo)
                             doInline(r, aliasFrame, Some(w))
                         case Some(w):
-                            val callInsn = r.callsite.callsiteInstruction
+                            callInsn = r.callsite.callsiteInstruction
                             state.inlineLog.logFail(r, w, state.outerCallsite(r.callsite.callsiteInstruction))
                             if (state.illegalAccessInstructions(callInsn)):
                                 state.inlineLog.logRollback(
@@ -170,7 +170,7 @@ class GlobalOptimizer(callGraph: OptimizerCallGraph, classBTypeCache: ClassBType
                                 currentMethodRolledBack := True
                             match state.rootInlinedCallsiteWithWarning(r.callsite.callsiteInstruction, returnForwarderIfNoOther = False):
                             case Some(inlinedCallsite):
-                                val rw = inlinedCallsite.warning.get
+                                rw = inlinedCallsite.warning.get
                                 if (rw.emitWarning(settings)):
                                     issueSink:
                                         OptimizerIssue(
@@ -196,14 +196,14 @@ class GlobalOptimizer(callGraph: OptimizerCallGraph, classBTypeCache: ClassBType
             else:
                 # look at all callsites in a methods again, also those that were previously not selected for
                 # inlining. after inlining, types might get more precise and make a callsite inlineable.
-                val method = changedMethods.dequeue()
-                val state = inlinerState.getOrElseUpdate(method, new MethodInlinerState(settings.optLogInline))
+                method = changedMethods.dequeue()
+                state = inlinerState.getOrElseUpdate(method, new MethodInlinerState(settings.optLogInline))
 
                 def isLoop(call: MethodInsnNode, callee: Callee): Boolean =
                     callee.callee == method
                     or state.inlineChain(call, skipForwarders = False).exists(_.callee.callee == callee.callee)
 
-                val rs = mutable.ListBuffer.empty[InlineRequest]
+                rs = mutable.ListBuffer.empty[InlineRequest]
                 callGraph.getCallsites(method).foreach:
                     # Don't inline: recursive calls, callsites that failed inlining before
                     case (cs: KnownCallsite) if not failed(cs.callsiteInstruction) and not isLoop(cs.callsiteInstruction, cs.callee):
@@ -212,7 +212,7 @@ class GlobalOptimizer(callGraph: OptimizerCallGraph, classBTypeCache: ClassBType
                         case _: ()
                     case _: ()
 
-                val newRequests =
+                newRequests =
                     heuristics.selectRequestsForMethodSize(
                         method,
                         rs.toList.sorted(using inlineRequestOrdering),
@@ -227,8 +227,8 @@ class GlobalOptimizer(callGraph: OptimizerCallGraph, classBTypeCache: ClassBType
                     state.undoLog.foreach(_.rollback())
                     match state.rootInlinedCallsiteWithWarning(notInlinedIllegalInsn, returnForwarderIfNoOther = True):
                     case Some(inlinedCallsite):
-                        val callsite = inlinedCallsite.eliminatedCallsite
-                        val w = inlinedCallsite.warning.get
+                        callsite = inlinedCallsite.eliminatedCallsite
+                        w = inlinedCallsite.warning.get
                         state.inlineLog.logRollback(
                             callsite,
                             s"Instruction {LogUtils.textify(notInlinedIllegalInsn)} would cause an IllegalAccessError, and is not selected for (or failed) inlining",
@@ -257,8 +257,8 @@ class GlobalOptimizer(callGraph: OptimizerCallGraph, classBTypeCache: ClassBType
            The resulting list is sorted such that the leaves of the inline request graph are on the left.
            Once these leaves are inlined, the successive elements will be leaves, etc.
         """
-        val requestsByMethod = heuristics.selectCallsitesForInlining(issueSink).withDefaultValue(Set.empty)
-        val elided = mutable.Set.empty[InlineRequest]
+        requestsByMethod = heuristics.selectCallsitesForInlining(issueSink).withDefaultValue(Set.empty)
+        elided = mutable.Set.empty[InlineRequest]
 
         def nonElidedRequests(methodNode: MethodNode): Set[InlineRequest] =
             requestsByMethod(methodNode).diff(elided)
@@ -275,27 +275,27 @@ class GlobalOptimizer(callGraph: OptimizerCallGraph, classBTypeCache: ClassBType
                 @tailrec def reachableImpl(check: Set[MethodNode], visited: Set[MethodNode]): Boolean =
                     if (check.isEmpty): False
                     else:
-                        val x = check.head
+                        x = check.head
                         if (x == goal): True
                         else if (visited(x)): reachableImpl(check - x, visited)
                         else:
-                            val callees = nonElidedRequests(x).map(_.callsite.callee.callee)
+                            callees = nonElidedRequests(x).map(_.callsite.callee.callee)
                             reachableImpl(check - x ++ callees, visited + x)
 
                 reachableImpl(Set(start), Set.empty)
 
-            val requests = requestsByMethod.valuesIterator.flatten.toArray
+            requests = requestsByMethod.valuesIterator.flatten.toArray
             # sort the inline requests to ensure that removing requests is deterministic
             # Callsites within the same method are next to each other in the sorted array.
             java.util.Arrays.sort(requests, inlineRequestOrdering)
-            val result = new mutable.ListBuffer[(MethodNode, List[InlineRequest])]
+            result = new mutable.ListBuffer[(MethodNode, List[InlineRequest])]
             var currentMethod: MethodNode | Null := None
-            val currentMethodRequests = mutable.ListBuffer.empty[InlineRequest]
+            currentMethodRequests = mutable.ListBuffer.empty[InlineRequest]
             for r in requests:
                 # is there a chain of inlining requests that would inline the callsite method into the callee?
                 if (isReachable(r.callsite.callee.callee, r.callsite.callsiteMethod)): elided += r
                 else:
-                    val m = r.callsite.callsiteMethod
+                    m = r.callsite.callsiteMethod
                     if (m == currentMethod): currentMethodRequests += r
                     else:
                         if (currentMethod != None): result += (currentMethod.nn, currentMethodRequests.toList)
@@ -308,15 +308,15 @@ class GlobalOptimizer(callGraph: OptimizerCallGraph, classBTypeCache: ClassBType
         # sort the remaining inline requests such that the leaves appear first, then those requests
         # that become leaves, etc.
         def leavesFirst(requests: List[(MethodNode, List[InlineRequest])]): mutable.Queue[(MethodNode, List[InlineRequest])] =
-            val result = mutable.Queue.empty[(MethodNode, List[InlineRequest])]
-            val visited = mutable.Set.empty[MethodNode]
+            result = mutable.Queue.empty[(MethodNode, List[InlineRequest])]
+            visited = mutable.Set.empty[MethodNode]
 
             @tailrec def impl(toAdd: List[(MethodNode, List[InlineRequest])]): Unit =
                 if (toAdd.nonEmpty):
-                    val rest = mutable.ListBuffer.empty[(MethodNode, List[InlineRequest])]
+                    rest = mutable.ListBuffer.empty[(MethodNode, List[InlineRequest])]
                     toAdd.foreach:
                         case (_, rs) as r:
-                            val callees = rs.iterator.map(_.callsite.callee.callee)
+                            callees = rs.iterator.map(_.callsite.callee.callee)
                             if (callees.forall(c => visited(c) or nonElidedRequests(c).isEmpty)):
                                 result += r
                                 visited += r._1
@@ -326,11 +326,11 @@ class GlobalOptimizer(callGraph: OptimizerCallGraph, classBTypeCache: ClassBType
             impl(requests)
             result
 
-        val sortedRequests = leavesFirst(breakInlineCycles)
-        val methodSizes = mutable.Map.empty[MethodNode, Int]
-        val result = mutable.Queue.empty[(MethodNode, List[InlineRequest])]
+        sortedRequests = leavesFirst(breakInlineCycles)
+        methodSizes = mutable.Map.empty[MethodNode, Int]
+        result = mutable.Queue.empty[(MethodNode, List[InlineRequest])]
         for (method, rs) in sortedRequests:
-            val sizeOkRs = heuristics.selectRequestsForMethodSize(method, rs, methodSizes)
+            sizeOkRs = heuristics.selectRequestsForMethodSize(method, rs, methodSizes)
             if (sizeOkRs.nonEmpty): result += (method, sizeOkRs)
         result
 
@@ -344,9 +344,9 @@ class GlobalOptimizer(callGraph: OptimizerCallGraph, classBTypeCache: ClassBType
            @return A map associating instruction nodes of the callee with the corresponding cloned
                    instruction in the callsite method.
         """
-        val callsiteCallee = callsite.callee
+        callsiteCallee = callsite.callee
         from callsiteCallee import callee, calleeDeclarationClass, sourceFilePath
-        val isStatic = isStaticMethod(callee)
+        isStatic = isStaticMethod(callee)
         # Inlining requires the callee not to have unreachable code, the analyzer used below should not
         # return any `null` frames. Note that inlining a method can create unreachable code. Example:
         #   def f = throw e
@@ -357,9 +357,9 @@ class GlobalOptimizer(callGraph: OptimizerCallGraph, classBTypeCache: ClassBType
         # If the callsite was eliminated by DCE, do nothing.
         if (not callGraph.containsCallsite(callsite)): return Map.empty
         # New labels for the cloned instructions
-        val labelsMap = cloneLabels(callee)
+        labelsMap = cloneLabels(callee)
 
-        val sameSourceFile =
+        sameSourceFile =
             match sourceFilePath:
             case Some(calleeSource):
                 match byteCodeRepository.compilingClasses.get(callsite.callsiteClass.internalName):
@@ -374,13 +374,13 @@ class GlobalOptimizer(callGraph: OptimizerCallGraph, classBTypeCache: ClassBType
                 callsite.callsitePosition,
                 keepLineNumbers = sameSourceFile
             )
-        val refLocals = mutable.BitSet.empty
-        val calleAsmType = asm.Type.getMethodType(callee.desc)
-        val calleeParamTypes = calleAsmType.getArgumentTypes
+        refLocals = mutable.BitSet.empty
+        calleAsmType = asm.Type.getMethodType(callee.desc)
+        calleeParamTypes = calleAsmType.getArgumentTypes
 
-        val f =
+        f =
             aliasFrame.getOrElse:
-                val aliasAnalysis =
+                aliasAnalysis =
                     new BasicAliasingAnalyzer(callsite.callsiteMethod, callsite.callsiteClass.internalName)
 
                 aliasAnalysis.frameAt(callsite.callsiteInstruction).asInstanceOf[AliasingFrame[Value]]
@@ -391,9 +391,9 @@ class GlobalOptimizer(callGraph: OptimizerCallGraph, classBTypeCache: ClassBType
         if f == None: return Map.empty
         #// find out for which argument values on the stack there is already a local variable ////
 
-        val calleeFirstNonParamSlot = BCodeUtils.parametersSize(callee)
+        calleeFirstNonParamSlot = BCodeUtils.parametersSize(callee)
         # Maps callee-local-variable-index to callsite-local-variable-index.
-        val calleeParamLocals = new Array[Int](calleeFirstNonParamSlot)
+        calleeParamLocals = new Array[Int](calleeFirstNonParamSlot)
 
         # Counter for stack slots at the callsite holding the arguments (1 slot also for long / double)
         var callsiteStackSlot :=
@@ -402,20 +402,17 @@ class GlobalOptimizer(callGraph: OptimizerCallGraph, classBTypeCache: ClassBType
         # Counter for param slots of the callee (long / double use 2 slots)
         var calleeParamSlot := 0
         var nextLocalIndex := MethodMax.maxLocals(callsite.callsiteMethod)
-        val numLocals = f.getLocals
+        numLocals = f.getLocals
         # used later, but computed here
         var skipReceiverNullCheck := callsite.receiverKnownNotNull or isStatic
 
-        val paramSizes =
+        paramSizes =
             (if (isStatic): Iterator.empty else: Iterator(1)) ++ calleeParamTypes.iterator.map(_.getSize)
 
         for paramSize in paramSizes:
-            val min = f.aliasesOf(callsiteStackSlot).iterator.min
+            min = f.aliasesOf(callsiteStackSlot).iterator.min
             if (calleeParamSlot == 0 and not isStatic and min == 0): skipReceiverNullCheck := True  # no need to null-check `this`
-
-            val isWritten =
-                writtenLocals(calleeParamSlot) or paramSize == 2 and writtenLocals(calleeParamSlot + 1)
-
+            isWritten = writtenLocals(calleeParamSlot) or paramSize == 2 and writtenLocals(calleeParamSlot + 1)
             if (min < numLocals and not isWritten): calleeParamLocals(calleeParamSlot) := min
             else:
                 calleeParamLocals(calleeParamSlot) := nextLocalIndex
@@ -425,11 +422,11 @@ class GlobalOptimizer(callGraph: OptimizerCallGraph, classBTypeCache: ClassBType
             callsiteStackSlot += 1
             calleeParamSlot += paramSize
 
-        val numSavedParamSlots =
+        numSavedParamSlots =
             MethodMax.maxLocals(callsite.callsiteMethod) + calleeFirstNonParamSlot - nextLocalIndex
 
         # local var indices in the callee are adjusted
-        val localVarShift = MethodMax.maxLocals(callsite.callsiteMethod) - numSavedParamSlots
+        localVarShift = MethodMax.maxLocals(callsite.callsiteMethod) - numSavedParamSlots
         clonedInstructions.iterator.asScala.foreach:
             case (varInstruction: VarInsnNode):
                 if (varInstruction.`var` < calleeParamLocals.length):
@@ -442,19 +439,19 @@ class GlobalOptimizer(callGraph: OptimizerCallGraph, classBTypeCache: ClassBType
                 else: iinc.`var` += localVarShift
             case _: ()
         # add a STORE instruction for each expected argument, including for THIS instance if any
-        val argStores = new InsnList
-        val nullOutLocals = new InsnList
-        val numCallsiteLocals = MethodMax.maxLocals(callsite.callsiteMethod)
+        argStores = new InsnList
+        nullOutLocals = new InsnList
+        numCallsiteLocals = MethodMax.maxLocals(callsite.callsiteMethod)
         calleeParamSlot := 0
         if (not isStatic):
             def addNullCheck(): Unit =
-                val nonNullLabel = newLabelNode
+                nonNullLabel = newLabelNode
                 argStores.add(new JumpInsnNode(IFNONNULL, nonNullLabel))
                 argStores.add(new InsnNode(ACONST_NULL))
                 argStores.add(new InsnNode(ATHROW))
                 argStores.add(nonNullLabel)
 
-            val argLocalSlot = calleeParamLocals(calleeParamSlot)
+            argLocalSlot = calleeParamLocals(calleeParamSlot)
             if (argLocalSlot >= numCallsiteLocals):
                 if (not skipReceiverNullCheck):
                     argStores.add(new InsnNode(DUP))
@@ -466,9 +463,9 @@ class GlobalOptimizer(callGraph: OptimizerCallGraph, classBTypeCache: ClassBType
             else: addNullCheck()
             calleeParamSlot += 1
         for argTp in calleeParamTypes:
-            val argLocalSlot = calleeParamLocals(calleeParamSlot)
+            argLocalSlot = calleeParamLocals(calleeParamSlot)
             if (argLocalSlot >= numCallsiteLocals):
-                val opc = argTp.getOpcode(ISTORE)  # returns the correct xSTORE instruction for argTp
+                opc = argTp.getOpcode(ISTORE)  # returns the correct xSTORE instruction for argTp
                 argStores.insert(new VarInsnNode(opc, argLocalSlot))  # "insert" is "prepend" - the last argument is on the top of the stack
                 if (opc == ASTORE):
                     nullOutLocals.add(new InsnNode(ACONST_NULL))
@@ -480,7 +477,7 @@ class GlobalOptimizer(callGraph: OptimizerCallGraph, classBTypeCache: ClassBType
             nullOutLocals.add(new VarInsnNode(ASTORE, i))
         clonedInstructions.insert(argStores)
         # label for the exit of the inlined functions. xRETURNs are replaced by GOTOs to this label.
-        val postCallLabel = newLabelNode
+        postCallLabel = newLabelNode
         clonedInstructions.add(postCallLabel)
         if (sameSourceFile):
             match BCodeUtils.previousLineNumber(callsite.callsiteInstruction):
@@ -498,18 +495,18 @@ class GlobalOptimizer(callGraph: OptimizerCallGraph, classBTypeCache: ClassBType
         #   - load the return value
         #   - GOTO postCallLabel
 
-        val returnType = calleAsmType.getReturnType
-        val hasReturnValue = returnType.getSort != asm.Type.VOID
+        returnType = calleAsmType.getReturnType
+        hasReturnValue = returnType.getSort != asm.Type.VOID
 
         # Use a fresh slot for the return value. We could re-use local variable slot of the inlined
         # code, but this makes some cleanups (in LocalOpt) fail / generate less clean code.
-        val returnValueIndex =
+        returnValueIndex =
             MethodMax.maxLocals(callsite.callsiteMethod) + MethodMax.maxLocals(callee) - numSavedParamSlots
 
         var needNullOutReturnValue: Boolean := False
 
         def returnValueStore(returnInstruction: AbstractInsnNode) =
-            val opc =
+            opc =
                 match returnInstruction.getOpcode:
                 case IRETURN: ISTORE
                 case LRETURN: LSTORE
@@ -523,13 +520,13 @@ class GlobalOptimizer(callGraph: OptimizerCallGraph, classBTypeCache: ClassBType
         # of the values on the stack.
         # We don't need to worry about the method being too large for running an analysis. Callsites of
         # large methods are not added to the call graph.
-        val analyzer = new BasicAnalyzer(callee, calleeDeclarationClass.internalName)
+        analyzer = new BasicAnalyzer(callee, calleeDeclarationClass.internalName)
         for originalReturn in callee.instructions.iterator.asScala:
             if isReturn(originalReturn):
-                val frame = analyzer.frameAt(originalReturn)
+                frame = analyzer.frameAt(originalReturn)
                 var stackHeight := frame.getStackSize
-                val inlinedReturn = instructionMap(originalReturn)
-                val returnReplacement = new InsnList
+                inlinedReturn = instructionMap(originalReturn)
+                returnReplacement = new InsnList
                 def drop(slot: Int): Unit = returnReplacement.add(getPop(frame.peekStack(slot).getSize))
                 # In most cases, the xRETURN we found should be at an empty stack height,
                 # either because it comes from Java in statement position, or because
@@ -557,7 +554,7 @@ class GlobalOptimizer(callGraph: OptimizerCallGraph, classBTypeCache: ClassBType
         if (needNullOutReturnValue):
             nullOutLocals.add(new InsnNode(ACONST_NULL))
             nullOutLocals.add(new VarInsnNode(ASTORE, returnValueIndex))
-        val hasNullOutInsn = nullOutLocals.size > 0  # save here, the next line sets the size to 0
+        hasNullOutInsn = nullOutLocals.size > 0  # save here, the next line sets the size to 0
         clonedInstructions.add(nullOutLocals)
         callsite.callsiteMethod.instructions.insert(callsite.callsiteInstruction, clonedInstructions)
         callsite.callsiteMethod.instructions.remove(callsite.callsiteInstruction)
@@ -567,7 +564,7 @@ class GlobalOptimizer(callGraph: OptimizerCallGraph, classBTypeCache: ClassBType
                 if (oldIdx < 0): oldIdx
                 else if (oldIdx >= calleeParamLocals.length): oldIdx + localVarShift
                 else:
-                    val newIdx = calleeParamLocals(oldIdx)
+                    newIdx = calleeParamLocals(oldIdx)
                     if (newIdx >= numCallsiteLocals): newIdx else: -1  # don't copy a local variable entry for params where an existing local of the callsite is re-used
 
         callsite.callsiteMethod.localVariables.addAll:
@@ -580,13 +577,13 @@ class GlobalOptimizer(callGraph: OptimizerCallGraph, classBTypeCache: ClassBType
         callsite.callsiteMethod.maxLocals :=
             MethodMax.maxLocals(callsite.callsiteMethod) + MethodMax.maxLocals(callee) - numSavedParamSlots + returnType.getSize
 
-        val maxStackOfInlinedCode =
+        maxStackOfInlinedCode =
             # One slot per value is correct for long / double, see comment in the `analysis` package object.
-            val numStoredArgs = calleeParamTypes.length + (if (isStatic): 0 else: 1)
+            numStoredArgs = calleeParamTypes.length + (if (isStatic): 0 else: 1)
             MethodMax.maxStack(callee) + callsite.callsiteStackHeight - numStoredArgs
 
-        val stackHeightAtNullCheck =
-            val stackSlotForNullCheck =
+        stackHeightAtNullCheck =
+            stackSlotForNullCheck =
                 if (not skipReceiverNullCheck and calleeParamTypes.isEmpty):
                     # When adding a null check for the receiver, a DUP is inserted, which might cause a new maxStack.
                     # If the callsite has other argument values than the receiver on the stack, these are pop'ed
@@ -622,7 +619,7 @@ class GlobalOptimizer(callGraph: OptimizerCallGraph, classBTypeCache: ClassBType
             .toList.sorted(using callsiteOrdering)
 
         while (css.nonEmpty):
-            val cs = css.head
+            cs = css.head
             css := css.tail
             inlineCallsite(cs, `None`, updateCallGraph = css.isEmpty)
 
@@ -643,8 +640,8 @@ class GlobalOptimizer(callGraph: OptimizerCallGraph, classBTypeCache: ClassBType
             - `Some((message, instructions))` if inlining `instructions` into the callsite method would
               cause an IllegalAccessError
         """
-        val callsiteCallee = callsite.callee
-        val callee = callsiteCallee.callee
+        callsiteCallee = callsite.callee
+        callee = callsiteCallee.callee
 
         def calleeDesc =
             s"{callee}.name}} of type {callee.desc} in {callsiteCallee.calleeDeclarationClass.internalName}"
@@ -669,7 +666,7 @@ class GlobalOptimizer(callGraph: OptimizerCallGraph, classBTypeCache: ClassBType
         # that would be inefficient: we'd need to pop all parameters, save the values, and push the
         # parameters back for the (inlined) invocation. Similarly for the result after the call.
         def stackHasNonParameters: Boolean =
-            val expectedArgs =
+            expectedArgs =
                 asm.Type.getArgumentTypes(callsite.callsiteInstruction.desc).length + callsite.callsiteInstruction.getOpcode.matchWith:
                     case INVOKEVIRTUAL | INVOKESPECIAL | INVOKEINTERFACE: 1
                     case INVOKESTATIC: 0
@@ -680,7 +677,7 @@ class GlobalOptimizer(callGraph: OptimizerCallGraph, classBTypeCache: ClassBType
             callsite.callsiteStackHeight > expectedArgs
 
         if (callsiteTooLargeAfterInlining(callsite.callsiteMethod, callee)):
-            val warning =
+            warning =
                 ResultingMethodTooLarge(
                     callsiteCallee.calleeDeclarationClass.internalName,
                     callee.name,
@@ -693,7 +690,7 @@ class GlobalOptimizer(callGraph: OptimizerCallGraph, classBTypeCache: ClassBType
 
             Some(warning)
         else if (not callee.tryCatchBlocks.isEmpty and stackHasNonParameters):
-            val warning =
+            warning =
                 MethodWithHandlerCalledOnNonEmptyStack(
                     callsiteCallee.calleeDeclarationClass.internalName,
                     callee.name,
@@ -709,7 +706,7 @@ class GlobalOptimizer(callGraph: OptimizerCallGraph, classBTypeCache: ClassBType
             match findIllegalAccess(callee.instructions, callsiteCallee.calleeDeclarationClass, callsite.callsiteClass):
             case Right(Nil): `None`
             case Right(illegalAccessInsns):
-                val warning =
+                warning =
                     IllegalAccessInstructions(
                         callsiteCallee.calleeDeclarationClass.internalName,
                         callee.name,
@@ -721,7 +718,7 @@ class GlobalOptimizer(callGraph: OptimizerCallGraph, classBTypeCache: ClassBType
 
                 Some(warning)
             case Left((illegalAccessIns, cause)):
-                val warning =
+                warning =
                     IllegalAccessCheckFailed(
                         callsiteCallee.calleeDeclarationClass.internalName,
                         callee.name,
@@ -758,9 +755,7 @@ class GlobalOptimizer(callGraph: OptimizerCallGraph, classBTypeCache: ClassBType
                 for (fieldNode, fieldDeclClassNode) in byteCodeRepository.fieldNode(fieldRefClass.internalName, name, desc):
                     for fieldDeclClass in bTypesFromClassfile.classBTypeFromParsedClassfile(fieldDeclClassNode):
                         yield:
-                            val res =
-                                Inliner.memberIsAccessible(fieldNode.access, fieldDeclClass, fieldRefClass, destinationClass)
-
+                            res = Inliner.memberIsAccessible(fieldNode.access, fieldDeclClass, fieldRefClass, destinationClass)
                             if res:
                                 # ensure the result ClassBType is cached (for stack map frame calculation)
                                 bTypesFromClassfile.bTypeForDescriptorFromClassfile(desc)
@@ -771,7 +766,7 @@ class GlobalOptimizer(callGraph: OptimizerCallGraph, classBTypeCache: ClassBType
                 for (methodNode, methodDeclClassNode) in byteCodeRepository.methodNode(methodRefClass.internalName, name, desc):
                     for methodDeclClass in bTypesFromClassfile.classBTypeFromParsedClassfile(methodDeclClassNode):
                         yield:
-                            val res =
+                            res =
                                 if isInvokeSpecial and name != BCodeUtils.INSTANCE_CONSTRUCTOR_NAME:
                                     # invokespecial is used for private method calls, super calls and instance constructor calls.
                                     # private method and super calls can only be inlined into the same class.
@@ -781,7 +776,7 @@ class GlobalOptimizer(callGraph: OptimizerCallGraph, classBTypeCache: ClassBType
 
                             if res:
                                 # ensure the result ClassBType is cached (for stack map frame calculation)
-                                val toLoad = descToLoad
+                                toLoad = descToLoad
                                 if toLoad != None: bTypesFromClassfile.bTypeForDescriptorFromClassfile(toLoad)
                             res
 
@@ -908,10 +903,10 @@ class GlobalOptimizer(callGraph: OptimizerCallGraph, classBTypeCache: ClassBType
                 case _: Right(True)
             case _: Right(True)
 
-        val it = instructions.iterator.asScala
-        val illegalAccess = mutable.ListBuffer.empty[AbstractInsnNode]
+        it = instructions.iterator.asScala
+        illegalAccess = mutable.ListBuffer.empty[AbstractInsnNode]
         while (it.hasNext):
-            val i = it.next()
+            i = it.next()
             match isLegal(i):
             case Left(warning): return Left((i, warning))  # checking isLegal for i failed
             case Right(False): illegalAccess += i  # an illegal instruction was found
@@ -970,13 +965,13 @@ object Inliner:
         def targetObjectConformsToDestinationClass = False  # needs type propagation analysis, see above
 
         def memberIsAccessibleImpl =
-            val key = (ACC_PUBLIC | ACC_PROTECTED | ACC_PRIVATE) & memberFlags
+            key = (ACC_PUBLIC | ACC_PROTECTED | ACC_PRIVATE) & memberFlags
             match key:
             case ACC_PUBLIC: #[ B1 ]# True
             case ACC_PROTECTED:  # B2
-                val isStatic = (ACC_STATIC & memberFlags) != 0
+                isStatic = (ACC_STATIC & memberFlags) != 0
 
-                val condB2 =
+                condB2 =
                     `from`.isSubtypeOf(memberDeclClass)
                     and (isStatic or memberRefClass.isSubtypeOf(`from`) or `from`.isSubtypeOf(memberRefClass))
 
@@ -993,11 +988,11 @@ class UndoLog(callGraph: OptimizerCallGraph):
     def rollback(): Unit = actions.foreach(_.apply())
 
     def saveMethodState(ownerClass: ClassBType, methodNode: MethodNode): Unit =
-        val currentInstructions = methodNode.instructions.toArray
-        val currentLocalVariables = new JArrayList(methodNode.localVariables)
-        val currentTryCatchBlocks = new JArrayList(methodNode.tryCatchBlocks)
-        val currentMaxLocals = methodNode.maxLocals
-        val currentMaxStack = methodNode.maxStack
+        currentInstructions = methodNode.instructions.toArray
+        currentLocalVariables = new JArrayList(methodNode.localVariables)
+        currentTryCatchBlocks = new JArrayList(methodNode.tryCatchBlocks)
+        currentMaxLocals = methodNode.maxLocals
+        currentMaxStack = methodNode.maxStack
         # Instead of saving / restoring the CallGraph's callsites / closureInstantiations, we call
         # callGraph.refresh on rollback. The call graph might not be up to date at the point where
         # we save the method state, because it might be in the middle of inlining some callsites of
@@ -1031,11 +1026,11 @@ object callsiteOrdering extends Ordering[KnownCallsite]:
     """
     override def compare(x: KnownCallsite, y: KnownCallsite): Int =
         if (x `eq` y): return 0
-        val cls = x.callsiteClass.internalName.compareTo(y.callsiteClass.internalName)
+        cls = x.callsiteClass.internalName.compareTo(y.callsiteClass.internalName)
         if (cls != 0): return cls
-        val name = x.callsiteMethod.name.compareTo(y.callsiteMethod.name)
+        name = x.callsiteMethod.name.compareTo(y.callsiteMethod.name)
         if (name != 0): return name
-        val desc = x.callsiteMethod.desc.compareTo(y.callsiteMethod.desc)
+        desc = x.callsiteMethod.desc.compareTo(y.callsiteMethod.desc)
         if (desc != 0): return desc
         def pos(c: Callsite) = c.callsiteMethod.instructions.indexOf(c.callsiteInstruction)
         pos(x) - pos(y)
@@ -1067,7 +1062,7 @@ class MethodInlinerState(optLogInline: Option[String]):
     var inlineLog := new InlineLog(optLogInline)
 
     override def clone(): MethodInlinerState =
-        val r = new MethodInlinerState(optLogInline)
+        r = new MethodInlinerState(optLogInline)
         r.illegalAccessInstructions ++= illegalAccessInstructions
         r.inlinedCalls ++= inlinedCalls
         # The clone references the same InlineLog, so no logs are discarded when rolling back
@@ -1086,9 +1081,9 @@ class MethodInlinerState(optLogInline: Option[String]):
         @tailrec def impl(insn: AbstractInsnNode, res: List[KnownCallsite]): List[KnownCallsite] =
             match inlinedCalls.get(insn):
             case Some(inlinedCallsite):
-                val cs = inlinedCallsite.eliminatedCallsite
+                cs = inlinedCallsite.eliminatedCallsite
 
-                val res1 =
+                res1 =
                     if (skipForwarders and AnalysisUtils.isTraitSuperAccessorOrMixinForwarder(cs.callee.callee, cs.callee.calleeDeclarationClass)):
                         res
                     else: cs :: res
@@ -1121,13 +1116,13 @@ class MethodInlinerState(optLogInline: Option[String]):
         @tailrec def impl(insn: AbstractInsnNode, res: Option[InlinedCallsite]): Option[InlinedCallsite] =
             match inlinedCalls.get(insn):
             case Some(inlinedCallsite):
-                val w = inlinedCallsite.filterForWarning(insn)
+                w = inlinedCallsite.filterForWarning(insn)
                 if (w.isEmpty): result(res)
                 else:
-                    val cs = inlinedCallsite.eliminatedCallsite
+                    cs = inlinedCallsite.eliminatedCallsite
 
                     # The returned InlinedCallsite can be a forwarder if that forwarder was the initial callsite in the method
-                    val nextRes =
+                    nextRes =
                         if (isForwarder(cs) and res.nonEmpty and not isForwarder(res.get.eliminatedCallsite)): res else: w
 
                     impl(cs.callsiteInstruction, nextRes)
@@ -1211,10 +1206,10 @@ object InlineLog:
     sealed trait InlineLogResult:
         def entryString(indent: Int): String =
             def calleeString(r: InlineRequest) =
-                val callee = r.callsite.callee
+                callee = r.callsite.callee
                 callee.calleeDeclarationClass.internalName + "." + callee.callee.name
 
-            val indentString = " " * indent
+            indentString = " " * indent
             match self:
             case InlineLogSuccess(r, sizeBefore, sizeAfter):
                 s"{indentString}inlined {calleeString(r)} ({r.logText}). Before: {sizeBefore} ins, after: {sizeAfter} ins."

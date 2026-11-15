@@ -45,7 +45,7 @@ class SpecializeTuples extends MiniPhase:
         case Select(qual, (nme._1 | nme._2) as name):
             match qual.tpe.widenDealias:
             case AppliedType(tycon, args) if defn.isSpecializableTuple(tycon.classSymbol, args):
-                val argIdx = if name == nme._1: 0 else: 1
+                argIdx = if name == nme._1: 0 else: 1
                 # Keep the specialized accessor for performance, then adapt back to the original expected type.
                 Select(qual, name.specializedName(args(argIdx) :: Nil)).ensureConforms(tree.tpe)
             case _: tree

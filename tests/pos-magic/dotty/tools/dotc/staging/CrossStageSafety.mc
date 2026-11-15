@@ -63,12 +63,12 @@ class CrossStageSafety extends TreeMapWithStages:
                 if (ctx.property(InAnnotation).isDefined):
                     report.error("Cannot have a quote in an annotation", tree.srcPos)
 
-                val tree1 =
+                tree1 =
                     val stripAnnotationsDeep: TypeMap =
                         new TypeMap:
                             def apply(tp: Type): Type = mapOver(tp.stripAnnots)
 
-                    val bodyType1 = healType(tree.srcPos)(stripAnnotationsDeep(tree.bodyType))
+                    bodyType1 = healType(tree.srcPos)(stripAnnotationsDeep(tree.bodyType))
                     tree.withBodyType(bodyType1)
 
                 if level == 0:
@@ -77,15 +77,15 @@ class CrossStageSafety extends TreeMapWithStages:
                 else: super.transform(tree1)
             case CancelledSplice(tree): transform(tree)  # Optimization: `${ 'x }` --> `x`
             case (tree: Splice):
-                val body1 = transform(tree.expr)(using spliceContext)
-                val tpe1 = if level == 0: tree.tpe else: healType(tree.srcPos)(tree.tpe.widenTermRefExpr)
+                body1 = transform(tree.expr)(using spliceContext)
+                tpe1 = if level == 0: tree.tpe else: healType(tree.srcPos)(tree.tpe.widenTermRefExpr)
                 untpd.cpy.Splice(tree)(body1).withType(tpe1)
             case QuotedTypeOf(body) as tree:
                 if (ctx.property(InAnnotation).isDefined):
                     report.error("Cannot have a quote in an annotation", tree.srcPos)
                 if level == 0:
                     val (tags, body1) = inContextWithQuoteTypeTags(transform(body)(using quoteContext))
-                    val quotes = transform(tree.args.head)
+                    quotes = transform(tree.args.head)
                     match tags:
                     case tag :: Nil if body1.isType and body1.tpe =:= tag.tpe.select(tpnme.Underlying): tag  # Optimization: `quoted.Type.of[x.Underlying](quotes)`  -->  `x`
                     case _:
@@ -94,7 +94,7 @@ class CrossStageSafety extends TreeMapWithStages:
                 else: super.transform(tree)
             case (_: DefDef) if tree.symbol.isInlineMethod: tree
             case (tree: CaseDef) if level == 0:
-                val pat1 =
+                pat1 =
                     new TreeMap:
                         # Encode all quote patterns to materialize the given `Type[ti]` bindings
                         # for each type binding `ti` of the quote pattern. These will be summoned
@@ -105,17 +105,17 @@ class CrossStageSafety extends TreeMapWithStages:
                             case tree: super.transform(tree)
                     .transform(tree.pat)
 
-                val tree1 = cpy.CaseDef(tree)(pat1, tree.guard, tree.body)
+                tree1 = cpy.CaseDef(tree)(pat1, tree.guard, tree.body)
                 super.transform(tree1)
             case _ if not inQuoteOrSpliceScope:
                 checkAnnotations(tree)  # Check quotes in annotations
                 super.transform(tree)
             case (_: TypeTree):
-                val tp1 = transformTypeAnnotationSplices(tree.tpe)
-                val healedType = healType(tree.srcPos)(tp1)
+                tp1 = transformTypeAnnotationSplices(tree.tpe)
+                healedType = healType(tree.srcPos)(tp1)
                 if healedType == tree.tpe: tree else: TypeTree(healedType).withSpan(tree.span)
             case (_: RefTree) | (_: SingletonTypeTree) if tree.isType:
-                val healedType = healType(tree.srcPos)(tree.tpe)
+                healedType = healType(tree.srcPos)(tree.tpe)
                 if healedType == tree.tpe: tree else: TypeTree(healedType).withSpan(tree.span)
             case (tree: Ident) if isWildcardArg(tree): tree.withType(healType(tree.srcPos)(tree.tpe))
             case (tree: Ident):  # this is a term Ident
@@ -150,7 +150,7 @@ class CrossStageSafety extends TreeMapWithStages:
             def apply(tp: Type): Type =
                 match tp:
                 case (tp: AnnotatedType):
-                    val newAnnotTree = transform(tp.annot.tree)
+                    newAnnotTree = transform(tp.annot.tree)
                     derivedAnnotatedType(tp, apply(tp.parent), tp.annot.derivedAnnotation(newAnnotTree))
                 case _: mapOver(tp)
         .apply(tp)
@@ -190,7 +190,7 @@ class CrossStageSafety extends TreeMapWithStages:
         def isStatic(pre: Type)(using Context): Boolean =
             match pre:
             case (pre: NamedType):
-                val sym = pre.currentSymbol
+                sym = pre.currentSymbol
                 sym.`is`(Package) or sym.isStaticOwner and isStatic(pre.prefix)
             case (pre: ThisType): isStatic(pre.tref)
             case _: True
@@ -215,7 +215,7 @@ class CrossStageSafety extends TreeMapWithStages:
             else if (sym.`is`(ModuleClass)): sym.sourceModule.show
             else: i"{sym.name}.this"
 
-        val hint =
+        hint =
             if sym.`is`(Inline) and levelOf(sym) < level:
                 "\n\n" + "Hint: Staged references to inline definition in quotes are only inlined after the quote is spliced into level 0 code by a macro. " + "Try moving this inline definition in a statically accessible location such as an object (this definition can be private)."
             else if level > 0 and sym.info.derivesFrom(defn.QuotesClass):

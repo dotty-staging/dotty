@@ -20,8 +20,8 @@ class PruneInlineTraits extends MiniPhase, SymTransformer:
     override def transformSym(sym: SymDenotation)(using Context): SymDenotation =
         if isEraseable(sym): sym.copySymDenotation(initFlags = sym.flags | Deferred)
         else if sym.isInlineTrait:
-            val clsInfo = sym.asClass.classInfo
-            val clsInfo2 = clsInfo.derivedClassInfo(decls = clsInfo.decls.filteredScope(not isDeletable(_)))
+            clsInfo = sym.asClass.classInfo
+            clsInfo2 = clsInfo.derivedClassInfo(decls = clsInfo.decls.filteredScope(not isDeletable(_)))
             sym.copySymDenotation(initFlags = sym.flags | PureInterface | NoInits, info = clsInfo2)
         else: sym
 

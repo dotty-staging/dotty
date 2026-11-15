@@ -30,13 +30,13 @@ class RestoreScopes extends MiniPhase, IdentityDenotTransformer:
     private def restoreScope(tree: Tree)(using Context) =
         match tree:
         case TypeDef(_, impl: Template):
-            val restoredDecls = newScope
+            restoredDecls = newScope
             for stat in impl.constr :: impl.body:
                 if (stat.isInstanceOf[MemberDef] and stat.symbol.exists): restoredDecls.enter(stat.symbol)
             # Enter class in enclosing package scope, in case it was an inner class before flatten.
             # For top-level classes this does nothing.
-            val cls = tree.symbol.asClass
-            val pkg = cls.owner.asClass
+            cls = tree.symbol.asClass
+            pkg = cls.owner.asClass
             pkg.enter(cls)
             tree.symbol.copySymDenotation(info = cls.classInfo.derivedClassInfo(decls = restoredDecls: Scope)).installAfter:
                 thisPhase

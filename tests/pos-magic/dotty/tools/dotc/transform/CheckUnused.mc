@@ -48,7 +48,7 @@ class CheckUnused private (phaseMode: PhaseMode, suffix: String) extends MiniPha
         super.isRunnable and ctx.settings.WunusedHas.any and not ctx.isJava
 
     override def prepareForUnit(tree: Tree)(using Context): Context =
-        val infos =
+        infos =
             tree.getAttachment(refInfosKey).getOrElse(RefInfos().tap(tree.withAttachment(refInfosKey, _)))
 
         ctx.fresh.setProperty(refInfosKey, infos)
@@ -60,10 +60,10 @@ class CheckUnused private (phaseMode: PhaseMode, suffix: String) extends MiniPha
         tree
 
     override def transformIdent(tree: Ident)(using Context): {tree} =
-        val name = tree.removeAttachment(OriginalName).getOrElse(tree.name)
+        name = tree.removeAttachment(OriginalName).getOrElse(tree.name)
         if tree.symbol.exists:
             # if in an inline expansion, resolve at summonInline (synthetic pos) or in an enclosing call site
-            val resolvingImports =
+            resolvingImports =
                 tree.srcPos.isUserCode(using if tree.hasAttachment(InlinedParameter): ctx.outer else: ctx)
                 or tree.srcPos.isZeroExtentSynthetic
             # take as summonInline
@@ -88,23 +88,23 @@ class CheckUnused private (phaseMode: PhaseMode, suffix: String) extends MiniPha
 
     # import x.y; y may be rewritten x.y, also import x.z as y
     override def transformSelect(tree: Select)(using Context): {tree} =
-        val name = tree.removeAttachment(OriginalName).getOrElse(nme.NO_NAME)
+        name = tree.removeAttachment(OriginalName).getOrElse(nme.NO_NAME)
 
         inline def isImportable =
             tree.qualifier.srcPos.isSynthetic and tree.qualifier.tpe.matchWith:
                 case ThisType(_) | SuperType(_, _): False
                 case qualtpe: qualtpe.isStable
 
-        val sym = tree.symbol.orElse(tree.typeOpt.resultType.typeSymbol)
+        sym = tree.symbol.orElse(tree.typeOpt.resultType.typeSymbol)
         if tree.srcPos.isSynthetic and sym == defn.TypeTest_unapply:
             match tree.qualifier.tpe.underlying.finalResultType:
             case AppliedType(tycon, args):
-                val res =  # T in TypeTest[-S, T]  # T in Typeable[T]
+                res =  # T in TypeTest[-S, T]  # T in Typeable[T]
                     if tycon.typeSymbol == defn.TypeTestClass: args(1)
                     else if tycon.typeSymbol == defn.TypeableType: args(0)
                     else: return tree
 
-                val target = res.dealias.typeSymbol
+                target = res.dealias.typeSymbol
                 resolveUsage(target, target.name, res.importPrefix.skipPackageObject, tree.srcPos)  # case _: T =>
             case _: ()
         else if isImportable or name.exists(_ != sym.name):
@@ -129,7 +129,7 @@ class CheckUnused private (phaseMode: PhaseMode, suffix: String) extends MiniPha
                     args.foreach(_.withAttachment(ForArtifact, ()))
             case _: ()
         else if not tree.tpe.isInstanceOf[MethodOrPoly]:
-            val f = funPart(tree)
+            f = funPart(tree)
             if f.symbol.isConstructor:
                 match f:
                 case Select(_: New, nme.CONSTRUCTOR) if ctx.outersIterator.exists(_.owner `eq` f.symbol.owner):
@@ -141,7 +141,7 @@ class CheckUnused private (phaseMode: PhaseMode, suffix: String) extends MiniPha
         # check for multiversal equals
         match tree:
         case Apply(Select(left, nme.Equals | nme.NotEquals), right :: Nil):
-            val caneq = defn.CanEqualClass.typeRef.appliedTo(left.tpe.widen :: right.tpe.widen :: Nil)
+            caneq = defn.CanEqualClass.typeRef.appliedTo(left.tpe.widen :: right.tpe.widen :: Nil)
             resolveScoped(caneq, tree.srcPos)
         case tree: refUsage(tree.tpe.typeSymbol, tree.srcPos)
         tree
@@ -165,7 +165,7 @@ class CheckUnused private (phaseMode: PhaseMode, suffix: String) extends MiniPha
 
     override def transformMatch(tree: Match)(using Context): {tree} =
         if tree.isInstanceOf[InlineMatch] and tree.selector.isEmpty:
-            val sf = defn.Compiletime_summonFrom
+            sf = defn.Compiletime_summonFrom
             resolveUsage(sf, sf.name, NoPrefix, tree.srcPos)
         tree
 
@@ -255,7 +255,7 @@ class CheckUnused private (phaseMode: PhaseMode, suffix: String) extends MiniPha
         # gather local implicits while ye may
         if not ctx.owner.isClass:
             if trees.exists(t => t.isDef and t.symbol.`is`(Given) and t.symbol.isLocalToBlock):
-                val scope = newScope.openForMutations
+                scope = newScope.openForMutations
                 for tree in trees:
                     if tree.isDef and tree.symbol.`is`(Given): scope.enter(tree.symbol.name, tree.symbol)
                 return ctx.fresh.setScope(scope)
@@ -283,7 +283,7 @@ class CheckUnused private (phaseMode: PhaseMode, suffix: String) extends MiniPha
             transformAllDeep(body)
         case SingletonTypeTree(ref):
             # selftype of object is not a usage
-            val moduleSelfRef = ctx.owner.`is`(Module) and ctx.owner == tree.symbol.companionModule.moduleClass
+            moduleSelfRef = ctx.owner.`is`(Module) and ctx.owner == tree.symbol.companionModule.moduleClass
             if not moduleSelfRef: transformAllDeep(ref)
         case TypeBoundsTree(lo, hi, alias):
             transformAllDeep(lo)
@@ -303,7 +303,7 @@ class CheckUnused private (phaseMode: PhaseMode, suffix: String) extends MiniPha
                     match b.symbol.info:
                     case TypeBounds(lo, hi):
                         def resolve(tpe: Type): Unit =
-                            val sym = tpe.typeSymbol
+                            sym = tpe.typeSymbol
                             if sym.exists: resolveUsage(sym, sym.name, NoPrefix, tree.srcPos)
 
                         resolve(lo)
@@ -338,11 +338,11 @@ class CheckUnused private (phaseMode: PhaseMode, suffix: String) extends MiniPha
             in its RHS that does not escape into a call that might observe the value.
         """
         if not refInfos.hasRef(sym) and not isUnobservedUpdate(sym, pos):
-            val isCase = sym.`is`(Case) and sym.isClass
+            isCase = sym.`is`(Case) and sym.isClass
             if:
                 not:
                     ctx.outersIterator.exists: outer =>
-                        val owner = outer.owner
+                        owner = outer.owner
                         owner.eq(sym)
                         or isCase and owner.exists and owner.`is`(Synthetic) and owner.owner.eq(sym.companionModule.moduleClass)
             : refInfos.addRef(sym)
@@ -376,14 +376,14 @@ class CheckUnused private (phaseMode: PhaseMode, suffix: String) extends MiniPha
             for inlined code, except for `summonInline` (and related constructs) which are resolved at inlining.
         """
         from PrecedenceLevels import *
-        val sym = sym0.userSymbol
+        sym = sym0.userSymbol
 
         def matchingSelector(info: ImportInfo): ImportSelector | Null =
-            val qtpe = info.site
+            qtpe = info.site
 
             def hasAltMember(nm: Name) =
                 qtpe.member(nm).hasAltWith: alt =>
-                    val sameSym =
+                    sameSym =
                         alt.symbol == sym or nm.isTypeName and alt.symbol.isAliasType and alt.info.dealias.typeSymbol == sym
 
                     sameSym and alt.symbol.isAccessibleFrom(qtpe)
@@ -393,7 +393,7 @@ class CheckUnused private (phaseMode: PhaseMode, suffix: String) extends MiniPha
             def loop(sels: List[ImportSelector]): ImportSelector | Null =
                 match sels:
                 case sel :: sels:
-                    val matches =
+                    matches =
                         if sel.isWildcard:
                             # if name is different from sym.name, it must be a rename on import, not a wildcard selector
                             # the qualifier must have the target symbol as a member
@@ -403,7 +403,7 @@ class CheckUnused private (phaseMode: PhaseMode, suffix: String) extends MiniPha
                                     and (prefix.eq(NoPrefix) or qtpe =:= prefix)
                                 else: not sym.`is`(Given)
                         else if sel.isUnimport:
-                            val masksMatchingMember =  # import a.b as _, b must match name
+                            masksMatchingMember =  # import a.b as _, b must match name
                                 name != nme.NO_NAME and sels.exists(x => x.isWildcard and not x.isGiven) and not name.exists(_.toTermName != sel.name)
                                 and (hasAltMemberNamed(sel.name) or hasAltMemberNamed(sel.name.toTypeName))
 
@@ -430,19 +430,19 @@ class CheckUnused private (phaseMode: PhaseMode, suffix: String) extends MiniPha
             return
         # Find the innermost, highest precedence. Contexts have no nesting levels but assume correctness.
         # If the sym is an enclosing definition (the owner of a context), it does not count toward usages.
-        val isLocal = sym.isLocalToBlock
+        isLocal = sym.isLocalToBlock
         var candidate: Context := NoContext
         var importer: ImportSelector | Null := None  # non-null for import context
         var precedence := NoPrecedence  # of current resolution
         var enclosed := False  # true if sym is owner of an enclosing context
         var done := False
-        val ctxs = ctx.outersIterator
+        ctxs = ctx.outersIterator
         while not done and ctxs.hasNext:
-            val cur = ctxs.next()
+            cur = ctxs.next()
             if cur.owner.userSymbol == sym and not sym.`is`(Package): enclosed := True  # found enclosing definition, don't record the reference
-            val importInfo = cur.importInfoIfImportContext
+            importInfo = cur.importInfoIfImportContext
             if importInfo `ne` None:
-                val sel = matchingSelector(importInfo)
+                sel = matchingSelector(importInfo)
                 if sel != None:
                     if importInfo.isRootImport:
                         if precedence.weakerThan(OtherUnit):
@@ -481,10 +481,10 @@ class CheckUnused private (phaseMode: PhaseMode, suffix: String) extends MiniPha
         """ Simulate implicit search for contextual implicits in lexical scope and mark any definitions or imports as used.
             Avoid cached ctx.implicits because it needs the precise import context that introduces the given.
         """
-        val ctxs = ctx.outersIterator
+        ctxs = ctx.outersIterator
         while ctxs.hasNext:
-            val cur = ctxs.next()
-            val importInfo = cur.importInfoIfImportContext
+            cur = ctxs.next()
+            importInfo = cur.importInfoIfImportContext
 
             val implicitRefs: List[ImplicitRef] =
                 if (cur.isClassDefContext): cur.owner.thisType.implicitMembers
@@ -583,7 +583,7 @@ object CheckUnused:
                 else if (tree.symbol `ne` NoSymbol) and not tree.name.isWildcard and not tree.symbol.`is`(ModuleVal):
                     if tree.hasAttachment(UntupledParam): untupled.addOne(tree.symbol)
                     if tree.hasAttachment(NoWarn): nowarn.addOne(tree.symbol)
-                    val pos = if tree.name.startsWith("given_"): tree.sourcePos.focus else: tree.namePos
+                    pos = if tree.name.startsWith("given_"): tree.sourcePos.focus else: tree.namePos
                     defs.addOne((tree.symbol.userSymbol, pos))
             case _: if tree.symbol `ne` NoSymbol: defs.addOne((tree.symbol, tree.srcPos))  # TODO is this a code path
 
@@ -616,12 +616,12 @@ object CheckUnused:
 
     def warnings(using Context): Array[MessageInfo] =
         val actionable: {True} = True  #ctx.settings.rewrite.value.nonEmpty
-        val warnings = ArrayBuilder.make[MessageInfo]
+        warnings = ArrayBuilder.make[MessageInfo]
 
         def warnAt(pos: SrcPos)(msg: UnusedSymbol, origin: String = Diagnostic.OriginWarning.NoOrigin): Unit =
             warnings.addOne((msg, pos, origin))
 
-        val infos = refInfos
+        infos = refInfos
 
         # non-local sym was target of assignment or has a sibling setter that was referenced
         def isMutated(sym: Symbol): Boolean =
@@ -643,10 +643,10 @@ object CheckUnused:
 
         def checkParam(sym: Symbol, pos: SrcPos) =
             var target: Symbol := sym  # if warning, the symbol which may be annotated; alias member for class parameter
-            val m = sym.owner
+            m = sym.owner
 
             def allowed =
-                val dd = defn
+                dd = defn
                 m.isDeprecated or m.`is`(Synthetic) and not m.isAnonymousFunction or m.isAnnotated or sym.name.startsWith("_") or sym.info.isSingleton or m.isConstructor and m.owner.thisType.baseClasses.contains(defn.AnnotationClass)  # param of unused method  # convenient syntax to avoid needing @unused
                 or sym.isErased
                 # erased param may be unused by design
@@ -657,11 +657,11 @@ object CheckUnused:
                 # A local param accessor warns as a param; a private accessor as a private member.
                 # Avoid warning for case class elements because they are aliased via unapply (i.e. may be extracted).
                 if m.isPrimaryConstructor:
-                    val alias = m.owner.info.member(sym.name)
+                    alias = m.owner.info.member(sym.name)
                     if alias.exists:
-                        val aliasSym = alias.symbol
+                        aliasSym = alias.symbol
 
-                        val warnable =
+                        warnable =
                             if aliasSym.`is`(Mutable): aliasSym.isAllOf(PrivateParamAccessor)
                             else: aliasSym.isAllOf(PrivateParamAccessor, butNot = CaseAccessor)
 
@@ -702,8 +702,8 @@ object CheckUnused:
 
         # does the param have an alias in a default arg method that is used?
         def usedByDefaultGetter(param: Symbol, meth: Symbol): Boolean =
-            val cls = if meth.isConstructor: meth.enclosingClass.companionModule else: meth.enclosingClass
-            val MethName = meth.name
+            cls = if meth.isConstructor: meth.enclosingClass.companionModule else: meth.enclosingClass
+            MethName = meth.name
             cls.info.decls.exists: d =>
                 match d.name:
                 case DefaultGetterName(MethName, _):
@@ -712,11 +712,11 @@ object CheckUnused:
 
         def checkImplicit(sym: Symbol, pos: SrcPos) =
             var target: Symbol := sym  # if warning, the symbol which may be annotated; alias member for class parameter
-            val m = sym.owner
+            m = sym.owner
             def isAnonGivenDef: Boolean = m.isAllOf(Given | Method) and m.isSynthetic
 
             def allowed =
-                val dd = defn
+                dd = defn
                 m.isDeprecated or m.`is`(Synthetic) or m.isAnnotated or sym.name.`is`(ContextFunctionParamName) or sym.info.dealias.typeSymbol.matchWith:  # param of unused method  # a ubiquitous parameter  # more ubiquity
                     case dd.DummyImplicitClass | dd.SubTypeClass | dd.SameTypeClass: True
                     case tps: tps.isMarkerTrait or #[ but consider NotGiven ]# tps.hasAnnotation(dd.LanguageFeatureMetaAnnot)  # no members to use; was only if sym.name.is(ContextBoundParamName)
@@ -728,11 +728,11 @@ object CheckUnused:
             var w: Option[UnusedSymbol] := `None`
             if ctx.settings.WunusedHas.implicits and not infos.skip(m) and not m.isEffectivelyOverride and not isAnonGivenDef:
                 if m.isPrimaryConstructor:
-                    val alias = m.owner.info.member(sym.name)
+                    alias = m.owner.info.member(sym.name)
                     if alias.exists:
-                        val aliasSym = alias.symbol
+                        aliasSym = alias.symbol
 
-                        val checking =
+                        checking =
                             aliasSym.isAllOf(PrivateParamAccessor, butNot = CaseAccessor)
                             or aliasSym.isAllOf(Protected | ParamAccessor, butNot = CaseAccessor) and m.owner.`is`(Given)
 
@@ -764,7 +764,7 @@ object CheckUnused:
 
         def checkPatvars() =
             # patvars in for comprehensions share the pos of where the name was introduced
-            val byPos =
+            byPos =
                 infos.pats.groupMap((sym, pos) => sym.srcPos.sourcePos.withSpan(sym.srcPos.span.toSynthetic))(_._1)
 
             for (pos, syms) in byPos:  # check unassigned var
@@ -773,7 +773,7 @@ object CheckUnused:
                         if not syms.exists(v => not v.isLocal and not v.`is`(Private) or infos.nowarn(v)):
                             warnAt(syms.head.namePos)(UnusedSymbol.patVars)
                     else if syms.exists(_.`is`(Mutable)):
-                        val sym =
+                        sym =
                             #[ recover the original ]# if syms.size == 1: syms.head
                             else:
                                 infos.pats.find((s, p) => syms.contains(s) and not p.span.isSynthetic).map(_._1).getOrElse:
@@ -790,12 +790,9 @@ object CheckUnused:
 
             def warnImport(warnable: ImpSel, actions: List[CodeAction] = Nil): Unit =
                 val (imp, sel) = warnable
-                val msg = UnusedSymbol.imports(actions)
-
+                msg = UnusedSymbol.imports(actions)
                 # example collection.mutable.{Map as MutMap}
-                val origin =
-                    cpy.Import(imp)(imp.expr, List(sel)).show(using ctx.withoutColors).stripPrefix("import ")
-
+                origin = cpy.Import(imp)(imp.expr, List(sel)).show(using ctx.withoutColors).stripPrefix("import ")
                 warnAt(sel.srcPos)(msg, origin)
 
             if not actionable:
@@ -807,27 +804,27 @@ object CheckUnused:
                 # If for deletion, and the prefix of the line is also blank, then include that, too. (Del blank line.)
                 # If deleting a blank line and surrounded by blank lines, remove an adjoining blank line.
                 def editPosAt(srcPos: SrcPos, forDeletion: Boolean): SrcPos =
-                    val start = srcPos.span.start
-                    val end = srcPos.span.end
-                    val content = srcPos.sourcePos.source.textContent()
-                    val prev = content.lastIndexWhere(c => not isWhitespace(c), end = start - 1)
-                    val emptyLeft = prev < 0 or isLineBreakChar(content(prev))
-                    val next = content.indexWhere(c => not isWhitespace(c), `from` = end)
-                    val emptyRight = next < 0 or isLineBreakChar(content(next))
-                    val deleteLine = emptyLeft and emptyRight and forDeletion
-                    val bump = if (deleteLine): 1 else: 0  # todo improve to include offset of next line, endline + 1
-                    val p0 = srcPos.span
-                    val p1 = if (next >= 0 and emptyRight): p0.withEnd(next + bump) else: p0
+                    start = srcPos.span.start
+                    end = srcPos.span.end
+                    content = srcPos.sourcePos.source.textContent()
+                    prev = content.lastIndexWhere(c => not isWhitespace(c), end = start - 1)
+                    emptyLeft = prev < 0 or isLineBreakChar(content(prev))
+                    next = content.indexWhere(c => not isWhitespace(c), `from` = end)
+                    emptyRight = next < 0 or isLineBreakChar(content(next))
+                    deleteLine = emptyLeft and emptyRight and forDeletion
+                    bump = if (deleteLine): 1 else: 0  # todo improve to include offset of next line, endline + 1
+                    p0 = srcPos.span
+                    p1 = if (next >= 0 and emptyRight): p0.withEnd(next + bump) else: p0
 
-                    val p2 =
+                    p2 =
                         if deleteLine:
                             var newStart := prev + 1
                             if srcPos.line > 1:
-                                val source = srcPos.sourcePos.source
+                                source = srcPos.sourcePos.source
                                 from source import lineToOffset, lineToOffsetOpt, offsetToLine
-                                val startLine = offsetToLine(start)
-                                val endLine = offsetToLine(end)
-                                val preceding = lineToOffset(startLine - 1)
+                                startLine = offsetToLine(start)
+                                endLine = offsetToLine(end)
+                                preceding = lineToOffset(startLine - 1)
                                 match lineToOffsetOpt(endLine + 2):
                                 case Some(succeeding) if lineToOffset(startLine) - preceding == 1 and succeeding - end == 2:
                                     newStart := preceding
@@ -838,9 +835,7 @@ object CheckUnused:
                     srcPos.sourcePos.withSpan(p2)
 
                 def actionsOf(actions: *(SrcPos, String)): List[CodeAction] =
-                    val patches =
-                        actions.map((srcPos, replacement) => ActionPatch(srcPos.sourcePos, replacement)).toList
-
+                    patches = actions.map((srcPos, replacement) => ActionPatch(srcPos.sourcePos, replacement)).toList
                     List(CodeAction(title = "unused import", description = Some("remove import"), patches))
 
                 def replace(editPos: SrcPos)(replacement: String): List[CodeAction] =
@@ -850,64 +845,64 @@ object CheckUnused:
 
                 def textFor(impsel: ImpSel): String =
                     val (imp, sel) = impsel
-                    val content = imp.srcPos.sourcePos.source.textContent()
+                    content = imp.srcPos.sourcePos.source.textContent()
                     def textAt(pos: SrcPos) = content.substring(pos.span.start, pos.span.end)
-                    val qual = textAt(imp.expr.srcPos)  # keep original
-                    val selector = textAt(sel.srcPos)  # keep original
+                    qual = textAt(imp.expr.srcPos)  # keep original
+                    selector = textAt(sel.srcPos)  # keep original
                     s"{qual}.{selector}"  # don't succumb to vagaries of show
 
                 # begin actionable
-                val sortedImps =  # extra caution
+                sortedImps =  # extra caution
                     infos.imps.keySet.nn.asScala.filter(_.srcPos.span.exists).toArray.sortBy(_.srcPos.span.point)
                 # sorted by pos, not sort in place
 
                 var index := 0
                 while index < sortedImps.length:
-                    val nextImport = sortedImps.indexSatisfying(`from` = index + 1)(_.isPrimaryClause)  # next import statement
+                    nextImport = sortedImps.indexSatisfying(`from` = index + 1)(_.isPrimaryClause)  # next import statement
                     if sortedImps.indexSatisfying(`from` = index, until = nextImport)(imp => imp.selectors.exists(not isUsed(_))) < nextImport:  # check if any selector in statement was unused
                         # if no usable selectors in the import statement, delete it entirely.
                         # if there is exactly one usable selector, then replace with just that selector (i.e., format it).
                         # else for each clause, delete it or format one selector or delete unused selectors.
                         # To delete a comma separated item, delete start-to-start, but for last item delete a preceding comma.
                         # Reminder that first clause span includes the keyword, so delete point-to-start instead.
-                        val existing = sortedImps.slice(index, nextImport)
+                        existing = sortedImps.slice(index, nextImport)
                         val (keeping, deleting) =
                             existing.iterator.flatMap(imp => imp.selectors.map((imp, _))).toList.partition: (imp, sel) =>
                                 isUsed(sel)
                         if keeping.isEmpty:
-                            val editPos =
+                            editPos =
                                 existing.head.srcPos.sourcePos.withSpan:
                                     Span(start = existing.head.srcPos.span.start, end = existing.last.srcPos.span.end)
 
                             deleting.init.foreach(warnImport(_))
                             warnImport(deleting.last, deletion(editPosAt(editPos, forDeletion = True)))
                         else if keeping.lengthIs == 1:
-                            val editPos =
+                            editPos =
                                 existing.head.srcPos.sourcePos.withSpan:
                                     Span(start = existing.head.srcPos.span.start, end = existing.last.srcPos.span.end)
 
                             deleting.init.foreach(warnImport(_))
-                            val text = s"import {textFor(keeping.head)}"
+                            text = s"import {textFor(keeping.head)}"
                             warnImport(deleting.last, replace(editPosAt(editPos, forDeletion = False))(text))
                         else:
-                            val lostClauses = existing.iterator.filter(imp => not keeping.exists((i, _) => imp `eq` i)).toList
+                            lostClauses = existing.iterator.filter(imp => not keeping.exists((i, _) => imp `eq` i)).toList
                             for imp in lostClauses:
-                                val actions =
+                                actions =
                                     if imp == existing.last:
-                                        val content = imp.srcPos.sourcePos.source.textContent()
-                                        val prev = existing.lastIndexWhere(i0 => keeping.exists((i, _) => i == i0))
-                                        val comma = content.indexOf(",", #[fromIndex =]# existing(prev).srcPos.span.end)
+                                        content = imp.srcPos.sourcePos.source.textContent()
+                                        prev = existing.lastIndexWhere(i0 => keeping.exists((i, _) => i == i0))
+                                        comma = content.indexOf(",", #[fromIndex =]# existing(prev).srcPos.span.end)
 
-                                        val commaPos =
+                                        commaPos =
                                             imp.srcPos.sourcePos.withSpan(Span(start = comma, end = existing(prev + 1).srcPos.span.start))
 
-                                        val srcPos = imp.srcPos
-                                        val editPos = srcPos.sourcePos.withSpan(#[ exclude keyword ]# srcPos.span.withStart(srcPos.span.point))
+                                        srcPos = imp.srcPos
+                                        editPos = srcPos.sourcePos.withSpan(#[ exclude keyword ]# srcPos.span.withStart(srcPos.span.point))
                                         actionsOf((commaPos, ""), (editPos, ""))
                                     else:
-                                        val impIndex = existing.indexOf(imp)
+                                        impIndex = existing.indexOf(imp)
 
-                                        val editPos =
+                                        editPos =
                                             imp.srcPos.sourcePos.withSpan:
                                                 #[ exclude keyword ]# Span(start = imp.srcPos.span.point, end = existing(impIndex + 1).srcPos.span.start)
 
@@ -915,7 +910,7 @@ object CheckUnused:
 
                                 imp.selectors.init.foreach(sel => warnImport((imp, sel)))
                                 warnImport((imp, imp.selectors.last), actions)
-                            val singletons = existing.iterator.filter(imp => keeping.count((i, _) => imp `eq` i) == 1).toList
+                            singletons = existing.iterator.filter(imp => keeping.count((i, _) => imp `eq` i) == 1).toList
                             var seen := List.empty[Import]
                             for impsel in deleting:
                                 val (imp, sel) = impsel
@@ -924,28 +919,28 @@ object CheckUnused:
                                     else:
                                         seen ::= imp
 
-                                        val editPos =
+                                        editPos =
                                             imp.srcPos.sourcePos.withSpan(Span(start = imp.srcPos.span.point, end = imp.srcPos.span.end))
                                         # exclude keyword
 
-                                        val text = textFor(keeping.find((i, _) => imp `eq` i).get)
+                                        text = textFor(keeping.find((i, _) => imp `eq` i).get)
                                         warnImport(impsel, replace(editPosAt(editPos, forDeletion = False))(text))
                                 else if not lostClauses.contains(imp):
-                                    val actions =
+                                    actions =
                                         if sel == imp.selectors.last:
-                                            val content = sel.srcPos.sourcePos.source.textContent()
-                                            val prev = imp.selectors.lastIndexWhere(s0 => keeping.exists((_, s) => s == s0))
-                                            val comma = content.indexOf(",", #[fromIndex =]# imp.selectors(prev).srcPos.span.end)
+                                            content = sel.srcPos.sourcePos.source.textContent()
+                                            prev = imp.selectors.lastIndexWhere(s0 => keeping.exists((_, s) => s == s0))
+                                            comma = content.indexOf(",", #[fromIndex =]# imp.selectors(prev).srcPos.span.end)
 
-                                            val commaPos =
+                                            commaPos =
                                                 sel.srcPos.sourcePos.withSpan(Span(start = comma, end = imp.selectors(prev + 1).srcPos.span.start))
 
-                                            val editPos = sel.srcPos
+                                            editPos = sel.srcPos
                                             actionsOf((commaPos, ""), (editPos, ""))
                                         else:
-                                            val selIndex = imp.selectors.indexOf(sel)
+                                            selIndex = imp.selectors.indexOf(sel)
 
-                                            val editPos =
+                                            editPos =
                                                 sel.srcPos.sourcePos.withSpan:
                                                     sel.srcPos.span.withEnd(imp.selectors(selIndex + 1).srcPos.span.start)
 
@@ -964,7 +959,7 @@ object CheckUnused:
         if ctx.settings.WunusedHas.imports or ctx.settings.WunusedHas.strictNoImplicitWarn: checkImports()
 
         def sortOrder(msgInfo: MessageInfo): Int =
-            val srcPos = msgInfo._2
+            srcPos = msgInfo._2
             if srcPos.span.exists: srcPos.span.point else: 0
 
         warnings.result().sortBy(sortOrder)
@@ -1003,11 +998,11 @@ object CheckUnused:
             def traverse(tree: Tree)(using Context) =
                 match tree:
                 case UnApply(fun, _, args):
-                    val unapplied = tree.tpe.finalResultType.dealias.typeSymbol
+                    unapplied = tree.tpe.finalResultType.dealias.typeSymbol
                     if unapplied.`is`(CaseClass):
                         allowVariableBindings(unapplied.primaryConstructor.info.firstParamNames, args)
                     else if fun.symbol == defn.PairClass_unapply:
-                        val ok =
+                        ok =
                             match fun.symbol.info:
                             case PolyType(tycon, MethodTpe(_, _, AppliedType(_, tprefs))):
                                 tprefs.collect:
@@ -1023,10 +1018,10 @@ object CheckUnused:
                         # in lieu of drilling into requiredClass("scala.quoted.runtime.impl.QuotesImpl")
                         # ...member("reflect")...member(unapplied.name.toTypeName)
                         # with aliases into requiredModule("dotty.tools.dotc.ast.tpd")
-                        val implName = s"dotty.tools.dotc.ast.Trees${unapplied.name}"
+                        implName = s"dotty.tools.dotc.ast.Trees${unapplied.name}"
                         try:
-                            val clz = Class.forName(implName)  # TODO improve to use class path or reflect
-                            val ok = clz.getConstructors.head.getParameters.map(p => termName(p.getName)).toList.init
+                            clz = Class.forName(implName)  # TODO improve to use class path or reflect
+                            ok = clz.getConstructors.head.getParameters.map(p => termName(p.getName)).toList.init
                             allowVariableBindings(ok, args)
                         except ClassNotFoundException: ()
                     args.foreach(traverse)
@@ -1039,11 +1034,11 @@ object CheckUnused:
             case RefinedType(parent, refinedName, refinedInfo): refinedName :: refinements(parent, names)
             case _: names
 
-        val refinedNames = refinements(tpe, Nil)
+        refinedNames = refinements(tpe, Nil)
         if not refinedNames.isEmpty:
-            val names = refinedNames.toSet
+            names = refinedNames.toSet
 
-            val relaxer =
+            relaxer =
                 new TreeTraverser:
                     def traverse(tree: Tree)(using Context) =
                         match tree:
@@ -1054,8 +1049,8 @@ object CheckUnused:
             relaxer.traverse(tree)
 
     def ignoreArgsOfSelfConstruction(tree: Apply, ctor: Symbol)(using Context): Unit =
-        val pars = ctor.denot.paramSymss.flatten.iterator.filter(_.isTerm)
-        val args = allTermArguments(tree)
+        pars = ctor.denot.paramSymss.flatten.iterator.filter(_.isTerm)
+        args = allTermArguments(tree)
         for (par, arg) in pars.zip(args):
             if arg.symbol.`is`(ParamAccessor) and arg.symbol.name == par.name and arg.symbol.owner == ctor.owner:
                 arg.putAttachment(Ignore, ())
@@ -1096,7 +1091,7 @@ object CheckUnused:
 
         def isMarkerTrait: Boolean =
             sym.info.hiBound.resultType.allMembers.forall: d =>
-                val m = d.symbol
+                m = d.symbol
                 not m.isTerm or m.isSelfSym
                 or m.`is`(Method) and (m.owner == defn.AnyClass or m.owner == defn.ObjectClass)
 
@@ -1106,8 +1101,8 @@ object CheckUnused:
 
         def isEffectivelyOverride: Boolean =  # inline allOverriddenSymbols using owner.info or thisType
             sym.`is`(Override) or sym.canMatchInheritedSymbols and:
-                val owner = sym.owner.asClass
-                val base = if owner.classInfo.selfInfo != NoType: owner.thisType else: owner.info
+                owner = sym.owner.asClass
+                base = if owner.classInfo.selfInfo != NoType: owner.thisType else: owner.info
                 base.baseClasses.drop(1).iterator.exists: bc =>
                     if bc == defn.PolyFunctionClass: sym.name == nme.apply
                     else: sym.overriddenSymbol(inClass = bc, siteClass = owner).exists
@@ -1119,7 +1114,7 @@ object CheckUnused:
         # reconstitute a range pos from the symbol's pos, which is its start
         def namePos: SrcPos =
             sym.srcPos.sourcePos.withSpan:
-                val span = sym.span
+                span = sym.span
                 Span(span.start, span.start + sym.name.length)
 
     extension (sel: ImportSelector):
@@ -1145,7 +1140,7 @@ object CheckUnused:
         def isSynthetic: Boolean = pos.span.isSynthetic and pos.span.exists
 
         def isUserCode(using Context): Boolean =
-            val inlineds = enclosingInlineds  # per current context
+            inlineds = enclosingInlineds  # per current context
             inlineds.isEmpty or inlineds.exists(_.srcPos.sourcePos.contains(pos.sourcePos))  # include intermediate inlinings or quotes
 
     # returns `until` if not satisfied

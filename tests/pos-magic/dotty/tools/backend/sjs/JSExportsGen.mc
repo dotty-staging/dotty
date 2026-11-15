@@ -66,11 +66,11 @@ class JSExportsGen(jsCodeGen: JSCodeGen)(using Context):
             ]#
             Nil
         else:
-            val symForAnnot = if (sym.isConstructor and isScalaClass(sym.owner)): sym.owner else: sym
+            symForAnnot = if (sym.isConstructor and isScalaClass(sym.owner)): sym.owner else: sym
             symForAnnot.annotations.collect:
                 case annot if annot.symbol == jsdefn.JSExportTopLevelAnnot:
-                    val jsName = annot.argumentConstantString(0).get
-                    val moduleID = annot.argumentConstantString(1).getOrElse(jswkn.DefaultModuleID)
+                    jsName = annot.argumentConstantString(0).get
+                    moduleID = annot.argumentConstantString(1).getOrElse(jswkn.DefaultModuleID)
                     TopLevelExportInfo(moduleID, jsName)(annot.tree.sourcePos)
 
     private def staticExportsOf(sym: Symbol): List[StaticExportInfo] =
@@ -78,16 +78,16 @@ class JSExportsGen(jsCodeGen: JSCodeGen)(using Context):
         else:
             sym.annotations.collect:
                 case annot if annot.symbol == jsdefn.JSExportStaticAnnot:
-                    val jsName = annot.argumentConstantString(0).getOrElse(sym.defaultJSName)
+                    jsName = annot.argumentConstantString(0).getOrElse(sym.defaultJSName)
                     StaticExportInfo(jsName)(annot.tree.sourcePos)
 
     private def checkSameKind(tups: List[(ExportInfo, Symbol)]): Option[ExportKind] =
         assert(tups.nonEmpty, "must have at least one export")
-        val firstSym = tups.head._2
-        val overallKind = ExportKind(firstSym)
+        firstSym = tups.head._2
+        overallKind = ExportKind(firstSym)
         var bad := False
         for (info, sym) in tups.tail:
-            val kind = ExportKind(sym)
+            kind = ExportKind(sym)
             if (kind != overallKind):
                 bad := True
                 report.error(
@@ -98,7 +98,7 @@ class JSExportsGen(jsCodeGen: JSCodeGen)(using Context):
 
     private def checkSingleField(tups: List[(ExportInfo, Symbol)]): Symbol =
         assert(tups.nonEmpty, "must have at least one export")
-        val firstSym = tups.head._2
+        firstSym = tups.head._2
         for (info, _) in tups.tail:
             report.error(
                 em"export overload conflicts with export of {firstSym}: a field may not share its exported name with another export",
@@ -107,7 +107,7 @@ class JSExportsGen(jsCodeGen: JSCodeGen)(using Context):
         firstSym
 
     def genTopLevelExports(classSym: ClassSymbol): List[js.TopLevelExportDef] =
-        val exports =
+        exports =
             [(info, sym) for sym in classSym :: classSym.info.decls.toList for info in topLevelExportsOf(sym)]
 
         local:
@@ -123,22 +123,22 @@ class JSExportsGen(jsCodeGen: JSCodeGen)(using Context):
                                 assert(classSym.isNonNativeJSClass, "found export on non-JS class")
                                 js.TopLevelJSClassExportDef(info.moduleID, info.jsName)
                             case Constructor | Method:
-                                val exported = tups.map(_._2)
+                                exported = tups.map(_._2)
 
-                                val methodDef =
+                                methodDef =
                                     withNewLocalNameScope(genExportMethod(exported, JSName.Literal(info.jsName), static = True))
 
                                 js.TopLevelMethodExportDef(info.moduleID, methodDef)
                             case Property: raise new AssertionError("found top-level exported property")
                             case Field:
-                                val sym = checkSingleField(tups)
+                                sym = checkSingleField(tups)
                                 js.TopLevelFieldExportDef(info.moduleID, info.jsName, encodeFieldSym(sym))
         .toList
 
     def genStaticExports(classSym: Symbol): (List[js.JSFieldDef], List[js.JSMethodPropDef]) =
-        val exports = [(info, sym) for sym in classSym.info.decls.toList for info in staticExportsOf(sym)]
-        val fields = List.newBuilder[js.JSFieldDef]
-        val methodProps = List.newBuilder[js.JSMethodPropDef]
+        exports = [(info, sym) for sym in classSym.info.decls.toList for info in staticExportsOf(sym)]
+        fields = List.newBuilder[js.JSFieldDef]
+        methodProps = List.newBuilder[js.JSMethodPropDef]
         for (info, tups) in exports.groupBy(_._1):
             for kind in checkSameKind(tups):
                 def alts = tups.map(_._2)
@@ -150,11 +150,11 @@ class JSExportsGen(jsCodeGen: JSCodeGen)(using Context):
                 case Property:
                     methodProps += genMemberExportOrDispatcher(JSName.Literal(info.jsName), isProp = True, alts, static = True)
                 case Field:
-                    val sym = checkSingleField(tups)
+                    sym = checkSingleField(tups)
                     # static fields must always be mutable
-                    val flags = js.MemberFlags.empty.withNamespace(js.MemberNamespace.PublicStatic).withMutable(True)
-                    val name = js.StringLiteral(info.jsName)
-                    val irTpe = genExposedFieldIRType(sym)
+                    flags = js.MemberFlags.empty.withNamespace(js.MemberNamespace.PublicStatic).withMutable(True)
+                    name = js.StringLiteral(info.jsName)
+                    irTpe = genExposedFieldIRType(sym)
                     fields += js.JSFieldDef(flags, name, irTpe)
                 case kind: raise new AssertionError(s"unexpected static export kind: {kind}")
         (fields.result(), methodProps.result())
@@ -164,21 +164,21 @@ class JSExportsGen(jsCodeGen: JSCodeGen)(using Context):
 
             @param classSym symbol of the class we export for
         """
-        val classInfo = classSym.info
+        classInfo = classSym.info
 
-        val allExports =
+        allExports =
             classInfo.memberDenots(
                 takeAllFilter,
                 (name, buf) => if (isExportName(name)): buf ++= classInfo.member(name).alternatives
             )
 
-        val newlyDeclaredExports =
+        newlyDeclaredExports =
             if (classSym.superClass == NoSymbol): allExports
             else:
                 allExports.filterNot: denot =>
                     classSym.superClass.info.member(denot.name).hasAltWith(_.info =:= denot.info)
 
-        val newlyDeclaredExportNames = newlyDeclaredExports.map(_.name.toTermName).toList.distinct
+        newlyDeclaredExportNames = newlyDeclaredExports.map(_.name.toTermName).toList.distinct
         newlyDeclaredExportNames.map(genMemberExport(classSym, _))
 
     private def genMemberExport(classSym: ClassSymbol, name: TermName): js.JSMethodPropDef =
@@ -188,7 +188,7 @@ class JSExportsGen(jsCodeGen: JSCodeGen)(using Context):
          * mixed-in members in addition to bridge methods (the latter are always
          * excluded by `.member(name)`).
         ]#
-        val alts =
+        alts =
             classSym.findMemberNoShadowingBasedOnFlags(name, classSym.appliedRef, required = Method, excluded = Bridge | MixedIn).alternatives
 
         assert(
@@ -197,10 +197,10 @@ class JSExportsGen(jsCodeGen: JSCodeGen)(using Context):
         )
         val (jsName, isProp) = exportNameInfo(name)
         # Check if we have a conflicting export of the other kind
-        val conflicting = classSym.info.member(makeExportName(jsName, not isProp))
+        conflicting = classSym.info.member(makeExportName(jsName, not isProp))
         if (conflicting.exists):
-            val kind = if (isProp): "property" else: "method"
-            val conflictingMember = conflicting.alternatives.head.symbol.fullName
+            kind = if (isProp): "property" else: "method"
+            conflictingMember = conflicting.alternatives.head.symbol.fullName
 
             val errorPos: SrcPos =
                 match alts.map(_.symbol).filter(_.owner == classSym):
@@ -218,14 +218,14 @@ class JSExportsGen(jsCodeGen: JSCodeGen)(using Context):
          * as such, its methods do not participate in overload resolution.
          * An exception is toString, which is handled specially in genExportMethod.
         ]#
-        val alts =
+        alts =
             classSym.info.membersBasedOnFlags(required = Method, excluded = Bridge).map(_.symbol).filter(sym => sym.owner != defn.ObjectClass and sym.jsName == name).toList
 
         assert(not alts.isEmpty, s"Ended up with no alternatives for {classSym.fullName}::{name}.")
         val (propSyms, methodSyms) = alts.partition(_.isJSProperty)
-        val isProp = propSyms.nonEmpty
+        isProp = propSyms.nonEmpty
         if (isProp and methodSyms.nonEmpty):
-            val firstAlt = alts.head
+            firstAlt = alts.head
             report.error(
                 em"Conflicting properties and methods for {classSym.fullName}::{name}.",
                 firstAlt.srcPos
@@ -242,8 +242,8 @@ class JSExportsGen(jsCodeGen: JSCodeGen)(using Context):
     private def genExportProperty(alts: List[Symbol], jsName: JSName, static: Boolean): js.JSPropertyDef =
         assert(not alts.isEmpty, s"genExportProperty with empty alternatives for {jsName}")
         #[implicit]# val pos: Position = alts.head.span
-        val namespace = if (static): js.MemberNamespace.PublicStatic else: js.MemberNamespace.Public
-        val flags = js.MemberFlags.empty.withNamespace(namespace)
+        namespace = if (static): js.MemberNamespace.PublicStatic else: js.MemberNamespace.Public
+        flags = js.MemberFlags.empty.withNamespace(namespace)
         #[ Separate getters and setters. Since we only have getters and setters, we
          * simply test the param list size, which is faster than using the full isJSGetter.
         ]#
@@ -251,7 +251,7 @@ class JSExportsGen(jsCodeGen: JSCodeGen)(using Context):
         # We can have at most one getter
         if (getter.sizeIs > 1): reportCannotDisambiguateError(jsName, alts)
 
-        val getterBody =
+        getterBody =
             getter.headOption.map: getterSym =>
                 genApplyForSingleExported(
                     new FormalArgsRegistry(0, False),
@@ -259,13 +259,13 @@ class JSExportsGen(jsCodeGen: JSCodeGen)(using Context):
                     static
                 )
 
-        val setterArgAndBody =
+        setterArgAndBody =
             if (setters.isEmpty): `None`
             else:
-                val formalArgsRegistry = new FormalArgsRegistry(1, False)
+                formalArgsRegistry = new FormalArgsRegistry(1, False)
                 val (List(arg), `None`) = (formalArgsRegistry.genFormalArgs(): @unchecked)
 
-                val body =
+                body =
                     genOverloadDispatchSameArgc(
                         jsName,
                         formalArgsRegistry,
@@ -282,17 +282,17 @@ class JSExportsGen(jsCodeGen: JSCodeGen)(using Context):
     private def genExportMethod(alts0: List[Symbol], jsName: JSName, static: Boolean)(using Context): js.JSMethodDef =
         assert(alts0.nonEmpty, "need at least one alternative to generate exporter method")
         #[implicit]# val pos: SourcePosition = alts0.head.sourcePos
-        val namespace = if (static): js.MemberNamespace.PublicStatic else: js.MemberNamespace.Public
-        val flags = js.MemberFlags.empty.withNamespace(namespace)
+        namespace = if (static): js.MemberNamespace.PublicStatic else: js.MemberNamespace.Public
+        flags = js.MemberFlags.empty.withNamespace(namespace)
 
         # toString() is always exported. We might need to add it here to get correct overloading.
-        val alts =
+        alts =
             match jsName:
             case JSName.Literal("toString") if alts0.forall(_.info.paramInfoss.exists(_.nonEmpty)):
                 defn.Any_toString :: alts0
             case _: alts0
 
-        val overloads = alts.map(new ExportedSymbol(_, static))
+        overloads = alts.map(new ExportedSymbol(_, static))
         val (formalArgs, restParam, body) = genOverloadDispatch(jsName, overloads, jstpe.AnyType)
         js.JSMethodDef(flags, genExpr(jsName), formalArgs, restParam, body)(
             OptimizerHints.empty,
@@ -301,11 +301,11 @@ class JSExportsGen(jsCodeGen: JSCodeGen)(using Context):
 
     def genOverloadDispatch(jsName: JSName, alts: List[Exported], tpe: jstpe.Type)(using pos: SourcePosition): (List[js.ParamDef], Option[js.ParamDef], js.Tree) =
         # Create the formal args registry
-        val hasVarArg = alts.exists(_.hasRepeatedParam)
-        val minArgc = alts.map(_.minArgc).min
-        val maxNonRepeatedArgc = alts.map(_.maxNonRepeatedArgc).max
-        val needsRestParam = maxNonRepeatedArgc != minArgc or hasVarArg
-        val formalArgsRegistry = new FormalArgsRegistry(minArgc, needsRestParam)
+        hasVarArg = alts.exists(_.hasRepeatedParam)
+        minArgc = alts.map(_.minArgc).min
+        maxNonRepeatedArgc = alts.map(_.maxNonRepeatedArgc).max
+        needsRestParam = maxNonRepeatedArgc != minArgc or hasVarArg
+        formalArgsRegistry = new FormalArgsRegistry(minArgc, needsRestParam)
         # Generate the list of formal parameters
         val (formalArgs, restParam) = formalArgsRegistry.genFormalArgs()
 
@@ -318,7 +318,7 @@ class JSExportsGen(jsCodeGen: JSCodeGen)(using Context):
          * generation in `genExportMethod`, which was very convoluted and was not
          * ported to dotc.
         ]#
-        val body =
+        body =
             if (alts.tail.isEmpty): alts.head.genBody(formalArgsRegistry)
             else: genExportMethodMultiAlts(formalArgsRegistry, maxNonRepeatedArgc, alts, tpe, jsName)
 
@@ -326,7 +326,7 @@ class JSExportsGen(jsCodeGen: JSCodeGen)(using Context):
 
     private def genExportMethodMultiAlts(formalArgsRegistry: FormalArgsRegistry, maxNonRepeatedArgc: Int, alts: List[Exported], tpe: jstpe.Type, jsName: JSName)(#[implicit]# pos: SourcePosition): js.Tree =
         # Generate tuples (argc, method)
-        val methodArgCounts =
+        methodArgCounts =
             [(argc, alt) for alt in alts for argc in alt.minArgc `to` (if (alt.hasRepeatedParam): maxNonRepeatedArgc else: alt.maxNonRepeatedArgc)]
 
         # Create a list of (argCount -> methods), sorted by argCount (methods may appear multiple times)
@@ -334,29 +334,29 @@ class JSExportsGen(jsCodeGen: JSCodeGen)(using Context):
             methodArgCounts.groupMap(_._1)(_._2).toList.sortBy(_._1)
         # sort for determinism
 
-        val altsWithVarArgs = alts.filter(_.hasRepeatedParam)
+        altsWithVarArgs = alts.filter(_.hasRepeatedParam)
 
         # Generate a case block for each (argCount, methods) tuple
         # TODO? We could optimize this a bit by putting together all the `argCount`s that have the same methods
         # (Scala.js for scalac does that, but the code is very convoluted and it's not clear that it is worth it).
-        val cases =
+        cases =
             methodsByArgCount.traverse:
                 case (argc, methods):  # exclude default case we're generating anyways for varargs
                     if methods != altsWithVarArgs:
                         yield:
                             # body of case to disambiguates methods with current count
-                            val caseBody = genOverloadDispatchSameArgc(jsName, formalArgsRegistry, methods, tpe, Some(argc))
+                            caseBody = genOverloadDispatchSameArgc(jsName, formalArgsRegistry, methods, tpe, Some(argc))
                             (List(js.IntLiteral(argc - formalArgsRegistry.minArgc)), caseBody)
 
         def defaultCase =
             if (altsWithVarArgs.isEmpty): genThrowTypeError()
             else: genOverloadDispatchSameArgc(jsName, formalArgsRegistry, altsWithVarArgs, tpe, `None`)
 
-        val body =
+        body =
             if (cases.isEmpty): defaultCase
             else if (cases.tail.isEmpty and altsWithVarArgs.isEmpty): cases.head._2
             else:
-                val restArgRef = formalArgsRegistry.genRestArgRef()
+                restArgRef = formalArgsRegistry.genRestArgRef()
                 js.Match(js.AsInstanceOf(js.JSSelect(restArgRef, js.StringLiteral("length")), jstpe.IntType), cases, defaultCase):
                     tpe
 
@@ -405,7 +405,7 @@ class JSExportsGen(jsCodeGen: JSCodeGen)(using Context):
             reportCannotDisambiguateError(jsName, alts.map(_.sym))
             js.Undefined()
         else:
-            val altsByTypeTest =
+            altsByTypeTest =
                 groupByWithoutHashCode(alts)(exported => typeTestForTpe(exported.exportArgTypeAt(paramIndex)))
 
             if (altsByTypeTest.size == 1):
@@ -413,7 +413,7 @@ class JSExportsGen(jsCodeGen: JSCodeGen)(using Context):
                 genOverloadDispatchSameArgcRec(jsName, formalArgsRegistry, alts, tpe, paramIndex + 1, maxArgc)
             else:
                 # Sort them so that, e.g., isInstanceOf[String] comes before isInstanceOf[Object]
-                val sortedAltsByTypeTest =
+                sortedAltsByTypeTest =
                     topoSortDistinctsWith(altsByTypeTest): (lhs, rhs) =>
                         match (lhs._1, rhs._1):
                         # NoTypeTest is always last
@@ -424,25 +424,25 @@ class JSExportsGen(jsCodeGen: JSCodeGen)(using Context):
                         case (_: PrimitiveTypeTest, _: InstanceOfTypeTest): True
                         case (_: InstanceOfTypeTest, _: PrimitiveTypeTest): False
 
-                val defaultCase = genThrowTypeError()
+                defaultCase = genThrowTypeError()
                 sortedAltsByTypeTest.foldRight[js.Tree](defaultCase): (elem, elsep) =>
                     val (typeTest, subAlts) = elem
                     #[implicit]# val pos = subAlts.head.pos
-                    val paramRef = formalArgsRegistry.genArgRef(paramIndex)
+                    paramRef = formalArgsRegistry.genArgRef(paramIndex)
 
-                    val genSubAlts =
+                    genSubAlts =
                         genOverloadDispatchSameArgcRec(jsName, formalArgsRegistry, subAlts, tpe, paramIndex + 1, maxArgc)
 
                     def hasDefaultParam = subAlts.exists(_.hasDefaultAt(paramIndex))
 
-                    val optCond =
+                    optCond =
                         match typeTest:
                         case PrimitiveTypeTest(tpe, _): Some(js.IsInstanceOf(paramRef, tpe))
                         case InstanceOfTypeTest(tpe): Some(genIsInstanceOf(paramRef, tpe))
                         case NoTypeTest: `None`
 
                     optCond.fold[js.Tree](genSubAlts): cond =>  # note: elsep is discarded, obviously
-                        val condOrUndef =
+                        condOrUndef =
                             if (not hasDefaultParam): cond
                             else:
                                 js.If(cond, js.BooleanLiteral(True), js.BinaryOp(js.BinaryOp.===, paramRef, js.Undefined())):
@@ -451,28 +451,28 @@ class JSExportsGen(jsCodeGen: JSCodeGen)(using Context):
                         js.If(condOrUndef, genSubAlts, elsep)(tpe)
 
     private def reportCannotDisambiguateError(jsName: JSName, alts: List[Symbol]): Unit =
-        val currentClass = currentClassSym.get
+        currentClass = currentClassSym.get
 
         #[ Find a position that is in the current class for decent error reporting.
          * If there are more than one, always use the "highest" one (i.e., the
          * one coming last in the source text) so that we reliably display the
          * same error in all compilers.
         ]#
-        val validPositions =
+        validPositions =
             alts.collect:
                 case alt if alt.owner == currentClass: alt.sourcePos
 
         val pos: SourcePosition =
             if (validPositions.isEmpty): currentClass.sourcePos else: validPositions.maxBy(_.point)
 
-        val kind =
+        kind =
             if (alts.head.isJSGetter): "getter"
             else if (alts.head.isJSSetter): "setter"
             else: "method"
 
-        val fullKind = if (currentClass.isJSType): kind else: "exported " + kind
-        val displayName = jsName.displayName
-        val altsTypesInfo = alts.map(_.info.show).sorted.mkString("\n  ")
+        fullKind = if (currentClass.isJSType): kind else: "exported " + kind
+        displayName = jsName.displayName
+        altsTypesInfo = alts.map(_.info.show).sorted.mkString("\n  ")
         report.error(
             em"Cannot disambiguate overloads for {fullKind} {displayName} with types\n  {altsTypesInfo}",
             pos
@@ -491,20 +491,20 @@ class JSExportsGen(jsCodeGen: JSCodeGen)(using Context):
 
     private def genApplyForSingleExportedJSSuperCall(formalArgsRegistry: FormalArgsRegistry, exported: Exported): js.Tree =
         #[implicit]# val pos = exported.pos
-        val sym = exported.sym
+        sym = exported.sym
         assert(
             not sym.isClassConstructor,
             s"Trying to genApplyForSingleExportedJSSuperCall for the constructor {sym.fullName}"
         )
-        val allArgs = formalArgsRegistry.genAllArgsRefsForForwarder()
+        allArgs = formalArgsRegistry.genAllArgsRefsForForwarder()
 
-        val superClass =
-            val superClassSym = currentClassSym.asClass.superClass
+        superClass =
+            superClassSym = currentClassSym.asClass.superClass
             if (superClassSym.isNestedJSClass): js.VarRef(JSSuperClassParamName)(jstpe.AnyType)
             else: js.LoadJSConstructor(encodeClassName(superClassSym))
 
-        val receiver = js.This()(currentThisType)
-        val nameTree = genExpr(sym.jsName)
+        receiver = js.This()(currentThisType)
+        nameTree = genExpr(sym.jsName)
         if (sym.isJSGetter):
             assert(allArgs.isEmpty, s"getter symbol {sym} does not have a getter signature")
             js.JSSuperSelect(superClass, receiver, nameTree)
@@ -518,15 +518,15 @@ class JSExportsGen(jsCodeGen: JSCodeGen)(using Context):
 
     private def genApplyForSingleExportedNonJSSuperCall(formalArgsRegistry: FormalArgsRegistry, exported: Exported, static: Boolean): js.Tree =
         #[implicit]# val pos = exported.pos
-        val varDefs = new mutable.ListBuffer[js.VarDef]
+        varDefs = new mutable.ListBuffer[js.VarDef]
         for (param, i) in exported.params.zipWithIndex:
-            val rhs =
+            rhs =
                 genScalaArg(exported, i, formalArgsRegistry, param, static, captures = Nil): prevArgsCount =>
                     varDefs.take(prevArgsCount).toList.map(_.ref)
 
             varDefs += js.VarDef(freshLocalIdent("prep" + i), NoOriginalName, rhs.tpe, mutable = False, rhs)
-        val builtVarDefs = varDefs.result()
-        val jsResult = genResult(exported, builtVarDefs.map(_.ref), static)
+        builtVarDefs = varDefs.result()
+        jsResult = genResult(exported, builtVarDefs.map(_.ref), static)
         js.Block(builtVarDefs :+ jsResult)
 
     def genScalaArg(exported: Exported, paramIndex: Int, formalArgsRegistry: FormalArgsRegistry, param: JSParamInfo, static: Boolean, captures: List[js.Tree])(previousArgsValues: Int => List[js.Tree])(#[implicit]# pos: SourcePosition): js.Tree =
@@ -535,9 +535,9 @@ class JSExportsGen(jsCodeGen: JSCodeGen)(using Context):
         """
         if (param.repeated): genJSArrayToVarArgs(formalArgsRegistry.genVarargRef(paramIndex))
         else:
-            val jsArg = formalArgsRegistry.genArgRef(paramIndex)
+            jsArg = formalArgsRegistry.genArgRef(paramIndex)
             # Unboxed argument (if it is defined)
-            val unboxedArg = unbox(jsArg, param.info)
+            unboxedArg = unbox(jsArg, param.info)
             if (exported.hasDefaultAt(paramIndex)):
                 # If argument is undefined and there is a default getter, call it
                 js.If(js.BinaryOp(js.BinaryOp.===, jsArg, js.Undefined()), genCallDefaultGetter(exported.sym, paramIndex, static, captures)(previousArgsValues), unboxedArg):
@@ -547,13 +547,13 @@ class JSExportsGen(jsCodeGen: JSCodeGen)(using Context):
                 unboxedArg
 
     def genCallDefaultGetter(sym: Symbol, paramIndex: Int, static: Boolean, captures: List[js.Tree])(previousArgsValues: Int => List[js.Tree])(#[implicit]# pos: SourcePosition): js.Tree =
-        val targetSym = targetSymForDefaultGetter(sym)
-        val defaultGetterDenot = self.defaultGetterDenot(targetSym, sym, paramIndex)
+        targetSym = targetSymForDefaultGetter(sym)
+        defaultGetterDenot = self.defaultGetterDenot(targetSym, sym, paramIndex)
         assert(defaultGetterDenot.exists, s"need default getter for method {sym.fullName}")
         assert(not defaultGetterDenot.isOverloaded, i"found overloaded default getter {defaultGetterDenot}")
-        val defaultGetter = defaultGetterDenot.symbol
+        defaultGetter = defaultGetterDenot.symbol
 
-        val targetTree =
+        targetTree =
             if (sym.isClassConstructor or static):
                 if (targetSym.isStatic):
                     assert(captures.isEmpty, i"expected empty captures for {targetSym.fullName} at {pos}")
@@ -561,21 +561,21 @@ class JSExportsGen(jsCodeGen: JSCodeGen)(using Context):
                 else:
                     assert(captures.sizeIs == 1, "expected exactly one capture")
                     # Find the module accessor. We cannot use memberBasedOnFlags because of scala-js/scala-js#4526.
-                    val outer = targetSym.originalOwner
-                    val name = atPhase(typerPhase)(targetSym.name.unexpandedName).sourceModuleName
+                    outer = targetSym.originalOwner
+                    name = atPhase(typerPhase)(targetSym.name.unexpandedName).sourceModuleName
 
-                    val modAccessor =
+                    modAccessor =
                         outer.info.allMembers.find(denot => denot.symbol.`is`(Module) and denot.name.unexpandedName == name).getOrElse(raise new AssertionError(i"could not find module accessor for {targetSym.fullName} at {pos}")).symbol
 
-                    val receiver = captures.head
+                    receiver = captures.head
                     if (outer.isJSType): genApplyJSClassMethod(receiver, modAccessor, Nil)
                     else: genApplyMethodMaybeStatically(receiver, modAccessor, Nil)
             else: js.This()(currentThisType)
 
         # Pass previous arguments to defaultGetter
-        val defaultGetterArgs = previousArgsValues(defaultGetter.info.paramInfoss.head.size)
+        defaultGetterArgs = previousArgsValues(defaultGetter.info.paramInfoss.head.size)
 
-        val callGetter =
+        callGetter =
             if (targetSym.isJSType):
                 if (defaultGetter.owner.isNonNativeJSClass):
                     if (defaultGetter.hasAnnotation(jsdefn.JSOptionalAnnot)): js.Undefined()
@@ -614,8 +614,8 @@ class JSExportsGen(jsCodeGen: JSCodeGen)(using Context):
 
     private def genResult(exported: Exported, args: List[js.Tree], static: Boolean)(#[implicit]# pos: SourcePosition): js.Tree =
         """ Generate the final forwarding call to the exported method."""
-        val sym = exported.sym
-        val currentClass = currentClassSym.get
+        sym = exported.sym
+        currentClass = currentClassSym.get
         def receiver = if (static): genLoadModule(sym.owner) else: js.This()(currentThisType)
 
         def boxIfNeeded(call: js.Tree): js.Tree =
@@ -638,7 +638,7 @@ class JSExportsGen(jsCodeGen: JSCodeGen)(using Context):
         private val paramsHasDefault =
             if (not atPhase(elimRepeatedPhase)(sym.hasDefaultParams)): Vector.empty
             else:
-                val targetSym = targetSymForDefaultGetter(sym)
+                targetSym = targetSymForDefaultGetter(sym)
                 params.indices.map(i => defaultGetterDenot(targetSym, sym, i).exists)
 
         def hasDefaultAt(paramIndex: Int): Boolean =
@@ -714,11 +714,11 @@ class JSExportsGen(jsCodeGen: JSCodeGen)(using Context):
 
     # Group-by that does not rely on hashCode(), only equals() - O(n²)
     private def groupByWithoutHashCode[A, B](coll: List[A])(f: A => B): List[(B, List[A])] =
-        val m = new mutable.ArrayBuffer[(B, List[A])]
+        m = new mutable.ArrayBuffer[(B, List[A])]
         m.sizeHint(coll.length)
         for elem in coll:
-            val key = f(elem)
-            val index = m.indexWhere(_._1 == key)
+            key = f(elem)
+            index = m.indexWhere(_._1 == key)
             if (index < 0): m += (key, List(elem)) else: m(index) := (key, elem :: m(index)._2)
         m.toList
 
@@ -730,11 +730,11 @@ class JSExportsGen(jsCodeGen: JSCodeGen)(using Context):
             if (needsRestParam): freshLocalIdent("rest")(using NoPosition).name else: None
 
         def genFormalArgs()(#[implicit]# pos: Position): (List[js.ParamDef], Option[js.ParamDef]) =
-            val fixedParamDefs =
+            fixedParamDefs =
                 fixedParamNames.toList.map: paramName =>
                     js.ParamDef(js.LocalIdent(paramName), NoOriginalName, jstpe.AnyType, mutable = False)
 
-            val restParam =
+            restParam =
                 if (restParamName != None):
                     Some(js.ParamDef(js.LocalIdent(restParamName), NoOriginalName, jstpe.AnyType, mutable = False))
                 else: `None`
@@ -750,7 +750,7 @@ class JSExportsGen(jsCodeGen: JSCodeGen)(using Context):
                 fixedParamCount >= minArgc,
                 s"genVarargRef({fixedParamCount}) with minArgc = {minArgc} at {pos}"
             )
-            val restParam = genRestArgRef()
+            restParam = genRestArgRef()
             if (fixedParamCount == minArgc): restParam
             else:
                 js.JSMethodApply(
@@ -764,8 +764,8 @@ class JSExportsGen(jsCodeGen: JSCodeGen)(using Context):
             js.VarRef(restParamName)(jstpe.AnyType)
 
         def genAllArgsRefsForForwarder()(#[implicit]# pos: Position): List[js.TreeOrJSSpread] =
-            val fixedArgRefs = fixedParamNames.toList.map(paramName => js.VarRef(paramName)(jstpe.AnyType))
+            fixedArgRefs = fixedParamNames.toList.map(paramName => js.VarRef(paramName)(jstpe.AnyType))
             if (restParamName != None):
-                val restArgRef = js.VarRef(restParamName)(jstpe.AnyType)
+                restArgRef = js.VarRef(restParamName)(jstpe.AnyType)
                 fixedArgRefs :+ js.JSSpread(restArgRef)
             else: fixedArgRefs

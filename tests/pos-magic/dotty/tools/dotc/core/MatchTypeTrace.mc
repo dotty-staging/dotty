@@ -28,7 +28,7 @@ object MatchTypeTrace:
         """ Execute `op` and if it involves a failed match type reduction
             return the trace of that reduction. Otherwise return the empty string.
         """
-        val trace = new MatchTrace
+        trace = new MatchTrace
         inContext(ctx.fresh.setProperty(MatchTrace, trace)):
             op
             if trace.entries.isEmpty: ""
@@ -73,9 +73,9 @@ object MatchTypeTrace:
         """
         match ctx.property(MatchTrace):
         case Some(trace) if not trace.entries.contains(TryReduce(scrut)):
-            val prev = trace.entries
+            prev = trace.entries
             trace.entries := TryReduce(scrut) :: prev
-            val res = op
+            res = op
             if res.exists: trace.entries := prev
             res
         case _: op
@@ -100,12 +100,12 @@ object MatchTypeTrace:
         case EmptyScrutinee(scrut):
             i"  failed since selector {scrut}\n         |  is uninhabited (there are no values of that type)."
         case Stuck(scrut, stuckCase, otherCases):
-            val msg =
+            msg =
                 i"  failed since selector {scrut}\n           |  does not match  {caseText(stuckCase)}\n           |  and cannot be shown to be disjoint from it either."
 
             if otherCases.length == 0: msg
             else:
-                val s = if otherCases.length == 1: "" else: "s"
+                s = if otherCases.length == 1: "" else: "s"
                 i"{msg}\n           |  Therefore, reduction cannot advance to the remaining case{s}\n           |\n           |    {casesText(otherCases)}"
         case NoInstance(scrut, stuckCase, fails):
             def params = if fails.length == 1: "parameter" else: "parameters"
@@ -116,6 +116,6 @@ object MatchTypeTrace:
     """ The failure message when the scrutinee `scrut` does not match any case in `cases`."""
 
     def illegalPatternText(scrut: Type, cas: MatchTypeCaseSpec.LegacyPatMat)(using Context): String =
-        val explanation = if cas.err == None: "" else: s"The pattern contains {cas.err.explanation}.\n"
+        explanation = if cas.err == None: "" else: s"The pattern contains {cas.err.explanation}.\n"
         i"The match type contains an illegal case:\n       |    {caseText(cas)}\n       |{explanation}(this error can be ignored for now with `-source:3.3`)"
 end MatchTypeTrace

@@ -42,7 +42,7 @@ object ClassfileParser:
             def brokenVersionAddendum(classfileVersion: Version): String =
                 if classfileVersion.exists:
                     val (maj, min) = (classfileVersion.majorVersion, classfileVersion.minorVersion)
-                    val scalaVersion = config.Properties.versionNumberString
+                    scalaVersion = config.Properties.versionNumberString
                     s" (version {maj}.{min}),\n            |  please check the JDK compatibility of your Scala version ({scalaVersion})"
                 else: ""
 
@@ -74,20 +74,20 @@ object ClassfileParser:
                     # disregard tycon itself, but map over it to visit the prefix
                     tp.derivedAppliedType(mapOver(tycon), args.mapConserve(self))
                 case TempPolyType(_, tpe) as tp:
-                    val tpe1 = self(tpe)
+                    tpe1 = self(tpe)
                     if (tpe1 `eq` tpe): tp else: tp.copy(tpe = tpe1)
                 case TempClassInfoType(parents, _, _) as tp:
-                    val parents1 = parents.mapConserve(self)
+                    parents1 = parents.mapConserve(self)
                     if (parents `eq` parents1): tp else: tp.copy(parentTypes = parents1)
                 case _: mapOver(tp)
 
     private[classfile] def parseHeader(classfile: AbstractFile)(using `in`: DataReader): Header.Version =
-        val magic = `in`.nextInt
+        magic = `in`.nextInt
         if (magic != JAVA_MAGIC):
             raise:
                 new IOException(s"class file '{classfile}' has wrong magic number 0x{toHexString(magic)}, should be 0x{toHexString(JAVA_MAGIC)}")
-        val minorVersion = `in`.nextChar.toInt
-        val majorVersion = `in`.nextChar.toInt
+        minorVersion = `in`.nextChar.toInt
+        majorVersion = `in`.nextChar.toInt
         if ((majorVersion < JAVA_MAJOR_VERSION) or ((majorVersion == JAVA_MAJOR_VERSION) and (minorVersion < JAVA_MINOR_VERSION))):
             raise:
                 new IOException(s"class file '{classfile}' has unknown version {majorVersion}.{minorVersion}, should be at least {JAVA_MAJOR_VERSION}.{JAVA_MINOR_VERSION}")
@@ -120,10 +120,10 @@ object ClassfileParser:
             match values(index).runtimeChecked:
             case (name: NameOrString): name
             case None:
-                val start = starts(index)
+                start = starts(index)
                 if (`in`.getByte(start).toInt != CONSTANT_UTF8): errorBadTag(start)
-                val len = `in`.getChar(start + 1).toInt
-                val name = new NameOrString(`in`.getUTF(start + 1, len + 2))
+                len = `in`.getChar(start + 1).toInt
+                name = new NameOrString(`in`.getUTF(start + 1, len + 2))
                 values(index) := name
                 name
 
@@ -140,7 +140,7 @@ object ClassfileParser:
             """ Return the external name of the class info structure found at 'index'.
                 Use 'getClassSymbol' if the class is sure to be a top-level class.
             """
-            val start = starts(index)
+            start = starts(index)
             if (`in`.getByte(start).toInt != CONSTANT_CLASS): errorBadTag(start)
             getExternalName(`in`.getChar(start + 1))
 
@@ -160,7 +160,7 @@ object ClassfileParser:
             if (index <= 0 or len <= index): errorBadIndex(index)
             var value := values(index)
             if (value `eq` None):
-                val start = starts(index)
+                start = starts(index)
                 value :=
                     match (`in`.getByte(start).toInt: @switch):
                     case CONSTANT_STRING: Constant(getName(`in`.getChar(start + 1).toInt).value)
@@ -177,8 +177,8 @@ object ClassfileParser:
             case (arr: Type): Constant(arr)
 
         private def getSubArray(bytes: Array[Byte]): Array[Byte] =
-            val decodedLength = ByteCodecs.decode(bytes)
-            val arr = new Array[Byte](decodedLength)
+            decodedLength = ByteCodecs.decode(bytes)
+            arr = new Array[Byte](decodedLength)
             System.arraycopy(bytes, 0, arr, 0, decodedLength)
             arr
 
@@ -186,10 +186,10 @@ object ClassfileParser:
             if (index <= 0 or len <= index): errorBadIndex(index)
             var value := values(index).asInstanceOf[Array[Byte]]
             if (value `eq` None):
-                val start = starts(index)
+                start = starts(index)
                 if (`in`.getByte(start).toInt != CONSTANT_UTF8): errorBadTag(start)
-                val len = `in`.getChar(start + 1)
-                val bytes = new Array[Byte](len)
+                len = `in`.getChar(start + 1)
+                bytes = new Array[Byte](len)
                 `in`.getBytes(start + 3, bytes)
                 value := getSubArray(bytes)
                 values(index) := value
@@ -199,13 +199,13 @@ object ClassfileParser:
             assert(not indices.isEmpty, indices)
             var value := values(indices.head).asInstanceOf[Array[Byte]]
             if (value `eq` None):
-                val bytesBuffer = ArrayBuffer.empty[Byte]
+                bytesBuffer = ArrayBuffer.empty[Byte]
                 for index in indices:
                     if (index <= 0 or self[AbstractConstantPool].len <= index): errorBadIndex(index)
-                    val start = starts(index)
+                    start = starts(index)
                     if (`in`.getByte(start).toInt != CONSTANT_UTF8): errorBadTag(start)
-                    val len = `in`.getChar(start + 1)
-                    val buf = new Array[Byte](len)
+                    len = `in`.getChar(start + 1)
+                    buf = new Array[Byte](len)
                     `in`.getBytes(start + 3, buf)
                     bytesBuffer ++= buf
                 value := getSubArray(bytesBuffer.toArray)
@@ -254,13 +254,13 @@ class ClassfileParser(classfile: AbstractFile, classRoot: ClassDenotation, modul
             report.debuglog("[class] >> " + classRoot.fullName)
             classfileVersion := parseHeader(classfile)
             self.pool := new ConstantPool
-            val res = parseClass()
+            res = parseClass()
             self.pool := None.asInstanceOf[ConstantPool]  # deinit for GC
             res
         except RuntimeException as e:
             if (ctx.debug): e.printStackTrace()
 
-            val addendum =
+            addendum =
                 match e:
                 case (_: UnpickleException): ""
                 case _: Header.Version.brokenVersionAddendum(classfileVersion)
@@ -270,7 +270,7 @@ class ClassfileParser(classfile: AbstractFile, classRoot: ClassDenotation, modul
 
     def classNameToSymbol(name: Name)(using Context): Symbol =
         """ Return the class symbol of the given name."""
-        val nameStr = name.toString
+        nameStr = name.toString
         match innerClasses.get(nameStr):
         case Some(entry): innerClasses.classSymbol(entry)
         case `None`:
@@ -281,12 +281,12 @@ class ClassfileParser(classfile: AbstractFile, classRoot: ClassDenotation, modul
             # some other classfile _does_ have an InnerClass entry for `name`). In this case, we want to
             # return the actual inner symbol (C.D, with owner C), not the top-level symbol C$D. This is
             # what the logic below is for (see scala/bug#9937 / lampepfl/dotty#12086).
-            val split = nameStr.lastIndexOf("$")
+            split = nameStr.lastIndexOf("$")
             if split < 0 or split >= nameStr.length - 1: lookupTopLevel()
             else:
-                val outerNameStr = nameStr.substring(0, split)
-                val innerNameStr = nameStr.substring(split + 1, nameStr.length)
-                val outerSym = classNameToSymbol(outerNameStr.toTypeName)
+                outerNameStr = nameStr.substring(0, split)
+                innerNameStr = nameStr.substring(split + 1, nameStr.length)
+                outerSym = classNameToSymbol(outerNameStr.toTypeName)
                 match outerSym.denot.infoOrCompleter:
                 case (_: StubInfo):
                     # If the outer class C cannot be found, look for a top-level class C$D
@@ -294,9 +294,9 @@ class ClassfileParser(classfile: AbstractFile, classRoot: ClassDenotation, modul
                 case _:
                     # We have a java-defined class name C$D and look for a member D of C. But we don't know if
                     # D is declared static or not, so we have to search both in class C and its companion.
-                    val innerName = innerNameStr.toTypeName
+                    innerName = innerNameStr.toTypeName
 
-                    val r =
+                    r =
                         if outerSym `eq` classRoot.symbol:
                             instanceScope.lookup(innerName).orElse(staticScope.lookup(innerName))
                         else:
@@ -307,11 +307,11 @@ class ClassfileParser(classfile: AbstractFile, classRoot: ClassDenotation, modul
     var sawPrivateConstructor: Boolean := False
 
     def parseClass()(using ctx: Context, `in`: DataReader): Option[Embedded] =
-        val jflags = `in`.nextChar
-        val isAnnotation = hasAnnotation(jflags)
-        val sflags = classTranslation.flags(jflags)
-        val isEnum = (jflags & JAVA_ACC_ENUM) != 0
-        val nameIdx = `in`.nextChar
+        jflags = `in`.nextChar
+        isAnnotation = hasAnnotation(jflags)
+        sflags = classTranslation.flags(jflags)
+        isEnum = (jflags & JAVA_ACC_ENUM) != 0
+        nameIdx = `in`.nextChar
         currentClassName := pool.getClassName(nameIdx).name
         if (currentIsTopLevel and currentClassName != classRoot.fullName.toSimpleName and currentClassName != classRoot.fullName.encode.toSimpleName):
             mismatchError(currentClassName)
@@ -321,26 +321,26 @@ class ClassfileParser(classfile: AbstractFile, classRoot: ClassDenotation, modul
             """ Parse parents for Java classes. For Scala, return AnyRef, since the real type will be unpickled.
                 Updates the read pointer of 'in'.
             """
-            val superType =
-                val superClass = `in`.nextChar
+            superType =
+                superClass = `in`.nextChar
                 # Treat these interfaces as universal traits
                 if classRoot.symbol == defn.ComparableClass or classRoot.symbol == defn.JavaCloneableClass or classRoot.symbol == defn.JavaSerializableClass:
                     defn.AnyType
                 else: pool.getSuperClass(superClass).typeRef
 
-            val ifaceCount = `in`.nextChar
-            val ifaces = List.fill(ifaceCount.toInt)(pool.getSuperClass(`in`.nextChar).typeRef)
+            ifaceCount = `in`.nextChar
+            ifaces = List.fill(ifaceCount.toInt)(pool.getSuperClass(`in`.nextChar).typeRef)
             superType :: ifaces
 
-        val result = unpickleOrParseInnerClasses()
+        result = unpickleOrParseInnerClasses()
         if (result.isEmpty):
             var classInfo: Type := TempClassInfoType(parseParents, instanceScope, classRoot.symbol)
             # might be reassigned by later parseAttributes
-            val staticInfo = TempClassInfoType(List(), staticScope, moduleRoot.symbol)
+            staticInfo = TempClassInfoType(List(), staticScope, moduleRoot.symbol)
             enterOwnInnerClasses()
             classRoot.setFlag(sflags)
             moduleRoot.setFlag(Flags.JavaDefined | Flags.ModuleClassCreationFlags)
-            val privateWithin = getPrivateWithin(jflags)
+            privateWithin = getPrivateWithin(jflags)
             if privateWithin.exists:
                 classRoot.setPrivateWithin(privateWithin)
                 moduleRoot.setPrivateWithin(privateWithin)
@@ -371,19 +371,19 @@ class ClassfileParser(classfile: AbstractFile, classRoot: ClassDenotation, modul
             sym := sym.owner
 
     def parseMember(method: Boolean)(using ctx: Context, `in`: DataReader): Unit =
-        val start = indexCoord(`in`.bp)
-        val jflags = `in`.nextChar
+        start = indexCoord(`in`.bp)
+        jflags = `in`.nextChar
 
-        val sflags =
+        sflags =
             if (method): Flags.Method | methodTranslation.flags(jflags) else: fieldTranslation.flags(jflags)
 
-        val preName = pool.getName(`in`.nextChar)
+        preName = pool.getName(`in`.nextChar)
         if (not sflags.isOneOf(Flags.PrivateOrArtifact) or preName.name == nme.CONSTRUCTOR):
-            val sig = pool.getExternalName(`in`.nextChar).value
+            sig = pool.getExternalName(`in`.nextChar).value
             if preName.name == nme.CONSTRUCTOR and (jflags & JAVA_ACC_VARARGS) != 0: varargsConstructors += sig
-            val completer = MemberCompleter(preName.name, jflags, sig)
+            completer = MemberCompleter(preName.name, jflags, sig)
 
-            val member =
+            member =
                 newSymbol(
                     getOwner(jflags),
                     preName.name,
@@ -403,14 +403,14 @@ class ClassfileParser(classfile: AbstractFile, classRoot: ClassDenotation, modul
         var attrCompleter: AttributeCompleter | Null := None
 
         def complete(denot: SymDenotation)(using Context): Unit =
-            val attrCompleter = self.attrCompleter
+            attrCompleter = self.attrCompleter
             assert(attrCompleter != None, "complete was called but attrCompleter was not set")
-            val sym = denot.symbol
-            val isEnum = (jflags & JAVA_ACC_ENUM) != 0
-            val isNative = (jflags & JAVA_ACC_NATIVE) != 0
-            val isTransient = (jflags & JAVA_ACC_TRANSIENT) != 0
-            val isVolatile = (jflags & JAVA_ACC_VOLATILE) != 0
-            val isConstructor = name `eq` nme.CONSTRUCTOR
+            sym = denot.symbol
+            isEnum = (jflags & JAVA_ACC_ENUM) != 0
+            isNative = (jflags & JAVA_ACC_NATIVE) != 0
+            isTransient = (jflags & JAVA_ACC_TRANSIENT) != 0
+            isVolatile = (jflags & JAVA_ACC_VOLATILE) != 0
+            isConstructor = name `eq` nme.CONSTRUCTOR
 
             def normalizeConstructorParams() =
                 """ Strip leading outer param from constructor and trailing access tag for
@@ -433,7 +433,7 @@ class ClassfileParser(classfile: AbstractFile, classRoot: ClassDenotation, modul
                 """ Make return type of constructor be the enclosing class type,
                     and make constructor type polymorphic in the type parameters of the class
                 """
-                val rt = classRoot.typeRef.appliedTo(classRoot.typeParams.map(_.typeRef))
+                rt = classRoot.typeRef.appliedTo(classRoot.typeParams.map(_.typeRef))
 
                 def resultType(tpe: Type): Type =
                     match tpe:
@@ -443,7 +443,7 @@ class ClassfileParser(classfile: AbstractFile, classRoot: ClassDenotation, modul
                 denot.info := resultType(denot.info)
                 addConstructorTypeParams(denot)
 
-            val isVarargs = denot.`is`(Flags.Method) and (jflags & JAVA_ACC_VARARGS) != 0
+            isVarargs = denot.`is`(Flags.Method) and (jflags & JAVA_ACC_VARARGS) != 0
             denot.info := sigToType(sig, isVarargs = isVarargs)
             if (isConstructor): normalizeConstructorParams()
             if isNative:
@@ -458,7 +458,7 @@ class ClassfileParser(classfile: AbstractFile, classRoot: ClassDenotation, modul
                 denot.info := ImplicitNullInterop.nullifyMember(denot.symbol, denot.info, isEnum)
             # seal java enums
             if (isEnum):
-                val enumClass = sym.owner.linkedClass
+                enumClass = sym.owner.linkedClass
                 if (not enumClass.exists):
                     report.warning:
                         em"no linked class for java enum {sym} in {sym.owner}. A referencing class file might be missing an InnerClasses entry."
@@ -489,20 +489,20 @@ class ClassfileParser(classfile: AbstractFile, classRoot: ClassDenotation, modul
         """
         if (pt `eq` defn.BooleanType) and ct.tag == IntTag: Constant(ct.value != 0)
         else:
-            val cst = ct.convertTo(pt)
+            cst = ct.convertTo(pt)
             assert(cst != None, i"Cannot convert constant {ct} to type {pt}")
             cst
 
     private def sigToType(sig: String, owner: Symbol | Null = None, isVarargs: Boolean = False)(using Context): Type =
         var index := 0
-        val end = sig.length
+        end = sig.length
 
         def accept(ch: Char): Unit =
             assert(sig(index) == ch, (sig(index), ch))
             index += 1
 
         def subName(isDelimiter: Char => Boolean): SimpleName =
-            val start = index
+            start = index
             while (not isDelimiter(sig(index))): index += 1
             termName(sig.slice(start, index))
 
@@ -511,7 +511,7 @@ class ClassfileParser(classfile: AbstractFile, classRoot: ClassDenotation, modul
         def typeParamCompleter(start: Int) =
             new LazyType:
                 def complete(denot: SymDenotation)(using Context): Unit =
-                    val savedIndex = index
+                    savedIndex = index
                     try:
                         index := start
                         denot.info :=
@@ -521,7 +521,7 @@ class ClassfileParser(classfile: AbstractFile, classRoot: ClassDenotation, modul
         # Warning: sigToType contains nested completers which might be forced in a later run!
         # So local methods need their own ctx parameters.
         def sig2type(skiptvs: Boolean, isParent: Boolean = False)(using Context): Type =
-            val tag = sig(index)
+            tag = sig(index)
             index += 1
             match (tag: @switch):
             case "L":
@@ -539,16 +539,16 @@ class ClassfileParser(classfile: AbstractFile, classRoot: ClassDenotation, modul
                     case (tp: TypeRef):
                         if (sig(index) == "<"):
                             accept("<")
-                            val argsBuf = if (skiptvs): None else: new ListBuffer[Type]
+                            argsBuf = if (skiptvs): None else: new ListBuffer[Type]
                             while (sig(index) != ">"):
-                                val arg =
+                                arg =
                                     match sig(index):
                                     case ("+" | "-" | "*") as variance:
                                         index += 1
                                         match variance:
                                         case "+": TypeBounds.upper(sig2type(skiptvs))
                                         case "-":
-                                            val argTp = sig2type(skiptvs)
+                                            argTp = sig2type(skiptvs)
                                             # Interpret `sig2type` returning `Any` as "no bounds";
                                             # morally equivalent to TypeBounds.empty, but we're representing Java code, so use FromJavaObjectType as the upper bound
                                             if (argTp.typeSymbol == defn.AnyClass): TypeBounds.upper(defn.FromJavaObjectType)
@@ -564,29 +564,26 @@ class ClassfileParser(classfile: AbstractFile, classRoot: ClassDenotation, modul
                         assert(sig(index) != "<", tp)
                         tp
 
-                val classSym = classNameToSymbol(subName(c => c == ";" or c == "<"))
-
-                val classTpe =
-                    if (classSym `eq` defn.ObjectClass): defn.FromJavaObjectType else: innerType(classSym)
-
+                classSym = classNameToSymbol(subName(c => c == ";" or c == "<"))
+                classTpe = if (classSym `eq` defn.ObjectClass): defn.FromJavaObjectType else: innerType(classSym)
                 var tpe := processTypeArgs(classTpe)
                 while (sig(index) == "."):
                     accept(".")
-                    val name = subName(c => c == ";" or c == "<" or c == ".").toTypeName
+                    name = subName(c => c == ";" or c == "<" or c == ".").toTypeName
 
                     # Java allows for certain cyclic signatures, so we must too.
                     # If we are already in a class, we manually lookup instead of
                     # tpe.select to avoid cyclic errors. See #26646
-                    val tp =
+                    tp =
                         if tpe.typeSymbol `eq` classRoot.symbol:
                             # classRoot is being completed - we have to use classRoot's instanceScope
                             # e.g. case: `class CyclicSignature<S extends CyclicSignature<S>.Nested>`
-                            val member = instanceScope.lookup(name)
+                            member = instanceScope.lookup(name)
                             if member.exists: TypeRef(tpe, member) else: tpe.select(name)
                         else if tpe.typeSymbol.isContainedIn(classRoot.symbol):
                             # classRoot is completed - using .info is safe
                             # e.g. case: `class CyclicSignature<S extends CyclicSignature<S>.Nested.Deeper>`
-                            val member = tpe.typeSymbol.info.decls.lookup(name)
+                            member = tpe.typeSymbol.info.decls.lookup(name)
                             if member.exists: TypeRef(tpe, member) else: tpe.select(name)
                         else:
                             # non-cyclic case
@@ -597,7 +594,7 @@ class ClassfileParser(classfile: AbstractFile, classRoot: ClassDenotation, modul
                 tpe
             case ARRAY_TAG:
                 while ("0" <= sig(index) and sig(index) <= "9"): index += 1
-                val elemtp = sig2type(skiptvs)
+                elemtp = sig2type(skiptvs)
                 defn.ArrayOf(elemtp.translateJavaArrayElementType)
             case "(":
                 def isMethodEnd(i: Int) = sig(i) == ")"
@@ -621,22 +618,22 @@ class ClassfileParser(classfile: AbstractFile, classRoot: ClassDenotation, modul
                     True
                 end isRepeatedParam
 
-                val paramtypes = new ListBuffer[Type]
+                paramtypes = new ListBuffer[Type]
                 var paramnames := new ListBuffer[TermName]
                 while not isMethodEnd(index):
                     paramnames += nme.syntheticParamName(paramtypes.length)
                     paramtypes += local:
                         if isRepeatedParam(index):
                             index += 1
-                            val elemType = sig2type(skiptvs = False)
+                            elemType = sig2type(skiptvs = False)
                             # `ElimRepeated` is responsible for correctly erasing this.
                             defn.RepeatedParamType.appliedTo(elemType)
                         else: sig2type(skiptvs = False)
                 index += 1
-                val restype = sig2type(skiptvs = False)
+                restype = sig2type(skiptvs = False)
                 MethodType(paramnames.toList, paramtypes.toList, restype)
             case "T":
-                val n = subName(";".==).toTypeName
+                n = subName(";".==).toTypeName
                 index += 1
                 if (skiptvs): defn.AnyType
                 else:
@@ -650,7 +647,7 @@ class ClassfileParser(classfile: AbstractFile, classRoot: ClassDenotation, modul
                             s"Unknown key {n} for sig = {sig}, owner = {owner}, classTparams = {classTParams}, tparams = {tparams}"
                         )
 
-                        val s =
+                        s =
                             newSymbol(
                                 owner,
                                 n,
@@ -667,26 +664,26 @@ class ClassfileParser(classfile: AbstractFile, classRoot: ClassDenotation, modul
         # sig2type(tparams, skiptvs)
 
         def sig2typeBounds(tparams: immutable.Map[Name, Symbol], skiptvs: Boolean)(using Context): Type =
-            val ts = new ListBuffer[Type]
+            ts = new ListBuffer[Type]
             while (sig(index) == ":"):
                 index += 1
                 if (sig(index) != ":"):  # guard against empty class bound
-                    val tp = sig2type(skiptvs)
+                    tp = sig2type(skiptvs)
                     if (not skiptvs): ts += cook(tp)
             if (not skiptvs):
-                val bound = if ts.isEmpty: defn.AnyType else: ts.reduceLeft(AndType.apply)
+                bound = if ts.isEmpty: defn.AnyType else: ts.reduceLeft(AndType.apply)
                 TypeBounds.upper(bound)
             else: NoType
 
-        val newTParams = new ListBuffer[Symbol]
+        newTParams = new ListBuffer[Symbol]
         if (sig(index) == "<"):
             assert(owner != None)
             index += 1
-            val start = index
+            start = index
             while (sig(index) != ">"):
-                val tpname = subName(":".==).toTypeName
+                tpname = subName(":".==).toTypeName
 
-                val s =
+                s =
                     newSymbol(
                         owner,
                         tpname,
@@ -700,13 +697,13 @@ class ClassfileParser(classfile: AbstractFile, classRoot: ClassDenotation, modul
                 sig2typeBounds(tparams, skiptvs = True)
                 newTParams += s
             index += 1
-        val ownTypeParams = newTParams.toList.asInstanceOf[List[TypeSymbol]]
+        ownTypeParams = newTParams.toList.asInstanceOf[List[TypeSymbol]]
 
-        val tpe =
+        tpe =
             if ((owner == None) or not owner.isClass): sig2type(skiptvs = False)
             else:
                 classTParams := tparams
-                val parents = new ListBuffer[Type]
+                parents = new ListBuffer[Type]
                 while (index < end): parents += sig2type(skiptvs = False, isParent = True)  # here the variance doesn't matter
                 TempClassInfoType(parents.toList, instanceScope, owner)
 
@@ -716,9 +713,9 @@ class ClassfileParser(classfile: AbstractFile, classRoot: ClassDenotation, modul
 
     class EnumTag(sig: String, name: NameOrString):
         def toTree(using ctx: Context): untpd.Tree =
-            val enumClassTp = sigToType(sig)
-            val enumModuleClass = enumClassTp.classSymbol.companionModule
-            val tmref = TermRef(enumModuleClass.termRef, name.name)
+            enumClassTp = sigToType(sig)
+            enumModuleClass = enumClassTp.classSymbol.companionModule
+            tmref = TermRef(enumModuleClass.termRef, name.name)
             untpd.TypedSplice(ref(tmref))
 
     def parseAnnotArg(skip: Boolean = False)(using ctx: Context, `in`: DataReader): Option[untpd.Tree | EnumTag] =
@@ -729,24 +726,24 @@ class ClassfileParser(classfile: AbstractFile, classRoot: ClassDenotation, modul
         # ... but constants need to actually be typed with a ConstantType, so we
         # can't rely on type inference, and type them early.
         def lit(c: Constant): untpd.Tree = untpd.TypedSplice(tpd.Literal(c))
-        val tag = `in`.nextByte.toChar
-        val index = `in`.nextChar
+        tag = `in`.nextByte.toChar
+        index = `in`.nextChar
         match tag:
         case STRING_TAG: if (skip): `None` else: Some(lit(Constant(pool.getName(index).value)))
         case BOOL_TAG | BYTE_TAG | CHAR_TAG | SHORT_TAG:
             if (skip): `None`
             else:
-                val constant = convertTo(pool.getConstant(index), constantTagToType(tag))
+                constant = convertTo(pool.getConstant(index), constantTagToType(tag))
                 Some(lit(constant))
         case INT_TAG | LONG_TAG | FLOAT_TAG | DOUBLE_TAG:
             if (skip): `None` else: Some(lit(pool.getConstant(index)))
         case CLASS_TAG: if (skip): `None` else: Some(lit(Constant(pool.getType(index))))
         case ENUM_TAG:
-            val sig = pool.getExternalName(index).value
-            val enumCaseName = pool.getName(`in`.nextChar)
+            sig = pool.getExternalName(index).value
+            enumCaseName = pool.getName(`in`.nextChar)
             if (skip): `None` else: Some(EnumTag(sig, enumCaseName))
         case ARRAY_TAG:
-            val arr = new ArrayBuffer[untpd.Tree]
+            arr = new ArrayBuffer[untpd.Tree]
             var hasError := False
             for i in 0 `until` index:
                 match parseAnnotArg(skip):
@@ -756,7 +753,7 @@ class ClassfileParser(classfile: AbstractFile, classRoot: ClassDenotation, modul
             if (hasError): `None`
             else if (skip): `None`
             else:
-                val elems = arr.toList
+                elems = arr.toList
                 Some(untpd.JavaSeqLiteral(elems, untpd.TypeTree()))
         case ANNOTATION_TAG: parseAnnotation(index, skip).map(_.untpdTree)
 
@@ -779,12 +776,12 @@ class ClassfileParser(classfile: AbstractFile, classRoot: ClassDenotation, modul
             return None.
         """
         try:
-            val attrType = pool.getType(attrNameIndex.toInt)
-            val nargs = `in`.nextChar.toInt
-            val argbuf = new ListBuffer[(NameOrString, untpd.Tree | EnumTag)]
+            attrType = pool.getType(attrNameIndex.toInt)
+            nargs = `in`.nextChar.toInt
+            argbuf = new ListBuffer[(NameOrString, untpd.Tree | EnumTag)]
             var hasError := False
             for i in 0 `until` nargs:
-                val name = pool.getName(`in`.nextChar)
+                name = pool.getName(`in`.nextChar)
                 match parseAnnotArg(skip):
                 case Some(arg): argbuf += (name, arg)
                 case `None`: hasError := not skip
@@ -831,25 +828,25 @@ class ClassfileParser(classfile: AbstractFile, classRoot: ClassDenotation, modul
         var typeAnnotations: List[TypeAnnotation] := Nil
 
         def complete(tp: Type, isVarargs: Boolean = False)(using Context): Type =
-            val updatedType =
-                val sig = self.sig
+            updatedType =
+                sig = self.sig
                 if sig == None: tp
                 else:
-                    val newType = sigToType(sig, sym, isVarargs)
+                    newType = sigToType(sig, sym, isVarargs)
                     if (ctx.debug and ctx.verbose):
                         Printers.debug.println("" + sym + "; signature = " + sig + " type = " + newType)
                     newType
 
-            val newType =
-                val constant = self.constant
+            newType =
+                constant = self.constant
                 if constant != None:
-                    val ct = convertTo(constant, updatedType)
+                    ct = convertTo(constant, updatedType)
                     if ct != None: ConstantType(ct) else: updatedType
                 else: updatedType
 
             annotations.foreach(annot => sym.addAnnotation(annot))
             exceptions.foreach: ex =>
-                val cls = getClassSymbol(ex.name)
+                cls = getClassSymbol(ex.name)
                 sym.addAnnotation(ThrowsAnnotation(cls.asClass))
             # The children of a Java enum are its enum constants, registered in `MemberCompleter`.
             # javac lists the anonymous classes of constants with bodies as permitted subclasses
@@ -862,7 +859,7 @@ class ClassfileParser(classfile: AbstractFile, classRoot: ClassDenotation, modul
                             # It's important to fetch this symbol in the deferred tree function,
                             # since otherwise it may create cycles, e.g.,
                             # A extends from B which also permits C which also extends from D which permits A
-                            val cls = getClassSymbol(child.name)
+                            cls = getClassSymbol(child.name)
                             New(defn.ChildAnnot.typeRef.appliedTo(cls.owner.thisType.select(cls.name, cls)), Nil).withSpan:
                                 NoSpan
 
@@ -874,7 +871,7 @@ class ClassfileParser(classfile: AbstractFile, classRoot: ClassDenotation, modul
                     pt.derivedLambdaType(pt.paramNames, pt.paramInfos, fillInParamNames(pt.resultType))
                 case _: t
 
-            val cookedType = cook.apply(fillInParamNames(newType))
+            cookedType = cook.apply(fillInParamNames(newType))
             typeAnnotations.foldLeft(cookedType)((tp, annot) => annot.addTo(tp))
 
     class TypeAnnotation(target: Int, paramIndex: Int, path: List[(Int, Int)], annot: Annotation):
@@ -922,34 +919,34 @@ class ClassfileParser(classfile: AbstractFile, classRoot: ClassDenotation, modul
                 case _: tp
 
     def parseAttributes(sym: Symbol)(using ctx: Context, `in`: DataReader): AttributeCompleter =
-        val res = new AttributeCompleter(sym)
+        res = new AttributeCompleter(sym)
 
         def parseAttribute(): Unit =
-            val attrName = pool.getName(`in`.nextChar).name.toTypeName
-            val attrLen = `in`.nextInt
+            attrName = pool.getName(`in`.nextChar).name.toTypeName
+            attrLen = `in`.nextInt
             match attrName:
             case tpnme.SignatureATTR:
-                val sig = pool.getExternalName(`in`.nextChar)
+                sig = pool.getExternalName(`in`.nextChar)
                 res.sig := sig.value
             case tpnme.SyntheticATTR: sym.setFlag(Flags.SyntheticArtifact)
             case tpnme.BridgeATTR: sym.setFlag(Flags.Bridge)
             case tpnme.DeprecatedATTR:
-                val msg = Literal(Constant("see corresponding Javadoc for more information."))
-                val since = Literal(Constant(""))
+                msg = Literal(Constant("see corresponding Javadoc for more information."))
+                since = Literal(Constant(""))
                 res.annotations ::= Annotation.deferredSymAndTree(defn.DeprecatedAnnot):
                     New(defn.DeprecatedAnnot.typeRef, msg :: since :: Nil)
             case tpnme.ConstantValueATTR:
-                val c = pool.getConstant(`in`.nextChar)
+                c = pool.getConstant(`in`.nextChar)
                 if (c `ne` None): res.constant := c
                 else:
                     report.warning(em"Invalid constant in attribute of {sym.showLocated} while parsing {classfile}")
             case tpnme.MethodParametersATTR:
-                val paramCount = `in`.nextByte
+                paramCount = `in`.nextByte
                 for i in 0 `until` paramCount:
-                    val index = `in`.nextChar
-                    val flags = `in`.nextChar
+                    index = `in`.nextChar
+                    flags = `in`.nextChar
                     if index != 0:
-                        val name = pool.getName(index)
+                        name = pool.getName(index)
                         if (flags & JAVA_ACC_SYNTHETIC) == 0: res.namedParams += (i, name.name)
             case tpnme.AnnotationDefaultATTR:
                 sym.addAnnotation(Annotation(defn.AnnotationDefaultAnnot, Nil, sym.span))
@@ -976,24 +973,24 @@ class ClassfileParser(classfile: AbstractFile, classRoot: ClassDenotation, modul
                     report.log(s"{sym} in {sym.owner} is a java 8+ default method.")
             case tpnme.PermittedSubclassesATTR:
                 sym.setFlag(Flags.Sealed)
-                val numberOfClasses = `in`.nextChar
+                numberOfClasses = `in`.nextChar
                 for n in 0 `until` numberOfClasses:
-                    val childName = pool.getClassName(`in`.nextChar.toInt)
+                    childName = pool.getClassName(`in`.nextChar.toInt)
                     res.permittedSubclasses ::= childName
             case tpnme.RecordATTR:
                 # JVMS 4.7.30: each record component has a name, a descriptor, and attributes
-                val components =
+                components =
                     List.fill(`in`.nextChar):
-                        val name = pool.getName(`in`.nextChar).value
-                        val descriptor = pool.getExternalName(`in`.nextChar).value
+                        name = pool.getName(`in`.nextChar).value
+                        descriptor = pool.getExternalName(`in`.nextChar).value
                         skipAttributes()
                         (name, descriptor)
 
                 val (names, descriptors) = components.unzip
                 # JLS 8.10.4: the canonical constructor's descriptor is the concatenation of the component
                 # descriptors, no other constructor can have that descriptor. It is vararg if the record is.
-                val canonicalConstructor = descriptors.mkString("(", "", ")V")
-                val isVararg = varargsConstructors.contains(canonicalConstructor)
+                canonicalConstructor = descriptors.mkString("(", "", ")V")
+                isVararg = varargsConstructors.contains(canonicalConstructor)
                 # Record the component names and whether it's vararg, see `Applications.javaRecordFields`
                 res.annotations ::= Annotation.deferredSymAndTree(defn.JavaRecordFieldsAnnot):
                     JavaRecordFieldsAnnot.tpdTree(isVararg, names)
@@ -1003,24 +1000,24 @@ class ClassfileParser(classfile: AbstractFile, classRoot: ClassDenotation, modul
             """Parse the "Exceptions" attribute which denotes the exceptions
                thrown by a method.
             """
-            val nClasses = `in`.nextChar
+            nClasses = `in`.nextChar
             for n in 0 `until` nClasses:
                 # FIXME: this performs an equivalent of getExceptionTypes instead of getGenericExceptionTypes (SI-7065)
-                val cls = pool.getClassName(`in`.nextChar.toInt)
+                cls = pool.getClassName(`in`.nextChar.toInt)
                 res.exceptions ::= cls
 
         def parseTypeAnnotations(len: Int): Unit =
             """ Parse the type annotations on the type of a field or method. They are only needed to
                 interpret nullness annotations, so the ones on other types (e.g. type parameter bounds) are skipped.
             """
-            val end = `in`.bp + len
-            val nAnnots = `in`.nextChar
+            end = `in`.bp + len
+            nAnnots = `in`.nextChar
             var i := 0
             while i < nAnnots:
-                val target = `in`.nextByte & 0xFF
+                target = `in`.nextByte & 0xFF
 
                 # Of the target info, we only need the index of an annotated parameter
-                val paramIndex =
+                paramIndex =
                     match (target: @switch):
                     case TA_FIELD | TA_METHOD_RETURN | TA_METHOD_RECEIVER: 0
                     case TA_METHOD_FORMAL_PARAMETER: `in`.nextByte & 0xFF
@@ -1036,13 +1033,13 @@ class ClassfileParser(classfile: AbstractFile, classRoot: ClassDenotation, modul
                     `in`.bp := end
                     i := nAnnots
                 else:
-                    val path =
+                    path =
                         List.fill(`in`.nextByte & 0xFF):
-                            val kind = `in`.nextByte & 0xFF
-                            val argIndex = `in`.nextByte & 0xFF
+                            kind = `in`.nextByte & 0xFF
+                            argIndex = `in`.nextByte & 0xFF
                             (kind, argIndex)
 
-                    val onMemberType =
+                    onMemberType =
                         target == TA_FIELD or target == TA_METHOD_RETURN or target == TA_METHOD_FORMAL_PARAMETER
 
                     match parseAnnotation(`in`.nextChar, skip = not onMemberType):
@@ -1054,7 +1051,7 @@ class ClassfileParser(classfile: AbstractFile, classRoot: ClassDenotation, modul
             """ Parse a sequence of annotations and attaches them to the
                 current symbol sym, except for the ScalaSignature annotation that it returns, if it is available.
             """
-            val nAttr = `in`.nextChar
+            nAttr = `in`.nextChar
             for n in 0 `until` nAttr:
                 match parseAnnotation(`in`.nextChar):
                 case Some(annot): sym.addAnnotation(annot)
@@ -1072,12 +1069,12 @@ class ClassfileParser(classfile: AbstractFile, classRoot: ClassDenotation, modul
 
     class AnnotConstructorCompleter(classInfo: TempClassInfoType) extends LazyType:
         def complete(denot: SymDenotation)(using Context): Unit =
-            val attrs =
+            attrs =
                 classInfo.decls.toList.filter: sym =>
                     sym.isTerm and sym != denot.symbol and sym.name != nme.CONSTRUCTOR
 
-            val paramNames = attrs.map(_.name.asTermName)
-            val paramTypes = attrs.map(_.info.resultType)
+            paramNames = attrs.map(_.name.asTermName)
+            paramTypes = attrs.map(_.info.resultType)
             denot.info := MethodType(paramNames, paramTypes, classRoot.typeRef)
 
     private def enterOwnInnerClasses()(using Context): Unit =
@@ -1110,25 +1107,25 @@ class ClassfileParser(classfile: AbstractFile, classRoot: ClassDenotation, modul
             Restores the old `bp`.
             @return Some(unpickler) iff classfile is from Scala, so no Java info needs to be read.
         """
-        val oldbp = `in`.bp
+        oldbp = `in`.bp
         try:
             skipSuperclasses()
             skipMembers()  # fields
             skipMembers()  # methods
-            val attrs = `in`.nextChar
-            val attrbp = `in`.bp
+            attrs = `in`.nextChar
+            attrbp = `in`.bp
 
             def scan(target: TypeName): Boolean =
                 `in`.bp := attrbp
                 var i := 0
                 while (i < attrs and pool.getName(`in`.nextChar).name.toTypeName != target):
-                    val attrLen = `in`.nextInt
+                    attrLen = `in`.nextInt
                     `in`.skip(attrLen)
                     i += 1
                 i < attrs
 
             def unpickleScala(bytes: Array[Byte]): Some[Embedded] =
-                val allowed = ctx.settings.Yscala2Unpickler.value
+                allowed = ctx.settings.Yscala2Unpickler.value
 
                 def failUnless(cond: Boolean) =
                     assert(
@@ -1138,35 +1135,35 @@ class ClassfileParser(classfile: AbstractFile, classRoot: ClassDenotation, modul
 
                 if (allowed != "always"):
                     failUnless(allowed != "never")
-                    val allowedList = allowed.split(java.io.File.pathSeparator).toList
-                    val file = classRoot.symbol.associatedFile
+                    allowedList = allowed.split(java.io.File.pathSeparator).toList
+                    file = classRoot.symbol.associatedFile
                     # Using `.toString.contains` isn't great, but it's good enough for a debug flag.
                     failUnless(file == None or allowedList.exists(path => file.toString.contains(path)))
-                val unpickler = new unpickleScala2.Scala2Unpickler(bytes, classRoot, moduleRoot)(ctx)
+                unpickler = new unpickleScala2.Scala2Unpickler(bytes, classRoot, moduleRoot)(ctx)
                 withMode(Scala2UnpicklingMode)(unpickler.run())
                 Some(unpickler)
 
             def parseScalaSigBytes: Array[Byte] =
-                val tag = `in`.nextByte.toChar
+                tag = `in`.nextByte.toChar
                 assert(tag == STRING_TAG, tag)
                 pool.getBytes(`in`.nextChar)
 
             def parseScalaLongSigBytes: Array[Byte] =
-                val tag = `in`.nextByte.toChar
+                tag = `in`.nextByte.toChar
                 assert(tag == ARRAY_TAG, tag)
-                val stringCount = `in`.nextChar
+                stringCount = `in`.nextChar
 
-                val entries =
+                entries =
                     (0 `until` stringCount).traverse: i =>
                         yield:
-                            val stag = `in`.nextByte.toChar
+                            stag = `in`.nextByte.toChar
                             assert(stag == STRING_TAG, stag)
                             `in`.nextChar.toInt
 
                 pool.getBytes(entries.toList)
 
             if (scan(tpnme.TASTYATTR)):
-                val hint =
+                hint =
                     if classfile.resolveSibling(ClassPath.classNameToTasty(classfile.name)) != None:
                         "This is likely a bug in the compiler. Please report."
                     else: "This `.tasty` file is missing. Try cleaning the project to fix this issue."
@@ -1191,15 +1188,15 @@ class ClassfileParser(classfile: AbstractFile, classRoot: ClassDenotation, modul
                     report.error:
                         em"No RuntimeVisibleAnnotations in classfile with ScalaSignature attribute: {classRoot.fullName}"
                     return `None`
-                val attrLen = `in`.nextInt
-                val nAnnots = `in`.nextChar
+                attrLen = `in`.nextInt
+                nAnnots = `in`.nextChar
                 var i := 0
                 while (i < nAnnots):
-                    val attrClass = pool.getType(`in`.nextChar).typeSymbol
-                    val nArgs = `in`.nextChar
+                    attrClass = pool.getType(`in`.nextChar).typeSymbol
+                    nArgs = `in`.nextChar
                     var j := 0
                     while (j < nArgs):
-                        val argName = pool.getName(`in`.nextChar)
+                        argName = pool.getName(`in`.nextChar)
                         if (argName.name == nme.bytes):
                             if attrClass == defn.ScalaSignatureAnnot: return unpickleScala(parseScalaSigBytes)
                             else if attrClass == defn.ScalaLongSignatureAnnot: return unpickleScala(parseScalaLongSigBytes)
@@ -1207,18 +1204,18 @@ class ClassfileParser(classfile: AbstractFile, classRoot: ClassDenotation, modul
                         j += 1
                     i += 1
             if (scan(tpnme.InnerClassesATTR)):
-                val attrLen = `in`.nextInt
-                val entries = `in`.nextChar.toInt
+                attrLen = `in`.nextInt
+                entries = `in`.nextChar.toInt
                 for i in 0 `until` entries:
-                    val innerIndex = `in`.nextChar
-                    val outerIndex = `in`.nextChar
-                    val nameIndex = `in`.nextChar
-                    val jflags = `in`.nextChar
+                    innerIndex = `in`.nextChar
+                    outerIndex = `in`.nextChar
+                    nameIndex = `in`.nextChar
+                    jflags = `in`.nextChar
                     if (innerIndex != 0 and outerIndex != 0 and nameIndex != 0):
-                        val inner = pool.getClassName(innerIndex)
-                        val outer = pool.getClassName(outerIndex)
-                        val name = pool.getName(nameIndex)
-                        val entry = InnerClassEntry(inner, outer, name, jflags)
+                        inner = pool.getClassName(innerIndex)
+                        outer = pool.getClassName(outerIndex)
+                        name = pool.getName(nameIndex)
+                        entry = InnerClassEntry(inner, outer, name, jflags)
                         innerClasses(inner.value) := entry
             `None`
         finally: `in`.bp := oldbp
@@ -1245,7 +1242,7 @@ class ClassfileParser(classfile: AbstractFile, classRoot: ClassDenotation, modul
             """ Return the Symbol of the top level class enclosing `name`,
                 or 'name's symbol if no entry found for `name`.
             """
-            val tlName =
+            tlName =
                 if (map.contains(name)):
                     var entry := map(name)
                     while (map.contains(entry.outerName)): entry := map(entry.outerName)
@@ -1269,11 +1266,11 @@ class ClassfileParser(classfile: AbstractFile, classRoot: ClassDenotation, modul
                 else if (sym == classRoot.symbol.owner and name == classRoot.name): classRoot.symbol
                 else: sym.info.member(name).symbol
 
-            val outerName = entry.strippedOuter
-            val innerName = entry.originalName
-            val owner = classNameToSymbol(outerName)
+            outerName = entry.strippedOuter
+            innerName = entry.originalName
+            owner = classNameToSymbol(outerName)
 
-            val result =
+            result =
                 match owner.denot.infoOrCompleter:
                 case (_: StubInfo) if hasAnnotation(entry.jflags): requiredClass(innerName.toTypeName)
                 # It's okay for the classfiles of Java annotations to be missing
@@ -1289,20 +1286,20 @@ class ClassfileParser(classfile: AbstractFile, classRoot: ClassDenotation, modul
             if result `eq` NoSymbol: dependencyStub(owner, entry) else: result
 
     def skipAttributes()(using `in`: DataReader): Unit =
-        val attrCount = `in`.nextChar
+        attrCount = `in`.nextChar
         for i in 0 `until` attrCount:
             `in`.skip(2)
             `in`.skip(`in`.nextInt)
 
     def skipMembers()(using `in`: DataReader): Unit =
-        val memberCount = `in`.nextChar
+        memberCount = `in`.nextChar
         for i in 0 `until` memberCount:
             `in`.skip(6)
             skipAttributes()
 
     def skipSuperclasses()(using `in`: DataReader): Unit =
         `in`.skip(2)  # superclass
-        val ifaces = `in`.nextChar
+        ifaces = `in`.nextChar
         `in`.skip(2 * ifaces)
 
     #[protected]# def getOwner(flags: Int): Symbol =
@@ -1324,26 +1321,26 @@ class ClassfileParser(classfile: AbstractFile, classRoot: ClassDenotation, modul
             if (index <= 0 or len <= index): errorBadIndex(index)
             var c := values(index).asInstanceOf[Symbol]
             if (c `eq` None):
-                val start = starts(index)
+                start = starts(index)
                 if (`in`.getByte(start).toInt != CONSTANT_CLASS): errorBadTag(start)
-                val name = getExternalName(`in`.getChar(start + 1))
+                name = getExternalName(`in`.getChar(start + 1))
                 c := self[ClassfileParser].getClassSymbol(name.name)
                 values(index) := c
             c
 
         def getClassOrArrayType(index: Int)(using ctx: Context, `in`: DataReader): Type =
             if (index <= 0 or len <= index): errorBadIndex(index)
-            val value = values(index)
+            value = values(index)
             if (value `eq` None):
-                val start = starts(index)
+                start = starts(index)
                 if (`in`.getByte(start).toInt != CONSTANT_CLASS): errorBadTag(start)
-                val name = getExternalName(`in`.getChar(start + 1))
+                name = getExternalName(`in`.getChar(start + 1))
                 if (name.value.charAt(0) == ARRAY_TAG):
-                    val c = sigToType(name.value)
+                    c = sigToType(name.value)
                     values(index) := c
                     c
                 else:
-                    val sym = classNameToSymbol(name.name)
+                    sym = classNameToSymbol(name.name)
                     values(index) := sym
                     sym.typeRef
             else:

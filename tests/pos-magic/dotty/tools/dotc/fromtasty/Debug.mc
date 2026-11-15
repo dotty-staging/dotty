@@ -8,26 +8,26 @@ from java.nio.file import Files, Paths
 object Debug:
     def main(args: Array[String]): Unit =
         assert(not args.contains("-d"))
-        val outPath = Paths.get("out")
+        outPath = Paths.get("out")
         Directory(outPath).createDirectory()
-        val tmpOut = Files.createTempDirectory(outPath.toAbsolutePath, "from-tasty-tmp")
-        val fromSourcesOut = Files.createDirectory(tmpOut.resolve("from-source"))
+        tmpOut = Files.createTempDirectory(outPath.toAbsolutePath, "from-tasty-tmp")
+        fromSourcesOut = Files.createDirectory(tmpOut.resolve("from-source"))
         println("Compiling from .scala sources")
-        val compilation1 = dotc.Main.process("-d" +: fromSourcesOut.toString +: args)
+        compilation1 = dotc.Main.process("-d" +: fromSourcesOut.toString +: args)
         if (compilation1.hasErrors):
             println("Failed compilation from sources")
             Directory(tmpOut).deleteRecursively()
             sys.exit(1)
-        val fromTastyOut = Files.createDirectory(tmpOut.resolve("from-tasty"))
+        fromTastyOut = Files.createDirectory(tmpOut.resolve("from-tasty"))
 
-        val tastyFiles =
+        tastyFiles =
             Directory(fromSourcesOut).walk.filter(x => x.isFile and x.ext.isTasty).map(_.toString).toList
 
-        val fromTastyArgs =
+        fromTastyArgs =
             "-from-tasty" :: "-d" :: fromTastyOut.toString :: insertClasspathInArgs(args.filterNot(_.endsWith(".scala")).toList, fromSourcesOut.toString) ::: tastyFiles
 
         println("Compiling from .tasty sources")
-        val compilation2 = dotc.Main.process(fromTastyArgs.toArray)
+        compilation2 = dotc.Main.process(fromTastyArgs.toArray)
         if (compilation2.hasErrors):
             println("Failed compilation from TASTY")
             println("Compilation input: " + fromSourcesOut)
@@ -39,5 +39,5 @@ object Debug:
 
     private def insertClasspathInArgs(args: List[String], cp: String): List[String] =
         val (beforeCp, fromCp) = args.span(_ != "-classpath")
-        val classpath = fromCp.drop(1).headOption.fold(cp)(_ + JFile.pathSeparator + cp)
+        classpath = fromCp.drop(1).headOption.fold(cp)(_ + JFile.pathSeparator + cp)
         "-classpath" :: classpath :: beforeCp ::: fromCp.drop(2)

@@ -28,14 +28,14 @@ trait SpecStrings:
 
     def firstQuoteSpan(str: String, startFrom: Int): Option[QuoteSpan] =
         """ The interval defining the first code in `...` or ```...```"""
-        val opening = str.indexOf("`", #[fromIndex =]# startFrom)
+        opening = str.indexOf("`", #[fromIndex =]# startFrom)
         if opening >= 0:
             var start := opening + 1
             while start < str.length and str(start) == "`": start += 1
-            val nquotes = start - opening
+            nquotes = start - opening
 
             def findClosing(start: Int): Option[QuoteSpan] =
-                val closing = str.indexOf("`", #[fromIndex =]# start)
+                closing = str.indexOf("`", #[fromIndex =]# start)
                 if closing < 0: `None`
                 else if str.startsWith("`" * nquotes, closing): Some((opening, closing, nquotes))
                 else: findClosing(closing + 1)
@@ -49,14 +49,14 @@ trait SpecStrings:
             successful, return the resulting tree as a TypedSplice tree. If
             there were errors return a context containing the error reporter.
         """
-        val nestedCtx = ctx.fresh.setNewTyperState()
+        nestedCtx = ctx.fresh.setNewTyperState()
         inContext(nestedCtx):
-            val parser = Parser(ctx.compilationUnit.source, start, end)
-            val untpdExpr = parse(parser)
+            parser = Parser(ctx.compilationUnit.source, start, end)
+            untpdExpr = parse(parser)
             parser.accept(Tokens.EOF)
             if ctx.reporter.hasErrors: nestedCtx
             else:
-                val tpdExpr = typeCheck(untpdExpr)
+                tpdExpr = typeCheck(untpdExpr)
                 if ctx.reporter.hasErrors: nestedCtx else: untpd.TypedSplice(tpdExpr)
 
     private def extractBackquoted(strLit: untpd.Literal, startFrom: Int = 0)(using Context): List[untpd.Tree] =
@@ -66,21 +66,19 @@ trait SpecStrings:
         val Literal(Constant(str: String)) = strLit.runtimeChecked
         match firstQuoteSpan(str, startFrom):
         case Some((opening, closing, nquotes)):
-            val startOffset = strLit.span.start
-            val startParse = startOffset + opening + nquotes
-            val endParse = startOffset + closing
+            startOffset = strLit.span.start
+            startParse = startOffset + opening + nquotes
+            endParse = startOffset + closing
 
             #println(s"str /$str/ starting at ${ctx.compilationUnit.source.content().slice(startOffset, startOffset + 10).mkString("[",",","]")}")
             #println(s"starting $nquotes at ${ctx.compilationUnit.source.content().slice(startParse, startParse + 10).mkString("[",",","]")}")
 
             def extract(tree: untpd.Tree) =
-                val prefix =
+                prefix =
                     Literal(Constant(str.take(opening + nquotes))).withSpan:
                         strLit.span.withEnd(startOffset + opening + nquotes)
 
-                val suffix =
-                    Literal(Constant(str.drop(closing))).withSpan(strLit.span.withStart(startOffset + closing))
-
+                suffix = Literal(Constant(str.drop(closing))).withSpan(strLit.span.withStart(startOffset + closing))
                 untpd.Thicket(prefix, tree) :: extractBackquoted(suffix, nquotes)
 
             match tryAnalyze(startParse, endParse, _.block(simplify = True), typed(_)):

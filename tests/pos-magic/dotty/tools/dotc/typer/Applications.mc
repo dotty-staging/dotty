@@ -56,7 +56,7 @@ object Applications:
         tp.member(name).suchThat(sym => sym.info.isParameterless and sym.info.widenExpr.isValueType)
 
     def extractorMemberType(tp: Type, name: Name, errorPos: SrcPos)(using Context): Type =
-        val ref = extractorMember(tp, name)
+        ref = extractorMember(tp, name)
         if (ref.isOverloaded):
             errorType(em"Overloaded reference to {ref} is not allowed in extractor", errorPos)
         ref.info.widenExpr.annotatedToRepeated
@@ -74,7 +74,7 @@ object Applications:
             This is the case if (1) `tp` has members `_1` to `_N` where `N <= numArgs + 1`.
                                 (2) `tp._N` conforms to Seq match
         """
-        val arity = productArity(tp, errorPos)
+        arity = productArity(tp, errorPos)
         arity > 0 and arity <= numArgs + 1
         and unapplySeqTypeElemTp(productSelectorTypes(tp, errorPos).last).exists
 
@@ -86,7 +86,7 @@ object Applications:
                                 (3) `tp.tupleElementTypes.last` conforms to Seq match
         """
         tp.derivesFrom(defn.NonEmptyTupleClass) and tp.tupleElementTypes.exists: elemTypes =>
-            val arity = elemTypes.size
+            arity = elemTypes.size
             arity > 0 and arity <= numArgs + 1 and unapplySeqTypeElemTp(elemTypes.last).exists
 
     def isGetMatch(tp: Type, errorPos: SrcPos = NoSourcePosition)(using Context): Boolean =
@@ -115,10 +115,10 @@ object Applications:
         def dropTp(elemTp: Type) = MethodType(List(defn.IntType), defn.CollectionSeqType.appliedTo(elemTp))
         def toSeqTp(elemTp: Type) = ExprType(defn.CollectionSeqType.appliedTo(elemTp))
         # the result type of `def apply(i: Int): T`
-        val elemTp = getTp.member(nme.apply).suchThat(_.info <:< applyTp(WildcardType)).info.resultType
+        elemTp = getTp.member(nme.apply).suchThat(_.info <:< applyTp(WildcardType)).info.resultType
         def hasMethod(name: Name, tp: Type) = getTp.member(name).suchThat(getTp.memberInfo(_) <:< tp).exists
 
-        val isValid =
+        isValid =
             elemTp.exists and (hasMethod(nme.lengthCompare, lengthCompareTp) or hasMethod(nme.length, lengthTp)) and hasMethod(nme.drop, dropTp(elemTp))
             and hasMethod(nme.toSeq, toSeqTp(elemTp))
 
@@ -131,7 +131,7 @@ object Applications:
     def productSelectorTypes(tp: Type, errorPos: SrcPos)(using Context): List[Type] =
         if tp.isError: Nil
         else:
-            val sels = [extractorMemberType(tp, nme.selectorName(n), errorPos) for n in Iterator.`from`(0)]
+            sels = [extractorMemberType(tp, nme.selectorName(n), errorPos) for n in Iterator.`from`(0)]
             sels.takeWhile(_.exists).toList
 
     def tupleComponentTypes(tp: Type)(using Context): List[Type] =
@@ -149,7 +149,7 @@ object Applications:
         if (defn.isProductSubType(tp)): productSelectorTypes(tp, errorPos).size else: -1
 
     def productSelectors(tp: Type)(using Context): List[Symbol] =
-        val sels =
+        sels =
             [tp.member(nme.selectorName(n)).suchThat(_.info.isParameterless).symbol for n in Iterator.`from`(0)]
 
         sels.takeWhile(_.exists).toList
@@ -161,8 +161,8 @@ object Applications:
         seqSelectors(tp.tupleElementTypes.get, argsNum)
 
     private def seqSelectors(selectorTypes: List[Type], argsNum: Int)(using Context): List[Type] =
-        val arity = selectorTypes.length
-        val elemTp = unapplySeqTypeElemTp(selectorTypes.last)
+        arity = selectorTypes.length
+        elemTp = unapplySeqTypeElemTp(selectorTypes.last)
         (0 `until` argsNum).map(i => if (i < arity - 1): selectorTypes(i) else: elemTp).toList
     end seqSelectors
 
@@ -205,7 +205,7 @@ object Applications:
             Nil
 
         private def unapplySeq(tp: Type)(fallback: => List[Type]): List[Type] =
-            val elemTp = unapplySeqTypeElemTp(tp)
+            elemTp = unapplySeqTypeElemTp(tp)
             if elemTp.exists: args.map(Function.const(elemTp))
             else if isProductSeqMatch(tp, args.length, pos): productSeqSelectors(tp, args.length, pos)
             else if isNonEmptyTupleSeqMatch(tp, args.length, pos):
@@ -223,7 +223,7 @@ object Applications:
         private def getUnapplySelectors(tp: Type)(using Context): List[Type] =
             # We treat patterns as product elements if
             # they are named, or there is more than one pattern
-            val isProduct =
+            isProduct =
                 match args:
                 case x :: xs: x.isInstanceOf[untpd.NamedArg] or xs.nonEmpty
                 case _: False
@@ -234,12 +234,12 @@ object Applications:
                     # as members, but which are not subtypes of Product. So `productUnapplySelectors`
                     # would return None for these, but they are still valid types
                     # for a get match. A test case is pos/extractors.scala.
-                    val sels = productSelectorTypes(tp, pos)
+                    sels = productSelectorTypes(tp, pos)
                     if (sels.length == args.length): sels else: tp :: Nil
             else: tp :: Nil
 
         private def productUnapplySelectors(tp: Type)(using Context): Option[List[Type]] =
-            val validatedTupleElements = desugar.checkWellFormedTupleElems(args)
+            validatedTupleElements = desugar.checkWellFormedTupleElems(args)
             if defn.isProductSubType(tp) and args.lengthCompare(productArity(tp)) <= 0:
                 match tryAdaptPatternArgs(validatedTupleElements, tp):
                 case Some(args1) if isProductMatch(tp, args1.length, pos):
@@ -278,16 +278,16 @@ object Applications:
             unapp.println(i"unapplyQual = {qual}, unapplyArgs = {unapplyResult} with {argTypes} / {args}")
             for argType in argTypes: assert(not isBounds(argType), unapplyResult.show)
 
-            val alignedArgs =
+            alignedArgs =
                 match argTypes:
                 case argType :: Nil if args.lengthCompare(1) > 0 and Feature.autoTuplingEnabled and defn.isTupleNType(argType.normalizedTupleType):
                     untpd.Tuple(args) :: Nil
                 case _: args
 
-            val varArgs = alignedArgs.filter(untpd.isWildcardStarArg)
-            val isProductSeqMatch = argTypes.length > 1 and argTypes.last.derivesFrom(defn.SeqClass)
+            varArgs = alignedArgs.filter(untpd.isWildcardStarArg)
+            isProductSeqMatch = argTypes.length > 1 and argTypes.last.derivesFrom(defn.SeqClass)
 
-            val hasInvalidSeqWildcard =
+            hasInvalidSeqWildcard =
                 if varArgs.nonEmpty and unapplyName != nme.unapplySeq and not isProductSeqMatch:
                     report.error(
                         em"Sequence wildcard pattern is not allowed for {unapplyName}, only unapplySeq is allowed",
@@ -295,7 +295,7 @@ object Applications:
                     )
                     True
                 else if varArgs.nonEmpty and unapplyName == nme.unapplySeq:
-                    val sym = unapplyFn.symbol
+                    sym = unapplyFn.symbol
                     # if the extractor also defines unapply
                     if sym.exists and sym.owner.info.member(nme.unapply).exists:
                         report.error(
@@ -306,7 +306,7 @@ object Applications:
                     else: False
                 else: False
 
-            val alignedArgTypes =
+            alignedArgTypes =
                 if argTypes.length == alignedArgs.length: argTypes
                 else if hasInvalidSeqWildcard: alignedArgs.map(_ => WildcardType)
                 else:
@@ -350,8 +350,8 @@ object Applications:
             case _: EmptyTree
 
         if fn.symbol.hasDefaultParams:
-            val meth = fn.symbol.asTerm
-            val idx = n + numArgs(fn)
+            meth = fn.symbol.asTerm
+            idx = n + numArgs(fn)
             match methPart(fn):
             case Select(receiver, _): findDefaultGetter(meth, receiver, idx)
             case mr:
@@ -370,48 +370,46 @@ object Applications:
                             where default getters are found
             @param idx      the index of the searched for default getter, as encoded in its name
         """
-        val getterPrefix =
-            if (meth.`is`(Synthetic) and meth.name == nme.apply): nme.CONSTRUCTOR else: meth.name
-
-        val getterName = DefaultGetterName(getterPrefix, idx)
+        getterPrefix = if (meth.`is`(Synthetic) and meth.name == nme.apply): nme.CONSTRUCTOR else: meth.name
+        getterName = DefaultGetterName(getterPrefix, idx)
         if receiver.isEmpty:
             def findGetter(cx: Context): Tree =
                 if cx `eq` NoContext: EmptyTree
                 else if cx.scope != cx.outer.scope and cx.denotNamed(meth.name).hasAltWith(_.symbol == meth):
-                    val denot = cx.denotNamed(getterName)
+                    denot = cx.denotNamed(getterName)
                     if denot.exists: ref(TermRef(cx.owner.thisType, getterName, denot)) else: findGetter(cx.outer)
                 else: findGetter(cx.outer)
 
             findGetter(ctx)
         else:
             def selectGetter(qual: Tree): Tree =
-                val getterDenot =
+                getterDenot =
                     qual.tpe.member(getterName).accessibleFrom(qual.tpe.widenIfUnstable, superAccess = True)
                 # to reset Local
 
                 if (getterDenot.exists): qual.select(TermRef(qual.tpe, getterName, getterDenot)) else: EmptyTree
 
             if not meth.isClassConstructor:
-                val res = selectGetter(receiver)
+                res = selectGetter(receiver)
                 if res.isEmpty and meth.`is`(Given):
-                    val classSym = meth.info.finalResultType.typeSymbol
+                    classSym = meth.info.finalResultType.typeSymbol
                     if classSym.isClass and classSym.isAllOf(Given | Synthetic):
                         # `meth` is an implicit wrapper: the `given def` desugared from a
                         # `given C(...)` or `given C with ...` by  `desugar#classDef`.
                         # Therefore, we can try to look for the default getters of the
                         # constructor of the `given class`. We find it via the `given
                         # def`'s result type. See #20088 and associated test cases.
-                        val classRefTree = receiver.select(classSym)
-                        val constructorSym = classSym.primaryConstructor.asTerm
+                        classRefTree = receiver.select(classSym)
+                        constructorSym = classSym.primaryConstructor.asTerm
                         findDefaultGetter(constructorSym, classRefTree, idx)
                     else: res
                 else: res
             else:
                 # default getters for class constructors are found in the companion object
-                val cls = meth.owner
-                val companion = cls.companionModule
+                cls = meth.owner
+                companion = cls.companionModule
                 if companion.isTerm:
-                    val prefix = receiver.tpe.baseType(cls).normalizedPrefix
+                    prefix = receiver.tpe.baseType(cls).normalizedPrefix
                     if prefix.exists: selectGetter(ref(TermRef(prefix, companion.asTerm))) else: EmptyTree
                 else: EmptyTree
     end findDefaultGetter
@@ -429,7 +427,7 @@ object Applications:
                     new TreeTypeMap(oldOwners = ctx.owner :: Nil, newOwners = ctx.owner :: Nil).transform(arg)
                 else: arg
 
-            val args =
+            args =
                 match fn.tpe.widen:
                 case (mt: MethodType): args0.zipWithConserve(mt.paramInfos)(duplicateByNameArg)
                 case _: args0
@@ -476,13 +474,13 @@ object Applications:
         case _: meth
 
     def defaultArgument(fn: Tree, n: Int, testOnly: Boolean)(using Context): Tree =
-        val getter = findDefaultGetter(fn, n, testOnly)
+        getter = findDefaultGetter(fn, n, testOnly)
         if getter.isEmpty: getter else: spliceMeth(getter.withSpan(fn.span), fn)
 
     def retypeSignaturePolymorphicFn(fun: Tree, methType: Type)(using Context): Tree =
-        val sym1 = fun.symbol
-        val flags2 = sym1.flags | NonMember  # ensures Select typing doesn't let TermRef#withPrefix revert the type
-        val sym2 = sym1.copy(info = methType, flags = flags2)  # symbol not entered, to avoid overload resolution problems
+        sym1 = fun.symbol
+        flags2 = sym1.flags | NonMember  # ensures Select typing doesn't let TermRef#withPrefix revert the type
+        sym2 = sym1.copy(info = methType, flags = flags2)  # symbol not entered, to avoid overload resolution problems
         fun.withType(sym2.termRef)
 
     def stripImplicit(tp: Type, wildcardOnly: Boolean = False)(using Context): Type =
@@ -567,8 +565,8 @@ trait Applications extends Compatibility:
             def requiredArgNum(tp: Type): Int =
                 match tp.widen:
                 case (funType: MethodType):
-                    val paramInfos = funType.paramInfos
-                    val argsNum = paramInfos.size
+                    paramInfos = funType.paramInfos
+                    argsNum = paramInfos.size
                     if (argsNum >= 1 and paramInfos.last.isRepeatedParam):
                         # Repeated arguments do not count as required arguments
                         argsNum - 1
@@ -612,8 +610,8 @@ trait Applications extends Compatibility:
         #[protected]# def init(): Unit =
             match methType:
             case (methType: MethodType):
-                val resultApprox = resultTypeApprox(methType)
-                val sym = methRef.symbol
+                resultApprox = resultTypeApprox(methType)
+                sym = methRef.symbol
                 if ctx.typerState.isCommittable:
                     # Here we call `resultType` only to accumulate constraints (even if
                     # it fails, we might be able to heal the expression to conform to the
@@ -662,12 +660,12 @@ trait Applications extends Compatibility:
                     dna.argumentConstantStringOrSymbol(0).map(_.toTermName).getOrElse(nme.NO_NAME)
 
                 def since: String =
-                    val version = dna.argumentConstantString(1).filter(not _.isEmpty)
+                    version = dna.argumentConstantString(1).filter(not _.isEmpty)
                     version.map(v => s" (since {v})").getOrElse("")
 
             val deprecatedNames: Map[Name, Annotation] =
-                val sym = methRef.symbol
-                val paramss = if sym.hasAnnotation(defn.MappedAlternativeAnnot): sym.rawParamss else: sym.paramSymss
+                sym = methRef.symbol
+                paramss = if sym.hasAnnotation(defn.MappedAlternativeAnnot): sym.rawParamss else: sym.paramSymss
                 match paramss.find(_.exists(_.isTerm)):
                 case Some(ps) if ps.exists(_.hasAnnotation(defn.DeprecatedNameAnnot)):
                     ps.flatMap(p => p.getAnnotation(defn.DeprecatedNameAnnot).map((p.name, _))).toMap
@@ -710,12 +708,12 @@ trait Applications extends Compatibility:
                 """
                 match pnames:
                 case pname :: pnames if nameToArg.contains(pname):
-                    val arg = nameToArg(pname)  # use the named argument for this parameter
+                    arg = nameToArg(pname)  # use the named argument for this parameter
                     pname.checkDeprecationOf(pname, arg.srcPos)
                     arg :: handleNamed(pnames, args, nameToArg - pname, toDrop + pname, missingArgs)
                 case pname :: pnames if nameToArg.contains(pname.alternative):
-                    val alt = pname.alternative
-                    val arg = nameToArg(alt)  # use the named argument for this parameter
+                    alt = pname.alternative
+                    arg = nameToArg(alt)  # use the named argument for this parameter
                     pname.checkDeprecationOf(alt, arg.srcPos)
                     arg :: handleNamed(pnames, args, nameToArg - alt, toDrop + alt, missingArgs)
                 case _:
@@ -749,7 +747,7 @@ trait Applications extends Compatibility:
                     pnames.head.checkDeprecationOf(name, arg.srcPos)
                     arg :: handlePositional(pnames.tail, args)
                 case (_: NamedArg) :: _:
-                    val nameAssocs =
+                    nameAssocs =
                         args.collect:
                             case NamedArg(name, _) as arg: (name, arg)
 
@@ -778,7 +776,7 @@ trait Applications extends Compatibility:
             case formal :: formals1:
                 def checkNoVarArg(arg: Arg) =
                     if not ctx.isAfterTyper and isVarArg(arg):
-                        val addendum =
+                        addendum =
                             if formal.isRepeatedParam:
                                 i"it is not the only argument to be passed to the corresponding repeated parameter {formal}"
                             else: i"the corresponding parameter has type {formal} which is not a repeated parameter type"
@@ -792,7 +790,7 @@ trait Applications extends Compatibility:
                                  in the remaining formal parameters.
                     """
                     if not formal.isRepeatedParam: checkNoVarArg(arg)
-                    val argTyped = typedArg(arg, formal)
+                    argTyped = typedArg(arg, formal)
                     addArg(argTyped, formal)
                     # need to handle also false dependencies since we generate TypeTrees from
                     # formal parameters in makeVarArg. These are not de-aliased, so they might contain
@@ -809,15 +807,15 @@ trait Applications extends Compatibility:
                     if not success:
                         missingArg(n)  # fail fast before forcing the default arg tpe, to avoid cyclic errors
                         return
-                    val sym = methRef.symbol
-                    val testOnly = self.isInstanceOf[TestApplication[?]]
+                    sym = methRef.symbol
+                    testOnly = self.isInstanceOf[TestApplication[?]]
 
-                    val defaultArg =
+                    defaultArg =
                         if (isJavaAnnotConstr(sym)):
-                            val cinfo = sym.owner.asClass.classInfo
-                            val pname = methodType.paramNames(n)
+                            cinfo = sym.owner.asClass.classInfo
+                            pname = methodType.paramNames(n)
 
-                            val hasDefault =
+                            hasDefault =
                                 cinfo.member(pname).suchThat(d => d.`is`(Method) and d.hasAnnotation(defn.AnnotationDefaultAnnot)).exists
 
                             # Use `_` as a placeholder for the default value of an
@@ -841,7 +839,7 @@ trait Applications extends Compatibility:
                         case (_: MethodOrPoly) if testOnly: matchArgs(args1, formals1, n + 1)
                         case _: matchArgs(args1, addTyped(treeToArg(defaultArg)), n + 1)
                     else if (methodType.isContextualMethod or canSupplyImplicits) and ctx.mode.`is`(Mode.ImplicitsEnabled):
-                        val implicitArg = implicitArgTree(formal, appPos.span)
+                        implicitArg = implicitArgTree(formal, appPos.span)
                         matchArgs(args1, addTyped(treeToArg(implicitArg)), n + 1)
                     else: missingArg(n)
 
@@ -850,10 +848,10 @@ trait Applications extends Compatibility:
                     case arg :: Nil if isVarArg(arg): addTyped(arg)
                     case (Typed(Literal(Constant(None)), _) as arg) :: Nil if ctx.isAfterTyper: addTyped(arg)
                     case _:
-                        val elemFormal = formal.widenExpr.argTypesLo.head
-                        val typedVarArgs = mutable.Set.empty[TypedArg]
+                        elemFormal = formal.widenExpr.argTypesLo.head
+                        typedVarArgs = mutable.Set.empty[TypedArg]
 
-                        val typedArgs =
+                        typedArgs =
                             harmonic(harmonizeArgs, elemFormal):
                                 args.map: arg =>
                                     if isVarArg(arg):
@@ -901,7 +899,7 @@ trait Applications extends Compatibility:
                 # matches expected type
                 False
             case argtpe:
-                val argtpe1 = argtpe.widen
+                argtpe1 = argtpe.widen
 
                 def SAMargOK =
                     defn.isFunctionNType(argtpe1) and formal.matchWith:
@@ -984,8 +982,8 @@ trait Applications extends Compatibility:
                 #    overloads are applicable, but PartialFunction is a subtype of
                 #    Function1 so it's more specific.
                 isCompatible(argtpe, formal) or wildcardArgOK or (not formal.isRef(defn.PartialFunctionClass) or ctx.mode.`is`(Mode.ImplicitsEnabled)) and SAMargOK or argMatch == ArgMatch.CompatibleCAP and:
-                    val argtpe1 = argtpe.widen
-                    val captured = captureWildcardsCompat(argtpe1, formal.widenExpr)
+                    argtpe1 = argtpe.widen
+                    captured = captureWildcardsCompat(argtpe1, formal.widenExpr)
                     captured `ne` argtpe1
 
         #[protected]# def argType(arg: Arg, formal: Type): Type
@@ -1034,23 +1032,23 @@ trait Applications extends Compatibility:
         def typeOfArg(arg: tpd.Tree): Type = arg.tpe
 
         def addArg(arg: Tree, formal: Type): Unit =
-            val typedArg = adapt(arg, formal.widenExpr)
+            typedArg = adapt(arg, formal.widenExpr)
             typedArgBuf += typedArg
             ok := ok & (not typedArg.tpe.isError)
 
         def makeVarArg(n: Int, elemFormal: Type): Unit =
-            val args = typedArgBuf.takeRight(n).toList
+            args = typedArgBuf.takeRight(n).toList
             typedArgBuf.dropRightInPlace(n)
-            val elemTpe = elemFormal.normalizedTupleType
-            val elemtpt = TypeTree(elemTpe, inferred = True)
+            elemTpe = elemFormal.normalizedTupleType
+            elemtpt = TypeTree(elemTpe, inferred = True)
 
             def wrapSpread(arg: Tree): Tree =
                 match arg:
                 case Typed(argExpr, tpt) if tpt.tpe.isRepeatedParam: spread(argExpr, elemtpt)
                 case _: arg
 
-            val args1 = args.mapConserve(wrapSpread)
-            val seqLit = SeqLiteral(args1, elemtpt)
+            args1 = args.mapConserve(wrapSpread)
+            seqLit = SeqLiteral(args1, elemtpt)
             if args1 `ne` args: seqLit.putAttachment(HasSpreads, ())
             typedArgBuf += seqToRepeated(seqLit)
 
@@ -1075,7 +1073,7 @@ trait Applications extends Compatibility:
 
         override def liftFun(): Unit =
             if (liftedDefs == None):
-                val lds = new mutable.ListBuffer[Tree]
+                lds = new mutable.ListBuffer[Tree]
                 liftedDefs := lds
                 myNormalizedFun := lifter.liftApp(lds, myNormalizedFun)
 
@@ -1114,8 +1112,8 @@ trait Applications extends Compatibility:
                 case (dia: Diagnostic.Error):
                     match dia.msg:
                     case (msg: TypeMismatch) if msg.inTree.exists(t => args.exists(arg => arg.span == t.span and usesDefault(arg))):
-                        val noteText = i"Error occurred in an application involving default arguments."
-                        val explained = i"Expanded application: {cpy.Apply(app)(normalizedFun, args)}"
+                        noteText = i"Error occurred in an application involving default arguments."
+                        explained = i"Expanded application: {cpy.Apply(app)(normalizedFun, args)}"
                         Diagnostic.Error(msg.append(s"\n{noteText}").appendExplanation(s"\n\n{explained}"), dia.pos)
                     case msg: dia
                 case dia: dia
@@ -1124,7 +1122,7 @@ trait Applications extends Compatibility:
             var typedArgs := typedArgBuf.toList
             def app0 = cpy.Apply(app)(normalizedFun, typedArgs)  # needs to be a `def` because typedArgs can change later
 
-            val app1 =
+            app1 =
                 if not success:
                     if typedArgs.exists(_.tpe.isError): defaultsAddendum(typedArgs)
                     app0.withType(UnspecifiedErrorType)
@@ -1143,25 +1141,25 @@ trait Applications extends Compatibility:
 
                         liftFun()
                         # lift arguments in the definition order
-                        val argDefBuf = mutable.ListBuffer.empty[Tree]
+                        argDefBuf = mutable.ListBuffer.empty[Tree]
                         typedArgs := lifter.liftArgs(argDefBuf, methType, typedArgs)
 
                         # Lifted arguments ordered based on the original order of typedArgBuf and
                         # with all non-explicit default parameters at the end in declaration order.
-                        val orderedArgDefs =
+                        orderedArgDefs =
                             # Indices of original typed arguments that are lifted by liftArgs
-                            val impureArgIndices =
+                            impureArgIndices =
                                 typedArgBuf.lazyZip(methodType.paramInfos).zipWithIndex.collect:
                                     case ((arg, tp), idx) if lifter.wouldLift(arg, tp): idx
 
                             def position(arg: Trees.Tree[T]) =
-                                val i = args.indexOf(arg)
+                                i = args.indexOf(arg)
                                 if (i >= 0): i else: orderedArgs.length
 
                             # The original indices of all ordered arguments, as an array
-                            val originalIndices = orderedArgs.map(position).toArray
+                            originalIndices = orderedArgs.map(position).toArray
                             # Assuming stable sorting all non-explicit default parameters will remain in the end with the same order
-                            val defaultParamIndex = typedArgs.size
+                            defaultParamIndex = typedArgs.size
 
                             # A map from lifted argument index to the corresponding position in the original argument list
                             def originalIndex(n: Int) =
@@ -1203,7 +1201,7 @@ trait Applications extends Compatibility:
             Block node.
         """
         def realApply(using Context): Tree =
-            val resultProto =
+            resultProto =
                 match tree.fun:
                 case Select(New(tpt), _) if pt.isInstanceOf[ValueType]:
                     if tpt.isType and typedAheadType(tpt).tpe.typeSymbol.typeParams.isEmpty: IgnoredProto(pt) else: pt
@@ -1215,13 +1213,13 @@ trait Applications extends Compatibility:
 
             # Do ignore other expected result types, since there might be an implicit conversion
             # on the result. We could drop this if we disallow unrestricted implicit conversions.
-            val originalProto = new FunProto(tree.args, resultProto)(self, tree.applyKind)(using argCtx(tree))
+            originalProto = new FunProto(tree.args, resultProto)(self, tree.applyKind)(using argCtx(tree))
             record("typedApply")
-            val fun1 = typedExpr(tree.fun, originalProto)
+            fun1 = typedExpr(tree.fun, originalProto)
 
             # If adaptation created a tupled dual of `originalProto`, pick the right version
             # (tupled or not) of originalProto to proceed.
-            val proto =
+            proto =
                 if originalProto.hasTupledDual and needsTupledDual(fun1.tpe, originalProto):
                     originalProto.tupledDual
                 else: originalProto
@@ -1250,9 +1248,9 @@ trait Applications extends Compatibility:
                     # one can imagine the original signature-polymorphic method as
                     # being infinitely overloaded, with each individual overload only
                     # being brought into existence as needed
-                    val originalResultType = funRef.symbol.info.resultType.stripNull()
+                    originalResultType = funRef.symbol.info.resultType.stripNull()
 
-                    val resultType =
+                    resultType =
                         if not originalResultType.isRef(defn.ObjectClass): originalResultType
                         else:
                             match AvoidWildcardsMap()(proto.resultType.deepenProtoTrans):
@@ -1264,13 +1262,13 @@ trait Applications extends Compatibility:
                             case resTp if isFullyDefined(resTp, ForceDegree.all): resTp
                             case _: defn.ObjectType
 
-                    val methType = MethodType(proto.typedArgs().map(_.tpe.widen), resultType)
-                    val fun2 = Applications.retypeSignaturePolymorphicFn(fun1, methType)
+                    methType = MethodType(proto.typedArgs().map(_.tpe.widen), resultType)
+                    fun2 = Applications.retypeSignaturePolymorphicFn(fun1, methType)
                     simpleApply(fun2, proto)
                 case (funRef: TermRef):
                     if isAcceptedSpuriousApply(fun1, tree.args): fun1
                     else:
-                        val app = ApplyTo(tree, fun1, funRef, proto, pt)
+                        app = ApplyTo(tree, fun1, funRef, proto, pt)
                         convertNewGenericArray(widenEnumCase(postProcessByNameArgs(funRef, app).computeNullable(), pt))
                 case _: handleUnexpectedFunType(tree, fun1)
 
@@ -1303,7 +1301,7 @@ trait Applications extends Compatibility:
                                 case (msg: TypeMismatch):
                                     match msg.inTree:
                                     case Some(arg) if tree.args.exists(_.span == arg.span):
-                                        val noteText =
+                                        noteText =
                                             i"The required type comes from a parameter of the automatically\n                          |inserted `apply` method of `{qualifier.tpe}`.".stripMargin
 
                                         Diagnostic.Error(msg.appendExplanation("\n\n" + noteText), dia.pos)
@@ -1314,7 +1312,7 @@ trait Applications extends Compatibility:
 
             def maybePatchBadParensForImplicit(failedState: TyperState)(using Context): Boolean =
                 def rewrite(): Unit =
-                    val replace = if isInsertedApply: ".apply" else: ""  # x() -> x.apply  # f() -> f where fun1.span.end == tree.span.point
+                    replace = if isInsertedApply: ".apply" else: ""  # x() -> x.apply  # f() -> f where fun1.span.end == tree.span.point
                     rewrites.Rewrites.patch(tree.span.withStart(fun1.span.end), replace)
 
                 var retry := False
@@ -1322,7 +1320,7 @@ trait Applications extends Compatibility:
                     case (err: Diagnostic.Error):
                         match err.msg:
                         case (msg: MissingImplicitParameterInEmptyArguments):
-                            val mv = MigrationVersion.ImplicitParamsWithoutUsing
+                            mv = MigrationVersion.ImplicitParamsWithoutUsing
                             if mv.needsPatch:
                                 retry := True
                                 rewrite()
@@ -1332,11 +1330,11 @@ trait Applications extends Compatibility:
                     case dia: dia
                 retry
 
-            val result =
+            result =
                 match fun1.tpe:
                 case (err: ErrorType): cpy.Apply(tree)(fun1, proto.typedArgs()).withType(err)
                 case TryDynamicCallType:
-                    val tree1 =
+                    tree1 =
                         match fun1:
                         case Select(_, nme.apply): tree
                         case _: untpd.Apply(fun1, tree.args)
@@ -1393,7 +1391,7 @@ trait Applications extends Compatibility:
                                     if (proto `eq` originalProto): fail else: tryWithImplicitOnQualifier(fun1, proto).getOrElse(fail)
 
             if result.tpe.isNothingType:
-                val nnInfo = result.notNullInfo
+                nnInfo = result.notNullInfo
                 result.withNotNullInfo(nnInfo.terminatedInfo)
             else: result
 
@@ -1410,22 +1408,19 @@ trait Applications extends Compatibility:
                 match (tree: @unchecked):
                 case Apply(Select(lhs, name), rhss): (typedExpr(lhs), name, rhss)
                 case Apply(untpd.TypedSplice(Select(lhs1, name)), rhss): (lhs1, name, rhss)
-            val liftedDefs = new mutable.ListBuffer[Tree]
-            val lhs2 = untpd.TypedSplice(LiftComplex.liftAssigned(liftedDefs, lhs1))
-
-            val assign =
-                untpd.Assign(lhs2, untpd.Apply(untpd.Select(lhs2, name.asSimpleName.dropRight(1)), rhss))
-
+            liftedDefs = new mutable.ListBuffer[Tree]
+            lhs2 = untpd.TypedSplice(LiftComplex.liftAssigned(liftedDefs, lhs1))
+            assign = untpd.Assign(lhs2, untpd.Apply(untpd.Select(lhs2, name.asSimpleName.dropRight(1)), rhss))
             wrapDefs(liftedDefs, typed(assign))
 
-        val app1 =
+        app1 =
             if (untpd.isOpAssign(tree)):
                 tryEither(realApply): (failedVal, failedState) =>
                     tryEither(typedOpAssign): (_, _) =>
                         failedState.commit()
                         failedVal
             else:
-                val app =
+                app =
                     match tree.fun:
                     case _ if ctx.mode.`is`(Mode.Type) and Feature.enabled(Feature.modularity) and not ctx.isAfterTyper:
                         match untpd.methPart(tree.fun):
@@ -1438,12 +1433,12 @@ trait Applications extends Compatibility:
 
                 match app:
                 case Apply(Select(left, _) as fn, right :: Nil) if fn.hasType:
-                    val op = fn.symbol
+                    op = fn.symbol
                     if (op == defn.Any_== or op == defn.Any_!=): checkCanEqual(left, right, app.span)
                 case _: ()
                 app
 
-        val app2 =
+        app2 =
             match app1:
             case Apply(Block(stats, fn), args): tpd.cpy.Block(app1)(stats, tpd.cpy.Apply(app1)(fn, args))
             case _: app1
@@ -1452,7 +1447,7 @@ trait Applications extends Compatibility:
 
     def ApplyTo(app: untpd.Apply, fun: tpd.Tree, methRef: TermRef, proto: FunProto, resultType: Type)(using Context): tpd.Tree =
         """ Typecheck an Apply node with a typed function and possibly-typed arguments coming from `proto`"""
-        val typer = ctx.typer
+        typer = ctx.typer
         if (proto.allArgTypesAreCurrent()):
             typer.ApplyToTyped(app, fun, methRef, proto.typedArgs(), resultType, proto.applyKind).result
         else:
@@ -1475,7 +1470,7 @@ trait Applications extends Compatibility:
                             em"Named type arguments are experimental,\n              |they must be enabled with a `experimental.namedTypeArguments` language import or setting",
                             arg.srcPos
                         )
-                    val argtpt1 = typedType(argtpt)
+                    argtpt1 = typedType(argtpt)
                     cpy.NamedArg(arg)(id, argtpt1).withType(argtpt1.tpe)
             case _: ()
 
@@ -1486,13 +1481,13 @@ trait Applications extends Compatibility:
             return:
                 errorTree(tree, em"Implementation restriction: A higher-order pattern must carry value arguments")
         case _: ()
-        val isNamed = hasNamedArg(tree.args)
-        val typedArgs = if (isNamed): typedNamedArgs(tree.args) else: tree.args.mapconserve(typedType(_))
+        isNamed = hasNamedArg(tree.args)
+        typedArgs = if (isNamed): typedNamedArgs(tree.args) else: tree.args.mapconserve(typedType(_))
         record("typedTypeApply")
         match typedExpr(tree.fun, PolyProto(typedArgs, pt.ignoreSelectionProto)):
         case (fun: TypeApply) if not ctx.isAfterTyper:
-            val function = fun.fun
-            val args = (fun.args ++ tree.args).map(_.show).mkString(", ")
+            function = fun.fun
+            args = (fun.args ++ tree.args).map(_.show).mkString(", ")
             errorTree(
                 tree,
                 em"illegal repeated type application\n                            |You might have meant something like:\n                            |{function}[{args}]"
@@ -1502,7 +1497,7 @@ trait Applications extends Compatibility:
             case (pt: PolyType):
                 if (typedArgs.length <= pt.paramInfos.length and not isNamed):
                     if (typedFn.symbol == defn.Predef_classOf and typedArgs.nonEmpty):
-                        val arg = typedArgs.head
+                        arg = typedArgs.head
                         if (not arg.symbol.`is`(Module)):
                             #[ Allow `classOf[Foo.type]` if `Foo` is an object ]# checkClassType(arg.tpe, arg.srcPos, traitReq = False, stablePrefixReq = False)
             case _: ()
@@ -1555,7 +1550,7 @@ trait Applications extends Compatibility:
              - we untuple tuple arguments of infix operations if the function
                does not consist only of unary alternatives.
         """
-        val skipImplicit = pt.applyKind != ApplyKind.Using
+        skipImplicit = pt.applyKind != ApplyKind.Using
         match pt.args:
         case untpd.Tuple(elems) :: Nil:
             elems.length > 1 and pt.applyKind == ApplyKind.InfixTuple and not isUnary(funType, skipImplicit)
@@ -1570,11 +1565,11 @@ trait Applications extends Compatibility:
             The underlying type is the intersection of all class parents of the
             original type.
         """
-        val sym = tree.symbol
+        sym = tree.symbol
         def isEnumCopy = sym.name == nme.copy and sym.owner.isEnumCase
         def isEnumApply = sym.name == nme.apply and sym.owner.linkedClass.isEnumCase
         if sym.`is`(Synthetic) and (isEnumApply or isEnumCopy) and tree.tpe.classSymbol.isEnumCase and tree.tpe.widen.isValueType:
-            val widened =
+            widened =
                 TypeComparer.dropTransparentTraits(tree.tpe.parents.reduceLeft(TypeComparer.andType(_, _)), pt)
 
             if widened <:< pt: Typed(tree, TypeTree(widened, inferred = True)) else: tree
@@ -1599,10 +1594,10 @@ trait Applications extends Compatibility:
 
         # If the selector type is a tuple, then try using the element types from the tree if it's itself a tuple,
         # e.g., if `(a: Any, b: Any)` is matched with `x @ (_, y: Int)` then `x` should be of type `(Any, Int)`
-        val selType =
+        selType =
             match selType0:
             case AppliedType(selCon, selArgs) if defn.isTupleClass(selCon.typeSymbol) and unadaptedArgs.length == selArgs.length:
-                val newSelArgs =
+                newSelArgs =
                     unadaptedArgs.zip(selArgs).map:
                         case (Typed(_, tpt: AppliedTypeTree), t):
                             # However, we can't do that if the args changed, e.g., if the args were patterns
@@ -1645,8 +1640,8 @@ trait Applications extends Compatibility:
             """
             match tree:
             case (tree: untpd.RefTree):
-                val nestedCtx = ctx.fresh.setNewTyperState()
-                val ttree = typedType(untpd.rename(tree, tree.name.toTypeName))(using nestedCtx)
+                nestedCtx = ctx.fresh.setNewTyperState()
+                ttree = typedType(untpd.rename(tree, tree.name.toTypeName))(using nestedCtx)
                 match ttree.tpe:
                 case (alias: TypeRef) if alias.info.isTypeAlias and not nestedCtx.reporter.hasErrors:
                     match Inferencing.companionRef(alias):
@@ -1676,7 +1671,7 @@ trait Applications extends Compatibility:
                     match paramss:
                     case Nil: acc
                     case params :: rest:
-                        val newAcc =
+                        newAcc =
                             match params:
                             case param :: _ if param.isType: True
                             case param :: _ if param.isTerm and not param.isOneOf(GivenOrImplicit): False
@@ -1685,10 +1680,10 @@ trait Applications extends Compatibility:
                         hasTrailingTypeParams(paramss.tail, newAcc)
 
                 def tryWithProto(qual: untpd.Tree, targs: List[Tree], pt: Type)(using Context) =
-                    val proto = UnapplyFunProto(pt, self)
-                    val unapp = untpd.Select(qual, name)
+                    proto = UnapplyFunProto(pt, self)
+                    unapp = untpd.Select(qual, name)
 
-                    val result =
+                    result =
                         if targs.isEmpty: typedExpr(unapp, proto)
                         else: typedExpr(unapp, PolyProto(targs, proto)).appliedToTypeTrees(targs)
 
@@ -1728,8 +1723,8 @@ trait Applications extends Compatibility:
         def javaRecordClass(qual: untpd.Tree): Option[ClassSymbol] =
             match qual:
             case (qual: untpd.RefTree):
-                val nestedCtx = ctx.fresh.setNewTyperState()
-                val typeTree = typedType(untpd.rename(qual, qual.name.toTypeName))(using nestedCtx)
+                nestedCtx = ctx.fresh.setNewTyperState()
+                typeTree = typedType(untpd.rename(qual, qual.name.toTypeName))(using nestedCtx)
                 match typeTree.tpe.classSymbol:
                 case (cls: ClassSymbol) if cls.isJavaRecord and not nestedCtx.reporter.hasErrors: Some(cls)
                 case _: `None`
@@ -1751,19 +1746,19 @@ trait Applications extends Compatibility:
                 - Array.UnapplySeqWrapper[T]                  when n = 0
                 - (T_1, ..., T_n, Array.UnapplySeqWrapper[T]) when n > 0
             """
-            val recType = recCls.typeRef
+            recType = recCls.typeRef
             val (isVararg, fields) = javaRecordFields(recType)
 
             def methType(recTp: Type) =
-                val componentTypes =
+                componentTypes =
                     fields.map(name => recTp.member(name).suchThat(_.paramSymss == List(Nil)).info.resultType)
 
-                val resType =
+                resType =
                     # For `Rec()` we do `Boolean`
                     if componentTypes.isEmpty: defn.BooleanType
                     else if isVararg:
                         val defn.ArrayOf(elemType) = componentTypes.last.stripNull().runtimeChecked
-                        val wrapperType = defn.Array_UnapplySeqWrapper.typeRef.appliedTo(elemType)
+                        wrapperType = defn.Array_UnapplySeqWrapper.typeRef.appliedTo(elemType)
                         # For `Rec(T*)` we do `Array.UnapplySeqWrapper[T]`
                         # For `Rec(T1, ..., Tn, T*)` we do `(T1, ..., Tn, Array.UnapplySeqWrapper[T])`
                         if componentTypes.length == 1: wrapperType else: defn.tupleType(componentTypes.init :+ wrapperType)
@@ -1772,9 +1767,9 @@ trait Applications extends Compatibility:
 
                 MethodType(List(nme.x_0), List(recTp), resType)
 
-            val tparams = recCls.typeParams
+            tparams = recCls.typeParams
 
-            val unapplyInfo =
+            unapplyInfo =
                 if tparams.isEmpty: methType(recType)
                 else:
                     PolyType(tparams.map(_.name))(
@@ -1782,23 +1777,22 @@ trait Applications extends Compatibility:
                         pt => methType(recType.appliedTo(pt.paramRefs))
                     )
 
-            val methName = if isVararg: nme.unapplySeq else: nme.unapply
+            methName = if isVararg: nme.unapplySeq else: nme.unapply
 
-            val anon =
+            anon =
                 AnonClass(ctx.owner, List(defn.ObjectType), coord = tree.span): cls =>
-                    val unapplySym =
-                        newSymbol(cls, methName, Synthetic | Method, unapplyInfo, coord = tree.span).entered
+                    unapplySym = newSymbol(cls, methName, Synthetic | Method, unapplyInfo, coord = tree.span).entered
 
-                    val unapplyDef =
+                    unapplyDef =
                         DefDef(unapplySym.asTerm, paramss =>
-                            val x0 = paramss.last.last
+                            x0 = paramss.last.last
                             def accessor(field: Name) = x0.select(field, _.paramSymss == List(Nil)).appliedToArgs(Nil)
                             if fields.isEmpty: Literal(Constant(True))
                             else if isVararg:
-                                val lastField = accessor(fields.last)
+                                lastField = accessor(fields.last)
                                 val defn.ArrayOf(lastElemType) = lastField.tpe.stripNull().runtimeChecked
 
-                                val lastFieldSeq =
+                                lastFieldSeq =
                                     ref(defn.ArrayModule.requiredMethod(nme.unapplySeq)).appliedToType(lastElemType).appliedTo:
                                         lastField
 
@@ -1821,7 +1815,7 @@ trait Applications extends Compatibility:
                 else if this fails follow a type alias and try again.
             """
             trySelectUnapply(qual): (sel, state) =>
-                val qual1 = followTypeAlias(qual)
+                qual1 = followTypeAlias(qual)
                 if (qual1.isEmpty): tryJavaRecordUnapply(qual)(reportErrors(sel, state))
                 else: trySelectUnapply(qual1)((_, state) => tryJavaRecordUnapply(qual)(reportErrors(sel, state)))
 
@@ -1845,7 +1839,7 @@ trait Applications extends Compatibility:
                     report.error(em"Structural unapply is not supported", unapplyFn.srcPos)
                     (unapplyFn, unapplyAppCall)
                 case Apply(fn, `dummyArg` :: Nil):
-                    val inlinedUnapplyFn = withoutMode(Mode.Pattern)(Inlines.inlinedUnapplyFun(fn))
+                    inlinedUnapplyFn = withoutMode(Mode.Pattern)(Inlines.inlinedUnapplyFun(fn))
                     (inlinedUnapplyFn, inlinedUnapplyFn.appliedToArgs(`dummyArg` :: Nil))
                 case Apply(fn, args):
                     val (fn1, app) = rec(fn)
@@ -1856,7 +1850,7 @@ trait Applications extends Compatibility:
         end inlinedUnapplyFnAndApp
 
         def unapplyImplicits(dummyArg: Tree, unapp: Tree): List[Tree] =
-            val res = List.newBuilder[Tree]
+            res = List.newBuilder[Tree]
 
             def loop(unapp: Tree): Unit =
                 match unapp:
@@ -1894,10 +1888,10 @@ trait Applications extends Compatibility:
 
         match unapplyFn.tpe.widen:
         case (mt: MethodType) if mt.paramInfos.length == 1:
-            val unapplyArgType = mt.paramInfos.head
+            unapplyArgType = mt.paramInfos.head
             unapp.println(i"unapp arg tpe = {unapplyArgType}, pt = {selType}")
 
-            val ownType =
+            ownType =
                 if selType <:< unapplyArgType:
                     unapp.println(i"case 1 {unapplyArgType} {ctx.typerState.constraint}")
                     fullyDefinedType(unapplyArgType, "pattern selector", tree.srcPos)
@@ -1908,20 +1902,20 @@ trait Applications extends Compatibility:
                     # Constraining only fails if the pattern cannot possibly match,
                     # but useless pattern checks detect more such cases, so we simply rely on them instead.
                     withMode(Mode.GadtConstraintInference)(TypeComparer.constrainPatternType(unapplyArgType, selType))
-                    val patternBound = maximizeType(unapplyArgType, unapplyFn.span.endPos)
+                    patternBound = maximizeType(unapplyArgType, unapplyFn.span.endPos)
                     if (patternBound.nonEmpty): unapplyFn := addBinders(unapplyFn, patternBound)
                     unapp.println(i"case 2 {unapplyArgType} {ctx.typerState.constraint}")
                     unapplyArgType
 
-            val dummyArg = dummyTreeOfType(ownType)
+            dummyArg = dummyTreeOfType(ownType)
             val (newUnapplyFn, unapplyApp) =
-                val unapplyAppCall = typedExpr(untpd.TypedSplice(Apply(unapplyFn, dummyArg :: Nil)))
+                unapplyAppCall = typedExpr(untpd.TypedSplice(Apply(unapplyFn, dummyArg :: Nil)))
                 inlinedUnapplyFnAndApp(dummyArg, unapplyAppCall)
 
-            val unapplyPatterns =
+            unapplyPatterns =
                 UnapplyArgs(unapplyApp.tpe, unapplyFn, unadaptedArgs, tree.srcPos).typedPatterns(qual, self)
 
-            val result =
+            result =
                 assignType(
                     cpy.UnApply(tree)(newUnapplyFn, unapplyImplicits(dummyArg, unapplyApp), unapplyPatterns),
                     ownType
@@ -1930,8 +1924,8 @@ trait Applications extends Compatibility:
             if (ownType.stripped `eq` selType.stripped) or selType.isBottomType or ownType.isError: result
             else: tryWithTypeTest(Typed(result, TypeTree(ownType)), selType)
         case tp:
-            val unapplyErr = if (tp.isError): unapplyFn else: notAnExtractor(unapplyFn)
-            val typedArgsErr = unadaptedArgs.mapconserve(typed(_, defn.AnyType))
+            unapplyErr = if (tp.isError): unapplyFn else: notAnExtractor(unapplyFn)
+            typedArgsErr = unadaptedArgs.mapconserve(typed(_, defn.AnyType))
             cpy.UnApply(tree)(unapplyErr, Nil, typedArgsErr).withType(unapplyErr.tpe)
 
     def typedUnApply(tree: untpd.UnApply, selType: Type)(using Context): UnApply =
@@ -1950,9 +1944,9 @@ trait Applications extends Compatibility:
            val c: C(42) = ???
            ```
         """
-        val tree1 = typedExpr(tree)
-        val preciseTp = tree1.tpe.widenSkolems
-        val classTp = typedType(nw.tpt).tpe
+        tree1 = typedExpr(tree)
+        preciseTp = tree1.tpe.widenSkolems
+        classTp = typedType(nw.tpt).tpe
 
         def classSymbolHasOnlyTrackedParameters =
             not:
@@ -2060,10 +2054,10 @@ trait Applications extends Compatibility:
         else if sym1.isSubClass(sym2): 1
         else if sym2.isSubClass(sym1): -1
         else if sym1.`is`(Module) and sym2.`is`(Module):
-            val r = compareOwner(cls1, cls2)
+            r = compareOwner(cls1, cls2)
             if r == 0: 0
             else:
-                val larger = if r < 0: sym1 else: sym2
+                larger = if r < 0: sym1 else: sym2
                 if larger.thisType.implicitMembers.forall(_.symbol.owner == larger): r else: 0
         else if sym1.`is`(Module): compareOwner(cls1, sym2)
         else if sym2.`is`(Module): compareOwner(sym1, cls2)
@@ -2108,8 +2102,8 @@ trait Applications extends Compatibility:
         trace(i"compare({alt1}, {alt2})", overload):
             record("resolveOverloaded.compare")
 
-            val scheme =
-                val oldResolution = ctx.mode.`is`(Mode.OldImplicitResolution)
+            scheme =
+                oldResolution = ctx.mode.`is`(Mode.OldImplicitResolution)
                 if not preferGeneral or Feature.migrateTo3 and oldResolution: CompareScheme.Old
                 else if Feature.sourceVersion.isAtMost(SourceVersion.`3.5`) or oldResolution or alt1.symbol.`is`(Implicit) and alt2.symbol.`is`(Implicit):
                     CompareScheme.Intermediate
@@ -2147,9 +2141,9 @@ trait Applications extends Compatibility:
                             # contain uninstantiated TypeVars, this could lead to cycles in
                             # `isSubType` as a TypeVar might get constrained by a TypeRef it's
                             # part of.
-                            val tp1Params = tp1.newLikeThis(tp1.paramNames, tp1.paramInfos, defn.AnyType)
+                            tp1Params = tp1.newLikeThis(tp1.paramNames, tp1.paramInfos, defn.AnyType)
                             fullyDefinedType(tp1Params, "type parameters of alternative", alt1.symbol.srcPos)
-                            val tparams = newTypeParams(alt1.symbol, tp1.paramNames, EmptyFlags, tp1.instantiateParamInfos(_))
+                            tparams = newTypeParams(alt1.symbol, tp1.paramNames, EmptyFlags, tp1.instantiateParamInfos(_))
                             isAsGood(alt1, tp1.instantiate(tparams.map(_.typeRef)), alt2, tp2)
                     case _:  # (3)
                         def compareValues(tp2: Type)(using Context) =
@@ -2208,10 +2202,10 @@ trait Applications extends Compatibility:
                             tp.widen.widenToParents
                         case _: tp
 
-                    val tp1p = prepare(tp1)
-                    val tp2p = prepare(tp2)
+                    tp1p = prepare(tp1)
+                    tp2p = prepare(tp2)
                     if scheme == CompareScheme.Intermediate or alt1IsImplicit:
-                        val flip =
+                        flip =
                             new TypeMap:
                                 def apply(t: Type) =
                                     match t:
@@ -2257,7 +2251,7 @@ trait Applications extends Compatibility:
             def widenPrefix(alt: TermRef): Type =
                 match alt.prefix.widen:
                 case (pre: (TypeRef | ThisType)) if pre.typeSymbol.`is`(Module):
-                    val ps = pre.parents
+                    ps = pre.parents
                     if ps.isEmpty:
                         # The parents of a module class are non-empty, unless the module is a package.
                         assert(pre.typeSymbol.`is`(Package), pre)
@@ -2279,18 +2273,18 @@ trait Applications extends Compatibility:
 
                     In this case `b.M` would be regarded as more specific than `a.M`.
                 """
-                val pre1 = widenPrefix(alt1)
-                val pre2 = widenPrefix(alt2)
-                val winsPrefix1 = isCompatible(pre1, pre2)
-                val winsPrefix2 = isCompatible(pre2, pre1)
+                pre1 = widenPrefix(alt1)
+                pre2 = widenPrefix(alt2)
+                winsPrefix1 = isCompatible(pre1, pre2)
+                winsPrefix2 = isCompatible(pre2, pre1)
                 if winsPrefix1 == winsPrefix2: 0
                 else if winsPrefix1: 1
                 else: -1
 
             def compareWithTypes(tp1: Type, tp2: Type) =
-                val ownerScore = compareOwner(alt1.symbol.maybeOwner, alt2.symbol.maybeOwner)
-                val winsType1 = isAsGood(alt1, tp1, alt2, tp2)
-                val winsType2 = isAsGood(alt2, tp2, alt1, tp1)
+                ownerScore = compareOwner(alt1.symbol.maybeOwner, alt2.symbol.maybeOwner)
+                winsType1 = isAsGood(alt1, tp1, alt2, tp2)
+                winsType2 = isAsGood(alt2, tp2, alt1, tp1)
                 overload.println(i"compare({alt1}, {alt2})? {tp1} {tp2} {ownerScore} {winsType1} {winsType2}")
                 if winsType1 and winsType2 and alt1.widenExpr.isStable and (alt1.widenExpr `frozen_=:=` alt2.widenExpr):
                     # alternatives are the same after following ExprTypes, pick one of them
@@ -2313,11 +2307,11 @@ trait Applications extends Compatibility:
             if alt1.symbol.`is`(PhantomSymbol) and not alt2.symbol.`is`(PhantomSymbol): -1
             else if alt2.symbol.`is`(PhantomSymbol) and not alt1.symbol.`is`(PhantomSymbol): 1
             else:
-                val fullType1 = widenGiven(alt1.widen, alt1)
-                val fullType2 = widenGiven(alt2.widen, alt2)
-                val strippedType1 = stripImplicit(fullType1)
-                val strippedType2 = stripImplicit(fullType2)
-                val result = compareWithTypes(strippedType1, strippedType2)
+                fullType1 = widenGiven(alt1.widen, alt1)
+                fullType2 = widenGiven(alt2.widen, alt2)
+                strippedType1 = stripImplicit(fullType1)
+                strippedType2 = stripImplicit(fullType2)
+                result = compareWithTypes(strippedType1, strippedType2)
                 if (result != 0): result  # no implicits either side: its' a draw  # prefer 1st alternative with no implicits  # prefer 2nd alternative with no implicits
                 else if (strippedType1 `eq` fullType1): if (strippedType2 `eq` fullType2): 0 else: 1
                 else if (strippedType2 `eq` fullType2): -1
@@ -2389,7 +2383,7 @@ trait Applications extends Compatibility:
             """
             match pt:
             case (pt: FunProto) if not explore(resultConforms(chosen.symbol, chosen, pt.resultType)):
-                val conformingAlts =
+                conformingAlts =
                     alts.filterConserve: alt =>
                         (alt `ne` chosen) and explore(resultConforms(alt.symbol, alt, pt.resultType))
 
@@ -2406,7 +2400,7 @@ trait Applications extends Compatibility:
             match pt:
             case (pt: FunProto):
                 if pt.applyKind == ApplyKind.Using:
-                    val alts0 = alts.filterConserve(_.widen.stripPoly.isImplicitMethod)
+                    alts0 = alts.filterConserve(_.widen.stripPoly.isImplicitMethod)
                     if alts0 `ne` alts: return resolve(alts0)
                 else if alts.exists(_.widen.stripPoly.isContextualMethod):
                     return resolveMapped(alts, alt => stripImplicit(alt.widen), pt)
@@ -2437,7 +2431,7 @@ trait Applications extends Compatibility:
                 insertion done in `Typer.tryInsertApplyOrImplicit`.
             """
             if (tryApply(alt)):
-                val qual =
+                qual =
                     match alt.widen:
                     case (pt: PolyType): wildApprox(pt.resultType)
                     case _: alt
@@ -2462,7 +2456,7 @@ trait Applications extends Compatibility:
             else: alt
 
         if (alts.exists(tryApply)):
-            val expanded = alts.flatMap(applyMembers)
+            expanded = alts.flatMap(applyMembers)
             resolve(expanded).map(retract)
         else: resolve(alts)
     end resolveOverloaded
@@ -2496,7 +2490,7 @@ trait Applications extends Compatibility:
                 """
                 match tree:
                 case NamedArg(name, arg):
-                    val argShape = treeShape(arg)
+                    argShape = treeShape(arg)
                     cpy.NamedArg(tree)(name, argShape).withType(argShape.tpe)
                 case _: dummyTreeOfType(typeShape(tree))
 
@@ -2521,7 +2515,7 @@ trait Applications extends Compatibility:
                     # because we won't be making tupled functions for nilary functions anyways,
                     # seeing as there is no Tuple0.
                     def params(ref: TermRef) =
-                        val formals = ref.widen.firstParamTypes
+                        formals = ref.widen.firstParamTypes
                         if formals.length > idx:
                             match formals(idx).dealias:
                             case defn.FunctionNOf(args, _, _): args
@@ -2529,7 +2523,7 @@ trait Applications extends Compatibility:
                         else: Nil
 
                     def isCorrectUnaryFunction(alt: TermRef): Boolean =
-                        val formals = params(alt)
+                        formals = params(alt)
                         formals.length == 1 and:
                             match formals.head:
                             case (formal: TypeParamRef):
@@ -2537,14 +2531,12 @@ trait Applications extends Compatibility:
                                 # it's a type parameter (a method type parameter presumably)
                                 # so check its bounds allow for a tuple type of the correct arity.
                                 # See i21682 for an example.
-                                val tup =
-                                    defn.tupleType(args.map(v => if v.tpt.isEmpty: WildcardType else: typedAheadType(v.tpt).tpe))
-
+                                tup = defn.tupleType(args.map(v => if v.tpt.isEmpty: WildcardType else: typedAheadType(v.tpt).tpe))
                                 val TypeBounds(lo, hi) = formal.paramInfo
                                 lo <:< tup and tup <:< hi
                             case formal: ptIsCorrectProduct(formal, args)
 
-                    val numArgs = args.length
+                    numArgs = args.length
                     # `isGenericTuple = true` is the safe choice here. It means the i'th tuple
                     # element is selected with `(i)` instead of `_i`, which gives the same code
                     # in the end, but the compilation time and the ascribed type are more involved.
@@ -2556,28 +2548,28 @@ trait Applications extends Compatibility:
                 case _: arg
             end normArg
 
-            val candidates =
+            candidates =
                 match pt:
                 case FunProto(args, resultType) as pt:
-                    val numArgs = args.length
+                    numArgs = args.length
 
                     def sizeFits(alt: TermRef): Boolean =
                         match alt.widen.stripPoly:
                         case (tp: MethodType):
-                            val ptypes = tp.paramInfos
-                            val numParams = ptypes.length
+                            ptypes = tp.paramInfos
+                            numParams = ptypes.length
                             def isVarArgs = ptypes.nonEmpty and ptypes.last.isRepeatedParam
 
                             def numDefaultParams =
                                 if alt.symbol.hasDefaultParams:
-                                    val fn = ref(alt, needLoad = False)
+                                    fn = ref(alt, needLoad = False)
                                     ptypes.indices.count(n => not findDefaultGetter(fn, n, testOnly = True).isEmpty)
                                 else: 0
 
                             if numParams < numArgs: isVarArgs
                             else if numParams == numArgs: True
                             else:
-                                val numNecessaryArgs = numParams - numDefaultParams
+                                numNecessaryArgs = numParams - numDefaultParams
                                 if numNecessaryArgs <= numArgs: True
                                 else if numNecessaryArgs == numArgs + 1: isVarArgs
                                 else: False
@@ -2587,7 +2579,7 @@ trait Applications extends Compatibility:
 
                     def narrowByShapes(alts: List[TermRef]): List[TermRef] =
                         if args.exists(untpd.isFunctionWithUnknownParamType):
-                            val normArgs = args.mapWithIndexConserve(normArg(alts, _, _))
+                            normArgs = args.mapWithIndexConserve(normArg(alts, _, _))
                             if hasNamedArg(args): narrowByTrees(alts, normArgs.map(treeShape), resultType)
                             else: narrowByTypes(alts, normArgs.map(typeShape), resultType)
                         else: alts
@@ -2597,12 +2589,12 @@ trait Applications extends Compatibility:
                             isApplicableMethodRef(alt, args, resultType, keepConstraint = False, ArgMatch.CompatibleCAP)
 
                     record("resolveOverloaded.FunProto", alts.length)
-                    val alts1 = narrowBySize(alts)
+                    alts1 = narrowBySize(alts)
                     overload.println(i"narrowed by size: {alts1.map(_.symbol.showDcl)}%, %")
                     if isDetermined(alts1): alts1
                     else:
                         record("resolveOverloaded.narrowedBySize", alts1.length)
-                        val alts2 = narrowByShapes(alts1)
+                        alts2 = narrowByShapes(alts1)
                         overload.println(i"narrowed by shape: {alts2.map(_.symbol.showDcl)}%, %")
                         if isDetermined(alts2): alts2
                         else:
@@ -2610,7 +2602,7 @@ trait Applications extends Compatibility:
                             pretypeArgs(alts2, pt)
                             narrowByTrees(alts2, pt.typedArgs(normArg(alts2, _, _)), resultType)
                 case PolyProto(targs1, pt1) as pt:
-                    val alts1 = alts.filterConserve(pt.canInstantiate)
+                    alts1 = alts.filterConserve(pt.canInstantiate)
                     if isDetermined(alts1): alts1
                     else:
                         def withinBounds(alt: TermRef) =
@@ -2618,10 +2610,10 @@ trait Applications extends Compatibility:
                             case (tp: PolyType):
                                 TypeOps.boundsViolations(targs1, tp.paramInfos, _.substParams(tp, _), NoType).isEmpty
 
-                        val alts2 = alts1.filter(withinBounds)
+                        alts2 = alts1.filter(withinBounds)
                         if isDetermined(alts2): alts2 else: resolveMapped(alts1, _.widen.appliedTo(targs1.tpes), pt1)
                 case pt:
-                    val compat = alts.filterConserve(normalizedCompatible(_, pt, keepConstraint = False))
+                    compat = alts.filterConserve(normalizedCompatible(_, pt, keepConstraint = False))
                     if compat.isEmpty:
                         match pt:
                         case SAMType(mtp, _):
@@ -2638,7 +2630,7 @@ trait Applications extends Compatibility:
                         case _:
                             # pick any alternatives that are not methods since these might be convertible
                             # to the expected type, or be used as extension method arguments.
-                            val convertible =
+                            convertible =
                                 alts.filterNot(alt => normalize(alt, IgnoredProto(pt)).widenSingleton.isInstanceOf[MethodType])
 
                             if convertible.length == 1: convertible else: compat
@@ -2673,10 +2665,10 @@ trait Applications extends Compatibility:
                 # If `pt` is erroneous, don't try to go further; report the error in `pt` instead.
                 candidates
             else:
-                val found = narrowMostSpecific(candidates)
+                found = narrowMostSpecific(candidates)
                 if found.length <= 1: found
                 else:
-                    val deepPt = pt.deepenProto
+                    deepPt = pt.deepenProto
                     match deepPt:
                     case FunProto(_, PolyProto(targs, resType)) as pt:
                         # try to narrow further with snd argument list and following type params
@@ -2688,14 +2680,14 @@ trait Applications extends Compatibility:
                         resolveMapped(candidates, skipParamClause(pt.typedArgs().tpes, Nil), resType)
                     case _:
                         # prefer alternatives that need no eta expansion
-                        val noCurried = alts.filterConserve(not resultIsMethod(_))
-                        val noCurriedCount = noCurried.length
+                        noCurried = alts.filterConserve(not resultIsMethod(_))
+                        noCurriedCount = noCurried.length
                         if noCurriedCount == 1: noCurried
                         else if noCurriedCount > 1 and noCurriedCount < alts.length: resolveOverloaded1(noCurried, pt)
                         else:
                             # prefer alternatves that match without default parameters
-                            val noDefaults = alts.filterConserve(not _.symbol.hasDefaultParams)
-                            val noDefaultsCount = noDefaults.length
+                            noDefaults = alts.filterConserve(not _.symbol.hasDefaultParams)
+                            noDefaultsCount = noDefaults.length
                             if noDefaultsCount == 1: noDefaults
                             else if noDefaultsCount > 1 and noDefaultsCount < alts.length: resolveOverloaded1(noDefaults, pt)
                             else if deepPt `ne` pt:
@@ -2716,7 +2708,7 @@ trait Applications extends Compatibility:
         match t:
         case MethodType(Nil): trimParamss(t.resultType, paramss)
         case (t: MethodOrPoly):
-            val firstParamName = t.paramNames.head
+            firstParamName = t.paramNames.head
 
             def recur(pss: List[List[Symbol]], skipped: Int): (List[List[Symbol]], Int) =
                 match (pss: @unchecked):
@@ -2733,12 +2725,12 @@ trait Applications extends Compatibility:
             type is mapped with `f`, alternatives with non-existing types or symbols are dropped, and the
             expected type is `pt`. Map the results back to the original alternatives.
         """
-        val reverseMapping =
+        reverseMapping =
             alts.flatMap: alt =>
-                val t = f(alt)
+                t = f(alt)
                 if t.exists and alt.symbol.exists:
                     val (trimmed, skipped) = trimParamss(t.stripPoly, alt.symbol.rawParamss)
-                    val mappedSym = alt.symbol.asTerm.copy(info = t)
+                    mappedSym = alt.symbol.asTerm.copy(info = t)
                     mappedSym.rawParamss := trimmed
                     val (pre, totalSkipped) =
                         match mappedAltInfo(alt.symbol):
@@ -2752,7 +2744,7 @@ trait Applications extends Compatibility:
                     Some((TermRef(NoPrefix, mappedSym), alt))
                 else: `None`
 
-        val mapped = reverseMapping.map(_._1)
+        mapped = reverseMapping.map(_._1)
         overload.println(i"resolve mapped: {mapped.map(_.widen)}%, % with {pt}")
         resolveOverloaded(mapped, pt)(using ctx.retractMode(Mode.SynthesizeExtMethodReceiver)).map:
             reverseMapping.toMap
@@ -2791,7 +2783,7 @@ trait Applications extends Compatibility:
                     #   ps(i) = List(p_i_1, ..., p_i_n)  -- i.e. a column
                     # If all p_i_k's are the same, assume the type as formal parameter
                     # type of the i'th parameter of the closure.
-                    val commonParamTypes =
+                    commonParamTypes =
                         formalParamTypessForArg.transpose.map: ps =>
                             if (isUniform(ps)(_ `frozen_=:=` _)): ps.head else: WildcardType
 
@@ -2801,7 +2793,7 @@ trait Applications extends Compatibility:
                         case Some(_: untpd.Match): formalsForArg.exists(_.isRef(defn.PartialFunctionClass))
                         case _: False
 
-                    val commonFormal =
+                    commonFormal =
                         if (isPartial): defn.PartialFunctionOf(commonParamTypes.head, WildcardType)
                         else:
                             defn.FunctionNOf(commonParamTypes, WildcardType, isContextual = untpd.isContextualClosure(arg))
@@ -2823,17 +2815,17 @@ trait Applications extends Compatibility:
                 match tpe(t).widenTermRefExpr:
                 case ConstantType(c: Constant) if c.tag == IntTag: targetClass(ts1, cls, True)
                 case t:
-                    val sym = if t.isRepeatedParam: t.argTypesLo.head.classSymbol else: t.classSymbol
+                    sym = if t.isRepeatedParam: t.argTypesLo.head.classSymbol else: t.classSymbol
                     if (not sym.isNumericValueClass or cls.exists and cls != sym): NoSymbol
                     else: targetClass(ts1, sym, intLitSeen)
             case Nil: if (cls != defn.IntClass and intLitSeen): cls else: NoSymbol
 
-        val cls = targetClass(ts, NoSymbol, False)
+        cls = targetClass(ts, NoSymbol, False)
         if (cls.exists):
             def lossOfPrecision(n: Int): Boolean = cls == defn.FloatClass and n.toFloat.toInt != n
             var canAdapt := True
 
-            val ts1 =
+            ts1 =
                 ts.mapConserve: t =>
                     match tpe(t).widenTermRefExpr:
                     case ConstantType(c: Constant) if c.tag == IntTag:
@@ -2874,9 +2866,9 @@ trait Applications extends Compatibility:
             which could lead to unsoundness.
         """
         if (not isFullyDefined(pt, ForceDegree.none)):
-            val origConstraint = ctx.typerState.constraint
-            val origElems = op
-            val harmonizedElems = harmonize(origElems)
+            origConstraint = ctx.typerState.constraint
+            origElems = op
+            harmonizedElems = harmonize(origElems)
             if (harmonizedElems `ne` origElems): ctx.typerState.constraint := origConstraint
             harmonizedElems
         else: op
@@ -2945,12 +2937,12 @@ trait Applications extends Compatibility:
             case TypeApply(fun, args): TypeApply(replaceCallee(fun, replacement), args)
             case _: replacement
 
-        val methodRefTree = ref(methodRef, needLoad = False)
-        val truncatedSym = methodRef.symbol.asTerm.copy(info = truncateExtension(methodRef.info))
-        val truncatedRefTree = untpd.TypedSplice(ref(truncatedSym)).withSpan(receiver.span)
-        val newCtx = ctx.fresh.setNewScope
+        methodRefTree = ref(methodRef, needLoad = False)
+        truncatedSym = methodRef.symbol.asTerm.copy(info = truncateExtension(methodRef.info))
+        truncatedRefTree = untpd.TypedSplice(ref(truncatedSym)).withSpan(receiver.span)
+        newCtx = ctx.fresh.setNewScope
 
-        val appliedTree =
+        appliedTree =
             inContext(newCtx):
                 # Introducing an auxiliary symbol in a temporary scope.
                 # Entering the symbol indirectly by `newCtx.enter`
@@ -2968,5 +2960,5 @@ trait Applications extends Compatibility:
         and tryApplyingExtensionMethod(methodRef, nullLiteral.asInstance(receiverType)).nonEmpty
 
     def captureWildcardsCompat(tp: Type, pt: Type)(using Context): Type =
-        val captured = captureWildcards(tp)
+        captured = captureWildcards(tp)
         if (captured `ne` tp) and isCompatible(captured, pt): captured else: tp

@@ -24,7 +24,7 @@ class PureStats extends MiniPhase:
     override def runsAfter: Set[String] = Set(Erasure.name)
 
     override def transformBlock(tree: Block)(using Context): Tree =
-        val stats =
+        stats =
             tree.stats.mapConserve:
                 case Typed(Block(stats, expr), _) if isPureExpr(expr): Thicket(stats)
                 case stat if not stat.symbol.isConstructor and isPureExpr(stat): EmptyTree

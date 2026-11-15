@@ -26,14 +26,14 @@ class MixinOps(cls: ClassSymbol, thisPhase: DenotTransformer)(using Context):
     def mkForwarderSym(member: TermSymbol, extraFlags: FlagSet = EmptyFlags): TermSymbol =
         member.copy(owner = cls, name = member.name.stripScala2LocalSuffix, flags = member.flags &~ Deferred &~ Module | Synthetic | extraFlags, info = cls.thisType.memberInfo(member)).enteredAfter(thisPhase).asTerm.tap: forwarder =>
             forwarder.addAnnotations(member.annotations.filter(_.symbol != defn.TailrecAnnot))
-            val paramSymss = forwarder.paramSymss  # compute once; different from rawParamss
+            paramSymss = forwarder.paramSymss  # compute once; different from rawParamss
             forwarder.setParamss(paramSymss)
             atPhaseBeforeTransforms:
                 for (src, dst) in member.paramSymss.flatten.filter(not _.isType).zip(paramSymss.flatten):
                     dst.addAnnotations(src.annotations)
 
     def superRef(target: Symbol, span: Span = cls.span): Tree =
-        val sup =
+        sup =
             if (target.isConstructor and not target.owner.`is`(Trait)): Super(This(cls), tpnme.EMPTY)
             else: Super(This(cls), target.owner.name.asTypeName, target.owner)
 
@@ -93,9 +93,9 @@ class MixinOps(cls: ClassSymbol, thisPhase: DenotTransformer)(using Context):
     def forwarderRhsFn(target: Symbol): List[List[Tree]] => Tree =
         prefss =>
             val (targs, vargss) = splitArgs(prefss)
-            val tapp = superRef(target).appliedToTypeTrees(targs)
+            tapp = superRef(target).appliedToTypeTrees(targs)
 
-            val rhs =
+            rhs =
                 match vargss:
                 case Nil | List(Nil):
                     # Overriding is somewhat loose about `()T` vs `=> T`, so just pick

@@ -33,9 +33,9 @@ private[semanticdb] object Scala3:
     def namePresentInSource(desig: Designator, span: Span, source: SourceFile)(using Context): Boolean =
         if not span.exists: False
         else:
-            val content = source.textContent()
+            content = source.textContent()
 
-            val nameInSource =
+            nameInSource =
                 if content.lift(span.end - 1).contains("`"):
                     if span.start + 1 < span.end - 1: content.substring(span.start + 1, span.end - 1) else: ""
                 else if span.end <= content.length: content.substring(span.start, span.end)
@@ -47,7 +47,7 @@ private[semanticdb] object Scala3:
             case (sym: Symbol):
                 if sym.isConstructor and (sym.isPrimaryConstructor or nameInSource == nme.THISkw.toString): True
                 else:
-                    val target = if sym.isPackageObject: sym.owner else: sym
+                    target = if sym.isPackageObject: sym.owner else: sym
                     nameInSource == target.name.stripModuleClassSuffix.lastPart.toString
             case (name: Name):
                 # println(nameInSource)
@@ -84,18 +84,18 @@ private[semanticdb] object Scala3:
                 case (s: Symbol): builder.symbolName(s)
                 case (s: FakeSymbol):
                     s.sname.getOrElse:
-                        val sname = builder.symbolName(s)
+                        sname = builder.symbolName(s)
                         s.sname := Some(sname)
                         sname
 
             def symbolInfo(symkinds: Set[SymbolKind])(using LinkMode, TypeOps, SemanticSymbolBuilder, Context): SymbolInformation =
                 match sym:
                 case (s: Symbol):
-                    val kind = s.symbolKind(symkinds)
-                    val sname = sym.symbolName
-                    val signature = s.info.toSemanticSig(s)
+                    kind = s.symbolKind(symkinds)
+                    sname = sym.symbolName
+                    signature = s.info.toSemanticSig(s)
 
-                    val symbolAnnotations =
+                    symbolAnnotations =
                         s.annotations.collect:
                             case annot if annot.symbol != defn.BodyAnnot and annot.symbol != defn.ChildAnnot:
                                 Annotation(annot.tree.tpe.toSemanticType(annot.symbol))
@@ -136,9 +136,9 @@ private[semanticdb] object Scala3:
                         signature = s.tp.toSemanticSig(s.owner)
                     )
                 case (s: RefinementSymbol):
-                    val signature = s.tp.toSemanticSig(s.owner)
+                    signature = s.tp.toSemanticSig(s.owner)
 
-                    val kind =
+                    kind =
                         match signature:
                         case (_: TypeSignature): SymbolInformation.Kind.TYPE
                         case (_: MethodSignature): SymbolInformation.Kind.METHOD
@@ -228,7 +228,7 @@ private[semanticdb] object Scala3:
                 sym.isAnonymousClass or sym.isAnonymousModuleVal or sym.isAnonymousFunction
 
             def matchingSetter(using Context): Symbol =
-                val setterName = sym.name.toTermName.setterName
+                setterName = sym.name.toTermName.setterName
 
                 extension (t: Type):
                     inline def matchingType =
@@ -323,7 +323,7 @@ private[semanticdb] object Scala3:
                         else if (sym.`is`(Protected)): ProtectedAccess()
                         else: PublicAccess()
                     else:
-                        val ssym = sym.privateWithin.symbolName
+                        ssym = sym.privateWithin.symbolName
                         if (sym.`is`(Protected)): ProtectedWithinAccess(ssym) else: PrivateWithinAccess(ssym)
 
             def overriddenSymbols(using Context, SemanticSymbolBuilder): List[String] =
@@ -334,7 +334,7 @@ private[semanticdb] object Scala3:
         def unapply(symbolInfo: SymbolInformation): Option[Int] =
             match symbolInfo.symbol:
             case locals(ints: String):
-                val bi = BigInt(ints)
+                bi = BigInt(ints)
                 if bi.isValidInt: Some(bi.toInt) else: `None`
             case _: `None`
     end LocalSymbol
@@ -422,7 +422,7 @@ private[semanticdb] object Scala3:
         match (x, y):
         case (`None`, _) | (_, `None`): 0
         case (Some(a), Some(b)):
-            val byLine = Integer.compare(a.startLine, b.startLine)
+            byLine = Integer.compare(a.startLine, b.startLine)
             if (byLine != 0): byLine else: #[ byCharacter ]# Integer.compare(a.startCharacter, b.startCharacter)
 
     witness val _anonymous_ : Ordering[SymbolOccurrence] = (x, y) => compareRange(x.range, y.range)
@@ -445,16 +445,16 @@ private[semanticdb] object Scala3:
            taken from https://github.com/scalameta/scalameta/blob/master/semanticdb/metap/src/main/scala/scala/meta/internal/metap/IdentifierOrdering.scala
         """
         override def compare(o1: String, o2: String): Int =
-            val len = math.min(o1.length, o2.length)
+            len = math.min(o1.length, o2.length)
             var i := 0
             while i < len:
-                val a = o1.charAt(i)
-                val b = o2.charAt(i)
+                a = o1.charAt(i)
+                b = o2.charAt(i)
                 if a.isDigit and b.isDigit:
-                    val byDigit = Integer.compare(toDigit(o1, i), toDigit(o2, i))
+                    byDigit = Integer.compare(toDigit(o1, i), toDigit(o2, i))
                     if (byDigit != 0): return byDigit else: i := seekNonDigit(o1, i)
                 else:
-                    val result = Character.compare(a, b)
+                    result = Character.compare(a, b)
                     if result != 0: return result
                     i += 1
             Integer.compare(o1.length, o2.length)

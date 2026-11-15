@@ -49,17 +49,17 @@ class PatternMatcher extends MiniPhase:
             tree
         else:
             # check exhaustivity and unreachability
-            val isExhaustive = SpaceEngine.checkMatch(tree)
+            isExhaustive = SpaceEngine.checkMatch(tree)
 
             # Widen termrefs with underlying `=> T` types. Otherwise ElimByName will produce
             # inconsistent types. See i7743.scala.
             # Question: Does this need to be done more systematically, not just for pattern matches?
-            val matchType =
+            matchType =
                 match tree.tpe.widenSingleton:
                 case ExprType(rt): rt
                 case rt: tree.tpe
 
-            val translated = new Translator(matchType, self).translateMatch(tree, isExhaustive)
+            translated = new Translator(matchType, self).translateMatch(tree, isExhaustive)
             translated.ensureConforms(matchType)
 
 object PatternMatcher:
@@ -117,20 +117,20 @@ object PatternMatcher:
         # TODO: Drop Case once we use everywhere else `isPatmatGenerated`.
 
         private def dropNamedTuple(tree: Tree): Tree =
-            val tpe = tree.tpe.widenDealias
+            tpe = tree.tpe.widenDealias
             if tpe.isNamedTupleType: tree.cast(tpe.stripNamedTuple) else: tree
 
         private def letAbstract(rhs0: Tree, tpe: Type = NoType)(body: Symbol => Plan): Plan =
             """ The plan `let x = rhs in body(x)` where `x` is a fresh variable"""
-            val rhs = dropNamedTuple(rhs0)
-            val declTpe = if tpe.exists: tpe else: rhs.tpe
-            val vble = newVar(rhs, EmptyFlags, declTpe)
+            rhs = dropNamedTuple(rhs0)
+            declTpe = if tpe.exists: tpe else: rhs.tpe
+            vble = newVar(rhs, EmptyFlags, declTpe)
             initializer(vble) := rhs
             LetPlan(vble, body(vble))
 
         private def altsLabeledAbstract(expr: (=> Plan) => Plan): Plan =
             """ The plan `l: { expr(l) }` where `l` is a fresh label"""
-            val label = newSymbol(ctx.owner, PatMatAltsName.fresh(), Synthetic | Label, defn.UnitType)
+            label = newSymbol(ctx.owner, PatMatAltsName.fresh(), Synthetic | Label, defn.UnitType)
             LabeledPlan(label, expr(ReturnPlan(label)))
 
         private val refersToInternal =
@@ -295,7 +295,7 @@ object PatternMatcher:
                 """ Plan for matching the sequence in `seqSym` against sequence elements `args`.
                     If `exact` is true, the sequence is not permitted to have any elements following `args`.
                 """
-                val selectors =
+                selectors =
                     args.indices.toList.map: idx =>
                         ref(seqSym).select(defn.Seq_apply.matchingMember(seqSym.info)).appliedTo(Literal(Constant(idx)))
 
@@ -326,26 +326,26 @@ object PatternMatcher:
                         case _: True
                 match varargAndRest:
                 case VarArgPattern(arg) :: trailing:
-                    val remaining =
+                    remaining =
                         if leading.isEmpty: ref(getResult).select(defn.Seq_toSeq.matchingMember(getResult.info))
                         else:
                             ref(getResult).select(defn.Seq_drop.matchingMember(getResult.info)).appliedTo:
                                 Literal(Constant(leading.length))
 
-                    val matchRemaining =
+                    matchRemaining =
                         letAbstract(remaining): remainingResult =>
                             if trailing.isEmpty: patternPlan(remainingResult, arg, onSuccess, isDefinitelyCatchAll)
                             else:
-                                val seq =
+                                seq =
                                     ref(remainingResult).select(defn.Seq_dropRight.matchingMember(remainingResult.info)).appliedTo:
                                         Literal(Constant(trailing.length))
 
                                 letAbstract(seq): seqResult =>
-                                    val rest =
+                                    rest =
                                         ref(remainingResult).select(defn.Seq_takeRight.matchingMember(remainingResult.info)).appliedTo:
                                             Literal(Constant(trailing.length))
 
-                                    val matchTrailing =
+                                    matchTrailing =
                                         letAbstract(rest): trailingResult =>
                                             matchElemsPlan(trailingResult, trailing, noLengthTest, onSuccess)
 
@@ -364,19 +364,16 @@ object PatternMatcher:
 
                     `getResult` is a product, where the last element is a sequence of elements.
                 """
-                val arity = selectors.length
+                arity = selectors.length
                 assert(arity <= args.size + 1)
-
-                val matchSeq =
-                    letAbstract(selectors.last)(seqResult => unapplySeqPlan(seqResult, args.drop(arity - 1)))
-
+                matchSeq = letAbstract(selectors.last)(seqResult => unapplySeqPlan(seqResult, args.drop(arity - 1)))
                 matchArgsPlan(selectors.take(arity - 1), args.take(arity - 1), matchSeq)
 
             def unapplyPlan(unapp: Tree, args: List[Tree]): Plan =
                 """ Plan for matching the result of an unapply against argument patterns `args`"""
                 def caseClass = unapp.symbol.owner.linkedClass
                 lazy val caseAccessors = caseClass.caseAccessors
-                val unappType = unapp.tpe.widen.stripNamedTuple.simplified
+                unappType = unapp.tpe.widen.stripNamedTuple.simplified
                 def isSyntheticScala2Unapply(sym: Symbol) = sym.`is`(Synthetic) and sym.owner.`is`(Scala2x)
 
                 def tupleApp(i: Int, receiver: Tree) =
@@ -389,7 +386,7 @@ object PatternMatcher:
 
                 # Disable Scala2Unapply optimization if the argument is a named argument for a single-element named tuple to
                 # enable selecting the field. See i23131.scala for test cases.
-                val wasUnaryNamedTupleSelectArgForNamedTuple =
+                wasUnaryNamedTupleSelectArgForNamedTuple =
                     args.length == 1 and args.head.removeAttachment(FirstTransform.WasNamedArg).isDefined and isGetMatch(unappType)
                     and getOfGetMatch(unapp).tpe.widenDealias.isNamedTupleType
 
@@ -399,14 +396,14 @@ object PatternMatcher:
                         # continue to select with _1, _2, ...
                         ref(scrutinee).ensureConforms(scrutinee.info.stripNamedTuple).select(sym)
 
-                    val isGenericTuple =
+                    isGenericTuple =
                         defn.isTupleClass(caseClass) and not:
                             defn.isTupleNType:
                                 match tree.tpe:
                                 case (tp: OrType): tp.join
                                 case tp: tp  # widen even hard unions, to see if it's a union of tuples
 
-                    val components =
+                    components =
                         if isGenericTuple: caseAccessors.indices.toList.map(tupleApp(_, ref(scrutinee)))
                         else: caseAccessors.map(tupleSel)
 
@@ -421,17 +418,17 @@ object PatternMatcher:
                 else if unappType.derivesFrom(defn.BooleanClass): TestPlan(GuardTest, unapp, unapp.span, onSuccess)
                 else:
                     letAbstract(unapp): unappResult =>
-                        val isUnapplySeq = unapp.symbol.name == nme.unapplySeq
+                        isUnapplySeq = unapp.symbol.name == nme.unapplySeq
                         if isProductMatch(unappType, args.length) and not isUnapplySeq:
-                            val selectors = productSelectors(unappType).take(args.length).map(ref(unappResult).select(_))
+                            selectors = productSelectors(unappType).take(args.length).map(ref(unappResult).select(_))
                             matchArgsPlan(selectors, args, onSuccess)
                         else if isUnapplySeq and unapplySeqTypeElemTp(unappType.finalResultType).exists:
                             unapplySeqPlan(unappResult, args)
                         else if isUnapplySeq and isProductSeqMatch(unappType, args.length, unapp.srcPos):
-                            val selectors = productSelectors(unappType).map(ref(unappResult).select(_))
+                            selectors = productSelectors(unappType).map(ref(unappResult).select(_))
                             unapplyProductSeqPlan(selectors, args)
                         else if unappResult.info <:< defn.NonEmptyTupleTypeRef:
-                            val components =
+                            components =
                                 (0 `until` unappResult.denot.info.tupleElementTypes.getOrElse(Nil).length).toList.map:
                                     tupleApp(_, ref(unappResult))
 
@@ -439,22 +436,22 @@ object PatternMatcher:
                         else:
                             assert(isGetMatch(unappType))
 
-                            val argsPlan =
-                                val get = getOfGetMatch(ref(unappResult))
+                            argsPlan =
+                                get = getOfGetMatch(ref(unappResult))
                                 if (isUnapplySeq):
                                     letAbstract(get): getResult =>
                                         if unapplySeqTypeElemTp(get.tpe).exists: unapplySeqPlan(getResult, args)
                                         else if isGenericTuple(getResult.info):
-                                            val elemTypes = getResult.info.tupleElementTypes.getOrElse(Nil)
+                                            elemTypes = getResult.info.tupleElementTypes.getOrElse(Nil)
 
-                                            val selectors =
+                                            selectors =
                                                 elemTypes.zipWithIndex.map: (tp, i) =>
-                                                    val tree = tupleApp(i, ref(getResult))
+                                                    tree = tupleApp(i, ref(getResult))
                                                     if i == elemTypes.length - 1: tree.cast(tp) else: tree
 
                                             unapplyProductSeqPlan(selectors, args)
                                         else:
-                                            val selectors = productSelectors(getResult.info).map(ref(getResult).select(_))
+                                            selectors = productSelectors(getResult.info).map(ref(getResult).select(_))
                                             unapplyProductSeqPlan(selectors, args)
                                 else:
                                     letAbstract(get): getResult =>
@@ -464,7 +461,7 @@ object PatternMatcher:
                                         # NamedArg trees are eliminated in FirstTransform but for named arguments
                                         # of patterns we add a WasNamedArg attachment, which is used to guide the
                                         # logic here. See i22900.scala for test cases.
-                                        val selectors =
+                                        selectors =
                                             match args:
                                             case arg :: Nil if not wasUnaryNamedTupleSelectArgForNamedTuple: ref(getResult) :: Nil
                                             case _: productSelectors(getResult.info).map(ref(getResult).select(_))
@@ -484,10 +481,10 @@ object PatternMatcher:
                     case Bind(_, body): isTrusted(body)
                     case _: False
 
-                val castTp =
+                castTp =
                     if Feature.ccEnabled: CapturingType(tpt.tpe, scrutinee.termRef.singletonCaptureSet) else: tpt.tpe
 
-                val body =
+                body =
                     letAbstract(ref(scrutinee).cast(castTp)): casted =>
                         nonNull += casted
                         patternPlan(casted, pat, onSuccess, isDefinitelyCatchAll)
@@ -498,7 +495,7 @@ object PatternMatcher:
                 # so we create a fake type test that will be emitted as `type test; body` instead of `if (type test) { body }`.
                 TestPlan(TypeTest(tpt, isTrusted(pat), elided = isDefinitelyCatchAll), scrutinee, tree.span, body)
             case UnApply(extractor, implicits, args):
-                val unappPlan =
+                unappPlan =
                     if (scrutinee.info.isBottomType):
                         # Generate a throwaway but type-correct plan.
                         # This plan will never execute because it'll be guarded by a `NonNullTest`.
@@ -516,8 +513,8 @@ object PatternMatcher:
                                 acc
 
                         val MethodType(_) as mt = (extractor.tpe.widen: @unchecked)
-                        val unapp0 = extractor.appliedTo(ref(scrutinee).ensureConforms(mt.paramInfos.head))
-                        val unapp = applyImplicits(unapp0, implicits, mt.resultType)
+                        unapp0 = extractor.appliedTo(ref(scrutinee).ensureConforms(mt.paramInfos.head))
+                        unapp = applyImplicits(unapp0, implicits, mt.resultType)
                         unapplyPlan(unapp, args)
 
                 if (scrutinee.info.isNotNull or nonNull(scrutinee)): unappPlan
@@ -526,7 +523,7 @@ object PatternMatcher:
                 if (name == nme.WILDCARD): patternPlan(scrutinee, body, onSuccess, isDefinitelyCatchAll)
                 else:
                     # The type of `name` may refer to val in `body`, therefore should come after `body`
-                    val bound = tree.symbol.asTerm
+                    bound = tree.symbol.asTerm
                     initializer(bound) := ref(scrutinee)
                     patternPlan(scrutinee, body, LetPlan(bound, onSuccess), isDefinitelyCatchAll)
             case Alternative(alts):
@@ -726,7 +723,7 @@ object PatternMatcher:
                             Some(plan1)  # that's the original plan1, on purpose
                         case (letPlan1: LetPlan, letPlan2: LetPlan) if initializer(letPlan1.sym) === initializer(letPlan2.sym):
                             # By construction, letPlan1.sym and letPlan2.sym are patmat-generated
-                            val newPlan2Body = new SubstituteIdent(letPlan2.sym, letPlan1.sym)(letPlan2.body)
+                            newPlan2Body = new SubstituteIdent(letPlan2.sym, letPlan1.sym)(letPlan2.body)
                             letPlan1.body := SeqPlan(letPlan1.body, transferNonPatmatGenedLets(plan2, newPlan2Body))
                             Some(plan1)  # that's the original plan1, on purpose
                         case _: `None`
@@ -751,11 +748,11 @@ object PatternMatcher:
                 - Drop all variables that are not referenced anymore after inlining.
                 - Drop the `tail` of `SeqPlan`s whose `head` cannot fall through.
             """
-            val refCount = varRefCount(plan)
+            refCount = varRefCount(plan)
             val LetPlan(topSym, _) = (plan: @unchecked)
 
             def toDrop(sym: Symbol) =
-                val rhs = initializer.lookup(sym)
+                rhs = initializer.lookup(sym)
                 if rhs != None: isPatmatGenerated(sym) and refCount(sym) <= 1 and sym != topSym and isPureExpr(rhs)
                 else: False
 
@@ -765,7 +762,7 @@ object PatternMatcher:
                         override def transform(tree: Tree)(using Context) =
                             match tree:
                             case (tree: Ident):
-                                val sym = tree.symbol
+                                sym = tree.symbol
                                 if (toDrop(sym)): transform(initializer(sym)) else: tree
                             case _: super.transform(tree)
 
@@ -777,7 +774,7 @@ object PatternMatcher:
                         plan
 
                 override def apply(plan: SeqPlan): Plan =
-                    val newHead = apply(plan.head)
+                    newHead = apply(plan.head)
                     if (not canFallThrough(newHead)):
                         # If the head cannot fall through, the tail is dead code
                         newHead
@@ -792,7 +789,7 @@ object PatternMatcher:
 
         private def emitCondition(plan: TestPlan): Tree =
             """ The condition a test plan rewrites to"""
-            val scrutinee = plan.scrutinee
+            scrutinee = plan.scrutinee
             match (plan.test: @unchecked):
             case NonEmptyTest:
                 constToLiteral:
@@ -801,7 +798,7 @@ object PatternMatcher:
             case GuardTest: scrutinee
             case EqualTest(tree): tree.equal(scrutinee)
             case LengthTest(len, exact):
-                val lengthCompareSym = defn.Seq_lengthCompare.matchingMember(scrutinee.tpe)
+                lengthCompareSym = defn.Seq_lengthCompare.matchingMember(scrutinee.tpe)
                 if (lengthCompareSym.exists):
                     scrutinee.select(defn.Seq_lengthCompare.matchingMember(scrutinee.tpe)).appliedTo(Literal(Constant(len))).select(if (exact): defn.Int_== else: defn.Int_>=).appliedTo:
                         Literal(Constant(0))
@@ -809,10 +806,10 @@ object PatternMatcher:
                     #[ try length ]# scrutinee.select(defn.Seq_length.matchingMember(scrutinee.tpe)).select(if (exact): defn.Int_== else: defn.Int_>=).appliedTo:
                         Literal(Constant(len))
             case TypeTest(tpt, trusted, _):
-                val expectedTp = tpt.tpe
+                expectedTp = tpt.tpe
 
                 def typeTest(scrut: Tree, expected: Type): Tree =
-                    val ttest = scrut.select(defn.Any_typeTest).appliedToType(expected)
+                    ttest = scrut.select(defn.Any_typeTest).appliedToType(expected)
                     if trusted: ttest.pushAttachment(TrustedTypeTestKey, ())
                     ttest
 
@@ -832,10 +829,10 @@ object PatternMatcher:
                                 scrutinee.ensureConforms(expected).outerSelect(1, expectedCls.owner.typeRef)
 
                             if pre.isSingleton:
-                                val expectedOuter = singleton(pre)
+                                expectedOuter = singleton(pre)
                                 tree.`and`(selectOuter.select(defn.Object_eq).appliedTo(expectedOuter))
                             else if not expectedCls.isStatic and expectedCls.owner.isType and not expectedCls.owner.derivesFrom(pre.classSymbol):
-                                val testPre =
+                                testPre =
                                     if expected.hasAnnotation(defn.UncheckedAnnot):
                                         AnnotatedType(pre, Annotation(defn.UncheckedAnnot, tree.span))
                                     else: pre
@@ -867,7 +864,7 @@ object PatternMatcher:
                 (tpe <:< defn.IntType) or (tpe <:< defn.ByteType) or (tpe <:< defn.ShortType) or (tpe <:< defn.CharType)
                 or (tpe <:< defn.StringType)
 
-            val seen = mutable.Set[Any]()
+            seen = mutable.Set[Any]()
 
             def isNewSwitchableConst(tree: Tree) =
                 match tree:
@@ -881,8 +878,8 @@ object PatternMatcher:
                 def unapply(plan: LabeledPlan): Option[(List[Tree], Plan)] =
                     match plan.expr:
                     case SeqPlan(LabeledPlan(innerLabel, innerPlan), ons) if not canFallThrough(ons):
-                        val outerLabel = plan.sym
-                        val alts = List.newBuilder[Tree]
+                        outerLabel = plan.sym
+                        alts = List.newBuilder[Tree]
 
                         def rec(innerPlan: Plan): Boolean =
                             match innerPlan:
@@ -929,9 +926,9 @@ object PatternMatcher:
                 else if (constant.tag == Constants.StringTag): lit
                 else: cpy.Literal(lit)(Constant(constant.intValue))
 
-            val caseDefs =
+            caseDefs =
                 cases.map: (alts, ons) =>
-                    val pat =
+                    pat =
                         match alts:
                         case alt :: Nil: primLiteral(alt)
                         case Nil: Underscore(scrutineeTpe)  # default case
@@ -972,7 +969,7 @@ object PatternMatcher:
                         else ()
                         ```
                     """
-                    val plan = plans.head
+                    plan = plans.head
                     match plan.onSuccess:
                     case (plan2: TestPlan): emitWithMashedConditions(plan2 :: plans)
                     case _:
@@ -982,7 +979,7 @@ object PatternMatcher:
                         case _:
                             def emitCondWithPos(plan: TestPlan) = emitCondition(plan).withSpan(plan.span)
 
-                            val conditions =
+                            conditions =
                                 plans.foldRight[Tree](EmptyTree): (otherPlan, acc) =>
                                     if (acc.isEmpty): emitCondWithPos(otherPlan)
                                     else: acc.select(nme.ZAND).appliedTo(emitCondWithPos(otherPlan))
@@ -991,9 +988,7 @@ object PatternMatcher:
 
                 emitWithMashedConditions(plan :: Nil)
             case LetPlan(sym, body):
-                val valDef =
-                    ValDef(sym, initializer(sym).ensureConforms(sym.info), inferred = True).withSpan(sym.span)
-
+                valDef = ValDef(sym, initializer(sym).ensureConforms(sym.info), inferred = True).withSpan(sym.span)
                 seq(valDef :: Nil, emit(body))
             case LabeledPlan(label, expr): Labeled(label, emit(expr))
             case ReturnPlan(label): Return(unitLiteral, ref(label))
@@ -1001,7 +996,7 @@ object PatternMatcher:
                 def default = seq(emit(plan.head) :: Nil, emit(plan.tail))
 
                 def maybeEmitSwitch(scrutinee: Tree): Tree =
-                    val switchCases = collectSwitchCases(scrutinee, plan)
+                    switchCases = collectSwitchCases(scrutinee, plan)
                     if (hasEnoughSwitchCases(switchCases, MinSwitchCases)): #[ at least 3 cases + default ]# emitSwitchMatch(scrutinee, switchCases)
                     else: default
 
@@ -1015,10 +1010,10 @@ object PatternMatcher:
 
         def show(plan: Plan): String =
             """ Pretty-print plan; used for debugging"""
-            val lrefCount = labelRefCount(plan)
-            val vrefCount = varRefCount(plan)
-            val sb = new StringBuilder
-            val seen = mutable.Set[Int]()
+            lrefCount = labelRefCount(plan)
+            vrefCount = varRefCount(plan)
+            sb = new StringBuilder
+            seen = mutable.Set[Int]()
 
             def showTest(test: Test) =
                 match test:
@@ -1058,14 +1053,14 @@ object PatternMatcher:
             """
             match original.selector:
             case Typed(_, tpt) if tpt.tpe.hasAnnotation(defn.SwitchAnnot):
-                val resultCases =
+                resultCases =
                     match result:
                     case Match(_, cases): cases
                     case Block(_, Match(_, cases)): cases
                     case Block((_: ValDef) :: Block(_, Match(_, cases)) :: Nil, _): cases
                     case _: Nil
 
-                val caseThreshold = if tpt.tpe.typeSymbol.isDerivedValueClass: 1 else: MinSwitchCases
+                caseThreshold = if tpt.tpe.typeSymbol.isDerivedValueClass: 1 else: MinSwitchCases
 
                 def typesInPattern(pat: Tree): List[Type] =
                     match pat:
@@ -1074,7 +1069,7 @@ object PatternMatcher:
 
                 def typesInCases(cdefs: List[CaseDef]): List[Type] = cdefs.flatMap(cdef => typesInPattern(cdef.pat))
                 def numTypes(cdefs: List[CaseDef]): Int = typesInCases(cdefs).toSet.size
-                val numTypesInOriginal = numTypes(original.cases)
+                numTypesInOriginal = numTypes(original.cases)
                 if numTypesInOriginal >= caseThreshold and numTypes(resultCases) < numTypesInOriginal:
                     patmatch.println(i"switch warning for {ctx.compilationUnit}")
                     patmatch.println(i"original types: {typesInCases(original.cases)}%, %")
@@ -1095,6 +1090,6 @@ object PatternMatcher:
                 for (title, optimization) in optimizations:
                     plan := optimization(plan)
                     patmatch.println(s"After {title}: {show(plan)}")
-            val result = emit(plan)
+            result = emit(plan)
             checkSwitch(tree, result)
             Labeled(resultLabel, result)

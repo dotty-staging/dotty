@@ -39,29 +39,29 @@ class ResolveSuper extends MiniPhase, IdentityDenotTransformer:
     override def changesMembers: Boolean = True  # the phase adds super accessors
 
     override def transformTemplate(impl: Template)(using Context): Template =
-        val cls = impl.symbol.owner.asClass
-        val ops = new MixinOps(cls, thisPhase)
+        cls = impl.symbol.owner.asClass
+        ops = new MixinOps(cls, thisPhase)
         from ops import *
 
         def superAccessors(mixin: ClassSymbol): List[Tree] =
             mixin.info.decls.filter(_.isSuperAccessor).traverse: superAcc =>
                 yield:
                     util.Stats.record("super accessors")
-                    val fwd = mkForwarderSym(superAcc.asTerm)
+                    fwd = mkForwarderSym(superAcc.asTerm)
                     DefDef(
                         fwd,
                         forwarderRhsFn(rebindSuper(cls, superAcc)).andThen(_.etaExpandCFT(using ctx.withOwner(fwd)))
                     )
 
-        val overrides = mixins.flatMap(superAccessors)
+        overrides = mixins.flatMap(superAccessors)
         cpy.Template(impl)(body = overrides ::: impl.body)
 
     override def transformDefDef(ddef: DefDef)(using Context): Tree =
-        val meth = ddef.symbol.asTerm
+        meth = ddef.symbol.asTerm
         if (meth.isSuperAccessor and not meth.`is`(Deferred)):
             assert(ddef.rhs.isEmpty, ddef.symbol)
-            val cls = meth.owner.asClass
-            val ops = new MixinOps(cls, thisPhase)
+            cls = meth.owner.asClass
+            ops = new MixinOps(cls, thisPhase)
             from ops import *
             DefDef(meth, forwarderRhsFn(rebindSuper(cls, meth)))
         else: ddef
@@ -85,14 +85,11 @@ object ResolveSuper:
             case SuperAccessorName(name): (name, EmptyTypeName)
 
         val (memberName, mix) = decomposeSuperName(acc.name.unexpandedName)
-
-        val targetName =
-            if acc.name == acc.targetName: memberName else: decomposeSuperName(acc.targetName)._1
-
+        targetName = if acc.name == acc.targetName: memberName else: decomposeSuperName(acc.targetName)._1
         report.debuglog:
             i"starting rebindsuper from {base} of {acc.showLocated}: {acc.info} in {bcs}, name = {memberName}"
         while (bcs.nonEmpty and sym == NoSymbol):
-            val other =
+            other =
                 bcs.head.info.nonPrivateDecl(memberName).filterWithPredicate(denot => mix.isEmpty or denot.symbol.owner.name == mix).matchingDenotation(
                     base.thisType,
                     base.thisType.memberInfo(acc),
@@ -104,8 +101,8 @@ object ResolveSuper:
                 sym := other.symbol
                 # Having a matching denotation is not enough: it should also be a subtype
                 # of the superaccessor's type, see i5433.scala for an example where this matters
-                val otherTp = other.asSeenFrom(base.thisType).info
-                val accTp = acc.asSeenFrom(base.thisType).info
+                otherTp = other.asSeenFrom(base.thisType).info
+                accTp = acc.asSeenFrom(base.thisType).info
                 if not otherTp.overrides(accTp, matchLoosely = True):
                     report.error(
                         IllegalSuperAccessor(base, memberName, targetName, acc, accTp, other.symbol, otherTp),
@@ -118,7 +115,7 @@ object ResolveSuper:
                 base
             )
         sym.orElse:
-            val originalName = acc.name.asTermName.originalOfSuperAccessorName
+            originalName = acc.name.asTermName.originalOfSuperAccessorName
             report.error(
                 em"Member method {originalName.debugString} of mixin {acc.owner} is missing a concrete super implementation in {base}.",
                 base.srcPos

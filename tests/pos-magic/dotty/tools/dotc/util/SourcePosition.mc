@@ -32,8 +32,8 @@ case class SourcePosition(source: SourceFile, span: Span, outer: SourcePosition 
 
     def lines: Range =
         """ The lines of the position"""
-        val startOffset = source.offsetToLine(start)
-        val endOffset = source.offsetToLine(end - 1)  # -1 to drop a line if no chars in it form part of the position
+        startOffset = source.offsetToLine(start)
+        endOffset = source.offsetToLine(end - 1)  # -1 to drop a line if no chars in it form part of the position
         if (startOffset >= endOffset): line `to` line else: startOffset `to` endOffset
 
     def lineOffsets: List[Int] = lines.toList.map(source.lineToOffset(_))
@@ -58,7 +58,7 @@ case class SourcePosition(source: SourceFile, span: Span, outer: SourcePosition 
         """ Inner most position that is contained within the `outermost` position.
             Most precise position that comes from the call site.
         """
-        val om = outermost
+        om = outermost
 
         def rec(_self_ : SourcePosition): SourcePosition =
             if om.contains(_self_) or _self_.outer == None: _self_ else: rec(_self_.outer)

@@ -32,7 +32,7 @@ class ParsedComment(val comment: Comment):
 
     lazy val mainDoc: String =
         """The "main" documentation for this comment. That is, the comment before any section starts."""
-        val doc =
+        doc =
             match tagIndex:
             case Nil: content.stripSuffix("*/")
             case (start, _) :: _: content.slice(0, start)
@@ -44,11 +44,11 @@ class ParsedComment(val comment: Comment):
 
            The different sections are formatted according to the mapping in `knownTags`.
         """
-        val buf = new StringBuilder
+        buf = new StringBuilder
         buf.append(mainDoc)
-        val groupedSections = CommentParsing.groupedSections(content, tagIndex)
+        groupedSections = CommentParsing.groupedSections(content, tagIndex)
 
-        val sections =
+        sections =
             [formatted
             for (tag, formatter) in ParsedComment.knownTags
             for boundss in groupedSections.get(tag)
@@ -73,8 +73,8 @@ class ParsedComment(val comment: Comment):
         """
         paramDocs.get(name.toString).map:
             case (start, end):
-                val rawContent = content.slice(start, end)
-                val docContent = ParsedComment.prefixRegex.replaceFirstIn(rawContent, "")
+                rawContent = content.slice(start, end)
+                docContent = ParsedComment.prefixRegex.replaceFirstIn(rawContent, "")
                 clean(docContent)
 
     private def clean(str: String): String = str.stripMargin("*").trim
@@ -91,7 +91,7 @@ object ParsedComment:
            @param symbol The symbol for which to retrieve the documentation
            @return If it exists, the `ParsedComment` for `symbol`.
         """
-        val documentedSymbol = if (symbol.isPrimaryConstructor): symbol.owner else: symbol
+        documentedSymbol = if (symbol.isPrimaryConstructor): symbol.owner else: symbol
         [new ParsedComment(comment) for docCtx in ctx.docCtx for comment in docCtx.docstring(documentedSymbol)]
 
     @scala.annotation.internal.sharable private val prefixRegex = "@param\\s+\\w+\\s+".r
@@ -121,7 +121,7 @@ object ParsedComment:
            @return A markdown list of descriptions.
         """
         inContext(ctx):
-            val formattedItems =
+            formattedItems =
                 items.map: p =>
                     val name :: rest = (p.split(" ", 2).toList: @unchecked)
                     s"{bold(name)} {rest.mkString("").trim}"
@@ -134,7 +134,7 @@ object ParsedComment:
            @param items The items to put in a list.
            @return The list of items, in markdown.
         """
-        val formattedItems = items.map(_.linesIterator.mkString(System.lineSeparator + "   "))
+        formattedItems = items.map(_.linesIterator.mkString(System.lineSeparator + "   "))
         formattedItems.mkString(" - ", System.lineSeparator + " - ", "")
 
     private def toCodeFences(language: String)(ctx: Context, snippets: List[String]): String =

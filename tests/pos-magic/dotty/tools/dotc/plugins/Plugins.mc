@@ -27,13 +27,13 @@ trait Plugins:
             filtered from the final list of plugins.
         """
         def asPath(p: String) = ClassPath.split(p)
-        val paths = ctx.settings.plugin.value.filter(_ != "").map(s => asPath(s).map(Path.apply))
+        paths = ctx.settings.plugin.value.filter(_ != "").map(s => asPath(s).map(Path.apply))
 
-        val dirs =
+        dirs =
             def injectDefault(s: String) = if (s.isEmpty): PathResolver.Defaults.scalaPluginPath else: s
             asPath(ctx.settings.pluginsDir.value) `map` injectDefault `map` Path.apply
 
-        val maybes = Plugin.loadAllFrom(paths, dirs, ctx.settings.disable.value)
+        maybes = Plugin.loadAllFrom(paths, dirs, ctx.settings.disable.value)
         val (goods, errors) = maybes `partition` (_.isSuccess)
         # Explicit parameterization of recover to avoid -Wshadow warning about inferred Any
         errors `foreach` local:
@@ -73,7 +73,7 @@ trait Plugins:
                 note("[loaded plugin %s]")
                 withPlug
 
-        val plugs = pick(roughPluginsList, ctx.base.phasePlan.flatten.map(_.phaseName).toSet)
+        plugs = pick(roughPluginsList, ctx.base.phasePlan.flatten.map(_.phaseName).toSet)
         # Verify required plugins are present.
         for req in ctx.settings.require.value:
             if not (plugs `exists` (_.name == req)): report.error(em"Missing required plugin: {req}")
@@ -103,12 +103,12 @@ trait Plugins:
             ctx.settings.pluginOptions.value.filter(_.startsWith(namec)).map(_.stripPrefix(namec))
 
         # schedule plugins according to ordering constraints
-        val pluginPhases =
+        pluginPhases =
             plugins.collect:
                 case (p: StandardPlugin): p
             .flatMap(plug => plug.initialize(options(plug)))
 
-        val updatedPlan = Plugins.schedule(plan, pluginPhases)
+        updatedPlan = Plugins.schedule(plan, pluginPhases)
         # add research plugins
         if Properties.researchPluginEnabled:
             plugins.collect:
@@ -128,7 +128,7 @@ object Plugins:
         if pluginPhases.isEmpty: return plan
         import scala.collection.mutable.Map as MMap
         type OrderingReq = (Set[String], Set[String])
-        val orderRequirements = MMap.empty[String, OrderingReq]
+        orderRequirements = MMap.empty[String, OrderingReq]
         # 1. already inserted phases don't need constraints themselves.
         # 2. no need to propagate beyond boundary of inserted phases, as the information
         #    beyond boundary is less useful than the boundary.
@@ -147,8 +147,8 @@ object Plugins:
 
         # init ordering map, no propagation
         pluginPhases.foreach: phase =>
-            val runsAfter = phase.runsAfter
-            val runsBefore = phase.runsBefore
+            runsAfter = phase.runsAfter
+            runsBefore = phase.runsBefore
             orderRequirements.update(phase.phaseName, (runsAfter, runsBefore))
         # propagate ordering constraint : reflexivity
         pluginPhases.foreach: phase =>
@@ -189,12 +189,12 @@ object Plugins:
             debug:
                 s"propagated constraints for {phase}:\n           |after: {runsAfter1.mkString("[", ", ", "]")}\n           |before: {runsBefore1.mkString("[", ", ", "]")}\n         ".stripMargin
             var runsAfter := runsAfter1 & insertedPhase
-            val runsBefore = runsBefore1 & insertedPhase
+            runsBefore = runsBefore1 & insertedPhase
             # runsBefore met after the split
             val (before, after) =
                 updatedPlan.span: ps =>
-                    val phases = ps.map(_.phaseName)
-                    val runsAfterSat = runsAfter.isEmpty
+                    phases = ps.map(_.phaseName)
+                    runsAfterSat = runsAfter.isEmpty
                     runsAfter := runsAfter -- phases
                     # Prefer the point immediately before the first runsBefore.
                     # If runsBefore not specified, insert at the point immediately
@@ -203,7 +203,7 @@ object Plugins:
             # check runsAfter
             # error can occur if: a < b, b < c, c < a
             after.foreach: ps =>
-                val phases = ps.map(_.phaseName)
+                phases = ps.map(_.phaseName)
                 if (phases.exists(runsAfter)): #[ afterReq satisfied ]# raise new Exception(s"Ordering conflict for phase {phase.phaseName}")
             insertedPhase := insertedPhase + phase.phaseName
             updatedPlan := before ++ (List(phase) :: after)

@@ -41,89 +41,89 @@ private class ResolveReflectEval(config: ExpressionCompilerConfig, expressionSto
             match tree:
             case (tree: DefDef) if tree.symbol == config.evaluateMethod:
                 # unbox the result of the `evaluate` method if it is a value class
-                val gen =
+                gen =
                     new Gen(Apply(
                         Select(This(config.expressionClass), reflectEvalName),
                         List(nullLiteral, nullLiteral, nullLiteral)
                     ))
 
-                val rhs = gen.unboxIfValueClass(expressionStore.symbol.nn, transform(tree.rhs))
+                rhs = gen.unboxIfValueClass(expressionStore.symbol.nn, transform(tree.rhs))
                 cpy.DefDef(tree)(rhs = rhs)
             case (reflectEval: Apply) if isReflectEval(reflectEval.fun.symbol):
                 val qualifier :: _ :: argsTree :: Nil = (reflectEval.args.map(transform): @unchecked)
-                val args = argsTree.asInstanceOf[JavaSeqLiteral].elems
-                val gen = new Gen(reflectEval)
+                args = argsTree.asInstanceOf[JavaSeqLiteral].elems
+                gen = new Gen(reflectEval)
                 match tree.attachment(ReflectEvalStrategy):
                 case ReflectEvalStrategy.This(cls): gen.getThisObject
                 case ReflectEvalStrategy.LocalOuter(cls): gen.getLocalValue("$outer")
                 case ReflectEvalStrategy.Outer(outerCls): gen.getOuter(qualifier, outerCls)
                 case ReflectEvalStrategy.LocalValue(variable, isByName):
-                    val variableName = JavaEncoding.encode(variable.name)
-                    val rawLocalValue = gen.getLocalValue(variableName)
-                    val localValue = if isByName: gen.evaluateByName(rawLocalValue) else: rawLocalValue
-                    val derefLocalValue = gen.derefCapturedVar(localValue, variable)
+                    variableName = JavaEncoding.encode(variable.name)
+                    rawLocalValue = gen.getLocalValue(variableName)
+                    localValue = if isByName: gen.evaluateByName(rawLocalValue) else: rawLocalValue
+                    derefLocalValue = gen.derefCapturedVar(localValue, variable)
                     gen.boxIfValueClass(variable, derefLocalValue)
                 case ReflectEvalStrategy.LocalValueAssign(variable):
-                    val value = gen.unboxIfValueClass(variable, args.head)
-                    val typeSymbol = variable.info.typeSymbol.asType
-                    val variableName = JavaEncoding.encode(variable.name)
+                    value = gen.unboxIfValueClass(variable, args.head)
+                    typeSymbol = variable.info.typeSymbol.asType
+                    variableName = JavaEncoding.encode(variable.name)
                     match JavaEncoding.encode(typeSymbol):
                     case s"scala.runtime.{_}Ref":
-                        val elemField = typeSymbol.info.decl(elemName).symbol
+                        elemField = typeSymbol.info.decl(elemName).symbol
                         gen.setField(tree)(gen.getLocalValue(variableName), elemField.asTerm, value)
                     case _: gen.setLocalValue(variableName, value)
                 case ReflectEvalStrategy.ClassCapture(variable, cls, isByName):
-                    val rawCapture =
+                    rawCapture =
                         gen.getClassCapture(tree)(qualifier, variable.name, cls).getOrElse:
                             report.error(s"No capture found for {variable} in {cls}", tree.srcPos)
                             ref(defn.Predef_undefined)
 
-                    val capture = if isByName: gen.evaluateByName(rawCapture) else: rawCapture
-                    val capturedValue = gen.derefCapturedVar(capture, variable)
+                    capture = if isByName: gen.evaluateByName(rawCapture) else: rawCapture
+                    capturedValue = gen.derefCapturedVar(capture, variable)
                     gen.boxIfValueClass(variable, capturedValue)
                 case ReflectEvalStrategy.ClassCaptureAssign(variable, cls):
-                    val capture =
+                    capture =
                         gen.getClassCapture(tree)(qualifier, variable.name, cls).getOrElse:
                             report.error(s"No capture found for {variable} in {cls}", tree.srcPos)
                             ref(defn.Predef_undefined)
 
-                    val value = gen.unboxIfValueClass(variable, args.head)
-                    val typeSymbol = variable.info.typeSymbol
-                    val elemField = typeSymbol.info.decl(elemName).symbol
+                    value = gen.unboxIfValueClass(variable, args.head)
+                    typeSymbol = variable.info.typeSymbol
+                    elemField = typeSymbol.info.decl(elemName).symbol
                     gen.setField(tree)(capture, elemField.asTerm, value)
                 case ReflectEvalStrategy.MethodCapture(variable, method, isByName):
-                    val rawCapture =
+                    rawCapture =
                         gen.getMethodCapture(method, variable.name).getOrElse:
                             report.error(s"No capture found for {variable} in {method}", tree.srcPos)
                             ref(defn.Predef_undefined)
 
-                    val capture = if isByName: gen.evaluateByName(rawCapture) else: rawCapture
-                    val capturedValue = gen.derefCapturedVar(capture, variable)
+                    capture = if isByName: gen.evaluateByName(rawCapture) else: rawCapture
+                    capturedValue = gen.derefCapturedVar(capture, variable)
                     gen.boxIfValueClass(variable, capturedValue)
                 case ReflectEvalStrategy.MethodCaptureAssign(variable, method):
-                    val capture =
+                    capture =
                         gen.getMethodCapture(method, variable.name).getOrElse:
                             report.error(s"No capture found for {variable} in {method}", tree.srcPos)
                             ref(defn.Predef_undefined)
 
-                    val value = gen.unboxIfValueClass(variable, args.head)
-                    val typeSymbol = variable.info.typeSymbol
-                    val elemField = typeSymbol.info.decl(elemName).symbol
+                    value = gen.unboxIfValueClass(variable, args.head)
+                    typeSymbol = variable.info.typeSymbol
+                    elemField = typeSymbol.info.decl(elemName).symbol
                     gen.setField(tree)(capture, elemField.asTerm, value)
                 case ReflectEvalStrategy.StaticObject(obj): gen.getStaticObject(obj)
                 case ReflectEvalStrategy.Field(field, isByName):
                     # if the field is lazy, if it is private in a value class or a trait
                     # then we must call the getter method
-                    val fieldValue =
+                    fieldValue =
                         if field.`is`(Lazy) or field.owner.isValueClass or field.owner.`is`(Trait):
                             gen.callMethod(tree)(qualifier, field.getter.asTerm, Nil)
                         else:
-                            val rawValue = gen.getField(tree)(qualifier, field)
+                            rawValue = gen.getField(tree)(qualifier, field)
                             if isByName: gen.evaluateByName(rawValue) else: rawValue
 
                     gen.boxIfValueClass(field, fieldValue)
                 case ReflectEvalStrategy.FieldAssign(field):
-                    val arg = gen.unboxIfValueClass(field, args.head)
+                    arg = gen.unboxIfValueClass(field, args.head)
                     if field.owner.`is`(Trait): gen.callMethod(tree)(qualifier, field.setter.asTerm, List(arg))
                     else: gen.setField(tree)(qualifier, field, arg)
                 case ReflectEvalStrategy.MethodCall(method): gen.callMethod(tree)(qualifier, method, args)
@@ -138,10 +138,10 @@ private class ResolveReflectEval(config: ExpressionCompilerConfig, expressionSto
         private val expressionThis = reflectEval.fun.asInstanceOf[Select].qualifier
 
         def derefCapturedVar(tree: Tree, term: TermSymbol): Tree =
-            val typeSymbol = term.info.typeSymbol.asType
+            typeSymbol = term.info.typeSymbol.asType
             match JavaEncoding.encode(typeSymbol):
             case s"scala.runtime.{_}Ref":
-                val elemField = typeSymbol.info.decl(elemName).symbol
+                elemField = typeSymbol.info.decl(elemName).symbol
                 getField(tree)(tree, elemField.asTerm)
             case _: tree
 
@@ -152,7 +152,7 @@ private class ResolveReflectEval(config: ExpressionCompilerConfig, expressionSto
 
         def boxValueClass(valueClass: ClassSymbol, tree: Tree): Tree =
             # qualifier is null: a value class cannot be nested into a class
-            val ctor = valueClass.primaryConstructor.asTerm
+            ctor = valueClass.primaryConstructor.asTerm
             callConstructor(tree)(nullLiteral, ctor, List(tree))
 
         def unboxIfValueClass(term: TermSymbol, tree: Tree): Tree =
@@ -167,8 +167,8 @@ private class ResolveReflectEval(config: ExpressionCompilerConfig, expressionSto
             case tpe: `None`
 
         private def unboxValueClass(tree: Tree, tpe: ErasedValueType): Tree =
-            val cls = tpe.tycon.typeSymbol.asClass
-            val unboxMethod = ValueClasses.valueClassUnbox(cls).asTerm
+            cls = tpe.tycon.typeSymbol.asClass
+            unboxMethod = ValueClasses.valueClassUnbox(cls).asTerm
             callMethod(tree)(tree, unboxMethod, Nil)
 
         def getThisObject: Tree = Apply(Select(expressionThis, termName("getThisObject")), Nil)
@@ -194,7 +194,7 @@ private class ResolveReflectEval(config: ExpressionCompilerConfig, expressionSto
             .map(field => getField(tree: Tree)(qualifier, field.asTerm))
 
         def getMethodCapture(method: TermSymbol, originalName: TermName): Option[Tree] =
-            val methodType = method.info.asInstanceOf[MethodType]
+            methodType = method.info.asInstanceOf[MethodType]
             methodType.paramNames.collectFirst:
                 case DerivedName(n, _) as name if n == originalName: name
             .map(param => getLocalValue(JavaEncoding.encode(param)))
@@ -226,38 +226,37 @@ private class ResolveReflectEval(config: ExpressionCompilerConfig, expressionSto
                 )
 
         def evaluateByName(function: Tree): Tree =
-            val castFunction = function.cast(defn.Function0.typeRef.appliedTo(defn.AnyType))
+            castFunction = function.cast(defn.Function0.typeRef.appliedTo(defn.AnyType))
             Apply(Select(castFunction, termName("apply")), List())
 
         def callMethod(tree: Tree)(qualifier: Tree, method: TermSymbol, args: List[Tree]): Tree =
-            val methodType = method.info.asInstanceOf[MethodType]
-            val paramTypesNames = methodType.paramInfos.map(JavaEncoding.encode)
+            methodType = method.info.asInstanceOf[MethodType]
+            paramTypesNames = methodType.paramInfos.map(JavaEncoding.encode)
 
-            val paramTypesArray =
+            paramTypesArray =
                 JavaSeqLiteral(paramTypesNames.map(t => Literal(Constant(t))), TypeTree(ctx.definitions.StringType))
 
             def unknownCapture(name: Name): Tree =
                 report.error(s"Unknown captured variable {name} in {method}", reflectEval.srcPos)
                 ref(defn.Predef_undefined)
 
-            val capturedArgs =
+            capturedArgs =
                 methodType.paramNames.dropRight(args.size).map:
                     case DerivedName(underlying, _) as name:
                         capturedValue(tree)(method, underlying).getOrElse(unknownCapture(name))
                     case name: unknownCapture(name)
 
-            val erasedMethodInfo =
-                atPhase(Phases.elimErasedValueTypePhase)(method.info).asInstanceOf[MethodType]
+            erasedMethodInfo = atPhase(Phases.elimErasedValueTypePhase)(method.info).asInstanceOf[MethodType]
 
-            val unboxedArgs =
+            unboxedArgs =
                 erasedMethodInfo.paramInfos.takeRight(args.size).zip(args).map:
                     case (tpe: ErasedValueType, arg): unboxValueClass(arg, tpe)
                     case (_, arg): arg
 
-            val returnTypeName = JavaEncoding.encode(methodType.resType)
-            val methodName = JavaEncoding.encode(method.name)
+            returnTypeName = JavaEncoding.encode(methodType.resType)
+            methodName = JavaEncoding.encode(method.name)
 
-            val result =
+            result =
                 Apply(
                     Select(expressionThis, termName("callMethod")),
                     List(qualifier, Literal(Constant(JavaEncoding.encode(method.owner.asType))), Literal(Constant(methodName)), paramTypesArray, Literal(Constant(returnTypeName)), JavaSeqLiteral(capturedArgs ++ unboxedArgs, TypeTree(ctx.definitions.ObjectType)))
@@ -269,11 +268,11 @@ private class ResolveReflectEval(config: ExpressionCompilerConfig, expressionSto
         end callMethod
 
         def callConstructor(tree: Tree)(qualifier: Tree, ctor: TermSymbol, args: List[Tree]): Tree =
-            val methodType = ctor.info.asInstanceOf[MethodType]
-            val paramTypesNames = methodType.paramInfos.map(JavaEncoding.encode)
-            val clsName = JavaEncoding.encode(methodType.resType)
+            methodType = ctor.info.asInstanceOf[MethodType]
+            paramTypesNames = methodType.paramInfos.map(JavaEncoding.encode)
+            clsName = JavaEncoding.encode(methodType.resType)
 
-            val capturedArgs =
+            capturedArgs =
                 methodType.paramNames.dropRight(args.size).map:
                     case outer if outer == nme.OUTER: qualifier
                     case DerivedName(underlying, _) as name:
@@ -282,17 +281,17 @@ private class ResolveReflectEval(config: ExpressionCompilerConfig, expressionSto
                             report.error(s"Unknown captured variable {name} in {ctor} of {ctor.owner}", reflectEval.srcPos)
                             ref(defn.Predef_undefined)
                     case name:
-                        val paramName = JavaEncoding.encode(name)
+                        paramName = JavaEncoding.encode(name)
                         getLocalValue(paramName)
 
-            val erasedCtrInfo = atPhase(Phases.elimErasedValueTypePhase)(ctor.info).asInstanceOf[MethodType]
+            erasedCtrInfo = atPhase(Phases.elimErasedValueTypePhase)(ctor.info).asInstanceOf[MethodType]
 
-            val unboxedArgs =
+            unboxedArgs =
                 erasedCtrInfo.paramInfos.takeRight(args.size).zip(args).map:
                     case (tpe: ErasedValueType, arg): unboxValueClass(arg, tpe)
                     case (_, arg): arg
 
-            val paramTypesArray =
+            paramTypesArray =
                 JavaSeqLiteral(paramTypesNames.map(t => Literal(Constant(t))), TypeTree(ctx.definitions.StringType))
 
             Apply(
@@ -302,7 +301,7 @@ private class ResolveReflectEval(config: ExpressionCompilerConfig, expressionSto
         end callConstructor
 
         private def capturedValue(tree: Tree)(sym: Symbol, originalName: TermName): Option[Tree] =
-            val encodedName = JavaEncoding.encode(originalName)
+            encodedName = JavaEncoding.encode(originalName)
             if expressionStore.classOwners.contains(sym): capturedByClass(tree: Tree)(sym.asClass, originalName)
             else if config.localVariables.contains(encodedName): Some(getLocalValue(encodedName))
             else:
@@ -311,9 +310,9 @@ private class ResolveReflectEval(config: ExpressionCompilerConfig, expressionSto
                 expressionStore.capturingMethod.flatMap(getMethodCapture(_, originalName))
 
         private def capturedByClass(tree: Tree)(cls: ClassSymbol, originalName: TermName): Option[Tree] =
-            val target = expressionStore.classOwners.indexOf(cls)
+            target = expressionStore.classOwners.indexOf(cls)
 
-            val qualifier =
+            qualifier =
                 expressionStore.classOwners.drop(1).take(target).foldLeft(getThisObject): (q, cls) =>
                     getOuter(q, cls)
 

@@ -55,7 +55,7 @@ object NavigateAST:
         def childPath(it: Iterator[Any], path: List[Positioned]): List[Positioned] =
             var bestFit: List[Positioned] := path
             while (it.hasNext):
-                val path1 =
+                path1 =
                     match it.next():
                     case (sel: untpd.Select) if isRecoveryTree(sel): path
                     case (sel: untpd.Ident) if isPatternRecoveryTree(sel): path
@@ -76,8 +76,8 @@ object NavigateAST:
             """
             if currentBest.isEmpty and candidate.nonEmpty: True
             else if currentBest.nonEmpty and candidate.nonEmpty:
-                val bestSpan = currentBest.head.span
-                val candidateSpan = candidate.head.span
+                bestSpan = currentBest.head.span
+                candidateSpan = candidate.head.span
 
                 def isBetterPoint =
                     # Given two spans with same end points,
@@ -124,11 +124,11 @@ object NavigateAST:
                 case (p: WithLazyFields): p.forceFields()
                 case _: ()
 
-                val iterator =
+                iterator =
                     match p:
                     case (defdef: DefTree[_]):
-                        val mods = defdef.mods
-                        val annotations = defdef.symbol.annotations.filter(_.tree.span.contains(span)).map(_.tree)
+                        mods = defdef.mods
+                        annotations = defdef.symbol.annotations.filter(_.tree.span.contains(span)).map(_.tree)
                         p.productIterator ++ annotations ++ mods.productIterator
                     case _: p.productIterator
 

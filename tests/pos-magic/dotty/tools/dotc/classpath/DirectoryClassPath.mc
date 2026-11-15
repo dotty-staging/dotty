@@ -36,14 +36,14 @@ private trait DirectoryLookup[FileEntryType] extends ClassPath:
     override def hasPackage(pkg: String): Boolean = getDirectory(pkg).isDefined
 
     override def packages(inPackage: String): Iterable[String] =
-        val dirForPackage = getDirectory(inPackage)
+        dirForPackage = getDirectory(inPackage)
         match dirForPackage:
         case `None`: Iterable.empty
         case Some(directory):
             listChildren(directory, Some(isPackage)).map(f => PackageNameUtils.entryName(inPackage, getName(f)))
 
     #[protected]# def files(inPackage: String): Iterable[FileEntryType] =
-        val dirForPackage = getDirectory(inPackage)
+        dirForPackage = getDirectory(inPackage)
         match dirForPackage:
         case `None`: Iterable.empty
         case Some(directory):
@@ -53,11 +53,11 @@ private trait JFileDirectoryLookup[FileEntryType] extends DirectoryLookup[FileEn
     type F = JFile
 
     #[protected]# def getSubDir(packageDirName: String): Option[JFile] =
-        val packageDir = new JFile(dir, packageDirName)
+        packageDir = new JFile(dir, packageDirName)
         if (packageDir.exists and packageDir.isDirectory): Some(packageDir) else: `None`
 
     #[protected]# def listChildren(dir: JFile, filter: Option[JFile => Boolean]): Iterable[JFile] =
-        val listing =
+        listing =
             match filter:
             case Some(f): dir.listFiles(file => f(file))
             case `None`: dir.listFiles()
@@ -105,7 +105,7 @@ private class JrtClassPath(fs: java.nio.file.FileSystem) extends ClassPath:
     private val emptyPathArray = Array.empty[Path]
 
     private def listFiles(dir: Path): Array[Path] =
-        val stream = Files.list(dir)
+        stream = Files.list(dir)
         try: stream.toArray(n => new Array[Path](n))
         finally: stream.close()
 
@@ -122,7 +122,7 @@ private class JrtClassPath(fs: java.nio.file.FileSystem) extends ClassPath:
             # Files.exists inside JRT uses exceptions internally which is slow (according to a profiling trace),
             # since we have `allPackages` cached anyway, use it.
             # No TOCTOU bug here, we're inside JRT so nothing will get modified (unless something has gone horribly wrong).
-            val moduleFiles =  # toRealPath to follow symlinks
+            moduleFiles =  # toRealPath to follow symlinks
                 if allPackages.contains(pkg): listFiles(dir.resolve(pkg)).map(_.toRealPath()) else: emptyPathArray
 
             cachedPackageToModuleBases(pkg) := moduleFiles
@@ -133,7 +133,7 @@ private class JrtClassPath(fs: java.nio.file.FileSystem) extends ClassPath:
     override def packages(inPackage: String): Iterable[String] =
         if inPackage == "": allPackages.filter(p => not p.contains("."))
         else:
-            val start = inPackage + "."
+            start = inPackage + "."
             allPackages.filter(p => p.startsWith(start) and p.lastIndexOf(".") == inPackage.length)
 
     private val cachedClasses = mutable.Map.empty[String, Map[String, BinaryFileEntry]]
@@ -142,7 +142,7 @@ private class JrtClassPath(fs: java.nio.file.FileSystem) extends ClassPath:
         match cachedClasses.get(inPackage):
         case Some(cs): cs
         case `None`:
-            val cs =
+            cs =
                 packageToModuleBases(inPackage).iterator.flatMap(pkg => listFiles(pkg.resolve(inPackage.replace(".", JFile.separatorChar)))).map(f => f.toPlainFile).filter(f => f.ext.isClass).map(f => (f.name, BinaryFileEntry(f))).toMap
 
             cachedClasses(inPackage) := cs
@@ -181,11 +181,11 @@ private class CtSymClassPath(ctSym: java.nio.file.Path, release: Int) extends Cl
 
     # e.g. "java.lang" -> Seq(/876/java/lang, /87/java/lang, /8/java/lang))
     private val packageIndex: scala.collection.Map[String, scala.collection.Seq[Path]] =
-        val index = collection.mutable.Map.empty[String, collection.mutable.ListBuffer[Path]]
+        index = collection.mutable.Map.empty[String, collection.mutable.ListBuffer[Path]]
         rootsForRelease.foreach: root =>
             Files.walk(root).iterator().asScala.filter(Files.isDirectory(_)).foreach: p =>
                 if (p.getNameCount > root.getNameCount + 1):
-                    val packageDotted = p.subpath(1 + root.getNameCount, p.getNameCount).toString.replace("/", ".")
+                    packageDotted = p.subpath(1 + root.getNameCount, p.getNameCount).toString.replace("/", ".")
                     index.getOrElseUpdate(packageDotted, new collection.mutable.ListBuffer) += p
         index
 
@@ -198,7 +198,7 @@ private class CtSymClassPath(ctSym: java.nio.file.Path, release: Int) extends Cl
     override def classes(inPackage: String): Iterable[BinaryFileEntry] =
         if (inPackage == ClassPath.RootPackage): Nil
         else:
-            val sigFiles =
+            sigFiles =
                 packageIndex.getOrElse(inPackage, Nil).flatMap: p =>
                     Files.list(p).iterator.asScala.filter(_.getFileName.toString.endsWith(".sig"))
 
@@ -209,7 +209,7 @@ private class CtSymClassPath(ctSym: java.nio.file.Path, release: Int) extends Cl
         else:
             val (inPackage, classSimpleName) = separatePkgAndClassNames(className)
             packageIndex.getOrElse(inPackage, Nil).iterator.flatMap: p =>
-                val path = p.resolve(classSimpleName + ".sig")
+                path = p.resolve(classSimpleName + ".sig")
                 if (Files.exists(path)): path.toPlainFile :: Nil else: Nil
             .take(1).toList.headOption
 
@@ -217,8 +217,8 @@ private class CtSymClassPath(ctSym: java.nio.file.Path, release: Int) extends Cl
 
 private class DirectoryClassPath(#[protected]# override val dir: JFile) extends JFileDirectoryLookup[BinaryFileEntry]:
     override def findClassFile(className: String): Option[AbstractFile] =
-        val relativePath = FileUtils.dirPath(className)
-        val classFile = new JFile(dir, relativePath + ".class")
+        relativePath = FileUtils.dirPath(className)
+        classFile = new JFile(dir, relativePath + ".class")
         if classFile.exists: Some(classFile.toPath.toPlainFile) else: `None`
 
     #[protected]# def createFileEntry(file: AbstractFile): BinaryFileEntry = BinaryFileEntry(file)

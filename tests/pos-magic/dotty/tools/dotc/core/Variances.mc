@@ -59,7 +59,7 @@ object Variances:
             of corresponding type parameters `tparams2`?
             This is only the case if `tparams1` and `tparams2` have the same length.
         """
-        val needsDetailedCheck =
+        needsDetailedCheck =
             match tparams2:
             case (_: Symbol) :: _: True
             case LambdaParam(tl: HKTypeLambda, _) :: _: tl.isDeclaredVarianceLambda

@@ -44,7 +44,7 @@ object ShowAPI:
     private def showTemplate(cl: ClassLike)(#[implicit]# nesting: Int) =
         if (nesting <= 0): "<nesting level reached>"
         else:
-            val showSelf =
+            showSelf =
                 if (cl.selfType.isInstanceOf[EmptyType]): "" else: " self: " + showNestedType(cl.selfType) + " =>"
 
             cl.structure.parents.map(showNestedType).mkString("", " with ", " {") + showSelf + lines(truncateDecls(cl.structure.inherited).toIndexedSeq.map(d => "^inherited^ " + showNestedDefinition(d))) + lines(truncateDecls(cl.structure.declared).toIndexedSeq.map(showNestedDefinition)) + "}"

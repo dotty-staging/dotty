@@ -50,12 +50,12 @@ class MutableIdentitySet[E <: AnyRef] extends MutableSet[E]:
     override def contains(x: E): Boolean = positionPlus1(x) != 0
 
     override def lookup(x: E): E | Null =
-        val t = positionPlus1(x)
+        t = positionPlus1(x)
         if t == 0: None else: elems(t - 1).asInstanceOf[E]
 
     private def growElems(): Unit =
         """ Double the `elems` array, keeping holes."""
-        val elems1 = new Array[AnyRef | Null](elems.length * 2)
+        elems1 = new Array[AnyRef | Null](elems.length * 2)
         System.arraycopy(elems, 0, elems1, 0, end)
         elems := elems1
 
@@ -63,13 +63,13 @@ class MutableIdentitySet[E <: AnyRef] extends MutableSet[E]:
         """ Rebuild the hash table from `elems[0..end)` at double the size, dropping
             holes and tombstones.
         """
-        val table1 = new Array[Int](table.length * 2)
-        val oldTable = table
+        table1 = new Array[Int](table.length * 2)
+        oldTable = table
         table := table1
         used := 0
         var i := 0
         while i < end:
-            val e = elems(i)
+            e = elems(i)
             if e != None:
                 used += 1
                 var j := System.identityHashCode(e) & (table1.length - 1)
@@ -124,12 +124,12 @@ class MutableIdentitySet[E <: AnyRef] extends MutableSet[E]:
         """ Rebuild both arrays without holes and tombstones, keeping the relative
             order of live elements (so iteration still follows insertion order).
         """
-        val elems1 = new Array[AnyRef | Null](math.max(4, mySize * 2))
-        val table1 = new Array[Int](nextPowerOfTwo(math.max(8, mySize * 4)))
+        elems1 = new Array[AnyRef | Null](math.max(4, mySize * 2))
+        table1 = new Array[Int](nextPowerOfTwo(math.max(8, mySize * 4)))
         var `from` := 0
         var to := 0
         while `from` < end:
-            val e = elems(`from`)
+            e = elems(`from`)
             if e != None:
                 elems1(to) := e
                 var j := System.identityHashCode(e) & (table1.length - 1)
@@ -143,7 +143,7 @@ class MutableIdentitySet[E <: AnyRef] extends MutableSet[E]:
         used := to
 
     override def -=(x: E): Unit =
-        val t = positionPlus1(x)
+        t = positionPlus1(x)
         if t != 0:
             elems(t - 1) := None
             var i := System.identityHashCode(x) & (table.length - 1)
@@ -156,7 +156,7 @@ class MutableIdentitySet[E <: AnyRef] extends MutableSet[E]:
     override def foreach[U](f: E => U): Unit =
         var i := 0
         while i < end:
-            val e = elems(i)
+            e = elems(i)
             if e != None: f(e.asInstanceOf[E])
             i += 1
 
@@ -171,7 +171,7 @@ class MutableIdentitySet[E <: AnyRef] extends MutableSet[E]:
 
             def next(): E =
                 if hasNext:
-                    val e = elems(idx)
+                    e = elems(idx)
                     idx += 1
                     e.asInstanceOf[E]
                 else: Iterator.empty.next()
@@ -179,7 +179,7 @@ class MutableIdentitySet[E <: AnyRef] extends MutableSet[E]:
     def forall(p: E => Boolean): Boolean =
         var i := 0
         while i < end:
-            val e = elems(i)
+            e = elems(i)
             if e != None and not p(e.asInstanceOf[E]): return False
             i += 1
         True

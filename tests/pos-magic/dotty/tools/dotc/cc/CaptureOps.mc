@@ -30,8 +30,8 @@ def isCaptureChecking(using Context): Boolean = ctx.phaseId == Phases.checkCaptu
 
 def isCaptureCheckingOrSetup(using Context): Boolean =
     """ Are we in the CheckCaptures or Setup phase?"""
-    val ccId = Phases.checkCapturesPhaseId
-    val ctxId = ctx.phaseId
+    ccId = Phases.checkCapturesPhaseId
+    ctxId = ctx.phaseId
     ctxId == ccId or ctxId == ccId - 1 and ccState.iterationId > 0
 
 # Note: just checking phase id is not enough since Setup would
@@ -41,9 +41,9 @@ def depFun(args: List[Type], resultType: Type, isContextual: Boolean, paramNames
     """ A dependent function type with given arguments and result type
         TODO Move somewhere else where we treat all function type related ops together.
     """
-    val make = MethodType.companion(isContextual = isContextual)
+    make = MethodType.companion(isContextual = isContextual)
 
-    val mt =
+    mt =
         if paramNames.length == args.length: make(paramNames, args, resultType) else: make(args, resultType)
 
     mt.toFunctionType(alwaysDependent = True)
@@ -132,7 +132,7 @@ extension (tp: Type):
         """
         match tp:
         case (tp: CoreCapability) if tp.isTrackableRef:
-            val cs = tp.captureSetOfInfo
+            cs = tp.captureSetOfInfo
             if cs.isAlwaysEmpty: cs else: tp.singletonCaptureSet
         case (tp: ObjectCapability): tp.captureSetOfInfo
         case _: CaptureSet.ofType(tp, followResult = False)
@@ -219,15 +219,15 @@ extension (tp: Type):
             case (tp: (Capability & SingletonType)) if tp.isTrackableRef and not tp.isAlwaysPure:
                 recur(CapturingType(tp, CaptureSet(tp)))
             case AppliedType(tycon, args) as tp1 if defn.isNonRefinedFunction(tp1):
-                val res = args.last
-                val boxedRes = recur(res)
+                res = args.last
+                boxedRes = recur(res)
                 if boxedRes `eq` res: tp else: tp1.derivedAppliedType(tycon, args.init :+ boxedRes)
             case defn.RefinedFunctionOf(rinfo: MethodType) as tp1:
-                val boxedRinfo = recur(rinfo)
+                boxedRinfo = recur(rinfo)
                 if boxedRinfo `eq` rinfo: tp else: boxedRinfo.toFunctionType(alwaysDependent = True)
             case (tp1: MethodOrPoly):
-                val res = tp1.resType
-                val boxedRes = recur(res)
+                res = tp1.resType
+                boxedRes = recur(res)
                 if boxedRes `eq` res: tp else: tp1.derivedLambdaType(resType = boxedRes)
             case _: tp
 
@@ -258,7 +258,7 @@ extension (tp: Type):
         def getBoxed(tp: Type, pre: Type): CaptureSet =
             match tp:
             case CapturingType(parent, refs) as tp:
-                val pcs = getBoxed(parent, pre)
+                pcs = getBoxed(parent, pre)
                 if not tp.isBoxed: pcs else: pcs ++ refs
             case (ref: Capability) if ref.isTracked and not pre.exists: getBoxed(ref, ref)
             case (tp: TypeRef) if tp.symbol.isAbstractOrParamType: CaptureSet.empty
@@ -296,7 +296,7 @@ extension (tp: Type):
         """
         match tp.widenDealias:
         case CapturingType(parent, refs) as tp if tp.isBoxed != boxed:
-            val refs1 =
+            refs1 =
                 match tp:
                 case (ref: Capability) if ref.isTracked or ref.isInstanceOf[DerivedCapability]:
                     ref.singletonCaptureSet
@@ -328,7 +328,7 @@ extension (tp: Type):
         """
         match tp.dealias:
         case (tp: (TypeRef | AppliedType)):
-            val sym = tp.typeSymbol
+            sym = tp.typeSymbol
             if sym.isClass: sym.isPureClass else: not tp.superType.isAny and tp.superType.isAlwaysPure
         case (tp: TypeProxy): not tp.superType.isAny and tp.superType.isAlwaysPure
         case (tp: AndType): tp.tp1.isAlwaysPure or tp.tp2.isAlwaysPure
@@ -362,7 +362,7 @@ extension (tp: Type):
              2. Their capture set is constant and consists only of capabilities
                 the derive from `cls` in the sense of `derivesFromCapTrait`.
         """
-        val accumulate =
+        accumulate =
             new DeepTypeAccumulator[Boolean]:
                 def capturingCase(acc: Boolean, parent: Type, refs: CaptureSet, boxed: Boolean) =
                     self(acc, parent)
@@ -376,7 +376,7 @@ extension (tp: Type):
         """ Tests whether the type derives from capability class `cls`."""
         match tp.dealiasKeepAnnots:
         case (tp: (TypeRef | AppliedType)):
-            val sym = tp.typeSymbol
+            sym = tp.typeSymbol
             if sym.isClass: (if sym.isArrayUnderStrictMut: defn.Caps_Mutable else: sym).derivesFrom(cls)
             else: tp.superType.derivesFromCapTrait(cls)
         case (tp: (TypeProxy & ValueType)): tp.superType.derivesFromCapTrait(cls)
@@ -391,7 +391,7 @@ extension (tp: Type):
 
     def dropAllRetains(using Context): Type =  # TODO we should drop retains from inferred types before unpickling
         """ Drop @retains annotations everywhere"""
-        val tm =
+        tm =
             new TypeMap:
                 def apply(t: Type) =
                     match t:
@@ -401,7 +401,7 @@ extension (tp: Type):
         tm(tp)
 
     private def containsGlobal(c: GlobalCap, directly: Boolean)(using Context): Boolean =
-        val search =
+        search =
             new TypeAccumulator[Boolean]:
                 def apply(x: Boolean, t: Type) =
                     if x: True
@@ -435,10 +435,10 @@ extension (tp: Type):
         """
         match tp:
         case AppliedType(tycon, args) as tp if defn.isNonRefinedFunction(tp):
-            val args1 = argTypes :+ resType
+            args1 = argTypes :+ resType
             if args.corresponds(args1)(_ `eq` _): tp else: tp.derivedAppliedType(tycon, args1)
         case defn.RefinedFunctionOf(rinfo) as tp:
-            val rinfo1 = rinfo.derivedFunctionOrMethod(argTypes, resType)
+            rinfo1 = rinfo.derivedFunctionOrMethod(argTypes, resType)
             if rinfo1 `eq` rinfo: tp
             else if rinfo1.isInstanceOf[PolyType]: tp.derivedRefinedType(refinedInfo = rinfo1)
             else: rinfo1.toFunctionType(alwaysDependent = True)
@@ -462,7 +462,7 @@ extension (tp: Type):
         """
         match clsfier:
         case (clsfier: ClassSymbol):
-            val lcap = LocalCap(Origin.NewInstance(tp, contributing))
+            lcap = LocalCap(Origin.NewInstance(tp, contributing))
             if not clsfier.isTopClassifier: lcap.hiddenSet.adoptClassifier(clsfier)
             (if readOnly: lcap.readOnly else: lcap).singletonCaptureSet
         case _: CaptureSet.empty
@@ -481,9 +481,9 @@ extension (tp: Type):
         match tp:
         case (tp: PolyType): tp.resType.impliedLambdaCaptures
         case (tp: MethodicType):
-            val localCaps = tp.resType.embeddedLocalCaps
+            localCaps = tp.resType.embeddedLocalCaps
 
-            val impliedClr =
+            impliedClr =
                 localCaps.map(_.classifier).collect:
                     case (cl: ClassSymbol): cl
                 .commonAncestor
@@ -522,7 +522,7 @@ extension (cls: ClassSymbol):
 
     def matchesExplicitRefsInBaseClass(refs: CaptureSet)(using Context): Boolean =
         cls.baseClasses.tail.exists: bc =>
-            val selfType = bc.givenSelfType
+            selfType = bc.givenSelfType
             bc.`is`(CaptureChecked) and selfType.exists and selfType.captureSet.elems == refs.elems
 
     def isClassifiedCapabilityClass(using Context): Boolean =
@@ -565,15 +565,13 @@ extension (cls: ClassSymbol):
             """
             match cls:
             case (cls: ClassSymbol):
-                val fieldClassifiers = knownFields(cls).flatMap(classifiersOfLocalCapsInInfo)
+                fieldClassifiers = knownFields(cls).flatMap(classifiersOfLocalCapsInInfo)
 
-                val parentClassifiers =
+                parentClassifiers =
                     cls.parentSyms.map(impliedClassifier).collect:
                         case (cl: ClassSymbol): cl
 
-                val stateClassifiers =
-                    if cls.typeRef.isStatefulType(varsOnly = True): cls.classifier :: Nil else: Nil
-
+                stateClassifiers = if cls.typeRef.isStatefulType(varsOnly = True): cls.classifier :: Nil else: Nil
                 (fieldClassifiers ++ parentClassifiers ++ stateClassifiers).commonAncestor
             case _: NoSymbol
 
@@ -581,14 +579,14 @@ extension (cls: ClassSymbol):
             match cls:
             case (cls: ClassSymbol):
                 var ownFields := knownFields(cls).filter(memberCaps(_).nonEmpty)
-                val parentFields = cls.parentSyms.flatMap(contributingFields)
+                parentFields = cls.parentSyms.flatMap(contributingFields)
                 ownFields ++ parentFields
             case _: Nil
 
-        val impliedClr = impliedClassifier(cls)
-        val contributing = contributingFields(cls)
+        impliedClr = impliedClassifier(cls)
+        contributing = contributingFields(cls)
         def readOnly = not cls.typeRef.isStatefulType() and contributing.forall(allLocalCapsInTypeAreRO)
-        val impliedSet = core.impliedCaptures(impliedClr, contributing, readOnly)
+        impliedSet = core.impliedCaptures(impliedClr, contributing, readOnly)
         (impliedSet, contributing)
 
     def creationCapset(using Context)(core: Type = cls.appliedRef): CaptureSet =
@@ -680,7 +678,7 @@ extension (sym: Symbol):
             @constructorOnly or @uncheckedCaptures and that is not a consume parameter.
         """
         sym.`is`(ParamAccessor) and:
-            val param = sym.owner.primaryConstructor.paramNamed(sym.name)
+            param = sym.owner.primaryConstructor.paramNamed(sym.name)
             not param.hasAnnotation(defn.ConstructorOnlyAnnot) and not param.hasAnnotation(defn.UntrackedCapturesAnnot)
             and not param.hasAnnotation(defn.ConsumeAnnot)
 
@@ -689,7 +687,7 @@ extension (sym: Symbol):
             accessors for parameters annotated with constructorOnly or @uncheckedCaptures.
         """
         sym.`is`(ParamAccessor) and:
-            val param = sym.owner.primaryConstructor.paramNamed(sym.name)
+            param = sym.owner.primaryConstructor.paramNamed(sym.name)
             not param.hasAnnotation(defn.ConstructorOnlyAnnot)
             and not param.hasAnnotation(defn.UntrackedCapturesAnnot)
 

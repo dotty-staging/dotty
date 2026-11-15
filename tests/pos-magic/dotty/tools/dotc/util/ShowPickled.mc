@@ -31,13 +31,13 @@ object ShowPickled:
 
     case class PickleBufferEntryList(entries: IndexedSeq[PickleBufferEntry]):
         def nameAt(idx: Int): String =
-            val entry = entries(idx)
+            entry = entries(idx)
             if (entry.isName): entry.readName
             else if (entry.hasName): entries(entry.nameIndex).readName
             else: "?"
 
     def makeEntryList(buf: PickleBuffer, index: Array[Int]): PickleBufferEntryList =
-        val entries =
+        entries =
             buf.toIndexedSeq.zipWithIndex.map:
                 case ((tag, data), num): PickleBufferEntry(num, index(num), tag, data)
 
@@ -107,15 +107,15 @@ object ShowPickled:
 
     def printFile(buf: PickleBuffer, out: PrintStream = System.out): Unit =
         out.println("Version " + buf.readNat() + "." + buf.readNat())
-        val index = buf.createIndex
-        val entryList = makeEntryList(buf, index)
+        index = buf.createIndex
+        entryList = makeEntryList(buf, index)
         buf.readIndex := 0
         def p(s: String) = out.print(s)
 
         def printNameRef(): Unit =
-            val idx = buf.readNat()
-            val name = entryList.nameAt(idx)
-            val toPrint = " %s(%s)".format(idx, name)
+            idx = buf.readNat()
+            name = entryList.nameAt(idx)
+            toPrint = " %s(%s)".format(idx, name)
             out.print(toPrint)
 
         def printNat() = p(" " + buf.readNat())
@@ -130,19 +130,19 @@ object ShowPickled:
         def printSymInfo(end: Int, isType: Boolean): Unit =
             printNameRef()
             printSymbolRef()
-            val pflags = buf.readLongNat()
+            pflags = buf.readLongNat()
 
             def printFlags(privateWithin: Option[Int]) =
-                val accessBoundary =
+                accessBoundary =
                     privateWithin.traverse: idx =>
                         yield:
-                            val s = entryList.nameAt(idx)
+                            s = entryList.nameAt(idx)
                             s"{idx}({s})"
 
-                val flagString = PickleBuffer.unpickleScalaFlags(pflags, isType).toString
+                flagString = PickleBuffer.unpickleScalaFlags(pflags, isType).toString
                 out.print(" %s[%s]".format(toHexString(pflags), flagString))
 
-            val x = buf.readNat()
+            x = buf.readNat()
             """ Might be info or privateWithin"""
 
             if (buf.readIndex == end):
@@ -159,10 +159,10 @@ object ShowPickled:
             """
             buf.readIndex := index(i)
             p(s"{i},{buf.readIndex}: ")
-            val tag = buf.readByte()
+            tag = buf.readByte()
             out.print(tag2string(tag))
-            val len = buf.readNat()
-            val end = len + buf.readIndex
+            len = buf.readNat()
+            end = len + buf.readIndex
             p(s" {len}:")
             match tag:
             case TERMname:

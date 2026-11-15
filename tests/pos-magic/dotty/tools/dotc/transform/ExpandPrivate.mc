@@ -40,7 +40,7 @@ class ExpandPrivate extends MiniPhase, IdentityDenotTransformer:
     override def checkPostCondition(tree: Tree)(using Context): Unit =
         match tree:
         case (t: DefDef):
-            val sym = t.symbol
+            sym = t.symbol
 
             def hasWeakerAccess(other: Symbol) =
                 # public > protected > /* default */ > private
@@ -49,7 +49,7 @@ class ExpandPrivate extends MiniPhase, IdentityDenotTransformer:
                 else: True
                 # sym is public
 
-            val fail = sym.allOverriddenSymbols.findSymbol(x => not hasWeakerAccess(x))
+            fail = sym.allOverriddenSymbols.findSymbol(x => not hasWeakerAccess(x))
             if (fail.exists):
                 assert(
                     False,
@@ -66,7 +66,7 @@ class ExpandPrivate extends MiniPhase, IdentityDenotTransformer:
             If we change the scheme at one point to make static module class computations
             static members of the companion class, we should tighten the condition below.
         """
-        val d = tree.symbol.denot
+        d = tree.symbol.denot
         if (isVCPrivateParamAccessor(d)): d.ensureNotPrivate.installAfter(thisPhase)
         else if (d.`is`(PrivateTerm) and not d.owner.`is`(Package) and d.owner != ctx.owner.lexicallyEnclosingClass):
             # Paths `p1` and `p2` are similar if they have a common suffix that follows
@@ -81,7 +81,7 @@ class ExpandPrivate extends MiniPhase, IdentityDenotTransformer:
                     j -= 1
                 (i < 0 or p1(i) == separatorChar) and (j < 0 or p2(j) == separatorChar)
 
-            val accessOK =
+            accessOK =
                 # @publicInBinary members are designed to be accessed
                 # across compilation units (e.g. when inlined). See SIP-52.
                 # e.g. erased isInstanceOf singleton is a reference test
@@ -103,7 +103,7 @@ class ExpandPrivate extends MiniPhase, IdentityDenotTransformer:
         tree
 
     override def transformDefDef(tree: DefDef)(using Context): DefDef =
-        val sym = tree.symbol
+        sym = tree.symbol
         match tree.rhs:
         case _ if sym.isConstructor and sym.hasPublicInBinary: sym.ensureNotPrivate.installAfter(thisPhase)
         case Apply(Select(_: Super, _) as sel, _) if sym.isAllOf(PrivateParamAccessor) and sel.symbol.`is`(ParamAccessor) and sym.name == sel.symbol.name:

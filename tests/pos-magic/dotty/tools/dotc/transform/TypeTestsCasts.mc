@@ -60,9 +60,9 @@ object TypeTestsCasts:
                         case (tp: TypeLambda): tp
                         case (tp: TypeProxy): underlyingLambda(tp.superType)
 
-                    val typeLambda = underlyingLambda(tycon)
-                    val tvars = constrained(typeLambda)
-                    val P1 = tycon.appliedTo(tvars)
+                    typeLambda = underlyingLambda(tycon)
+                    tvars = constrained(typeLambda)
+                    P1 = tycon.appliedTo(tvars)
                     debug.println("before " + ctx.typerState.constraint.show)
                     debug.println("P : " + P.show)
                     debug.println("P1 : " + P1.show)
@@ -85,7 +85,7 @@ object TypeTestsCasts:
                         #
                         # If we perform widening, we will get X = Nothing, and we don't have
                         # Ident[X] <:< Ident[Int] any more.
-                        val forceInvariantRefinement = not tycon.classSymbol.`is`(Trait)
+                        forceInvariantRefinement = not tycon.classSymbol.`is`(Trait)
                         TypeComparer.constrainPatternType(P1, X, forceInvariantRefinement = forceInvariantRefinement)
                         debug.println:
                             TypeComparer.explained:
@@ -96,7 +96,7 @@ object TypeTestsCasts:
                     # type arguments in P are trivial (no runtime check needed).
                     maximizeType(P1, span)
                     debug.println("after " + ctx.typerState.constraint.show)
-                    val res = P1 <:< P
+                    res = P1 <:< P
                     debug.println(TypeComparer.explained(_.isSubType(P1, P)))
                     debug.println("P1 : " + P1.show)
                     debug.println("P1 <:< P = " + res)
@@ -125,8 +125,8 @@ object TypeTestsCasts:
                             case x:
                                 # always false test warnings are emitted elsewhere
                                 # provablyDisjoint wants fully applied types as input; because we're in the middle of erasure, we sometimes get raw types here
-                                val xApplied =
-                                    val tparams = x.typeParams
+                                xApplied =
+                                    tparams = x.typeParams
                                     if tparams.isEmpty: x else: x.appliedTo(tparams.map(_ => WildcardType))
 
                                 (TypeComparer.provablyDisjoint(xApplied, tpe.derivedAppliedType(tycon, targs.map(_ => WildcardType))) or typeArgsDeterminable(X, tpe)) ||| i"its type arguments can't be determined from {X}"
@@ -140,7 +140,7 @@ object TypeTestsCasts:
                         case _ if P.classSymbol.isLocal and effectiveClassSymbols(X).exists(P.classSymbol.isInaccessibleChildOf): #[ 8 ]# "it's a local class"
                         case _: ""
 
-            val res = recur(X.widen, replaceP(P))
+            res = recur(X.widen, replaceP(P))
             debug.println(i"checking  {X} isInstanceOf {P} = {res}")
             res
 
@@ -150,7 +150,7 @@ object TypeTestsCasts:
                 """ Intercept `expr.xyz[XYZ]`"""
                 if (expr.isEmpty): tree
                 else:
-                    val sym = tree.symbol
+                    sym = tree.symbol
                     def isPrimitive(tp: Type) = tp.classSymbol.isPrimitiveValueClass
 
                     def derivedTree(expr1: Tree, sym: Symbol, tp: Type) =
@@ -194,7 +194,7 @@ object TypeTestsCasts:
                                     checkSensical(effectiveClassSymbols(ValueClasses.valueClassUnbox(foundCls.asClass).info.resultType))
                                 else if (not isCheckable(foundCls)): True
                                 else if (not foundCls.derivesFrom(testCls)):
-                                    val unrelated =
+                                    unrelated =
                                         not testCls.derivesFrom(foundCls) and not unboxedTestCls.derivesFrom(foundCls)
                                         and (testCls.`is`(Final) or not testCls.`is`(Trait) and not foundCls.`is`(Trait))
 
@@ -207,14 +207,14 @@ object TypeTestsCasts:
                             foundClasses.exists(check)
                         end checkSensical
 
-                        val tp = if expr.tpe.isPrimitiveValueType: defn.boxedType(expr.tpe) else: expr.tpe
+                        tp = if expr.tpe.isPrimitiveValueType: defn.boxedType(expr.tpe) else: expr.tpe
                         if tp <:< testType and inMatch:
                             if expr.tpe.isNotNull: constant(expr, Literal(Constant(True))) else: expr.testNotNull
                         else:
                             if expr.tpe.isBottomType: report.warning(TypeTestAlwaysDiverges(expr.tpe, testType), tree.srcPos)
-                            val nestedCtx = ctx.fresh.setNewTyperState()
-                            val foundClsSyms = effectiveClassSymbols(expr.tpe.widen)
-                            val sensical = checkSensical(foundClsSyms)(using nestedCtx)
+                            nestedCtx = ctx.fresh.setNewTyperState()
+                            foundClsSyms = effectiveClassSymbols(expr.tpe.widen)
+                            sensical = checkSensical(foundClsSyms)(using nestedCtx)
                             if (not sensical):
                                 nestedCtx.typerState.commit()
                                 constant(expr, Literal(Constant(False)))
@@ -229,7 +229,7 @@ object TypeTestsCasts:
                         def testCls = effectiveClass(testType.widen)
 
                         def foundClsSymPrimitive =
-                            val foundClsSyms = effectiveClassSymbols(expr.tpe.widen)
+                            foundClsSyms = effectiveClassSymbols(expr.tpe.widen)
                             foundClsSyms.size == 1 and foundClsSyms.head.isPrimitiveValueClass
 
                         if (erasure(expr.tpe) <:< testType): Typed(expr, tree.args.head)  # Replace cast by type ascription (which does not generate any bytecode)
@@ -246,7 +246,7 @@ object TypeTestsCasts:
 
                             # In the JVM `x.asInstanceOf[Nothing]` would throw a class cast exception except when `x eq null`.
                             # To avoid this loophole we execute `x` and then regardless of the result throw a `ClassCastException`
-                            val throwCCE =
+                            throwCCE =
                                 Throw:
                                     New(
                                         defn.ClassCastExceptionClass.typeRef,
@@ -294,28 +294,28 @@ object TypeTestsCasts:
                         case AppliedType(tref: TypeRef, _) if tref.symbol == defn.PairClass:
                             ref(defn.RuntimeTuples_isInstanceOfNonEmptyTuple).appliedTo(expr)
                         case _:
-                            val testWidened = testType.widen
+                            testWidened = testType.widen
                             match defn.untestableClasses.find(testWidened.isRef(_)):
                             case Some(untestable):
                                 report.error(em"{untestable} cannot be used in runtime type tests", tree.srcPos)
                                 constant(expr, Literal(Constant(False)))
                             case _:
-                                val erasedTestType = erasure(testType)
+                                erasedTestType = erasure(testType)
                                 transformIsInstanceOf(expr, erasedTestType, erasedTestType, flagUnrelated)
 
                     if (sym.isTypeTest):
-                        val argType = tree.args.head.tpe
-                        val isTrusted = tree.hasAttachment(PatternMatcher.TrustedTypeTestKey)
+                        argType = tree.args.head.tpe
+                        isTrusted = tree.hasAttachment(PatternMatcher.TrustedTypeTestKey)
                         checkTypePattern(expr.tpe, argType, expr.srcPos, isTrusted)
                         transformTypeTest(expr, argType, flagUnrelated = enclosingInlineds.isEmpty)  # if test comes from inlined code, don't flag it even if it always false
                     else if (sym.isTypeCast): transformAsInstanceOf(erasure(tree.args.head.tpe))
                     else: tree
 
-            val expr =
+            expr =
                 match tree.fun:
                 case Select(expr, _): expr
                 case (i: Ident):
-                    val expr = desugarIdentPrefix(i)
+                    expr = desugarIdentPrefix(i)
                     if (expr.isEmpty): expr else: expr.withSpan(i.span)
                 case _: EmptyTree
 
@@ -328,9 +328,9 @@ object TypeTestsCasts:
     """
 
     private def checkTypePattern(exprTpe: Type, castTpe: Type, pos: SrcPos, trustTypeApplication: Boolean = False)(using Context) =
-        val isUnchecked = exprTpe.widenTermRefExpr.hasAnnotation(defn.UncheckedAnnot)
+        isUnchecked = exprTpe.widenTermRefExpr.hasAnnotation(defn.UncheckedAnnot)
         if not isUnchecked:
-            val whyNot = whyUncheckable(exprTpe, castTpe, pos.span, trustTypeApplication)
+            whyNot = whyUncheckable(exprTpe, castTpe, pos.span, trustTypeApplication)
             if whyNot.nonEmpty: report.uncheckedWarning(UncheckedTypePattern(castTpe, whyNot), pos)
 
     private def effectiveClass(tp: Type)(using Context): Symbol =

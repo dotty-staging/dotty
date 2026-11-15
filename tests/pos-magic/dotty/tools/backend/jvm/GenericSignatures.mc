@@ -51,11 +51,11 @@ object GenericSignatures:
     private def javaSig0(sym0: Symbol, info: Type, onClassRef: ClassSymbol => Unit)(using Context): StringBuilder | Null =
         # This works as long as mangled names are always valid Java identifiers (see git history of this method).
         def sanitizeName(name: Name): String = name.mangledString
-        val builder = new StringBuilder(64)
+        builder = new StringBuilder(64)
         # Track class type parameter names that are shadowed by method type parameters
         # Used to trigger renaming of method type parameters to avoid conflicts
-        val shadowedClassTypeParamNames = collection.mutable.Set.empty[String]
-        val methodTypeParamRenaming = collection.mutable.Map.empty[String, String]
+        shadowedClassTypeParamNames = collection.mutable.Set.empty[String]
+        methodTypeParamRenaming = collection.mutable.Map.empty[String, String]
 
         def freshTypeParamName(sanitizedName: String): String =
             if not shadowedClassTypeParamNames.contains(sanitizedName): sanitizedName
@@ -71,9 +71,9 @@ object GenericSignatures:
 
         def superSig(cls: Symbol, parents: List[Type]): Unit =
             def isInterfaceOrTrait(sym: Symbol) = sym.`is`(PureInterface) or sym.`is`(Trait)
-            val minParents = minimizeParents(cls, parents)
+            minParents = minimizeParents(cls, parents)
 
-            val validParents =
+            validParents =
                 if sym0.enclosingClass.`is`(Trait):
                     # java is unthrilled about seeing interfaces inherit from classes
                     minParents `filter` (p => isInterfaceOrTrait(p.classSymbol))
@@ -119,7 +119,7 @@ object GenericSignatures:
                 that cannot appear in the signature have been replaced
                 by their upper-bound.
             """
-            val parents = ListBuffer[Type]()
+            parents = ListBuffer[Type]()
 
             def collect(parent: Type, parents: ListBuffer[Type]): Unit =
                 match parent.widenDealias:
@@ -140,13 +140,13 @@ object GenericSignatures:
                 those whose individual erasure matches the overall erasure
                 of the intersection and the others.
             """
-            val erasedParents = parents.map(erasure)
-            val erasedTp = erasedGlb(erasedParents)
+            erasedParents = parents.map(erasure)
+            erasedTp = erasedGlb(erasedParents)
             parents.zip(erasedParents).partitionMap: (parent, erasedParent) =>
                 if erasedParent =:= erasedTp: Left(parent) else: Right(parent)
 
         def tparamSig(param: TypeParamInfo): Unit =
-            val freshName = freshTypeParamName(sanitizeName(param.paramName.lastPart))
+            freshName = freshTypeParamName(sanitizeName(param.paramName.lastPart))
             builder.append(freshName)
             boundsSig(hiBounds(param.paramInfo.bounds))
 
@@ -167,8 +167,8 @@ object GenericSignatures:
             builder.append(";")
 
         def methodResultSig(restpe: Type): Unit =
-            val finalType = restpe.finalResultType
-            val sym = finalType.typeSymbol
+            finalType = restpe.finalResultType
+            sym = finalType.typeSymbol
             if (sym == defn.UnitClass or sym == defn.BoxedUnitModule or sym0.isConstructor):
                 builder.append(ClassfileConstants.VOID_TAG)
             else: jsig(finalType)
@@ -212,7 +212,7 @@ object GenericSignatures:
             # the nested class I. see:
             # https://github.com/scala/scala3/issues/26532
             # https://github.com/scala/bug/issues/2585
-            val reboundPre = if pre.exists: pre.baseType(sym.owner) else: pre
+            reboundPre = if pre.exists: pre.baseType(sym.owner) else: pre
             match reboundPre.widenDealias:
             # If the class is an inner class of a generic class, we must emit the outer generic class with its parameters
             # (see test `inner-of-generic` for an example of Java compatibility)
@@ -222,7 +222,7 @@ object GenericSignatures:
                 builder.append(sanitizeName(sym.targetName))
             # For the rest, we time-travel so we get the full name after inner classes have been lifted to package scope
             case _:
-                val name = atPhase(flattenPhase.next)(sanitizeName(sym.fullName).replace(".", "/"))
+                name = atPhase(flattenPhase.next)(sanitizeName(sym.fullName).replace(".", "/"))
                 builder.append("L")
                 builder.append(name)
             if (args.nonEmpty):
@@ -246,17 +246,17 @@ object GenericSignatures:
                     # is `[LVC;`, not `[LX;`
                     case _: jsig(elemtp, vcBoxing = ValueClassBoxing.UnboxOnlyPrimitives)
 
-            val tp = tp0.dealias
+            tp = tp0.dealias
             match tp:
             case RefinedType(parent, _, _): jsig(parent, toplevel = toplevel, vcBoxing = vcBoxing)
             case TypeParamRef(_: PolyType, _) as ref:
-                val erasedUnderlying = fullErasure(ref.underlying.bounds.hi)
+                erasedUnderlying = fullErasure(ref.underlying.bounds.hi)
                 # don't emit type param name if the param is upper-bounded by a primitive type (including via a value class)
                 if erasedUnderlying.isPrimitiveValueType:
                     jsig(erasedUnderlying, toplevel = toplevel, vcBoxing = vcBoxing)
                 else:
-                    val name = sanitizeName(ref.paramName.lastPart)
-                    val nameToUse = methodTypeParamRenaming.getOrElse(name, name)
+                    name = sanitizeName(ref.paramName.lastPart)
+                    nameToUse = methodTypeParamRenaming.getOrElse(name, name)
                     typeParamSigWithName(nameToUse)
             case (ref: TermRef) if ref.symbol.isGetter:
                 # If the type of a val is a TermRef to another val, generating the generic signature
@@ -299,8 +299,8 @@ object GenericSignatures:
                         else:
                             match sym:
                             case (classSym: ClassSymbol) if classSym.isDerivedValueClass and vcBoxing == ValueClassBoxing.Unbox:
-                                val underlying = ValueClasses.underlyingOfValueClass(classSym)
-                                val seenUnderlying = underlying.asSeenFrom(tp, classSym)
+                                underlying = ValueClasses.underlyingOfValueClass(classSym)
+                                seenUnderlying = underlying.asSeenFrom(tp, classSym)
 
                                 # For binary compatibility with Scala 2, as documented in TypeErasure,
                                 # we need to special cases for polymorphic value classes:
@@ -308,7 +308,7 @@ object GenericSignatures:
                                 # and `Bar[X]` for `class Bar[A](x: Array[A]) extends AnyVal` erases like the definition-site `Array[A]`.
                                 # The end-to-end binary compatibility is checked by i8001
                                 # There are more targeted tests for generic signatures at i24276 and t6344
-                                val compatibleUnderlying =
+                                compatibleUnderlying =
                                     if seenUnderlying.isPrimitiveValueType and not underlying.isPrimitiveValueType:
                                         defn.boxedType(seenUnderlying)
                                     else if underlying.derivesFrom(defn.ArrayClass): erasure(underlying)
@@ -323,18 +323,18 @@ object GenericSignatures:
                 if toplevel and sym0.`is`(Method): builder.append("()")
                 methodResultSig(restpe)
             case (mtd: MethodOrPoly):
-                val collectTParams = toplevel and not sym0.isConstructor
+                collectTParams = toplevel and not sym0.isConstructor
                 val (tparams, vparams, rte) = collectMethodParams(mtd, collectTParams)
                 if (tparams != None):
                     if (sym0.`is`(Method)):
                         val (usedMethodTypeParamNames, usedClassTypeParams) = collectUsedTypeParams(vparams, rte, sym0)
-                        val methodTypeParamNames = tparams.map(tp => sanitizeName(tp.paramName.lastPart)).toSet
+                        methodTypeParamNames = tparams.map(tp => sanitizeName(tp.paramName.lastPart)).toSet
                         # Only add class type parameters to shadowedClassTypeParamNames if they are:
                         # 1. Referenced in the method signature, AND
                         # 2. Shadowed by a method type parameter with the same name
                         # This will trigger renaming of the method type parameter
                         usedClassTypeParams.foreach: classTypeParam =>
-                            val classTypeParamName = sanitizeName(classTypeParam.targetName)
+                            classTypeParamName = sanitizeName(classTypeParam.targetName)
                             if methodTypeParamNames.contains(classTypeParamName):
                                 shadowedClassTypeParamNames += classTypeParamName
                     polyParamSig(tparams)
@@ -356,12 +356,12 @@ object GenericSignatures:
                 # because javac relies on the generic signature to determine the
                 # bytecode signature. Additionally, we prefer picking a type
                 # parameter since that will likely lead to a more precise type.
-                val parents = flattenedIntersection(tp)
+                parents = flattenedIntersection(tp)
                 val (reprParents, _) = splitIntersection(parents)
-                val repr = reprParents.find(_.typeSymbol.`is`(TypeParam)).getOrElse(reprParents.head)
+                repr = reprParents.find(_.typeSymbol.`is`(TypeParam)).getOrElse(reprParents.head)
                 jsig(repr, toplevel = False, vcBoxing = vcBoxing)
             case (ci: ClassInfo):
-                val tParams = tp.typeParams
+                tParams = tp.typeParams
                 if (toplevel): polyParamSig(tParams)
                 superSig(ci.typeSymbol, ci.parents)
             case AnnotatedType(atp, _): jsig(atp, toplevel, vcBoxing)
@@ -371,7 +371,7 @@ object GenericSignatures:
                     jsig(underlying, toplevel, vcBoxing)
                 else: jsig(tycon, toplevel, vcBoxing)
             case _:
-                val etp = erasure(tp)
+                etp = erasure(tp)
                 assert(etp `ne` tp, i"{tp} erases to itself")
                 jsig(etp, toplevel, vcBoxing)
 
@@ -392,13 +392,13 @@ object GenericSignatures:
         else:
             var leaves := collection.mutable.ListBuffer.empty[Type]
             for candidate in parents:
-                val candidateSym = candidate.typeSymbol
-                val required = not leaves.exists(t => t.typeSymbol.isSubClass(candidateSym))
+                candidateSym = candidate.typeSymbol
+                required = not leaves.exists(t => t.typeSymbol.isSubClass(candidateSym))
                 if (required):
                     leaves :=
                         leaves `filter` local:
                             t =>
-                                val ts = t.typeSymbol
+                                ts = t.typeSymbol
                                 not (ts.`is`(Trait) or ts.`is`(PureInterface)) or not candidateSym.isSubClass(ts)
                     leaves += candidate
             leaves
@@ -425,7 +425,7 @@ object GenericSignatures:
     #
     # This requires that cls.isClass.
     private def rebindInnerClass(pre: Type, cls: Symbol)(using Context): Type =
-        val owner = cls.owner
+        owner = cls.owner
         if (owner.`is`(PackageClass) or owner.isTerm): pre else: cls.owner.info  #[ .tpe_* ]#
 
     private object RefOrAppliedType:
@@ -442,7 +442,7 @@ object GenericSignatures:
             case TypeParamRef(binder, paramNum):
                 match binder.paramInfos(paramNum).hi:
                 case HKTypeLambda(_, _) as hkt:
-                    val instantiated = hkt.instantiate(a.args).dealias
+                    instantiated = hkt.instantiate(a.args).dealias
                     # However, since Java doesn't have a way to refer to HKTs in generic signatures,
                     # we must trade precision for termination by only resolving one level,
                     # otherwise we end up in infinite loops,
@@ -467,8 +467,8 @@ object GenericSignatures:
             case _: `None`
 
     private def collectMethodParams(mtd: MethodOrPoly, collectTParams: Boolean)(using Context): (Iterable[TypeParamInfo] | Null, Iterable[Type], Type) =
-        val tparams = if collectTParams: ListBuffer.empty[TypeParamInfo] else: None
-        val vparams = ListBuffer.empty[Type]
+        tparams = if collectTParams: ListBuffer.empty[TypeParamInfo] else: None
+        vparams = ListBuffer.empty[Type]
 
         @tailrec def recur(tpe: Type): Type =
             match tpe:
@@ -489,7 +489,7 @@ object GenericSignatures:
             case _: tpe
         end recur
 
-        val rte = recur(mtd)
+        rte = recur(mtd)
         (tparams, vparams, rte)
     end collectMethodParams
 
@@ -498,14 +498,14 @@ object GenericSignatures:
         def isTypeParameterInMethSig(sym: Symbol, initialSymbol: Symbol)(using Context) =
             not sym.maybeOwner.isTypeParam and #[ check if it's not higher order type param ]# sym.isTypeParam and sym.owner == initialSymbol
 
-        val usedMethodTypeParamNames = collection.mutable.Set.empty[Name]
-        val usedClassTypeParams = collection.mutable.Set.empty[Symbol]
+        usedMethodTypeParamNames = collection.mutable.Set.empty[Name]
+        usedClassTypeParams = collection.mutable.Set.empty[Symbol]
 
         def collect(tp: Type): Unit =
             tp.foreachPart:
                 case TypeParamRef(_: PolyType, _) as ref: usedMethodTypeParamNames += ref.paramName
                 case (tp: TypeRef):
-                    val sym = tp.typeSymbol
+                    sym = tp.typeSymbol
                     if sym.isTypeParam and sym.isContainedIn(initialSymbol.topLevelClass): usedClassTypeParams += sym
                 case _: ()
 

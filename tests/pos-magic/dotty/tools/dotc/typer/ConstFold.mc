@@ -225,7 +225,7 @@ object ConstFold:
         case _: None
 
     private def foldBinop(op: Name, x: Constant, y: Constant): Constant | Null =
-        val optag =
+        optag =
             if (x.tag == y.tag): x.tag
             else if (x.isNumeric and y.isNumeric): math.max(x.tag, y.tag)
             else if (x.tag == NullTag or y.tag == NullTag): NullTag

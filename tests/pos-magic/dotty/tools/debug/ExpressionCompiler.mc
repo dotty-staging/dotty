@@ -19,9 +19,9 @@ class ExpressionCompiler(config: ExpressionCompilerConfig) extends Compiler:
         parser :: List(InsertExpression(config)) :: others
 
     override #[protected]# def transformPhases: List[List[Phase]] =
-        val store = ExpressionStore()
+        store = ExpressionStore()
         # the ExtractExpression phase should be after ElimByName and ExtensionMethods, and before LambdaLift
-        val transformPhases = super.transformPhases
-        val index = transformPhases.indexWhere(_.exists(_.phaseName == ElimByName.name))
+        transformPhases = super.transformPhases
+        index = transformPhases.indexWhere(_.exists(_.phaseName == ElimByName.name))
         val (before, after) = transformPhases.splitAt(index + 1)
         (before :+ List(ExtractExpression(config, store))) ++ (after :+ List(ResolveReflectEval(config, store)))

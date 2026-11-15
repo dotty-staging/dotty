@@ -17,10 +17,10 @@ private[profile] object JsonNameTransformer:
 
     def encode(name: String): String =
         var buf: java.lang.StringBuilder := None.asInstanceOf
-        val len = name.length
+        len = name.length
         var i := 0
         while (i < len):
-            val c = name(i)
+            c = name(i)
             if (c < nops and (op2code(c.toInt) `ne` None)):
                 if (buf `eq` None):
                     buf := new java.lang.StringBuilder

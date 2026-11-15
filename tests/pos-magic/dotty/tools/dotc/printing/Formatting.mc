@@ -185,8 +185,8 @@ object Formatting:
         private def treatArg(arg: Shown, suffix: String)(using Context): (String, String) =
             match arg.runCtxShow:
             case (arg: Seq[_]) if suffix.indexOf("%") == 0 and suffix.indexOf("%", 1) != -1:
-                val end = suffix.indexOf("%", 1)
-                val sep = StringContext.processEscapes(suffix.substring(1, end).nn)
+                end = suffix.indexOf("%", 1)
+                sep = StringContext.processEscapes(suffix.substring(1, end).nn)
                 (arg.mkString(sep), suffix.substring(end + 1).nn)
             case (arg: Seq[_]): (arg.map(showArg).mkString("[", ", ", "]"), suffix)
             case arg: (showArg(arg), suffix)
@@ -218,8 +218,8 @@ object Formatting:
            @return the (found, expected, changePercentage) with coloring to
                    highlight the difference
         """
-        val fnd = found.show
-        val exp = expected.show
+        fnd = found.show
+        exp = expected.show
         match DiffUtil.mkColoredTypeDiff(fnd, exp):
         case (fnd1, exp1, change) if change < 0.5 and ctx.settings.color.value != "never": (fnd1, exp1)
         case _: (fnd, exp)

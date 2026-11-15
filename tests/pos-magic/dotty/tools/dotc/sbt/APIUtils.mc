@@ -36,19 +36,19 @@ object APIUtils:
             a dummy empty class can be registered instead, using this method.
         """
         ctx.withIncCallback: cb =>
-            val classLike = emptyClassLike(classSym)
+            classLike = emptyClassLike(classSym)
             cb.api(ctx.compilationUnit.source, classLike)
 
     # See APIUtils.emptyClassLike
     private def emptyClassLike(classSym: ClassSymbol)(using Context): api.ClassLike =
-        val name = classSym.fullName.stripModuleClassSuffix.toString
+        name = classSym.fullName.stripModuleClassSuffix.toString
 
-        val definitionType =
+        definitionType =
             if (classSym.`is`(Trait)): api.DefinitionType.Trait
             else if (classSym.`is`(Module)): api.DefinitionType.Module
             else: api.DefinitionType.ClassDef
 
-        val topLevel = classSym.isTopLevelClass
+        topLevel = classSym.isTopLevelClass
         api.ClassLike.of(
             name,
             PublicAccess,

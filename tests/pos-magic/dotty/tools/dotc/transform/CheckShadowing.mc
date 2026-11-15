@@ -30,8 +30,8 @@ class CheckShadowing extends MiniPhase:
         super.isRunnable and ctx.settings.WshadowHas.any and not ctx.isJava
 
     override def prepareForUnit(tree: tpd.Tree)(using Context): Context =
-        val data = ShadowingData()
-        val fresh = ctx.fresh.setProperty(_key, data)
+        data = ShadowingData()
+        fresh = ctx.fresh.setProperty(_key, data)
         shadowingDataApply(sd => sd.registerRootImports())(using fresh)
 
     override def transformUnit(tree: tpd.Tree)(using Context): tpd.Tree =
@@ -58,11 +58,11 @@ class CheckShadowing extends MiniPhase:
         shadowingDataApply(sd => sd.registerPrivateShadows(tree))
 
     override def prepareForTypeDef(tree: tpd.TypeDef)(using Context): Context =
-        val sym = tree.symbol
+        sym = tree.symbol
         if sym.isAliasType: #[ if alias, the parent is the current symbol ]# nestedTypeTraverser(sym).traverse(tree.rhs)
         if sym.`is`(Param):  # if param, the parent is up
-            val owner = sym.owner
-            val parent = if (owner.isConstructor): owner.owner else: owner
+            owner = sym.owner
+            parent = if (owner.isConstructor): owner.owner else: owner
             nestedTypeTraverser(parent).traverse(tree.rhs)(using ctx.outer)
             if isValidTypeParamOwner(sym.owner): shadowingDataApply(sd => sd.registerCandidate(parent, tree))
         ctx
@@ -101,7 +101,7 @@ class CheckShadowing extends MiniPhase:
             override def traverse(tree: tpd.Tree)(using Context): Unit =
                 match tree:
                 case (t: tpd.TypeDef):
-                    val newCtx = shadowingDataApply(sd => sd.registerCandidate(parent, t))
+                    newCtx = shadowingDataApply(sd => sd.registerCandidate(parent, t))
                     traverseChildren(tree)(using newCtx)
                 case _: traverseChildren(tree)
             end traverse
@@ -115,7 +115,7 @@ class CheckShadowing extends MiniPhase:
             override def traverse(tree: tpd.Tree)(using Context): Unit =
                 match tree:
                 case (t: tpd.Import):
-                    val newCtx = shadowingDataApply(sd => sd.registerImport(t))
+                    newCtx = shadowingDataApply(sd => sd.registerImport(t))
                     traverseChildren(tree)(using newCtx)
                 case _: traverseChildren(tree)
 end CheckShadowing
@@ -146,14 +146,14 @@ object CheckShadowing:
 
         def registerRootImports()(using Context) =
             """ Register the Root imports (at once per compilation unit)"""
-            val langPackageName = ctx.definitions.JavaLangPackageVal.name.toSimpleName  # excludes lang package
+            langPackageName = ctx.definitions.JavaLangPackageVal.name.toSimpleName  # excludes lang package
             rootImports.addAll:
                 ctx.definitions.rootImportTypes.withFilter(_.name.toSimpleName != langPackageName).flatMap:
                     _.typeMembers
 
         #[ Register an import encountered in the current scope *]#
         def registerImport(imp: tpd.Import)(using Context) =
-            val renamedImps =
+            renamedImps =
                 imp.selectors.collect: sel =>
                     match sel.renamed:
                     case Ident(rename): (sel.name.toSimpleName, rename)
@@ -164,15 +164,15 @@ object CheckShadowing:
 
         def registerCandidate(parent: Symbol, typeDef: tpd.TypeDef) =
             """ Register a potential type definition which could shadows a Type already defined"""
-            val actual = typeParamCandidates.getOrElseUpdate(parent, Seq())
+            actual = typeParamCandidates.getOrElseUpdate(parent, Seq())
             typeParamCandidates.update(parent, actual.+:(typeDef))
 
         def computeTypeParamShadowsFor(parent: Symbol)(using Context): Unit =
             """ Compute if there is some TypeParam shadowing and register if it is the case"""
             typeParamCandidates(parent).foreach: typeDef =>
-                val sym = typeDef.symbol
+                sym = typeDef.symbol
 
-                val shadowedType =
+                shadowedType =
                     lookForRootShadowedType(sym).orElse(lookForImportedShadowedType(sym)).orElse:
                         lookForUnitShadowedType(sym)
 
@@ -189,8 +189,8 @@ object CheckShadowing:
         private def lookForUnitShadowedType(symbol: Symbol)(using Context): Option[Symbol] =
             if not ctx.owner.exists: `None`
             else:
-                val declarationScope = ctx.effectiveScope
-                val res = declarationScope.lookup(symbol.name)
+                declarationScope = ctx.effectiveScope
+                res = declarationScope.lookup(symbol.name)
                 match res:
                 case (s: Symbol) if s.isType and s != symbol: Some(s)
                 case _: lookForUnitShadowedType(symbol)(using ctx.outer)
@@ -202,8 +202,8 @@ object CheckShadowing:
 
         private def lookForShadowedField(symDecl: Symbol)(using Context): Option[Symbol] =
             if symDecl.`is`(Private):
-                val symDeclType = symDecl.info
-                val bClasses = symDecl.owner.info.baseClasses
+                symDeclType = symDecl.info
+                bClasses = symDecl.owner.info.baseClasses
                 match bClasses:
                 case _ :: inherited:
                     inherited.map(classSymbol => symDecl.denot.matchingDecl(classSymbol, symDeclType)).find: sym =>
@@ -225,9 +225,9 @@ object CheckShadowing:
             private def isAnImportedType(imp: tpd.Import)(using Context): Option[Symbol] =
                 """ Looks after any type import symbol in the given import that matches this symbol"""
                 val tpd.Import(qual, sels) = imp
-                val hasWildcard = sels.exists(sel => sel.isWildcard and not sel.isGiven)
-                val simpleSelections = if hasWildcard: qual.tpe.member(sym.name).alternatives else: Nil
-                val typeSelections = sels.flatMap(n => qual.tpe.member(n.name.toTypeName).alternatives)
+                hasWildcard = sels.exists(sel => sel.isWildcard and not sel.isGiven)
+                simpleSelections = if hasWildcard: qual.tpe.member(sym.name).alternatives else: Nil
+                typeSelections = sels.flatMap(n => qual.tpe.member(n.name.toTypeName).alternatives)
                 sels.find(`is` => `is`.rename.toSimpleName == sym.name.toSimpleName).map(_.symbol).orElse(typeSelections.map(_.symbol).find(sd => sd.name == sym.name)).orElse:
                     simpleSelections.map(_.symbol).find(sd => sd.name == sym.name)
     end ShadowingData

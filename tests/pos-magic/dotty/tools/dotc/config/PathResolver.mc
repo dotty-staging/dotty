@@ -26,12 +26,12 @@ object PathResolver:
         """ Values found solely by inspecting environment or property variables."""
         private def searchForBootClasspath =
             from scala.jdk.CollectionConverters import *
-            val props = System.getProperties
+            props = System.getProperties
             # This formulation should be immune to ConcurrentModificationExceptions when system properties
             # we're unlucky enough to witness a partially published result of System.setProperty or direct
             # mutation of the System property map. stringPropertyNames internally uses the Enumeration interface,
             # rather than Iterator, and this disables the fail-fast ConcurrentModificationException.
-            val propNames = props.stringPropertyNames()
+            propNames = props.stringPropertyNames()
             propNames.asScala.collectFirst:
                 case k if k.endsWith(".boot.class.path"): props.getProperty(k)
             `getOrElse` ""
@@ -121,7 +121,7 @@ object PathResolver:
                 val ArgsSummary(sstate, rest, errors, warnings) =
                     ctx.settings.processArguments(args.toList, processAll = True, ctx.settingsState)
                 errors.foreach(println)
-                val pr = inContext(ctx.fresh.setSettings(sstate))(new PathResolver)
+                pr = inContext(ctx.fresh.setSettings(sstate))(new PathResolver)
                 println(" COMMAND: 'scala %s'".format(args.mkString(" ")))
                 println("RESIDUAL: 'scala %s'\n".format(rest.mkString(" ")))
                 println(pr.result)
@@ -172,7 +172,7 @@ class PathResolver(precomputedSourcePackages: Option[LogicalPackage] = `None`)(u
 
         # Assemble the elements!
         def basis: List[Iterable[ClassPath]] =
-            val release = Option(ctx.settings.javaOutputVersion.value).filter(_.nonEmpty)
+            release = Option(ctx.settings.javaOutputVersion.value).filter(_.nonEmpty)
             List(  # 8. The Scala source path.
                 ClassPath.jrt(release),
                 #[ 1. The Java 9+ classpath (backed by the jrt:/ virtual system, if available) ]# ClassPathFactory.classesInPath(javaBootClassPath, expandStar = False),
@@ -200,13 +200,13 @@ class PathResolver(precomputedSourcePackages: Option[LogicalPackage] = `None`)(u
             )
 
     lazy val result: ClassPath =
-        val cp = ClassPath.aggregate(Calculated.containers)
+        cp = ClassPath.aggregate(Calculated.containers)
         if (settings.YlogClasspath.value):
             Console.println:
                 "Classpath built from " + settings.userSetSettings(ctx.settingsState).mkString("(", " ", ")")
             Console.println("Defaults: " + PathResolver.Defaults)
             Console.println("Calculated: " + Calculated)
-            val xs = (Calculated.basis `drop` 2).flatten.distinct
+            xs = (Calculated.basis `drop` 2).flatten.distinct
             println("After java boot/extdirs classpath has %d entries:" `format` xs.size)
             xs `foreach` (x => println("  " + x))
         cp

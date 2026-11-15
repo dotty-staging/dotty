@@ -22,7 +22,7 @@ class DropParentRefinements extends MiniPhase, IdentityDenotTransformer:
     override def changesMembers: Boolean = True  # the phase drops parent refinements
 
     override def transformTemplate(tree: tpd.Template)(using Context): tpd.Tree =
-        val newBody = tree.body.filter(not _.hasAttachment(Typer.RefinementFromParent))
+        newBody = tree.body.filter(not _.hasAttachment(Typer.RefinementFromParent))
         tree.body.foreach: member =>
             if member.hasAttachment(Typer.RefinementFromParent): member.symbol.dropAfter(thisPhase)
         cpy.Template(tree)(body = newBody)

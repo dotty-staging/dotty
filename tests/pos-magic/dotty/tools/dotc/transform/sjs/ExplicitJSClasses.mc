@@ -48,7 +48,7 @@ class ExplicitJSClasses extends MiniPhase, InfoTransformer:
             # This is used while computing the latest denot, so we cannot use the latest denot as that may lead to an infinite cycle;
             # we also cannot use `lastKnownDenotation` since while it would be okay to check for traits and modules,
             # `JSTypeAnnot` is synthetic and added by a previous phase.
-            val denot = atPhase(picklerPhase)(sym.denot)
+            denot = atPhase(picklerPhase)(sym.denot)
             not denot.isOneOf(Trait | Module) and denot.hasAnnotation(jsdefn.JSTypeAnnot)
 
     private def isExposedModule(sym: Symbol)(using Context): Boolean =
@@ -101,9 +101,9 @@ class ExplicitJSClasses extends MiniPhase, InfoTransformer:
         jsobjectGetterName(moduleSym.name.asTermName)
 
     private def makeJSNameAnnotation(argument: String)(using Context): Annotation =
-        val annotClass = jsdefn.JSNameAnnot
+        annotClass = jsdefn.JSNameAnnot
 
-        val stringCtor =
+        stringCtor =
             annotClass.info.decl(nme.CONSTRUCTOR).suchThat: ctor =>
                 match ctor.info:
                 case (mt: MethodType): mt.paramInfos.nonEmpty and mt.paramInfos.head.derivesFrom(defn.StringClass)
@@ -115,28 +115,25 @@ class ExplicitJSClasses extends MiniPhase, InfoTransformer:
     override def transformInfo(tp: Type, sym: Symbol)(using Context): Type =
         match tp:
         case ClassInfo(_, cls, _, decls, _) as tp if not cls.`is`(JavaDefined) and mayNeedJSClassOrJSObjectFields(cls):
-            val innerJSClasses = decls.filter(isJSClass)
-
-            val innerObjectsForAdHocExposed =  # those already have a module accessor
-                if (not cls.isStaticOwner): Nil else: decls.filter(isExposedModule)
-
+            innerJSClasses = decls.filter(isJSClass)
+            innerObjectsForAdHocExposed = if (not cls.isStaticOwner): Nil else: decls.filter(isExposedModule)  # those already have a module accessor
             if (innerJSClasses.isEmpty and innerObjectsForAdHocExposed.isEmpty): tp
             else:
                 def addAnnots(sym: Symbol, symForName: Symbol): Unit =
-                    val jsNameAnnot =
+                    jsNameAnnot =
                         symForName.getAnnotation(jsdefn.JSNameAnnot).getOrElse:
                             makeJSNameAnnotation(symForName.defaultJSName)
 
                     sym.addAnnotation(jsNameAnnot)
                     sym.addAnnotation(jsdefn.ExposedJSMemberAnnot)
 
-                val clsIsJSClass = cls.hasAnnotation(jsdefn.JSTypeAnnot)
-                val decls1 = decls.cloneScope
+                clsIsJSClass = cls.hasAnnotation(jsdefn.JSTypeAnnot)
+                decls1 = decls.cloneScope
                 for innerJSClass in innerJSClasses:
                     def addAnnotsIfInJSClass(sym: Symbol): Unit = if (clsIsJSClass): addAnnots(sym, innerJSClass)
-                    val fieldName = jsclassFieldName(innerJSClass.name.asTypeName)
-                    val fieldFlags = SyntheticArtifact
-                    val field = newSymbol(cls, fieldName, fieldFlags, defn.AnyRefType, coord = innerJSClass.coord)
+                    fieldName = jsclassFieldName(innerJSClass.name.asTypeName)
+                    fieldFlags = SyntheticArtifact
+                    field = newSymbol(cls, fieldName, fieldFlags, defn.AnyRefType, coord = innerJSClass.coord)
                     addAnnotsIfInJSClass(field)
                     decls1.enter(field)
                 # scala-js/scala-js#4086 Create exposed getters for exposed objects in static JS objects
@@ -145,10 +142,10 @@ class ExplicitJSClasses extends MiniPhase, InfoTransformer:
                         clsIsJSClass and cls.`is`(ModuleClass) and cls.isStatic,
                         i"trying to ad-hoc expose objects in non-JS static object {cls.fullName}"
                     )
-                    val getterName = jsobjectGetterNameFor(innerObject)
-                    val getterFlags = Method | SyntheticArtifact
+                    getterName = jsobjectGetterNameFor(innerObject)
+                    getterFlags = Method | SyntheticArtifact
 
-                    val getter =
+                    getter =
                         newSymbol(cls, getterName, getterFlags, ExprType(defn.AnyRefType), coord = innerObject.coord)
 
                     addAnnots(getter, innerObject)
@@ -160,7 +157,7 @@ class ExplicitJSClasses extends MiniPhase, InfoTransformer:
         """ Adjust the `NoInits` flag of Scala traits containing a JS class and of JS traits."""
         match super.transform(ref):
         case (ref1: SymDenotation) if ref1.`is`(Trait, butNot = JavaDefined):
-            val isJSType = ref1.hasAnnotation(jsdefn.JSTypeAnnot)
+            isJSType = ref1.hasAnnotation(jsdefn.JSTypeAnnot)
             if (ref1.`is`(NoInits)):
                 # If one of the decls is a JS class, there is now some initialization code to create the JS class
                 if (not isJSType and ref1.info.decls.exists(isJSClass)):
@@ -198,7 +195,7 @@ class ExplicitJSClasses extends MiniPhase, InfoTransformer:
 
     # This method implements steps (A) and (B)
     override def transformTemplate(tree: Template)(using Context): Tree =
-        val cls = ctx.owner.asClass
+        cls = ctx.owner.asClass
 
         #[ The `parents` of a Template have the same trees as `new` invocations
          * of the parent classes and traits. That means that `transformApply` may
@@ -207,37 +204,37 @@ class ExplicitJSClasses extends MiniPhase, InfoTransformer:
          * We now unwrap those, canceling out that effect.
          * TODO Is there a better way to do this?
         ]#
-        val fixedParents =  # fast path
+        fixedParents =  # fast path
             if (not cls.isJSType): tree.parents
             else: tree.parents.mapConserve(unwrapWithContextualJSClassValue(_))
 
         if (not mayNeedJSClassOrJSObjectFields(cls)):
             if (fixedParents `eq` tree.parents): tree else: cpy.Template(tree)(parents = fixedParents)
         else:
-            val newStats = List.newBuilder[Tree]
+            newStats = List.newBuilder[Tree]
             for stat in tree.body:
                 match stat:
                 case (stat: TypeDef) if stat.isClassDef and isJSClass(stat.symbol):
-                    val innerClassSym = stat.symbol.asClass
-                    val jsclassAccessor = jsclassAccessorFor(innerClassSym)
+                    innerClassSym = stat.symbol.asClass
+                    jsclassAccessor = jsclassAccessorFor(innerClassSym)
 
-                    val rhs =
+                    rhs =
                         if (cls.hasAnnotation(jsdefn.JSNativeAnnot)): ref(jsdefn.JSPackage_native)
                         else:
-                            val clazzValue = clsOf(innerClassSym.typeRef)
+                            clazzValue = clsOf(innerClassSym.typeRef)
                             if (cls.isStaticOwner):
                                 # scala-js/scala-js#4086
                                 ref(jsdefn.Runtime_constructorOf).appliedTo(clazzValue)
                             else:
-                                val parentTpe = extractSuperTypeConstructor(stat.rhs)
-                                val superClassCtor = genJSConstructorOf(tree, parentTpe)
+                                parentTpe = extractSuperTypeConstructor(stat.rhs)
+                                superClassCtor = genJSConstructorOf(tree, parentTpe)
                                 ref(jsdefn.Runtime_createInnerJSClass).appliedTo(clazzValue, superClassCtor)
 
                     newStats += ValDef(jsclassAccessor, rhs)
                 case (stat: ValDef) if cls.isStaticOwner and isExposedModule(stat.symbol):
                     # scala-js/scala-js#4086
-                    val moduleSym = stat.symbol
-                    val getter = cls.info.decls.lookup(jsobjectGetterNameFor(moduleSym)).asTerm
+                    moduleSym = stat.symbol
+                    getter = cls.info.decls.lookup(jsobjectGetterNameFor(moduleSym)).asTerm
                     newStats += DefDef(getter, ref(moduleSym))
                 case _: ()  # nothing to do
                 newStats += stat
@@ -245,34 +242,31 @@ class ExplicitJSClasses extends MiniPhase, InfoTransformer:
 
     # This method, together with transformTypeDef, implements step (C)
     override def prepareForTypeDef(tree: TypeDef)(using Context): Context =
-        val sym = tree.symbol
+        sym = tree.symbol
         if (sym.isClass and isLocalJSClass(sym)):
-            val jsclassValName = LocalJSClassValueName.fresh(sym.name.toTermName)
-
-            val jsclassVal =
-                newSymbol(ctx.owner, jsclassValName, EmptyFlags, defn.AnyRefType, coord = tree.span)
-
+            jsclassValName = LocalJSClassValueName.fresh(sym.name.toTermName)
+            jsclassVal = newSymbol(ctx.owner, jsclassValName, EmptyFlags, defn.AnyRefType, coord = tree.span)
             myState.localClass2jsclassVal(sym) := jsclassVal
             myState.notYetReferencedLocalClasses += sym
         ctx
 
     # This method, together with prepareForTypeDef, implements step (C)
     override def transformTypeDef(tree: TypeDef)(using Context): Tree =
-        val sym = tree.symbol
+        sym = tree.symbol
         if (sym.isClass and isLocalJSClass(sym)):
-            val cls = sym.asClass
+            cls = sym.asClass
 
-            val rhs =
-                val typeRef = tree.tpe
-                val clazzValue = clsOf(typeRef)
-                val superClassCtor = genJSConstructorOf(tree, extractSuperTypeConstructor(tree.rhs))
+            rhs =
+                typeRef = tree.tpe
+                clazzValue = clsOf(typeRef)
+                superClassCtor = genJSConstructorOf(tree, extractSuperTypeConstructor(tree.rhs))
                 ref(jsdefn.Runtime_createLocalJSClass).appliedTo(
                     clazzValue,
                     superClassCtor,
                     ref(defn.Predef_undefined)
                 )
 
-            val jsclassVal = myState.localClass2jsclassVal(sym)
+            jsclassVal = myState.localClass2jsclassVal(sym)
             if (myState.notYetReferencedLocalClasses.remove(cls)): Thicket(List(tree, ValDef(jsclassVal, rhs)))
             else:
                 #[ We are using `jsclassVal` inside the definition of the class.
@@ -286,19 +280,19 @@ class ExplicitJSClasses extends MiniPhase, InfoTransformer:
     override def transformApply(tree: Apply)(using Context): Tree =
         if (not isFullyApplied(tree)): tree
         else:
-            val sym = tree.symbol
+            sym = tree.symbol
             if (sym.isConstructor):
                 #[ Wrap `new`s to inner and local JS classes and objects with
                  * `withContextualJSClassValue`, to preserve a reified reference to
                  * the necessary JS class value (the class itself for classes, or the
                  * super class for objects).
                 ]#
-                val cls = sym.owner
+                cls = sym.owner
                 if (isInnerOrLocalJSClassOrObject(cls)):
                     if (not isConsideredAnObject(cls)):
                         match methPart(tree):
                         case Select(New(tpt) as n, _):
-                            val jsclassValue = genJSConstructorOf(tpt, n.tpe)
+                            jsclassValue = genJSConstructorOf(tpt, n.tpe)
                             wrapWithContextualJSClassValue(jsclassValue)(tree)
                         case _:
                             # Super constructor call or this()-constructor call
@@ -312,10 +306,10 @@ class ExplicitJSClasses extends MiniPhase, InfoTransformer:
     override def transformTypeApply(tree: TypeApply)(using Context): Tree =
         if (not isFullyApplied(tree)): tree
         else:
-            val sym = tree.symbol
+            sym = tree.symbol
 
             def isTypeTreeForInnerOrLocalJSClass(tpeArg: Tree): Boolean =
-                val tpeSym = tpeArg.tpe.typeSymbol
+                tpeSym = tpeArg.tpe.typeSymbol
                 tpeSym.exists and isInnerOrLocalJSClass(tpeSym)
 
             match tree:
@@ -324,7 +318,7 @@ class ExplicitJSClasses extends MiniPhase, InfoTransformer:
                 genJSConstructorOf(tree, tpt.tpe).cast(jsdefn.JSDynamicType)
             # Translate x.isInstanceOf[T] for inner and local JS classes
             case TypeApply(Select(obj, _) as fun, tpeArg :: Nil) if sym == defn.Any_isInstanceOf and isTypeTreeForInnerOrLocalJSClass(tpeArg):
-                val jsCtorOf = genJSConstructorOf(tree, tpeArg.tpe)
+                jsCtorOf = genJSConstructorOf(tree, tpeArg.tpe)
                 ref(jsdefn.Special_instanceof).appliedTo(obj, jsCtorOf)
             case _: maybeWrapSuperCallWithContextualJSClassValue(tree)
 
@@ -348,13 +342,10 @@ class ExplicitJSClasses extends MiniPhase, InfoTransformer:
         """
         match methPart(tree):
         case Select(sup: Super, _) if isInnerOrLocalJSClass(sup.symbol.asClass.superClass):
-            val superClass = sup.symbol.asClass.superClass
-            val jsClassTypeInSuperClass = superClass.typeRef
-
+            superClass = sup.symbol.asClass.superClass
+            jsClassTypeInSuperClass = superClass.typeRef
             # scala-js#4801 Rebase the super class type on the current class' this type
-            val jsClassTypeAsSeenFromThis =
-                jsClassTypeInSuperClass.asSeenFrom(currentClass.thisType, superClass)
-
+            jsClassTypeAsSeenFromThis = jsClassTypeInSuperClass.asSeenFrom(currentClass.thisType, superClass)
             wrapWithContextualJSClassValue(jsClassTypeAsSeenFromThis)(tree)
         case _: tree
 
@@ -363,7 +354,7 @@ class ExplicitJSClasses extends MiniPhase, InfoTransformer:
 
             This is the meat of step (F).
         """
-        val tpe =
+        tpe =
             match tpe0.underlyingClassRef(refinementOK = False):
             case (typeRef: TypeRef): typeRef
             case _:
@@ -371,7 +362,7 @@ class ExplicitJSClasses extends MiniPhase, InfoTransformer:
                 report.error(em"class type required but found {tpe0}", tree)
                 jsdefn.JSObjectType
 
-        val cls = tpe.typeSymbol
+        cls = tpe.typeSymbol
         # This should not have passed the checks in PrepJSInterop
         assert(
             not cls.isOneOf(Trait | ModuleClass),
@@ -381,15 +372,15 @@ class ExplicitJSClasses extends MiniPhase, InfoTransformer:
             # Use the $jsclass field in the outer instance
             val prefix: Type = tpe.prefix
             if (prefix.isStable):
-                val jsclassAccessor = jsclassAccessorFor(cls)
+                jsclassAccessor = jsclassAccessorFor(cls)
                 ref(NamedType(prefix, jsclassAccessor.name, jsclassAccessor.denot))
             else:
                 report.error(em"stable reference to a JS class required but {tpe} found", tree)
                 ref(defn.Predef_undefined)
         else if (isLocalJSClass(cls)):
             # Use the local `val` that stores the JS class value
-            val state = myState
-            val jsclassVal = state.localClass2jsclassVal(cls)
+            state = myState
+            jsclassVal = state.localClass2jsclassVal(cls)
             state.notYetReferencedLocalClasses -= cls
             ref(jsclassVal)
         else:

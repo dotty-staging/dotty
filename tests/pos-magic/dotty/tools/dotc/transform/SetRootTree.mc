@@ -13,7 +13,7 @@ class SetRootTree extends Phase:
 
     # public accessibility, not protected as in Phase, because this is called from Namer
     override def run(using Context): Unit =
-        val tree = ctx.compilationUnit.tpdTree
+        tree = ctx.compilationUnit.tpdTree
         traverser.traverse(tree)
 
     private def traverser =
@@ -23,7 +23,7 @@ class SetRootTree extends Phase:
                 case (pkg: tpd.PackageDef): traverseChildren(pkg)
                 case (td: tpd.TypeDef):
                     if (td.symbol.isClass):
-                        val sym = td.symbol.asClass
+                        sym = td.symbol.asClass
                         match tpd.sliceTopLevel(ctx.compilationUnit.tpdTree, sym):
                         case (pkg: tpd.PackageDef) :: Nil: sym.rootTreeOrProvider := pkg
                         case _: sym.rootTreeOrProvider := td

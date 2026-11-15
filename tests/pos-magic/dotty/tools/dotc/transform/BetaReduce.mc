@@ -40,12 +40,12 @@ class BetaReduce extends MiniPhase:
     override def description: String = BetaReduce.description
 
     override def transformApply(app: Apply)(using Context): Tree =
-        val app1 = BetaReduce(app)
+        app1 = BetaReduce(app)
         if app1 `ne` app: report.log(i"beta reduce {app} -> {app1}")
         app1
 
     override def transformTypeApply(app: TypeApply)(using Context): Tree =
-        val app1 = BetaReduce(app)
+        app1 = BetaReduce(app)
         if app1 `ne` app: report.log(i"beta reduce {app} -> {app1}")
         app1
 
@@ -76,7 +76,7 @@ object BetaReduce:
 
             This beta-reduction preserves the integrity of `Inlined` tree nodes.
         """
-        val bindingsBuf = new ListBuffer[DefTree]
+        bindingsBuf = new ListBuffer[DefTree]
 
         def recur(fn: Tree, args: List[Tree]): Option[Tree] =
             match fn:
@@ -111,8 +111,8 @@ object BetaReduce:
                     lists do not match in shape the formal parameters
         """
         val (targs, args) = argss.flatten.partition(_.isType)
-        val tparams = ddef.leadingTypeParams
-        val vparams = ddef.termParamss.flatten
+        tparams = ddef.leadingTypeParams
+        vparams = ddef.termParamss.flatten
 
         def shapeMatch(paramss: List[ParamClause], argss: List[List[Tree]]): Boolean =
             match (paramss, argss):
@@ -121,41 +121,41 @@ object BetaReduce:
             case (Nil, Nil): True
             case _: False
 
-        val targSyms =
+        targSyms =
             targs.zip(tparams).traverse:
                 case (targ, tparam):
                     yield:
                         match targ.tpe.dealias:
                         case TypeRef(NoPrefix, _) as ref: ref.symbol
                         case _:
-                            val binding =
+                            binding =
                                 TypeDef(newSymbol(ctx.owner, tparam.name, EmptyFlags, TypeAlias(targ.tpe), coord = targ.span)).withSpan:
                                     targ.span
 
                             bindings += binding
                             binding.symbol
 
-        val argSyms =
+        argSyms =
             args.zip(vparams).traverse:
                 case (arg, param):
                     yield:
                         match arg.tpe.dealias:
                         case TermRef(NoPrefix, _) as ref if isPurePath(arg): ref.symbol
                         case _:
-                            val isByNameArg = param.tpt.tpe.isInstanceOf[ExprType]
+                            isByNameArg = param.tpt.tpe.isInstanceOf[ExprType]
 
-                            val flags =
+                            flags =
                                 if isByNameArg: Synthetic | Method | (param.symbol.flags & Erased)
                                 else: Synthetic | (param.symbol.flags & Erased)
 
-                            val tpe0 =
+                            tpe0 =
                                 if arg.tpe.isBottomType: param.tpe.widenTermRefExpr
                                 else if arg.tpe.dealias.isInstanceOf[ConstantType]: arg.tpe.dealias
                                 else: arg.tpe.widen
 
-                            val tpe = if isByNameArg: ExprType(tpe0) else: tpe0
-                            val bindingSymbol = newSymbol(ctx.owner, param.name, flags, tpe, coord = arg.span)
-                            val binding = if isByNameArg: DefDef(bindingSymbol, arg) else: ValDef(bindingSymbol, arg)
+                            tpe = if isByNameArg: ExprType(tpe0) else: tpe0
+                            bindingSymbol = newSymbol(ctx.owner, param.name, flags, tpe, coord = arg.span)
+                            binding = if isByNameArg: DefDef(bindingSymbol, arg) else: ValDef(bindingSymbol, arg)
                             if isByNameArg or not ((tpe.isInstanceOf[ConstantType] or tpe.derivesFrom(defn.UnitClass)) and isPureExpr(arg)):
                                 bindings += binding.withSpan(arg.span)
                             bindingSymbol
@@ -164,11 +164,11 @@ object BetaReduce:
             # We can't assume arguments always match. It's possible to construct a
             # function with wrong apply method by hand which causes `shapeMatch` to fail.
             # See neg/i21952.scala
-            val expansion =
+            expansion =
                 TreeTypeMap(oldOwners = ddef.symbol :: Nil, newOwners = ctx.owner :: Nil, substFrom = (tparams ::: vparams).map(_.symbol), substTo = targSyms ::: argSyms).transform:
                     ddef.rhs
 
-            val expansion1 =
+            expansion1 =
                 new TreeMap:
                     override def transform(tree: Tree)(using Context) =
                         match tree.tpe.widenTermRefExpr:

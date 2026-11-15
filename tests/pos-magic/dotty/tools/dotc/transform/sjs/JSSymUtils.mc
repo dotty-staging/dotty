@@ -55,7 +55,7 @@ object JSSymUtils:
             else if (isJSBracketCall(sym)): BracketCall
             else:
                 def default =
-                    val jsName = sym.jsName
+                    jsName = sym.jsName
                     if (sym.isJSProperty): Property(jsName) else: Method(jsName)
 
                 if (not sym.hasAnnotation(jsdefn.JSNameAnnot)):
@@ -142,19 +142,19 @@ object JSSymUtils:
             def paramNamesAndTypes(using Context): List[(Names.TermName, Type)] =
                 sym.info.paramNamess.flatten.zip(sym.info.paramInfoss.flatten)
 
-            val paramInfosAtElimRepeated =
+            paramInfosAtElimRepeated =
                 atPhase(elimRepeatedPhase):
                     # See also JSCodeGen.genActualArgs
-                    val list =
+                    list =
                         paramNamesAndTypes.traverse:
                             case (name, info):
                                 yield:
-                                    val v = if (info.isRepeatedParam): Some(TypeErasure.erasure(info.repeatedToSingle)) else: `None`
+                                    v = if (info.isRepeatedParam): Some(TypeErasure.erasure(info.repeatedToSingle)) else: `None`
                                     (name, v)
 
                     list.toMap
 
-            val paramInfosAtElimEVT = atPhase(elimErasedValueTypePhase)(paramNamesAndTypes.toMap)
+            paramInfosAtElimEVT = atPhase(elimErasedValueTypePhase)(paramNamesAndTypes.toMap)
             paramNamesAndTypes.traverse:
                 case (paramName, paramInfoNow):
                     yield:
@@ -164,7 +164,7 @@ object JSSymUtils:
                             new JSParamInfo(paramInfoNow, capture = True)
                         case Some(Some(info)): new JSParamInfo(info, repeated = True)
                         case Some(`None`):
-                            val info = paramInfosAtElimEVT.getOrElse(paramName, paramInfoNow)
+                            info = paramInfosAtElimEVT.getOrElse(paramName, paramInfoNow)
                             new JSParamInfo(info)
 
         def sjsNeedsField(using Context): Boolean =

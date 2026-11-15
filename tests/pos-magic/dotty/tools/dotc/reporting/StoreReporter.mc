@@ -21,7 +21,7 @@ class StoreReporter(outer: Reporter | Null = Reporter.NoReporter, fromTyperState
 
     override def doReport(dia: Diagnostic)(using Context): Unit =
         typr.println(s">>>> StoredError: {dia.message}")  # !!! DEBUG
-        val infos1 = initialize(infos, infos := _, new mutable.ListBuffer)
+        infos1 = initialize(infos, infos := _, new mutable.ListBuffer)
         infos1 += dia
 
     override def hasUnreportedErrors: Boolean =

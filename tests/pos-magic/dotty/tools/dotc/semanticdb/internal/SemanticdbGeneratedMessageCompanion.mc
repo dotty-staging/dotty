@@ -15,8 +15,8 @@ trait SemanticdbGeneratedMessage extends Any, Product, Serializable:
 
     def toByteArray: Array[Byte] =
         """ Serializes the messgae and returns a byte array containing its raw bytes"""
-        val a = new Array[Byte](serializedSize)
-        val outputStream = SemanticdbOutputStream.newInstance(a)
+        a = new Array[Byte](serializedSize)
+        outputStream = SemanticdbOutputStream.newInstance(a)
         writeTo(outputStream)
         outputStream.checkNoSpaceLeft()
         a

@@ -30,7 +30,7 @@ class DropOuterAccessors extends MiniPhase, IdentityDenotTransformer:
     override def changesMembers: Boolean = True  # the phase drops outer accessors
 
     override def transformTemplate(impl: Template)(using Context): Tree =
-        val outerAccessCount =
+        outerAccessCount =
             ctx.base.countOuterAccessesPhase.asInstanceOf[CountOuterAccesses].outerAccessCount
 
         def dropOuterAccessor(stat: Tree): Boolean =
@@ -43,7 +43,7 @@ class DropOuterAccessors extends MiniPhase, IdentityDenotTransformer:
                 True
             case _: False
 
-        val droppedParamAccessors = mutable.Set.empty[Symbol]
+        droppedParamAccessors = mutable.Set.empty[Symbol]
 
         def dropOuterParamAccessor(stat: Tree): Boolean =
             match stat:
@@ -58,9 +58,9 @@ class DropOuterAccessors extends MiniPhase, IdentityDenotTransformer:
             case Assign(lhs, rhs): droppedParamAccessors.remove(lhs.symbol)
             case _: False
 
-        val body1 = impl.body.filterNot(dropOuterAccessor).filterNot(dropOuterParamAccessor)
+        body1 = impl.body.filterNot(dropOuterAccessor).filterNot(dropOuterParamAccessor)
 
-        val constr1 =
+        constr1 =
             if droppedParamAccessors.isEmpty: impl.constr
             else:
                 cpy.DefDef(impl.constr)(rhs = match impl.constr.rhs:

@@ -11,11 +11,11 @@ from dotty.tools.dotc.core.Types import MethodType
 
 object SymbolUtils:
     def traitSuperAccessorName(sym: Symbol)(using Context): String =
-        val nameString = sym.javaSimpleName
+        nameString = sym.javaSimpleName
         if (sym.name == nme.TRAIT_CONSTRUCTOR): nameString else: nameString + "$"
 
     def makeStatifiedDefSymbol(origSym: TermSymbol, name: TermName)(using Context): TermSymbol =
-        val info =
+        info =
             match origSym.info:
             case (mt: MethodType):
                 MethodType(nme.SELF :: mt.paramNames, origSym.owner.typeRef :: mt.paramInfos, mt.resType)
@@ -48,15 +48,15 @@ object SymbolUtils:
                     # scalac uses atPickling here
                     # this would not work if modules are created after pickling
                     # for example by specialization
-                    val original = toDenot(sym).initial
-                    val validity = original.validFor
+                    original = toDenot(sym).initial
+                    validity = original.validFor
                     atPhase(validity.lastPhaseId)(toDenot(sym).isStatic)
 
             def originalLexicallyEnclosingClass(using Context): Symbol =
                 # used to populate the EnclosingMethod attribute.
                 # it is very tricky in presence of classes(and anonymous classes) defined inside supper calls.
                 if (sym.exists):
-                    val validity = toDenot(sym).initial.validFor
+                    validity = toDenot(sym).initial.validFor
                     atPhase(validity.lastPhaseId)(toDenot(sym).lexicallyEnclosingClass)
                 else: NoSymbol
 

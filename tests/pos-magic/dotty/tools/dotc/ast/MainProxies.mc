@@ -45,23 +45,23 @@ object MainProxies:
     from untpd import *
 
     private def mainProxy(mainFun: Symbol)(using Context): List[TypeDef] =
-        val mainAnnotSpan = mainFun.getAnnotation(defn.MainAnnot).get.tree.span
+        mainAnnotSpan = mainFun.getAnnotation(defn.MainAnnot).get.tree.span
         def pos = mainFun.sourcePos
-        val argsRef = Ident(nme.args)
+        argsRef = Ident(nme.args)
 
         def addArgs(call: untpd.Tree, mt: MethodType, idx: Int): untpd.Tree =
             if (mt.isImplicitMethod):
                 report.error(em"{hl("@main")} method cannot have implicit parameters", pos)
                 call
             else:
-                val args =
+                args =
                     mt.paramInfos.zipWithIndex `map` local:
                         (formal, n) =>
                             val (parserSym, formalElem) =
                                 if (formal.isRepeatedParam): (defn.CLP_parseRemainingArguments, formal.argTypes.head)
                                 else: (defn.CLP_parseArgument, formal)
 
-                            val arg =
+                            arg =
                                 Apply(
                                     TypeApply(ref(parserSym.termRef), TypeTree(formalElem) :: Nil),
                                     argsRef :: Literal(Constant(idx + n)) :: Nil
@@ -69,7 +69,7 @@ object MainProxies:
 
                             if (formal.isRepeatedParam): repeated(arg) else: arg
 
-                val call1 = Apply(call, args)
+                call1 = Apply(call, args)
                 match mt.resType:
                 case (restpe: MethodType):
                     if (mt.paramInfos.lastOption.getOrElse(NoType).isRepeatedParam):
@@ -87,21 +87,21 @@ object MainProxies:
             case (mt: MethodType): call := addArgs(call, mt, 0)
             case (_: PolyType): report.error(em"{hl("@main")} method cannot have type parameters", pos)
             case _: report.error(em"{hl("@main")} can only annotate a method", pos)
-            val errVar = Ident(nme.error)
+            errVar = Ident(nme.error)
 
-            val handler =
+            handler =
                 CaseDef(
                     Typed(errVar, TypeTree(defn.CLP_ParseError.typeRef)),
                     EmptyTree,
                     Apply(ref(defn.CLP_showError.termRef), errVar :: Nil)
                 )
 
-            val body = Try(call, handler :: Nil, EmptyTree)
+            body = Try(call, handler :: Nil, EmptyTree)
 
-            val mainArg =
+            mainArg =
                 ValDef(nme.args, TypeTree(defn.ArrayType.appliedTo(defn.StringType)), EmptyTree).withFlags(Param)
 
-            val annotsCtx = ctx.fresh.setOwner(mainFun)
+            annotsCtx = ctx.fresh.setOwner(mainFun)
             """ This context is used to create the `TypeSplices` wrapping annotations
                 below. These should have `mainFun` as their owner (and not the
                 enclosing package class that we would get otherwise) so that
@@ -109,15 +109,15 @@ object MainProxies:
                 correct. See #22364 and associated tests.
             """
 
-            val annots =
+            annots =
                 mainFun.annotations.filterNot(_.matches(defn.MainAnnot)).map: annot =>
                     TypedSplice(annot.tree)(using annotsCtx)
 
-            val mainMeth =
+            mainMeth =
                 DefDef(nme.main, (mainArg :: Nil) :: Nil, TypeTree(defn.UnitType), body).withFlags(JavaStatic | Synthetic).withAnnotations:
                     annots
 
-            val mainTempl = Template(emptyConstructor, Nil, Nil, EmptyValDef, mainMeth :: Nil)
-            val mainCls = TypeDef(mainFun.name.toTypeName, mainTempl).withFlags(Final | Invisible)
+            mainTempl = Template(emptyConstructor, Nil, Nil, EmptyValDef, mainMeth :: Nil)
+            mainCls = TypeDef(mainFun.name.toTypeName, mainTempl).withFlags(Final | Invisible)
             if (not ctx.reporter.hasErrors): result := mainCls.withSpan(mainAnnotSpan.toSynthetic) :: Nil
         result

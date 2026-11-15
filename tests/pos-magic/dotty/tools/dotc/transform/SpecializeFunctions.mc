@@ -46,22 +46,22 @@ class SpecializeFunctions extends MiniPhase:
 
         if ddef.name.asTermName.exclude(BodyRetainerName) != nme.apply or ddef.termParamss.length != 1 or ddef.termParamss.head.length > 2 or not ctx.owner.isClass:
             return ddef
-        val sym = ddef.symbol
-        val cls = ctx.owner.asClass
+        sym = ddef.symbol
+        cls = ctx.owner.asClass
         var specName: Name | Null := None
 
         def isSpecializable =
-            val paramTypes = ddef.termParamss.head.map(_.symbol.info)
-            val retType = sym.info.finalResultType
+            paramTypes = ddef.termParamss.head.map(_.symbol.info)
+            retType = sym.info.finalResultType
             specName := nme.apply.specializedFunction(retType, paramTypes)
             defn.isSpecializableFunction(cls, paramTypes, retType)
 
         if (sym.`is`(Flags.Deferred) or sym.`is`(Flags.Inline) or not isSpecializable): return ddef
 
-        val specializedApply =
+        specializedApply =
             newSymbol(cls, specName.nn, (sym.flags | Flags.Synthetic) &~ Flags.Private, #[ Private flag can be set if the name is a BodyRetainerName ]# sym.info).entered
 
-        val specializedDecl =
+        specializedDecl =
             DefDef(
                 specializedApply.asTerm,
                 vparamss => ddef.rhs.changeOwner(ddef.symbol, specializedApply).subst(
@@ -71,25 +71,25 @@ class SpecializeFunctions extends MiniPhase:
             )
 
         # create a forwarding to the specialized apply
-        val args = ddef.termParamss.head.map(vparam => ref(vparam.symbol))
-        val rhs = This(cls).select(specializedApply).appliedToTermArgs(args)
-        val ddef1 = cpy.DefDef(ddef)(rhs = rhs)
+        args = ddef.termParamss.head.map(vparam => ref(vparam.symbol))
+        rhs = This(cls).select(specializedApply).appliedToTermArgs(args)
+        ddef1 = cpy.DefDef(ddef)(rhs = rhs)
         Thicket(ddef1, specializedDecl)
 
     override def transformApply(tree: Apply)(using Context) =
         """ Dispatch to specialized `apply`s in user code when available"""
         match tree:
         case Apply(fun: NameTree, args) if fun.name == nme.apply and args.size <= 3 and fun.symbol.maybeOwner.isType:
-            val argTypes = fun.tpe.widen.firstParamTypes.map(_.widenSingleton.dealias)
-            val retType = tree.tpe.widenSingleton.dealias
-            val isSpecializable = defn.isSpecializableFunction(fun.symbol.owner.asClass, argTypes, retType)
+            argTypes = fun.tpe.widen.firstParamTypes.map(_.widenSingleton.dealias)
+            retType = tree.tpe.widenSingleton.dealias
+            isSpecializable = defn.isSpecializableFunction(fun.symbol.owner.asClass, argTypes, retType)
             if isSpecializable:
-                val specializedApply = nme.apply.specializedFunction(retType, argTypes)
+                specializedApply = nme.apply.specializedFunction(retType, argTypes)
 
-                val newSel =
+                newSel =
                     match fun:
                     case Select(qual, _):
-                        val qual1 =
+                        qual1 =
                             match qual.tpe.widen:
                             case defn.ByNameFunction(res):
                                 # Need to cast to regular function, since specialized apply methods

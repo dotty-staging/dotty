@@ -8,7 +8,7 @@ object QuoteUtils:
 
     def treeOwner(tree: Tree)(using Context): Option[Symbol] =
         """ Get the owner of a tree if it has one"""
-        val getCurrentOwner =
+        getCurrentOwner =
             new TreeAccumulator[Option[Symbol]]:
                 def apply(x: Option[Symbol], tree: tpd.Tree)(using Context): Option[Symbol] =
                     if (x.isDefined): x

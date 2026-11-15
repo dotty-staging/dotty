@@ -20,8 +20,8 @@ object Bench extends Driver:
     override def doCompile(compiler: Compiler, files: List[AbstractFile])(using Context): Reporter =
         var reporter: Reporter := emptyReporter
         for i in 0 `until` numRuns:
-            val curRun = curCompiler * numRuns + i
-            val start = System.nanoTime()
+            curRun = curCompiler * numRuns + i
+            start = System.nanoTime()
             reporter := super.doCompile(compiler, files)
             times(curRun) := ((System.nanoTime - start) / 1000000).toInt
             println(s"time elapsed: {times(curRun)}ms")
@@ -31,15 +31,15 @@ object Bench extends Driver:
         reporter
 
     def extractNumArg(args: Array[String], name: String, default: Int = 1): (Int, Array[String]) =
-        val pos = args `indexOf` name
+        pos = args `indexOf` name
         if (pos < 0): (default, args)
         else: (args(pos + 1).toInt, (args `take` pos) ++ (args `drop` (pos + 2)))
 
     def reportTimes() =
-        val best = times.sorted
-        val measured = numCompilers * numRuns / 3
-        val avgBest = best.take(measured).sum / measured
-        val avgLast = times.reverse.take(measured).sum / measured
+        best = times.sorted
+        measured = numCompilers * numRuns / 3
+        avgBest = best.take(measured).sum / measured
+        avgLast = times.reverse.take(measured).sum / measured
         println(s"best out of {numCompilers * numRuns} runs: {best(0)}")
         println(s"average out of best {measured}: {avgBest}")
         println(s"average out of last {measured}: {avgLast}")

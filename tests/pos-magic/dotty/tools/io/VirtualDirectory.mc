@@ -35,12 +35,12 @@ class VirtualDirectory private[io] (val name: String, maybeContainer: Option[Vir
 
     override def fileNamed(name: String): AbstractFile =
         Option(lookupName(name, directory = False)) `getOrElse` local:
-            val newFile = new VirtualFile(s"{path}/{name}", Array.emptyByteArray)
+            newFile = new VirtualFile(s"{path}/{name}", Array.emptyByteArray)
             files(name) := newFile
             newFile
 
     override def subdirectoryNamed(name: String): AbstractFile =
         Option(lookupName(name, directory = True)) `getOrElse` local:
-            val dir = new VirtualDirectory(name, Some(self))
+            dir = new VirtualDirectory(name, Some(self))
             files(name) := dir
             dir

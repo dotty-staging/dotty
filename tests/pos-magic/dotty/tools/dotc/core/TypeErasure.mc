@@ -36,7 +36,7 @@ object SourceLanguage:
         # so let's use `lastKnownDenotation`.
         # This is ok as the source of the symbol and whether it is inline should
         # not change between runs/phases.
-        val denot = sym.lastKnownDenotation
+        denot = sym.lastKnownDenotation
         # Scala 2 methods don't have Inline set, except for the ones injected with `patchStdlibClass`
         # which are really Scala 3 methods.
         if denot.`is`(JavaDefined): SourceLanguage.Java
@@ -46,8 +46,8 @@ object SourceLanguage:
 
     def bits: Int =
         """ Number of bits needed to represent this enum."""
-        val len = values.length
-        val log2 = 31 - Integer.numberOfLeadingZeros(len)
+        len = values.length
+        log2 = 31 - Integer.numberOfLeadingZeros(len)
         if len == 1 << log2: log2 else: log2 + 1
 
     def commonLanguage(x: SourceLanguage, y: SourceLanguage): SourceLanguage =
@@ -97,12 +97,12 @@ object TypeErasure:
         """
         match tp #[.dealias]#:
         case AppliedType(tycon, _ :: tl :: Nil) if tycon.isRef(defn.PairClass):
-            val arity = tupleArity(tl)
+            arity = tupleArity(tl)
             if (arity < 0): arity else: arity + 1
         case (tp: SingletonType): if tp.termSymbol == defn.EmptyTupleModule: 0 else: -1
         case (tp: AndOrType):
-            val arity1 = tupleArity(tp.tp1)
-            val arity2 = tupleArity(tp.tp2)
+            arity1 = tupleArity(tp.tp1)
+            arity2 = tupleArity(tp.tp2)
             if arity1 == arity2: arity1 else: math.min(-1, math.min(arity1, arity2))
         case (tp: WildcardType): -2
         case (tp: TypeVar) if not tp.isInstantiated: -2
@@ -128,7 +128,7 @@ object TypeErasure:
         match tp:
         case (_: ErasedValueType): True
         case (tp: TypeRef):
-            val sym = tp.symbol
+            sym = tp.symbol
             sym.isClass and (not erasureDependsOnArgs(sym) or sym.isDerivedValueClass) and not defn.specialErasure.contains(sym)
             and not defn.isSyntheticFunctionClass(sym)
         case (_: TermRef): True
@@ -219,9 +219,9 @@ object TypeErasure:
         case _: tp
 
     def sigName(tp: Type, sourceLanguage: SourceLanguage)(using Context): TypeName =
-        val normTp = tp.translateFromRepeated(toArray = sourceLanguage.isJava)
+        normTp = tp.translateFromRepeated(toArray = sourceLanguage.isJava)
 
-        val erase =
+        erase =
             erasureFn(
                 sourceLanguage,
                 semiEraseVCs = not sourceLanguage.isJava,
@@ -238,7 +238,7 @@ object TypeErasure:
         """
         match tp:
         case (tp: TermRef) if tp.symbol.exists:
-            val tp1 = makePackageObjPrefixExplicit(tp)
+            tp1 = makePackageObjPrefixExplicit(tp)
             if (tp1 `ne` tp): erasedRef(tp1) else: TermRef(erasedRef(tp.prefix), tp.symbol.asTerm)
         case (tp: ThisType): tp
         case tp: valueErasure(tp)
@@ -252,10 +252,10 @@ object TypeErasure:
 
              `sourceLanguage`, `isConstructor` and `semiEraseVCs` are set based on the symbol.
         """
-        val sourceLanguage = SourceLanguage(sym)
-        val semiEraseVCs = not sourceLanguage.isJava  # Java sees our value classes as regular classes.
+        sourceLanguage = SourceLanguage(sym)
+        semiEraseVCs = not sourceLanguage.isJava  # Java sees our value classes as regular classes.
 
-        val erase =
+        erase =
             erasureFn(sourceLanguage, semiEraseVCs, sym.isConstructor, isSymbol = True, inSigName = False)
 
         def eraseParamBounds(tp: PolyType): Type =
@@ -315,7 +315,7 @@ object TypeErasure:
             """
             match t.dealias:
             case (t: TypeRef) if t.symbol.isClass:
-                val sym = t.symbol
+                sym = t.symbol
                 # Only a few classes have both primitives and references as subclasses.
                 # We only need to check for primitives because derived value classes in arrays are always boxed.
                 if (sym `eq` defn.AnyClass) or (sym `eq` defn.AnyValClass) or (sym `eq` defn.MatchableClass) or (sym `eq` defn.SingletonClass) or isScala2 and not ((t.derivesFrom(defn.ObjectClass) or t.isNullType) | t.isNothingType):
@@ -324,8 +324,8 @@ object TypeErasure:
                 else: defn.ObjectClass
             case (tp: TypeProxy): arrayUpperBound(tp.translucentSuperType)
             case (tp: AndOrType):
-                val repr1 = arrayUpperBound(tp.tp1)
-                val repr2 = arrayUpperBound(tp.tp2)
+                repr1 = arrayUpperBound(tp.tp1)
+                repr2 = arrayUpperBound(tp.tp2)
                 if repr1 `eq` repr2: repr1
                 else if tp.isAnd: repr1.orElse(repr2)
                 else: NoSymbol
@@ -341,7 +341,7 @@ object TypeErasure:
         case (tp: TypeAlias): isGenericArrayElement(tp.alias, isScala2)
         case (tp: TypeBounds): not fitsInJVMArray(tp.hi)
         case (tp: MatchType):
-            val alts = tp.alternatives
+            alts = tp.alternatives
             alts.nonEmpty and not fitsInJVMArray(alts.reduce(OrType(_, _, soft = True)))
         case AppliedType(tycon, _) as tp if tycon.isLambdaSub: not fitsInJVMArray(tp.translucentSuperType)
         case (tp: TypeProxy): isGenericArrayElement(tp.translucentSuperType, isScala2)
@@ -402,7 +402,7 @@ object TypeErasure:
                 match tp2:
                 case JavaArrayType(_): defn.ObjectType
                 case _:
-                    val cls2 = tp2.classSymbol
+                    cls2 = tp2.classSymbol
 
                     def takeUntil[T](l: List[T])(f: T => Boolean): List[T] =
                         """ takeWhile+1"""
@@ -417,16 +417,16 @@ object TypeErasure:
                     # We filter out Pure from the base classes since CC should not affect binary compatibitlity
                     # and the algorithm here sometimes will take the erasure of Pure
                     # The root problem is described here: https://github.com/scala/scala3/issues/24148
-                    val tp2superclasses = tp1.baseClasses.filter(_ != defn.PureClass).filter(cls2.derivesFrom)
+                    tp2superclasses = tp1.baseClasses.filter(_ != defn.PureClass).filter(cls2.derivesFrom)
                     # From the spec, "Linearization also satisfies the property that a
                     # linearization of a class always contains the linearization of its
                     # direct superclass as a suffix"; it's enough to consider every
                     # candidate up to the first class.
-                    val candidates = takeUntil(tp2superclasses)(not _.`is`(Trait))
+                    candidates = takeUntil(tp2superclasses)(not _.`is`(Trait))
 
                     # Candidates st "no other common superclass or trait derives from S"
                     # Also, drop `PairClass` since it is not valid after erasure
-                    val minimums =
+                    minimums =
                         candidates.filter: cand =>
                             cand != defn.PairClass and candidates.forall(x => not x.derivesFrom(cand) or x.eq(cand))
 
@@ -467,22 +467,22 @@ object TypeErasure:
         """
         # this check is purely an optimization.
         if tp1 `eq` tp2: return 0
-        val isEVT1 = tp1.isInstanceOf[ErasedValueType]
-        val isEVT2 = tp2.isInstanceOf[ErasedValueType]
+        isEVT1 = tp1.isInstanceOf[ErasedValueType]
+        isEVT2 = tp2.isInstanceOf[ErasedValueType]
         if isEVT1 and isEVT2:
             return:
                 compareErasedGlb(tp1.asInstanceOf[ErasedValueType].tycon, tp2.asInstanceOf[ErasedValueType].tycon)
         else if isEVT1: return -1
         else if isEVT2: return 1
-        val isArray1 = tp1.isInstanceOf[JavaArrayType]
-        val isArray2 = tp2.isInstanceOf[JavaArrayType]
+        isArray1 = tp1.isInstanceOf[JavaArrayType]
+        isArray2 = tp2.isInstanceOf[JavaArrayType]
         if isArray1 and isArray2:
             return:
                 compareErasedGlb(tp1.asInstanceOf[JavaArrayType].elemType, tp2.asInstanceOf[JavaArrayType].elemType)
         else if isArray1: return -1
         else if isArray2: return 1
-        val sym1 = tp1.classSymbol
-        val sym2 = tp2.classSymbol
+        sym1 = tp1.classSymbol
+        sym2 = tp2.classSymbol
 
         # Intentionally compare Strings and not Names, since the ordering on
         # Names depends on implementation details like `NameKind#tag`.
@@ -491,13 +491,13 @@ object TypeErasure:
             else if sym2.isSubClass(sym1): 1
             else: sym1.fullName.toString.compareTo(sym2.fullName.toString)
 
-        val isPrimitive1 = sym1.isPrimitiveValueClass
-        val isPrimitive2 = sym2.isPrimitiveValueClass
+        isPrimitive1 = sym1.isPrimitiveValueClass
+        isPrimitive2 = sym2.isPrimitiveValueClass
         if isPrimitive1 and isPrimitive2: return compareClasses
         else if isPrimitive1: return -1
         else if isPrimitive2: return 1
-        val isRealClass1 = sym1.isRealClass
-        val isRealClass2 = sym2.isRealClass
+        isRealClass1 = sym1.isRealClass
+        isRealClass2 = sym2.isRealClass
         if isRealClass1 and isRealClass2: return compareClasses
         else if isRealClass1: return -1
         else if isRealClass2: return 1
@@ -579,12 +579,12 @@ object TypeErasure:
         """
 
         # LambdaMetaFactory cannot auto-adapt between Object and Array types
-        val paramAdaptationNeeded =
+        paramAdaptationNeeded =
             implParamTypes.lazyZip(samParamTypes).exists: (implType, samType) =>
                 not sameClass(implType, samType)
                 and (not autoAdaptedParam(implType) or samType.isInstanceOf[JavaArrayType])
 
-        val resultAdaptationNeeded =
+        resultAdaptationNeeded =
             not sameClass(implResultType, samResultType) and not autoAdaptedResult(implResultType)
 
         (paramAdaptationNeeded, resultAdaptationNeeded)
@@ -611,29 +611,29 @@ object TypeErasure:
         """
         match cls.typeRef.possibleSamMethods:
         case Seq(samMeth):
-            val samMethSym = samMeth.symbol
+            samMethSym = samMeth.symbol
 
             # Check that all abstract methods from parent traits are covered by the SAM method
             # or remain abstract in the SAM class.
             # If a parent trait's abstract method is implemented by a non-SAM method,
             # the lambda generated by LMF won't inherit that implementation (see i24826).
-            val parentAbstractMethodsCoveredBySam =
+            parentAbstractMethodsCoveredBySam =
                 cls.directlyInheritedTraits.forall: parentTrait =>
                     parentTrait.typeRef.possibleSamMethods.forall: absMethod =>
                         # Either the SAM method overrides this abstract method
                         # Or the method remains abstract in the SAM class
-                        val absMethodSym = absMethod.symbol
+                        absMethodSym = absMethod.symbol
                         samMethSym.allOverriddenSymbols.contains(absMethodSym)
                         or cls.typeRef.member(absMethodSym.name).alternatives.exists(_.symbol.`is`(Deferred))
 
             if not parentAbstractMethodsCoveredBySam: return False
-            val erasedSamInfo = transformInfo(samMethSym, samMeth.info)
+            erasedSamInfo = transformInfo(samMethSym, samMeth.info)
             val (erasedSamParamTypes, erasedSamResultType) =
                 match erasedSamInfo:
                 case (mt: MethodType): (mt.paramInfos, mt.resultType)
                 case _: return False
             samMethSym.allOverriddenSymbols.forall: overridden =>
-                val erasedOverriddenInfo = transformInfo(overridden, overridden.info)
+                erasedOverriddenInfo = transformInfo(overridden, overridden.info)
                 match erasedOverriddenInfo:
                 case (mt: MethodType):
                     val (paramNeeded, resultNeeded) =
@@ -698,11 +698,11 @@ class TypeErasure(sourceLanguage: SourceLanguage, semiEraseVCs: Boolean, isConst
              - For NoType or NoPrefix, the type itself.
              - For any other type, exception.
         """
-        val etp =
+        etp =
             match tp:
             case (_: ErasedValueType): tp
             case (tp: TypeRef):
-                val sym = tp.symbol
+                sym = tp.symbol
                 if not sym.isClass: self(checkedSuperType(tp))
                 else if semiEraseVCs and sym.isDerivedValueClass: eraseDerivedValueClass(tp)
                 else if defn.isSyntheticFunctionClass(sym): defn.functionTypeErasure(sym)
@@ -714,12 +714,12 @@ class TypeErasure(sourceLanguage: SourceLanguage, semiEraseVCs: Boolean, isConst
             # the signatures don't change before erasure which is required (meta-ordering
             # constraint in Compiler.scala)
             case Specialization(spec) if ((ctx.phase == erasurePhase or ctx.erasedTypes) and spec.isSpecialized and ctx.property(DisallowSpecialized).isEmpty):
-                val specName = spec.newSpecializedTraitName
-                val interfaceSymbol = spec.symbol.owner.enclosingPackageClass.info.decls.lookup(specName)
+                specName = spec.newSpecializedTraitName
+                interfaceSymbol = spec.symbol.owner.enclosingPackageClass.info.decls.lookup(specName)
                 assert(interfaceSymbol.exists and interfaceSymbol.isClass)
                 self(interfaceSymbol.typeRef.appliedTo(spec.unspecializedTypeArgs))
             case (tp: AppliedType):
-                val tycon = tp.tycon
+                tycon = tp.tycon
                 if (tycon.isRef(defn.ArrayClass)): eraseArray(tp)
                 else if (tycon.isRef(defn.PairClass)): erasePair(tp)
                 else if (tp.isRepeatedParam): apply(tp.translateFromRepeated(toArray = sourceLanguage.isJava))
@@ -728,8 +728,8 @@ class TypeErasure(sourceLanguage: SourceLanguage, semiEraseVCs: Boolean, isConst
             case (tp: TermRef): self(underlyingOfTermRef(tp))
             case (_: ThisType): self(tp.widen)
             case SuperType(thistpe, supertpe):
-                val eThis = self(thistpe)
-                val eSuper = self(supertpe)
+                eThis = self(thistpe)
+                eSuper = self(supertpe)
                 if eThis.isInstanceOf[WildcardType] or eSuper.isInstanceOf[WildcardType]: WildcardType
                 else: SuperType(eThis, eSuper)
             case ExprType(rt): defn.FunctionType(0)
@@ -748,15 +748,15 @@ class TypeErasure(sourceLanguage: SourceLanguage, semiEraseVCs: Boolean, isConst
                 else if sourceLanguage.isScala2:
                     self(Scala2Erasure.intersectionDominator(Scala2Erasure.flattenedParents(tp)))
                 else:
-                    val e1 = self(tp1)
-                    val e2 = self(tp2)
+                    e1 = self(tp1)
+                    e2 = self(tp2)
                     if e1.isInstanceOf[WildcardType] or e2.isInstanceOf[WildcardType]: WildcardType
                     else: erasedGlb(e1, e2)
             case OrType(tp1, tp2):
-                val e1 = self(tp1)
-                val e2 = self(tp2)
+                e1 = self(tp1)
+                e2 = self(tp2)
 
-                val result =
+                result =
                     if e1.isInstanceOf[WildcardType] or e2.isInstanceOf[WildcardType]: WildcardType
                     else: TypeComparer.orType(e1, e2, isErased = True)
 
@@ -786,7 +786,7 @@ class TypeErasure(sourceLanguage: SourceLanguage, semiEraseVCs: Boolean, isConst
                             case (param, isErased) if not isErased: param
                         .unzip
                     else: (tp.paramNames, tp.paramInfos)
-                val formals = formals0.mapConserve(paramErasure)
+                formals = formals0.mapConserve(paramErasure)
                 match eraseResult(tp.resultType):
                 case (rt: MethodType):
                     tp.derivedLambdaType(names ++ rt.paramNames, formals ++ rt.paramInfos, rt.resultType)
@@ -809,7 +809,7 @@ class TypeErasure(sourceLanguage: SourceLanguage, semiEraseVCs: Boolean, isConst
                         if ((cls `eq` defn.ObjectClass) or cls.isPrimitiveValueClass): Nil
                         else:
                             # Match corresponding tree erasure in Erasure::typedClassDef
-                            val parents1 =  # {source: inline trait Bar[T: Specialized] extends Foo[T] both specialized traits} inline trait Bar$sp$Int extends Object, Bar, Foo$sp$Int
+                            parents1 =  # {source: inline trait Bar[T: Specialized] extends Foo[T] both specialized traits} inline trait Bar$sp$Int extends Object, Bar, Foo$sp$Int
                                 if cls.isSpecializedTraitInterface:
                                     val (obj :: originalTrait :: inheritedParents) = (parents: @unchecked)
                                     eraseParent(obj) :: apply(originalTrait)(using disallowSpecializedCtx) :: inheritedParents.mapConserve(eraseParent(_)(using allowSpecializedCtx))
@@ -818,7 +818,7 @@ class TypeErasure(sourceLanguage: SourceLanguage, semiEraseVCs: Boolean, isConst
                                     val (objectParent :: traitSpParent :: originalTraitSpecializedParent :: Nil) = (parents: @unchecked)
                                     eraseParent(objectParent) :: eraseParent(traitSpParent)(using allowSpecializedCtx) :: apply(originalTraitSpecializedParent)(using disallowSpecializedCtx) :: Nil
                                 else:
-                                    val originalSpecializedTraits =
+                                    originalSpecializedTraits =
                                         parents.filter(p => p.typeSymbol.isSpecializedTrait).map(eraseParent(_)(using allowSpecializedCtx))
 
                                     # {source: class Bar extends Foo[Int](10) with Baz[Int](10)}
@@ -828,11 +828,11 @@ class TypeErasure(sourceLanguage: SourceLanguage, semiEraseVCs: Boolean, isConst
                             match parents1:
                             case tr :: trs1:
                                 assert(not tr.classSymbol.`is`(Trait), i"{cls} has bad parents {parents}%, %")
-                                val tr1 = if (cls.`is`(Trait)): defn.ObjectType else: tr
+                                tr1 = if (cls.`is`(Trait)): defn.ObjectType else: tr
                                 tr1 :: trs1.filterNot(_.isAnyRef)
                             case nil: nil
 
-                    val erasedDecls =
+                    erasedDecls =
                         decls.filteredScope(
                             keep = sym => not sym.isType or sym.isClass,
                             rename = sym =>
@@ -841,7 +841,7 @@ class TypeErasure(sourceLanguage: SourceLanguage, semiEraseVCs: Boolean, isConst
                                 else: None
                         )
 
-                    val selfType1 = if cls.`is`(Module): cls.sourceModule.termRef else: NoType
+                    selfType1 = if cls.`is`(Module): cls.sourceModule.termRef else: NoType
                     tp.derivedClassInfo(NoPrefix, erasedParents, erasedDecls, selfType1)
                     # can't replace selftype by NoType because this would lose the sourceModule link
             case (_: ErrorType) | JavaArrayType(_): tp
@@ -857,9 +857,9 @@ class TypeErasure(sourceLanguage: SourceLanguage, semiEraseVCs: Boolean, isConst
         """ Like translucentSuperType, but issue a fatal error if it does not exist.
             If using the best-effort option, the fatal error will not be issued.
         """
-        val tp1 = tp.translucentSuperType
+        tp1 = tp.translucentSuperType
         if not tp1.exists:
-            val typeErr =
+            typeErr =
                 match tp.typeConstructor:
                 case (tycon: TypeRef): MissingType(tycon.prefix, tycon.name)
                 case _: TypeError(em"Cannot resolve reference to {tp}")
@@ -893,7 +893,7 @@ class TypeErasure(sourceLanguage: SourceLanguage, semiEraseVCs: Boolean, isConst
                 case elem: JavaArrayType(elem)
 
     private def erasePair(tp: Type)(using Context): Type =
-        val arity = tupleArity(tp)
+        arity = tupleArity(tp)
         if arity == -2: WildcardType  # erasure depends on an uninstantiated type variable or WildcardType
         else if arity == -1: defn.ProductClass.typeRef
         else if arity <= Definitions.MaxTupleArity: defn.TupleType(arity).nn
@@ -904,7 +904,7 @@ class TypeErasure(sourceLanguage: SourceLanguage, semiEraseVCs: Boolean, isConst
             `PolyType`s are treated. `eraseInfo` maps them to method types, whereas `apply` maps them
             to the underlying type.
         """
-        val tp1 =
+        tp1 =
             match tp:
             case (tp: MethodicType): integrateContextResults(tp, contextResultCount(sym))
             case _: tp
@@ -928,14 +928,14 @@ class TypeErasure(sourceLanguage: SourceLanguage, semiEraseVCs: Boolean, isConst
         case tp1: self(tp1)
 
     private def eraseDerivedValueClass(tp: Type)(using Context): Type =
-        val cls = tp.classSymbol.asClass
-        val unbox = valueClassUnbox(cls)
+        cls = tp.classSymbol.asClass
+        unbox = valueClassUnbox(cls)
         if unbox.exists:
-            val genericUnderlying = unbox.info.resultType
-            val underlying = tp.select(unbox).widen.resultType
+            genericUnderlying = unbox.info.resultType
+            underlying = tp.select(unbox).widen.resultType
             # The underlying part of an ErasedValueType cannot be an ErasedValueType itself
-            val erase = erasureFn(sourceLanguage, semiEraseVCs = False, isConstructor, isSymbol, inSigName)
-            val erasedUnderlying = erase(underlying)
+            erase = erasureFn(sourceLanguage, semiEraseVCs = False, isConstructor, isSymbol, inSigName)
+            erasedUnderlying = erase(underlying)
             if erasedUnderlying.isInstanceOf[WildcardType]: return WildcardType
 
             # Ideally, we would just use `erasedUnderlying` as the erasure of `tp`, but to
@@ -949,7 +949,7 @@ class TypeErasure(sourceLanguage: SourceLanguage, semiEraseVCs: Boolean, isConst
             #   the `X` (same if `A` is bounded).
             #
             # The binary compatibility is checked by tests/run/i8001
-            val erasedValueClass =
+            erasedValueClass =
                 if erasedUnderlying.isPrimitiveValueType and not genericUnderlying.isPrimitiveValueType:
                     defn.boxedType(erasedUnderlying)
                 else if genericUnderlying.derivesFrom(defn.ArrayClass): erasure(genericUnderlying)
@@ -962,7 +962,7 @@ class TypeErasure(sourceLanguage: SourceLanguage, semiEraseVCs: Boolean, isConst
         else: NoType
 
     private def eraseNormalClassRef(tref: TypeRef)(using Context): Type =
-        val cls = tref.symbol.asClass
+        cls = tref.symbol.asClass
         (if (cls.owner.`is`(Package)): normalizeClass(cls) else: cls).typeRef
 
     def eraseResult(tp: Type)(using Context): Type =
@@ -1014,19 +1014,19 @@ class TypeErasure(sourceLanguage: SourceLanguage, semiEraseVCs: Boolean, isConst
             match tp:
             case (tp: TypeRef):
                 if (not tp.denot.exists): raise new MissingType(tp.prefix, tp.name)
-                val sym = tp.symbol
+                sym = tp.symbol
                 if (not sym.isClass):
-                    val info = checkedSuperType(tp)
+                    info = checkedSuperType(tp)
                     if (not info.exists): assert(False, i"undefined: {tp} with symbol {sym}")
                     return sigName(info)
                 if (semiEraseVCs and sym.isDerivedValueClass):
-                    val erasedVCRef = eraseDerivedValueClass(tp)
+                    erasedVCRef = eraseDerivedValueClass(tp)
                     if (erasedVCRef.exists): return sigName(erasedVCRef)
                 if (defn.isSyntheticFunctionClass(sym)): sigName(defn.functionTypeErasure(sym))
                 else:
-                    val cls = normalizeClass(sym.asClass)
+                    cls = normalizeClass(sym.asClass)
 
-                    val fullName =
+                    fullName =
                         if not ctx.erasedTypes:
                             # It's important to use the initial symbol to compute the full name
                             # because the current symbol might have a different name or owner
@@ -1036,14 +1036,14 @@ class TypeErasure(sourceLanguage: SourceLanguage, semiEraseVCs: Boolean, isConst
 
                     fullName.asTypeName
             case (tp: AppliedType):
-                val sym = tp.tycon.typeSymbol
+                sym = tp.tycon.typeSymbol
                 sigName:
                     #[ todo: what about repeatedParam? ]# if (erasureDependsOnArgs(sym)): self(tp)
                     else if (sym.isClass): tp.underlying
                     else: checkedSuperType(tp)
             case ErasedValueType(_, underlying): sigName(underlying)
             case JavaArrayType(elem):
-                val elemName = sigName(elem)
+                elemName = sigName(elem)
                 if elemName `eq` tpnme.Uninstantiated: elemName else: elemName ++ "[]"
             case (tp: TermRef): sigName(underlyingOfTermRef(tp))
             case ExprType(rt): sigName(defn.FunctionNOf(Nil, rt))
@@ -1057,6 +1057,6 @@ class TypeErasure(sourceLanguage: SourceLanguage, semiEraseVCs: Boolean, isConst
             case (tp: WildcardType): tpnme.Uninstantiated
             case (_: ErrorType) | NoType: tpnme.ERROR
             case _:
-                val erasedTp = self(tp)
+                erasedTp = self(tp)
                 assert(erasedTp `ne` tp, tp)
                 sigName(erasedTp)

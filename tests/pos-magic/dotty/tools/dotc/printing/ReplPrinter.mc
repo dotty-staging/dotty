@@ -20,7 +20,7 @@ class ReplPrinter(_ctx: Context) extends RefinedPrinter(_ctx):
         defn.rootImportTypes.exists(r => r.symbol == owner or r.symbol.moduleClass == owner)
 
     private def importedNameFrom(info: ImportInfo, name: Name)(using Context): Name | Null =
-        val termName = name.toTermName
+        termName = name.toTermName
         if info.forwardMapping.contains(termName): info.forwardMapping(termName)
         else if info.isWildcardImport and not info.excluded.contains(termName): termName
         else: None
@@ -30,9 +30,9 @@ class ReplPrinter(_ctx: Context) extends RefinedPrinter(_ctx):
         else:
             var c := ctx
             while c `ne` NoContext:
-                val importInfo = c.importInfoIfImportContext
+                importInfo = c.importInfoIfImportContext
                 if importInfo != None and importSiteMatches(importInfo.site, owner):
-                    val result = importedNameFrom(importInfo, sym.name)
+                    result = importedNameFrom(importInfo, sym.name)
                     if result != None: return result
                 c := c.outer
             None
@@ -50,14 +50,14 @@ class ReplPrinter(_ctx: Context) extends RefinedPrinter(_ctx):
         controlled:
             match tp:
             case (tp: TermRef) if not debugPrint:
-                val shortName = shortRefNameViaImports(tp)
+                shortName = shortRefNameViaImports(tp)
                 if shortName != None: nameString(shortName) else: super.toTextRef(tp)
             case _: super.toTextRef(tp)
 
     override def toText(tp: Type): Text =
         match tp:
         case (tp: TypeRef) if not debugPrint:
-            val importedName = getImportedTypeName(tp.symbol)
+            importedName = getImportedTypeName(tp.symbol)
             if importedName != None: nameString(importedName) else: super.toText(tp)
         case _: super.toText(tp)
 
@@ -70,7 +70,7 @@ class ReplPrinter(_ctx: Context) extends RefinedPrinter(_ctx):
             def findShortestPath(s: Symbol): String =
                 if s.isRoot or s == NoSymbol or s.owner.isEffectiveRoot: nameString(s)
                 else:
-                    val owner = s.effectiveOwner
+                    owner = s.effectiveOwner
                     if findImportedName(s, owner) != None: nameString(s)
                     else: findShortestPath(owner) + "." + nameString(s)
 

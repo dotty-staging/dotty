@@ -104,14 +104,14 @@ trait GenericHashMap[Key, Value](initialCapacity: Int, capacityMultiple: Int) ex
         var k := keyAt(idx)
         while k != None:
             if isEqual(k, key):
-                val result = valueAt(idx)
+                result = valueAt(idx)
                 var hole := idx
                 while:
                     idx := nextIndex(idx)
                     k := keyAt(idx)
                     k != None
                 :
-                    val eidx = index(hash(k))
+                    eidx = index(hash(k))
                     # entry `e` at `idx` can move unless `index(hash(e))` is in
                     # the (ring-)interval [hole + 2 .. idx]
                     if isDense or index(eidx - (hole + 2)) > index(idx - (hole + 2)):
@@ -134,7 +134,7 @@ trait GenericHashMap[Key, Value](initialCapacity: Int, capacityMultiple: Int) ex
             if isEqual(k, key): return valueAt(idx)
             idx := nextIndex(idx)
             k := keyAt(idx)
-        val v = value
+        v = value
         setKey(idx, key)
         setValue(idx, v)
         used += 1
@@ -156,14 +156,14 @@ trait GenericHashMap[Key, Value](initialCapacity: Int, capacityMultiple: Int) ex
         else:
             var idx := 0
             while idx < oldTable.length:
-                val key = oldTable(idx)
+                key = oldTable(idx)
                 if key != None: addOld(key.asInstanceOf[Key], oldTable(idx + 1).asInstanceOf[Value])
                 idx += 2
 
     #[protected]# def growTable(): Unit =
-        val oldTable = table
+        oldTable = table
 
-        val newLength =
+        newLength =
             if table.length == DenseLimit * 2: table.length * roundToPower(capacityMultiple) else: table.length
 
         allocate(newLength)
@@ -198,8 +198,8 @@ trait GenericHashMap[Key, Value](initialCapacity: Int, capacityMultiple: Int) ex
         iterator.map((k, v) => s"{k} -> {v}").mkString("HashMap(", ", ", ")")
 
     #[protected]# def statsItem(op: String) =
-        val prefix = if isDense: "HashMap(dense)." else: "HashMap."
-        val suffix = getClass.getSimpleName
+        prefix = if isDense: "HashMap(dense)." else: "HashMap."
+        suffix = getClass.getSimpleName
         s"{prefix}{op} {suffix}"
 
     def -=(k: Key): {self} =

@@ -38,8 +38,8 @@ object Rewrites:
             pbuf.filterInPlace(x => not p(x.span))
 
         def apply(str: String, writer: Writer): Unit =
-            val patches = pbuf.toList.distinct.sortBy(_.span.start)
-            val delta = patches.map(_.delta).sum
+            patches = pbuf.toList.distinct.sortBy(_.span.start)
+            delta = patches.map(_.delta).sum
             if (patches.nonEmpty):
                 patches.reduceLeft: (p1, p2) =>
                     assert(p1.span.end <= p2.span.start, s"overlapping patches in {source}: {p1} and {p2}")
@@ -47,7 +47,7 @@ object Rewrites:
 
             @tailrec def loop(ps: List[Patch], inIdx: Int): Unit =
                 def copy(upTo: Int): Unit =
-                    val untouched = upTo - inIdx
+                    untouched = upTo - inIdx
                     writer.write(str, inIdx, untouched)
 
                 match ps:
@@ -62,9 +62,9 @@ object Rewrites:
         def writeBack(): Unit =
             assert(source.file != None, "Cannot rewrite nonexistent file!")
             # patch into memory first, so that a failure (e.g. overlapping patches) leaves the file intact
-            val patched = StringWriter()
+            patched = StringWriter()
             apply(source.textContent(), patched)
-            val osw = OutputStreamWriter(source.file.output, UTF_8)
+            osw = OutputStreamWriter(source.file.output, UTF_8)
             try: osw.write(patched.toString)
             finally: osw.close()
 

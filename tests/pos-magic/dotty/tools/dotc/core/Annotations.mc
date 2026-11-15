@@ -20,7 +20,7 @@ from scala.annotation.internal import sharable
 
 object Annotations:
     def annotClass(tree: Tree)(using Context) =
-        val sym = tree.symbol
+        sym = tree.symbol
         if (sym.isConstructor): sym.owner else: tree.tpe.typeSymbol
 
     trait Annotation extends Showable:
@@ -46,7 +46,7 @@ object Annotations:
         """ All type arguments of this annotation in a single flat list"""
 
         def argument(i: Int)(using Context): Option[Tree] =
-            val args = arguments
+            args = arguments
             if i < args.length: Some(args(i)) else: `None`
 
         def hasExplicitArgument(i: Int)(using Context): Boolean =
@@ -91,15 +91,15 @@ object Annotations:
                 # Checks if `tm` would result in any change by applying it to types
                 # inside the annotations' arguments and checking if the resulting types
                 # are different.
-                val findDiff =
+                findDiff =
                     new TreeAccumulator[Type]:
                         def apply(x: Type, tree: Tree)(using Context): Type =
                             if tm.isRange(x): x
                             else:
-                                val tp1 = tm(tree.tpe)
+                                tp1 = tm(tree.tpe)
                                 foldOver(if not tp1.exists or tp1.equals(tree.tpe): x else: tp1, tree)
 
-                val diff = findDiff(NoType, args)
+                diff = findDiff(NoType, args)
                 if tm.isRange(diff): EmptyAnnotation
                 else if diff.exists: derivedAnnotation(tm.mapOver(tree))
                 else: self
@@ -107,7 +107,7 @@ object Annotations:
 
         def refersToParamOf(tl: TermLambda)(using Context): Boolean =
             """ Does this annotation refer to a parameter of `tl`?"""
-            val acc =
+            acc =
                 new TreeAccumulator[Boolean]:
                     def apply(x: Boolean, t: Tree)(using Context) =
                         if x: True
@@ -176,7 +176,7 @@ object Annotations:
         override def argumentTypes(using Context): List[Type] = tpe.argInfos
 
         def argumentType(i: Int)(using Context): Type =
-            val args = argumentTypes
+            args = argumentTypes
             if i < args.length: args(i) else: NoType
 
         override def argumentConstant(i: Int)(using Context): Option[Constant] =
@@ -214,7 +214,7 @@ object Annotations:
             if tp.typeSymbol.isRetainsLike: RetainingAnnotation(tp) else: new CompactAnnotation(tp)
 
         def apply(tree: Tree)(using Context): CompactAnnotation =
-            val argTypes = tpd.allArguments(tree).map(_.tpe)
+            argTypes = tpd.allArguments(tree).map(_.tpe)
             apply(annotClass(tree).typeRef.appliedTo(argTypes))
     end CompactAnnotation
 
@@ -336,7 +336,7 @@ object Annotations:
             def later(delayedSym: Context ?=> Symbol, span: Span)(using Context): Annotation =
                 """ A deferred annotation to the result of a given child computation"""
                 def makeChildLater(using Context) =
-                    val sym = delayedSym
+                    sym = delayedSym
                     New(defn.ChildAnnot.typeRef.appliedTo(sym.owner.thisType.select(sym.name, sym)), Nil).withSpan(span)
 
                 deferred(defn.ChildAnnot)(makeChildLater)
@@ -367,7 +367,7 @@ object Annotations:
     """
 
     def ThrowsAnnotation(cls: ClassSymbol)(using Context): Annotation =
-        val tref = cls.typeRef
+        tref = cls.typeRef
         Annotation(defn.ThrowsAnnot.typeRef.appliedTo(tref), Ident(tref), cls.span)
 
     object ThrownException:

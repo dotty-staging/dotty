@@ -80,14 +80,14 @@ private class ExtractExpression(config: ExpressionCompilerConfig, expressionStor
             match tree:
             case PackageDef(pid, stats):
                 val (evaluationClassDef, others) = stats.partition(_.symbol == config.expressionClass)
-                val transformedStats = (others ++ evaluationClassDef).map(transform)
+                transformedStats = (others ++ evaluationClassDef).map(transform)
                 cpy.PackageDef(tree)(pid, transformedStats)
             case (tree: ValDef) if isExpressionVal(tree.symbol):
                 expressionTree := tree.rhs
                 expressionStore.store(tree.symbol)
                 unitLiteral
             case (tree: DefDef) if tree.symbol == config.evaluateMethod:
-                val transformedExpr = ExpressionTransformer.transform(expressionTree.nn)
+                transformedExpr = ExpressionTransformer.transform(expressionTree.nn)
                 cpy.DefDef(tree)(rhs = transformedExpr)
             case tree: super.transform(tree)
 
@@ -118,8 +118,8 @@ private class ExtractExpression(config: ExpressionCompilerConfig, expressionStor
                     case `None`: getLocalValue(tree)(tree.symbol)
             # assignment to local variable
             case Assign(lhs, _) as tree if isLocalVariable(lhs.symbol):
-                val variable = lhs.symbol.asTerm
-                val rhs = transform(tree.rhs)
+                variable = lhs.symbol.asTerm
+                rhs = transform(tree.rhs)
                 match getCapturer(variable):
                 case Some(capturer):
                     if capturer.isClass: setClassCapture(tree)(variable, capturer.asClass, rhs)
@@ -142,15 +142,15 @@ private class ExtractExpression(config: ExpressionCompilerConfig, expressionStor
                 )
             # inaccessible methods
             case (tree: (Ident | Select | Apply | TypeApply)) if tree.symbol.isRealMethod and not isAccessibleMember(tree):
-                val args = getTransformedArgs(tree)
+                args = getTransformedArgs(tree)
                 if tree.symbol.`is`(JavaStatic): callMethod(tree)(nullLiteral, tree.symbol.asTerm, args)
                 else: callMethod(tree)(getTransformedQualifier(tree), tree.symbol.asTerm, args)
             # accessible members
             case (tree: (Ident | Select)) if not tree.symbol.isStatic:
-                val qualifier = getTransformedQualifier(tree)
-                val qualifierType = widenDealiasQualifierType(tree)
+                qualifier = getTransformedQualifier(tree)
+                qualifierType = widenDealiasQualifierType(tree)
 
-                val castQualifier =
+                castQualifier =
                     if qualifier.tpe <:< qualifierType: qualifier
                     else: qualifier.select(defn.Any_asInstanceOf).appliedToType(qualifierType)
 
@@ -160,7 +160,7 @@ private class ExtractExpression(config: ExpressionCompilerConfig, expressionStor
 
         private def getCapturer(variable: TermSymbol)(using Context): Option[Symbol] =
             # a local variable can be captured by a class or method
-            val candidates =
+            candidates =
                 expressionStore.symbol.nn.ownersIterator.takeWhile(_ != variable.owner).filter(s => s.isClass or s.`is`(Method)).toSeq
 
             candidates.findLast(_.isClass).orElse(candidates.find(_.`is`(Method)))
@@ -212,8 +212,8 @@ private class ExtractExpression(config: ExpressionCompilerConfig, expressionStor
 
     # symbol can be a class or a method
     private def thisOrOuterValue(tree: Tree)(cls: ClassSymbol)(using Context): Tree =
-        val ths = getThis(tree)(expressionStore.classOwners.head)
-        val target = expressionStore.classOwners.indexOf(cls)
+        ths = getThis(tree)(expressionStore.classOwners.head)
+        target = expressionStore.classOwners.indexOf(cls)
         if target >= 0:
             expressionStore.classOwners.drop(1).take(target).foldLeft(ths): (innerObj, outerSym) =>
                 if innerObj == ths and config.localVariables.contains("$outer"): getLocalOuter(tree)(outerSym)
@@ -224,16 +224,16 @@ private class ExtractExpression(config: ExpressionCompilerConfig, expressionStor
         reflectEval(tree)(nullLiteral, ReflectEvalStrategy.This(cls), Nil)
 
     private def getLocalOuter(tree: Tree)(outerCls: ClassSymbol)(using Context): Tree =
-        val strategy = ReflectEvalStrategy.LocalOuter(outerCls)
+        strategy = ReflectEvalStrategy.LocalOuter(outerCls)
         reflectEval(tree)(nullLiteral, strategy, Nil)
 
     private def getOuter(tree: Tree)(qualifier: Tree, outerCls: ClassSymbol)(using Context): Tree =
-        val strategy = ReflectEvalStrategy.Outer(outerCls)
+        strategy = ReflectEvalStrategy.Outer(outerCls)
         reflectEval(tree)(qualifier, strategy, Nil)
 
     private def getLocalValue(tree: Tree)(variable: Symbol)(using Context): Tree =
-        val isByName = isByNameParam(variable.info)
-        val strategy = ReflectEvalStrategy.LocalValue(variable.asTerm, isByName)
+        isByName = isByNameParam(variable.info)
+        strategy = ReflectEvalStrategy.LocalValue(variable.asTerm, isByName)
         reflectEval(tree)(nullLiteral, strategy, Nil)
 
     private def isByNameParam(tpe: Type)(using Context): Boolean =
@@ -243,52 +243,52 @@ private class ExtractExpression(config: ExpressionCompilerConfig, expressionStor
         case _: False
 
     private def setLocalValue(tree: Tree)(variable: Symbol, rhs: Tree)(using Context): Tree =
-        val strategy = ReflectEvalStrategy.LocalValueAssign(variable.asTerm)
+        strategy = ReflectEvalStrategy.LocalValueAssign(variable.asTerm)
         reflectEval(tree)(nullLiteral, strategy, List(rhs))
 
     private def getClassCapture(tree: Tree)(variable: Symbol, cls: ClassSymbol)(using Context): Tree =
-        val byName = isByNameParam(variable.info)
-        val strategy = ReflectEvalStrategy.ClassCapture(variable.asTerm, cls, byName)
-        val qualifier = thisOrOuterValue(tree)(cls)
+        byName = isByNameParam(variable.info)
+        strategy = ReflectEvalStrategy.ClassCapture(variable.asTerm, cls, byName)
+        qualifier = thisOrOuterValue(tree)(cls)
         reflectEval(tree)(qualifier, strategy, Nil)
 
     private def setClassCapture(tree: Tree)(variable: Symbol, cls: ClassSymbol, value: Tree)(using Context) =
-        val strategy = ReflectEvalStrategy.ClassCaptureAssign(variable.asTerm, cls)
-        val qualifier = thisOrOuterValue(tree)(cls)
+        strategy = ReflectEvalStrategy.ClassCaptureAssign(variable.asTerm, cls)
+        qualifier = thisOrOuterValue(tree)(cls)
         reflectEval(tree)(qualifier, strategy, List(value))
 
     private def getMethodCapture(tree: Tree)(variable: Symbol, method: TermSymbol)(using Context): Tree =
-        val isByName = isByNameParam(variable.info)
-        val strategy = ReflectEvalStrategy.MethodCapture(variable.asTerm, method.asTerm, isByName)
+        isByName = isByNameParam(variable.info)
+        strategy = ReflectEvalStrategy.MethodCapture(variable.asTerm, method.asTerm, isByName)
         reflectEval(tree)(nullLiteral, strategy, Nil)
 
     private def setMethodCapture(tree: Tree)(variable: Symbol, method: Symbol, value: Tree)(using Context) =
-        val strategy = ReflectEvalStrategy.MethodCaptureAssign(variable.asTerm, method.asTerm)
+        strategy = ReflectEvalStrategy.MethodCaptureAssign(variable.asTerm, method.asTerm)
         reflectEval(tree)(nullLiteral, strategy, List(value))
 
     private def getStaticObject(tree: Tree)(obj: Symbol)(using ctx: Context): Tree =
-        val strategy = ReflectEvalStrategy.StaticObject(obj.asClass)
+        strategy = ReflectEvalStrategy.StaticObject(obj.asClass)
         reflectEval(tree)(nullLiteral, strategy, Nil)
 
     private def getField(tree: Tree)(qualifier: Tree, field: TermSymbol)(using Context): Tree =
-        val byName = isByNameParam(field.info)
-        val strategy = ReflectEvalStrategy.Field(field, byName)
+        byName = isByNameParam(field.info)
+        strategy = ReflectEvalStrategy.Field(field, byName)
         reflectEval(tree)(qualifier, strategy, Nil)
 
     private def setField(tree: Tree)(qualifier: Tree, field: TermSymbol, rhs: Tree)(using Context): Tree =
-        val strategy = ReflectEvalStrategy.FieldAssign(field)
+        strategy = ReflectEvalStrategy.FieldAssign(field)
         reflectEval(tree)(qualifier, strategy, List(rhs))
 
     private def callMethod(tree: Tree)(qualifier: Tree, method: TermSymbol, args: List[Tree])(using Context): Tree =
-        val strategy = ReflectEvalStrategy.MethodCall(method)
+        strategy = ReflectEvalStrategy.MethodCall(method)
         reflectEval(tree)(qualifier, strategy, args)
 
     private def callConstructor(tree: Tree)(qualifier: Tree, ctr: TermSymbol, args: List[Tree])(using Context): Tree =
-        val strategy = ReflectEvalStrategy.ConstructorCall(ctr, ctr.owner.asClass)
+        strategy = ReflectEvalStrategy.ConstructorCall(ctr, ctr.owner.asClass)
         reflectEval(tree)(qualifier, strategy, args)
 
     private def reflectEval(tree: Tree)(qualifier: Tree, strategy: ReflectEvalStrategy, args: List[Tree])(using Context): Tree =
-        val evalArgs =
+        evalArgs =
             List(
                 qualifier,
                 Literal(Constant(strategy.toString)),
@@ -315,7 +315,7 @@ private class ExtractExpression(config: ExpressionCompilerConfig, expressionStor
             This eliminates the need to use reflection to evaluate privateWithin members,
             which would otherwise degrade performances.
         """
-        val symbol = tree.symbol
+        symbol = tree.symbol
         symbol.owner.isType and not symbol.`is`(Private) and not symbol.`is`(Protected)
         and isTypeAccessible(widenDealiasQualifierType(tree))
 
@@ -337,7 +337,7 @@ private class ExtractExpression(config: ExpressionCompilerConfig, expressionStor
             case _: True
 
     private def isLocalToExpression(symbol: Symbol)(using Context): Boolean =
-        val evaluateMethod = config.evaluateMethod
+        evaluateMethod = config.evaluateMethod
         symbol.ownersIterator.exists(_ == evaluateMethod)
 
 private object ExtractExpression:

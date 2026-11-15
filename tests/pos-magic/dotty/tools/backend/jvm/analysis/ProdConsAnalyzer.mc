@@ -68,7 +68,7 @@ class ProdConsAnalyzer private[analysis] (methodNode: MethodNode, classInternalN
            This is the counterpart of `producersForValueAt`.
         """
         producersForValueAt(insn, slot).flatMap[AbstractInsnNode]: prod =>
-            val outputNumber = outputValueSlots(prod).indexOf(slot)
+            outputNumber = outputValueSlots(prod).indexOf(slot)
             _consumersOfOutputsFrom.get(prod).map(v => v(outputNumber)).getOrElse(Set.empty)
 
     def producersForInputsOf(insn: AbstractInsnNode): Set[AbstractInsnNode] =
@@ -94,7 +94,7 @@ class ProdConsAnalyzer private[analysis] (methodNode: MethodNode, classInternalN
         """
         def initialProducers(insn: AbstractInsnNode, producedSlot: Int): Set[AbstractInsnNode] =
             if (isCopyOperation(insn)):
-                val key = (insn, producedSlot)
+                key = (insn, producedSlot)
                 _initialProducersCache.getOrElseUpdate(key, local:
                     # prevent infinite recursion if an instruction is its own producer or consumer
                     # see cyclicProdCons in ProdConsAnalyzerTest
@@ -112,7 +112,7 @@ class ProdConsAnalyzer private[analysis] (methodNode: MethodNode, classInternalN
         """
         def ultimateConsumers(insn: AbstractInsnNode, consumedSlot: Int): Set[AbstractInsnNode] =
             if (isCopyOperation(insn)):
-                val key = (insn, consumedSlot)
+                key = (insn, consumedSlot)
                 _ultimateConsumersCache.getOrElseUpdate(key, local:
                     # prevent infinite recursion if an instruction is its own producer or consumer
                     # see cyclicProdCons in ProdConsAnalyzerTest
@@ -152,12 +152,12 @@ class ProdConsAnalyzer private[analysis] (methodNode: MethodNode, classInternalN
              - producedSlot = 3
              - the result is the value at slot 2 in the frame of `copyOp`
         """
-        val frame = frameAt(copyOp)
+        frame = frameAt(copyOp)
 
         # Index of the produced value. Example: DUP_X1 produces 3 values, so producedIndex is 0, 1 or 2,
         # where 0 corresponds to the lowest value on the stack.
         def producedIndex(numConsumed: Int) =
-            val numUsedSlotsBeforeCopy = frame.stackTop + 1
+            numUsedSlotsBeforeCopy = frame.stackTop + 1
             producedSlot - (numUsedSlotsBeforeCopy - numConsumed)
 
         def stackValue(n: Int) = (frame.peekStack(n), frame.stackTop - n)
@@ -182,7 +182,7 @@ class ProdConsAnalyzer private[analysis] (methodNode: MethodNode, classInternalN
             case 2: stackValue(2)
 
         if (isLoad(copyOp)):
-            val slot = copyOp.asInstanceOf[VarInsnNode].`var`
+            slot = copyOp.asInstanceOf[VarInsnNode].`var`
             (frame.getLocal(slot), slot)
         else if (isStore(copyOp)): stackValue(0)
         else:
@@ -198,12 +198,12 @@ class ProdConsAnalyzer private[analysis] (methodNode: MethodNode, classInternalN
                     case 1 | 3: stackValue(0)
             case DUP2_X1: if (frame.peekStack(0).getSize == 2): dupX1Case else: dup2X1Case
             case DUP2_X2:
-                val v1isSize2 = frame.peekStack(0).getSize == 2
+                v1isSize2 = frame.peekStack(0).getSize == 2
                 if (v1isSize2):
-                    val v2isSize2 = frame.peekStack(1).getSize == 2
+                    v2isSize2 = frame.peekStack(1).getSize == 2
                     if (v2isSize2): dupX1Case else: dupX2Case  # Form 4  # Form 2
                 else:
-                    val v3isSize2 = frame.peekStack(2).getSize == 2
+                    v3isSize2 = frame.peekStack(2).getSize == 2
                     if (v3isSize2): dup2X1Case  # Form 3
                     else:
                         # Form 1
@@ -225,13 +225,13 @@ class ProdConsAnalyzer private[analysis] (methodNode: MethodNode, classInternalN
         """
         if (isStore(copyOp)): Set(copyOp.asInstanceOf[VarInsnNode].`var`)
         else:
-            val nextFrame = frameAt(copyOp.getNext)
-            val top = nextFrame.stackTop
+            nextFrame = frameAt(copyOp.getNext)
+            top = nextFrame.stackTop
 
             # Index of the consumed value. Example: DUP_X1 consumes two values, so consumedIndex is
             # 0 or 1, where 0 corresponds to the lower value on the stack.
             def consumedIndex(numProduced: Int) =
-                val numUsedSlotsAfterCopy = top + 1
+                numUsedSlotsAfterCopy = top + 1
                 consumedSlot - (numUsedSlotsAfterCopy - numProduced)
 
             def dupX1Case =
@@ -265,12 +265,12 @@ class ProdConsAnalyzer private[analysis] (methodNode: MethodNode, classInternalN
                         case 1: Set(top - 2, top)
                 case DUP2_X1: if (nextFrame.peekStack(0).getSize == 2): dupX1Case else: dup2X1Case
                 case DUP2_X2:
-                    val v1isSize2 = nextFrame.peekStack(0).getSize == 2
+                    v1isSize2 = nextFrame.peekStack(0).getSize == 2
                     if (v1isSize2):
-                        val v2isSize2 = nextFrame.peekStack(1).getSize == 2
+                        v2isSize2 = nextFrame.peekStack(1).getSize == 2
                         if (v2isSize2): dupX1Case else: dupX2Case  # Form 4  # Form 2
                     else:
-                        val v3isSize2 = nextFrame.peekStack(2).getSize == 2
+                        v3isSize2 = nextFrame.peekStack(2).getSize == 2
                         if (v3isSize2): dup2X1Case  # Form 3
                         else:
                             # Form 1
@@ -293,9 +293,9 @@ class ProdConsAnalyzer private[analysis] (methodNode: MethodNode, classInternalN
         if (isLoad(insn)): Seq(insn.asInstanceOf[VarInsnNode].`var`)
         else if (insn.getOpcode == IINC): Seq(insn.asInstanceOf[IincInsnNode].`var`)
         else:
-            val frame = frameAt(insn)
-            val prodCons = InstructionStackEffect.forAsmAnalysis(insn, frame)
-            val stackSize = frame.getLocals + frame.getStackSize
+            frame = frameAt(insn)
+            prodCons = InstructionStackEffect.forAsmAnalysis(insn, frame)
+            stackSize = frame.getLocals + frame.getStackSize
             (stackSize - InstructionStackEffect.cons(prodCons)) `until` stackSize
 
     private def outputValueSlots(insn: AbstractInsnNode): Seq[Int] =
@@ -309,10 +309,10 @@ class ProdConsAnalyzer private[analysis] (methodNode: MethodNode, classInternalN
             if (isStore(insn)): Seq(insn.asInstanceOf[VarInsnNode].`var`)
             else if (insn.getOpcode == IINC): Seq(insn.asInstanceOf[IincInsnNode].`var`)
             else:
-                val frame = frameAt(insn)
-                val prodCons = InstructionStackEffect.forAsmAnalysis(insn, frame)
-                val nextFrame = frameAt(insn.getNext)
-                val stackSize = nextFrame.getLocals + nextFrame.getStackSize
+                frame = frameAt(insn)
+                prodCons = InstructionStackEffect.forAsmAnalysis(insn, frame)
+                nextFrame = frameAt(insn.getNext)
+                stackSize = nextFrame.getLocals + nextFrame.getStackSize
                 (stackSize - InstructionStackEffect.prod(prodCons)) `until` stackSize
 
     private lazy val _consumersOfOutputsFrom: Map[AbstractInsnNode, Vector[Set[AbstractInsnNode]]] =
@@ -322,12 +322,12 @@ class ProdConsAnalyzer private[analysis] (methodNode: MethodNode, classInternalN
             val frame = frameAt(insn)
             for i in inputValueSlots(insn):
                 for producer in frame.getValue(i).insns.asScala:
-                    val producedSlots = outputValueSlots(producer)
+                    producedSlots = outputValueSlots(producer)
 
-                    val currentConsumers =
+                    currentConsumers =
                         res.getOrElse(producer, Vector.fill(producedSlots.size)(Set.empty[AbstractInsnNode]))
 
-                    val outputIndex = producedSlots.indexOf(i)
+                    outputIndex = producedSlots.indexOf(i)
                     res :=
                         res.updated(producer, currentConsumers.updated(outputIndex, currentConsumers(outputIndex) + insn))
         res
@@ -385,5 +385,5 @@ class InitialProducerSourceInterpreter(budget: AnalysisBudget) extends SourceInt
     override def newExceptionValue(tryCatchBlockNode: TryCatchBlockNode, handlerFrame: Frame[SourceValue], exceptionType: Type): SourceValue =
         # -1 to go from the number of locals to the (0-based) index of the last local
         # +1 because this value is about to be pushed onto `handlerFrame`
-        val handlerStackTop = handlerFrame.getLocals - 1 + 1
+        handlerStackTop = handlerFrame.getLocals - 1 + 1
         new SourceValue(1, ExceptionProducer(tryCatchBlockNode.handler, handlerStackTop))

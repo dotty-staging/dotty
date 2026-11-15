@@ -77,8 +77,8 @@ trait Dynamic:
                 case NamedArg(_, _): True
                 case _: False
 
-            val args = tree.args
-            val dynName = if (args.exists(isNamedArg)): nme.applyDynamicNamed else: nme.applyDynamic
+            args = tree.args
+            dynName = if (args.exists(isNamedArg)): nme.applyDynamicNamed else: nme.applyDynamic
             if (dynName == nme.applyDynamicNamed and untpd.isWildcardStarArgList(args)):
                 errorTree(tree, em"applyDynamicNamed does not support passing a vararg parameter")
             else:
@@ -89,7 +89,7 @@ trait Dynamic:
                         case NamedArg(argName, arg): namedArgTuple(argName.toString, arg)
                         case arg: namedArgTuple("", arg)
 
-                val args1 = if (dynName == nme.applyDynamic): args else: namedArgs
+                args1 = if (dynName == nme.applyDynamic): args else: namedArgs
                 typedApply(untpd.Apply(coreDynamic(qual, dynName, name, selSpan, targs), args1), pt)
 
         if (isInsertedApply):
@@ -129,7 +129,7 @@ trait Dynamic:
         case TypeApply(Select(qual, name) as sel, targs) if not isDynamicMethod(name):
             typedDynamicAssign(qual, name, sel.span, targs)
         case lhs:
-            val name =
+            name =
                 match lhs:
                 case (nt: NameTree): nt.name
                 case _: lhs.symbol.name
@@ -137,8 +137,8 @@ trait Dynamic:
             errorTree(tree, ReassignmentToVal(name, pt))
 
     private def coreDynamic(qual: untpd.Tree, dynName: Name, name: Name, selSpan: Span, targs: List[untpd.Tree])(using Context): untpd.Apply =
-        val select = untpd.Select(qual, dynName).withSpan(selSpan)
-        val selectWithTypes = if (targs.isEmpty): select else: untpd.TypeApply(select, targs)
+        select = untpd.Select(qual, dynName).withSpan(selSpan)
+        selectWithTypes = if (targs.isEmpty): select else: untpd.TypeApply(select, targs)
         untpd.Apply(selectWithTypes, Literal(Constant(name.toString)))
 
     extension (tpe: Type) def isReflectSelectableTypeRef(using Context): Boolean = tpe <:< defn.ReflectSelectableTypeRef
@@ -174,18 +174,18 @@ trait Dynamic:
             type
         """
         val Select(qual, name) as fun = (funPart(tree): @unchecked)
-        val vargss = termArgss(tree)
+        vargss = termArgss(tree)
 
         def handleRepeated(base: untpd.Tree, possiblyCurried: List[List[Tree]], isReflectSelectable: Boolean) =
-            val args =
+            args =
                 possiblyCurried.flatten.map: t =>
-                    val clzSym = t.tpe.resultType.classSymbol.asClass
+                    clzSym = t.tpe.resultType.classSymbol.asClass
                     if clzSym.isDerivedValueClass and isReflectSelectable:
-                        val underlying = ValueClasses.valueClassUnbox(clzSym).asTerm
+                        underlying = ValueClasses.valueClassUnbox(clzSym).asTerm
                         tpd.Select(t, underlying.name)
                     else: t
 
-            val handledFlat =
+            handledFlat =
                 if isReflectSelectable: List(untpd.TypedSplice(tpd.repeatedSeq(args, TypeTree(defn.AnyType))))
                 else if args.isEmpty: List()
                 else: List(untpd.TypedSplice(tpd.repeatedSeq(args, TypeTree(args.map(_.tpe).reduce(_ | _)))))
@@ -193,16 +193,16 @@ trait Dynamic:
             untpd.Apply(base, handledFlat)
 
         def structuralCall(selectorName: TermName, classOfs: => List[Tree]) =
-            val selectable = adapt(qual, defn.SelectableClass.typeRef | defn.DynamicClass.typeRef)
+            selectable = adapt(qual, defn.SelectableClass.typeRef | defn.DynamicClass.typeRef)
 
             # ($qual: Selectable).$selectorName("$name")
-            val base =
+            base =
                 untpd.Apply(
                     untpd.Select(untpd.TypedSplice(selectable), selectorName).withSpan(fun.span),
                     (Literal(Constant(name.encode.toString)) :: Nil).map(untpd.TypedSplice(_))
                 )
 
-            val scall =
+            scall =
                 if (vargss.isEmpty): base
                 else:
                     handleRepeated(
@@ -221,7 +221,7 @@ trait Dynamic:
                     case (mt: MethodType):
                         match mt.paramInfos:
                         case _ :: classOfsParam :: Nil if classOfsParam.isRepeatedParam and classOfsParam.argInfos.head.isRef(defn.ClassClass):
-                            val jlClassType = defn.ClassClass.typeRef.appliedTo(TypeBounds.empty)
+                            jlClassType = defn.ClassClass.typeRef.appliedTo(TypeBounds.empty)
                             cpy.Apply(tree)(fn, nameArg :: seqToRepeated(SeqLiteral(classOfs, TypeTree(jlClassType))) :: Nil)
                         case _: tree
                     case other: tree
@@ -229,7 +229,7 @@ trait Dynamic:
 
             # We type the application of `applyDynamic` without inlining (arguments are already typed and inlined),
             # to be able to add the add the Class arguments before we inline the method.
-            val call = addClassOfs(withMode(Mode.NoInline)(typed(scall)))
+            call = addClassOfs(withMode(Mode.NoInline)(typed(scall)))
             if Inlines.needsInlining(call): Inlines.inlineCall(call) else: call
 
         def fail(reason: String): Tree =
@@ -250,10 +250,10 @@ trait Dynamic:
                     because it's not known there if the value should be wrapped in a value class constructor call or not.
                     Hence the logic of wrapping is performed here, relying on the fact that the implementations of `selectDynamic` and `applyDynamic` in `scala.reflect.SelectDynamic` are final.
                 """
-                val maybeBoxed =
+                maybeBoxed =
                     if tpe.classSymbol.isDerivedValueClass and qual.tpe.isReflectSelectableTypeRef:
-                        val genericUnderlying = ValueClasses.valueClassUnbox(tpe.classSymbol.asClass)
-                        val underlying = tpe.select(genericUnderlying).widen.resultType
+                        genericUnderlying = ValueClasses.valueClassUnbox(tpe.classSymbol.asClass)
+                        underlying = tpe.select(genericUnderlying).widen.resultType
                         New(tpe.widen.dealias, tree.cast(underlying) :: Nil)
                     else: tree
 

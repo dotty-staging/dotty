@@ -19,17 +19,17 @@ trait GenericSignatureVisitor(nestedOnly: Boolean):
 
     def visitClassSignature(sig: String): Unit =
         if (sig != None):
-            val p = new Parser(sig, nestedOnly)
+            p = new Parser(sig, nestedOnly)
             p.classSignature()
 
     def visitMethodSignature(sig: String): Unit =
         if (sig != None):
-            val p = new Parser(sig, nestedOnly)
+            p = new Parser(sig, nestedOnly)
             p.methodSignature()
 
     def visitFieldSignature(sig: String): Unit =
         if (sig != None):
-            val p = new Parser(sig, nestedOnly)
+            p = new Parser(sig, nestedOnly)
             p.fieldSignature()
 
     private class Parser(sig: String, nestedOnly: Boolean):
@@ -44,7 +44,7 @@ trait GenericSignatureVisitor(nestedOnly: Boolean):
         private def skip(): Unit = index += 1
 
         private def getCurrentAndSkip(): Char =
-            val c = current
+            c = current
             skip()
             c
 
@@ -52,12 +52,12 @@ trait GenericSignatureVisitor(nestedOnly: Boolean):
             while (not isDelimiter(current)): index += 1
 
         private def skipUntilDelimiter(delimiter: Char): Unit =
-            val idx = sig.indexOf(delimiter, index)
+            idx = sig.indexOf(delimiter, index)
             assert(idx >= 0, s"Out of bounds finding {delimiter} from {index} in {sig}")
             index := idx
 
         private def appendUntil(builder: java.lang.StringBuilder, isDelimiter: CharBooleanFunction): Unit =
-            val start = index
+            start = index
             skipUntil(isDelimiter)
             builder.append(sig, start, index)
 
@@ -80,16 +80,16 @@ trait GenericSignatureVisitor(nestedOnly: Boolean):
         @tailrec private def referenceTypeSignature(): Unit =
             match getCurrentAndSkip():
             case "L":
-                val start = index
+                start = index
                 var seenDollar := False
                 while (not isClassNameEnd(current)):
                     seenDollar ||= current == "$"
                     index += 1
                 # OPT: avoid allocations when collecting only nested classes and only a top-level class is encountered
-                val topLevelIndex = index
+                topLevelIndex = index
 
                 lazy val names =
-                    val n = new java.lang.StringBuilder(32)
+                    n = new java.lang.StringBuilder(32)
                     n.append(sig, start, topLevelIndex)
                     n
 
@@ -113,7 +113,7 @@ trait GenericSignatureVisitor(nestedOnly: Boolean):
                 while (current != ">"):
                     skipUntilDelimiter(":")
                     skip()
-                    val c = current
+                    c = current
                     # The ClassBound can be missing, but only if there's an InterfaceBound after.
                     # This is an assumption that's not in the spec, see https://stackoverflow.com/q/44284928
                     if (c != ":" and c != ">"): referenceTypeSignature()
@@ -194,7 +194,7 @@ trait NestedClassesCollector[T](nestedOnly: Boolean) extends GenericSignatureVis
             visitMethodSignature(m.signature)
 
     private def containsChar(s: String, beginIndex: Int, endIndex: Int, char: Char): Boolean =
-        val ix = s.indexOf(char, beginIndex)
+        ix = s.indexOf(char, beginIndex)
         beginIndex <= ix and ix < endIndex
 
     def visitInternalName(internalName: String, beginIndex: Int, endIndex: Int): Unit =
@@ -207,7 +207,7 @@ trait NestedClassesCollector[T](nestedOnly: Boolean) extends GenericSignatureVis
     # `[Linternal/Name;`.
     def visitInternalNameOrArrayReference(ref: String): Unit =
         if (ref != None):
-            val bracket = ref.lastIndexOf("[")
+            bracket = ref.lastIndexOf("[")
             if (bracket == -1): visitInternalName(ref)
             else if (ref.charAt(bracket + 1) == "L"): visitInternalName(ref, bracket + 2, ref.length - 1)
 
@@ -222,8 +222,8 @@ trait NestedClassesCollector[T](nestedOnly: Boolean) extends GenericSignatureVis
                 i := desc.indexOf("L", i + 1)
                 i != -1
             :
-                val start = i + 1  # skip the L
-                val end = desc.indexOf(";", start)
+                start = i + 1  # skip the L
+                end = desc.indexOf(";", start)
                 visitInternalName(desc, start, end)
                 i := end
         case "L": visitInternalName(desc, 1, desc.length - 1)

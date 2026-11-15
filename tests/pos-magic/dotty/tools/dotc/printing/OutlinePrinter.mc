@@ -22,7 +22,7 @@ class OutlinePrinter private (_ctx: Context) extends RefinedPrinter(_ctx):
     def shouldShowInfo(tsym: Symbol): Boolean =
         """ print the symbol infos of type params for the fake java constructor"""
         tsym != NoSymbol and:
-            val ctor = tsym.owner
+            ctor = tsym.owner
             ctor.isAllOf(JavaDefined | PrivateLocal | Invisible) and ctor.isConstructor
 
     override def paramsText[T <: Untyped](params: ParamClause[T]): Text =

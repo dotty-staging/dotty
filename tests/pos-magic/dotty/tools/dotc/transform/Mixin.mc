@@ -159,7 +159,7 @@ class Mixin extends MiniPhase, SymTransformer:
     override def transformSym(sym: SymDenotation)(using Context): SymDenotation =
         def ownerIsTrait: Boolean = was(sym.owner, Trait, butNot = JavaDefined)
         if (sym.`is`(Accessor, butNot = Deferred) and ownerIsTrait):
-            val sym1 =
+            sym1 =
                 if (sym.`is`(Lazy) or sym.symbol.isConstExprFinalVal): sym
                 else: sym.copySymDenotation(initFlags = sym.flags &~ (ParamAccessor | Inline) | Deferred)
 
@@ -171,13 +171,13 @@ class Mixin extends MiniPhase, SymTransformer:
         else if (sym.isConstructor and ownerIsTrait):
             sym.copySymDenotation(name = nme.TRAIT_CONSTRUCTOR, info = MethodType(Nil, sym.info.resultType))
         else if sym.`is`(Trait, butNot = JavaDefined):
-            val classInfo = sym.asClass.classInfo
+            classInfo = sym.asClass.classInfo
             lazy val decls1 = classInfo.decls.cloneScope
             var modified: Boolean := False
             for decl in classInfo.decls:
                 # !decl.isClass avoids forcing nested traits, preventing cycles
                 if not decl.isClass and needsTraitSetter(decl):
-                    val setter = makeTraitSetter(decl.asTerm)
+                    setter = makeTraitSetter(decl.asTerm)
                     setter.validFor := thisPhase.validFor  # validity of setter = next phase up to next transformer afterwards
                     decls1.enter(setter)
                     # Only populate generic infos for non-private decls, since private ones may refer to private types,
@@ -209,8 +209,8 @@ class Mixin extends MiniPhase, SymTransformer:
         )
 
     override def transformTemplate(impl: Template)(using Context): Template =
-        val cls = impl.symbol.owner.asClass
-        val ops = new MixinOps(cls, thisPhase)
+        cls = impl.symbol.owner.asClass
+        ops = new MixinOps(cls, thisPhase)
         from ops import *
 
         def traitDefs(stats: List[Tree]): List[Tree] =
@@ -262,7 +262,7 @@ class Mixin extends MiniPhase, SymTransformer:
                     transformFollowingDeep(superRef(baseCls.primaryConstructor).appliedToNone) :: Nil
 
         def traitInits(mixin: ClassSymbol): List[Tree] =
-            val argsIt =
+            argsIt =
                 match superCallsAndArgs.get(mixin):
                 case Some((_, _, args)): args.iterator
                 case _: Iterator.empty
@@ -284,7 +284,7 @@ class Mixin extends MiniPhase, SymTransformer:
                 if getter.isGetter and not wasOneOf(getter, Deferred) and not getter.isConstExprFinalVal:
                     yield:
                         if (Mixin.inheritsTraitGetter(cls, getter)):
-                            val rhs =
+                            rhs =
                                 if (wasOneOf(getter, ParamAccessor)): nextArgument()
                                 else if (not mixin.isInlineTrait and getter.`is`(Lazy, butNot = Module)):
                                     transformFollowing(superRef(getter).appliedToNone)
@@ -301,7 +301,7 @@ class Mixin extends MiniPhase, SymTransformer:
 
                             if (not mixin.isInlineTrait):
                                 # transformFollowing call is needed to make memoize & lazy vals run
-                                val forwarder = mkForwarderSym(getter.asTerm)
+                                forwarder = mkForwarderSym(getter.asTerm)
                                 # Store the unerased form for generic signature use later,
                                 # but only if it's not private (which we must check at erasure time, as here we've removed that flag already),
                                 # since otherwise it might refer to private classes
@@ -317,15 +317,13 @@ class Mixin extends MiniPhase, SymTransformer:
                         else: EmptyTree
 
         def setters(mixin: ClassSymbol): List[Tree] =
-            val mixinSetters =
+            mixinSetters =
                 mixin.info.decls.filter: sym =>
                     sym.isSetter and (not wasOneOf(sym, Deferred) or sym.name.`is`(TraitSetterName))
                     and not sym.owner.isInlineTrait
 
             mixinSetters.map: setter =>
-                val copied =
-                    transformFollowing(DefDef(mkForwarderSym(setter.asTerm), unitLiteral.withSpan(cls.span)))
-
+                copied = transformFollowing(DefDef(mkForwarderSym(setter.asTerm), unitLiteral.withSpan(cls.span)))
                 match mixinGenericInfos.get(setter):
                 case Some(gi):
                     mixinGenericInfos(copied.symbol) := atPhase(erasurePhase)(gi.asSeenFrom(cls.thisType, mixin))
@@ -339,10 +337,10 @@ class Mixin extends MiniPhase, SymTransformer:
                     transformFollowing(DefDef(mkMixinForwarderSym(meth.asTerm), forwarderRhsFn(meth)))
 
         def mkMixinForwarderSym(target: TermSymbol): TermSymbol =
-            val sym = mkForwarderSym(target, extraFlags = MixedIn)
+            sym = mkForwarderSym(target, extraFlags = MixedIn)
             val (infoBeforeErasure, isDifferentThanInfoNow) =
                 atPhase(erasurePhase):
-                    val beforeErasure = cls.thisType.memberInfo(target)
+                    beforeErasure = cls.thisType.memberInfo(target)
                     (beforeErasure, not (beforeErasure =:= sym.info))
             if isDifferentThanInfoNow:
                 # The info before erasure would not have been the same as the info now.
@@ -361,9 +359,9 @@ class Mixin extends MiniPhase, SymTransformer:
             body =
                 if (cls.`is`(Trait)): traitDefs(impl.body)
                 else if (not cls.isPrimitiveValueClass):
-                    val mixInits =
+                    mixInits =
                         mixins.flatMap: mixin =>
-                            val prefix =
+                            prefix =
                                 match superCallsAndArgs.get(mixin):
                                 case Some((_, inits, _)): inits
                                 case _: Nil

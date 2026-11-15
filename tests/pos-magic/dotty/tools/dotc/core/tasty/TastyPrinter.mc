@@ -21,7 +21,7 @@ object TastyPrinter:
         showContents(bytes, noColor, isBestEffortTasty = False, testPickler = False)
 
     def showContents(bytes: Array[Byte], noColor: Boolean, isBestEffortTasty: Boolean, testPickler: Boolean = False): String =
-        val printer =
+        printer =
             if noColor: new TastyPrinter(bytes, isBestEffortTasty, testPickler)
             else: new TastyAnsiiPrinter(bytes, isBestEffortTasty, testPickler)
 
@@ -29,11 +29,11 @@ object TastyPrinter:
 
     def main(args: Array[String]): Unit =
         # TODO: Decouple CliCommand from Context and use CliCommand.distill?
-        val betastyOpt = "-Ywith-best-effort-tasty"
-        val lineWidth = 80
-        val line = "-" * lineWidth
-        val noColor = args.contains("-color:never")
-        val allowBetasty = args.contains(betastyOpt)
+        betastyOpt = "-Ywith-best-effort-tasty"
+        lineWidth = 80
+        line = "-" * lineWidth
+        noColor = args.contains("-color:never")
+        allowBetasty = args.contains(betastyOpt)
         var printLastLine := False
 
         def printTasty(fileName: String, bytes: Array[Byte], isBestEffortTasty: Boolean): Unit =
@@ -49,13 +49,13 @@ object TastyPrinter:
             else if arg == betastyOpt: ()
             else if arg.startsWith("-"): println(s"bad option '{arg}' was ignored")
             else if arg.endsWith(".tasty") or (allowBetasty and arg.endsWith(".betasty")):
-                val path = Paths.get(arg)
+                path = Paths.get(arg)
                 if Files.exists(path): printTasty(arg, Files.readAllBytes(path), arg.endsWith(".betasty"))
                 else:
                     println("File not found: " + arg)
                     System.exit(1)
             else if arg.endsWith(".jar"):
-                val jar = JarArchive.open(Path(arg))
+                jar = JarArchive.open(Path(arg))
                 try:
                     for file in jar.deepIterator.filter(_.ext.isTasty):
                         printTasty(s"{arg} {file.path}", file.toByteArray, isBestEffortTasty = False)
@@ -88,7 +88,7 @@ class TastyPrinter(bytes: Array[Byte], isBestEffortTasty: Boolean, val testPickl
             sb.append("  tooling: <elided>\n")
             sb.append("     UUID: <elided>\n")
         else:
-            val header = unpickler.header
+            header = unpickler.header
             sb.append(s"  version: {header.majorVersion}.{header.minorVersion}.{header.experimentalVersion}\n")
             sb.append("  tooling: ").append(header.toolingVersion).append("\n")
             sb.append("     UUID: ").append(header.uuid).append("\n")
@@ -102,7 +102,7 @@ class TastyPrinter(bytes: Array[Byte], isBestEffortTasty: Boolean, val testPickl
                 lineEnd = True
             )
         for (name, idx) in nameAtRef.zipWithIndex:
-            val index = nameStr("%6d".format(idx))
+            index = nameStr("%6d".format(idx))
             sb.append(index).append(": ").append(refs.nameRefToString(NameRef(idx))).append("\n")
 
     def showContents(): String =
@@ -134,7 +134,7 @@ class TastyPrinter(bytes: Array[Byte], isBestEffortTasty: Boolean, val testPickl
             var indent := 0
 
             def newLine() =
-                val length = treeStr("%6d".format(index(currentAddr) - index(startAddr)))
+                length = treeStr("%6d".format(index(currentAddr) - index(startAddr)))
                 sb.append(s"\n{length}:" + " " * indent)
 
             def printNat() = sb.append(treeStr(" " + readNat()))
@@ -142,18 +142,18 @@ class TastyPrinter(bytes: Array[Byte], isBestEffortTasty: Boolean, val testPickl
             def printLongInt() = sb.append(treeStr(" " + readLongInt()))
 
             def printName() =
-                val idx = readNat()
+                idx = readNat()
                 sb.append(nameStr(" " + idx + " [" + refs.nameRefToString(NameRef(idx)) + "]"))
 
             def printTree(): Unit =
                 newLine()
-                val tag = readByte()
+                tag = readByte()
                 sb.append(" ").append(astTagToString(tag))
                 indent += 2
                 if (tag >= firstLengthTreeTag):
-                    val len = readNat()
+                    len = readNat()
                     sb.append(s"({lengthStr(len.toString)})")
-                    val end = currentAddr + len
+                    end = currentAddr + len
                     def printTrees() = until(end)(printTree())
                     match tag:
                     case RENAMED:
@@ -205,24 +205,24 @@ class TastyPrinter(bytes: Array[Byte], isBestEffortTasty: Boolean, val testPickl
     class PositionSectionUnpickler(sb: StringBuilder) extends PrinterSectionUnpickler[Unit](PositionsSection):
         def unpickle0(reader: TastyReader)(using tastyName: NameRefs): Unit =
             from reader import *
-            val posUnpickler = new PositionUnpickler(reader, tastyName)
+            posUnpickler = new PositionUnpickler(reader, tastyName)
             sb.append(sectionHeader("Positions", reader))
-            val lineSizes = posUnpickler.lineSizes
+            lineSizes = posUnpickler.lineSizes
             sb.append(s"  lines: {lineSizes.length}\n")
             sb.append(s"  line sizes:\n")
-            val windowSize = 20
+            windowSize = 20
             for window in lineSizes.sliding(windowSize, windowSize):
                 sb.append("     ").append(window.mkString(", ")).append("\n")
             # sb.append(posUnpickler.lineSizes.mkString("  line sizes: ", ", ", "\n"))
             sb.append("  positions:\n")
-            val spans = posUnpickler.spans
-            val sorted = spans.toSeq.sortBy(_._1.index)
+            spans = posUnpickler.spans
+            sorted = spans.toSeq.sortBy(_._1.index)
             for (addr, pos) in sorted:
                 sb.append(treeStr("%6d".format(addr.index)))
                 sb.append(s": {offsetToInt(pos.start)} .. {pos.end}\n")
-            val sources = posUnpickler.sourceNameRefs
+            sources = posUnpickler.sourceNameRefs
             sb.append(s"\n  source paths:\n")
-            val sortedPath = sources.toSeq.sortBy(_._1.index)
+            sortedPath = sources.toSeq.sortBy(_._1.index)
             for (addr, nameRef) in sortedPath:
                 sb.append(treeStr("%6d".format(addr.index)))
                 sb.append(": ")
@@ -232,10 +232,10 @@ class TastyPrinter(bytes: Array[Byte], isBestEffortTasty: Boolean, val testPickl
     class CommentSectionUnpickler(sb: StringBuilder) extends PrinterSectionUnpickler[Unit](CommentsSection):
         def unpickle0(reader: TastyReader)(using NameRefs): Unit =
             from reader import *
-            val comments = new CommentUnpickler(reader).comments
+            comments = new CommentUnpickler(reader).comments
             if not comments.isEmpty:
                 sb.append(sectionHeader("Comments", reader))
-                val sorted = comments.toSeq.sortBy(_._1.index)
+                sorted = comments.toSeq.sortBy(_._1.index)
                 for (addr, cmt) in sorted:
                     sb.append(treeStr("%6d".format(addr.index)))
                     sb.append(s": {cmt.raw} (expanded = {cmt.isExpanded})\n")
@@ -249,12 +249,12 @@ class TastyPrinter(bytes: Array[Byte], isBestEffortTasty: Boolean, val testPickl
             while not isAtEnd:
                 # TODO: Should we elide attributes under testPickler? (i.e.
                 #   if we add new attributes many check files will need to be updated)
-                val tag = readByte()
+                tag = readByte()
                 sb.append("  ").append(attributeTagToString(tag))
                 if isBooleanAttrTag(tag): ()
                 else if isStringAttrTag(tag):
-                    val utf8Ref = readNameRef()
-                    val value = nameAtRef(utf8Ref.index).toString
+                    utf8Ref = readNameRef()
+                    value = nameAtRef(utf8Ref.index).toString
                     sb.append(nameStr(s" {utf8Ref.index} [{value}]"))
                 sb.append("\n")
             sb.result()
@@ -272,9 +272,9 @@ class TastyPrinter(bytes: Array[Byte], isBestEffortTasty: Boolean, val testPickl
     class SourceFileUnpickler extends PrinterSectionUnpickler[NameRefs](PositionsSection):
         def unpickle0(reader: TastyReader)(using nameAtRef: NameRefs): NameRefs =
             if not testPickler: return NameRefs.empty
-            val buf = Set.newBuilder[NameRef]
-            val posUnpickler = new PositionUnpickler(reader, nameAtRef)
-            val sources = posUnpickler.sourceNameRefs
+            buf = Set.newBuilder[NameRef]
+            posUnpickler = new PositionUnpickler(reader, nameAtRef)
+            sources = posUnpickler.sourceNameRefs
             for (_, nameRef) in sources.iterator: buf += nameRef
             NameRefs(buf.result())
 
@@ -282,11 +282,11 @@ class TastyPrinter(bytes: Array[Byte], isBestEffortTasty: Boolean, val testPickl
         if testPickler: "<elided base index>" else: index.toString()
 
     private def sectionHeader(name: String, reader: TastyReader, lineEnd: Boolean = True): String =
-        val count = reader.endAddr.index - reader.startAddr.index
+        count = reader.endAddr.index - reader.startAddr.index
         sectionHeader(name, count.toString, showBase(reader.base), lineEnd)
 
     private def sectionHeader(name: String, count: String, base: String, lineEnd: Boolean): String =
-        val suffix = if lineEnd: "\n" else: ""
+        suffix = if lineEnd: "\n" else: ""
         s"\n{name} ({count} bytes, starting from {base}):{suffix}"
 
     trait PrinterSectionUnpickler[T](val name: String):

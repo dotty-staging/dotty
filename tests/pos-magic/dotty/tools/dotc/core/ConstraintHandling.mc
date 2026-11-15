@@ -116,7 +116,7 @@ trait ConstraintHandling:
     """
 
     transparent inline def withUntrustedBounds(op: => Type): Type =
-        val saved = myTrustBounds
+        saved = myTrustBounds
         myTrustBounds := False
         try: op
         finally: myTrustBounds := saved
@@ -168,14 +168,14 @@ trait ConstraintHandling:
             to a fresh param at a legal level. See the documentation of `TypeVar`
             for details.
         """
-        val maxLevel = nestingLevel(param)
+        maxLevel = nestingLevel(param)
         var loParams := constraint.minLower(param)
         if maxLevel != Int.MaxValue: loParams := loParams.mapConserve(atLevel(maxLevel, _))
         loParams.foldLeft(nonParamBounds(param).lo)(_ | _)
 
     def fullUpperBound(param: TypeParamRef)(using Context): Type =
         """ The full upper bound of `param`, see the documentation of `fullLowerBounds` above."""
-        val maxLevel = nestingLevel(param)
+        maxLevel = nestingLevel(param)
         var hiParams := constraint.minUpper(param)
         if maxLevel != Int.MaxValue: hiParams := hiParams.mapConserve(atLevel(maxLevel, _))
         hiParams.foldLeft(nonParamBounds(param).hi)(_ & _)
@@ -203,9 +203,9 @@ trait ConstraintHandling:
                 - upper-bounded by `tp` if variance <= 0
                 If this isn't possible, return the empty range.
             """
-            val oldParam = tp.origin
+            oldParam = tp.origin
 
-            val nameKind =
+            nameKind =
                 if variance > 0: AvoidNameKind.UpperBound
                 else if variance < 0: AvoidNameKind.LowerBound
                 else: AvoidNameKind.BothBounds
@@ -225,12 +225,12 @@ trait ConstraintHandling:
             case _:
                 # Otherwise, try to return a fresh type variable at `maxLevel` with
                 # the appropriate constraints.
-                val name = nameKind(oldParam.paramName.toTermName).toTypeName
+                name = nameKind(oldParam.paramName.toTermName).toTypeName
 
-                val freshVar =
+                freshVar =
                     newTypeVar(TypeBounds.upper(tp.topType), name, nestingLevel = maxLevel, represents = oldParam)
 
-                val ok =
+                ok =
                     if variance < 0: addLess(freshVar.origin, oldParam)
                     else if variance > 0: addLess(oldParam, freshVar.origin)
                     else: unify(freshVar.origin, oldParam)
@@ -251,7 +251,7 @@ trait ConstraintHandling:
         override def mapWild(t: WildcardType) =
             if ctx.mode.`is`(Mode.TypevarsMissContext): super.mapWild(t)
             else:
-                val tvar = newTypeVar(apply(t.effectiveBounds).toBounds, nestingLevel = maxLevel)
+                tvar = newTypeVar(apply(t.effectiveBounds).toBounds, nestingLevel = maxLevel)
                 tvar
     end LevelAvoidMap
 
@@ -272,7 +272,7 @@ trait ConstraintHandling:
         # flip the variance to under-approximate.
         if necessaryConstraintsOnly: variance := -variance
 
-        val approx =
+        approx =
             new LevelAvoidMap(variance, nestingLevel(param)):
                 override def legalVar(tp: TypeVar): Type =
                     # `legalVar` will create a type variable whose bounds depend on
@@ -281,7 +281,7 @@ trait ConstraintHandling:
                     # type variable doesn't reduce the set of possible solutions.
                     # Therefore, we can safely "unflip" the variance flipped above.
                     # This is necessary for i8900-unflip.scala to typecheck.
-                    val v = if necessaryConstraintsOnly: -self.variance else: self.variance
+                    v = if necessaryConstraintsOnly: -self.variance else: self.variance
                     atVariance(v)(super.legalVar(tp))
 
         constraint.validBoundFor(param, approx(rawBound), isUpper)
@@ -298,7 +298,7 @@ trait ConstraintHandling:
 
         if not constraint.contains(param): True
         else if not isUpper and param.occursIn(rawBound.widen):
-            val rawBound1 = sanitize(rawBound.widenDealias)
+            rawBound1 = sanitize(rawBound.widenDealias)
             if param.occursIn(rawBound1):
                 # We don't allow recursive lower bounds when defining a type,
                 # so we shouldn't allow them as constraints either.
@@ -309,9 +309,9 @@ trait ConstraintHandling:
             # If `isUpper` is true, ensure that `param <: `bound`,
             # otherwise ensure that `param >: bound`.
             val narrowedBounds: TypeBounds =
-                val bound = legalBound(param, rawBound, isUpper)
+                bound = legalBound(param, rawBound, isUpper)
                 val TypeBounds(lo, hi) as oldBounds = constraint.nonParamBounds(param)
-                val saved = homogenizeArgs
+                saved = homogenizeArgs
                 homogenizeArgs := Config.alignArgsInAnd
                 try:
                     withUntrustedBounds:
@@ -324,17 +324,17 @@ trait ConstraintHandling:
             # we can remove `param` from the constraint.
             def tryReplace(newBounds: TypeBounds): Boolean =
                 val TypeBounds(lo, hi) = newBounds
-                val canReplace = (lo `eq` hi) and not newBounds.existsPart(_ `eq` param, StopAt.Static)
+                canReplace = (lo `eq` hi) and not newBounds.existsPart(_ `eq` param, StopAt.Static)
                 if canReplace: constraint := constraint.replace(param, lo)
                 canReplace
 
             tryReplace(narrowedBounds) or locally:
                 #println(i"narrow bounds for $param from $oldBounds to $narrowedBounds")
-                val c1 = constraint.updateEntry(param, narrowedBounds)
+                c1 = constraint.updateEntry(param, narrowedBounds)
                 (c1 `eq` constraint) or:
                     constraint := c1
                     val TypeBounds(lo, hi) = (constraint.entry(param): @unchecked)
-                    val isSat = isSub(lo, hi)
+                    isSat = isSub(lo, hi)
                     if isSat:
                         # isSub may have narrowed the bounds further
                         tryReplace(constraint.nonParamBounds(param))
@@ -355,8 +355,8 @@ trait ConstraintHandling:
             """
             match tp:
             case (tp: AndOrType):
-                val p1 = adjust(tp.tp1)
-                val p2 = adjust(tp.tp2)
+                p1 = adjust(tp.tp1)
+                p2 = adjust(tp.tp2)
                 if p1.exists and p2.exists: tp.derivedAndOrType(p1, p2) else: NoType
             case (tp: TypeVar) if constraint.contains(tp.origin): adjust(tp.underlying)
             case (tp: ExprType):
@@ -378,7 +378,7 @@ trait ConstraintHandling:
             def msg = i"!!! instantiated to Nothing: {param}, constraint = {constraint}"
             if Config.failOnInstantiationToNothing: assert(False, msg) else: report.log(msg)
         def others = if isUpper: constraint.lower(param) else: constraint.upper(param)
-        val bound = adjust(rawBound)
+        bound = adjust(rawBound)
         bound.exists and addOneBound(param, bound, isUpper)
         and others.forall(addOneBound(_, bound, isUpper)).showing(i"added {description} = {result}{location}", constr)
     end addBoundTransitively
@@ -386,13 +386,13 @@ trait ConstraintHandling:
     #[protected]# def addLess(p1: TypeParamRef, p2: TypeParamRef)(using Context): Boolean =
         def description = i"ordering {p1} <: {p2} to\n{constraint}"
 
-        val res =
+        res =
             if (constraint.isLess(p2, p1)): unify(p2, p1)
             else:
-                val down1 = p1 :: constraint.exclusiveLower(p1, p2)
-                val up2 = p2 :: constraint.exclusiveUpper(p2, p1)
-                val lo1 = constraint.nonParamBounds(p1).lo
-                val hi2 = constraint.nonParamBounds(p2).hi
+                down1 = p1 :: constraint.exclusiveLower(p1, p2)
+                up2 = p2 :: constraint.exclusiveUpper(p2, p1)
+                lo1 = constraint.nonParamBounds(p1).lo
+                hi2 = constraint.nonParamBounds(p2).hi
                 constr.println(i"adding {description} down1 = {down1}, up2 = {up2}{location}")
                 constraint := constraint.addLess(p1, p2)
                 down1.forall(addOneBound(_, hi2, isUpper = True))
@@ -413,15 +413,15 @@ trait ConstraintHandling:
         """
         constr.println(s"unifying {p1} {p2}")
         if not constraint.isLess(p1, p2): constraint := constraint.addLess(p1, p2)
-        val level1 = nestingLevel(p1)
-        val level2 = nestingLevel(p2)
-        val pKept = if level1 <= level2: p1 else: p2
-        val pRemoved = if level1 <= level2: p2 else: p1
-        val down = constraint.exclusiveLower(p2, p1)
-        val up = constraint.exclusiveUpper(p1, p2)
+        level1 = nestingLevel(p1)
+        level2 = nestingLevel(p2)
+        pKept = if level1 <= level2: p1 else: p2
+        pRemoved = if level1 <= level2: p2 else: p1
+        down = constraint.exclusiveLower(p2, p1)
+        up = constraint.exclusiveUpper(p1, p2)
         constraint := constraint.addLess(p2, p1, direction = if pKept `eq` p1: KeepParam2 else: KeepParam1)
 
-        val boundKept =
+        boundKept =
             constraint.validBoundsFor(
                 pKept,
                 constraint.nonParamBounds(pKept).substParam(pRemoved, pKept).bounds
@@ -445,10 +445,10 @@ trait ConstraintHandling:
             # by replacing the lower-bound to get:
             #     >: Int & Singleton <: Singleton
             if not isSub(lo, hi): boundRemoved := TypeBounds(lo & hi, hi)
-        val newBounds = (boundKept & boundRemoved).bounds
+        newBounds = (boundKept & boundRemoved).bounds
         constraint := constraint.updateEntry(pKept, newBounds).replace(pRemoved, pKept)
-        val lo = newBounds.lo
-        val hi = newBounds.hi
+        lo = newBounds.lo
+        hi = newBounds.hi
         isSub(lo, hi) and down.forall(addOneBound(_, hi, isUpper = True))
         and up.forall(addOneBound(_, lo, isUpper = False))
 
@@ -456,8 +456,8 @@ trait ConstraintHandling:
         if (whenFrozen): isSubTypeWhenFrozen(tp1, tp2) else: isSub(tp1, tp2)
 
     inline def inFrozenConstraint[T](op: => T): T =
-        val savedFrozen = frozenConstraint
-        val savedLambda = caseLambda
+        savedFrozen = frozenConstraint
+        savedLambda = caseLambda
         frozenConstraint := True
         caseLambda := NoType
         try: op
@@ -505,7 +505,7 @@ trait ConstraintHandling:
                     need or tp.matchWith:
                         case (tp: NamedType): needsFix(tp) or not stopBecauseStaticOrLocal(tp) and apply(need, tp.prefix)
                         case (tp: TypeVar):
-                            val inst = tp.instanceOpt
+                            inst = tp.instanceOpt
                             if inst.exists: apply(need, inst)
                             else if tp.nestingLevel > maxLevel:
                                 # Change the nesting level of inner type variable to `maxLevel`.
@@ -550,12 +550,9 @@ trait ConstraintHandling:
         """
         match constraint.entry(param):
         case (entry: TypeBounds):
-            val useLowerBound = fromBelow or param.occursIn(entry.hi)
-
-            val rawInst =
-                withUntrustedBounds(if useLowerBound: fullLowerBound(param) else: fullUpperBound(param))
-
-            val levelInst = fixLevels(rawInst, fromBelow, maxLevel, param)
+            useLowerBound = fromBelow or param.occursIn(entry.hi)
+            rawInst = withUntrustedBounds(if useLowerBound: fullLowerBound(param) else: fullUpperBound(param))
+            levelInst = fixLevels(rawInst, fromBelow, maxLevel, param)
             if levelInst `ne` rawInst: typr.println(i"level avoid for {maxLevel}: {rawInst} --> {levelInst}")
             typr.println(i"approx {param}, from below = {fromBelow}, inst = {levelInst}")
             levelInst
@@ -582,15 +579,15 @@ trait ConstraintHandling:
             else:
                 match tp:
                 case AndType(tp1, tp2):
-                    val tp1w = dropOneTransparentTrait(tp1)
+                    tp1w = dropOneTransparentTrait(tp1)
                     if tp1w `ne` tp1: tp1w & tp2
                     else:
-                        val tp2w = dropOneTransparentTrait(tp2)
+                        tp2w = dropOneTransparentTrait(tp2)
                         if tp2w `ne` tp2: tp1 & tp2w else: tp
                 case _: tp
 
         def recur(tp: Type): Type =
-            val tpw = dropOneTransparentTrait(tp)
+            tpw = dropOneTransparentTrait(tp)
             if tpw `eq` tp: tp
             else if tpw <:< bound: recur(tpw)
             else:
@@ -598,8 +595,8 @@ trait ConstraintHandling:
                 dropped := dropped.tail
                 recur(tp)
 
-        val saved = ctx.typerState.snapshot()
-        val tpw = recur(tp)
+        saved = ctx.typerState.snapshot()
+        tpw = recur(tp)
         if (tpw `eq` tp) or dropped.forall(_ `frozen_<:<` tpw):
             # Rollback any constraint change that would lead to `tp` no longer
             # being a valid solution.
@@ -646,7 +643,7 @@ trait ConstraintHandling:
         """
         def widenOr(tp: Type) =
             if widen == Widen.Unions:
-                val tpw = tp.widenUnion
+                tpw = tp.widenUnion
                 if tpw `ne` tp:
                     if tpw.isTransparent():
                         # Now also widen singletons of soft unions. Before these were skipped
@@ -660,15 +657,15 @@ trait ConstraintHandling:
             else: tp.hardenUnions
 
         def widenSingle(tp: Type, skipSoftUnions: Boolean) =
-            val tpw = tp.widenSingletons(skipSoftUnions)
+            tpw = tp.widenSingletons(skipSoftUnions)
             if (tpw `ne` tp) and (tpw <:< bound): tpw else: tp
 
-        val wideInst =
+        wideInst =
             if widen == Widen.`None` or bound.isSingletonBounded(frozen = True): inst
             else:
-                val widenedFromSingle = widenSingle(inst, skipSoftUnions = widen == Widen.Unions)
-                val widenedFromUnion = widenOr(widenedFromSingle)
-                val widened = dropTransparentTraits(widenedFromUnion, bound)
+                widenedFromSingle = widenSingle(inst, skipSoftUnions = widen == Widen.Unions)
+                widenedFromUnion = widenOr(widenedFromSingle)
+                widened = dropTransparentTraits(widenedFromUnion, bound)
                 widenIrreducible(widened)
 
         match wideInst:
@@ -687,7 +684,7 @@ trait ConstraintHandling:
             case (tp: HKTypeLambda): tp.derivedLambdaType(resType = tp.resType.hardenUnions)
             case FlexibleType(hi) as tp: tp.derivedFlexibleType(hi.hardenUnions)
             case (tp: OrType):
-                val tp1 = tp.stripNull(stripFlexibleTypes = False)
+                tp1 = tp.stripNull(stripFlexibleTypes = False)
                 if tp1 `ne` tp: tp.derivedOrType(tp1.hardenUnions, defn.NullType, soft = False)
                 else: tp.derivedOrType(tp.tp1.hardenUnions, tp.tp2.hardenUnions, soft = False)
             case _: tp
@@ -701,9 +698,9 @@ trait ConstraintHandling:
             The instance type is not allowed to contain references to types nested deeper
             than `maxLevel`.
         """
-        val approx = approximation(param, fromBelow, maxLevel).simplified
+        approx = approximation(param, fromBelow, maxLevel).simplified
         if fromBelow:
-            val widened = widenInferred(approx, param, widen)
+            widened = widenInferred(approx, param, widen)
             # Widening can add extra constraints, in particular the widened type might
             # be a type variable which is now instantiated to `param`, and therefore
             # cannot be used as an instantiation of `param` without creating a loop.
@@ -728,7 +725,7 @@ trait ConstraintHandling:
         if (c2 `eq` pre): True
         else if (c1 `eq` pre): False
         else:
-            val saved = constraint
+            saved = constraint
             try:
                 # We iterate over params of `pre`, instead of `c2` as the documentation may suggest.
                 # As neither `c1` nor `c2` can have more params than `pre`, this only matters in one edge case.
@@ -751,8 +748,8 @@ trait ConstraintHandling:
         checkPropagated(i"initialized {tl}"):
             constraint := constraint.add(tl, tvars)
             tl.paramRefs.forall: param =>
-                val lower = constraint.lower(param)
-                val upper = constraint.upper(param)
+                lower = constraint.lower(param)
+                upper = constraint.upper(param)
                 match constraint.entry(param):
                 case (bounds: TypeBounds):
                     if lower.nonEmpty and not bounds.lo.isRef(defn.NothingClass) or upper.nonEmpty and not bounds.hi.isAny:
@@ -807,17 +804,17 @@ trait ConstraintHandling:
                 missing.
             """
             if comparedTypeLambdas.nonEmpty:
-                val approx =
+                approx =
                     new ApproximatingTypeMap:
                         if (not fromBelow): variance := -1
 
                         def apply(t: Type): Type =
                             match t:
                             case TypeParamRef(tl: TypeLambda, n) as t if comparedTypeLambdas.contains(tl):
-                                val bounds = tl.paramInfos(n)
+                                bounds = tl.paramInfos(n)
                                 range(bounds.lo, bounds.hi)
                             case (tl: TypeLambda):
-                                val saved = comparedTypeLambdas
+                                saved = comparedTypeLambdas
                                 comparedTypeLambdas -= tl
                                 try: mapOver(tl)
                                 finally: comparedTypeLambdas := saved
@@ -832,8 +829,8 @@ trait ConstraintHandling:
             case tp: if (fromBelow): isSub(bound, tp) else: isSub(tp, bound)
 
         def kindCompatible(tp1: Type, tp2: Type): Boolean =
-            val tparams1 = tp1.typeParams
-            val tparams2 = tp2.typeParams
+            tparams1 = tp1.typeParams
+            tparams2 = tp2.typeParams
             tparams1.corresponds(tparams2)((p1, p2) => kindCompatible(p1.paramInfo, p2.paramInfo)) and (tparams1.isEmpty or kindCompatible(tp1.hkResult, tp2.hkResult)) or tp1.hasAnyKind
             or tp2.hasAnyKind
 
@@ -841,13 +838,13 @@ trait ConstraintHandling:
         #checkPropagated(s"adding $description")(true) // DEBUG in case following fails
         checkPropagated(s"added {description}"):
             addConstraintInvocations += 1
-            val saved = canWidenAbstract
+            saved = canWidenAbstract
             canWidenAbstract := True
             try:
                 match bound:
                 case (bound: TypeParamRef) if constraint.contains(bound): addParamBound(bound)
                 case _:
-                    val pbound = avoidLambdaParams(bound)
+                    pbound = avoidLambdaParams(bound)
                     (pbound.isNothingType or kindCompatible(param, pbound))
                     and addBoundTransitively(param, pbound, not fromBelow)
             finally:

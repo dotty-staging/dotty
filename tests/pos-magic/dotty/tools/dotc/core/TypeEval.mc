@@ -26,7 +26,7 @@ object TypeEval:
                     # type Two = one.type + one.type
                     # ```
                     case (tp: TypeProxy):
-                        val tp1 = tp.superType
+                        tp1 = tp.superType
                         if tp1.isStable: tp1.fixForEvaluation else: tp
                     case tp: tp
 
@@ -60,11 +60,11 @@ object TypeEval:
                     else: isConst(t.underlying)
                 # an operation type => recursively check all argument compositions
                 case (applied: AppliedType) if defn.isCompiletimeAppliedType(applied.typeSymbol):
-                    val argsConst = applied.args.map(isConst)
+                    argsConst = applied.args.map(isConst)
                     if (argsConst.exists(_.isEmpty)): `None` else: Some(argsConst.forall(_.get))
                 case tp1:
                     # a type that still reduces is as constant as its reduction
-                    val reduced = tp1.tryNormalize
+                    reduced = tp1.tryNormalize
                     # only a concrete type is known not to be a constant; anything else
                     # (an abstract type, an application of an abstract type constructor,
                     # a stuck match type) may still become one
@@ -85,7 +85,7 @@ object TypeEval:
             # Runs the op and returns the result as a constant type.
             # If the op throws an exception, then this exception is converted into a type error.
             def runConstantOp[T](op: => T)(using Constant.ValueToConstant[T]): Type =
-                val result =
+                result =
                     try: op
                     except Exception as ex: raise TypeError(em"{ex.getMessage}")
 
@@ -93,21 +93,21 @@ object TypeEval:
 
             def fieldsOf: Option[Type] =
                 expectArgsNum(1)
-                val arg = tp.args.head
-                val cls = arg.classSymbol
+                arg = tp.args.head
+                cls = arg.classSymbol
                 if MatchTypes.isConcrete(arg) and cls.`is`(CaseClass):
-                    val fields = cls.caseAccessors
-                    val fieldLabels = fields.map(field => ConstantType(Constant(field.name.toString)))
-                    val fieldTypes = fields.map(arg.memberInfo)
+                    fields = cls.caseAccessors
+                    fieldLabels = fields.map(field => ConstantType(Constant(field.name.toString)))
+                    fieldTypes = fields.map(arg.memberInfo)
                     Some(defn.NamedTupleTypeRef.appliedTo(nestedPairs(fieldLabels) :: nestedPairs(fieldTypes) :: Nil))
                 else:
                     match arg.widenDealias:
                     case defn.NamedTuple(_, _) as arg: Some(arg)
                     case arg if arg.derivesFrom(defn.TupleClass):
-                        val fieldTypesOpt = tupleElementTypes(arg)
+                        fieldTypesOpt = tupleElementTypes(arg)
                         match fieldTypesOpt:
                         case Some(fieldTypes):
-                            val fieldLabels = ([ConstantType(Constant(s"_{i}")) for i in 1 `to` fieldTypes.length]).toList
+                            fieldLabels = ([ConstantType(Constant(s"_{i}")) for i in 1 `to` fieldTypes.length]).toList
                             Some(defn.NamedTupleTypeRef.appliedTo(nestedPairs(fieldLabels) :: nestedPairs(fieldTypes) :: Nil))
                         case _: `None`
                     case _: `None`
@@ -128,11 +128,11 @@ object TypeEval:
                 [runConstantOp(op(a, b, c)) for a in extractorA(tp.args(0)) for b in extractorB(tp.args(1)) for c in extractorC(tp.args(2))]
 
             trace(i"compiletime constant fold {tp}", typr, show = True):
-                val sym = tycon.symbol
-                val name = sym.name
-                val owner = sym.owner
+                sym = tycon.symbol
+                name = sym.name
+                owner = sym.owner
 
-                val constantType =
+                constantType =
                     if defn.isCompiletime_S(sym): constantFold1(natValue, _ + 1)
                     else if defn.isNamedTuple_From(sym): fieldsOf
                     else if owner == defn.CompiletimeOpsAnyModuleClass:

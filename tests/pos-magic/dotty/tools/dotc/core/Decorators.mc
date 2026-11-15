@@ -37,7 +37,7 @@ object Decorators:
             splitAt(s.indexWhere(f), doDropIndex)
 
         def indented(width: Int): String =
-            val padding = " " * width
+            padding = " " * width
             padding + s.replace("\n", "\n" + padding)
 
         def join(sep: String, other: String) =
@@ -57,7 +57,7 @@ object Decorators:
                 works like find but avoids Option, replacing None with NoSymbol.
             """
             while (it.hasNext):
-                val sym = it.next()
+                sym = it.next()
                 if (p(sym)): return sym
             NoSymbol
 
@@ -72,7 +72,7 @@ object Decorators:
             """
             match tp:
             case (mt: MethodType) if mt.allParamNamesSynthetic:
-                val newNames = mt.paramNames.zipWithIndex.map((_, i) => termName("x" + i))
+                newNames = mt.paramNames.zipWithIndex.map((_, i) => termName("x" + i))
                 mt.derivedLambdaType(newNames, mt.paramInfos, mt.resType.withCleanParamNames)
             case (mt: MethodType):
                 mt.derivedLambdaType(mt.paramNames, mt.paramInfos, mt.resType.withCleanParamNames)
@@ -90,18 +90,18 @@ object Decorators:
             @tailrec def loop(mapped: ListBuffer[U] | Null, unchanged: List[U], pending: List[T]): List[U] =
                 if (pending.isEmpty): if (mapped == None): unchanged else: mapped.prependToList(unchanged)
                 else:
-                    val head0 = pending.head
-                    val head1 = f(head0)
+                    head0 = pending.head
+                    head1 = f(head0)
                     if (head1.asInstanceOf[AnyRef] `eq` head0.asInstanceOf[AnyRef]):
                         loop(mapped, unchanged, pending.tail)
                     else:
-                        val b = if (mapped == None): new ListBuffer[U] else: mapped
+                        b = if (mapped == None): new ListBuffer[U] else: mapped
                         var xc := unchanged
                         while (xc `ne` pending):
                             b += xc.head
                             xc := xc.tail
                         b += head1
-                        val tail0 = pending.tail
+                        tail0 = pending.tail
                         loop(b, tail0.asInstanceOf[List[U]], tail0)
 
             loop(None, xs.asInstanceOf[List[U]], xs)
@@ -125,13 +125,13 @@ object Decorators:
                 case x :: rest:
                     if p(x): loop(keep, rest, keepCount + 1, recCount)
                     else if keepCount <= 3 and recCount <= MaxFilterRecursions:
-                        val rest1 = loop(rest, rest, 0, recCount + 1)
+                        rest1 = loop(rest, rest, 0, recCount + 1)
                         match keepCount:
                         case 0: rest1
                         case 1: keep.head :: rest1
                         case 2: keep.head :: keep.tail.head :: rest1
                         case 3:
-                            val tl = keep.tail
+                            tl = keep.tail
                             keep.head :: tl.head :: tl.tail.head :: rest1
                     else: loopWithBuffer(addAll(new ListBuffer[T], keep, explore), rest)
                 case nil: keep
@@ -147,8 +147,8 @@ object Decorators:
             """
             if (xs.isEmpty or ys.isEmpty): Nil
             else:
-                val x1 = f(xs.head, ys.head)
-                val xs1 = xs.tail.zipWithConserve(ys.tail)(f)
+                x1 = f(xs.head, ys.head)
+                xs1 = xs.tail.zipWithConserve(ys.tail)(f)
                 if (x1.asInstanceOf[AnyRef] `eq` xs.head.asInstanceOf[AnyRef]) and (xs1 `eq` xs.tail):
                     xs.asInstanceOf[List[V]]
                 else: x1 :: xs1
@@ -170,10 +170,10 @@ object Decorators:
                 match explore:
                 case Nil: keep.asInstanceOf[List[U]]
                 case t :: rest:
-                    val u = f(t, idx)
+                    u = f(t, idx)
                     if u.asInstanceOf[AnyRef] `eq` t.asInstanceOf[AnyRef]: loop(keep, rest, idx + 1)
                     else:
-                        val buf = addAll(new ListBuffer[T], keep, explore).asInstanceOf[ListBuffer[U]]
+                        buf = addAll(new ListBuffer[T], keep, explore).asInstanceOf[ListBuffer[U]]
                         loopWithBuffer(buf += u, rest, idx + 1)
 
             loop(xs, xs, 0)
@@ -206,7 +206,7 @@ object Decorators:
             """ Reduce left with `op` as long as list `xs` is not longer than `seqLimit`.
                 Otherwise, split list in two half, reduce each, and combine with `op`.
             """
-            val len = xs.length
+            len = xs.length
             if len > seqLimit:
                 val (leading, trailing) = xs.splitAt(len / 2)
                 op(leading.reduceBalanced(op, seqLimit), trailing.reduceBalanced(op, seqLimit))
@@ -248,8 +248,8 @@ object Decorators:
                     names `exists` local:
                         name =>
                             name == "all" or:
-                                val strippedName = name.stripSuffix("+")
-                                val logNextPhase = name != strippedName
+                                strippedName = name.stripSuffix("+")
+                                logNextPhase = name != strippedName
                                 phase.phaseName.startsWith(strippedName)
                                 or (logNextPhase and phase.prev.phaseName.startsWith(strippedName))
 
@@ -258,7 +258,7 @@ object Decorators:
             # either the use of `$result` was driven by the expected type of `Shown`
             # which led to the summoning of `Conversion[T, Shown]` (which we'll invoke)
             # or no such conversion was found so we'll consume the result as it is instead
-            val obj = if c == None: x.asInstanceOf[U] else: c(x)
+            obj = if c == None: x.asInstanceOf[U] else: c(x)
             printer.println(op(using WrappedResult(obj)))
             x
 

@@ -52,7 +52,7 @@ class SuperAccessors(thisPhase: DenotTransformer):
     """
 
     def withInvalidCurrentClass[A](trans: => A)(using Context): A =
-        val saved = invalidEnclClass
+        saved = invalidEnclClass
         invalidEnclClass := ctx.owner.enclosingClass
         try: trans
         finally: invalidEnclClass := saved
@@ -65,27 +65,27 @@ class SuperAccessors(thisPhase: DenotTransformer):
     private def superAccessorCall(sel: Select, mixName: Name = nme.EMPTY)(using Context) =
         """ A super accessor call corresponding to `sel`"""
         val Select(qual, name) = sel
-        val sym = sel.symbol
-        val clazz = qual.symbol.asClass
+        sym = sel.symbol
+        clazz = qual.symbol.asClass
 
         def superAccessorName(original: Name) =
-            val unexpanded =
+            unexpanded =
                 SuperAccessorName:
                     if mixName.isEmpty: original.toTermName
                     else: ExpandPrefixName(original.toTermName, mixName.toTermName)
 
             if clazz.`is`(Trait): unexpanded.expandedName(clazz) else: unexpanded
 
-        val superName = superAccessorName(name)
-        val superInfo = sel.tpe.widenSingleton.ensureMethodic
-        val accRange = sel.span.focus
+        superName = superAccessorName(name)
+        superInfo = sel.tpe.widenSingleton.ensureMethodic
+        accRange = sel.span.focus
 
-        val superAcc =
+        superAcc =
             clazz.info.decl(superName).suchThat(_.signature == superInfo.signature).symbol.orElse:
                 report.debuglog(s"add super acc {sym.showLocated} to {clazz}")
-                val maybeDeferred = if (clazz.`is`(Trait)): Deferred else: EmptyFlags
+                maybeDeferred = if (clazz.`is`(Trait)): Deferred else: EmptyFlags
 
-                val acc =
+                acc =
                     newSymbol(clazz, superName, Artifact | Method | maybeDeferred, superInfo, coord = accRange).enteredAfter:
                         thisPhase
 
@@ -106,17 +106,17 @@ class SuperAccessors(thisPhase: DenotTransformer):
             replace by a super accessor call.
         """
         val Select(Super(_, mix) as sup, name) = (sel: @unchecked)
-        val sym = sel.symbol
+        sym = sel.symbol
         assert(sup.symbol.exists, s"missing symbol in {sel}: {sup.tpe}")
-        val clazz = sup.symbol
-        val currentClass = ctx.owner.enclosingClass
+        clazz = sup.symbol
+        currentClass = ctx.owner.enclosingClass
         if (sym.isTerm and not sym.`is`(Method, butNot = Accessor) and not ctx.owner.isAllOf(ParamForwarder)):
             # ParamForwaders as installed ParamForwarding.scala do use super calls to vals
             report.error(em"super may be not be used on {sym.underlyingSymbol}", sel.srcPos)
         else if (isDisallowed(sym)):
             report.error(em"super not allowed here: use this.{sel.name} instead", sel.srcPos)
         else if (sym.`is`(Deferred)):
-            val member = sym.overridingSymbol(clazz.asClass)
+            member = sym.overridingSymbol(clazz.asClass)
             if (not mix.name.isEmpty or not member.exists or not (member.`is`(AbsOverride) and member.isIncompleteIn(clazz))):
                 report.error(
                     em"{sym.showLocated} is accessed from super. It may not be abstract unless it is overridden by a member declared `abstract' and `override'",
@@ -125,12 +125,12 @@ class SuperAccessors(thisPhase: DenotTransformer):
             else:
                 report.log(i"ok super {sel} {sym.showLocated} {member} {clazz} {member.isIncompleteIn(clazz)}")
         else:
-            val owner = sym.owner
+            owner = sym.owner
             if (not owner.`is`(Trait)):
                 if (mix.name.isEmpty):
                     # scala/bug#4989 Check if an intermediate class between `clazz` and `sym.owner` redeclares the method as abstract.
                     for intermediateClass in clazz.info.baseClasses.tail.takeWhile(_ != sym.owner):
-                        val overriding = sym.overridingSymbol(intermediateClass)
+                        overriding = sym.overridingSymbol(intermediateClass)
                         if (overriding.`is`(Deferred, butNot = AbsOverride) and not overriding.owner.`is`(Trait)):
                             report.error(
                                 em"{sym.showLocated} cannot be directly accessed from {clazz} because {overriding.owner} redeclares it as abstract",
@@ -147,14 +147,14 @@ class SuperAccessors(thisPhase: DenotTransformer):
                         else if (member.overridingSymbol(subCls).exists): True
                         else: hasClassOverride(member, subCls.superClass.asClass)
 
-                    val superCls = clazz.asClass.superClass.asClass
+                    superCls = clazz.asClass.superClass.asClass
                     if (owner != superCls and hasClassOverride(sym, superCls)):
                         report.error(
                             em"Super call cannot be emitted: the selected {sym} is declared in {owner}, which is not the direct superclass of {clazz}.\n              |An unqualified super call (super.{sym.name}) would be allowed.",
                             sel.srcPos
                         )
 
-        val needAccessor =  # Types don't need super accessors  # Inline methods are not called at runtime so they don't need superaccessors.  # Inline traits deal with super calls in their own way
+        needAccessor =  # Types don't need super accessors  # Inline methods are not called at runtime so they don't need superaccessors.  # Inline traits deal with super calls in their own way
             name.isTermName and not sym.isInlineMethod and not clazz.isInlineTrait
             and (clazz != currentClass or not validCurrentClass or mix.name.isEmpty and clazz.`is`(Trait))
 
@@ -169,7 +169,7 @@ class SuperAccessors(thisPhase: DenotTransformer):
     def transformSelect(tree: Tree, targs: List[Tree])(using Context): Tree =
         """ Transform select node, adding super and protected accessors as needed"""
         val Select(qual, name) as sel = (tree: @unchecked)
-        val sym = sel.symbol
+        sym = sel.symbol
 
         def needsSuperAccessor =
             ProtectedAccessors.needsAccessorIfNotInSubclass(sym)
@@ -204,8 +204,8 @@ class SuperAccessors(thisPhase: DenotTransformer):
     def wrapTemplate(tree: Template)(op: Template => Template)(using Context): Template =
         """ Wrap template to template transform `op` with needed initialization and finalization"""
         accDefs(currentClass) := new mutable.ListBuffer[Tree]
-        val impl = op(tree)
-        val accessors = accDefs.remove(currentClass).nn
+        impl = op(tree)
+        accessors = accDefs.remove(currentClass).nn
         if (accessors.isEmpty): impl
         else:
             val (params, rest) =

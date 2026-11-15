@@ -81,7 +81,7 @@ object Plugin:
         """ Create a class loader with the specified locations plus
             the loader that loaded the Scala compiler.
         """
-        val compilerLoader = classOf[Plugin].getClassLoader
+        compilerLoader = classOf[Plugin].getClassLoader
         # we assume plugins don't use multi-release JARs
         new AbstractFileClassLoader(locations.map(PlainFile(_)), "", compilerLoader)
 
@@ -109,15 +109,15 @@ object Plugin:
             A classloader is created to load each plugin.
         """
         def fromFile(inputStream: InputStream, path: Path): String =
-            val props = new Properties
+            props = new Properties
             props.load(inputStream)
             inputStream.close()
-            val pluginClass = props.getProperty("pluginClass")
+            pluginClass = props.getProperty("pluginClass")
             if (pluginClass == None): raise new RuntimeException("Bad plugin descriptor: " + path)
             else: pluginClass
 
         def loadDescriptionFromDir(f: Path): Try[String] =
-            val path = f / PluginFile
+            path = f / PluginFile
             Try(fromFile(new java.io.FileInputStream(path.jpath.toFile), path))
 
         def loadDescriptionFromJar(jarp: Path): Try[String] =
@@ -126,7 +126,7 @@ object Plugin:
                 if (`is` == None): raise new PluginLoadException(jarp.path, s"Missing {PluginFile} in {jarp}")
                 else: fromFile(`is`, jarp)
 
-            val jarArchive = JarArchive.open(jarp)
+            jarArchive = JarArchive.open(jarp)
             Try(read(jarArchive.fileNamed(PluginFile).input))
 
         # List[(jar, Try(descriptor))] in dir
@@ -162,15 +162,15 @@ object Plugin:
                     case Success(classname): Success((classname, loaderFor(p)))
                     case Failure(e): Failure(e)
 
-        val seen = mutable.Set.empty[String]
+        seen = mutable.Set.empty[String]
 
-        val enabled =
+        enabled =
             (fromPaths ::: fromDirs) `map` local:
                 _ =>
                     _.flatMap:
                         case (classname, loader):
                             Plugin.load(classname, loader).flatMap: clazz =>
-                                val plugin = instantiate(clazz)
+                                plugin = instantiate(clazz)
                                 if (seen.contains(classname)):
                                     #[ a nod to scala/bug#7494, take the plugin classes distinctly ]# Failure:
                                         new PluginLoadException(plugin.name, s"Ignoring duplicate plugin {plugin.name} ({classname})")

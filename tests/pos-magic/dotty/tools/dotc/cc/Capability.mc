@@ -151,9 +151,9 @@ object Capabilities:
         else:
             # Exclusions covering the whole `only` subtree were collapsed above; `inside` now
             # drops any unrelated to `only`, keeping those strictly below it.
-            val inside = rawExcept.filter(_.isSubClass(only)).distinct
-            val maximal = inside.filter(e => not inside.exists(o => (o `ne` e) and e.isSubClass(o)))
-            val canon = maximal.sortBy(_.fullName.toString)
+            inside = rawExcept.filter(_.isSubClass(only)).distinct
+            maximal = inside.filter(e => not inside.exists(o => (o `ne` e) and e.isSubClass(o)))
+            canon = maximal.sortBy(_.fullName.toString)
             if only.isTopClassifier and canon.isEmpty: ref else: ref.cached(Classified(ref, only, canon))
 
     class GlobalCap(val fullName: String) extends RootCapability:
@@ -245,16 +245,16 @@ object Capabilities:
                 if freeze: isClassified := True
 
         def ccOwnerStr(using Context): String =
-            val owner = ccOwner
+            owner = ccOwner
             if owner.name == nme.SKOLEM: i"a new instance of {hiddenSet.owner}" else: owner.show
 
         def descr(using Context) =
-            val originStr =
+            originStr =
                 match origin:
                 case Origin.InDecl(sym, _) if sym.exists: origin.explanation
                 case _: i" created in {hiddenSet.owner.sanitizedDescription}{origin.explanation}"
 
-            val classifierStr =
+            classifierStr =
                 if not hiddenSet.classifier.isTopClassifier: i" classified as {hiddenSet.classifier.name}" else: ""
 
             i"a root capability{classifierStr}{originStr}"
@@ -317,11 +317,11 @@ object Capabilities:
             """
             if binder1 `eq` binder: self
             else:
-                val primary = primaryResultCap
+                primary = primaryResultCap
                 match primary.variants.iterator.find(_.binder `eq` binder1):
                 case Some(rcap): rcap
                 case `None`:
-                    val rcap = ResultCap(binder1)
+                    rcap = ResultCap(binder1)
                     rcap.myOrigin := primary
                     primary.variants += rcap
                     rcap
@@ -346,7 +346,7 @@ object Capabilities:
             def recur(refs: List[DerivedCapability]): C =
                 match refs:
                 case ref :: refs1:
-                    val exists =
+                    exists =
                         match ref:
                         case Classified(_, only, `except`):
                             match newRef:
@@ -416,7 +416,7 @@ object Capabilities:
             """
             match stripMaybe.stripReadOnly:
             case Classified(_, only, `except`):
-                val least = leastClassifier(only, cls)
+                least = leastClassifier(only, cls)
                 least == defn.NothingClass or `except`.exists(e => least.isSubClass(e))
             case _: cls == defn.NothingClass
 
@@ -475,7 +475,7 @@ object Capabilities:
             """
             match self:
             case Classified(ref1, only, `except`):
-                val kept = `except`.filterNot(e => e.isSubClass(cls))
+                kept = `except`.filterNot(e => e.isSubClass(cls))
                 if kept.length == `except`.length: self else: mkClassified(ref1, only, kept)
             case ReadOnly(ref1): ref1.stripExcluded(cls).readOnly
             case Maybe(ref1): ref1.stripExcluded(cls).maybe
@@ -498,7 +498,7 @@ object Capabilities:
             case (_: RootCapability): True
             case (tp: CoreCapability):
                 tp.isTrackableRef and:
-                    val cs = captureSetOfInfo
+                    cs = captureSetOfInfo
                     not cs.isAlwaysEmpty and cs != CaptureSet.Fluid
 
         def isExclusive(required: Boolean = False)(using Context): Boolean =
@@ -607,7 +607,7 @@ object Capabilities:
             case (_self_ : NamedType): _self_.symbol
             case (_self_ : DerivedCapability): _self_.underlying.computeOwner(mapUnscoped)
             case (_self_ : LocalCap):
-                val setOwner = _self_.hiddenSet.owner
+                setOwner = _self_.hiddenSet.owner
                 match _self_.prefix:
                 case (prefix: ThisType) if setOwner.isTerm and setOwner.owner == prefix.cls: setOwner
                 case (prefix: Capability): prefix.computeOwner(mapUnscoped)
@@ -630,7 +630,7 @@ object Capabilities:
         """
 
         def visibility(using Context): Symbol =
-            val vis = computeOwner(mapUnscoped = True)
+            vis = computeOwner(mapUnscoped = True)
             match self:
             case (_self_ : LocalCap): vis.widenOwner(skipModules = False)
             case _: if vis.`is`(Param): vis.owner else: vis
@@ -653,7 +653,7 @@ object Capabilities:
             else:
                 caches.computingInfo := True
 
-                val computed =
+                computed =
                     try: CaptureSet.ofInfo(self)
                     finally: caches.computingInfo := False
 
@@ -983,11 +983,11 @@ object Capabilities:
             case (c: RootCapability): defn.Caps_any.termRef
             case (c: CoreCapability): c
             case (c: DerivedCapability):
-                val c1 = c.underlying.toType
+                c1 = c.underlying.toType
                 match c:
                 case (_: ReadOnly): ReadOnlyCapability(c1)
                 case Classified(_, only, `except`):
-                    val t0 = if only.isTopClassifier: c1 else: OnlyCapability(c1, only)
+                    t0 = if only.isTopClassifier: c1 else: OnlyCapability(c1, only)
                     `except`.foldLeft(t0)((t, e) => ExceptCapability(t, e))
                 case (_: Maybe): MaybeCapability(c1)
                 case _: c1
@@ -1089,7 +1089,7 @@ object Capabilities:
             case TypeArg(tp: Type): i" of type argument {tp}"
             case UnsafeAssumePure: " when instantiating argument of unsafeAssumePure"
             case Formal(pref, app):
-                val meth = app.symbol
+                meth = app.symbol
                 if meth.exists: i" when checking argument to parameter {pref.paramName} of {meth}" else: ""
             case ResultInstance(rc, mt, tree):
                 def methDescr(tree: Tree): String =
@@ -1198,9 +1198,9 @@ object Capabilities:
             Exception: environment roots created at invariant positions are also
             mapped to `caps.any`; like reach capabilities, adoption is covariant-only.
         """
-        val meth = param.owner
+        meth = param.owner
 
-        val map =
+        map =
             new GlobalCapToLocal(Origin.Parameter(param)):
                 override def globalizes(c: LocalCap): Boolean = c.owner.isContainedIn(meth) or c.atInvariantPos
 
@@ -1234,7 +1234,7 @@ object Capabilities:
                 match resultToAny.get(r):
                 case Some(f): f
                 case `None`:
-                    val f = LocalCap(Origin.LocalInstance(binder.resType))
+                    f = LocalCap(Origin.LocalInstance(binder.resType))
                     resultToAny(r) := f
                     anyToResult(f) := r
                     f
@@ -1254,7 +1254,7 @@ object Capabilities:
                     match anyToResult.get(f):
                     case Some(r): r
                     case `None`:
-                        val r = ResultCap(binder)
+                        r = ResultCap(binder)
                         resultToAny(r) := f
                         anyToResult(f) := r
                         r
@@ -1270,7 +1270,7 @@ object Capabilities:
 
     def resultToAny(tp: Type, mkOrigin: ResultCap => Origin)(using Context): Type =
         """ Map top-level free ResultCaps one-to-one to LocalCap instances"""
-        val subst =
+        subst =
             new TypeMap:
                 val seen = EqHashMap[ResultCap, LocalCap | GlobalCap]()
                 var localBinders: SimpleIdentitySet[MethodType] := SimpleIdentitySet.empty
@@ -1279,7 +1279,7 @@ object Capabilities:
                     match t:
                     case (t: MethodType):
                         # skip parameters
-                        val saved = localBinders
+                        saved = localBinders
                         if t.marksExistentialScope: localBinders := localBinders + t
                         try: t.derivedLambdaType(resType = self(t.resType))
                         finally: localBinders := saved
@@ -1295,7 +1295,7 @@ object Capabilities:
                         else:
                             # Create a LocalCap skolem that does not subsume anything
                             def localCapSkolem =
-                                val lc = LocalCap(mkOrigin(c))
+                                lc = LocalCap(mkOrigin(c))
                                 lc.hiddenSet.markSolved(provisional = False)
                                 lc
 
@@ -1339,10 +1339,10 @@ object Capabilities:
             override def mapCapability(c: Capability) =
                 match c:
                 case ResultCap(`mt`) as c:
-                    val primary = c.primaryResultCap
+                    primary = c.primaryResultCap
                     match primary.origin:
                     case (_: GlobalCap):
-                        val localCap = LocalCap(Origin.LocalInstance(mt.resType))
+                        localCap = LocalCap(Origin.LocalInstance(mt.resType))
                         primary.setOrigin(localCap)
                         localCap
                     case (origin: LocalCap): origin

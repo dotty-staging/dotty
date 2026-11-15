@@ -26,8 +26,8 @@ object ElimErasedValueType:
         match tp:
         case ErasedValueType(_, underlying): elimEVT(underlying)
         case (tp: MethodType):
-            val paramTypes = tp.paramInfos.mapConserve(elimEVT)
-            val retType = elimEVT(tp.resultType)
+            paramTypes = tp.paramInfos.mapConserve(elimEVT)
+            retType = elimEVT(tp.resultType)
             tp.derivedLambdaType(tp.paramNames, paramTypes, retType)
         case _: tp
 
@@ -51,8 +51,8 @@ class ElimErasedValueType extends MiniPhase, InfoTransformer:
         case (sym: ClassSymbol) if sym.`is`(ModuleClass):
             match sym.companionClass:
             case (origClass: ClassSymbol) if isDerivedValueClass(origClass):
-                val cinfo = tp.asInstanceOf[ClassInfo]
-                val decls1 = cinfo.decls.cloneScope
+                cinfo = tp.asInstanceOf[ClassInfo]
+                decls1 = cinfo.decls.cloneScope
                 # Remove synthetic cast methods introduced by ExtensionMethods,
                 # they are no longer needed after this phase.
                 decls1.unlink(cinfo.decl(nme.U2EVT).symbol)
@@ -67,14 +67,14 @@ class ElimErasedValueType extends MiniPhase, InfoTransformer:
         val Apply(fun, args) = tree
         # The casts to and from ErasedValueType are no longer needed once ErasedValueType
         # has been eliminated.
-        val t = if (fun.symbol.isValueClassConvertMethod): args.head else: tree
+        t = if (fun.symbol.isValueClassConvertMethod): args.head else: tree
         transformTypeOfTree(t)
 
     private def checkNoClashes(root: Symbol)(using Context) =
         """ Check that we don't have pairs of methods that override each other after
             this phase, yet do not have matching types before erasure.
         """
-        val opc =
+        opc =
             atPhase(thisPhase):
                 new OverridingPairs.Cursor(root):
                     override def isSubParent(parent: Symbol, bc: Symbol)(using Context) =
@@ -86,9 +86,9 @@ class ElimErasedValueType extends MiniPhase, InfoTransformer:
                     override def matches(sym1: Symbol, sym2: Symbol) = sym1.signature == sym2.signature
 
         def checkNoConflict(sym1: Symbol, sym2: Symbol, info: Type)(using Context): Unit =
-            val site = root.thisType
-            val info1 = site.memberInfo(sym1)
-            val info2 = site.memberInfo(sym2)
+            site = root.thisType
+            info1 = site.memberInfo(sym1)
+            info2 = site.memberInfo(sym2)
 
             # PolyFunction apply methods will be eliminated later during
             # ElimPolyFunction, so we let them pass here.
@@ -107,8 +107,8 @@ class ElimErasedValueType extends MiniPhase, InfoTransformer:
                 report.error(DoubleDefinition(sym1, sym2, root), root.srcPos)
 
         while (opc.hasNext):
-            val sym1 = opc.overriding
-            val sym2 = opc.overridden
+            sym1 = opc.overriding
+            sym2 = opc.overridden
             atPhase(elimByNamePhase.next)(checkNoConflict(sym1, sym2, sym1.info))
             opc.next()
 

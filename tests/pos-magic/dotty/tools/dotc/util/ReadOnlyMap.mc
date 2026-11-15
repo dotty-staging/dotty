@@ -27,7 +27,7 @@ trait ReadOnlyMap[Key, Value]:
         case v: v
 
     def toArray: Array[(Key, Value)] =
-        val result = new Array[(Key, Value)](size)
+        result = new Array[(Key, Value)](size)
         var idx := 0
         for pair in iterator:
             result(idx) := pair

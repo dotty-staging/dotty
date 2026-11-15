@@ -23,10 +23,10 @@ object TastyUnpickler:
     type NameTable = mutable.ArrayBuffer[TermName]
 
     def getUuidBytes(tasty: Array[Byte]): Array[Byte] =
-        val uuid = new TastyHeaderUnpickler(TastyUnpickler.scala3CompilerConfig, tasty).readHeader()
-        val lo = uuid.getMostSignificantBits
-        val hi = uuid.getLeastSignificantBits
-        val buffer = new TastyBuffer(16)
+        uuid = new TastyHeaderUnpickler(TastyUnpickler.scala3CompilerConfig, tasty).readHeader()
+        lo = uuid.getMostSignificantBits
+        hi = uuid.getLeastSignificantBits
+        buffer = new TastyBuffer(16)
         buffer.writeUncompressedLong(lo)
         buffer.writeUncompressedLong(hi)
         buffer.bytes
@@ -79,22 +79,22 @@ class TastyUnpickler(#[protected]# val reader: TastyReader, isBestEffortTasty: B
     private def readString(): String = readName().toString
 
     private def readParamSig(): Signature.ParamSig =
-        val ref = readInt()
+        ref = readInt()
         if (ref < 0): ref.abs else: nameAtRef(ref).toTypeName
 
     private def readNameContents(): TermName =
-        val tag = readByte()
-        val length = readNat()
-        val start = currentAddr
-        val end = start + length
+        tag = readByte()
+        length = readNat()
+        start = currentAddr
+        end = start + length
 
         def readSignedRest(original: TermName, target: TermName): TermName =
-            val result = readName().toTypeName
-            val paramsSig = until(end)(readParamSig())
-            val sig = Signature(paramsSig, result)
+            result = readName().toTypeName
+            paramsSig = until(end)(readParamSig())
+            sig = Signature(paramsSig, result)
             SignedName(original, sig, target)
 
-        val result =
+        result =
             match tag:
             case UTF8:
                 goto(end)
@@ -102,18 +102,18 @@ class TastyUnpickler(#[protected]# val reader: TastyReader, isBestEffortTasty: B
             case QUALIFIED | EXPANDED | EXPANDPREFIX:
                 qualifiedNameKindOfTag(tag)(readName(), readName().asSimpleName)
             case UNIQUE:
-                val separator = readName()
-                val num = readNat()
-                val originals = until(end)(readName())
-                val original = if (originals.isEmpty): EmptyTermName else: originals.head
+                separator = readName()
+                num = readNat()
+                originals = until(end)(readName())
+                original = if (originals.isEmpty): EmptyTermName else: originals.head
                 uniqueNameKindOfSeparator(separator)(original, num)
             case DEFAULTGETTER: numberedNameKindOfTag(tag)(readName(), readNat())
             case SIGNED:
-                val original = readName()
+                original = readName()
                 readSignedRest(original, original)
             case TARGETSIGNED:
-                val original = readName()
-                val target = readName()
+                original = readName()
+                target = readName()
                 readSignedRest(original, target)
             case SUPERACCESSOR | INLINEACCESSOR | BODYRETAINER | OBJECTCLASS:
                 simpleNameKindOfTag(tag)(readName())
@@ -132,8 +132,8 @@ class TastyUnpickler(#[protected]# val reader: TastyReader, isBestEffortTasty: B
 
     def loadSections(): Unit =
         while (not isAtEnd):
-            val secName = readString()
-            val secEnd = readEnd()
+            secName = readString()
+            secEnd = readEnd()
             sectionReader(secName) := new TastyReader(bytes, currentAddr.index, secEnd.index, currentAddr.index)
             goto(secEnd)
 

@@ -253,5 +253,5 @@ enum ErrorMessageID(val isActive: Boolean = True) extends java.lang.Enum[ErrorMe
 
 object ErrorMessageID:
     def fromErrorNumber(n: Int): Option[ErrorMessageID] =
-        val enumId = n + 1
+        enumId = n + 1
         if enumId >= 1 and enumId < ErrorMessageID.values.length: Some(fromOrdinal(enumId)) else: `None`

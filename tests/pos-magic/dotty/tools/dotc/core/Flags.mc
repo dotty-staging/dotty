@@ -32,7 +32,7 @@ object Flags:
             if (x.bits == 0): y
             else if (y.bits == 0): x
             else:
-                val tbits = x.bits & y.bits & KINDFLAGS
+                tbits = x.bits & y.bits & KINDFLAGS
                 if (tbits == 0): assert(False, s"illegal flagset combination: {x.flagsString} and {y.flagsString}")
                 FlagSet(tbits | ((x.bits | y.bits) & ~KINDFLAGS))
 
@@ -41,7 +41,7 @@ object Flags:
 
         def &~(y: FlagSet): FlagSet =
             """ The intersection of a flag set with the complement of another flag set"""
-            val tbits = x.bits & KINDFLAGS
+            tbits = x.bits & KINDFLAGS
             if ((tbits & y.bits) == 0): x else: FlagSet(tbits | ((x.bits & ~y.bits) & ~KINDFLAGS))
 
         def ^(y: FlagSet) = FlagSet((x.bits | y.bits) & KINDFLAGS | (x.bits ^ y.bits) & ~KINDFLAGS)
@@ -50,7 +50,7 @@ object Flags:
             """ Does the given flag set contain the given flag?
                 This means that both the kind flags and the carrier bits have non-empty intersection.
             """
-            val fs = x.bits & flag.bits
+            fs = x.bits & flag.bits
             (fs & KINDFLAGS) != 0 and (fs & ~KINDFLAGS) != 0
 
         def `is`(flag: Flag, butNot: FlagSet): Boolean = x.`is`(flag) and not x.isOneOf(butNot)
@@ -62,7 +62,7 @@ object Flags:
             """ Does the given flag set have a non-empty intersection with another flag set?
                 This means that both the kind flags and the carrier bits have non-empty intersection.
             """
-            val fs = x.bits & flags.bits
+            fs = x.bits & flags.bits
             (fs & KINDFLAGS) != 0 and (fs & ~KINDFLAGS) != 0
 
         def isOneOf(flags: FlagSet, butNot: FlagSet): Boolean = x.isOneOf(flags) and not x.isOneOf(butNot)
@@ -74,7 +74,7 @@ object Flags:
             """ Does a given flag set have all of the flags of another flag set?
                 Pre: The intersection of the term/type flags of both sets must be non-empty.
             """
-            val fs = x.bits & flags.bits
+            fs = x.bits & flags.bits
             ((fs & KINDFLAGS) != 0 or flags.bits == 0) and (fs >>> TYPESHIFT) == (flags.bits >>> TYPESHIFT)
 
         def isAllOf(flags: FlagSet, butNot: FlagSet): Boolean = x.isAllOf(flags) and not x.isOneOf(butNot)
@@ -114,16 +114,16 @@ object Flags:
             if ((x.bits & (1 << idx)) == 0): Nil
             else:
                 def halfString(kind: Int) = if ((x.bits & (1 << kind)) != 0): flagName(idx)(kind) else: ""
-                val termFS = halfString(TERMindex)
-                val typeFS = halfString(TYPEindex)
-                val strs = termFS :: (if (termFS == typeFS): Nil else: typeFS :: Nil)
+                termFS = halfString(TERMindex)
+                typeFS = halfString(TYPEindex)
+                strs = termFS :: (if (termFS == typeFS): Nil else: typeFS :: Nil)
                 strs `filter` (_.nonEmpty)
 
         def flagStrings(privateWithin: String = ""): Seq[String] =
             """ The list of non-empty names of flags that are set in the given flag set"""
             var rawStrings := (2 `to` MaxFlag).flatMap(x.flagString(_))  # DOTTY problem: cannot drop with (_)
             if (not privateWithin.isEmpty and not x.`is`(Protected)): rawStrings :+= "private"
-            val scopeStr = if (x.`is`(Local)): "this" else: privateWithin
+            scopeStr = if (x.`is`(Local)): "this" else: privateWithin
             if (scopeStr != ""):
                 rawStrings.filter(_ != "<local>").map:
                     case "private": s"private[{scopeStr}]"
@@ -181,7 +181,7 @@ object Flags:
         """
         flagName(index)(TERMindex) := name
         flagName(index)(TYPEindex) := if (typeName.isEmpty): name else: typeName
-        val bits = 1 << index
+        bits = 1 << index
         (opaques.Flag(KINDFLAGS | bits), opaques.Flag(TERMS | bits), opaques.Flag(TYPES | bits))
 
     # ----------------- Available flags -----------------------------------------------------

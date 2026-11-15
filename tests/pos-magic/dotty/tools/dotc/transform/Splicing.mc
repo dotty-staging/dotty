@@ -77,7 +77,7 @@ class Splicing extends MacroTransform:
             assert(level == 0)
             match tree:
             case (tree: Quote):
-                val body1 = QuoteTransformer().transform(tree.body)(using quoteContext)
+                body1 = QuoteTransformer().transform(tree.body)(using quoteContext)
                 cpy.Quote(tree)(body1, tree.tags)
             case (tree: DefDef) if tree.symbol.`is`(Inline):
                 # Quotes in inlined methods are only pickled after they are inlined.
@@ -100,11 +100,11 @@ class Splicing extends MacroTransform:
             assert(level > 0)
             match tree:
             case (tree: Splice) if level == 1:
-                val holeIdx = numHoles
+                holeIdx = numHoles
                 numHoles += 1
-                val splicer = SpliceTransformer(ctx.owner, quotedDefs.contains)
-                val newSplicedCode1 = splicer.transformSplice(tree.expr, tree.tpe, holeIdx)(using spliceContext)
-                val newSplicedCode2 = Level0QuoteTransformer.transform(newSplicedCode1)(using spliceContext)
+                splicer = SpliceTransformer(ctx.owner, quotedDefs.contains)
+                newSplicedCode1 = splicer.transformSplice(tree.expr, tree.tpe, holeIdx)(using spliceContext)
+                newSplicedCode2 = Level0QuoteTransformer.transform(newSplicedCode1)(using spliceContext)
                 newSplicedCode2
             case (_: Template):
                 for sym in tree.symbol.owner.info.decls: quotedDefs += sym
@@ -119,7 +119,7 @@ class Splicing extends MacroTransform:
         private def transformAnnotations(tree: DefTree)(using Context): Unit =
             tree.symbol.annotations :=
                 tree.symbol.annotations.mapconserve: annot =>
-                    val newAnnotTree = transform(annot.tree)(using ctx.withOwner(tree.symbol))
+                    newAnnotTree = transform(annot.tree)(using ctx.withOwner(tree.symbol))
                     if (annot.tree == newAnnotTree): annot else: ConcreteAnnotation(newAnnotTree)
 
         private def transformAnnotTrees(using Context) =
@@ -128,7 +128,7 @@ class Splicing extends MacroTransform:
                 override def apply(tp: Type): Type =
                     match tp:
                     case AnnotatedType(underlying, annot) as tp:
-                        val underlying1 = self(underlying)
+                        underlying1 = self(underlying)
                         derivedAnnotatedType(tp, underlying1, annot.derivedAnnotation(transform(annot.tree)))
                     case _: mapOver(tp)
     end QuoteTransformer
@@ -157,17 +157,17 @@ class Splicing extends MacroTransform:
 
         def transformSplice(tree: tpd.Tree, tpe: Type, holeIdx: Int)(using Context): tpd.Tree =
             assert(level == 0)
-            val newTree = transform(tree)
+            newTree = transform(tree)
             val (refs, bindings) = refBindingMap.values.toList.unzip
-            val bindingsTypes = bindings.map(_.termRef.widenTermRefExpr)
-            val methType = MethodType(bindingsTypes, newTree.tpe)
-            val meth = newSymbol(spliceOwner, nme.ANON_FUN, Synthetic | Method, methType)
-            val ddef = DefDef(meth, List(bindings), newTree.tpe, newTree.changeOwner(ctx.owner, meth))
+            bindingsTypes = bindings.map(_.termRef.widenTermRefExpr)
+            methType = MethodType(bindingsTypes, newTree.tpe)
+            meth = newSymbol(spliceOwner, nme.ANON_FUN, Synthetic | Method, methType)
+            ddef = DefDef(meth, List(bindings), newTree.tpe, newTree.changeOwner(ctx.owner, meth))
 
-            val fnType =
+            fnType =
                 defn.FunctionType(bindings.size, isContextual = False).appliedTo(bindingsTypes :+ newTree.tpe)
 
-            val closure = Block(ddef :: Nil, Closure(Nil, ref(meth), TypeTree(fnType)))
+            closure = Block(ddef :: Nil, Closure(Nil, ref(meth), TypeTree(fnType)))
             tpd.Hole(True, holeIdx, refs, closure, tpe)
 
         override def transform(tree: tpd.Tree)(using Context): tpd.Tree =
@@ -186,7 +186,7 @@ class Splicing extends MacroTransform:
             case (tree: RefTree):
                 if tree.isTerm:
                     if isCaptured(tree.symbol):
-                        val tpe =
+                        tpe =
                             match tree.tpe.widenTermRefExpr:
                             case (tpw: MethodicType): tpw.toFunctionType()
                             case tpw: tpw
@@ -266,7 +266,7 @@ class Splicing extends MacroTransform:
                         else: reflect.TypeApply(acc, TypeTreeList(clause.args))
 
         private def capturedTerm(tree: Tree)(using Context): Tree =
-            val tpe =
+            tpe =
                 match tree.tpe.widenTermRefExpr:
                 case (tpw: MethodicType): tpw.toFunctionType()
                 case tpw: tpw
@@ -282,7 +282,7 @@ class Splicing extends MacroTransform:
                     defn.QuotedExprClass.typeRef.appliedTo(tpe)
                 )
 
-            val bindingSym = refBindingMap.getOrElseUpdate(tree.symbol, (tree, newBinding))._2
+            bindingSym = refBindingMap.getOrElseUpdate(tree.symbol, (tree, newBinding))._2
             ref(bindingSym)
 
         private def newQuotedTypeClassBinding(tpe: Type)(using Context) =
@@ -299,15 +299,15 @@ class Splicing extends MacroTransform:
         private def capturedPartTypes(quote: Quote)(using Context): Tree =
             val (tags, body1) =
                 inContextWithQuoteTypeTags:
-                    val capturePartTypes =
+                    capturePartTypes =
                         new TypeMap:
                             def apply(tp: Type) =
                                 match tp:
                                 case (typeRef: TypeRef) if containsCapturedType(typeRef):
-                                    val termRef =
+                                    termRef =
                                         refBindingMap.getOrElseUpdate(typeRef.symbol, (TypeTree(typeRef), newQuotedTypeClassBinding(typeRef)))._2.termRef
 
-                                    val tagRef = getTagRef(termRef)
+                                    tagRef = getTagRef(termRef)
                                     tagRef
                                 case _: mapOver(tp)
 
@@ -315,23 +315,23 @@ class Splicing extends MacroTransform:
             cpy.Quote(quote)(body1, quote.tags ::: tags)
 
         private def getTagRefFor(tree: Tree)(using Context): Tree =
-            val capturedTypeSym = capturedType(tree)
+            capturedTypeSym = capturedType(tree)
             TypeTree(getTagRef(capturedTypeSym.termRef))
 
         private def withCurrentQuote[T](newQuotes: Tree)(body: => T)(using Context): T =
             if level == 0:
-                val savedQuotes = quotes
+                savedQuotes = quotes
                 quotes := newQuotes
                 try: body
                 finally: quotes := savedQuotes
             else: body
 
         private def spliced(tpe: Type)(body: Context ?=> Tree)(using Context): Tree =
-            val exprTpe = defn.QuotedExprClass.typeRef.appliedTo(tpe)
+            exprTpe = defn.QuotedExprClass.typeRef.appliedTo(tpe)
 
-            val closure =
-                val methTpe = ContextualMethodType(List(defn.QuotesClass.typeRef), exprTpe)
-                val meth = newSymbol(ctx.owner, nme.ANON_FUN, Synthetic | Method, methTpe)
+            closure =
+                methTpe = ContextualMethodType(List(defn.QuotesClass.typeRef), exprTpe)
+                meth = newSymbol(ctx.owner, nme.ANON_FUN, Synthetic | Method, methTpe)
                 Closure(
                     meth,
                     argss => withCurrentQuote(argss.head.head)(body(using ctx.withOwner(meth)).changeOwner(ctx.owner, meth))

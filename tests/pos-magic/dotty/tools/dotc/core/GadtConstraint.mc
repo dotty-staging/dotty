@@ -31,8 +31,8 @@ class GadtConstraint private (private val myConstraint: Constraint, private val 
         var constr := constraint
         for poly in constraint.domainLambdas:
             for paramRef in poly.paramRefs:
-                val entry0 = constr.entry(paramRef)
-                val entry1 = entry0.substParam(param, tp)
+                entry0 = constr.entry(paramRef)
+                entry1 = entry0.substParam(param, tp)
                 if entry1 `ne` entry0: constr := constr.updateEntry(paramRef, entry1)
         withConstraint(constr)
 
@@ -77,7 +77,7 @@ class GadtConstraint private (private val myConstraint: Constraint, private val 
         externalize(constraint.nonParamBounds(param)).bounds
 
     def fullLowerBound(param: TypeParamRef)(using Context): Type =
-        val _self_ = externalize(param)
+        _self_ = externalize(param)
         constraint.minLower(param).foldLeft(nonParamBounds(param).lo): (acc, loParam) =>
             match externalize(loParam):
             # drop any lower param that is a GADT symbol
@@ -94,7 +94,7 @@ class GadtConstraint private (private val myConstraint: Constraint, private val 
             case lo: acc | lo
 
     def fullUpperBound(param: TypeParamRef)(using Context): Type =
-        val _self_ = externalize(param)
+        _self_ = externalize(param)
         constraint.minUpper(param).foldLeft(nonParamBounds(param).hi): (acc, hiParam) =>
             match externalize(hiParam):
             case (hi: TypeRef) if hi.symbol.isPatternBound and _self_.frozen_<:<(hi.info.loBound): acc  # like fullLowerBound
@@ -123,14 +123,14 @@ class GadtConstraint private (private val myConstraint: Constraint, private val 
     @tailrec def stripInternalTypeVar(tp: Type): Type =
         match tp:
         case (tv: TypeVar):
-            val inst = constraint.instType(tv)
+            inst = constraint.instType(tv)
             if inst.exists: stripInternalTypeVar(inst) else: tv
         case _: tp
 
     def internalize(tp: Type)(using Context): Type =
         match tp:
         case (nt: NamedType):
-            val ntTvar = mapping(nt.symbol)
+            ntTvar = mapping(nt.symbol)
             if ntTvar == None: tp else: ntTvar
         case _: tp
 
@@ -175,7 +175,7 @@ sealed trait GadtState:
     def addToConstraint(params: List[Symbol])(using Context): Boolean =
         from NameKinds import DepParamName
 
-        val poly1 =
+        poly1 =
             PolyType(params.map(sym => DepParamName.fresh(sym.name.toTypeName)))(pt =>
                 params.map: param =>
                     # In bound type `tp`, replace the symbols in dependent positions with their internal TypeParamRefs.
@@ -196,16 +196,16 @@ sealed trait GadtState:
                         case tp: tp
 
                     if not param.info.exists: raise TypeError(em"illegal recursive reference involving {param}")
-                    val tb = param.info.bounds
+                    tb = param.info.bounds
                     tb.derivedTypeBounds(
                         lo = substDependentSyms(tb.lo, isUpper = False),
                         hi = substDependentSyms(tb.hi, isUpper = True)
                     )
             , pt => defn.AnyType)
 
-        val tvars =
+        tvars =
             params.lazyZip(poly1.paramRefs).map: (sym, paramRef) =>
-                val tv = TypeVar(paramRef, creatorState = None)
+                tv = TypeVar(paramRef, creatorState = None)
                 gadt := gadt.add(sym, tv)
                 tv
 
@@ -224,10 +224,10 @@ sealed trait GadtState:
                 gadts.println(i"instantiated: {sym} -> {inst}")
                 return if isUpper: isSub(inst, bound) else: isSub(bound, inst)
 
-        val internalizedBound = gadt.stripInternalTypeVar(gadt.internalize(bound))
-        val saved = constraint
+        internalizedBound = gadt.stripInternalTypeVar(gadt.internalize(bound))
+        saved = constraint
 
-        val result =
+        result =
             match internalizedBound:
             case (boundTvar: TypeVar):
                 if boundTvar `eq` symTvar: True
@@ -236,8 +236,8 @@ sealed trait GadtState:
             case bound: addBoundTransitively(symTvar.origin, bound, isUpper)
 
         gadts.println:
-            val descr = if isUpper: "upper" else: "lower"
-            val op = if isUpper: "<:" else: ">:"
+            descr = if isUpper: "upper" else: "lower"
+            op = if isUpper: "<:" else: ">:"
             i"adding {descr} bound {sym} {op} {bound} = {result}"
         if constraint `ne` saved: gadt := gadt.withWasConstrained
         result
@@ -261,7 +261,7 @@ sealed trait GadtState:
     """ Restore the GadtConstraint state."""
 
     inline def rollbackGadtUnless(inline op: Boolean): Boolean =
-        val saved = gadt
+        saved = gadt
         var result := False
         try: result := op
         finally: if not result: restore(saved)

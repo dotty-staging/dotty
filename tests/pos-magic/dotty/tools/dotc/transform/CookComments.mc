@@ -10,10 +10,10 @@ class CookComments extends MegaPhase.MiniPhase:
 
     override def transformTypeDef(tree: tpd.TypeDef)(using Context): tpd.Tree =
         if (ctx.settings.XcookComments.value and tree.isClassDef):
-            val cls = tree.symbol
-            val cookingCtx = ctx.localContext(tree, cls).setNewScope
-            val template = tree.rhs.asInstanceOf[tpd.Template]
-            val owner = template._self_.symbol.orElse(cls)
+            cls = tree.symbol
+            cookingCtx = ctx.localContext(tree, cls).setNewScope
+            template = tree.rhs.asInstanceOf[tpd.Template]
+            owner = template._self_.symbol.orElse(cls)
             template.body.foreach(stat => Docstrings.cookComment(stat.symbol, owner)(using cookingCtx))
             Docstrings.cookComment(cls, cls)(using cookingCtx)
         tree

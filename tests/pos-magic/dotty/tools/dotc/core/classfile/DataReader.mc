@@ -9,7 +9,7 @@ class DataReader(file: dotty.tools.io.AbstractFile):
     private val bb: ByteBuffer = ByteBuffer.wrap(file.toByteArray)
 
     private val reader: DataInputStream =
-        val stream =
+        stream =
             new InputStream:
                 override def read(): Int = bb.get & 0xff
 
@@ -22,7 +22,7 @@ class DataReader(file: dotty.tools.io.AbstractFile):
     def nextByte: Byte = bb.get
 
     def nextBytes(len: Int): Array[Byte] =
-        val result = new Array[Byte](len)
+        result = new Array[Byte](len)
         bb.get(result, 0, result.length)
         result
 
@@ -40,8 +40,8 @@ class DataReader(file: dotty.tools.io.AbstractFile):
     def getBytes(mybp: Int, bytes: Array[Byte]): Unit = bb.get(mybp, bytes, 0, bytes.length)
 
     def getUTF(mybp: Int, len: Int): String =
-        val saved = bb.position()
-        val savedLimit = bb.limit()
+        saved = bb.position()
+        savedLimit = bb.limit()
         bb.position(mybp)
         bb.limit(mybp + len)
         try: reader.readUTF()

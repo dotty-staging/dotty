@@ -211,8 +211,8 @@ sealed trait CaptureSet extends Showable:
             capture set.
         """
         addThisElem(elem) or not elem.isTerminalCapability and vs.isOpen and:
-            val underlying = elem.captureSetOfInfo
-            val res = ifNotTried(elem)(tryInclude(underlying.elems, self))
+            underlying = elem.captureSetOfInfo
+            res = ifNotTried(elem)(tryInclude(underlying.elems, self))
             if res: underlying.addDependent(self)
             res
 
@@ -245,7 +245,7 @@ sealed trait CaptureSet extends Showable:
             instance by widening it. A root base is not asked for its classifiers, since a
             local root that is not yet classified would cache an answer that can still change.
         """
-        val base = x.core
+        base = x.core
         def isReadOnly(c: Capability) = c.stripMaybe.isInstanceOf[ReadOnly]
 
         def peer(elem: Capability): Classified | Null =
@@ -261,7 +261,7 @@ sealed trait CaptureSet extends Showable:
                 case _: False
 
         elems.exists(peer(_) != None) and:
-            val rest =
+            rest =
                 elems.toList.foldLeft(x :: Nil): (rest, elem) =>
                     match peer(elem):
                     case (p: Classified): rest.flatMap(_.remainderAfter(p))
@@ -274,7 +274,7 @@ sealed trait CaptureSet extends Showable:
                            as frozen.
         """
         def debugInfo(using Context) =
-            val suffix = if ctx.settings.YccVerbose.value: i" with {x.captureSetOfInfo}" else: ""
+            suffix = if ctx.settings.YccVerbose.value: i" with {x.captureSetOfInfo}" else: ""
             i"{self} accountsFor {x}{suffix}"
 
         def subsumed(y: Capability) = elems.exists(_.subsumes(y))
@@ -313,7 +313,7 @@ sealed trait CaptureSet extends Showable:
 
         def widened(y: Capability) =
             not y.isTerminalCapability and ifNotTried(y):
-                val yelems = y.captureSetOfInfo.elems
+                yelems = y.captureSetOfInfo.elems
                 not yelems.isEmpty and yelems.forall(mightAccountFor(_))
 
         reporting.trace(i"{self} mightAccountFor {x}, {x.captureSetOfInfo}?", show = True):
@@ -334,7 +334,7 @@ sealed trait CaptureSet extends Showable:
     def subCaptures(that: CaptureSet)(using ctx: Context, vs: VarState = VarState()): Boolean =
         """ The subcapturing test, using a given VarState"""
         TypeComparer.inNestedLevel:
-            val this1 = if vs.isOpen: self.adaptMutability(that) else: self
+            this1 = if vs.isOpen: self.adaptMutability(that) else: self
             if this1 == None: False
             else if this1 `ne` self:
                 capt.println(i"WIDEN ro {self} with {self.mutability} <:< {that} with {that.mutability} to {this1}")
@@ -350,8 +350,8 @@ sealed trait CaptureSet extends Showable:
     """
 
     def adaptMutability(that: CaptureSet)(using Context): CaptureSet | Null =
-        val m1 = self.mutability
-        val m2 = that.mutability
+        m1 = self.mutability
+        m2 = that.mutability
         if m1 == Writer and m2 == Reader: self.readOnly
         else if m1 == Reader and m2 == Writer: if that.toReader(): self else: None
         else: self
@@ -383,7 +383,7 @@ sealed trait CaptureSet extends Showable:
             any of the elements in the constant capture set `that`
         """
         if self.isConst:
-            val elems1 = elems.filter(not that.accountsFor(_))
+            elems1 = elems.filter(not that.accountsFor(_))
             if elems1.size == elems.size: self else: Const(elems1)
         else if that.isAlwaysEmpty: self
         else: Diff(asVar, that)
@@ -396,7 +396,7 @@ sealed trait CaptureSet extends Showable:
             for which `p` is true.
         """
         if self.isConst:
-            val elems1 = elems.filter(p)
+            elems1 = elems.filter(p)
             if elems1 == elems: self else: Const(elems.filter(p))
         else:
             match self:
@@ -425,7 +425,7 @@ sealed trait CaptureSet extends Showable:
         """
         match tm:
         case (tm: BiTypeMap):
-            val mappedElems = elems.map(tm.mapCapability(_))
+            mappedElems = elems.map(tm.mapCapability(_))
             if isConst: if mappedElems == elems: self else: Const(mappedElems)
             else if ccState.mapVars:
                 def unfused =
@@ -452,7 +452,7 @@ sealed trait CaptureSet extends Showable:
         case (tm: IdentityCaptRefMap): self
         case (tm: AvoidMap) if self.isInstanceOf[HiddenSet]: self
         case _:
-            val mapped = mapRefs(elems, tm, tm.variance)
+            mapped = mapRefs(elems, tm, tm.variance)
             if mapped.elems == elems:
                 if ccConfig.checkSkippedMaps and not isConst: asVar.skippedMaps += tm
                 self
@@ -472,7 +472,7 @@ sealed trait CaptureSet extends Showable:
     def exclude(cls: ClassSymbol)(using Context): CaptureSet = map(ExceptMap(cls))
 
     def readOnly(using Context): CaptureSet =
-        val res = map(ReadOnlyMap())
+        res = map(ReadOnlyMap())
         if mutability != Ignored: res.mutability := Reader
         res
 
@@ -615,7 +615,7 @@ object CaptureSet:
 
     @sharable val emptyOfStateful: CaptureSet.Const =  # sharable since the set is empty, so mutability won't be re-set
         """ The empty capture set `{}` of a Stateful type, with Reader status"""
-        val cs = Const(emptyRefs)
+        cs = Const(emptyRefs)
         cs.mutability := Mutability.Reader
         cs
 
@@ -737,7 +737,7 @@ object CaptureSet:
 
         val id =
             """ A unique identification number for diagnostics"""
-            val ccs = ccState
+            ccs = ccState
             ccs.varId += 1
             ccs.varId
 
@@ -807,7 +807,7 @@ object CaptureSet:
         def classifier: ClassSymbol = myClassifier
 
         private def narrowClassifier(cls: ClassSymbol)(using Context): Unit =
-            val newClassifier = leastClassifier(classifier, cls)
+            newClassifier = leastClassifier(classifier, cls)
             if newClassifier == defn.NothingClass:
                 capt.println(i"conflicting classifications for {self}, was {classifier}, now {cls}")
             myClassifier := newClassifier
@@ -869,10 +869,10 @@ object CaptureSet:
                 printOnAssertionError(i"error for incl {elem} in {self}, {summon[VarState].toString}"):
                     includeElem(elem)
                 newElemAddedHandlers.foreach(_(elem))
-                val normElem = if isMaybeSet: elem else: elem.stripMaybe
+                normElem = if isMaybeSet: elem else: elem.stripMaybe
 
                 # assert(id != 5 || elems.size != 3, this)
-                val res =
+                res =
                     deps.forall: dep =>
                         reporting.trace(i"forward {normElem} from {self} # {id} to {dep} # {dep.maybeId} of class {dep.getClass.toString}"):
                             dep.tryInclude(normElem, self)
@@ -892,7 +892,7 @@ object CaptureSet:
                 deps.forall(_.mutableToReader(self))
 
         private def isPartOf(binder: Type)(using Context): Boolean =
-            val find =
+            find =
                 new TypeAccumulator[Boolean]:
                     def apply(b: Boolean, t: Type) =
                         b or t.matchWith:
@@ -908,7 +908,7 @@ object CaptureSet:
             case (core: ParamRef): isPartOf(core.binder.resType)
             case _:
                 if owner.exists:
-                    val elemVis = elem.visibility
+                    elemVis = elem.visibility
                     not elemVis.isProperlyContainedIn(owner) or nestedOK and elemVis.owner == owner
                 else: True
 
@@ -938,7 +938,7 @@ object CaptureSet:
             else:
                 computingApprox := True
                 try:
-                    val approx = computeApprox(origin).ensuring(_.isConst)
+                    approx = computeApprox(origin).ensuring(_.isConst)
                     if approx.elems.exists(_.isInstanceOf[ResultCap]):
                         ccState.approxWarnings += em"Capture set variable {self} gets upper-approximated\n                  |to existential variable from {approx}, using {{any}} instead."
                         universal
@@ -955,14 +955,14 @@ object CaptureSet:
                 in the results of defs and vals.
             """
             CCState.withGlobalCapAsRoot:
-                val approx =  # local -> global
+                approx =  # local -> global
                     upperApprox(empty).map(GlobalCapToLocal(Origin.Unknown).inverse).showing(
                         i"solve {self} = {result}",
                         capt
                     )
 
                 #println(i"solving var $this $approx ${approx.isConst} deps = ${deps.toList}")
-                val newElems = approx.elems -- elems
+                newElems = approx.elems -- elems
                 witness object _anonymous_ extends VarState()
                 if tryInclude(newElems, empty): markSolved(provisional = False)
 
@@ -1008,7 +1008,7 @@ object CaptureSet:
             """
             def descr = getClass.getSimpleName.nn.take(1)
 
-            val trail =
+            trail =
                 self.matchWith:
                     case (dv: DerivedVar):
                         # A summary can show types with further variables; don't summarize those again
@@ -1042,7 +1042,7 @@ object CaptureSet:
                         case (elem: LocalCap): elem.origin == Origin.InDecl(owner)
                         case _: False
 
-                val oldElems = elems
+                oldElems = elems
                 elems := inDeclRoots
                 witness val _anonymous_ : VarState = VarState.Closed()
                 for elem in oldElems:
@@ -1072,9 +1072,9 @@ object CaptureSet:
                     match elem:
                     case (elem: LocalCap):
                         if elem.origin != Origin.InDecl(owner):
-                            val isSubsumed = inDeclRoots.exists(root => hideIn(root.asInstanceOf[LocalCap]))
+                            isSubsumed = inDeclRoots.exists(root => hideIn(root.asInstanceOf[LocalCap]))
                             if not isSubsumed:
-                                val fc = LocalCap(owner, Origin.InDecl(owner, elem.origin.contributingFields))
+                                fc = LocalCap(owner, Origin.InDecl(owner, elem.origin.contributingFields))
                                 assert(fc.tryClassifyAs(elem.hiddenSet.classifier), fail)
                                 if hideIn(fc):
                                     inDeclRoots += fc
@@ -1140,7 +1140,7 @@ object CaptureSet:
 
         override def tryInclude(elem: Capability, origin: CaptureSet)(using Context, VarState): Boolean =
             if origin `eq` source:
-                val mappedElem = bimap.mapCapability(elem)
+                mappedElem = bimap.mapCapability(elem)
                 accountsFor(mappedElem) or addNewElem(mappedElem)
             else if accountsFor(elem): True
             else:
@@ -1158,7 +1158,7 @@ object CaptureSet:
                 Conversely if A <: C2, then we also know that B <: f(C2).
                 These situations are modeled by the two branches of the conditional below.
             """
-            val supApprox = super.computeApprox(self)
+            supApprox = super.computeApprox(self)
             if source `eq` origin: supApprox.map(bimap.inverse)
             else: source.upperApprox(self).map(bimap) ** supApprox
 
@@ -1222,7 +1222,7 @@ object CaptureSet:
         mutability := cs1.mutability & cs2.mutability
 
         override def tryInclude(elem: Capability, origin: CaptureSet)(using Context, VarState): Boolean =
-            val inIntersection =
+            inIntersection =
                 if origin `eq` cs1: cs2.accountsFor(elem)
                 else if origin `eq` cs2: cs1.accountsFor(elem)
                 else: True
@@ -1285,7 +1285,7 @@ object CaptureSet:
                 duration. This is used to escape infinite recursions if two Freshs
                 refer to each other in their hidden sets.
             """
-            val savedElems = elems
+            savedElems = elems
             elems := emptyRefs
             try: f(savedElems)
             finally: elems := savedElems
@@ -1326,7 +1326,7 @@ object CaptureSet:
         match arg1:
         case TypeBounds(CapturingType(lo, loRefs), CapturingType(hi, hiRefs)) if lo =:= hi:
             witness object _anonymous_ extends VarState()
-            val cs2 = arg2.captureSet
+            cs2 = arg2.captureSet
             hiRefs.subCaptures(cs2) and cs2.subCaptures(loRefs)
         case _: False
 
@@ -1339,7 +1339,7 @@ object CaptureSet:
         def trace: List[CaptureSet] = myTrace
 
         def addToTrace(cs1: CaptureSet) =
-            val res = IncludeFailure(cs, elem, levelError)
+            res = IncludeFailure(cs, elem, levelError)
             res.myTrace := cs1 :: self.myTrace
             res
 
@@ -1367,7 +1367,7 @@ object CaptureSet:
                     case (elem: ThisType): elem.cls.isStaticOwner
                     case _: False
 
-                val strictlySubsumes2 =
+                strictlySubsumes2 =
                     cs.elems == cs2.elems
                     and (elem2.singletonCaptureSet.mightSubcapture(elem.singletonCaptureSet) or cs2.isInstanceOf[EmptyOfBoxed] and not cs.isInstanceOf[EmptyOfBoxed] or isStaticOwner(elem) and not isStaticOwner(elem2))
 
@@ -1380,12 +1380,12 @@ object CaptureSet:
             i"{msg}.\n         |The leakage occurred when trying to match the following types:\n         |\n         |"
 
         def render(using Context): String =
-            val msg =
+            msg =
                 match cs:
                 case (cs: Var):
                     def ownerStr = if not cs.description.isEmpty: "" else: cs.owner.qualString("which is owned by")
                     if not cs.levelOK(elem):
-                        val outlivesStr =
+                        outlivesStr =
                             match elem:
                             case (ref: TermRef): i"{ref.symbol.maybeOwner.qualString("defined in")} outlives its scope:\n"
                             case _: " outlives its scope: "
@@ -1409,16 +1409,14 @@ object CaptureSet:
                         i"{cs.tp1} does not conform to {cs.tp2} because {boxed} is boxed but {unboxed} is not"
                 case _:
                     def why =
-                        val reasons =
+                        reasons =
                             cs.elems.toList.collect:
                                 case (c: LocalCap) if not c.acceptsLevelOf(elem):
                                     i"{elem}{elem.levelOwner.qualString("in")} is not visible from {c}{c.ccOwner.qualString("in")}"
                                 case (c: LocalCap) if not elem.tryClassifyAs(c.hiddenSet.classifier):
                                     i"`{c}` is classified as {c.hiddenSet.classifier} but `{elem.showAsCapability}` is not"
                                 case (c: ResultCap) if not c.subsumes(elem):
-                                    val toAdd =
-                                        if elem.isTerminalCapability: "" else: " since that capability is not a SharedCapability"
-
+                                    toAdd = if elem.isTerminalCapability: "" else: " since that capability is not a SharedCapability"
                                     i"`{c}`, which is existentially bound in {c.originalBinder.resType}, cannot subsume `{elem.showAsCapability}`{toAdd}"
 
                         if reasons.isEmpty: "" else: reasons.mkString("\nbecause ", "\nand ", "")
@@ -1426,21 +1424,21 @@ object CaptureSet:
                     trailing(i"capability `{elem.showAsCapability}` cannot flow into capture set {cs}{why}")
 
             def moduleExplanation(sym: Symbol, ref: CoreCapability): String =
-                val allElems = sym.info.captureSet.elems.toList
+                allElems = sym.info.captureSet.elems.toList
                 val (rootElems, otherElems) = allElems.partition(_.isTerminalCapability)
 
-                val fields =
+                fields =
                     [field for case (rootElem: LocalCap) in rootElems.map(_.core) for field in rootElem.origin.contributingFields]
 
-                val shownElems = if otherElems.nonEmpty: otherElems else: allElems
+                shownElems = if otherElems.nonEmpty: otherElems else: allElems
 
-                val why =
+                why =
                     if fields.nonEmpty and otherElems.isEmpty: i"contains fields {fields.map(_.show).mkString(", ")}"
                     else: i"uses capabilities {CaptureSet(*shownElems)}"
 
                 i"\nNote that {sym} is a capability because it {why}"
 
-            val elemNote =
+            elemNote =
                 match elem:
                 case (elem: TermRef) if elem.symbol.`is`(Module): moduleExplanation(elem.symbol, elem)
                 case (elem: ThisType) if elem.cls.`is`(Module): moduleExplanation(elem.cls.sourceModule, elem)
@@ -1679,7 +1677,7 @@ object CaptureSet:
             # cheap check; classifier-dependent empties are dropped per-element downstream
             if only == defn.NothingClass: CaptureSet.empty
             else:
-                val cs0 = if only.isTopClassifier: c1.captureSetOfInfo else: c1.captureSetOfInfo.restrict(only)
+                cs0 = if only.isTopClassifier: c1.captureSetOfInfo else: c1.captureSetOfInfo.restrict(only)
                 `except`.foldLeft(cs0)((s, e) => s.exclude(e))
         case ReadOnly(c1): c1.captureSetOfInfo.readOnly
         case Maybe(c1): c1.captureSetOfInfo.maybe
@@ -1711,7 +1709,7 @@ object CaptureSet:
                 case AppliedType(tycon, args) as tpd:
                     if followResult and defn.isNonRefinedFunction(tpd): recur(args.last)
                     else:
-                        val cs = recur(tycon)
+                        cs = recur(tycon)
                         match tycon.typeParams:
                         case (LambdaParam(tl, _) :: _) as tparams: cs.substParams(tl, args)
                         case _: cs
@@ -1728,7 +1726,7 @@ object CaptureSet:
         """ The deep capture set of a type is the union of all covariant occurrences of
             capture sets. Nested existential sets are approximated with `any`.
         """
-        val collect =
+        collect =
             new DeepTypeAccumulator[CaptureSet]:
                 def capturingCase(acc: CaptureSet, parent: Type, refs: CaptureSet, boxed: Boolean) =
                     if includeBoxed or not boxed: self(acc, parent) ++ refs else: self(acc, parent)
@@ -1762,15 +1760,15 @@ object CaptureSet:
             via `(_.deps)*` from the variables that were shown in `op`.
         """
         if ctx.settings.YccDebug.value:
-            val shownVars = mutable.Set[Var]()
+            shownVars = mutable.Set[Var]()
             inContext(ctx.withProperty(ShownVars, Some(shownVars))):
                 try: op
                 finally:
-                    val reachable = mutable.Set[Var]()
-                    val todo = mutable.Queue[Var]() ++= shownVars
+                    reachable = mutable.Set[Var]()
+                    todo = mutable.Queue[Var]() ++= shownVars
                     def incl(cv: Var): Unit = if not reachable.contains(cv): todo += cv
                     while todo.nonEmpty:
-                        val cv = todo.dequeue()
+                        cv = todo.dequeue()
                         if not reachable.contains(cv):
                             reachable += cv
                             cv.deps.foreach:
@@ -1779,7 +1777,7 @@ object CaptureSet:
                             match cv:
                             case (cv: DerivedVar): incl(cv.source)
                             case _: ()
-                    val allVars = reachable.toArray.sortBy(_.id)
+                    allVars = reachable.toArray.sortBy(_.id)
                     println(i"Capture set dependencies:")
                     for cv in allVars: println(i"  {cv.show.padTo(20, " ")} :: {cv.deps.toList}%, %")
         else: op

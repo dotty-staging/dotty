@@ -11,7 +11,7 @@ from StdNames import *
 object ValueClasses:
     """ Methods that apply to user-defined value classes"""
     def isMethodWithExtension(sym: Symbol)(using Context): Boolean =
-        val d = sym.denot.initial
+        d = sym.denot.initial
         d.validFor.firstPhaseId <= extensionMethodsPhase.id and d.isRealMethod and isDerivedValueClass(d.owner) and not d.isConstructor and not d.symbol.isSuperAccessor and not d.isInlineMethod
         and not d.`is`(Macro)
 

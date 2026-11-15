@@ -104,7 +104,7 @@ class PostTyper extends MacroTransform, InfoTransformer:
         super.runOn(units)
 
     override def run(using Context): Unit =
-        val unit = ctx.compilationUnit
+        unit = ctx.compilationUnit
         if Feature.safeEnabled:
             # Check safe refs before PostTyper's run since that way Inline calls have not
             # yet been replaced with InlineCallTraces.
@@ -152,7 +152,7 @@ class PostTyper extends MacroTransform, InfoTransformer:
 
         def isValidUnrolledMethod(method: Symbol, origin: SrcPos)(using Context): Boolean =
             seenUnrolledMethods.getOrElseUpdate(method, local:
-                val isCtor = method.isConstructor
+                isCtor = method.isConstructor
                 if method.name.`is`(DefaultGetterName): False  # not an error, but not an expandable unrolled method
                 else if method.isLocal or not method.isEffectivelyFinal or isCtor and method.owner.`is`(Trait) or method.owner.companionClass.`is`(CaseClass) and (method.name == nme.apply or method.name == nme.fromProduct) or method.owner.`is`(CaseClass) and method.name == nme.copy:
                     report.error(IllegalUnrollPlacement(Some(method)), origin)
@@ -161,7 +161,7 @@ class PostTyper extends MacroTransform, InfoTransformer:
             )
 
         def withNoCheckNews[T](ts: List[New])(op: => T): T =
-            val saved = noCheckNews
+            saved = noCheckNews
             noCheckNews ++= ts
             try: op
             finally: noCheckNews := saved
@@ -178,9 +178,9 @@ class PostTyper extends MacroTransform, InfoTransformer:
                 match fn.tpe.widen:
                 case MethodType(superParamNames):
                     for case (stat: ValDef) in impl.body:
-                        val sym = stat.symbol
+                        sym = stat.symbol
                         if sym.isAllOf(PrivateParamAccessor, butNot = Mutable) and not sym.info.isInstanceOf[ExprType]:  # val-parameters cannot be call-by name, so no need to try to forward to them
-                            val idx = superArgs.indexWhere(_.symbol == sym)
+                            idx = superArgs.indexWhere(_.symbol == sym)
                             if idx >= 0 and superParamNames(idx) == stat.name:
                                 # Supercall to like-named parameter.
                                 # Having it have the same name is needed to maintain correctness in presence of subclassing
@@ -198,7 +198,7 @@ class PostTyper extends MacroTransform, InfoTransformer:
                 annotations.
             """
             Stats.trackTime("Annotations copySymbols"):
-                val ttm =
+                ttm =
                     new TreeTypeMap:
                         override def withMappedSyms(syms: List[Symbol]) = withMappedSyms(syms, mapSymbols(syms, self, True))
 
@@ -206,16 +206,16 @@ class PostTyper extends MacroTransform, InfoTransformer:
 
         private def transformAnnotTree(annot: Tree)(using Context): Tree =
             """ Transforms the given annotation tree."""
-            val saved = inJavaAnnot
+            saved = inJavaAnnot
             inJavaAnnot := annot.symbol.`is`(JavaDefined)
             if (inJavaAnnot): checkValidJavaAnnotation(annot)
             try:
-                val annotCtx = if annot.hasAttachment(untpd.RetainsAnnot): ctx.addMode(Mode.InCaptureSet) else: ctx
+                annotCtx = if annot.hasAttachment(untpd.RetainsAnnot): ctx.addMode(Mode.InCaptureSet) else: ctx
                 transform(annot)(using annotCtx)
             finally: inJavaAnnot := saved
 
         private def transformAnnot(annot: Annotation)(using Context): Annotation =
-            val tree1 =
+            tree1 =
                 match annot:
                 case (_: BodyAnnotation): annot.tree
                 case _: copySymbols(annot.tree)
@@ -232,7 +232,7 @@ class PostTyper extends MacroTransform, InfoTransformer:
                     case _: mapOver(tp)
 
         private def processMemberDef(tree: Tree)(using Context): {tree} =
-            val sym = tree.symbol
+            sym = tree.symbol
             Checking.checkValidOperator(sym)
             sym.transformAnnotations(transformAnnot)
             sym.defTree := tree
@@ -240,19 +240,19 @@ class PostTyper extends MacroTransform, InfoTransformer:
 
         private def registerIfUnrolledParam(sym: Symbol)(using Context): Unit =
             if sym.hasAnnotation(defn.UnrollAnnot) and isValidUnrolledMethod(sym.owner, sym.sourcePos):
-                val cls = sym.enclosingClass
-                val additions = Array(cls, cls.linkedClass).filter(_ != NoSymbol)
+                cls = sym.enclosingClass
+                additions = Array(cls, cls.linkedClass).filter(_ != NoSymbol)
                 ctx.compilationUnit.unrolledClasses ++= additions
 
         private def processValOrDefDef(tree: Tree)(using Context): {tree} =
-            val sym = tree.symbol
+            sym = tree.symbol
             match tree:
             case (tree: ValOrDefDef) if not sym.`is`(Synthetic):
                 checkInferredWellFormed(tree.tpt)
                 if sym.`is`(Method):
                     if sym.isSetter: sym.keepAnnotationsCarrying(thisPhase, Set(defn.SetterMetaAnnot))
                     if sym.isOneOf(GivenOrImplicit):
-                        val cls = sym.info.finalResultType.classSymbol
+                        cls = sym.info.finalResultType.classSymbol
                         if cls.isOneOf(GivenOrImplicit):
                             sym.updateAnnotationsAfter(
                                 thisPhase,
@@ -293,14 +293,14 @@ class PostTyper extends MacroTransform, InfoTransformer:
             case _: ()
 
         private def transformSelect(tree: Select, targs: List[Tree])(using Context): Tree =
-            val qual = tree.qualifier
+            qual = tree.qualifier
             match qual.symbol.moduleClass.denot:
             case (pkg: PackageClassDenotation):
-                val pobj = pkg.packageObjFor(tree.symbol)
+                pobj = pkg.packageObjFor(tree.symbol)
                 if (pobj.exists):
                     return transformSelect(cpy.Select(tree)(qual.select(pobj).withSpan(qual.span), tree.name), targs)
             case _: ()
-            val tree1 = super.transform(tree)
+            tree1 = super.transform(tree)
             match constToLiteral(tree1):
             case (_: Literal): tree1
             case _: superAcc.transformSelect(tree1, targs)
@@ -332,7 +332,7 @@ class PostTyper extends MacroTransform, InfoTransformer:
                 match tycon.tpe.widen:
                 case (tp: PolyType) if args.exists(isNamedArg):
                     val (namedArgs, otherArgs) = args.partition(isNamedArg)
-                    val args1 = reorderArgs(tp.paramNames, namedArgs.asInstanceOf[List[NamedArg]], otherArgs)
+                    args1 = reorderArgs(tp.paramNames, namedArgs.asInstanceOf[List[NamedArg]], otherArgs)
                     TypeApply(tycon, args1).withSpan(tree.span).withType(tree.tpe)
                 case _: tree
 
@@ -349,7 +349,7 @@ class PostTyper extends MacroTransform, InfoTransformer:
 
         def checkUsableAsValue(tree: Tree)(using Context): Tree =
             def unusable(msg: Symbol => Message) = errorTree(tree, msg(tree.symbol))
-            val sym = tree.symbol
+            sym = tree.symbol
             if sym.`is`(PhantomSymbol):
                 if sym.isDummyCaptureParam: unusable(DummyCaptureParamNotValue(_))
                 else: unusable(ConstructorProxyNotValue(_))
@@ -408,7 +408,7 @@ class PostTyper extends MacroTransform, InfoTransformer:
                 else:
                     match tree.rhs:
                     case closureDef(mdef) if not tree.symbol.isAnonymousFunction or closuresNeedingExplicify.remove(tree.symbol):  # (2)  # (3)
-                        val tpe1 = makeFormalsDeclared(tpt.tpe, tree.rhs)
+                        tpe1 = makeFormalsDeclared(tpt.tpe, tree.rhs)
                         if tpe1 `ne` tpt.tpe: TypeTree(tpe1, inferred = True).withSpan(tree.span).withAttachmentsFrom(tpt)
                         else: tpt
                     case _: tpt
@@ -429,7 +429,7 @@ class PostTyper extends MacroTransform, InfoTransformer:
                     case TypeBounds(lo, hi) as formal:
                         formal.derivedTypeBounds(makeFormalDeclared(lo), makeFormalDeclared(hi))
                     case _:
-                        val cleanup = CleanupRetains()
+                        cleanup = CleanupRetains()
                         cleanup(formal)  # only used for setting cleanup.retainsFound as a side effect
                         if cleanup.retainsFound and not formal.hasAnnotation(defn.DeclaredAnnot):
                             AnnotatedType(formal, Annotation(defn.DeclaredAnnot, rhs.span))
@@ -437,12 +437,12 @@ class PostTyper extends MacroTransform, InfoTransformer:
 
                 match tp:
                 case FunctionOrMethod(formals, res):
-                    val rhs1 =
+                    rhs1 =
                         match formals:
                         case (_: TypeBounds) :: _: rhs
                         case _: mdef.rhs
 
-                    val formals1 = formals.mapConserve(makeFormalDeclared)
+                    formals1 = formals.mapConserve(makeFormalDeclared)
                     tp.derivedFunctionOrMethod(formals1, makeFormalsDeclared(res, rhs1))
                 case _: tp
             case _: tp
@@ -457,7 +457,7 @@ class PostTyper extends MacroTransform, InfoTransformer:
                     case spread(elem): not (exprPurity(elem) >= TreeInfo.Idempotent)
                     case _: False
             :
-                val lifted = new mutable.ListBuffer[ValDef]
+                lifted = new mutable.ListBuffer[ValDef]
 
                 def liftIfImpure(tree: Tree): Tree =
                     match tree:
@@ -465,11 +465,11 @@ class PostTyper extends MacroTransform, InfoTransformer:
                         cpy.Apply(tree)(fn, args.mapConserve(liftIfImpure))
                     case _ if tpd.exprPurity(tree) >= TreeInfo.Idempotent: tree
                     case _:
-                        val vdef = SyntheticValDef(TempResultName.fresh(), tree).withSpan(tree.span)
+                        vdef = SyntheticValDef(TempResultName.fresh(), tree).withSpan(tree.span)
                         lifted += vdef
                         Ident(vdef.namedType).withSpan(tree.span)
 
-                val pureTrees = trees.mapConserve(liftIfImpure)
+                pureTrees = trees.mapConserve(liftIfImpure)
                 Block(lifted.toList, within(pureTrees))
             else: within(trees)
 
@@ -495,21 +495,21 @@ class PostTyper extends MacroTransform, InfoTransformer:
                  at typer, we don't have all type variables instantiated yet.
             """
             val SeqLiteral(rawElems, elemtpt) = tree
-            val elemType = elemtpt.tpe
-            val elemCls = elemType.classSymbol
+            elemType = elemtpt.tpe
+            elemCls = elemType.classSymbol
             evalSpreadsOnce(rawElems): elems =>
-                val lengthCalls =
+                lengthCalls =
                     elems.collect:
                         case spread(elem): elem.select(nme.length)
 
                 val singleElemCount: Tree = Literal(Constant(elems.length - lengthCalls.length))
 
-                val totalLength =
+                totalLength =
                     lengthCalls.foldLeft(singleElemCount)((acc, len) => acc.select(defn.Int_+).appliedTo(len))
 
                 def makeBuilder(name: String) = ref(defn.VarArgsBuilderModule).select(name.toTermName)
 
-                val builder =
+                builder =
                     if defn.ScalaValueClasses().contains(elemCls): makeBuilder(s"of{elemCls.name}")
                     else if elemCls.derivesFrom(defn.ObjectClass): makeBuilder("ofRef").appliedToType(elemType)
                     else: makeBuilder("generic").appliedToType(elemType)
@@ -528,7 +528,7 @@ class PostTyper extends MacroTransform, InfoTransformer:
                 match tree:
                 # TODO move CaseDef case lower: keep most probable trees first for performance
                 case CaseDef(pat, _, _):
-                    val gadtCtx =
+                    gadtCtx =
                         match pat.getAttachment(typer.Typer.InferredGadtConstraints):
                         case Some(gadt): ctx.fresh.setGadtState(GadtState(gadt))
                         case `None`: ctx
@@ -538,7 +538,7 @@ class PostTyper extends MacroTransform, InfoTransformer:
                     if tree.isType: checkNotPackage(tree)
                     else:
                         registerNeedsInlining(tree)
-                        val tree1 = checkUsableAsValue(tree)
+                        tree1 = checkUsableAsValue(tree)
                         match tree1.tpe:
                         case (tpe: ThisType): This(tpe.cls).withSpan(tree.span)
                         case _: tree1
@@ -552,7 +552,7 @@ class PostTyper extends MacroTransform, InfoTransformer:
                         case (tree1: Select): transformSelect(tree1, Nil)
                         case tree1: tree1
                 case (app: Apply):
-                    val methType = app.fun.tpe.widen.asInstanceOf[MethodType]
+                    methType = app.fun.tpe.widen.asInstanceOf[MethodType]
                     if (methType.hasErasedParams):
                         for (arg, isErased) in app.args.lazyZip(methType.paramErasureStatuses):
                             if isErased:
@@ -561,7 +561,7 @@ class PostTyper extends MacroTransform, InfoTransformer:
                     def app1 =
                         # reverse order of transforming args and fun. This way, we get a chance to see other
                         # well-formedness errors before reporting errors in possible inferred type args of fun.
-                        val args1 = transform(app.args)
+                        args1 = transform(app.args)
                         cpy.Apply(app)(transform(app.fun), args1)
 
                     match methPart(app):
@@ -587,8 +587,8 @@ class PostTyper extends MacroTransform, InfoTransformer:
                     case _: app1
                 case UnApply(fun, implicits, patterns):
                     # Reverse transform order for the same reason as in `app1` above.
-                    val patterns1 = transform(patterns)
-                    val tree1 = cpy.UnApply(tree)(transform(fun), transform(implicits), patterns1)
+                    patterns1 = transform(patterns)
+                    tree1 = cpy.UnApply(tree)(transform(fun), transform(implicits), patterns1)
                     # The pickling of UnApply trees uses the tpe of the tree,
                     # so we need to clean retains from it here
                     tree1.withType(transformAnnotsIn(CleanupRetains()(tree1.tpe)))
@@ -602,18 +602,18 @@ class PostTyper extends MacroTransform, InfoTransformer:
                         # Make an exception for ChildAnnot, which should really have AnyKind bounds
                         Checking.checkBounds(args, fn.tpe.widen.asInstanceOf[PolyType])
 
-                    val args1 =
+                    args1 =
                         if Feature.ccEnabled and fn.symbol.isInlineMethod: transform(args).mapConserve(markInferred)
                         else: transform(args)
 
-                    val fn1 =
+                    fn1 =
                         match fn:
                         case (sel: Select): transformSelect(sel, args1)  # skip the checkUsableAsValue of normal transform
                         case _: transform(fn)
 
                     cpy.TypeApply(tree1)(fn1, args1)
                 case Inlined(call, bindings, expansion) as tree if not tree.inlinedFromOuterScope:
-                    val pos = call.sourcePos
+                    pos = call.sourcePos
                     CrossVersionChecks.checkRef(call.symbol, pos)
                     # Transform the (otherwise discarded) `call` for its checking side effects
                     # only (e.g. `Checking.checkBounds` on type arguments, see i17168). The result
@@ -625,7 +625,7 @@ class PostTyper extends MacroTransform, InfoTransformer:
                     # type arguments of nested calls are still checked when those nodes are reached
                     # through the kept `expansion` below.
                     if not ctx.mode.`is`(Mode.NoInline): withMode(Mode.NoInline)(transform(call))
-                    val callTrace = Inlines.inlineCallTrace(call.symbol, pos)(using ctx.withSource(pos.source))
+                    callTrace = Inlines.inlineCallTrace(call.symbol, pos)(using ctx.withSource(pos.source))
                     cpy.Inlined(tree)(
                         callTrace,
                         transformSub(bindings),
@@ -640,16 +640,16 @@ class PostTyper extends MacroTransform, InfoTransformer:
                 case (tree: ValDef):
                     annotateExperimentalCompanion(tree.symbol)
                     registerIfHasMacroAnnotations(tree)
-                    val tree1 = cpy.ValDef(tree)(tpt = explicifyTpt(tree))
+                    tree1 = cpy.ValDef(tree)(tpt = explicifyTpt(tree))
                     if tree1.removeAttachment(desugar.UntupledParam).isDefined: checkStableSelection(tree.rhs)
                     processValOrDefDef(super.transform(tree1))
                 case (tree: DefDef):
                     registerIfHasMacroAnnotations(tree)
                     annotateContextResults(tree)
-                    val tree1 = cpy.DefDef(tree)(tpt = explicifyTpt(tree))
+                    tree1 = cpy.DefDef(tree)(tpt = explicifyTpt(tree))
                     processValOrDefDef(superAcc.wrapDefDef(tree1)(super.transform(tree1).asInstanceOf[DefDef]))
                 case (tree: TypeDef):
-                    val sym = tree.symbol
+                    sym = tree.symbol
                     registerIfHasMacroAnnotations(tree)
                     if (sym.isClass):
                         VarianceChecker.check(tree)
@@ -673,7 +673,7 @@ class PostTyper extends MacroTransform, InfoTransformer:
                                 # these refinements are split off from the parent type constructor
                                 # application `parent` in Namer and don't show up as parent types
                                 # of the class.
-                                val illegalRefs =
+                                illegalRefs =
                                     parent.tpe.dealias.stripRefinement.namedPartsWith: p =>
                                         p.symbol.`is`(ParamAccessor) and (p.symbol.owner `eq` sym)
 
@@ -687,7 +687,7 @@ class PostTyper extends MacroTransform, InfoTransformer:
                             Checking.checkGoodBounds(tree.symbol)
                         # Delete all context bound companions of this TypeDef
                         if sym.owner.isClass and sym.hasAnnotation(defn.WitnessNamesAnnot):
-                            val decls = sym.owner.info.decls
+                            decls = sym.owner.info.decls
                             for cbCompanion in decls.lookupAll(sym.name.toTermName):
                                 if cbCompanion.isContextBoundCompanion: decls.openForMutations.unlink(cbCompanion)
                         match (tree.rhs, sym.info):
@@ -697,7 +697,7 @@ class PostTyper extends MacroTransform, InfoTransformer:
                         case _: ()
                     processMemberDef(super.transform(scala2LibPatch(tree)))
                 case (tree: Bind):
-                    val sym = tree.symbol
+                    sym = tree.symbol
                     if sym.isType and not sym.name.`is`(WildcardParamName): Checking.checkGoodBounds(sym)
                     # Cleanup retains from the info of the Bind symbol
                     sym.copySymDenotation(info = transformAnnotsIn(CleanupRetains()(sym.info))).installAfter(thisPhase)
@@ -711,7 +711,7 @@ class PostTyper extends MacroTransform, InfoTransformer:
                 case Annotated(annotated, annot) as tree:
                     cpy.Annotated(tree)(transform(annotated), transformAnnotTree(annot))
                 case (tree: AppliedTypeTree):
-                    val sym = tree.tpt.symbol
+                    sym = tree.tpt.symbol
                     # Ideally, this should be done by Typer, but we run into cyclic references
                     # when trying to typecheck self types which are intersections.
                     if (sym == defn.andType):  # nothing to do
@@ -725,12 +725,12 @@ class PostTyper extends MacroTransform, InfoTransformer:
                 case (tree: TypeBoundsTree):
                     val TypeBoundsTree(lo, hi, alias) = tree
                     if not alias.isEmpty:
-                        val bounds = TypeBounds(lo.tpe, hi.tpe)
+                        bounds = TypeBounds(lo.tpe, hi.tpe)
                         if not bounds.contains(alias.tpe):
                             report.error(em"type {alias.tpe} outside bounds {bounds}", tree.srcPos)
                     super.transform(tree)
                 case (tree: TypeTree):
-                    val tpe = if tree.isInferred: CleanupRetains()(tree.tpe) else: tree.tpe
+                    tpe = if tree.isInferred: CleanupRetains()(tree.tpe) else: tree.tpe
                     tree.withType(transformAnnotsIn(tpe))
                 case Typed(Ident(nme.WILDCARD), _): withMode(Mode.Pattern)(super.transform(tree))
                 # The added mode signals that bounds in a pattern need not
@@ -783,14 +783,14 @@ class PostTyper extends MacroTransform, InfoTransformer:
         # the transformed denotation with added `Serializable` and `AbstractFunction1`.
         private def scala2LibPatch(tree: TypeDef)(using Context) =
             atPhase(thisPhase):
-                val sym = tree.symbol
+                sym = tree.symbol
                 if compilingScala2StdLib and sym.`is`(ModuleClass):
                     # Add Serializable to companion objects of serializable classes,
                     # and add AbstractFunction1 to companion objects of case classes with 1 parameter.
                     match tree.rhs:
                     case (impl: Template):
                         var parents1 := impl.parents
-                        val companionClass = sym.companionClass
+                        companionClass = sym.companionClass
                         if not sym.derivesFrom(defn.SerializableClass) and companionClass.derivesFrom(defn.SerializableClass):
                             parents1 := parents1 :+ TypeTree(defn.SerializableType)
                         match argTypeOfCaseClassThatNeedsAbstractFunction1(sym):
@@ -798,7 +798,7 @@ class PostTyper extends MacroTransform, InfoTransformer:
                             parents1 :=
                                 New(defn.AbstractFunctionClass(1).typeRef).select(nme.CONSTRUCTOR).appliedToTypes(args).ensureApplied :: parents1.tail
                         case _: ()
-                        val impl1 = cpy.Template(impl)(parents = parents1)
+                        impl1 = cpy.Template(impl)(parents = parents1)
                         cpy.TypeDef(tree)(rhs = impl1)
                 else: tree
 
@@ -809,7 +809,7 @@ class PostTyper extends MacroTransform, InfoTransformer:
         match tp:
         case (info: ClassInfo):
             var parents1 := info.parents
-            val companionClass = sym.companionClass
+            companionClass = sym.companionClass
             if not sym.derivesFrom(defn.SerializableClass) and companionClass.derivesFrom(defn.SerializableClass):
                 parents1 := parents1 :+ defn.SerializableType
             match argTypeOfCaseClassThatNeedsAbstractFunction1(sym):
@@ -820,7 +820,7 @@ class PostTyper extends MacroTransform, InfoTransformer:
         case _: tp
 
     private def argTypeOfCaseClassThatNeedsAbstractFunction1(sym: Symbol)(using Context): Option[List[Type]] =
-        val companionClass = sym.companionClass
+        companionClass = sym.companionClass
         if companionClass.`is`(CaseClass) and not companionClass.primaryConstructor.`is`(Private) and not companionClass.primaryConstructor.info.isVarArgsMethod:
             match sym.info.decl(nme.apply).info:
             case (info: MethodType):

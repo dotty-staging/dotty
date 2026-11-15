@@ -112,18 +112,18 @@ object Main:
 
     def orBlock(b: Boolean) =
         b or:
-            val y = x * 2
+            y = x * 2
             y > 0
 
     def andParensBlock(b: Boolean) =
         x == 0 and:
             b or:
-                val y = x * 2
+                y = x * 2
                 y > 0
 
     def plusBlock =
         x + local:
-            val y = x * 2
+            y = x * 2
             y
 
     def xs: List[Any] = Nil
@@ -138,13 +138,13 @@ object Main:
             case (x: Int): True
             case _: False
         .map: x =>
-            val s = x.toString
+            s = x.toString
             s.length
         .sum
 
     val chain3 =
         xs.foldLeft(0): (acc, x) =>
-            val y = acc + 1
+            y = acc + 1
             y
         .toString.length
 
@@ -157,13 +157,13 @@ object Main:
 
     val args1 =
         g(1, local:
-            val y = 1
+            y = 1
             y
         )
 
     val args2 =
         g(y =>
-            val z = y
+            z = y
             z
         , 2)
 
@@ -176,7 +176,7 @@ object Main:
     val args4 =
         g(
             y =
-                val y = 1
+                y = 1
                 y
             , x = 1
         )
@@ -224,23 +224,23 @@ object Main:
             i < 10
         : ()
 
-        val a =
+        a =
             if:
                 xs.exists: x =>
-                    val y = x + 1
+                    y = x + 1
                     y > 0
             : 1
             else: 2
 
         match:
-            val j = i
+            j = i
             j
         :
         case 0: a
         case _: 0
 
     def opAssign(xs: List[Int]) =
-        val buf = scala.collection.mutable.ListBuffer[Int]()
+        buf = scala.collection.mutable.ListBuffer[Int]()
         var i := 0
         var j := 0
         buf += 1
@@ -254,12 +254,12 @@ object Main:
         i += (if (j > 0): 1 else: 2)
         i += local:
             if (j > 0):
-                val k = j + 1
+                k = j + 1
                 k
             else: 2
         buf ++= xs.map(_ + 1)
         buf += local:
-            val k = i + j
+            k = i + j
             k * 2
         buf += i
         i += xs.matchWith:
@@ -267,49 +267,49 @@ object Main:
             case x :: _: x
 
     def infixChains(b: Boolean, xs: List[Int]) =
-        val a =
+        a =
             b or:
-                val y = 1
+                y = 1
                 y > 0
             or b
 
-        val c =
+        c =
             1 - xs.matchWith:
                 case Nil: 0
                 case x :: _: x
             - 3
 
-        val d =
+        d =
             xs.foldLeft(0): (acc, x) =>
-                val y = acc + x
+                y = acc + x
                 y
             * 2 + 1
 
-        val e =
+        e =
             1 + local:
                 if (b):
-                    val y = 2
+                    y = 2
                     y
                 else: 3
             * 2
 
-        val f = xs.nonEmpty and xs.head > 0 and xs.last > 0 and xs.length > 2 and xs.contains(42) and b
+        f = xs.nonEmpty and xs.head > 0 and xs.last > 0 and xs.length > 2 and xs.contains(42) and b
         (a, c, d, e, f)
 
     def receivers(xs: List[List[Int]], tree: Any) =
-        val v =
+        v =
             tree.matchWith:
                 case 1: "one"
                 case _: "other"
             .length
 
-        val z =
+        z =
             local:
-                val y = 1
+                y = 1
                 y
             .toString
 
-        val q =
+        q =
             local:
                 (i: String) =>
                     match i:
@@ -320,52 +320,52 @@ object Main:
         (v, z, q)
 
     def pfArgs(xs: List[Any], ys: List[Int]) =
-        val r =
+        r =
             xs.collect:
                 case (i: Int): i
 
-        val t =
+        t =
             xs.collect:
                 case (i: Int): i
 
-        val u =
+        u =
             (xs ++ ys).collectFirst:
                 case (k: Int) if k > 1: k
 
         (r, t, u)
 
     def forYields(xs: List[Int], ys: List[Int], ps: List[(Int, Int)]) =
-        val a =
+        a =
             xs.traverse: x =>
                 yield:
-                    val y = x + 1
+                    y = x + 1
                     y * 2
 
-        val b =
+        b =
             xs.traverse: x =>
                 if x > 0:
                     for y in ys:
                         val z = x + y
                         yield:
-                            val w = z * 2
+                            w = z * 2
                             w + 1
 
-        val c =
+        c =
             ps.traverse:
                 case (p, q):
                     yield:
-                        val r = p + q
+                        r = p + q
                         r
 
-        val d =
+        d =
             ps.traverse:
                 case (p, 1):
                     yield:
-                        val r = p + 1
+                        r = p + 1
                         r
                 case _: ()
 
-        val e =
+        e =
             (xs ++ ys).traverse: x =>
                 for y in ys:
                     yield:
@@ -376,33 +376,33 @@ object Main:
         (a, b, c, d, e)
 
     def curried(x: Option[Int], g: Int => Int => Int => Int) =
-        val a =
+        a =
             List(1, 2, 3).foldLeft:
-                val z = 0
+                z = 0
                 z
             .apply((x, y) => x + y)
 
-        val b =
+        b =
             x.fold[Int]:
-                val a = 1
+                a = 1
                 a
             .apply: y =>
-                val b = y
+                b = y
                 b
 
-        val c =
+        c =
             g:
-                val a = 1
+                a = 1
                 a
             .apply:
-                val b = 2
+                b = 2
                 b
             .apply(3)
 
         (a, b, c)
 
     def commentedBranch(x: Int) =
-        val a =
+        a =
             # a comment before the right-hand side
             x + 1
 
@@ -415,15 +415,15 @@ object Main:
         else: 0
 
     def longNamedArg(f: (resType: Int) => Int, g: Int => (Int, Int) => Int) =
-        val a =
+        a =
             f(resType = g(1000000000)(
                 2000000000 + 3000000000 + 4000000000 + 4000000000,
                 5000000000 + 6000000000 + 7000000000 + 8000000000
             ))
 
-        val b =
+        b =
             f(resType =
-                val y = 1
+                y = 1
                 y
             )
 
@@ -440,7 +440,7 @@ class Documented(x: Int):
 
     def g =
         """ Multi-line body"""
-        val y = x
+        y = x
         y * 2
 
     def h: Int
@@ -546,14 +546,14 @@ object Guards:
         match x:
         case (x: String) if:
             atPhase(1):
-                val y = x.length
+                y = x.length
                 y > 0
         :
             println(x)
             x
         case (x: Int) if:
             x > 0 and:
-                val y = x + 1
+                y = x + 1
                 y > 2
         : x
         case _: 0
@@ -582,7 +582,7 @@ object Tuples:
 
     val pair =
         (1, local:
-            val x = 2
+            x = 2
             x * x
         )
 

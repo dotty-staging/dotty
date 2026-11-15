@@ -73,7 +73,7 @@ object Scala2Unpickler:
 
     private def doEnsureConstructor(cls: ClassSymbol, clsDenot: ClassDenotation, scope: Scope, fromScala2: Boolean)(using Context): Unit =
         if scope.lookup(nme.CONSTRUCTOR) == NoSymbol:
-            val constr =
+            constr =
                 if fromScala2 or cls.isAllOf(Trait | JavaDefined): newDefaultConstructor(cls)
                 else: newConstructor(cls, Private, paramNames = Nil, paramTypes = Nil)
 
@@ -86,22 +86,22 @@ object Scala2Unpickler:
             cls.enter(constr, scope)
 
     def setClassInfo(denot: ClassDenotation, info: Type, fromScala2: Boolean, selfInfo: Type = NoType)(using Context): Unit =
-        val cls = denot.classSymbol
+        cls = denot.classSymbol
         val (tparams, TempClassInfoType(parents, decls, clazz)) =
             info.matchWith:
                 case TempPolyType(tps, cinfo): (tps, cinfo)
                 case cinfo: (Nil, cinfo)
             .runtimeChecked
 
-        val ost =
+        ost =
             if (selfInfo `eq` NoType) and denot.`is`(ModuleClass):
-                val sourceModule =
+                sourceModule =
                     denot.sourceModule.orElse:
                         # For non-toplevel modules, `sourceModule` won't be set when completing
                         # the module class, we need to go find it ourselves.
-                        val modName = cls.name.sourceModuleName
+                        modName = cls.name.sourceModuleName
 
-                        val alternate =
+                        alternate =
                             if cls.privateWithin.exists and cls.owner.`is`(Trait): modName.expandedName(cls.owner)
                             else: EmptyTermName
 
@@ -110,21 +110,21 @@ object Scala2Unpickler:
                 denot.owner.thisType.select(sourceModule)
             else: selfInfo
 
-        val tempInfo = new TempClassInfo(denot.owner.thisType, cls, decls, ost)
+        tempInfo = new TempClassInfo(denot.owner.thisType, cls, decls, ost)
         denot.info := tempInfo  # first rough info to avoid CyclicReferences
-        val parents1 = if (parents.isEmpty): defn.ObjectType :: Nil else: parents.map(_.dealias)
+        parents1 = if (parents.isEmpty): defn.ObjectType :: Nil else: parents.map(_.dealias)
 
         # Adjust parents of the tuple classes and BoxedUnit from the standard library
         # If from Scala 2, adjust for tuple classes; if not, it's from Java, and adjust for BoxedUnit
-        val normalizedParents =
+        normalizedParents =
             if (fromScala2): defn.adjustForTuple(cls, tparams, parents1)
             else: defn.adjustForBoxedUnit(cls, parents1)
 
         for tparam in tparams:
-            val tsym = decls.lookup(tparam.name)
+            tsym = decls.lookup(tparam.name)
             if (tsym.exists): tsym.setFlag(TypeParam) else: denot.enter(tparam, decls)
         if (not denot.flagsUNSAFE.isAllOf(JavaModule)): doEnsureConstructor(cls, denot, decls, fromScala2)
-        val scalacCompanion = denot.classSymbol.scalacLinkedClass
+        scalacCompanion = denot.classSymbol.scalacLinkedClass
 
         def registerCompanionPair(module: Symbol, claz: Symbol) =
             module.registerCompanion(claz)
@@ -169,7 +169,7 @@ class Scala2Unpickler(bytes: Array[Byte], classRoot: ClassDenotation, moduleClas
     """ A mapping from method types to the parameters used in constructing them"""
 
     #[protected]# def errorBadSignature(msg: String, original: Option[RuntimeException] = `None`)(using Context): Nothing =
-        val ex =
+        ex =
             new BadSignature(i"error reading Scala signature of {classRoot} from {source}:\n         |error occurred at position {readIndex}: {msg}")
 
         if (ctx.settings.YdebugMissingRefs.value): original.getOrElse(ex).printStackTrace()
@@ -185,9 +185,9 @@ class Scala2Unpickler(bytes: Array[Byte], classRoot: ClassDenotation, moduleClas
             var i := 0
             while (i < index.length):
                 if (entries(i) == None and isSymbolEntry(i)):
-                    val savedIndex = readIndex
+                    savedIndex = readIndex
                     readIndex := index(i)
-                    val sym = readSymbol()
+                    sym = readSymbol()
                     if sym.exists:
                         entries(i) := sym
                         match sym.infoOrCompleter:
@@ -200,12 +200,12 @@ class Scala2Unpickler(bytes: Array[Byte], classRoot: ClassDenotation, moduleClas
             while (i < index.length):
                 if (entries(i) == None):
                     if (isSymbolAnnotationEntry(i)):
-                        val savedIndex = readIndex
+                        savedIndex = readIndex
                         readIndex := index(i)
                         readSymbolAnnotation()
                         readIndex := savedIndex
                     else if (isChildrenEntry(i)):
-                        val savedIndex = readIndex
+                        savedIndex = readIndex
                         readIndex := index(i)
                         readChildren()
                         readIndex := savedIndex
@@ -213,16 +213,16 @@ class Scala2Unpickler(bytes: Array[Byte], classRoot: ClassDenotation, moduleClas
         except RuntimeException as ex: handleRuntimeException(ex)
 
     def source(using Context): AbstractFile =
-        val f = classRoot.symbol.associatedFile
+        f = classRoot.symbol.associatedFile
         if (f != None): f
         else:
-            val moduleF = moduleClassRoot.symbol.associatedFile
+            moduleF = moduleClassRoot.symbol.associatedFile
             assert(moduleF != None, i"neither {classRoot} nor {moduleClassRoot} has an associated file")
             moduleF
 
     private def checkVersion(using Context): Unit =
-        val major = readNat()
-        val minor = readNat()
+        major = readNat()
+        minor = readNat()
         if (major != MajorVersion or minor > MinorVersion):
             raise:
                 new IOException("Scala signature " + classRoot.fullName + " has wrong version\n expected: " + MajorVersion + "." + MinorVersion + "\n found: " + major + "." + minor + " in " + source)
@@ -232,39 +232,39 @@ class Scala2Unpickler(bytes: Array[Byte], classRoot: ClassDenotation, moduleClas
 
     #[protected]# def isSymbolEntry(i: Int)(using Context): Boolean =
         """ Does entry represent an (internal) symbol"""
-        val tag = bytes(index(i)).toInt
+        tag = bytes(index(i)).toInt
         (firstSymTag <= tag and tag <= lastSymTag and (tag != CLASSsym or not isRefinementSymbolEntry(i)))
 
     #[protected]# def isSymbolRef(i: Int): Boolean =
         """ Does entry represent an (internal or external) symbol"""
-        val tag = bytes(index(i))
+        tag = bytes(index(i))
         (firstSymTag <= tag and tag <= lastExtSymTag)
 
     #[protected]# def isNameEntry(i: Int): Boolean =
         """ Does entry represent a name?"""
-        val tag = bytes(index(i)).toInt
+        tag = bytes(index(i)).toInt
         tag == TERMname or tag == TYPEname
 
     #[protected]# def isSymbolAnnotationEntry(i: Int): Boolean =
         """ Does entry represent a symbol annotation?"""
-        val tag = bytes(index(i)).toInt
+        tag = bytes(index(i)).toInt
         tag == SYMANNOT
 
     #[protected]# def isChildrenEntry(i: Int): Boolean =
         """ Does the entry represent children of a symbol?"""
-        val tag = bytes(index(i)).toInt
+        tag = bytes(index(i)).toInt
         tag == CHILDREN
 
     #[protected]# def isRefinementSymbolEntry(i: Int)(using Context): Boolean =
         """ Does entry represent a refinement symbol?
             pre: Entry is a class symbol
         """
-        val savedIndex = readIndex
+        savedIndex = readIndex
         readIndex := index(i)
-        val tag = readByte().toInt
+        tag = readByte().toInt
         assert(tag == CLASSsym)
         readNat()  # read length
-        val result = readNameRef() == tpnme.REFINE_CLASS
+        result = readNameRef() == tpnme.REFINE_CLASS
         readIndex := savedIndex
         result
 
@@ -274,7 +274,7 @@ class Scala2Unpickler(bytes: Array[Byte], classRoot: ClassDenotation, moduleClas
     #[protected]# def isLocal(sym: Symbol)(using Context): Boolean = isUnpickleRoot(sym.topLevelClass)
 
     #[protected]# def isUnpickleRoot(sym: Symbol)(using Context): Boolean =
-        val d = sym.denot
+        d = sym.denot
         d == moduleRoot or d == moduleClassRoot or d == classRoot
 
     #[protected]# def at[T <: AnyRef](i: Int, op: () => T): T =
@@ -290,15 +290,15 @@ class Scala2Unpickler(bytes: Array[Byte], classRoot: ClassDenotation, moduleClas
         r.asInstanceOf[T]
 
     #[protected]# def atReadPos[T](start: Int, op: () => T): T =
-        val savedIndex = readIndex
+        savedIndex = readIndex
         readIndex := start
         try: op()
         finally: readIndex := savedIndex
 
     #[protected]# def readName()(using Context): Name =
         """ Read a name"""
-        val tag = readByte()
-        val len = readNat()
+        tag = readByte()
+        len = readNat()
         match tag:
         case TERMname: termName(bytes, readIndex, len)
         case TYPEname: typeName(bytes, readIndex, len)
@@ -312,13 +312,13 @@ class Scala2Unpickler(bytes: Array[Byte], classRoot: ClassDenotation, moduleClas
 
     #[protected]# def readDisambiguatedSymbol(p: Symbol => Boolean)()(using Context): Symbol =
         """ Read a symbol, with possible disambiguation"""
-        val start = indexCoord(readIndex)
-        val tag = readByte()
-        val end = readNat() + readIndex
+        start = indexCoord(readIndex)
+        tag = readByte()
+        end = readNat() + readIndex
         def atEnd = readIndex == end
 
         def readExtSymbol(): Symbol =
-            val nameRef = readNameRef()
+            nameRef = readNameRef()
             var name := nameRef.decode
             # If the symbol tag is EXTMODCLASSref, then we know that the method names
             # mangling do not make sense, but in general we don't know what kind of
@@ -327,16 +327,16 @@ class Scala2Unpickler(bytes: Array[Byte], classRoot: ClassDenotation, moduleClas
             # getter names, since they're used to encode the default parameters of
             # annotations, but more might be needed.
             if (tag != EXTMODCLASSref): name := name.unmangle(Scala2MethodNameKinds)
-            val owner = if (atEnd): loadingMirror.RootClass else: readSymbolRef()
+            owner = if (atEnd): loadingMirror.RootClass else: readSymbolRef()
 
             def adjust(denot: Denotation) =
-                val denot1 = denot.disambiguate(p)
-                val sym = denot1.symbol
+                denot1 = denot.disambiguate(p)
+                sym = denot1.symbol
                 if (denot.exists and not denot1.exists):  # !!!DEBUG
-                    val alts = denot.alternatives `map` (d => s"{d}:{d.info}/{d.signature}")
+                    alts = denot.alternatives `map` (d => s"{d}:{d.info}/{d.signature}")
                     System.err.println(s"!!! disambiguation failure: {alts}")
 
-                    val members =
+                    members =
                         denot.alternatives.head.symbol.owner.info.decls.toList `map` (d => s"{d}:{d.info}/{d.signature}")
 
                     System.err.println(s"!!! all members: {members}")
@@ -348,7 +348,7 @@ class Scala2Unpickler(bytes: Array[Byte], classRoot: ClassDenotation, moduleClas
                 case nme.ROOTPKG: loadingMirror.RootPackage
                 case _:
                     def declIn(owner: Symbol) = adjust(owner.info.decl(name))
-                    val sym = declIn(owner)
+                    sym = declIn(owner)
                     if (sym.exists or owner.ne(defn.ObjectClass)): sym else: declIn(defn.AnyClass)
 
             def slowSearch(name: Name): Symbol = owner.info.decls.find(_.name == name)
@@ -362,7 +362,7 @@ class Scala2Unpickler(bytes: Array[Byte], classRoot: ClassDenotation, moduleClas
                 #  return NoSymbol
 
                 if (tag == EXTMODCLASSref):
-                    val module = owner.info.decl(name.toTermName).suchThat(_.`is`(Module))
+                    module = owner.info.decl(name.toTermName).suchThat(_.`is`(Module))
                     module.info  # force it, as completer does not yet point to module class.
                     module.symbol.moduleClass
                 else: NoSymbol
@@ -401,9 +401,9 @@ class Scala2Unpickler(bytes: Array[Byte], classRoot: ClassDenotation, moduleClas
         case EXTref | EXTMODCLASSref: return readExtSymbol()
         case _: ()
         # symbols that were pickled with Pickler.writeSymInfo
-        val nameref = readNat()
+        nameref = readNat()
         var name := at(nameref, () => readName()(using ctx))
-        val owner = readSymbolRef()
+        owner = readSymbolRef()
         var flags := unpickleScalaFlags(readLongNat(), name.isTypeName)
         # Scala 2 sometimes pickle the same type parameter symbol multiple times
         # (see i11173 for an example), but we should only unpickle it once.
@@ -417,7 +417,7 @@ class Scala2Unpickler(bytes: Array[Byte], classRoot: ClassDenotation, moduleClas
             if not flags.`is`(StableRealizable): flags |= Mutable
         # Skip case accessor `<xyz>$access$<idx>` and keep track of their name to make `<xyz>` the case accessor
         if flags.`is`(CaseAccessor) and name.toString().contains("$access$"):
-            val accessorName = name.toString().split("$").head.toTermName  # <xyz>
+            accessorName = name.toString().split("$").head.toTermName  # <xyz>
             symScope(owner).find(decl => decl.isAllOf(ParamAccessor) and decl.name == accessorName).setFlag:  # we assume that the `<xyz>` is listed before the accessor and hence is already entered in the scope
                 CaseAccessor
             return NoSymbol  # skip this member
@@ -470,9 +470,9 @@ class Scala2Unpickler(bytes: Array[Byte], classRoot: ClassDenotation, moduleClas
         def finishSym(sym: Symbol): Symbol =
             if (sym.isClass): sym.setFlag(Scala2x)
             if (not (isRefinementClass(sym) or isUnpickleRoot(sym) or sym.`is`(Scala2Existential))):
-                val owner = sym.owner
+                owner = sym.owner
 
-                val canEnter =
+                canEnter =
                     owner.isClass and:
                         not sym.`is`(TypeParam) or owner.infoOrCompleter.matchWith:
                             case (completer: ClassUnpickler):
@@ -505,10 +505,10 @@ class Scala2Unpickler(bytes: Array[Byte], classRoot: ClassDenotation, moduleClas
             sym
 
         val (privateWithin, infoRef) =
-            val ref = readNat()
+            ref = readNat()
             if (not isSymbolRef(ref)): (NoSymbol, ref)
             else:
-                val pw = at(ref, () => readSymbol())
+                pw = at(ref, () => readSymbol())
                 (pw, readNat())
         finishSym:
             match tag:
@@ -532,7 +532,7 @@ class Scala2Unpickler(bytes: Array[Byte], classRoot: ClassDenotation, moduleClas
                     )
                 else:
                     def completer(cls: Symbol) =
-                        val unpickler = new ClassUnpickler(infoRef).withDecls(symScope(cls))
+                        unpickler = new ClassUnpickler(infoRef).withDecls(symScope(cls))
                         if (flags.`is`(ModuleClass)):
                             unpickler.withSourceModule:
                                 cls.owner.info.decls.lookup(cls.name.sourceModuleName).suchThat(_.`is`(Module)).symbol
@@ -563,24 +563,24 @@ class Scala2Unpickler(bytes: Array[Byte], classRoot: ClassDenotation, moduleClas
             match tp:
             case TempPolyType(tparams, restpe): tparams :: paramssOfType(restpe)
             case (mt: MethodType):
-                val params = paramsOfMethodType.remove(mt)
-                val rest = paramssOfType(mt.resType)
+                params = paramsOfMethodType.remove(mt)
+                rest = paramssOfType(mt.resType)
                 if params == None: rest else: params :: rest
             case _: Nil
 
         def complete(denot: SymDenotation)(using Context): Unit =
             try:
                 def parseToCompletion(denot: SymDenotation)(using Context) =
-                    val tag = readByte()
-                    val end = readNat() + readIndex
+                    tag = readByte()
+                    end = readNat() + readIndex
                     def atEnd = readIndex == end
-                    val unusedNameref = readNat()
-                    val unusedOwnerref = readNat()
-                    val unusedFlags = readLongNat()
+                    unusedNameref = readNat()
+                    unusedOwnerref = readNat()
+                    unusedFlags = readLongNat()
                     var inforef := readNat()
                     if (isSymbolRef(inforef)): inforef := readNat()
                     # println("reading type for " + denot) // !!! DEBUG
-                    val tp = at(inforef, () => readType()(using ctx))
+                    tp = at(inforef, () => readType()(using ctx))
                     if denot.`is`(Method):
                         var params := paramssOfType(tp)
                         if denot.isConstructor and denot.owner.typeParams.nonEmpty:
@@ -588,11 +588,11 @@ class Scala2Unpickler(bytes: Array[Byte], classRoot: ClassDenotation, moduleClas
                         denot.rawParamss := params
                     match denot:
                     case (denot: ClassDenotation) if not isRefinementClass(denot.symbol):
-                        val selfInfo = if (atEnd): NoType else: readTypeRef()
+                        selfInfo = if (atEnd): NoType else: readTypeRef()
                         setClassInfo(denot, tp, fromScala2 = True, selfInfo)
                         NamerOps.addConstructorProxies(denot.classSymbol)
                     case denot:
-                        val tp1 =
+                        tp1 =
                             match translateTempPoly(tp):
                             case ExprType(resultType) if not denot.isOneOf(Param | Method):
                                 # Adapt the flags of getters so they become like vals/vars instead.
@@ -619,7 +619,7 @@ class Scala2Unpickler(bytes: Array[Byte], classRoot: ClassDenotation, moduleClas
                                 #[ !!! DEBUG ]# trace.onDebug(s"disambiguating {denot.info} =:= {denot.owner.thisType.memberInfo(alt)} {denot.owner}"):
                                     denot.info.matches(denot.owner.thisType.memberInfo(alt))
 
-                            val alias = readDisambiguatedSymbolRef(disambiguate).asTerm
+                            alias = readDisambiguatedSymbolRef(disambiguate).asTerm
                             if alias.name == denot.name: denot.setFlag(SuperParamAlias)
                     # println(s"unpickled ${denot.debugString}, info = ${denot.info}") !!! DEBUG
 
@@ -635,11 +635,11 @@ class Scala2Unpickler(bytes: Array[Byte], classRoot: ClassDenotation, moduleClas
         private var myTypeParams: List[TypeSymbol] | Null := None
 
         private def readTypeParams()(using Context): Unit =
-            val tag = readByte()
-            val end = readNat() + readIndex
+            tag = readByte()
+            end = readNat() + readIndex
             myTypeParams :=
                 if (tag == POLYtpe):
-                    val unusedRestpeRef = readNat()
+                    unusedRestpeRef = readNat()
                     until(end, () => readSymbolRef()(using ctx)).asInstanceOf[List[TypeSymbol]]
                 else: Nil
 
@@ -677,7 +677,7 @@ class Scala2Unpickler(bytes: Array[Byte], classRoot: ClassDenotation, moduleClas
         # Need to be careful not to run into cyclic references here (observed when
         # compiling t247.scala). That's why we avoid taking `symbol` of a TypeRef
         # unless names match up.
-        val isBound =
+        isBound =
             (tp: Type) =>
                 def refersTo(tp: Type, sym: Symbol): Boolean =
                     match tp:
@@ -690,7 +690,7 @@ class Scala2Unpickler(bytes: Array[Byte], classRoot: ClassDenotation, moduleClas
 
         # Cannot use standard `existsPart` method because it calls `lookupRefined`
         # which can cause CyclicReference errors.
-        val isBoundAccumulator =
+        isBoundAccumulator =
             new ExistsAccumulator(isBound, StopAt.Static, forceLazy = True):
                 override def foldOver(x: Boolean, tp: Type): Boolean =
                     match tp:
@@ -707,16 +707,16 @@ class Scala2Unpickler(bytes: Array[Byte], classRoot: ClassDenotation, moduleClas
         def elim(tp: Type): Type =
             match tp:
             case RefinedType(parent, name, rinfo) as tp:
-                val parent1 = elim(tp.parent)
+                parent1 = elim(tp.parent)
                 match rinfo:
                 case TypeAlias(info: TypeRef) if isBound(info): RefinedType(parent1, name, info.symbol.info)
                 case (info: TypeRef) if isBound(info):
-                    val info1 = info.symbol.info
+                    info1 = info.symbol.info
                     assert(info1.derivesFrom(defn.SingletonClass))
                     RefinedType(parent1, name, info1.mapReduceAnd(removeSingleton)(_ & _))
                 case _: tp.derivedRefinedType(parent = parent1)
             case AppliedType(tycon, args) as tp:
-                val tycon1 = tycon.safeDealias
+                tycon1 = tycon.safeDealias
                 if (tycon1 `ne` tycon): elim(tycon1.appliedTo(args))
                 else: tp.derivedAppliedType(tycon, args.map(mapArg))
             case (tp: AndOrType):
@@ -724,11 +724,11 @@ class Scala2Unpickler(bytes: Array[Byte], classRoot: ClassDenotation, moduleClas
                 tp.derivedAndOrType(mapArg(tp.tp1).bounds.hi, mapArg(tp.tp2).bounds.hi)
             case _: tp
 
-        val tp1 = elim(tp)
+        tp1 = elim(tp)
         if (isBoundAccumulator(False, tp1)):
-            val anyTypes = boundSyms `map` (_ => defn.AnyType)
-            val boundBounds = boundSyms `map` (_.info.bounds.hi)
-            val tp2 = tp1.subst(boundSyms, boundBounds).subst(boundSyms, anyTypes)
+            anyTypes = boundSyms `map` (_ => defn.AnyType)
+            boundBounds = boundSyms `map` (_.info.bounds.hi)
+            tp2 = tp1.subst(boundSyms, boundBounds).subst(boundSyms, anyTypes)
             report.warning(
                 FailureToEliminateExistential(tp, tp1, tp2, boundSyms, classRoot.symbol),
                 NoSourcePosition
@@ -758,19 +758,19 @@ class Scala2Unpickler(bytes: Array[Byte], classRoot: ClassDenotation, moduleClas
             if not pre.isInstanceOf[ThisType] and isRefinementClass(sym.owner): pre.select(sym.name)
             else: pre.select(sym)
 
-        val tag = readByte()
-        val end = readNat() + readIndex
+        tag = readByte()
+        end = readNat() + readIndex
         match (tag: @switch):
         case NOtpe: NoType
         case NOPREFIXtpe: NoPrefix
         case THIStpe: readSymbolRef().thisType
         case SINGLEtpe:
-            val pre = readPrefix()
-            val sym = readDisambiguatedSymbolRef(_.info.isParameterless)
+            pre = readPrefix()
+            sym = readDisambiguatedSymbolRef(_.info.isParameterless)
             select(pre, sym)
         case SUPERtpe:
-            val thistpe = readTypeRef()
-            val supertpe = readTypeRef()
+            thistpe = readTypeRef()
+            supertpe = readTypeRef()
             SuperType(thistpe, supertpe)
         case CONSTANTtpe:
             match readConstantRef():
@@ -778,7 +778,7 @@ class Scala2Unpickler(bytes: Array[Byte], classRoot: ClassDenotation, moduleClas
             case (tp: TermRef): tp
         case TYPEREFtpe:
             var pre := readPrefix()
-            val sym = readSymbolRef()
+            sym = readSymbolRef()
             match pre:
             case (thispre: ThisType):
                 # The problem is that class references super.C get pickled as
@@ -787,15 +787,15 @@ class Scala2Unpickler(bytes: Array[Byte], classRoot: ClassDenotation, moduleClas
                 # and also for the inner Transform class in all views. We fix it by
                 # replacing the this with the appropriate super.
                 if (sym.owner != thispre.cls):
-                    val overriding = thispre.cls.info.decls.lookup(sym.name)
+                    overriding = thispre.cls.info.decls.lookup(sym.name)
                     if (overriding.exists and overriding != sym):
-                        val base = pre.baseType(sym.owner)
+                        base = pre.baseType(sym.owner)
                         assert(base.exists)
                         pre := SuperType(thispre, base)
             case NoPrefix if sym.`is`(TypeParam): pre := sym.owner.thisType
             case _: ()
-            val tycon = select(pre, sym)
-            val args = until(end, () => readTypeRef())
+            tycon = select(pre, sym)
+            args = until(end, () => readTypeRef())
             if (sym == defn.ByNameParamClass2x): ExprType(args.head)
             else if (ctx.settings.scalajs.value and args.length == 2 and sym.owner == JSDefinitions.jsdefn.ScalaJSJSPackageClass and sym.name == tpnme.raw.BAR):
                 # Treat Scala.js pseudo-unions as real unions, this requires a
@@ -806,56 +806,56 @@ class Scala2Unpickler(bytes: Array[Byte], classRoot: ClassDenotation, moduleClas
             else if (sym.typeParams.nonEmpty): tycon.etaExpand
             else: tycon
         case TYPEBOUNDStpe:
-            val lo = readTypeRef()
-            val hi = readTypeRef()
+            lo = readTypeRef()
+            hi = readTypeRef()
             createNullableTypeBounds(lo, hi)
         case REFINEDtpe:
-            val clazz = readSymbolRef().asClass
-            val decls = symScope(clazz)
+            clazz = readSymbolRef().asClass
+            decls = symScope(clazz)
             symScopes(clazz) := EmptyScope  # prevent further additions
-            val parents = until(end, () => readTypeRef())
-            val parent = parents.reduceLeft(AndType(_, _))
+            parents = until(end, () => readTypeRef())
+            parent = parents.reduceLeft(AndType(_, _))
             if (decls.isEmpty): parent
             else:
                 def subst(info: Type, rt: RecType) = info.substThis(clazz.asClass, rt.recThis)
                 def addRefinement(tp: Type, sym: Symbol) = RefinedType(tp, sym.name, sym.info)
-                val refined = decls.toList.foldLeft(parent)(addRefinement)
+                refined = decls.toList.foldLeft(parent)(addRefinement)
                 RecType.closeOver(rt => refined.substThis(clazz, rt.recThis))
         case CLASSINFOtpe:
-            val clazz = readSymbolRef()
+            clazz = readSymbolRef()
             TempClassInfoType(until(end, () => readTypeRef()), symScope(clazz), clazz)
         case METHODtpe | IMPLICITMETHODtpe:
-            val restpe = readTypeRef()
-            val params = until(end, () => readSymbolRef())
+            restpe = readTypeRef()
+            params = until(end, () => readSymbolRef())
 
-            val maker =
+            maker =
                 MethodType.companion(isImplicit = tag == IMPLICITMETHODtpe or params.nonEmpty and params.head.`is`(Implicit))
 
-            val result = maker.fromSymbols(params, restpe)
+            result = maker.fromSymbols(params, restpe)
             match result.resType:
             case (restpe1: MethodType) if restpe1 `ne` restpe:
-                val prevResParams = paramsOfMethodType.remove(restpe)
+                prevResParams = paramsOfMethodType.remove(restpe)
                 if prevResParams != None: paramsOfMethodType.put(restpe1, prevResParams)
             case _: ()
             if params.nonEmpty: paramsOfMethodType.put(result, params)
             result
         case POLYtpe:
-            val restpe = readTypeRef()
-            val typeParams = until(end, () => readSymbolRef())
+            restpe = readTypeRef()
+            typeParams = until(end, () => readSymbolRef())
             if typeParams.nonEmpty: TempPolyType(typeParams.asInstanceOf[List[TypeSymbol]], restpe.widenExpr)
             else: ExprType(restpe)
         case EXISTENTIALtpe:
-            val restpe = readTypeRef()
-            val boundSyms = until(end, () => readSymbolRef())
+            restpe = readTypeRef()
+            boundSyms = until(end, () => readSymbolRef())
             elimExistentials(boundSyms, restpe)
         case ANNOTATEDtpe: AnnotatedType.make(readTypeRef(), until(end, () => readAnnotationRef()))
         case _: noSuchTypeTag(tag, end)
 
     def readTypeParams()(using Context): List[Symbol] =
-        val tag = readByte()
-        val end = readNat() + readIndex
+        tag = readByte()
+        end = readNat() + readIndex
         if (tag == POLYtpe):
-            val unusedRestperef = readNat()
+            unusedRestperef = readNat()
             until(end, () => readSymbolRef())
         else: Nil
 
@@ -864,8 +864,8 @@ class Scala2Unpickler(bytes: Array[Byte], classRoot: ClassDenotation, moduleClas
 
     #[protected]# def readConstant()(using Context): Constant | TermRef =
         """ Read a constant"""
-        val tag = readByte().toInt
-        val len = readNat()
+        tag = readByte().toInt
+        len = readNat()
         match (tag: @switch):
         case LITERALunit: Constant(())
         case LITERALboolean: Constant(readLong(len) != 0)
@@ -887,21 +887,21 @@ class Scala2Unpickler(bytes: Array[Byte], classRoot: ClassDenotation, moduleClas
 
     #[protected]# def readChildren()(using Context): Unit =
         """ Read children and store them into the corresponding symbol."""
-        val tag = readByte()
+        tag = readByte()
         assert(tag == CHILDREN)
-        val end = readNat() + readIndex
-        val target = readSymbolRef()
+        end = readNat() + readIndex
+        target = readSymbolRef()
         while (readIndex != end):
-            val start = readIndex
+            start = readIndex
             readNat()  # skip reference for now
             target.addAnnotation(Annotation.Child.later(atReadPos(start, () => readSymbolRef()), NoSpan))
 
     #[ Read a reference to a pickled item ]#
     #[protected]# def readSymbolRef()(using Context): Symbol =  #OPT inlined from: at(readNat(), readSymbol) to save on closure creation
-        val i = readNat()
+        i = readNat()
         var r := entries(i)
         if (r `eq` None):
-            val savedIndex = readIndex
+            savedIndex = readIndex
             readIndex := index(i)
             r := readSymbol()
             assert(entries(i) `eq` None, entries(i))
@@ -949,14 +949,14 @@ class Scala2Unpickler(bytes: Array[Byte], classRoot: ClassDenotation, moduleClas
     private def readArrayAnnotArg()(using Context): untpd.Tree =
         """ Read a ClassfileAnnotArg (argument to a classfile annotation)"""
         readByte()  # skip the `annotargarray` tag
-        val end = readNat() + readIndex
+        end = readNat() + readIndex
         # array elements are trees representing instances of scala.annotation.Annotation
         untpd.JavaSeqLiteral(until(end, () => readClassfileAnnotArg(readNat())), untpd.TypeTree())
 
     private def readAnnotInfoArg()(using Context): untpd.Tree =
         untpd.TypedSplice:
             readByte()  # skip the `annotinfo` tag
-            val end = readNat() + readIndex
+            end = readNat() + readIndex
             readAnnotationContents(end)
 
     #[protected]# def readClassfileAnnotArg(i: Int)(using Context): untpd.Tree =
@@ -969,16 +969,16 @@ class Scala2Unpickler(bytes: Array[Byte], classRoot: ClassDenotation, moduleClas
         """ Read an annotation's contents. Not to be called directly, use
             readAnnotation, readSymbolAnnotation, or readAnnotInfoArg
         """
-        val atp = readTypeRef()
+        atp = readTypeRef()
 
-        val args =
-            val t = new ListBuffer[untpd.Tree]
+        args =
+            t = new ListBuffer[untpd.Tree]
             while (readIndex != end):
-                val argref = readNat()
+                argref = readNat()
                 t += local:
                     if (isNameEntry(argref)):
-                        val name = at(argref, () => readName())
-                        val arg = readClassfileAnnotArg(readNat())
+                        name = at(argref, () => readName())
+                        arg = readClassfileAnnotArg(readNat())
                         untpd.NamedArg(name.asTermName, arg)
                     else: readAnnotArg(argref)
             t.toList
@@ -990,48 +990,48 @@ class Scala2Unpickler(bytes: Array[Byte], classRoot: ClassDenotation, moduleClas
             the symbol it requests. Called at top-level, for all
             (symbol, annotInfo) entries.
         """
-        val tag = readByte()
+        tag = readByte()
         if (tag != SYMANNOT): errorBadSignature("symbol annotation expected (" + tag + ")")
-        val end = readNat() + readIndex
-        val target = readSymbolRef()
+        end = readNat() + readIndex
+        target = readSymbolRef()
         target.addAnnotation(deferredAnnot(end))
 
     #[protected]# def readAnnotation()(using Context): Annotation =
         """ Read an annotation and return it. Used when unpickling
             an ANNOTATED(WSELF)tpe or a NestedAnnotArg
         """
-        val tag = readByte()
+        tag = readByte()
         if (tag != ANNOTINFO): errorBadSignature("annotation expected (" + tag + ")")
-        val end = readNat() + readIndex
+        end = readNat() + readIndex
         deferredAnnot(end)
 
     #[protected]# def deferredAnnot(end: Int)(using Context): Annotation =
         """ A deferred annotation that can be completed by reading
             the bytes between `readIndex` and `end`.
         """
-        val start = readIndex
-        val phase = ctx.phase
+        start = readIndex
+        phase = ctx.phase
         Annotation.deferredSymAndTree(atReadPos(start, () => atPhase(phase)(readTypeRef().typeSymbol))):
             atReadPos(start, () => atPhase(phase)(readAnnotationContents(end)))
 
     #[ Read an abstract syntax tree ]#
     #[protected]# def readTree()(using Context): Tree =
-        val outerTag = readByte()
+        outerTag = readByte()
         if (outerTag != TREE): errorBadSignature("tree expected (" + outerTag + ")")
-        val end = readNat() + readIndex
-        val tag = readByte()
-        val tpe = if (tag == EMPTYtree): NoType else: readTypeRef()
+        end = readNat() + readIndex
+        tag = readByte()
+        tpe = if (tag == EMPTYtree): NoType else: readTypeRef()
 
         def setSymModsName(): Symbol =
             """ Read a Symbol, Modifiers, and a Name"""
-            val symbol = readSymbolRef()
+            symbol = readSymbolRef()
             readModifiersRef(symbol.isType)
             readNameRef()
             symbol
 
         def setSymName(): Symbol =
             """ Read a Symbol and a Name"""
-            val symbol = readSymbolRef()
+            symbol = readSymbolRef()
             readNameRef()
             symbol
 
@@ -1043,130 +1043,130 @@ class Scala2Unpickler(bytes: Array[Byte], classRoot: ClassDenotation, moduleClas
         case EMPTYtree: EmptyTree
         case PACKAGEtree:
             setSym()
-            val pid = readTreeRef().asInstanceOf[RefTree]
-            val stats = until(end, () => readTreeRef())
+            pid = readTreeRef().asInstanceOf[RefTree]
+            stats = until(end, () => readTreeRef())
             PackageDef(pid, stats)
         case CLASStree:
-            val symbol = setSymModsName()
-            val impl = readTemplateRef()
-            val tparams = until(end, () => readTypeDefRef())
-            val cls = symbol.asClass
+            symbol = setSymModsName()
+            impl = readTemplateRef()
+            tparams = until(end, () => readTypeDefRef())
+            cls = symbol.asClass
             val ((constr: DefDef) :: Nil, stats) =
                 (impl.body.partition(_.symbol == cls.primaryConstructor): @unchecked)
             ClassDef(cls, constr, tparams ++ stats)
         case MODULEtree:
-            val symbol = setSymModsName()
+            symbol = setSymModsName()
             ModuleDef(symbol.asTerm, readTemplateRef().body)
         case VALDEFtree:
-            val symbol = setSymModsName()
-            val tpt = readTreeRef()
-            val rhs = readTreeRef()
+            symbol = setSymModsName()
+            tpt = readTreeRef()
+            rhs = readTreeRef()
             ValDef(symbol.asTerm, rhs)
         case DEFDEFtree:
-            val symbol = setSymModsName()
-            val tparams = times(readNat(), () => readTypeDefRef())
-            val vparamss = times(readNat(), () => times(readNat(), () => readValDefRef()))
-            val tpt = readTreeRef()
-            val rhs = readTreeRef()
+            symbol = setSymModsName()
+            tparams = times(readNat(), () => readTypeDefRef())
+            vparamss = times(readNat(), () => times(readNat(), () => readValDefRef()))
+            tpt = readTreeRef()
+            rhs = readTreeRef()
             DefDef(symbol.asTerm, rhs)
         case TYPEDEFtree:
-            val symbol = setSymModsName()
-            val rhs = readTreeRef()
-            val tparams = until(end, () => readTypeDefRef())
+            symbol = setSymModsName()
+            rhs = readTreeRef()
+            tparams = until(end, () => readTypeDefRef())
             TypeDef(symbol.asType)
         case LABELtree:
             ???
-            val symbol = setSymName()
-            val rhs = readTreeRef()
-            val params = until(end, () => readIdentRef())
-            val ldef = DefDef(symbol.asTerm, rhs)
+            symbol = setSymName()
+            rhs = readTreeRef()
+            params = until(end, () => readIdentRef())
+            ldef = DefDef(symbol.asTerm, rhs)
             def isCaseLabel(sym: Symbol) = sym.name.startsWith(nme.CASEkw.toString)
             if (isCaseLabel(symbol)): ldef else: Block(ldef :: Nil, Apply(Ident(symbol.termRef), Nil))
         case IMPORTtree:
-            val symbol = setSym()
-            val expr = readTreeRef()
+            symbol = setSym()
+            expr = readTreeRef()
 
-            val selectors =
+            selectors =
                 until(end, () =>
-                    val fromName = readNameRef()
-                    val toName = readNameRef()
+                    fromName = readNameRef()
+                    toName = readNameRef()
                     untpd.ImportSelector(untpd.Ident(fromName), if toName.isEmpty: EmptyTree else: untpd.Ident(toName))
                 )
 
             Import(expr, selectors)
         case TEMPLATEtree:
-            val symbol = setSym()
-            val parents = times(readNat(), () => readTreeRef())
-            val _self_ = readValDefRef()
-            val body = until(end, () => readTreeRef())
+            symbol = setSym()
+            parents = times(readNat(), () => readTreeRef())
+            _self_ = readValDefRef()
+            body = until(end, () => readTreeRef())
             untpd.Template(???, parents, Nil, _self_, body).withType(symbol.namedType)  # !!! TODO: pull out primary constructor
         case BLOCKtree:
-            val expr = readTreeRef()
-            val stats = until(end, () => readTreeRef())
+            expr = readTreeRef()
+            stats = until(end, () => readTreeRef())
             Block(stats, expr)
         case CASEtree:
-            val pat = readTreeRef()
-            val guard = readTreeRef()
-            val body = readTreeRef()
+            pat = readTreeRef()
+            guard = readTreeRef()
+            body = readTreeRef()
             CaseDef(pat, guard, body)
         case ALTERNATIVEtree: Alternative(until(end, () => readTreeRef()))
         case STARtree:
             readTreeRef()
             unimplementedTree("STAR")
         case BINDtree:
-            val symbol = setSymName()
+            symbol = setSymName()
             Bind(symbol.asTerm, readTreeRef())
         case UNAPPLYtree:
-            val fun = readTreeRef()
-            val args = until(end, () => readTreeRef())
+            fun = readTreeRef()
+            args = until(end, () => readTreeRef())
             UnApply(fun, Nil, args, defn.AnyType)  # !!! this is wrong in general
         case ARRAYVALUEtree:
-            val elemtpt = readTreeRef()
-            val trees = until(end, () => readTreeRef())
+            elemtpt = readTreeRef()
+            trees = until(end, () => readTreeRef())
             SeqLiteral(trees, elemtpt)
         # note can't deal with trees passed to Java methods as arrays here
 
         case FUNCTIONtree:
-            val symbol = setSym()
-            val body = readTreeRef()
-            val vparams = until(end, () => readValDefRef())
-            val applyType = MethodType(vparams `map` (_.name), vparams `map` (_.tpt.tpe), body.tpe)
-            val applyMeth = newSymbol(symbol.owner, nme.apply, Method, applyType)
+            symbol = setSym()
+            body = readTreeRef()
+            vparams = until(end, () => readValDefRef())
+            applyType = MethodType(vparams `map` (_.name), vparams `map` (_.tpt.tpe), body.tpe)
+            applyMeth = newSymbol(symbol.owner, nme.apply, Method, applyType)
             Closure(applyMeth, Function.const(body.changeOwner(symbol, applyMeth)))
         case ASSIGNtree:
-            val lhs = readTreeRef()
-            val rhs = readTreeRef()
+            lhs = readTreeRef()
+            rhs = readTreeRef()
             Assign(lhs, rhs)
         case IFtree:
-            val cond = readTreeRef()
-            val thenp = readTreeRef()
-            val elsep = readTreeRef()
+            cond = readTreeRef()
+            thenp = readTreeRef()
+            elsep = readTreeRef()
             If(cond, thenp, elsep)
         case MATCHtree:
-            val selector = readTreeRef()
-            val cases = until(end, () => readCaseDefRef())
+            selector = readTreeRef()
+            cases = until(end, () => readCaseDefRef())
             Match(selector, cases)
         case RETURNtree:
-            val symbol = setSym()
+            symbol = setSym()
             Return(readTreeRef(), Ident(symbol.termRef))
         case TREtree:
-            val block = readTreeRef()
-            val finalizer = readTreeRef()
-            val catches = until(end, () => readCaseDefRef())
+            block = readTreeRef()
+            finalizer = readTreeRef()
+            catches = until(end, () => readCaseDefRef())
             Try(block, catches, finalizer)
         case THROWtree: Throw(readTreeRef())
         case NEWtree: New(readTreeRef().tpe)
         case TYPEDtree:
-            val expr = readTreeRef()
-            val tpt = readTreeRef()
+            expr = readTreeRef()
+            tpt = readTreeRef()
             Typed(expr, tpt)
         case TYPEAPPLYtree:
-            val fun = readTreeRef()
-            val args = until(end, () => readTreeRef())
+            fun = readTreeRef()
+            args = until(end, () => readTreeRef())
             TypeApply(fun, args)
         case APPLYtree:
-            val fun = readTreeRef()
-            val args = until(end, () => readTreeRef())
+            fun = readTreeRef()
+            args = until(end, () => readTreeRef())
             #[
               if (fun.symbol.isOverloaded) {
                 fun.setType(fun.symbol.info)
@@ -1176,25 +1176,25 @@ class Scala2Unpickler(bytes: Array[Byte], classRoot: ClassDenotation, moduleClas
             Apply(fun, args)  # note: can't deal with overloaded syms yet
         case APPLYDYNAMICtree:
             setSym()
-            val qual = readTreeRef()
-            val args = until(end, () => readTreeRef())
+            qual = readTreeRef()
+            args = until(end, () => readTreeRef())
             unimplementedTree("APPLYDYNAMIC")
         case SUPERtree:
             setSym()
-            val qual = readTreeRef()
-            val mix = readTypeNameRef()
+            qual = readTreeRef()
+            mix = readTypeNameRef()
             Super(qual, mix)
         case THIStree:
-            val symbol = setSym()
-            val name = readTypeNameRef()
+            symbol = setSym()
+            name = readTypeNameRef()
             This(symbol.asClass)
         case SELECTtree:
-            val symbol = setSym()
-            val qualifier = readTreeRef()
-            val selector = readNameRef()
+            symbol = setSym()
+            qualifier = readTreeRef()
+            selector = readNameRef()
             qualifier.select(symbol.namedType)
         case IDENTtree:
-            val symbol = setSymName()
+            symbol = setSymName()
             Ident(symbol.namedType)
         case LITERALtree:
             match readConstantRef():
@@ -1202,29 +1202,29 @@ class Scala2Unpickler(bytes: Array[Byte], classRoot: ClassDenotation, moduleClas
             case (tp: TermRef): ref(tp)
         case TYPEtree: TypeTree(tpe)
         case ANNOTATEDtree:
-            val annot = readTreeRef()
-            val arg = readTreeRef()
+            annot = readTreeRef()
+            arg = readTreeRef()
             Annotated(arg, annot)
         case SINGLETONTYPEtree: SingletonTypeTree(readTreeRef())
         case SELECTFROMTYPEtree:
             # !!! #25895 Dead code!?
-            val qualifier = readTreeRef()
-            val selector = readTypeNameRef()
+            qualifier = readTreeRef()
+            selector = readTypeNameRef()
             Select(qualifier, selector)
         case COMPOUNDTYPEtree:
             readTemplateRef()
             TypeTree(tpe)
         case APPLIEDTYPEtree:
-            val tpt = readTreeRef()
-            val args = until(end, () => readTreeRef())
+            tpt = readTreeRef()
+            args = until(end, () => readTreeRef())
             AppliedTypeTree(tpt, args)
         case TYPEBOUNDStree:
-            val lo = readTreeRef()
-            val hi = readTreeRef()
+            lo = readTreeRef()
+            hi = readTreeRef()
             createNullableTypeBoundsTree(lo, hi)
         case EXISTENTIALTYPEtree:
-            val tpt = readTreeRef()
-            val whereClauses = until(end, () => readTreeRef())
+            tpt = readTreeRef()
+            whereClauses = until(end, () => readTreeRef())
             TypeTree(tpe)
         case _: noSuchTreeTag(tag, end)
 
@@ -1235,14 +1235,14 @@ class Scala2Unpickler(bytes: Array[Byte], classRoot: ClassDenotation, moduleClas
         errorBadSignature(s"cannot read {what} trees from Scala 2.x signatures")
 
     def readModifiers(isType: Boolean)(using Context): Modifiers =
-        val tag = readNat()
+        tag = readNat()
         if (tag != MODIFIERS): errorBadSignature("expected a modifiers tag (" + tag + ")")
-        val end = readNat() + readIndex
-        val pflagsHi = readNat()
-        val pflagsLo = readNat()
-        val pflags = (pflagsHi.toLong << 32) + pflagsLo
-        val flags = unpickleScalaFlags(pflags, isType)
-        val privateWithin = readNameRef().asTypeName
+        end = readNat() + readIndex
+        pflagsHi = readNat()
+        pflagsLo = readNat()
+        pflags = (pflagsHi.toLong << 32) + pflagsLo
+        flags = unpickleScalaFlags(pflags, isType)
+        privateWithin = readNameRef().asTypeName
         Modifiers(flags, privateWithin, Nil)
 
     #[protected]# def readTemplateRef()(using Context): Template =

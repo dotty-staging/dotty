@@ -14,14 +14,14 @@ class JSPositions()(using Context):
 
     private val sourceURIMaps: List[URIMap] =
         ctx.settings.scalajsMapSourceURI.value.flatMap: option =>
-            val uris = option.split("->")
+            uris = option.split("->")
             if (uris.length != 1 and uris.length != 2):
                 report.error("-scalajs-mapSourceURI needs one or two URIs as argument (separated by '->').")
                 Nil
             else:
                 try:
                     val `from` = new URI(uris.head)
-                    val to = uris.lift(1).map(str => new URI(str))
+                    to = uris.lift(1).map(str => new URI(str))
                     URIMap(`from`, to) :: Nil
                 except URISyntaxException as e:
                     report.error(em"{e.getInput} is not a valid URI")
@@ -31,10 +31,10 @@ class JSPositions()(using Context):
         if (not span.exists): ir.Position.NoPosition
         else:
             # dotty positions and IR positions are both 0-based
-            val irSource = span2irPosCache.toIRSource(source)
-            val point = span.point
-            val line = source.offsetToLine(point)
-            val column = source.column(point)
+            irSource = span2irPosCache.toIRSource(source)
+            point = span.point
+            line = source.offsetToLine(point)
+            column = source.column(point)
             ir.Position(irSource, line, column)
 
     #[implicit]# def span2irPos(span: Span): ir.Position =
@@ -60,10 +60,10 @@ class JSPositions()(using Context):
 
         private def convert(dotcSource: SourceFile): ir.Position.SourceFile =
             dotcSource.jfile.map: file =>
-                val srcURI = file.toURI
+                srcURI = file.toURI
                 sourceURIMaps.collectFirst:
                     case URIMap(`from`, to) if `from`.relativize(srcURI) != srcURI:
-                        val relURI = `from`.relativize(srcURI)
+                        relURI = `from`.relativize(srcURI)
                         to.fold(relURI)(_.resolve(relURI))
                 .getOrElse(srcURI)
             .orElseGet: () =>

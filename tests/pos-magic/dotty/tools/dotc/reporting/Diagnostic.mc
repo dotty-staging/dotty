@@ -122,7 +122,7 @@ class Diagnostic(val msg: Message, val pos: SourcePosition, val level: Int) exte
             does not duplicate the primary underline (`pos.nonInlined`). This is the single concrete source
             from which both `diagnosticRelatedInformation` and the sbt-bridge `xsbti` view are derived.
         """
-        val outermost = pos.outermost
+        outermost = pos.outermost
         pos.inlinePosStack.filterNot(outermost.contains(_)).filter(_.exists).map: p =>
             Diagnostic.RelatedInformation(p, Diagnostic.inlinedCodeMessage)
 

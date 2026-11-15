@@ -19,14 +19,14 @@ object Attachment:
 
         def getAttachment[V](key: Key[V]): Option[V] =
             """ Optionally get attachment corresponding to `key`"""
-            val nx = next
+            nx = next
             if (nx == None): `None`
             else if (nx.key `eq` key): Some(nx.value.asInstanceOf[V])
             else: nx.getAttachment[V](key)
 
         def hasAttachment[V](key: Key[V]): Boolean =
             """ Does an attachment corresponding to `key` exist?"""
-            val nx = next
+            nx = next
             if (nx == None): False
             else if (nx.key `eq` key): True
             else: nx.hasAttachment[V](key)
@@ -35,7 +35,7 @@ object Attachment:
             """ The attachment corresponding to `key`.
                 @throws NoSuchElementException  if no attachment with key exists
             """
-            val nx = next
+            nx = next
             if (nx == None): raise new NoSuchElementException
             else if (nx.key `eq` key): nx.value.asInstanceOf[V]
             else: nx.attachment(key)
@@ -44,7 +44,7 @@ object Attachment:
             """ The attachment corresponding to `key`, or `default`
                 if no attachment with `key` exists.
             """
-            val nx = next
+            nx = next
             if (nx == None): default
             else if (nx.key `eq` key): nx.value.asInstanceOf[V]
             else: nx.attachmentOrElse(key, default)
@@ -55,7 +55,7 @@ object Attachment:
                 The new attachment is added at the position of the old one, or at the end
                 if no attachment with same `key` existed.
             """
-            val nx = next
+            nx = next
             if (nx == None):
                 next := new Link(key, value, None)
                 `None`
@@ -68,7 +68,7 @@ object Attachment:
             """ Remove attachment with given `key`, if it exists.
                 @return  Optionally, the removed attachment with given `key` if one existed before.
             """
-            val nx = next
+            nx = next
             if (nx == None): `None`
             else if (nx.key `eq` key):
                 next := nx.next
@@ -77,7 +77,7 @@ object Attachment:
 
         def allAttachments: List[(Key[?], Any)] =
             """ The list of all keys and values attached to this container."""
-            val nx = next
+            nx = next
             if (nx == None): Nil else: (nx.key, nx.value) :: nx.allAttachments
 
     private[Attachment] class Link[+V](val key: Key[V], val value: V, var next: Link[?] | Null) extends LinkSource

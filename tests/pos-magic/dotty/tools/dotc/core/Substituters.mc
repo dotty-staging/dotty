@@ -22,7 +22,7 @@ object Substituters:
     def subst1(tp: Type, `from`: Symbol, to: Type, theMap: Subst1Map | Null)(using Context): Type =
         match tp:
         case (tp: NamedType):
-            val sym = tp.symbol
+            sym = tp.symbol
             if (sym `eq` `from`): return to
             if (tp.prefix `eq` NoPrefix): tp else: tp.derivedSelect(subst1(tp.prefix, `from`, to, theMap))
         case (_: ThisType) | (_: BoundType): tp
@@ -31,7 +31,7 @@ object Substituters:
     def subst2(tp: Type, from1: Symbol, to1: Type, from2: Symbol, to2: Type, theMap: Subst2Map | Null)(using Context): Type =
         match tp:
         case (tp: NamedType):
-            val sym = tp.symbol
+            sym = tp.symbol
             if (sym `eq` from1): return to1
             if (sym `eq` from2): return to2
             if (tp.prefix `eq` NoPrefix): tp
@@ -42,7 +42,7 @@ object Substituters:
     def subst(tp: Type, `from`: List[Symbol], to: List[Type], theMap: SubstMap | Null)(using Context): Type =
         match tp:
         case (tp: NamedType):
-            val sym = tp.symbol
+            sym = tp.symbol
             var fs := `from`
             var ts := to
             while (fs.nonEmpty and ts.nonEmpty):
@@ -56,7 +56,7 @@ object Substituters:
     def substSym(tp: Type, `from`: List[Symbol], to: List[Symbol], theMap: SubstSymMap | Null)(using Context): Type =
         match tp:
         case (tp: NamedType):
-            val sym = tp.symbol
+            sym = tp.symbol
             var fs := `from`
             var ts := to
             while (fs.nonEmpty):
@@ -65,7 +65,7 @@ object Substituters:
                 ts := ts.tail
             if (tp.prefix `eq` NoPrefix): tp else: tp.derivedSelect(substSym(tp.prefix, `from`, to, theMap))
         case (tp: ThisType):
-            val sym = tp.cls
+            sym = tp.cls
             var fs := `from`
             var ts := to
             while (fs.nonEmpty):
@@ -186,7 +186,7 @@ object Substituters:
         def apply(tp: Type): Type =
             match tp:
             case (tp: NamedType):
-                val sym = tp.symbol
+                sym = tp.symbol
                 var fs := `from`
                 var ts := to
                 while (fs.nonEmpty and ts.nonEmpty):

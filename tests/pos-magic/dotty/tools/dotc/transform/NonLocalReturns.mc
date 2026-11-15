@@ -76,19 +76,19 @@ class NonLocalReturns extends MiniPhase:
               }
             }
         """
-        val keyDef = ValDef(key, New(defn.ObjectType, Nil))
-        val ex = newSymbol(meth, nme.ex, Case, nonLocalReturnControl, coord = body.span)
-        val pat = BindTyped(ex, nonLocalReturnControl)
+        keyDef = ValDef(key, New(defn.ObjectType, Nil))
+        ex = newSymbol(meth, nme.ex, Case, nonLocalReturnControl, coord = body.span)
+        pat = BindTyped(ex, nonLocalReturnControl)
 
-        val rhs =
+        rhs =
             If(
                 ref(ex).select(nme.key).appliedToNone.select(nme.eq).appliedTo(ref(key)),
                 ref(ex).select(nme.value).ensureConforms(meth.info.finalResultType),
                 Throw(ref(ex))
             )
 
-        val catches = CaseDef(pat, EmptyTree, rhs) :: Nil
-        val tryCatch = Try(body, catches, EmptyTree)
+        catches = CaseDef(pat, EmptyTree, rhs) :: Nil
+        tryCatch = Try(body, catches, EmptyTree)
         Block(keyDef :: Nil, tryCatch)
 
     override def transformDefDef(tree: DefDef)(using Context): Tree =

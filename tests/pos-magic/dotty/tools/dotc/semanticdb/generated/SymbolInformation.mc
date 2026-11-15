@@ -13,30 +13,30 @@ from scala.annotation.internal import sharable
 
     private def __computeSerializedSize(): _root_.scala.Int =
         var __size := 0
-        val __value = symbol
+        __value = symbol
         if (not __value.isEmpty): __size += SemanticdbOutputStream.computeStringSize(1, __value)
-        val __value = language.value
+        __value = language.value
         if (__value != 0): __size += SemanticdbOutputStream.computeEnumSize(16, __value)
-        val __value = kind.value
+        __value = kind.value
         if (__value != 0): __size += SemanticdbOutputStream.computeEnumSize(3, __value)
-        val __value = properties
+        __value = properties
         if (__value != 0): __size += SemanticdbOutputStream.computeInt32Size(4, __value)
-        val __value = displayName
+        __value = displayName
         if (not __value.isEmpty): __size += SemanticdbOutputStream.computeStringSize(5, __value)
-        val __value = dotty.tools.dotc.semanticdb.SymbolInformation._typemapper_signature.toBase(signature)
+        __value = dotty.tools.dotc.semanticdb.SymbolInformation._typemapper_signature.toBase(signature)
         if (__value.serializedSize != 0):
             __size += 2 + SemanticdbOutputStream.computeUInt32SizeNoTag(__value.serializedSize) + __value.serializedSize
         annotations.foreach: __item =>
-            val __value = __item
+            __value = __item
             __size += 1 + SemanticdbOutputStream.computeUInt32SizeNoTag(__value.serializedSize) + __value.serializedSize
-        val __value = dotty.tools.dotc.semanticdb.SymbolInformation._typemapper_access.toBase(access)
+        __value = dotty.tools.dotc.semanticdb.SymbolInformation._typemapper_access.toBase(access)
         if (__value.serializedSize != 0):
             __size += 2 + SemanticdbOutputStream.computeUInt32SizeNoTag(__value.serializedSize) + __value.serializedSize
         overriddenSymbols.foreach: __item =>
-            val __value = __item
+            __value = __item
             __size += SemanticdbOutputStream.computeStringSize(19, __value)
         if (documentation.isDefined):
-            val __value = documentation.get
+            __value = documentation.get
             __size += 2 + SemanticdbOutputStream.computeUInt32SizeNoTag(__value.serializedSize) + __value.serializedSize
         __size
 
@@ -48,36 +48,36 @@ from scala.annotation.internal import sharable
         __size - 1
 
     def writeTo(`_output__`: SemanticdbOutputStream): _root_.scala.Unit =
-        val __v = symbol
+        __v = symbol
         if (not __v.isEmpty): _output__.writeString(1, __v)
-        val __v = kind.value
+        __v = kind.value
         if (__v != 0): _output__.writeEnum(3, __v)
-        val __v = properties
+        __v = properties
         if (__v != 0): _output__.writeInt32(4, __v)
-        val __v = displayName
+        __v = displayName
         if (not __v.isEmpty): _output__.writeString(5, __v)
         annotations.foreach: __v =>
-            val __m = __v
+            __m = __v
             _output__.writeTag(13, 2)
             _output__.writeUInt32NoTag(__m.serializedSize)
             __m.writeTo(_output__)
-        val __v = language.value
+        __v = language.value
         if (__v != 0): _output__.writeEnum(16, __v)
-        val __v = dotty.tools.dotc.semanticdb.SymbolInformation._typemapper_signature.toBase(signature)
+        __v = dotty.tools.dotc.semanticdb.SymbolInformation._typemapper_signature.toBase(signature)
         if (__v.serializedSize != 0):
             _output__.writeTag(17, 2)
             _output__.writeUInt32NoTag(__v.serializedSize)
             __v.writeTo(_output__)
-        val __v = dotty.tools.dotc.semanticdb.SymbolInformation._typemapper_access.toBase(access)
+        __v = dotty.tools.dotc.semanticdb.SymbolInformation._typemapper_access.toBase(access)
         if (__v.serializedSize != 0):
             _output__.writeTag(18, 2)
             _output__.writeUInt32NoTag(__v.serializedSize)
             __v.writeTo(_output__)
         overriddenSymbols.foreach: __v =>
-            val __m = __v
+            __m = __v
             _output__.writeString(19, __m)
         documentation.foreach: __v =>
-            val __m = __v
+            __m = __v
             _output__.writeTag(20, 2)
             _output__.writeUInt32NoTag(__m.serializedSize)
             __m.writeTo(_output__)
@@ -160,7 +160,7 @@ object SymbolInformation extends SemanticdbGeneratedMessageCompanion[dotty.tools
 
         var _done__ := False
         while (not _done__):
-            val _tag__ = _input__.readTag()
+            _tag__ = _input__.readTag()
             match _tag__ :
             case 0: _done__ := True
             case 10: __symbol := _input__.readStringRequireUtf8()

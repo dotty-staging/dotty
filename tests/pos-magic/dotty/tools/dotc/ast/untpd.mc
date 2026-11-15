@@ -270,7 +270,7 @@ object untpd extends Trees.Instance[Untyped], UntypedTreeInfo, magic.Untpd:
             if self.flags.isAllOf(flags): self
             else if compatible(self.flags, flags): self | flags
             else:
-                val what = if flags.isTermFlags: "values" else: "types"
+                what = if flags.isTermFlags: "values" else: "types"
                 report.error(
                     em"{(flags & ModifierFlags).flagsString} {what} cannot be {self.flags.flagsString}",
                     ctx.source.atSpan(span)
@@ -325,7 +325,7 @@ object untpd extends Trees.Instance[Untyped], UntypedTreeInfo, magic.Untpd:
         def watching(original: DefTree): {self} =
             """ Install the derived type tree as a dependency on `original`"""
             myWatched := original
-            val existing = original.attachmentOrElse(References, Nil)
+            existing = original.attachmentOrElse(References, Nil)
             original.putAttachment(References, self :: existing)
             self
 
@@ -532,7 +532,7 @@ object untpd extends Trees.Instance[Untyped], UntypedTreeInfo, magic.Untpd:
             match tpt:
             case AppliedTypeTree(tycon, targs): (tycon, targs)
             case TypedSplice(tpt1: tpd.Tree):
-                val argTypes = tpt1.tpe.dealias.argTypesLo
+                argTypes = tpt1.tpe.dealias.argTypesLo
                 def wrap(tpe: Type) = TypeTree(tpe).withSpan(tpt.span)
                 (tpt, argTypes.map(wrap))
             case _: (tpt, Nil)
@@ -594,7 +594,7 @@ object untpd extends Trees.Instance[Untyped], UntypedTreeInfo, magic.Untpd:
         val annotConstr: Tree = scalaAnnotationDot(annotName)
         if annotName == tpnme.retainsCap: New(annotConstr, Nil)
         else:
-            val trefs =
+            trefs =
                 if refs.isEmpty:
                     # The NothingType is used to represent the empty capture set.
                     ref(defn.NothingType)
@@ -605,7 +605,7 @@ object untpd extends Trees.Instance[Untyped], UntypedTreeInfo, magic.Untpd:
                     # type references during typing.
                     refs.map(SingletonTypeTree).reduce[Tree]((a, b) => makeOrType(a, b))
 
-            val annot = New(AppliedTypeTree(annotConstr, trefs :: Nil), Nil)
+            annot = New(AppliedTypeTree(annotConstr, trefs :: Nil), Nil)
             annot.putAttachment(RetainsAnnot, ())
             annot
 
@@ -660,7 +660,7 @@ object untpd extends Trees.Instance[Untyped], UntypedTreeInfo, magic.Untpd:
         AppliedTypeTree(ref(defn.orType.typeRef), left :: right :: Nil)
 
     def makeParameter(pname: TermName, tpe: Tree, mods: Modifiers, isBackquoted: Boolean = False)(using Context): ValDef =
-        val vdef = ValDef(pname, tpe, EmptyTree)
+        vdef = ValDef(pname, tpe, EmptyTree)
         if (isBackquoted): vdef.pushAttachment(Backquoted, ())
         vdef.withMods(mods | Param)
 
@@ -728,7 +728,7 @@ object untpd extends Trees.Instance[Untyped], UntypedTreeInfo, magic.Untpd:
             match tree:
             case (tree: Function) if (args `eq` tree.args) and (body `eq` tree.body): tree
             case _:
-                val tree1 =
+                tree1 =
                     match tree:
                     case (tree: FunctionWithMods): untpd.FunctionWithMods(args, body, tree.mods)(using tree.source)
                     case _: untpd.Function(args, body)(using tree.source)
@@ -938,7 +938,7 @@ object untpd extends Trees.Instance[Untyped], UntypedTreeInfo, magic.Untpd:
     extension (tree: Tree):
         def existsSubTree(p: Tree => Boolean)(using Context): Boolean =
             """ Is there a subtree of this tree that satisfies predicate `p`?"""
-            val acc =
+            acc =
                 new UntypedTreeAccumulator[Boolean]:
                     def apply(x: Boolean, t: Tree)(using Context) = x or p(t) or foldOver(x, t)
 

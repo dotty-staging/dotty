@@ -44,22 +44,22 @@ class TreeChecker extends Phase, SymTransformer:
     val NoSuperClassFlags: FlagSet = Trait | Package
 
     def testDuplicate(sym: Symbol, registry: mutable.Map[String, Symbol], typ: String)(using Context): Unit =
-        val name = sym.javaClassName
-        val isDuplicate = self.flatClasses and registry.contains(name)
+        name = sym.javaClassName
+        isDuplicate = self.flatClasses and registry.contains(name)
         # Allow users to define a class "java" even on the JVM
         assert(not isDuplicate or name == "java", s"{typ} defined twice {sym} {sym.id} {registry(name).id}")
         registry(name) := sym
 
     def checkCompanion(symd: SymDenotation)(using Context): Unit =
-        val cur = symd.linkedClass
-        val prev = atPhase(ctx.phase.prev)(symd.symbol.linkedClass)
+        cur = symd.linkedClass
+        prev = atPhase(ctx.phase.prev)(symd.symbol.linkedClass)
         if (prev.exists):
             assert(cur.exists or prev.`is`(PhantomSymbol), i"companion disappeared from {symd}")
 
     def transformSym(symd: SymDenotation)(using Context): SymDenotation =
-        val sym = symd.symbol
+        sym = symd.symbol
         if (sym.isClass and not sym.isAbsent()):
-            val validSuperclass =
+            validSuperclass =
                 sym.isPrimitiveValueClass or defn.syntheticCoreClasses.contains(sym) or (sym `eq` defn.ObjectClass) or sym.isOneOf(NoSuperClassFlags) or (sym.asClass.superClass.exists)
                 or sym.isRefinementClass
 
@@ -69,7 +69,7 @@ class TreeChecker extends Phase, SymTransformer:
             if not (sym.isSpecializedTraitInterface or sym.isSpecializedTraitImplementationClass):
                 testDuplicate(sym, seenClasses, "class")
 
-        val badDeferredAndPrivate =
+        badDeferredAndPrivate =
             sym.`is`(Method) and sym.`is`(Deferred) and sym.`is`(Private) and not sym.hasAnnotation(defn.NativeAnnot)
             and not sym.isEffectivelyErased
 
@@ -83,7 +83,7 @@ class TreeChecker extends Phase, SymTransformer:
         # Signatures are used to disambiguate overloads and need to stay stable
         # until erasure, see the comment above `Compiler#phases`.
         if (ctx.phaseId <= erasurePhase.id):
-            val initial = symd.initial
+            initial = symd.initial
             assert(
                 symd == initial or symd.signature == initial.signature,
                 i"Signature of {sym} in {sym.ownersIterator.toList}%, % changed at phase {ctx.phase.prev.megaPhase}\n           |Initial info: {initial.info}\n           |Initial sig : {initial.signature}\n           |Current info: {symd.info}\n           |Current sig : {symd.signature}"
@@ -99,7 +99,7 @@ class TreeChecker extends Phase, SymTransformer:
         else if (ctx.phase.prev.isCheckable): check(ctx.base.allPhases.toIndexedSeq, ctx)
 
     def check(phasesToRun: Seq[Phase], ctx: Context): Tree =
-        val fusedPhase = ctx.phase.prev.megaPhase(using ctx)
+        fusedPhase = ctx.phase.prev.megaPhase(using ctx)
         report.echo(s"checking {ctx.compilationUnit} after phase {fusedPhase}")(using ctx)
         inContext(ctx):
             assert(
@@ -108,8 +108,8 @@ class TreeChecker extends Phase, SymTransformer:
             )
             assertSelectWrapsNew(ctx.compilationUnit.tpdTree)
             TreeNodeChecker.traverse(ctx.compilationUnit.tpdTree)
-        val checkingCtx = ctx.fresh.setReporter(ctx.reporter)
-        val checker = inContext(ctx)(new Checker(previousPhases(phasesToRun.toList)))
+        checkingCtx = ctx.fresh.setReporter(ctx.reporter)
+        checker = inContext(ctx)(new Checker(previousPhases(phasesToRun.toList)))
         try: checker.typedExpr(ctx.compilationUnit.tpdTree)(using checkingCtx)  #TODO CHECK. Check that we are bootstrapped
         except Exception as ex:
             inContext(checkingCtx):
@@ -119,7 +119,7 @@ class TreeChecker extends Phase, SymTransformer:
 
     def assertSelectWrapsNew(tree: Tree)(using Context): Unit =
         """Checks that `New` nodes are always wrapped inside `Select` nodes."""
-        val acc =
+        acc =
             new TreeAccumulator[tpd.Tree]:
                 override def apply(parent: Tree, tree: Tree)(using Context): Tree =
                     match tree:
@@ -173,7 +173,7 @@ object TreeChecker:
             private var inRetainingAnnot := False
 
             def insideRetainingAnnot[T](op: => T): T =
-                val saved = inRetainingAnnot
+                saved = inRetainingAnnot
                 inRetainingAnnot := True
                 try: op
                 finally: inRetainingAnnot := saved
@@ -185,7 +185,7 @@ object TreeChecker:
                     mapOver(tp)
                     definedBinders.remove(tp)
                 case (tp: ParamRef):
-                    val isValidRef = definedBinders.get(tp.binder) != None or inRetainingAnnot
+                    isValidRef = definedBinders.get(tp.binder) != None or inRetainingAnnot
                     # Inside a normal @retains annotation, the captured references could be ill-formed. See issue #19661.
                     # But this is ok since capture checking does not rely on them.
                     assert(
@@ -196,16 +196,16 @@ object TreeChecker:
                     assert(tp.isInstantiated, s"Uninstantiated type variable: {tp.show}, tree = {tree.show}")
                     apply(tp.underlying)
                 case AnnotatedType(underlying, annot: RetainingAnnotation) as tp:
-                    val underlying1 = self(underlying)
-                    val annot1 = insideRetainingAnnot(annot.mapWith(self))
+                    underlying1 = self(underlying)
+                    annot1 = insideRetainingAnnot(annot.mapWith(self))
                     derivedAnnotatedType(tp, underlying1, annot1)
                 case _: mapOver(tp)
                 tp
         .apply(tp0)
 
     def checkParents(sym: ClassSymbol, parents: List[tpd.Tree], assertionFunc: (Boolean, String) => Unit)(using Context): Unit =
-        val symbolParents = sym.classInfo.parents.map(_.dealias.typeSymbol)
-        val treeParents = parents.map(_.tpe.dealias.typeSymbol)
+        symbolParents = sym.classInfo.parents.map(_.dealias.typeSymbol)
+        treeParents = parents.map(_.tpe.dealias.typeSymbol)
         assertionFunc(
             symbolParents == treeParents,
             i"Parents of class symbol differs from the parents in the tree for {sym}\n          |\n          |Parents in symbol: {symbolParents}\n          |Parents in tree: {treeParents}\n          |".stripMargin
@@ -261,7 +261,7 @@ object TreeChecker:
         def withDefinedSyms[T](trees: List[untpd.Tree])(op: => T)(using Context): T =
             var locally := List.empty[Symbol]
             for tree in trees:
-                val sym = tree.symbol
+                sym = tree.symbol
                 match tree:
                 case (tree: untpd.DefTree):
                     assert(isValidJVMName(sym.name.encode), s"{sym.name.debugString} name is invalid on jvm")
@@ -282,7 +282,7 @@ object TreeChecker:
                     locally := sym :: locally
                     nowDefinedSyms += sym
                 case _: ()
-            val res = op
+            res = op
             nowDefinedSyms --= locally
             res
 
@@ -297,7 +297,7 @@ object TreeChecker:
                     "patBoundSyms.contains(sym) => sym.isPatternBound is broken." + i" Pattern bound symbol {sym} has incorrect flags: " + sym.flagsString + ", line " + sym.srcPos.line
                 )
             patBoundSyms ++= syms
-            val res = op
+            res = op
             patBoundSyms --= syms
             res
 
@@ -305,15 +305,15 @@ object TreeChecker:
         var nestingBlock: untpd.Block | Null := None
 
         private def withBlock[T](block: untpd.Block)(op: => T): T =
-            val outerBlock = nestingBlock
+            outerBlock = nestingBlock
             nestingBlock := block
-            val res = op
+            res = op
             nestingBlock := outerBlock
             res
 
         def assertDefined(tree: untpd.Tree)(using Context): Unit =
             if (tree.symbol.maybeOwner.isTerm):
-                val sym = tree.symbol
+                sym = tree.symbol
                 def isAllowed = #[ constructor proxies and context bound companions are flagged at PostTyper ]# isSymWithoutDef(sym) and ctx.phase.id < postTyperPhase.id
                 assert(
                     nowDefinedSyms.contains(sym) or patBoundSyms.contains(sym) or isAllowed,
@@ -410,7 +410,7 @@ object TreeChecker:
 
         override def typed(tree: untpd.Tree, pt: Type = WildcardType)(using Context): Tree =
             trace(i"checking {tree} against {pt}"):
-                val tpdTree = super.typed(tree, pt)
+                tpdTree = super.typed(tree, pt)
                 Typer.assertPositioned(tree)
                 checkSuper(tpdTree)
                 if (ctx.erasedTypes):
@@ -421,13 +421,13 @@ object TreeChecker:
 
         override def typedUnadapted(tree: untpd.Tree, pt: Type, locked: TypeVars)(using Context): Tree =
             try:
-                val res =
+                res =
                     match tree:
                     case (_: untpd.TypedSplice) | (_: untpd.Thicket) | (_: EmptyValDef[_]):
                         super.typedUnadapted(tree, pt, locked)
                     case _ if tree.isType: promote(tree)
                     case _:
-                        val tree1 = super.typedUnadapted(tree, pt, locked)
+                        tree1 = super.typedUnadapted(tree, pt, locked)
                         if tree.hasType: #[ it might not be typed because Typer sometimes constructs new untyped trees and resubmits them to typedUnadapted ]# checkType(tree1.tpe, tree.typeOpt, tree, "typedUnadapted")
                         tree1
 
@@ -437,7 +437,7 @@ object TreeChecker:
             except Throwable as _ex_ :
                 match _ex_ :
                 case (ex: Exception) if not ctx.run.enrichedErrorMessage:
-                    val treeStr = tree.show(using ctx.withPhase(ctx.phase.prev.megaPhase))
+                    treeStr = tree.show(using ctx.withPhase(ctx.phase.prev.megaPhase))
                     printer.println:
                         ctx.run.enrichErrorMessage:
                             s"exception while retyping {treeStr} of class {tree.className} # {tree.uniqueId}"
@@ -469,9 +469,9 @@ object TreeChecker:
                 # relax the check for macro generated references to primaryConstructor parameters in the class's LocalDummy
                 # - they are moved to primaryConstructor in the Constructors phase anyway and there were issues here with
                 # the sourcecode community-build project and i25159-b based on it.
-                val isPrimaryConsParam = tree.symbol.`is`(Param) and tree.symbol.maybeOwner.isPrimaryConstructor
+                isPrimaryConsParam = tree.symbol.`is`(Param) and tree.symbol.maybeOwner.isPrimaryConstructor
 
-                val isInLocalDummyOfThatClass =
+                isInLocalDummyOfThatClass =
                     ctx.owner.ownersIterator.exists: sym =>
                         sym.isLocalDummy and tree.symbol.maybeOwner.maybeOwner == sym.enclosingClass
 
@@ -485,36 +485,33 @@ object TreeChecker:
                 Approximately means: The two symbols might be different but one still overrides the other.
             """
             assert(tree.isTerm or not ctx.isAfterTyper, tree.show + " at " + ctx.phase)
-            val tpe = tree.typeOpt
+            tpe = tree.typeOpt
 
             # PolyFunction apply method stay structural until Erasure
-            val isRefinedFunctionApply =
+            isRefinedFunctionApply =
                 (tree.name `eq` nme.apply) and tree.qualifier.typeOpt.derivesFrom(defn.PolyFunctionClass)
 
             # Outer selects are pickled specially so don't require a symbol
-            val isOuterSelect = tree.name.`is`(OuterSelectName)
-            val isPrimitiveArrayOp = ctx.erasedTypes and nme.isPrimitiveName(tree.name)
+            isOuterSelect = tree.name.`is`(OuterSelectName)
+            isPrimitiveArrayOp = ctx.erasedTypes and nme.isPrimitiveName(tree.name)
             if not (tree.isType or isRefinedFunctionApply or isOuterSelect or isPrimitiveArrayOp):
-                val denot = tree.denot
+                denot = tree.denot
                 assert(denot.exists, i"Selection {tree} with type {tpe} does not have a denotation")
                 assert(
                     denot.symbol.exists,
                     i"Denotation {denot} of selection {tree} with type {tpe} does not have a symbol, qualifier type = {tree.qualifier.typeOpt}"
                 )
-            val sym = tree.symbol
+            sym = tree.symbol
 
-            val symIsFixed =
+            symIsFixed =
                 match tpe:
                 case (tpe: TermRef): ctx.erasedTypes or not tpe.isPrefixDependentMemberRef
                 case _: False
 
             if (sym.exists and not sym.`is`(Private) and not symIsFixed and not isOuterSelect):  # outer selects have effectively fixed symbols
-                val qualTpe = tree.qualifier.typeOpt
-
-                val member =
-                    if (sym.`is`(Private)): qualTpe.member(tree.name) else: qualTpe.nonPrivateMember(tree.name)
-
-                val memberSyms = member.alternatives.map(_.symbol)
+                qualTpe = tree.qualifier.typeOpt
+                member = if (sym.`is`(Private)): qualTpe.member(tree.name) else: qualTpe.nonPrivateMember(tree.name)
+                memberSyms = member.alternatives.map(_.symbol)
                 assert(
                     memberSyms.exists(mbr =>
                         sym == mbr or sym.overriddenSymbol(mbr.owner.asClass) == mbr
@@ -525,8 +522,8 @@ object TreeChecker:
             checkNotRepeated(super.typedSelect(tree, pt))
 
         override def typedThis(tree: untpd.This)(using Context): Tree =
-            val res = super.typedThis(tree)
-            val cls = res.symbol
+            res = super.typedThis(tree)
+            cls = res.symbol
             assert(
                 cls.isStaticOwner or ctx.owner.isContainedIn(cls),
                 i"error while typing {tree}, {ctx.owner} is not contained in {cls}"
@@ -541,8 +538,8 @@ object TreeChecker:
             super.typedSuper(tree, pt)
 
         override def typedNew(tree: untpd.New, pt: Type)(using Context): Tree =
-            val tree1 = super.typedNew(tree, pt).asInstanceOf[tpd.New]
-            val sym = tree1.tpe.typeSymbol
+            tree1 = super.typedNew(tree, pt).asInstanceOf[tpd.New]
+            sym = tree1.tpe.typeSymbol
             if postTyperPhase <= ctx.phase:  # postTyper checks that `New` nodes can be instantiated
                 assert(not tree1.tpe.isInstanceOf[TermRef], s"New should not have a TermRef type: {tree1.tpe}")
                 assert(  # TODO add check for module initialization after erasure (LazyVals transformation)
@@ -559,9 +556,9 @@ object TreeChecker:
             case _: super.typedApply(tree, pt)
 
         override def typedTyped(tree: untpd.Typed, pt: Type)(using Context): Tree =
-            val tpt1 = checkSimpleKinded(typedType(tree.tpt))
+            tpt1 = checkSimpleKinded(typedType(tree.tpt))
 
-            val expr1 =
+            expr1 =
                 match tree.expr:
                 case (id: untpd.Ident) if (ctx.mode `is` Mode.Pattern) and untpd.isVarPattern(id) and (id.name == nme.WILDCARD or id.name == nme.WILDCARD_STAR):
                     tree.expr.withType(tpt1.tpe)
@@ -570,8 +567,8 @@ object TreeChecker:
                     if pt1.isRepeatedParam:
                         pt1 := pt1.translateFromRepeated(toArray = tree.expr.typeOpt.derivesFrom(defn.ArrayClass))
 
-                    val isAfterInlining =
-                        val inliningPhase = ctx.base.inliningPhase
+                    isAfterInlining =
+                        inliningPhase = ctx.base.inliningPhase
                         inliningPhase.exists and ctx.phase.id > inliningPhase.id
 
                     if isAfterInlining:
@@ -599,7 +596,7 @@ object TreeChecker:
         private def checkParents(tree: untpd.TypeDef)(using Context): Unit =
             val TypeDef(_, impl: Template) = (tree: @unchecked)
             assert(ctx.owner.isClass)
-            val sym = ctx.owner.asClass
+            sym = ctx.owner.asClass
             if not sym.isPrimitiveValueClass: TreeChecker.checkParents(sym, impl.parents, assert)
 
         override def typedTypeDef(tdef: untpd.TypeDef, sym: Symbol)(using Context): Tree =
@@ -629,9 +626,9 @@ object TreeChecker:
             def isNonMagicalMember(x: Symbol) =
                 not x.isValueClassConvertMethod and not x.name.`is`(DocArtifactName)
 
-            val decls = cls.classInfo.decls.toList.toSet.filter(isNonMagicalMember)
-            val defined = impl.body.map(_.symbol)
-            val symbolsMissingDefs = (decls -- defined - constr.symbol).filterNot(isSymWithoutDef)
+            decls = cls.classInfo.decls.toList.toSet.filter(isNonMagicalMember)
+            defined = impl.body.map(_.symbol)
+            symbolsMissingDefs = (decls -- defined - constr.symbol).filterNot(isSymWithoutDef)
             assert(
                 symbolsMissingDefs.isEmpty,
                 i"{cls} tree does not define members: {symbolsMissingDefs.toList}%, %\n           |expected: {decls.toList}%, %\n           |defined: {defined}%, %"
@@ -639,7 +636,7 @@ object TreeChecker:
             super.typedClassDef(cdef, cls)
 
         override def typedValDef(vdef: untpd.ValDef, sym: Symbol)(using Context): Tree =
-            val tpdTree = super.typedValDef(vdef, sym)
+            tpdTree = super.typedValDef(vdef, sym)
             match vdef.tpt.tpe:
             case (_: ValueType): ()  # ok
             case (_: ExprType) if sym.isOneOf(TermParamOrAccessor): ()  # ok
@@ -667,7 +664,7 @@ object TreeChecker:
                             not vparam.symbol.isOneOf(AccessFlags),
                             s"Parameter {vparam.symbol} of {sym.fullName} has invalid flag(s): {(vparam.symbol.flags & AccessFlags).flagsString}"
                         )
-                val tpdTree = super.typedDefDef(ddef, sym)
+                tpdTree = super.typedDefDef(ddef, sym)
                 assert(
                     isMethodType(sym.info),
                     i"wrong type, expect a method type for {sym.fullName}, but found: {sym.info}"
@@ -724,9 +721,9 @@ object TreeChecker:
             withDefinedSyms(tree.bind :: Nil)(super.typedLabeled(tree))
 
         override def typedReturn(tree: untpd.Return)(using Context): Return =
-            val tree1 = super.typedReturn(tree)
+            tree1 = super.typedReturn(tree)
             val `from` = tree1.`from`
-            val fromSym = `from`.symbol
+            fromSym = `from`.symbol
             if (fromSym.`is`(Label)): assertDefined(`from`)
             tree1
 
@@ -755,7 +752,7 @@ object TreeChecker:
                         i"unexpected tags in Quote at staging level {StagingLevel.level}: {tree.tags}"
                     )
             for tag in tree.tags: assert(tag.isInstanceOf[RefTree], i"expected RefTree in Quote but was: {tag}")
-            val tree1 = super.typedQuote(tree, pt)
+            tree1 = super.typedQuote(tree, pt)
             for tag in tree.tags:
                 assert(
                     tag.typeOpt.derivesFrom(defn.QuotedTypeClass),
@@ -827,10 +824,10 @@ object TreeChecker:
             if isTerm: assert(tree1.typeOpt <:< pt) else: assert(tree1.typeOpt =:= pt)
 
             # Check that the types of the args conform to the types of the contents of the hole
-            val argQuotedTypes =
+            argQuotedTypes =
                 args.map: arg =>
                     if arg.isTerm:
-                        val tpe =
+                        tpe =
                             match arg.typeOpt.widenTermRefExpr:
                             case (_: MethodicType):
                                 # Special erasure for captured function references
@@ -841,14 +838,14 @@ object TreeChecker:
                         defn.QuotedExprClass.typeRef.appliedTo(tpe)
                     else: defn.QuotedTypeClass.typeRef.appliedTo(arg.typeOpt)
 
-            val expectedResultType =
+            expectedResultType =
                 if isTerm: defn.QuotedExprClass.typeRef.appliedTo(tree1.typeOpt)
                 else: defn.QuotedTypeClass.typeRef.appliedTo(tree1.typeOpt)
 
-            val contextualResult =
+            contextualResult =
                 defn.FunctionNOf(List(defn.QuotesClass.typeRef), expectedResultType, isContextual = True)
 
-            val expectedContentType = defn.FunctionNOf(argQuotedTypes, contextualResult)
+            expectedContentType = defn.FunctionNOf(argQuotedTypes, contextualResult)
             assert(
                 content.typeOpt =:= expectedContentType,
                 i"unexpected content of hole\nexpected: {expectedContentType}\nwas: {content.typeOpt}"
@@ -871,7 +868,7 @@ object TreeChecker:
         private def checkType(tp1: Type, tp2: Type, tree: untpd.Tree, step: String)(using Context) =
             # Accept NoType <:< NoType as true
             assert((tp1 `eq` tp2) or (tp1 <:< tp2), local:
-                val mismatch = TypeMismatch(tp1, tp2, `None`)
+                mismatch = TypeMismatch(tp1, tp2, `None`)
                 i"|Type Mismatch (while checking {step}):\n            |Position: {tree.srcPos.sourcePos.showLineColumn}\n            |{mismatch.message}{mismatch.explanation}\n            |tree = {tree} {tree.className}".stripMargin
             )
 
@@ -891,12 +888,12 @@ object TreeChecker:
             # one another, however in practice this is only upheld during typer phase, and we do not want
             # it to be upheld during this check.
             # See issue: #17009
-            val checkingCtx = ctx.fresh.setReporter(ctx.reporter).setPhase(ctx.base.inliningPhase)
-            val phases = ctx.base.allPhases.toList
-            val treeChecker = new LocalChecker(previousPhases(phases))
+            checkingCtx = ctx.fresh.setReporter(ctx.reporter).setPhase(ctx.base.inliningPhase)
+            phases = ctx.base.allPhases.toList
+            treeChecker = new LocalChecker(previousPhases(phases))
 
             def reportMalformedMacroTree(msg: String | Null, err: Throwable | Null) =
-                val stack =
+                stack =
                     if not ctx.settings.Ydebug.value: "\nstacktrace available when compiling with `-Ydebug`"
                     else if err == None or err.getStackTrace == None: "  no stacktrace"
                     else: err.getStackTrace.mkString("  ", "  \n", "")
@@ -906,7 +903,7 @@ object TreeChecker:
                     original
                 )
 
-            val previousErrorCount = checkingCtx.reporter.errorCount
+            previousErrorCount = checkingCtx.reporter.errorCount
             try:
                 treeChecker.typed(expansion)(using checkingCtx)
                 for error in checkingCtx.reporter.allErrors.drop(previousErrorCount):
@@ -916,8 +913,8 @@ object TreeChecker:
     private[TreeChecker] def previousPhases(phases: List[Phase])(using Context): List[Phase] =
         match phases:
         case (phase: MegaPhase) :: phases1:
-            val subPhases = phase.miniPhases
-            val previousSubPhases = previousPhases(subPhases.toList)
+            subPhases = phase.miniPhases
+            previousSubPhases = previousPhases(subPhases.toList)
             if (previousSubPhases.length == subPhases.length): previousSubPhases ::: previousPhases(phases1)
             else: previousSubPhases
         case phase :: phases1 if phase `ne` ctx.phase: phase :: previousPhases(phases1)

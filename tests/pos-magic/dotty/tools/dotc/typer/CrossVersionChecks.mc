@@ -30,7 +30,7 @@ class CrossVersionChecks extends MiniPhase:
     # arbitrarily choose one as more important than the other.
     private def checkUndesiredProperties(sym: Symbol, pos: SrcPos)(using Context): Unit =
         checkRef(sym, pos)
-        val xMigrationValue = ctx.settings.Xmigration.value
+        xMigrationValue = ctx.settings.Xmigration.value
         if xMigrationValue != NoScalaVersion: checkMigration(sym, pos, xMigrationValue)
     end checkUndesiredProperties
 
@@ -50,10 +50,10 @@ class CrossVersionChecks extends MiniPhase:
             emit a warning.
         """
         for annot in sym.getAnnotation(defn.MigrationAnnot):
-            val migrationVersion = ScalaVersion.parse(annot.argumentConstant(1).get.stringValue)
+            migrationVersion = ScalaVersion.parse(annot.argumentConstant(1).get.stringValue)
             match migrationVersion:
             case Success(symVersion) if xMigrationValue < symVersion:
-                val msg = annot.argumentConstant(0).get.stringValue
+                msg = annot.argumentConstant(0).get.stringValue
                 report.warning(SymbolChangedSemanticsInVersion(sym, symVersion, msg), pos)
             case Failure(ex): report.warning(SymbolHasUnparsableVersionNumber(sym, ex.getMessage.nn), pos)
             case _: ()
@@ -63,9 +63,9 @@ class CrossVersionChecks extends MiniPhase:
             concrete, non-deprecated method.  If it does, then
             deprecation is meaningless.
         """
-        val symbol = tree.symbol
+        symbol = tree.symbol
         if (symbol.isDeprecated):
-            val concrOvers =
+            concrOvers =
                 symbol.allOverriddenSymbols.filter(sym => not sym.isDeprecated and not sym.`is`(Deferred))
 
             if (not concrOvers.isEmpty):
@@ -80,9 +80,9 @@ class CrossVersionChecks extends MiniPhase:
             val psym = parent.tpe.classSymbol
             for annot in psym.getAnnotation(defn.DeprecatedInheritanceAnnot):
                 if not skipDeprecation(psym):
-                    val msg = annot.argumentConstantString(0).map(msg => s": {msg}").getOrElse("")
-                    val since = annot.argumentConstantString(1).map(version => s" (since: {version})").getOrElse("")
-                    val composed = em"inheritance from {psym} is deprecated{since}{msg}"
+                    msg = annot.argumentConstantString(0).map(msg => s": {msg}").getOrElse("")
+                    since = annot.argumentConstantString(1).map(version => s" (since: {version})").getOrElse("")
+                    composed = em"inheritance from {psym} is deprecated{since}{msg}"
                     report.deprecationWarning(composed, parent.srcPos, origin = psym.showFullName)
 
     private def unrollError(pos: SrcPos)(using Context): Unit =
@@ -92,9 +92,9 @@ class CrossVersionChecks extends MiniPhase:
         if annotSym == defn.UnrollAnnot: unrollError(pos)
 
     private def checkUnrollMemberDef(memberDef: MemberDef)(using Context): Unit =
-        val sym = memberDef.symbol
+        sym = memberDef.symbol
         if sym.hasAnnotation(defn.UnrollAnnot) and not (sym.isTerm and sym.`is`(Param)):
-            val normSym = if sym.`is`(ModuleVal): sym.moduleClass else: sym
+            normSym = if sym.`is`(ModuleVal): sym.moduleClass else: sym
             unrollError(normSym.srcPos)
 
     override def transformValDef(tree: ValDef)(using Context): ValDef =
@@ -132,7 +132,7 @@ class CrossVersionChecks extends MiniPhase:
         tree
 
     override def transformTypeTree(tree: TypeTree)(using Context): TypeTree =
-        val tpe = tree.tpe
+        tpe = tree.tpe
         tpe.foreachPart:
             case TypeRef(_, sym: Symbol):
                 if tree.span.isSourceDerived: checkDeprecatedRef(sym, tree.srcPos)
@@ -147,7 +147,7 @@ class CrossVersionChecks extends MiniPhase:
         tree
 
     override def transformOther(tree: Tree)(using Context): Tree =
-        val inPackage = ctx.owner.`is`(Package) or ctx.owner.isPackageObject
+        inPackage = ctx.owner.`is`(Package) or ctx.owner.isPackageObject
         if not (inPackage and tree.isInstanceOf[ImportOrExport] and Feature.isExperimentalEnabledByImport):  # Find references in type trees and imports
             tree.foreachSubTree:
                 case (tree: Ident): transformIdent(tree)
@@ -171,11 +171,11 @@ object CrossVersionChecks:
         """
         match tree:
         case tpd.TypeApply(tpd.Select(tpd.Apply(fn, _) as app, nme.asInstanceOf_), targ :: Nil):
-            val sigPoly = fn.symbol.originalSignaturePolymorphic
+            sigPoly = fn.symbol.originalSignaturePolymorphic
             if sigPoly.exists and sigPoly.info.resultType.stripNull().isRef(defn.ObjectClass):
                 def erasesToObject(tp: Type) = TypeErasure.erasure(tp).isRef(defn.ObjectClass)
-                val name = sigPoly.symbol.name
-                val resTp = app.tpe.widen
+                name = sigPoly.symbol.name
+                resTp = app.tpe.widen
                 if not erasesToObject(resTp):
                     report.deprecationWarning(
                         em"using the cast to set the result type of signature polymorphic method {name} is deprecated;\n                |use a type ascription instead: `(... : {resTp.stripNull()})`",
@@ -216,16 +216,16 @@ object CrossVersionChecks:
             Also check for deprecation of the companion class for synthetic methods in the companion module.
         """
         def warn(annotee: Symbol, annot: Annotation) =
-            val message = annot.argumentConstantString(0).filter(not _.isEmpty).map(": " + _).getOrElse("")
-            val since = annot.argumentConstantString(1).filter(not _.isEmpty).map(" since " + _).getOrElse("")
-            val composed = em"{annotee.showLocated} is deprecated{since}{message}"
+            message = annot.argumentConstantString(0).filter(not _.isEmpty).map(": " + _).getOrElse("")
+            since = annot.argumentConstantString(1).filter(not _.isEmpty).map(" since " + _).getOrElse("")
+            composed = em"{annotee.showLocated} is deprecated{since}{message}"
             report.deprecationWarning(composed, pos, origin = annotee.showFullName)
 
         match sym.getAnnotation(defn.DeprecatedAnnot):
         case Some(annot): if not skipDeprecation(sym): warn(sym, annot)
         case _:
             if sym.isAllOf(SyntheticMethod):
-                val companion = sym.owner.companionClass
+                companion = sym.owner.companionClass
                 if companion.`is`(CaseClass):
                     for annot in companion.getAnnotation(defn.DeprecatedAnnot):
                         if not skipDeprecation(sym): warn(companion, annot)
@@ -264,11 +264,11 @@ object CrossVersionChecks:
             ctx.owner.ownersIterator.exists(if sym.isEnumCase: isDeprecatedOrEnum else: _.isDeprecated)
 
         def siteIsSyntheticCaseClassMember =
-            val owner = ctx.owner
+            owner = ctx.owner
 
             def symIsCaseOrMember =
-                val enclosing = owner.enclosingClass
-                val companion = enclosing.companionClass
+                enclosing = owner.enclosingClass
+                companion = enclosing.companionClass
                 # deprecated sym is either enclosing case class or a sibling member
                 def checkSym(k: Symbol) = sym == k or sym.owner == k
                 (enclosing.`is`(CaseClass) or companion.`is`(CaseClass))

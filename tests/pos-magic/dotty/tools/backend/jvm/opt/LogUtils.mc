@@ -8,10 +8,10 @@ from org.objectweb.asm.util import ASMifier, Textifier, TraceClassVisitor, Trace
 object LogUtils:
     def textify(mnode: MethodNode): String =
         """Returns a human-readable representation of the code in the mnode MethodNode."""
-        val trace = new TraceClassVisitor(new PrintWriter(new StringWriter))
+        trace = new TraceClassVisitor(new PrintWriter(new StringWriter))
         mnode.accept(trace)
-        val sw = new StringWriter
-        val pw = new PrintWriter(sw)
+        sw = new StringWriter
+        pw = new PrintWriter(sw)
         trace.p.print(pw)
         sw.toString
 
@@ -20,16 +20,16 @@ object LogUtils:
         match insn:
         case (_: InitialProducer): insn.toString
         case _:
-            val trace = new TraceMethodVisitor(new Textifier)
+            trace = new TraceMethodVisitor(new Textifier)
             insn.accept(trace)
-            val sw = new StringWriter
-            val pw = new PrintWriter(sw)
+            sw = new StringWriter
+            pw = new PrintWriter(sw)
             trace.p.print(pw)
             sw.toString.trim
 
     def textify(insns: Iterator[AbstractInsnNode]): String =
         """Returns a human-readable representation of the given instruction sequence."""
-        val trace = new TraceMethodVisitor(new Textifier)
+        trace = new TraceMethodVisitor(new Textifier)
         insns.foreach(_.accept(trace))
         val sw: StringWriter = new StringWriter
         val pw: PrintWriter = new PrintWriter(sw)

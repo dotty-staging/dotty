@@ -46,11 +46,11 @@ object DesugarEnums:
             whether the case is still in the enum class or it has been transferred to the
             companion object.
         """
-        val cls = ctx.owner
+        cls = ctx.owner
         if (cls.`is`(Module)): cls.linkedClass else: cls
 
     def enumCompanion(using Context): Symbol =
-        val cls = ctx.owner
+        cls = ctx.owner
         if (cls.`is`(Module)): cls.sourceModule else: cls.linkedClass.sourceModule
 
     def isEnumCase(tree: Tree)(using Context): Boolean =
@@ -67,10 +67,10 @@ object DesugarEnums:
             It is an error if a type parameter is non-variant, or if its approximation
             refers to pther type parameters.
         """
-        val tparams = enumClass.typeParams
+        tparams = enumClass.typeParams
         def isGround(tp: Type) = tp.subst(tparams, tparams.map(_ => NoType)) `eq` tp
 
-        val targs =
+        targs =
             tparams `map` local:
                 tparam =>
                     if (tparam.`is`(Covariant) and isGround(tparam.info.bounds.lo)): tparam.info.bounds.lo
@@ -101,9 +101,9 @@ object DesugarEnums:
         Select(Ident(nme.DOLLAR_VALUES), name.toTermName)
 
     private def ArrayLiteral(values: List[Tree], tpt: Tree)(using Context): Tree =
-        val clazzOf = TypeApply(ref(defn.Predef_classOf.termRef), tpt :: Nil)
-        val ctag = Apply(TypeApply(ref(defn.ClassTagModule_apply.termRef), tpt :: Nil), clazzOf :: Nil)
-        val apply = Select(ref(defn.ArrayModule.termRef), nme.apply)
+        clazzOf = TypeApply(ref(defn.Predef_classOf.termRef), tpt :: Nil)
+        ctag = Apply(TypeApply(ref(defn.ClassTagModule_apply.termRef), tpt :: Nil), clazzOf :: Nil)
+        apply = Select(ref(defn.ArrayModule.termRef), nme.apply)
         Apply(Apply(TypeApply(apply, tpt :: Nil), values), ctag :: Nil).setApplyKind(ApplyKind.Using)
 
     private def enumScaffolding(enumValues: List[RefTree])(using Context): List[Tree] =
@@ -118,19 +118,19 @@ object DesugarEnums:
                case _ => throw new IllegalArgumentException("case not found: " + $name)
              }
         """
-        val rawEnumClassRef = rawRef(enumClass.typeRef)
+        rawEnumClassRef = rawRef(enumClass.typeRef)
         extension (tpe: NamedType) def ofRawEnum = AppliedTypeTree(ref(tpe), rawEnumClassRef)
 
-        val privateValuesDef =
+        privateValuesDef =
             ValDef(nme.DOLLAR_VALUES, TypeTree(), ArrayLiteral(enumValues, rawEnumClassRef)).withFlags:
                 Private | Synthetic
 
-        val valuesDef =
+        valuesDef =
             DefDef(nme.values, Nil, defn.ArrayType.ofRawEnum, valuesDot(nme.clone_)).withFlags(Synthetic)
 
         val valuesOfBody: Tree =
-            val defaultCase =
-                val msg =
+            defaultCase =
+                msg =
                     Apply(
                         Select(Literal(Constant(s"enum {enumClass.fullName} has no case with name: ")), nme.PLUS),
                         Ident(nme.nameDollar)
@@ -142,12 +142,12 @@ object DesugarEnums:
                     Throw(New(TypeTree(defn.IllegalArgumentExceptionType), List(msg :: Nil)))
                 )
 
-            val stringCases =
+            stringCases =
                 enumValues.map(enumValue => CaseDef(Literal(Constant(enumValue.name.toString)), EmptyTree, enumValue)) ::: defaultCase :: Nil
 
             Match(Ident(nme.nameDollar), stringCases)
 
-        val valueOfDef =
+        valueOfDef =
             DefDef(nme.valueOf, List(param(nme.nameDollar, defn.StringType) :: Nil), TypeTree(), valuesOfBody).withFlags:
                 Synthetic
 
@@ -161,7 +161,7 @@ object DesugarEnums:
 
         def fromOrdinal: Tree =
             def throwArg(ordinal: Tree) =
-                val msg =
+                msg =
                     Apply(
                         Select(Literal(Constant(s"enum {enumClass.fullName} has no case with ordinal: ")), nme.PLUS),
                         Select(ordinal, nme.toString_)
@@ -196,7 +196,7 @@ object DesugarEnums:
                def ordinal = _$ordinal // if `E` does not derive from `java.lang.Enum`
              }
         """
-        val creator =
+        creator =
             New:
                 Template(constr = emptyConstructor, parents = enumClassRef :: scalaRuntimeDot(tpnme.EnumValue) :: Nil, derived = Nil, _self_ = EmptyValDef, body = Nil).withAttachment(
                     ExtendsSingletonMirror,
@@ -218,7 +218,7 @@ object DesugarEnums:
             var tparamNames := enumTypeParams.map(_.name).toSet[Name]
 
             def underBinders(binders: List[MemberDef], op: => Boolean): Boolean =
-                val saved = tparamNames
+                saved = tparamNames
                 tparamNames := tparamNames -- binders.map(_.name)
                 try: op
                 finally: tparamNames := saved
@@ -227,13 +227,13 @@ object DesugarEnums:
                 x or:
                     match tree:
                     case Ident(name):
-                        val matches = tparamNames.contains(name)
+                        matches = tparamNames.contains(name)
                         if (matches and (caseTypeParams.nonEmpty or vparamss.isEmpty)):
                             report.error(em"illegal reference to type parameter {name} from enum case", tree.srcPos)
                         matches
                     case LambdaTypeTree(lambdaParams, body): underBinders(lambdaParams, foldOver(x, tree))
                     case RefinedTypeTree(parent, refinements):
-                        val refinementDefs =
+                        refinementDefs =
                             refinements.collect:
                                 case (r: MemberDef): r
 
@@ -263,17 +263,17 @@ object DesugarEnums:
         """
         val (ordinal, seenMinKind, seenMaxKind, seenCases) =
             ctx.tree.removeAttachment(EnumCaseCount).getOrElse((0, CaseKind.Class, CaseKind.Simple, Nil))
-        val minKind = if kind.ordinal < seenMinKind.ordinal: kind else: seenMinKind
-        val maxKind = if kind.ordinal > seenMaxKind.ordinal: kind else: seenMaxKind
+        minKind = if kind.ordinal < seenMinKind.ordinal: kind else: seenMinKind
+        maxKind = if kind.ordinal > seenMaxKind.ordinal: kind else: seenMaxKind
 
-        val cases =
+        cases =
             match name:
             case (name: TermName): (ordinal, name) :: seenCases
             case _: seenCases
 
         if definesLookups:
-            val thisRef = This(EmptyTypeIdent)
-            val cachedValues = cases.reverse.map((i, name) => (i, Select(thisRef, name)))
+            thisRef = This(EmptyTypeIdent)
+            cachedValues = cases.reverse.map((i, name) => (i, Select(thisRef, name)))
             (ordinal, enumLookupMethods(EnumConstraints(minKind, maxKind, cachedValues)))
         else:
             ctx.tree.pushAttachment(EnumCaseCount, (ordinal + 1, minKind, maxKind, cases))
@@ -301,27 +301,27 @@ object DesugarEnums:
         else:
             val (tag, scaffolding) = nextOrdinal(name, CaseKind.Object, definesLookups)
 
-            val impl1 =
+            impl1 =
                 cpy.Template(impl)(parents = impl.parents :+ scalaRuntimeDot(tpnme.EnumValue), body = Nil).withAttachment(
                     ExtendsSingletonMirror,
                     ()
                 )
 
-            val vdef = ValDef(name, TypeTree(), New(impl1)).withMods(mods.withAddedFlags(EnumValue, span))
+            vdef = ValDef(name, TypeTree(), New(impl1)).withMods(mods.withAddedFlags(EnumValue, span))
             flatTree(vdef :: scaffolding).withSpan(span)
 
     def expandSimpleEnumCase(name: TermName, mods: Modifiers, definesLookups: Boolean, span: Span)(using Context): Tree =
         """ Expand a simple enum case"""
         if (not enumClass.exists): EmptyTree
         else if (enumClass.typeParams.nonEmpty):
-            val parent = interpolatedEnumParent(span)
-            val impl = Template(emptyConstructor, parent :: Nil, Nil, EmptyValDef, Nil)
+            parent = interpolatedEnumParent(span)
+            impl = Template(emptyConstructor, parent :: Nil, Nil, EmptyValDef, Nil)
             expandEnumModule(name, impl, mods, definesLookups, span)
         else:
             val (tag, scaffolding) = nextOrdinal(name, CaseKind.Simple, definesLookups)
 
-            val creator =
+            creator =
                 Apply(Ident(nme.DOLLAR_NEW), List(Literal(Constant(tag)), Literal(Constant(name.toString))))
 
-            val vdef = ValDef(name, enumClassRef, creator).withMods(mods.withAddedFlags(EnumValue, span))
+            vdef = ValDef(name, enumClassRef, creator).withMods(mods.withAddedFlags(EnumValue, span))
             flatTree(vdef :: scaffolding).withSpan(span)

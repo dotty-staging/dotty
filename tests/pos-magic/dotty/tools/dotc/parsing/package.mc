@@ -14,7 +14,7 @@ object parsing:
         """
         if (operator `eq` nme.ERROR): -1
         else:
-            val firstCh = operator.firstCodePoint
+            firstCh = operator.firstCodePoint
             if (isScalaLetter(firstCh)): 1
             else if (operator.isOpAssignmentName): 0
             else:

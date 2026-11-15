@@ -67,6 +67,6 @@ class File(jpath: JPath)(#[implicit]# constructorCodec: Codec) extends Path(jpat
 
     def writeAll(strings: *String): Unit =
         """ Creates a new file and writes all the Strings to it."""
-        val out = bufferedWriter()
+        out = bufferedWriter()
         try: strings.foreach(out.write(_))
         finally: out.close()

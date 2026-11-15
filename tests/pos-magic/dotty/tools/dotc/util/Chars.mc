@@ -17,7 +17,7 @@ object Chars:
         """ Convert a character digit to an Int according to given base,
             -1 if no success
         """
-        val num =
+        num =
             if (ch <= "9"): ch - "0"
             else if ("a" <= ch and ch <= "z"): ch - "a" + 10
             else if ("A" <= ch and ch <= "Z"): ch - "A" + 10
@@ -63,11 +63,11 @@ object Chars:
 
     def isSpecial(c: Char): Boolean =
         """ Is character a math or other symbol in Unicode?"""
-        val chtp = Character.getType(c)
+        chtp = Character.getType(c)
         chtp == MATH_SYMBOL.toInt or chtp == OTHER_SYMBOL.toInt
 
     def isSpecial(codePoint: CodePoint) =
-        val chtp = Character.getType(codePoint)
+        chtp = Character.getType(codePoint)
         chtp == MATH_SYMBOL.toInt or chtp == OTHER_SYMBOL.toInt
 
     def isValidJVMChar(c: Char): Boolean = not (c == "." or c == ";" or c == "[" or c == "/")
@@ -108,7 +108,7 @@ object Chars:
 
     def escapedString(text: String, quoted: Boolean): String =
         inline def doBuild: String =
-            val b = StringBuilder(text.length + 16)
+            b = StringBuilder(text.length + 16)
             if quoted: b.append("\"")
             var i := 0
             while i < text.length:
@@ -125,7 +125,7 @@ object Chars:
 
     def escapedChar(ch: Char): String =
         if requiresFormat(ch):
-            val b = StringBuilder().append("'")
+            b = StringBuilder().append("'")
             escapedChar(b, ch)
             b.append("'").toString
         else: "'" + ch + "'"
@@ -134,11 +134,11 @@ object Chars:
         inline def quadNibble(x: Int, i: Int): Unit =
             if i < 4:
                 quadNibble(x >> 4, i + 1)
-                val n = x & 0xF
-                val c = if (n < 10): "0" + n else: "a" + (n - 10)
+                n = x & 0xF
+                c = if (n < 10): "0" + n else: "a" + (n - 10)
                 b.append(c.toChar)
 
-        val replace =
+        replace =
             match (c: @switch):
             case "\b": "\\b"
             case "\t": "\\t"

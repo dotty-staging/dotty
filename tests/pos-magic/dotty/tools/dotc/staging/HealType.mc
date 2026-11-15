@@ -31,7 +31,7 @@ class HealType(pos: SrcPos)(using Context) extends TypeMap:
         case NonSpliceAlias(aliased): self.apply(aliased)
         case (tp: TypeRef): healTypeRef(tp)
         case (tp: TermRef):
-            val inconsistentRoot = levelInconsistentRootOfPath(tp)
+            inconsistentRoot = levelInconsistentRootOfPath(tp)
             if inconsistentRoot.exists: levelError(inconsistentRoot, tp, pos) else: mapOver(tp)
         case (tp: AnnotatedType): derivedAnnotatedType(tp, apply(tp.parent), tp.annot)
         case _: mapOver(tp)
@@ -42,7 +42,7 @@ class HealType(pos: SrcPos)(using Context) extends TypeMap:
             checkNotWildcardSplice(tp)
             if level == 0: tp else: getTagRef(prefix)
         case (_: TermRef) | (_: ThisType) | NoPrefix:
-            val inconsistentRoot = levelInconsistentRootOfPath(tp)
+            inconsistentRoot = levelInconsistentRootOfPath(tp)
             if inconsistentRoot.isClass and inconsistentRoot.isLocal: levelError(inconsistentRoot, tp, pos)
             else if inconsistentRoot.exists: tryHeal(tp)
             else: tp
@@ -76,8 +76,8 @@ class HealType(pos: SrcPos)(using Context) extends TypeMap:
             reference to a type alias containing the equivalent of `${summon[quoted.Type[T]]}.Underlying`.
             Emits an error if `T` cannot be healed and returns `T`.
         """
-        val reqType = defn.QuotedTypeClass.typeRef.appliedTo(tp)
-        val tag = ctx.typer.inferImplicitArg(reqType, pos.span)
+        reqType = defn.QuotedTypeClass.typeRef.appliedTo(tp)
+        tag = ctx.typer.inferImplicitArg(reqType, pos.span)
         match tag.tpe:
         case (tp: TermRef):
             ctx.typer.checkStable(tp, pos, "type witness")

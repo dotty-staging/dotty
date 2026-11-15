@@ -46,7 +46,7 @@ object BCodeUtils:
         def check(str: String): Boolean =
             var i := 0
             while i < str.length:
-                val c = str.charAt(i)
+                c = str.charAt(i)
                 byteCount += local:
                     if c == 0x00: 2
                     else if c <= 0x7F: 1
@@ -86,24 +86,24 @@ object BCodeUtils:
             else: `None`
 
     def isJumpNonJsr(instruction: AbstractInsnNode): Boolean =
-        val op = instruction.getOpcode
+        op = instruction.getOpcode
         # JSR is deprecated in classfile version 50, disallowed in 51. historically, it was used to implement finally.
         op == GOTO or isConditionalJump(instruction)
 
     def isConditionalJump(instruction: AbstractInsnNode): Boolean =
-        val op = instruction.getOpcode
+        op = instruction.getOpcode
         (op >= IFEQ and op <= IF_ACMPNE) or op == IFNULL or op == IFNONNULL
 
     def isReturn(instruction: AbstractInsnNode): Boolean =
-        val op = instruction.getOpcode
+        op = instruction.getOpcode
         op >= IRETURN and op <= RETURN
 
     def isLoad(instruction: AbstractInsnNode): Boolean =
-        val op = instruction.getOpcode
+        op = instruction.getOpcode
         op >= ILOAD and op <= ALOAD
 
     def isStore(instruction: AbstractInsnNode): Boolean =
-        val op = instruction.getOpcode
+        op = instruction.getOpcode
         op >= ISTORE and op <= ASTORE
 
     def isLoadStoreOrRet(instruction: AbstractInsnNode): Boolean =
@@ -115,7 +115,7 @@ object BCodeUtils:
     def isStaticCall(instruction: AbstractInsnNode): Boolean = instruction.getOpcode == INVOKESTATIC
 
     def isVirtualCall(instruction: AbstractInsnNode): Boolean =
-        val op = instruction.getOpcode
+        op = instruction.getOpcode
         # invokespecial
         op == INVOKESPECIAL or op == INVOKEVIRTUAL or op == INVOKEINTERFACE
 
@@ -156,25 +156,25 @@ object BCodeUtils:
         """ Find the nearest preceding node to `insn` which is executable (i.e., not a label / line number)
            and which is not selected by `stopBefore`.
         """
-        val prev = insn.getPrevious
+        prev = insn.getPrevious
         if (prev == None or stopBefore(insn)): `None`
         else if (isExecutable(prev)): Some(prev)
         else: previousExecutableInstruction(prev, stopBefore)
 
     @tailrec def previousLineNumber(insn: AbstractInsnNode): Option[Int] =
-        val prev = insn.getPrevious
+        prev = insn.getPrevious
         match prev:
         case None: `None`
         case (line: LineNumberNode): Some(line.line)
         case _: previousLineNumber(prev)
 
     @tailrec def nextExecutableInstruction(insn: AbstractInsnNode, alsoKeep: AbstractInsnNode => Boolean = Set()): Option[AbstractInsnNode] =
-        val next = insn.getNext
+        next = insn.getNext
         if (next == None or isExecutable(next) or alsoKeep(next)): Option(next)
         else: nextExecutableInstruction(next, alsoKeep)
 
     @tailrec def nextExecutableInstructionOrLabel(insn: AbstractInsnNode): Option[AbstractInsnNode] =
-        val next = insn.getNext
+        next = insn.getNext
         if (next == None or isExecutable(next) or next.isInstanceOf[LabelNode]): Option(next)
         else: nextExecutableInstructionOrLabel(next)
 
@@ -199,8 +199,8 @@ object BCodeUtils:
         nextExecutableInstruction(a.label) == nextExecutableInstruction(b.label)
 
     def removeJumpAndAdjustStack(method: MethodNode, jump: JumpInsnNode): Unit =
-        val instructions = method.instructions
-        val op = jump.getOpcode
+        instructions = method.instructions
+        op = jump.getOpcode
         if ((op >= IFEQ and op <= IFLE) or op == IFNULL or op == IFNONNULL):
             instructions.insert(jump, getPop(1))
         else if ((op >= IF_ICMPEQ and op <= IF_ICMPLE) or op == IF_ACMPEQ or op == IF_ACMPNE):
@@ -248,7 +248,7 @@ object BCodeUtils:
         case _: False
 
     def getPop(size: Int): InsnNode =
-        val op = if (size == 1): POP else: POP2
+        op = if (size == 1): POP else: POP2
         new InsnNode(op)
 
     def loadZeroForTypeSort(sort: Int): InsnNode =
@@ -299,7 +299,7 @@ object BCodeUtils:
         def roughUpperBound(methodNode: MethodNode): Int = methodNode.instructions.size * 8
 
         def maxSize(methodNode: MethodNode): Int =
-            val eval = new CodeSizeEvaluator(None)
+            eval = new CodeSizeEvaluator(None)
             methodNode.accept(eval)
             eval.getMaxSize
 
@@ -313,8 +313,8 @@ object BCodeUtils:
 
     def newLabelNode: LabelNode =
         """Create a new LabelNode with a correctly associated Label."""
-        val label = new Label
-        val labelNode = new LabelNode1(label)
+        label = new Label
+        labelNode = new LabelNode1(label)
         label.info := labelNode
         labelNode
 
@@ -325,26 +325,26 @@ object BCodeUtils:
         """Clone the local variable descriptors of `methodNode` and map their `start` and `end` labels
            according to the `labelMap`.
         """
-        val res = mutable.ListBuffer.empty[LocalVariableNode]
+        res = mutable.ListBuffer.empty[LocalVariableNode]
         for localVariable in methodNode.localVariables.iterator.asScala:
-            val newIdx = localIndexMap(localVariable.index)
+            newIdx = localIndexMap(localVariable.index)
             if (newIdx >= 0):
-                val name =
+                name =
                     if (calleeMethodName.length + localVariable.name.length < InlinedLocalVariablePrefixMaxLength):
                         calleeMethodName + "_" + localVariable.name
                     else:
-                        val parts = localVariable.name.split("_").toVector
+                        parts = localVariable.name.split("_").toVector
                         val (methNames, varName) = (calleeMethodName +: parts.init, parts.last)
                         # keep at least 5 characters per method name
-                        val maxNumMethNames = InlinedLocalVariablePrefixMaxLength / 5
+                        maxNumMethNames = InlinedLocalVariablePrefixMaxLength / 5
 
-                        val usedMethNames =
+                        usedMethNames =
                             if (methNames.length < maxNumMethNames): methNames
                             else:
-                                val half = maxNumMethNames / 2
+                                half = maxNumMethNames / 2
                                 methNames.take(half) ++ methNames.takeRight(half)
 
-                        val charsPerMethod = InlinedLocalVariablePrefixMaxLength / usedMethNames.length
+                        charsPerMethod = InlinedLocalVariablePrefixMaxLength / usedMethNames.length
                         usedMethNames.foldLeft("")((res, methName) => res + methName.take(charsPerMethod) + "_") + varName
 
                 res += new LocalVariableNode(
@@ -409,11 +409,11 @@ object BCodeUtils:
         # and is necessary for object deserialization to work properly, otherwise
         # ModuleSerializationProxy may fail with an accessiblity error (see
         # tests/run/serialize.scala and https://github.com/typelevel/cats-effect/pull/2360).
-        val privateFlag =
+        privateFlag =
             not sym.isClass
             and (sym.`is`(Private) or (sym.isPrimaryConstructor and sym.owner.isTopLevelModuleClass))
 
-        val finalFlag =
+        finalFlag =
             sym.`is`(Final) and not toDenot(sym).isClassConstructor and not sym.isMutableVar
             and not sym.enclosingClass.`is`(Trait)
 
@@ -443,7 +443,7 @@ object BCodeUtils:
         # always top-level. However, SI-8900 shows an example where the weak name-based implementation
         # of isDelambdafyFunction failed (for a function declared in a package named "lambda").
         classSym.isAnonymousClass or:
-            val originalOwner = classSym.originalOwner
+            originalOwner = classSym.originalOwner
             originalOwner != NoSymbol and not originalOwner.isClass
 
     private def enclosingMethodForEnclosingMethodAttribute(classSym: Symbol)(using ctx: Context): Option[Symbol] =
@@ -500,7 +500,7 @@ object BCodeUtils:
            on the implementation of GenASM / GenBCode, so they need to be passed in.
         """
         if (isAnonymousOrLocalClass(classSym)):
-            val methodOpt = enclosingMethodForEnclosingMethodAttribute(classSym)
+            methodOpt = enclosingMethodForEnclosingMethodAttribute(classSym)
             report.debuglog:
                 s"enclosing method for {classSym} is {methodOpt} (in {methodOpt.map(_.enclosingClass)})"
             Some:
@@ -514,6 +514,6 @@ object BCodeUtils:
     def createJAttribute(name: String, b: Array[Byte], offset: Int, len: Int): asm.Attribute =
         new asm.Attribute(name):
             override def write(classWriter: ClassWriter, code: Array[Byte], codeLength: Int, maxStack: Int, maxLocals: Int): asm.ByteVector =
-                val byteVector = new asm.ByteVector(len)
+                byteVector = new asm.ByteVector(len)
                 byteVector.putByteArray(b, offset, len)
                 byteVector

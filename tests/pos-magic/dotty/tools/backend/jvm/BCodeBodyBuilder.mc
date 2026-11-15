@@ -78,19 +78,19 @@ trait BCodeBodyBuilder(val primitives: ScalaPrimitives) extends BCodeSkelBuilder
             lineNumber(tree)
             match tree:
             case Assign(DesugaredSelect(qual, _) as lhs, rhs):
-                val savedStackSize = stack.recordSize()
-                val isStatic = lhs.symbol.isStaticMember
+                savedStackSize = stack.recordSize()
+                isStatic = lhs.symbol.isStaticMember
                 if (not isStatic):
-                    val qualTK = genLoad(qual)
+                    qualTK = genLoad(qual)
                     stack.push(qualTK)
                 genLoad(rhs, symInfoTK(lhs.symbol))
                 stack.restoreSize(savedStackSize)
                 lineNumber(tree)
                 # receiverClass is used in the bytecode to access the field. using sym.owner may lead to IllegalAccessError
-                val receiverClass = qual.tpe.typeSymbol
+                receiverClass = qual.tpe.typeSymbol
                 fieldStore(lhs.symbol, receiverClass)
             case Assign(lhs, rhs):
-                val s = lhs.symbol
+                s = lhs.symbol
                 val Local(tk, _, idx, _) = locals.getOrMakeLocal(s)
                 match rhs:
                 case Apply(Select(larg: Ident, nme.ADD), Literal(x) :: Nil) if larg.symbol == s and tk.isIntSizedType and x.isShortRange:
@@ -126,7 +126,7 @@ trait BCodeBodyBuilder(val primitives: ScalaPrimitives) extends BCodeSkelBuilder
                     case _: raise new AssertionError(s"Unknown unary operation: {fun.symbol.showFullName} code: {code}")
                 # binary operation
                 case rarg :: Nil:
-                    val isShift = isShiftOp(code)
+                    isShift = isShiftOp(code)
                     resKind := tpeTK(larg).maxType(if (isShift): INT else: tpeTK(rarg), bTypes.ObjectRef)
                     if (isShift or isBitwiseOp(code)):
                         assert(
@@ -155,9 +155,9 @@ trait BCodeBodyBuilder(val primitives: ScalaPrimitives) extends BCodeSkelBuilder
             match tree:
             case Apply(DesugaredSelect(arrayObj, _), args):
                 from ScalaPrimitivesOps import *
-                val k = tpeTK(arrayObj)
+                k = tpeTK(arrayObj)
                 genLoad(arrayObj, k)
-                val elementType = k.asArrayBType.componentType
+                elementType = k.asArrayBType.componentType
                 var generatedType := expectedType
                 if (isArrayGet(code)):
                     # load argument on stack
@@ -185,18 +185,18 @@ trait BCodeBodyBuilder(val primitives: ScalaPrimitives) extends BCodeSkelBuilder
         def genLoadIfTo(tree: If, expectedType: BType, dest: LoadDestination)(using Context): BType =
             match tree:
             case If(condp, thenp, elsep):
-                val success = new asm.Label
-                val failure = new asm.Label
-                val hasElse = not elsep.hasAttachment(SyntheticUnit)
+                success = new asm.Label
+                failure = new asm.Label
+                hasElse = not elsep.hasAttachment(SyntheticUnit)
                 genCond(condp, success, failure, targetIfNoJump = success)
                 markProgramPoint(success)
                 if dest == LoadDestination.FallThrough:
                     if hasElse:
-                        val thenKind = tpeTK(thenp)
-                        val elseKind = tpeTK(elsep)
+                        thenKind = tpeTK(thenp)
+                        elseKind = tpeTK(elsep)
                         def hasUnitBranch = (thenKind == UNIT or elseKind == UNIT) and expectedType == UNIT
-                        val resKind = if (hasUnitBranch): UNIT else: tpeTK(tree)
-                        val postIf = new asm.Label
+                        resKind = if (hasUnitBranch): UNIT else: tpeTK(tree)
+                        postIf = new asm.Label
                         genLoadTo(thenp, resKind, LoadDestination.Jump(postIf, stack.recordSize()))
                         markProgramPoint(failure)
                         genLoadTo(elsep, resKind, LoadDestination.FallThrough)
@@ -218,16 +218,16 @@ trait BCodeBodyBuilder(val primitives: ScalaPrimitives) extends BCodeSkelBuilder
         def genPrimitiveOp(tree: Apply, expectedType: BType, code: Int)(using Context): BType =
             match (tree: @unchecked):
             case Apply(DesugaredSelect(receiver, _) as fun, _):
-                val sym = tree.symbol
+                sym = tree.symbol
                 from ScalaPrimitivesOps import *
                 if (isArithmeticOp(code)): genArithmeticOp(tree, code)
                 else if (code == CONCAT): genStringConcat(tree)
                 else if (code == HASH): genScalaHash(receiver)
                 else if (isArrayOp(code)): genArrayOp(tree, code, expectedType)
                 else if (isLogicalOp(code) or isComparisonOp(code)):
-                    val success = new asm.Label
-                    val failure = new asm.Label
-                    val after = new asm.Label
+                    success = new asm.Label
+                    failure = new asm.Label
+                    after = new asm.Label
                     genCond(tree, success, failure, targetIfNoJump = success)
                     # success block
                     markProgramPoint(success)
@@ -248,7 +248,7 @@ trait BCodeBodyBuilder(val primitives: ScalaPrimitives) extends BCodeSkelBuilder
                         new AssertionError(s"Primitive operation not handled yet: {sym.showFullName}({fun.symbol.name}) at: {tree.span}")
 
         def genLoad(tree: Tree)(using Context): BType =
-            val generatedType = tpeTK(tree)
+            generatedType = tpeTK(tree)
             genLoad(tree, generatedType)
             generatedType
 
@@ -263,14 +263,14 @@ trait BCodeBodyBuilder(val primitives: ScalaPrimitives) extends BCodeSkelBuilder
             lineNumber(tree)
             match tree:
             case ValDef(_, _, _) as tree:
-                val sym = tree.symbol
+                sym = tree.symbol
                 #[ most of the time, !locals.contains(sym), unless the current activation of genLoad() is being called
                    while duplicating a finalizer that contains this ValDef. ]#
-                val loc = locals.getOrMakeLocal(sym)
+                loc = locals.getOrMakeLocal(sym)
                 val Local(tk, _, idx, isSynth) = loc
                 if (tree.rhs == tpd.EmptyTree): emitZeroOf(tk) else: genLoad(tree.rhs, tk)
                 bc.store(idx, tk)
-                val localVarStart = currProgramPoint()
+                localVarStart = currProgramPoint()
                 if (not isSynth): #[ there are case <synthetic> ValDef's emitted by patmat ]# varsInScope := ((sym, localVarStart)) :: varsInScope.nn
                 generatedType := UNIT
             case If(_, _, _) as t:
@@ -287,8 +287,8 @@ trait BCodeBodyBuilder(val primitives: ScalaPrimitives) extends BCodeSkelBuilder
                 generatedType := UNIT
             case Try(_, _, _) as t: generatedType := genLoadTry(t)
             case (t: Apply) if t.fun.symbol `eq` defn.throwMethod:
-                val thrownExpr = t.args.head
-                val thrownKind = tpeTK(thrownExpr)
+                thrownExpr = t.args.head
+                thrownKind = tpeTK(thrownExpr)
                 genLoadTo(thrownExpr, thrownKind, LoadDestination.Throw)
                 generatedDest := LoadDestination.Throw
             case New(tpt):
@@ -301,7 +301,7 @@ trait BCodeBodyBuilder(val primitives: ScalaPrimitives) extends BCodeSkelBuilder
                     case Apply(fun, args): (fun, args)
                     case DesugaredSelect(_, _) as t: (t, Nil)  # TODO: use Select
                     case Ident(_) as t: (t, Nil)
-                val savedStackSize = stack.recordSize()
+                savedStackSize = stack.recordSize()
                 if (not fun.symbol.isStaticMember):
                     # load receiver of non-static implementation of lambda
 
@@ -310,15 +310,15 @@ trait BCodeBodyBuilder(val primitives: ScalaPrimitives) extends BCodeSkelBuilder
                     # AbstractValidatingLambdaMetafactory.validateMetafactoryArgs
 
                     val DesugaredSelect(prefix, _) = (fun: @unchecked)
-                    val prefixTK = genLoad(prefix)
+                    prefixTK = genLoad(prefix)
                     stack.push(prefixTK)
                 genLoadArguments(env, fun.symbol.info.firstParamTypes.map(bTypeLoader.bTypeFromType))
                 stack.restoreSize(savedStackSize)
                 generatedType := genInvokeDynamicLambda(fun.symbol, env.size, functionalInterface)
             case Apply(_, _) as app: generatedType := genApply(app, expectedType)
             case This(qual):
-                val sym = tree.symbol
-                val symIsModuleClass = sym.`is`(ModuleClass)
+                sym = tree.symbol
+                symIsModuleClass = sym.`is`(ModuleClass)
                 assert(
                     sym == claszSymbol or symIsModuleClass,
                     s"Trying to access the this of another class: tree.symbol = {sym}, class symbol = {claszSymbol} compilation unit: {ctx.compilationUnit}"
@@ -339,9 +339,9 @@ trait BCodeBodyBuilder(val primitives: ScalaPrimitives) extends BCodeSkelBuilder
                 )
                 genLoadModule(tree)
             case DesugaredSelect(qualifier, _):
-                val sym = tree.symbol
+                sym = tree.symbol
                 generatedType := symInfoTK(sym)
-                val qualSafeToElide = tpd.isIdempotentExpr(qualifier)
+                qualSafeToElide = tpd.isIdempotentExpr(qualifier)
                 def genLoadQualUnlessElidable(): Unit = if (not qualSafeToElide): genLoadQualifier(tree)
                 # receiverClass is used in the bytecode to access the field. using sym.owner may lead to IllegalAccessError
                 def receiverClass = qualifier.tpe.typeSymbol
@@ -355,8 +355,8 @@ trait BCodeBodyBuilder(val primitives: ScalaPrimitives) extends BCodeSkelBuilder
                     genLoadQualifier(tree)
                     fieldLoad(sym, receiverClass)
             case Ident(name) as t:
-                val sym = tree.symbol
-                val tk = symInfoTK(sym)
+                sym = tree.symbol
+                tk = symInfoTK(sym)
                 generatedType := tk
                 if (not sym.`is`(Package)): if (sym.`is`(Module)): genLoadModule(sym) else: locals.load(sym)
             case Literal(value) as l:
@@ -404,18 +404,18 @@ trait BCodeBodyBuilder(val primitives: ScalaPrimitives) extends BCodeSkelBuilder
             match dest:
             case LoadDestination.FallThrough: ()
             case LoadDestination.Jump(label, targetStackSize):
-                val stackDiff = stack.heightDiffWrt(targetStackSize)
+                stackDiff = stack.heightDiffWrt(targetStackSize)
                 if stackDiff != 0:
                     if expectedType == UNIT: bc.dropMany(stackDiff)
                     else:
-                        val loc = locals.makeTempLocal(expectedType)
+                        loc = locals.makeTempLocal(expectedType)
                         bc.store(loc.idx, expectedType)
                         bc.dropMany(stackDiff)
                         bc.load(loc.idx, expectedType)
                 bc.goTo(label)
             case LoadDestination.Return: bc.emitRETURN(returnType)
             case LoadDestination.Throw:
-                val thrownType = expectedType
+                thrownType = expectedType
                 # `throw null` is valid although scala.Null (as defined in src/library-aux) isn't a subtype of Throwable.
                 # Similarly for scala.Nothing (again, as defined in src/library-aux).
                 assert:
@@ -442,16 +442,16 @@ trait BCodeBodyBuilder(val primitives: ScalaPrimitives) extends BCodeSkelBuilder
          * must-single-thread
         ]#
         private def fieldOp(field: Symbol, isLoad: Boolean, specificReceiver: Symbol | Null)(using Context): Unit =
-            val useSpecificReceiver = specificReceiver != None and not field.isScalaStatic
+            useSpecificReceiver = specificReceiver != None and not field.isScalaStatic
 
-            val owner =
+            owner =
                 bTypeLoader.classBTypeFromSymbol(if (useSpecificReceiver): specificReceiver.nn else: field.owner).internalName
 
-            val fieldJName = field.javaSimpleName
-            val fieldDescr = symInfoTK(field).descriptor
-            val isStatic = field.isStaticMember
+            fieldJName = field.javaSimpleName
+            fieldDescr = symInfoTK(field).descriptor
+            isStatic = field.isStaticMember
 
-            val opc =
+            opc =
                 if (isLoad): if (isStatic): asm.Opcodes.GETSTATIC else: asm.Opcodes.GETFIELD
                 else if (isStatic): asm.Opcodes.PUTSTATIC
                 else: asm.Opcodes.PUTFIELD
@@ -484,12 +484,12 @@ trait BCodeBodyBuilder(val primitives: ScalaPrimitives) extends BCodeSkelBuilder
                     report.error("String constant is too long for the JVM", pos)
             case NullTag: emit(asm.Opcodes.ACONST_NULL)
             case ClazzTag:
-                val tp = bTypeLoader.bTypeFromType(const.typeValue)
+                tp = bTypeLoader.bTypeFromType(const.typeValue)
                 if tp.isPrimitive:
-                    val boxedClass = bTypes.boxedClassOfPrimitive(tp.asPrimitiveBType)
+                    boxedClass = bTypes.boxedClassOfPrimitive(tp.asPrimitiveBType)
                     mnode.visitFieldInsn(asm.Opcodes.GETSTATIC, boxedClass.internalName, "TYPE", #[ field name ]# "Ljava/lang/Class;")
                 else:
-                    val toASM = tp.toASMType
+                    toASM = tp.toASMType
                     if BCodeUtils.checkConstantStringLength(toASM.getInternalName): mnode.visitLdcInsn(toASM)
                     else:
                         # Emit a fake constant anyway so the resulting bytecode is valid, even if wrong (e.g., if the optimizer consumes it)
@@ -500,10 +500,10 @@ trait BCodeBodyBuilder(val primitives: ScalaPrimitives) extends BCodeSkelBuilder
         private def genLabeledTo(tree: Labeled, expectedType: BType, dest: LoadDestination)(using Context): BType =
             match tree:
             case Labeled(bind, expr):
-                val labelSym = bind.symbol
+                labelSym = bind.symbol
                 if dest == LoadDestination.FallThrough:
-                    val resKind = tpeTK(tree)
-                    val jumpTarget = new asm.Label
+                    resKind = tpeTK(tree)
+                    jumpTarget = new asm.Label
                     registerJumpDest(labelSym, resKind, LoadDestination.Jump(jumpTarget, stack.recordSize()))
                     genLoad(expr, resKind)
                     markProgramPoint(jumpTarget)
@@ -525,7 +525,7 @@ trait BCodeBodyBuilder(val primitives: ScalaPrimitives) extends BCodeSkelBuilder
                 case nextCleanup :: rest:
                     genLoad(expr, returnType)
                     lineNumber(r)
-                    val saveReturnValue = (returnType != UNIT)
+                    saveReturnValue = (returnType != UNIT)
                     if (saveReturnValue):
                         # regarding return value, the protocol is: in place of a `return-stmt`, a sequence of `adapt, store, jump` are inserted.
                         if (earlyReturnVar == None):
@@ -548,23 +548,23 @@ trait BCodeBodyBuilder(val primitives: ScalaPrimitives) extends BCodeSkelBuilder
         def genWhileDo(tree: WhileDo)(using Context): LoadDestination =
             match tree:
             case WhileDo(cond, body):
-                val isInfinite = cond == tpd.EmptyTree
-                val loop = new asm.Label
+                isInfinite = cond == tpd.EmptyTree
+                loop = new asm.Label
                 markProgramPoint(loop)
                 if isInfinite:
-                    val dest = LoadDestination.Jump(loop, stack.recordSize())
+                    dest = LoadDestination.Jump(loop, stack.recordSize())
                     genLoadTo(body, UNIT, dest)
                     dest
                 else:
                     match body:
                     case Literal(value) if value.tag == UnitTag:
                         # this is the shape of do..while loops
-                        val exitLoop = new asm.Label
+                        exitLoop = new asm.Label
                         genCond(cond, loop, exitLoop, targetIfNoJump = exitLoop)
                         markProgramPoint(exitLoop)
                     case _:
-                        val success = new asm.Label
-                        val failure = new asm.Label
+                        success = new asm.Label
+                        failure = new asm.Label
                         genCond(cond, success, failure, targetIfNoJump = success)
                         markProgramPoint(success)
                         genLoadTo(body, UNIT, LoadDestination.Jump(loop, stack.recordSize()))
@@ -574,16 +574,16 @@ trait BCodeBodyBuilder(val primitives: ScalaPrimitives) extends BCodeSkelBuilder
         def genTypeApply(t: TypeApply)(using Context): BType =
             match (t: @unchecked):
             case TypeApply(DesugaredSelect(obj, _) as fun, targs):
-                val sym = fun.symbol
+                sym = fun.symbol
 
-                val cast =
+                cast =
                     if (sym == defn.Any_isInstanceOf): False
                     else if (sym == defn.Any_asInstanceOf): True
                     else:
                         raise new AssertionError(s"Unexpected type application {fun}[sym: {sym.showFullName}] in: {t}")
 
-                val l = tpeTK(obj)
-                val r = tpeTK(targs.head)
+                l = tpeTK(obj)
+                r = tpeTK(targs.head)
                 genLoadQualifier(fun)
                 # TODO @lry make pattern match
                 if (l.isPrimitive and r.isPrimitive): genConversion(l, r, cast)
@@ -608,9 +608,9 @@ trait BCodeBodyBuilder(val primitives: ScalaPrimitives) extends BCodeSkelBuilder
         # end of genTypeApply()
 
         private def mkArrayConstructorCall(arr: ArrayBType, app: Apply, args: List[Tree])(using Context) =
-            val dims = arr.dimension
+            dims = arr.dimension
             var elemKind := arr.elementType
-            val argsSize = args.length
+            argsSize = args.length
             if (argsSize > dims):
                 report.error(
                     em"too many arguments for array constructor: found {args.length} but array has only {dims} dimension(s)",
@@ -626,7 +626,7 @@ trait BCodeBodyBuilder(val primitives: ScalaPrimitives) extends BCodeSkelBuilder
             match (argsSize #[: @switch]#):
             case 1: bc.newarray(elemKind)
             case _:
-                val descr = ("[" * argsSize) + elemKind.descriptor  # denotes the same as: arrayN(elemKind, argsSize).descriptor
+                descr = ("[" * argsSize) + elemKind.descriptor  # denotes the same as: arrayN(elemKind, argsSize).descriptor
                 mnode.visitMultiANewArrayInsn(descr, argsSize)
 
         private def genApply(app: Apply, expectedType: BType)(using Context): BType =
@@ -652,7 +652,7 @@ trait BCodeBodyBuilder(val primitives: ScalaPrimitives) extends BCodeSkelBuilder
                 # on the stack (contrary to what the type in the AST says).
 
                 # scala/bug#10290: qual can be `this.$outer()` (not just `this`), so we call genLoad (not just ALOAD_0)
-                val superQualTK = genLoad(superQual)
+                superQualTK = genLoad(superQual)
                 stack.push(superQualTK)
                 genLoadArguments(args, paramTKs(app))
                 stack.pop()
@@ -662,10 +662,10 @@ trait BCodeBodyBuilder(val primitives: ScalaPrimitives) extends BCodeSkelBuilder
                 # (`fun.symbol.owner`, which is default receiver type in `genCallMethod`).
                 # This avoids IllegalAccessError when the declaration owner is less accessible than the
                 # direct superclass (see https://github.com/scala/scala3/issues/22628).
-                val specificReceiver =
+                specificReceiver =
                     match superRef.tpe.dealias:
                     case (superType: SuperType):
-                        val sym = superType.supertpe.typeSymbol
+                        sym = superType.supertpe.typeSymbol
                         if (sym.isClass and not isEmittedInterface(sym)): sym else: None
                     case _: None
 
@@ -675,7 +675,7 @@ trait BCodeBodyBuilder(val primitives: ScalaPrimitives) extends BCodeSkelBuilder
             # we have to 'simulate' it by DUPlicating the freshly created
             # instance (on JVM, <init> methods return VOID).
             case Apply(DesugaredSelect(New(tpt), nme.CONSTRUCTOR) as fun, args):
-                val ctor = fun.symbol
+                ctor = fun.symbol
                 assert(ctor.isClassConstructor, s"'new' call to non-constructor: {ctor.name}")
                 generatedType := bTypeLoader.bTypeFromType(tpt.tpe)
                 assert(generatedType.isRef, s"Non reference type cannot be instantiated: {generatedType}")
@@ -695,10 +695,10 @@ trait BCodeBodyBuilder(val primitives: ScalaPrimitives) extends BCodeSkelBuilder
                     genCallMethod(ctor, InvokeStyle.Special, app)
                 case _: raise new AssertionError(s"Cannot instantiate {tpt} of kind: {generatedType}")
             case Apply(fun, List(expr)) if Erasure.Boxing.isBox(fun.symbol) and fun.symbol.denot.owner != defn.UnitModuleClass:
-                val nativeKind = tpeTK(expr)
+                nativeKind = tpeTK(expr)
                 genLoad(expr, nativeKind)
-                val returnType = bTypes.boxedClassOfPrimitive(nativeKind.asPrimitiveBType)
-                val methodName = "boxTo" + returnType.simpleName
+                returnType = bTypes.boxedClassOfPrimitive(nativeKind.asPrimitiveBType)
+                methodName = "boxTo" + returnType.simpleName
                 bc.invokestatic(
                     ClassBType.scalaRuntimeBoxesRunTimeInternalName,
                     methodName,
@@ -709,9 +709,9 @@ trait BCodeBodyBuilder(val primitives: ScalaPrimitives) extends BCodeSkelBuilder
                 generatedType := returnType
             case Apply(fun, List(expr)) if Erasure.Boxing.isUnbox(fun.symbol) and fun.symbol.denot.owner != defn.UnitModuleClass:
                 genLoad(expr)
-                val boxType = bTypeLoader.bTypeFromType(app.tpe)
+                boxType = bTypeLoader.bTypeFromType(app.tpe)
                 generatedType := boxType
-                val methodName = "unboxTo" + boxType.asPrimitiveBType.name
+                methodName = "unboxTo" + boxType.asPrimitiveBType.name
                 bc.invokestatic(
                     ClassBType.scalaRuntimeBoxesRunTimeInternalName,
                     methodName,
@@ -720,22 +720,22 @@ trait BCodeBodyBuilder(val primitives: ScalaPrimitives) extends BCodeSkelBuilder
                     app
                 )
             case Apply(fun, args) as app:
-                val sym = fun.symbol
+                sym = fun.symbol
                 match primitives.getPrimitive(fun):
                 case Some(prim): generatedType := genPrimitiveOp(app, expectedType, prim)
                 case `None`:
-                    val invokeStyle =
+                    invokeStyle =
                         if (sym.isStaticMember): InvokeStyle.Static
                         else if (sym.`is`(Private) or sym.isClassConstructor): InvokeStyle.Special
                         else if (app.hasAttachment(BCodeHelpers.UseInvokeSpecial)): InvokeStyle.Special
                         else: InvokeStyle.Virtual
 
-                    val savedStackSize = stack.recordSize()
+                    savedStackSize = stack.recordSize()
                     if invokeStyle.hasInstance: stack.push(genLoadQualifier(fun))
                     genLoadArguments(args, paramTKs(app))
                     stack.restoreSize(savedStackSize)
                     val DesugaredSelect(qual, name) = (fun: @unchecked)  # fun is a Select, also checked in genLoadQualifier
-                    val isArrayClone = name == nme.clone_ and qual.tpe.widen.isInstanceOf[JavaArrayType]
+                    isArrayClone = name == nme.clone_ and qual.tpe.widen.isInstanceOf[JavaArrayType]
                     if (isArrayClone):
                         # Special-case Array.clone, introduced in 36ef60e. The goal is to generate this call
                         # as "[I.clone" instead of "java/lang/Object.clone". This is consistent with javac.
@@ -751,14 +751,14 @@ trait BCodeBodyBuilder(val primitives: ScalaPrimitives) extends BCodeSkelBuilder
                         # Example: `class C { override def clone(): Object = "hi" }`
                         # Emitting `def f(c: C) = c.clone()` as `Object.clone()` gives a VerifyError.
                         val target: String = tpeTK(qual).asRefBType.classOrArrayType
-                        val methodBType = bTypeLoader.methodBTypeFromSymbol(sym)
+                        methodBType = bTypeLoader.methodBTypeFromSymbol(sym)
                         bc.invokevirtual(target, sym.javaSimpleName, methodBType.descriptor, app)
                         generatedType := methodBType.returnType
                     else:
-                        val receiverClass =
+                        receiverClass =
                             if (not invokeStyle.isVirtual):
                                 # use the qualifier as owner like javac (JLS 13.1), the method may be inherited
-                                val qualSym = qual.tpe.typeSymbol
+                                qualSym = qual.tpe.typeSymbol
                                 if invokeStyle == InvokeStyle.Static and sym.`is`(JavaDefined) and qualSym.isJavaStaticsClass:
                                     assert(
                                         qualSym == sym.owner or not sym.owner.companionClass.`is`(Trait),
@@ -769,7 +769,7 @@ trait BCodeBodyBuilder(val primitives: ScalaPrimitives) extends BCodeSkelBuilder
                             else:
                                 # receiverClass is used in the bytecode to as the method receiver. using sym.owner
                                 # may lead to IllegalAccessErrors, see 9954eaf / aladdin bug 455.
-                                val qualSym = qual.tpe.typeSymbol
+                                qualSym = qual.tpe.typeSymbol
                                 if qualSym == defn.ArrayClass:
                                     # For invocations like `Array(1).hashCode` or `.wait()`, use Object as receiver
                                     # in the bytecode. Using the array descriptor (like we do for clone above) seems
@@ -786,7 +786,7 @@ trait BCodeBodyBuilder(val primitives: ScalaPrimitives) extends BCodeSkelBuilder
         # end of genApply()
 
         private def genArrayValue(av: tpd.JavaSeqLiteral)(using Context): BType =
-            val tpt =
+            tpt =
                 match av.tpe:
                 case JavaArrayType(elem): elem
                 case _:
@@ -797,8 +797,8 @@ trait BCodeBodyBuilder(val primitives: ScalaPrimitives) extends BCodeSkelBuilder
             genArray(av.elems, tpt)
 
         private def genArray(elems: List[Tree], elemType: Type)(using Context): BType =
-            val elmKind = bTypeLoader.bTypeFromType(elemType)
-            val generatedType = ArrayBType(elmKind)
+            elmKind = bTypeLoader.bTypeFromType(elemType)
+            generatedType = ArrayBType(elmKind)
             bc.iconst(elems.length)
             bc.newarray(elmKind)
             # during the genLoad below, there is the result, its dup, and the index
@@ -839,7 +839,7 @@ trait BCodeBodyBuilder(val primitives: ScalaPrimitives) extends BCodeSkelBuilder
                 lineNumber(tree)
                 val (generatedType, postMatch, postMatchDest) =
                     if dest == LoadDestination.FallThrough:
-                        val postMatch = new asm.Label
+                        postMatch = new asm.Label
                         (tpeTK(tree), postMatch, LoadDestination.Jump(postMatch, stack.recordSize()))
                     else: (expectedType, None, dest)
                 # Only two possible selector types exist in `Match` trees at this point: Int and String
@@ -858,7 +858,7 @@ trait BCodeBodyBuilder(val primitives: ScalaPrimitives) extends BCodeSkelBuilder
                     # collect switch blocks and their keys, but don't emit yet any switch-block.
                     for CaseDef(pat, guard, body) as caze in cases:
                         assert(guard == tpd.EmptyTree, guard)
-                        val switchBlockPoint = new asm.Label
+                        switchBlockPoint = new asm.Label
                         switchBlocks ::= (switchBlockPoint, body)
                         match pat:
                         case Literal(value): flatKeysAndTargets ::= (value.intValue, switchBlockPoint)
@@ -872,7 +872,7 @@ trait BCodeBodyBuilder(val primitives: ScalaPrimitives) extends BCodeSkelBuilder
                                     raise:
                                         new AssertionError(s"Invalid alternative in alternative pattern in Match node: {tree} at: {tree.span}")
                         case _: raise new AssertionError(s"Invalid pattern in Match node: {tree} at: {tree.span}")
-                    val hasDefault = default != None
+                    hasDefault = default != None
                     if not hasDefault: default := new asm.Label
                     bc.emitSWITCH(flatKeysAndTargets, default.nn, MIN_SWITCH_DENSITY)
                     # emit switch-blocks.
@@ -895,14 +895,14 @@ trait BCodeBodyBuilder(val primitives: ScalaPrimitives) extends BCodeSkelBuilder
                     var default: asm.Label | Null := None
                     var indirectBlocks: List[(asm.Label, Tree | Null)] := Nil
                     # Cases grouped by their hashCode
-                    val casesByHash = SortedMap.empty[Int, List[(String, Either[asm.Label, Tree])]]
+                    casesByHash = SortedMap.empty[Int, List[(String, Either[asm.Label, Tree])]]
                     for CaseDef(pat, guard, body) as caze in cases:
                         assert(guard == tpd.EmptyTree, guard)
                         match pat:
                         case Literal(value):
-                            val strValue = value.stringValue
+                            strValue = value.stringValue
                             casesByHash.updateWith(strValue.`##`): existingCasesOpt =>
-                                val newCase = (strValue, Right(body))
+                                newCase = (strValue, Right(body))
                                 Some(newCase :: existingCasesOpt.getOrElse(Nil))
                         case Ident(nme.WILDCARD):
                             assert(default == None, s"multiple default targets in a Match node, at {tree.span}")
@@ -910,13 +910,13 @@ trait BCodeBodyBuilder(val primitives: ScalaPrimitives) extends BCodeSkelBuilder
                             indirectBlocks ::= (default.nn, body)
                         case Alternative(alts):
                             # We need an extra basic block since multiple strings can lead to this code
-                            val indirectCaseGroupLabel = new asm.Label
+                            indirectCaseGroupLabel = new asm.Label
                             indirectBlocks ::= (indirectCaseGroupLabel, body)
                             alts.foreach:
                                 case Literal(value):
-                                    val strValue = value.stringValue
+                                    strValue = value.stringValue
                                     casesByHash.updateWith(strValue.`##`): existingCasesOpt =>
-                                        val newCase = (strValue, Left(indirectCaseGroupLabel))
+                                        newCase = (strValue, Left(indirectCaseGroupLabel))
                                         Some(newCase :: existingCasesOpt.getOrElse(Nil))
                                 case _:
                                     raise:
@@ -926,10 +926,10 @@ trait BCodeBodyBuilder(val primitives: ScalaPrimitives) extends BCodeSkelBuilder
                     var flatKeysAndTargets: List[(Int, asm.Label)] := Nil
                     var hashBlocks: List[(asm.Label, List[(String, Either[asm.Label, Tree])])] := Nil
                     for (hashValue, hashCases) in casesByHash:
-                        val switchBlockPoint = new asm.Label
+                        switchBlockPoint = new asm.Label
                         hashBlocks ::= (switchBlockPoint, hashCases)
                         flatKeysAndTargets ::= (hashValue, switchBlockPoint)
-                    val hasDefault = default != None
+                    hasDefault = default != None
                     if not hasDefault:
                         default := new asm.Label
                         indirectBlocks ::= (default.nn, None)
@@ -944,13 +944,13 @@ trait BCodeBodyBuilder(val primitives: ScalaPrimitives) extends BCodeSkelBuilder
                     for (hashLabel, caseAlternatives) in hashBlocks.reverse:
                         markProgramPoint(hashLabel)
                         for (caseString, indirectLblOrBody) in caseAlternatives:
-                            val comparison = if (caseString == None): defn.Any_== else: defn.Any_equals
-                            val condp = Literal(Constant(caseString)).select(defn.Any_==).appliedTo(tree.selector)
-                            val keepGoing = new asm.Label
+                            comparison = if (caseString == None): defn.Any_== else: defn.Any_equals
+                            condp = Literal(Constant(caseString)).select(defn.Any_==).appliedTo(tree.selector)
+                            keepGoing = new asm.Label
                             match indirectLblOrBody:
                             case Left(jump): genCond(condp, jump, keepGoing, targetIfNoJump = keepGoing)
                             case Right(caseBody):
-                                val thisCaseMatches = new asm.Label
+                                thisCaseMatches = new asm.Label
                                 genCond(condp, thisCaseMatches, keepGoing, targetIfNoJump = thisCaseMatches)
                                 markProgramPoint(thisCaseMatches)
                                 genLoadTo(caseBody, generatedType, postMatchDest)
@@ -967,7 +967,7 @@ trait BCodeBodyBuilder(val primitives: ScalaPrimitives) extends BCodeSkelBuilder
         def genBlockTo(tree: Block, expectedType: BType, dest: LoadDestination)(using Context): Unit =
             match tree:
             case Block(stats, expr):
-                val savedScope = varsInScope
+                savedScope = varsInScope
                 varsInScope := Nil
                 stats `foreach` genStat
                 genLoadTo(expr, expectedType, dest)
@@ -979,7 +979,7 @@ trait BCodeBodyBuilder(val primitives: ScalaPrimitives) extends BCodeSkelBuilder
                 `varsInScope`, ending at the current program point.
             """
             if (emitVars):
-                val end = currProgramPoint()
+                end = currProgramPoint()
                 for (sym, start) in varsInScope.nn.reverse: emitLocalVarScope(sym, start, end)
         end emitLocalVarScopes
 
@@ -1081,15 +1081,15 @@ trait BCodeBodyBuilder(val primitives: ScalaPrimitives) extends BCodeSkelBuilder
                     case _: ()
                 case _: ()
 
-            val savedStackSize = stack.recordSize()
+            savedStackSize = stack.recordSize()
             loop(args, btpes)
             stack.restoreSize(savedStackSize)
         end genLoadArguments
 
         def genLoadModule(tree: Tree)(using Context): BType =
-            val sym = tree.symbol
+            sym = tree.symbol
 
-            val module =
+            module =
                 if not sym.`is`(PackageClass): sym
                 else:
                     match sym.info.member(nme.PACKAGE).symbol:
@@ -1106,7 +1106,7 @@ trait BCodeBodyBuilder(val primitives: ScalaPrimitives) extends BCodeSkelBuilder
             if (claszSymbol == module.moduleClass and mnode.name != "readResolve" and not inStaticMethod):
                 mnode.visitVarInsn(asm.Opcodes.ALOAD, 0)
             else:
-                val mbt = symInfoTK(module).asClassBType
+                mbt = symInfoTK(module).asClassBType
                 mnode.visitFieldInsn(  # for nostalgics: toTypeKind(module.tpe).descriptor
                     asm.Opcodes.GETSTATIC,
                     mbt.internalName #[ + "$" ]#,
@@ -1147,7 +1147,7 @@ trait BCodeBodyBuilder(val primitives: ScalaPrimitives) extends BCodeSkelBuilder
                 case B2D | C2D | S2D | I2D | L2D | F2D | D2D: DOUBLE
 
             val `from` = coercionFrom(code)
-            val to = coercionTo(code)
+            to = coercionTo(code)
             bc.emitT2T(`from`, to)
             to
 
@@ -1163,7 +1163,7 @@ trait BCodeBodyBuilder(val primitives: ScalaPrimitives) extends BCodeSkelBuilder
                 genLoad(arg, bTypes.ObjectRef)
                 genCallMethod(defn.String_valueOf_Object, InvokeStyle.Static)
             case concatenations:
-                val concatArguments =
+                concatArguments =
                     concatenations.view.filter:
                         case Literal(Constant("")): False  # empty strings are no-ops in concatenation
                         case _: True
@@ -1178,18 +1178,18 @@ trait BCodeBodyBuilder(val primitives: ScalaPrimitives) extends BCodeSkelBuilder
                 #[ `StringConcatFactory#makeConcatWithConstants` accepts max 200 argument slots. If
                  * the string concatenation is longer (unlikely), we spill into multiple calls
                 ]#
-                val MaxIndySlots = 200
-                val TagArg = "\u0001"  # indicates a hole (in the recipe string) for an argument
-                val TagConst = "\u0002"  # indicates a hole (in the recipe string) for a constant
-                val recipe = new StringBuilder
-                val argTypes = Seq.newBuilder[asm.Type]
-                val constVals = Seq.newBuilder[String]
+                MaxIndySlots = 200
+                TagArg = "\u0001"  # indicates a hole (in the recipe string) for an argument
+                TagConst = "\u0002"  # indicates a hole (in the recipe string) for a constant
+                recipe = new StringBuilder
+                argTypes = Seq.newBuilder[asm.Type]
+                constVals = Seq.newBuilder[String]
                 var totalArgSlots := 0
                 var countConcats := 1  # ie. 1 + how many times we spilled
-                val savedStackSize = stack.recordSize()
+                savedStackSize = stack.recordSize()
                 for elem in concatArguments:
-                    val tpe = tpeTK(elem)
-                    val elemSlots = tpe.size
+                    tpe = tpeTK(elem)
+                    elemSlots = tpe.size
                     # Unlikely spill case
                     if (totalArgSlots + elemSlots >= MaxIndySlots):
                         stack.restoreSize(savedStackSize)
@@ -1210,7 +1210,7 @@ trait BCodeBodyBuilder(val primitives: ScalaPrimitives) extends BCodeSkelBuilder
                     case other:
                         totalArgSlots += elemSlots
                         recipe.append(TagArg)
-                        val tpe = tpeTK(elem)
+                        tpe = tpeTK(elem)
                         argTypes += tpe.toASMType
                         genLoad(elem, tpe)
                         stack.push(tpe)
@@ -1231,19 +1231,19 @@ trait BCodeBodyBuilder(val primitives: ScalaPrimitives) extends BCodeSkelBuilder
                invocation instruction, otherwise `method.owner`. A specific receiver class is needed to
                prevent IllegalAccessError in some virtual and super calls (aladdin bug 455, i22628).
             """
-            val receiverClass = if specificReceiver == None: method.owner else: specificReceiver
+            receiverClass = if specificReceiver == None: method.owner else: specificReceiver
             receiverClass.info  # ensure types the type is up to date; erasure may add lateINTERFACE to traits
-            val receiverName = bTypeLoader.classBTypeFromSymbol(receiverClass).internalName
-            val jname = method.javaSimpleName
-            val bmType = bTypeLoader.methodBTypeFromSymbol(method)
-            val mdescr = bmType.descriptor
-            val isInterface = isEmittedInterface(receiverClass)
+            receiverName = bTypeLoader.classBTypeFromSymbol(receiverClass).internalName
+            jname = method.javaSimpleName
+            bmType = bTypeLoader.methodBTypeFromSymbol(method)
+            mdescr = bmType.descriptor
+            isInterface = isEmittedInterface(receiverClass)
             from InvokeStyle import *
             if (style == Super):
-                val ownerBType = bTypeLoader.bTypeFromType(method.owner.info)
+                ownerBType = bTypeLoader.bTypeFromType(method.owner.info)
                 if (isInterface and not method.`is`(JavaDefined)):
-                    val staticDesc = MethodBType(ownerBType :: bmType.argumentTypes, bmType.returnType).descriptor
-                    val staticName = SymbolUtils.traitSuperAccessorName(method)
+                    staticDesc = MethodBType(ownerBType :: bmType.argumentTypes, bmType.returnType).descriptor
+                    staticName = SymbolUtils.traitSuperAccessorName(method)
                     bc.invokestatic(receiverName, staticName, staticDesc, isInterface, pos)
                 else:
                     if (isInterface): superCallTargets.add(ownerBType.asClassBType)
@@ -1338,7 +1338,7 @@ trait BCodeBodyBuilder(val primitives: ScalaPrimitives) extends BCodeSkelBuilder
         ]#
         private def genCond(tree: Tree, success: asm.Label, failure: asm.Label, targetIfNoJump: asm.Label)(using Context): Unit =
             def genComparisonOp(l: Tree, r: Tree, code: Int): Unit =
-                val op = testOpForPrimitive(code)
+                op = testOpForPrimitive(code)
 
                 def isNull(t: Tree): Boolean =
                     match t:
@@ -1350,13 +1350,13 @@ trait BCodeBodyBuilder(val primitives: ScalaPrimitives) extends BCodeSkelBuilder
                     else if (isNull(r)): l
                     else: None
 
-                val nonNullSide = if (ScalaPrimitivesOps.isReferenceEqualityOp(code)): ifOneIsNull(l, r) else: None
+                nonNullSide = if (ScalaPrimitivesOps.isReferenceEqualityOp(code)): ifOneIsNull(l, r) else: None
                 if (nonNullSide != None):
                     # special-case reference (in)equality test for null (null eq x, x eq null)
                     genLoad(nonNullSide, bTypes.ObjectRef)
                     genCZJUMP(success, failure, op, bTypes.ObjectRef, targetIfNoJump)
                 else:
-                    val tk = tpeTK(l).maxType(tpeTK(r), bTypes.ObjectRef)
+                    tk = tpeTK(l).maxType(tpeTK(r), bTypes.ObjectRef)
                     genLoad(l, tk)
                     stack.push(tk)
                     genLoad(r, tk)
@@ -1373,11 +1373,11 @@ trait BCodeBodyBuilder(val primitives: ScalaPrimitives) extends BCodeSkelBuilder
                 from ScalaPrimitivesOps import ZNOT, ZAND, ZOR, EQ
                 # lhs and rhs of test
                 lazy val DesugaredSelect(lhs, _) = (fun: @unchecked)
-                val rhs = if (args.isEmpty): tpd.EmptyTree else: args.head  # args.isEmpty only for ZNOT
+                rhs = if (args.isEmpty): tpd.EmptyTree else: args.head  # args.isEmpty only for ZNOT
 
                 def genZandOrZor(`and`: Boolean): Unit =
                     # reaching "keepGoing" indicates the rhs should be evaluated too (ie not short-circuited).
-                    val keepGoing = new asm.Label
+                    keepGoing = new asm.Label
                     if (`and`): genCond(lhs, keepGoing, failure, targetIfNoJump = keepGoing)
                     else: genCond(lhs, success, keepGoing, targetIfNoJump = keepGoing)
                     markProgramPoint(keepGoing)
@@ -1397,15 +1397,15 @@ trait BCodeBodyBuilder(val primitives: ScalaPrimitives) extends BCodeSkelBuilder
                 #[ Push the decision further down the `expr`.
                  * This is particularly effective for the shape of do..while loops.
                 ]#
-                val savedScope = varsInScope
+                savedScope = varsInScope
                 varsInScope := Nil
                 stats `foreach` genStat
                 genCond(expr, success, failure, targetIfNoJump)
                 emitLocalVarScopes()
                 varsInScope := savedScope
             case If(condp, thenp, elsep):
-                val innerSuccess = new asm.Label
-                val innerFailure = new asm.Label
+                innerSuccess = new asm.Label
+                innerFailure = new asm.Label
                 genCond(condp, innerSuccess, innerFailure, targetIfNoJump = innerSuccess)
                 markProgramPoint(innerSuccess)
                 genCond(thenp, success, failure, targetIfNoJump = innerFailure)
@@ -1429,8 +1429,7 @@ trait BCodeBodyBuilder(val primitives: ScalaPrimitives) extends BCodeSkelBuilder
              * not using the rich equality is possible (their own equals method will do ok.)
             ]#
             val mustUseAnyComparator: Boolean =
-                val areSameFinals =
-                    l.tpe.typeSymbol.`is`(Final) and r.tpe.typeSymbol.`is`(Final) and (l.tpe =:= r.tpe)
+                areSameFinals = l.tpe.typeSymbol.`is`(Final) and r.tpe.typeSymbol.`is`(Final) and (l.tpe =:= r.tpe)
 
                 # todo: remove
                 def isMaybeBoxed(sym: Symbol): Boolean =
@@ -1491,24 +1490,24 @@ trait BCodeBodyBuilder(val primitives: ScalaPrimitives) extends BCodeSkelBuilder
 
         def genInvokeDynamicLambda(lambdaTarget: Symbol, environmentSize: Int, functionalInterface: Symbol)(using Context): BType =
             from java.lang.invoke.LambdaMetafactory import FLAG_BRIDGES, FLAG_SERIALIZABLE
-            val generatedType = bTypeLoader.classBTypeFromSymbol(functionalInterface)
+            generatedType = bTypeLoader.classBTypeFromSymbol(functionalInterface)
 
             # Lambdas should be serializable if they implement a SAM that extends Serializable or if they
             # implement a scala.Function* class. FunctionXXL is named separately because it lives in
             # scala.runtime, which isFunctionClass does not look in.
-            val isSerializable =
+            isSerializable =
                 functionalInterface.isSerializable or defn.isFunctionClass(functionalInterface)
                 or functionalInterface == defn.FunctionXXLClass
 
-            val isInterface = isEmittedInterface(lambdaTarget.owner)
+            isInterface = isEmittedInterface(lambdaTarget.owner)
 
-            val invokeStyle =
+            invokeStyle =
                 if (lambdaTarget.isStaticMember): asm.Opcodes.H_INVOKESTATIC
                 else if (lambdaTarget.`is`(Private) or lambdaTarget.isClassConstructor): asm.Opcodes.H_INVOKESPECIAL
                 else if (isInterface): asm.Opcodes.H_INVOKEINTERFACE
                 else: asm.Opcodes.H_INVOKEVIRTUAL
 
-            val targetHandle =
+            targetHandle =
                 new asm.Handle(
                     invokeStyle,
                     bTypeLoader.classBTypeFromSymbol(lambdaTarget.owner).internalName,
@@ -1521,15 +1520,15 @@ trait BCodeBodyBuilder(val primitives: ScalaPrimitives) extends BCodeSkelBuilder
                 lambdaTarget.info.firstParamTypes.splitAt(environmentSize)
             if (invokeStyle != asm.Opcodes.H_INVOKESTATIC):
                 capturedParamsTypes := lambdaTarget.owner.info :: capturedParamsTypes
-            val returnUnit = lambdaTarget.info.resultType.typeSymbol == defn.UnitClass
+            returnUnit = lambdaTarget.info.resultType.typeSymbol == defn.UnitClass
             val functionalInterfaceDesc: String = generatedType.descriptor
 
-            val desc =
+            desc =
                 capturedParamsTypes.map(bTypeLoader.bTypeFromType).mkString(("("), "", ")") + functionalInterfaceDesc
 
-            val samMethod =
+            samMethod =
                 atPhase(erasurePhase):
-                    val samMethods = toDenot(functionalInterface).info.possibleSamMethods.toList
+                    samMethods = toDenot(functionalInterface).info.possibleSamMethods.toList
                     match samMethods:
                     case x :: Nil: x.symbol
                     case Nil:
@@ -1539,9 +1538,9 @@ trait BCodeBodyBuilder(val primitives: ScalaPrimitives) extends BCodeSkelBuilder
                         raise:
                             new AssertionError(s"{functionalInterface.show} is not a functional interface. " + s"It has the following abstract methods: {xs.map(_.name).mkString(", ")}")
 
-            val methodName = samMethod.javaSimpleName
-            val samMethodBType = bTypeLoader.methodBTypeFromSymbol(samMethod)
-            val samMethodType = samMethodBType.toASMType
+            methodName = samMethod.javaSimpleName
+            samMethodBType = bTypeLoader.methodBTypeFromSymbol(samMethod)
+            samMethodType = samMethodBType.toASMType
 
             def boxInstantiated(instantiatedType: BType, samType: BType): BType =
                 if (not samType.isPrimitive and instantiatedType.isPrimitive):
@@ -1549,36 +1548,36 @@ trait BCodeBodyBuilder(val primitives: ScalaPrimitives) extends BCodeSkelBuilder
                 else: instantiatedType
 
             # TODO specialization
-            val instantiatedMethodBType =
+            instantiatedMethodBType =
                 MethodBType(
                     lambdaParamTypes.map(bTypeLoader.bTypeFromType),
                     boxInstantiated(bTypeLoader.bTypeFromType(lambdaTarget.info.resultType), samMethodBType.returnType)
                 )
 
-            val instantiatedMethodType = instantiatedMethodBType.toASMType
+            instantiatedMethodType = instantiatedMethodBType.toASMType
             # scala/bug#10334: make sure that a lambda object for `T => U` has a method `apply(T)U`, not only the `(Object)Object`
             # version. Using the lambda a structural type `{def apply(t: T): U}` causes a reflective lookup for this method.
-            val needsGenericBridge = samMethodType != instantiatedMethodType
-            val bridgeMethods = atPhase(erasurePhase)(samMethod.allOverriddenSymbols.toList)
+            needsGenericBridge = samMethodType != instantiatedMethodType
+            bridgeMethods = atPhase(erasurePhase)(samMethod.allOverriddenSymbols.toList)
 
-            val overriddenMethodTypes =
+            overriddenMethodTypes =
                 bridgeMethods.map(b => bTypeLoader.methodBTypeFromSymbol(b).toASMType).filterNot(_ == samMethodType).distinct
 
             # any methods which `samMethod` overrides need bridges made for them
             # this is done automatically during erasure for classes we generate, but LMF needs to have them explicitly mentioned
             # so we have to compute them at this relatively late point.
-            val bridgeTypes =
+            bridgeTypes =
                 if (needsGenericBridge and not overriddenMethodTypes.contains(instantiatedMethodType)):
                     instantiatedMethodType :: overriddenMethodTypes
                 else: overriddenMethodTypes
 
-            val needsBridges = bridgeTypes.nonEmpty
+            needsBridges = bridgeTypes.nonEmpty
             def flagIf(b: Boolean, flag: Int): Int = if (b): flag else: 0
-            val flags = flagIf(isSerializable, FLAG_SERIALIZABLE) | flagIf(needsBridges, FLAG_BRIDGES)
-            val bsmArgs0 = Seq(samMethodType, targetHandle, instantiatedMethodType)
-            val bsmArgs1 = if (flags != 0): Seq(Int.box(flags)) else: Seq.empty
-            val bsmArgs2 = if needsBridges: bridgeTypes.length +: bridgeTypes else: Seq.empty
-            val bsmArgs = bsmArgs0 ++ bsmArgs1 ++ bsmArgs2
+            flags = flagIf(isSerializable, FLAG_SERIALIZABLE) | flagIf(needsBridges, FLAG_BRIDGES)
+            bsmArgs0 = Seq(samMethodType, targetHandle, instantiatedMethodType)
+            bsmArgs1 = if (flags != 0): Seq(Int.box(flags)) else: Seq.empty
+            bsmArgs2 = if needsBridges: bridgeTypes.length +: bridgeTypes else: Seq.empty
+            bsmArgs = bsmArgs0 ++ bsmArgs1 ++ bsmArgs2
             if flags == 0:
                 bc.invokedynamic(methodName, desc, bTypes.jliLambdaMetaFactoryMetafactoryHandle, bsmArgs)
             else:

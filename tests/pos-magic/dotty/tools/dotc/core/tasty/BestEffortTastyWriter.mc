@@ -12,10 +12,10 @@ object BestEffortTastyWriter:
         if JFiles.exists(dir): JFiles.createDirectories(dir)
         units.foreach: unit =>
             unit.pickled.foreach: (clz, binary) =>
-                val parts = clz.fullName.mangledString.split(".")
-                val outPath = outputPath(parts.toList, dir)
-                val outTastyFile = new File(outPath)
-                val outstream = new PlainFile(outTastyFile).output
+                parts = clz.fullName.mangledString.split(".")
+                outPath = outputPath(parts.toList, dir)
+                outTastyFile = new File(outPath)
+                outstream = new PlainFile(outTastyFile).output
                 try: outstream.write(binary())
                 except ClosedByInterruptException as ex:
                     outTastyFile.delete()  # don't leave an empty or half-written tastyfile around after an interrupt
@@ -26,9 +26,9 @@ object BestEffortTastyWriter:
         match parts:
         case Nil: raise new Exception("Invalid class name")
         case last :: Nil:
-            val name = last.stripSuffix("$")
+            name = last.stripSuffix("$")
             acc.resolve(s"{name}.betasty")
         case pkg :: tail:
-            val next = acc.resolve(pkg)
+            next = acc.resolve(pkg)
             if not JFiles.exists(next): JFiles.createDirectory(next)
             outputPath(tail, next)

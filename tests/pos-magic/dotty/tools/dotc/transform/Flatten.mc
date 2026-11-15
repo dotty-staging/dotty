@@ -41,9 +41,9 @@ class Flatten extends MiniPhase, SymTransformer:
 
     override def transformStats(stats: List[Tree])(using Context): List[Tree] =
         if ctx.owner.`is`(Package):
-            val defs = liftedDefs
+            defs = liftedDefs
             if defs != None:
-                val liftedStats = stats ++ defs
+                liftedStats = stats ++ defs
                 defs.clear()
                 liftedStats
             else: stats

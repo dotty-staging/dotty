@@ -42,7 +42,7 @@ class InlinerHeuristics(byteCodeRepository: BCodeRepository, callGraph: Optimize
         # classes on the classpath). The call graph may contain callsites of classes parsed from the
         # classpath. In order to get only the callsites being compiled, we start at the map of
         # compilingClasses in the byteCodeRepository.
-        val compilingMethods =
+        compilingMethods =
             [methodNode for (classNode, _) in byteCodeRepository.compilingClasses.valuesIterator for methodNode in classNode.methods.iterator.asScala]
 
         compilingMethods.map: methodNode =>
@@ -83,17 +83,17 @@ class InlinerHeuristics(byteCodeRepository: BCodeRepository, callGraph: Optimize
     val smallSize = 1000
 
     def selectRequestsForMethodSize(method: MethodNode, requests: List[InlineRequest], methodSizes: mutable.Map[MethodNode, Int]): List[InlineRequest] =
-        val byReason = requests.groupBy(_.reason)
+        byReason = requests.groupBy(_.reason)
         var size := method.instructions.size
-        val res = mutable.ListBuffer.empty[InlineRequest]
+        res = mutable.ListBuffer.empty[InlineRequest]
 
         def include(kind: InlineReason, limit: Int): Unit =
             var rs := byReason.getOrElse(kind, Nil)
             while (rs.nonEmpty and size < limit):
-                val r = rs.head
+                r = rs.head
                 rs := rs.tail
-                val callee = r.callsite.callee.callee
-                val cSize = methodSizes.getOrElse(callee, callee.instructions.size)
+                callee = r.callsite.callee.callee
+                cSize = methodSizes.getOrElse(callee, callee.instructions.size)
                 if (size + cSize < limit):
                     res += r
                     size += cSize
@@ -122,7 +122,7 @@ class InlinerHeuristics(byteCodeRepository: BCodeRepository, callGraph: Optimize
            @return `Some(message)` if inlining cannot be performed, `None` otherwise
         """
         from callsite import callsiteClass, callsiteMethod
-        val callsiteCallee = callsite.callee
+        callsiteCallee = callsite.callee
         from callsiteCallee import callee, calleeDeclarationClass
         if (isSynchronizedMethod(callee)):
             # Could be done by locking on the receiver, wrapping the inlined code in a try and unlocking
@@ -156,9 +156,9 @@ class InlinerHeuristics(byteCodeRepository: BCodeRepository, callGraph: Optimize
                      cause an IllegalAccessError in the new class; this is checked in the inliner)
         """
         def requestIfCanInline(callsite: KnownCallsite, reason: InlineReason): Option[Either[OptimizerWarning, InlineRequest]] =
-            val callee = callsite.callee
+            callee = callsite.callee
 
-            val canInlineFromSource0 =
+            canInlineFromSource0 =
                 canInlineFromSource(callee.sourceFilePath, callee.calleeDeclarationClass.internalName)
 
             if (not (callee.isStaticallyResolved and canInlineFromSource0 and not callee.isAbstract and not callee.isSpecialMethod)):
@@ -194,13 +194,13 @@ class InlinerHeuristics(byteCodeRepository: BCodeRepository, callGraph: Optimize
         # will instead inline such methods at callsite. however, *do* inline into user-written forwarders
         # or aliases, because otherwise it's too confusing for users looking at generated code, they will
         # write a small test method and think the inliner doesn't work correctly.
-        val isGeneratedForwarder =
+        isGeneratedForwarder =
             BCodeUtils.isSyntheticMethod(callsite.callsiteMethod)
             and ts.looksLikeForwarderOrFactoryOrTrivial(callsite.callsiteMethod, callsite.callsiteClass.internalName, allowPrivateCalls = True) > 0
 
         if (isGeneratedForwarder): `None`
         else:
-            val callee = callsite.callee
+            callee = callsite.callee
             match settings.optInlineHeuristics:
             case "everything": requestIfCanInline(callsite, AnnotatedInline)
             case "at-inline-annotated":
@@ -214,7 +214,7 @@ class InlinerHeuristics(byteCodeRepository: BCodeRepository, callGraph: Optimize
                     Option:
                         if (callee.samParamTypes.isEmpty): None
                         else:
-                            val samArgs =
+                            samArgs =
                                 callee.samParamTypes.flatMap:
                                     case (index, _): Option.option2Iterable(callsite.argInfos.get(index))
 
@@ -236,16 +236,16 @@ class InlinerHeuristics(byteCodeRepository: BCodeRepository, callGraph: Optimize
                     Option:
                         # In general, we cannot inline calls to methods that contain private calls here.
                         # However (scala-dev#618) we should inline them if they call something that is itself trivial, as it will also be inlined.
-                        val calleeCallsites = callGraph.getCallsites(callee.callee)
+                        calleeCallsites = callGraph.getCallsites(callee.callee)
 
-                        val allowPrivateCalls =
+                        allowPrivateCalls =
                             calleeCallsites.size == 1 and:
                                 match calleeCallsites.head:
                                 case (nestedCallsite: KnownCallsite):
                                     ts.looksLikeForwarderOrFactoryOrTrivial(nestedCallsite.callee.callee, nestedCallsite.callee.calleeDeclarationClass.internalName, allowPrivateCalls = False) > 0
                                 case _: False
 
-                        val forwarderKind =
+                        forwarderKind =
                             ts.looksLikeForwarderOrFactoryOrTrivial(
                                 callee.callee,
                                 callee.calleeDeclarationClass.internalName,
@@ -264,7 +264,7 @@ class InlinerHeuristics(byteCodeRepository: BCodeRepository, callGraph: Optimize
 
                 if (callsite.isNoInlineAnnotated): `None`
                 else:
-                    val reason =
+                    reason =
                         shouldInlineAnnotated.orElse(shouldInlineHO).orElse(shouldInlineRefParam).orElse(shouldInlineArrayOp).orElse:
                             shouldInlineForwarder
 
@@ -310,31 +310,31 @@ object InlinerHeuristics:
         private def parse(): List[Entry] =
             var result := List.empty[Entry]
 
-            val patternsRevIterator =
-                val it = patternStrings.reverseIterator
+            patternsRevIterator =
+                it = patternStrings.reverseIterator
                 if (startAllow): it.take(patternStrings.length - 1) else: it
 
             for p in patternsRevIterator:
                 if (p == "<sources>"): _allowFromSources := True
                 else:
-                    val len = p.length
+                    len = p.length
                     var index := 0
                     def current = if (index < len): p.charAt(index) else: 0.toChar
                     def next(): Unit = index += 1
-                    val negated = current == "!"
+                    negated = current == "!"
                     if (negated): next()
-                    val regex = new java.lang.StringBuilder
+                    regex = new java.lang.StringBuilder
                     while (index < len):
                         if (current == "*"):
                             next()
                             if (current == "*"):
                                 next()
-                                val starStarDot = current == "."
+                                starStarDot = current == "."
                                 if (starStarDot):
                                     next()
                                     # special case: "a.**.C" matches "a.C", and "**.C" matches "C"
-                                    val i = index - 4
-                                    val allowEmpty = i < 0 or (i == 0 and p.charAt(i) == "!") or p.charAt(i) == "."
+                                    i = index - 4
+                                    allowEmpty = i < 0 or (i == 0 and p.charAt(i) == "!") or p.charAt(i) == "."
                                     if (allowEmpty): regex.append("(?:.*/|)") else: regex.append(".*/")
                                 else: regex.append(".*")
                             else: regex.append("[^/]*")
@@ -342,7 +342,7 @@ object InlinerHeuristics:
                             next()
                             regex.append("/")
                         else:
-                            val start = index
+                            start = index
                             var needEscape := False
                             while (index < len and current != "." and current != "*"):
                                 needEscape := needEscape or "\\.[]{}()*+-?^$|".indexOf(current) != -1
@@ -350,7 +350,7 @@ object InlinerHeuristics:
                             if (needEscape): regex.append("\\Q")
                             regex.append(p, start, index)
                             if (needEscape): regex.append("\\E")
-                    val isTerminal = result.isEmpty or result.head.terminal and result.head.negated == negated
+                    isTerminal = result.isEmpty or result.head.terminal and result.head.negated == negated
                     result ::= Entry(Pattern.compile(regex.toString), negated, isTerminal)
             result
 
@@ -360,13 +360,13 @@ case class InlineRequest(callsite: KnownCallsite, reason: InlineReason, logAnyIn
         if (logAnyInline): None
         else if (inlineEverything): "-Yopt-inline-heuristics:everything is enabled"
         else:
-            val callee = callsite.callee
+            callee = callsite.callee
             match reason:
             case AnnotatedInline:
-                val what = if (callee.annotatedInline): "callee" else: "callsite"
+                what = if (callee.annotatedInline): "callee" else: "callsite"
                 s"the {what} is annotated `@inline`"
             case HigherOrderWithLiteral | HigherOrderWithForwardedParam:
-                val paramNames = Option(callee.callee.parameters).map(_.asScala.map(_.name).toVector)
+                paramNames = Option(callee.callee.parameters).map(_.asScala.map(_.name).toVector)
 
                 def param(i: Int) =
                     def syn = s"<param {i}>"
@@ -375,12 +375,12 @@ case class InlineRequest(callsite: KnownCallsite, reason: InlineReason, logAnyIn
                 def samInfo(i: Int, sam: String, arg: String) =
                     s"the argument for parameter ({param(i)}: {sam}) is a {arg}"
 
-                val argInfos =
+                argInfos =
                     callee.samParamTypes.traverse:
                         case (i, sam):
                             for info in callsite.argInfos.get(i).iterator:
                                 yield:
-                                    val argKind =
+                                    argKind =
                                         match info:
                                         case FunctionLiteral: "function literal"
                                         case ForwardedParam(_): "parameter of the callsite method"

@@ -44,7 +44,7 @@ object SafeRefs:
 
     private def assumeSafe(sym: Symbol, `except`: List[String])(using Context): Unit =
         if not sym.infoOrCompleter.isInstanceOf[StubInfo]:
-            val cls = if sym.`is`(ModuleVal): sym.moduleClass else: sym
+            cls = if sym.`is`(ModuleVal): sym.moduleClass else: sym
             inContext(ctx.withSource(cls.source))(cls.addAnnotation(Annotation(defn.AssumeSafeAnnot, NoSpan)))
             for exc in `except`:
                 for name in List(exc.toTermName, exc.toTypeName):
@@ -185,7 +185,7 @@ object SafeRefs:
     private def checkNotRejected(sym: Symbol, pos: SrcPos)(using Context): Boolean =
         not sym.exists or sym.`is`(Package) or sym.getAnnotation(defn.RejectSafeAnnot).matchWith:
             case Some(annot):
-                val message = annot.argumentConstantString(0).getOrElse("")
+                message = annot.argumentConstantString(0).getOrElse("")
                 fail(sym, if message.nonEmpty: message else: i"it is tagged @rejectSafe", pos)
             case _: checkNotRejected(sym.owner, pos)
 
@@ -200,12 +200,12 @@ object SafeRefs:
         private var checkTypes := False
 
         def traverse(tree: Tree)(using Context) =
-            val sym = tree.symbol
+            sym = tree.symbol
             match tree:
             case (tree: Ident):
                 checkNotRejected(sym, tree.srcPos)
 
-                val isStatic =
+                isStatic =
                     match tree.tpe:
                     case NamedType(prefix, _):
                         match prefix.dealias:
@@ -221,7 +221,7 @@ object SafeRefs:
                 checkNotRejected(sym, tree.srcPos)
                 if sym.isStatic and (checkTypes or sym.isTerm): checkSafe(sym, tree) else: traverseChildren(tree)
             case New(tpt):
-                val saved = checkTypes
+                saved = checkTypes
                 checkTypes := True
                 try: traverse(tpt)
                 finally: checkTypes := saved
@@ -252,7 +252,7 @@ object SafeRefs:
         else: capt.println(i"checked safe {tree}, {sym}")
 
     private def checkSafeAnnot(ann: Annotation, pos: SrcPos)(using Context): Unit =
-        val span = ann.tree.span
+        span = ann.tree.span
         # Skip compiler inserted annotations that have no or zero extent span.
         if not span.exists or span.isZeroExtent: return
         checkNotRejected(ann.symbol, ann.tree.srcPos)

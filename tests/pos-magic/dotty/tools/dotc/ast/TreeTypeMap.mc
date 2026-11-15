@@ -61,7 +61,7 @@ class TreeTypeMap(val typeMap: Type => Type = IdentityTypeMap, val treeMap: tpd.
                 case _: mapOver(tp)
 
     def mapType(tp: Type): Type =
-        val substMap =
+        substMap =
             new TypeMap():
                 def apply(tp: Type): Type =
                     match tp:
@@ -76,9 +76,9 @@ class TreeTypeMap(val typeMap: Type => Type = IdentityTypeMap, val treeMap: tpd.
         else:
             match prevStats.head:
             case (pdef: MemberDef):
-                val prevSym = pdef.symbol
-                val newSym = newStats.head.symbol
-                val newCls = newSym.owner.asClass
+                prevSym = pdef.symbol
+                newSym = newStats.head.symbol
+                newCls = newSym.owner.asClass
                 if (prevSym != newSym): newCls.replace(prevSym, newSym)
             case _: ()
             updateDecls(prevStats.tail, newStats.tail)
@@ -86,13 +86,13 @@ class TreeTypeMap(val typeMap: Type => Type = IdentityTypeMap, val treeMap: tpd.
     def transformInlined(tree: Inlined)(using Context): Tree =
         val Inlined(call, bindings, expanded) = tree
         val (tmap1, bindings1) = transformDefs(bindings)
-        val expanded1 = tmap1.transform(expanded)
+        expanded1 = tmap1.transform(expanded)
         cpy.Inlined(tree)(call, bindings1, expanded1)
 
     override def transform(tree: Tree)(using Context): Tree =
         match treeMap(tree):
         case Template(constr, _, _self_, _) as impl:
-            val tmap = withMappedSyms(localSyms(impl :: _self_ :: Nil))
+            tmap = withMappedSyms(localSyms(impl :: _self_ :: Nil))
             cpy.Template(impl)(constr = tmap.transformSub(constr), parents = impl.parents.mapconserve(transform), _self_ = tmap.transformSub(_self_), body = impl.body.mapconserve(tmap.transform(_)(using ctx.withOwner(mapOwner(impl.symbol.owner))))).withType:
                 tmap.mapType(impl.tpe)
         case tree1:
@@ -109,12 +109,12 @@ class TreeTypeMap(val typeMap: Type => Type = IdentityTypeMap, val treeMap: tpd.
             case (app: Apply): super.transform(app)
             case Block(stats, expr) as blk:
                 val (tmap1, stats1) = transformDefs(stats)
-                val expr1 = tmap1.transform(expr)
+                expr1 = tmap1.transform(expr)
                 cpy.Block(blk)(stats1, expr1)
             case Literal(Constant(tpe: Type)) as lit: cpy.Literal(lit)(Constant(mapType(tpe)))
             case DefDef(name, paramss, tpt, _) as ddef:
                 val (tmap1, paramss1) = transformAllParamss(paramss)
-                val res = cpy.DefDef(ddef)(name, paramss1, tmap1.transform(tpt), tmap1.transform(ddef.rhs))
+                res = cpy.DefDef(ddef)(name, paramss1, tmap1.transform(tpt), tmap1.transform(ddef.rhs))
                 res.symbol.setParamssFromDefs(paramss1)
                 res.symbol.transformAnnotations:
                     case (ann: BodyAnnotation): ann.derivedAnnotation(transform(ann.tree))
@@ -125,15 +125,15 @@ class TreeTypeMap(val typeMap: Type => Type = IdentityTypeMap, val treeMap: tpd.
                 cpy.LambdaTypeTree(tdef)(tparams1, tmap1.transform(body))
             case (inlined: Inlined): transformInlined(inlined)
             case CaseDef(pat, guard, rhs) as cdef:
-                val tmap = withMappedSyms(patVars(pat))
-                val pat1 = tmap.transform(pat)
-                val guard1 = tmap.transform(guard)
-                val rhs1 = tmap.transform(rhs)
+                tmap = withMappedSyms(patVars(pat))
+                pat1 = tmap.transform(pat)
+                guard1 = tmap.transform(guard)
+                rhs1 = tmap.transform(rhs)
                 cpy.CaseDef(cdef)(pat1, guard1, rhs1)
             case Labeled(bind, expr) as labeled:
-                val tmap = withMappedSyms(bind.symbol :: Nil)
-                val bind1 = tmap.transformSub(bind)
-                val expr1 = tmap.transform(expr)
+                tmap = withMappedSyms(bind.symbol :: Nil)
+                bind1 = tmap.transformSub(bind)
+                expr1 = tmap.transform(expr)
                 cpy.Labeled(labeled)(bind1, expr1)
             case tree1: super.transform(tree1)
 
@@ -141,7 +141,7 @@ class TreeTypeMap(val typeMap: Type => Type = IdentityTypeMap, val treeMap: tpd.
         transformDefs(trees)._2
 
     def transformDefs[TT <: Tree](trees: List[TT])(using Context): (TreeTypeMap, List[TT]) =
-        val tmap = withMappedSyms(localSyms(trees))
+        tmap = withMappedSyms(localSyms(trees))
         (tmap, tmap.transformSub(trees))
 
     private def transformAllParamss(paramss: List[ParamClause]): (TreeTypeMap, List[ParamClause]) =
@@ -187,13 +187,13 @@ class TreeTypeMap(val typeMap: Type => Type = IdentityTypeMap, val treeMap: tpd.
         """
         if syms `eq` mapped: self
         else:
-            val substMap = withSubstitution(syms, mapped)
+            substMap = withSubstitution(syms, mapped)
             lazy val origCls = mapped.zip(syms).filter(_._1.isClass).toMap
             mapped.filter(_.isClass).foldLeft(substMap): (tmap, cls) =>
-                val origDcls = cls.info.decls.toList.filterNot(_.`is`(TypeParam))
-                val tmap0 = tmap.withSubstitution(origCls(cls).typeParams, cls.typeParams)
-                val mappedDcls = mapSymbols(origDcls, tmap0, mapAlways = True)
-                val tmap1 = tmap.withMappedSyms(origCls(cls).typeParams ::: origDcls, cls.typeParams ::: mappedDcls)
+                origDcls = cls.info.decls.toList.filterNot(_.`is`(TypeParam))
+                tmap0 = tmap.withSubstitution(origCls(cls).typeParams, cls.typeParams)
+                mappedDcls = mapSymbols(origDcls, tmap0, mapAlways = True)
+                tmap1 = tmap.withMappedSyms(origCls(cls).typeParams ::: origDcls, cls.typeParams ::: mappedDcls)
                 # outer Symbols can reference nested ones in info,
                 # so we remap that once again with the updated TreeTypeMap
                 mapped.foreach(sym => sym.info := tmap1.mapType(sym.info))

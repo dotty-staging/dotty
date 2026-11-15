@@ -14,13 +14,13 @@ object NullOpsDecorator:
                 The type will not be changed if explicit-nulls is not enabled.
             """
             def strip(tp: Type): Type =
-                val tpWiden = tp.widenDealias
+                tpWiden = tp.widenDealias
 
-                val tpStripped =
+                tpStripped =
                     match tpWiden:
                     case OrType(lhs, rhs) as tp:
-                        val llhs = strip(lhs)
-                        val rrhs = strip(rhs)
+                        llhs = strip(lhs)
+                        rrhs = strip(rhs)
                         if rrhs.isNullType: llhs
                         else if llhs.isNullType: rrhs
                         else: tp.derivedOrType(llhs, rrhs)
@@ -28,11 +28,11 @@ object NullOpsDecorator:
                         # We cannot `tp.derivedAndType(strip(tp1), strip(tp2))` directly,
                         # since `stripNull((A | Null) & B)` would produce the wrong
                         # result `(A & B) | Null`.
-                        val tp1s = strip(tp1)
-                        val tp2s = strip(tp2)
+                        tp1s = strip(tp1)
+                        tp2s = strip(tp2)
                         if (tp1s `ne` tp1) and (tp2s `ne` tp2): tp.derivedAndType(tp1s, tp2s) else: tp
                     case FlexibleType(hi) as tp:
-                        val hi1 = strip(hi)
+                        hi1 = strip(hi)
                         if stripFlexibleTypes: hi1 else: tp.derivedFlexibleType(hi1)
                     case TypeBounds(lo, hi) as tp: tp.derivedTypeBounds(strip(lo), strip(hi))
                     case tp: tp
@@ -43,7 +43,7 @@ object NullOpsDecorator:
 
         def isNullableUnion(using Context): Boolean =
             """ Is self (after widening and dealiasing) a type of the form `T | Null`?"""
-            val stripped = _self_.stripNull(stripFlexibleTypes = False)
+            stripped = _self_.stripNull(stripFlexibleTypes = False)
             stripped `ne` _self_
 
     from ast.tpd import *

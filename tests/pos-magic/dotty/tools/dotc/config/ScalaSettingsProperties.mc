@@ -11,8 +11,8 @@ object ScalaSettingsProperties:
         (minTargetVersion `to` maxTargetVersion).toList.map(_.toString)
 
     def supportedReleaseVersions: List[String] =
-        val jdkVersion = Runtime.version().feature()
-        val maxVersion = Math.min(jdkVersion, maxTargetVersion)
+        jdkVersion = Runtime.version().feature()
+        maxVersion = Math.min(jdkVersion, maxTargetVersion)
         (minReleaseVersion `to` maxVersion).toList.map(_.toString)
 
     def supportedSourceVersions: List[String] =
@@ -26,11 +26,11 @@ object ScalaSettingsProperties:
     def defaultClasspath: String = sys.env.getOrElse("CLASSPATH", ".")
 
     def defaultPageWidth: Int =
-        val defaultWidth = 80
-        val columnsVar = System.getenv("COLUMNS")
+        defaultWidth = 80
+        columnsVar = System.getenv("COLUMNS")
         if columnsVar != None: columnsVar.toInt
         else if Properties.isWin:
-            val ansiconVar = System.getenv("ANSICON")  # eg. "142x32766 (142x26)"
+            ansiconVar = System.getenv("ANSICON")  # eg. "142x32766 (142x26)"
             if ansiconVar != None and ansiconVar.matches("[0-9]+x.*"):
                 ansiconVar.substring(0, ansiconVar.indexOf("x")).toInt
             else: defaultWidth

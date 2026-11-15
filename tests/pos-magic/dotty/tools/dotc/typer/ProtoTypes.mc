@@ -51,7 +51,7 @@ object ProtoTypes:
                 necessary eithers that does not unnecessarily truncate the constraint space,
                 returning false instead.
             """
-            val tpn = normalize(tp, pt, followIFT = not defn.isContextFunctionType(pt))
+            tpn = normalize(tp, pt, followIFT = not defn.isContextFunctionType(pt))
             necessarySubType(tpn, pt) or tpn.isValueSubType(pt) or viewExists(tpn, pt)
 
         def normalizedCompatible(tp: Type, pt: Type, keepConstraint: Boolean)(using Context): Boolean =
@@ -59,14 +59,14 @@ object ProtoTypes:
                 If `keepConstraint` is false, the current constraint set will not be modified by this call.
             """
             def testCompat(using Context): Boolean =
-                val normTp = normalize(tp, pt)
+                normTp = normalize(tp, pt)
                 isCompatible(normTp, pt) or pt.isRef(defn.UnitClass) and normTp.isParameterless
 
             if keepConstraint:
                 match tp.widenSingleton:
                 case (poly: PolyType):
-                    val newctx = ctx.fresh.setNewTyperState()
-                    val result = testCompat(using newctx)
+                    newctx = ctx.fresh.setNewTyperState()
+                    result = testCompat(using newctx)
                     typr.println:
                         i"normalizedCompatible for {poly}, {pt} = {result}\n                   |constraint was: {ctx.typerState.constraint}\n                   |constraint now: {newctx.typerState.constraint}"
                     if result and (ctx.typerState.constraint `ne` newctx.typerState.constraint):
@@ -83,9 +83,9 @@ object ProtoTypes:
                 fits the given expected result type.
             """
             trace(i"constrainResult({mt}, {pt})", typr):
-                val savedConstraint = ctx.typerState.constraint
+                savedConstraint = ctx.typerState.constraint
 
-                val res =
+                res =
                     match pt.widenExpr:
                     case (pt: FunProto):
                         match mt:
@@ -220,10 +220,10 @@ object ProtoTypes:
             case (tp: WildcardType): True
             case NoType: True
             case (tp: TypeRef):
-                val sym = tp.symbol
+                sym = tp.symbol
                 sym == defn.NothingClass or not sym.isClass and not sym.isStatic and:
                     hasUnknownMembers(tp.prefix) or local:
-                        val bound = tp.info.hiBound
+                        bound = tp.info.hiBound
                         bound.isProvisional and hasUnknownMembers(bound)
                     and hasUnknownMembers(tp.info.loBound)
             case (tp: TypeVar) if not tp.isInstantiated: hasUnknownMembers(TypeComparer.bounds(tp.origin).lo)
@@ -236,10 +236,10 @@ object ProtoTypes:
         override def isMatchedBy(tp1: Type, keepConstraint: Boolean)(using Context): Boolean =
             name == nme.WILDCARD or hasUnknownMembers(tp1) or:
                 try:
-                    val mbr = if privateOK: tp1.member(name) else: tp1.nonPrivateMember(name)
+                    mbr = if privateOK: tp1.member(name) else: tp1.nonPrivateMember(name)
 
                     def qualifies(m: SingleDenotation) =
-                        val isAccessible = not m.symbol.exists or m.symbol.isAccessibleFrom(tp1, superAccess = True)
+                        isAccessible = not m.symbol.exists or m.symbol.isAccessibleFrom(tp1, superAccess = True)
                         isAccessible
                         and (memberProto.isRef(defn.UnitClass) or tp1.isValueType and compat.normalizedCompatible(NamedType(tp1, name, m), memberProto, keepConstraint))
 
@@ -283,7 +283,7 @@ object ProtoTypes:
         override def ignoreSelectionProto(using Context): IgnoredProto = IgnoredProto(self)
 
         override def computeHash(bs: Hashable.Binders): Int =
-            val delta = (if (compat `eq` NoViewsAllowed): 1 else: 0) | (if (privateOK): 2 else: 0)
+            delta = (if (compat `eq` NoViewsAllowed): 1 else: 0) | (if (privateOK): 2 else: 0)
             addDelta(doHash(bs, name, memberProto), delta)
 
         override def equals(that: Any): Boolean =
@@ -297,7 +297,7 @@ object ProtoTypes:
 
     object SelectionProto:
         def apply(name: Name, memberProto: Type, compat: Compatibility, privateOK: Boolean, nameSpan: Span)(using Context): SelectionProto =
-            val selproto = new CachedSelectionProto(name, memberProto, compat, privateOK, nameSpan)
+            selproto = new CachedSelectionProto(name, memberProto, compat, privateOK, nameSpan)
             if (compat `eq` NoViewsAllowed): unique(selproto) else: selproto
 
     def shallowSelectionProto(name: Name, tp: Type, typer: Typer, nameSpan: Span)(using Context): TermType =
@@ -365,7 +365,7 @@ object ProtoTypes:
         override def resultType(using Context): Type = resType
 
         def isMatchedBy(tp: Type, keepConstraint: Boolean)(using Context): Boolean =
-            val args = typedArgs()
+            args = typedArgs()
             def isPoly(tree: Tree) = tree.tpe.widenSingleton.isInstanceOf[PolyType]
             # See remark in normalizedCompatible for why we can't keep the constraint
             # if one of the arguments has a PolyType.
@@ -410,7 +410,7 @@ object ProtoTypes:
                             # if error is caused by an argument type mismatch,
                             # then return false to try to find an extension.
                             # see i20335.scala for test case.
-                            val typeMismtachMsg = errorType.msg.asInstanceOf[TypeMismatchMsg]
+                            typeMismtachMsg = errorType.msg.asInstanceOf[TypeMismatchMsg]
                             argType != typeMismtachMsg.expected
                         case _: True
                     else: False
@@ -422,7 +422,7 @@ object ProtoTypes:
                 case Some(untpd.Function(args, _)) if not force:
                     # If force = false, assume what we know about the parameter types rather than reporting an error.
                     # That way we don't cause a "missing parameter" error in `typerFn(arg)`
-                    val paramTypes =
+                    paramTypes =
                         args.map:
                             case ValDef(_, tpt, _) if not tpt.isEmpty: typer.typedType(tpt).typeOpt
                             case _: WildcardType
@@ -451,17 +451,17 @@ object ProtoTypes:
             """
             if state.typedArgs.size == args.length: state.typedArgs
             else:
-                val passedCtx = ctx
-                val passedTyperState = ctx.typerState
+                passedCtx = ctx
+                passedTyperState = ctx.typerState
                 inContext(protoCtx.withUncommittedTyperState):
-                    val protoTyperState = ctx.typerState
-                    val oldConstraint = protoTyperState.constraint
+                    protoTyperState = ctx.typerState
+                    oldConstraint = protoTyperState.constraint
 
-                    val args1 =
+                    args1 =
                         args.mapWithIndexConserve: (arg, idx) =>
                             cacheTypedArg(arg, arg => typer.typed(norm(arg, idx)), force = False, NoType)
 
-                    val newConstraint = protoTyperState.constraint
+                    newConstraint = protoTyperState.constraint
                     if not args1.exists(arg => isUndefined(arg.tpe)): state.typedArgs := args1
                     # We only need to propagate constraints if we typed the arguments in a different
                     # TyperState and if that created additional constraints.
@@ -475,13 +475,13 @@ object ProtoTypes:
                         # comes up, an assertion in TyperState will trigger and this code
                         # will need to be generalized.
                         if protoTyperState.isCommittable:
-                            val passedConstraint = passedTyperState.constraint
+                            passedConstraint = passedTyperState.constraint
 
-                            val newLambdas =
+                            newLambdas =
                                 newConstraint.domainLambdas.filter: tl =>
                                     not passedConstraint.contains(tl) or passedConstraint.hasConflictingTypeVarsFor(tl, newConstraint)
 
-                            val newTvars = newLambdas.flatMap(_.paramRefs).map(newConstraint.typeVarOfParam)
+                            newTvars = newLambdas.flatMap(_.paramRefs).map(newConstraint.typeVarOfParam)
                             args1.foreach(arg => Inferencing.instantiateSelected(arg.tpe, newTvars))
                             # `instantiateSelected` can leave some type variables uninstantiated,
                             # so we maximize them in a second pass.
@@ -495,15 +495,15 @@ object ProtoTypes:
             """ Type single argument and remember the unadapted result in `myTypedArg`.
                 used to avoid repeated typings of trees when backtracking.
             """
-            val wideFormal = formal.widenExpr
+            wideFormal = formal.widenExpr
 
-            val argCtx =
+            argCtx =
                 if wideFormal `eq` formal: ctx.retractMode(Mode.InAnnotation)
                 else: ctx.retractMode(Mode.InAnnotation).withNotNullInfos(ctx.notNullInfos.retractMutables)
 
-            val locked = ctx.typerState.ownedVars
+            locked = ctx.typerState.ownedVars
 
-            val targ =
+            targ =
                 cacheTypedArg(
                     arg,
                     typer.typedUnadapted(_, wideFormal, locked)(using argCtx),
@@ -511,12 +511,12 @@ object ProtoTypes:
                     wideFormal
                 )
 
-            val targ1 = typer.adapt(targ, wideFormal, locked)
+            targ1 = typer.adapt(targ, wideFormal, locked)
             if wideFormal `eq` formal: targ1 else: checkNoWildcardCaptureForCBN(targ1)
 
         def checkNoWildcardCaptureForCBN(targ1: Tree)(using Context): Tree =
             if hasCaptureConversionArg(targ1.tpe):
-                val tp = stripCast(targ1).tpe
+                tp = stripCast(targ1).tpe
                 errorTree(
                     targ1,
                     em"argument for by-name parameter is not a value\n              |and contains wildcard arguments: {tp}\n              |\n              |Assign it to a val and pass that instead.\n              |"
@@ -527,7 +527,7 @@ object ProtoTypes:
             """ The type of the argument `arg`, or `NoType` if `arg` has not been typed before
                 or if `arg`'s typing produced a type error.
             """
-            val t = state.typedArg(arg)
+            t = state.typedArg(arg)
             if (t == None): NoType else: t.tpe
 
         def cacheArg(arg: untpd.Tree, targ: Tree) = state.typedArg := state.typedArg.updated(arg, targ)
@@ -538,7 +538,7 @@ object ProtoTypes:
             match state.tupledDual:
             case (pt: FunProto): pt
             case _:
-                val dualArgs =
+                dualArgs =
                     match args:
                     case untpd.Tuple(elems) :: Nil: elems
                     case _: untpd.Tuple(args) :: Nil
@@ -701,7 +701,7 @@ object ProtoTypes:
         def unapply(tp: Type)(using Context): Option[(Type, Boolean)] =
             match tp.dealias:
             case RefinedType(parent, tpnme.Self, TypeAlias(tp)):
-                val tsym = parent.typeSymbol
+                tsym = parent.typeSymbol
                 if tsym == defn.SingletonClass: Some((tp, True))
                 else if tsym == defn.PreciseClass: Some((tp, False))
                 else: `None`
@@ -716,20 +716,20 @@ object ProtoTypes:
             for each parameter.
             @return  The added type lambda, and the list of created type variables.
         """
-        val state = ctx.typerState
-        val addTypeVars = alwaysAddTypeVars or not owningTree.isEmpty
+        state = ctx.typerState
+        addTypeVars = alwaysAddTypeVars or not owningTree.isEmpty
         if (tl.isInstanceOf[PolyType]):
             assert(
                 not ctx.typerState.isCommittable or addTypeVars,
                 s"inconsistent: no typevars were added to committable constraint {state.constraint}"
             )
         # hk type lambdas can be added to constraints without typevars during match reduction
-        val added = state.constraint.ensureFresh(tl)
+        added = state.constraint.ensureFresh(tl)
 
         def preciseConstrainedRefs(tp: Type, singletonOnly: Boolean): Set[TypeParamRef] =
             match tp:
             case (tp: MethodType) if tp.isContextualMethod:
-                val ownBounds =
+                ownBounds =
                     [ref for case PreciseConstrained(ref: TypeParamRef, singleton) in tp.paramInfos if not singletonOnly or singleton]
 
                 ownBounds.toSet ++ preciseConstrainedRefs(tp.resType, singletonOnly)
@@ -737,16 +737,16 @@ object ProtoTypes:
             case _: Set.empty
 
         def newTypeVars: List[TypeVar] =
-            val preciseRefs = preciseConstrainedRefs(added, singletonOnly = False)
+            preciseRefs = preciseConstrainedRefs(added, singletonOnly = False)
             added.paramRefs.traverse: paramRef =>
                 yield:
-                    val tvar = TypeVar(paramRef, state, nestingLevel, precise = preciseRefs.contains(paramRef))
+                    tvar = TypeVar(paramRef, state, nestingLevel, precise = preciseRefs.contains(paramRef))
                     state.ownedVars += tvar
                     tvar
 
-        val tvars = if addTypeVars: newTypeVars else: Nil
+        tvars = if addTypeVars: newTypeVars else: Nil
         TypeComparer.addToConstraint(added, tvars)
-        val singletonRefs = preciseConstrainedRefs(added, singletonOnly = True)
+        singletonRefs = preciseConstrainedRefs(added, singletonOnly = True)
         for paramRef in added.paramRefs:
             # Constrain all type parameters [T: Singleton] to T <: Singleton
             if singletonRefs.contains(paramRef): paramRef <:< defn.SingletonType
@@ -766,7 +766,7 @@ object ProtoTypes:
 
     def instantiateWithTypeVars(tl: TypeLambda)(using Context): Type =
         """ Instantiate `tl` with fresh type variables added to the constraint."""
-        val tvars = constrained(tl)
+        tvars = constrained(tl)
         tl.instantiate(tvars)
 
     def newTypeVar(using Context)(bounds: TypeBounds, name: TypeName = DepParamName.fresh().toTypeName, nestingLevel: Int = ctx.nestingLevel, represents: Type = NoType): TypeVar =
@@ -780,7 +780,7 @@ object ProtoTypes:
             If `represents` exists, it is stored in the result type of the PolyType
             that backs the TypeVar, to be retrieved by `representedParamRef`.
         """
-        val poly = PolyType(name :: Nil)(pt => bounds :: Nil, pt => represents.orElse(defn.AnyType))
+        poly = PolyType(name :: Nil)(pt => bounds :: Nil, pt => represents.orElse(defn.AnyType))
         constrained(poly, untpd.EmptyTree, alwaysAddTypeVars = True, nestingLevel)._2.head
 
     def representedParamRef(param: TypeParamRef)(using Context): Type =
@@ -839,17 +839,17 @@ object ProtoTypes:
             if (mt.isImplicitMethod): normalize(resultTypeApprox(mt, wildcardOnly = True), pt)
             else if (mt.isResultDependent): tp
             else:
-                val rt = normalize(mt.resultType, pt)
+                rt = normalize(mt.resultType, pt)
                 match pt:
                 case (pt: IgnoredProto): tp
                 case (pt: ApplyingProto):
                     if (rt `eq` mt.resultType): tp else: mt.derivedLambdaType(mt.paramNames, mt.paramInfos, rt)
                 case _:
-                    val ft = defn.FunctionOf(mt.paramInfos, rt)
+                    ft = defn.FunctionOf(mt.paramInfos, rt)
                     if mt.paramInfos.nonEmpty or (ft `frozen_<:<` pt): ft else: rt
         case (et: ExprType): normalize(et.resultType, pt)
         case wtp:
-            val iftp = defn.asContextFunctionType(wtp)
+            iftp = defn.asContextFunctionType(wtp)
             if iftp.exists and followIFT: normalize(iftp.functionArgInfos.last, pt) else: tp
 
     def containsTypeParamRef(tp: Type)(using Context): Boolean =
@@ -864,9 +864,9 @@ object ProtoTypes:
         """
         match tp:
         case (tp: NamedType):  # default case, inlined for speed
-            val isPatternBoundTypeRef = tp.isInstanceOf[TypeRef] and tp.symbol.isPatternBound
+            isPatternBoundTypeRef = tp.isInstanceOf[TypeRef] and tp.symbol.isPatternBound
 
-            val isImplicitTermRef =
+            isImplicitTermRef =
                 tp.isInstanceOf[TermRef] and tp.symbol.maybeOwner.isAnonymousFunction and tp.symbol.isParamOrAccessor and tp.symbol.`is`(Flags.Given)
                 and containsTypeParamRef(tp.superType)
 
@@ -878,8 +878,8 @@ object ProtoTypes:
             def wildArgs = args.mapConserve(arg => wildApprox(arg, theMap, seen, internal))
             match wildApprox(tycon, theMap, seen, internal):
             case WildcardType(TypeBounds(lo, hi)) if hi.typeParams.hasSameLengthAs(args):
-                val args1 = wildArgs
-                val lo1 = if lo.typeParams.hasSameLengthAs(args): lo.appliedTo(args1) else: lo
+                args1 = wildArgs
+                lo1 = if lo.typeParams.hasSameLengthAs(args): lo.appliedTo(args1) else: lo
                 WildcardType(TypeBounds(lo1, hi.appliedTo(args1)))
             case WildcardType(_): WildcardType
             case tycon1: tp.derivedAppliedType(tycon1, wildArgs)
@@ -917,8 +917,8 @@ object ProtoTypes:
         case (tp: TypeVar): wildApprox(tp.underlying, theMap, seen, internal)
         case (tp: AndType):
             def approxAnd =
-                val tp1a = wildApprox(tp.tp1, theMap, seen, internal)
-                val tp2a = wildApprox(tp.tp2, theMap, seen, internal)
+                tp1a = wildApprox(tp.tp1, theMap, seen, internal)
+                tp2a = wildApprox(tp.tp2, theMap, seen, internal)
                 def wildBounds(tp: Type) = if (tp.isInstanceOf[WildcardType]): tp.bounds else: TypeBounds.upper(tp)
                 if (tp1a.isInstanceOf[WildcardType] or tp2a.isInstanceOf[WildcardType]):
                     WildcardType(wildBounds(tp1a) & wildBounds(tp2a))
@@ -927,8 +927,8 @@ object ProtoTypes:
             approxAnd
         case (tp: OrType):
             def approxOr =
-                val tp1a = wildApprox(tp.tp1, theMap, seen, internal)
-                val tp2a = wildApprox(tp.tp2, theMap, seen, internal)
+                tp1a = wildApprox(tp.tp1, theMap, seen, internal)
+                tp2a = wildApprox(tp.tp2, theMap, seen, internal)
                 if (tp1a.isInstanceOf[WildcardType] or tp2a.isInstanceOf[WildcardType]):
                     WildcardType(tp1a.bounds | tp2a.bounds)
                 else: tp.derivedOrType(tp1a, tp2a)
@@ -947,22 +947,22 @@ object ProtoTypes:
                 wildApprox(tp.resultType, theMap, seen, internal)
             )
         case (tp: FunProto):
-            val args =
+            args =
                 tp.args.mapconserve: arg =>
-                    val argTp =
+                    argTp =
                         match tp.typeOfArg(arg):
                         case NoType: WildcardType
                         case tp: wildApprox(tp, theMap, seen, internal)
 
                     arg.withType(argTp)
 
-            val resTp = wildApprox(tp.resultType, theMap, seen, internal)
+            resTp = wildApprox(tp.resultType, theMap, seen, internal)
             if (args `eq` tp.args) and (resTp `eq` tp.resultType): tp
             else: FunProtoTyped(args, resTp)(ctx.typer, tp.applyKind)
         case (tp: IgnoredProto): WildcardType
         case (_: ThisType) | (_: BoundType): #[ default case, inlined for speed ]# tp
         case (tl: TypeLambda):
-            val internal1 = internal + tl
+            internal1 = internal + tl
             tl.derivedLambdaType(
                 paramInfos = tl.paramInfos.mapConserve(wildApprox(_, theMap, seen, internal1).bounds),
                 resType = wildApprox(tl.resType, theMap, seen, internal1)
@@ -971,7 +971,7 @@ object ProtoTypes:
             # This case avoids approximating types in the annotation tree, which can
             # cause the type assigner to fail.
             # See #22893 and tests/pos/annot-default-arg-22874.scala.
-            val parentApprox = wildApprox(parent, theMap, seen, internal)
+            parentApprox = wildApprox(parent, theMap, seen, internal)
             if tp.isRefining: WildcardType(TypeBounds.upper(parentApprox)) else: parentApprox
         case _:
             (if (theMap != None and seen.eq(theMap.seen)): theMap else: new WildApproxMap(seen, internal)).mapOver:

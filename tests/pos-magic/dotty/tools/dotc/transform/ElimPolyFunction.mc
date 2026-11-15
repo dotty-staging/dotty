@@ -42,10 +42,10 @@ class ElimPolyFunction extends MiniPhase, DenotTransformer:
     override def transform(ref: SingleDenotation)(using Context) =
         match ref:
         case (ref: ClassDenotation) if ref.symbol != defn.PolyFunctionClass and ref.derivesFrom(defn.PolyFunctionClass):
-            val cinfo = ref.classInfo
-            val newParent = functionTypeOfPoly(cinfo)
+            cinfo = ref.classInfo
+            newParent = functionTypeOfPoly(cinfo)
 
-            val newParents =
+            newParents =
                 cinfo.declaredParents.map: parent =>
                     if (parent.typeSymbol == defn.PolyFunctionClass): newParent else: parent
 
@@ -53,15 +53,15 @@ class ElimPolyFunction extends MiniPhase, DenotTransformer:
         case _: ref
 
     def functionTypeOfPoly(cinfo: ClassInfo)(using Context): Type =
-        val applyMeth = cinfo.decls.lookup(nme.apply).info
-        val arity = applyMeth.paramNamess.head.length
+        applyMeth = cinfo.decls.lookup(nme.apply).info
+        arity = applyMeth.paramNamess.head.length
         defn.FunctionType(arity)
 
     override def transformTemplate(tree: Template)(using Context): Tree =
-        val newParents =
+        newParents =
             tree.parents.mapconserve: parent =>
                 if (parent.tpe.typeSymbol == defn.PolyFunctionClass):
-                    val cinfo = tree.symbol.owner.asClass.classInfo
+                    cinfo = tree.symbol.owner.asClass.classInfo
                     tpd.TypeTree(functionTypeOfPoly(cinfo))
                 else: parent
 

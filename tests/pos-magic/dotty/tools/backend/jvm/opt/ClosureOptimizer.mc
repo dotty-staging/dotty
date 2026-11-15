@@ -32,11 +32,11 @@ class ClosureOptimizer(byteCodeRepository: BCodeRepository, callGraph: Optimizer
     private object closureInitOrdering extends Ordering[ClosureInstantiation]:
         override def compare(x: ClosureInstantiation, y: ClosureInstantiation): Int =
             if (x `eq` y): return 0
-            val cls = x.ownerClass.internalName.compareTo(y.ownerClass.internalName)
+            cls = x.ownerClass.internalName.compareTo(y.ownerClass.internalName)
             if (cls != 0): return cls
-            val mName = x.ownerMethod.name.compareTo(y.ownerMethod.name)
+            mName = x.ownerMethod.name.compareTo(y.ownerMethod.name)
             if (mName != 0): return mName
-            val mDesc = x.ownerMethod.desc.compareTo(y.ownerMethod.desc)
+            mDesc = x.ownerMethod.desc.compareTo(y.ownerMethod.desc)
             if (mDesc != 0): return mDesc
 
             def pos(inst: ClosureInstantiation) =
@@ -79,15 +79,13 @@ class ClosureOptimizer(byteCodeRepository: BCodeRepository, callGraph: Optimizer
         """
         # sort all closure invocations to rewrite to ensure bytecode stability
         witness val _anonymous_ : Ordering[ClosureInstantiation] = closureInitOrdering
-
-        val toRewrite =
-            mutable.TreeMap.empty[ClosureInstantiation, mutable.ArrayBuffer[(MethodInsnNode, Int)]]
+        toRewrite = mutable.TreeMap.empty[ClosureInstantiation, mutable.ArrayBuffer[(MethodInsnNode, Int)]]
 
         def addRewrite(init: ClosureInstantiation, invocation: MethodInsnNode, stackHeight: Int): Unit =
-            val callsites = toRewrite.getOrElseUpdate(init, mutable.ArrayBuffer.empty[(MethodInsnNode, Int)])
+            callsites = toRewrite.getOrElseUpdate(init, mutable.ArrayBuffer.empty[(MethodInsnNode, Int)])
             callsites += (invocation, stackHeight)
 
-        val methodsToRewrite = methods.getOrElse(callGraph.methodsWithClosureInstantiations())
+        methodsToRewrite = methods.getOrElse(callGraph.methodsWithClosureInstantiations())
         # For each closure instantiation find callsites of the closure and add them to the toRewrite
         # buffer (cannot change a method's bytecode while still looking for further invocations to
         # rewrite, the frame indices of the ProdCons analysis would get out of date). If a callsite
@@ -96,12 +94,12 @@ class ClosureOptimizer(byteCodeRepository: BCodeRepository, callGraph: Optimizer
             if Limits.sizeOKForBasicValue(method):
                 match callGraph.getClosureInstantiations(method):
                 case closureInitsBeforeDCE if closureInitsBeforeDCE.nonEmpty:
-                    val ownerClass = closureInitsBeforeDCE.head._2.ownerClass.internalName
+                    ownerClass = closureInitsBeforeDCE.head._2.ownerClass.internalName
                     # Advanced ProdCons queries (initialProducersForValueAt) expect no unreachable code.
                     LocalOptImpls.minimalRemoveUnreachableCode(method, ownerClass, callGraph)
                     if (Limits.sizeOKForSourceValue(method)):
-                        val closureInits = callGraph.getClosureInstantiations(method)
-                        val prodCons = new ProdConsAnalyzer(method, ownerClass)
+                        closureInits = callGraph.getClosureInstantiations(method)
+                        prodCons = new ProdConsAnalyzer(method, ownerClass)
                         for init in closureInits.valuesIterator:
                             closureCallsites(init, prodCons).foreach:
                                 case Left(warning):
@@ -109,7 +107,7 @@ class ClosureOptimizer(byteCodeRepository: BCodeRepository, callGraph: Optimizer
                                         OptimizerIssue(warning.toString, OptimizerUtils.siteString(ownerClass, method.name), warning.pos)
                                 case Right((invocation, stackHeight)): addRewrite(init, invocation, stackHeight)
                 case _: ()
-        val changedMethods = mutable.LinkedHashSet.empty[MethodNode]
+        changedMethods = mutable.LinkedHashSet.empty[MethodNode]
         var previousMethod: MethodNode | Null := None
         for (closureInit, invocations) in toRewrite:
             # Local variables that hold the captured values and the closure invocation arguments.
@@ -127,7 +125,7 @@ class ClosureOptimizer(byteCodeRepository: BCodeRepository, callGraph: Optimizer
                 previousMethod := closureInit.ownerMethod
                 changedMethods += previousMethod.nn
 
-                val state =
+                state =
                     inlinerState.getOrElseUpdate(previousMethod.nn, new MethodInlinerState(settings.optLogInline))
 
                 state.inlineLog.logClosureRewrite(
@@ -144,21 +142,21 @@ class ClosureOptimizer(byteCodeRepository: BCodeRepository, callGraph: Optimizer
            Returns the list of locals holding those captured values, and a list of locals that should be
            used at the closure invocation callsite to store the arguments passed to the closure invocation.
         """
-        val ownerMethod = closureInit.ownerMethod
-        val captureLocals = storeCaptures(closureInit)
+        ownerMethod = closureInit.ownerMethod
+        captureLocals = storeCaptures(closureInit)
         # allocate locals for storing the arguments of the closure apply callsites.
         # if there are multiple callsites, the same locals are re-used.
-        val argTypes = closureInit.lambdaMetaFactoryCall.samMethodType.getArgumentTypes
-        val firstArgLocal = MethodMax.maxLocals(ownerMethod)
-        val argLocals = LocalsList.fromTypes(firstArgLocal, argTypes)
+        argTypes = closureInit.lambdaMetaFactoryCall.samMethodType.getArgumentTypes
+        firstArgLocal = MethodMax.maxLocals(ownerMethod)
+        argLocals = LocalsList.fromTypes(firstArgLocal, argTypes)
         ownerMethod.maxLocals := firstArgLocal + argLocals.size
         (captureLocals, argLocals)
 
     private def closureCallsites(closureInit: ClosureInstantiation, prodCons: ProdConsAnalyzer): List[Either[RewriteClosureApplyToClosureBodyFailed, (MethodInsnNode, Int)]] =
         """Find all callsites of a closure within the method where the closure is allocated."""
-        val ownerMethod = closureInit.ownerMethod
-        val ownerClass = closureInit.ownerClass
-        val lambdaBodyHandle = closureInit.lambdaMetaFactoryCall.implMethod
+        ownerMethod = closureInit.ownerMethod
+        ownerClass = closureInit.ownerClass
+        lambdaBodyHandle = closureInit.lambdaMetaFactoryCall.implMethod
         ownerMethod.instructions.iterator.asScala.collect:
             case (invocation: MethodInsnNode) if isSamInvocation(invocation, closureInit, prodCons):
                 # TODO: This is maybe over-cautious.
@@ -202,17 +200,17 @@ class ClosureOptimizer(byteCodeRepository: BCodeRepository, callGraph: Optimizer
            The opposite case is in t9: a the specialized `apply$sp..` is invoked, but the lambda body
            method takes boxed arguments, so we have to insert boxing operations.
         """
-        val indy = closureInit.lambdaMetaFactoryCall.indy
+        indy = closureInit.lambdaMetaFactoryCall.indy
         if (invocation.getOpcode == INVOKESTATIC): False
         else:
             def closureIsReceiver =
-                val invocationFrame = prodCons.frameAt(invocation)
+                invocationFrame = prodCons.frameAt(invocation)
 
-                val receiverSlot =
-                    val numArgs = Type.getArgumentTypes(invocation.desc).length
+                receiverSlot =
+                    numArgs = Type.getArgumentTypes(invocation.desc).length
                     invocationFrame.stackTop - numArgs
 
-                val receiverProducers = prodCons.initialProducersForValueAt(invocation, receiverSlot)
+                receiverProducers = prodCons.initialProducersForValueAt(invocation, receiverSlot)
                 receiverProducers.size == 1 and receiverProducers.head == indy
 
             def isSpecializedVersion(specName: String, nonSpecName: String) =
@@ -221,21 +219,21 @@ class ClosureOptimizer(byteCodeRepository: BCodeRepository, callGraph: Optimizer
 
             def sameOrSpecializedType(specTp: Type, nonSpecTp: Type) =
                 specTp == nonSpecTp or:
-                    val specDesc = specTp.getDescriptor
-                    val nonSpecDesc = nonSpecTp.getDescriptor
+                    specDesc = specTp.getDescriptor
+                    nonSpecDesc = nonSpecTp.getDescriptor
                     specDesc.length == 1 and primitives.contains(specDesc) and nonSpecDesc == ts.ObjectRef.descriptor
 
             def specializedDescMatches(specMethodDesc: String, nonSpecMethodDesc: String) =
-                val specArgs = Type.getArgumentTypes(specMethodDesc)
-                val nonSpecArgs = Type.getArgumentTypes(nonSpecMethodDesc)
+                specArgs = Type.getArgumentTypes(specMethodDesc)
+                nonSpecArgs = Type.getArgumentTypes(nonSpecMethodDesc)
                 specArgs.corresponds(nonSpecArgs)(sameOrSpecializedType)
                 and sameOrSpecializedType(Type.getReturnType(specMethodDesc), Type.getReturnType(nonSpecMethodDesc))
 
             def nameAndDescMatch =
-                val aName = invocation.name
-                val bName = indy.name
-                val aDesc = invocation.desc
-                val bDesc = closureInit.lambdaMetaFactoryCall.samMethodType.getDescriptor
+                aName = invocation.name
+                bName = indy.name
+                aDesc = invocation.desc
+                bDesc = closureInit.lambdaMetaFactoryCall.samMethodType.getDescriptor
                 if (aName == bName): aDesc == bDesc
                 else if (isSpecializedVersion(aName, bName)): specializedDescMatches(aDesc, bDesc)
                 else if (isSpecializedVersion(bName, aName)): specializedDescMatches(bDesc, aDesc)
@@ -244,7 +242,7 @@ class ClosureOptimizer(byteCodeRepository: BCodeRepository, callGraph: Optimizer
             nameAndDescMatch and closureIsReceiver  # most expensive check last
 
     private def isPrimitiveType(asmType: Type) =
-        val sort = asmType.getSort
+        sort = asmType.getSort
         Type.VOID <= sort and sort <= Type.DOUBLE
 
     private def adaptStoredArguments(closureInit: ClosureInstantiation, invocation: MethodInsnNode): Int => Option[AbstractInsnNode] =
@@ -255,20 +253,20 @@ class ClosureOptimizer(byteCodeRepository: BCodeRepository, callGraph: Optimizer
              - The invoked closure member might be a specialized variant of the SAM or vice-versa, see
                comment method [[isSamInvocation]].
         """
-        val invokeDesc = invocation.desc
+        invokeDesc = invocation.desc
 
         # The lambda body method has additional parameters for captured values. Here we need to consider
         # only those parameters of the body method that correspond to lambda parameters. This happens
         # to be exactly LMF.instantiatedMethodType. In fact, `LambdaMetaFactoryCall.unapply` ensures
         # that the body method signature is exactly (capturedParams + instantiatedMethodType).
-        val lambdaBodyMethodDescWithoutCaptures =
+        lambdaBodyMethodDescWithoutCaptures =
             closureInit.lambdaMetaFactoryCall.instantiatedMethodType.getDescriptor
 
         if (invokeDesc == lambdaBodyMethodDescWithoutCaptures): _ => `None`
         else:
-            val invokeArgTypes = Type.getArgumentTypes(invokeDesc)
-            val implMethodArgTypes = Type.getArgumentTypes(lambdaBodyMethodDescWithoutCaptures)
-            val res = new Array[Option[AbstractInsnNode]](invokeArgTypes.length)
+            invokeArgTypes = Type.getArgumentTypes(invokeDesc)
+            implMethodArgTypes = Type.getArgumentTypes(lambdaBodyMethodDescWithoutCaptures)
+            res = new Array[Option[AbstractInsnNode]](invokeArgTypes.length)
             for i in invokeArgTypes.indices:
                 if (invokeArgTypes(i) == implMethodArgTypes(i)): res(i) := `None`
                 else if (isPrimitiveType(implMethodArgTypes(i)) and invokeArgTypes(i).getDescriptor == ts.ObjectRef.descriptor):
@@ -307,8 +305,8 @@ class ClosureOptimizer(byteCodeRepository: BCodeRepository, callGraph: Optimizer
             methodNode.instructions.insert(loadInstr, new InsnNode(POP))
 
     private def rewriteClosureApplyInvocation(closureInit: ClosureInstantiation, invocation: MethodInsnNode, stackHeight: Int, localsForCapturedValues: LocalsList, argumentLocalsList: LocalsList): Unit =
-        val ownerMethod = closureInit.ownerMethod
-        val lambdaBodyHandle = closureInit.lambdaMetaFactoryCall.implMethod
+        ownerMethod = closureInit.ownerMethod
+        lambdaBodyHandle = closureInit.lambdaMetaFactoryCall.implMethod
         # store arguments
         insertStoreOps(
             invocation,
@@ -318,9 +316,9 @@ class ClosureOptimizer(byteCodeRepository: BCodeRepository, callGraph: Optimizer
         )
         # drop the closure from the stack
         ownerMethod.instructions.insertBefore(invocation, new InsnNode(POP))
-        val isNew = lambdaBodyHandle.getTag == H_NEWINVOKESPECIAL
+        isNew = lambdaBodyHandle.getTag == H_NEWINVOKESPECIAL
         if (isNew):
-            val insns = ownerMethod.instructions
+            insns = ownerMethod.instructions
             insns.insertBefore(invocation, new TypeInsnNode(NEW, lambdaBodyHandle.getOwner))
             insns.insertBefore(invocation, new InsnNode(DUP))
         # load captured values and arguments
@@ -328,13 +326,13 @@ class ClosureOptimizer(byteCodeRepository: BCodeRepository, callGraph: Optimizer
         insertLoadOps(invocation, ownerMethod, argumentLocalsList)
         # update maxStack
         # One slot per value is correct for long / double, see comment in the `analysis` package object.
-        val numCapturedValues = localsForCapturedValues.locals.length
-        val invocationStackHeight = stackHeight + numCapturedValues - 1 + (if (isNew): 2 else: 0)  # -1 because the closure is gone
+        numCapturedValues = localsForCapturedValues.locals.length
+        invocationStackHeight = stackHeight + numCapturedValues - 1 + (if (isNew): 2 else: 0)  # -1 because the closure is gone
         if (invocationStackHeight > MethodMax.maxStack(ownerMethod)):
             ownerMethod.maxStack := invocationStackHeight
 
         # replace the callsite with a new call to the body method
-        val bodyOpcode =
+        bodyOpcode =
             match (lambdaBodyHandle.getTag: @switch):
             case H_INVOKEVIRTUAL: INVOKEVIRTUAL
             case H_INVOKESTATIC: INVOKESTATIC
@@ -342,7 +340,7 @@ class ClosureOptimizer(byteCodeRepository: BCodeRepository, callGraph: Optimizer
             case H_INVOKEINTERFACE: INVOKEINTERFACE
             case H_NEWINVOKESPECIAL: INVOKESPECIAL
 
-        val bodyInvocation =
+        bodyInvocation =
             new MethodInsnNode(
                 bodyOpcode,
                 lambdaBodyHandle.getOwner,
@@ -353,37 +351,35 @@ class ClosureOptimizer(byteCodeRepository: BCodeRepository, callGraph: Optimizer
 
         ownerMethod.instructions.insertBefore(invocation, bodyInvocation)
         if (not isNew):
-            val bodyReturnType = Type.getReturnType(lambdaBodyHandle.getDesc)
-            val invocationReturnType = Type.getReturnType(invocation.desc)
+            bodyReturnType = Type.getReturnType(lambdaBodyHandle.getDesc)
+            invocationReturnType = Type.getReturnType(invocation.desc)
             if (isPrimitiveType(invocationReturnType) and bodyReturnType.getDescriptor == ts.ObjectRef.descriptor):
-                val op =
+                op =
                     if (invocationReturnType.getSort == Type.VOID): getPop(1)
                     else: ts.getScalaUnbox(invocationReturnType)
 
                 ownerMethod.instructions.insertBefore(invocation, op)
             else if (isPrimitiveType(bodyReturnType) and invocationReturnType.getDescriptor == ts.ObjectRef.descriptor):
-                val op =
-                    if (bodyReturnType.getSort == Type.VOID): ts.getBoxedUnit else: ts.getScalaBox(bodyReturnType)
-
+                op = if (bodyReturnType.getSort == Type.VOID): ts.getBoxedUnit else: ts.getScalaBox(bodyReturnType)
                 ownerMethod.instructions.insertBefore(invocation, op)
             else:
                 # see comment of that method
                 fixLoadedNothingOrNullValue(bodyReturnType, bodyInvocation, ownerMethod)
         ownerMethod.instructions.remove(invocation)
         # update the call graph
-        val originalCallsite = callGraph.removeCallsite(invocation, ownerMethod)
+        originalCallsite = callGraph.removeCallsite(invocation, ownerMethod)
 
         # the method node is needed for building the call graph entry
-        val bodyMethod =
+        bodyMethod =
             byteCodeRepository.methodNode(
                 lambdaBodyHandle.getOwner,
                 lambdaBodyHandle.getName,
                 lambdaBodyHandle.getDesc
             )
 
-        val sourceFilePath = byteCodeRepository.compilingClasses.get(lambdaBodyHandle.getOwner).map(_._2)
+        sourceFilePath = byteCodeRepository.compilingClasses.get(lambdaBodyHandle.getOwner).map(_._2)
 
-        val callee =
+        callee =
             bodyMethod.flatMap:
                 case (bodyMethodNode, bodyMethodDeclClass):
                     bTypesFromClassfile.classBTypeFromParsedClassfile(bodyMethodDeclClass).flatMap: bodyDeclClassType =>
@@ -399,15 +395,15 @@ class ClosureOptimizer(byteCodeRepository: BCodeRepository, callGraph: Optimizer
                                 calleeInfoWarning = `None`
                             )
 
-        val argInfos =
+        argInfos =
             closureInit.capturedArgInfos ++ originalCallsite.map: cs =>
                 cs.argInfos.map:
                     case (index, info): (index + numCapturedValues, info)
             .getOrElse(IntMap.empty)
 
-        val pos = originalCallsite.map(_.callsitePosition).getOrElse(NoSourcePosition)
+        pos = originalCallsite.map(_.callsitePosition).getOrElse(NoSourcePosition)
 
-        val bodyMethodCallsite =
+        bodyMethodCallsite =
             callee.fold(
                 w => UnknownCallsite(
                     callsiteInstruction = bodyInvocation,
@@ -445,15 +441,15 @@ class ClosureOptimizer(byteCodeRepository: BCodeRepository, callGraph: Optimizer
         """Stores the values captured by a closure creation into fresh local variables, and loads the
            values back onto the stack. Returns the list of locals holding the captured values.
         """
-        val indy = closureInit.lambdaMetaFactoryCall.indy
-        val capturedTypes = Type.getArgumentTypes(indy.desc)
-        val firstCaptureLocal = MethodMax.maxLocals(closureInit.ownerMethod)
+        indy = closureInit.lambdaMetaFactoryCall.indy
+        capturedTypes = Type.getArgumentTypes(indy.desc)
+        firstCaptureLocal = MethodMax.maxLocals(closureInit.ownerMethod)
         # This could be optimized: in many cases the captured values are produced by LOAD instructions.
         # If the variable is not modified within the method, we could avoid introducing yet another
         # local. On the other hand, further optimizations (copy propagation, remove unused locals) will
         # clean it up.
 
-        val localsForCaptures = LocalsList.fromTypes(firstCaptureLocal, capturedTypes)
+        localsForCaptures = LocalsList.fromTypes(firstCaptureLocal, capturedTypes)
         closureInit.ownerMethod.maxLocals := firstCaptureLocal + localsForCaptures.size
         insertStoreOps(indy, closureInit.ownerMethod, localsForCaptures, _ => `None`)
         insertLoadOps(indy, closureInit.ownerMethod, localsForCaptures)
@@ -467,7 +463,7 @@ class ClosureOptimizer(byteCodeRepository: BCodeRepository, callGraph: Optimizer
         """
         # The first instruction needs to store into the last local of the `localsList`.
         # To avoid reversing the list, we use `insert(previous)`.
-        val previous = before.getPrevious
+        previous = before.getPrevious
         def ins(op: AbstractInsnNode) = methodNode.instructions.insert(previous, op)
         for (l, i) in localsList.locals.zipWithIndex:
             ins(new VarInsnNode(l.storeOpcode, l.local))
@@ -480,7 +476,7 @@ class ClosureOptimizer(byteCodeRepository: BCodeRepository, callGraph: Optimizer
            The head of the locals list will be the lowest value on the stack, so the first local is loaded first.
         """
         for l in localsList.locals:
-            val op = new VarInsnNode(l.loadOpcode, l.local)
+            op = new VarInsnNode(l.loadOpcode, l.local)
             methodNode.instructions.insertBefore(before, op)
 
     private case class LocalsList(locals: List[Local]):
@@ -500,12 +496,12 @@ class ClosureOptimizer(byteCodeRepository: BCodeRepository, callGraph: Optimizer
             """
             var sizeTwoOffset := 0
 
-            val locals =
+            locals =
                 List.`from`[Local]:
                     types.indices.iterator.map: i =>
                         # The ASM method `type.getOpcode` returns the opcode for operating on a value of `type`.
-                        val offset = types(i).getOpcode(ILOAD) - ILOAD
-                        val local = Local(firstLocal + i + sizeTwoOffset, offset)
+                        offset = types(i).getOpcode(ILOAD) - ILOAD
+                        local = Local(firstLocal + i + sizeTwoOffset, offset)
                         if (local.size == 2): sizeTwoOffset += 1
                         local
 

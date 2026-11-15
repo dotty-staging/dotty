@@ -71,7 +71,7 @@ object MarkupParsers:
         """ this method assign the next character to ch and advances in input"""
 
         #[protected]# def ch_returning_nextch: Char =
-            val result = ch
+            result = ch
             input.nextChar()
             result
 
@@ -109,18 +109,18 @@ object MarkupParsers:
                                     | `"` { _ } `"`
                                     | `{` scalablock `}`
             """
-            val aMap = mutable.LinkedHashMap[String, Tree]()
+            aMap = mutable.LinkedHashMap[String, Tree]()
             while (isNameStart(ch)):
-                val start = curOffset
-                val key = xName
+                start = curOffset
+                key = xName
                 xEQ()
-                val delim = ch
-                val mid = curOffset
+                delim = ch
+                mid = curOffset
 
                 val value: Tree =
                     match ch:
                     case "\"" | "'":
-                        val tmp = xAttributeValue(ch_returning_nextch)
+                        tmp = xAttributeValue(ch_returning_nextch)
                         try: handle.parseAttribute(Span(start, curOffset, mid), tmp)
                         except RuntimeException as e:
                             errorAndResult("error parsing attribute value", parser.errorTermTree(parser.`in`.offset))
@@ -145,9 +145,9 @@ object MarkupParsers:
 
                see [15]
             """
-            val start = curOffset
+            start = curOffset
             xToken("[CDATA[")
-            val mid = curOffset
+            mid = curOffset
             xTakeUntil(handle.charData, () => Span(start, curOffset, mid), "]]>")
 
         def xUnparsed(start: Int): Tree =
@@ -158,7 +158,7 @@ object MarkupParsers:
 
                see [15]
             """
-            val start = curOffset - 2  # Rewinding to include "<!"
+            start = curOffset - 2  # Rewinding to include "<!"
             xToken("--")
             xTakeUntil(handle.comment, () => Span(start, curOffset, start), "-->")
 
@@ -166,12 +166,12 @@ object MarkupParsers:
             def append(t: String) = ts `append` handle.text(span, t)
             if (preserveWS): append(txt)
             else:
-                val sb = new StringBuilder
+                sb = new StringBuilder
                 txt `foreach` local:
                     c =>
                         if (not isSpace(c)): sb `append` c
                         else if (sb.isEmpty or not isSpace(sb.last)): sb `append` " "
-                val trimmed = sb.toString.trim
+                trimmed = sb.toString.trim
                 if (not trimmed.isEmpty): append(trimmed)
 
         def content_AMP(ts: ArrayBuffer[Tree]): Unit =
@@ -180,15 +180,15 @@ object MarkupParsers:
             """
             nextch()
 
-            val toAppend =
+            toAppend =
                 match ch:
                 case "#":  # CharacterRef
                     nextch()
-                    val theChar = handle.text(tmppos, xCharRef)
+                    theChar = handle.text(tmppos, xCharRef)
                     xToken(";")
                     theChar
                 case _:  # EntityRef
-                    val n = xName
+                    n = xName
                     xToken(";")
                     handle.entityRef(tmppos, n)
 
@@ -209,7 +209,7 @@ object MarkupParsers:
             """
             if (ch == "/"): return True  # end tag
 
-            val toAppend =
+            toAppend =
                 match ch:
                 case "!":
                     nextch()
@@ -223,7 +223,7 @@ object MarkupParsers:
             False
 
         def content: Buffer[Tree] =
-            val ts = new ArrayBuffer[Tree]
+            ts = new ArrayBuffer[Tree]
             while (True):
                 if (xEmbeddedBlock): ts `append` xEmbeddedExpr
                 else:
@@ -246,7 +246,7 @@ object MarkupParsers:
             """ '<' element ::= xmlTag1 '>'  { xmlExpr | '{' simpleExpr '}' } ETag
                               | xmlTag1 '/' '>'
             """
-            val start = curOffset - 1  # include <
+            start = curOffset - 1  # include <
             val (qname, attrMap) = xTag(())
             if (ch == "/"):  # empty element
                 xToken("/>")
@@ -256,10 +256,10 @@ object MarkupParsers:
                 xToken(">")
                 if (qname == "xml:unparsed"): return xUnparsed(start)
                 debugLastStartElement := (start, qname) :: debugLastStartElement
-                val ts = content
+                ts = content
                 xEndTag(qname)
                 debugLastStartElement := debugLastStartElement.tail
-                val span = Span(start, curOffset, start)
+                span = Span(start, curOffset, start)
                 match qname:
                 case "xml:group": handle.group(span, ts)
                 case _: handle.element(span, qname, attrMap, False, ts)
@@ -269,7 +269,7 @@ object MarkupParsers:
                 precondition: xEmbeddedBlock == false (we are not in a scala block)
             """
             assert(not xEmbeddedBlock, "internal error: encountered embedded block")
-            val buf = new StringBuilder
+            buf = new StringBuilder
             def done = buf.toString
             while (ch != SU):
                 if (ch == "}"): if (charComingAfter(nextch()) == "}"): nextch() else: errorBraces()
@@ -281,7 +281,7 @@ object MarkupParsers:
         inline private def xLiteralCommon(f: () => Tree, ifTruncated: String => Unit): Tree =
             """ Some try/catch/finally logic used by xLiteral and xLiteralPattern."""
             assert(parser.`in`.token == Tokens.XMLSTART)
-            val saved = parser.`in`.newTokenData
+            saved = parser.`in`.newTokenData
             saved.copyFrom(parser.`in`)
             var output: Tree := None.asInstanceOf[Tree]
             try: output := f()
@@ -311,8 +311,8 @@ object MarkupParsers:
             xLiteralCommon(() =>
                 input := parser.`in`
                 handle.isPattern := False
-                val ts = new ArrayBuffer[Tree]
-                val start = curOffset - 1  # include <, start == parser.in.offset
+                ts = new ArrayBuffer[Tree]
+                start = curOffset - 1  # include <, start == parser.in.offset
                 tmppos := Span(curOffset)  # Iuli: added this line, as it seems content_LT uses tmppos when creating trees
                 content_LT(ts)
                 # parse more XML?
@@ -337,7 +337,7 @@ object MarkupParsers:
                 input := parser.`in`
                 saving[Boolean, Tree](handle.isPattern, handle.isPattern := _):
                     handle.isPattern := True
-                    val tree = xPattern
+                    tree = xPattern
                     xSpaceOpt()
                     tree
             , msg => parser.syntaxError(msg.toMessage, curOffset))
@@ -345,9 +345,9 @@ object MarkupParsers:
         def escapeToScala[A](op: => A, kind: String): A =
             xEmbeddedBlock := False
 
-            val res =
+            res =
                 saving(parser.`in`.currentRegion, parser.`in`.currentRegion := _):
-                    val lbrace = parser.`in`.newTokenData
+                    lbrace = parser.`in`.newTokenData
                     lbrace.token := LBRACE
                     lbrace.offset := parser.`in`.charOffset - 1
                     lbrace.lastOffset := parser.`in`.lastOffset
@@ -373,18 +373,18 @@ object MarkupParsers:
             """ '<' xPattern  ::= Name [S] { xmlPattern | '{' pattern3 '}' } ETag
                                 | Name [S] '/' '>'
             """
-            val start = curOffset - 1  # include <
-            val qname = xName
+            start = curOffset - 1  # include <
+            qname = xName
             debugLastStartElement := (start, qname) :: debugLastStartElement
             xSpaceOpt()
-            val ts = new ArrayBuffer[Tree]
-            val isEmptyTag = ch == "/"
+            ts = new ArrayBuffer[Tree]
+            isEmptyTag = ch == "/"
             if (isEmptyTag): nextch()
             xToken(">")
             if (not isEmptyTag):
                 # recurses until it hits a termination condition, then returns
                 def doPattern: Boolean =
-                    val start1 = curOffset
+                    start1 = curOffset
                     if (xEmbeddedBlock): ts ++= xScalaPatterns
                     else:
                         match ch:

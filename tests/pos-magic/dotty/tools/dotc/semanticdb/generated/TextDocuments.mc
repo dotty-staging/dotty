@@ -14,7 +14,7 @@ from scala.annotation.internal import sharable
     private def __computeSerializedSize(): _root_.scala.Int =
         var __size := 0
         documents.foreach: __item =>
-            val __value = __item
+            __value = __item
             __size += 1 + SemanticdbOutputStream.computeUInt32SizeNoTag(__value.serializedSize) + __value.serializedSize
         __size
 
@@ -27,7 +27,7 @@ from scala.annotation.internal import sharable
 
     def writeTo(`_output__`: SemanticdbOutputStream): _root_.scala.Unit =
         documents.foreach: __v =>
-            val __m = __v
+            __m = __v
             _output__.writeTag(1, 2)
             _output__.writeUInt32NoTag(__m.serializedSize)
             __m.writeTo(_output__)
@@ -54,7 +54,7 @@ object TextDocuments extends SemanticdbGeneratedMessageCompanion[dotty.tools.dot
 
         var _done__ := False
         while (not _done__):
-            val _tag__ = _input__.readTag()
+            _tag__ = _input__.readTag()
             match _tag__ :
             case 0: _done__ := True
             case 10: __documents += LiteParser.readMessage[dotty.tools.dotc.semanticdb.TextDocument](_input__)

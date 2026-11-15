@@ -19,8 +19,8 @@ class ReadTasty extends Phase:
 
     override def runOn(units: List[CompilationUnit])(using Context): List[CompilationUnit] =
         withMode(Mode.ReadPositions):
-            val nextUnits = collection.mutable.ListBuffer.empty[CompilationUnit]
-            val unitContexts = units.view.map(ctx.fresh.setCompilationUnit)
+            nextUnits = collection.mutable.ListBuffer.empty[CompilationUnit]
+            unitContexts = units.view.map(ctx.fresh.setCompilationUnit)
             for unitContext in unitContexts:
                 if addTasty(nextUnits += _)(using unitContext): ()
             nextUnits.toList
@@ -31,7 +31,7 @@ class ReadTasty extends Phase:
     def readTASTY(unit: CompilationUnit)(using Context): Option[CompilationUnit] =
         match unit:
         case (unit: TASTYCompilationUnit):
-            val className = unit.className.toTypeName
+            className = unit.className.toTypeName
 
             def cannotUnpickle(reason: String): {`None`} =
                 report.error(em"class {className} cannot be unpickled because {reason}")
@@ -44,14 +44,14 @@ class ReadTasty extends Phase:
                     case (unpickler: tasty.DottyUnpickler):
                         if (cls.rootTree.isEmpty): `None`
                         else:
-                            val attributes = unpickler.tastyAttributes
+                            attributes = unpickler.tastyAttributes
                             if attributes.isJava and not ctx.settings.XjavaTasty.value:
                                 # filter out Java compilation units if -Xjava-tasty is not set
                                 `None`
                             else if attributes.isOutline and not ctx.settings.XallowOutlineFromTasty.value:
                                 cannotUnpickle("it contains outline signatures and -Xallow-outline-from-tasty is not set.")
                             else:
-                                val unit = CompilationUnit(cls, cls.rootTree, forceTrees = True)
+                                unit = CompilationUnit(cls, cls.rootTree, forceTrees = True)
                                 unit.pickled += (cls, (() => unpickler.unpickler.bytes))
                                 Some(unit)
                     case (tree: Tree[_]):

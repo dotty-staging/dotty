@@ -19,7 +19,7 @@ class JavaPlatform(precomputedSourcePackages: Option[LogicalPackage] = `None`) e
     def classPath(using Context): ClassPath =
         if (currentClassPath.isEmpty):
             currentClassPath := Some(new PathResolver(precomputedSourcePackages).result)
-        val cp = currentClassPath.get
+        cp = currentClassPath.get
         cp
 
     # The given symbol is a method with the right name and signature to be a runnable java program.
@@ -45,7 +45,7 @@ class JavaPlatform(precomputedSourcePackages: Option[LogicalPackage] = `None`) e
 
     private def hasJava25Main(sym: ClassSymbol)(using Context): Boolean =
         sym.info.member(nme.main).hasAltWith: d =>
-            val main = d.symbol
+            main = d.symbol
             not main.`is`(Private) and isMainMethodType(main.info, allowNoArgs = True)
             and isInvocableJava25Main(sym, main)
 
@@ -59,7 +59,7 @@ class JavaPlatform(precomputedSourcePackages: Option[LogicalPackage] = `None`) e
 
     private def hasInvocableNoArgConstructor(sym: ClassSymbol)(using Context): Boolean =
         sym.info.member(nme.CONSTRUCTOR).hasAltWith: d =>
-            val constructor = d.symbol
+            constructor = d.symbol
             not constructor.`is`(Private) and not constructor.info.takesParams
 
     def addToClassPath(cPath: ClassPath)(using Context): Unit =
@@ -86,7 +86,7 @@ class JavaPlatform(precomputedSourcePackages: Option[LogicalPackage] = `None`) e
             to anything but other booleans, but it should be present in
             case this is put to other uses.
         """
-        val d = defn
+        d = defn
         from d import *
         sym == ObjectClass or sym == JavaSerializableClass or sym == ComparableClass or sym.derivesFrom(BoxedNumberClass) or sym.derivesFrom(BoxedCharClass)
         or sym.derivesFrom(BoxedBooleanClass)

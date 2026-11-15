@@ -31,7 +31,7 @@ class SpecializeApplyMethods extends MiniPhase, InfoTransformer:
     override def description: String = SpecializeApplyMethods.description
 
     private def specApplySymbol(sym: Symbol, args: List[Type], ret: Type)(using Context): Symbol =
-        val name = nme.apply.specializedFunction(ret, args)
+        name = nme.apply.specializedFunction(ret, args)
         # Create the symbol at the next phase, so that it is a valid member of the
         # corresponding function for all valid periods of its SymDenotations.
         # Otherwise, the valid period will offset by 1, which causes a stale symbol
@@ -58,15 +58,15 @@ class SpecializeApplyMethods extends MiniPhase, InfoTransformer:
         match tp:
         case (tp: ClassInfo):
             if sym == defn.Function0:
-                val scope = tp.decls.cloneScope
+                scope = tp.decls.cloneScope
                 specFun0(r => scope.enter(specApplySymbol(sym, Nil, r)))
                 tp.derivedClassInfo(decls = scope)
             else if sym == defn.Function1:
-                val scope = tp.decls.cloneScope
+                scope = tp.decls.cloneScope
                 specFun1((t1, r) => scope.enter(specApplySymbol(sym, t1 :: Nil, r)))
                 tp.derivedClassInfo(decls = scope)
             else if sym == defn.Function2:
-                val scope = tp.decls.cloneScope
+                scope = tp.decls.cloneScope
                 specFun2((t1, t2, r) => scope.enter(specApplySymbol(sym, t1 :: t2 :: Nil, r)))
                 tp.derivedClassInfo(decls = scope)
             else: tp
@@ -74,14 +74,14 @@ class SpecializeApplyMethods extends MiniPhase, InfoTransformer:
 
     override def transformTemplate(tree: Template)(using Context) =
         """ Create bridge methods for FunctionN with specialized applys"""
-        val cls = tree.symbol.owner.asClass
+        cls = tree.symbol.owner.asClass
 
         def synthesizeApply(names: List[TermName]): Tree =
-            val applyBuf = new mutable.ListBuffer[DefDef]
+            applyBuf = new mutable.ListBuffer[DefDef]
             names.foreach: name =>
-                val applySym = cls.info.decls.lookup(name)
+                applySym = cls.info.decls.lookup(name)
 
-                val ddef =
+                ddef =
                     DefDef(
                         applySym.asTerm,
                         vparamss => This(cls).select(nme.apply).appliedToArgss(vparamss).ensureConforms(applySym.info.finalResultType)

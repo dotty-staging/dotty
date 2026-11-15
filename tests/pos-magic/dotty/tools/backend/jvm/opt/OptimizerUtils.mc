@@ -20,7 +20,7 @@ object OptimizerUtils:
     extension (ts: OptimizerKnownBTypes):
         def isScalaBox(insn: MethodInsnNode): Boolean =
             insn.owner == ClassBType.scalaRuntimeBoxesRunTimeInternalName and:
-                val args = asm.Type.getArgumentTypes(insn.desc)
+                args = asm.Type.getArgumentTypes(insn.desc)
                 args.length == 1 and:
                     match primitiveAsmTypeSortToBType.get(args(0).getSort):
                     case Some(prim):
@@ -29,7 +29,7 @@ object OptimizerUtils:
                     case `None`: False
 
         def getScalaBox(primitiveType: asm.Type): MethodInsnNode =
-            val bType = primitiveAsmTypeSortToBType(primitiveType.getSort)
+            bType = primitiveAsmTypeSortToBType(primitiveType.getSort)
             val MethodNameAndType(name, methodBType) = ts.srBoxesRuntimeBoxToMethods(bType)
             new MethodInsnNode(
                 Opcodes.INVOKESTATIC,
@@ -40,7 +40,7 @@ object OptimizerUtils:
             )
 
         def getScalaUnbox(primitiveType: asm.Type): MethodInsnNode =
-            val bType = primitiveAsmTypeSortToBType(primitiveType.getSort)
+            bType = primitiveAsmTypeSortToBType(primitiveType.getSort)
             val MethodNameAndType(name, methodBType) = ts.srBoxesRuntimeUnboxToMethods(bType)
             new MethodInsnNode(
                 Opcodes.INVOKESTATIC,
@@ -88,7 +88,7 @@ object OptimizerUtils:
 
         def isBoxedUnit(insn: AbstractInsnNode): Boolean =
             insn.getOpcode == Opcodes.GETSTATIC and:
-                val fi = insn.asInstanceOf[FieldInsnNode]
+                fi = insn.asInstanceOf[FieldInsnNode]
                 fi.owner == ts.srBoxedUnitRef.internalName and fi.name == "UNIT"
                 and fi.desc == ts.srBoxedUnitRef.descriptor
 
@@ -113,7 +113,7 @@ object OptimizerUtils:
 
         def isNewForSideEffectFreeConstructor(insn: AbstractInsnNode): Boolean =
             insn.getOpcode == Opcodes.NEW and:
-                val ti = insn.asInstanceOf[TypeInsnNode]
+                ti = insn.asInstanceOf[TypeInsnNode]
                 ts.classesOfSideEffectFreeConstructors(ti.desc)
 
         def isSideEffectFreeCall(mi: MethodInsnNode): Boolean =
@@ -127,22 +127,22 @@ object OptimizerUtils:
 
         def looksLikeForwarderOrFactoryOrTrivial(method: MethodNode, owner: InternalName, allowPrivateCalls: Boolean): Int =
             "Identify forwarders, aliases, anonfun\\$adapted methods, bridges, trivial methods (x + y), etc\nReturns\n-1 : no match\n1 : trivial (no method calls), but not field getters\n2 : factory\n3 : forwarder with boxing adaptation\n4 : generic forwarder / alias\n\nTODO: should delay some checks to `canInline` (during inlining)\nproblem is: here we don't have access to the callee / accessed field, so we can't check accessibility\n  - INVOKESPECIAL is not the only way to call private methods, INVOKESTATIC is also possible\n  - the body of the callee can change between here (we're in inliner heuristics) and the point\n    when we actually inline it (code may have been inlined into the callee)\n  - methods accessing a public field could be inlined. on the other hand, methods accessing a private\n    static field should not be inlined."
-            val paramTypes = Type.getArgumentTypes(method.desc)
+            paramTypes = Type.getArgumentTypes(method.desc)
 
-            val numPrimitives =
+            numPrimitives =
                 paramTypes.count(_.getSort < Type.ARRAY) + (if (Type.getReturnType(method.desc).getSort < Type.ARRAY): 1 else: 0)
 
-            val maxSize = 3 + #[ forwardee call, return ]# paramTypes.length + #[ param load ]# numPrimitives * 2 + #[ box / unbox call, for example Predef.int2Integer ]# paramTypes.length + 2  # some slack: +1 for each parameter, receiver, return value. allow things like casts.
+            maxSize = 3 + #[ forwardee call, return ]# paramTypes.length + #[ param load ]# numPrimitives * 2 + #[ box / unbox call, for example Predef.int2Integer ]# paramTypes.length + 2  # some slack: +1 for each parameter, receiver, return value. allow things like casts.
             if (method.instructions.iterator.asScala.count(_.getOpcode > 0) > maxSize): return -1
             var numBoxConv := 0
             var numCallsOrNew := 0
             var callMi: MethodInsnNode | Null := None
-            val it = method.instructions.iterator
+            it = method.instructions.iterator
             while (it.hasNext and numCallsOrNew < 2):
-                val i = it.next()
-                val t = i.getType
+                i = it.next()
+                t = i.getType
                 if (t == AbstractInsnNode.METHOD_INSN):
-                    val mi = i.asInstanceOf[MethodInsnNode]
+                    mi = i.asInstanceOf[MethodInsnNode]
                     # invokespecial has, well, special semantics that depend on the class it's being invoked in, see, e.g., https://stackoverflow.com/a/8950564
                     # allow method calls that return well-known modules, they are removed in `eliminatePushPop`
                     if (isStdLibModuleAlias(mi)): ()  # stop here: don't inline forwarders with a private or super call
@@ -233,7 +233,7 @@ object OptimizerUtils:
         methodSignature(classInternalName, method.name, method.desc)
 
     def siteString(owner: String, method: String): String =
-        val c = owner.replace("/", ".").replaceAll("\\$+", ".").replaceAll("\\.$", "")
+        c = owner.replace("/", ".").replaceAll("\\$+", ".").replaceAll("\\.$", "")
         if (method.isEmpty): c else: s"{c}.{method}"
 
     # No point in trying to load SCoverage runtime counters, we shouldn't and can't inline them,

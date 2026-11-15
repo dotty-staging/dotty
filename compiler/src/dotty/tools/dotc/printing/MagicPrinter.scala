@@ -46,6 +46,21 @@ extends MagicPrinterComments(sourceComments):
   /** Are we printing a type? */
   private var inType = false
 
+  /** Are we printing the statements of a block, as opposed to those of a template
+   *  or a package? In a block, a simple `val x = e` is printed as `x = e`.
+   */
+  private var inBlock = false
+
+  /** Are `val`s printed with their keyword even in blocks? This is the case for
+   *  blocks inside a line, where `x = e` would be read as a named argument.
+   */
+  private var keepVals = false
+
+  private def inStats[T](block: Boolean)(op: => T): T =
+    val saved = inBlock
+    inBlock = block
+    try op finally inBlock = saved
+
   /** Can lines be broken to keep them short? This is the case in tail positions
    *  of statements, where nothing follows on the same line.
    */
@@ -379,7 +394,7 @@ extends MagicPrinterComments(sourceComments):
         && !mods.mods.exists(_.isInstanceOf[Mod.Private])
       val keyword =
         if mods.is(Mutable) then "var "
-        else if isSimple then ""
+        else if isSimple || isSimpleLocal(tree) then ""
         else "val "
       val head = typedOpt(Doc(modsStr(mods) + keyword + nameStr(tree)), tpt)
       if tree.rhs.isEmpty then head
@@ -388,6 +403,16 @@ extends MagicPrinterComments(sourceComments):
           head ~ s" := ${inBraces("_")}" // default initialization
         case rhs =>
           rhsDoc(head, if mods.is(Mutable) then ":=" else "=", rhs, leadingDoc(tree, isMultiLineBody(rhs)))
+
+  /** Is `tree` a `val x = e` in a block that can be written `x = e`? This requires
+   *  a name that is an alphanumeric identifier, no modifiers or annotations, and no type.
+   */
+  private def isSimpleLocal(tree: ValDef): Boolean =
+    val mods = tree.mods
+    inBlock && !keepVals && mods.flags.isEmpty && mods.mods.isEmpty && mods.annotations.isEmpty
+    && isInferred(tree.tpt) && !tree.rhs.isEmpty
+    && tree.name != nme.WILDCARD && Chars.isIdentifierStart(tree.name.firstCodePoint.toChar)
+    && !nameStr(tree).startsWith("`")
 
   /** `prefix: tpt`, or just `prefix` if `tpt` is missing */
   private def typedOpt(prefix: Doc, tpt: Tree): Doc =
@@ -539,7 +564,7 @@ extends MagicPrinterComments(sourceComments):
         else Doc(" uses ") ~ commaSep(uses.map(typ))
       val head = parents ~ derives ~ usesDoc
       val body = impl.body.filterNot(_.isEmpty)
-      val bodyDoc = statsDoc(body, end)
+      val bodyDoc = inStats(block = false)(statsDoc(body, end))
       val leading = if owner == null then Nil else leadingDoc(owner, !bodyDoc.isSingleLine)
       if body.isEmpty && leading.isEmpty then head
       else (head ~ ":").block(Doc.lines(leading :+ bodyDoc))
@@ -590,7 +615,7 @@ extends MagicPrinterComments(sourceComments):
         if methDoc.isSingleLine then head ~ " " ~ methDoc
         else (head ~ ":").block(methDoc)
       case meths =>
-        (head ~ ":").block(statsDoc(meths, endOf(tree)))
+        (head ~ ":").block(inStats(block = false)(statsDoc(meths, endOf(tree))))
 
   /** The selectors of an import or export. Scala's given selectors become a
    *  wildcard, since Magic imports givens with wildcards.
@@ -637,7 +662,7 @@ extends MagicPrinterComments(sourceComments):
   private def blockDoc(tree: Tree, leading: List[Doc] = Nil): Doc =
     tree match
       case Block(stats, expr) =>
-        Doc.lines(leading :+ statsDoc(stats :+ expr, endOf(tree)))
+        Doc.lines(leading :+ inStats(block = true)(statsDoc(stats :+ expr, endOf(tree))))
       case Match(EmptyTree, cases) =>
         Doc.lines(leading :+ casesDoc(cases, endOf(tree)))
       case _ =>
@@ -721,11 +746,11 @@ extends MagicPrinterComments(sourceComments):
     case arg @ NamedArg(_, value) if fromScala && !inPattern && !inType =>
       val prefix = nameStr(arg) + " ="
       val doc = elemExprCore(value)
-      if doc.isSingleLine then Doc(prefix + " ") ~ doc
+      if doc.isSingleLine && !hasStats(value) then Doc(prefix + " ") ~ doc
       else multiLineArgDoc(value, doc, Doc(prefix + " "), t => Doc(prefix).block(blockDoc(t)))
     case _ =>
       val doc = elemExprCore(arg)
-      if doc.isSingleLine || !fromScala || inPattern || inType then doc
+      if doc.isSingleLine && !hasStats(arg) || !fromScala || inPattern || inType then doc
       else multiLineArgDoc(arg, doc)
 
   /** `prefix arg` for a Scala argument `arg` other than a named argument, whose printed
@@ -810,7 +835,21 @@ extends MagicPrinterComments(sourceComments):
    *  A multi-line Scala tree, such as a block in parentheses, has no Magic equivalent.
    */
   private def singleLine(tree: Tree, doc: Doc): Doc =
-    if fromScala && !doc.isSingleLine then untranslatable(tree) else doc
+    if fromScala && !doc.isSingleLine then untranslatable(tree)
+    else if fromScala && hasStats(tree) then
+      // A block inside a line keeps the `val`s of its statements
+      val saved = keepVals
+      keepVals = true
+      try noBreaks(expr(tree)) finally keepVals = saved
+    else doc
+
+  /** Is `tree` a block with statements? Even if it is printed on a single line, it
+   *  should not appear inside a line, where `x = e` would be read as a named argument.
+   */
+  private def hasStats(tree: Tree): Boolean = tree match
+    case Block(stats, _) => stats.nonEmpty
+    case Parens(t) => hasStats(t)
+    case _ => false
 
   /** `doc:`. A text that ends in an operator character, such as `???` or `-`,
    *  is separated from the colon, since Magic would read the two as one operator.
@@ -928,7 +967,7 @@ extends MagicPrinterComments(sourceComments):
         else Doc(" ") ~ noBreaks(commaSep(impl.parents.map(parentDoc)))
       val body = impl.body.filterNot(_.isEmpty)
       if body.isEmpty then Doc("new") ~ parents
-      else (Doc("new") ~ parents ~ ":").block(statsDoc(body, endOf(tree)))
+      else (Doc("new") ~ parents ~ ":").block(inStats(block = false)(statsDoc(body, endOf(tree))))
     case Annotated(arg, annot) =>
       if inType then prefixExpr(arg) ~ " " ~ annotStr(annot)
       else prefixExpr(arg) ~ ": " ~ annotStr(annot)

@@ -48,7 +48,7 @@ trait AccessProxies:
                 else:
                     (if (accessed.isStatic): ref(accessed) else: ref(TermRef(accessor.owner.thisType, accessed)), targs, argss)
 
-            val rhs =
+            rhs =
                 if (accessor.name.isSetterName and forwardedArgss.nonEmpty and forwardedArgss.head.nonEmpty):
                     #[ defensive conditions ]# accessRef.becomes(forwardedArgss.head.head)
                 else:
@@ -59,7 +59,7 @@ trait AccessProxies:
 
     def addAccessorDefs(cls: Symbol, body: List[Tree])(using Context): List[Tree] =
         """ Add all needed accessors to the `body` of class `cls`"""
-        val accDefs = accessorDefs(cls).toList
+        accDefs = accessorDefs(cls).toList
         transforms.println(i"add accessors for {cls}: {accDefs}%, %")
         if (accDefs.isEmpty): body else: body ++ accDefs
 
@@ -77,7 +77,7 @@ trait AccessProxies:
 
         private def newAccessorSymbol(owner: Symbol, name: TermName, info: Type, accessed: Symbol)(using Context): TermSymbol =
             """ A fresh accessor symbol"""
-            val sym = newSymbol(owner, name, Synthetic | Method, info, coord = accessed.span).entered
+            sym = newSymbol(owner, name, Synthetic | Method, info, coord = accessed.span).entered
             if accessed.`is`(Private): sym.setFlag(Final)
             else if sym.allOverriddenSymbols.exists(not _.`is`(Deferred)): sym.setFlag(Override)
             if accessed.`is`(Erased): sym.setFlag(Erased)
@@ -88,7 +88,7 @@ trait AccessProxies:
             """ An accessor symbol, create a fresh one unless one exists already"""
             def refersToAccessed(sym: Symbol) = accessedBy.get(sym).contains(accessed)
             owner.info.decl(accessorName).suchThat(refersToAccessed).symbol.orElse:
-                val acc = newAccessorSymbol(owner, accessorName, accessorInfo, accessed)
+                acc = newAccessorSymbol(owner, accessorName, accessorInfo, accessed)
                 accessedBy(acc) := accessed
                 acc
 
@@ -103,9 +103,9 @@ trait AccessProxies:
             """ Given a reference to a getter accessor, the corresponding setter reference"""
             match getterRef:
             case (getterRef: RefTree):
-                val getter = getterRef.symbol.asTerm
-                val accessed = accessedBy(getter)
-                val setterName = getter.name.setterName
+                getter = getterRef.symbol.asTerm
+                accessed = accessedBy(getter)
+                setterName = getter.name.setterName
 
                 def toSetterInfo(getterInfo: Type): Type =
                     match getterInfo:
@@ -113,8 +113,8 @@ trait AccessProxies:
                         getterInfo.derivedLambdaType(resType = toSetterInfo(getterInfo.resType))
                     case _: MethodType(getterInfo :: Nil, defn.UnitType)
 
-                val setterInfo = toSetterInfo(getter.info.widenExpr)
-                val setter = accessorSymbol(getter.owner, setterName, setterInfo, accessed)
+                setterInfo = toSetterInfo(getter.info.widenExpr)
+                setter = accessorSymbol(getter.owner, setterName, setterInfo, accessed)
                 rewire(getterRef, setter)
             case Apply(fn, args): cpy.Apply(getterRef)(useSetter(fn), args)
             case TypeApply(fn, args): cpy.TypeApply(getterRef)(useSetter(fn), args)
@@ -125,13 +125,13 @@ trait AccessProxies:
 
                 @param reference    The original reference to the non-public symbol
             """
-            val accessed = reference.symbol.asTerm
+            accessed = reference.symbol.asTerm
             var accessorClass := hostForAccessorOf(accessed: Symbol)
             if (accessorClass.exists):
                 if accessorClass.`is`(Package): accessorClass := ctx.owner.topLevelClass
-                val accessorName = accessorNameOf(accessed.name, accessorClass)
-                val accessorInfo = accessed.info.ensureMethodic.asSeenFrom(accessorClass.thisType, accessed.owner)
-                val accessor = accessorSymbol(accessorClass, accessorName, accessorInfo, accessed)
+                accessorName = accessorNameOf(accessed.name, accessorClass)
+                accessorInfo = accessed.info.ensureMethodic.asSeenFrom(accessorClass.thisType, accessed.owner)
+                accessor = accessorSymbol(accessorClass, accessorName, accessorInfo, accessed)
                 rewire(reference, accessor)
             else: ifNoHost(reference)
 

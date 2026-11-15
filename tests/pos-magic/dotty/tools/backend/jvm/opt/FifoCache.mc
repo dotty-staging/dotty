@@ -41,7 +41,7 @@ object FifoCache:
 
         def addOne(elem: (K, V)): {self} =
             while (cache.size() >= maxSize):
-                val oldest = queue.poll()
+                oldest = queue.poll()
                 if (oldest != None): cache.remove(oldest)
             queue.add(elem._1)
             cache.put(elem._1, elem._2)

@@ -40,10 +40,10 @@ trait MessageRendering:
 
         def render(offsetAndLine: (Int, String)): String =
             val (offset1, line) = offsetAndLine
-            val lineNbr = (pos.source.offsetToLine(offset1) + 1).toString
-            val prefix = String.format(s"%{offset - 2}s |", lineNbr)
+            lineNbr = (pos.source.offsetToLine(offset1) + 1).toString
+            prefix = String.format(s"%{offset - 2}s |", lineNbr)
             maxLen := math.max(maxLen, prefix.length)
-            val lnum = hl(" " * math.max(0, maxLen - prefix.length - 1) + prefix)
+            lnum = hl(" " * math.max(0, maxLen - prefix.length - 1) + prefix)
             lnum + line.stripLineEnd
 
         def linesFrom(str: String): List[String] =
@@ -56,18 +56,18 @@ trait MessageRendering:
             val (_, rest) = rest0.span(pred)
             line :: (if (rest.isEmpty): Nil else: linesFrom(rest))
 
-        val syntax =
+        syntax =
             if (ctx.settings.color.value != "never" and not ctx.isJava):
                 SyntaxHighlighting.highlight(pos.linesSlice)
             else: pos.linesSlice
 
-        val lines = linesFrom(syntax)
+        lines = linesFrom(syntax)
         val (before, after) = pos.beforeAndAfterPoint
 
         def compress(offsetsAndLines: List[(Int, String)]): List[(Int, String)] =
             if offsetsAndLines.isEmpty: offsetsAndLines
             else:
-                val compressedLines =
+                compressedLines =
                     if offsetsAndLines.length > maxRenderedLinesAfterPoint:
                         offsetsAndLines.take(maxRenderedLinesAfterPoint - 2) ++ List((offsetsAndLines(maxRenderedLinesAfterPoint - 2)._1, "..."), offsetsAndLines.last)
                     else: offsetsAndLines
@@ -83,8 +83,8 @@ trait MessageRendering:
             -- Error: source.scala ---------------------
             ```
         """
-        val pageWidth = ctx.settings.pageWidth.value
-        val line = "-" * (pageWidth - title.length - 4)
+        pageWidth = ctx.settings.pageWidth.value
+        line = "-" * (pageWidth - title.length - 4)
         hl(s"-- {title} {line}")
 
     private def positionMarker(pos: SourcePosition)(using Context, Level, Offset): String =
@@ -94,9 +94,9 @@ trait MessageRendering:
               |         ^^^^^
             ```
         """
-        val padding = pos.startColumnPadding
+        padding = pos.startColumnPadding
 
-        val carets =
+        carets =
             if (pos.startLine == pos.endLine): "^" * math.max(1, pos.endColumn - pos.startColumn) else: "^"
 
         hl(s"{offsetBox}{padding}{carets}")
@@ -108,7 +108,7 @@ trait MessageRendering:
               |
             ```
         """
-        val prefix = " " * (offset - 1)
+        prefix = " " * (offset - 1)
         hl(s"{prefix}|")
 
     private def newBox(soft: Boolean = False)(using Context, Level, Offset): String =
@@ -122,10 +122,10 @@ trait MessageRendering:
               |- - - - - - - -
             ```
         """
-        val pageWidth = ctx.settings.pageWidth.value
-        val prefix = " " * (offset - 1)
-        val lineWidth = (pageWidth - offset)
-        val line = if soft: ("- " * ((lineWidth + 1) / 2)).trim else: "-" * lineWidth
+        pageWidth = ctx.settings.pageWidth.value
+        prefix = " " * (offset - 1)
+        lineWidth = (pageWidth - offset)
+        line = if soft: ("- " * ((lineWidth + 1) / 2)).trim else: "-" * lineWidth
         hl(s"{prefix}|{line}")
 
     private def endBox(using Context, Level, Offset): String =
@@ -135,9 +135,9 @@ trait MessageRendering:
                ----------------
             ```
         """
-        val pageWidth = ctx.settings.pageWidth.value
-        val prefix = " " * (offset - 1)
-        val line = "-" * (pageWidth - offset)
+        pageWidth = ctx.settings.pageWidth.value
+        prefix = " " * (offset - 1)
+        line = "-" * (pageWidth - offset)
         hl(s"{prefix} {line}")
 
     private def errorMsg(pos: SourcePosition, msg: String, addLine: Boolean)(using Context, Level, Offset): String =
@@ -145,13 +145,13 @@ trait MessageRendering:
 
            @return aligned error message
         """
-        val padding =
+        padding =
             msg.linesIterator.foldLeft(pos.startColumnPadding): (pad, line) =>
-                val lineLength = stripColor(line).length
-                val maxPad = math.max(0, ctx.settings.pageWidth.value - offset - lineLength) - offset
+                lineLength = stripColor(line).length
+                maxPad = math.max(0, ctx.settings.pageWidth.value - offset - lineLength) - offset
                 if (maxPad < pad.length): " " * maxPad else: pad
 
-        val msgStr =
+        msgStr =
             msg.linesIterator.map(line => offsetBox + (if line.isEmpty: "" else: padding + line)).mkString(EOL)
 
         if addLine: msgStr + s"{EOL}{offsetBox}" else: msgStr
@@ -161,7 +161,7 @@ trait MessageRendering:
 
     #[protected]# def posFileStr(pos: SourcePosition): String =
         """ The source file path, line and column numbers from the given SourcePosition"""
-        val path = renderPath(pos.source.path)
+        path = renderPath(pos.source.path)
         if pos.exists: s"{path}:{pos.line + 1}:{pos.column}" else: path
 
     private def posStr(pos: SourcePosition, message: Message, diagnosticString: String)(using Context, Level, Offset): String =
@@ -175,27 +175,27 @@ trait MessageRendering:
         )
         if (pos.source != NoSourcePosition.source):
             hl:
-                val realPos = pos.nonInlined
-                val fileAndPos = posFileStr(realPos)
+                realPos = pos.nonInlined
+                fileAndPos = posFileStr(realPos)
 
-                val errId =
+                errId =
                     if (message.errorId != ErrorMessageID.NoExplanationID):
-                        val errorNumber = message.errorId.errorNumber
+                        errorNumber = message.errorId.errorNumber
                         s"[E{"0" * (3 - errorNumber.toString.length) + errorNumber}] "
                     else: ""
 
-                val kind =
+                kind =
                     if (message.kind == MessageKind.NoKind): diagnosticString
                     else: s"{message.kind.message} {diagnosticString}"
 
-                val title = if fileAndPos.isEmpty: s"{errId}{kind}:" else: s"{errId}{kind}: {fileAndPos}"  # this happens in dotty.tools.repl.ScriptedTests // TODO add name of source or remove `:` (and update test files)
+                title = if fileAndPos.isEmpty: s"{errId}{kind}:" else: s"{errId}{kind}: {fileAndPos}"  # this happens in dotty.tools.repl.ScriptedTests // TODO add name of source or remove `:` (and update test files)
                 boxTitle(title)
         else: ""
     end posStr
 
     def explanation(m: Message)(using Context): String =
         """ Explanation rendered under "Explanation" header"""
-        val sb =
+        sb =
             new StringBuilder(s"|\n          |{Blue("Explanation").show}\n          |{Blue("===========").show}".stripMargin)
 
         sb.append(EOL).append(m.explanation)
@@ -205,7 +205,7 @@ trait MessageRendering:
     private def appendFilterHelp(dia: Diagnostic, sb: StringBuilder)(using Context, Level, Offset): Unit =
         extension (sb: StringBuilder) def nl: {sb} = sb.append(EOL).append(offsetBox)
         from dia import msg
-        val hasId = msg.errorId.errorNumber >= 0
+        hasId = msg.errorId.errorNumber >= 0
         val (category, origin) =
             match dia:
             case (_: UncheckedWarning): ("unchecked", "")
@@ -252,24 +252,24 @@ trait MessageRendering:
                 pos.withSpan(pos.span.shift(-1))
             else: pos
 
-        val msg = dia.msg
-        val pos = dia.pos
-        val pos1 = adjust(pos.nonInlined)  # innermost pos contained by call.pos
-        val outermost = pos.outermost  # call.pos
-        val inlineStack = pos.inlinePosStack.filterNot(outermost.contains(_))
+        msg = dia.msg
+        pos = dia.pos
+        pos1 = adjust(pos.nonInlined)  # innermost pos contained by call.pos
+        outermost = pos.outermost  # call.pos
+        inlineStack = pos.inlinePosStack.filterNot(outermost.contains(_))
         witness val _anonymous_ : Level = Level(dia.level)
 
         witness val _anonymous_ : Offset =
-            val maxLineNumber = if pos.exists: (pos1 :: inlineStack).map(_.endLine).max + 1 else: 0
+            maxLineNumber = if pos.exists: (pos1 :: inlineStack).map(_.endLine).max + 1 else: 0
             Offset(maxLineNumber.toString.length + 2)
 
-        val sb = StringBuilder()
-        val posString = posStr(pos1, msg, diagnosticLevel(dia))
+        sb = StringBuilder()
+        posString = posStr(pos1, msg, diagnosticLevel(dia))
         if posString.nonEmpty: sb.append(posString).append(EOL)
         if pos.exists and pos1.exists and pos1.source.file != None and pos1.source.file.exists:
             val (srcBefore, srcAfter, offset) = sourceLines(pos1)
-            val marker = positionMarker(pos1)
-            val err = errorMsg(pos1, msg.message, srcAfter.nonEmpty)
+            marker = positionMarker(pos1)
+            err = errorMsg(pos1, msg.message, srcAfter.nonEmpty)
             sb.append((srcBefore ::: marker :: err :: srcAfter).mkString(EOL))
             if inlineStack.nonEmpty:
                 sb.append(EOL).append(newBox())
@@ -279,7 +279,7 @@ trait MessageRendering:
                     sb.append(EOL).append(offsetBox).append(i"This location contains code that was inlined from {pos}")
                     if inlinedPos.source.file != None and inlinedPos.source.file.exists:
                         val (srcBefore, srcAfter, _) = sourceLines(inlinedPos)
-                        val marker = positionMarker(inlinedPos)
+                        marker = positionMarker(inlinedPos)
                         sb.append(EOL).append((srcBefore ::: marker :: srcAfter).mkString(EOL))
                 sb.append(EOL).append(endBox)
         else: sb.append(msg.message)

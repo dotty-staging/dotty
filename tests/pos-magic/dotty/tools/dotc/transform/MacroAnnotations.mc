@@ -43,10 +43,10 @@ object MacroAnnotations:
             (List(tree), companion)
         else:
             debug.println(i"Expanding macro annotations of:\n{tree}")
-            val macroInterpreter = new Interpreter(tree.srcPos, MacroClassLoader.fromContext)
-            val prefixedTrees = List.newBuilder[MemberDef]
+            macroInterpreter = new Interpreter(tree.srcPos, MacroClassLoader.fromContext)
+            prefixedTrees = List.newBuilder[MemberDef]
             # Apply all macro annotation to `tree` and collect new definitions in order
-            val unprocessed = (tree, companion, List.empty[MemberDef])
+            unprocessed = (tree, companion, List.empty[MemberDef])
             val (transformedTree, transformedCompanion, suffixed) =
                 tree.symbol.annotations.foldLeft(unprocessed): (lastResult, annot) =>
                     if annot.isMacroAnnotation:
@@ -73,7 +73,7 @@ object MacroAnnotations:
                             lastResult
                     else: lastResult
             # Complete the list of transformed/generated definitions
-            val result = prefixedTrees.result() ::: transformedTree :: suffixed
+            result = prefixedTrees.result() ::: transformedTree :: suffixed
             debug.println(result.map(_.show).mkString("expanded to:\n", "\n", ""))
             (result, transformedCompanion)
     end expandAnnotations
@@ -85,19 +85,19 @@ object MacroAnnotations:
         type MacroAnnotation = {_: AnyRef with def transform(using Quotes)(tree: Object #[Erased type of quotes.reflect.Definition]#, companion: Option[Object #[Erased type of quotes.reflect.Definition]#]): List[MemberDef #[quotes.refelct.Definition known to be MemberDef in QuotesImpl]#]}
         # Interpret macro annotation instantiation `new myAnnot(..)`
         # TODO: Make this error handling stronger (no error handling at the moment)
-        val annotInstance = interpreter.interpret[MacroAnnotation](annot.tree).get
+        annotInstance = interpreter.interpret[MacroAnnotation](annot.tree).get
         # TODO: Remove when scala.annaotaion.MacroAnnotation is no longer experimental
         assert:
             annotInstance.getClass.getClassLoader.loadClass("scala.annotation.MacroAnnotation").isInstance:
                 annotInstance
 
-        val quotes =
+        quotes =
             QuotesImpl()(using local:
                 SpliceScope.contextWithNewSpliceScope(tree.symbol.sourcePos)(using MacroExpansion.context(tree)).withOwner:
                     tree.symbol.owner)
 
         try:
-            val result = annotInstance.transform(using quotes)(tree, companion)
+            result = annotInstance.transform(using quotes)(tree, companion)
             # Process the result based on if the companion was present or not
             # The idea is that we try to find a transformation of the companion if we do provide one
             match companion.map(_.symbol):
@@ -130,10 +130,10 @@ object MacroAnnotations:
             # We're dealing with user-thrown things here, so we must use NonFatal to catch anything realistic,
             # including `Error`s like `NotImplementedError`
             case NonFatal(ex):
-                val stack0 = ex.getStackTrace.takeWhile(_.getClassName != self.getClass().getName())
-                val stack = stack0.take(1 + stack0.lastIndexWhere(_.getMethodName == "transform"))
+                stack0 = ex.getStackTrace.takeWhile(_.getClassName != self.getClass().getName())
+                stack = stack0.take(1 + stack0.lastIndexWhere(_.getMethodName == "transform"))
 
-                val msg =
+                msg =
                     em"Failed to evaluate macro annotation '{annot}'.\n                  |  Caused by {ex.getClass}: {if (ex.getMessage == None): "" else: ex.getMessage}\n                  |    {stack.mkString("\n    ")}\n                  |"
 
                 report.error(msg, annot.tree)
@@ -144,8 +144,8 @@ object MacroAnnotations:
     private def checkMacroDef(newTree: DefTree, annotatedTree: Tree, annot: Annotation)(using Context) =
         """ Check that this tree can be added by the macro annotation"""
         TreeChecker.checkMacroGeneratedTree(annotatedTree, newTree)
-        val sym = newTree.symbol
-        val annotated = annotatedTree.symbol
+        sym = newTree.symbol
+        annotated = annotatedTree.symbol
         if sym.isType and not sym.isClass:
             report.error(i"macro annotation cannot return a `type`. {annot} tried to add {sym}", annot.tree)
         else if sym.owner != annotated.owner and not (annotated.owner.isPackageObject and (sym.isClass or sym.`is`(Module)) and sym.owner == annotated.owner.owner):
@@ -166,7 +166,7 @@ object MacroAnnotations:
             def traverse(tree: tpd.Tree)(using Context): Unit =
                 match tree:
                 case TypeDef(_, template: Template) as tdef:
-                    val isSymbolInDecls = atNextPhase(tdef.symbol.asClass.info.decls.toList.toSet)
+                    isSymbolInDecls = atNextPhase(tdef.symbol.asClass.info.decls.toList.toSet)
                     for tree in template.body:
                         if tree.isDef:
                             if tree.symbol.owner != tdef.symbol:

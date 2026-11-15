@@ -93,7 +93,7 @@ class SyntheticMembers(thisPhase: DenotTransformer):
         myNonJavaEnumValueSymbols
 
     private def existingDef(sym: Symbol, clazz: ClassSymbol)(using Context): Symbol =
-        val existing = sym.matchingMember(clazz.thisType)
+        existing = sym.matchingMember(clazz.thisType)
         if Feature.shouldBehaveAsScala2 and clazz.isValueClass and (sym == defn.Any_equals or sym == defn.Any_hashCode):
             NoSymbol
         else if existing != sym and not existing.`is`(Deferred) and existing != defn.Object_equals and existing != defn.Object_hashCode:
@@ -108,16 +108,16 @@ class SyntheticMembers(thisPhase: DenotTransformer):
         """ If this is a case or value class, return the appropriate additional methods,
             otherwise return nothing.
         """
-        val clazzType = clazz.appliedRef
+        clazzType = clazz.appliedRef
 
         lazy val accessors =  # Tail parameters can only be `erased`
             if clazz.isDerivedValueClass: clazz.paramAccessors.take(1) else: clazz.caseAccessors
 
-        val isEnumValue = clazz.isAnonymousClass and clazz.info.parents.head.classSymbol.`is`(Enum)
-        val isSimpleEnumValue = isEnumValue and not clazz.owner.isAllOf(EnumCase)
-        val isJavaEnumValue = isEnumValue and clazz.derivesFrom(defn.JavaEnumClass)
-        val isNonJavaEnumValue = isEnumValue and not isJavaEnumValue
-        val ownName = clazz.name.stripModuleClassSuffix.toString
+        isEnumValue = clazz.isAnonymousClass and clazz.info.parents.head.classSymbol.`is`(Enum)
+        isSimpleEnumValue = isEnumValue and not clazz.owner.isAllOf(EnumCase)
+        isJavaEnumValue = isEnumValue and clazz.derivesFrom(defn.JavaEnumClass)
+        isNonJavaEnumValue = isEnumValue and not isJavaEnumValue
+        ownName = clazz.name.stripModuleClassSuffix.toString
 
         val symbolsToSynthesize: List[Symbol] =
             if clazz.`is`(Case): if clazz.`is`(Module): caseModuleSymbols else: caseSymbols
@@ -134,7 +134,7 @@ class SyntheticMembers(thisPhase: DenotTransformer):
             else: #[ assume owner is `val Foo = new MyEnum { def ordinal = 0 }` ]# Literal(Constant(clazz.owner.name.toString))
 
         def syntheticDef(sym: Symbol): Tree =
-            val synthetic =
+            synthetic =
                 sym.copy(owner = clazz, flags = sym.flags &~ Deferred | Synthetic | Override, info = clazz.thisType.memberInfo(sym), coord = clazz.coord).enteredAfter(thisPhase).asTerm
 
             def forwardToRuntime(vrefs: List[Tree]): Tree =
@@ -144,16 +144,16 @@ class SyntheticMembers(thisPhase: DenotTransformer):
 
             def nameRef: Tree =
                 if isJavaEnumValue:
-                    val name = Select(This(clazz), nme.name).ensureApplied
+                    name = Select(This(clazz), nme.name).ensureApplied
                     if ctx.mode.`is`(Mode.SafeNulls): name.cast(defn.StringType) else: name
                 else: identifierRef
 
             def ordinalRef: Tree =  # val CaseN = new MyEnum { ... def ordinal: Int = n }
                 if isSimpleEnumValue: #[ owner is `def $new(_$ordinal: Int, $name: String) = new MyEnum { ... }` ]# ref(clazz.owner.paramSymss.head.find(_.name == nme.ordinalDollar_).get)
                 else:
-                    val vdef = clazz.owner
-                    val parentEnum = vdef.owner.companionClass
-                    val children = parentEnum.children.zipWithIndex
+                    vdef = clazz.owner
+                    parentEnum = vdef.owner.companionClass
+                    children = parentEnum.children.zipWithIndex
 
                     val candidate: Option[Int] =
                         children.collectFirst:
@@ -208,9 +208,9 @@ class SyntheticMembers(thisPhase: DenotTransformer):
                 ```
             """
             # case N => this._${N + 1}
-            val cases =
+            cases =
                 0.until(arity).map: i =>
-                    val sel = This(clazz).select(nme.selectorName(i), _.info.isParameterless)
+                    sel = This(clazz).select(nme.selectorName(i), _.info.isParameterless)
                     CaseDef(Literal(Constant(i)), EmptyTree, sel)
 
             Match(index, (cases :+ generateIOBECase(index)).toList)
@@ -232,12 +232,12 @@ class SyntheticMembers(thisPhase: DenotTransformer):
                 }
                 ```
             """
-            val caseParams = ctx.owner.owner.caseAccessors
+            caseParams = ctx.owner.owner.caseAccessors
 
             # case N => this.${paramNames(N)}
-            val cases =
+            cases =
                 caseParams.zipWithIndex.map: (caseParam, i) =>
-                    val sel = This(clazz).select(caseParam)
+                    sel = This(clazz).select(caseParam)
                     CaseDef(Literal(Constant(i)), EmptyTree, sel)
 
             Match(index, (cases :+ generateIOBECase(index)).toList)
@@ -260,7 +260,7 @@ class SyntheticMembers(thisPhase: DenotTransformer):
                 ```
             """
             # case N => // name for case arg N
-            val cases =
+            cases =
                 0.until(arity).map: i =>
                     CaseDef(Literal(Constant(i)), EmptyTree, Literal(Constant(accessors(i).name.toString)))
 
@@ -272,7 +272,7 @@ class SyntheticMembers(thisPhase: DenotTransformer):
                  case _: Int => throw new IndexOutOfBoundsException(index)
                ```
             """
-            val rhs =
+            rhs =
                 New(defn.IndexOutOfBoundsExceptionType).select(defn.IndexOutOfBoundsException_IntConstructor).appliedTo:
                     index
 
@@ -301,10 +301,10 @@ class SyntheticMembers(thisPhase: DenotTransformer):
 
                 `@unchecked` is needed for parametric case classes.
             """
-            val thatAsClazz = newSymbol(ctx.owner, nme.x_0, SyntheticCase, clazzType, coord = ctx.owner.span)  # x$0
+            thatAsClazz = newSymbol(ctx.owner, nme.x_0, SyntheticCase, clazzType, coord = ctx.owner.span)  # x$0
             def wildcardAscription(tp: Type) = Typed(Underscore(tp), TypeTree(tp))
 
-            val pattern =
+            pattern =
                 Bind(
                     thatAsClazz,
                     wildcardAscription(AnnotatedType(clazzType, Annotation(defn.UncheckedAnnot, thatAsClazz.span)))
@@ -312,27 +312,27 @@ class SyntheticMembers(thisPhase: DenotTransformer):
             # x$0 @ (_: C @unchecked)
 
             # compare primitive fields first, slow equality checks of non-primitive fields can be skipped when primitives differ
-            val sortedAccessors =
+            sortedAccessors =
                 accessors.sortBy(accessor => if (accessor.info.typeSymbol.isPrimitiveValueClass): 0 else: 1)
 
-            val comparisons =
+            comparisons =
                 sortedAccessors.map: accessor =>
                     This(clazz).withSpan(ctx.owner.span.focus).select(accessor).equal(ref(thatAsClazz).select(accessor))
 
             var rhs :=
                 #[ this.x == this$0.x && this.y == x$0.y && that.canEqual(this) ]# if comparisons.isEmpty: Literal(Constant(True)) else: comparisons.reduceBalanced(_ `and` _)
 
-            val canEqualMeth = existingDef(defn.Product_canEqual, clazz)
+            canEqualMeth = existingDef(defn.Product_canEqual, clazz)
             if not clazz.`is`(Final) or canEqualMeth.exists and not canEqualMeth.`is`(Synthetic):
                 rhs :=
                     rhs.`and`:
                         ref(thatAsClazz).select(canEqualMeth.orElse(defn.Product_canEqual)).appliedTo(This(clazz))
-            val matchingCase = CaseDef(pattern, EmptyTree, rhs)  # case x$0 @ (_: C) => this.x == this$0.x && this.y == x$0.y
-            val defaultCase = CaseDef(Underscore(defn.AnyType), EmptyTree, Literal(Constant(False)))  # case _ => false
-            val matchExpr = Match(that, List(matchingCase, defaultCase))
+            matchingCase = CaseDef(pattern, EmptyTree, rhs)  # case x$0 @ (_: C) => this.x == this$0.x && this.y == x$0.y
+            defaultCase = CaseDef(Underscore(defn.AnyType), EmptyTree, Literal(Constant(False)))  # case _ => false
+            matchExpr = Match(that, List(matchingCase, defaultCase))
             if (isDerivedValueClass(clazz)): matchExpr
             else:
-                val eqCompare = This(clazz).select(defn.Object_eq).appliedTo(that.cast(defn.ObjectType))
+                eqCompare = This(clazz).select(defn.Object_eq).appliedTo(that.cast(defn.ObjectType))
                 eqCompare `or` matchExpr
 
         def valueHashCodeBody(using Context): Tree =
@@ -402,19 +402,19 @@ class SyntheticMembers(thisPhase: DenotTransformer):
                 }
                 ```
             """
-            val acc = newSymbol(ctx.owner, nme.acc, Mutable | Synthetic, defn.IntType, coord = ctx.owner.span)
-            val accDef = ValDef(acc, Literal(Constant(0xcafebabe)))
+            acc = newSymbol(ctx.owner, nme.acc, Mutable | Synthetic, defn.IntType, coord = ctx.owner.span)
+            accDef = ValDef(acc, Literal(Constant(0xcafebabe)))
 
-            val mixPrefix =
+            mixPrefix =
                 Assign(
                     ref(acc),
                     ref(defn.staticsMethod("mix")).appliedTo(ref(acc), Literal(Constant(ownName.hashCode)))
                 )
 
-            val mixes =
+            mixes =
                 [Assign(ref(acc), ref(defn.staticsMethod("mix")).appliedTo(ref(acc), hashImpl(accessor, scalaHashHash = True))) for accessor in accessors]
 
-            val finish =
+            finish =
                 ref(defn.staticsMethod("finalizeHash")).appliedTo(ref(acc), Literal(Constant(accessors.size)))
 
             Block(accDef :: mixPrefix :: mixes, finish)
@@ -422,7 +422,7 @@ class SyntheticMembers(thisPhase: DenotTransformer):
         def hashImpl(sym: Symbol, scalaHashHash: Boolean)(using Context): Tree =
             """ The `hashCode` implementation for given symbol `sym`."""
             def hashHashDependent(staticsMethodName: String, javaBoxedClass: ClassSymbol): Tree =
-                val implMethod =
+                implMethod =
                     if scalaHashHash: defn.staticsMethod(staticsMethodName)
                     else:
                         javaBoxedClass.companionModule.moduleClass.asClass.info.member(nme.hashCode_).suchThat(_.info.firstParamTypes.length == 1).symbol
@@ -553,23 +553,23 @@ class SyntheticMembers(thisPhase: DenotTransformer):
               new C[U](a$1, b$1, c$1*)
             ```
         """
-        val classRef =
+        classRef =
             match optInfo:
             case Some(info): TypeRef(info.pre, caseClass)
             case _: caseClass.typeRef
 
         val (newPrefix, constrMeth, constrSyms) =
-            val constr = TermRef(classRef, caseClass.primaryConstructor)
-            val symss = caseClass.primaryConstructor.paramSymss
+            constr = TermRef(classRef, caseClass.primaryConstructor)
+            symss = caseClass.primaryConstructor.paramSymss
             match (constr.info: @unchecked):
             case (tl: PolyType):
-                val tvars = constrained(tl)
+                tvars = constrained(tl)
 
-                val targs =
+                targs =
                     tvars.lazyZip(tl.paramRefs).traverse:
                         case (tvar, pref):
                             yield:
-                                val fBounded = tvar.origin.occursIn(ctx.typerState.constraint.nonParamBounds(tvar.origin).hi)
+                                fBounded = tvar.origin.occursIn(ctx.typerState.constraint.nonParamBounds(tvar.origin).hi)
                                 if fBounded:
                                     tvar.instantiateWith:
                                         tl.paramInfos(pref.paramNum).hi.substParams(tl, List.fill(tl.paramNames.size)(defn.NothingType))
@@ -578,7 +578,7 @@ class SyntheticMembers(thisPhase: DenotTransformer):
                 (AppliedType(classRef, targs), tl.instantiate(targs).asInstanceOf[MethodType], symss(1))
             case (mt: MethodType): (classRef, mt, symss.head)
         # Index of the first parameter marked `@unroll` or -1
-        val unrolledFrom = constrSyms.indexWhere(_.hasAnnotation(defn.UnrollAnnot))
+        unrolledFrom = constrSyms.indexWhere(_.hasAnnotation(defn.UnrollAnnot))
 
         # `val arity = x$0.productArity`
         val arityDef: Option[ValDef] =
@@ -590,11 +590,11 @@ class SyntheticMembers(thisPhase: DenotTransformer):
                     )
             else: `None`
 
-        val arityRefTree = arityDef.map(vd => ref(vd.symbol))
+        arityRefTree = arityDef.map(vd => ref(vd.symbol))
 
         # Create symbols for the vals corresponding to each parameter
         # If there are dependent parameters, the infos won't be correct yet.
-        val bindingSyms =
+        bindingSyms =
             constrMeth.paramRefs.map: pref =>
                 newSymbol(
                     ctx.owner,
@@ -604,7 +604,7 @@ class SyntheticMembers(thisPhase: DenotTransformer):
                     coord = ctx.owner.span.focus
                 )
 
-        val bindingRefs = bindingSyms.map(TermRef(NoPrefix, _))
+        bindingRefs = bindingSyms.map(TermRef(NoPrefix, _))
         # Fix the infos for dependent parameters. We also need to include false dependencies that would
         # be fixed by de-aliasing since we do no such de-aliasing here. See i22944.scala.
         if constrMeth.looksParamDependent:
@@ -612,14 +612,14 @@ class SyntheticMembers(thisPhase: DenotTransformer):
                 bindingSym.info := bindingSym.info.substParams(constrMeth, bindingRefs)
 
         def defaultGetterAtIndex(idx: Int): Tree =
-            val defaultGetterPrefix = caseClass.primaryConstructor.name.toTermName
+            defaultGetterPrefix = caseClass.primaryConstructor.name.toTermName
             ref(caseClass.companionModule).select(NameKinds.DefaultGetterName(defaultGetterPrefix, idx))
 
-        val bindingDefs =
+        bindingDefs =
             bindingSyms.zipWithIndex.map: (bindingSym, idx) =>
-                val selection = productParam.select(defn.Product_productElement).appliedTo(Literal(Constant(idx)))
+                selection = productParam.select(defn.Product_productElement).appliedTo(Literal(Constant(idx)))
 
-                val rhs =
+                rhs =
                     local:
                         if unrolledFrom != -1 and idx >= unrolledFrom:
                             If(
@@ -632,9 +632,9 @@ class SyntheticMembers(thisPhase: DenotTransformer):
 
                 ValDef(bindingSym, rhs)
 
-        val newArgs =
+        newArgs =
             bindingRefs.lazyZip(constrMeth.paramInfos).map: (bindingRef, paramInfo) =>
-                val refTree = ref(bindingRef)
+                refTree = ref(bindingRef)
                 if paramInfo.isRepeatedParam: ctx.typer.seqToRepeated(refTree) else: refTree
 
         Block(arityDef.toList ::: bindingDefs, New(newPrefix, newArgs))
@@ -668,13 +668,13 @@ class SyntheticMembers(thisPhase: DenotTransformer):
                     info.childPres.lazyZip(cls.children).map((pre, child) => rawRef(child).asSeenFrom(pre, child.owner))
                 case _: cls.children.map(rawRef)
 
-            val childTypes = computeChildTypes
+            childTypes = computeChildTypes
 
-            val cases =
+            cases =
                 childTypes.zipWithIndex.traverse:
                     case (patType, idx):
                         yield:
-                            val pat = Typed(untpd.Ident(nme.WILDCARD).withType(patType), TypeTree(patType))
+                            pat = Typed(untpd.Ident(nme.WILDCARD).withType(patType), TypeTree(patType))
                             CaseDef(pat, EmptyTree, Literal(Constant(idx)))
 
             Match(param.annotated(New(defn.UncheckedAnnot.typeRef, Nil)), cases)
@@ -690,33 +690,33 @@ class SyntheticMembers(thisPhase: DenotTransformer):
               On this case the represented class or object is referred to in a pre-existing `MirroredMonoType`
               member of the template.
         """
-        val clazz = ctx.owner.asClass
+        clazz = ctx.owner.asClass
         var newBody := impl.body
         var newParents := impl.parents
 
         def addParent(parent: Type): Unit =
             newParents := newParents :+ TypeTree(parent)
-            val oldClassInfo = clazz.classInfo
+            oldClassInfo = clazz.classInfo
 
-            val newClassInfo =
+            newClassInfo =
                 oldClassInfo.derivedClassInfo(declaredParents = oldClassInfo.declaredParents :+ parent)
 
             clazz.copySymDenotation(info = newClassInfo).installAfter(thisPhase)
             parent.classSymbol.asClass.invalidateBaseTypeCache()
 
         def addMethod(name: TermName, info: Type, cls: Symbol, body: (Symbol, Tree) => Context ?=> Tree): Unit =
-            val meth = newSymbol(clazz, name, Synthetic | Method, info, coord = clazz.coord)
+            meth = newSymbol(clazz, name, Synthetic | Method, info, coord = clazz.coord)
             if (not existingDef(meth, clazz).exists):
                 meth.enteredAfter(thisPhase)
                 newBody := newBody :+ synthesizeDef(meth, vrefss => body(cls, vrefss.head.head))
 
-        val linked = clazz.linkedClass
+        linked = clazz.linkedClass
 
         lazy val monoType =
-            val existing = clazz.info.member(tpnme.MirroredMonoType).symbol
+            existing = clazz.info.member(tpnme.MirroredMonoType).symbol
             if (existing.exists and not existing.`is`(Deferred)): existing
             else:
-                val monoType =
+                monoType =
                     newSymbol(
                         clazz,
                         tpnme.MirroredMonoType,
@@ -766,13 +766,13 @@ class SyntheticMembers(thisPhase: DenotTransformer):
         cpy.Template(impl)(parents = newParents, body = newBody)
 
     def addSyntheticMembers(impl: Template)(using Context): Template =
-        val clazz = ctx.owner.asClass
+        clazz = ctx.owner.asClass
 
-        val syntheticMembers =
+        syntheticMembers =
             serializableObjectMethod(clazz) ::: serializableEnumValueMethod(clazz) ::: caseAndValueMethods(clazz)
 
         checkInlining(syntheticMembers)
-        val impl1 = cpy.Template(impl)(body = syntheticMembers ::: impl.body)
+        impl1 = cpy.Template(impl)(body = syntheticMembers ::: impl.body)
         if Feature.shouldBehaveAsScala2: impl1 else: addMirrorSupport(impl1)
 
     private def checkInlining(syntheticMembers: List[Tree])(using Context): Unit =

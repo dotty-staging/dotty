@@ -30,8 +30,8 @@ class InlineVals extends MiniPhase:
     private def checkInlineConformant(tree: ValDef)(using Context): Unit =
         """ Check that `tree.rhs` can be right hand-side of an `inline` value definition."""
         if tree.symbol.`is`(Inline, butNot = DeferredOrTermParamOrAccessor) and not Inlines.inInlineMethod:
-            val rhs = tree.rhs
-            val tpt = tree.tpt
+            rhs = tree.rhs
+            tpt = tree.tpt
             match tpt.tpe.widenTermRefExpr.dealiasKeepOpaques.normalized:
             case (tp: ConstantType):
                 if not isPureExpr(rhs):
@@ -51,7 +51,7 @@ class InlineVals extends MiniPhase:
                         rhs
                     )
                 else if tp.derivesFrom(defn.StringClass) or defn.ScalaValueClasses().exists(tp.derivesFrom(_)):
-                    val pos = if tpt.span.isZeroExtent: rhs.srcPos else: tpt.srcPos
+                    pos = if tpt.span.isZeroExtent: rhs.srcPos else: tpt.srcPos
                     report.error(em"inline value must have a literal constant type", pos)
                 else if tp.derivesFrom(defn.NullClass):
                     report.error(

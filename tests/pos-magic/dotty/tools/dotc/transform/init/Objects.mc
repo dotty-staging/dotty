@@ -213,7 +213,7 @@ class Objects(using Context @constructorOnly):
 
     object ObjectRef:
         def apply(klass: ClassSymbol)(using Context, Heap.MutableData, Trace): ObjectRef =
-            val obj = new ObjectRef(klass)
+            obj = new ObjectRef(klass)
             obj.initOuter(klass, Bottom)
             obj.initOuterEnv(Env.NoEnv)
             obj
@@ -228,8 +228,8 @@ class Objects(using Context @constructorOnly):
 
     object InstanceRef:
         def apply(klass: ClassSymbol, outer: Value, outerEnv: Env.EnvSet, ctor: Symbol)(using Context, Heap.MutableData, State.Data, Regions.Data, Trace): InstanceRef =
-            val owner = State.currentObject
-            val instance = new InstanceRef(klass, owner, ctor, summon[Regions.Data])
+            owner = State.currentObject
+            instance = new InstanceRef(klass, owner, ctor, summon[Regions.Data])
             instance.initOuter(klass, outer)
             instance.initOuterEnv(outerEnv)
             instance
@@ -256,7 +256,7 @@ class Objects(using Context @constructorOnly):
 
     object ArrayRef:
         def apply(owner: ClassSymbol, regions: Regions.Data)(using Context, Trace, Heap.MutableData): ArrayRef =
-            val arr = new ArrayRef(owner, regions)
+            arr = new ArrayRef(owner, regions)
             arr.initVal(arr.elementSymbol, Bottom)
             arr.initOuter(arr.klass, Bottom)
             arr.initOuterEnv(Env.NoEnv)
@@ -284,11 +284,11 @@ class Objects(using Context @constructorOnly):
             defn.StringClass :: (defn.ScalaNumericValueTypeList ++ List(defn.UnitType, defn.BooleanType, defn.NullType, defn.ClassClass.typeRef)).map(_.symbol)
 
         def getSafeTypeSymbol(tpe: Type): Option[Symbol] =
-            val baseType = if tpe.isInstanceOf[AppliedType]: tpe.asInstanceOf[AppliedType].underlying else: tpe
+            baseType = if tpe.isInstanceOf[AppliedType]: tpe.asInstanceOf[AppliedType].underlying else: tpe
             if baseType.isInstanceOf[TypeRef]:
-                val typeRef = baseType.asInstanceOf[TypeRef]
-                val typeSymbol = typeRef.symbol
-                val typeAlias = typeRef.translucentSuperType
+                typeRef = baseType.asInstanceOf[TypeRef]
+                typeSymbol = typeRef.symbol
+                typeAlias = typeRef.translucentSuperType
                 if safeTypeSymbols.contains(typeSymbol): Some(typeSymbol)
                 else if typeAlias.isInstanceOf[TypeRef] and typeAlias.asInstanceOf[TypeRef].symbol == defn.StringClass:
                     # Special case, type scala.Predef.String = java.lang.String
@@ -298,7 +298,7 @@ class Objects(using Context @constructorOnly):
 
         def apply(tpe: Type): SafeValue =
             # tpe could be a AppliedType(java.lang.Class, T)
-            val typeSymbol = getSafeTypeSymbol(tpe)
+            typeSymbol = getSafeTypeSymbol(tpe)
             assert(typeSymbol.isDefined, "Invalid creation of SafeValue with type " + tpe)
             new SafeValue(typeSymbol.get)
 
@@ -354,7 +354,7 @@ class Objects(using Context @constructorOnly):
                 self.checkingCosts += 0
 
             def popChecking(): Unit =
-                val index = self.checkingObjects.size - 1
+                index = self.checkingObjects.size - 1
                 checkingObjects.remove(index)
                 checkingCosts.remove(index)
 
@@ -365,8 +365,8 @@ class Objects(using Context @constructorOnly):
         def currentObject(using data: Data): ClassSymbol = data.checkingObjects.last.klass
 
         def recordCall()(using data: Data): Unit =
-            val lastIndex = data.checkingCosts.size - 1
-            val callCount = data.checkingCosts(lastIndex) + 1
+            lastIndex = data.checkingCosts.size - 1
+            callCount = data.checkingCosts(lastIndex) + 1
             data.checkingCosts(lastIndex) := callCount
             checkCost(callCount)
 
@@ -374,7 +374,7 @@ class Objects(using Context @constructorOnly):
             data.quotaExhaustedObjects.contains(obj)
 
         private def doCheckObject(classSym: ClassSymbol)(using ctx: Context, data: Data, heap: Heap.MutableData, envMap: EnvMap.EnvMapMutableData) =
-            val tpl = classSym.defTree.asInstanceOf[TypeDef].rhs.asInstanceOf[Template]
+            tpl = classSym.defTree.asInstanceOf[TypeDef].rhs.asInstanceOf[Template]
             var count := 0
             witness val _anonymous_ : Cache.Data = new Cache.Data
 
@@ -384,7 +384,7 @@ class Objects(using Context @constructorOnly):
                 # given Heap.MutableData = Heap.empty
                 witness val returns: Returns.Data = Returns.empty()
                 witness val regions: Regions.Data = Regions.empty  # explicit name to avoid naming conflict
-                val obj = ObjectRef(classSym)
+                obj = ObjectRef(classSym)
                 witness val _anonymous_ : Scope = obj
                 log("Iteration " + count):
                     data.addChecking(obj)
@@ -403,7 +403,7 @@ class Objects(using Context @constructorOnly):
                         "Expect = " + classSym.show + ", found = " + data.checkingObjects.last.klass
                     )
                     data.popChecking()
-                val hasError = ctx.reporter.pendingMessages.nonEmpty
+                hasError = ctx.reporter.pendingMessages.nonEmpty
                 if cache.hasChanged and not hasError:
                     if count <= 3:
                         cache.prepareForNextIteration()
@@ -421,36 +421,36 @@ class Objects(using Context @constructorOnly):
                     obj
             end iterate
 
-            val reporter = new StoreReporter(ctx.reporter)
-            val obj = iterate()(using ctx.fresh.setReporter(reporter))
+            reporter = new StoreReporter(ctx.reporter)
+            obj = iterate()(using ctx.fresh.setReporter(reporter))
             for warning in reporter.pendingMessages: ctx.reporter.report(warning)
             obj
         end doCheckObject
 
         def checkObjectAccess(clazz: ClassSymbol)(using data: Data, ctx: Context, pendingTrace: Trace, heap: Heap.MutableData, envMap: EnvMap.EnvMapMutableData): ObjectRef =
-            val index = data.checkingObjects.indexWhere(_.klass == clazz)
+            index = data.checkingObjects.indexWhere(_.klass == clazz)
             if index != -1:
                 if data.checkingObjects.size - 1 > index:
                     # Only report errors for non-trivial cycles, ignore self cycles.
-                    val joinedTrace =
+                    joinedTrace =
                         data.pendingTraces.slice(index + 1, data.checkingObjects.size).foldLeft(pendingTrace): (a, acc) =>
                             acc ++ a
 
-                    val callTrace = Trace.buildStacktrace(joinedTrace, "Calling trace:\n")
-                    val cycle = data.checkingObjects.slice(index, data.checkingObjects.size)
-                    val pos = clazz.defTree.sourcePos.focus
+                    callTrace = Trace.buildStacktrace(joinedTrace, "Calling trace:\n")
+                    cycle = data.checkingObjects.slice(index, data.checkingObjects.size)
+                    pos = clazz.defTree.sourcePos.focus
                     report.warning(
                         "Cyclic initialization: " + cycle.map(_.klass.show).mkString(" -> ") + " -> " + clazz.show + ". " + callTrace,
                         pos
                     )
                 data.checkingObjects(index)
             else:
-                val objOpt = data.checkedObjects.find(_.klass == clazz)
+                objOpt = data.checkedObjects.find(_.klass == clazz)
                 match objOpt:
                 case Some(obj): obj
                 case `None`:
                     data.pendingTraces += pendingTrace
-                    val obj = doCheckObject(clazz)
+                    obj = doCheckObject(clazz)
                     data.pendingTraces.remove(data.pendingTraces.size - 1)
                     obj
         end checkObjectAccess
@@ -516,7 +516,7 @@ class Objects(using Context @constructorOnly):
 
         private[Env] def _of(argMap: Map[Symbol, Value], tree: Tree, thisV: ThisValue, outerEnv: EnvSet)(using State.Data, EnvMap.EnvMapMutableData, Trace): EnvRef =
             """ The method of creating an Env that evaluates `tree`"""
-            val env = EnvRef(tree, State.currentObject)
+            env = EnvRef(tree, State.currentObject)
             argMap.foreach(env.initVal(_, _))
             env.initThisV(thisV)
             env.initOuterEnvs(outerEnv)
@@ -524,7 +524,7 @@ class Objects(using Context @constructorOnly):
 
         def ofDefDef(ddef: DefDef, args: List[Value], thisV: ThisValue, outerEnv: EnvSet)(using State.Data, EnvMap.EnvMapMutableData, Trace): EnvRef =
             """Creates an environment that evaluates the body of a method or the body of a closure"""
-            val params = ddef.termParamss.flatten.map(_.symbol)
+            params = ddef.termParamss.flatten.map(_.symbol)
             assert(args.size == params.size, "arguments = " + args.size + ", params = " + params.size)
             # assert(ddef.symbol.owner.is(Method) ^ (outerEnv == NoEnv), "ddef.owner = " + ddef.symbol.owner.show + ", outerEnv = " + outerEnv + ", " + ddef.source)
             _of(params.zip(args).toMap, ddef, thisV, outerEnv)
@@ -546,7 +546,7 @@ class Objects(using Context @constructorOnly):
             log("Resolving environment, target = " + target + ", envSet = " + envSet, printer):
                 if envSet == Env.NoEnv: `None`
                 else:
-                    val filter =
+                    filter =
                         if bySymbol: envSet.envs.filter(_.hasVal(target))
                         else:
                             envSet.envs.filter: env =>
@@ -557,18 +557,18 @@ class Objects(using Context @constructorOnly):
                         "Either all scopes or no scopes contain " + target
                     )
                     if (not filter.isEmpty):
-                        val resultSet = EnvSet(filter)
+                        resultSet = EnvSet(filter)
                         Some(resultSet)
                     else:
-                        val outerEnvs = envSet.joinOuterEnvs
+                        outerEnvs = envSet.joinOuterEnvs
                         if outerEnvs != NoEnv: #[ Search for the outerEnvs of the current envSet ]# resolveEnvRecur(target, outerEnvs, bySymbol)
                         else:
                             # Search through the outerEnvs of the instances represented by `this`
                             # in case that `target` is in outer methods separated by local class definitions
                             # See `tests/init-global/warn/local-class.scala`
-                            val thisV = envSet.joinThisV
+                            thisV = envSet.joinThisV
 
-                            val outerEnvsOfThis =
+                            outerEnvsOfThis =
                                 match thisV:
                                 case (ref: Ref): ref.outerEnv
                                 case (refSet: RefSet): refSet.joinOuterEnvs
@@ -599,7 +599,7 @@ class Objects(using Context @constructorOnly):
                @return the environment that owns the `target`.
             """
             log("Resolving env by value for " + target.show + ", this = " + thisV.show + ", scope = " + scope.show, printer):
-                val currentEnv =
+                currentEnv =
                     match scope:
                     case (ref: Ref): ref.outerEnv
                     case (env: Env.EnvRef): EnvSet(Set(env))
@@ -622,12 +622,12 @@ class Objects(using Context @constructorOnly):
             log("Resolving env which corresponds to method " + enclosing.show + ", this = " + thisV.show + ", scope = " + scope.show, printer):
                 assert(enclosing.`is`(Flags.Method), "Only method symbols allows, got " + enclosing.show)
 
-                val currentEnv =
+                currentEnv =
                     match scope:
                     case (ref: Ref): ref.outerEnv
                     case (env: Env.EnvRef): EnvSet(Set(env))
 
-                val result = resolveEnvRecur(enclosing, currentEnv, bySymbol = False)
+                result = resolveEnvRecur(enclosing, currentEnv, bySymbol = False)
                 assert(not result.isEmpty, "Failed to find environment for " + enclosing + "!")
                 result.get
 
@@ -657,7 +657,7 @@ class Objects(using Context @constructorOnly):
                     heap := heap.updated(ref, Heap.emptyInstanceBody())
                     writeJoinVal(ref, valSymbol, value)
                 case Some(current):
-                    val newValsMap = current.valsMap.join(valSymbol, value)
+                    newValsMap = current.valsMap.join(valSymbol, value)
                     heap :=
                         heap.updated(
                             ref,
@@ -670,7 +670,7 @@ class Objects(using Context @constructorOnly):
                     heap := heap.updated(ref, Heap.emptyInstanceBody())
                     writeJoinOuter(ref, parentSymbol, outers)
                 case Some(current):
-                    val newOutersMap = current.outersMap.join(parentSymbol, outers)
+                    newOutersMap = current.outersMap.join(parentSymbol, outers)
                     heap :=
                         heap.updated(
                             ref,
@@ -683,7 +683,7 @@ class Objects(using Context @constructorOnly):
                     heap := heap.updated(ref, Heap.emptyInstanceBody())
                     writeJoinOuterEnv(ref, outerEnvs)
                 case Some(current):
-                    val newOuterEnvs = current.outerEnvs.join(outerEnvs)
+                    newOuterEnvs = current.outerEnvs.join(outerEnvs)
                     heap :=
                         heap.updated(
                             ref,
@@ -745,7 +745,7 @@ class Objects(using Context @constructorOnly):
                     envMap := envMap.updated(env, EnvMap.emptyEnvBody())
                     writeJoinVal(env, valSymbol, value)
                 case Some(current):
-                    val newValsMap = current.valsMap.join(valSymbol, value)
+                    newValsMap = current.valsMap.join(valSymbol, value)
                     envMap :=
                         envMap.updated(
                             env,
@@ -758,7 +758,7 @@ class Objects(using Context @constructorOnly):
                     envMap := envMap.updated(env, EnvMap.emptyEnvBody())
                     writeJoinThisV(env, thisV)
                 case Some(current):
-                    val newThisV = current.thisV.join(thisV).asInstanceOf[ThisValue]
+                    newThisV = current.thisV.join(thisV).asInstanceOf[ThisValue]
                     envMap :=
                         envMap.updated(
                             env,
@@ -771,7 +771,7 @@ class Objects(using Context @constructorOnly):
                     envMap := envMap.updated(env, EnvMap.emptyEnvBody())
                     writeJoinOuterEnv(env, outerEnvs)
                 case Some(current):
-                    val newOuterEnvs = current.outerEnvs.join(outerEnvs)
+                    newOuterEnvs = current.outerEnvs.join(outerEnvs)
                     envMap :=
                         envMap.updated(
                             env,
@@ -816,13 +816,13 @@ class Objects(using Context @constructorOnly):
 
         class Data extends Cache[Config, Res]:
             def get(thisV: Value, expr: Tree)(using Heap.MutableData, Scope, EnvMap.EnvMapMutableData): Option[Value] =
-                val config = Config(thisV, summon[Scope], Heap.getHeapData(), EnvMap.getEnvMapData())
+                config = Config(thisV, summon[Scope], Heap.getHeapData(), EnvMap.getEnvMapData())
                 super.get(config, expr).map(_.value)
 
             def cachedEval(thisV: ThisValue, expr: Tree, cacheResult: Boolean)(fun: Tree => Value)(using Heap.MutableData, Scope, EnvMap.EnvMapMutableData): Value =
-                val config = Config(thisV, summon[Scope], Heap.getHeapData(), EnvMap.getEnvMapData())
+                config = Config(thisV, summon[Scope], Heap.getHeapData(), EnvMap.getEnvMapData())
 
-                val result =
+                result =
                     super.cachedEval(config, expr, cacheResult, default = Res(Bottom, Heap.getHeapData(), EnvMap.getEnvMapData())): expr =>
                         Res(fun(expr), Heap.getHeapData(), EnvMap.getEnvMapData())
 
@@ -854,7 +854,7 @@ class Objects(using Context @constructorOnly):
             data.addOne(ReturnData(meth, mutable.ArrayBuffer()))
 
         def popHandler(meth: Symbol)(using data: Data): Value =
-            val returnData = data.remove(data.size - 1)
+            returnData = data.remove(data.size - 1)
             assert(
                 returnData.method == meth,
                 "Symbol mismatch in return handlers, expect = " + meth + ", found = " + returnData.method
@@ -913,7 +913,7 @@ class Objects(using Context @constructorOnly):
             match tpe:
             case SAMType(_, _) as t if a.isInstanceOf[Fun]: a  # if tpe is SAMType and a is Fun, allow it
             case _:
-                val baseClasses = tpe.baseClasses
+                baseClasses = tpe.baseClasses
                 if baseClasses.isEmpty: a else: filterClass(baseClasses.head)  # could have called ClassSymbol, but it does not handle OrType and AndType
 
         # Filter the value according to a class symbol, and only leaves the sub-values
@@ -921,7 +921,7 @@ class Objects(using Context @constructorOnly):
         def filterClass(sym: Symbol)(using Context): Value =
             if not sym.isClass: a
             else:
-                val klass = sym.asClass
+                klass = sym.asClass
                 match a:
                 case UnknownValue: a
                 case Package(packageModuleClass):
@@ -981,7 +981,7 @@ class Objects(using Context @constructorOnly):
                     # set the receiver to be a package instead of package object.
                     # See packageObjectStringInterpolator.scala
                     # Method call on package object instead
-                    val packageObj = accessObject(meth.owner.moduleClass.asClass)
+                    packageObj = accessObject(meth.owner.moduleClass.asClass)
                     call(packageObj, meth, args, receiver, superType, needResolve)
                 else:
                     report.warning(
@@ -995,25 +995,25 @@ class Objects(using Context @constructorOnly):
                     Bottom
                 else:
                     # Assume such method is pure. Check return type, only try to analyze body if return type is not safe
-                    val target = resolve(v.typeSymbol.asClass, meth)
-                    val targetType = target.denot.info
-                    val returnType = targetType.finalResultType
-                    val typeSymbol = SafeValue.getSafeTypeSymbol(returnType)
+                    target = resolve(v.typeSymbol.asClass, meth)
+                    targetType = target.denot.info
+                    returnType = targetType.finalResultType
+                    typeSymbol = SafeValue.getSafeTypeSymbol(returnType)
                     if typeSymbol.isDefined:
                         # since method is pure and return type is safe, no need to analyze method body
                         SafeValue(typeSymbol.get)
                     else if not target.hasSource: UnknownValue
                     else:
-                        val ddef = target.defTree.asInstanceOf[DefDef]
-                        val cls = target.owner.enclosingClass.asClass
+                        ddef = target.defTree.asInstanceOf[DefDef]
+                        cls = target.owner.enclosingClass.asClass
                         # convert SafeType to an InstanceRef before analyzing method body
-                        val ref = InstanceRef(cls, Bottom, Env.NoEnv, NoSymbol)
+                        ref = InstanceRef(cls, Bottom, Env.NoEnv, NoSymbol)
                         call(ref, meth, args, receiver, superType, needResolve)
             case Bottom: Bottom
             # Bottom arguments mean unreachable call
             case _ if args.map(_.value).contains(Bottom): Bottom
             case (arr: ArrayRef):
-                val target = resolve(defn.ArrayClass, meth)
+                target = resolve(defn.ArrayClass, meth)
                 if target == defn.Array_apply or target == defn.Array_clone:
                     if arr.owner == State.currentObject: arr.readElement
                     else:
@@ -1028,7 +1028,7 @@ class Objects(using Context @constructorOnly):
                     # Array.length is OK
                     SafeValue(defn.IntType)
             case (ref: Ref):
-                val target =
+                target =
                     if not needResolve: meth
                     else if superType.exists: meth
                     else if meth.name.`is`(SuperAccessorName): ResolveSuper.rebindSuper(ref.klass, meth)
@@ -1036,32 +1036,32 @@ class Objects(using Context @constructorOnly):
 
                 if target.isOneOf(Flags.Method):
                     if target.owner == defn.ArrayModuleClass and target.name == nme.apply:
-                        val arr = ArrayRef(State.currentObject, summon[Regions.Data])
+                        arr = ArrayRef(State.currentObject, summon[Regions.Data])
                         arr.writeElement(args.map(_.value).join)
                         arr
                     else if target.equals(defn.Predef_classOf):
                         # Predef.classOf is a stub method in tasty and is replaced in backend
                         UnknownValue
                     else if target.hasSource:
-                        val cls = target.owner.enclosingClass.asClass
-                        val ddef = target.defTree.asInstanceOf[DefDef]
-                        val meth = ddef.symbol
+                        cls = target.owner.enclosingClass.asClass
+                        ddef = target.defTree.asInstanceOf[DefDef]
+                        meth = ddef.symbol
                         val (thisV: ThisValue, outerEnv) =
                             if meth.owner.enclosingMethod == cls.primaryConstructor:
                                 # meth is top-level method
                                 (ref, Env.NoEnv)
                             else:
-                                val enclosingMethod = meth.owner.enclosingMethod
-                                val outerEnvs = Env.resolveEnvByMethod(enclosingMethod, ref, summon[Scope])
+                                enclosingMethod = meth.owner.enclosingMethod
+                                outerEnvs = Env.resolveEnvByMethod(enclosingMethod, ref, summon[Scope])
                                 (outerEnvs.joinThisV, outerEnvs)
-                        val env2 = Env.ofDefDef(ddef, args.map(_.value), thisV, outerEnv)
+                        env2 = Env.ofDefDef(ddef, args.map(_.value), thisV, outerEnv)
                         extendTrace(ddef):
                             State.recordCall()
                             witness val _anonymous_ : Scope = env2
                             cache.cachedEval(ref, ddef.rhs, cacheResult = True): expr =>
                                 Returns.installHandler(meth)
-                                val res = cases(expr, thisV, cls)
-                                val returns = Returns.popHandler(meth)
+                                res = cases(expr, thisV, cls)
+                                returns = Returns.popHandler(meth)
                                 res.join(returns)
                     else: UnknownValue
                 else if target.exists: select(ref, target, receiver, needResolve = False)
@@ -1082,7 +1082,7 @@ class Objects(using Context @constructorOnly):
                     match code:
                     case (ddef: DefDef):
                         if meth.name == nme.apply:
-                            val funEnv =
+                            funEnv =
                                 match scope:
                                 case (ref: Ref): Env.ofDefDef(ddef, args.map(_.value), thisVOfClosure, Env.NoEnv)
                                 case (env: Env.EnvRef): Env.ofDefDef(ddef, args.map(_.value), thisVOfClosure, Env.EnvSet(Set(env)))
@@ -1118,13 +1118,13 @@ class Objects(using Context @constructorOnly):
             match value:
             case (ref: Ref):
                 if ctor.hasSource:
-                    val cls = ctor.owner.enclosingClass.asClass
-                    val ddef = ctor.defTree.asInstanceOf[DefDef]
+                    cls = ctor.owner.enclosingClass.asClass
+                    ddef = ctor.defTree.asInstanceOf[DefDef]
                     witness val _anonymous_ : Scope = ref
                     if ctor.isPrimaryConstructor:
-                        val tpl = cls.defTree.asInstanceOf[TypeDef].rhs.asInstanceOf[Template]
-                        val params = tpl.constr.termParamss.flatten.map(_.symbol)
-                        val paramMap = params.zip(args.map(_.value))
+                        tpl = cls.defTree.asInstanceOf[TypeDef].rhs.asInstanceOf[Template]
+                        params = tpl.constr.termParamss.flatten.map(_.symbol)
+                        paramMap = params.zip(args.map(_.value))
                         paramMap.foreach(ref.initVal(_, _))
                         extendTrace(cls.defTree)(eval(tpl, ref, cls, cacheResult = True))
                     else:
@@ -1182,13 +1182,13 @@ class Objects(using Context @constructorOnly):
                     )
                     Bottom
             case (ref: Ref):
-                val target = if needResolve: resolve(ref.klass, field) else: field
+                target = if needResolve: resolve(ref.klass, field) else: field
                 if target.`is`(Flags.Lazy):
                     #[ select a lazy field ]# if ref.hasVal(target): ref.valValue(target)
                     else if target.hasSource:
-                        val rhs = target.defTree.asInstanceOf[ValDef].rhs
+                        rhs = target.defTree.asInstanceOf[ValDef].rhs
                         witness val _anonymous_ : Scope = Env.ofByName(target, rhs, ref, Env.NoEnv)
-                        val result = eval(rhs, ref, target.owner.asClass, cacheResult = True)
+                        result = eval(rhs, ref, target.owner.asClass, cacheResult = True)
                         ref.initVal(target, result)
                         result
                     else: UnknownValue
@@ -1300,7 +1300,7 @@ class Objects(using Context @constructorOnly):
                         # new Array(0)
                         Bottom
                     case _:
-                        val arr = ArrayRef(State.currentObject, summon[Regions.Data])
+                        arr = ArrayRef(State.currentObject, summon[Regions.Data])
                         arr
                 else:
                     val (outerThis, outerEnv) =
@@ -1315,13 +1315,13 @@ class Objects(using Context @constructorOnly):
                                 (Bottom, Env.NoEnv)
                             else:
                                 # enclosingClass is specially handled for java static terms, so use `lexicallyEnclosingClass` here
-                                val outerCls = klass.owner.lexicallyEnclosingClass.asClass
+                                outerCls = klass.owner.lexicallyEnclosingClass.asClass
                                 # When `klass` is directly nested in `outerCls`, `outerCls`.enclosingMethod returns its primary constructor
                                 if klass.owner.enclosingMethod == outerCls.primaryConstructor: (outer, Env.NoEnv)
                                 else:
-                                    val outerEnvs = Env.resolveEnvByMethod(klass.owner.enclosingMethod, outer, summon[Scope])
+                                    outerEnvs = Env.resolveEnvByMethod(klass.owner.enclosingMethod, outer, summon[Scope])
                                     (outer, outerEnvs)
-                    val instance = InstanceRef(klass, outerThis, outerEnv, ctor)
+                    instance = InstanceRef(klass, outerThis, outerEnv, ctor)
                     callConstructor(instance, ctor, args)
             case ValueSet(values): values.map(ref => instantiate(ref, klass, ctor, args)).join
 
@@ -1346,7 +1346,7 @@ class Objects(using Context @constructorOnly):
             def evalByNameParam(value: Value): Contextual[Value] =
                 match value:
                 case Fun(code, thisV, klass, scope):
-                    val byNameEnv =
+                    byNameEnv =
                         match scope:
                         case (ref: Ref): Env.ofByName(sym, code, thisV, Env.NoEnv)  # for by-name arguments of constructors
                         case (env: Env.EnvRef): Env.ofByName(sym, code, thisV, Env.EnvSet(Set(env)))  # for by-name arguments of methods/functions
@@ -1371,19 +1371,19 @@ class Objects(using Context @constructorOnly):
             case Some(envSet):
                 if sym.`is`(Flags.Mutable):
                     # Assume forward reference check is doing a good job
-                    val envsOwnedByOthers = envSet.envs.filter(_.owner != State.currentObject)
+                    envsOwnedByOthers = envSet.envs.filter(_.owner != State.currentObject)
                     if envsOwnedByOthers.isEmpty: envSet.lookupSymbol(sym)
                     else:
                         errorReadOtherStaticObject(State.currentObject, envsOwnedByOthers.head)
                         Bottom
                 else if sym.`is`(Flags.Lazy):
-                    val outerThis = envSet.joinThisV
+                    outerThis = envSet.joinThisV
                     witness val _anonymous_ : Scope = Env.ofByName(sym, sym.defTree, outerThis, envSet)
-                    val rhs = sym.defTree.asInstanceOf[ValDef].rhs
+                    rhs = sym.defTree.asInstanceOf[ValDef].rhs
                     eval(rhs, outerThis, sym.enclosingClass.asClass, cacheResult = True)
                 else:
                     # Assume forward reference check is doing a good job
-                    val value = envSet.lookupSymbol(sym)
+                    value = envSet.lookupSymbol(sym)
                     if isByNameParam(sym): evalByNameParam(value) else: value
             case `None`:
                 if isByNameParam(sym):
@@ -1404,7 +1404,7 @@ class Objects(using Context @constructorOnly):
             # since our phase is before elimByName.
             match Env.resolveEnvByValue(sym, thisV, summon[Scope]):
             case Some(envSet):
-                val envsOwnedByOthers = envSet.envs.filter(_.owner != State.currentObject)
+                envsOwnedByOthers = envSet.envs.filter(_.owner != State.currentObject)
                 if not envsOwnedByOthers.isEmpty:
                     errorMutateOtherStaticObject(State.currentObject, envsOwnedByOthers.head)
                 else: envSet.envs.foreach(EnvMap.writeJoinVal(_, sym, value))
@@ -1417,7 +1417,7 @@ class Objects(using Context @constructorOnly):
         """ Check an individual object"""
         log("accessing " + classSym.show, printer, (_: Value).show):
             if classSym.hasSource:
-                val obj = State.checkObjectAccess(classSym)
+                obj = State.checkObjectAccess(classSym)
                 if not obj.isAfterSuperCall:
                     report.warning(
                         "Accessing " + obj.klass + " before the super constructor of the object finishes! " + Trace.show,
@@ -1425,7 +1425,7 @@ class Objects(using Context @constructorOnly):
                     )
                 obj
             else:
-                val obj = ObjectRef(classSym)
+                obj = ObjectRef(classSym)
                 obj.setAfterSuperCall()
                 obj
 
@@ -1475,7 +1475,7 @@ class Objects(using Context @constructorOnly):
            @param klass  The enclosing class where the expression `expr` is located.
         """
         log("evaluating " + expr.show + ", this = " + thisV.show + " in " + klass.show, printer, (_: Value).show):
-            val trace2 = trace.add(expr)
+            trace2 = trace.add(expr)
             match expr:
             case Ident(nme.WILDCARD):
                 # TODO:  disallow `var x: T = _`
@@ -1485,14 +1485,14 @@ class Objects(using Context @constructorOnly):
                 withTrace(trace2)(evalType(expr.tpe, thisV, klass))
             case NewExpr(tref, New(tpt), ctor, argss):
                 # check args
-                val args = evalArgs(argss.flatten, thisV, klass)
-                val cls = tref.classSymbol.asClass
+                args = evalArgs(argss.flatten, thisV, klass)
+                cls = tref.classSymbol.asClass
                 withTrace(trace2):
-                    val outer = outerValue(tref, thisV, klass)
+                    outer = outerValue(tref, thisV, klass)
                     instantiate(outer, cls, ctor, args)
             case TypeCast(elem, tpe): eval(elem, thisV, klass).filterType(tpe)
             case Apply(ref, arg :: Nil) if ref.symbol == defn.InitRegionMethod:
-                val regions2 = Regions.extend(expr.sourcePos)
+                regions2 = Regions.extend(expr.sourcePos)
                 if Regions.exists(expr.sourcePos):
                     report.warning("Cyclic region detected. Trace:\n" + Trace.show, expr)
                     Bottom
@@ -1501,12 +1501,12 @@ class Objects(using Context @constructorOnly):
                     eval(arg, thisV, klass)
             case Call(ref, argss):
                 # check args
-                val args = evalArgs(argss.flatten, thisV, klass)
+                args = evalArgs(argss.flatten, thisV, klass)
                 match ref:
                 case Select(supert: Super, _):
                     val SuperType(thisTp, superTp) = (supert.tpe: @unchecked)
 
-                    val thisValue2 =
+                    thisValue2 =
                         extendTrace(ref):
                             match thisTp:
                             case (thisTp: ThisType): evalType(thisTp, thisV, klass)
@@ -1517,28 +1517,28 @@ class Objects(using Context @constructorOnly):
 
                     withTrace(trace2)(call(thisValue2, ref.symbol, args, thisTp, superTp))
                 case Select(qual, _):
-                    val receiver = eval(qual, thisV, klass)
+                    receiver = eval(qual, thisV, klass)
                     if ref.symbol.isConstructor: withTrace(trace2)(callConstructor(receiver, ref.symbol, args))
                     else: withTrace(trace2)(call(receiver, ref.symbol, args, receiver = qual.tpe, superType = NoType))
                 case (id: Ident):
                     match id.tpe:
                     case TermRef(NoPrefix, _):
                         # resolve this for the local method
-                        val enclosingClass = id.symbol.owner.enclosingClass.asClass
-                        val thisValue2 = extendTrace(ref)(resolveThis(enclosingClass, thisV, klass))
+                        enclosingClass = id.symbol.owner.enclosingClass.asClass
+                        thisValue2 = extendTrace(ref)(resolveThis(enclosingClass, thisV, klass))
                         # local methods are not a member, but we can reuse the method `call`
                         withTrace(trace2):
                             call(thisValue2, id.symbol, args, receiver = NoType, superType = NoType, needResolve = False)
                     case TermRef(prefix, _):
-                        val receiver = withTrace(trace2)(evalType(prefix, thisV, klass))
+                        receiver = withTrace(trace2)(evalType(prefix, thisV, klass))
                         if id.symbol.isConstructor: withTrace(trace2)(callConstructor(receiver, id.symbol, args))
                         else: withTrace(trace2)(call(receiver, id.symbol, args, receiver = prefix, superType = NoType))
             case Select(qualifier, name):
-                val qual = eval(qualifier, thisV, klass)
+                qual = eval(qualifier, thisV, klass)
                 match name:
                 case OuterSelectName(_, _):
-                    val current = qualifier.tpe.classSymbol
-                    val target = expr.tpe.widenSingleton.classSymbol.asClass
+                    current = qualifier.tpe.classSymbol
+                    target = expr.tpe.widenSingleton.classSymbol.asClass
                     withTrace(trace2)(resolveThis(target, qual.asInstanceOf[ThisValue], klass))
                 case _: withTrace(trace2)(select(qual, expr.symbol, receiver = qualifier.tpe))
             case (_: This): evalType(expr.tpe, thisV, klass)
@@ -1549,7 +1549,7 @@ class Objects(using Context @constructorOnly):
             case Assign(lhs, rhs):
                 var isLocal := False
 
-                val receiver =
+                receiver =
                     match lhs:
                     case Select(qual, _): eval(qual, thisV, klass)
                     case (id: Ident):
@@ -1559,7 +1559,7 @@ class Objects(using Context @constructorOnly):
                             thisV
                         case TermRef(prefix, _): extendTrace(id)(evalType(prefix, thisV, klass))
 
-                val value = eval(rhs, thisV, klass)
+                value = eval(rhs, thisV, klass)
                 if isLocal: writeLocal(thisV, lhs.symbol, value)
                 else: withTrace(trace2)(assign(receiver, lhs.symbol, value, rhs.tpe))
             case closureDef(ddef): Fun(ddef, thisV, klass, summon[Scope])
@@ -1573,7 +1573,7 @@ class Objects(using Context @constructorOnly):
             case Annotated(arg, annot):
                 if expr.tpe.hasAnnotation(defn.UncheckedAnnot): Bottom else: eval(arg, thisV, klass)
             case Match(scrutinee, cases):
-                val scrutineeValue = eval(scrutinee, thisV, klass)
+                scrutineeValue = eval(scrutinee, thisV, klass)
                 patternMatch(scrutineeValue, cases, thisV, klass)
             case Return(expr, `from`):
                 Returns.handle(`from`.symbol, eval(expr, thisV, klass))
@@ -1583,16 +1583,16 @@ class Objects(using Context @constructorOnly):
                 Bottom
             case Labeled(_, expr): eval(expr, thisV, klass)
             case Try(block, cases, finalizer):
-                val res = evalExprs(block :: cases.map(_.body), thisV, klass).join
+                res = evalExprs(block :: cases.map(_.body), thisV, klass).join
                 if not finalizer.isEmpty: eval(finalizer, thisV, klass)
                 res
             case SeqLiteral(elems, elemtpt):
                 # Obtain the output Seq from SeqLiteral tree by calling respective wrapArrayMethod
-                val wrapArrayMethodName = ast.tpd.wrapArrayMethodName(elemtpt.tpe)
-                val meth = defn.getWrapVarargsArrayModule.requiredMethod(wrapArrayMethodName)
-                val module = defn.getWrapVarargsArrayModule.moduleClass.asClass
-                val args = evalArgs(elems.map(Arg.apply), thisV, klass)
-                val arr = ArrayRef(State.currentObject, summon[Regions.Data])
+                wrapArrayMethodName = ast.tpd.wrapArrayMethodName(elemtpt.tpe)
+                meth = defn.getWrapVarargsArrayModule.requiredMethod(wrapArrayMethodName)
+                module = defn.getWrapVarargsArrayModule.moduleClass.asClass
+                args = evalArgs(elems.map(Arg.apply), thisV, klass)
+                arr = ArrayRef(State.currentObject, summon[Regions.Data])
                 arr.writeElement(args.map(_.value).join)
                 call(
                     accessObject(module),
@@ -1609,9 +1609,9 @@ class Objects(using Context @constructorOnly):
                 Bottom
             case (vdef: ValDef):
                 # local val definition
-                val sym = vdef.symbol
+                sym = vdef.symbol
                 if not sym.`is`(Flags.Lazy):
-                    val rhs = eval(vdef.rhs, thisV, klass)
+                    rhs = eval(vdef.rhs, thisV, klass)
                     initLocal(sym, rhs)
                 Bottom
             case (ddef: DefDef):
@@ -1661,11 +1661,11 @@ class Objects(using Context @constructorOnly):
                 Currently, we assume all cases are reachable, thus all patterns are assumed to match.
             """
             log("match " + scrutinee.show + " against " + pat.show, printer, (_: (Type, Value))._2.show):
-                val trace2 = Trace.trace.add(pat)
+                trace2 = Trace.trace.add(pat)
                 match pat:
                 case Alternative(pats):
                     val (types, values) = pats.map(evalPattern(scrutinee, _)).unzip
-                    val orType = types.fold(defn.NothingType)(OrType(_, _, False))
+                    orType = types.fold(defn.NothingType)(OrType(_, _, False))
                     (orType, values.join)
                 case Bind(_, pat) as bind:
                     val (tpe, value) = evalPattern(scrutinee, pat)
@@ -1673,16 +1673,16 @@ class Objects(using Context @constructorOnly):
                     (tpe, value)
                 case UnApply(fun, implicits, pats):
                     witness val _anonymous_ : Trace = trace2
-                    val fun1 = funPart(fun)
-                    val funRef = fun1.tpe.asInstanceOf[TermRef]
-                    val unapplyResTp = funRef.widen.finalResultType
+                    fun1 = funPart(fun)
+                    funRef = fun1.tpe.asInstanceOf[TermRef]
+                    unapplyResTp = funRef.widen.finalResultType
 
-                    val receiverType =
+                    receiverType =
                         match fun1:
                         case (ident: Ident): funRef.prefix
                         case (select: Select): select.qualifier.tpe
 
-                    val receiver =
+                    receiver =
                         match fun1:
                         case (ident: Ident): evalType(funRef.prefix, thisV, klass)
                         case (select: Select): eval(select.qualifier, thisV, klass)
@@ -1693,12 +1693,12 @@ class Objects(using Context @constructorOnly):
                             implicitArgsBeforeScrutinee(f) ++ evalArgs(implicitArgs.map(Arg.apply), thisV, klass)
                         case _: List()
 
-                    val implicitArgsAfterScrutinee = evalArgs(implicits.map(Arg.apply), thisV, klass)
+                    implicitArgsAfterScrutinee = evalArgs(implicits.map(Arg.apply), thisV, klass)
 
-                    val args =
+                    args =
                         implicitArgsBeforeScrutinee(fun) ++ (ArgInfo(scrutinee, summon[Trace], EmptyTree) :: implicitArgsAfterScrutinee)
 
-                    val unapplyRes =
+                    unapplyRes =
                         call(receiver, funRef.symbol, args, funRef.prefix, superType = NoType, needResolve = True)
 
                     if fun.symbol.name == nme.unapplySeq:
@@ -1714,9 +1714,9 @@ class Objects(using Context @constructorOnly):
                         var resToMatch := unapplyRes
                         if needsGet:
                             # Get match
-                            val isEmptyDenot = unapplyResTp.member(nme.isEmpty).suchThat(_.info.isParameterless)
+                            isEmptyDenot = unapplyResTp.member(nme.isEmpty).suchThat(_.info.isParameterless)
                             call(unapplyRes, isEmptyDenot.symbol, Nil, unapplyResTp, superType = NoType, needResolve = True)
-                            val getDenot = unapplyResTp.member(nme.get).suchThat(_.info.isParameterless)
+                            getDenot = unapplyResTp.member(nme.get).suchThat(_.info.isParameterless)
                             resToMatch :=
                                 call(unapplyRes, getDenot.symbol, Nil, unapplyResTp, superType = NoType, needResolve = True)
                         if elemTp.exists:
@@ -1724,17 +1724,14 @@ class Objects(using Context @constructorOnly):
                             evalSeqPatterns(resToMatch, resultTp, elemTp, pats)
                         else:
                             # product sequence match
-                            val selectors = productSelectors(resultTp)
+                            selectors = productSelectors(resultTp)
                             assert(selectors.length <= pats.length)
                             selectors.init.zip(pats).map: (sel, pat) =>
-                                val selectRes = call(resToMatch, sel, Nil, resultTp, superType = NoType, needResolve = True)
+                                selectRes = call(resToMatch, sel, Nil, resultTp, superType = NoType, needResolve = True)
                                 evalPattern(selectRes, pat)
-                            val seqPats = pats.drop(selectors.length - 1)
-
-                            val toSeqRes =
-                                call(resToMatch, selectors.last, Nil, resultTp, superType = NoType, needResolve = True)
-
-                            val toSeqResTp = resultTp.memberInfo(selectors.last).finalResultType
+                            seqPats = pats.drop(selectors.length - 1)
+                            toSeqRes = call(resToMatch, selectors.last, Nil, resultTp, superType = NoType, needResolve = True)
+                            toSeqResTp = resultTp.memberInfo(selectors.last).finalResultType
                             elemTp := unapplySeqTypeElemTp(toSeqResTp)
                             # elemTp must conform to the signature in sequence match
                             assert(
@@ -1748,31 +1745,31 @@ class Objects(using Context @constructorOnly):
                         # distribute unapply to patterns
 
                         # product match
-                        val selectors = productSelectors(unapplyResTp)
+                        selectors = productSelectors(unapplyResTp)
                         assert(selectors.length == pats.length)
                         selectors.zip(pats).map: (sel, pat) =>
-                            val selectRes = call(unapplyRes, sel, Nil, unapplyResTp, superType = NoType, needResolve = True)
+                            selectRes = call(unapplyRes, sel, Nil, unapplyResTp, superType = NoType, needResolve = True)
                             evalPattern(selectRes, pat)
                     else if unapplyResTp <:< defn.BooleanType:
                         # Boolean extractor, do nothing
                         ()
                     else:
                         # Get match
-                        val isEmptyDenot = unapplyResTp.member(nme.isEmpty).suchThat(_.info.isParameterless)
+                        isEmptyDenot = unapplyResTp.member(nme.isEmpty).suchThat(_.info.isParameterless)
                         call(unapplyRes, isEmptyDenot.symbol, Nil, unapplyResTp, superType = NoType, needResolve = True)
-                        val getDenot = unapplyResTp.member(nme.get).suchThat(_.info.isParameterless)
+                        getDenot = unapplyResTp.member(nme.get).suchThat(_.info.isParameterless)
 
-                        val getRes =
+                        getRes =
                             call(unapplyRes, getDenot.symbol, Nil, unapplyResTp, superType = NoType, needResolve = True)
 
                         if pats.length == 1:
                             # single match
                             evalPattern(getRes, pats.head)
                         else:
-                            val getResTp = getDenot.info.finalResultType
-                            val selectors = productSelectors(getResTp).take(pats.length)
+                            getResTp = getDenot.info.finalResultType
+                            selectors = productSelectors(getResTp).take(pats.length)
                             selectors.zip(pats).map: (sel, pat) =>
-                                val selectRes = call(unapplyRes, sel, Nil, getResTp, superType = NoType, needResolve = True)
+                                selectRes = call(unapplyRes, sel, Nil, getResTp, superType = NoType, needResolve = True)
                                 evalPattern(selectRes, pat)
                     # TODO: receiverType is the companion object type, not the class itself;
                     #       cannot filter scrutinee by this type
@@ -1789,7 +1786,7 @@ class Objects(using Context @constructorOnly):
         def evalSeqPatterns(scrutinee: Value, scrutineeType: Type, elemType: Type, pats: List[Tree])(using Trace): Unit =
             """Evaluate a sequence value against sequence patterns."""
             # call .lengthCompare or .length
-            val lengthCompareDenot = getMemberMethod(scrutineeType, nme.lengthCompare, lengthCompareType)
+            lengthCompareDenot = getMemberMethod(scrutineeType, nme.lengthCompare, lengthCompareType)
             if lengthCompareDenot.exists:
                 call(
                     scrutinee,
@@ -1800,12 +1797,12 @@ class Objects(using Context @constructorOnly):
                     needResolve = True
                 )
             else:
-                val lengthDenot = getMemberMethod(scrutineeType, nme.length, lengthType)
+                lengthDenot = getMemberMethod(scrutineeType, nme.length, lengthType)
                 call(scrutinee, lengthDenot.symbol, Nil, scrutineeType, superType = NoType, needResolve = True)
             # call .apply
-            val applyDenot = getMemberMethod(scrutineeType, nme.apply, applyType(elemType))
+            applyDenot = getMemberMethod(scrutineeType, nme.apply, applyType(elemType))
 
-            val applyRes =
+            applyRes =
                 call(
                     scrutinee,
                     applyDenot.symbol,
@@ -1818,17 +1815,17 @@ class Objects(using Context @constructorOnly):
             if isWildcardStarArgList(pats):
                 if pats.size == 1:
                     # call .toSeq
-                    val toSeqDenot = getMemberMethod(scrutineeType, nme.toSeq, toSeqType(elemType))
+                    toSeqDenot = getMemberMethod(scrutineeType, nme.toSeq, toSeqType(elemType))
 
-                    val toSeqRes =
+                    toSeqRes =
                         call(scrutinee, toSeqDenot.symbol, Nil, scrutineeType, superType = NoType, needResolve = True)
 
                     evalPattern(toSeqRes, pats.head)
                 else:
                     # call .drop
-                    val dropDenot = getMemberMethod(scrutineeType, nme.drop, dropType(elemType))
+                    dropDenot = getMemberMethod(scrutineeType, nme.drop, dropType(elemType))
 
-                    val dropRes =
+                    dropRes =
                         call(
                             scrutinee,
                             dropDenot.symbol,
@@ -1875,7 +1872,7 @@ class Objects(using Context @constructorOnly):
             match tp:
             case (consttpe: ConstantType): SafeValue(consttpe.underlying)
             case (tmref: TermRef) if tmref.prefix == NoPrefix:
-                val sym = tmref.symbol
+                sym = tmref.symbol
                 if sym.`is`(Flags.Package): Package(sym)
                 else if sym.owner.isClass:
                     # The typer incorrectly assigns a TermRef with NoPrefix for `config`,
@@ -1887,14 +1884,14 @@ class Objects(using Context @constructorOnly):
                     evalType(sym.termRef, thisV, klass, elideObjectAccess)
                 else: readLocal(thisV, sym)
             case (tmref: TermRef):
-                val sym = tmref.symbol
+                sym = tmref.symbol
                 if sym.isStaticObject:
                     if elideObjectAccess: ObjectRef(sym.moduleClass.asClass) else: accessObject(sym.moduleClass.asClass)
                 else:
-                    val value = evalType(tmref.prefix, thisV, klass)
+                    value = evalType(tmref.prefix, thisV, klass)
                     select(value, tmref.symbol, tmref.prefix)
             case ThisType(tref) as tp:
-                val sym = tref.symbol
+                sym = tref.symbol
                 if sym.`is`(Flags.Package): Package(sym)
                 else if sym.isStaticObject and sym != klass:
                     # The typer may use ThisType to refer to an object outside its definition.
@@ -1904,11 +1901,9 @@ class Objects(using Context @constructorOnly):
 
     def evalArgs(args: List[Arg], thisV: ThisValue, klass: ClassSymbol): Contextual[List[ArgInfo]] =
         """ Evaluate arguments of methods and constructors"""
-        val argInfos = new mutable.ArrayBuffer[ArgInfo]
+        argInfos = new mutable.ArrayBuffer[ArgInfo]
         args.foreach: arg =>
-            val res =
-                if arg.isByName: Fun(arg.tree, thisV, klass, summon[Scope]) else: eval(arg.tree, thisV, klass)
-
+            res = if arg.isByName: Fun(arg.tree, thisV, klass, summon[Scope]) else: eval(arg.tree, thisV, klass)
             argInfos += ArgInfo(res, trace.add(arg.tree), arg.tree)
         argInfos.toList
 
@@ -1920,12 +1915,12 @@ class Objects(using Context @constructorOnly):
            @param klass     The class to which the template belongs.
         """
         log("init " + klass.show, printer, (_: Value).show):
-            val paramsMap =
+            paramsMap =
                 tpl.constr.termParamss.flatten.map(vdef => (vdef.name, thisV.valValue(vdef.symbol))).toMap
 
             # init param fields
             klass.paramGetters.foreach: acc =>
-                val value = paramsMap(acc.name.toTermName)
+                value = paramsMap(acc.name.toTermName)
                 if acc.`is`(Flags.Mutable): thisV.initVar(acc, value) else: thisV.initVal(acc, value)
                 printer.println(acc.show + " initialized with " + value)
             # Tasks is used to schedule super constructor calls.
@@ -1933,15 +1928,15 @@ class Objects(using Context @constructorOnly):
             type Tasks = mutable.ArrayBuffer[() => Unit]
 
             def superCall(tref: TypeRef, ctor: Symbol, args: List[ArgInfo], tasks: Tasks): Unit =
-                val cls = tref.classSymbol.asClass
+                cls = tref.classSymbol.asClass
                 # update outer for super class
-                val res = outerValue(tref, thisV, klass)
+                res = outerValue(tref, thisV, klass)
                 match res:
                 case (ref: Ref): thisV.initOuter(cls, ref)
                 case (vs: ValueSet) if vs.isRefSet: thisV.initOuter(cls, vs)
                 case (_: Package): thisV.initOuter(cls, Bottom)
                 case _:
-                    val error = "[Internal error] Invalid outer value, cls = " + cls + ", value = " + res + Trace.show
+                    error = "[Internal error] Invalid outer value, cls = " + cls + ", value = " + res + Trace.show
                     report.warning(error, Trace.position)
                     return
                 # follow constructor
@@ -1956,27 +1951,27 @@ class Objects(using Context @constructorOnly):
                 #[ TODO: store the parent objects and resolve `p.this` for parent classes `p` ]# match parent:
                 case Block(stats, NewExpr(tref, New(tpt), ctor, argss)) as tree:  # can happen
                     evalExprs(stats, thisV, klass)
-                    val args = evalArgs(argss.flatten, thisV, klass)
+                    args = evalArgs(argss.flatten, thisV, klass)
                     superCall(tref, ctor, args, tasks)
                 case NewExpr(tref, New(tpt), ctor, argss) as tree:  # extends A(args)
-                    val args = evalArgs(argss.flatten, thisV, klass)
+                    args = evalArgs(argss.flatten, thisV, klass)
                     superCall(tref, ctor, args, tasks)
                 case _:  # extends A or extends A[T]
-                    val tref = typeRefOf(parent.tpe)
+                    tref = typeRefOf(parent.tpe)
                     superCall(tref, tref.classSymbol.primaryConstructor, Nil, tasks)
 
             # see spec 5.1 about "Template Evaluation".
             # https://www.scala-lang.org/files/archive/spec/2.13/05-classes-and-objects.html
             if not klass.`is`(Flags.Trait):
                 # outers are set first
-                val tasks = new mutable.ArrayBuffer[() => Unit]
+                tasks = new mutable.ArrayBuffer[() => Unit]
                 # 1. first init parent class recursively
                 # 2. initialize traits according to linearization order
-                val superParent = tpl.parents.head
-                val superCls = superParent.tpe.classSymbol.asClass
+                superParent = tpl.parents.head
+                superCls = superParent.tpe.classSymbol.asClass
                 extendTrace(superParent)(initParent(superParent, tasks))
-                val parents = tpl.parents.tail
-                val mixins = klass.baseClasses.tail.takeWhile(_ != superCls)
+                parents = tpl.parents.tail
+                mixins = klass.baseClasses.tail.takeWhile(_ != superCls)
                 # The interesting case is the outers for traits.  The compiler
                 # synthesizes proxy accessors for the outers in the class that extends
                 # the trait. As those outers must be stable values, they are initialized
@@ -1993,8 +1988,8 @@ class Objects(using Context @constructorOnly):
                         #
                         # When a trait A extends a parameterized trait B, it cannot provide
                         # term arguments to B. That can only be done in a concrete class.
-                        val tref = typeRefOf(klass.typeRef.baseType(mixin).typeConstructor)
-                        val ctor = tref.classSymbol.primaryConstructor
+                        tref = typeRefOf(klass.typeRef.baseType(mixin).typeConstructor)
+                        ctor = tref.classSymbol.primaryConstructor
                         if ctor.exists:
                             # The parameter check of traits comes late in the mixin phase.
                             # To avoid crash we supply hot values for erroneous parent calls.
@@ -2009,8 +2004,8 @@ class Objects(using Context @constructorOnly):
             # class body
             tpl.body.foreach:
                 case (vdef: ValDef) if not vdef.symbol.`is`(Flags.Lazy) and not vdef.rhs.isEmpty:
-                    val sym = vdef.symbol
-                    val res = if (allowList.contains(sym)): Bottom else: eval(vdef.rhs, thisV, klass)
+                    sym = vdef.symbol
+                    res = if (allowList.contains(sym)): Bottom else: eval(vdef.rhs, thisV, klass)
                     if sym.`is`(Flags.Mutable): thisV.initVar(sym, res) else: thisV.initVal(sym, res)
                 case (_: MemberDef): ()
                 case tree: eval(tree, thisV, klass)
@@ -2029,23 +2024,23 @@ class Objects(using Context @constructorOnly):
         """
         log("resolveThis target = " + target.show + ", this = " + thisV.show + ", klass = " + klass.show, printer, (_: Value).show):
             if target.`is`(Flags.Package):
-                val error = "[Internal error] target cannot be packages, target = " + target + Trace.show
+                error = "[Internal error] target cannot be packages, target = " + target + Trace.show
                 report.warning(error, Trace.position)
                 Bottom
             else if target.isStaticObject:
-                val res = ObjectRef(target.moduleClass.asClass)
+                res = ObjectRef(target.moduleClass.asClass)
                 if elideObjectAccess: res else: accessObject(target)
             else if target == klass: thisV
             else:
                 # `target` must enclose `klass`
                 assert(klass.ownersIterator.contains(target), target.show + " does not enclose " + klass.show)
 
-                val outerThis =
+                outerThis =
                     match thisV:
                     case (ref: Ref): ref.outerValue(klass)
                     case (refSet: RefSet): refSet.joinOuters(klass)
 
-                val outerCls = klass.owner.enclosingClass.asClass
+                outerCls = klass.owner.enclosingClass.asClass
                 resolveThis(target, outerThis.asInstanceOf[ThisValue], outerCls, elideObjectAccess)
 
     def outerValue(tref: TypeRef, thisV: ThisValue, klass: ClassSymbol): Contextual[Value] =
@@ -2056,9 +2051,9 @@ class Objects(using Context @constructorOnly):
            @param klass   The enclosing class where the type `tref` is located.
         """
         log("Evaluating outer value of = " + tref.show + ", this = " + thisV.show, printer, (_: Value).show):
-            val cls = tref.classSymbol.asClass
+            cls = tref.classSymbol.asClass
             if tref.prefix == NoPrefix:
-                val enclosing = cls.owner.lexicallyEnclosingClass.asClass
+                enclosing = cls.owner.lexicallyEnclosingClass.asClass
                 if enclosing.`is`(Flags.Package): #[ `cls` is top-level class ]# Bottom
                 else: #[ `cls` is local class ]# resolveThis(enclosing, thisV, klass, elideObjectAccess = cls.isStatic)
             else if cls.isAllOf(Flags.JavaInterface): Bottom
@@ -2072,10 +2067,10 @@ class Objects(using Context @constructorOnly):
     val mutateErrorSet: mutable.Set[(ClassSymbol, ClassSymbol)] = mutable.Set.empty
 
     def errorMutateOtherStaticObject(currentObj: ClassSymbol, scope: Scope)(using Trace, Context) =
-        val otherObj = scope.owner
-        val scope_trace = scope.getTrace
+        otherObj = scope.owner
+        scope_trace = scope.getTrace
         if mutateErrorSet.add((currentObj, otherObj)):
-            val msg =
+            msg =
                 s"Mutating {otherObj.show} during initialization of {currentObj.show}.\n" + "Mutating other static objects during the initialization of one static object is forbidden. " + Trace.show + printTraceWhenMultiple(scope_trace)
 
             report.warning(msg, Trace.position)
@@ -2083,10 +2078,10 @@ class Objects(using Context @constructorOnly):
     val readErrorSet: mutable.Set[(ClassSymbol, ClassSymbol)] = mutable.Set.empty
 
     def errorReadOtherStaticObject(currentObj: ClassSymbol, scope: Scope)(using Trace, Context) =
-        val otherObj = scope.owner
-        val scope_trace = scope.getTrace
+        otherObj = scope.owner
+        scope_trace = scope.getTrace
         if readErrorSet.add((currentObj, otherObj)):
-            val msg =
+            msg =
                 "Reading mutable state of " + otherObj.show + " during initialization of " + currentObj.show + ".\n" + "Reading mutable state of other static objects is forbidden as it breaks initialization-time irrelevance. " + Trace.show + printTraceWhenMultiple(scope_trace)
 
             report.warning(msg, Trace.position)

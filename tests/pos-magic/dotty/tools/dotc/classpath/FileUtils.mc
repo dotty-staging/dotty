@@ -31,8 +31,8 @@ private object FileUtils:
         def hasSiblingTasty: Boolean =
             """Returns if there is an existing sibling `.tasty` file."""
             assert(file.hasClassExtension, s"non-class: {file}")
-            val path = file.toPath
-            val tastyPath = path.resolveSibling(ClassPath.classNameToTasty(file.getName))
+            path = file.toPath
+            tastyPath = path.resolveSibling(ClassPath.classNameToTasty(file.getName))
             java.nio.file.Files.exists(tastyPath)
 
     def stripSourceExtension(fileName: String): String =

@@ -48,7 +48,7 @@ trait Lifter:
 
     #[protected]# def liftedExprType(expr: Tree)(using Context): Type =
         """ Type assigned to a lifted temporary symbol."""
-        val tp = expr.tpe.deskolemized
+        tp = expr.tpe.deskolemized
         if tp.isStable: tp else: tp.widen
 
     #[protected]# def onLiftedDef(tree: Tree)(using Context): Unit = ()
@@ -60,14 +60,14 @@ trait Lifter:
     private def lift(defs: mutable.ListBuffer[Tree], expr: Tree, prefix: TermName = EmptyTermName)(using Context): Tree =
         if (noLift(expr)): expr
         else:
-            val name = UniqueName.fresh(prefix)
+            name = UniqueName.fresh(prefix)
             # don't instantiate here, as the type params could be further constrained, see tests/pos/pickleinf.scala
             var liftedType := liftedExprType(expr)
             if (liftedFlags.`is`(Method)): liftedType := ExprType(liftedType)
 
             # Lifted definitions will be added to a local block, so they need to be
             # at a higher nesting level to prevent leaks. See tests/pos/i15174.scala
-            val lifted =
+            lifted =
                 newSymbol(
                     ctx.owner,
                     name,
@@ -77,7 +77,7 @@ trait Lifter:
                     nestingLevel = ctx.nestingLevel + 1
                 )
 
-            val liftedTree = liftedDef(lifted, expr).withSpan(expr.span).changeNonLocalOwners(lifted).setDefTree
+            liftedTree = liftedDef(lifted, expr).withSpan(expr.span).changeNonLocalOwners(lifted).setDefTree
             onLiftedDef(liftedTree)
             defs += liftedTree
             liftedRef(lifted, liftedType, expr).withSpan(expr.span.focus)
@@ -130,12 +130,12 @@ trait Lifter:
         """
         match tree:
         case Apply(fn, args):
-            val fn1 = liftApp(defs, fn)
-            val args1 = liftArgs(defs, fn.tpe, args)
+            fn1 = liftApp(defs, fn)
+            args1 = liftArgs(defs, fn.tpe, args)
             cpy.Apply(tree)(fn1, args1)
         case TypeApply(fn, targs): cpy.TypeApply(tree)(liftApp(defs, fn), targs)
         case Select(pre, name) if isPureRef(tree):
-            val liftedPrefix =
+            liftedPrefix =
                 if tree.symbol.`is`(HasDefaultParams): liftPrefix(defs, pre)
                 else: liftNonIdempotentPrefix(defs, pre)
 
@@ -250,10 +250,10 @@ object EtaExpansion extends LiftImpure:
         """
         from untpd import *
         assert(not ctx.isAfterTyper or (ctx.phase `eq` ctx.base.inliningPhase), ctx.phase)
-        val defs = new mutable.ListBuffer[tpd.Tree]
+        defs = new mutable.ListBuffer[tpd.Tree]
         val lifted: Tree = TypedSplice(liftApp(defs, tree))
 
-        val isLastApplication =
+        isLastApplication =
             match mt.resultType:
             case (rt: MethodType): rt.isImplicitMethod
             case _: True
@@ -266,18 +266,18 @@ object EtaExpansion extends LiftImpure:
         if (mt.isContextualMethod): paramFlag |= Given
         else if (mt.isImplicitMethod): paramFlag |= Implicit
 
-        val params =
+        params =
             mt.paramNames.lazyZip(paramTypes).lazyZip(mt.paramInfos).map: (name, tpe, pinfo) =>
-                val erased = if pinfo.hasAnnotation(defn.ErasedParamAnnot): Erased else: EmptyFlags
+                erased = if pinfo.hasAnnotation(defn.ErasedParamAnnot): Erased else: EmptyFlags
                 ValDef(name, tpe, EmptyTree).withFlags(paramFlag | erased).withSpan(tree.span.startPos)
 
         var ids: List[Tree] := mt.paramNames.map(name => Ident(name).withSpan(tree.span.startPos))
         if (mt.paramInfos.nonEmpty and mt.paramInfos.last.isRepeatedParam):
             ids := ids.init :+ repeated(ids.last)
-        val body = Apply(lifted, ids)
+        body = Apply(lifted, ids)
         if (mt.isContextualMethod): body.setApplyKind(ApplyKind.Using)
 
-        val fn =
+        fn =
             if (mt.isContextualMethod): new untpd.FunctionWithMods(params, body, Modifiers(Given))
             else if (mt.isImplicitMethod): new untpd.FunctionWithMods(params, body, Modifiers(Implicit))
             else: untpd.Function(params, body)

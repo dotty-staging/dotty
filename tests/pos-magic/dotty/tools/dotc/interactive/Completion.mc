@@ -48,9 +48,9 @@ object Completion:
 
     def scopeContext(pos: SourcePosition, tpdPath: List[tpd.Tree], completionContext: Context)(using Context): CompletionResult =
         inContext(completionContext):
-            val untpdPath = Interactive.resolveTypedOrUntypedPath(tpdPath, pos)
+            untpdPath = Interactive.resolveTypedOrUntypedPath(tpdPath, pos)
             # Lazy mode is to avoid too many checks as it's mostly for printing types
-            val completer = new Completer(Mode.Lazy, pos, untpdPath, _ => True)
+            completer = new Completer(Mode.Lazy, pos, untpdPath, _ => True)
             completer.scopeCompletions
 
     def completions(pos: SourcePosition)(using Context): (Int, List[Completion]) =
@@ -58,13 +58,13 @@ object Completion:
 
             @return offset and list of symbols for possible completions
         """
-        val tpdPath = Interactive.pathTo(ctx.compilationUnit.tpdTree, pos.span)
-        val completionContext = Interactive.contextOfPath(tpdPath).withPhase(Phases.typerPhase)
+        tpdPath = Interactive.pathTo(ctx.compilationUnit.tpdTree, pos.span)
+        completionContext = Interactive.contextOfPath(tpdPath).withPhase(Phases.typerPhase)
         inContext(completionContext):
-            val untpdPath = Interactive.resolveTypedOrUntypedPath(tpdPath, pos)
-            val mode = completionMode(untpdPath, pos)
-            val rawPrefix = completionPrefix(untpdPath, pos)
-            val completions = rawCompletions(pos, mode, rawPrefix, tpdPath, untpdPath)
+            untpdPath = Interactive.resolveTypedOrUntypedPath(tpdPath, pos)
+            mode = completionMode(untpdPath, pos)
+            rawPrefix = completionPrefix(untpdPath, pos)
+            completions = rawCompletions(pos, mode, rawPrefix, tpdPath, untpdPath)
             postProcessCompletions(untpdPath, completions, rawPrefix)
 
     def rawCompletions(pos: SourcePosition, mode: Mode, rawPrefix: String, tpdPath: List[tpd.Tree], untpdPath: List[untpd.Tree], customMatcher: Option[Name => Boolean] = `None`, calculatedScopeContext: Option[CompletionResult] = `None`)(using Context): CompletionMap =
@@ -73,7 +73,7 @@ object Completion:
 
             @return completion map of name to list of denotations
         """
-        val adjustedPath = typeCheckExtensionConstructPath(untpdPath, tpdPath, pos)
+        adjustedPath = typeCheckExtensionConstructPath(untpdPath, tpdPath, pos)
         computeCompletions(
             pos,
             mode,
@@ -107,7 +107,7 @@ object Completion:
             Mode.Term | Mode.Scope
         case untpd.Literal(Constants.Constant(_: String)) :: _: Mode.Term | Mode.Scope  # literal completions
         case (ref: untpd.RefTree) :: _:
-            val maybeSelectMembers = if ref.isInstanceOf[untpd.Select]: Mode.Member else: Mode.Scope
+            maybeSelectMembers = if ref.isInstanceOf[untpd.Select]: Mode.Member else: Mode.Scope
             if (ref.name.isTermName): Mode.Term | maybeSelectMembers
             else if (ref.name.isTypeName): Mode.Type | maybeSelectMembers
             else: Mode.`None`
@@ -149,8 +149,8 @@ object Completion:
         case (ident: untpd.Ident) :: _ if ident.name == nme.ERROR:
             checkBacktickPrefix(ident.source.textContent(), ident.span.start, ident.span.end)
         case (tree: untpd.RefTree) :: _ if tree.name != nme.ERROR:
-            val nameStart = tree.span.point
-            val start = if pos.source.textContent().lift(nameStart).contains("`"): nameStart + 1 else: nameStart
+            nameStart = tree.span.point
+            start = if pos.source.textContent().lift(nameStart).contains("`"): nameStart + 1 else: nameStart
             tree.name.toString.take(pos.span.point - start)
         case _: naiveCompletionPrefix(pos.source.textContent(), pos.point)
     end completionPrefix
@@ -202,39 +202,39 @@ object Completion:
         """
         untpdPath.collectFirst:
             case untpd.ExtMethods(paramss, _):
-                val enclosingParam =
+                enclosingParam =
                     paramss.flatten.find(_.span.contains(pos.span)).flatMap:
                         case untpd.TypeDef(_, bounds: untpd.ContextBounds): bounds.cxBounds.find(_.span.contains(pos.span))
                         case other: Some(other)
 
                 enclosingParam.map: param =>
                     ctx.typer.index(paramss.flatten)
-                    val typedEnclosingParam = ctx.typer.typed(param)
+                    typedEnclosingParam = ctx.typer.typed(param)
                     Interactive.pathTo(typedEnclosingParam, pos.span)
         .flatten.getOrElse(tpdPath)
 
     private def computeCompletions(pos: SourcePosition, mode: Mode, rawPrefix: String, adjustedPath: List[tpd.Tree], untpdPath: List[untpd.Tree], matches: Option[Name => Boolean], calculatedScopeContext: Option[CompletionResult])(using ctx: Context): CompletionMap =
-        val hasBackTick = rawPrefix.headOption.contains("`")
-        val prefix = if hasBackTick: rawPrefix.drop(1) else: rawPrefix
-        val matches0 = matches.getOrElse(_.startsWith(prefix))
+        hasBackTick = rawPrefix.headOption.contains("`")
+        prefix = if hasBackTick: rawPrefix.drop(1) else: rawPrefix
+        matches0 = matches.getOrElse(_.startsWith(prefix))
         lazy val completer = new Completer(mode, pos, untpdPath, matches0)
 
         lazy val scopeContextNames =
             match calculatedScopeContext:
             case Some(scopeContext):
-                val isNew = isInNewContext(untpdPath)
+                isNew = isInNewContext(untpdPath)
                 scopeContext.names.flatMap:
                     case (name, CompletionDenotation(denots, site)) if matches0(name):
                         def isAccessible(denot: SingleDenotation): Boolean = site.forall(denot.symbol.isAccessibleFrom(_))
 
-                        val filtered =
+                        filtered =
                             denots.filter(denot => isValidCompletionSymbol(denot.symbol, mode, isNew) and isAccessible(denot))
 
                         if filtered.nonEmpty: Some((name, filtered)) else: `None`
                     case _: `None`
             case `None`: completer.scopeCompletions.names.map((name, denot) => (name, denot.denots))
 
-        val result =
+        result =
             match adjustedPath:
             # Ignore synthetic select from `This` because in code it was `Ident`
             # See example in dotty.tools.languageserver.CompletionTest.syntheticThis
@@ -250,14 +250,14 @@ object Completion:
         result
 
     def postProcessCompletions(path: List[untpd.Tree], completions: CompletionMap, rawPrefix: String)(using Context): (Int, List[Completion]) =
-        val describedCompletions = describeCompletions(completions)
-        val hasBackTick = rawPrefix.headOption.contains("`")
+        describedCompletions = describeCompletions(completions)
+        hasBackTick = rawPrefix.headOption.contains("`")
 
-        val backtickedCompletions =
+        backtickedCompletions =
             describedCompletions.map(completion => backtickCompletions(completion, hasBackTick))
 
         interactiv.println(i"completion resutls = {backtickedCompletions}%, %")
-        val offset = completionOffset(path)
+        offset = completionOffset(path)
         (offset, backtickedCompletions)
 
     def backtickCompletions(completion: Completion, hasBackTick: Boolean) =
@@ -269,16 +269,16 @@ object Completion:
     # https://github.com/scalameta/metals/blob/main/mtags/src/main/scala/scala/meta/internal/mtags/KeywordWrapper.scala
     # https://github.com/com-lihaoyi/Ammonite/blob/73a874173cd337f953a3edc9fb8cb96556638fdd/amm/util/src/main/scala/ammonite/util/Model.scala
     private def needsBacktick(s: String) =
-        val chunks = s.split("_", -1).nn
+        chunks = s.split("_", -1).nn
 
-        val validChunks =
+        validChunks =
             chunks.zipWithIndex.forall:
                 case (chunk, index):
                     chunk.nn.forall(Chars.isIdentifierPart)
                     or (chunk.nn.forall(Chars.isOperatorPart) and index == chunks.length - 1 and not (chunks.lift(index - 1).contains("") and index - 1 == 0))
 
-        val validStart = Chars.isIdentifierStart(s(0)) or chunks(0).nn.forall(Chars.isOperatorPart)
-        val valid = validChunks and validStart and not keywords.contains(s)
+        validStart = Chars.isIdentifierStart(s(0)) or chunks(0).nn.forall(Chars.isOperatorPart)
+        valid = validChunks and validStart and not keywords.contains(s)
         not valid
     end needsBacktick
 
@@ -323,8 +323,8 @@ object Completion:
         val order = List(defn.ScalaPredefModuleClass, defn.ScalaPackageClass, defn.JavaLangPackageClass)
 
         override def compare(x: Seq[SingleDenotation], y: Seq[SingleDenotation]): Int =
-            val owner0 = x.headOption.map(_.symbol.effectiveOwner).getOrElse(NoSymbol)
-            val owner1 = y.headOption.map(_.symbol.effectiveOwner).getOrElse(NoSymbol)
+            owner0 = x.headOption.map(_.symbol.effectiveOwner).getOrElse(NoSymbol)
+            owner1 = y.headOption.map(_.symbol.effectiveOwner).getOrElse(NoSymbol)
             order.indexOf(owner0) - order.indexOf(owner1)
 
     class Completer(val mode: Mode, pos: SourcePosition, untpdPath: List[untpd.Tree], matches: Name => Boolean)(using Context):
@@ -359,15 +359,13 @@ object Completion:
                 def apply(denot: CompletionDenotation, ctx: Context, includeFn: SingleDenotation => Boolean): ScopedDenotations =
                     ScopedDenotations(CompletionDenotation(denot.denots.filter(includeFn), denot.site), ctx)
 
-            val mappings =
-                collection.mutable.Map.empty[Name, List[ScopedDenotations]].withDefaultValue(List.empty)
-
-            val renames = collection.mutable.Map.empty[Symbol, Name]
+            mappings = collection.mutable.Map.empty[Name, List[ScopedDenotations]].withDefaultValue(List.empty)
+            renames = collection.mutable.Map.empty[Symbol, Name]
             def addMapping(name: Name, denots: ScopedDenotations) = mappings(name) := mappings(name) :+ denots
             ctx.outersIterator.foreach:
                 case (witness ctx: Context):
                     if ctx.isImportContext:
-                        val imported = importedCompletions
+                        imported = importedCompletions
                         imported.names.foreach: (name, denot) =>
                             addMapping(name, ScopedDenotations(denot, ctx, include(_, name)))
                         imported.renames.foreach((name, newName) => renames(name) := newName)
@@ -382,7 +380,7 @@ object Completion:
                             addMapping(name, ScopedDenotations(CompletionDenotation(denots, `None`), ctx, include(_, name)))
             var resultMappings := Map.empty[Name, CompletionDenotation]
             mappings.foreach: (name, denotss) =>
-                val first = denotss.head
+                first = denotss.head
                 # import a.c
                 def isSingleImport = denotss.length < 2
                 # import a.C
@@ -410,7 +408,7 @@ object Completion:
                 case `None` if isSingleImport or isImportedInDifferentScope or isSameSymbolImportedDouble:
                     resultMappings += (name, first.denot)
                 case `None` if notConflictingWithDefaults:
-                    val ordered = denotss.map(_.denot).sortBy(_.denots)
+                    ordered = denotss.map(_.denot).sortBy(_.denots)
                     resultMappings += (name, ordered.head)
                 case _: ()
             CompletionResult(resultMappings, renames.toMap)
@@ -428,7 +426,7 @@ object Completion:
                 Direct members take priority over members from extensions
                 and so do members from extensions over members from implicit conversions
             """
-            val adjustedQual = widenQualifier(qual)
+            adjustedQual = widenQualifier(qual)
             if qual.symbol.`is`(Package): directMemberCompletions(adjustedQual)
             else if qual.typeOpt.hasSimpleKind:
                 def safeExtensionCompletions =
@@ -450,8 +448,8 @@ object Completion:
             """ Completions introduced by imports directly in this context.
                 Completions from outer contexts are not included.
             """
-            val imp = ctx.importInfo
-            val renames = collection.mutable.Map.empty[Symbol, Name]
+            imp = ctx.importInfo
+            renames = collection.mutable.Map.empty[Symbol, Name]
             if imp == None: CompletionResult(Map.empty, Map.empty)
             else:
                 def fromImport(name: Name, nameInScope: Name): Seq[(Name, SingleDenotation)] =
@@ -460,25 +458,25 @@ object Completion:
                             if name != nameInScope: renames(denot.symbol) := nameInScope
                             (nameInScope, denot)
 
-                val givenImports =
+                givenImports =
                     imp.importedImplicits.map(ref => (ref.implicitName: Name, ref.underlyingRef.denot.asSingleDenotation)).filter((name, denot) => include(denot, name)).groupByName
 
-                val wildcardMembers =
+                wildcardMembers =
                     if imp.selectors.exists(_.imported.name == nme.WILDCARD):
-                        val denots =
+                        denots =
                             accessibleMembers(imp.site).filter: mbr =>
                                 not mbr.symbol.`is`(Given) and not imp.excluded.contains(mbr.name.toTermName)
 
                         denots.groupByName
                     else: Map.empty
 
-                val explicitMembers =
-                    val importNamesInScope = imp.forwardMapping.toList.map(_._2)
-                    val duplicatedNames = importNamesInScope.diff(importNamesInScope.distinct)
-                    val discardedNames = duplicatedNames ++ imp.excluded
+                explicitMembers =
+                    importNamesInScope = imp.forwardMapping.toList.map(_._2)
+                    duplicatedNames = importNamesInScope.diff(importNamesInScope.distinct)
+                    discardedNames = duplicatedNames ++ imp.excluded
                     imp.reverseMapping.toList.filter((nameInScope, _) => not discardedNames.contains(nameInScope)).flatMap((nameInScope, original) => fromImport(original, nameInScope) ++ fromImport(original.toTypeName, nameInScope.toTypeName)).toSeq.groupByName
 
-                val results = givenImports ++ wildcardMembers ++ explicitMembers
+                results = givenImports ++ wildcardMembers ++ explicitMembers
                 CompletionResult(
                     results.map((name, denots) => (name, CompletionDenotation(denots, Some(imp.site)))),
                     renames.toMap
@@ -489,11 +487,11 @@ object Completion:
             """ Completions from implicit conversions including old style extensions using implicit classes"""
             def tryToInstantiateTypeVars(conversionTarget: SearchSuccess): Type =
                 try:
-                    val typingCtx = ctx.fresh
+                    typingCtx = ctx.fresh
                     inContext(typingCtx):
-                        val methodRefTree = tpd.ref(conversionTarget.ref, needLoad = False)
+                        methodRefTree = tpd.ref(conversionTarget.ref, needLoad = False)
 
-                        val convertedTree =
+                        convertedTree =
                             ctx.typer.typedAheadExpr:
                                 untpd.Apply(untpd.TypedSplice(methodRefTree), untpd.TypedSplice(qual) :: Nil)
 
@@ -508,19 +506,19 @@ object Completion:
         private def namedTupleCompletions(qual: tpd.Tree)(using Context): CompletionMap =
             """ Completions for named tuples"""
             def namedTupleCompletionsFromType(tpe: Type): CompletionMap =
-                val freshCtx = ctx.fresh.setExploreTyperState()
+                freshCtx = ctx.fresh.setExploreTyperState()
                 inContext(freshCtx):
                     tpe.namedTupleElementTypes(True).map: (name, tpe) =>
-                        val symbol = newSymbol(owner = NoSymbol, name, EmptyFlags, tpe)
-                        val denot = SymDenotation(symbol, NoSymbol, name, EmptyFlags, tpe)
+                        symbol = newSymbol(owner = NoSymbol, name, EmptyFlags, tpe)
+                        denot = SymDenotation(symbol, NoSymbol, name, EmptyFlags, tpe)
                         (name, denot)
                     .toSeq.filter((name, denot) => include(denot, name)).groupByName
 
-            val qualTpe = qual.typeOpt
+            qualTpe = qual.typeOpt
             if qualTpe.isNamedTupleType: namedTupleCompletionsFromType(qualTpe)
             else if qualTpe.derivesFrom(defn.SelectableClass):
-                val pre = if not TypeOps.isLegalPrefix(qualTpe): Types.SkolemType(qualTpe) else: qualTpe
-                val fieldsType = pre.select(StdNames.tpnme.Fields).dealias.simplified
+                pre = if not TypeOps.isLegalPrefix(qualTpe): Types.SkolemType(qualTpe) else: qualTpe
+                fieldsType = pre.select(StdNames.tpnme.Fields).dealias.simplified
                 namedTupleCompletionsFromType(fieldsType)
             else: Map.empty
 
@@ -535,7 +533,7 @@ object Completion:
             def tryApplyingReceiverToExtension(termRef: TermRef): Option[SingleDenotation] =
                 try:
                     ctx.typer.tryApplyingExtensionMethod(termRef, qual).map: tree =>
-                        val tpe = asDefLikeType(tree.typeOpt.dealias)
+                        tpe = asDefLikeType(tree.typeOpt.dealias)
                         termRef.denot.asSingleDenotation.mapInfo(_ => tpe)
                 except Exception as ex:
                     logger.warning:
@@ -550,37 +548,37 @@ object Completion:
                         case _: `None`
 
                 types.flatMap: tp =>
-                    val tpe = tp.widenExpr
+                    tpe = tp.widenExpr
                     tpe.membersBasedOnFlags(required = ExtensionMethod, excluded = EmptyFlags).collect:
                         case DenotWithMatchingName(denot, name): (TermRef(tpe, denot.symbol), name)
 
             # There are four possible ways for an extension method to be applicable
 
             # 1. The extension method is visible under a simple name, by being defined or inherited or imported in a scope enclosing the reference.
-            val extMethodsInScope =
+            extMethodsInScope =
                 scopeCompletions.names.toList.flatMap:
                     case (name, denot):
                         denot.denots.collect:
                             case d if d.isTerm and d.symbol.`is`(Extension): (d.symbol.termRef, name.asTermName)
 
             # 2. The extension method is a member of some given instance that is visible at the point of the reference.
-            val givensInScope = ctx.implicits.eligible(defn.AnyType).map(_.implicitRef.underlyingRef)
-            val extMethodsFromGivensInScope = extractMemberExtensionMethods(givensInScope)
+            givensInScope = ctx.implicits.eligible(defn.AnyType).map(_.implicitRef.underlyingRef)
+            extMethodsFromGivensInScope = extractMemberExtensionMethods(givensInScope)
             # 3. The reference is of the form r.m and the extension method is defined in the implicit scope of the type of r.
-            val implicitScopeCompanions = ctx.run.nn.implicitScope(qual.typeOpt).companionRefs.showAsList
-            val extMethodsFromImplicitScope = extractMemberExtensionMethods(implicitScopeCompanions)
+            implicitScopeCompanions = ctx.run.nn.implicitScope(qual.typeOpt).companionRefs.showAsList
+            extMethodsFromImplicitScope = extractMemberExtensionMethods(implicitScopeCompanions)
 
             # 4. The reference is of the form r.m and the extension method is defined in some given instance in the implicit scope of the type of r.
-            val givensInImplicitScope =
+            givensInImplicitScope =
                 implicitScopeCompanions.flatMap(_.membersBasedOnFlags(required = GivenVal, excluded = EmptyFlags)).map:
                     _.info
 
-            val extMethodsFromGivensInImplicitScope = extractMemberExtensionMethods(givensInImplicitScope)
+            extMethodsFromGivensInImplicitScope = extractMemberExtensionMethods(givensInImplicitScope)
 
-            val availableExtMethods =
+            availableExtMethods =
                 extMethodsFromGivensInImplicitScope ++ extMethodsFromImplicitScope ++ extMethodsFromGivensInScope ++ extMethodsInScope
 
-            val extMethodsWithAppliedReceiver =
+            extMethodsWithAppliedReceiver =
                 availableExtMethods.flatMap:
                     case (termRef, termName):
                         if termRef.symbol.`is`(ExtensionMethod) and not qual.typeOpt.isBottomType:
@@ -602,13 +600,13 @@ object Completion:
         private def extractRefinements(site: Type)(using Context): Seq[SingleDenotation] =
             match site:
             case RefinedType(parent, name, info):
-                val flags =
+                flags =
                     match info:
                     case (_: (ExprType | MethodOrPoly)): Method
                     case _: EmptyFlags
 
-                val symbol = newSymbol(owner = NoSymbol, name, flags, info)
-                val denot = SymDenotation(symbol, NoSymbol, name, flags, info)
+                symbol = newSymbol(owner = NoSymbol, name, flags, info)
+                denot = SymDenotation(symbol, NoSymbol, name, flags, info)
                 denot +: extractRefinements(parent)
             case (tp: TypeProxy): extractRefinements(tp.superType)
             case _: List.empty
@@ -619,18 +617,18 @@ object Completion:
             """
             def appendMemberSyms(name: Name, buf: mutable.Buffer[SingleDenotation]): Unit =
                 try:
-                    val member = site.member(name)
+                    member = site.member(name)
                     if member.symbol.`is`(ParamAccessor) and not member.symbol.isAccessibleFrom(site):
                         buf ++= site.nonPrivateMember(name).alternatives
                     else: buf ++= member.alternatives
                 except TypeError as ex: ()
 
-            val members =
+            members =
                 site.memberDenots(completionsFilter, appendMemberSyms).collect:
                     case mbr if include(mbr, mbr.name) and (mode.`is`(Mode.Lazy) or mbr.symbol.isAccessibleFrom(site)):
                         mbr
 
-            val refinements = extractRefinements(site).filter(mbr => include(mbr, mbr.name))
+            refinements = extractRefinements(site).filter(mbr => include(mbr, mbr.name))
             members ++ refinements
 
         private def implicitConversionTargets(qual: tpd.Tree)(using Context): Set[SearchSuccess] =
@@ -641,8 +639,8 @@ object Completion:
                @return The set of types after `qual` implicit conversion.
             """
             try:
-                val typer = ctx.typer
-                val conversions = new typer.ImplicitSearch(defn.AnyType, qual, pos.span, Set.empty).allImplicits
+                typer = ctx.typer
+                conversions = new typer.ImplicitSearch(defn.AnyType, qual, pos.span, Set.empty).allImplicits
                 interactiv.println(i"implicit conversion targets considered: {conversions.toList}%, %")
                 conversions
             except Exception as ex:
@@ -659,9 +657,9 @@ object Completion:
 
         extension (preferred: CompletionMap):
             def withAlternativesFrom(others: CompletionMap)(using Context): CompletionMap =
-                val merged =
+                merged =
                     others.map: (name, otherDenots) =>
-                        val preferredDenots = preferred.getOrElse(name, Nil)
+                        preferredDenots = preferred.getOrElse(name, Nil)
 
                         def isRedundant(d: SingleDenotation) =
                             preferredDenots.exists(p => p.symbol == d.symbol or p.matchesLoosely(d))

@@ -17,14 +17,14 @@ class TreeMapWithImplicits extends tpd.TreeMapWithPreciseStatContexts:
     def transformSelf(vd: ValDef)(using Context): ValDef = cpy.ValDef(vd)(tpt = transform(vd.tpt))
 
     private def nestedScopeCtx(defs: List[Tree])(using Context): Context =
-        val nestedCtx = ctx.fresh.setNewScope
+        nestedCtx = ctx.fresh.setNewScope
         defs.foreach:
             case (d: DefTree) if d.symbol.isOneOf(GivenOrImplicitVal): nestedCtx.enter(d.symbol)
             case _: ()
         nestedCtx
 
     private def patternScopeCtx(pattern: Tree)(using Context): Context =
-        val nestedCtx = ctx.fresh.setNewScope
+        nestedCtx = ctx.fresh.setNewScope
         pattern.foreachSubTree:
             case (d: DefTree) if d.symbol.isOneOf(GivenOrImplicitVal): nestedCtx.enter(d.symbol)
             case _: ()
@@ -51,7 +51,7 @@ class TreeMapWithImplicits extends tpd.TreeMapWithPreciseStatContexts:
                     transformStats(impl.body, tree.symbol)
                 )
             case (tree: CaseDef):
-                val patCtx = patternScopeCtx(tree.pat)(using ctx)
+                patCtx = patternScopeCtx(tree.pat)(using ctx)
                 cpy.CaseDef(tree)(
                     transform(tree.pat),
                     transform(tree.guard)(using patCtx),

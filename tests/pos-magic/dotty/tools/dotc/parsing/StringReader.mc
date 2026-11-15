@@ -35,12 +35,12 @@ trait StringReader:
 
     def nextChar(): Unit =
         """ Advance one character; reducing CR;LF pairs to just LF"""
-        val idx = charOffset
+        idx = charOffset
         lastCharOffset := idx
         charOffset := idx + 1
         if (idx >= endIdx): ch := SU
         else:
-            val c = buf.charAt(idx)
+            c = buf.charAt(idx)
             ch := c
             if (c == "\\"): potentialUnicode()
             else if (c < " "):
@@ -56,12 +56,12 @@ trait StringReader:
             This is for use in multi-line strings, so there are no
             "potential line ends" here.
         """
-        val idx = charOffset
+        idx = charOffset
         lastCharOffset := idx
         charOffset := idx + 1
         if (idx >= endIdx): ch := SU
         else:
-            val c = buf.charAt(idx)
+            c = buf.charAt(idx)
             ch := c
             if (c == "\\"): potentialUnicode()
 
@@ -80,7 +80,7 @@ trait StringReader:
                 error("incomplete unicode escape", charOffset - 1)
                 SU
             else:
-                val d = digit2int(buf.charAt(charOffset), 16)
+                d = digit2int(buf.charAt(charOffset), 16)
                 if (d >= 0): charOffset += 1 else: error("error in unicode escape", charOffset)
                 d
 
@@ -89,7 +89,7 @@ trait StringReader:
                 charOffset += 1
                 charOffset < endIdx and buf.charAt(charOffset) == "u"
             : ()
-            val code = udigit << 12 | udigit << 8 | udigit << 4 | udigit
+            code = udigit << 12 | udigit << 8 | udigit << 4 | udigit
             lastUnicodeOffset := charOffset
             ch := code.toChar
 

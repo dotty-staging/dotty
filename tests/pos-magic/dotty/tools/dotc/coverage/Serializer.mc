@@ -20,7 +20,7 @@ object Serializer:
 
     def serialize(coverage: Coverage, file: Path): Unit =
         """ Write out coverage data to a file."""
-        val writer = Files.newBufferedWriter(file)
+        writer = Files.newBufferedWriter(file)
         try: serialize(coverage, writer)
         finally: writer.close()
 
@@ -39,20 +39,20 @@ object Serializer:
         coverage.statements.toSeq.sortBy(_.id).foreach(stmt => writeStatement(stmt, writer))
 
     def deserialize(file: Path): Coverage =
-        val source = Source.fromFile(file.toFile(), UTF_8.name())
+        source = Source.fromFile(file.toFile(), UTF_8.name())
         try: deserialize(source.getLines())
         finally: source.close()
 
     def deserialize(lines: Iterator[String]): Coverage =
         def toStatement(lines: Iterator[String]): Statement =
             val id: Int = lines.next().toInt
-            val sourcePath = lines.next().unescaped
-            val packageName = lines.next().unescaped
-            val className = lines.next().unescaped
-            val classType = lines.next()
-            val fullClassName = lines.next().unescaped
-            val method = lines.next().unescaped
-            val loc = Location(packageName, className, fullClassName, classType, method, sourcePath)
+            sourcePath = lines.next().unescaped
+            packageName = lines.next().unescaped
+            className = lines.next().unescaped
+            classType = lines.next()
+            fullClassName = lines.next().unescaped
+            method = lines.next().unescaped
+            loc = Location(packageName, className, fullClassName, classType, method, sourcePath)
             val start: Int = lines.next().toInt
             val end: Int = lines.next().toInt
             val lineNo: Int = lines.next().toInt
@@ -61,25 +61,25 @@ object Serializer:
             val branch: Boolean = lines.next().toBoolean
             val count: Int = lines.next().toInt
             val ignored: Boolean = lines.next().toBoolean
-            val desc = lines.map(_.unescaped).toList.mkString("\n")
+            desc = lines.map(_.unescaped).toList.mkString("\n")
             Statement(loc, id, start, end, lineNo, desc, symbolName, treeName, branch, ignored)
 
-        val headerFirstLine = lines.next()
+        headerFirstLine = lines.next()
         require(
             headerFirstLine == s"# Coverage data, format version: {CoverageDataFormatVersion}",
             "Wrong file format"
         )
-        val linesWithoutHeader = lines.dropWhile(_.startsWith("#"))
-        val coverage = Coverage()
+        linesWithoutHeader = lines.dropWhile(_.startsWith("#"))
+        coverage = Coverage()
         while linesWithoutHeader.nonEmpty:
-            val oneStatementLines = linesWithoutHeader.takeWhile(_ != "\f")
+            oneStatementLines = linesWithoutHeader.takeWhile(_ != "\f")
             coverage.addStatement(toStatement(oneStatementLines))
         coverage
 
     extension (str: String):
         private def escaped: String =
             " Makes a String suitable for output in the coverage statement data as a single line.\nEscaped characters: '\\\\' (backslash), '\\n', '\\r', '\\f'"
-            val builder = StringBuilder(str.length)
+            builder = StringBuilder(str.length)
             var i := 0
             while i < str.length:
                 match str.charAt(i):
@@ -94,11 +94,11 @@ object Serializer:
     extension (str: String):
         private def unescaped: String =
             """ Reverses `escaped`"""
-            val builder = StringBuilder(str.length)
+            builder = StringBuilder(str.length)
             var isEscape := False
             var i := 0
             while i < str.length:
-                val c = str.charAt(i)
+                c = str.charAt(i)
                 if isEscape:
                     isEscape := False
                     match c:

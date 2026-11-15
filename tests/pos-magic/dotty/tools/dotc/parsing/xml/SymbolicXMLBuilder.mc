@@ -67,7 +67,7 @@ class SymbolicXMLBuilder(parser: Parser, preserveWS: Boolean)(using Context):
     private def const(x: String): Tree = Literal(Constant(x))
 
     private def nullAsString: Tree =
-        val lit = Literal(Constant(None))
+        lit = Literal(Constant(None))
         if ctx.explicitNulls: TypeApply(Select(lit, nme.asInstanceOf_), TypeTree(defn.StringType) :: Nil)
         else: lit
 
@@ -143,7 +143,7 @@ class SymbolicXMLBuilder(parser: Parser, preserveWS: Boolean)(using Context):
         (buf `map` convertToTextPat).toList
 
     def parseAttribute(span: Span, s: String): Tree =
-        val ts = Utility.parseAttributeValue(s, text(span, _), entityRef(span, _))
+        ts = Utility.parseAttributeValue(s, text(span, _), entityRef(span, _))
         match ts:
         case Nil: TypedSplice(tpd.ref(defn.NilModule).withSpan(span))
         case t :: Nil: t
@@ -156,9 +156,9 @@ class SymbolicXMLBuilder(parser: Parser, preserveWS: Boolean)(using Context):
 
     def makeXMLseq(span: Span, args: collection.Seq[Tree], toVector: Boolean): Block =
         """ could optimize if args.length == 0, args.length == 1 AND args(0) is <: Node."""
-        val buffer = ValDef(_buf, TypeTree(), New(_scala_xml_NodeBuffer, ListOfNil))
-        val applies = args `filterNot` isEmptyText `map` (t => Apply(Select(Ident(_buf), _plus), List(t)))
-        val res = if (toVector): Select(Ident(_buf), _toVector) else: Ident(_buf)
+        buffer = ValDef(_buf, TypeTree(), New(_scala_xml_NodeBuffer, ListOfNil))
+        applies = args `filterNot` isEmptyText `map` (t => Apply(Select(Ident(_buf), _plus), List(t)))
+        res = if (toVector): Select(Ident(_buf), _toVector) else: Ident(_buf)
         atSpan(span)(new XMLBlock(buffer :: applies.toList, res))
 
     def splitPrefix(name: String): (Option[String], String) =
@@ -178,7 +178,7 @@ class SymbolicXMLBuilder(parser: Parser, preserveWS: Boolean)(using Context):
             def mkAssign(t: Tree): Tree =
                 Assign(Ident(_tmpscope), New(_scala_xml_NamespaceBinding, LL(pre, t, Ident(_tmpscope))))
 
-            val uri1 =
+            uri1 =
                 match attrMap(z):
                 case Apply(_, List(Literal(Constant(_)) as uri)): mkAssign(uri)
                 case Select(_, nme.Nil): mkAssign(nullAsString)  # allow for xmlns="" -- bug #1626
@@ -192,7 +192,7 @@ class SymbolicXMLBuilder(parser: Parser, preserveWS: Boolean)(using Context):
             attrMap.keys.toList.traverse: z =>
                 if z.startsWith("xmlns"):
                     yield:
-                        val ns =
+                        ns =
                             match splitPrefix(z):
                             case (Some(_), rest): const(rest)
                             case _: nullAsString
@@ -208,7 +208,7 @@ class SymbolicXMLBuilder(parser: Parser, preserveWS: Boolean)(using Context):
             atSpan(span.toSynthetic):
                 # XXX this is where we'd like to put Select(value, nme.toString_) for #1787
                 # after we resolve the Some(foo) situation.
-                val baseArgs = List(const(key), value, Ident(_md))
+                baseArgs = List(const(key), value, Ident(_md))
                 val (clazz, attrArgs) =
                     if (pre == None): (_scala_xml_UnprefixedAttribute, baseArgs)
                     else: (_scala_xml_PrefixedAttribute, const(pre) :: baseArgs)
@@ -233,7 +233,7 @@ class SymbolicXMLBuilder(parser: Parser, preserveWS: Boolean)(using Context):
             ValDef(_tmpscope, _scala_xml_NamespaceBinding, Ident(_scope)).withFlags(Mutable)
 
         lazy val metadataDef = ValDef(_md, _scala_xml_MetaData, _scala_xml_Null).withFlags(Mutable)
-        val makeSymbolicAttrs = if (not attributes.isEmpty): Ident(_md) else: _scala_xml_Null
+        makeSymbolicAttrs = if (not attributes.isEmpty): Ident(_md) else: _scala_xml_Null
         val (attrResult, nsResult) =
             match (attributes.isEmpty, namespaces.isEmpty):
             case (True, True): (Nil, Nil)
@@ -241,7 +241,7 @@ class SymbolicXMLBuilder(parser: Parser, preserveWS: Boolean)(using Context):
             case (False, True): (metadataDef :: attributes, Nil)
             case (False, False): (scopeDef :: metadataDef :: attributes, tmpScopeDef :: namespaces)
 
-        val body =
+        body =
             mkXML(span.toSynthetic, False, pre, const(newlabel), makeSymbolicAttrs, Ident(_scope), empty, args)
 
         atSpan(span.toSynthetic)(new XMLBlock(nsResult, new XMLBlock(attrResult, body)))

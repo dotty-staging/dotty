@@ -33,18 +33,16 @@ class MoveStatics extends MiniPhase, SymTransformer:
     override def transformStats(trees: List[Tree])(using Context): List[Tree] =
         if (ctx.owner.`is`(Flags.Package)):
             val (classes, others) = trees.partition(x => x.isInstanceOf[TypeDef] and x.symbol.isClass)
-
-            val pairs =
-                classes.groupBy(_.symbol.name.stripModuleClassSuffix).asInstanceOf[Map[Name, List[TypeDef]]]
+            pairs = classes.groupBy(_.symbol.name.stripModuleClassSuffix).asInstanceOf[Map[Name, List[TypeDef]]]
 
             def rebuild(orig: TypeDef, newBody: List[Tree]): Tree =
-                val staticFields =
+                staticFields =
                     newBody.filter(x => x.isInstanceOf[ValDef] and x.symbol.hasAnnotation(defn.ScalaStaticAnnot)).asInstanceOf[List[ValDef]]
 
-                val newBodyWithStaticConstr =
+                newBodyWithStaticConstr =
                     if (staticFields.nonEmpty):
                         #[ do NOT put Flags.JavaStatic here. It breaks .enclosingClass ]#
-                        val staticCostructor =
+                        staticCostructor =
                             newSymbol(
                                 orig.symbol,
                                 nme.STATIC_CONSTRUCTOR,
@@ -55,21 +53,21 @@ class MoveStatics extends MiniPhase, SymTransformer:
                         staticCostructor.addAnnotation(Annotation(defn.ScalaStaticAnnot, staticCostructor.span))
                         staticCostructor.entered
 
-                        val staticAssigns =
+                        staticAssigns =
                             staticFields.map(x => Assign(ref(x.symbol), x.rhs.changeOwner(x.symbol, staticCostructor)))
 
                         tpd.DefDef(staticCostructor, Block(staticAssigns, tpd.unitLiteral)) :: newBody
                     else: newBody
 
-                val oldTemplate = orig.rhs.asInstanceOf[Template]
+                oldTemplate = orig.rhs.asInstanceOf[Template]
                 cpy.TypeDef(orig)(rhs = cpy.Template(oldTemplate)(body = newBodyWithStaticConstr))
 
             def move(module: TypeDef, companion: TypeDef): List[Tree] =
                 assert(companion != module)
                 if (not module.symbol.`is`(Flags.Module)): move(companion, module)
                 else:
-                    val moduleTmpl = module.rhs.asInstanceOf[Template]
-                    val companionTmpl = companion.rhs.asInstanceOf[Template]
+                    moduleTmpl = module.rhs.asInstanceOf[Template]
+                    companionTmpl = companion.rhs.asInstanceOf[Template]
                     val (staticDefs, remainingDefs) =
                         moduleTmpl.body.partition:
                             case (memberDef: MemberDef):
@@ -77,13 +75,13 @@ class MoveStatics extends MiniPhase, SymTransformer:
                             case _: False
                     rebuild(companion, companionTmpl.body ++ staticDefs) :: rebuild(module, remainingDefs) :: Nil
 
-            val newPairs =
+            newPairs =
                 pairs.traverse:
                     case (name, classes):
                         yield:
                             if (classes.tail.isEmpty):
-                                val classDef = classes.head
-                                val tmpl = classDef.rhs.asInstanceOf[Template]
+                                classDef = classes.head
+                                tmpl = classDef.rhs.asInstanceOf[Template]
                                 rebuild(classDef, tmpl.body) :: Nil
                             else: move(classes.head, classes.tail.head)
 

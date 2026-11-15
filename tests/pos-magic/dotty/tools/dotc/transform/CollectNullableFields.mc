@@ -50,11 +50,11 @@ class CollectNullableFields extends MiniPhase:
     """ Whether or not a field is nullable"""
 
     private def recordUse(tree: Tree)(using Context): Tree =
-        val sym = tree.symbol
+        sym = tree.symbol
 
         # We need `isNullableClassAfterErasure` and not `isNullable` because
         # we care about the values as present in the JVM.
-        val isNullablePrivateField =
+        isNullablePrivateField =
             sym.isField and not sym.isOneOf(Lazy | Erased) and not sym.owner.`is`(Trait) and sym.initial.isAllOf(PrivateLocal)
             and sym.info.widenDealias.typeSymbol.isNullableClassAfterErasure
 
@@ -64,11 +64,11 @@ class CollectNullableFields extends MiniPhase:
             case `None`:  # not in the map
                 val `from` = ctx.owner
 
-                val isNullable =
+                isNullable =
                     `from`.`is`(Lazy, butNot = Module) and #[ is lazy val ]# `from`.owner.isClass and #[ is field ]# `from`.owner.eq(sym.owner)
                 # is lazy val and field defined in the same class
 
-                val info = if (isNullable): Nullable(`from`) else: NotNullable
+                info = if (isNullable): Nullable(`from`) else: NotNullable
                 nullability.put(sym, info)
             case _: ()
             # Do nothing for:
@@ -81,10 +81,10 @@ class CollectNullableFields extends MiniPhase:
 
     def lazyValNullables(using Context): IdentityHashMap[Symbol, mutable.ListBuffer[Symbol]] =
         """ Map lazy values to the fields they should null after initialization."""
-        val result = new IdentityHashMap[Symbol, mutable.ListBuffer[Symbol]]
+        result = new IdentityHashMap[Symbol, mutable.ListBuffer[Symbol]]
         nullability.foreach:
             case (sym, Nullable(`from`)):
-                val bldr = result.computeIfAbsent(`from`, _ => new mutable.ListBuffer).nn
+                bldr = result.computeIfAbsent(`from`, _ => new mutable.ListBuffer).nn
                 bldr += sym
             case _: ()
         result

@@ -42,7 +42,7 @@ object report:
         issueWarning(new FeatureWarning(msg, pos.sourcePos))
 
     def featureWarning(feature: String, featureDescription: => String, featureUseSite: Symbol, severity: Severity, pos: SrcPos)(using Context): Unit =
-        val req = if severity == Severity.FeatureWarning: "should" else: "needs to"
+        req = if severity == Severity.FeatureWarning: "should" else: "needs to"
         def fqname = s"scala.language.{feature}"
 
         def explain =
@@ -78,7 +78,7 @@ object report:
         warning(msg.toMessage, pos)
 
     def error(msg: Message, pos: SrcPos = NoSourcePosition)(using Context): Unit =
-        val fullPos = addInlineds(pos)
+        fullPos = addInlineds(pos)
         ctx.reporter.report(Error(msg, fullPos))
         if ctx.settings.YdebugError.value: Thread.dumpStack()
 
@@ -90,19 +90,19 @@ object report:
         if ctx.settings.YdebugError.value: Thread.dumpStack()
 
     def error(ex: TypeError, pos: SrcPos)(using Context): Unit =
-        val fullPos = addInlineds(pos)
+        fullPos = addInlineds(pos)
         ctx.reporter.report(new StickyError(ex.toMessage, fullPos))
         if ctx.settings.YdebugError.value: Thread.dumpStack()
         if ctx.settings.YdebugTypeError.value: ex.printStackTrace()
 
     def bestEffortError(ex: Throwable, msg: String)(using Context): Unit =
-        val stackTrace =
+        stackTrace =
             Option(ex.getStackTrace()).map(st => if st.isEmpty: "" else: s"Stack trace: \n {st.mkString("\n ")}".stripMargin).getOrElse:
                 ""
 
         # Build tools and dotty's test framework may check precisely for
         # "Unsuccessful best-effort compilation." error text.
-        val fullMsg =
+        fullMsg =
             em"Unsuccessful best-effort compilation.\n          |{msg}\n          |Cause:\n          | {ex.toString.replace("\n", "\n ")}\n          |{stackTrace}"
 
         ctx.reporter.report(Error(fullMsg, NoSourcePosition))
@@ -147,7 +147,7 @@ object report:
         def recur(pos: SourcePosition, inlineds: List[Trees.Tree[?]]): SourcePosition =
             match inlineds:
             case inlined :: inlineds:
-                val outer = recur(inlined.sourcePos, inlineds)
+                outer = recur(inlined.sourcePos, inlineds)
                 pos.withOuter(outer)
             case Nil: pos
 
@@ -165,12 +165,12 @@ object report:
         from untpd import *
         from config.Settings import *
         def formatExplain(pairs: List[(String, Any)]) = pairs.map((k, v) => f"{k}%20s: {v}").mkString("\n")
-        val settings = ctx.settings.userSetSettings(ctx.settingsState).sortBy(_.name)
+        settings = ctx.settings.userSetSettings(ctx.settingsState).sortBy(_.name)
 
         def showSetting(s: Setting[?]): String =
             if s.value == "": s"{s.name} \"\"" else: s"{s.name} {s.value}"
 
-        val info1 =
+        info1 =
             formatExplain:
                 List(
                     ("while compiling", ctx.compilationUnit),
@@ -181,7 +181,7 @@ object report:
                     ("settings", settings.map(showSetting).mkString(" "))
                 )
 
-        val fileAReportMsg =
+        fileAReportMsg =
             if ctx.phase.isInstanceOf[plugins.PluginPhase]:
                 s"|  An unhandled exception was thrown in the compiler plugin named \"{ctx.phase.megaPhase}\".\n            |  Please report the issue to the plugin's maintainers.\n            |  For non-enriched exceptions, compile with -Xno-enrich-error-messages.\n            |".stripMargin
             else:

@@ -33,11 +33,11 @@ class CompilationUnit #[protected]# (val source: SourceFile, val info: Compilati
 
     def typedAsJava: Boolean =
         """ Is this the compilation unit of a Java file, or TASTy derived from a Java file"""
-        val ext = source.ext
+        ext = source.ext
         ext.isJava or ext.isTasty and tastyInfo.exists(_.attributes.isJava)
 
     def tastyInfo: Option[TastyInfo] =
-        val local = info
+        local = info
         if local == None: `None` else: local.tastyInfo
 
     var sourceVersion: Option[SourceVersion] := `None`
@@ -118,9 +118,9 @@ class CompilationUnit #[protected]# (val source: SourceFile, val info: Compilati
         depRecorder.clear()
         if not suspended:
             suspended := True
-            val currRun = ctx.run.nn
+            currRun = ctx.run.nn
             currRun.suspendedUnits += self
-            val isInliningPhase = ctx.phase == Phases.inliningPhase
+            isInliningPhase = ctx.phase == Phases.inliningPhase
             if ctx.settings.XprintSuspension.value: currRun.suspendedHints += (self, (hint, isInliningPhase))
             if isInliningPhase: suspendedAtInliningPhase := True else: currRun.suspendedAtTyperPhase := True
         raise CompilationUnit.SuspendException()
@@ -149,8 +149,8 @@ object CompilationUnit:
 
     def apply(clsd: ClassDenotation, unpickled: Tree, forceTrees: Boolean)(using Context): CompilationUnit =
         """ Make a compilation unit for top class `clsd` with the contents of the `unpickled` tree"""
-        val compilationUnitInfo = clsd.symbol.compilationUnitInfo.nn
-        val file = compilationUnitInfo.associatedFile
+        compilationUnitInfo = clsd.symbol.compilationUnitInfo.nn
+        file = compilationUnitInfo.associatedFile
         apply(
             SourceFile(file, ctx.settings.sourceroot.value, Codec(ctx.settings.encoding.value)),
             unpickled,
@@ -161,10 +161,10 @@ object CompilationUnit:
     def apply(source: SourceFile, unpickled: Tree, forceTrees: Boolean, info: CompilationUnitInfo)(using Context): CompilationUnit =
         """ Make a compilation unit, given picked bytes and unpickled tree"""
         assert(not unpickled.isEmpty, unpickled)
-        val unit1 = new CompilationUnit(source, info)
+        unit1 = new CompilationUnit(source, info)
         unit1.tpdTree := unpickled
         if (forceTrees):
-            val force = new Force
+            force = new Force
             force.traverse(unit1.tpdTree)
             unit1.needsStaging := force.containsQuote
             unit1.needsInlining := force.containsInline
@@ -175,16 +175,16 @@ object CompilationUnit:
         """ Create a compilation unit corresponding to an in-memory String.
             Used for `compiletime.testing.typeChecks`.
         """
-        val src = SourceFile.virtual(path, source)
+        src = SourceFile.virtual(path, source)
         new CompilationUnit(src, None)
 
     def apply(source: SourceFile, mustExistIfNotNull: Boolean = True)(using Context): CompilationUnit =
         """ Create a compilation unit corresponding to `source`.
             If `mustExistIfNotNull` is true, this will fail if `source` is not null but does not exist.
         """
-        val file = source.file
+        file = source.file
 
-        val src =
+        src =
             if (not mustExistIfNotNull): source
             else if (file == None): source
             else if (file.isDirectory):
@@ -195,7 +195,7 @@ object CompilationUnit:
                 NoSource
             else: source
 
-        val info = if src.exists: CompilationUnitInfo(src.file) else: None
+        info = if src.exists: CompilationUnitInfo(src.file) else: None
         new CompilationUnit(src, info)
 
     private class Force extends TreeTraverser:

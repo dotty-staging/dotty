@@ -14,14 +14,14 @@ object Main:
         """
         val (leftArgs, rest) = args.splitAt(args.indexOf("-script"))
         assert(rest.size >= 2, s"internal error: rest == Array({rest.mkString(",")})")
-        val file = File(rest(1))
+        file = File(rest(1))
         # write script path to script.path property, so called script can see it
         sys.props("script.path") := file.toPath.toAbsolutePath.toString
-        val scriptArgs = rest.drop(2)
+        scriptArgs = rest.drop(2)
         var saveJar := False
         var invokeFlag := True  # by default, script main method is invoked
 
-        val compilerArgs =
+        compilerArgs =
             leftArgs.filter:
                 case "-save" | "-savecompiled":
                     saveJar := True
@@ -36,7 +36,7 @@ object Main:
 
     def process(args: Array[String]): Option[Throwable] =
         val (compilerArgs, scriptFile, scriptArgs, saveJar, invokeFlag) = distinguishArgs(args)
-        val driver = ScriptingDriver(compilerArgs, scriptFile, scriptArgs)
+        driver = ScriptingDriver(compilerArgs, scriptFile, scriptArgs)
         driver.compileAndRun: ctx ?=>
             (outDir: Path, classpathEntries: Seq[Path], mainClass: String) =>
                 # write expanded classpath to java.class.path property, so the called script can see it
@@ -59,19 +59,19 @@ object Main:
             case Some(parent): parent
 
         def scriptBasename = scriptFile.getName.takeWhile(_ != ".")
-        val jarPath = s"{jarTargetDir}/{scriptBasename}.jar"
-        val cpPaths = classpathEntries.map(_.toString.toUrl)
+        jarPath = s"{jarTargetDir}/{scriptBasename}.jar"
+        cpPaths = classpathEntries.map(_.toString.toUrl)
         val cpString: String = cpPaths.distinct.mkString(" ")
 
         val manifestAttributes: Seq[(Name, String)] =
             Seq((Name.MANIFEST_VERSION, "1.0"), (Name.MAIN_CLASS, mainClassName), (Name.CLASS_PATH, cpString))
 
-        val jarArchive = JarArchive.create(dotty.tools.io.Path(jarPath))
-        val writer = FileWriters.FileWriter(jarArchive, manifestAttributes)
+        jarArchive = JarArchive.create(dotty.tools.io.Path(jarPath))
+        writer = FileWriters.FileWriter(jarArchive, manifestAttributes)
         try:
             dotty.tools.io.AbstractFile.getDirectory(outDir, "").nn.deepIterator.foreach: f =>
-                val input = f.input
-                val path = outDir.relativize(f.jpath).toString
+                input = f.input
+                path = outDir.relativize(f.jpath).toString
                 try: writer.writeFile(path, input.readAllBytes())
                 finally: input.close()
         finally: writer.close()

@@ -18,7 +18,7 @@ trait ConstraintRunInfo:
 
     def printMaxConstraint()(using Context): Unit =
         if maxSize > 0:
-            val printer = if ctx.settings.YdetailedStats.value: default else: typr
+            printer = if ctx.settings.YdetailedStats.value: default else: typr
             printer.println(s"max constraint size: {maxSize}")
             ctx.handleRecursive("printing max constraint of size", () => maxSize.toString):
                 printer.println(s"max constraint = {maxConstraint.nn.show}")

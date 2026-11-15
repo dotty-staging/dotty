@@ -10,7 +10,7 @@ class SimpleIdentitySet[+Elem <: AnyRef](private val xs: Array[AnyRef]):
     def +[E >: Elem <: AnyRef](x: E): SimpleIdentitySet[E] =
         if (contains(x)): self
         else:
-            val xs1 = new Array[AnyRef](size + 1)
+            xs1 = new Array[AnyRef](size + 1)
             System.arraycopy(xs, 0, xs1, 0, size)
             xs1(size) := x
             new SimpleIdentitySet[E](xs1)
@@ -29,7 +29,7 @@ class SimpleIdentitySet[+Elem <: AnyRef](private val xs: Array[AnyRef]):
             else:
                 SimpleIdentitySet(xs(0).asInstanceOf[Elem], xs(1).asInstanceOf[Elem], xs(2).asInstanceOf[Elem])
         else:
-            val xs1 = new Array[AnyRef](size - 1)
+            xs1 = new Array[AnyRef](size - 1)
             System.arraycopy(xs, 0, xs1, 0, i)
             System.arraycopy(xs, i + 1, xs1, i, size - (i + 1))
             new SimpleIdentitySet(xs1)
@@ -60,7 +60,7 @@ class SimpleIdentitySet[+Elem <: AnyRef](private val xs: Array[AnyRef]):
     def /:[A, E >: Elem <: AnyRef](z: A)(f: (A, E) => A): A = xs.asInstanceOf[Array[E]].foldLeft(z)(f)
 
     def toList: List[Elem] =
-        val buf = new mutable.ListBuffer[Elem]
+        buf = new mutable.ListBuffer[Elem]
         foreach(buf += _)
         buf.toList
 
@@ -80,17 +80,17 @@ class SimpleIdentitySet[+Elem <: AnyRef](private val xs: Array[AnyRef]):
         if that.isEmpty: return self
         var toAdd: mutable.ArrayBuffer[AnyRef] | Null := None
         var i := 0
-        val limit = that.xs.length
+        limit = that.xs.length
         while (i < limit):
-            val elem = that.xs(i)
+            elem = that.xs(i)
             if (not contains(elem)):
                 if (toAdd == None): toAdd := new mutable.ArrayBuffer
                 toAdd += elem
             i += 1
         if (toAdd == None): self
         else:
-            val numAdded = toAdd.size
-            val xs1 = new Array[AnyRef](size + numAdded)
+            numAdded = toAdd.size
+            xs1 = new Array[AnyRef](size + numAdded)
             System.arraycopy(xs, 0, xs1, 0, size)
             var i := 0
             while (i < numAdded):
@@ -103,13 +103,13 @@ class SimpleIdentitySet[+Elem <: AnyRef](private val xs: Array[AnyRef]):
         # optimize assuming they are similar
         # by starting from empty set and adding elements
         var toAdd: mutable.ArrayBuffer[AnyRef] | Null := None
-        val thisSize = self.size
-        val thatSize = that.size
-        val thatElems = that.xs
+        thisSize = self.size
+        thatSize = that.size
+        thatElems = that.xs
         var i := 0
         var searchStart := 0
         while (i < thisSize):
-            val elem = self.xs(i)
+            elem = self.xs(i)
             var j := searchStart  # search thatElems in round-robin fashion, starting one after latest hit
             var missing := False
             while (not missing and (elem `ne` thatElems(j))):

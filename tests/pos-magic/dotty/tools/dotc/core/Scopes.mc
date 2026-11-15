@@ -103,7 +103,7 @@ object Scopes:
 
         def lookup(name: Name)(using Context): Symbol =
             """ Lookup a symbol"""
-            val e = lookupEntry(name)
+            e = lookupEntry(name)
             if (e == None): NoSymbol else: e.sym
 
         def lookupAll(name: Name)(using Context): Iterator[Symbol] =
@@ -151,7 +151,7 @@ object Scopes:
                     result.nn.unlink(sym)
 
                 if keep(sym):
-                    val newName = rename(sym)
+                    newName = rename(sym)
                     if newName != None:
                         drop()
                         result.nn.enter(newName, sym)
@@ -206,14 +206,14 @@ object Scopes:
 
         def cloneScope(using Context): MutableScope =
             """ Clone scope, taking care not to force the denotations of any symbols in the scope."""
-            val entries = new mutable.ArrayBuffer[ScopeEntry]
+            entries = new mutable.ArrayBuffer[ScopeEntry]
             var e := lastEntry
             while ((e != None) and e.owner == self):
                 entries += e
                 e := e.prev
-            val scope = newScopeLikeThis()
+            scope = newScopeLikeThis()
             for i in entries.length - 1 `to` 0 `by` -1:
-                val e = entries(i)
+                e = entries(i)
                 scope.newScopeEntry(e.name, e.sym)
             scope.synthesize := synthesize
             scope
@@ -224,7 +224,7 @@ object Scopes:
                 match hashTable:
                 case None: MinHashedScopeSize
                 case ht: ht.length
-            val e = new ScopeEntry(name, sym, self)
+            e = new ScopeEntry(name, sym, self)
             e.prev := lastEntry
             lastEntry := e
             if (hashTable != None): enterInHash(e)
@@ -233,8 +233,8 @@ object Scopes:
             e
 
         private def enterInHash(e: ScopeEntry)(using Context): Unit =
-            val ht = hashTable.nn  # cannot be null here
-            val idx = e.name.hashCode & (ht.length - 1)
+            ht = hashTable.nn  # cannot be null here
+            idx = e.name.hashCode & (ht.length - 1)
             e.tail := ht(idx)
             assert(e.tail != e)
             ht(idx) := e
@@ -288,9 +288,9 @@ object Scopes:
                 var e1 := lastEntry.nn
                 while (e1.prev != e): e1 := e1.prev.nn
                 e1.prev := e.prev
-            val ht = hashTable
+            ht = hashTable
             if (ht != None):
-                val index = e.name.hashCode & (ht.length - 1)
+                index = e.name.hashCode & (ht.length - 1)
                 var e1 := ht(index)
                 if (e1 == e): ht(index) := e.tail
                 else:
@@ -323,7 +323,7 @@ object Scopes:
         override def lookupEntry(name: Name)(using Context): ScopeEntry | Null =
             """ Lookup a symbol entry matching given name."""
             var e: ScopeEntry | Null := None
-            val ht = hashTable
+            ht = hashTable
             if (ht != None):
                 e := ht(name.hashCode & (ht.length - 1))
                 while ((e != None) and e.name != name): e := e.tail
@@ -335,7 +335,7 @@ object Scopes:
                 match synthesize:
                 case None: None
                 case s:
-                    val sym = s(name)
+                    sym = s(name)
                     if (sym.exists): newScopeEntry(sym.name, sym) else: e
 
         override def lookupNextEntry(entry: ScopeEntry)(using Context): ScopeEntry | Null =
@@ -364,11 +364,11 @@ object Scopes:
 
         override def implicitDecls(using Context): List[TermRef] =
             ensureComplete()
-            val irefs = new mutable.ListBuffer[TermRef]
+            irefs = new mutable.ListBuffer[TermRef]
             var e := lastEntry
             while (e != None):
                 if (e.sym.isOneOf(GivenOrImplicitVal)):
-                    val d = e.sym.denot
+                    d = e.sym.denot
                     irefs += TermRef(NoPrefix, d.symbol.asTerm).withDenot(d)
                 e := e.prev
             irefs.toList
@@ -395,7 +395,7 @@ object Scopes:
 
     def newScopeWith(elems: *Symbol)(using Context): MutableScope =
         """ Create a new scope with given initial elements"""
-        val scope = newScope
+        scope = newScope
         elems `foreach` scope.enter
         scope
 

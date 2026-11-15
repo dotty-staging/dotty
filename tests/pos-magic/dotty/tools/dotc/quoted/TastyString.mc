@@ -11,15 +11,15 @@ object TastyString:
 
     def pickle(bytes: Array[Byte]): List[String] =
         """ Encode TASTY bytes into a List of String"""
-        val str = Base64.getEncoder().encodeToString(bytes)
+        str = Base64.getEncoder().encodeToString(bytes)
         str.toSeq.sliding(maxStringSize, maxStringSize).map(_.unwrap).toList
 
     def unpickle(strings: List[String]): Array[Byte] =
         """ Decode the List of Strings into TASTY bytes"""
-        val stream =
+        stream =
             new SequenceInputStream(strings.map(s => new ByteArrayInputStream(s.getBytes(StandardCharsets.UTF_8))).iterator.asJavaEnumeration)
 
-        val result = Base64.getDecoder().wrap(stream)
+        result = Base64.getDecoder().wrap(stream)
         try: result.readAllBytes()
         finally: result.close()
 

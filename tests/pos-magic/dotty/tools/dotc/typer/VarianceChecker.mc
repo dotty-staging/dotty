@@ -33,14 +33,14 @@ object VarianceChecker:
         def checkType(tpe: Type): Unit =
             match tpe:
             case (tl: HKTypeLambda) if tl.isDeclaredVarianceLambda:
-                val checkOK =
+                checkOK =
                     new TypeAccumulator[Boolean]:
                         def paramVarianceSign(tref: TypeParamRef) = tl.typeParams(tref.paramNum).paramVarianceSign
 
                         def error(tref: TypeParamRef) =
-                            val paramName = tl.paramNames(tref.paramNum).toTermName
-                            val v = paramVarianceSign(tref)
-                            val pos = tree.tparams.find(_.name.toTermName == paramName).map(_.srcPos).getOrElse(tree.srcPos)
+                            paramName = tl.paramNames(tref.paramNum).toTermName
+                            v = paramVarianceSign(tref)
+                            pos = tree.tparams.find(_.name.toTermName == paramName).map(_.srcPos).getOrElse(tree.srcPos)
                             report.error(
                                 em"{varianceLabel(v)} type parameter {paramName} occurs in {varianceLabel(variance)} position in {tl.resType}",
                                 pos
@@ -96,10 +96,10 @@ class VarianceChecker(using Context):
 
         private def checkVarianceOfSymbol(tvar: Symbol): Option[VarianceError] =
             """ Check variance of abstract type `tvar` when referred from `base`."""
-            val relative = relativeVariance(tvar, base)
+            relative = relativeVariance(tvar, base)
             if (relative == Bivariant): `None`
             else:
-                val required =
+                required =
                     if variance == 1: relative
                     else if variance == -1: flip(relative)
                     else: Invariant
@@ -129,7 +129,7 @@ class VarianceChecker(using Context):
                     else:
                         match tp:
                         case (tp: TypeRef):
-                            val sym = tp.symbol
+                            sym = tp.symbol
                             if (sym.isOneOf(VarianceFlags) and base.isContainedIn(sym.owner)): checkVarianceOfSymbol(sym)
                             else:
                                 match sym.info:
@@ -146,9 +146,9 @@ class VarianceChecker(using Context):
             case _: apply(`None`, info, pos)
 
         def validateDefinition(base: Symbol, pos: SrcPos): Option[VarianceError] =
-            val savedBase = self.base
+            savedBase = self.base
             self.base := base
-            val savedVariance = variance
+            savedVariance = variance
 
             def isLocal =
                 base.isAllOf(PrivateLocal)
@@ -167,19 +167,19 @@ class VarianceChecker(using Context):
             match Validator.validateDefinition(sym, pos):
             case Some(VarianceError(tvar, required)):
                 def msg =
-                    val enumAddendum =
-                        val towner = tvar.owner
+                    enumAddendum =
+                        towner = tvar.owner
                         if towner.isAllOf(EnumCase) and towner.isClass and tvar.`is`(Synthetic):
-                            val example =
+                            example =
                                 "See an example at https://docs.scala-lang.org/scala3/reference/enums/adts.html#parameter-variance-of-enums"
 
                             i"\n{hl("enum case")} {towner.name} requires explicit declaration of {tvar} to resolve this issue.\n{example}"
                         else: ""
 
-                    val privateParamAddendum =
+                    privateParamAddendum =
                         if sym.flags.`is`(ParamAccessor) and sym.flags.`is`(Private):
-                            val varOrVal = if sym.`is`(Mutable): "var" else: "val"
-                            val varFieldInstead = if sym.`is`(Mutable): " and add\na field inside the class instead" else: ""
+                            varOrVal = if sym.`is`(Mutable): "var" else: "val"
+                            varFieldInstead = if sym.`is`(Mutable): " and add\na field inside the class instead" else: ""
                             s"\n                 |\n                 |Implementation limitation: {hl(f"private {varOrVal}")} parameters cannot be inferred to be local\n                 |and therefore are always variance-checked.\n                 |\n                 |Potential fix: remove the {hl(f"private {varOrVal}")} modifiers on the parameter {sym.name}{varFieldInstead}.\n               ".stripMargin
                         else: ""
 
@@ -200,7 +200,7 @@ class VarianceChecker(using Context):
         override def traverse(tree: Tree)(using Context): Unit =
             match tree:
             case (defn: MemberDef):
-                val sym = tree.symbol
+                sym = tree.symbol
 
                 # No variance check for private/protected[this] methods/values.
                 def skip =  # TODO: should we exclude all synthetic members?  # local class parameters are construction only

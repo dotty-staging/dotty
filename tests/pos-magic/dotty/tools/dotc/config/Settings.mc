@@ -109,7 +109,7 @@ object Settings:
         for alias in aliases:
             validateSettingString(alias.name)
 
-            val msg =
+            msg =
                 "An alias is only \"replaced by\" its primary setting; its deprecation can have only a custom message."
 
             for dep in alias.deprecation: assert(dep.replacedBy.isEmpty, msg)
@@ -184,10 +184,10 @@ object Settings:
                     @return updated argument state
                 """
                 def checkDeprecatedAlias()(using ArgsSummary) =
-                    val name = arg.takeWhile(_ != ":")
+                    name = arg.takeWhile(_ != ":")
                     aliases.find(alt => alt.name == name and alt.deprecation.isDefined).map:
                         case SettingAlias(alt, dep):
-                            val msg =
+                            msg =
                                 dep.collect:
                                     case dep if dep.msg.nonEmpty: dep.msg
                                 .getOrElse(s"use {self.name} instead")
@@ -198,8 +198,8 @@ object Settings:
                 def doUpdate(using ArgsSummary) =
                     match deprecation:
                     case Some(Deprecation(msg, Some(replacedBy))):
-                        val deprecatedMsg = s"Option {name} is deprecated: {msg}"
-                        val altArg1 = if altArg.isEmpty: List(replacedBy) else: List(s"{replacedBy}:{altArg}")
+                        deprecatedMsg = s"Option {name} is deprecated: {msg}"
+                        altArg1 = if altArg.isEmpty: List(replacedBy) else: List(s"{replacedBy}:{altArg}")
                         state.deprecated(deprecatedMsg, altArg1, args)  # retry with reconstructed arg
                     case Some(Deprecation(msg, _)):  # allow but warn
                         state.updated(updateIn(sstate, value), args).warn(s"Option {name} is deprecated: {msg}")
@@ -210,7 +210,7 @@ object Settings:
 
             def setBoolean(argValue: String, args: List[String])(using ArgsSummary) =
                 def checkAndSet(v: Boolean) =
-                    val dubious = changed and v != valueIn(sstate).asInstanceOf[Boolean]
+                    dubious = changed and v != valueIn(sstate).asInstanceOf[Boolean]
                     if dubious:
                         if preferPrevious: state.warn(s"Ignoring conflicting value for Boolean flag {name}", args)
                         else: update(v, argValue, args).warn(s"Conflicting value for Boolean flag {name}")
@@ -243,40 +243,37 @@ object Settings:
                             args
                         )
                     case _:
-                        val dubious = changed and intValue != valueIn(sstate).asInstanceOf[Int]
-                        val updated = update(intValue, argValue, args)
+                        dubious = changed and intValue != valueIn(sstate).asInstanceOf[Int]
+                        updated = update(intValue, argValue, args)
                         if dubious: updated.warn(s"Option {name} was updated") else: updated
                 .getOrElse(state.fail(s"{argValue} is not an integer argument for {name}", args))
 
             def setFileContainer(arg: String, args: List[String], optional: Boolean)(using ArgsSummary) =
-                val path = Directory(arg)
-                val isJar = path.ext.isJar
+                path = Directory(arg)
+                isJar = path.ext.isJar
                 if not isJar and not path.isDirectory:
                     state.fail(s"'{arg}' does not exist or is not a " + helpArg, args)
                 else:
                     #[ Side effect, do not change this method to evaluate eagerly ]#
                     def file = if (isJar): JarArchive.create(path) else: new PlainDirectory(path)
                     def fullFile = if optional: Some(file) else: file
-                    val dubious = changed and fullFile != valueIn(sstate)
-                    val updated = update(fullFile, arg, args)
+                    dubious = changed and fullFile != valueIn(sstate)
+                    updated = update(fullFile, arg, args)
                     if dubious: updated.warn(s"Option {name} was updated") else: updated
 
             # argRest is the remainder of -foo:bar if any. This setting will receive a value from argRest or args.head.
             # useArg means use argRest even if empty.
             def doSet(argRest: String, useArg: Boolean)(using ArgsSummary): ArgsSummary =
                 def missingArg =
-                    val msg = s"missing argument for option {name}"
+                    msg = s"missing argument for option {name}"
                     if ignoreInvalidArgs: state.warn(s"{msg}, the tag was ignored", args) else: state.fail(msg, args)
 
                 # `-option:v` or `-option v`
                 val (arg1, args1) =
                     if acceptsNoArg: (argRest, args)
                     else:
-                        val argInArgRest = useArg or argRest.nonEmpty or legacyArgs
-
-                        val useNextArg =
-                            not argInArgRest and args.nonEmpty and (ct == IntTag or not args.head.startsWith("-"))
-
+                        argInArgRest = useArg or argRest.nonEmpty or legacyArgs
+                        useNextArg = not argInArgRest and args.nonEmpty and (ct == IntTag or not args.head.startsWith("-"))
                         if argInArgRest: (argRest, args)
                         else if useNextArg: (args.head, args.tail)
                         else: return missingArg
@@ -302,19 +299,19 @@ object Settings:
                 case Failure(e): state.fail(e.getMessage, args)
 
             def setMultivalue(arg: String, args: List[String])(using ArgsSummary) =
-                val split = arg.split(",").toList
+                split = arg.split(",").toList
 
                 def setOrUpdate(actual: List[String]) =
-                    val updated =
+                    updated =
                         if changed:
-                            val current = valueIn(sstate).asInstanceOf[List[String]]
+                            current = valueIn(sstate).asInstanceOf[List[String]]
                             current ++ actual
                         else: actual
 
                     update(updated, arg, args)
 
                 def invalidChoices(invalid: List[String]) =
-                    val msg = s"invalid choice(s) for {name}: {invalid.mkString(",")}"
+                    msg = s"invalid choice(s) for {name}: {invalid.mkString(",")}"
                     if ignoreInvalidArgs: state.warn(s"{msg}, the tag was ignored", args) else: state.fail(msg, args)
 
                 match choices:
@@ -332,7 +329,7 @@ object Settings:
             end setMultivalue
 
             def matches: Boolean =
-                val name = arg.takeWhile(_ != ":")
+                name = arg.takeWhile(_ != ":")
                 allFullNames.contains(name) or prefix.exists(arg.startsWith)
 
             if matches:
@@ -341,11 +338,11 @@ object Settings:
                 case _:
                     match prefix:
                     case Some(prefix):
-                        val value = arg.drop(prefix.length)
+                        value = arg.drop(prefix.length)
                         if value.isEmpty: state.warn(s"Option {name} requires a suffix: {arg}", args)
                         else: doSet(value, useArg = True)
                     case none:
-                        val split = arg.split(":", 2)
+                        split = arg.split(":", 2)
                         if split.length == 1: doSet("", useArg = False) else: doSet(split(1), useArg = True)
             else: state0
         end tryToSet
@@ -394,7 +391,7 @@ object Settings:
             Some(Deprecation(s"Use {replacement} instead.", Some(replacement)))
 
         def removed(removedVersion: Option[String] = `None`) =
-            val msg = removedVersion.map(" in " + _).getOrElse(".")
+            msg = removedVersion.map(" in " + _).getOrElse(".")
             Some(Deprecation(s"Scheduled for removal{msg}", `None`))
 
     class SettingGroup:
@@ -432,7 +429,7 @@ object Settings:
                 @tailrec def loop(settings: List[Setting[?]]): ArgsSummary =
                     match settings:
                     case setting :: settings:
-                        val state1 = setting.tryToSet(state)
+                        state1 = setting.tryToSet(state)
                         if state1 `ne` state: state1 else: loop(settings)
                     case Nil: state.warn(s"bad option '{arg}' was ignored", args)
 
@@ -448,7 +445,7 @@ object Settings:
             )
 
         private def publish[T](settingf: Int => Setting[T]): Setting[T] =
-            val setting = settingf(_allSettings.length)
+            setting = settingf(_allSettings.length)
             _allSettings += setting
             setting
 
@@ -597,8 +594,8 @@ object Settings:
                 )
 
         #[protected]# def PrefixSetting(category: SettingCategory, name0: String, descr: String, deprecation: Option[Deprecation] = `None`): Setting[List[String]] =
-            val name = prependName(name0)
-            val prefix = name.takeWhile(_ != "<")
+            name = prependName(name0)
+            prefix = name.takeWhile(_ != "<")
             publish:
                 Setting(category, name, descr, List.empty[String], prefix = Some(prefix), deprecation = deprecation)
 

@@ -14,14 +14,14 @@ object Periods:
             we take the next transformer id following the current phase.
         """
         var first := ctx.phaseId
-        val nxTrans = ctx.base.nextDenotTransformerId(first)
+        nxTrans = ctx.base.nextDenotTransformerId(first)
         while (first - 1 > NoPhaseId and (ctx.base.nextDenotTransformerId(first - 1) == nxTrans)):
             first -= 1
         Period(ctx.runId, first, nxTrans)
 
     def currentHasSameBaseTypesAs(p: Period)(using Context): Boolean =
         """ Are all base types in the current period guaranteed to be the same as in period `p`?"""
-        val period = ctx.period
+        period = ctx.period
         period == p
         or period.runId == p.runId and unfusedPhases(period.lastPhaseId).sameBaseTypesStartId == unfusedPhases(p.lastPhaseId).sameBaseTypesStartId
 
@@ -112,7 +112,7 @@ object Periods:
                    (b - a) == lastP - (lastP - diff) == diff
                 With (x ^ MinValue) <= (y ^ MinValue) as the encoding of x unsigned_<= y, then:
             ]#
-            val diff = code & PhaseMask
+            diff = code & PhaseMask
             ((id + diff - lastPhaseId) ^ Int.MinValue) <= (diff ^ Int.MinValue)
 
         def containsPhaseIdNotFirst(id: PhaseId): Boolean = firstPhaseId < id and id <= lastPhaseId

@@ -81,7 +81,7 @@ object Checking:
     """
 
     def checkGoodBounds(sym: Symbol)(using Context): Boolean =
-        val bad = findBadBounds(sym.typeRef)
+        bad = findBadBounds(sym.typeRef)
         if bad.exists: report.error(em"{sym} has possibly conflicting bounds {bad}", sym.srcPos)
         not bad.exists
 
@@ -108,8 +108,8 @@ object Checking:
         val AppliedTypeTree(tycon, args) = tree
         # If `args` is a list of named arguments, return corresponding type parameters,
         # otherwise return type parameters unchanged
-        val tparams = tycon.tpe.typeParams
-        val bounds = tparams.map(_.paramInfoAsSeenFrom(tree.tpe).bounds)
+        tparams = tycon.tpe.typeParams
+        bounds = tparams.map(_.paramInfoAsSeenFrom(tree.tpe).bounds)
 
         def instantiate(bound: Type, args: List[Type]) =
             match tparams:
@@ -139,7 +139,7 @@ object Checking:
     def checkAppliedTypesIn(tpt: TypeTree)(using Context): Unit =
         """ Check all applied type trees in inferred type `tpt` for well-formedness"""
         ctx.handleRecursive("checking applied types in", tpt, tpt):
-            val checker =
+            checker =
                 new TypeTraverser:
                     def traverse(tp: Type) =
                         match tp.normalized:
@@ -189,7 +189,7 @@ object Checking:
             errorTree(arg, em"Type argument {arg.tpe} does not have the same kind as its bound {paramBounds}")
 
     def preCheckKinds(args: List[Tree], paramBoundss: List[Type])(using Context): List[Tree] =
-        val args1 = args.zipWithConserve(paramBoundss)(preCheckKind)
+        args1 = args.zipWithConserve(paramBoundss)(preCheckKind)
         args1 ++ args.drop(paramBoundss.length)
         # add any arguments that do not correspond to a parameter back,
         # so the wrong number of parameters is reported afterwards.
@@ -200,22 +200,22 @@ object Checking:
         """
         match tp.underlyingClassRef(refinementOK = Feature.enabled(modularity)):
         case (tref: TypeRef):
-            val cls = tref.symbol
+            cls = tref.symbol
             if (cls.isOneOf(AbstractOrTrait)):
-                val srcCls = srcTp.underlyingClassRef(refinementOK = False).typeSymbol
+                srcCls = srcTp.underlyingClassRef(refinementOK = False).typeSymbol
                 report.error(CantInstantiateAbstractClassOrTrait(srcCls, isTrait = srcCls.`is`(Trait)), pos)
             if not cls.`is`(Module):
                 # Create a synthetic singleton type instance, and check whether
                 # it conforms to the self type of the class as seen from that instance.
-                val stp = SkolemType(tp)
-                val selfType = cls.declaredSelfTypeAsSeenFrom(stp)
+                stp = SkolemType(tp)
+                selfType = cls.declaredSelfTypeAsSeenFrom(stp)
                 if selfType.exists and not (stp <:< selfType):
                     report.error(DoesNotConformToSelfTypeCantBeInstantiated(tp, selfType), pos)
         case _: ()
 
     def checkRealizable(tp: Type, pos: SrcPos, what: String = "path")(using Context): Unit =
         """ Check that type `tp` is realizable."""
-        val rstatus = realizability(tp)
+        rstatus = realizability(tp)
         if (rstatus `ne` Realizable):
             report.errorOrMigrationWarning(
                 em"{tp} is not a legal {what}\nsince it{rstatus.msg}",
@@ -237,10 +237,10 @@ object Checking:
         """
         match parent:
         case (parent: ClassSymbol) if parent.`is`(Trait):
-            val psuper = parent.superClass
-            val csuper = cls.superClass
+            psuper = parent.superClass
+            csuper = cls.superClass
 
-            val ok =
+            ok =
                 csuper.derivesFrom(psuper)
                 or parent.`is`(JavaDefined) and csuper == defn.AnyClass and (parent == defn.JavaSerializableClass or parent == defn.ComparableClass)
 
@@ -280,7 +280,7 @@ object Checking:
                 lastChecked := tp
 
         private def checkUpper(tp: Type, w: String) =
-            val saved = nestedCycleOK
+            saved = nestedCycleOK
             nestedCycleOK := True
             try: checkPart(tp, w)
             finally: nestedCycleOK := saved
@@ -291,8 +291,8 @@ object Checking:
             """
             match tp:
             case TypeAlias(alias) as tp:
-                val lo1 = atVariance(-1)(checkPart(alias, "alias"))
-                val hi1 = checkUpper(alias, "alias")
+                lo1 = atVariance(-1)(checkPart(alias, "alias"))
+                hi1 = checkUpper(alias, "alias")
                 if lo1 `eq` hi1: tp.derivedAlias(lo1) else: tp.derivedTypeBounds(lo1, hi1)
             case MatchAlias(alias) as tp: tp.derivedAlias(atVariance(0)(checkUpper(alias, "match")))
             case TypeBounds(lo, hi) as tp:
@@ -300,8 +300,8 @@ object Checking:
             case _: tp
 
         private def apply(tp: Type, cycleOK: Boolean, nestedCycleOK: Boolean): Type =
-            val savedCycleOK = self.cycleOK
-            val savedNestedCycleOK = self.nestedCycleOK
+            savedCycleOK = self.cycleOK
+            savedNestedCycleOK = self.nestedCycleOK
             self.cycleOK := cycleOK
             self.nestedCycleOK := nestedCycleOK
             try: apply(tp)
@@ -331,7 +331,7 @@ object Checking:
                             sym.owner.isClass and (prefix.cls.isContainedIn(sym.owner) or sym.owner.isContainedIn(prefix.cls))
                         case (prefix: NamedType):
                             not sym.`is`(Private) and prefix.derivesFrom(sym.owner) or:
-                                val pcls = prefix.symbol.moduleClass
+                                pcls = prefix.symbol.moduleClass
                                 if pcls.isStaticOwner: pcls.span.exists and pcls.defRunId == ctx.runId  # cheaper approximation to isDefinedInCurrentRun
                                 else: isInteresting(prefix.prefix)
                         case SuperType(thistp, _): isInteresting(thistp)
@@ -343,12 +343,12 @@ object Checking:
 
                     if isInteresting(pre):
                         CyclicReference.trace(i"explore {tp.symbol} for cyclic references"):
-                            val nestedCycleOkInPrefix =
+                            nestedCycleOkInPrefix =
                                 # generated symbols like primary constructor may not have JavaDefined,
                                 # even when the corresponding file is java - also check the owner
                                 if sym.`is`(JavaDefined) or sym.maybeOwner.`is`(JavaDefined): nestedCycleOK else: False
 
-                            val pre1 = atVariance(variance `max` 0)(self(pre, False, nestedCycleOkInPrefix))
+                            pre1 = atVariance(variance `max` 0)(self(pre, False, nestedCycleOkInPrefix))
                             if locked.contains(tp) or tp.symbol.infoOrCompleter.isInstanceOf[NoCompleter] and tp.symbol == sym:
                                 raise CyclicReference(tp.symbol)
                             locked += tp
@@ -367,13 +367,13 @@ object Checking:
             case _: mapOver(tp)
 
         override def mapArg(arg: Type, tparam: ParamInfo): Type =
-            val varianceDiff = variance != tparam.paramVarianceSign
+            varianceDiff = variance != tparam.paramVarianceSign
             atVariance(variance * tparam.paramVarianceSign):
                 # Using tests/pos/i22257.scala as an example,
                 # if we consider FP's lower-bound of Fixed[Node]
                 # than `Node` is a type argument in contravariant
                 # position, while the type parameter is covariant.
-                val nestedCycleOK1 = nestedCycleOK or variance != 0 and varianceDiff
+                nestedCycleOK1 = nestedCycleOK or variance != 0 and varianceDiff
                 self(arg, nestedCycleOK, nestedCycleOK1)
 
     def checkValidOperator(sym: Symbol)(using Context): Unit =
@@ -395,9 +395,9 @@ object Checking:
             @return  `info` where every legal F-bounded reference is protected
                             by a `LazyRef`, or `ErrorType` if a cycle was detected and reported.
         """
-        val checker = withMode(Mode.CheckCyclic)(new CheckNonCyclicMap(sym, reportErrors))
+        checker = withMode(Mode.CheckCyclic)(new CheckNonCyclicMap(sym, reportErrors))
         try:
-            val toCheck =
+            toCheck =
                 match info:
                 case (info: RealTypeBounds) if sym.isOpaqueAlias: TypeAlias(sym.opaqueAlias)
                 case _: info
@@ -424,7 +424,7 @@ object Checking:
         def forwardRef(tree: Tree) = flag("forward", tree)
         def selfRef(tree: Tree) = flag("self", tree)
 
-        val checkTree =
+        checkTree =
             new TreeAccumulator[Unit]:
                 def checkRef(tree: Tree, sym: Symbol) =
                     if (sym.maybeOwner == refineCls and not seen(sym)): forwardRef(tree)
@@ -440,7 +440,7 @@ object Checking:
                         foldOver(x, tree)
                     case (tree: This) if tree.tpe.classSymbol == refineCls: selfRef(tree)
                     case (tree: TypeTree):
-                        val checkType =
+                        checkType =
                             new TypeAccumulator[Unit]:
                                 def apply(x: Unit, tp: Type): Unit =
                                     match tp:
@@ -465,12 +465,12 @@ object Checking:
         if (parents.lengthCompare(1) <= 0): return
         def qualifies(sym: Symbol) = sym.name.isTypeName and not sym.`is`(Private)
         withMode(Mode.CheckCyclic):
-            val abstractTypeNames =
+            abstractTypeNames =
                 [mbr.name.asTypeName for parent in parents for mbr in parent.abstractTypeMembers if qualifies(mbr.symbol)]
 
             for name in abstractTypeNames:
                 try:
-                    val mbr = joint.member(name)
+                    mbr = joint.member(name)
                     match mbr.info:
                     case (bounds: TypeBounds): checkNonCyclic(mbr.symbol, bounds, reportErrors = True).isError
                     case _: ()
@@ -572,7 +572,7 @@ object Checking:
         # note: this is not covered by the next test since terms can be abstract (which is a dual-mode flag)
         # but they can never be one of ClassOnlyFlags
         if not sym.isClass and sym.isOneOf(ClassOnlyFlags):
-            val illegal = sym.flags & ClassOnlyFlags
+            illegal = sym.flags & ClassOnlyFlags
             fail(em"only classes can be {illegal.flagsString}")
         if sym.isClass and sym.`is`(Override): report.deprecationWarning(OverrideClass(), sym.srcPos)
         if (sym.`is`(AbsOverride) and not sym.owner.`is`(Trait)): fail(AbstractOverrideOnlyInTraits(sym))
@@ -609,7 +609,7 @@ object Checking:
         if (sym.isValueClass and sym.`is`(Trait) and not sym.isRefinementClass):
             fail(CannotExtendAnyVal(sym))
         if (sym.isConstructor and not sym.isPrimaryConstructor and sym.owner.`is`(Trait, butNot = JavaDefined)):
-            val addendum = if ctx.settings.Ydebug.value: s" {sym.owner.flagsString}" else: ""
+            addendum = if ctx.settings.Ydebug.value: s" {sym.owner.flagsString}" else: ""
             fail(em"Traits cannot have secondary constructors{addendum}")
         if (not Feature.inlineTraitsEnabledSomewhere and sym.isAllOf(Inline | Trait)):
             fail(em"Inline traits are experimental and must be enabled")
@@ -645,7 +645,7 @@ object Checking:
         """ Check for illegal or redundant modifiers on modules. This is done separately
             from checkWellformed, since the original module modifiers don't surivive desugaring
         """
-        val mods = mdef.mods
+        mods = mdef.mods
         def flagSourcePos(flag: Flag) = untpd.flagSourcePos(mdef, flag)
         if mods.`is`(Open): report.error(ModifierNotAllowedForDefinition(Open), flagSourcePos(Open))
         if mods.`is`(Into): report.error(ModifierNotAllowedForDefinition(Into), flagSourcePos(Open))
@@ -694,8 +694,8 @@ object Checking:
                     @pre  The signature of `sym` refers to `other`
                 """
                 other.`is`(Private, butNot = TypeParam) and:
-                    val otherBoundary = other.owner
-                    val otherLinkedBoundary = otherBoundary.linkedClass
+                    otherBoundary = other.owner
+                    otherLinkedBoundary = otherBoundary.linkedClass
                     not (symBoundary.isContainedIn(otherBoundary) or otherLinkedBoundary.exists and symBoundary.isContainedIn(otherLinkedBoundary))
                 and not (inCaptureSet and (not Feature.ccEnabled or other.isAllOf(LocalParamAccessor)))
 
@@ -706,7 +706,7 @@ object Checking:
             def apply(tp: Type): Type =
                 match tp:
                 case (tp: NamedType):
-                    val prevErrors = errors
+                    prevErrors = errors
 
                     var tp1 :=
                         if (isLeaked(tp.symbol)):
@@ -717,9 +717,9 @@ object Checking:
 
                     if ((errors `ne` prevErrors) and tp.info.isTypeAlias):
                         # try to dealias to avoid a leak error
-                        val savedErrors = errors
+                        savedErrors = errors
                         errors := prevErrors
-                        val tp2 = apply(tp.superType)
+                        tp2 = apply(tp.superType)
                         if (errors `eq` prevErrors): tp1 := tp2 else: errors := savedErrors
                     tp1
                 case (tp: ClassInfo):
@@ -735,16 +735,16 @@ object Checking:
                         declaredParents = tp.declaredParents.map(p => transformedParent(apply(p)))
                     )
                 case AnnotatedType(underlying, annot: RetainingAnnotation) as tp:
-                    val underlying1 = self(underlying)
-                    val saved = inCaptureSet
+                    underlying1 = self(underlying)
+                    saved = inCaptureSet
                     inCaptureSet := True
-                    val annot1 = annot.mapWith(self)
+                    annot1 = annot.mapWith(self)
                     inCaptureSet := saved
                     derivedAnnotatedType(tp, underlying1, annot1)
                 case _: mapOver(tp)
 
-        val notPrivate = new NotPrivate
-        val info = notPrivate(sym.info)
+        notPrivate = new NotPrivate
+        info = notPrivate(sym.info)
         notPrivate.errors.foreach(report.errorOrMigrationWarning(_, sym.srcPos, MigrationVersion.Scala2to3))
         info
 
@@ -765,7 +765,7 @@ object Checking:
         inline def checkParentIsNotAnyValAlias(): Unit =
             match cdef.rhs:
             case (impl: Template):
-                val parent = impl.parents.head
+                parent = impl.parents.head
                 if parent.symbol.isAliasType and parent.typeOpt.dealias =:= defn.AnyValType:
                     report.error(ValueClassCannotExtendAliasOfAnyVal(clazz, parent.symbol), cdef.srcPos)
             case _: ()
@@ -783,7 +783,7 @@ object Checking:
             if (isDerivedValueClass(underlyingOfValueClass(clazz.asClass).classSymbol)):
                 report.error(ValueClassesMayNotWrapAnotherValueClass(clazz), clazz.srcPos)
             else:
-                val clParamAccessors =
+                clParamAccessors =
                     clazz.asClass.paramAccessors.filter(param => param.isTerm and not param.`is`(Flags.Accessor))
 
                 match clParamAccessors:
@@ -833,7 +833,7 @@ object Checking:
 
         def unitExperimentalLanguageImports =
             def isAllowedImport(sel: untpd.ImportSelector) =
-                val name = Feature.experimental(sel.name)
+                name = Feature.experimental(sel.name)
                 name == Feature.scala2macros or Feature.nonViralExperimentalFeatures.contains(name)
 
             trees.filter:
@@ -921,7 +921,7 @@ trait Checking:
 
     def checkRealizableBounds(cls: Symbol, pos: SrcPos)(using Context): Unit =
         """ Check that all type members of `tp` have realizable bounds"""
-        val rstatus = boundsRealizability(cls.thisType)
+        rstatus = boundsRealizability(cls.thisType)
         if (rstatus `ne` Realizable):
             report.error(em"{cls} cannot be instantiated since it{rstatus.msg}", pos)
 
@@ -932,7 +932,7 @@ trait Checking:
             also check that the extractor is
             irrefutable, and do the check recursively.
         """
-        val pt = sel.tpe
+        pt = sel.tpe
 
         enum Reason:
             case NonConforming, RefutableExtractor
@@ -940,15 +940,15 @@ trait Checking:
         def fail(pat: Tree, pt: Type, reason: Reason): Boolean =
             from Reason import *
 
-            val message =
+            message =
                 match reason:
                 case NonConforming:
                     var reportedPt := pt.dropAnnot(defn.UncheckedAnnot).dropAnnot(defn.RuntimeCheckedAnnot)
                     if not pat.tpe.isSingleton: reportedPt := reportedPt.widen
-                    val problem = if pat.tpe <:< reportedPt: "is more specialized than" else: "does not match"
+                    problem = if pat.tpe <:< reportedPt: "is more specialized than" else: "does not match"
                     em"pattern's type {pat.tpe} {problem} the right hand side expression's type {reportedPt}"
                 case RefutableExtractor:
-                    val extractor =
+                    extractor =
                         match pat:
                         case UnApply(fn, _, _):
                             match tpd.funPart(fn):
@@ -959,22 +959,22 @@ trait Checking:
                     if extractor.isEmpty: em"pattern binding uses refutable extractor"
                     else: em"pattern binding uses refutable extractor `{extractor}`"
 
-            val fix =
+            fix =
                 if isPatDef:
-                    val patchText = if sourceVersion.isAtLeast(`3.8`): ".runtimeChecked" else: ": @unchecked"
+                    patchText = if sourceVersion.isAtLeast(`3.8`): ".runtimeChecked" else: ": @unchecked"
                     s"adding `{patchText}` after the expression"
                 else: "adding the `case` keyword before the full pattern"
 
-            val addendum =
+            addendum =
                 if isPatDef: "may result in a MatchError at runtime"
                 else: "will result in a filtering for expression (using `withFilter`)"
 
-            val usage =
+            usage =
                 match reason:
                 case NonConforming: "the narrowing"
                 case RefutableExtractor: "this usage"
 
-            val pos =
+            pos =
                 if isPatDef:
                     match reason:
                     case NonConforming: sel.srcPos
@@ -1016,12 +1016,12 @@ trait Checking:
                         # Strip NamedArg wrappers since patterns have already been reordered
                         # by adaptPatternArgs during typing. This prevents checkWellFormedTupleElems
                         # from incorrectly flagging the mix of NamedArg and wildcard patterns.
-                        val normalizedPats =
+                        normalizedPats =
                             pats.map:
                                 case NamedArg(_, pat): pat
                                 case pat: pat
 
-                        val argPts = UnapplyArgs(fn.tpe.widen.finalResultType, fn, normalizedPats, pat.srcPos).argTypes
+                        argPts = UnapplyArgs(fn.tpe.widen.finalResultType, fn, normalizedPats, pat.srcPos).argTypes
                         pats.corresponds(argPts)(recur)
                 case Alternative(pats): pats.forall(recur(_, pt))
                 case Typed(arg, tpt): check(pat, pt) and recur(arg, pt)
@@ -1044,7 +1044,7 @@ trait Checking:
         checkLegalImportOrExportPath(path, "import prefix")
         match languageImport(path):
         case Some(prefix):
-            val required =
+            required =
                 if prefix == nme.experimental: defn.LanguageExperimentalModule
                 else if prefix == nme.deprecated: defn.LanguageDeprecatedModule
                 else: defn.LanguageModule
@@ -1055,7 +1055,7 @@ trait Checking:
                     path.srcPos
                 )
         case `None`:
-            val foundClasses = path.tpe.classSymbols
+            foundClasses = path.tpe.classSymbols
             if foundClasses.contains(defn.LanguageModule.moduleClass) or foundClasses.contains(defn.LanguageExperimentalModule.moduleClass):
                 report.error(em"no aliases can be used to refer to a language import", path.srcPos)
 
@@ -1063,9 +1063,7 @@ trait Checking:
         """ Check that `path` is a legal prefix for an export clause.
             @return whether the path itself is legal
         """
-        val isLegalPath =
-            not ctx.reporter.reportsErrorsFor(checkLegalImportOrExportPath(path, "export prefix"))
-
+        isLegalPath = not ctx.reporter.reportsErrorsFor(checkLegalImportOrExportPath(path, "export prefix"))
         if selectors.exists(_.isWildcard) and path.tpe.classSymbol.`is`(PackageClass):
             # we restrict wildcard export from package as incremental compilation does not yet
             # register a dependency on "all members of a package" - see https://github.com/sbt/zinc/issues/226
@@ -1084,9 +1082,9 @@ trait Checking:
         """ Check that module `sym` does not clash with a class of the same name
             that is concurrently compiled in another source file.
         """
-        val effectiveOwner = sym.effectiveOwner
+        effectiveOwner = sym.effectiveOwner
         if effectiveOwner.`is`(Package) and effectiveOwner.info.member(sym.name.moduleClassName).symbol.isAbsent():
-            val conflicting = effectiveOwner.info.member(sym.name.toTypeName).symbol
+            conflicting = effectiveOwner.info.member(sym.name.toTypeName).symbol
             if conflicting.exists:
                 report.error(AlreadyDefined(sym.name, effectiveOwner, conflicting), sym.srcPos)
 
@@ -1120,7 +1118,7 @@ trait Checking:
 
     def checkImplicitConversionUseOK(tree: Tree, expected: Type)(using Context): Unit =
         " If `tree` is an application of a new-style implicit conversion (using the apply\n method of a `scala.Conversion` instance), check that the expected type is\n annotated with @\\$into or that implicit conversions are enabled."
-        val sym = tree.symbol
+        sym = tree.symbol
         if sym.name == nme.apply and sym.owner.derivesFrom(defn.ConversionClass) and not sym.info.isErroneous and not expected.isConversionTargetType:
             def conv =
                 match methPart(tree):
@@ -1205,7 +1203,7 @@ trait Checking:
 
     def checkNoDoubleDeclaration(cls: Symbol)(using Context): Unit =
         """ Check that class does not declare same symbol twice"""
-        val seen = mutable.Map.empty[Name, List[Symbol]].withDefaultValue(Nil)
+        seen = mutable.Map.empty[Name, List[Symbol]].withDefaultValue(Nil)
         typr.println(i"check no double declarations {cls}")
 
         def checkDecl(decl: Symbol): Unit =
@@ -1237,7 +1235,7 @@ trait Checking:
 
     def checkParentCall(call: Tree, caller: ClassSymbol)(using Context): Unit =
         if (not ctx.isAfterTyper):
-            val called = call.tpe.classSymbol
+            called = call.tpe.classSymbol
             if (called.`is`(JavaAnnotation)):
                 report.error(
                     em"{called.name} must appear without any argument to be a valid class parent because it is a Java annotation",
@@ -1312,7 +1310,7 @@ trait Checking:
 
         val check: Type => Unit =
             case (ref: NamedType):
-                val d =
+                d =
                     try: ref.denot
                     except TypeError as ex: NoDenotation
 
@@ -1330,7 +1328,7 @@ trait Checking:
             `allowed`. Also check that there are no other explicit `this` references
             to `badOwner`.
         """
-        val checker =
+        checker =
             new TreeTraverser:
                 def traverse(t: Tree)(using Context) =
                     def check(owner: Symbol, checkedSym: Symbol) =
@@ -1339,7 +1337,7 @@ trait Checking:
                             case (t: RefTree) if allowed(t.name, checkedSym): ()
                             case _: report.error(em"illegal reference to {checkedSym} from {where}", t.srcPos)
 
-                    val sym = t.symbol
+                    sym = t.symbol
                     match t:
                     case Ident(_) | Select(This(_), _): check(sym.maybeOwner, sym)
                     case This(_): check(sym, sym)
@@ -1359,7 +1357,7 @@ trait Checking:
         case (_: TypeTree): ()
         case _:
             if tree.tpe.typeParams.nonEmpty:
-                val what = if tree.symbol.exists: tree.symbol.show else: i"type {tree}"
+                what = if tree.symbol.exists: tree.symbol.show else: i"type {tree}"
                 report.error(em"{prefix}{what} takes type parameters", tree.srcPos)
 
     def checkInInlineContext(what: String, pos: SrcPos)(using Context): Unit =
@@ -1374,7 +1372,7 @@ trait Checking:
                     annotation or already an error tree.
         """
         if tree.tpe.isError: return tree
-        val cls = Annotations.annotClass(tree)
+        cls = Annotations.annotClass(tree)
         if cls.`is`(JavaDefined):
             if not cls.`is`(JavaAnnotation):
                 errorTree(tree, em"{cls} is not a valid Java annotation: it was not declared with `@interface`")
@@ -1390,7 +1388,7 @@ trait Checking:
 
     def checkAnnotArgs(tree: Tree)(using Context): {tree} =
         """ Check arguments of compiler-defined annotations"""
-        val cls = Annotations.annotClass(tree)
+        cls = Annotations.annotClass(tree)
         match tree:
         case Apply(tycon, arg :: Nil) if cls == defn.TargetNameAnnot:
             match arg:
@@ -1413,11 +1411,11 @@ trait Checking:
                uses itself as the type argument to java.lang.Enum.
         """
         def existingDef(sym: Symbol, clazz: ClassSymbol)(using Context): Symbol =  # adapted from SyntheticMembers
-            val existing = sym.matchingMember(clazz.thisType)
+            existing = sym.matchingMember(clazz.thisType)
             if existing != sym and not existing.`is`(Deferred): existing else: NoSymbol
 
         def checkExistingOrdinal(using Context) =
-            val decl = existingDef(defn.Enum_ordinal, cls.asClass)
+            decl = existingDef(defn.Enum_ordinal, cls.asClass)
             if decl.exists:
                 if decl.owner == cls:
                     report.error(em"the ordinal method of enum {cls} can not be defined by the user", decl.srcPos)
@@ -1428,7 +1426,7 @@ trait Checking:
                     )
 
         def checkJavaEnumTypeArg(using Context) =
-            val javaEnumBase = cls.thisType.baseType(defn.JavaEnumClass)
+            javaEnumBase = cls.thisType.baseType(defn.JavaEnumClass)
             if javaEnumBase.exists:
                 match javaEnumBase.argInfos:
                 case typeArg :: Nil:
@@ -1445,7 +1443,7 @@ trait Checking:
             cls.isAnonymousClass and cls.owner.isTerm
             and (cls.owner.flagsUNSAFE.isAllOf(EnumCase) or ((cls.owner.name `eq` nme.DOLLAR_NEW) and cls.owner.flagsUNSAFE.isAllOf(Private | Synthetic)))
 
-        val isJavaEnum = cls.derivesFrom(defn.JavaEnumClass)
+        isJavaEnum = cls.derivesFrom(defn.JavaEnumClass)
         if isJavaEnum and cdef.mods.isEnumClass and not cls.isStatic:
             report.error(em"An enum extending java.lang.Enum must be declared in a static scope", cdef.srcPos)
         if isJavaEnum and cdef.mods.isEnumClass: checkJavaEnumTypeArg
@@ -1474,7 +1472,7 @@ trait Checking:
         extension (sym: Symbol) def typeRefApplied(using Context): Type = sym.typeRef.appliedTo(sym.typeParams.map(_.info.loBound))
 
         def ensureParentDerivesFrom(enumCase: Symbol)(using Context) =
-            val enumCls = enumCase.owner.linkedClass
+            enumCls = enumCase.owner.linkedClass
             if not firstParent.derivesFrom(enumCls):
                 report.error(em"enum case does not extend its enum {enumCls}", enumCase.srcPos)
                 match cls.info:
@@ -1482,7 +1480,7 @@ trait Checking:
                     cls.info := info.derivedClassInfo(declaredParents = enumCls.typeRefApplied :: info.declaredParents)
                 case _: ()
 
-        val enumCase =
+        enumCase =
             if cls.flagsUNSAFE.isAllOf(EnumCase): cls
             else if cls.isAnonymousClass and cls.owner.flagsUNSAFE.isAllOf(EnumCase): cls.owner
             else: NoSymbol
@@ -1501,8 +1499,8 @@ trait Checking:
                 # allow access to `sym` if a typedIdent just outside the enclosing enum
                 # would have produced the same symbol without errors
                 def allowAccess(name: Name, sym: Symbol): Boolean =
-                    val testCtx = caseCtx.fresh.setNewTyperState()
-                    val ref = ctx.typer.typedIdent(untpd.Ident(name).withSpan(stat.span), WildcardType)(using testCtx)
+                    testCtx = caseCtx.fresh.setNewTyperState()
+                    ref = ctx.typer.typedIdent(untpd.Ident(name).withSpan(stat.span), WildcardType)(using testCtx)
                     ref.symbol == sym and not testCtx.reporter.hasErrors
 
                 checkRefsLegal(tree, cdef.symbol, allowAccess, "enum case")
@@ -1532,11 +1530,11 @@ trait Checking:
                 case (_: ValDef) | (_: TypeDef): stat.symbol.isAllOf(EnumCase)
                 case _: False
 
-            val cases =
+            cases =
                 [untpd.ImportSelector(untpd.Ident(stat.symbol.name.toTermName)) for stat in impl.body if isEnumCase(stat)]
 
             val caseImport: Import = Import(ref(cdef.symbol), cases)
-            val caseCtx = enumCtx.importContext(caseImport, caseImport.symbol)
+            caseCtx = enumCtx.importContext(caseImport, caseImport.symbol)
             for stat in impl.body: checkEnumCaseOrDefault(stat, caseCtx)
         case _: ()
 
@@ -1544,9 +1542,9 @@ trait Checking:
         """ check that annotation `annot` is applicable to symbol `sym`"""
         not:
             ctx.reporter.reportsErrorsFor:
-                val annotCls = Annotations.annotClass(annot)
-                val concreteAnnot = Annotations.ConcreteAnnotation(annot)
-                val pos = annot.srcPos
+                annotCls = Annotations.annotClass(annot)
+                concreteAnnot = Annotations.ConcreteAnnotation(annot)
+                pos = annot.srcPos
                 if (annotCls == defn.MainAnnot):
                     if (not sym.isRealMethod): report.error(em"main annotation cannot be applied to {sym}", pos)
                     if (not sym.owner.`is`(Module) or not sym.owner.isStatic):
@@ -1559,10 +1557,10 @@ trait Checking:
         """ Check that symbol's external name does not clash with symbols defined in the same scope"""
         var seen := Set.empty[Name]
         for stat in stats:
-            val sym = stat.symbol
-            val tname = sym.targetName
+            sym = stat.symbol
+            tname = sym.targetName
             if tname != sym.name:
-                val preExisting = ctx.effectiveScope.lookup(tname)
+                preExisting = ctx.effectiveScope.lookup(tname)
                 if preExisting.exists or seen.contains(tname):
                     report.error(
                         em"@targetName annotation {"\""}{tname}{"\""} clashes with other definition in same scope",
@@ -1590,7 +1588,7 @@ trait Checking:
         # OK
         case Bind(_, pat1): checkCatch(pat1, guard)
         case _:
-            val req =
+            req =
                 if guard.isEmpty: "for cases of the form `ex: T` where `T` is fully defined"
                 else: "if no pattern guard is given"
 
@@ -1615,8 +1613,8 @@ trait Checking:
             qualifier type.
             (2) Check that no import selector is renamed more than once.
         """
-        val originals = mutable.Set.empty[Name]
-        val targets = mutable.Set.empty[Name]
+        originals = mutable.Set.empty[Name]
+        targets = mutable.Set.empty[Name]
 
         def checkIdent(sel: untpd.ImportSelector): Unit =
             if sel.name != nme.ERROR and not qualType.member(sel.name).exists and not qualType.member(sel.name.toTypeName).exists:

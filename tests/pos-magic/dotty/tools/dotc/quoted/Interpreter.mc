@@ -106,7 +106,7 @@ class Interpreter(pos: SrcPos, classLoader0: ClassLoader)(using Context):
         def interpretArgsGroup(args: List[Tree], argTypes: List[Type]): List[Object] =
             assert(args.size == argTypes.size)
 
-            val view =
+            view =
                 args.lazyZip(argTypes).traverse:
                     case (arg, info):
                         yield:
@@ -118,15 +118,15 @@ class Interpreter(pos: SrcPos, classLoader0: ClassLoader)(using Context):
 
         match fnType.dealias:
         case (fnType: MethodType):
-            val argTypes = fnType.paramInfos
+            argTypes = fnType.paramInfos
             assert(argss.head.size == argTypes.size)
 
-            val nonErasedArgs =
+            nonErasedArgs =
                 argss.head.lazyZip(fnType.paramErasureStatuses).collect:
                     case (arg, False): arg
                 .toList
 
-            val nonErasedArgTypes =
+            nonErasedArgTypes =
                 fnType.paramInfos.lazyZip(fnType.paramErasureStatuses).collect:
                     case (arg, False): arg
                 .toList
@@ -145,7 +145,7 @@ class Interpreter(pos: SrcPos, classLoader0: ClassLoader)(using Context):
     private def interpretBlock(stats: List[Tree], expr: Tree)(using Env) =
         var unexpected: Option[Object] := `None`
 
-        val newEnv =
+        newEnv =
             stats.foldLeft(env): (accEnv, stat) =>
                 match stat:
                 case (stat: ValDef): accEnv.updated(stat.symbol, interpretTree(stat.rhs)(using accEnv))
@@ -159,29 +159,29 @@ class Interpreter(pos: SrcPos, classLoader0: ClassLoader)(using Context):
     private def interpretVarargs(args: List[Object]): Object = args.toSeq
 
     private def interpretedStaticMethodCall(moduleClass: Symbol, fn: Symbol, args: List[Object]): Object =
-        val inst =
+        inst =
             try: loadModule(moduleClass)
             except Throwable as _ex_ :
                 match _ex_ :
                 case MissingClassValidInCurrentRun(sym, origin): suspendOnMissing(sym, origin, pos)
                 case _: raise
 
-        val clazz = inst.getClass
-        val name = fn.name.asTermName
-        val method = getMethod(clazz, name, paramsSig(fn))
+        clazz = inst.getClass
+        name = fn.name.asTermName
+        method = getMethod(clazz, name, paramsSig(fn))
         stopIfRuntimeException(method.invoke(inst, *args), method)
 
     private def interpretedStaticFieldAccess(sym: Symbol): Object =
-        val clazz = loadClass(sym.owner.fullName.toString)
-        val field = clazz.getField(sym.name.toString)
+        clazz = loadClass(sym.owner.fullName.toString)
+        field = clazz.getField(sym.name.toString)
         field.get(None)
 
     private def interpretModuleAccess(fn: Symbol): Object = loadModule(fn.moduleClass)
 
     private def interpretNew(fn: Symbol, args: List[Object]): Object =
-        val className = fn.owner.fullName.mangledString.replaceAll("\\$\\.", "\\$")
-        val clazz = loadClass(className)
-        val constr = clazz.getConstructor(*paramsSig(fn))
+        className = fn.owner.fullName.mangledString.replaceAll("\\$\\.", "\\$")
+        clazz = loadClass(className)
+        constr = clazz.getConstructor(*paramsSig(fn))
         constr.newInstance(*args).asInstanceOf[Object]
 
     private def unexpectedTree(tree: Tree): Object =
@@ -191,15 +191,15 @@ class Interpreter(pos: SrcPos, classLoader0: ClassLoader)(using Context):
     private def loadModule(sym: Symbol): Object =
         if (sym.owner.`is`(Package)):
             # is top level object
-            val moduleClass = loadClass(sym.fullName.toString)
+            moduleClass = loadClass(sym.fullName.toString)
             moduleClass.getField(str.MODULE_INSTANCE_FIELD).get(None)
         else:
             # nested object in an object
-            val clazz = loadClass(sym.binaryClassName)
+            clazz = loadClass(sym.binaryClassName)
             clazz.getConstructor().newInstance().asInstanceOf[Object]
 
     private def loadReplLineClass(moduleClass: Symbol): Class[?] =
-        val lineClassloader =
+        lineClassloader =
             new AbstractFileClassLoader(
                 ctx.settings.outputDir.value,
                 ctx.settings.javaOutputVersion.value,
@@ -220,9 +220,7 @@ class Interpreter(pos: SrcPos, classLoader0: ClassLoader)(using Context):
         except Throwable as _ex_ :
             match _ex_ :
             case (_: NoSuchMethodException):
-                val msg =
-                    em"Could not find method {clazz.getCanonicalName}.{name} with parameters ({paramClasses}%, %)"
-
+                msg = em"Could not find method {clazz.getCanonicalName}.{name} with parameters ({paramClasses}%, %)"
                 raise new StopInterpretation(msg, pos)
             case MissingClassValidInCurrentRun(sym, origin): suspendOnMissing(sym, origin, pos)
             case _: raise
@@ -230,7 +228,7 @@ class Interpreter(pos: SrcPos, classLoader0: ClassLoader)(using Context):
     private def stopIfRuntimeException[T](thunk: => T, method: JLRMethod): T =
         try: thunk
         except RuntimeException as ex:
-            val sw = new StringWriter
+            sw = new StringWriter
             sw.write("A runtime exception occurred while executing macro expansion\n")
             sw.write(ex.getMessage)
             sw.write("\n")
@@ -243,14 +241,14 @@ class Interpreter(pos: SrcPos, classLoader0: ClassLoader)(using Context):
             case (ex: dotty.tools.dotc.core.RecursionOverflow): raise ex
             case MissingClassValidInCurrentRun(sym, origin): suspendOnMissing(sym, origin, pos)
             case targetException:
-                val sw = new StringWriter
+                sw = new StringWriter
                 sw.write("Exception occurred while executing macro expansion.\n")
                 if (not ctx.settings.Ydebug.value):
-                    val end =
+                    end =
                         targetException.getStackTrace.lastIndexWhere: x =>
                             x.getClassName == method.getDeclaringClass.getCanonicalName and x.getMethodName == method.getName
 
-                    val shortStackTrace = targetException.getStackTrace.take(end + 1)
+                    shortStackTrace = targetException.getStackTrace.take(end + 1)
                     targetException.setStackTrace(shortStackTrace)
                     targetException.printStackTrace(new PrintWriter(sw))
                     match targetException:
@@ -270,9 +268,9 @@ class Interpreter(pos: SrcPos, classLoader0: ClassLoader)(using Context):
 
             def javaArraySig(tpe: Type): String =
                 val (elemType, depth) = arrayDepth(tpe, 0)
-                val sym = elemType.classSymbol
+                sym = elemType.classSymbol
 
-                val suffix =
+                suffix =
                     if (sym == defn.BooleanClass): "Z"
                     else if (sym == defn.ByteClass): "B"
                     else if (sym == defn.ShortClass): "S"
@@ -290,11 +288,11 @@ class Interpreter(pos: SrcPos, classLoader0: ClassLoader)(using Context):
                 case (tpe: JavaArrayType): javaArraySig(tpe)
                 case _:
                     # Take the flatten name of the class and the full package name
-                    val pack = tpe.classSymbol.topLevelClass.owner
-                    val packageName = if (pack == defn.EmptyPackageClass): "" else: s"{pack.fullName}."
+                    pack = tpe.classSymbol.topLevelClass.owner
+                    packageName = if (pack == defn.EmptyPackageClass): "" else: s"{pack.fullName}."
                     packageName + tpe.classSymbol.fullNameSeparated(FlatName).toString
 
-            val sym = param.classSymbol
+            sym = param.classSymbol
             if (sym == defn.BooleanClass): classOf[Boolean]
             else if (sym == defn.ByteClass): classOf[Byte]
             else if (sym == defn.CharClass): classOf[Char]
@@ -312,9 +310,9 @@ class Interpreter(pos: SrcPos, classLoader0: ClassLoader)(using Context):
                 tp.args.init.map(arg => TypeErasure.erasure(arg)) ::: getExtraParams(tp.args.last)
             case _: Nil
 
-        val extraParams = getExtraParams(sym.info.finalResultType)
+        extraParams = getExtraParams(sym.info.finalResultType)
 
-        val allParams =
+        allParams =
             match TypeErasure.erasure(sym.info):
             case (meth: MethodType): meth.paramInfos ::: extraParams
             case _: extraParams
@@ -356,17 +354,17 @@ object Interpreter:
             else:
                 match targetException:
                 case (_: NoClassDefFoundError) | (_: ClassNotFoundException):
-                    val message = targetException.getMessage
+                    message = targetException.getMessage
                     if message `eq` None: `None`
                     else:
-                        val className = message.replace("/", ".")
+                        className = message.replace("/", ".")
 
-                        val topLevelSym =
+                        topLevelSym =
                             if className.endsWith(str.MODULE_SUFFIX):
                                 staticRef(className.stripSuffix(str.MODULE_SUFFIX).toTermName).symbol.moduleClass
                             else: staticRef(className.toTypeName).symbol
 
-                        val sym = if topLevelSym.exists: topLevelSym else: nestedClassFromBinaryName(className)
+                        sym = if topLevelSym.exists: topLevelSym else: nestedClassFromBinaryName(className)
                         if sym.isDefinedInBinary:
                             # i.e. the associated file is `.tasty`, if the macro classloader is not able to find the class,
                             # possibly it indicates that it comes from a pipeline-compiled dependency.
@@ -381,24 +379,24 @@ object Interpreter:
             """ The class whose binary name is `className`, for classes nested in other classes or objects
                 (e.g. `pkg.Outer$Inner` or `pkg.package$C`), which `staticRef` cannot resolve.
             """
-            val lastDot = className.lastIndexOf(".")
+            lastDot = className.lastIndexOf(".")
 
-            val pkg =
+            pkg =
                 if lastDot < 0: defn.EmptyPackageClass
                 else:
                     staticRef(className.take(lastDot).toTermName, generateStubs = False, isPackage = True).symbol.moduleClass
 
             def search(cls: Symbol): Symbol =
-                val name = cls.binaryClassName
+                name = cls.binaryClassName
                 if name == className: cls
                 else if not className.startsWith(name): NoSymbol
                 else: cls.info.decls.iterator.filter(_.isClass).map(search).find(_.exists).getOrElse(NoSymbol)
 
             if not pkg.exists: NoSymbol
             else:
-                val outerName = termName(className.drop(lastDot + 1).takeWhile(_ != "$")).decode
+                outerName = termName(className.drop(lastDot + 1).takeWhile(_ != "$")).decode
 
-                val outerClasses =
+                outerClasses =
                     List(pkg.info.decl(outerName.toTypeName).symbol, pkg.info.decl(outerName).symbol.moduleClass)
 
                 outerClasses.filter(_.isClass).map(search).find(_.exists).getOrElse(NoSymbol)

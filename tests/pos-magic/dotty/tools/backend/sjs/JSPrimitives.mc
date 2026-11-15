@@ -57,7 +57,7 @@ class JSPrimitives()(using @constructorOnly initCtx: Context) extends ScalaPrimi
 
     private def initJSPrimitives(using Context): ReadOnlyMap[Symbol, Int] =
         """ Initialize the primitive map"""
-        val primitives = MutableSymbolMap[Int]()
+        primitives = MutableSymbolMap[Int]()
 
         # !!! Code duplicate with ScalaPrimitives
 
@@ -67,11 +67,11 @@ class JSPrimitives()(using @constructorOnly initCtx: Context) extends ScalaPrimi
             primitives(s) := code
 
         def addPrimitives(cls: Symbol, method: TermName, code: Int)(using Context): Unit =
-            val alts = cls.info.member(method).alternatives.map(_.symbol)
+            alts = cls.info.member(method).alternatives.map(_.symbol)
             if (alts.isEmpty): report.error(em"Unknown primitive method {cls}.{method}")
             else: for s in alts: addPrimitive(s, code)
 
-        val jsdefn = JSDefinitions.jsdefn
+        jsdefn = JSDefinitions.jsdefn
         addPrimitive(jsdefn.JSDynamic_newInstance, DYNNEW)
         addPrimitive(jsdefn.JSArray_apply, ARR_CREATE)
         addPrimitive(jsdefn.JSPackage_typeOf, TYPEOF)

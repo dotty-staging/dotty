@@ -47,8 +47,8 @@ object TypeOps:
             # compute the type as seen from the widened prefix, and in the rare
             # cases where this leads to an approximated type we recompute it with
             # the skolemized prefix. See the i6199* tests for usecases.
-            val widenedAsf = new AsSeenFromMap(pre.info, cls)
-            val ret = widenedAsf.apply(tp)
+            widenedAsf = new AsSeenFromMap(pre.info, cls)
+            ret = widenedAsf.apply(tp)
             if widenedAsf.approxCount == 0: return ret
             Stats.record("asSeenFrom skolem prefix required")
         case _: ()
@@ -93,7 +93,7 @@ object TypeOps:
                 trace.conditionally(track, s"asSeen {tp.show} from ({pre.show}, {cls.show})", show = True):
                     #[ !!! DEBUG ]# match tp:
                     case (tp: NamedType):
-                        val sym = tp.symbol
+                        sym = tp.symbol
                         if sym.isStatic and not sym.maybeOwner.seesOpaques or (tp.prefix `eq` NoPrefix): tp
                         else: derivedSelect(tp, atVariance(variance `max` 0)(self(tp.prefix)))
                     case (tp: LambdaType): mapOverLambda(tp)  # special cased common case
@@ -124,7 +124,7 @@ object TypeOps:
             else:
                 match tp.derivedSelect(simplify(tp.prefix, theMap)):
                 case (tp1: NamedType) if tp1.denotationIsCurrent:
-                    val tp2 = tp1.reduceProjection
+                    tp2 = tp1.reduceProjection
                     #if (tp2 ne tp1) println(i"simplified $tp1 -> $tp2")
                     tp2
                 case tp1: tp1
@@ -133,10 +133,10 @@ object TypeOps:
             match tp.tycon:
             case (tycon: TypeRef) if tp.isMatchAlias: isFullyDefined(tp, ForceDegree.all)
             case _: ()
-            val normed = tp.tryNormalize
+            normed = tp.tryNormalize
             if normed.exists: simplify(normed, theMap) else: tp.map(simplify(_, theMap))
         case (tp: TypeParamRef):
-            val tvar = ctx.typerState.constraint.typeVarOfParam(tp)
+            tvar = ctx.typerState.constraint.typeVarOfParam(tp)
             if tvar.exists: tvar else: tp
         case (_: ThisType) | (_: BoundType): tp
         case (tp: AliasingBounds): tp.derivedAlias(simplify(tp.alias, theMap))
@@ -149,16 +149,16 @@ object TypeOps:
                 simplify(parent, theMap)
             else: mapOver
         case AnnotatedType(parent, annot) as tp:
-            val parent1 = simplify(parent, theMap)
+            parent1 = simplify(parent, theMap)
             if annot.symbol == defn.UncheckedVarianceAnnot and not ctx.mode.`is`(Mode.Type) and not theMap.isInstanceOf[SimplifyKeepUnchecked]:
                 parent1
             else: tp.derivedAnnotatedType(parent1, annot)
         case (_: MatchType):
-            val normed = tp.tryNormalize
+            normed = tp.tryNormalize
             if (normed.exists): simplify(normed, theMap) else: mapOver
         case (tp: MethodicType):
             # See documentation of `Types#simplified`
-            val addTypeVars =
+            addTypeVars =
                 new TypeMap:
                     val constraint = ctx.typerState.constraint
 
@@ -202,7 +202,7 @@ object TypeOps:
         """
         def intersect(cs1: List[ClassSymbol], cs2: List[ClassSymbol]): List[ClassSymbol] =
             """ a faster version of cs1 intersect cs2"""
-            val cs2AsSet = BaseClassSet(cs2)
+            cs2AsSet = BaseClassSet(cs2)
             cs1.filter(cs2AsSet.contains)
 
         def orBaseClasses(tp: Type): List[ClassSymbol] =
@@ -218,7 +218,7 @@ object TypeOps:
             """ The minimal set of classes in `cs` which derive all other classes in `cs`"""
             match (cs: @unchecked):
             case c :: rest:
-                val accu1 = if accu.exists(_.derivesFrom(c)): accu else: c :: accu
+                accu1 = if accu.exists(_.derivesFrom(c)): accu else: c :: accu
                 if (cs == c.baseClasses): accu1 else: dominators(rest, accu1)
             case Nil:  # this case can happen because after erasure we do not have a top class anymore
                 assert(ctx.erasedTypes or ctx.reporter.errorsReported)
@@ -321,19 +321,19 @@ object TypeOps:
             #
             # However, this alone is still not enough. There are other sources of incompleteness,
             # for instance arising from mis-aligned refinements.
-            val tp1w =
+            tp1w =
                 match tp1:
                 case (tp1: TypeProxy) if not isClassRef(tp1): tp1.superType.widenExpr
                 case _: tp1
 
-            val tp2w =
+            tp2w =
                 match tp2:
                 case (tp2: TypeProxy) if not isClassRef(tp2): tp2.superType.widenExpr
                 case _: tp2
 
             if ((tp1w `ne` tp1) or (tp2w `ne` tp2)):
-                val isSingle1 = tp1.isInstanceOf[SingletonType]
-                val isSingle2 = tp2.isInstanceOf[SingletonType]
+                isSingle1 = tp1.isInstanceOf[SingletonType]
+                isSingle2 = tp2.isInstanceOf[SingletonType]
                 return:  # 2.1  # 2.1  # 2.2  # 2.2  # 2.3  # 2.3  # 2.4  # 2.5  # 2.6
                     if (tp2w `eq` tp2): orDominator(tp1w | tp2)
                     else if (tp1w `eq` tp1): orDominator(tp1 | tp2w)
@@ -351,8 +351,8 @@ object TypeOps:
                 else: True
 
             # Step 3: Intersect base classes of both sides
-            val commonBaseClasses = orBaseClasses(tp).filterConserve(isAccessible)
-            val doms = dominators(commonBaseClasses, Nil)
+            commonBaseClasses = orBaseClasses(tp).filterConserve(isAccessible)
+            doms = dominators(commonBaseClasses, Nil)
             def baseTp(cls: ClassSymbol): Type = tp.baseType(cls).mapReduceOr(identity)(mergeRefinedOrApplied)
             doms.map(baseTp).reduceLeft(AndType.apply)
 
@@ -376,20 +376,20 @@ object TypeOps:
              - abstracted over all type parameters (into a type lambda)
              - where all references to `this` of the class are closed over in a RecType.
         """
-        val cls = info.cls
-        val parentType = info.parents.reduceLeft(TypeComparer.andType(_, _))
+        cls = info.cls
+        parentType = info.parents.reduceLeft(TypeComparer.andType(_, _))
         def isRefinable(sym: Symbol) = not sym.`is`(Private) and not sym.isConstructor and not sym.isClass
         val (refinableDecls, missingDecls) = info.decls.toList.partition(isRefinable)
 
         def addRefinement(parent: Type, decl: Symbol) =
-            val inherited =
+            inherited =
                 parentType.findMember(decl.name, cls.thisType, required = EmptyFlags, excluded = Private).suchThat:
                     decl.matches(_)
 
-            val inheritedInfo = inherited.info
-            val isPolyFunctionApply = decl.name == nme.apply and (parent <:< defn.PolyFunctionType)
+            inheritedInfo = inherited.info
+            isPolyFunctionApply = decl.name == nme.apply and (parent <:< defn.PolyFunctionType)
 
-            val needsRefinement =
+            needsRefinement =
                 isPolyFunctionApply or:
                     if inheritedInfo.exists:
                         decl.info.widenExpr <:< inheritedInfo.widenExpr
@@ -401,7 +401,7 @@ object TypeOps:
         def close(tp: Type) =
             RecType.closeOver(rt => tp.subst(cls :: Nil, rt.recThis :: Nil).substThis(cls, rt.recThis))
 
-        val raw = refinableDecls.foldLeft(parentType)(addRefinement)
+        raw = refinableDecls.foldLeft(parentType)(addRefinement)
         match HKTypeLambda.fromParams(cls.typeParams, raw):
         case (tl: HKTypeLambda): tl.derivedLambdaType(resType = close(tl.resType))
         case tp: close(tp)
@@ -415,7 +415,7 @@ object TypeOps:
             """ True iff all NamedTypes on this prefix are static"""
             match pre:
             case (pre: NamedType):
-                val sym = pre.currentSymbol
+                sym = pre.currentSymbol
                 sym.`is`(Package) or sym.isStatic and isStaticPrefix(pre.prefix)
             case _: True
 
@@ -496,7 +496,7 @@ object TypeOps:
             does not update `ctx.nestingLevel` when entering a block so I'm leaving
             this as Future Work™.
         """
-        val widenMap =
+        widenMap =
             new AvoidMap:
                 @threadUnsafe lazy val forbidden = symsToAvoid.toSet
                 def toAvoid(tp: NamedType) = forbidden.contains(tp.symbol)
@@ -513,10 +513,10 @@ object TypeOps:
                         else:
                             pendingTypeVars := tp :: pendingTypeVars
 
-                            val lo =
+                            lo =
                                 TypeComparer.instanceType(tp.origin, fromBelow = variance > 0 or variance == 0 and tp.hasLowerBound, tp.widenPolicy)(using mapCtx)
 
-                            val lo1 = apply(lo)
+                            lo1 = apply(lo)
                             pendingTypeVars := pendingTypeVars.tail
                             if (lo1 `ne` lo): lo1 else: tp
                     case _: super.apply(tp)
@@ -545,7 +545,7 @@ object TypeOps:
             (maybe it still needs to be revised).
         """
         withMode(Mode.CheckBoundsOrSelfType):
-            val argTypes = args.tpes
+            argTypes = args.tpes
 
             def skolemizeWildcardArgs(tps: List[Type], app: Type) =
                 """ Replace all wildcards in `tps` with `<app>#<tparam>` where `<tparam>` is the
@@ -560,8 +560,8 @@ object TypeOps:
                 case _: tps
 
             # Skolemized argument types are used to substitute in F-bounds.
-            val skolemizedArgTypes = skolemizeWildcardArgs(argTypes, app)
-            val violations = new mutable.ListBuffer[BoundsViolation]
+            skolemizedArgTypes = skolemizeWildcardArgs(argTypes, app)
+            violations = new mutable.ListBuffer[BoundsViolation]
 
             def checkOverlapsBounds(lo: Type, hi: Type, arg: Tree, bounds: TypeBounds): Unit =
                 #println(i" = ${instantiate(bounds.hi, argTypes)}")
@@ -577,7 +577,7 @@ object TypeOps:
 
                         tp.existsPart(isReference, forceLazy = False)
 
-                    val lazyRefs =
+                    lazyRefs =
                         """ The argument types of the form `TypeRef(_, sym)` which appear as a LazyRef in `bounds`.
                             This indicates that the application is used as an F-bound for the symbol referred to in the LazyRef.
                         """
@@ -600,7 +600,7 @@ object TypeOps:
                             case _: tp
 
                         def narrowBound(bound: Type, fromBelow: Boolean): Unit =
-                            val bound1 = massage(bound)
+                            bound1 = massage(bound)
                             if (bound1 `ne` bound):
                                 if (checkCtx `eq` ctx): checkCtx := ctx.fresh.setFreshGADTBounds
                                 if (not checkCtx.gadt.contains(sym)): checkCtx.gadtState.addToConstraint(sym)
@@ -609,11 +609,11 @@ object TypeOps:
 
                         narrowBound(sym.info.loBound, fromBelow = True)
                         narrowBound(sym.info.hiBound, fromBelow = False)
-                val hiBound = instantiate(bounds.hi, skolemizedArgTypes)
-                val loBound = instantiate(bounds.lo, skolemizedArgTypes)
+                hiBound = instantiate(bounds.hi, skolemizedArgTypes)
+                loBound = instantiate(bounds.lo, skolemizedArgTypes)
 
                 def check(tp1: Type, tp2: Type, which: String, bound: Type)(using Context) =
-                    val isSub = TypeComparer.isSubType(tp1, tp2)
+                    isSub = TypeComparer.isSubType(tp1, tp2)
                     if not isSub:
                         # inContext(ctx.fresh.setSetting(ctx.settings.verbose, true)):  // uncomment to enable moreInfo in ExplainingTypeComparer
                         TypeComparer.explaining: cmp =>
@@ -643,7 +643,7 @@ object TypeOps:
                             case (tp: HKTypeLambda): [tp.derivedLambdaType(resType = rt) for rt in dropPure(tp.resType)]
                             case _: if tp.typeSymbol == defn.PureClass: `None` else: Some(tp)
 
-                        val relevantBounds =
+                        relevantBounds =
                             if Feature.ccEnabled: bounds
                             else:
                                 # Drop caps.Pure from bound, it should be checked only when capture checking is enabled
@@ -691,7 +691,7 @@ object TypeOps:
         #     initially, but seems not to work, ...).
         #
         if (child.name == tpnme.LOCAL_CHILD): return child.typeRef
-        val childTp = if (child.isTerm): child.termRef else: child.typeRef
+        childTp = if (child.isTerm): child.termRef else: child.typeRef
         inContext(ctx.fresh.setExploreTyperState().setFreshGADTBounds.addMode(Mode.GadtConstraintInference)):
             instantiateToSubType(childTp, parent, mixins).dealias
 
@@ -711,7 +711,7 @@ object TypeOps:
 
                 def traverse(tp: Type) =
                     ctx.handleRecursive("traverseTp2", tp):
-                        val tpd = tp.dealias
+                        tpd = tp.dealias
                         if tpd `ne` tp: traverse(tpd)
                         else:
                             match tp:
@@ -731,9 +731,9 @@ object TypeOps:
                             case _: traverseChildren(tp)
 
             TraverseTp2.traverse(tp2)
-            val singletons = TraverseTp2.singletons
-            val gadtSyms = TraverseTp2.gadtSyms.toList
-            val initialGadt = ctx.gadt
+            singletons = TraverseTp2.singletons
+            gadtSyms = TraverseTp2.gadtSyms.toList
+            initialGadt = ctx.gadt
 
             # Prefix inference, given `p.C.this.Child`:
             #   1. return it as is, if `C.this` is found in `tp`, i.e. the scrutinee; or
@@ -746,18 +746,18 @@ object TypeOps:
                 def apply(tp: Type): Type =
                     match tp:
                     case (tp: TermRef) if singletons.contains(tp.symbol):
-                        val v = singletons(tp.symbol)  # e.g. tests/pos/i19031.ci-reg2.scala, keep out
+                        v = singletons(tp.symbol)  # e.g. tests/pos/i19031.ci-reg2.scala, keep out
                         prefixTVar := v
                         v
                     case ThisType(tref) if not tref.symbol.isStaticOwner:
-                        val symbol = tref.symbol
-                        val compatibleSingleton = singletons.valuesIterator.find(_.underlying.derivesFrom(symbol))
+                        symbol = tref.symbol
+                        compatibleSingleton = singletons.valuesIterator.find(_.underlying.derivesFrom(symbol))
                         if singletons.contains(symbol):
-                            val v = singletons(symbol)  # e.g. tests/pos/i16785.scala, keep Outer.this
+                            v = singletons(symbol)  # e.g. tests/pos/i16785.scala, keep Outer.this
                             prefixTVar := v
                             v
                         else if compatibleSingleton.isDefined:
-                            val v = compatibleSingleton.get
+                            v = compatibleSingleton.get
                             prefixTVar := v
                             v
                         else if symbol.`is`(Module): TermRef(self(tref.prefix), symbol.sourceModule)
@@ -767,12 +767,12 @@ object TypeOps:
                             prefixTVar := WildcardType  # prevent recursive call from assigning it
 
                             # e.g. tests/pos/i15029.more.scala, create a TypeVar for `Instances`' B, so we can disregard `Ints`
-                            val tvars =
+                            tvars =
                                 tref.typeParams.map: tparam =>
                                     newTypeVar(tparam.paramInfo.bounds, DepParamName.fresh(tparam.paramName))
 
-                            val tref2 = self(tref.applyIfParameterized(tvars))
-                            val v = newTypeVar(TypeBounds.upper(tref2), DepParamName.fresh(tref.name))
+                            tref2 = self(tref.applyIfParameterized(tvars))
+                            v = newTypeVar(TypeBounds.upper(tref2), DepParamName.fresh(tref.name))
                             prefixTVar := v
                             v
                     case tp: mapOver(tp)
@@ -787,21 +787,21 @@ object TypeOps:
             # 2. Replace `A.this.C` with `A#C` (see tests/patmat/i12681.scala)
             # 3. Replace non-reducing MatchType with its bound
             #
-            val approximateParent =
+            approximateParent =
                 new TypeMap:
                     val boundTypeParams = mutable.Map.empty[TypeRef, TypeVar]
 
                     def apply(tp: Type): Type =
                         match tp.dealias:
                         case (tp: MatchType):
-                            val reduced = tp.reduced
+                            reduced = tp.reduced
                             if reduced.exists: tp else: mapOver(tp.bound)  # break cycles  # if the match type doesn't statically reduce
                         # then to avoid it failing the <:<
                         # we'll approximate by widening to its bounds
 
                         case (tp: TermRef) if singletons.contains(tp.symbol): singletons(tp.symbol)
                         case ThisType(tref: TypeRef) if not tref.symbol.isStaticOwner:
-                            val symbol = tref.symbol
+                            symbol = tref.symbol
                             if singletons.contains(symbol): singletons(symbol) else: tref
                         case (tp: TypeRef) if not tp.symbol.isClass:
                             if initialGadt.contains(tp.symbol): tp
@@ -809,7 +809,7 @@ object TypeOps:
                                 match boundTypeParams.get(tp):
                                 case `None`:
                                     val TypeBounds(lo, hi) = tp.underlying.bounds
-                                    val tv = newTypeVar(TypeBounds(defn.NothingType, hi.topType))
+                                    tv = newTypeVar(TypeBounds(defn.NothingType, hi.topType))
                                     boundTypeParams(tp) := tv
                                     assert(tv <:< apply(hi))
                                     apply(lo) <:< tv  #  no assert, since bounds might conflict
@@ -836,7 +836,7 @@ object TypeOps:
                             # Note that `HKTypeLambda.resType` may contain TypeParamRef that are
                             # bound in the HKTypeLambda. This is fine, as the TypeComparer will
                             # recurse on the bounds of `TypeParamRef`.
-                            val tyconBounds =
+                            tyconBounds =
                                 match initialGadt.bounds(tycon.symbol):
                                 case (TypeBounds(_: HKTypeLambda, _) | TypeBounds(_, _: HKTypeLambda)) as tb: tb
                                 case _: tycon.underlying
@@ -850,16 +850,16 @@ object TypeOps:
                             newTypeVar(bounds)
                         case tp: mapOver(tp)
 
-            val inferThisMap = new InferPrefixMap
-            val prefixInferredTp = inferThisMap(tp1)
+            inferThisMap = new InferPrefixMap
+            prefixInferredTp = inferThisMap(tp1)
 
-            val tvars =
+            tvars =
                 match prefixInferredTp.etaExpand:
                 case (eta: TypeLambda): constrained(eta)
                 case _: Nil
 
-            val protoTp1 = prefixInferredTp.appliedTo(tvars)
-            val missingGadtSyms = gadtSyms.filterNot(initialGadt.contains)
+            protoTp1 = prefixInferredTp.appliedTo(tvars)
+            missingGadtSyms = gadtSyms.filterNot(initialGadt.contains)
             if missingGadtSyms.nonEmpty: ctx.gadtState.addToConstraint(missingGadtSyms)
 
             # If parent contains a reference to an abstract type, then we should
@@ -886,7 +886,7 @@ object TypeOps:
                 # This bizarre loop fixes tests/pos/i16539.scala
                 for tp in mixins.reverseIterator: protoTp1 <:< tp
                 maximizeType(protoTp1, NoSpan)
-                val inst = wildApprox(protoTp1)
+                inst = wildApprox(protoTp1)
                 if inst.classSymbols.isEmpty:
                     # E.g. i21790, can't instantiate S#CA as a subtype of O.A, because O.CA isn't accessible
                     NoType
@@ -894,7 +894,7 @@ object TypeOps:
 
             if (protoTp1 <:< tp2): instantiate()
             else:
-                val approxTp2 = approximateParent(tp2)
+                approxTp2 = approximateParent(tp2)
                 if (protoTp1 <:< approxTp2 or parentQualify(protoTp1, approxTp2)): instantiate() else: NoType
 
     def nestedPairs(ts: List[Type])(using Context): Type =
@@ -989,7 +989,7 @@ object TypeOps:
                 parent.owner.ownersIterator.toList.reverse,
                 child.owner.ownersIterator.toList.reverse
             )
-        val commonPrefix = subPrefixAt(pre, parentRest.size)  # unwind parent owners up to common prefix
+        commonPrefix = subPrefixAt(pre, parentRest.size)  # unwind parent owners up to common prefix
         if commonPrefix.exists: selectAll(commonPrefix, childRest) else: NoType
     end childPrefix
 end TypeOps

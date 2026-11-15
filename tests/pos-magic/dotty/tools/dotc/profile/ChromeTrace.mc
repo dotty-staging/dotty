@@ -57,8 +57,8 @@ private[profile] class ChromeTrace(f: Path) extends Closeable:
         traceWriter.close()
 
     def traceDurationEvent(name: String, startNanos: Long, durationNanos: Long, tid: String = self.tid(), pidSuffix: String = ""): Unit =
-        val durationMicros = nanosToMicros(durationNanos)
-        val startMicros = nanosToMicros(startNanos)
+        durationMicros = nanosToMicros(durationNanos)
+        startMicros = nanosToMicros(startNanos)
         objStart()
         str("cat", "scalac")
         str("name", name)
@@ -154,7 +154,7 @@ private[profile] class ChromeTrace(f: Path) extends Closeable:
         context.pop()
 
     private def fld(name: String) =
-        val topContext = context.top
+        topContext = context.top
         match topContext:
         case ObjectContext(first) as oc: if (first): oc.first := False else: traceWriter.write(",")
         case context: raise new IllegalStateException("Wrong context: " + context)

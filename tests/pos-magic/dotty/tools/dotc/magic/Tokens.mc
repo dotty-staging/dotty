@@ -203,7 +203,7 @@ object Tokens:
     inline val maxToken = lastParen
 
     def buildKeywordMap(keywords: TokenSet): Map[SimpleName, Token] =
-        val pairs =
+        pairs =
             [(termName(ts.nn), kw) for kw in keywords.iterator for ts = tokenString(kw) if ts != None and not ts.contains(" ")]
 
         pairs.toMap
@@ -281,6 +281,6 @@ object Tokens:
     def showTokenDetailed(token: Int): String = debugString(token).nn
 
     def showToken(token: Int): String =
-        val str = tokenString(token).nn
+        str = tokenString(token).nn
         if isKeyword(token): s"'{str}'" else: str
 end Tokens

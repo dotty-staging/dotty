@@ -48,13 +48,13 @@ class CapturedVars extends MiniPhase, IdentityDenotTransformer:
         """ The {Volatile|}{Int|Double|...|Object}Ref class corresponding to the class `cls`,
             depending on whether the reference should be @volatile
         """
-        val refMap = if (isVolatile): refInfo.volatileRefClass else: refInfo.refClass
+        refMap = if (isVolatile): refInfo.volatileRefClass else: refInfo.refClass
         if (cls.isClass): refMap.getOrElse(cls, refMap(defn.ObjectClass)) else: refMap(defn.ObjectClass)
 
     override def prepareForValDef(vdef: ValDef)(using Context): Context =
-        val sym = atPhase(thisPhase)(vdef.symbol)
+        sym = atPhase(thisPhase)(vdef.symbol)
         if captured.contains(sym):
-            val newd =
+            newd =
                 atPhase(thisPhase)(sym.denot).copySymDenotation(
                     info = refClass(sym.info.classSymbol, sym.hasAnnotation(defn.VolatileAnnot)).typeRef,
                     initFlags = sym.flags &~ Mutable
@@ -65,7 +65,7 @@ class CapturedVars extends MiniPhase, IdentityDenotTransformer:
         ctx
 
     override def transformValDef(vdef: ValDef)(using Context): Tree =
-        val vble = vdef.symbol
+        vble = vdef.symbol
         if (captured.contains(vble)):
             def boxMethod(name: TermName): Tree =
                 ref(vble.info.classSymbol.companionModule.info.member(name).symbol)
@@ -77,7 +77,7 @@ class CapturedVars extends MiniPhase, IdentityDenotTransformer:
         else: vdef
 
     override def transformIdent(id: Ident)(using Context): Tree =
-        val vble = id.symbol
+        vble = id.symbol
         if (captured.contains(vble)):
             id.select(nme.elem).ensureConforms(atPhase(thisPhase)(vble.denot).info)
         else: id
@@ -104,9 +104,9 @@ object CapturedVars:
             def traverse(tree: Tree)(using Context) =
                 match tree:
                 case (id: Ident):
-                    val sym = id.symbol
+                    sym = id.symbol
                     if sym.isMutableVar and sym.owner.isTerm:
-                        val enclMeth = ctx.owner.enclosingMethod
+                        enclMeth = ctx.owner.enclosingMethod
                         if sym.enclosingMethod != enclMeth:
                             report.log(i"capturing {sym} in {sym.enclosingMethod}, referenced from {enclMeth}")
                             captured += sym

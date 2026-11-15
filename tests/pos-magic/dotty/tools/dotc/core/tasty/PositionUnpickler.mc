@@ -20,13 +20,13 @@ class PositionUnpickler(reader: TastyReader, nameAtRef: Int => TermName):
 
     def ensureDefined(): Unit =
         if (not isDefined):
-            val lines = readNat()
+            lines = readNat()
             myLineSizes := new Array[Int](lines)
             var i := 0
             while i < lines:
                 # This should be `readNat()` per the spec,
                 # but previous compiler versions had a bug and could write `-1` as a Nat
-                val lineSize = readLongNat()
+                lineSize = readLongNat()
                 myLineSizes(i) += (if lineSize == 4294967295: -1 else: lineSize.toInt)
                 i += 1
             mySpans := mutable.Map.empty[Addr, Span]
@@ -35,13 +35,13 @@ class PositionUnpickler(reader: TastyReader, nameAtRef: Int => TermName):
             var curStart := 0
             var curEnd := 0
             while (not isAtEnd):
-                val header = readInt()
+                header = readInt()
                 if (header == SOURCE): mySourceNameRefs(Addr(curIndex)) := readNameRef()
                 else:
-                    val addrDelta = header >> 3
-                    val hasStart = (header & 4) != 0
-                    val hasEnd = (header & 2) != 0
-                    val hasPoint = (header & 1) != 0
+                    addrDelta = header >> 3
+                    hasStart = (header & 4) != 0
+                    hasEnd = (header & 2) != 0
+                    hasPoint = (header & 1) != 0
                     curIndex += addrDelta
                     assert(curIndex >= 0)
                     if (hasStart): curStart += readInt()

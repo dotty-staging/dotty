@@ -50,8 +50,8 @@ private[printing] sealed trait Doc:
             nested, so the traversal uses an explicit stack of pending docs, each
             with its shift and whether it is joined to the previous line.
         """
-        val buf = collection.mutable.ArrayBuffer[OutLine]()
-        val pending = collection.mutable.Stack[(Doc, Int, Boolean) | Action]((self, 0, False))
+        buf = collection.mutable.ArrayBuffer[OutLine]()
+        pending = collection.mutable.Stack[(Doc, Int, Boolean) | Action]((self, 0, False))
         while pending.nonEmpty:
             match pending.pop():
             case (action: Action): action.run()
@@ -80,25 +80,23 @@ private[printing] sealed trait Doc:
             body. If the first line of the body starts a multi-line string, the header
             comments are printed on the line before it instead.
         """
-        val hasBody =
-            not doc.body.isEmpty or doc.before.isEmpty and doc.header.isEmpty and doc.after.isEmpty
-
+        hasBody = not doc.body.isEmpty or doc.before.isEmpty and doc.header.isEmpty and doc.after.isEmpty
         val (inlineHeader, headerLines) =
             if hasBody and doc.header.forall(_.isSingleLine): (doc.header, Nil) else: (Nil, doc.header)
-        val lines = doc.before ++ headerLines
-        val bodyJoin = join and lines.isEmpty
+        lines = doc.before ++ headerLines
+        bodyJoin = join and lines.isEmpty
         for d in doc.after.reverse: pending.push((d, shift, False))
         if hasBody:
             if doc.body.isSingleLine:
-                val suffix = inlineHeader ++ doc.trailing.toList
-                val main = if suffix.isEmpty: doc.body else: Beside(doc.body, Doc(commentSuffix(suffix)))
+                suffix = inlineHeader ++ doc.trailing.toList
+                main = if suffix.isEmpty: doc.body else: Beside(doc.body, Doc(commentSuffix(suffix)))
                 pending.push((main, shift, bodyJoin))
             else if inlineHeader.isEmpty: pending.push((doc.body, shift, bodyJoin))
             else:
                 var first := 0
 
                 def addHeader(): Unit =
-                    val line = buf(first)
+                    line = buf(first)
                     if first + 1 < buf.length and buf(first + 1).isRaw:
                         buf.insert(first, OutLine(line.indent, False, StringBuilder(commentSuffix(inlineHeader).trim)))
                     else: line.text ++= commentSuffix(inlineHeader)
@@ -112,7 +110,7 @@ private[printing] sealed trait Doc:
         """ Visit the `Slot` nodes of this doc in the order in which they are printed.
             `enter` is called before the nested nodes of a node are visited, `exit` after.
         """
-        val pending = collection.mutable.Stack[Doc | Exit](self)
+        pending = collection.mutable.Stack[Doc | Exit](self)
         while pending.nonEmpty:
             match pending.pop():
             case Above(top, bottom):
@@ -142,7 +140,7 @@ private[printing] object Doc:
     """ A line that is printed as is, without indentation"""
 
     def lines(docs: List[Doc]): Doc =
-        val nonEmpty = docs.filterNot(_.isEmpty)
+        nonEmpty = docs.filterNot(_.isEmpty)
         if nonEmpty.isEmpty: Doc("") else: nonEmpty.reduceLeft(_.over(_))
 
     def blank: Doc = Doc("")
@@ -221,7 +219,7 @@ private[printing] object Doc:
         """ Comments printed after `body`"""
 
         def expanded: Doc =
-            val withBefore = if before.isEmpty: body else: Beside(Doc(before.map(_ + " ").mkString), body)
+            withBefore = if before.isEmpty: body else: Beside(Doc(before.map(_ + " ").mkString), body)
             if after.isEmpty: withBefore else: Beside(withBefore, Doc(after.map(" " + _).mkString))
 
     private def commentSuffix(comments: List[Doc]): String = comments.map("  " + _.text).mkString

@@ -71,7 +71,7 @@ object NamerOps:
                 try: tp1.separateRefinements(cls, refinements)
                 finally:
                     if refinements != None:
-                        val rinfo1 = rinfo.widenSkolems
+                        rinfo1 = rinfo.widenSkolems
                         refinements(rname) :=
                             match refinements.get(rname):
                             case Some(tp): tp & rinfo1
@@ -114,7 +114,7 @@ object NamerOps:
             match (paramss: @unchecked):
             case Nil: resultType
             case TermSymbols(params) :: paramss1:
-                val make =
+                make =
                     if params.isEmpty: MethodType.companion(False, False)
                     else:
                         MethodType.companion(
@@ -134,7 +134,7 @@ object NamerOps:
         """ Add moduleClass or sourceModule functionality to completer
             for a module or module class
         """
-        val scope = ctx.effectiveScope
+        scope = ctx.effectiveScope
         if name.isTermName: completer.withModuleClass(findModuleBuddy(name.moduleClassName, scope))
         else: completer.withSourceModule(findModuleBuddy(name.sourceModuleName, scope))
 
@@ -198,7 +198,7 @@ object NamerOps:
         local:
             class _anonymous_ extends LazyType, SymbolLoaders.SecondCompleter:
                 def complete(denot: SymDenotation)(using Context): Unit =
-                    val prefix = modcls.owner.thisType
+                    prefix = modcls.owner.thisType
                     denot.info :=
                         ClassInfo(
                             prefix,
@@ -216,7 +216,7 @@ object NamerOps:
         var flags := ConstructorCompanionFlags
         if cls.`is`(Protected): flags |= Protected
 
-        val companion =
+        companion =
             newModuleSymbol(
                 cls.owner,
                 cls.name.toTermName,
@@ -264,7 +264,7 @@ object NamerOps:
                 case _:
                     match (underlyingStableClassRef(mbr.info.loBound): @unchecked):
                     case (ref: TypeRef):
-                        val proxy = ref.symbol.registeredCompanion
+                        proxy = ref.symbol.registeredCompanion
                         if proxy.`is`(PhantomSymbol) and not memberExists(cls, mbr.name.toTermName):
                             typeConstructorCompanion(mbr, ref.prefix, proxy).entered
         if cls.`is`(Module) and needsConstructorProxies(cls.linkedClass) and not memberExists(cls, nme.apply):
@@ -273,7 +273,7 @@ object NamerOps:
 
     def makeConstructorCompanion(modul: TermSymbol, cls: ClassSymbol)(using Context): Unit =
         """ Turn `modul` into a constructor companion for class `cls`"""
-        val modcls = modul.moduleClass.asClass
+        modcls = modul.moduleClass.asClass
         modul.setFlag(ConstructorCompanionFlags)
         modcls.setFlag(ConstructorCompanionFlags)
         modcls.info := constructorCompanionCompleter(cls)(modul, modcls)
@@ -289,7 +289,7 @@ object NamerOps:
         if sym.isConstructor and not sym.isPrimaryConstructor:
             match sym.rawParamss:
             case ((tparam :: _) as tparams) :: _ if tparam.isType:
-                val rhsCtx = ctx.fresh.setFreshGADTBounds
+                rhsCtx = ctx.fresh.setFreshGADTBounds
                 linkConstructorParams(sym, tparams, rhsCtx)
                 rhsCtx
             case _: ctx
@@ -302,7 +302,7 @@ object NamerOps:
         """
         rhsCtx.gadtState.addToConstraint(tparams)
         tparams.lazyZip(sym.owner.typeParams).foreach: (psym, tparam) =>
-            val tr = tparam.typeRef
+            tr = tparam.typeRef
             rhsCtx.gadtState.addBound(psym, tr, isUpper = False)
             rhsCtx.gadtState.addBound(psym, tr, isUpper = True)
 
@@ -325,17 +325,17 @@ object NamerOps:
 
             The companion has the same access flags as the original type.
         """
-        val prefix = ctx.owner.thisType
-        val companionName = tsym.name.toTermName
+        prefix = ctx.owner.thisType
+        companionName = tsym.name.toTermName
 
-        val witnessRefs =
+        witnessRefs =
             if params.nonEmpty:
                 witnessNames.map(witnessName => prefix.select(params.find(_.name == witnessName).get))
             else: witnessNames.map(TermRef(prefix, _))
 
-        val cbtype = witnessRefs.map(defn.CBCompanion.typeRef.appliedTo).reduce(AndType.apply)
+        cbtype = witnessRefs.map(defn.CBCompanion.typeRef.appliedTo).reduce(AndType.apply)
 
-        val cbc =
+        cbc =
             newSymbol(
                 ctx.owner,
                 companionName,
@@ -368,13 +368,13 @@ object NamerOps:
 
             @param param the original type symbol of the capture parameter
         """
-        val name = param.name.toTermName
-        val preExisting = ctx.effectiveScope.lookup(name)
+        name = param.name.toTermName
+        preExisting = ctx.effectiveScope.lookup(name)
         if preExisting.exists:
             report.error(AlreadyDefined(name, param.owner, preExisting, addingCaptureSet = True), param.srcPos)
         else:
-            val flags = (param.flagsUNSAFE & AccessFlags).toTermFlags | CaptureParam
-            val dummy = newSymbol(param.owner, name, flags, param.typeRef)
+            flags = (param.flagsUNSAFE & AccessFlags).toTermFlags | CaptureParam
+            dummy = newSymbol(param.owner, name, flags, param.typeRef)
             typr.println(i"Adding dummy term symbol {dummy} for {param}, flags = {flags}")
             ctx.enter(dummy)
 

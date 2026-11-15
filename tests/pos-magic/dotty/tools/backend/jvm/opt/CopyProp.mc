@@ -38,8 +38,8 @@ class CopyProp(callGraph: CallGraph, inliner: Inliner, ts: OptimizerKnownBTypes,
         """
         Limits.sizeOKForAliasing(method) and:
             var changed := False
-            val numParams = parametersSize(method)
-            val aliasAnalysis = new BasicAliasingAnalyzer(method, owner)
+            numParams = parametersSize(method)
+            aliasAnalysis = new BasicAliasingAnalyzer(method, owner)
             # Remember locals that are used in a `LOAD` instruction. Assume a program has two LOADs:
             #
             #   ...
@@ -49,26 +49,26 @@ class CopyProp(callGraph: CallGraph, inliner: Inliner, ts: OptimizerKnownBTypes,
             #
             # In this example, we should change the second load from 1 to 3, which might render the
             # local variable 1 unused.
-            val knownUsed = new Array[Boolean](MethodMax.maxLocals(method))
+            knownUsed = new Array[Boolean](MethodMax.maxLocals(method))
 
             def usedOrMinAlias(it: IntIterator, init: Int): Int =
                 if (knownUsed(init)): init
                 else:
                     var r := init
                     while (it.hasNext):
-                        val n = it.next()
+                        n = it.next()
                         # knownUsed.length is the number of locals, `n` may be a stack slot
                         if (n < knownUsed.length and knownUsed(n)): return n
                         if (n < r): r := n
                     r
 
-            val it = method.instructions.iterator
+            it = method.instructions.iterator
             while (it.hasNext):
                 match it.next():
                 case (vi: VarInsnNode) if vi.`var` >= numParams and isLoad(vi):
-                    val aliases = aliasAnalysis.frameAt(vi).asInstanceOf[AliasingFrame[?]].aliasesOf(vi.`var`)
+                    aliases = aliasAnalysis.frameAt(vi).asInstanceOf[AliasingFrame[?]].aliasesOf(vi.`var`)
                     if (aliases.size > 1):
-                        val alias = usedOrMinAlias(aliases.iterator, vi.`var`)
+                        alias = usedOrMinAlias(aliases.iterator, vi.`var`)
                         if (alias != -1):
                             changed := True
                             vi.`var` := alias
@@ -78,12 +78,12 @@ class CopyProp(callGraph: CallGraph, inliner: Inliner, ts: OptimizerKnownBTypes,
 
     private def classTagNewArrayInstr(mi: MethodInsnNode, prodCons: ProdConsAnalyzer): AbstractInsnNode | Null =
         if (mi.name == "newArray" and mi.owner == "scala/reflect/ClassTag" and mi.desc == "(I)Ljava/lang/Object;"):
-            val prods = prodCons.initialProducersForValueAt(mi, prodCons.frameAt(mi).stackTop - 1)
+            prods = prodCons.initialProducersForValueAt(mi, prodCons.frameAt(mi).stackTop - 1)
             if (prods.size == 1):
                 match prods.head:
                 case (ctApply: MethodInsnNode):
                     if (ctApply.name == "apply" and ctApply.owner == "scala/reflect/ClassTag$" and ctApply.desc == "(Ljava/lang/Class;)Lscala/reflect/ClassTag;"):
-                        val clsProd = prodCons.initialProducersForValueAt(ctApply, prodCons.frameAt(ctApply).stackTop)
+                        clsProd = prodCons.initialProducersForValueAt(ctApply, prodCons.frameAt(ctApply).stackTop)
                         if (clsProd.size == 1):
                             match clsProd.head:
                             case (ldc: LdcInsnNode):
@@ -129,7 +129,7 @@ class CopyProp(callGraph: CallGraph, inliner: Inliner, ts: OptimizerKnownBTypes,
         """
         if (not Limits.sizeOKForSourceValue(method)): (False, False, False)
         else:
-            val prodCons = budget.prodConsAnalyzer(method, owner)
+            prodCons = budget.prodConsAnalyzer(method, owner)
 
             def hasNoCons(varIns: AbstractInsnNode, slot: Int) =
                 prodCons.consumersOfValueAt(varIns.getNext, slot).isEmpty
@@ -141,20 +141,20 @@ class CopyProp(callGraph: CallGraph, inliner: Inliner, ts: OptimizerKnownBTypes,
             #   - if the local is not live, the store is replaced by POP
             #   - otherwise, pop the argument value and store NULL instead. Unless the boolean field is
             #     `true`: then the store argument is already known to be ACONST_NULL.
-            val toNullOut = mutable.Map.empty[VarInsnNode, Boolean]
-            val toReplace = mutable.Map.empty[AbstractInsnNode, List[AbstractInsnNode]]
-            val returns = mutable.Set.empty[AbstractInsnNode]
-            val toInline = mutable.Set.empty[MethodInsnNode]
+            toNullOut = mutable.Map.empty[VarInsnNode, Boolean]
+            toReplace = mutable.Map.empty[AbstractInsnNode, List[AbstractInsnNode]]
+            returns = mutable.Set.empty[AbstractInsnNode]
+            toInline = mutable.Set.empty[MethodInsnNode]
             # `true` for variables that are known to be live and hold non-primitives
-            val liveRefVars = new Array[Boolean](MethodMax.maxLocals(method))
-            val firstLocalIndex = parametersSize(method)
-            val it = method.instructions.iterator
+            liveRefVars = new Array[Boolean](MethodMax.maxLocals(method))
+            firstLocalIndex = parametersSize(method)
+            it = method.instructions.iterator
             while (it.hasNext):
                 match it.next():
                 case (vi: VarInsnNode) if isStore(vi) and hasNoCons(vi, vi.`var`):
-                    val canElim =
+                    canElim =
                         vi.getOpcode != ASTORE or:
-                            val currentFieldValueProds = prodCons.initialProducersForValueAt(vi, vi.`var`)
+                            currentFieldValueProds = prodCons.initialProducersForValueAt(vi, vi.`var`)
                             currentFieldValueProds.size == 1 and:
                                 match currentFieldValueProds.head:
                                 case ParameterProducer(0): not isStaticMethod(method)  # current field value is `this`, which won't be gc'd anyway
@@ -163,24 +163,24 @@ class CopyProp(callGraph: CallGraph, inliner: Inliner, ts: OptimizerKnownBTypes,
 
                     if (canElim): toReplace(vi) := List(popFor(vi))
                     else:
-                        val prods = prodCons.producersForValueAt(vi, prodCons.frameAt(vi).stackTop)
-                        val isStoreNull = prods.size == 1 and prods.head.getOpcode == ACONST_NULL
+                        prods = prodCons.producersForValueAt(vi, prodCons.frameAt(vi).stackTop)
+                        isStoreNull = prods.size == 1 and prods.head.getOpcode == ACONST_NULL
                         toNullOut(vi) := isStoreNull
                 case (ii: IincInsnNode) if hasNoCons(ii, ii.`var`): toReplace(ii) := Nil
                 case (vi: VarInsnNode):
-                    val opc = vi.getOpcode
+                    opc = vi.getOpcode
 
                     # a store makes the variable live if it's a parameter, or if a non-null value if stored
-                    val markAsLive =
+                    markAsLive =
                         opc == ALOAD
                         or opc == ASTORE and (vi.`var` < firstLocalIndex or prodCons.initialProducersForInputsOf(vi).exists(_.getOpcode != ACONST_NULL))
 
                     if (markAsLive): liveRefVars(vi.`var`) := True
                 case (mi: MethodInsnNode):
                     # rewrite `ClassTag(classOf[X]).newArray` to `new Array[X]`
-                    val newArrayInstr = classTagNewArrayInstr(mi, prodCons)
+                    newArrayInstr = classTagNewArrayInstr(mi, prodCons)
                     if (newArrayInstr != None):
-                        val receiverProds = prodCons.producersForValueAt(mi, prodCons.frameAt(mi).stackTop - 1)
+                        receiverProds = prodCons.producersForValueAt(mi, prodCons.frameAt(mi).stackTop - 1)
                         if (receiverProds.size == 1):
                             toReplace(receiverProds.head) := List(receiverProds.head, getPop(1))
                             toReplace(mi) := List(newArrayInstr)
@@ -201,12 +201,12 @@ class CopyProp(callGraph: CallGraph, inliner: Inliner, ts: OptimizerKnownBTypes,
                 var i := ret
                 while (i != None and isTrailing(i)):
                     if (i.getType == AbstractInsnNode.VAR_INSN):
-                        val vi = i.asInstanceOf[VarInsnNode]
+                        vi = i.asInstanceOf[VarInsnNode]
                         if (toNullOut.remove(vi).nonEmpty): toReplace(vi) := List(popFor(vi))
                     i := i.getPrevious
             var staleStoreRemoved := toNullOut.nonEmpty
             var intrinsicRewritten := False
-            val callInlined = toInline.nonEmpty
+            callInlined = toInline.nonEmpty
             for (i, nis) in toReplace:
                 match i.getType:
                 case AbstractInsnNode.VAR_INSN | AbstractInsnNode.IINC_INSN: staleStoreRemoved := True
@@ -227,7 +227,7 @@ class CopyProp(callGraph: CallGraph, inliner: Inliner, ts: OptimizerKnownBTypes,
             for (vi, isStoreNull) in toNullOut:  # can drop `ASTORE x` where x has only dead stores
                 if (not liveRefVars(vi.`var`)): method.instructions.set(vi, popFor(vi))
                 else if (not isStoreNull):
-                    val prev = vi.getPrevious
+                    prev = vi.getPrevious
                     method.instructions.insert(prev, new InsnNode(ACONST_NULL))
                     method.instructions.insert(prev, getPop(1))
             inliner.inlineCallsites(method, toInline)
@@ -251,19 +251,19 @@ class CopyProp(callGraph: CallGraph, inliner: Inliner, ts: OptimizerKnownBTypes,
         else:
             # A queue of instructions producing a value that has to be eliminated. If possible, the
             # instruction (and its inputs) will be removed, otherwise a POP is inserted after
-            val queue = mutable.Queue.empty[ProducedValue]
+            queue = mutable.Queue.empty[ProducedValue]
             # Contains the creation of values that can be eliminated if unused.
-            val sideEffectFreeCreations = mutable.ArrayBuffer.empty[MethodInsnNode]
+            sideEffectFreeCreations = mutable.ArrayBuffer.empty[MethodInsnNode]
             # instructions to remove (we don't change the bytecode while analyzing it. this allows
             # running the ProdConsAnalyzer only once.)
-            val toRemove = mutable.Set.empty[AbstractInsnNode]
+            toRemove = mutable.Set.empty[AbstractInsnNode]
             # instructions to insert before some instruction
-            val toInsertBefore = mutable.Map.empty[AbstractInsnNode, List[AbstractInsnNode]]
+            toInsertBefore = mutable.Map.empty[AbstractInsnNode, List[AbstractInsnNode]]
             # an instruction to insert after some instruction
-            val toInsertAfter = mutable.Map.empty[AbstractInsnNode, AbstractInsnNode]
+            toInsertAfter = mutable.Map.empty[AbstractInsnNode, AbstractInsnNode]
             var castAdded := False
             var nullCheckAdded := False
-            val prodCons = budget.prodConsAnalyzer(method, owner)
+            prodCons = budget.prodConsAnalyzer(method, owner)
 
             #[
              * Returns the producers for the stack value `inputSlot` consumed by `cons`, if the consumer
@@ -298,14 +298,14 @@ class CopyProp(callGraph: CallGraph, inliner: Inliner, ts: OptimizerKnownBTypes,
                         case _:
                             InstructionStackEffect.prod(InstructionStackEffect.forAsmAnalysis(prod, prodCons.frameAt(prod))) == 1
 
-                val prods = prodCons.producersForValueAt(cons, inputSlot)
+                prods = prodCons.producersForValueAt(cons, inputSlot)
 
-                val singleConsumer =
+                singleConsumer =
                     prods `forall` local:
                         prod =>
                             producerHasSingleOutput(prod) and:
                                 # for DUP / DUP2, we only consider the value that is actually consumed by cons
-                                val conss = prodCons.consumersOfValueAt(prod.getNext, inputSlot)
+                                conss = prodCons.consumersOfValueAt(prod.getNext, inputSlot)
                                 conss.size == 1 and conss.head == cons
 
                 if (singleConsumer): prods else: Set.empty
@@ -315,10 +315,10 @@ class CopyProp(callGraph: CallGraph, inliner: Inliner, ts: OptimizerKnownBTypes,
              * enqueue the producers.
             ]#
             def handleInitialPop(pop: AbstractInsnNode): Unit =
-                val prods = producersIfSingleConsumer(pop, prodCons.frameAt(pop).stackTop)
+                prods = producersIfSingleConsumer(pop, prodCons.frameAt(pop).stackTop)
                 if (prods.nonEmpty):
                     toRemove += pop
-                    val size = if (pop.getOpcode == POP2): 2 else: 1
+                    size = if (pop.getOpcode == POP2): 2 else: 1
                     queue ++= prods.map(ProducedValue(_, size))
 
             #[
@@ -326,13 +326,13 @@ class CopyProp(callGraph: CallGraph, inliner: Inliner, ts: OptimizerKnownBTypes,
              * free constructor invocations that can be eliminated.
             ]#
             def collectInitialPopsAndPureConstrs(): Unit =
-                val it = method.instructions.iterator
+                it = method.instructions.iterator
                 while (it.hasNext):
-                    val insn = it.next()
+                    insn = it.next()
                     match (insn.getOpcode: @switch):
                     case POP | POP2: handleInitialPop(insn)
                     case INVOKESPECIAL:
-                        val mi = insn.asInstanceOf[MethodInsnNode]
+                        mi = insn.asInstanceOf[MethodInsnNode]
                         if (ts.isSideEffectFreeConstructorCall(mi)): sideEffectFreeCreations += mi
                     case _: ()
 
@@ -343,13 +343,13 @@ class CopyProp(callGraph: CallGraph, inliner: Inliner, ts: OptimizerKnownBTypes,
              *   - otherwise, insert a POP instruction to POP the input value
             ]#
             def handleInputs(prod: AbstractInsnNode, numArgs: Int): Unit =
-                val frame = prodCons.frameAt(prod)
-                val pops = mutable.ListBuffer.empty[InsnNode]
+                frame = prodCons.frameAt(prod)
+                pops = mutable.ListBuffer.empty[InsnNode]
 
                 @tailrec def handle(stackOffset: Int): Unit =
                     if (stackOffset >= 0):
-                        val prods = producersIfSingleConsumer(prod, frame.stackTop - stackOffset)
-                        val nSize = frame.peekStack(stackOffset).getSize
+                        prods = producersIfSingleConsumer(prod, frame.stackTop - stackOffset)
+                        nSize = frame.peekStack(stackOffset).getSize
                         if (prods.isEmpty): pops += getPop(nSize) else: queue ++= prods.map(ProducedValue(_, nSize))
                         handle(stackOffset - 1)
 
@@ -399,23 +399,23 @@ class CopyProp(callGraph: CallGraph, inliner: Inliner, ts: OptimizerKnownBTypes,
                         else: popAfterProd()
                     # keep potential class initialization (static field) or NPE (instance field)
                     case INVOKEVIRTUAL | INVOKESPECIAL | INVOKESTATIC | INVOKEINTERFACE:
-                        val methodInsn = prod.asInstanceOf[MethodInsnNode]
+                        methodInsn = prod.asInstanceOf[MethodInsnNode]
                         if (ts.isSideEffectFreeCall(methodInsn)):
                             toRemove += prod
                             callGraph.removeCallsite(methodInsn, method)
-                            val receiver = if (methodInsn.getOpcode == INVOKESTATIC): 0 else: 1
+                            receiver = if (methodInsn.getOpcode == INVOKESTATIC): 0 else: 1
                             handleInputs(prod, Type.getArgumentTypes(methodInsn.desc).length + receiver)
                         else if (ts.isScalaUnbox(methodInsn)):
-                            val tp = OptimizerUtils.primitiveAsmTypeSortToBType(Type.getReturnType(methodInsn.desc).getSort)
-                            val boxTp = ts.boxedClassOfPrimitive(tp)
+                            tp = OptimizerUtils.primitiveAsmTypeSortToBType(Type.getReturnType(methodInsn.desc).getSort)
+                            boxTp = ts.boxedClassOfPrimitive(tp)
                             toInsertBefore(methodInsn) :=
                                 List(new TypeInsnNode(CHECKCAST, boxTp.internalName), new InsnNode(POP))
                             toRemove += prod
                             callGraph.removeCallsite(methodInsn, method)
                             castAdded := True
                         else if (ts.isJavaUnbox(methodInsn)):
-                            val nullCheck = mutable.ListBuffer.empty[AbstractInsnNode]
-                            val nonNullLabel = newLabelNode
+                            nullCheck = mutable.ListBuffer.empty[AbstractInsnNode]
+                            nonNullLabel = newLabelNode
                             nullCheck += new JumpInsnNode(IFNONNULL, nonNullLabel)
                             nullCheck += new InsnNode(ACONST_NULL)
                             nullCheck += new InsnNode(ATHROW)
@@ -442,7 +442,7 @@ class CopyProp(callGraph: CallGraph, inliner: Inliner, ts: OptimizerKnownBTypes,
                         handleInputs(prod, prod.asInstanceOf[MultiANewArrayInsnNode].dims)
                     # Remove "is instance of j.l.Object", a leftover after some optimizations
                     case INSTANCEOF:
-                        val typeInsn = prod.asInstanceOf[TypeInsnNode]
+                        typeInsn = prod.asInstanceOf[TypeInsnNode]
                         if typeInsn.desc == ClassBType.javaLangObjectInternalName:
                             toRemove += prod
                             handleInputs(prod, 1)
@@ -462,17 +462,17 @@ class CopyProp(callGraph: CallGraph, inliner: Inliner, ts: OptimizerKnownBTypes,
                     changed := True
 
                 for mi in sideEffectFreeCreations.toList:  # toList to allow removing elements while traversing
-                    val frame = prodCons.frameAt(mi)
-                    val stackTop = frame.stackTop
-                    val numArgs = Type.getArgumentTypes(mi.desc).length
-                    val receiverProds = producersIfSingleConsumer(mi, stackTop - numArgs)
+                    frame = prodCons.frameAt(mi)
+                    stackTop = frame.stackTop
+                    numArgs = Type.getArgumentTypes(mi.desc).length
+                    receiverProds = producersIfSingleConsumer(mi, stackTop - numArgs)
                     if (receiverProds.size == 1):
-                        val receiverProd = receiverProds.head
+                        receiverProd = receiverProds.head
                         if (receiverProd.getOpcode == NEW):
                             removeConstructorCall(mi)
                             handleInputs(mi, numArgs + 1)  # removes the producers of args and receiver
                         else if (receiverProd.getOpcode == DUP and toRemove.contains(receiverProd)):
-                            val dupProds = producersIfSingleConsumer(receiverProd, prodCons.frameAt(receiverProd).stackTop)
+                            dupProds = producersIfSingleConsumer(receiverProd, prodCons.frameAt(receiverProd).stackTop)
                             if (dupProds.size == 1 and dupProds.head.getOpcode == NEW):
                                 removeConstructorCall(mi)
                                 handleInputs(mi, numArgs)  # removes the producers of args. the producer of the receiver is DUP and already in toRemove.
@@ -537,12 +537,12 @@ class CopyProp(callGraph: CallGraph, inliner: Inliner, ts: OptimizerKnownBTypes,
         """
         # TODO: use copyProp once we have cached analyses? or is the analysis invalidated anyway because instructions are deleted / changed?
         # if we cache them anyway, we can use an analysis if it exists in the cache, and skip otherwise.
-        val removePairs = mutable.Set.empty[RemovePair]
-        val liveVars = new Array[Boolean](MethodMax.maxLocals(method))
-        val liveLabels = mutable.Set.empty[LabelNode]
+        removePairs = mutable.Set.empty[RemovePair]
+        liveVars = new Array[Boolean](MethodMax.maxLocals(method))
+        liveLabels = mutable.Set.empty[LabelNode]
 
         def mkRemovePair(store: VarInsnNode, other: AbstractInsnNode, depends: List[RemovePairDependency]): RemovePair =
-            val r = RemovePair(store, other, depends)
+            r = RemovePair(store, other, depends)
             removePairs += r
             r
 
@@ -559,7 +559,7 @@ class CopyProp(callGraph: CallGraph, inliner: Inliner, ts: OptimizerKnownBTypes,
                 liveLabels ++= s.labels.asScala
             case _: ()
 
-        val pairStartStack = new mutable.Stack[(AbstractInsnNode, mutable.ListBuffer[RemovePairDependency])]
+        pairStartStack = new mutable.Stack[(AbstractInsnNode, mutable.ListBuffer[RemovePairDependency])]
         def push(insn: AbstractInsnNode): Unit = pairStartStack.push((insn, mutable.ListBuffer.empty))
 
         def addDepends(dependency: RemovePairDependency): Unit =
@@ -646,7 +646,7 @@ class CopyProp(callGraph: CallGraph, inliner: Inliner, ts: OptimizerKnownBTypes,
         while (not doneEliding):
             doneEliding := True
             for removePair in removePairs.toList:
-                val slot = removePair.store.`var`
+                slot = removePair.store.`var`
                 if (liveVars(slot)): elide(removePair)
                 else:
                     removePair.depends.foreach:
@@ -655,7 +655,7 @@ class CopyProp(callGraph: CallGraph, inliner: Inliner, ts: OptimizerKnownBTypes,
         for removePair in removePairs:
             method.instructions.remove(removePair.store)
             method.instructions.remove(removePair.other)
-        val changed = removePairs.nonEmpty
+        changed = removePairs.nonEmpty
         changed
 
 sealed trait RemovePairDependency

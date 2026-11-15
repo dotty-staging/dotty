@@ -28,7 +28,7 @@ class ElimOpaque extends MiniPhase, DenotTransformer:
     override def changesBaseTypes = True
 
     def transform(ref: SingleDenotation)(using Context): SingleDenotation =
-        val sym = ref.symbol
+        sym = ref.symbol
         match ref:
         case (ref: SymDenotation) if sym.isOpaqueAlias:
             ref.copySymDenotation(
@@ -42,8 +42,8 @@ class ElimOpaque extends MiniPhase, DenotTransformer:
                     stripOpaqueRefinements(parent)
                 case _: tp
 
-            val cinfo = sym.asClass.classInfo
-            val strippedSelfType = stripOpaqueRefinements(cinfo.selfType)
+            cinfo = sym.asClass.classInfo
+            strippedSelfType = stripOpaqueRefinements(cinfo.selfType)
             ref.copySymDenotation(
                 info = cinfo.derivedClassInfo(selfInfo = strippedSelfType),
                 initFlags = ref.flags &~ Opaque
@@ -56,7 +56,7 @@ class ElimOpaque extends MiniPhase, DenotTransformer:
         """ Resolve overloading of `==` and `!=` methods with the representation
             types in order to avoid boxing.
         """
-        val sym = tree.symbol
+        sym = tree.symbol
         if sym == defn.Any_== or sym == defn.Any_!= :
             match tree:
             case Apply(Select(receiver, name: TermName), args) if atPhase(thisPhase)(receiver.tpe.widenDealias.typeSymbol.isOpaqueAlias):

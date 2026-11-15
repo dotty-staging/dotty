@@ -28,7 +28,7 @@ object QuotePatterns:
             new tpd.TreeAccumulator[Set[Symbol]]:
                 override def apply(typevars: Set[Symbol], tree: tpd.Tree)(using Context): Set[Symbol] =
                     # Collect type variables
-                    val typevars1 =
+                    typevars1 =
                         match tree:
                         case DefDef(_, paramss, _, _) as tree:
                             typevars `union` paramss.flatMap: params =>
@@ -45,7 +45,7 @@ object QuotePatterns:
                             report.error(i"Splice pattern must match an Expr[...]", tree.body.srcPos)
                         typevars1
                     case (tdef: TypeDef) if tdef.symbol.isClass:
-                        val kind = if tdef.symbol.`is`(Module): "objects" else: "classes"
+                        kind = if tdef.symbol.`is`(Module): "objects" else: "classes"
                         report.error(em"Implementation restriction: cannot match {kind}", tree.srcPos)
                         typevars1
                     case (tree: NamedDefTree):
@@ -69,7 +69,7 @@ object QuotePatterns:
                     case _: foldOver(typevars1, tree)
             .apply(Set.empty, quotePattern.body)
 
-        val boundTypeVars = validatePatternAndCollectTypeVars()
+        boundTypeVars = validatePatternAndCollectTypeVars()
         #[
          * This part checks well-formedness of arguments to hoas patterns.
          * (1) Type arguments of a hoas patterns must be introduced in the quote pattern.ctxShow
@@ -92,7 +92,7 @@ object QuotePatterns:
                          * Refer to QuoteAndSplices::typedSplicePattern
                         ]#
                         if not arg.hasType: return Set.empty
-                        val capturedTypeVarsSet = capturedTypeVars.map(_.symbol).toSet
+                        capturedTypeVarsSet = capturedTypeVars.map(_.symbol).toSet
                         new TypeAccumulator[Set[Type]]:
                             def apply(x: Set[Type], tp: Type): Set[Type] =
                                 if boundTypeVars.contains(tp.typeSymbol) and not capturedTypeVarsSet.contains(tp.typeSymbol):
@@ -155,31 +155,31 @@ object QuotePatterns:
              to `tj` with `tj'`.
             ```
         """
-        val quoteClass = if (quotePattern.body.isTerm): defn.QuotedExprClass else: defn.QuotedTypeClass
+        quoteClass = if (quotePattern.body.isTerm): defn.QuotedExprClass else: defn.QuotedTypeClass
 
-        val matchModule =
+        matchModule =
             if quotePattern.body.isTerm: defn.QuoteMatching_ExprMatch else: defn.QuoteMatching_TypeMatch
 
-        val unapplySym =
+        unapplySym =
             if quotePattern.body.isTerm: defn.QuoteMatching_ExprMatch_unapply
             else: defn.QuoteMatching_TypeMatch_unapply
 
-        val unapplyFun =
+        unapplyFun =
             quotePattern.quotes.asInstance(defn.QuoteMatchingClass.typeRef).select(matchModule).select:
                 unapplySym
 
-        val typeBindingsTuple = tpd.hkNestedPairsTypeTree(quotePattern.bindings)
+        typeBindingsTuple = tpd.hkNestedPairsTypeTree(quotePattern.bindings)
         val (splicePatterns, shape0) = splitQuotePattern(quotePattern.body)
 
-        val shape1 =
+        shape1 =
             if quotePattern.bindings.isEmpty: shape0
             else:
-                val oldBindings = quotePattern.bindings.map(_.symbol)
+                oldBindings = quotePattern.bindings.map(_.symbol)
 
-                val newBindings =
+                newBindings =
                     quotePattern.bindings.map: binding =>
-                        val sym = binding.symbol
-                        val typeSym = newSymbol(ctx.owner, sym.name, EmptyFlags, sym.info, NoSymbol, binding.span)
+                        sym = binding.symbol
+                        typeSym = newSymbol(ctx.owner, sym.name, EmptyFlags, sym.info, NoSymbol, binding.span)
                         typeSym.addAnnotation(defn.QuotedRuntimePatterns_patternTypeAnnot)
                         for fromAbove in sym.getAnnotation(defn.QuotedRuntimePatterns_fromAboveAnnot):
                             typeSym.addAnnotation(fromAbove)
@@ -188,44 +188,44 @@ object QuotePatterns:
                 var newBindingsRefs := newBindings.map(_.typeRef)
                 for newBinding in newBindings:
                     newBinding.info := newBinding.info.subst(oldBindings, newBindingsRefs)
-                val patternTypes = newBindings.map(sym => TypeDef(sym).withSpan(sym.span))
+                patternTypes = newBindings.map(sym => TypeDef(sym).withSpan(sym.span))
                 Block(patternTypes, shape0.subst(oldBindings, newBindings))
 
-        val quotedShape =
+        quotedShape =
             if (quotePattern.body.isTerm):
                 tpd.Quote(shape1, Nil).select(nme.apply).appliedTo(quotePattern.quotes)
             else: ref(defn.QuotedTypeModule_of.termRef).appliedToTypeTree(shape1).appliedTo(quotePattern.quotes)
 
-        val givenTypes =
+        givenTypes =
             quotePattern.bindings.map: binding =>
-                val name = binding.symbol.name.toTypeName
-                val nameOfSyntheticGiven = PatMatGivenVarName.fresh(name.toTermName)
-                val tpe = defn.QuotedTypeClass.typeRef.appliedTo(binding.symbol.typeRef)
-                val givenTypeSym = newPatternBoundSymbol(nameOfSyntheticGiven, tpe, binding.span, flags = Given)
+                name = binding.symbol.name.toTypeName
+                nameOfSyntheticGiven = PatMatGivenVarName.fresh(name.toTermName)
+                tpe = defn.QuotedTypeClass.typeRef.appliedTo(binding.symbol.typeRef)
+                givenTypeSym = newPatternBoundSymbol(nameOfSyntheticGiven, tpe, binding.span, flags = Given)
                 Bind(givenTypeSym, untpd.Ident(nme.WILDCARD).withType(tpe)).withSpan(binding.span)
 
-        val patterns = givenTypes ::: splicePatterns
-        val patternTypes = patterns.map(_.tpe.widenTermRefExpr)
+        patterns = givenTypes ::: splicePatterns
+        patternTypes = patterns.map(_.tpe.widenTermRefExpr)
 
-        val splicePat =
+        splicePat =
             if patterns.isEmpty: ref(defn.EmptyTupleModule.termRef)
             else if patterns.size <= Definitions.MaxTupleArity:
-                val tupleNUnapply =
+                tupleNUnapply =
                     ref(defn.TupleType(patterns.size).nn.typeSymbol.companionModule).select(nme.unapply).appliedToTypes:
                         patternTypes
 
                 UnApply(tupleNUnapply, Nil, patterns, defn.tupleType(patternTypes))
             else:
-                val tupleXXLUnapplySeq = ref(defn.TupleXXL_unapplySeq)
-                val unapply = UnApply(tupleXXLUnapplySeq, Nil, patterns, defn.tupleType(patternTypes))
+                tupleXXLUnapplySeq = ref(defn.TupleXXL_unapplySeq)
+                unapply = UnApply(tupleXXLUnapplySeq, Nil, patterns, defn.tupleType(patternTypes))
                 Typed(unapply, TypeTree(defn.TupleXXLClass.typeRef))
 
-        val patType =
-            val quotedTypes =
+        patType =
+            quotedTypes =
                 quotePattern.bindings.map: givenType =>
                     defn.QuotedTypeClass.typeRef.appliedTo(givenType.symbol.typeRef)
 
-            val quotedExprs = splicePatterns.map(_.tpe.widenTermRefExpr)
+            quotedExprs = splicePatterns.map(_.tpe.widenTermRefExpr)
             defn.tupleType(quotedTypes ::: quotedExprs)
 
         UnApply(
@@ -267,9 +267,9 @@ object QuotePatterns:
             )
             ```
         """
-        val patBuf = new mutable.ListBuffer[Tree]
+        patBuf = new mutable.ListBuffer[Tree]
 
-        val shape =
+        shape =
             new tpd.TreeMap:
                 override def transform(tree: Tree)(using Context) =
                     match tree:
@@ -277,9 +277,9 @@ object QuotePatterns:
                         transform(tpt)  # Collect type bindings
                         transform(splice)
                     case SplicePattern(pat, typeargs, args):
-                        val patType = pat.tpe.widen
-                        val patType1 = patType.translateFromRepeated(toArray = False)
-                        val pat1 = if (patType `eq` patType1): pat else: pat.withType(patType1)
+                        patType = pat.tpe.widen
+                        patType1 = patType.translateFromRepeated(toArray = False)
+                        pat1 = if (patType `eq` patType1): pat else: pat.withType(patType1)
                         patBuf += pat1
                         if typeargs.isEmpty and args.isEmpty:
                             ref(defn.QuotedRuntimePatterns_patternHole.termRef).appliedToType(tree.tpe).withSpan(tree.span)
@@ -303,13 +303,13 @@ object QuotePatterns:
             match (tree: @unchecked):
             case UnApply(fun, implicits, patternTuple :: Nil): (fun, implicits, patternTuple)
 
-        val patterns =
+        patterns =
             match patternTuple:
             case (_: Ident): Nil  # EmptyTuple
             case UnApply(_, _, patterns): patterns  # TupleN
             case Typed(UnApply(_, _, patterns), _): patterns  # TupleXXL
 
-        val shape =
+        shape =
             match (implicits: @unchecked):
             case Apply(Select(Quote(shape, _), _), _) :: Nil: shape
             case List(Apply(TypeApply(_, shape :: Nil), _)): shape
@@ -317,9 +317,9 @@ object QuotePatterns:
         match fun:
         # <quotes>.asInstanceOf[QuoteMatching].{ExprMatch,TypeMatch}.unapply[<typeBindings>, <resTypes>]
         case TypeApply(Select(Select(TypeApply(Select(quotes, _), _), _), _), typeBindings :: resTypes :: Nil):
-            val bindings = unrollHkNestedPairsTypeTree(typeBindings)
+            bindings = unrollHkNestedPairsTypeTree(typeBindings)
 
-            val addPattenSplice =
+            addPattenSplice =
                 new TreeMap:
                     private val patternIterator =
                         patterns.iterator.filter:
@@ -336,18 +336,18 @@ object QuotePatterns:
                             cpy.SplicePattern(tree)(patternIterator.next(), unrollHkNestedPairsTypeTree(targsTpe), args)
                         case _: super.transform(tree)
 
-            val body =
+            body =
                 match addPattenSplice.transform(shape):
                 case Block((tdef: TypeDef) :: rest, expr) as block if tdef.symbol.hasAnnotation(defn.QuotedRuntimePatterns_patternTypeAnnot):
                     val (tdefs, stats) =
                         rest.span:
                             case (tdef: TypeDef): tdef.symbol.hasAnnotation(defn.QuotedRuntimePatterns_patternTypeAnnot)
                             case _: False
-                    val shapeBindingSyms = tdef.symbol :: tdefs.map(_.symbol)
+                    shapeBindingSyms = tdef.symbol :: tdefs.map(_.symbol)
                     for (binding, shapeBinding) in bindings.zip(shapeBindingSyms):
                         if shapeBinding.hasAnnotation(defn.QuotedRuntimePatterns_fromAboveAnnot):
                             binding.symbol.addAnnotation(defn.QuotedRuntimePatterns_fromAboveAnnot)
-                    val body1 = if stats.isEmpty: expr else: cpy.Block(block)(stats, expr)
+                    body1 = if stats.isEmpty: expr else: cpy.Block(block)(stats, expr)
                     body1.subst(shapeBindingSyms, bindings.map(_.symbol))
                 case body: body
 

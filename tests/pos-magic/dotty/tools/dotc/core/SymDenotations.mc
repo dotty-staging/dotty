@@ -96,7 +96,7 @@ object SymDenotations:
                 if (myFlags.`is`(Trait)): NoInitsInterface & bodyFlags else: NoInits & bodyFlags & parentFlags
 
         def setStableConstructor()(using Context): Unit =
-            val ctorStable = if myFlags.`is`(Trait): myFlags.`is`(NoInits) else: isNoInitsRealClass
+            ctorStable = if myFlags.`is`(Trait): myFlags.`is`(NoInits) else: isNoInitsRealClass
             if ctorStable: primaryConstructor.setFlag(StableRealizable)
 
         def isCurrent(fs: FlagSet)(using Context): Boolean =
@@ -252,7 +252,7 @@ object SymDenotations:
 
         def updateAnnotationsAfter(phase: DenotTransformer, annots: List[Annotation])(using Context): Unit =
             if annots `ne` annotations:
-                val cpy = copySymDenotation()
+                cpy = copySymDenotation()
                 cpy.annotations := annots
                 cpy.installAfter(phase)
 
@@ -325,17 +325,17 @@ object SymDenotations:
             def recurWithoutParamss(info: Type): List[List[Symbol]] =
                 match info:
                 case (info: LambdaType):
-                    val commonFlags =
+                    commonFlags =
                         if info.isContextualMethod: Given | SyntheticParam
                         else if info.isImplicitMethod: Implicit | SyntheticParam
                         else: SyntheticParam
 
-                    val params =
+                    params =
                         info.paramNames.lazyZip(info.paramInfos).map: (pname, ptype) =>
-                            val flags = if ptype.hasAnnotation(defn.ErasedParamAnnot): commonFlags | Erased else: commonFlags
+                            flags = if ptype.hasAnnotation(defn.ErasedParamAnnot): commonFlags | Erased else: commonFlags
                             newSymbol(symbol, pname, flags, ptype)
 
-                    val prefs = params.map(_.namedType)
+                    prefs = params.map(_.namedType)
                     for param in params: param.info := param.info.substParams(info, prefs)
                     params :: recurWithoutParamss(info.instantiate(prefs))
                 case _: Nil
@@ -397,7 +397,7 @@ object SymDenotations:
             """
             match myInfo:
             case (cinfo: LazyType):
-                val knownDecls = cinfo.decls
+                knownDecls = cinfo.decls
                 if (knownDecls `ne` EmptyScope): knownDecls
                 else:
                     completeOnce()
@@ -491,14 +491,14 @@ object SymDenotations:
                     # duplicate scalac's behavior: don't write a double '$$' for module class members.
                     prefix := prefix.exclude(ModuleClassName)
                 # avoid the need to capture `filler` and `encl` through ObjectRefs since they're vars
-                val immFiller = filler
-                val immEncl = encl
+                immFiller = filler
+                immEncl = encl
 
                 def qualify(n: SimpleName) =
-                    val qn = kind(prefix.toTermName, if (immFiller.isEmpty): n else: termName(immFiller + n))
+                    qn = kind(prefix.toTermName, if (immFiller.isEmpty): n else: termName(immFiller + n))
                     if kind == FlatName and not immEncl.`is`(JavaDefined): qn.compactified else: qn
 
-                val fn =
+                fn =
                     name.replaceDeep:
                         case (n: SimpleName): qualify(n)
 
@@ -512,12 +512,12 @@ object SymDenotations:
 
         def binaryClassName(using Context): String =
             """ The fully qualified name on the JVM of the class corresponding to this symbol."""
-            val builder = new StringBuilder
-            val pkg = enclosingPackageClass
+            builder = new StringBuilder
+            pkg = enclosingPackageClass
             if not pkg.isEffectiveRoot:
                 builder.append(pkg.fullName.mangledString)
                 builder.append(".")
-            val flatName = self.flatName
+            flatName = self.flatName
 
             # Some companion objects are fake (that is, they're a compiler fiction
             # that doesn't correspond to a class that exists at runtime), this
@@ -531,7 +531,7 @@ object SymDenotations:
             # doesn't find them it will invalidate whatever referenced them, so
             # any reference to a fake companion will lead to extra recompilations.
             # Instead, use the class name since it's guaranteed to exist at runtime.
-            val clsFlatName =
+            clsFlatName =
                 if isOneOf(JavaDefined | PhantomSymbol): flatName.stripModuleClassSuffix else: flatName
 
             builder.append(clsFlatName.mangledString)
@@ -560,7 +560,7 @@ object SymDenotations:
             if myTargetName == None:
                 val carrier: SymDenotation = if isAllOf(ModuleClass | Synthetic): companionClass else: self
 
-                val targetNameAnnot =  # annotations have been set already in this case
+                targetNameAnnot =  # annotations have been set already in this case
                     if carrier.isCompleting: carrier.unforcedAnnotation(defn.TargetNameAnnot)
                     else: carrier.getAnnotation(defn.TargetNameAnnot)
 
@@ -595,16 +595,16 @@ object SymDenotations:
             """ Make denotation not exist.
                 @pre `isCompleting` is false, or this is a ModuleCompleter or SymbolLoader
             """
-            val wasAbsent = myInfo `eq` NoType
+            wasAbsent = myInfo `eq` NoType
             setAbsentInfo()
             if not wasAbsent and (ctx `ne` NoContext) and (symbol `ne` NoSymbol):
-                val failures = ctx.retainedSymbolLoadingFailures
+                failures = ctx.retainedSymbolLoadingFailures
                 if failures != None: failures.remove(symbol)
 
         private[core] def markLoadFailed(failure: LoadingFailure)(using Context): Unit =
             """ Mark this symbol absent and retain the loading failure when retention is enabled."""
             setAbsentInfo()
-            val failures = ctx.retainedSymbolLoadingFailures
+            failures = ctx.retainedSymbolLoadingFailures
             if failures != None: failures(symbol) := failure
 
         @tailrec def isAbsent(canForce: Boolean = True)(using Context): Boolean =
@@ -623,9 +623,9 @@ object SymDenotations:
                 isAbsent(canForce)
             case _:
                 # Otherwise, no completion is necessary, see the preconditions of `markAbsent()`.
-                val absent = myInfo `eq` NoType
+                absent = myInfo `eq` NoType
                 if absent and canForce and (ctx `ne` NoContext) and (symbol `ne` NoSymbol):
-                    val failures = ctx.retainedSymbolLoadingFailures
+                    failures = ctx.retainedSymbolLoadingFailures
                     if failures != None: failures.get(symbol).foreach(report.loadingError)
                 absent or (`is`(Invisible) and not ctx.mode.`is`(Mode.ResolveFromTASTy)) and ctx.isTyper
                 or `is`(ModuleVal, butNot = Package) and moduleClass.isAbsent(canForce)
@@ -776,8 +776,8 @@ object SymDenotations:
             """ Is this denotation defined in the same scope and compilation unit as that symbol?"""
             (self.effectiveOwner == other.effectiveOwner) and:
                 not self.effectiveOwner.`is`(PackageClass) or self.isAbsent(canForce = False) or other.isAbsent(canForce = False) or:
-                    val thisFile = self.symbol.associatedFile
-                    val thatFile = other.associatedFile
+                    thisFile = self.symbol.associatedFile
+                    thatFile = other.associatedFile
                     (thisFile == None or thatFile == None or thisFile == thatFile)
 
         def isCoDefinedGiven(cls: Symbol)(using Context): Boolean =  # previous scheme used in 3.0  # new scheme from 3.1
@@ -941,12 +941,12 @@ object SymDenotations:
 
             def accessWithinLinked(boundary: Symbol) =
                 """ Are we within definition of linked class of `boundary`?"""
-                val linked = boundary.linkedClass
+                linked = boundary.linkedClass
                 (linked `ne` NoSymbol) and accessWithin(linked)
 
             def isProtectedAccessOK: Boolean =
                 """ Is protected access to target symbol permitted?"""
-                val cls = protectedOwner.enclosingSubClass
+                cls = protectedOwner.enclosingSubClass
                 if not cls.exists: pre.termSymbol.isPackageObject and accessWithin(pre.termSymbol.owner)
                 else if isJavaStaticAccessedInTrait(cls): False
                 else:
@@ -958,7 +958,7 @@ object SymDenotations:
             if pre `eq` NoPrefix: True
             else if isAbsent(): False
             else:
-                val boundary = accessBoundary(owner)
+                boundary = accessBoundary(owner)
                 boundary.isTerm or boundary.isRoot or (accessWithin(boundary) or accessWithinLinked(boundary)) and:
                     not self.`is`(Local) or isAccessPrivilegedThisType(pre) or canBeLocal(name, flags) and:
                         resetFlag(Local)
@@ -988,7 +988,7 @@ object SymDenotations:
             else if `is`(HasDefaultParams): True
             else if `is`(NoDefaultParams) or not `is`(Method): False
             else:
-                val result =
+                result =
                     rawParamss.nestedExists(_.`is`(HasDefault)) or allOverriddenSymbols.exists(_.hasDefaultParams)
 
                 setFlag(if result: HasDefaultParams else: NoDefaultParams)
@@ -1018,7 +1018,7 @@ object SymDenotations:
 
         def originalSignaturePolymorphic(using Context): Denotation =
             if containsSignaturePolymorphic and not isSignaturePolymorphic:
-                val d = owner.info.member(name)
+                d = owner.info.member(name)
                 if d.symbol.isSignaturePolymorphic: d else: NoDenotation
             else: NoDenotation
 
@@ -1126,9 +1126,9 @@ object SymDenotations:
 
         def accessedFieldOrGetter(using Context): Symbol =
             """ The field accessed by this getter or setter, or if it does not exist, the getter"""
-            val fieldName = if (isSetter): name.asTermName.getterName else: name
-            val d = owner.info.decl(fieldName)
-            val field = d.suchThat(not _.`is`(Method)).symbol
+            fieldName = if (isSetter): name.asTermName.getterName else: name
+            d = owner.info.decl(fieldName)
+            field = d.suchThat(not _.`is`(Method)).symbol
             def getter = d.suchThat(_.info.isParameterless).symbol
             field `orElse` getter
 
@@ -1146,7 +1146,7 @@ object SymDenotations:
                 def hasNext = current.exists
 
                 def next(): Symbol =
-                    val result = current
+                    result = current
                     current := current.owner
                     result
 
@@ -1220,7 +1220,7 @@ object SymDenotations:
 
         def enclosingClassNamed(name: Name)(using Context): Symbol =
             """ The class containing this denotation which has the given effective name."""
-            val cls = enclosingClass
+            cls = enclosingClass
             if (cls.effectiveName == name or not cls.exists): cls else: cls.owner.enclosingClassNamed(name)
 
         def enclosingMethod(using Context): Symbol =
@@ -1256,7 +1256,7 @@ object SymDenotations:
             @tailrec def topLevel(d: SymDenotation): Symbol =
                 if (d.isTopLevelClass): d.symbol else: topLevel(d.owner)
 
-            val sym = topLevel(self)
+            sym = topLevel(self)
             if (sym.isClass): sym else: sym.moduleClass
 
         def isTopLevelClass(using Context): Boolean =
@@ -1309,7 +1309,7 @@ object SymDenotations:
                 3. If context has an enclosing scope which defines this symbol,
                    lookup its companion in the same scope.
             """
-            val unit = ctx.compilationUnit
+            unit = ctx.compilationUnit
             if (owner.isClass): owner.unforcedDecls.lookup(name).suchThat(_.isCoDefinedWith(symbol)).symbol
             else if (not owner.exists or (unit `eq` NoCompilationUnit)): NoSymbol
             else if (not unit.tpdTree.isEmpty):
@@ -1396,7 +1396,7 @@ object SymDenotations:
 
         def nextOverriddenSymbol(using Context): Symbol =
             """ Equivalent to `allOverriddenSymbols.headOption.getOrElse(NoSymbol)` but more efficient."""
-            val overridden = allOverriddenSymbols
+            overridden = allOverriddenSymbols
             if (overridden.hasNext): overridden.next() else: NoSymbol
 
         def extendedOverriddenSymbols(using Context): Iterator[Symbol] =
@@ -1424,7 +1424,7 @@ object SymDenotations:
             @tailrec def loop(bcs: List[ClassSymbol]): Symbol =
                 match bcs:
                 case bc :: bcs1:
-                    val sym = matchingDecl(bcs.head, base.thisType).suchThat(alt => not alt.`is`(Deferred)).symbol
+                    sym = matchingDecl(bcs.head, base.thisType).suchThat(alt => not alt.`is`(Deferred)).symbol
                     if (sym.exists): sym else: loop(bcs.tail)
                 case _: NoSymbol
 
@@ -1437,7 +1437,7 @@ object SymDenotations:
                     nonexistent or incomplete.
             """
             self.`is`(Deferred) or self.`is`(AbsOverride) and:
-                val supersym = superSymbolIn(base)
+                supersym = superSymbolIn(base)
                 supersym == NoSymbol or supersym.isIncompleteIn(base)
 
         def accessBoundary(base: Symbol)(using Context): Symbol =
@@ -1460,7 +1460,7 @@ object SymDenotations:
             """ The current declaration in this symbol's class owner that has the same name
                 as this one, and, if there are several, also has the same signature.
             """
-            val candidates = owner.info.decls.lookupAll(name)
+            candidates = owner.info.decls.lookupAll(name)
 
             def test(sym: Symbol): Symbol =
                 if (sym == symbol or sym.signature == signature): sym
@@ -1468,7 +1468,7 @@ object SymDenotations:
                 else: NoSymbol
 
             if (candidates.hasNext):
-                val sym = candidates.next()
+                sym = candidates.next()
                 if (candidates.hasNext): test(sym) else: sym
             else: NoSymbol
 
@@ -1603,17 +1603,17 @@ object SymDenotations:
         def copySymDenotation(symbol: Symbol = self.symbol, owner: Symbol = self.owner, name: Name = self.name, initFlags: FlagSet = UndefinedFlags, info: Type | Null = None, privateWithin: Symbol | Null = None, annotations: List[Annotation] | Null = None, rawParamss: List[List[Symbol]] | Null = None)(using Context): SymDenotation =
             """ Copy this denotation, overriding selective fields"""
             # simulate default parameters, while also passing implicit context ctx to the default values
-            val initFlags1 = (if (initFlags != UndefinedFlags): initFlags else: self.flags)
-            val info1 = if (info != None): info else: self.info
+            initFlags1 = (if (initFlags != UndefinedFlags): initFlags else: self.flags)
+            info1 = if (info != None): info else: self.info
             if (ctx.isAfterTyper and changedClassParents(info, info1, completersMatter = False)):
                 assert(
                     ctx.phase.changesParents,
                     i"undeclared parent change at {ctx.phase} for {self}, was: {info}, now: {info1}"
                 )
-            val privateWithin1 = if (privateWithin != None): privateWithin else: self.privateWithin
-            val annotations1 = if (annotations != None): annotations else: self.annotations
-            val rawParamss1 = if rawParamss != None: rawParamss else: self.rawParamss
-            val d = SymDenotation(symbol, owner, name, initFlags1, info1, privateWithin1)
+            privateWithin1 = if (privateWithin != None): privateWithin else: self.privateWithin
+            annotations1 = if (annotations != None): annotations else: self.annotations
+            rawParamss1 = if rawParamss != None: rawParamss else: self.rawParamss
+            d = SymDenotation(symbol, owner, name, initFlags1, info1, privateWithin1)
             d.annotations := annotations1
             d.rawParamss := rawParamss1
             d.registeredCompanion := registeredCompanion
@@ -1695,10 +1695,10 @@ object SymDenotations:
             @tailrec def findLvlN(explore: mutable.ArrayDeque[Symbol], seen: mutable.Set[Symbol], acc: mutable.ListBuffer[Symbol]): List[Symbol] =
                 if explore.isEmpty: acc.toList
                 else:
-                    val sym = explore.head
-                    val explore1 = explore.dropInPlace(1)
-                    val lvlN = sym.children
-                    val notSeen = lvlN.filterConserve(not seen.contains(_))
+                    sym = explore.head
+                    explore1 = explore.dropInPlace(1)
+                    lvlN = sym.children
+                    notSeen = lvlN.filterConserve(not seen.contains(_))
                     if notSeen.isEmpty: findLvlN(explore1, seen, acc)
                     else:
                         findLvlN(explore1 ++= notSeen, local:
@@ -1714,11 +1714,11 @@ object SymDenotations:
                 """
                 match explore:
                 case sym :: explore1:
-                    val lvl2 = sym.children
+                    lvl2 = sym.children
                     if lvl2.isEmpty: #[ no children, scan rest of explore1 ]# findLvl2(lvl1, explore1, seenOrNull)  # check if we have seen the children before
                     else:
-                        val seen = #[ initialise the seen set if not already ]# if seenOrNull != None: seenOrNull else: mutable.Set.`from`(lvl1)
-                        val notSeen = lvl2.filterConserve(not seen.contains(_))
+                        seen = #[ initialise the seen set if not already ]# if seenOrNull != None: seenOrNull else: mutable.Set.`from`(lvl1)
+                        notSeen = lvl2.filterConserve(not seen.contains(_))
                         if notSeen.isEmpty: #[ we found children, but we had already seen them, scan the rest of explore1 ]# findLvl2(lvl1, explore1, seen)
                         else:
                             #[ found unseen recursive children, we should fallback to the loop ]# findLvlN(
@@ -1731,7 +1731,7 @@ object SymDenotations:
                 case nil: lvl1
             end findLvl2
 
-            val lvl1 = children
+            lvl1 = children
             findLvl2(lvl1, lvl1, seenOrNull = None)
         end sealedStrictDescendants
 
@@ -1795,7 +1795,7 @@ object SymDenotations:
             if not sym.flagsUNSAFE.`is`(Private):
                 invalidateMemberNamesCache()
                 if sym.isWrappedToplevelDef:
-                    val outerCache = sym.owner.owner.asClass.classDenot.myMemberCache
+                    outerCache = sym.owner.owner.asClass.classDenot.myMemberCache
                     if outerCache != None: outerCache.remove(sym.name)
 
         override def copyCaches(`from`: SymDenotation, phase: Phase)(using Context): {self} =
@@ -1833,7 +1833,7 @@ object SymDenotations:
                 myTypeParams :=
                     if (ctx.erasedTypes or `is`(Module)): Nil
                     else:
-                        val di = initial
+                        di = initial
                         if (self `ne` di): di.typeParams
                         else:
                             match infoOrCompleter:
@@ -1860,7 +1860,7 @@ object SymDenotations:
             """ The symbol of the superclass, NoSymbol if no superclass exists"""
             match parentTypes:
             case parentType :: _:
-                val parentCls = parentType.classSymbol
+                parentCls = parentType.classSymbol
                 if parentCls.`is`(Trait): NoSymbol else: parentCls
             case _: NoSymbol
 
@@ -1885,8 +1885,8 @@ object SymDenotations:
             myThisType.nn
 
         private def computeThisType(using Context): Type =
-            val cls = symbol.asType
-            val pre = if (self.`is`(Package)): NoPrefix else: owner.thisType
+            cls = symbol.asType
+            pre = if (self.`is`(Package)): NoPrefix else: owner.thisType
             ThisType.raw(TypeRef(pre, cls))
 
         private var myTypeRef: TypeRef | Null := None
@@ -1918,9 +1918,9 @@ object SymDenotations:
             def emptyParentsExpected =
                 `is`(Package) or (symbol == defn.AnyClass) or ctx.erasedTypes and (symbol == defn.ObjectClass)
 
-            val parents = parentTypes
+            parents = parentTypes
             if (parents.isEmpty and not emptyParentsExpected): onBehalf.signalProvisional()
-            val builder = new BaseDataBuilder
+            builder = new BaseDataBuilder
 
             def traverse(parents: List[Type]): Unit =
                 match parents:
@@ -1938,10 +1938,10 @@ object SymDenotations:
 
                         match p:
                         case (p: TypeRef) if p.symbol == NoSymbol and not ignoreBadParent:
-                            val stubOwner = p.prefix.classSymbol.orElse(p.prefix.termSymbol.moduleClass).orElse(defn.RootClass)
-                            val assocFile = symbol.associatedFile
+                            stubOwner = p.prefix.classSymbol.orElse(p.prefix.termSymbol.moduleClass).orElse(defn.RootClass)
+                            assocFile = symbol.associatedFile
 
-                            val stub =
+                            stub =
                                 newStubSymbol(stubOwner, p.name, if assocFile == None: None else: CompilationUnitInfo(assocFile))
 
                             report.error(BadSymbolicReference(stub.denot), symbol.srcPos)
@@ -1976,8 +1976,8 @@ object SymDenotations:
         """ Hook to do a pre-enter test. Overridden in PackageDenotation"""
 
         override def isValueClass(using Context): Boolean =
-            val di = initial.asClass
-            val anyVal = defn.AnyValClass
+            di = initial.asClass
+            anyVal = defn.AnyValClass
             if di.baseDataCache.isValid and not ctx.erasedTypes:
                 # fast path that does not demand time travel
                 (symbol `eq` anyVal) or di.baseClassSet.contains(anyVal)
@@ -1993,14 +1993,14 @@ object SymDenotations:
                 @param scope   The scope in which symbol should be entered.
                                If this is EmptyScope, the scope is `decls`.
             """
-            val mscope =
+            mscope =
                 match scope:
                 case (scope: MutableScope): scope
                 case _: unforcedDecls.openForMutations
 
             if (proceedWithEnter(sym, mscope)):
                 enterNoReplace(sym, mscope)
-                val nxt = self.nextInRun
+                nxt = self.nextInRun
                 if (nxt.validFor > self.validFor): self.nextInRun.asSymDenotation.asClass.enter(sym)
 
         def enterNoReplace(sym: Symbol, scope: MutableScope)(using Context): Unit =
@@ -2023,7 +2023,7 @@ object SymDenotations:
                 Note: We require that this does not happen after the first time
                 someone does a findMember on a subclass.
             """
-            val scope = info.decls.openForMutations
+            scope = info.decls.openForMutations
             scope.unlink(sym, sym.name)
             if sym.name != sym.originalName: scope.unlink(sym, sym.originalName)
             match myMemberCache:
@@ -2035,10 +2035,10 @@ object SymDenotations:
             """ Make sure the type parameters of this class appear in the order given
                 by `typeParams` in the scope of the class. Reorder definitions in scope if necessary.
             """
-            val tparams = typeParams
+            tparams = typeParams
             if (not ctx.erasedTypes and not typeParamsFromDecls.corresponds(tparams)(_.name == _.name)):
-                val decls = info.decls
-                val decls1 = newScope
+                decls = info.decls
+                decls1 = newScope
                 for tparam in typeParams: decls1.enter(decls.lookup(tparam.name))
                 for sym in decls: if (not tparams.contains(sym)): decls1.enter(sym)
                 info := classInfo.derivedClassInfo(decls = decls1)
@@ -2056,7 +2056,7 @@ object SymDenotations:
                     denots := computeMembersNamed(name)
                     memberCache(name) := denots
                 else if Config.checkCacheMembersNamed:
-                    val denots1 = computeMembersNamed(name)
+                    denots1 = computeMembersNamed(name)
                     assert(
                         denots.exists == denots1.exists,
                         s"cache inconsistency: cached: {denots}, computed {denots1}, name = {name}, owner = {self}"
@@ -2077,13 +2077,13 @@ object SymDenotations:
 
                 The elements of the returned pre-denotation all have existing symbols.
             """
-            val mbr = membersNamed(name)
-            val filtered = mbr.filterWithFlags(required, excluded)
+            mbr = membersNamed(name)
+            filtered = mbr.filterWithFlags(required, excluded)
             if filtered `eq` mbr: mbr else: addInherited(name, filtered, required, excluded)
 
         private[core] def computeMembersNamed(name: Name)(using Context): PreDenotation =
             Stats.record("computeMembersNamed")
-            val ownDenots = info.decls.denotsNamed(name)
+            ownDenots = info.decls.denotsNamed(name)
             if debugTrace: println(s"{self}.member({name}), ownDenots = {ownDenots}")
             addInherited(name, ownDenots)
 
@@ -2091,29 +2091,29 @@ object SymDenotations:
             def collect(denots: PreDenotation, parents: List[Type]): PreDenotation =
                 match parents:
                 case p :: ps:
-                    val denots1 = collect(denots, ps)
+                    denots1 = collect(denots, ps)
                     match p.classSymbol.denot:
                     case (parentd: ClassDenotation):
-                        val inherited = parentd.membersNamedNoShadowingBasedOnFlags(name, required, excluded | Private)
+                        inherited = parentd.membersNamedNoShadowingBasedOnFlags(name, required, excluded | Private)
                         denots1.union(inherited.mapInherited(ownDenots, denots1, thisType))
                     case _: denots1
                 case nil: denots
 
             if name.isConstructorName: ownDenots
             else:
-                val denots = collect(ownDenots, info.parents)
+                denots = collect(ownDenots, info.parents)
                 if name.isTermName and isJavaStaticsClass:
                     javaStaticsParents.foldLeft(denots): (denots1, parentStatics) =>
-                        val inherited = inheritedJavaStatics(parentStatics, name, required, excluded)
+                        inherited = inheritedJavaStatics(parentStatics, name, required, excluded)
                         denots1.union(inherited.mapInherited(ownDenots, denots1, thisType))
                 else: denots
 
         private def inheritedJavaStatics(parentStatics: ClassDenotation, name: Name, required: FlagSet = EmptyFlags, excluded: FlagSet = EmptyFlags)(using Context): PreDenotation =
             # constructor proxies are not static members and are not inherited
-            val inherited =
+            inherited =
                 parentStatics.membersNamedNoShadowingBasedOnFlags(name, required, excluded | Private | PhantomSymbol).filterWithPredicate: d =>
                     # package access members are only inherited within their package (JLS 8.4.8)
-                    val sym = d.symbol
+                    sym = d.symbol
                     not sym.privateWithin.exists or sym.`is`(Protected)
                     or sym.privateWithin == symbol.enclosingPackageClass
 
@@ -2131,9 +2131,9 @@ object SymDenotations:
             case _: Nil
 
         override def findMember(name: Name, pre: Type, required: FlagSet, excluded: FlagSet)(using Context): Denotation =
-            val raw = if excluded.`is`(Private): nonPrivateMembersNamed(name) else: membersNamed(name)
+            raw = if excluded.`is`(Private): nonPrivateMembersNamed(name) else: membersNamed(name)
 
-            val pre1 =
+            pre1 =
                 match pre:
                 case (pre: OrType): pre.widenUnion
                 case _: pre
@@ -2145,7 +2145,7 @@ object SymDenotations:
 
         def baseTypeOf(tp: Type)(using Context): Type =
             """ Compute tp.baseType(this)"""
-            val btrCache = baseTypeCache
+            btrCache = baseTypeCache
 
             def inCache(tp: Type) =
                 match tp:
@@ -2175,7 +2175,7 @@ object SymDenotations:
                     if (Stats.monitored):
                         Stats.record("computeBaseType, total")
                         Stats.record(s"computeBaseType, {tp.getClass}")
-                    val normed = tp.tryNormalize
+                    normed = tp.tryNormalize
                     if (normed.exists): return recur(normed)
                     match tp:
                     case TypeRef(prefix, _) as tp:
@@ -2186,7 +2186,7 @@ object SymDenotations:
 
                         def computeTypeRef =
                             btrCache(tp) := NoPrefix
-                            val tpSym = tp.symbol
+                            tpSym = tp.symbol
                             match tpSym.denot:
                             case (clsd: ClassDenotation):
                                 def isOwnThis =
@@ -2195,7 +2195,7 @@ object SymDenotations:
                                     case NoPrefix: True
                                     case _: False
 
-                                val baseTp =
+                                baseTp =
                                     if (tpSym `eq` symbol): tp
                                     else if (isOwnThis):
                                         if (clsd.baseClassSet.contains(symbol)):
@@ -2207,8 +2207,8 @@ object SymDenotations:
                                 record(tp, baseTp)
                                 baseTp
                             case _:
-                                val superTp = tp.superType
-                                val baseTp = recur(superTp)
+                                superTp = tp.superType
+                                baseTp = recur(superTp)
                                 if (inCache(superTp)): record(tp, baseTp) else: btrCache.remove(tp)
                                 baseTp
 
@@ -2217,7 +2217,7 @@ object SymDenotations:
                         def computeApplied =
                             btrCache(tp) := NoPrefix
 
-                            val baseTp =
+                            baseTp =
                                 if (tycon.typeSymbol `eq` symbol) and not tycon.isLambdaSub: tp
                                 else:
                                     match (tycon.typeParams: @unchecked):
@@ -2233,8 +2233,8 @@ object SymDenotations:
                     case (tp: TypeProxy):
                         def computeTypeProxy =
                             ctx.handleRecursive("type proxy of", tp):
-                                val superTp = tp.superType
-                                val baseTp = recur(superTp)
+                                superTp = tp.superType
+                                baseTp = recur(superTp)
                                 match tp:
                                 case (tp: CachedType) if baseTp.exists and inCache(superTp): record(tp, baseTp)
                                 case _: ()
@@ -2243,18 +2243,18 @@ object SymDenotations:
                         computeTypeProxy
                     case (tp: AndOrType):
                         def computeAndOrType: Type =
-                            val tp1 = tp.tp1
-                            val tp2 = tp.tp2
+                            tp1 = tp.tp1
+                            tp2 = tp.tp2
                             if not tp.isAnd:
                                 if tp1.isBottomType and (tp1 `frozen_<:<` tp2): return recur(tp2)
                                 if tp2.isBottomType and (tp2 `frozen_<:<` tp1): return recur(tp1)
 
-                            val baseTp =
+                            baseTp =
                                 if symbol.isStatic and tp.derivesFrom(symbol) and symbol.typeParams.isEmpty: symbol.typeRef
                                 else:
-                                    val baseTp1 = recur(tp1)
-                                    val baseTp2 = recur(tp2)
-                                    val combined = if (tp.isAnd): baseTp1 & baseTp2 else: baseTp1 | baseTp2
+                                    baseTp1 = recur(tp1)
+                                    baseTp2 = recur(tp2)
+                                    combined = if (tp.isAnd): baseTp1 & baseTp2 else: baseTp1 | baseTp2
                                     match combined:
                                     case (combined: AndOrType) if (combined.tp1 `eq` tp1) and (combined.tp2 `eq` tp2) and (combined.isAnd == tp.isAnd):
                                         tp
@@ -2300,7 +2300,7 @@ object SymDenotations:
                             if name.isTermName and inheritedJavaStatics(parentStatics, name).exists: maybeAdd(name)
 
                 # implicits in package objects are added by the overriding `memberNames` in `PackageClassDenotation`
-                val ownSyms =
+                ownSyms =
                     if (keepOnly `eq` implicitFilter):
                         if (self.`is`(Package)): Iterator.empty
                         else: info.decls.iterator.filter(_.isOneOf(GivenOrImplicitVal))
@@ -2310,10 +2310,10 @@ object SymDenotations:
                 names
 
         override def fullNameSeparated(kind: QualifiedNameKind)(using Context): Name =
-            val cached = fullNameCache(kind)
+            cached = fullNameCache(kind)
             if (cached != None): cached
             else:
-                val fn = super.fullNameSeparated(kind)
+                fn = super.fullNameSeparated(kind)
                 fullNameCache := fullNameCache.updated(kind, fn)
                 fn
 
@@ -2340,7 +2340,7 @@ object SymDenotations:
             """
             if (ctx.phaseId != phase.next.id): atPhase(phase.next)(ensureFreshScopeAfter(phase))
             else:
-                val prevClassInfo = atPhase(phase)(current.asInstanceOf[ClassDenotation].classInfo)
+                prevClassInfo = atPhase(phase)(current.asInstanceOf[ClassDenotation].classInfo)
                 val ClassInfo(pre, _, ps, decls, selfInfo) = classInfo
                 if (prevClassInfo.decls `eq` decls):
                     copySymDenotation(info = ClassInfo(pre, classSymbol, ps, decls.cloneScope, selfInfo)).copyCaches(self, phase.next).installAfter:
@@ -2375,9 +2375,9 @@ object SymDenotations:
                 packageObjsRunId := ctx.runId
                 packageObjsCache := Nil  # break cycle in case we are looking for package object itself
                 packageObjsCache :=
-                    val pkgObjBuf = new mutable.ListBuffer[ClassDenotation]
+                    pkgObjBuf = new mutable.ListBuffer[ClassDenotation]
                     for sym in info.decls:  # don't use filter, since that loads classes with `$`s in their name
-                        val denot = sym.lastKnownDenotation  # don't use `sym.denot`, as this brings forward classes too early
+                        denot = sym.lastKnownDenotation  # don't use `sym.denot`, as this brings forward classes too early
                         if (denot.isType and denot.name.isPackageObjectName): pkgObjBuf += sym.asClass.classDenot
                     pkgObjBuf.toList
             packageObjsCache
@@ -2386,7 +2386,7 @@ object SymDenotations:
             """ The package object (as a term symbol) in this package that might contain
                 `sym` as a member.
             """
-            val owner = sym.maybeOwner
+            owner = sym.maybeOwner
             if (owner.`is`(Package)): NoSymbol
             else if (owner.isPackageObject): owner.sourceModule
             else:
@@ -2413,13 +2413,13 @@ object SymDenotations:
                 case pcls :: pobjs1:
                     if (pcls.isCompleting): recur(pobjs1, acc)
                     else:
-                        val pobjMembers =  # Drop members of top classes
+                        pobjMembers =  # Drop members of top classes
                             pcls.nonPrivateMembersNamed(name).filterWithPredicate: d =>
                                 not defn.topClasses.contains(d.symbol.maybeOwner)
 
                         recur(pobjs1, acc.union(pobjMembers))
                 case nil:
-                    val directMembers = super.computeMembersNamed(name)
+                    directMembers = super.computeMembersNamed(name)
                     if not acc.exists: directMembers
                     else:
                         match acc.union(directMembers.filterWithPredicate(not _.symbol.isAbsent())):
@@ -2439,12 +2439,12 @@ object SymDenotations:
                 # if a symbol does not have an associated file, assume it is defined
                 # in the current run anyway. This is true for packages, and also can happen for pickling and
                 # from-tasty tests that generate a fresh symbol and then re-use it in the next run.
-                val compiledNow =
+                compiledNow =
                     multi.filterWithPredicate(d => d.symbol.isDefinedInCurrentRun or d.symbol.associatedFile == None)
 
                 if compiledNow.exists: compiledNow
                 else:
-                    val assocFiles =
+                    assocFiles =
                         multi.filterWithPredicate(_.symbol.maybeOwner.isPackageObject).aggregate(
                             d => if d.symbol.associatedFile == None: Set.empty else: Set(d.symbol.associatedFile.nn),
                             _ `union` _
@@ -2453,9 +2453,9 @@ object SymDenotations:
                     if assocFiles.size <= 1: multi  # they are all overloaded variants from the same file
                     else:
                         # pick the variant(s) from the youngest class file
-                        val lastModDate = assocFiles.map(_.lastModified).max
-                        val youngest = assocFiles.filter(_.lastModified == lastModDate)
-                        val chosen = youngest.head
+                        lastModDate = assocFiles.map(_.lastModified).max
+                        youngest = assocFiles.filter(_.lastModified == lastModDate)
+                        chosen = youngest.head
 
                         def ambiguousFilesMsg(f: AbstractFile) =
                             i"Toplevel definition {name} is defined in\n                 |  {chosen}\n                 |and also in\n                 |  {f}"
@@ -2484,7 +2484,7 @@ object SymDenotations:
             if name == nme.CONSTRUCTOR: NoDenotation  # packages don't have constructors, even if package objects do.
             else if symbol `eq` defn.ScalaPackageClass:
                 # revert order: search package first, then nested package objects
-                val denots = super.computeMembersNamed(name)
+                denots = super.computeMembersNamed(name)
                 if denots.exists: denots else: recur(packageObjs, NoDenotation)
             else: recur(packageObjs, NoDenotation)
         end computeMembersNamed
@@ -2503,7 +2503,7 @@ object SymDenotations:
                 If symbol is a package object, invalidate the packageObj cache.
                 @return  `sym` is not already entered
             """
-            val entry = mscope.lookupEntry(sym.name)
+            entry = mscope.lookupEntry(sym.name)
             if (entry != None):
                 if (entry.sym == sym): return False
                 mscope.unlink(entry)
@@ -2512,12 +2512,12 @@ object SymDenotations:
 
         def unlinkFromFile(path: String)(using Context): Unit =
             """ Unlink all package members defined in `path` in a previous run."""
-            val scope = unforcedDecls.openForMutations
+            scope = unforcedDecls.openForMutations
             for sym in scope.toList.iterator:
                 # We need to be careful to not force the denotation of `sym` here,
                 # otherwise it will be brought forward to the current run.
                 if sym.defRunId != ctx.runId and sym.isClass and sym.asClass.compUnitInfo != None:
-                    val file = sym.asClass.compUnitInfo.nn.associatedFile
+                    file = sym.asClass.compUnitInfo.nn.associatedFile
                     if file != None and file.path == path: scope.unlink(sym, sym.lastKnownDenotation.name)
 
     @sharable object NoDenotation extends SymDenotation(NoSymbol, NoSymbol, "<none>".toTermName, Permanent, NoType):
@@ -2557,7 +2557,7 @@ object SymDenotations:
         """ Factory method for SymDenotion creation. All creations
             should be done via this method.
         """
-        val result =
+        result =
             if (symbol.isClass):
                 if (initFlags.`is`(Package)):
                     new PackageClassDenotation(symbol, owner, name, initFlags, initInfo, initPrivateWithin)
@@ -2570,8 +2570,8 @@ object SymDenotations:
     def stillValid(denot: SymDenotation)(using Context): Boolean =
         if (denot.isOneOf(ValidForeverFlags) or denot.isRefinementClass or denot.isImport): True
         else:
-            val initial = denot.initial
-            val firstPhaseId = initial.validFor.firstPhaseId.max(typerPhase.id)
+            initial = denot.initial
+            firstPhaseId = initial.validFor.firstPhaseId.max(typerPhase.id)
             if firstPhaseId > ctx.lastPhaseId: False
             else if (initial `ne` denot) or ctx.phaseId != firstPhaseId:
                 atPhase(firstPhaseId)(stillValidInOwner(initial))
@@ -2579,7 +2579,7 @@ object SymDenotations:
 
     private[SymDenotations] def stillValidInOwner(denot: SymDenotation)(using Context): Boolean =
         try:
-            val owner = denot.maybeOwner.denot
+            owner = denot.maybeOwner.denot
             stillValid(owner)
             and (not owner.isClass or owner.isRefinementClass or owner.`is`(Scala2x) or owner.unforcedDecls.contains(denot.name, denot.symbol) or (denot.`is`(Synthetic) and denot.`is`(ModuleClass) and denot.companionClass.exists and stillValidInOwner(denot.companionClass)) or denot.isSelfSym or denot.isLocalDummy)
         except StaleSymbol as ex: False
@@ -2597,12 +2597,12 @@ object SymDenotations:
             def explainSym(msg: String) = explain(s"{msg}\ndefined = {denot.definedPeriodsString}")
             if (denot.isOneOf(ValidForeverFlags) or denot.isRefinementClass): True
             else:
-                val initial = denot.initial
+                initial = denot.initial
                 if ((initial `ne` denot) or ctx.phaseId != initial.validFor.firstPhaseId):
                     atPhase(initial.validFor.firstPhaseId)(traceInvalid(initial))
                 else:
                     try:
-                        val owner = denot.owner.denot
+                        owner = denot.owner.denot
                         if (not traceInvalid(owner)): explainSym("owner is invalid")
                         else if (not owner.isClass or owner.isRefinementClass or denot.isSelfSym): True
                         else if (owner.unforcedDecls.lookupAll(denot.name) `contains` denot.symbol): True
@@ -2654,13 +2654,13 @@ object SymDenotations:
 
         def sourceModule(using Context): Symbol =
             initialize(mySourceModule, mySourceModule := _, local:
-                val fn = mySourceModuleFn
+                fn = mySourceModuleFn
                 if fn `eq` None: NoSymbol else: fn(ctx)
             )
 
         def moduleClass(using Context): Symbol =
             initialize(myModuleClass, myModuleClass := _, local:
-                val fn = myModuleClassFn
+                fn = myModuleClassFn
                 if fn `eq` None: NoSymbol else: fn(ctx)
             )
 
@@ -2728,8 +2728,8 @@ object SymDenotations:
             denot.setPrivateWithin(NoSymbol)
 
         def complete(denot: SymDenotation)(using Context): Unit =
-            val sym = denot.symbol
-            val errMsg = BadSymbolicReference(denot)
+            sym = denot.symbol
+            errMsg = BadSymbolicReference(denot)
             report.error(errMsg, sym.srcPos)
             if (ctx.debug): raise new scala.Error
             initializeToDefaults(denot, errMsg)
@@ -2785,7 +2785,7 @@ object SymDenotations:
 
         #[protected]# def invalidateDependents() =
             if (dependent != None):
-                val it = dependent.nn.keySet.iterator()
+                it = dependent.nn.keySet.iterator()
                 while (it.hasNext()): it.next().invalidate()
             dependent := None
 
@@ -2821,13 +2821,13 @@ object SymDenotations:
 
         def apply(keepOnly: NameFilter, clsd: ClassDenotation)(#[implicit]# onBehalf: MemberNames, ctx: Context) =
             assert(isValid)
-            val cached = cache.nn(keepOnly)
+            cached = cache.nn(keepOnly)
             try:
                 if (cached != None): cached
                 else:
                     locked := True
 
-                    val computed =
+                    computed =
                         try: clsd.computeMemberNames(keepOnly)(using self, ctx)
                         finally: locked := False
 
@@ -2865,7 +2865,7 @@ object SymDenotations:
                     locked := True
                     provisional := False
 
-                    val computed =
+                    computed =
                         try: clsd.computeBaseData(using self, ctx)
                         finally: locked := False
 

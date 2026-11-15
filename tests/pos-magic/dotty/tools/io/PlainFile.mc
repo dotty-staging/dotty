@@ -57,7 +57,7 @@ class PlainFile(givenPath: Path) extends AbstractFile:
            argument "directory" tells whether to look for a directory or
            or a regular file.
         """
-        val child = givenPath / name
+        child = givenPath / name
         if directory: if child.isDirectory #[ IO! ]#: new PlainFile(child) else: None
         else if child.isFile #[ IO! ]#: new PlainFile(child)
         else: None

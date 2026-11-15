@@ -98,23 +98,23 @@ object AnalysisUtils:
                     #       are reference types, so that we can insert casts to perform the same adaptation
                     #       that the closure object would.
 
-                    val isStatic = implMethod.getTag == Opcodes.H_INVOKESTATIC
-                    val indyParamTypes = asm.Type.getArgumentTypes(indy.desc)
-                    val instantiatedMethodArgTypes = instantiatedMethodType.getArgumentTypes
+                    isStatic = implMethod.getTag == Opcodes.H_INVOKESTATIC
+                    indyParamTypes = asm.Type.getArgumentTypes(indy.desc)
+                    instantiatedMethodArgTypes = instantiatedMethodType.getArgumentTypes
                     val (receiverType, expectedImplMethodType) =
                         if (isStatic):
-                            val paramTypes = indyParamTypes ++ instantiatedMethodArgTypes
+                            paramTypes = indyParamTypes ++ instantiatedMethodArgTypes
                             (`None`, asm.Type.getMethodType(instantiatedMethodType.getReturnType, *paramTypes))
                         else if (implMethod.getTag == Opcodes.H_NEWINVOKESPECIAL):
                             (Some(instantiatedMethodType.getReturnType), asm.Type.getMethodType(asm.Type.VOID_TYPE, *instantiatedMethodArgTypes))
                         else if (indyParamTypes.nonEmpty):
-                            val paramTypes = indyParamTypes.tail ++ instantiatedMethodArgTypes
+                            paramTypes = indyParamTypes.tail ++ instantiatedMethodArgTypes
                             (Some(indyParamTypes(0)), asm.Type.getMethodType(instantiatedMethodType.getReturnType, *paramTypes))
                         else:
-                            val paramTypes = instantiatedMethodArgTypes.tail
+                            paramTypes = instantiatedMethodArgTypes.tail
                             (Some(instantiatedMethodArgTypes(0)), asm.Type.getMethodType(instantiatedMethodType.getReturnType, *paramTypes))
 
-                    val isIndyLambda =  # (1)  # (2)
+                    isIndyLambda =  # (1)  # (2)
                         asm.Type.getType(implMethod.getDesc).getArgumentTypes.sameElements(expectedImplMethodType.getArgumentTypes) and receiverType.forall(rt => implMethod.getOwner == rt.getInternalName) and samMethodType.getArgumentTypes.corresponds(instantiatedMethodArgTypes)((samArgType, instArgType) =>
                             samArgType == instArgType
                             or BCodeUtils.isReference(samArgType) and BCodeUtils.isReference(instArgType)
@@ -131,7 +131,7 @@ object AnalysisUtils:
     def isRuntimeArrayLoadOrUpdate(insn: AbstractInsnNode): Boolean =
         insn.getOpcode == Opcodes.INVOKEVIRTUAL
         and:
-            val mi = insn.asInstanceOf[MethodInsnNode]
+            mi = insn.asInstanceOf[MethodInsnNode]
             mi.owner == "scala/runtime/ScalaRunTime$"
             and (mi.name == "array_apply" and mi.desc == "(Ljava/lang/Object;I)Ljava/lang/Object;" or mi.name == "array_update" and mi.desc == "(Ljava/lang/Object;ILjava/lang/Object;)V")
 

@@ -74,25 +74,25 @@ class Synthesizer(typer: Typer)(using @constructorOnly c: Context):
                         else: NoType
                 case _: tp
 
-            val tag =
+            tag =
                 match formal.argInfos:
                 case arg :: Nil:
                     match instArg(arg):
                     case defn.ArrayOf(elemTp):
-                        val etag = typer.inferImplicitArg(defn.ClassTagClass.typeRef.appliedTo(elemTp), span)
+                        etag = typer.inferImplicitArg(defn.ClassTagClass.typeRef.appliedTo(elemTp), span)
                         if etag.tpe.isError: EmptyTree else: etag.select(nme.wrap)
                     case tp if hasStableErasure(tp) and not tp.isBottomTypeAfterErasure:
-                        val sym = tp.typeSymbol
-                        val classTagModul = ref(defn.ClassTagModule)
+                        sym = tp.typeSymbol
+                        classTagModul = ref(defn.ClassTagModule)
                         if defn.SpecialClassTagClasses.contains(sym):
                             classTagModul.select(sym.name.toTermName).withSpan(span)
                         else:
-                            val normalTupleType = tp.normalizedTupleType
+                            normalTupleType = tp.normalizedTupleType
 
-                            val specializedType =
+                            specializedType =
                                 if tp.typeSymbol.denot.isSpecializedTrait: normalTupleType else: erasure(normalTupleType)
 
-                            val ctype = escapeJavaArray(specializedType)
+                            ctype = escapeJavaArray(specializedType)
                             if ctype.exists:
                                 classTagModul.select(nme.apply).appliedToType(tp).appliedTo(clsOf(ctype)).withSpan(span)
                             else: EmptyTree
@@ -106,10 +106,10 @@ class Synthesizer(typer: Typer)(using @constructorOnly c: Context):
         (formal, span) =>
             match formal.argInfos:
             case arg1 :: arg2 :: Nil if not defn.isBottomClass(arg2.typeSymbol):
-                val srcPos = ctx.source.atSpan(span)
-                val tp1 = fullyDefinedType(arg1, "TypeTest argument", srcPos)
-                val tp2 = fullyDefinedType(arg2, "TypeTest argument", srcPos).normalized
-                val sym2 = tp2.typeSymbol
+                srcPos = ctx.source.atSpan(span)
+                tp1 = fullyDefinedType(arg1, "TypeTest argument", srcPos)
+                tp2 = fullyDefinedType(arg2, "TypeTest argument", srcPos).normalized
+                sym2 = tp2.typeSymbol
                 if tp1 <:< tp2:
                     # optimization when we know the typetest will always succeed
                     withNoErrors(ref(defn.TypeTestModule_identity).appliedToType(tp2).withSpan(span))
@@ -119,21 +119,21 @@ class Synthesizer(typer: Typer)(using @constructorOnly c: Context):
                     # Generate SAM: (s: <tp1>) => if s.isInstanceOf[<tp2>] then Some(s.asInstanceOf[s.type & <tp2>]) else None
                     def body(args: List[Tree]): Tree =
                         val arg :: Nil = (args: @unchecked)
-                        val t = arg.tpe & tp2
+                        t = arg.tpe & tp2
                         If(
                             arg.isInstance(tp2),
                             ref(defn.SomeClass.companionModule.termRef).select(nme.apply).appliedToType(t).appliedTo(arg.select(nme.asInstanceOf_).appliedToType(t)),
                             ref(defn.NoneModule)
                         )
 
-                    val tpe =
+                    tpe =
                         MethodType(List(nme.s))(
                             _ => List(tp1),
                             mth => defn.OptionClass.typeRef.appliedTo(mth.newParamRef(0) & tp2)
                         )
 
-                    val meth = newAnonFun(ctx.owner, tpe, coord = span)
-                    val typeTestType = defn.TypeTestClass.typeRef.appliedTo(List(tp1, tp2))
+                    meth = newAnonFun(ctx.owner, tpe, coord = span)
+                    typeTestType = defn.TypeTestClass.typeRef.appliedTo(List(tp1, tp2))
                     withNoErrors:
                         Closure(meth, tss => body(tss.head).changeOwner(ctx.owner, meth), targetType = typeTestType).withSpan:
                             span
@@ -187,7 +187,7 @@ class Synthesizer(typer: Typer)(using @constructorOnly c: Context):
         (formal, span) =>
             def hasEq(tp: Type)(using Context): Boolean =
                 """ Is there an `CanEqual[T, T]` instance, assuming -strictEquality?"""
-                val inst = typer.inferImplicitArg(defn.CanEqualClass.typeRef.appliedTo(tp, tp), span)
+                inst = typer.inferImplicitArg(defn.CanEqualClass.typeRef.appliedTo(tp, tp), span)
                 not inst.isEmpty and not inst.tpe.isError
 
             def validEqAnyArgs(tp1: Type, tp2: Type)(using Context) =
@@ -267,9 +267,9 @@ class Synthesizer(typer: Typer)(using @constructorOnly c: Context):
             and mark it with given attachment so that it is made into a mirror at PostTyper.
         """
         if ctx.isAfterTyper: ctx.compilationUnit.needsMirrorSupport := True
-        val monoTypeDef = untpd.TypeDef(tpnme.MirroredMonoType, untpd.TypeTree(monoType))
+        monoTypeDef = untpd.TypeDef(tpnme.MirroredMonoType, untpd.TypeTree(monoType))
 
-        val newImpl =
+        newImpl =
             untpd.Template(constr = untpd.emptyConstructor, parents = untpd.TypeTree(defn.ObjectType) :: untpd.TypeTree(defn.JavaSerializableClass.typeRef) :: Nil, derived = Nil, _self_ = EmptyValDef, body = monoTypeDef :: Nil).withAttachment(
                 ExtendsSumOrProductMirror,
                 impl
@@ -293,7 +293,7 @@ class Synthesizer(typer: Typer)(using @constructorOnly c: Context):
 
     private def companionPath(pre: Type, cls: Symbol, span: Span)(using Context) =
         """ A path referencing the companion of `cls` with prefix `pre`"""
-        val ref = tpd.ref(TermRef(pre, cls.companionModule))
+        ref = tpd.ref(TermRef(pre, cls.companionModule))
         assert(ref.symbol.`is`(Module) and (cls.`is`(ModuleClass) or ref.symbol.companionClass == cls))
         ref.withSpan(span)
 
@@ -307,19 +307,19 @@ class Synthesizer(typer: Typer)(using @constructorOnly c: Context):
         loop(formal)
 
     private def checkRefinement(formal: Type, name: TypeName, expected: Type, span: Span)(using Context): Unit =
-        val actual = formal.findMember(name, NoPrefix).info
+        actual = formal.findMember(name, NoPrefix).info
         if actual.exists and not (actual.bounds.contains(expected)):
             report.error(em"{name} mismatch, expected: {expected}, found: {actual}.", ctx.source.atSpan(span))
 
     extension (formal: Type):
         private def constrained_&(op: Context ?=> Type)(using Context): Type =
             """ `tp := op; tp <:< formal; formal & tp`"""
-            val tp = op
+            tp = op
             tp <:< formal
             formal & tp
 
     private def mkMirroredMonoType(mirroredType: HKTypeLambda)(using Context): Type =
-        val monoMap =
+        monoMap =
             new TypeMap:
                 def apply(t: Type) =
                     match t:
@@ -361,13 +361,13 @@ class Synthesizer(typer: Typer)(using @constructorOnly c: Context):
             case ClassSymbol(_, cls): i"{cls}"
             case Singleton(src, _): i"{src}"
             case GenericTuple(tps):
-                val arity = tps.size
+                arity = tps.size
                 if arity <= Definitions.MaxTupleArity: s"class Tuple{arity}"
                 else: s"trait Tuple {{ def size: {arity} }}"
             case NamedTuple(nameTypePairs):
                 val (names, types) = nameTypePairs.unzip
-                val namesStr = names.map(_.show).mkString("(\"", "\", \"", "\")")
-                val typesStr = types.map(_.show).mkString("(", ", ", ")")
+                namesStr = names.map(_.show).mkString("(\"", "\", \"", "\")")
+                typesStr = types.map(_.show).mkString("(", ", ", ")")
                 s"NamedTuple.NamedTuple[{namesStr}, {typesStr}]"
 
     private[Synthesizer] object MirrorSource:
@@ -378,11 +378,11 @@ class Synthesizer(typer: Typer)(using @constructorOnly c: Context):
             """
             match mirroredType:
             case (tp: TypeRef):
-                val sym = tp.symbol
+                sym = tp.symbol
                 if sym.isClass:
                     #[ direct ref to a class, not an alias ]# if sym.isAllOf(Case | Module):
                         # correct widened module ref. Tested in tests/run/i15234.scala
-                        val singleton = sym.sourceModule
+                        singleton = sym.sourceModule
                         Right(MirrorSource.Singleton(singleton, TermRef(tp.prefix, singleton)))
                     else: Right(MirrorSource.ClassSymbol(tp.prefix, sym))
                 else: reduce(tp.superType)
@@ -393,14 +393,14 @@ class Synthesizer(typer: Typer)(using @constructorOnly c: Context):
                     """
                     match tp:
                     case (tp: TermRef):
-                        val sym = tp.termSymbol
+                        sym = tp.termSymbol
                         if sym.isEnumCase or (sym.isClass and sym.isAllOf(Case | Module)): sym
                         else if sym.exists and not tp.isOverloaded: reduceToEnumOrCaseObject(tp.underlying.widenExpr)
                         else: NoSymbol
                     case _: NoSymbol
 
                 # capture enum singleton types. Tested in tests/run/i15234.scala
-                val singleton = reduceToEnumOrCaseObject(tp)
+                singleton = reduceToEnumOrCaseObject(tp)
                 if singleton.exists: Right(MirrorSource.Singleton(singleton, tp)) else: reduce(tp.underlying)
             case (tp: HKTypeLambda) if tp.resultType.isInstanceOf[HKTypeLambda]:
                 Left(i"its subpart `{tp}` is not a supported kind (either `*` or `* -> *`)")
@@ -415,7 +415,7 @@ class Synthesizer(typer: Typer)(using @constructorOnly c: Context):
                 case defn.NamedTupleDirect(_, _):
                     Right(MirrorSource.NamedTuple(tp.namedTupleElementTypes(derived = False)))
                 case (tp: MatchType):
-                    val n = tp.tryNormalize
+                    n = tp.tryNormalize
                     if n.exists: reduce(n) else: Left(i"its subpart `{tp}` is an unreducible match type.")
                 case _: reduce(tp.superType)
             case AndType(l, r) as tp:
@@ -441,28 +441,28 @@ class Synthesizer(typer: Typer)(using @constructorOnly c: Context):
 
         def makeNamedTupleProductMirror(nameTypePairs: List[(TermName, Type)]): TreeWithErrors =
             val (labels, typeElems) = nameTypePairs.unzip
-            val elemLabels = labels.map(label => ConstantType(Constant(label.toString)))
+            elemLabels = labels.map(label => ConstantType(Constant(label.toString)))
             val mirrorRef: Type => Tree = _ => newTupleMirror(typeElems.size)
             makeProductMirror(typeElems, elemLabels, tpnme.NamedTuple, mirrorRef)
         end makeNamedTupleProductMirror
 
         def makeTupleProductMirror(tps: List[Type]): TreeWithErrors =
-            val arity = tps.size
+            arity = tps.size
             if arity <= Definitions.MaxTupleArity:
-                val tupleCls = defn.TupleType(arity).nn.classSymbol
+                tupleCls = defn.TupleType(arity).nn.classSymbol
                 makeClassProductMirror(tupleCls.owner.reachableThisType, tupleCls, Some(tps))
             else:
-                val elemLabels = ([ConstantType(Constant(s"_{i}")) for i in 1 `to` arity]).toList
+                elemLabels = ([ConstantType(Constant(s"_{i}")) for i in 1 `to` arity]).toList
                 val mirrorRef: Type => Tree = _ => newTupleMirror(arity)
                 makeProductMirror(tps, elemLabels, tpnme.Tuple, mirrorRef)
         end makeTupleProductMirror
 
         def makeClassProductMirror(pre: Type, cls: Symbol, tps: Option[List[Type]]) =
-            val accessors = cls.caseAccessors
-            val elemLabels = accessors.map(acc => ConstantType(Constant(acc.name.toString)))
-            val typeElems = tps.getOrElse(accessors.map(mirroredType.resultType.memberInfo(_).widenExpr))
+            accessors = cls.caseAccessors
+            elemLabels = accessors.map(acc => ConstantType(Constant(acc.name.toString)))
+            typeElems = tps.getOrElse(accessors.map(mirroredType.resultType.memberInfo(_).widenExpr))
 
-            val mirrorRef =
+            mirrorRef =
                 (monoType: Type) =>
                     if cls.useCompanionAsProductMirror: companionPath(pre, cls, span)
                     else if defn.isTupleClass(cls): newTupleMirror(typeElems.size)
@@ -472,17 +472,17 @@ class Synthesizer(typer: Typer)(using @constructorOnly c: Context):
         end makeClassProductMirror
 
         def makeProductMirror(typeElems: List[Type], elemLabels: List[Type], label: Name, mirrorRef: Type => Tree): TreeWithErrors =
-            val nestedPairs = TypeOps.nestedPairs(typeElems)
+            nestedPairs = TypeOps.nestedPairs(typeElems)
             val (monoType, elemsType) =
                 match mirroredType:
                 case (mirroredType: HKTypeLambda):
                     (mkMirroredMonoType(mirroredType), mirroredType.derivedLambdaType(resType = nestedPairs))
                 case _: (mirroredType, nestedPairs)
-            val elemsLabels = TypeOps.nestedPairs(elemLabels)
+            elemsLabels = TypeOps.nestedPairs(elemLabels)
             checkRefinement(formal, tpnme.MirroredElemTypes, elemsType, span)
             checkRefinement(formal, tpnme.MirroredElemLabels, elemsLabels, span)
 
-            val mirrorType =
+            mirrorType =
                 formal.constrained_& :
                     mirrorCore(defn.Mirror_ProductClass, monoType, mirroredType, label).refinedWith(tpnme.MirroredElemTypes, TypeAlias(elemsType)).refinedWith(
                         tpnme.MirroredElemLabels,
@@ -496,19 +496,19 @@ class Synthesizer(typer: Typer)(using @constructorOnly c: Context):
         case Right(msrc):
             match msrc:
             case MirrorSource.Singleton(_, tref):
-                val singleton = tref.termSymbol  # prefer alias name over the original name
-                val singletonPath = tpd.singleton(tref).withSpan(span)
+                singleton = tref.termSymbol  # prefer alias name over the original name
+                singletonPath = tpd.singleton(tref).withSpan(span)
                 checkRefinement(formal, tpnme.MirroredElemTypes, defn.EmptyTupleModule.termRef, span)
                 checkRefinement(formal, tpnme.MirroredElemLabels, defn.EmptyTupleModule.termRef, span)
                 if tref.classSymbol.`is`(Scala2x):  # could be Scala 3 alias of Scala 2 case object.
-                    val mirrorType =
+                    mirrorType =
                         formal.constrained_& :
                             mirrorCore(defn.Mirror_SingletonProxyClass, mirroredType, mirroredType, singleton.name)
 
-                    val mirrorRef = New(defn.Mirror_SingletonProxyClass.typeRef, singletonPath :: Nil)
+                    mirrorRef = New(defn.Mirror_SingletonProxyClass.typeRef, singletonPath :: Nil)
                     withNoErrors(mirrorRef.cast(mirrorType).withSpan(span))
                 else:
-                    val mirrorType =
+                    mirrorType =
                         formal.constrained_& :
                             mirrorCore(defn.Mirror_SingletonClass, mirroredType, mirroredType, singleton.name)
 
@@ -520,7 +520,7 @@ class Synthesizer(typer: Typer)(using @constructorOnly c: Context):
                     if ctx.runZincPhases:
                         # The mirror should be resynthesized if the constructor of the
                         # case class `cls` changes. See `sbt-test/source-dependencies/mirror-product`.
-                        val rec = ctx.compilationUnit.depRecorder
+                        rec = ctx.compilationUnit.depRecorder
                         rec.addClassDependency(cls, DependencyByMemberRef)
                         rec.addUsedName(cls.primaryConstructor)
                     makeClassProductMirror(pre, cls, `None`)
@@ -535,23 +535,23 @@ class Synthesizer(typer: Typer)(using @constructorOnly c: Context):
                 (i"its subpart `{tp}` is a term reference", NoType, NoSymbol)
             case Right(MirrorSource.ClassSymbol(pre, cls)): ("", pre, cls)
             case Right(MirrorSource.GenericTuple(tps)):
-                val arity = tps.size
+                arity = tps.size
 
-                val cls =
+                cls =
                     if arity <= Definitions.MaxTupleArity: defn.TupleType(arity).nn.classSymbol else: defn.PairClass
 
                 ("", NoType, cls)
             case Right(MirrorSource.NamedTuple(_)): ("named tuples are not sealed classes", NoType, NoSymbol)
             case Left(msg): (msg, NoType, NoSymbol)
-        val clsIsGenericSum = cls.isGenericSum(pre)
+        clsIsGenericSum = cls.isGenericSum(pre)
         if acceptableMsg.isEmpty and clsIsGenericSum:
             if ctx.runZincPhases:
                 # The mirror should be resynthesized if any child of the sealed class
                 # `cls` changes. See `sbt-test/source-dependencies/mirror-sum`.
-                val rec = ctx.compilationUnit.depRecorder
+                rec = ctx.compilationUnit.depRecorder
                 rec.addClassDependency(cls, DependencyByMemberRef)
                 rec.addUsedName(cls, includeSealedChildren = True)
-            val elemLabels = cls.children.map(c => ConstantType(Constant(c.name.toString)))
+            elemLabels = cls.children.map(c => ConstantType(Constant(c.name.toString)))
 
             def internalError(msg: => String)(using Context): Unit =
                 report.error(
@@ -560,7 +560,7 @@ class Synthesizer(typer: Typer)(using @constructorOnly c: Context):
                 )
 
             def childPrefix(child: Symbol)(using Context): Type =
-                val symPre = TypeOps.childPrefix(pre, cls, child)
+                symPre = TypeOps.childPrefix(pre, cls, child)
                 if not symPre.exists: internalError(i"unable to refine child prefix for {child} from {pre}")
                 symPre
 
@@ -572,7 +572,7 @@ class Synthesizer(typer: Typer)(using @constructorOnly c: Context):
                 case (childClass: ClassSymbol):
                     assert(childClass.isOneOf(Case | Sealed))
                     if childClass.`is`(Module):
-                        val module = childClass.sourceModule
+                        module = childClass.sourceModule
                         refineAtPrefix(childPre, module, module.termRef)
                     else:
                         match refineAtPrefix(childPre, childClass, childClass.primaryConstructor.info):
@@ -585,30 +585,30 @@ class Synthesizer(typer: Typer)(using @constructorOnly c: Context):
                             #
                             # Contravariant type parameters are minimized, all other type parameters are maximized.
                             def instantiate(using Context) =
-                                val poly = constrained(info, untpd.EmptyTree)._1
-                                val resType = poly.finalResultType
+                                poly = constrained(info, untpd.EmptyTree)._1
+                                resType = poly.finalResultType
 
-                                val target =
+                                target =
                                     match mirroredType:
                                     case (tp: HKTypeLambda): tp.resultType
                                     case tp: tp
 
                                 resType <:< target
-                                val tparams = poly.paramRefs
-                                val variances = childClass.typeParams.map(_.paramVarianceSign)
+                                tparams = poly.paramRefs
+                                variances = childClass.typeParams.map(_.paramVarianceSign)
 
                                 @tailrec def fixInstances(cur: List[Type]): List[Type] =
-                                    val next = cur.mapConserve(_.substParams(poly, cur))
+                                    next = cur.mapConserve(_.substParams(poly, cur))
                                     if next `eq` cur: next else: fixInstances(next)
 
-                                val instanceTypes =
-                                    val types0 =
+                                instanceTypes =
+                                    types0 =
                                         tparams.lazyZip(variances).map: (tparam, variance) =>
                                             TypeComparer.instanceType(tparam, fromBelow = variance < 0, Widen.Unions)
 
                                     fixInstances(types0)
 
-                                val instanceType = resType.substParams(poly, instanceTypes)
+                                instanceType = resType.substParams(poly, instanceTypes)
                                 # this is broken in tests/run/i13332intersection.scala,
                                 # because type parameters are not correctly inferred.
                                 instanceType
@@ -621,27 +621,27 @@ class Synthesizer(typer: Typer)(using @constructorOnly c: Context):
 
             val (childPres, childTypes) =
                 cls.children.map: c =>
-                    val childPre = childPrefix(c)
+                    childPre = childPrefix(c)
                     (childPre, solve(childPre, c))
                 .unzip
             val (monoType, elemsType) =
                 match mirroredType:
                 case (mirroredType: HKTypeLambda):
-                    val elems = mirroredType.derivedLambdaType(resType = TypeOps.nestedPairs(childTypes))
+                    elems = mirroredType.derivedLambdaType(resType = TypeOps.nestedPairs(childTypes))
                     (mkMirroredMonoType(mirroredType), elems)
                 case _:
-                    val elems = TypeOps.nestedPairs(childTypes)
+                    elems = TypeOps.nestedPairs(childTypes)
                     (mirroredType, elems)
 
-            val mirrorType =
-                val labels = TypeOps.nestedPairs(elemLabels)
+            mirrorType =
+                labels = TypeOps.nestedPairs(elemLabels)
                 formal.constrained_& :
                     mirrorCore(defn.Mirror_SumClass, monoType, mirroredType, cls.name).refinedWith(tpnme.MirroredElemTypes, TypeAlias(elemsType)).refinedWith(
                         tpnme.MirroredElemLabels,
                         TypeAlias(labels)
                     )
 
-            val mirrorRef =
+            mirrorRef =
                 if cls.useCompanionAsSumMirror: companionPath(pre, cls, span)
                 else: anonymousMirror(monoType, MirrorImpl.OfSum(childPres), span)
 
@@ -657,8 +657,8 @@ class Synthesizer(typer: Typer)(using @constructorOnly c: Context):
         if checkFormal(formal):
             match formal.member(tpnme.MirroredType).info:
             case TypeBounds(mirroredType, _):
-                val defined = fullyDefinedType(mirroredType, "Mirror.*Of argument", ctx.source.atSpan(span))
-                val stripped = TypeOps.stripTypeVars(defined)
+                defined = fullyDefinedType(mirroredType, "Mirror.*Of argument", ctx.source.atSpan(span))
+                stripped = TypeOps.stripTypeVars(defined)
                 synth(stripped, formal, span)
             case other: EmptyTreeNoError
         else: EmptyTreeNoError
@@ -717,7 +717,7 @@ class Synthesizer(typer: Typer)(using @constructorOnly c: Context):
             def factoryManifest(constructor: TermName, tparg: Type, args: *Tree): Tree =
                 if args.contains(EmptyTree): EmptyTree
                 else:
-                    val factory = if kind == Full: defn.ManifestFactoryModule else: defn.ClassManifestFactoryModule
+                    factory = if kind == Full: defn.ManifestFactoryModule else: defn.ClassManifestFactoryModule
                     applyOverloaded(ref(factory), constructor, args.toList, tparg :: Nil, Types.WildcardType).withSpan:
                         span
 
@@ -750,7 +750,7 @@ class Synthesizer(typer: Typer)(using @constructorOnly c: Context):
             """ This type contains all top-level types supported by Scala 2's algorithm"""
 
             def canManifest(tp: Manifestable, topLevel: Boolean) =
-                val sym = tp.typeSymbol
+                sym = tp.typeSymbol
                 not sym.isAbstractOrParamType and hasStableErasure(tp)
                 and not (topLevel and defn.isBottomClassAfterErasure(sym))
 
@@ -760,14 +760,14 @@ class Synthesizer(typer: Typer)(using @constructorOnly c: Context):
                 case defn.ArrayOf(elemTp): synthArrayManifest(elemTp, kind, topLevel)
                 case TypeBounds(_, hi) if kind == Full: synthWildcardManifest(tp, hi, topLevel)
                 case tp if canManifest(tp, topLevel):
-                    val sym = tp.typeSymbol
+                    sym = tp.typeSymbol
                     if sym.isPrimitiveValueClass or defn.SpecialManifestClasses.contains(sym):
                         singletonManifest(sym.name.toTermName)
                     else:
                         match erasure(tp):
                         case JavaArrayType(elemTp): synthArrayManifest(escapeJavaArray(elemTp), kind, topLevel)
                         case etp:
-                            val clsArg = clsOf(etp).asInstance(defn.ClassType(tp))  # cast needed to resolve overloading
+                            clsArg = clsOf(etp).asInstance(defn.ClassType(tp))  # cast needed to resolve overloading
                             factoryManifest(nme.classType, tp, *(clsArg :: synthArgManifests(tp)))
                 case _: EmptyTree
             end synthManifest
@@ -784,7 +784,7 @@ class Synthesizer(typer: Typer)(using @constructorOnly c: Context):
 
             match formal.argInfos:
             case arg :: Nil:
-                val manifest =
+                manifest =
                     synthesize(
                         fullyDefinedType(arg, "Manifest argument", ctx.source.atSpan(span)),
                         kind,
@@ -829,9 +829,9 @@ class Synthesizer(typer: Typer)(using @constructorOnly c: Context):
                     case (tp: RefinedType): tp.derivedRefinedType(parent = baseWithRefinements(tp.parent))
                     case _: tp.baseType(cls)
 
-                val base = baseWithRefinements(formal)
+                base = baseWithRefinements(formal)
 
-                val result =
+                result =
                     if (base <:< formal.widenExpr):
                         # With the subtype test we enforce that the searched type `formal` is of the right form
                         handler(base, span)
@@ -840,7 +840,7 @@ class Synthesizer(typer: Typer)(using @constructorOnly c: Context):
                 orElse(result, recur(rest))
             case Nil: EmptyTreeNoError
 
-        val result = recur(specialHandlers)
+        result = recur(specialHandlers)
         clearErrorsIfNotEmpty(result)
 end Synthesizer
 

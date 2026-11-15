@@ -75,13 +75,13 @@ class VCInlineMethods extends MiniPhase, IdentityDenotTransformer:
         case TypeApply(qual, mtArgs2):
             if noTypeApplyIn(qual): rewire(qual, mtArgs2, mArgss) else: rewire(qual, mtArgs, mtArgs2 :: mArgss)
         case Select(qual, _) as sel:
-            val origMeth = sel.symbol
-            val origCls = origMeth.enclosingClass
-            val ctParams = origCls.typeParams
-            val extensionMeth = extensionMethod(origMeth)
+            origMeth = sel.symbol
+            origCls = origMeth.enclosingClass
+            ctParams = origCls.typeParams
+            extensionMeth = extensionMethod(origMeth)
             if (not ctParams.isEmpty):
                 evalOnce(qual): ev =>
-                    val ctArgs = ctParams.map(tparam => TypeTree(tparam.typeRef.asSeenFrom(ev.tpe, origCls)))
+                    ctArgs = ctParams.map(tparam => TypeTree(tparam.typeRef.asSeenFrom(ev.tpe, origCls)))
                     transformFollowing:
                         ref(extensionMeth).appliedToTypeTrees(mtArgs ++ ctArgs).appliedTo(ev).appliedToArgss(mArgss)
             else: ref(extensionMeth).appliedToTypeTrees(mtArgs).appliedTo(qual).appliedToArgss(mArgss)

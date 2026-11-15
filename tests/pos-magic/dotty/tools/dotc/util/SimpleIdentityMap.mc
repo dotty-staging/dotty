@@ -38,7 +38,7 @@ class SimpleIdentityMap[K <: AnyRef, +V <: AnyRef](bindings: Array[AnyRef]) exte
                         for j in 0 `until` bindings.length `by` 2: if (j != i): m := m.updated(key(j), value(j))
                         m
                     else:
-                        val bindings1 = new Array[AnyRef](bindings.length - 2)
+                        bindings1 = new Array[AnyRef](bindings.length - 2)
                         System.arraycopy(bindings, 0, bindings1, 0, i)
                         System.arraycopy(bindings, i + 2, bindings1, i, bindings1.length - i)
                         new SimpleIdentityMap(bindings1)
@@ -52,11 +52,11 @@ class SimpleIdentityMap[K <: AnyRef, +V <: AnyRef](bindings: Array[AnyRef]) exte
                 return:
                     if (v `eq` bindings(i + 1)): self
                     else:
-                        val bindings1 = bindings.clone
+                        bindings1 = bindings.clone
                         bindings1(i + 1) := v
                         new SimpleIdentityMap(bindings1)
             i += 2
-        val bindings2 = new Array[AnyRef](bindings.length + 2)
+        bindings2 = new Array[AnyRef](bindings.length + 2)
         System.arraycopy(bindings, 0, bindings2, 0, bindings.length)
         bindings2(bindings.length) := k
         bindings2(bindings.length + 1) := v
@@ -73,8 +73,8 @@ class SimpleIdentityMap[K <: AnyRef, +V <: AnyRef](bindings: Array[AnyRef]) exte
         var bindings1: Array[AnyRef] := bindings
         var i := 0
         while (i < bindings.length):
-            val v = value(i)
-            val v1 = f(key(i), v)
+            v = value(i)
+            v1 = f(key(i), v)
             if ((v1 `ne` v) and (bindings1 `eq` bindings)): bindings1 := bindings.clone
             bindings1(i) := bindings(i)
             bindings1(i + 1) := v1
@@ -95,7 +95,7 @@ class SimpleIdentityMap[K <: AnyRef, +V <: AnyRef](bindings: Array[AnyRef]) exte
         True
 
     private def map2[T](f: (K, V) => T): List[T] =
-        val buf = new ListBuffer[T]
+        buf = new ListBuffer[T]
         foreachBinding((k, v) => buf += f(k, v))
         buf.toList
 

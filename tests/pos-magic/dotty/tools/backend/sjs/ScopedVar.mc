@@ -6,7 +6,7 @@ class ScopedVar[A <: AnyRef] private (init: A | Null, internal: Boolean):
     {{<def this() = this(null, true)>}}
 
     def get: A =
-        val v = value
+        v = value
         assert(v != None, "Trying to read a ScopedVar that is not set in the current scope")
         v
 
@@ -16,7 +16,7 @@ class ScopedVar[A <: AnyRef] private (init: A | Null, internal: Boolean):
 object ScopedVar:
     class Assignment[T <: AnyRef] private[ScopedVar] (scVar: ScopedVar[T], value: T | Null):
         private[ScopedVar] def push(): AssignmentStackElement[T] =
-            val stack = new AssignmentStackElement(scVar, scVar.value)
+            stack = new AssignmentStackElement(scVar, scVar.value)
             scVar.value := value
             stack
 
@@ -26,7 +26,7 @@ object ScopedVar:
     #[implicit]# def toValue[T <: AnyRef](scVar: ScopedVar[T]): T = scVar.get
 
     def withScopedVars[T](ass: *Assignment[?])(body: => T): T =
-        val stack = ass.map(_.push())
+        stack = ass.map(_.push())
         try: body
         finally: stack.reverse.foreach(_.pop())
 

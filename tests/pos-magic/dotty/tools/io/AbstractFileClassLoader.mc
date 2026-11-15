@@ -33,7 +33,7 @@ class AbstractFileClassLoader(entries: Seq[AbstractFile], jarVersion: String, pa
             raise new ClassNotFoundException(name)
 
     override #[protected]# def findResource(name: String): URL | Null =
-        val all = findResources(name)
+        all = findResources(name)
         if all.hasMoreElements: all.nextElement() else: None
 
     # on JDK 20 the URL constructor we're using is deprecated,

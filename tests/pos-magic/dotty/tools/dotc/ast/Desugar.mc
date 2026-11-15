@@ -158,14 +158,14 @@ object desugar:
                 accessor of a type parameter is a private type alias that cannot be accessed
                 from subclasses.
             """
-            val relocate =
+            relocate =
                 new TypeMap:
                     val originalOwner = sym.owner
 
                     def apply(tp: Type) =
                         match tp:
                         case (tp: NamedType) if tp.symbol.exists and (tp.symbol.owner `eq` originalOwner):
-                            val defctx = mapCtx.outersIterator.dropWhile(_.scope `eq` mapCtx.scope).next()
+                            defctx = mapCtx.outersIterator.dropWhile(_.scope `eq` mapCtx.scope).next()
                             var local := defctx.denotNamed(tp.name).suchThat(_.isParamOrAccessor).symbol
                             if local.exists: defctx.owner.thisType.select(local).dealiasKeepAnnots
                             else:
@@ -183,7 +183,7 @@ object desugar:
 
     def derivedTypeParamWithVariance(sym: TypeSymbol)(using Context): TypeDef =
         """ A derived type definition watching `sym`"""
-        val variance = VarianceFlags & sym.flags
+        variance = VarianceFlags & sym.flags
         TypeDef(sym.name, DerivedFromParamTree().watching(sym)).withFlags(TypeParam | Synthetic | variance)
 
     def derivedTermParam(vdef: ValDef)(using Context): ValDef = derivedTermParam(vdef, vdef.unforcedRhs)
@@ -200,7 +200,7 @@ object desugar:
               - all trait members
               - all package object members
         """
-        val mods = valDef.mods
+        mods = valDef.mods
         mods.`is`(Mutable) and ctx.owner.isClass
         and (not mods.`is`(Private) or ctx.owner.`is`(Trait) or ctx.owner.isPackageObject)
 
@@ -214,14 +214,14 @@ object desugar:
             ```
         """
         val ValDef(_, tpt, rhs) as vdef = vdef0
-        val valName = normalizeName(vdef, tpt).asTermName
-        val vdef1 = cpy.ValDef(vdef)(name = valName).withMods(vdef.mods)
+        valName = normalizeName(vdef, tpt).asTermName
+        vdef1 = cpy.ValDef(vdef)(name = valName).withMods(vdef.mods)
         if isSetterNeeded(vdef):
-            val setterParam = makeSyntheticParameter(tpt = SetterParamTree().watching(vdef))
+            setterParam = makeSyntheticParameter(tpt = SetterParamTree().watching(vdef))
             # The rhs gets filled in later, when field is generated and getter has parameters (see Memoize miniphase)
-            val setterRhs = if (vdef.rhs.isEmpty): EmptyTree else: syntheticUnitLiteral
+            setterRhs = if (vdef.rhs.isEmpty): EmptyTree else: syntheticUnitLiteral
 
-            val setter =
+            setter =
                 cpy.DefDef(vdef)(name = valName.setterName, paramss = (setterParam :: Nil) :: Nil, tpt = TypeTree(defn.UnitType), rhs = setterRhs).withMods((vdef.mods | Accessor) &~ (CaseAccessor | GivenOrImplicit | Lazy | Transparent)).dropEndMarker()
             # the end marker should only appear on the getter definition
 
@@ -264,17 +264,17 @@ object desugar:
             @param allParamss    If `tdef` is a type parameter, all parameters of the owning method,
                                  otherwise the empty list.
         """
-        val evidenceNames = ListBuffer.empty[TermName]
+        evidenceNames = ListBuffer.empty[TermName]
 
         def desugarRHS(rhs: Tree): Tree =
             match rhs:
             case ContextBounds(tbounds, ctxbounds):
-                val isMember = evidenceFlags.isAllOf(DeferredGivenFlags)
+                isMember = evidenceFlags.isAllOf(DeferredGivenFlags)
                 for bound in ctxbounds:
                     val (evidenceName, spanPoint) =
                         match bound:
                         case ContextBoundTypeTree(_, _, ownName) if not ownName.isEmpty:
-                            val realName = ownName.stripModuleClassSuffix.lastPart
+                            realName = ownName.stripModuleClassSuffix.lastPart
                             (ownName, bound.span.end - realName.length)  # if there is an explicitly given name, use it.
                         case _:
                             if Config.nameSingleContextBounds and not isMember and ctxbounds.tail.isEmpty and Feature.enabled(Feature.modularity):
@@ -282,7 +282,7 @@ object desugar:
                             else: (freshName(bound), bound.span.point)
                     evidenceNames += evidenceName
 
-                    val evidenceParam =
+                    evidenceParam =
                         ValDef(evidenceName, bound, EmptyTree).withFlags(evidenceFlags).withSpan:
                             bound.span.withPoint(spanPoint)
 
@@ -292,7 +292,7 @@ object desugar:
             case LambdaTypeTree(tparams, body): cpy.LambdaTypeTree(rhs)(tparams, desugarRHS(body))
             case _: rhs
 
-        val tdef1 = cpy.TypeDef(tdef)(rhs = desugarRHS(tdef.rhs))
+        tdef1 = cpy.TypeDef(tdef)(rhs = desugarRHS(tdef.rhs))
         # Under x.modularity, if there was a context bound, and `tdef`s name as a term name is
         # neither a name of an existing parameter nor a name of generated evidence for
         # the same method, add a WitnessAnnotation with all generated evidence names to `tdef`.
@@ -303,7 +303,7 @@ object desugar:
     end desugarContextBounds
 
     def elimContextBounds(meth: Tree, isPrimaryConstructor: Boolean = False)(using Context): Tree =
-        val evidenceParamBuf = ListBuffer.empty[ValDef]
+        evidenceParamBuf = ListBuffer.empty[ValDef]
         var seenContextBounds: Int := 0
 
         def freshName(unused: Tree) =
@@ -316,18 +316,18 @@ object desugar:
         # implicit resolution in Scala 3.
 
         def paramssNoContextBounds(paramss: List[ParamClause]): List[ParamClause] =
-            val iflag =
+            iflag =
                 match paramss.lastOption.flatMap(_.headOption):
                 case Some(param) if param.mods.isOneOf(GivenOrImplicit): param.mods.flags & GivenOrImplicit
                 case _: if Feature.sourceVersion.isAtLeast(`3.6`): Given else: Implicit
 
-            val flags = if isPrimaryConstructor: iflag | LocalParamAccessor else: iflag | Param
+            flags = if isPrimaryConstructor: iflag | LocalParamAccessor else: iflag | Param
             mapParamss(paramss)(tparam => desugarContextBounds(tparam, evidenceParamBuf, flags, freshName, paramss)):
                 identity
 
         match meth:
         case DefDef(_, paramss, tpt, rhs) as meth:
-            val newParamss = paramssNoContextBounds(paramss)
+            newParamss = paramssNoContextBounds(paramss)
             match rhs:
             case MacroTree(call):
                 cpy.DefDef(meth)(rhs = call, paramss = newParamss).withMods(meth.mods | Macro | Erased)
@@ -349,7 +349,7 @@ object desugar:
             """
             match paramss:
             case ValDefs(vparams) :: paramss1:
-                val len = vparams.length
+                len = vparams.length
                 if len <= n: vparams :: takeUpTo(paramss1, n - len) else: Nil
             case TypeDefs(tparams) :: paramss1: tparams :: takeUpTo(paramss1, n)
             case _: Nil
@@ -379,12 +379,12 @@ object desugar:
                     DefDef(name = DefaultGetterName(meth.name, n), paramss = getterParamss(n), tpt = TypeTree(), rhs = vparam.rhs).withMods(Modifiers(meth.mods.flags & (AccessFlags | Synthetic) | (vparam.mods.flags & Inline), meth.mods.privateWithin)).withSpan:
                         vparam.rhs.span
 
-                val rest = defaultGetters(vparams :: paramss1, n + 1)
+                rest = defaultGetters(vparams :: paramss1, n + 1)
                 if vparam.rhs.isEmpty: rest else: defaultGetter :: rest
             case _ :: paramss1: #[ skip empty parameter lists and type parameters ]# defaultGetters(paramss1, n)
             case Nil: Nil
 
-        val defGetters = defaultGetters(meth.paramss, 0)
+        defGetters = defaultGetters(meth.paramss, 0)
         if defGetters.isEmpty: meth else: Thicket(cpy.DefDef(meth)(paramss = paramssNoRHS) :: defGetters)
     end addDefaultGetters
 
@@ -409,7 +409,7 @@ object desugar:
                 cpy.If(tree)(cond, adaptToExpectedTpt(thenp), adaptToExpectedTpt(elsep))
             case untpd.Parens(expr): cpy.Parens(tree)(adaptToExpectedTpt(expr))
             case Match(selector, cases):
-                val newCases = cases.map(cdef => cpy.CaseDef(cdef)(body = adaptToExpectedTpt(cdef.body)))
+                newCases = cases.map(cdef => cpy.CaseDef(cdef)(body = adaptToExpectedTpt(cdef.body)))
                 cpy.Match(tree)(selector, newCases)
             case untpd.ParsedTry(expr, handler, finalizer):
                 cpy.ParsedTry(tree)(adaptToExpectedTpt(expr), adaptToExpectedTpt(handler), finalizer)
@@ -439,10 +439,10 @@ object desugar:
                     case untpd.TypeDef(name, _) as tdef: not tdef.isBackquoted and name.isVarPattern
                     case _: False
 
-            val untpdCaseTypeVariables =
+            untpdCaseTypeVariables =
                 untpdTypeVariables.asInstanceOf[List[untpd.TypeDef]].map(tdef => tdef.withMods(tdef.mods | Case))
 
-            val pattern = if otherStats.isEmpty: expr else: untpd.cpy.Block(tree)(otherStats, expr)
+            pattern = if otherStats.isEmpty: expr else: untpd.cpy.Block(tree)(otherStats, expr)
             (untpdCaseTypeVariables, pattern)
         case _: (Nil, tree)
 
@@ -465,10 +465,10 @@ object desugar:
         match mparamss:
         case ValDefs(mparams) :: _ if mparams.exists(referencesName(_, boundNames)): params :: mparamss
         case ValDefs((mparam :: _) as mparams) :: Nil if mparam.mods.isOneOf(GivenOrImplicit):
-            val normParams =
+            normParams =
                 if params.head.mods.flags.`is`(Given) != mparam.mods.flags.`is`(Given):
                     params.map: param =>
-                        val normFlags = param.mods.flags &~ GivenOrImplicit | (mparam.mods.flags & (GivenOrImplicit))
+                        normFlags = param.mods.flags &~ GivenOrImplicit | (mparam.mods.flags & (GivenOrImplicit))
                         param.withMods(param.mods.withFlags(normFlags)).showing(
                             i"adapted param {result} {result.mods.flags} for {methName}",
                             Printers.desugar
@@ -484,8 +484,8 @@ object desugar:
         match paramss:
         case Nil: rhs
         case ValDefs((fst :: _) as head) :: rest if fst.mods.isOneOf(GivenOrImplicit):
-            val paramTpts = head.map(_.tpt)
-            val paramNames = head.map(_.name)
+            paramTpts = head.map(_.tpt)
+            paramNames = head.map(_.name)
             makeContextualFunction(paramTpts, Nil, paramNames, functionsOf(rest, rhs)).withSpan(rhs.span)
         case ValDefs(head) :: rest: Function(head, functionsOf(rest, rhs))
         case TypeDefs(head) :: rest: PolyFunction(head, functionsOf(rest, rhs))
@@ -498,7 +498,7 @@ object desugar:
             Parameters given as types are turned into synthetic parameters, and the
             parameters of a contextual function are marked as `Given`.
         """
-        val vparams =
+        vparams =
             match fn.args:
             case (_: ValDef) :: _: fn.args.asInstanceOf[List[ValDef]]
             case args: args.zipWithIndex.map((arg, n) => makeSyntheticParameter(n + 1, arg))
@@ -524,7 +524,7 @@ object desugar:
         """
         if params.isEmpty: body
         else:
-            val boundNames = getBoundNames(params, tparams :: Nil)
+            boundNames = getBoundNames(params, tparams :: Nil)
             match body:
             case Function(args, res) as fn:
                 match fitEvidenceParams(params, nme.apply, boundNames)(paramsOf(fn) :: Nil).runtimeChecked:
@@ -562,11 +562,11 @@ object desugar:
         """
         if params.isEmpty: return meth
         if meth.removeAttachment(PolyFunctionApply).isDefined:
-            val tparams = meth.leadingTypeParams
+            tparams = meth.leadingTypeParams
             if ctx.mode.`is`(Mode.Type): cpy.DefDef(meth)(tpt = insertEvidenceParams(tparams, meth.tpt, params))
             else: cpy.DefDef(meth)(rhs = insertEvidenceParams(tparams, meth.rhs, params))
         else:
-            val boundNames = getBoundNames(params, meth.paramss)
+            boundNames = getBoundNames(params, meth.paramss)
             cpy.DefDef(meth)(paramss = fitEvidenceParams(params, meth.name, boundNames)(meth.paramss))
     end addEvidenceParams
 
@@ -593,13 +593,13 @@ object desugar:
 
     private def toMethParam(tparam: TypeDef, keep: KeepAnnotations)(using Context): TypeDef =
         """ Map type parameter accessor to corresponding method (i.e. constructor) parameter"""
-        val mods = filterAnnots(tparam.rawMods, keep)
+        mods = filterAnnots(tparam.rawMods, keep)
         tparam.withMods(mods & EmptyFlags | Param)
 
     private def toMethParam(vparam: ValDef, keep: KeepAnnotations, keepDefault: Boolean)(using Context): ValDef =
         """ Map term parameter accessor to corresponding method (i.e. constructor) parameter"""
-        val mods = filterAnnots(vparam.rawMods, keep)
-        val hasDefault = if keepDefault: HasDefault else: EmptyFlags
+        mods = filterAnnots(vparam.rawMods, keep)
+        hasDefault = if keepDefault: HasDefault else: EmptyFlags
         # Need to ensure that tree is duplicated since term parameters can be watched
         # and cloning a term parameter will copy its watchers to the clone, which means
         # we'd get cross-talk between the original parameter and the clone.
@@ -611,9 +611,9 @@ object desugar:
             context bounds, which are expanded to evidence ValDefs. These will
             ultimately map to deferred givens.
         """
-        val evidenceBuf = ListBuffer.empty[ValDef]
+        evidenceBuf = ListBuffer.empty[ValDef]
 
-        val result =
+        result =
             desugarContextBounds(
                 tdef,
                 evidenceBuf,
@@ -630,12 +630,12 @@ object desugar:
         """ The expansion of a class definition. See inline comments for what is involved"""
         local:
             val Template(constr0, _, _self_, _) as impl = (cdef.rhs: @unchecked)
-            val className = normalizeName(cdef, impl).asTypeName
-            val parents = impl.parents
+            className = normalizeName(cdef, impl).asTypeName
+            parents = impl.parents
             val (implDerived, implUses) = impl.derived.span(not _.isInstanceOf[UseRef])
-            val mods = cdef.mods
+            mods = cdef.mods
 
-            val companionMods =
+            companionMods =
                 mods.withFlags((mods.flags & (AccessFlags | Final)).toCommonFlags).withMods(Nil).withAnnotations:
                     Nil
 
@@ -658,7 +658,7 @@ object desugar:
                     defaultGetters := defaults
                     meth
 
-            val constr1 = decompose(defDef(impl.constr, isPrimaryConstructor = True))
+            constr1 = decompose(defDef(impl.constr, isPrimaryConstructor = True))
 
             # The original type and value parameters in the constructor already have the flags
             # needed to be type members (i.e. param, and possibly also private and local unless
@@ -679,22 +679,22 @@ object desugar:
                 case _: False
 
             def namePos = cdef.sourcePos.withSpan(cdef.nameSpan)
-            val isObject = mods.`is`(Module)
-            val isCaseClass = mods.`is`(Case) and not isObject
-            val isCaseObject = mods.`is`(Case) and isObject
-            val isEnum = mods.isEnumClass and not mods.`is`(Module)
+            isObject = mods.`is`(Module)
+            isCaseClass = mods.`is`(Case) and not isObject
+            isCaseObject = mods.`is`(Case) and isObject
+            isEnum = mods.isEnumClass and not mods.`is`(Module)
             def isEnumCase = mods.isEnumCase
             def isNonEnumCase = not isEnumCase and (isCaseClass or isCaseObject)
-            val isValueClass = parents.nonEmpty and isAnyVal(parents.head)
+            isValueClass = parents.nonEmpty and isAnyVal(parents.head)
             # This is not watertight, but `extends AnyVal` will be replaced by `inline` later.
-            val caseClassInScala2Library = isCaseClass and Feature.shouldBehaveAsScala2
-            val originalTparams = constr1.leadingTypeParams
-            val originalVparamss = asTermOnly(constr1.trailingParamss)
+            caseClassInScala2Library = isCaseClass and Feature.shouldBehaveAsScala2
+            originalTparams = constr1.leadingTypeParams
+            originalVparamss = asTermOnly(constr1.trailingParamss)
             lazy val derivedEnumParams = enumClass.typeParams.map(derivedTypeParamWithVariance)
 
-            val enumTParams =
+            enumTParams =
                 if isEnumCase:
-                    val tparamReferenced =
+                    tparamReferenced =
                         typeParamIsReferenced(enumClass.typeParams, originalTparams, originalVparamss, parents)
 
                     if originalTparams.isEmpty and (parents.isEmpty or tparamReferenced):
@@ -702,7 +702,7 @@ object desugar:
                     else: Nil
                 else: Nil
 
-            val impliedTparams = enumTParams ++ originalTparams
+            impliedTparams = enumTParams ++ originalTparams
             if mods.`is`(Trait):
                 for vparams in originalVparamss:
                     for vparam in vparams:
@@ -711,9 +711,9 @@ object desugar:
             # Annotations on class _type_ parameters are set on the derived parameters
             # but not on the constructor parameters. The reverse is true for
             # annotations on class _value_ parameters.
-            val constrTparams = impliedTparams.map(toMethParam(_, KeepAnnotations.WitnessOnly))
+            constrTparams = impliedTparams.map(toMethParam(_, KeepAnnotations.WitnessOnly))
 
-            val constrVparamss =  # ensure parameter list is non-empty
+            constrVparamss =  # ensure parameter list is non-empty
                 if (originalVparamss.isEmpty):
                     if (isCaseClass): report.error(CaseClassMissingParamList(cdef), namePos)
                     ListOfNil
@@ -722,19 +722,19 @@ object desugar:
                     ListOfNil
                 else: originalVparamss.nestedMap(toMethParam(_, KeepAnnotations.All, keepDefault = True))
 
-            val derivedTparams =
+            derivedTparams =
                 constrTparams.zipWithConserve(impliedTparams): (tparam, impliedParam) =>
                     derivedTypeParam(tparam).withAnnotations(impliedParam.mods.annotations)
 
-            val derivedVparamss =
+            derivedVparamss =
                 constrVparamss.nestedMap: vparam =>
-                    val derived =
+                    derived =
                         if ctx.compilationUnit.isJava: derivedTermParam(vparam, Parsers.unimplementedExpr)
                         else: derivedTermParam(vparam)
 
                     derived.withAnnotations(Nil)
 
-            val consumeParamPositions =
+            consumeParamPositions =
                 constrVparamss.head.zipWithIndex.collect:
                     case (param, idx) if param.mods.annotations.exists(isConsumeAnnot(_)): idx
                 .to(BitSet)
@@ -743,7 +743,7 @@ object desugar:
                 def withConsumeIf(cond: Boolean): T =
                     if cond: t.withAddedAnnotation(makeConsumeAnnot().withSpan(t.span)).asInstanceOf[T] else: t
 
-            val constr =
+            constr =
                 cpy.DefDef(constr1)(paramss = joinParams(constrTparams, constrVparamss)).withMods:
                     addImplUse(constr1.mods, initially = True)
 
@@ -751,7 +751,7 @@ object desugar:
                 defaultGetters :=
                     defaultGetters.map:
                         case (ddef: DefDef):
-                            val tParams = enumTParams.map(tparam => toMethParam(tparam, KeepAnnotations.All))
+                            tParams = enumTParams.map(tparam => toMethParam(tparam, KeepAnnotations.All))
                             cpy.DefDef(ddef)(paramss = joinParams(tParams, ddef.trailingParamss))
             val (normalizedBody, enumCases, enumCompanionRef) =
                 # Add constructor type parameters and evidence implicit parameters
@@ -773,14 +773,14 @@ object desugar:
                     case (tree: MemberDef): Ident(tree.name.toTermName) :: Nil
                     case PatDef(_, ids: List[Ident] @unchecked, _, _): ids
 
-                val stats = impl.body.map(expandConstructor)
+                stats = impl.body.map(expandConstructor)
                 if (isEnum):
                     val (enumCases, enumStats) = stats.partition(DesugarEnums.isEnumCase)
                     if (enumCases.isEmpty): report.error(EnumerationsShouldNotBeEmpty(cdef), namePos)
                     else: enumCases.last.pushAttachment(DesugarEnums.DefinesEnumLookupMethods, ())
-                    val enumCompanionRef = TermRefTree()
+                    enumCompanionRef = TermRefTree()
 
-                    val enumImport =
+                    enumImport =
                         Import(
                             enumCompanionRef,
                             enumCases.flatMap(caseIds).map(enumCase => ImportSelector(enumCase.withSpan(enumCase.span.startPos)))
@@ -789,7 +789,7 @@ object desugar:
                     (enumImport :: enumStats, enumCases, enumCompanionRef)
                 else: (stats, Nil, EmptyTree)
             def anyRef = ref(defn.AnyRefAlias.typeRef)
-            val arity = constrVparamss.head.length
+            arity = constrVparamss.head.length
             val classTycon: Tree = TypeRefTree()  # watching is set at end of method
 
             def appliedTypeTree(tycon: Tree, args: List[Tree]) =
@@ -808,10 +808,10 @@ object desugar:
                 case _: False
 
             def appliedRef(tycon: Tree, tparams: List[TypeDef] = constrTparams, widenHK: Boolean = False) =
-                val targs =
+                targs =
                     tparams.traverse: tparam =>
                         yield:
-                            val targ = refOfDef(tparam)
+                            targ = refOfDef(tparam)
 
                             def fullyApplied(tparam: Tree): Tree =
                                 match tparam:
@@ -825,7 +825,7 @@ object desugar:
                 appliedTypeTree(tycon, targs)
 
             # a reference to the class type bound by `cdef`, with type parameters coming from the constructor
-            val classTypeRef = appliedRef(classTycon)
+            classTypeRef = appliedRef(classTycon)
 
             # a reference to `enumClass`, with type parameters coming from the case constructor
             lazy val enumClassTypeRef =
@@ -837,7 +837,7 @@ object desugar:
 
             # new C[Ts](paramss)
             lazy val creatorExpr =
-                val vparamss =
+                vparamss =
                     match constrVparamss:
                     case (vparam :: _) :: _ if vparam.mods.`is`(Implicit): #[ add a leading () to match class parameters ]# Nil :: constrVparamss
                     case _:
@@ -849,9 +849,9 @@ object desugar:
                         else: constrVparamss
                     # add a trailing () to match class parameters
 
-                val nu =
+                nu =
                     vparamss.foldLeft(makeNew(classTypeRef)): (nu, vparams) =>
-                        val app = Apply(nu, vparams.map(refOfDef))
+                        app = Apply(nu, vparams.map(refOfDef))
                         match vparams:
                         case vparam :: _ if vparam.mods.isOneOf(GivenOrImplicit) or vparam.name.`is`(ContextBoundParamName):
                             app.setApplyKind(ApplyKind.Using)
@@ -859,7 +859,7 @@ object desugar:
 
                 ensureApplied(nu)
 
-            val copiedAccessFlags = if Feature.migrateTo3: EmptyFlags else: AccessFlags
+            copiedAccessFlags = if Feature.migrateTo3: EmptyFlags else: AccessFlags
             # Methods to add to a case class C[..](p1: T1, ..., pN: Tn)(moreParams)
             #     def _1: T1 = this.p1
             #     ...
@@ -870,9 +870,9 @@ object desugar:
                 def productElemMeths =
                     if caseClassInScala2Library: Nil
                     else:
-                        val caseParams = derivedVparamss.head.toArray
+                        caseParams = derivedVparamss.head.toArray
 
-                        val selectorNamesInBody =
+                        selectorNamesInBody =
                             normalizedBody.collect:
                                 case (vdef: ValDef) if vdef.name.isSelectorName: vdef.name
                                 case (ddef: DefDef) if ddef.name.isSelectorName and ddef.paramss.isEmpty: ddef.name
@@ -886,17 +886,17 @@ object desugar:
                     else: (Nil, Nil)
 
                 def copyMeths =
-                    val hasRepeatedParam =
+                    hasRepeatedParam =
                         constrVparamss.nestedExists:
                             case ValDef(_, tpt, _): isRepeated(tpt)
 
                     if (mods.`is`(Abstract) or hasRepeatedParam): Nil  # cannot have default arguments for repeated parameters, hence copy method is not issued
                     else:
-                        val copyFirstParams =
+                        copyFirstParams =
                             derivedVparamss.head.zipWithIndex.map: (vparam, idx) =>
                                 cpy.ValDef(vparam)(rhs = refOfDef(vparam)).withConsumeIf(consumeParamPositions.contains(idx))
 
-                        val copyRestParamss = derivedVparamss.tail.nestedMap(vparam => cpy.ValDef(vparam)(rhs = EmptyTree))
+                        copyRestParamss = derivedVparamss.tail.nestedMap(vparam => cpy.ValDef(vparam)(rhs = EmptyTree))
                         var flags := Synthetic | constr1.mods.flags & copiedAccessFlags
                         if Feature.shouldBehaveAsScala2: flags &~= Private
                         DefDef(nme.copy, joinParams(derivedTparams, copyFirstParams :: copyRestParamss), TypeTree(), creatorExpr).withMods(Modifiers(flags, constr1.mods.privateWithin)).withConsumeIf(consumeParamPositions.nonEmpty) :: Nil
@@ -917,7 +917,7 @@ object desugar:
             # The thicket which is the desugared version of the companion object
             #     synthetic object C extends parentTpt derives class-derived { defs }
             def companionDefs(parentTpt: Tree, defs: List[Tree]) =
-                val mdefs =
+                mdefs =
                     moduleDef(ModuleDef(className.toTermName, Template(emptyConstructor, parentTpt :: Nil, companionDerived, EmptyValDef, defs)).withMods(companionMods | Synthetic)).withSpan(cdef.span).toList
 
                 if (companionDerived.nonEmpty):
@@ -925,7 +925,7 @@ object desugar:
                         modClsDef.putAttachment(DerivingCompanion, impl.srcPos.startPos)
                 mdefs
 
-            val companionMembers = defaultGetters ::: enumCases
+            companionMembers = defaultGetters ::: enumCases
 
             # The companion object definitions, if a companion is needed, Nil otherwise.
             # companion definitions include:
@@ -937,24 +937,24 @@ object desugar:
             # The parent of the companion object of a non-parameterized case class
             #     (T11, ..., T1N) => ... => (TM1, ..., TMN) => C
             # For all other classes, the parent is AnyRef.
-            val companions =
+            companions =
                 if (isCaseClass):
-                    val applyMeths =
+                    applyMeths =
                         if (mods.`is`(Abstract)): Nil
                         else:
-                            val appMods =
+                            appMods =
                                 var flags := Synthetic | constr1.mods.flags & copiedAccessFlags
                                 if Feature.shouldBehaveAsScala2: flags &~= Private
                                 Modifiers(flags).withPrivateWithin(constr1.mods.privateWithin)
 
-                            val appParamss =
+                            appParamss =
                                 derivedVparamss.nestedZipWithConserve(constrVparamss): (ap, cp) =>
                                     ap.withMods(ap.mods | (cp.mods.flags & HasDefault)).withConsumeIf:
                                         cp.mods.annotations.exists(isConsumeAnnot(_))
 
                             DefDef(nme.apply, joinParams(derivedTparams, appParamss), TypeTree(), creatorExpr).withMods(appMods) :: Nil
 
-                    val unapplyMeth =
+                    unapplyMeth =
                         def scala2LibCompatUnapplyRhs(unapplyParamName: Name) =
                             assert(
                                 arity <= Definitions.MaxTupleArity,
@@ -963,29 +963,29 @@ object desugar:
                             match derivedVparamss.head:
                             case vparam :: Nil: Apply(scalaDot(nme.Option), Select(Ident(unapplyParamName), vparam.name))
                             case vparams:
-                                val tupleApply = Select(Ident(nme.scala), s"Tuple{arity}".toTermName)
-                                val members = vparams.map(vparam => Select(Ident(unapplyParamName), vparam.name))
+                                tupleApply = Select(Ident(nme.scala), s"Tuple{arity}".toTermName)
+                                members = vparams.map(vparam => Select(Ident(unapplyParamName), vparam.name))
                                 Apply(scalaDot(nme.Option), Apply(tupleApply, members))
 
-                        val hasRepeatedParam =
+                        hasRepeatedParam =
                             constrVparamss.head.exists:
                                 case ValDef(_, tpt, _): isRepeated(tpt)
 
-                        val methName = if (hasRepeatedParam): nme.unapplySeq else: nme.unapply
+                        methName = if (hasRepeatedParam): nme.unapplySeq else: nme.unapply
 
-                        val unapplyParam =
+                        unapplyParam =
                             makeSyntheticParameter(tpt = classTypeRef).withConsumeIf(consumeParamPositions.nonEmpty)
 
-                        val unapplyRHS =
+                        unapplyRHS =
                             if (arity == 0): Literal(Constant(True))
                             else if caseClassInScala2Library: scala2LibCompatUnapplyRhs(unapplyParam.name)
                             else: Ident(unapplyParam.name)
 
-                        val unapplyResTp = if (arity == 0): Literal(Constant(True)) else: TypeTree()
+                        unapplyResTp = if (arity == 0): Literal(Constant(True)) else: TypeTree()
                         DefDef(methName, joinParams(derivedTparams, (unapplyParam :: Nil) :: Nil), unapplyResTp, unapplyRHS).withMods:
                             synthetic
 
-                    val toStringMeth =
+                    toStringMeth =
                         DefDef(nme.toString_, Nil, TypeTree(), Literal(Constant(className.toString))).withMods:
                             Modifiers(Override | Synthetic)
 
@@ -1004,7 +1004,7 @@ object desugar:
             # For an implicit class C[Ts](p11: T11, ..., p1N: T1N) ... (pM1: TM1, .., pMN: TMN), the method
             #     synthetic implicit C[Ts](p11: T11, ..., p1N: T1N) ... (pM1: TM1, ..., pMN: TMN): C[Ts] =
             #       new C[Ts](p11, ..., p1N) ... (pM1, ..., pMN) =
-            val implicitWrappers =
+            implicitWrappers =
                 if (not mods.isOneOf(GivenOrImplicit)): Nil
                 else if (ctx.owner.`is`(Package)):
                     report.error(TopLevelImplicitClass(cdef), cdef.srcPos)
@@ -1019,32 +1019,32 @@ object desugar:
                     report.error(ImplicitClassPrimaryConstructorArity(), cdef.srcPos)
                     Nil
                 else:
-                    val defParamss =
+                    defParamss =
                         match constrVparamss:
                         case Nil :: paramss: paramss  # drop leading () that got inserted by class
                         # TODO: drop this once we do not silently insert empty class parameters anymore
                         case paramss: paramss
 
-                    val finalFlag = if Feature.shouldBehaveAsScala2: EmptyFlags else: Final
+                    finalFlag = if Feature.shouldBehaveAsScala2: EmptyFlags else: Final
                     # implicit wrapper is typechecked in same scope as constructor, so
                     # we can reuse the constructor parameters; no derived params are needed.
                     DefDef(className.toTermName, joinParams(constrTparams, defParamss), classTypeRef, creatorExpr).withMods(companionMods | mods.flags.toTermFlags & (GivenOrImplicit | Inline) | finalFlag).withSpan(cdef.span) :: Nil
 
-            val self1 =
-                val selfType = if (_self_.tpt.isEmpty): classTypeRef else: _self_.tpt
+            self1 =
+                selfType = if (_self_.tpt.isEmpty): classTypeRef else: _self_.tpt
                 if (_self_.isEmpty): _self_
                 else: cpy.ValDef(_self_)(tpt = selfType).withMods(_self_.mods | SelfName)
 
-            val cdef1 =
+            cdef1 =
                 addEnumFlags:
-                    val tparamAccessors =
-                        val impliedTparamsIt = impliedTparams.iterator
+                    tparamAccessors =
+                        impliedTparamsIt = impliedTparams.iterator
                         derivedTparams.map(_.withMods(impliedTparamsIt.next().mods))
 
-                    val caseAccessor = if (isCaseClass): CaseAccessor else: EmptyFlags
+                    caseAccessor = if (isCaseClass): CaseAccessor else: EmptyFlags
 
-                    val vparamAccessors =
-                        val originalVparamsIt = originalVparamss.iterator.flatten
+                    vparamAccessors =
+                        originalVparamsIt = originalVparamss.iterator.flatten
                         match derivedVparamss:
                         case first :: rest:
                             first.map(_.withMods(originalVparamsIt.next().mods | caseAccessor)) ++ rest.flatten.map(_.withMods(originalVparamsIt.next().mods))
@@ -1053,7 +1053,7 @@ object desugar:
                     if mods.isAllOf(Given | Inline | Transparent):
                         report.error("inline given instances cannot be transparent", cdef)
                     var classMods := if mods.`is`(Given): mods &~ (Inline | Transparent) | Synthetic else: mods
-                    val newBody = tparamAccessors ::: vparamAccessors ::: normalizedBody ::: caseClassMeths
+                    newBody = tparamAccessors ::: vparamAccessors ::: normalizedBody ::: caseClassMeths
                     if:
                         newBody.collect:
                             case (d: ValOrDefDef): d
@@ -1080,9 +1080,9 @@ object desugar:
                 object `package` { body }
               }
         """
-        val impl = mdef.impl
-        val mods = mdef.mods
-        val moduleName = normalizeName(mdef, impl).asTermName
+        impl = mdef.impl
+        mods = mdef.mods
+        moduleName = normalizeName(mdef, impl).asTermName
         if mods.`is`(Package):
             checkPackageName(mdef)
             PackageDef(
@@ -1101,9 +1101,9 @@ object desugar:
               <module> val name: name$ = New(name$)
               <module> final class name$ extends parents { self: name.type => body }
         """
-        val impl = mdef.impl
-        val mods = mdef.mods
-        val moduleName = normalizeName(mdef, impl).asTermName
+        impl = mdef.impl
+        mods = mdef.mods
+        moduleName = normalizeName(mdef, impl).asTermName
         def isEnumCase = mods.isEnumCase
         Checking.checkWellFormedModule(mdef)
         if (mods.`is`(Package)): packageModuleDef(mdef)
@@ -1112,24 +1112,24 @@ object desugar:
             # used to check there are no illegal references to enum's type parameters in parents
             expandEnumModule(moduleName, impl, mods, definesEnumLookupMethods(mdef), mdef.span)
         else:
-            val clsName = moduleName.moduleClassName
-            val clsRef = Ident(clsName)
+            clsName = moduleName.moduleClassName
+            clsRef = Ident(clsName)
 
-            val modul =
+            modul =
                 ValDef(moduleName, clsRef, New(clsRef, Nil)).withMods(mods.toTermFlags & RetainedModuleValFlags | ModuleValCreationFlags).withSpan:
                     mdef.span.startPos
 
             val ValDef(selfName, selfTpt, _) = impl._self_
-            val selfMods = impl._self_.mods
+            selfMods = impl._self_.mods
             if (not selfTpt.isEmpty): report.error(ObjectMayNotHaveSelfType(mdef), impl._self_.srcPos)
 
-            val clsSelf =
+            clsSelf =
                 ValDef(selfName, SingletonTypeTree(Ident(moduleName)), impl._self_.rhs).withMods(selfMods).withSpan:
                     impl._self_.span.orElse(impl.span.startPos)
 
-            val clsTmpl = cpy.Template(impl)(_self_ = clsSelf, body = impl.body)
+            clsTmpl = cpy.Template(impl)(_self_ = clsSelf, body = impl.body)
 
-            val cls =
+            cls =
                 TypeDef(clsName, clsTmpl).withMods(mods.toTypeFlags & RetainedModuleClassFlags | ModuleClassCreationFlags).withEndMarker(copyFrom = mdef)
             # copy over the end marker position to the module class def
 
@@ -1156,9 +1156,9 @@ object desugar:
                 # If you change the names in the clauses below, also change them in right-associative-extension-methods.md
                 val (leftTyParamsAndLeadingUsing, leftParamAndTrailingUsing) =
                     extParamss.span(isUsingOrTypeParamClause)
-                val names = ([p.name for ps in mdef.paramss for p in ps]).toSet[Name]
+                names = ([p.name for ps in mdef.paramss for p in ps]).toSet[Name]
 
-                val tt =
+                tt =
                     new untpd.UntypedTreeTraverser:
                         def traverse(tree: Tree)(using Context): Unit =
                             match tree:
@@ -1201,10 +1201,8 @@ object desugar:
         """
         assert(ctx.mode.isQuotedPattern)
         if tree.name.isVarPattern and not tree.isBackquoted:
-            val patternTypeAnnot =
-                New(ref(defn.QuotedRuntimePatterns_patternTypeAnnot.typeRef)).withSpan(tree.span)
-
-            val mods = tree.mods.withAddedAnnotation(patternTypeAnnot)
+            patternTypeAnnot = New(ref(defn.QuotedRuntimePatterns_patternTypeAnnot.typeRef)).withSpan(tree.span)
+            mods = tree.mods.withAddedAnnotation(patternTypeAnnot)
             tree.withMods(mods)
         else if tree.name.startsWith("$") and not tree.isBackquoted:
             report.error(
@@ -1251,7 +1249,7 @@ object desugar:
         if (name.isEmpty): name := name.likeSpaced(inventGivenName(impl))
         def errPos = mdef.source.atSpan(mdef.nameSpan)
         if (ctx.owner == defn.ScalaPackageClass and defn.reservedScalaClassNames.contains(name.toTypeName)):
-            val kind = if (name.isTypeName): "class" else: "object"
+            kind = if (name.isTypeName): "class" else: "object"
             report.error(IllegalRedefinitionOfStandardKind(kind, name), errPos)
             name := name.errorName
         name
@@ -1281,7 +1279,7 @@ object desugar:
 
     def inventGivenName(impl: Tree)(using Context): SimpleName =
         """ Invent a name for an anonymous given of type or template `impl`."""
-        val str =
+        str =
             match impl:
             case (impl: Template):
                 if impl.parents.isEmpty:
@@ -1348,11 +1346,11 @@ object desugar:
                         Span(id.span.start, id.span.end, id.span.start)
                     )
 
-                val ids = pats.asInstanceOf[List[Ident]]
+                ids = pats.asInstanceOf[List[Ident]]
                 if definesEnumLookupMethods(pdef): ids.init.map(expand(_, False)) ::: expand(ids.last, True) :: Nil
                 else: ids.map(expand(_, False))
             else:
-                val pats1 = if (tpt.isEmpty): pats else: pats `map` (Typed(_, tpt))
+                pats1 = if (tpt.isEmpty): pats else: pats `map` (Typed(_, tpt))
                 pats1.map(pat => makePatDef(pdef, pat, rhs))
 
     def makeSelector(sel: Tree, checkMode: MatchCheck)(using Context): Tree =
@@ -1399,7 +1397,7 @@ object desugar:
             ValDef or DefDef.
         """
         # First, get the modifiers from the tree, or none if the tree doesn't have any
-        val mods =
+        mods =
             match original:
             case (patDef: PatDef): patDef.mods
             case genAlias:
@@ -1407,13 +1405,13 @@ object desugar:
                 case (defTree: DefTree): defTree.mods
                 case _: Modifiers()
 
-        val span = original.span
-        val givenPatternsAllowed = original.isInstanceOf[GenAlias]
+        span = original.span
+        givenPatternsAllowed = original.isInstanceOf[GenAlias]
         # Then, check the simplest case: a single identifier bound to the RHS,
         match pat:
         case IdPattern(id, tpt):
             # with the caveat that we may need a fresh name to replace a wildcard.
-            val id1 = if id.name == nme.WILDCARD: cpy.Ident(id)(WildcardParamName.fresh()) else: id
+            id1 = if id.name == nme.WILDCARD: cpy.Ident(id)(WildcardParamName.fresh()) else: id
             derivedValDef(span, id1, tpt, rhs, mods)
         case _:
             # Otherwise, we need a more general approach.
@@ -1466,7 +1464,7 @@ object desugar:
                 match pat:
                 case TuplePattern(pats, _):
                     # We want to include wildcards for the optimizations, so we can't use `IdPattern` which excludes them
-                    val allVariables =
+                    allVariables =
                         pats.flatMap:
                             case (id: Ident) if isVarPattern(id): Some(id, TypeTree())
                             case Typed(id: Ident, tpt) if isVarPattern(id): Some((id, tpt))
@@ -1492,21 +1490,21 @@ object desugar:
 
             # Now that we have necessary info, define the actual RHS of the resulting assignment.
             # We attach `ForArtifact` to tupling so that linting doesn't take it as a usage of variables.
-            val loweredRhs =
+            loweredRhs =
                 match opt:
                 # In the simple tuple case, we use the RHS as-is.
                 case Optimization.SimpleTuple: rhs
                 # In the matchable tuple case, we use a pattern but replace all names in it with wildcards,
                 # name the overall pattern, and use that name.
                 case Optimization.MatchableTuple:
-                    val tmpTuple = UniqueName.fresh()
-                    val tupled = Ident(tmpTuple).withAttachment(ForArtifact, ())
-                    val caseDef = CaseDef(Bind(tmpTuple, pat), EmptyTree, tupled)
+                    tmpTuple = UniqueName.fresh()
+                    tupled = Ident(tmpTuple).withAttachment(ForArtifact, ())
+                    caseDef = CaseDef(Bind(tmpTuple, pat), EmptyTree, tupled)
                     Match(makeSelector(rhs, MatchCheck.IrrefutablePatDef), caseDef :: Nil)
                 # In the general case, we must name each individual item we want to extract.
                 case Optimization.`None`:
-                    val ids = [Ident(n.name) for (n, _) in variables]
-                    val caseDef = CaseDef(pat, EmptyTree, makeTuple(ids).withAttachment(ForArtifact, ()))
+                    ids = [Ident(n.name) for (n, _) in variables]
+                    caseDef = CaseDef(pat, EmptyTree, makeTuple(ids).withAttachment(ForArtifact, ()))
                     Match(makeSelector(rhs, MatchCheck.IrrefutablePatDef), caseDef :: Nil)
 
             # Finally, we can return the lowered pat def.
@@ -1534,24 +1532,22 @@ object desugar:
                     case _:
                         # Start with the assignment to the tuple:
                         # create a fresh name,
-                        val tmpName = UniqueName.fresh()
+                        tmpName = UniqueName.fresh()
                         # make sure we mark it as "synthetic" so, e.g., the field for `class C { val (a, b) = (1, 2) }`
                         # does not leak into the API,
-                        val patMods = (mods & Lazy) | Synthetic | (if (ctx.owner.isClass): PrivateLocal else: EmptyFlags)
+                        patMods = (mods & Lazy) | Synthetic | (if (ctx.owner.isClass): PrivateLocal else: EmptyFlags)
 
                         # when optimizing use the declared type of the tuple to preserve information
-                        val tupType =
+                        tupType =
                             match pat:
                             case TuplePattern(_, tpt) if opt != Optimization.`None`: tpt
                             case _: TypeTree()
 
                         # and define the assignment.
-                        val firstDef =
-                            ValDef(tmpName, tupType, loweredRhs).withSpan(pat.span.union(rhs.span)).withMods(patMods)
-
+                        firstDef = ValDef(tmpName, tupType, loweredRhs).withSpan(pat.span.union(rhs.span)).withMods(patMods)
                         (List(firstDef), tmpName)
                 # Then write each assignment, keeping in mind we need special selection if we exceed the max tuple arity
-                val useSelectors = variables.length <= Definitions.MaxTupleArity
+                useSelectors = variables.length <= Definitions.MaxTupleArity
 
                 def selector(idx: Int) =
                     match splitRhs:
@@ -1560,7 +1556,7 @@ object desugar:
                     case (tmpName: TermName): Apply(Select(Ident(tmpName), nme.apply), Literal(Constant(idx)) :: Nil)
 
                 # and translating to a `def` or `val` as needed depending on laziness.
-                val restDefs =
+                restDefs =
                     variables.zipWithIndex.traverse:
                         case ((named, tpt), idx):
                             if named.name != nme.WILDCARD:
@@ -1602,7 +1598,7 @@ object desugar:
 
     val legalTracked: Context ?=> MemberDefTest =
         case ValDef(_, _, _) as valdef:
-            val sym = valdef.symbol
+            sym = valdef.symbol
             not ctx.owner.exists or ctx.owner.isClass or ctx.owner.`is`(Case) or ctx.owner.isConstructor or valdef.mods.`is`(Param)
             or valdef.mods.`is`(ParamAccessor)
 
@@ -1677,7 +1673,7 @@ object desugar:
             case _: arg
 
         def makeOp(fn: Tree, arg: Tree, selectPos: Span) =
-            val sel = Select(fn, op.name).withSpan(selectPos)
+            sel = Select(fn, op.name).withSpan(selectPos)
             if (left.sourcePos.endLine < op.sourcePos.startLine): sel.pushAttachment(MultiLineInfix, ())
             match arg:
             case Parens(arg): Apply(sel, assignToNamedArg(arg) :: Nil)
@@ -1686,7 +1682,7 @@ object desugar:
             case Tuple(args): Apply(sel, arg :: Nil).setApplyKind(ApplyKind.InfixTuple)
             case _: Apply(sel, arg :: Nil)
 
-        val apply =
+        apply =
             if op.name.isRightAssocOperatorName: makeOp(right, left, Span(op.span.start, right.span.end))
             else: makeOp(left, right, Span(left.span.start, op.span.end, op.span.start))
 
@@ -1707,7 +1703,7 @@ object desugar:
         case e: AppliedTypeTree(TypeTree(defn.throwsAlias.typeRef).withSpan(op.span), tpt :: excepts :: Nil)
 
     def checkWellFormedTupleElems(elems: List[Tree])(using Context): List[Tree] =
-        val seen = mutable.Set.empty[Name]
+        seen = mutable.Set.empty[Name]
         for case NamedArg(name, _) as arg in elems:
             if not seen.add(name): report.error(em"Duplicate tuple element name", arg.srcPos)
             if name.startsWith("_") and name.toString.tail.toIntOption.isDefined:
@@ -1717,7 +1713,7 @@ object desugar:
                 )
         match elems:
         case elem :: elems1:
-            val mismatchOpt =
+            mismatchOpt =
                 if elem.isInstanceOf[NamedArg]: elems1.find(not _.isInstanceOf[NamedArg])
                 else: elems1.find(_.isInstanceOf[NamedArg])
 
@@ -1738,20 +1734,20 @@ object desugar:
                (n1 = t1, ..., nN = tN)  ==>   NamedTuple.build[(n1, ..., nN)]()(TupleN(t1, ..., tN))
         """
         # Don't adapt pattern args in Type mode (e.g., a typed pattern such as `case _: (a: Int, b: String)`)
-        val modePatternNotType = (ctx.mode & Mode.PatternOrTypeBits) == Mode.Pattern
+        modePatternNotType = (ctx.mode & Mode.PatternOrTypeBits) == Mode.Pattern
 
-        val elems =
-            val wfte = checkWellFormedTupleElems(tree.trees)
+        elems =
+            wfte = checkWellFormedTupleElems(tree.trees)
             if modePatternNotType: adaptPatternArgs(wfte, pt, tree.srcPos) else: wfte
 
-        val elemValues = elems.mapConserve(stripNamedArg)
+        elemValues = elems.mapConserve(stripNamedArg)
 
-        val tup =
-            val arity = elems.length
+        tup =
+            arity = elems.length
             if arity <= Definitions.MaxTupleArity:
                 def tupleTypeRef = defn.TupleType(arity).nn
 
-                val tree1 =
+                tree1 =
                     if ctx.mode `is` Mode.Type:
                         if arity == 0: TypeTree(defn.UnitType) else: AppliedTypeTree(ref(tupleTypeRef), elemValues)
                     else if arity == 0: unitLiteral
@@ -1762,7 +1758,7 @@ object desugar:
 
         if modePatternNotType or not elems.exists(_.isInstanceOf[NamedArg]): tup
         else:
-            val names =
+            names =
                 elems.collect:
                     case NamedArg(name, arg): name
 
@@ -1795,9 +1791,9 @@ object desugar:
             else:
                 var selNames := pt.namedTupleElementTypes(False).map(_(0))
                 if isCaseClass and selNames.isEmpty: selNames := pt.classSymbol.caseAccessors.map(_.name.asTermName)
-                val nameToIdx = selNames.zipWithIndex.toMap
+                nameToIdx = selNames.zipWithIndex.toMap
 
-                val reordered =
+                reordered =
                     Array.fill[untpd.Tree](selNames.length)(untpd.Ident(nme.WILDCARD).withSpan(wildcardSpan))
 
                 for case NamedArg(name: TermName, _) as arg in elems:
@@ -1824,8 +1820,8 @@ object desugar:
         """ Assuming `src` contains top-level definition, returns the name that should
             be using for the package object that will wrap them.
         """
-        val fileName = src.name
-        val sourceName = fileName.take(fileName.lastIndexOf("."))
+        fileName = src.name
+        sourceName = fileName.take(fileName.lastIndexOf("."))
         (sourceName ++ str.TOPLEVEL_SUFFIX).toTermName
 
     def packageDef(pdef: PackageDef)(using Context): PackageDef =
@@ -1841,7 +1837,7 @@ object desugar:
         """
         checkPackageName(pdef)
 
-        val wrappedTypeNames =
+        wrappedTypeNames =
             pdef.stats.collect:
                 case (stat: TypeDef) if isTopLevelDef(stat): stat.name
 
@@ -1854,9 +1850,9 @@ object desugar:
         val (nestedStats, topStats) = pdef.stats.partition(inPackageObject)
         if (nestedStats.isEmpty): pdef
         else:
-            val name = packageObjectName(ctx.source)
+            name = packageObjectName(ctx.source)
 
-            val grouped =
+            grouped =
                 ModuleDef(name, Template(emptyConstructor, Nil, Nil, EmptyValDef, nestedStats)).withMods:
                     Modifiers(Synthetic)
 
@@ -1891,8 +1887,8 @@ object desugar:
                  (x$1, ..., x$n) => (x$0, ..., x${n-1} @unchecked?) match { cases }
             ```
         """
-        val params = (1 `to` nparams).toList.map(makeSyntheticParameter(_))
-        val selector = makeTuple(params.map(p => Ident(p.name)))
+        params = (1 `to` nparams).toList.map(makeSyntheticParameter(_))
+        selector = makeTuple(params.map(p => Ident(p.name)))
         Function(params, Match(makeSelector(selector, checkMode), cases))
 
     def makeTupledFunction(params: List[ValDef], body: Tree, isGenericTuple: Boolean)(using Context): Tree =
@@ -1923,14 +1919,14 @@ object desugar:
             If some of the Ti's are absent, omit the : (T1, ..., Tn) type ascription
             in the selector.
         """
-        val param =
+        param =
             makeSyntheticParameter(
                 tpt = if params.exists(_.tpt.isEmpty): TypeTree() else: Tuple(params.map(_.tpt)),
                 flags = if params.nonEmpty and params.head.mods.`is`(Given): SyntheticTermParam | Given else: SyntheticTermParam
             )
 
         def paramIsUsed(name: Name, body: Tree): Boolean =
-            val acc =
+            acc =
                 new UntypedTreeAccumulator[Boolean]:
                     def apply(x: Boolean, t: Tree)(using Context) =
                         if x: True
@@ -1945,7 +1941,7 @@ object desugar:
             if (isGenericTuple): Apply(Select(refOfDef(param), nme.apply), Literal(Constant(n)))
             else: Select(refOfDef(param), nme.selectorName(n))
 
-        val vdefs =
+        vdefs =
             params.zipWithIndex.collect:
                 case (param, idx) if param.name != nme.WILDCARD and (not param.name.`is`(WildcardParamName) or paramIsUsed(param.name, body)):
                     ValDef(param.name, param.tpt, selector(idx)).withSpan(param.span).withAttachment(UntupledParam, ())
@@ -1967,7 +1963,7 @@ object desugar:
             case (vd: ValDef): vd
 
     def makeContextualFunction(formalTpts: List[Tree], formalTypesOrNil: List[Type], paramNamesOrNil: List[TermName], body: Tree, augmenting: Boolean = False)(using Context): Function =
-        val paramNames =
+        paramNames =
             if paramNamesOrNil.nonEmpty:
                 if augmenting: paramNamesOrNil.map(ContextFunctionParamName.fresh(_)) else: paramNamesOrNil
             else: List.fill(formalTpts.length)(ContextFunctionParamName.fresh())
@@ -1982,13 +1978,13 @@ object desugar:
         FunctionWithMods(params, body, Modifiers(Given))
 
     private def derivedValDef(originalSpan: Span, named: NameTree, tpt: Tree, rhs: Tree, mods: Modifiers)(using Context) =
-        val vdef =
+        vdef =
             ValDef(named.name.asTermName, tpt, rhs).withMods(mods).withSpan(originalSpan.withPoint(named.span.start)).withAttachment(
                 PatternVar,
                 ()
             )
 
-        val mayNeedSetter = valDef(vdef)
+        mayNeedSetter = valDef(vdef)
         mayNeedSetter
 
     def apply(tree: Tree, pt: Type = NoType)(using Context): Tree =
@@ -2102,12 +2098,12 @@ object desugar:
                     case IdPattern(named, tpt) if gen.checkMode != GenCheckMode.FilterAlways:
                         Function(derivedValDef(gen.pat.span, named, tpt, EmptyTree, Modifiers(Param)) :: Nil, body)
                     case _:
-                        val matchCheckMode =
+                        matchCheckMode =
                             if (gen.checkMode == GenCheckMode.Check or gen.checkMode == GenCheckMode.CheckAndFilter):
                                 MatchCheck.IrrefutableGenFrom
                             else: MatchCheck.`None`
 
-                        val pat =
+                        pat =
                             gen.pat.matchWith:
                                 case Tuple(pats) if pats.length > Definitions.MaxImplementedFunctionArity:
                                     #[ The pattern case is a tupleXXL, because we have bound > 21 variables in the comprehension.
@@ -2116,7 +2112,7 @@ object desugar:
                                     Tuple:
                                         pats.map:
                                             case Bind(name, Typed(id, tpt) as tp) as t:
-                                                val annotated = Annotated(tpt, New(ref(defn.UncheckedAnnot.typeRef)))
+                                                annotated = Annotated(tpt, New(ref(defn.UncheckedAnnot.typeRef)))
                                                 cpy.Bind(t)(name, cpy.Typed(tp)(id, annotated)).withMods(t.mods)
                                             case t: t
                                 case _: gen.pat
@@ -2142,7 +2138,7 @@ object desugar:
                     """
                     match pat:
                     case Bind(nme.WILDCARD, body) as pat:
-                        val name =
+                        name =
                             match body:
                             case Typed(Ident(nme.WILDCARD), tpt) if pat.mods.`is`(Given): inventGivenName(tpt)
                             case _: UniqueName.fresh()
@@ -2152,7 +2148,7 @@ object desugar:
                     case (id: Ident) if isVarPattern(id) and id.name != nme.WILDCARD: (id, id)
                     case Typed(id: Ident, _) if isVarPattern(id) and id.name != nme.WILDCARD: (pat, id)
                     case _:
-                        val name = UniqueName.fresh()
+                        name = UniqueName.fresh()
                         (Bind(name, pat), Ident(name))
 
                 def makePatFilter(rhs: Tree, pat: Tree): Tree =
@@ -2192,7 +2188,7 @@ object desugar:
                           else real withFilter
                         ```
                     """
-                    val cases =
+                    cases =
                         List(
                             CaseDef(pat, EmptyTree, Literal(Constant(True))),
                             CaseDef(Ident(nme.WILDCARD), EmptyTree, Literal(Constant(False)))
@@ -2243,7 +2239,7 @@ object desugar:
                     """ rhs.name with a pattern filter on rhs unless `pat` is irrefutable when
                         matched against `rhs`.
                     """
-                    val rhs = if (needsNoFilter(gen)): gen.expr else: makePatFilter(gen.expr, gen.pat)
+                    rhs = if (needsNoFilter(gen)): gen.expr else: makePatFilter(gen.expr, gen.pat)
                     Select(rhs, name)
 
                 def deepEquals(t1: Tree, t2: Tree): Boolean =
@@ -2265,41 +2261,41 @@ object desugar:
                 case (gen: GenFrom) :: Nil:
                     Apply(rhsSelect(gen, mapName), makeLambda(gen, body)).tap(markTrailingMap(_, gen, mapName))
                 case (gen: GenFrom) :: ((GenFrom(_, _, _) :: _) as rest):
-                    val cont = makeFor(mapName, flatMapName, rest, body)
+                    cont = makeFor(mapName, flatMapName, rest, body)
                     Apply(rhsSelect(gen, flatMapName), makeLambda(gen, cont))
                 case (gen: GenFrom) :: (GenAlias(_, _) :: _ as rest):
                     val (valeqs, suffix) = rest.spanOfGenAlias()
 
                     # possible aliases followed by a generator or end of for, when betterFors.
                     # exclude value definitions with a given pattern (given T = x)
-                    val better =
+                    better =
                         sourceVersion.enablesBetterFors and suffix.headOption.forall(_.isInstanceOf[GenFrom])
                         and not valeqs.exists(a => isNestedGivenPattern(a.pat))
 
                     if better:
-                        val cont = makeFor(mapName, flatMapName, enums = rest, body)
-                        val selectName = if suffix.exists(_.isInstanceOf[GenFrom]): flatMapName else: mapName
-                        val app = Apply(rhsSelect(gen, selectName), makeLambda(gen, cont))
+                        cont = makeFor(mapName, flatMapName, enums = rest, body)
+                        selectName = if suffix.exists(_.isInstanceOf[GenFrom]): flatMapName else: mapName
+                        app = Apply(rhsSelect(gen, selectName), makeLambda(gen, cont))
                         if valeqs.lengthIs > 1: app.withAttachment(TuplingMigrationForMap, ()) else: app
                     else:
-                        val pats = valeqs.map(_.pat)
+                        pats = valeqs.map(_.pat)
                         val (defpat0, id0) = makeIdPat(gen.pat)
                         val (defpats, ids) = pats.map(makeIdPat).unzip
-                        val pdefs = valeqs.lazyZip(defpats).map((valeq, defpat) => makePatDef(valeq, defpat, valeq.expr))
+                        pdefs = valeqs.lazyZip(defpats).map((valeq, defpat) => makePatDef(valeq, defpat, valeq.expr))
 
-                        val rhs1 =
-                            val enums = GenFrom(defpat0, gen.expr, gen.checkMode) :: Nil
-                            val body = Block(pdefs, makeTuple(id0 :: ids).withAttachment(ForArtifact, ()))
+                        rhs1 =
+                            enums = GenFrom(defpat0, gen.expr, gen.checkMode) :: Nil
+                            body = Block(pdefs, makeTuple(id0 :: ids).withAttachment(ForArtifact, ()))
                             makeFor(nme.map, nme.flatMap, enums, body)
 
-                        val allpats = gen.pat :: pats
-                        val vfrom1 = GenFrom(makeTuple(allpats), rhs1, GenCheckMode.Ignore)
+                        allpats = gen.pat :: pats
+                        vfrom1 = GenFrom(makeTuple(allpats), rhs1, GenCheckMode.Ignore)
                         makeFor(mapName, flatMapName, enums = vfrom1 :: suffix, body)
                 case (gen: GenFrom) :: test :: rest:
-                    val genFrom =
-                        val filtered = Apply(rhsSelect(gen, nme.withFilter), makeLambda(gen, test))
+                    genFrom =
+                        filtered = Apply(rhsSelect(gen, nme.withFilter), makeLambda(gen, test))
 
-                        val mode =
+                        mode =
                             from GenCheckMode import *
                             if sourceVersion.enablesBetterFors: if gen.checkMode `eq` FilterAlways: FilterAlways else: Filtered
                             else: Ignore
@@ -2310,7 +2306,7 @@ object desugar:
                 case GenAlias(_, _) :: _ as enums if sourceVersion.enablesBetterFors:
                     val (valeqs, suffix) = enums.spanOfGenAlias()
 
-                    val pdefs =
+                    pdefs =
                         valeqs.map: valeq =>
                             val (defpat, _) = makeIdPat(valeq.pat)
                             makePatDef(valeq, defpat, valeq.expr)
@@ -2327,17 +2323,17 @@ object desugar:
         case Parens(t): return t
         case _: ()
 
-        val desugared =
+        desugared =
             match tree:
             case SymbolLit(str):
                 Apply(ref(defn.ScalaSymbolClass.companionModule.termRef), Literal(Constant(str)) :: Nil)
             case InterpolatedString(id, segments):
-                val strs =
+                strs =
                     segments.map:
                         case (ts: Thicket): ts.trees.head
                         case t: t
 
-                val elems =
+                elems =
                     local:
                         segments.flatMap:
                             case (ts: Thicket): ts.trees.tail
@@ -2358,12 +2354,12 @@ object desugar:
                     assert(ctx.mode.isExpr or ctx.reporter.errorsReported or ctx.mode.`is`(Mode.Interactive), ctx.mode)
                     Select(t, op.name)
             case PrefixOp(op, t):
-                val nspace = if (ctx.mode.`is`(Mode.Type)): tpnme else: nme
+                nspace = if (ctx.mode.`is`(Mode.Type)): tpnme else: nme
                 Select(t, nspace.UNARY_PREFIX ++ op.name)
             case ForDo(enums, body): makeFor(nme.foreach, nme.foreach, enums, body) `orElse` tree
             case ForYield(enums, body): makeFor(nme.map, nme.flatMap, enums, body) `orElse` tree
             case PatDef(mods, pats, tpt, rhs) as tree:
-                val pats1 = if (tpt.isEmpty): pats else: pats `map` (Typed(_, tpt))
+                pats1 = if (tpt.isEmpty): pats else: pats `map` (Typed(_, tpt))
                 flatTree(pats1.map(makePatDef(tree, _, rhs)))
             case (ext: ExtMethods): Block(List(ext), syntheticUnitLiteral.withSpan(ext.span))
             case CapturesAndResult(_, parent):
@@ -2389,16 +2385,16 @@ object desugar:
                case ex => handlerFun.apply(ex)
             ```
         """
-        val handler = TypedSplice(handlerFun)
-        val excId = Ident(nme.DEFAULT_EXCEPTION_NAME)
+        handler = TypedSplice(handlerFun)
+        excId = Ident(nme.DEFAULT_EXCEPTION_NAME)
 
-        val rhs =
+        rhs =
             if handlerFun.tpe.widen.isRef(defn.PartialFunctionClass):
-                val tmpName = UniqueName.fresh()
-                val tmpId = Ident(tmpName)
-                val init = ValDef(tmpName, TypeTree(), handler)
+                tmpName = UniqueName.fresh()
+                tmpId = Ident(tmpName)
+                init = ValDef(tmpName, TypeTree(), handler)
 
-                val test =
+                test =
                     If(
                         Apply(Select(tmpId, nme.isDefinedAt), excId),
                         Apply(Select(tmpId, nme.apply), excId),
@@ -2453,30 +2449,30 @@ object desugar:
             case AndType(tp1, tp2): stripToCore(tp1) ::: stripToCore(tp2)
             case _: defn.AnyType :: Nil
 
-        val refinements1 =
+        refinements1 =
             Trees.flatten:
                 refinements.mapConserve:
                     case (tree: ValDef) if tree.mods.`is`(Mutable):
-                        val getter =
+                        getter =
                             cpy.DefDef(tree)(name = tree.name, paramss = Nil, tpt = tree.tpt, rhs = tree.rhs).withFlags:
                                 tree.mods.flags & (AccessFlags | Synthetic)
 
-                        val setterParam = makeSyntheticParameter(tpt = tree.tpt)
+                        setterParam = makeSyntheticParameter(tpt = tree.tpt)
 
-                        val setter =
+                        setter =
                             cpy.DefDef(tree)(name = tree.name.setterName, paramss = List(List(setterParam)), tpt = untpd.scalaUnit, rhs = EmptyTree).withFlags:
                                 tree.mods.flags & (AccessFlags | Synthetic)
 
                         Thicket(getter, setter)
                     case tree: tree
 
-        val parentCores = stripToCore(parent.tpe)
-        val untpdParent = TypedSplice(parent)
+        parentCores = stripToCore(parent.tpe)
+        untpdParent = TypedSplice(parent)
         val (classParents, _self_) =
             if (parentCores.length == 1 and (parent.tpe `eq` parentCores.head)):
                 (untpdParent :: Nil, EmptyValDef)
             else: (parentCores `map` TypeTree, ValDef(nme.WILDCARD, untpdParent, EmptyTree))
-        val impl = Template(emptyConstructor, classParents, Nil, _self_, refinements1)
+        impl = Template(emptyConstructor, classParents, Nil, _self_, refinements1)
         TypeDef(tpnme.REFINE_CLASS, impl).withFlags(Trait)
 
     def makeFunctionWithValDefs(tree: Function)(using Context): Function =
@@ -2495,7 +2491,7 @@ object desugar:
         case (_: ValDef) :: _: tree  # ValDef case can be easily handled
         case _ if not ctx.mode.`is`(Mode.Type): tree
         case _:
-            val applyVParams =
+            applyVParams =
                 args.zipWithIndex.map:
                     case (p, n): makeSyntheticParameter(n + 1, p)
 
@@ -2505,7 +2501,7 @@ object desugar:
         """ Returns list of all pattern variables, possibly with their types,
             without duplicates.
         """
-        val buf = ListBuffer.empty[VarInfo]
+        buf = ListBuffer.empty[VarInfo]
         def seenName(name: Name) = buf `exists` (_._1.name == name)
 
         def add(named: NameTree, t: Tree): Unit =

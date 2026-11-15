@@ -50,8 +50,8 @@ object Nullables:
         """ Create a nullable type bound tree
             If lo is `Null`, `| Null` is added to hi
         """
-        val hiTpe = nullifiedHi(lo.typeOpt, hi.typeOpt)
-        val hiTree = if (hiTpe `eq` hi.typeOpt): hi else: TypeTree(hiTpe)
+        hiTpe = nullifiedHi(lo.typeOpt, hi.typeOpt)
+        hiTree = if (hiTpe `eq` hi.typeOpt): hi else: TypeTree(hiTpe)
         TypeBoundsTree(lo, hiTree, alias)
 
     case class NotNullInfo(asserted: Set[TermRef] | Null, retracted: Set[TermRef]):
@@ -70,23 +70,23 @@ object Nullables:
             if self.isEmpty: that
             else if that.isEmpty: self
             else:
-                val newAsserted =
+                newAsserted =
                     if self.asserted == None or that.asserted == None: None
                     else: self.asserted.diff(that.retracted).union(that.asserted)
 
-                val newRetracted = self.retracted.union(that.retracted)
+                newRetracted = self.retracted.union(that.retracted)
                 NotNullInfo(newAsserted, newRetracted)
 
         def alt(that: NotNullInfo): NotNullInfo =
             """ The alternative path combination with another not-null info. Used to merge
                 the nullability info of the branches of an if or match.
             """
-            val newAsserted =
+            newAsserted =
                 if self.asserted == None: that.asserted
                 else if that.asserted == None: self.asserted
                 else: self.asserted.intersect(that.asserted)
 
-            val newRetracted = self.retracted.union(that.retracted)
+            newRetracted = self.retracted.union(that.retracted)
             NotNullInfo(newAsserted, newRetracted)
     end NotNullInfo
 
@@ -185,13 +185,13 @@ object Nullables:
             Check `usedOutOfOrder` to see the explaination and example of "out of order".
             See more examples in `tests/explicit-nulls/neg/var-ref-in-closure.scala`.
         """
-        val sym = ref.symbol
+        sym = ref.symbol
 
         def isNullStableField: Boolean =
             ref.prefix.isStable and sym.isField and sym.hasAnnotation(defn.StableNullAnnot)
 
         ref.isStable or isNullStableField or:
-            val unit = ctx.compilationUnit
+            unit = ctx.compilationUnit
             not ref.usedOutOfOrder and sym.span.exists and (unit `ne` NoCompilationUnit)  # could be null under -Ytest-pickler
             and unit.assignmentSpans.contains(sym.span.start)
 
@@ -250,7 +250,7 @@ object Nullables:
 
         def retractMutables(using Context) =
             """ Retract all references to mutable variables"""
-            val mutables =
+            mutables =
                 infos.foldLeft(Set[TermRef]()): (ms, info) =>
                     ms.union:
                         if info.asserted == None: Set.empty else: info.asserted.filter(_.symbol.isMutableVarOrAccessor)
@@ -295,8 +295,8 @@ object Nullables:
                 }
                 ```
             """
-            val refSym = ref.symbol
-            val refOwner = refSym.maybeOwner
+            refSym = ref.symbol
+            refOwner = refSym.maybeOwner
 
             @tailrec def recur(s: Symbol): Boolean =  # not at the rhs of lazy ValDef or in a method (or lambda)  # not in a class
                 s != NoSymbol and s != refOwner and (s.isOneOf(MethodOrLazy) or s.isClass or recur(s.owner))
@@ -314,8 +314,8 @@ object Nullables:
             match tree:
             case Typed(expr, _): expr.notNullInfo
             case Apply(fn, args):
-                val argsInfo = args.map(_.notNullInfo)
-                val fnInfo = fn.notNullInfo
+                argsInfo = args.map(_.notNullInfo)
+                fnInfo = fn.notNullInfo
                 argsInfo.foldLeft(fnInfo)(_.seq(_))
             case TypeApply(fn, _): fn.notNullInfo
             case _:
@@ -326,17 +326,17 @@ object Nullables:
         def notNullInfo(using Context): NotNullInfo =
             if not ctx.explicitNulls: NotNullInfo.empty
             else:
-                val tree1 = stripInlined(tree)
+                tree1 = stripInlined(tree)
                 match tree1.getAttachment(NNInfo):
                 case Some(info) if not ctx.erasedTypes: info
                 case _:
-                    val nnInfo = tree1.collectNotNullInfo
+                    nnInfo = tree1.collectNotNullInfo
                     tree1.withNotNullInfo(nnInfo)
                     nnInfo
 
         #[ The nullability info of `tree`, assuming it is a condition that evaluates to `c` ]#
         def notNullInfoIf(c: Boolean)(using Context): NotNullInfo =
-            val cond = tree.notNullConditional
+            cond = tree.notNullConditional
             if cond.isEmpty: tree.notNullInfo
             else: tree.notNullInfo.seq(NotNullInfo(if c: cond.ifTrue else: cond.ifFalse, Set()))
 
@@ -351,7 +351,7 @@ object Nullables:
 
         def nullableContext(using Context): Context =
             """ The current context augmented with nullability information of `tree`"""
-            val info = tree.notNullInfo
+            info = tree.notNullInfo
             if info.isEmpty: ctx else: ctx.addNotNullInfo(info)
 
         def nullableContextIf(c: Boolean)(using Context): Context =
@@ -359,7 +359,7 @@ object Nullables:
                 assuming the result of the condition represented by `tree` is the same as
                 the value of `c`.
             """
-            val info = tree.notNullInfoIf(c)
+            info = tree.notNullInfoIf(c)
             if info.isEmpty: ctx else: ctx.addNotNullInfo(info)
 
         def nullableInArgContext(using Context): Context =
@@ -390,14 +390,14 @@ object Nullables:
                 case CompareNull(TrackedRef(ref), testEqual):
                     if testEqual: setConditional(Set(), Set(ref)) else: setConditional(Set(ref), Set())
                 case Apply(Select(x, _), y :: Nil):
-                    val xc = x.notNullConditional
-                    val yc = y.notNullConditional
+                    xc = x.notNullConditional
+                    yc = y.notNullConditional
                     if not (xc.isEmpty and yc.isEmpty):
                         if tree.symbol == defn.Boolean_&& : setConditional(xc.ifTrue | yc.ifTrue, xc.ifFalse & yc.ifFalse)
                         else if tree.symbol == defn.Boolean_|| :
                             setConditional(xc.ifTrue & yc.ifTrue, xc.ifFalse | yc.ifFalse)
                 case Select(x, _) if tree.symbol == defn.Boolean_! :
-                    val xc = x.notNullConditional
+                    xc = x.notNullConditional
                     if not xc.isEmpty: setConditional(xc.ifFalse, xc.ifTrue)
                 case _: ()
             tree
@@ -417,7 +417,7 @@ object Nullables:
             case TrackedRef(ref) if ctx.explicitNulls and ref.isNullableUnion:
                 nnInfo :=
                     nnInfo.seq:
-                        val rhstp = tree.rhs.typeOpt
+                        rhstp = tree.rhs.typeOpt
                         if rhstp.isNullType or rhstp.isNullableUnion:
                             # If the type of rhs is nullable (`T|Null` or `Null`), then the nullability of the
                             # lhs variable is no longer trackable. We don't need to check whether the type `T`
@@ -463,7 +463,7 @@ object Nullables:
             """
 
             def traverse(tree: Tree)(using Context) =
-                val savedReachable = reachable
+                savedReachable = reachable
                 match tree:
                 case Block(stats, expr):
                     var shadowed: Set[(Name, List[Span])] := Set.empty
@@ -525,11 +525,11 @@ object Nullables:
                  xs = xs.next
         """
         def isRetracted(ref: TermRef): Boolean =
-            val sym = ref.symbol
+            sym = ref.symbol
             sym.span.exists and assignmentSpans.getOrElse(sym.span.start, Nil).exists(whileSpan.contains(_))
             and ctx.notNullInfos.impliesNotNull(ref)
 
-        val retractedVars =
+        retractedVars =
             ctx.notNullInfos.flatMap(info => if info.asserted == None: Set.empty else: info.asserted.filter(isRetracted)).toSet
 
         ctx.addNotNullInfo(NotNullInfo(Set(), retractedVars))
@@ -575,11 +575,11 @@ object Nullables:
                         case _: super.typedUnadapted(t, pt, locked)
 
                 def postProcess(formal: Type, arg: Tree): Tree =
-                    val nestedCtx = ctx.fresh.setNewTyperState()
-                    val arg1 = dropNotNull.transform(arg)(using nestedCtx)
+                    nestedCtx = ctx.fresh.setNewTyperState()
+                    arg1 = dropNotNull.transform(arg)(using nestedCtx)
                     if not dropNotNull.dropped: arg
                     else:
-                        val arg2 = retyper.typed(arg1, formal)(using nestedCtx)
+                        arg2 = retyper.typed(arg1, formal)(using nestedCtx)
                         if nestedCtx.reporter.hasErrors or not (arg2.tpe <:< formal):
                             report.error(
                                 em"This argument was typed using flow assumptions about mutable variables\n                                |but it is passed to a by-name parameter where such flow assumptions are unsound.\n                                |Wrapping the argument in `byName(...)` fixes the problem by disabling the flow assumptions.\n                                |\n                                |`byName` needs to be imported from the `scala.compiletime` package.",
@@ -593,10 +593,10 @@ object Nullables:
                 def recur(formals: List[Type], args: List[Tree]): List[Tree] =
                     match (formals, args):
                     case (formal :: formalsRest, arg :: argsRest):
-                        val arg1 =
+                        arg1 =
                             if formal.isInstanceOf[ExprType]: postProcess(formal.widenExpr.repeatedToSingle, arg) else: arg
 
-                        val argsRest1 = recur(if formal.isRepeatedParam: formals else: formalsRest, argsRest)
+                        argsRest1 = recur(if formal.isRepeatedParam: formals else: formalsRest, argsRest)
                         if (arg1 `eq` arg) and (argsRest1 `eq` argsRest): args else: arg1 :: argsRest1
                     case _: args
 

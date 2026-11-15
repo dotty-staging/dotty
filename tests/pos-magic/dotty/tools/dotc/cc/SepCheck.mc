@@ -125,7 +125,7 @@ object SepCheck:
             if i < size: locs(i) else: None
 
         def clashing(ref: Capability)(using Context): (SrcPos, TypeRole) | Null =
-            val refPeaks = ref.directPeaks
+            refPeaks = ref.directPeaks
             if not directPeaks.sharedPeaks(refPeaks).isEmpty:
                 var i := 0
                 while i < size and refs(i).directPeaks.sharedPeaks(refPeaks).isEmpty: i += 1
@@ -152,8 +152,8 @@ object SepCheck:
             """ Run `op` and return any new references it created in a separate `ConsumedSet`.
                 The current mutable set is reset to its state before `op` was run.
             """
-            val start = size
-            val savedPeaks = directPeaks
+            start = size
+            savedPeaks = directPeaks
             try:
                 op
                 if size == start: EmptyConsumedSet
@@ -185,7 +185,7 @@ object SepCheck:
                         else:
                             match newElem.stripRestricted.stripExcluded.stripReadOnly:
                             case (_: LocalCap) if not newElem.isKnownClassifiedAs(defn.Caps_SharedCapability):
-                                val hiddens = if followHidden: newElem.hiddenSet.toList else: Nil
+                                hiddens = if followHidden: newElem.hiddenSet.toList else: Nil
                                 recur(seen + newElem, acc + newElem, hiddens ++ newElems1)
                             case _ if newElem.isTerminalCapability: recur(seen + newElem, acc, newElems1)
                             case _:
@@ -226,9 +226,9 @@ object SepCheck:
             def common(refs1: Refs, refs2: Refs) =
                 var acc: Refs := emptyRefs
                 refs1.foreach: ref =>
-                    val coreRef = ref.core
+                    coreRef = ref.core
 
-                    val isCovered =
+                    isCovered =
                         refs2.exists(ref2 => not (ref.isReadOnly and ref2.isReadOnly) and ref2.core.coversLocalCap(coreRef))
 
                     if isCovered: acc += coreRef
@@ -250,8 +250,8 @@ object SepCheck:
 
                 @see covers in Capability
             """
-            val refs1 = refs
-            val refs2 = other
+            refs1 = refs
+            refs2 = other
 
             def common(refs1: Refs, refs2: Refs) =
                 """ Exclusive capabilities in refs1 that are covered by exclusive or
@@ -277,10 +277,10 @@ object SepCheck:
                  2. all its non-hidden capabilities if that set is nonempty, or
                  3. the set itself if it consists only of hidden terminal capabilities.
             """
-            val concrete = refs.nonPeaks
+            concrete = refs.nonPeaks
             if not concrete.isEmpty: concrete
             else:
-                val notHidden = refs -- refs.flatMap(_.hiddenSet)
+                notHidden = refs -- refs.flatMap(_.hiddenSet)
                 if not notHidden.isEmpty: notHidden else: refs
 
         private def transHiddenSet(using Context): Refs =
@@ -303,7 +303,7 @@ object SepCheck:
 
         private def deductSymRefs(sym: Symbol)(using Context): Refs =
             """ Deduct `sym` and `sym*` from `refs`"""
-            val ref = sym.termRef
+            ref = sym.termRef
             if ref.isTrackableRef: refs - ref else: refs
 
     extension (ref: Capability) def directPeaks(using Context): Refs = SimpleIdentitySet(ref).directFootprint.peaks
@@ -357,9 +357,9 @@ class SepCheck(checker: CheckCaptures.CheckerAPI) extends tpd.TreeTraverser:
         else: ""
 
     def overlapStr(hiddenSet: Refs, clashSet: Refs)(using Context): String =
-        val hiddenFootprint = hiddenSet.directFootprint
-        val clashFootprint = clashSet.directFootprint
-        val shared = hiddenFootprint.overlapWith(clashFootprint).reduced
+        hiddenFootprint = hiddenSet.directFootprint
+        clashFootprint = clashSet.directFootprint
+        shared = hiddenFootprint.overlapWith(clashFootprint).reduced
         if shared.isEmpty: i"{CaptureSet(shared)}"
         else:
             match shared.nth(0):
@@ -376,8 +376,8 @@ class SepCheck(checker: CheckCaptures.CheckerAPI) extends tpd.TreeTraverser:
             @param clashing    the argument, function prefix, or entire function application result with
                                which it clashes,
         """
-        val polyArgIdx = parts.indexOf(polyArg).ensuring(_ >= 0) - 1
-        val clashIdx = parts.indexOf(clashing)  # -1 means entire function application
+        polyArgIdx = parts.indexOf(polyArg).ensuring(_ >= 0) - 1
+        clashIdx = parts.indexOf(clashing)  # -1 means entire function application
 
         def paramName(mt: Type, idx: Int): Option[Name] =
             match mt:
@@ -414,10 +414,10 @@ class SepCheck(checker: CheckCaptures.CheckerAPI) extends tpd.TreeTraverser:
         def clashTypeStr =  # we already mentioned the type in `funStr`
             if clashIdx == 0 and not isShowableMethod: "" else: i" with type  {clashing.nuType}"
 
-        val hiddenSet = formalCaptures(polyArg).transHiddenSet
-        val clashSet = if clashIdx == -1: deepCaptures(clashing) else: spanCaptures(clashing)
-        val hiddenFootprint = hiddenSet.completeFootprint
-        val clashFootprint = clashSet.completeFootprint
+        hiddenSet = formalCaptures(polyArg).transHiddenSet
+        clashSet = if clashIdx == -1: deepCaptures(clashing) else: spanCaptures(clashing)
+        hiddenFootprint = hiddenSet.completeFootprint
+        clashFootprint = clashSet.completeFootprint
         report.error(
             em"Separation failure: argument of type  {polyArg.nuType}\n          |to {funStr}\n          |corresponds to capture-polymorphic formal parameter {formalName}of type  {polyArg.formalType}\n          |and hides capabilities  {CaptureSet(hiddenSet)}.\n          |Some of these overlap with the captures of the {clashArgStr.trim}{clashTypeStr}.\n          |\n          |  Hidden set of current argument        : {CaptureSet(hiddenSet)}\n          |  Hidden footprint of current argument  : {CaptureSet(hiddenFootprint.nonPeaks)}\n          |  Capture set of {clashArgStr}        : {CaptureSet(clashSet)}\n          |  Footprint set of {clashArgStr}      : {CaptureSet(clashFootprint.nonPeaks)}\n          |  The two sets overlap at               : {overlapStr(hiddenFootprint, clashFootprint)}",
             polyArg.srcPos
@@ -506,19 +506,19 @@ class SepCheck(checker: CheckCaptures.CheckerAPI) extends tpd.TreeTraverser:
             case fn1 if fn1.symbol.`is`(Method): (fn1, fn1.symbol.useSet)
             case fn1: (fn1, CaptureSet.empty)
         var currentPeaks := PeaksPair(fnCaptures.elems.allPeaks, emptyRefs)
-        val partsWithPeaks = mutable.ListBuffer[(Tree, PeaksPair)]() += (qual, currentPeaks)
+        partsWithPeaks = mutable.ListBuffer[(Tree, PeaksPair)]() += (qual, currentPeaks)
         capt.println:
             i"check separate {fn}({args}), fnCaptures = {fnCaptures},\n         |  formalCaptures = {args.map(arg => CaptureSet(formalCaptures(arg)))},\n         |  actualCaptures = {args.map(arg => CaptureSet(spanCaptures(arg)))},\n         |  resultPeaks = {resultPeaks},\n         |  deps = {deps.toList}"
-        val parts = qual :: args
+        parts = qual :: args
         var reported: SimpleIdentitySet[Tree] := SimpleIdentitySet.empty
         for arg in args:
-            val argPeaks =
+            argPeaks =
                 PeaksPair(
                     spanCaptures(arg).allPeaks,
                     if arg.needsSepCheck: formalCaptures(arg).transHiddenSet.allPeaks else: emptyRefs
                 )
 
-            val argDeps = deps(arg)
+            argDeps = deps(arg)
 
             def clashingPart(argPeaks: Refs, selector: PeaksPair => Refs): Tree =
                 match partsWithPeaks.find((prev, prevPeaks) => not argDeps.contains(prev) and not selector(prevPeaks).sharedPeaks(argPeaks).isEmpty):
@@ -527,7 +527,7 @@ class SepCheck(checker: CheckCaptures.CheckerAPI) extends tpd.TreeTraverser:
 
             # 1. test argPeaks.actual against previously captured hidden sets
             if not argPeaks.actual.sharedPeaks(currentPeaks.hidden).isEmpty:
-                val clashing = clashingPart(argPeaks.actual, _.hidden)
+                clashing = clashingPart(argPeaks.actual, _.hidden)
                 if not clashing.isEmpty:
                     sepApplyError(fn, parts, clashing, arg)
                     reported += clashing
@@ -537,7 +537,7 @@ class SepCheck(checker: CheckCaptures.CheckerAPI) extends tpd.TreeTraverser:
                 checkType(arg.formalType, arg.srcPos, TypeRole.Argument(arg, fn.symbol))
                 # 2. test argPeaks.hidden against previously captured actuals
                 if not argPeaks.hidden.sharedPeaks(currentPeaks.actual).isEmpty:
-                    val clashing = clashingPart(argPeaks.hidden, _.actual)
+                    clashing = clashingPart(argPeaks.hidden, _.actual)
                     if not clashing.isEmpty:
                         if not reported.contains(clashing):
                             #println(i"CLASH $arg / ${argPeaks.formal} vs $clashing / ${peaksOfTree(clashing).actual} / ${spanCaptures(clashing).peaks}")
@@ -557,7 +557,7 @@ class SepCheck(checker: CheckCaptures.CheckerAPI) extends tpd.TreeTraverser:
         val Assign(lhs, rhs) = tree
         match lhs.nuType:
         case (lhsType: ObjectCapability) if lhsType.pathOwner.exists:
-            val lhsOwner = lhsType.pathOwner
+            lhsOwner = lhsType.pathOwner
 
             def escapes(ref: Capability): Boolean =
                 """ A reference escapes into an outer var if it would have produced a
@@ -574,7 +574,7 @@ class SepCheck(checker: CheckCaptures.CheckerAPI) extends tpd.TreeTraverser:
                     and ref.captureSetOfInfo.elems.exists(escapes)
                 # some underlying capability escapes
 
-            val escaping = spanCaptures(rhs).filter(escapes)
+            escaping = spanCaptures(rhs).filter(escapes)
             capt.println:
                 i"check assign {tree}, {lhsOwner}, escaping = {escaping}, {escaping.directFootprint.nonPeaks}"
             checkConsumedRefs(
@@ -607,10 +607,10 @@ class SepCheck(checker: CheckCaptures.CheckerAPI) extends tpd.TreeTraverser:
                capabilities hidden by a previous definition.
             2. Also check that none of the used capabilities was consumed before.
         """
-        val used = tree.markedFree.elems
+        used = tree.markedFree.elems
         if not used.isEmpty and not isCoverageLiftedTemp(tree) and not isPatmatCast(tree):
             capt.println(i"check use {tree}: {used}")
-            val usedPeaks = used.allPeaks
+            usedPeaks = used.allPeaks
             if not defsShadow.allPeaks.sharedPeaks(usedPeaks).isEmpty:
                 # Drop all Selects unless they select from a `this`
                 def pathRoot(tree: Tree): Tree =
@@ -619,7 +619,7 @@ class SepCheck(checker: CheckCaptures.CheckerAPI) extends tpd.TreeTraverser:
                     case Select(prefix, _): pathRoot(prefix)
                     case _: tree
 
-                val rootSym = pathRoot(tree).symbol
+                rootSym = pathRoot(tree).symbol
 
                 def findClashing(prevDefs: List[DefInfo]): Option[DefInfo] =
                     match prevDefs:
@@ -635,7 +635,7 @@ class SepCheck(checker: CheckCaptures.CheckerAPI) extends tpd.TreeTraverser:
                     if clashing.symbol != rootSym: sepUseError(tree, clashing.tree, used, clashing.hidden)
                 case `None`: sepUseError(tree, None, used, defsShadow)
             for ref in used:
-                val loc = consumed.clashing(ref)
+                loc = consumed.clashing(ref)
                 if loc != None:
                     # println(i"consumed so far ${consumed.refs.toList} with peaks ${consumed.directPeaks.toList}, used = $used, exposed = ${ref.directPeaks }")
                     consumeError(ref, loc, tree.srcPos)
@@ -676,23 +676,23 @@ class SepCheck(checker: CheckCaptures.CheckerAPI) extends tpd.TreeTraverser:
             @param descr         a textual description of the type and its relationship with the checked reference
             @param pos           position for error reporting
         """
-        val badParams = mutable.ListBuffer[Symbol]()
+        badParams = mutable.ListBuffer[Symbol]()
         def currentOwner = role.dclSym.orElse(ctx.owner)
         for hiddenRef in refsToCheck:
             if not hiddenRef.stripReadOnly.isKnownClassifiedAs(defn.Caps_SharedCapability):
                 match hiddenRef.pathRoot:
                 case (ref: TermRef) if ref.symbol != role.dclSym:
-                    val refSym = ref.symbol
+                    refSym = ref.symbol
                     if currentOwner.enclosingMethodOrClassOrObject.isProperlyContainedIn(refSym.enclosingMethodOrClassOrObject):
                         report.error(em"Separation failure: {descr} non-local {refSym}", pos)
                     else if refSym.`is`(TermParam) and not refSym.isConsume and currentOwner.isContainedIn(refSym.owner):
                         badParams += refSym
                 case (ref: ThisType):
                     def enclMethod(sym: Symbol): Symbol =
-                        val encl = sym.enclosingMethodOrClassOrObject
+                        encl = sym.enclosingMethodOrClassOrObject
                         if encl.isAnonymousFunction: enclMethod(encl.owner) else: encl
 
-                    val encl = enclMethod(currentOwner)
+                    encl = enclMethod(currentOwner)
                     if not encl.`is`(Synthetic) and not encl.hasAnnotation(defn.ConsumeAnnot):
                         report.error(
                             em"Separation failure: {descr} enclosing instance of class {ref.cls}.\n                    |The access must be in a consume method to allow this.",
@@ -733,7 +733,7 @@ class SepCheck(checker: CheckCaptures.CheckerAPI) extends tpd.TreeTraverser:
                      - If the checked type (or, for arguments, the actual type of the argument)
                        is morally a singleton type `y.type` deduct `y` and `y*` as well.
                 """
-                val deductedType =
+                deductedType =
                     match role:
                     case TypeRole.Argument(arg, _): arg.tpe
                     case _: tpe
@@ -741,9 +741,9 @@ class SepCheck(checker: CheckCaptures.CheckerAPI) extends tpd.TreeTraverser:
                 refs.deductSymRefs(role.dclSym).deduct(explicitRefs(deductedType))
 
         def sepTypeError(parts: List[Type], genPart: Type, otherPart: Type): Unit =
-            val captured = genPart.deepCaptureSet.elems
-            val hiddenSet = captured.transHiddenSet.pruned
-            val clashSet = otherPart.deepCaptureSet.elems
+            captured = genPart.deepCaptureSet.elems
+            hiddenSet = captured.transHiddenSet.pruned
+            clashSet = otherPart.deepCaptureSet.elems
             var deepClashSet := clashSet.completeFootprint.nonPeaks.pruned
             if deepClashSet.isEmpty: deepClashSet := clashSet.completeFootprint.pruned
             report.error(
@@ -757,12 +757,12 @@ class SepCheck(checker: CheckCaptures.CheckerAPI) extends tpd.TreeTraverser:
                 be explicitly referenced or hidden in some other part.
             """
             var currentPeaks := PeaksPair(emptyRefs, emptyRefs)
-            val partsWithPeaks = mutable.ListBuffer[(Type, PeaksPair)]()
+            partsWithPeaks = mutable.ListBuffer[(Type, PeaksPair)]()
             for part in parts:
-                val captured = part.deepCaptureSet.elems.pruned
-                val hidden = captured.transHiddenSet.pruned
-                val actual = captured ++ hidden
-                val partPeaks = PeaksPair(actual.allPeaks, hidden.allPeaks)
+                captured = part.deepCaptureSet.elems.pruned
+                hidden = captured.transHiddenSet.pruned
+                actual = captured ++ hidden
+                partPeaks = PeaksPair(actual.allPeaks, hidden.allPeaks)
 
                 #[
                 println(i"""check parts $parts
@@ -778,11 +778,11 @@ class SepCheck(checker: CheckCaptures.CheckerAPI) extends tpd.TreeTraverser:
 
                 if not partPeaks.actual.sharedPeaks(currentPeaks.hidden).isEmpty:
                     #println(i"CLASH ${partPeaks.actual} with ${currentPeaks.hidden}")
-                    val clashing = clashingPart(partPeaks.actual, _.hidden)
+                    clashing = clashingPart(partPeaks.actual, _.hidden)
                     #println(i"CLASH ${partPeaks.actual} with ${currentPeaks.hidden}")
                     if clashing.exists: sepTypeError(parts, clashing, part)
                 if not partPeaks.hidden.sharedPeaks(currentPeaks.actual).isEmpty:
-                    val clashing = clashingPart(partPeaks.hidden, _.actual)
+                    clashing = clashingPart(partPeaks.hidden, _.actual)
                     if clashing.exists: sepTypeError(parts, part, clashing)
                 partsWithPeaks += (part, partPeaks)
                 currentPeaks :=
@@ -806,14 +806,14 @@ class SepCheck(checker: CheckCaptures.CheckerAPI) extends tpd.TreeTraverser:
             def apply(c: Captures, t: Type) =
                 if variance < 0: c
                 else:
-                    val t1 = t.dealias
+                    t1 = t.dealias
                     match t1:
                     case AppliedType(tycon, args) as t:
-                        val c1 = foldOver(Captures.`None`, t)
+                        c1 = foldOver(Captures.`None`, t)
                         if c1 == Captures.NeedsCheck: toCheck := (tycon :: args) :: toCheck
                         c.add(c1)
                     case CapturingType(parent, cs) as t:
-                        val c1 = self(c, parent)
+                        c1 = self(c, parent)
                         if cs.elems.exists(_.core.isInstanceOf[LocalCap]): c1.add(Captures.Hidden)
                         else if not cs.elems.isEmpty: c1.add(Captures.Explicit)
                         else: c1
@@ -854,20 +854,20 @@ class SepCheck(checker: CheckCaptures.CheckerAPI) extends tpd.TreeTraverser:
                 if not sym.`is`(Case):
                     var refs := tpe.deepCaptureSet.elems
 
-                    val refsCaps =
+                    refsCaps =
                         refs.filter: elem =>
                             match elem.core:
                             case (core: LocalCap): core.ccOwner.isContainedIn(sym)
                             case _: False
 
-                    val refsStar = refsCaps.transHiddenSet
-                    val toCheck = refsStar.directFootprint.nonPeaks.deduct(refs.directFootprint.nonPeaks)
+                    refsStar = refsCaps.transHiddenSet
+                    toCheck = refsStar.directFootprint.nonPeaks.deduct(refs.directFootprint.nonPeaks)
                     def descr = i"{role.description} {tpe} hides"
                     checkConsumedRefs(toCheck, tpe, role, descr, pos)
                     checkNoTParamBounds(refsStar, descr, pos)
             case TypeRole.Argument(arg, _):
                 if tpe.hasAnnotation(defn.ConsumeAnnot):
-                    val capts = spanCaptures(arg).directFootprint.nonPeaks
+                    capts = spanCaptures(arg).directFootprint.nonPeaks
                     checkConsumedRefs(
                         capts,
                         tpe,
@@ -918,12 +918,12 @@ class SepCheck(checker: CheckCaptures.CheckerAPI) extends tpd.TreeTraverser:
            peaks will be the peaks of `a` and `b`.
         """
         def isFunApply(sym: Symbol) = sym.name == nme.apply and defn.isFunctionClass(sym.owner)
-        val mtpe = if fn.symbol.exists and not isFunApply(fn.symbol): fn.symbol.info else: fn.nuType.widen
-        val mtps = collectMethodTypes(mtpe)
+        mtpe = if fn.symbol.exists and not isFunApply(fn.symbol): fn.symbol.info else: fn.nuType.widen
+        mtps = collectMethodTypes(mtpe)
         assert(mtps.hasSameLengthAs(argss), i"diff for {fn}: {fn.symbol} /// {mtps} /// {argss}")
-        val mtpsWithArgs = mtps.zip(argss)
-        val argMap = mtpsWithArgs.toMap
-        val deps = mutable.LinkedHashMap[Tree, List[Tree]]().withDefaultValue(Nil)
+        mtpsWithArgs = mtps.zip(argss)
+        argMap = mtpsWithArgs.toMap
+        deps = mutable.LinkedHashMap[Tree, List[Tree]]().withDefaultValue(Nil)
 
         def argOfDep(dep: Capability): Option[Tree] =
             match dep:
@@ -936,7 +936,7 @@ class SepCheck(checker: CheckCaptures.CheckerAPI) extends tpd.TreeTraverser:
         def recordDeps(formal: Type, actual: Tree) =
             def captures = formal.captureSet
             for dep in captures.elems.toList:
-                val referred = argOfDep(dep)
+                referred = argOfDep(dep)
                 deps(actual) ++= referred
 
         inline def isLocalRef(x: Capability): Boolean = x.isInstanceOf[TermParamRef]
@@ -953,13 +953,13 @@ class SepCheck(checker: CheckCaptures.CheckerAPI) extends tpd.TreeTraverser:
 
         for (mt, args) in mtpsWithArgs:
             for (formal, arg) in mt.paramInfos.zip(args): recordDeps(formal, arg)
-        val resultType = mtpe.finalResultType
+        resultType = mtpe.finalResultType
 
-        val resultCaptures =
+        resultCaptures =
             (resultArgCaptures(resultType) ++ resultType.deepCaptureSet.elems).filter(not isLocalRef(_))
 
         # See i23726.scala why deepCaptureSet is needed here.
-        val resultPeaks = resultCaptures.allPeaks
+        resultPeaks = resultCaptures.allPeaks
         capt.println(i"deps for {app} = {deps.toList}")
         (deps, resultPeaks)
     end dependencies
@@ -1002,7 +1002,7 @@ class SepCheck(checker: CheckCaptures.CheckerAPI) extends tpd.TreeTraverser:
             introduced solely to preserve coverage evaluation order.
             Hidden sets of checked definitions are added to `defsShadow`.
         """
-        val sym = tree.symbol
+        sym = tree.symbol
         if not sym.isOneOf(TermParamOrAccessor) and not sym.needsResultRefinement and not isAssumedSeparate(tree.rhs) and not isCoverageLiftedTemp(tree):
             capt.println:
                 i"sep check def {sym}: {tree.tpt.nuType} with {spanCaptures(tree.tpt).transHiddenSet.directFootprint}"
@@ -1010,8 +1010,8 @@ class SepCheck(checker: CheckCaptures.CheckerAPI) extends tpd.TreeTraverser:
             pushDef(tree, spanCaptures(tree.tpt).transHiddenSet.deductSymRefs(sym))
 
     def inSection[T](op: => T)(using Context): T =
-        val savedDefsShadow = defsShadow
-        val savedPreviousDefs = previousDefs
+        savedDefsShadow = defsShadow
+        savedPreviousDefs = previousDefs
         try: op
         finally:
             previousDefs := savedPreviousDefs
@@ -1072,18 +1072,18 @@ class SepCheck(checker: CheckCaptures.CheckerAPI) extends tpd.TreeTraverser:
                     checkValOrDefDef(tree)
                 case If(cond, thenp, elsep):
                     traverse(cond)
-                    val thenConsumed = consumed.segment(traverse(thenp))
-                    val elseConsumed = consumed.segment(traverse(elsep))
+                    thenConsumed = consumed.segment(traverse(thenp))
+                    elseConsumed = consumed.segment(traverse(elsep))
                     consumed ++= thenConsumed
                     consumed ++= elseConsumed
                 case Labeled(bind, expr) as tree:
-                    val consumedBuf = mutable.ListBuffer[ConsumedSet]()
+                    consumedBuf = mutable.ListBuffer[ConsumedSet]()
                     openLabeled := (bind.name, consumedBuf) :: openLabeled
                     traverse(expr)
                     for cs in consumedBuf: consumed ++= cs
                     openLabeled := openLabeled.tail
                 case Return(expr, `from`):
-                    val retConsumed = consumed.segment(traverse(expr))
+                    retConsumed = consumed.segment(traverse(expr))
                     match `from`:
                     case Ident(name): for (lbl, consumedBuf) in openLabeled: if lbl == name: consumedBuf += retConsumed
                     case _: ()
@@ -1091,11 +1091,11 @@ class SepCheck(checker: CheckCaptures.CheckerAPI) extends tpd.TreeTraverser:
                     # Matches without returns might still be kept after pattern matching to
                     # encode table switches.
                     traverse(sel)
-                    val caseConsumed = [consumed.segment(traverse(cas)) for cas in cases]
+                    caseConsumed = [consumed.segment(traverse(cas)) for cas in cases]
                     caseConsumed.foreach(consumed ++= _)
                 case (tree: TypeDef) if tree.symbol.isClass: consumed.segment(traverseChildren(tree))
                 case (tree: WhileDo):
-                    val loopConsumed = consumed.segment(traverseChildren(tree))
+                    loopConsumed = consumed.segment(traverseChildren(tree))
                     if loopConsumed.size != 0:
                         val (ref, loc) = loopConsumed.toMap.head
                         consumeInLoopError(ref, loc)

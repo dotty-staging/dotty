@@ -40,7 +40,7 @@ class InlinePatterns extends MiniPhase:
         if app.symbol.name.isUnapplyName and not app.tpe.isInstanceOf[MethodicType]:
             match app:
             case App(Select(fn, name), argss):
-                val app1 = betaReduce(app, fn, name, argss)
+                app1 = betaReduce(app, fn, name, argss)
                 if app1 `ne` app: report.log(i"beta reduce {app} -> {app1}")
                 app1
             case _: app
@@ -59,10 +59,10 @@ class InlinePatterns extends MiniPhase:
         case Block(TypeDef(_, template: Template) :: Nil, Apply(Select(New(_), _), Nil)) if template.constr.rhs.isEmpty:
             match template.body:
             case List(DefDef(`name`, _, _, _) as ddef):
-                val bindings = new ListBuffer[DefTree]
+                bindings = new ListBuffer[DefTree]
                 match BetaReduce.reduceApplication(ddef, argss, bindings):
                 case Some(expansion1):
-                    val bindings1 = bindings.result()
+                    bindings1 = bindings.result()
                     seq(bindings1, expansion1)
                 case `None`: tree
             case _: tree

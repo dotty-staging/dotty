@@ -13,7 +13,7 @@ trait MacroTransform extends Phase:
     override def isRunnable(using Context) = super.isRunnable and not ctx.usedBestEffortTasty
 
     #[protected]# def run(using Context): Unit =
-        val unit = ctx.compilationUnit
+        unit = ctx.compilationUnit
         unit.tpdTree := atPhase(transformPhase)(newTransformer.transform(unit.tpdTree))
 
     #[protected]# def newTransformer(using Context): Transformer

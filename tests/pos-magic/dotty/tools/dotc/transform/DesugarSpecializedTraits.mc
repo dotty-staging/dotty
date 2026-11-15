@@ -62,9 +62,9 @@ class DesugarSpecializedTraits extends MiniPhase, IdentityDenotTransformer:
     override def allowsImplicitSearch: Boolean = True
 
     private def newInterfaceTrait(specialization: Specialization, cache: SpecializationCache)(using Context): ClassSymbol =
-        val tm = specialization.getTypeMap
+        tm = specialization.getTypeMap
 
-        val inheritedParents =
+        inheritedParents =
             specialization.symbol.denot.info.parents.filterNot(_.typeSymbol == defn.ObjectClass).map(tm(_))
 
         # Parents may be specializable and so we need to specialize them as well
@@ -80,7 +80,7 @@ class DesugarSpecializedTraits extends MiniPhase, IdentityDenotTransformer:
         # original trait, specialized to Foo[Int]
 
         # parents of the original trait in the form Foo[Int] (later specialized to Foo$sp$Int)
-        val parents =
+        parents =
             defn.ObjectType :: AppliedType(specialization.symbol.typeRef, specialization.specialization) :: inheritedParents
 
         # Create new trait
@@ -94,7 +94,7 @@ class DesugarSpecializedTraits extends MiniPhase, IdentityDenotTransformer:
         # In particular if the user does not specify the type explicitly but a specialization of an inline trait
         # is the inferred type, the error cursor can point to somewhere very unexpected as the type
         # does not appear in the source code. Probably need to change some spans and coords in other places as well.
-        val traitSymbol =
+        traitSymbol =
             newNormalizedClassSymbol(
                 specialization.symbol.owner.enclosingPackageClass,
                 specialization.newSpecializedTraitName,
@@ -110,9 +110,7 @@ class DesugarSpecializedTraits extends MiniPhase, IdentityDenotTransformer:
         traitSymbol.entered
 
     private def buildInterfaceTraitTree(specialization: Specialization, interfaceSymbol: ClassSymbol)(using Context) =
-        val init =
-            newConstructor(interfaceSymbol, EmptyFlags, Nil, Nil, coord = spanCoord(specialization.span))
-
+        init = newConstructor(interfaceSymbol, EmptyFlags, Nil, Nil, coord = spanCoord(specialization.span))
         fixConstructor(init, interfaceSymbol)
         ClassDef(interfaceSymbol, DefDef(init.entered), Nil).withSpan(specialization.span)
 
@@ -121,7 +119,7 @@ class DesugarSpecializedTraits extends MiniPhase, IdentityDenotTransformer:
         2) Returns the correct type corresponding to those type parameters applied
         3) Has correct parameter names corresponding to targetParamNames ]#
     private def fixConstructor(init: Symbol, cls: ClassSymbol, params: List[List[TermName]] = Nil)(using Context) =
-        val rt = cls.typeRef.appliedTo(cls.typeParams.map(_.typeRef))
+        rt = cls.typeRef.appliedTo(cls.typeParams.map(_.typeRef))
 
         def resultType(tpe: Type, params: List[List[TermName]]): Option[Type] =
             match tpe:
@@ -140,7 +138,7 @@ class DesugarSpecializedTraits extends MiniPhase, IdentityDenotTransformer:
         init.info := PolyType.fromParams(init.owner.typeParams, init.info)
 
     private def buildTypeParameters(owner: ClassSymbol, specialization: Specialization)(using Context) =
-        val tps =
+        tps =
             newTypeParams(
                 owner,
                 specialization.unspecializedTypeParams.map(_.typeSymbol.name.asTypeName),
@@ -153,7 +151,7 @@ class DesugarSpecializedTraits extends MiniPhase, IdentityDenotTransformer:
         # inside the parents of the new trait
         val tpMap: Map[Type, Type] = specialization.unspecializedTypeParams.zip(tps.map(_.typeRef)).toMap
 
-        val freshTypeVarMap =
+        freshTypeVarMap =
             new TypeMap:
                 def apply(t: Type) = tpMap.applyOrElse(t, mapOver)
 
@@ -174,9 +172,9 @@ class DesugarSpecializedTraits extends MiniPhase, IdentityDenotTransformer:
     # Order is depended on in Erasure::typedClassDef and TypeErasure:eraseParent
     private def getImplementationClassParents(specialization: Specialization, owner: Option[ClassSymbol])(using Context) =
         # Set using old unspecializedTypeParams and replace after.
-        val specializedTrait = owner.map(_.typeRef.appliedTo(specialization.unspecializedTypeParams))
+        specializedTrait = owner.map(_.typeRef.appliedTo(specialization.unspecializedTypeParams))
 
-        val originalTraitSpecializedParent =
+        originalTraitSpecializedParent =
             AppliedType(
                 specialization.symbol.typeRef,
                 specialization.mapTypeArguments(tpe => specializationOf(tpe), specialization.unspecializedTypeParams)
@@ -188,11 +186,11 @@ class DesugarSpecializedTraits extends MiniPhase, IdentityDenotTransformer:
         val (objectParent, traitSpParent, originalTraitSpecializedParent) =
             getImplementationClassParents(specialization, owner)
 
-        val parents =
+        parents =
             if traitSpParent.nonEmpty: List(objectParent, traitSpParent.get, originalTraitSpecializedParent)
             else: List(objectParent, originalTraitSpecializedParent)
 
-        val newImplementationClassSymbol =
+        newImplementationClassSymbol =
             newNormalizedClassSymbol(
                 specialization.symbol.owner.enclosingPackageClass,
                 specialization.newImplementationClassName,
@@ -218,30 +216,30 @@ class DesugarSpecializedTraits extends MiniPhase, IdentityDenotTransformer:
         val tpMap: Map[Type, Type] =
             specialization.unspecializedTypeParams.zip(cls.typeParams.map(_.typeRef)).toMap
 
-        val freshTypeVarMap =
+        freshTypeVarMap =
             new TypeMap:
                 def apply(t: Type) = tpMap.applyOrElse(t, mapOver)
 
-        val traitSpParent = traitSpParent_.map(tp => freshTypeVarMap(tp))
-        val originalTraitSpecializedParent = freshTypeVarMap(originalTraitSpecializedParent_)
-        val init = newConstructor(cls, EmptyFlags, Nil, Nil, coord = spanCoord(specialization.span))
+        traitSpParent = traitSpParent_.map(tp => freshTypeVarMap(tp))
+        originalTraitSpecializedParent = freshTypeVarMap(originalTraitSpecializedParent_)
+        init = newConstructor(cls, EmptyFlags, Nil, Nil, coord = spanCoord(specialization.span))
 
-        val typeMap =
+        typeMap =
             new TypeMap:
                 override def apply(t: Type) =
                     specialization.specializedConstructorParamToArgumentTypeMap.applyOrElse(t, mapOver)
 
         #[ Create constructor and setup constructor type ]#
-        val nonTypeParams = specialization.symbol.primaryConstructor.rawParamss.tail
-        val oldTypeParams = specialization.unspecializedConstructorParams
+        nonTypeParams = specialization.symbol.primaryConstructor.rawParamss.tail
+        oldTypeParams = specialization.unspecializedConstructorParams
 
-        val initTypeParams =
+        initTypeParams =
             cls.typeParams.map: sym =>
                 sym.copy(owner = init, flags = (sym.flags &~ (Flags.Private | Flags.Deferred)))
 
         # We need to map the parameter names to avoid a name clash with val params from parents
         # (see tests/pos/specialized-trait-val-parameter.scala)
-        val valueParams =
+        valueParams =
             nonTypeParams `map` local:
                 symbols =>
                     symbols `map` local:
@@ -264,7 +262,7 @@ class DesugarSpecializedTraits extends MiniPhase, IdentityDenotTransformer:
         fixConstructor(init, cls, valueParams.map(_.map(_.name.asTermName)))
 
         #[ Build param accessors ]#
-        val paramAccessorss =
+        paramAccessorss =
             valueParams.map: params =>
                 params `map` local:
                     sym => sym.copy(
@@ -275,18 +273,18 @@ class DesugarSpecializedTraits extends MiniPhase, IdentityDenotTransformer:
 
         paramAccessorss.foreach(_.foreach(cls.enter(_)))
         #[ Build class def tree ]#
-        val newParamss = paramAccessorss.nestedMap(ref(_))
-        val newParams1 = if (newParamss.length == 1): newParamss ++ List(List()) else: newParamss
+        newParamss = paramAccessorss.nestedMap(ref(_))
+        newParams1 = if (newParamss.length == 1): newParamss ++ List(List()) else: newParamss
 
         #[ Re-expand varargs parameters from Seq[T] to *T for passing into parent constructor ]#
-        val newParams2 =
+        newParams2 =
             newParams1.nestedMap: param =>
                 if param.symbol.info.hasAnnotation(defn.RepeatedAnnot): ctx.typer.seqToRepeated(param) else: param
 
-        val opTree = New(objectParent, objectParent.classSymbol.primaryConstructor.asTerm, Nil)
-        val tspTree = traitSpParent.map(tsp => New(tsp, tsp.classSymbol.primaryConstructor.asTerm, Nil))
+        opTree = New(objectParent, objectParent.classSymbol.primaryConstructor.asTerm, Nil)
+        tspTree = traitSpParent.map(tsp => New(tsp, tsp.classSymbol.primaryConstructor.asTerm, Nil))
 
-        val opSpTree =
+        opSpTree =
             New(originalTraitSpecializedParent.typeConstructor).select(TermRef(originalTraitSpecializedParent.typeConstructor, specialization.symbol.primaryConstructor.asTerm)).appliedToTypes(originalTraitSpecializedParent.argTypes).appliedToArgss:
                 newParams2
 
@@ -295,31 +293,28 @@ class DesugarSpecializedTraits extends MiniPhase, IdentityDenotTransformer:
 
     # Returns (new stmts including original, new symbols including original)
     private def transformStatements(stats1: List[Tree], cache: SpecializationCache)(using Context): List[Tree] =
-        val inlineSpecializedMethods =
+        inlineSpecializedMethods =
             new TreeMapWithPreciseStatContexts:
                 override def transform(tree: Tree)(using Context): Tree =
                     match tree:
                     case MethodSpecialization(methSpec) if methSpec.isSpecialized or methSpec.isFullySpecializedToTopClassesOrNothing:
-                        val inlinedTree = Inlines.inlineCall(tree)(using specializedTraitCtx)
+                        inlinedTree = Inlines.inlineCall(tree)(using specializedTraitCtx)
                         super.transform(inlinedTree)
                     case tree: super.transform(tree)
 
-        val stats = inlineSpecializedMethods.transform(stats1)
-        val localCache = SpecializationCache(Some(cache))
+        stats = inlineSpecializedMethods.transform(stats1)
+        localCache = SpecializationCache(Some(cache))
         collectReferencedSpecializations(stats, localCache)
-        val generatedTraitStats = localCache.getInterfaceSymbols.toList.map(buildInterfaceTraitTree)
-
-        val generatedClassStats =
-            localCache.getImplementationSymbols.toList.map(buildImplementationClassTree)
-
+        generatedTraitStats = localCache.getInterfaceSymbols.toList.map(buildInterfaceTraitTree)
+        generatedClassStats = localCache.getImplementationSymbols.toList.map(buildImplementationClassTree)
         cache.mergeFrom(localCache)
 
-        val generatedTraitStats1 =
+        generatedTraitStats1 =
             generatedTraitStats.map:
                 case (tree: TypeDef):
                     assert(tree.symbol.isInlineTrait)
 
-                    val inlined =
+                    inlined =
                         witness val _anonymous_ : Context = specializedTraitCtx
                         Inlines.inlineParentInlineTraits(Inlines.checkAndTransformInlineTrait(tree))
 
@@ -328,18 +323,18 @@ class DesugarSpecializedTraits extends MiniPhase, IdentityDenotTransformer:
                     # specializeInlineTraits is responsible for inlining into D because it's not $sp$ or $impl$
                     # Because this code is synthetic we won't run the phase on this code as part of the usual
                     # megaphase transform so we need to do it manually.
-                    val newInlineCtx =
+                    newInlineCtx =
                         specializedTraitCtx.fresh.setInlineTraitState:
                             specializedTraitCtx.inlineTraitState.copyInPhase(InlineTraitState.InlineContext.InlineTraits)
 
                     transformFollowing(inlined)(using newInlineCtx)
 
-        val generatedClassStats1 =
+        generatedClassStats1 =
             generatedClassStats.map:
                 case (tree: TypeDef):
-                    val inlined = Inlines.inlineParentInlineTraits(tree)(using specializedTraitCtx)
+                    inlined = Inlines.inlineParentInlineTraits(tree)(using specializedTraitCtx)
 
-                    val newInlineCtx =
+                    newInlineCtx =
                         ctx.fresh.setInlineTraitState:
                             ctx.inlineTraitState.copyInPhase(InlineTraitState.InlineContext.InlineTraits)
 
@@ -349,8 +344,8 @@ class DesugarSpecializedTraits extends MiniPhase, IdentityDenotTransformer:
             if (generatedTraitStats1.isEmpty and generatedClassStats1.isEmpty):
                 (generatedTraitStats1, generatedClassStats1)
             else:
-                val generatedTraitStats2 = transformStatements(generatedTraitStats1, cache)
-                val generatedClassStats2 = transformStatements(generatedClassStats1, cache)
+                generatedTraitStats2 = transformStatements(generatedTraitStats1, cache)
+                generatedClassStats2 = transformStatements(generatedClassStats1, cache)
                 (generatedTraitStats2, generatedClassStats2)
         # Since the only change we make to stats1 => stats is inlining we could arguably "undo"
         # the inlining and then redo it at the "correct" point later -  so we don't actually modify
@@ -379,7 +374,7 @@ class DesugarSpecializedTraits extends MiniPhase, IdentityDenotTransformer:
         else:
             match tree:
             case PackageDef(pid, stats) as pkg:
-                val grouped =
+                grouped =
                     transformStatements(stats, specializedTraitCache).groupBy(tree => tree.symbol.enclosingPackageClass)
 
                 # We need to copy the existing package so we don't lose any attachments
@@ -390,11 +385,11 @@ class DesugarSpecializedTraits extends MiniPhase, IdentityDenotTransformer:
 
     def addInterface(spec: Specialization, cache: SpecializationCache)(using Context): Unit =
         if not cache.contains(CacheKind.Interface, spec):
-            val sym = newInterfaceTrait(spec, cache)
+            sym = newInterfaceTrait(spec, cache)
             cache.add(CacheKind.Interface, spec, sym)
 
     def addErasedImplementation(spec: Specialization, cache: SpecializationCache)(using Context): Unit =
-        val erased =
+        erased =
             Specialization(
                 spec.symbol,
                 spec.mapTypeArguments(_ => defn.AnyClass.typeRef, spec.unspecializedTypeArgs),
@@ -402,13 +397,13 @@ class DesugarSpecializedTraits extends MiniPhase, IdentityDenotTransformer:
             )
 
         if not cache.contains(CacheKind.Implementation, erased):
-            val cls = newImplementationClass(erased, cache.get((CacheKind.Interface, erased)))
+            cls = newImplementationClass(erased, cache.get((CacheKind.Interface, erased)))
             cache.add(CacheKind.Implementation, erased, cls)
 
     def addInterfaceAndImplementation(spec: Specialization, cache: SpecializationCache)(using Context): Unit =
         if not cache.contains(CacheKind.Implementation, spec):
             addInterface(spec, cache)
-            val cls = newImplementationClass(spec, cache.get(CacheKind.Interface, spec))
+            cls = newImplementationClass(spec, cache.get(CacheKind.Interface, spec))
             cache.add(CacheKind.Implementation, spec, cls)
 
     private def collectReferencedSpecializations(stats: List[Tree], cache: SpecializationCache)(using Context): Unit =
@@ -426,7 +421,7 @@ class DesugarSpecializedTraits extends MiniPhase, IdentityDenotTransformer:
                             tdef.symbol.srcPos
                         )
                     tdef.symbol.typeParams.foreach: param =>
-                        val isVariant =
+                        isVariant =
                             param.paramVariance.isOneOf(Flags.Contravariant | Flags.Covariant)
                             and Specialization.classSpecializedTypeParams(tdef.symbol).exists(tpe => tpe.typeSymbol == param)
 
@@ -462,7 +457,7 @@ class DesugarSpecializedTraits extends MiniPhase, IdentityDenotTransformer:
                             arg =>
                                 arg.widen.dealias.namedPartsWith: part =>
                                     def hasCorrectlyMarkedTypeParam: Boolean =
-                                        val owner =
+                                        owner =
                                             if part.typeSymbol.owner.isClass: part.typeSymbol.owner.primaryConstructor
                                             else: part.typeSymbol.owner
 
@@ -486,7 +481,7 @@ class DesugarSpecializedTraits extends MiniPhase, IdentityDenotTransformer:
                     case Select(New(tpt), init) as fun if fun.symbol.isConstructor:
                         match tpd.allArgss(tree):
                         case typeArgs :: valueArgss:
-                            val spec = Specialization(fun.symbol.owner, typeArgs.map(_.tpe), app.span)
+                            spec = Specialization(fun.symbol.owner, typeArgs.map(_.tpe), app.span)
                             if spec.isSpecialized: addInterface(spec, cache)
                         case _: ()
                     case _: ()
@@ -523,8 +518,8 @@ object DesugarSpecializedTraits:
         case Some(tpe): tpe.typeRef
 
     def isSameErasureBucket(tp1: Type, tp2: Type)(using Context): Boolean =
-        val sp1 = specializationOf(tp1)
-        val sp2 = specializationOf(tp2)
+        sp1 = specializationOf(tp1)
+        sp2 = specializationOf(tp2)
         (sp1 `eq` sp2) or isTopClassOrNothing(tp1.classSymbol) and isTopClassOrNothing(tp2.classSymbol)
 end DesugarSpecializedTraits
 
@@ -655,13 +650,13 @@ class Specialization(val symbol: Symbol, val args: List[Type], val span: Span)(u
                 specializedTypeParamsToTypeArgumentsMap.applyOrElse(tp, mapOver)
 
     def generateName(suffix: String)(using Context) =
-        val className = (symbol.name ++ suffix ++ "$").asTypeName
+        className = (symbol.name ++ suffix ++ "$").asTypeName
 
-        val args =
+        args =
             specializedTypeArgs.map(tpe => canonicalName(specializationOf(tpe))).mkString:
                 str.SPECIALIZED_TRAIT_TYPE_SEP
 
-        val name = className ++ args
+        name = className ++ args
         if symbol.owner.`is`(Flags.Package): name
         else: FlatName(symbol.owner.flatName.toTermName, name.toTermName).toSimpleName.toTypeName
 
@@ -778,7 +773,7 @@ object MethodSpecialization:
     def unapply(tree: Tree)(using Context) =
         match tree:
         case (app: Apply):
-            val methSym = tpd.methPart(app).symbol
+            methSym = tpd.methPart(app).symbol
             if methSym.`is`(Flags.Method): Some(MethodSpecialization(methSym, tpd.typeArgss(app))) else: `None`
         case _: `None`
 end MethodSpecialization

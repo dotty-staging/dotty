@@ -76,7 +76,7 @@ class OptimizerCallGraph(byteCodeRepository: BCodeRepository, bTypesFromClassfil
     private val staticallyResolvedInvokespecial: mutable.Set[MethodInsnNode] = mutable.Set.empty
 
     private def isStaticCallsite(call: MethodInsnNode): Boolean =
-        val opc = call.getOpcode
+        opc = call.getOpcode
         opc == Opcodes.INVOKESTATIC
         or opc == Opcodes.INVOKESPECIAL and staticallyResolvedInvokespecial(call)
 
@@ -86,14 +86,14 @@ class OptimizerCallGraph(byteCodeRepository: BCodeRepository, bTypesFromClassfil
         callsites(methodNode).get(invocation)
 
     override def removeCallsite(invocation: MethodInsnNode, methodNode: MethodNode): Option[Callsite] =
-        val methodCallsites = callsites(methodNode)
-        val newCallsites = methodCallsites - invocation
+        methodCallsites = callsites(methodNode)
+        newCallsites = methodCallsites - invocation
         if (newCallsites.isEmpty): callsites.subtractOne(methodNode)
         else: callsites(methodNode) := newCallsites
         methodCallsites.get(invocation)
 
     def addCallsite(callsite: Callsite): Unit =
-        val methodCallsites = callsites(callsite.callsiteMethod)
+        methodCallsites = callsites(callsite.callsiteMethod)
         callsites(callsite.callsiteMethod) := methodCallsites + ((callsite.callsiteInstruction, callsite))
 
     override def recordCallsitePosition(m: MethodInsnNode, pos: SourcePosition): Unit =
@@ -108,13 +108,13 @@ class OptimizerCallGraph(byteCodeRepository: BCodeRepository, bTypesFromClassfil
         closureInstantiations.getOrElse(methodNode, Map.empty)
 
     override def removeClosureInstantiation(indy: InvokeDynamicInsnNode, methodNode: MethodNode): Unit =
-        val methodClosureInits = closureInstantiations(methodNode)
-        val newClosureInits = methodClosureInits - indy
+        methodClosureInits = closureInstantiations(methodNode)
+        newClosureInits = methodClosureInits - indy
         if (newClosureInits.isEmpty): closureInstantiations.subtractOne(methodNode)
         else: closureInstantiations(methodNode) := newClosureInits
 
     def addClass(classNode: ClassNode): Unit =
-        val classType = bTypesFromClassfile.classBTypeFromClassNode(classNode, `None`)
+        classType = bTypesFromClassfile.classBTypeFromClassNode(classNode, `None`)
         classType.foreach(ct => classNode.methods.asScala.foreach(addMethod(_, ct)))
 
     def refresh(methodNode: MethodNode, definingClass: ClassBType): Unit =
@@ -127,7 +127,7 @@ class OptimizerCallGraph(byteCodeRepository: BCodeRepository, bTypesFromClassfil
 
     private def addMethod(methodNode: MethodNode, definingClass: ClassBType): Unit =
         if (not BCodeUtils.isAbstractMethod(methodNode) and not BCodeUtils.isNativeMethod(methodNode) and Limits.sizeOKForBasicValue(methodNode)):
-            val typeAnalyzer = new NonLubbingTypeFlowAnalyzer(methodNode, definingClass.internalName)
+            typeAnalyzer = new NonLubbingTypeFlowAnalyzer(methodNode, definingClass.internalName)
             var methodCallsites := Map.empty[MethodInsnNode, Callsite]
             var methodClosureInstantiations := Map.empty[InvokeDynamicInsnNode, ClosureInstantiation]
             methodNode.instructions.iterator.asScala.foreach:
@@ -135,7 +135,7 @@ class OptimizerCallGraph(byteCodeRepository: BCodeRepository, bTypesFromClassfil
                     # JVMS 6.5 invokespecial: " If all of the following are true, let C be the direct superclass of the current class"
                     def isSuperCall: Boolean =
                         call.getOpcode == Opcodes.INVOKESPECIAL and call.name != BCodeUtils.INSTANCE_CONSTRUCTOR_NAME and:
-                            val owner = call.owner
+                            owner = call.owner
                             definingClass.internalName != owner and:
                                 var nextSuper := definingClass.info.superClass
                                 while (nextSuper.nonEmpty):
@@ -143,19 +143,19 @@ class OptimizerCallGraph(byteCodeRepository: BCodeRepository, bTypesFromClassfil
                                     nextSuper := nextSuper.get.info.superClass
                                 False
 
-                    val paramTps = Type.getArgumentTypes(call.desc)
+                    paramTps = Type.getArgumentTypes(call.desc)
 
                     # This is the type where method lookup starts (implemented in byteCodeRepository.methodNode)
-                    val preciseOwner =
+                    preciseOwner =
                         if (isStaticCallsite(call)): call.owner
                         else if (isSuperCall): definingClass.info.superClass.get.internalName
                         else if (call.getOpcode == Opcodes.INVOKESPECIAL): call.owner
                         else:
                             # invokevirtual, invokeinterface: start search at the type of the receiver
-                            val f = typeAnalyzer.frameAt(call)
+                            f = typeAnalyzer.frameAt(call)
                             # Not Type.getArgumentsAndReturnSizes: in asm.Frame, size-2 values use a single stack slot
-                            val numParams = paramTps.length
-                            val peekedType = f.peekStack(numParams).getType
+                            numParams = paramTps.length
+                            peekedType = f.peekStack(numParams).getType
                             # This check feels wrong, and the fallback is dubious, but what else can we do here?
                             if f.peekStack(numParams).getType == None: call.owner else: peekedType.getInternalName
 
@@ -165,7 +165,7 @@ class OptimizerCallGraph(byteCodeRepository: BCodeRepository, bTypesFromClassfil
                                 for ((declarationClassNode, declarationModuleNode), calleeSourceFilePath) in byteCodeRepository.classNodeAndSourceFilePath(declarationClass):
                                     for declarationClassBType in bTypesFromClassfile.classBTypeFromClassNode(declarationClassNode, declarationModuleNode):
                                         yield:
-                                            val info =
+                                            info =
                                                 analyzeCallsite(method, declarationClassBType, call, paramTps, calleeSourceFilePath, definingClass)
 
                                             Callee(
@@ -179,13 +179,13 @@ class OptimizerCallGraph(byteCodeRepository: BCodeRepository, bTypesFromClassfil
                                                 calleeInfoWarning = info.warning
                                             )
 
-                    val argInfos = computeArgInfos(callee, call, paramTps, typeAnalyzer)
+                    argInfos = computeArgInfos(callee, call, paramTps, typeAnalyzer)
                     # A nullness analysis could be used to prevent emitting unnecessary receiver null checks
                     # when inlining non-static callsites. However, LocalOpt's nullness cleanup will also do
                     # it after the fact, so we can avoid running the nullness analysis when building the call
                     # graph (or when inlining).
-                    val receiverNotNull = call.getOpcode == Opcodes.INVOKESTATIC
-                    val pos = callsitePositions.getOrElse(call, NoSourcePosition)
+                    receiverNotNull = call.getOpcode == Opcodes.INVOKESTATIC
+                    pos = callsitePositions.getOrElse(call, NoSourcePosition)
                     methodCallsites += (call, callee.fold(
                         w => UnknownCallsite(
                             callsiteInstruction = call,
@@ -209,7 +209,7 @@ class OptimizerCallGraph(byteCodeRepository: BCodeRepository, bTypesFromClassfil
                         )
                     ))
                 case LambdaMetaFactoryCall(indy, samMethodType, implMethod, instantiatedMethodType, indyParamTypes) if typeAnalyzer.frameAt(indy) != None:
-                    val lmf = LambdaMetaFactoryCall(indy, samMethodType, implMethod, instantiatedMethodType)
+                    lmf = LambdaMetaFactoryCall(indy, samMethodType, implMethod, instantiatedMethodType)
                     computeCapturedArgInfos(lmf, indyParamTypes, typeAnalyzer).foreach: capturedArgInfos =>
                         methodClosureInstantiations += (indy, ClosureInstantiation(lmf, methodNode, definingClass, capturedArgInfos))
                 case _: ()
@@ -232,7 +232,7 @@ class OptimizerCallGraph(byteCodeRepository: BCodeRepository, bTypesFromClassfil
                     # The call graph needs to treat it specially: the normal dynamic lookup needs to be
                     # avoided, it needs to resolve to T.f, no matter in which class the invocation appears.
                     def hasMethod(c: ClassNode): Boolean =
-                        val r = c.methods.iterator.asScala.exists(m => m.name == mi.name and m.desc == mi.desc)
+                        r = c.methods.iterator.asScala.exists(m => m.name == mi.name and m.desc == mi.desc)
                         if (r): staticallyResolvedInvokespecial += mi
                         r
 
@@ -252,22 +252,22 @@ class OptimizerCallGraph(byteCodeRepository: BCodeRepository, bTypesFromClassfil
              - a map from old to new instructions
              - a bit set containing local variable indices that are written
         """
-        val javaLabelMap = labelMap.asJava
-        val result = new InsnList
+        javaLabelMap = labelMap.asJava
+        result = new InsnList
         var map := Map.empty[AbstractInsnNode, AbstractInsnNode]
-        val writtenLocals = mutable.BitSet.empty
+        writtenLocals = mutable.BitSet.empty
         for ins in methodNode.instructions.iterator.asScala:
             if (keepLineNumbers or ins.getType != AbstractInsnNode.LINE):
-                val cloned = ins.clone(javaLabelMap)
+                cloned = ins.clone(javaLabelMap)
                 if (ins.getType == AbstractInsnNode.METHOD_INSN):
-                    val mi = ins.asInstanceOf[MethodInsnNode]
-                    val clonedMi = cloned.asInstanceOf[MethodInsnNode]
+                    mi = ins.asInstanceOf[MethodInsnNode]
+                    clonedMi = cloned.asInstanceOf[MethodInsnNode]
                     callsitePositions(clonedMi) := callsitePos
                     if (inlineAnnotatedCallsites(mi)): inlineAnnotatedCallsites += clonedMi
                     if (noInlineAnnotatedCallsites(mi)): noInlineAnnotatedCallsites += clonedMi
                     if (staticallyResolvedInvokespecial(mi)): staticallyResolvedInvokespecial += clonedMi
                 else if (BCodeUtils.isStore(ins)):
-                    val vi = ins.asInstanceOf[VarInsnNode]
+                    vi = ins.asInstanceOf[VarInsnNode]
                     writtenLocals += vi.`var`
                 else if (ins.getOpcode == Opcodes.IINC): writtenLocals += ins.asInstanceOf[IincInsnNode].`var`
                 result.add(cloned)
@@ -278,18 +278,18 @@ class OptimizerCallGraph(byteCodeRepository: BCodeRepository, bTypesFromClassfil
         match callee:
         case Left(_): IntMap.empty
         case Right(c):
-            val numArgs = paramTps.length + (if (callsiteInsn.getOpcode == Opcodes.INVOKESTATIC): 0 else: 1)
+            numArgs = paramTps.length + (if (callsiteInsn.getOpcode == Opcodes.INVOKESTATIC): 0 else: 1)
             argInfosForSams(c.samParamTypes, callsiteInsn, numArgs, typeAnalyzer)
 
     private def computeCapturedArgInfos(lmf: LambdaMetaFactoryCall, indyParamTypes: Array[Type], typeAnalyzer: NonLubbingTypeFlowAnalyzer): Option[IntMap[ArgInfo]] =
         var i := 0
-        val capturedTypes = new Array[BType](indyParamTypes.length)
+        capturedTypes = new Array[BType](indyParamTypes.length)
         while i < indyParamTypes.length:
             match bTypesFromClassfile.bTypeForDescriptorFromClassfile(indyParamTypes(i).getDescriptor):
             case Left(l): return `None`
             case Right(bt): capturedTypes(i) := bt
             i += 1
-        val capturedSams = samTypes(capturedTypes)
+        capturedSams = samTypes(capturedTypes)
         Some(argInfosForSams(capturedSams, lmf.indy, indyParamTypes.length, typeAnalyzer))
 
     private def argInfosForSams(sams: IntMap[ClassBType], consumerInsn: AbstractInsnNode, numConsumed: Int, typeAnalyzer: NonLubbingTypeFlowAnalyzer): IntMap[ArgInfo] =
@@ -299,7 +299,7 @@ class OptimizerCallGraph(byteCodeRepository: BCodeRepository, bTypesFromClassfil
         val samInfos: IntMap[ArgInfo] =
             sams.flatMap:
                 case (index, _):
-                    val argInfo =
+                    argInfo =
                         match consumerFrame.getValue(firstConsumedSlot + index):
                         case (_: LMFValue): Some(FunctionLiteral)
                         case (p: ParamValue): Some(ForwardedParam(p.local))
@@ -307,7 +307,7 @@ class OptimizerCallGraph(byteCodeRepository: BCodeRepository, bTypesFromClassfil
 
                     argInfo.map((index, _))
 
-        val isArrayLoadOrUpdateOnKnownArray =
+        isArrayLoadOrUpdateOnKnownArray =
             AnalysisUtils.isRuntimeArrayLoadOrUpdate(consumerInsn)
             and consumerFrame.getValue(firstConsumedSlot + 1).getType.getSort == Type.ARRAY
 
@@ -315,15 +315,15 @@ class OptimizerCallGraph(byteCodeRepository: BCodeRepository, bTypesFromClassfil
 
     def samParamTypes(methodNode: MethodNode, paramTps: Array[Type], receiverType: ClassBType): Either[OptimizerWarning, IntMap[ClassBType]] =
         var i := 0
-        val paramTypes0 = new Array[BType](paramTps.length)
+        paramTypes0 = new Array[BType](paramTps.length)
         while i < paramTps.length:
             match bTypesFromClassfile.bTypeForDescriptorFromClassfile(paramTps(i).getDescriptor):
             case Left(l): return Left(l)
             case Right(bt): paramTypes0(i) := bt
             i += 1
 
-        val paramTypes =
-            val isStatic = BCodeUtils.isStaticMethod(methodNode)
+        paramTypes =
+            isStatic = BCodeUtils.isStaticMethod(methodNode)
             if (isStatic): paramTypes0 else: receiverType +: paramTypes0
 
         Right(samTypes(paramTypes))
@@ -341,13 +341,13 @@ class OptimizerCallGraph(byteCodeRepository: BCodeRepository, bTypesFromClassfil
 
     private def analyzeCallsite(calleeMethodNode: MethodNode, calleeDeclarationClassBType: ClassBType, call: MethodInsnNode, paramTps: Array[Type], calleeSourceFilePath: Option[String], callsiteClass: ClassBType): CallsiteInfo =
         """Analyze a callsite and gather meta-data that can be used for inlining decisions."""
-        val methodSignature = (calleeMethodNode.name, calleeMethodNode.desc)
+        methodSignature = (calleeMethodNode.name, calleeMethodNode.desc)
         # The inlineInfo.methodInfos of a ClassBType holds an InlineInfo for each method *declared*
         # within a class (not for inherited methods). Since we already have the  classBType of the
         # callee, we only check there for the methodInlineInfo, we should find it there.
         match calleeDeclarationClassBType.info.inlineInfo.methodInfos.get(methodSignature):
         case Some(methodInlineInfo):
-            val owner = if call.owner.startsWith("["): "java/lang/Object" else: call.owner
+            owner = if call.owner.startsWith("["): "java/lang/Object" else: call.owner
             match bTypesFromClassfile.classBTypeFromParsedClassfile(owner):
             case Left(w):
                 CallsiteInfo(warning = Some(MethodInlineInfoError(call.owner, calleeMethodNode.name, calleeMethodNode.desc, w)))
@@ -377,7 +377,7 @@ class OptimizerCallGraph(byteCodeRepository: BCodeRepository, bTypesFromClassfil
                     isStaticCallsite(call) or (call.getOpcode == Opcodes.INVOKESPECIAL and receiverType == callsiteClass) or #[ (1) ]# methodInlineInfo.effectivelyFinal
                     or receiverType.info.inlineInfo.isEffectivelyFinal
 
-                val warning =
+                warning =
                     calleeDeclarationClassBType.info.inlineInfo.warning.map:
                         MethodInlineInfoIncomplete(
                             calleeDeclarationClassBType.internalName,
@@ -402,7 +402,7 @@ class OptimizerCallGraph(byteCodeRepository: BCodeRepository, bTypesFromClassfil
             if OptimizerUtils.isSCoverage(calleeDeclarationClassBType.internalName):
                 CallsiteInfo(warning = `None`)
             else:
-                val warning =
+                warning =
                     MethodInlineInfoMissing(
                         calleeDeclarationClassBType.internalName,
                         calleeMethodNode.name,

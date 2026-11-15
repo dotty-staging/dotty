@@ -25,13 +25,13 @@ class TastyClassName(bytes: Array[Byte], isBestEffortTasty: Boolean = False):
             from reader import *
 
             def readNames(packageName: TermName): (TermName, TermName) =
-                val tag = readByte()
+                tag = readByte()
                 if (tag >= firstLengthTreeTag):
-                    val len = readNat()
-                    val end = currentAddr + len
+                    len = readNat()
+                    end = currentAddr + len
                     match tag:
                     case TYPEDEF:
-                        val className = reader.readName()
+                        className = reader.readName()
                         goto(end)
                         (packageName, className)
                     case IMPORT | VALDEF:
@@ -41,14 +41,14 @@ class TastyClassName(bytes: Array[Byte], isBestEffortTasty: Boolean = False):
                 else:
                     match tag:
                     case TERMREFpkg | TYPEREFpkg:
-                        val subPackageName = reader.readName()
+                        subPackageName = reader.readName()
                         readNames(subPackageName)
                     case SHAREDtype:
-                        val addr = reader.readAddr()
-                        val reader2 = reader.subReader(addr, reader.endAddr)
-                        val tag2 = reader2.readByte()
+                        addr = reader.readAddr()
+                        reader2 = reader.subReader(addr, reader.endAddr)
+                        tag2 = reader2.readByte()
                         assert(tag2 == TERMREFpkg or tag2 == TYPEREFpkg)
-                        val subPackageName = reader2.readName()
+                        subPackageName = reader2.readName()
                         readNames(subPackageName)
                     case _: readNames(packageName)
 
@@ -56,5 +56,5 @@ class TastyClassName(bytes: Array[Byte], isBestEffortTasty: Boolean = False):
 
         extension (reader: TastyReader):
             def readName() =
-                val idx = reader.readNat()
+                idx = reader.readNat()
                 nameAtRef(idx)

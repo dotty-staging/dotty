@@ -13,10 +13,10 @@ from scala.annotation.internal import sharable
 
     private def __computeSerializedSize(): _root_.scala.Int =
         var __size := 0
-        val __value = uri
+        __value = uri
         if (not __value.isEmpty): __size += SemanticdbOutputStream.computeStringSize(1, __value)
         if (range.isDefined):
-            val __value = range.get
+            __value = range.get
             __size += 1 + SemanticdbOutputStream.computeUInt32SizeNoTag(__value.serializedSize) + __value.serializedSize
         __size
 
@@ -28,10 +28,10 @@ from scala.annotation.internal import sharable
         __size - 1
 
     def writeTo(`_output__`: SemanticdbOutputStream): _root_.scala.Unit =
-        val __v = uri
+        __v = uri
         if (not __v.isEmpty): _output__.writeString(1, __v)
         range.foreach: __v =>
-            val __m = __v
+            __m = __v
             _output__.writeTag(2, 2)
             _output__.writeUInt32NoTag(__m.serializedSize)
             __m.writeTo(_output__)
@@ -54,7 +54,7 @@ object Location extends SemanticdbGeneratedMessageCompanion[dotty.tools.dotc.sem
         var __range: _root_.scala.Option[dotty.tools.dotc.semanticdb.Range] := _root_.scala.`None`
         var _done__ := False
         while (not _done__):
-            val _tag__ = _input__.readTag()
+            _tag__ = _input__.readTag()
             match _tag__ :
             case 0: _done__ := True
             case 10: __uri := _input__.readStringRequireUtf8()

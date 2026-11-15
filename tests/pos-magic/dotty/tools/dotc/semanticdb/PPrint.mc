@@ -10,7 +10,7 @@ private[semanticdb] class SymbolInformationPrinter(symtab: PrinterSymtab):
     val infoPrinter = InfoPrinter(notes)
 
     def pprintSymbolInformation(info: SymbolInformation): String =
-        val sb = new StringBuilder
+        sb = new StringBuilder
         sb.append(info.symbol).append(" => ")
         sb.append(infoPrinter.pprint(info))
         sb.toString
@@ -22,9 +22,9 @@ private[semanticdb] class SymbolInformationPrinter(symtab: PrinterSymtab):
             if (symtab.info(info.symbol).isEmpty and info.kind != UNKNOWN_KIND): noteSymtab(info.symbol) := info
 
         def visit(sym: String): SymbolInformation =
-            val symtabInfo = noteSymtab.get(sym).orElse(symtab.info(sym))
+            symtabInfo = noteSymtab.get(sym).orElse(symtab.info(sym))
             symtabInfo.getOrElse:
-                val displayName = if sym.isGlobal: sym.desc.value else: sym
+                displayName = if sym.isGlobal: sym.desc.value else: sym
                 SymbolInformation(symbol = sym, displayName = displayName)
     end InfoNotes
 
@@ -33,8 +33,8 @@ private[semanticdb] class SymbolInformationPrinter(symtab: PrinterSymtab):
             case Reference, Definition
 
         def pprint(info: SymbolInformation): String =
-            val sb = new StringBuilder
-            val annotStr = info.annotations.map(pprint).mkString(" ")
+            sb = new StringBuilder
+            annotStr = info.annotations.map(pprint).mkString(" ")
             if annotStr.nonEmpty: sb.append(annotStr + " ")
             sb.append(accessString(info.access))
             if info.isAbstract: sb.append("abstract ")
@@ -88,7 +88,7 @@ private[semanticdb] class SymbolInformationPrinter(symtab: PrinterSymtab):
         private def pprintDef(sym: String): String = pprint(sym, SymbolStyle.Definition)
 
         private def pprint(sym: String, style: SymbolStyle): String =
-            val info = notes.visit(sym)
+            info = notes.visit(sym)
             match style:
             case SymbolStyle.Reference: info.displayName
             case SymbolStyle.Definition: pprint(info)
@@ -96,24 +96,24 @@ private[semanticdb] class SymbolInformationPrinter(symtab: PrinterSymtab):
         private def pprint(sig: Signature): String =
             match sig:
             case ClassSignature(tparams, parents, _self_, decls):
-                val sb = new StringBuilder
+                sb = new StringBuilder
                 if (tparams.infos.nonEmpty): sb.append(tparams.infos.map(pprintDef).mkString("[", ", ", "] "))
                 if (parents.nonEmpty): sb.append(parents.map(pprint).mkString("extends ", " with ", " "))
                 if (_self_.isDefined or decls.infos.nonEmpty):
-                    val selfStr = if (_self_.isDefined): s"self: {pprint(_self_)} =>" else: ""
-                    val declsStr = if (decls.infos.nonEmpty): s"+{decls.infos.length} decls" else: ""
+                    selfStr = if (_self_.isDefined): s"self: {pprint(_self_)} =>" else: ""
+                    declsStr = if (decls.infos.nonEmpty): s"+{decls.infos.length} decls" else: ""
                     sb.append(s"{{ {selfStr} {declsStr} }}")
                 sb.toString
             case MethodSignature(tparams, paramss, res):
-                val sb = new StringBuilder
+                sb = new StringBuilder
                 if (tparams.infos.nonEmpty): sb.append(tparams.infos.map(pprintDef).mkString("[", ", ", "]"))
                 paramss.foreach: params =>
-                    val paramsStr = params.infos.map(pprintDef).mkString("(", ", ", ")")
+                    paramsStr = params.infos.map(pprintDef).mkString("(", ", ", ")")
                     sb.append(paramsStr)
                 sb.append(s": {pprint(res)}")
                 sb.toString
             case TypeSignature(tparams, lo, hi):
-                val sb = new StringBuilder
+                sb = new StringBuilder
                 if (tparams.infos.nonEmpty): sb.append(tparams.infos.map(pprintDef).mkString("[", ", ", "]"))
                 if (lo == hi): sb.append(s" = {pprint(lo)}")
                 else:
@@ -132,13 +132,13 @@ private[semanticdb] class SymbolInformationPrinter(symtab: PrinterSymtab):
             def prefix(tpe: Type): String =
                 match tpe:
                 case TypeRef(pre, sym, args):
-                    val preStr =
+                    preStr =
                         match pre:
                         case (_: SingleType) | (_: ThisType) | (_: SuperType): s"{prefix(pre)}."
                         case Type.Empty: ""
                         case _: s"{prefix(pre)}#"
 
-                    val argsStr = if (args.nonEmpty): args.map(normal).mkString("[", ", ", "]") else: ""
+                    argsStr = if (args.nonEmpty): args.map(normal).mkString("[", ", ", "]") else: ""
                     s"{preStr}{pprintRef(sym)}{argsStr}"
                 case SingleType(pre, sym):
                     match pre:
@@ -151,29 +151,29 @@ private[semanticdb] class SymbolInformationPrinter(symtab: PrinterSymtab):
                 case UnionType(types): types.map(normal).mkString(" | ")
                 case WithType(types): types.map(normal).mkString(" with ")
                 case StructuralType(utpe, decls):
-                    val declsStr =
+                    declsStr =
                         if (decls.infos.nonEmpty): s"{{ {decls.infos.map(pprintDef).mkString("; ")} }}" else: "{}"
 
                     s"{normal(utpe)} {declsStr}"
                 case AnnotatedType(anns, utpe): s"{normal(utpe)} {anns.map(pprint).mkString(" ")}"
                 case ExistentialType(utpe, decls):
-                    val sdecls = decls.infos.map(pprintDef).mkString("; ")
-                    val sutpe = normal(utpe)
+                    sdecls = decls.infos.map(pprintDef).mkString("; ")
+                    sutpe = normal(utpe)
                     s"{sutpe} forSome {{ {sdecls} }}"
                 case UniversalType(tparams, utpe):
-                    val params = tparams.infos.map(_.displayName).mkString("[", ", ", "]")
-                    val resType = normal(utpe)
+                    params = tparams.infos.map(_.displayName).mkString("[", ", ", "]")
+                    resType = normal(utpe)
                     s"{params} => {resType}"
                 case ByNameType(utpe): s"=> {normal(utpe)}"
                 case RepeatedType(utpe): s"{normal(utpe)}*"
                 case MatchType(scrutinee, cases):
-                    val casesStr =
+                    casesStr =
                         cases.map(caseType => s"{pprint(caseType.key)} => {pprint(caseType.body)}").mkString(", ")
 
                     s"{pprint(scrutinee)} match {{ {casesStr} }}"
                 case LambdaType(tparams, res):
-                    val params = tparams.infos.map(_.displayName).mkString("[", ", ", "]")
-                    val resType = normal(res)
+                    params = tparams.infos.map(_.displayName).mkString("[", ", ", "]")
+                    resType = normal(res)
                     s"{params} =>> {resType}"
                 case x: "<?>"
 
@@ -242,7 +242,7 @@ private[semanticdb] trait PrinterSymtab:
 
 private[semanticdb] object PrinterSymtab:
     def fromTextDocument(doc: TextDocument): PrinterSymtab =
-        val map = doc.symbols.map(info => (info.symbol, info)).toMap
+        map = doc.symbols.map(info => (info.symbol, info)).toMap
         new PrinterSymtab:
             override def info(symbol: String): Option[SymbolInformation] = map.get(symbol)
 
@@ -252,9 +252,9 @@ private[semanticdb] def processRange(sb: StringBuilder, range: Range): Unit =
 
 private[semanticdb] class SyntheticPrinter(symtab: PrinterSymtab, source: SourceFile) extends SymbolInformationPrinter(symtab):
     def pprint(synth: Synthetic): String =
-        val sb = new StringBuilder
-        val notes = InfoNotes()
-        val treePrinter = TreePrinter(source, synth.range, notes)
+        sb = new StringBuilder
+        notes = InfoNotes()
+        treePrinter = TreePrinter(source, synth.range, notes)
         match synth.range:
         case Some(range):
             processRange(sb, range)
@@ -273,23 +273,21 @@ private[semanticdb] class SyntheticPrinter(symtab: PrinterSymtab, source: Source
         private def substring(range: s.Range): String =
             def lineLength(line: Int): Int =
                 """ get the line length of a given line"""
-                val isLastLine = source.lineToOffsetOpt(line).nonEmpty and source.lineToOffsetOpt(line + 1).isEmpty
+                isLastLine = source.lineToOffsetOpt(line).nonEmpty and source.lineToOffsetOpt(line + 1).isEmpty
                 if isLastLine: source.textContent().length - source.lineToOffset(line) - 1
                 else: source.lineToOffset(line + 1) - source.lineToOffset(line) - 1
                 # -1 for newline char
 
-            val start =
+            start =
                 source.lineToOffset(range.startLine) + math.min(range.startCharacter, lineLength(range.startLine))
 
-            val end =
-                source.lineToOffset(range.endLine) + math.min(range.endCharacter, lineLength(range.endLine))
-
+            end = source.lineToOffset(range.endLine) + math.min(range.endCharacter, lineLength(range.endLine))
             source.textContent().substring(start, end)
 
     # def pprint(tree: s.Tree, range: Option[Range]): String =
     class TreePrinter(source: SourceFile, originalRange: Option[Range], notes: InfoNotes) extends InfoPrinter(notes):
         def pprint(tree: Tree): String =
-            val sb = new StringBuilder
+            sb = new StringBuilder
             processTree(tree)(using sb)
             sb.toString
 

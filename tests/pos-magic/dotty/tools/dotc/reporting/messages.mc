@@ -99,7 +99,7 @@ trait CyclicMsg(errorId: ErrorMessageID)(using Context) extends Message(errorId)
         else: "\n\n Run with both -explain-cyclic and -Ydebug-cyclic to see full stack trace."
 
     #[protected]# def context: String =
-        val trace = ex.optTrace
+        trace = ex.optTrace
         if trace != None:  # map with identity will turn Context ?=> String elements to String elements
             s"\n\nThe error occurred while trying to {trace.map(identity).mkString("\n  which required to ")}{debugInfo}"
         else: "\n\n Run with -explain-cyclic for more details."
@@ -116,15 +116,15 @@ trait CapturesMessage(errorId: ErrorMessageID)(using Context) extends Message(er
 
 trait EmptyCatchOrFinallyBlock(tryBody: untpd.Tree, errNo: ErrorMessageID)(using Context) extends SyntaxMsg(errNo):
     def explain(using Context) =
-        val tryString =
+        tryString =
             match tryBody:
             case Block(Nil, untpd.EmptyTree): "{}"
             case _: tryBody.show
 
-        val code1 =
+        code1 =
             s"|import scala.util.control.NonFatal\n          |\n          |try {tryString} catch {{\n          |  case NonFatal(e) => ???\n          |}}".stripMargin
 
-        val code2 =
+        code2 =
             s"|try {tryString} finally {{\n          |  // perform your cleanup here!\n          |}}".stripMargin
 
         i"|A {hl("try")} expression should be followed by some mechanism to handle any exceptions\n        |thrown. Typically a {hl("catch")} expression follows the {hl("try")} and pattern matches\n        |on any expected exceptions. For example:\n        |\n        |{code1}\n        |\n        |It is also possible to follow a {hl("try")} immediately by a {hl("finally")} - letting the\n        |exception propagate - but still allowing for some clean up in {hl("finally")}:\n        |\n        |{code2}\n        |\n        |It is recommended to use the {hl("NonFatal")} extractor to catch all exceptions as it\n        |correctly handles transfer functions like {hl("return")}."
@@ -152,14 +152,14 @@ class CaseClassMissingParamList(cdef: untpd.TypeDef)(using Context) extends Synt
 
 class AnonymousFunctionMissingParamType(param: untpd.ValDef, tree: untpd.Function, inferredType: Type, expectedType: Type)(using Context) extends TypeMsg(AnonymousFunctionMissingParamTypeID):
     def msg(using Context) =
-        val paramDescription =
+        paramDescription =
             if param.name.`is`(WildcardParamName) or param.name.`is`(ContextFunctionParamName) or MethodType.syntheticParamNames(tree.args.length + 1).contains(param.name):
                 i"\nin expanded function:\n  {tree}"
             else: ""
 
-        val inferred = if inferredType == WildcardType: "" else: i"\nWhat I could infer was: {inferredType}"
+        inferred = if inferredType == WildcardType: "" else: i"\nWhat I could infer was: {inferredType}"
 
-        val expected =
+        expected =
             if expectedType == WildcardType: ""
             else: i"\nExpected type for the whole anonymous function:\n  {expectedType}"
 
@@ -184,27 +184,27 @@ class DuplicateBind(bind: untpd.Bind, tree: untpd.CaseDef)(using Context) extend
     def msg(using Context) = i"duplicate pattern variable: {bind.name}"
 
     def explain(using Context) =
-        val pat = tree.pat.show
+        pat = tree.pat.show
 
-        val guard =
+        guard =
             match tree.guard:
             case untpd.EmptyTree: ""
             case guard: s"if {guard.show}"
 
-        val body =
+        body =
             match tree.body:
             case Block(Nil, untpd.EmptyTree): ""
             case body: s" {body.show}"
 
-        val caseDef = s"case {pat}{guard} => {body}"
+        caseDef = s"case {pat}{guard} => {body}"
         i"|For each {hl("case")} bound variable names have to be unique. In:\n        |\n        |{caseDef}\n        |\n        |{bind.name} is not unique. Rename one of the bound variables!"
 
 class MissingIdent(tree: untpd.Ident, treeKind: String, val name: Name, proto: Type)(using Context) extends NotFoundMsg(MissingIdentID):
     def msg(using Context) =
-        val missing = name.show
+        missing = name.show
 
         # If we're looking for a term or type X and a type or term X respectively is in scope, don't emit "Not found: X" as that's confusing for beginners
-        val wrongKind =
+        wrongKind =
             inScopeCandidates(not name.isTypeName, isApplied = proto.isInstanceOf[FunProto], rootImportOK = True).closestTo(
                 missing,
                 maxDist = 0
@@ -212,17 +212,15 @@ class MissingIdent(tree: untpd.Ident, treeKind: String, val name: Name, proto: T
 
         if wrongKind.nonEmpty:
             if name.isTypeName:
-                val extra =
-                    if wrongKind.exists(_._2.sym.denot.`is`(Module)): f" - did you mean {name}.type?" else: ""
-
+                extra = if wrongKind.exists(_._2.sym.denot.`is`(Module)): f" - did you mean {name}.type?" else: ""
                 i"Expected a type, but found a term: {name}{extra}"
             else: i"Expected a term, but found a type: {name}"
         else:
-            val candidates =
+            candidates =
                 inScopeCandidates(name.isTypeName, isApplied = proto.isInstanceOf[FunProto], rootImportOK = True).closestTo:
                     missing
 
-            val addendum = didYouMean(candidates, proto, "")
+            addendum = didYouMean(candidates, proto, "")
             i"Not found: {treeKind}{name}{addendum}"
 
     def explain(using Context) =
@@ -267,15 +265,15 @@ class TypeMismatch(val found: Type, expected: Type, val inTree: Option[untpd.Tre
                         mapOver(tp)
                     case _: mapOver(tp)
 
-        val preface = notes.filter(_.showAsPrefix).map(_.render).mkString
-        val found1 = reported(found)
+        preface = notes.filter(_.showAsPrefix).map(_.render).mkString
+        found1 = reported(found)
         reported.setVariance(-1)
-        val expected1 = reported(expected)
+        expected1 = reported(expected)
         val (found2, expected2) =
             if (found1 `frozen_<:<` expected1) or reported.fbounded: (found, expected) else: (found1, expected1)
         val (foundStr, expectedStr) = Formatting.typeDiff(found2.normalized, expected2.normalized)
 
-        val extra =
+        extra =
             if defn.isFunctionNType(found) and SAMType.deconstruct(expected, ignoreFinalOrSealed = False).isEmpty and SAMType.deconstruct(expected, ignoreFinalOrSealed = True).nonEmpty:
                 i"\nNote that conversion from a function to a single abstract method type is only possible if the type is neither {hl("final")} nor {hl("sealed")}"
             else: ""
@@ -291,16 +289,15 @@ class TypeMismatch(val found: Type, expected: Type, val inTree: Option[untpd.Tre
         notes.filter(not _.showAsPrefix).map(_.render).mkString + super.msgPostscript + importSuggestions
 
     override def explain(using Context) =
-        val treeStr = inTree.map(x => s"\nTree:\n\n{x.show}\n").getOrElse("")
+        treeStr = inTree.map(x => s"\nTree:\n\n{x.show}\n").getOrElse("")
         treeStr + "\n" + super.explain
 
     override def actions(using Context) =
         match inTree:
         case Some(tree) if shouldSuggestNN:
-            val content =
-                tree.source.textContent().substring(tree.srcPos.startPos.start, tree.srcPos.endPos.end)
+            content = tree.source.textContent().substring(tree.srcPos.startPos.start, tree.srcPos.endPos.end)
 
-            val replacement =
+            replacement =
                 match tree:
                 case Apply(_, _) as a if not a.hasAttachment(desugar.WasTypedInfix): content + ".nn"
                 case (Select(_, _) | Ident(_)): content + ".nn"
@@ -318,11 +315,11 @@ class NotAMember(site: Type, val name: Name, selected: String, proto: Type, adde
     #println(i"site = $site, decls = ${site.decls}, source = ${site.typeSymbol.sourceFile}") //DEBUG
 
     def msg(using Context) =
-        val missing = name.show
+        missing = name.show
 
-        val enumClause =
+        enumClause =
             if ((name `eq` nme.values) or (name `eq` nme.valueOf)) and site.classSymbol.companionClass.isEnumClass:
-                val kind = if name `eq` nme.values: i"{nme.values} array" else: i"{nme.valueOf} lookup method"
+                kind = if name `eq` nme.values: i"{nme.values} array" else: i"{nme.valueOf} lookup method"
                 # an assumption is made here that the values and valueOf methods were not generated
                 # because the enum defines non-singleton cases
                 i"\n            |Although {site.classSymbol.companionClass} is an enum, it has non-singleton cases,\n            |meaning a {kind} is not defined"
@@ -331,10 +328,10 @@ class NotAMember(site: Type, val name: Name, selected: String, proto: Type, adde
         def prefixEnumClause(addendum: String) =
             if enumClause.nonEmpty: s".{enumClause}{addendum}" else: addendum
 
-        val finalAddendum =
+        finalAddendum =
             if addendum.nonEmpty: prefixEnumClause(addendum)
             else:
-                val hint =
+                hint =
                     didYouMean(
                         memberCandidates(site, name.isTypeName, isApplied = proto.isInstanceOf[FunProto]).closestTo(missing).map((d, sym) => (d, Binding(sym.name, sym, site))),
                         proto,
@@ -353,10 +350,10 @@ class EarlyDefinitionsNotSupported()(using Context) extends SyntaxMsg(EarlyDefin
     def msg(using Context) = "Early definitions are not supported; use trait parameters instead"
 
     def explain(using Context) =
-        val code1 =
+        code1 =
             "|trait Logging {\n          |  val f: File\n          |  f.open()\n          |  onExit(f.close())\n          |  def log(msg: String) = f.write(msg)\n          |}\n          |\n          |class B extends Logging {\n          |  val f = new File(\"log.data\") // triggers a NullPointerException\n          |}\n          |\n          |// early definition gets around the NullPointerException\n          |class C extends {\n          |  val f = new File(\"log.data\")\n          |} with Logging".stripMargin
 
-        val code2 =
+        code2 =
             "|trait Logging(f: File) {\n          |  f.open()\n          |  onExit(f.close())\n          |  def log(msg: String) = f.write(msg)\n          |}\n          |\n          |class C extends Logging(new File(\"log.data\"))".stripMargin
 
         i"|Earlier versions of Scala did not support trait parameters and \"early\n        |definitions\" (also known as \"early initializers\") were used as an alternative.\n        |\n        |Example of old syntax:\n        |\n        |{code1}\n        |\n        |The above code can now be written as:\n        |\n        |{code2}\n        |"
@@ -367,12 +364,12 @@ class TopLevelImplicitClass(cdef: untpd.TypeDef)(using Context) extends SyntaxMs
     def explain(using Context) =
         val TypeDef(name, Template(constr0, parents, _self_, _) as impl) = (cdef: @unchecked)
 
-        val exampleArgs =
+        exampleArgs =
             if (constr0.termParamss.isEmpty): "..."
             else: constr0.termParamss(0).map(_.withMods(untpd.Modifiers()).show).mkString(", ")
 
         def defHasBody[T] = impl.body.exists(not _.isEmpty)
-        val exampleBody = if (defHasBody): "{\n ...\n }" else: ""
+        exampleBody = if (defHasBody): "{\n ...\n }" else: ""
         i"|There may not be any method, member or object in scope with the same name as\n        |the implicit class and a case class automatically gets a companion object with\n        |the same name created by the compiler which would cause a naming conflict if it\n        |were allowed.\n        |           |\n        |To resolve the conflict declare {cdef.name} inside of an {hl("object")} then import the class\n        |from the object at the use site if needed, for example:\n        |\n        |object Implicits {{\n        |  implicit class {cdef.name}({exampleArgs}){exampleBody}\n        |}}\n        |\n        |// At the use site:\n        |import Implicits.{cdef.name}"
 
 class ImplicitCaseClass(cdef: untpd.TypeDef)(using Context) extends SyntaxMsg(ImplicitCaseClassID):
@@ -385,7 +382,7 @@ class ImplicitClassPrimaryConstructorArity()(using Context) extends SyntaxMsg(Im
     def msg(using Context) = "Implicit classes must accept exactly one primary constructor parameter"
 
     def explain(using Context) =
-        val example = "implicit class RichDate(date: java.util.Date)"
+        example = "implicit class RichDate(date: java.util.Date)"
         i"Implicit classes may only take one non-implicit argument in their constructor. For example:\n        |\n        | {example}\n        |\n        |While it’s possible to create an implicit class with more than one non-implicit argument,\n        |such classes aren’t used during implicit lookup.\n        |"
 
 class ObjectMayNotHaveSelfType(mdef: untpd.ModuleDef)(using Context) extends SyntaxMsg(ObjectMayNotHaveSelfTypeID):
@@ -400,8 +397,8 @@ class RepeatedModifier(modifier: String, source: SourceFile, span: Span)(#[impli
     def msg(using Context) = i"Repeated modifier {modifier}"
 
     def explain(using Context) =
-        val code1 = "private private val Origin = Point(0, 0)"
-        val code2 = "private final val Origin = Point(0, 0)"
+        code1 = "private private val Origin = Point(0, 0)"
+        code2 = "private final val Origin = Point(0, 0)"
         i"This happens when you accidentally specify the same modifier twice.\n        |\n        |Example:\n        |\n        |{code1}\n        |\n        |instead of\n        |\n        |{code2}\n        |\n        |"
 
     override def actions(using Context) =
@@ -416,8 +413,8 @@ class InterpolatedStringError()(#[implicit]# ctx: Context) extends SyntaxMsg(Int
     def msg(using Context) = "Error in interpolated string: identifier or block expected"
 
     def explain(using Context) =
-        val code1 = "s\"$new Point(0, 0)\""
-        val code2 = "s\"${new Point(0, 0)}\""
+        code1 = "s\"$new Point(0, 0)\""
+        code2 = "s\"${new Point(0, 0)}\""
         i"|This usually happens when you forget to place your expressions inside curly braces.\n        |\n        |{code1}\n        |\n        |should be written as\n        |\n        |{code2}\n        |"
 
 class UnboundPlaceholderParameter()(#[implicit]# ctx: Context) extends SyntaxMsg(UnboundPlaceholderParameterID):
@@ -459,16 +456,16 @@ class ProperDefinitionNotFound()(using Context) extends Message(ProperDefinition
     def msg(using Context) = i"Proper definition was not found in {hl("@usecase")}"
 
     def explain(using Context) =
-        val noUsecase = "def map[B, That](f: A => B)(implicit bf: CanBuildFrom[List[A], B, That]): That"
+        noUsecase = "def map[B, That](f: A => B)(implicit bf: CanBuildFrom[List[A], B, That]): That"
 
-        val usecase =
+        usecase =
             "|/** Map from List[A] => List[B]\n          |  *\n          |  * @usecase def map[B](f: A => B): List[B]\n          |  */\n          |def map[B, That](f: A => B)(implicit bf: CanBuildFrom[List[A], B, That]): That\n          |".stripMargin
 
         i"|Usecases are only supported for {hl("def")}s. They exist because with Scala's\n        |advanced type-system, we sometimes end up with seemingly scary signatures.\n        |The usage of these methods, however, needs not be - for instance the {hl("map")}\n        |function\n        |\n        |{hl("List(1, 2, 3).map(2 * _) // res: List(2, 4, 6)")}\n        |\n        |is easy to understand and use - but has a rather bulky signature:\n        |\n        |{noUsecase}\n        |\n        |to mitigate this and ease the usage of such functions we have the {hl("@usecase")}\n        |annotation for docstrings. Which can be used like this:\n        |\n        |{usecase}\n        |\n        |When creating the docs, the signature of the method is substituted by the\n        |usecase and the compiler makes sure that it is valid. Because of this, you're\n        |only allowed to use {hl("def")}s when defining usecases."
 
 class ByNameParameterNotSupported(tpe: untpd.Tree)(using Context) extends SyntaxMsg(ByNameParameterNotSupportedID):
     def msg(using Context) =
-        val tpeStr =
+        tpeStr =
             match tpe:
             case untpd.ByNameTypeTree(untpd.CapturesAndResult(_, tpe1)): i"=> {tpe1}"  # suppress CapturesAndResult encoding under cc
             case _: i"{tpe}"
@@ -484,10 +481,10 @@ class WrongNumberOfTypeArgs(fntpe: Type, expectedArgs: List[ParamInfo], actual: 
     private val msgPrefix = if (actualCount > expectedCount): "Too many" else: "Not enough"
 
     def msg(using Context) =
-        val expectedArgString = expectedArgs.map(_.paramName.unexpandedName.show).mkString("[", ", ", "]")
-        val actualArgString = actual.map(_.show).mkString("[", ", ", "]")
+        expectedArgString = expectedArgs.map(_.paramName.unexpandedName.show).mkString("[", ", ", "]")
+        actualArgString = actual.map(_.show).mkString("[", ", ", "]")
 
-        val prettyName =
+        prettyName =
             try:
                 match fntpe.termSymbol:
                 case NoSymbol: fntpe.show
@@ -497,7 +494,7 @@ class WrongNumberOfTypeArgs(fntpe: Type, expectedArgs: List[ParamInfo], actual: 
         i"|{msgPrefix} type arguments for {prettyName}{expectedArgString}\n        |expected: {expectedArgString}\n        |actual:   {actualArgString}"
 
     def explain(using Context) =
-        val tooManyTypeParams =
+        tooManyTypeParams =
             "|val tuple2: (Int, String) = (1, \"one\")\n          |val list: List[(Int, String)] = List(tuple2)".stripMargin
 
         if (actualCount > expectedCount):
@@ -509,10 +506,10 @@ class IllegalVariableInPatternAlternative(name: Name)(using Context) extends Syn
     def msg(using Context) = i"Illegal variable {name} in pattern alternative"
 
     def explain(using Context) =
-        val varInAlternative =
+        varInAlternative =
             "|def g(pair: (Int,Int)): Int = pair match {\n          |  case (1, n) | (n, 1) => n\n          |  case _ => 0\n          |}".stripMargin
 
-        val fixedVarInAlternative =
+        fixedVarInAlternative =
             "|def g(pair: (Int,Int)): Int = pair match {\n          |  case (1, n) => n\n          |  case (n, 1) => n\n          |  case _ => 0\n          |}".stripMargin
 
         i"|Variables are not allowed within alternate pattern matches. You can workaround\n        |this issue by adding additional cases for each alternative. For example, the\n        |illegal function:\n        |\n        |{varInAlternative}\n        |could be implemented by moving each alternative into a separate case:\n        |\n        |{fixedVarInAlternative}"
@@ -521,8 +518,8 @@ class IdentifierExpected(identifier: String)(using Context) extends SyntaxMsg(Id
     def msg(using Context) = "identifier expected"
 
     def explain(using Context) =
-        val wrongIdentifier = i"def foo: {identifier} = {{...}}"
-        val validIdentifier = i"def foo = {{...}}"
+        wrongIdentifier = i"def foo: {identifier} = {{...}}"
+        validIdentifier = i"def foo = {{...}}"
         i"|An identifier expected, but {identifier} found. This could be because\n        |{identifier} is not a valid identifier. As a workaround, the compiler could\n        |infer the type for you. For example, instead of:\n        |\n        |{wrongIdentifier}\n        |\n        |Write your code like:\n        |\n        |{validIdentifier}\n        |\n        |"
 
 class AuxConstructorNeedsNonImplicitParameter()(#[implicit]# ctx: Context) extends SyntaxMsg(AuxConstructorNeedsNonImplicitParameterID):
@@ -560,19 +557,19 @@ class PatternMatchExhaustivity(uncoveredCases: Seq[Space], tree: untpd.Match)(us
         inContext(ctx.withoutColors)(uncoveredCases.map(SpaceEngine.display))
 
     def msg(using Context) =
-        val addendum = if hasMore: "(More unmatched cases are elided)" else: ""
+        addendum = if hasMore: "(More unmatched cases are elided)" else: ""
         i"|{hl("match")} may not be exhaustive.\n        |\n        |It would fail on pattern case: {uncovered}\n        |{addendum}"
 
     def explain(using Context) =
         i"|There are several ways to make the match exhaustive:\n        | - Add missing cases as shown in the warning\n        | - If an extractor always return {hl("Some(...)")}, write {hl("Some[X]")} for its return type\n        | - Add a {hl("case _ => ...")} at the end to match all remaining cases\n        |"
 
     override def actions(using Context) =
-        val endPos = tree.cases.lastOption.map(_.endPos).getOrElse(tree.selector.endPos)
+        endPos = tree.cases.lastOption.map(_.endPos).getOrElse(tree.selector.endPos)
 
-        val startColumn =
+        startColumn =
             tree.cases.lastOption.map(_.startPos.startColumn).getOrElse(tree.selector.startPos.startColumn + 2)
 
-        val pathes =
+        pathes =
             List:
                 ActionPatch(
                     srcPos = endPos,
@@ -608,7 +605,7 @@ class MatchCaseOnlyNullWarning()(using Context) extends PatternMatchMsg(MatchCas
 
 class MatchableWarning(tp: Type, pattern: Boolean)(using Context) extends TypeMsg(MatchableWarningID):
     def msg(using Context) =
-        val kind = if pattern: "pattern selector" else: "value"
+        kind = if pattern: "pattern selector" else: "value"
         i"{kind} should be an instance of Matchable,\n       |but it has unmatchable type {tp} instead"
 
     def explain(using Context) =
@@ -621,7 +618,7 @@ class SeqWildcardPatternPos()(using Context) extends SyntaxMsg(SeqWildcardPatter
     def msg(using Context) = i"{hl("*")} can be used only for last argument"
 
     def explain(using Context) =
-        val code =
+        code =
             "def sumOfTheFirstTwo(list: List[Int]): Int = list match {\n        |  case List(first, second, x*) => first + second\n        |  case _ => 0\n        |}"
 
         i"|Sequence wildcard pattern is expected at the end of an argument list.\n        |This pattern matches any remaining elements in a sequence.\n        |Consider the following example:\n        |\n        |{code}\n        |\n        |Calling:\n        |\n        |{hl("sumOfTheFirstTwo(List(1, 2, 10))")}\n        |\n        |would give 3 as a result"
@@ -630,15 +627,15 @@ class IllegalStartOfSimplePattern()(using Context) extends SyntaxMsg(IllegalStar
     def msg(using Context) = "pattern expected"
 
     def explain(using Context) =
-        val sipCode = "def f(x: Int, y: Int) = x match\n        |    case `y` => ...".stripMargin
+        sipCode = "def f(x: Int, y: Int) = x match\n        |    case `y` => ...".stripMargin
 
-        val constructorPatternsCode =
+        constructorPatternsCode =
             "case class Person(name: String, age: Int)\n        |\n        |  def test(p: Person) = p match\n        |    case Person(name, age) => ...".stripMargin
 
-        val tuplePatternsCode =
+        tuplePatternsCode =
             "def swap(tuple: (String, Int)): (Int, String) = tuple match\n        |    case (text, number) => (number, text)".stripMargin
 
-        val patternSequencesCode =
+        patternSequencesCode =
             "def getSecondValue(list: List[Int]): Int = list match\n        |    case List(_, second, x*) => second\n        |    case _ => 0".stripMargin
 
         i"|Simple patterns can be divided into several groups:\n        |- Variable Patterns: {hl("case x => ...")} or {hl("case _ => ...")}\n        |  It matches any value, and binds the variable name to that value.\n        |  A special case is the wild-card pattern _ which is treated as if it was a fresh\n        |  variable on each occurrence.\n        |\n        |- Typed Patterns: {hl("case x: Int => ...")} or {hl("case _: Int => ...")}\n        |  This pattern matches any value matched by the specified type; it binds the variable\n        |  name to that value.\n        |\n        |- Given Patterns: {hl("case given ExecutionContext => ...")}\n        |  This pattern matches any value matched by the specified type; it binds a {hl("given")}\n        |  instance with the same type to that value.\n        |\n        |- Literal Patterns: {hl("case 123 => ...")} or {hl("case 'A' => ...")}\n        |  This type of pattern matches any value that is equal to the specified literal.\n        |\n        |- Stable Identifier Patterns:\n        |\n        |  {hl(sipCode)}\n        |\n        |  the match succeeds only if the x argument and the y argument of f are equal.\n        |\n        |- Constructor Patterns:\n        |\n        |  {hl(constructorPatternsCode)}\n        |\n        |  The pattern binds all object's fields to the variable names (name and age, in this\n        |  case).\n        |\n        |- Tuple Patterns:\n        |\n        |  {hl(tuplePatternsCode)}\n        |\n        |  Calling:\n        |\n        |  {hl("swap((\"Luftballons\", 99))")}\n        |\n        |  would give {hl("(99, \"Luftballons\")")} as a result.\n        |\n        |- Pattern Sequences:\n        |\n        |  {hl(patternSequencesCode)}\n        |\n        |  Calling:\n        |\n        |  {hl("getSecondValue(List(1, 10, 2))")}\n        |\n        |  would give 10 as a result.\n        |  This pattern is possible because a companion object for the List class has a method\n        |  with the following signature:\n        |\n        |  {hl("def unapplySeq[A](x: List[A]): Some[List[A]]")}\n        |"
@@ -668,7 +665,7 @@ class OverridesNothing(member: Symbol)(using Context) extends DeclarationMsg(Ove
 
 class OverridesNothingButNameExists(member: Symbol, existing: List[Denotations.SingleDenotation])(using Context) extends DeclarationMsg(OverridesNothingButNameExistsID):
     def msg(using Context) =
-        val what =
+        what =
             if not existing.exists(_.symbol.hasTargetName(member.targetName)): "target name" else: "signature"
 
         i"{member} has a different {what} than the overridden declaration"
@@ -681,7 +678,7 @@ class OverrideError(core: Context ?=> String, base: Type, member: Symbol, other:
     withDisambiguation(Disambiguation.AllExcept(List(member.name.toString)))
 
     def msg(using Context) =
-        val isConcreteOverAbstract =
+        isConcreteOverAbstract =
             other.owner.isSubClass(member.owner) and other.`is`(Deferred) and not member.`is`(Deferred)
 
         def addendum =
@@ -698,7 +695,7 @@ class ForwardReferenceExtendsOverDefinition(value: Symbol, definition: Symbol)(u
     extension (sym: Symbol) def srcLine = sym.line + 1
 
     def msg(using Context) =
-        val ref =
+        ref =
             if value != definition: i"{definition.name} (defined on line {definition.srcLine})"
             else: i"{definition.name}"
 
@@ -711,7 +708,7 @@ class ExpectedTokenButFound(expected: Token, found: Token, prefix: String = "", 
     private def foundText = showToken(found)
 
     def msg(using Context) =
-        val expectedText = if (Tokens.isIdentifier(expected)): "an identifier" else: showToken(expected)
+        expectedText = if (Tokens.isIdentifier(expected)): "an identifier" else: showToken(expected)
         i"{prefix}{expectedText} expected, but {foundText} found{suffix}"
 
     def explain(using Context) =
@@ -723,10 +720,9 @@ class ExpectedTokenButFoundSoftKeyword(expected: Token, found: Token, soft: Name
     def addendum = if not advice.isEmpty: s"\n{advice}" else: advice
 
     def msg(using Context) =
-        val expectedText =
-            if Tokens.isIdentifier(expected): "an identifier" else: Tokens.showToken(expected)
+        expectedText = if Tokens.isIdentifier(expected): "an identifier" else: Tokens.showToken(expected)
 
-        val what =
+        what =
             if Tokens.isIdentifier(found) or expected == Tokens.COLONop: "an identifier"
             else: "the soft keyword"
 
@@ -777,7 +773,7 @@ class RecursiveValueNeedsResultType(val ex: CyclicReference)(using Context) exte
 
 class CyclicReferenceInvolving(val ex: CyclicReference)(using Context) extends CyclicMsg(CyclicReferenceInvolvingID):
     def msg(using Context) =
-        val where = if ex.denot.exists: s" involving {ex.denot}" else: ""
+        where = if ex.denot.exists: s" involving {ex.denot}" else: ""
         i"Cyclic reference{where}{context}"
 
     def explain(using Context) =
@@ -830,7 +826,7 @@ class AmbiguousReference(name: Name, newPrec: BindingPrec, prevPrec: BindingPrec
                 imported by <tree>
             or  defined in <symbol>
         """
-        val howVisible =
+        howVisible =
             match prec:
             case BindingPrec.Definition: "defined"
             case BindingPrec.Inheritance: "inherited"
@@ -851,7 +847,7 @@ class AmbiguousReference(name: Name, newPrec: BindingPrec, prevPrec: BindingPrec
         i"|Reference to {name} is ambiguous.\n        |It is both {bindingString(newPrec, ctx)}\n        |and {bindingString(prevPrec, prevCtx, " subsequently")}{importHint}"
 
     def explain(using Context) =
-        val precedent =
+        precedent =
             if newPrec == prevPrec:
                 "two name bindings of equal precedence\n        |were introduced in the same scope.".stripMargin
             else:
@@ -862,7 +858,7 @@ class AmbiguousReference(name: Name, newPrec: BindingPrec, prevPrec: BindingPrec
 class MethodDoesNotTakeParameters(tree: tpd.Tree)(using Context) extends TypeMsg(MethodDoesNotTakeParametersId):
     def methodSymbol(using Context): Symbol =
         def recur(t: tpd.Tree): Symbol =
-            val sym = tpd.methPart(t).symbol
+            sym = tpd.methPart(t).symbol
             if sym == defn.Any_typeCast:
                 match t:
                 case TypeApply(Select(qual, _), _): recur(qual)
@@ -872,14 +868,14 @@ class MethodDoesNotTakeParameters(tree: tpd.Tree)(using Context) extends TypeMsg
         recur(tree)
 
     def msg(using Context) =
-        val more = if (tree.isInstanceOf[tpd.Apply]): " more" else: ""
-        val meth = methodSymbol
-        val methStr = if (meth.exists): meth.showLocated else: "expression"
+        more = if (tree.isInstanceOf[tpd.Apply]): " more" else: ""
+        meth = methodSymbol
+        methStr = if (meth.exists): meth.showLocated else: "expression"
         i"{methStr} does not take{more} parameters"
 
     def explain(using Context) =
-        val isNullary = methodSymbol.info.isInstanceOf[ExprType]
-        val addendum = if (isNullary): "\nNullary methods may not be called with parenthesis" else: ""
+        isNullary = methodSymbol.info.isInstanceOf[ExprType]
+        addendum = if (isNullary): "\nNullary methods may not be called with parenthesis" else: ""
         "You have specified more parameter lists than defined in the method definition(s)." + addendum
 
 class AmbiguousOverload(tree: tpd.Tree, val alternatives: List[SingleDenotation], pt: Type, addendum: String = "")(#[implicit]# ctx: Context) extends ReferenceMsg(AmbiguousOverloadID), NoDisambiguation:
@@ -920,7 +916,7 @@ class TypeDoesNotTakeParameters(tpe: Type, params: List[untpd.Tree])(using Conte
     def msg(using Context) = i"{tpe} does not take type parameters{fboundsAddendum}"
 
     def explain(using Context) =
-        val ps =
+        ps =
             if (params.size == 1): s"a type parameter {params.head}"
             else: s"type parameters {params.map(_.show).mkString(", ")}"
 
@@ -957,7 +953,7 @@ class MissingArgument(pname: Name, methString: String)(using Context) extends Ty
 
 class MissingImplicitParameterInEmptyArguments(pname: Name, methString: String)(using Context) extends MissingArgument(pname, methString):
     override def msg(using Context) =
-        val mv = MigrationVersion.ImplicitParamsWithoutUsing
+        mv = MigrationVersion.ImplicitParamsWithoutUsing
         super.msg.concat(Message.rewriteNotice("This code", mv.patchFrom))  # patch emitted up the stack
 
     override def explain(using Context) =
@@ -965,7 +961,7 @@ class MissingImplicitParameterInEmptyArguments(pname: Name, methString: String)(
 
 class MissingArgumentList(method: String, sym: Symbol)(using Context) extends TypeMsg(MissingArgumentListID):
     def msg(using Context) =
-        val symDcl = if sym.exists: "\n\n  " + hl(sym.showDcl(using ctx.withoutColors)) else: ""
+        symDcl = if sym.exists: "\n\n  " + hl(sym.showDcl(using ctx.withoutColors)) else: ""
         i"missing argument list for {method}{symDcl}"
 
     def explain(using Context) =
@@ -1138,7 +1134,7 @@ class NotAPath(tp: Type, usage: String)(using Context) extends TypeMsg(NotAPathI
         i"An immutable path is\n        | - a reference to an immutable value, or\n        | - a reference to `this`, or\n        | - a selection of an immutable path with an immutable value."
 
     def inlineParamAddendum(using Context) =
-        val sym = tp.termSymbol
+        sym = tp.termSymbol
         if sym.isAllOf(Flags.InlineParam):
             i"\n         |Inline parameters are not considered immutable paths and cannot be used as\n         |singleton types.\n         |\n         |Hint: Removing the `inline` qualifier from the `{sym.name}` parameter\n         |may help resolve this issue."
         else: ""
@@ -1147,7 +1143,7 @@ class WrongNumberOfParameters(tree: untpd.Tree, foundCount: Int, pt: Type, expec
     def msg(using Context) = s"Wrong number of parameters, expected: {expectedCount}"
 
     def explain(using Context) =
-        val ending = if foundCount == 1: "" else: "s"
+        ending = if foundCount == 1: "" else: "s"
         i"The function literal\n       |\n       |    {tree}\n       |\n       |has {foundCount} parameter{ending}. But the expected type\n       |\n       |    {pt}\n       |\n       |requires a function with {expectedCount} parameters."
 
 class DuplicatePrivateProtectedQualifier()(using Context) extends SyntaxMsg(DuplicatePrivateProtectedQualifierID):
@@ -1191,7 +1187,7 @@ class ExpectedTypeBoundOrEquals(found: Token)(using Context) extends SyntaxMsg(E
 
 class ClassAndCompanionNameClash(cls: Symbol, other: Symbol)(using Context) extends NamingMsg(ClassAndCompanionNameClashID):
     def msg(using Context) =
-        val name = cls.name.stripModuleClassSuffix
+        name = cls.name.stripModuleClassSuffix
         i"Name clash: both {cls.owner} and its companion object defines {name}"
 
     def explain(using Context) =
@@ -1199,7 +1195,7 @@ class ClassAndCompanionNameClash(cls: Symbol, other: Symbol)(using Context) exte
 
 class TailrecNotApplicable(symbol: Symbol)(using Context) extends SyntaxMsg(TailrecNotApplicableID):
     def msg(using Context) =
-        val reason =
+        reason =
             if not symbol.`is`(Method): i"{symbol} isn't a method"
             else if symbol.`is`(Deferred): i"{symbol} is abstract"
             else if not symbol.isEffectivelyFinal:
@@ -1221,7 +1217,7 @@ class FailureToEliminateExistential(tp: Type, tp1: Type, tp2: Type, boundSyms: L
     def kind = MessageKind.Compatibility
 
     def msg(using Context) =
-        val originalType = ctx.printer.dclsText(boundSyms, "; ").show
+        originalType = ctx.printer.dclsText(boundSyms, "; ").show
         i"An existential type that came from a Scala-2 classfile for {classRoot}\n        |cannot be mapped accurately to a Scala-3 equivalent.\n        |original type    : {tp} forSome {originalType}\n        |reduces to       : {tp1}\n        |type used instead: {tp2}\n        |This choice can cause follow-on type errors or hide type errors.\n        |Proceed at own risk."
 
     def explain(using Context) =
@@ -1247,7 +1243,7 @@ class MissingEmptyArgumentList(method: String, tree: tpd.Tree)(using Context) ex
     def msg(using Context) = i"{method} must be called with {hl("()")} argument"
 
     def explain(using Context) =
-        val codeExample = "def next(): T = ...\n        |next     // is expanded to next()"
+        codeExample = "def next(): T = ...\n        |next     // is expanded to next()"
         i"Previously an empty argument list () was implicitly inserted when calling a nullary method without arguments. E.g.\n        |\n        |{codeExample}\n        |\n        |In Dotty, this idiom is an error. The application syntax has to follow exactly the parameter syntax.\n        |Excluded from this rule are methods that are defined in Java or that override methods defined in Java."
 
     override def actions(using Context) =
@@ -1272,7 +1268,7 @@ class IllegalStartOfStatement(what: String, isModifier: Boolean, isStat: Boolean
     def msg(using Context) =
         if isStat: "this kind of statement is not allowed here"
         else:
-            val addendum = if isModifier: ": this modifier is not allowed here" else: ""
+            addendum = if isModifier: ": this modifier is not allowed here" else: ""
             s"Illegal start of {what}{addendum}"
 
     def explain(using Context) =
@@ -1282,10 +1278,10 @@ class TraitIsExpected(symbol: Symbol)(using Context) extends SyntaxMsg(TraitIsEx
     def msg(using Context) = i"{symbol} is not a trait"
 
     def explain(using Context) =
-        val errorCodeExample =
+        errorCodeExample =
             "class A\n        |class B\n        |\n        |val a = new A with B // will fail with a compile error - class B is not a trait".stripMargin
 
-        val codeExample =
+        codeExample =
             "class A\n        |trait B\n        |\n        |val a = new A with B // compiles normally".stripMargin
 
         i"Only traits can be mixed into classes using a {hl("with")} keyword.\n        |Consider the following example:\n        |\n        |{errorCodeExample}\n        |\n        |The example mentioned above would fail because B is not a trait.\n        |But if you make B a trait it will be compiled without any errors:\n        |\n        |{codeExample}\n        |"
@@ -1305,7 +1301,7 @@ class AlreadyDefined(name: Name, owner: Symbol, conflicting: Symbol, addingCaptu
             def addParams(tpe: Type): List[String] =
                 match tpe:
                 case (tpe: MethodType):
-                    val s = if tpe.isContextualMethod: i"({tpe.paramInfos}%, %) =>" else: ""
+                    s = if tpe.isContextualMethod: i"({tpe.paramInfos}%, %) =>" else: ""
                     s :: addParams(tpe.resType)
                 case (tpe: PolyType): i"[{tpe.paramNames}%, %] =>" :: addParams(tpe.resType)
                 case tpe: i"{tpe}" :: Nil
@@ -1325,13 +1321,13 @@ class AlreadyDefined(name: Name, owner: Symbol, conflicting: Symbol, addingCaptu
             else: i"{name} is already defined as {conflicting}{where}{note}"
 
         if addingCaptureSet:
-            val captureKind =
+            captureKind =
                 if not owner.isClass: "capture-set parameter"
                 else:
-                    val typeSym = owner.unforcedDecls.lookup(name.toTypeName)
+                    typeSym = owner.unforcedDecls.lookup(name.toTypeName)
                     if typeSym.`is`(Param): "capture-set parameter" else: "capture-set member"
 
-            val what =
+            what =
                 if conflicting.`is`(Param): "term parameter"
                 else if conflicting.owner.isClass: i"member {conflicting}"
                 else: "term"
@@ -1363,7 +1359,7 @@ class UnapplyInvalidNumberOfArguments(qual: untpd.Tree, argTypes: List[Type])(us
 
 class UnapplyInvalidReturnType(unapplyResult: Type, unapplyName: Name)(using Context) extends DeclarationMsg(UnapplyInvalidReturnTypeID):
     def msg(using Context) =
-        val addendum =
+        addendum =
             if Feature.migrateTo3 and unapplyName == nme.unapplySeq:
                 "\nYou might want to try to rewrite the extractor to use `unapply` instead."
             else: ""
@@ -1387,9 +1383,9 @@ class StaticFieldsShouldPrecedeNonStatic(member: Symbol, defns: List[tpd.Tree])(
         i"{hl("@static")} {member} in {member.owner} must be defined before non-static fields."
 
     def explain(using Context) =
-        val nonStatics = defns.takeWhile(_.symbol != member).take(3).filter(_.isInstanceOf[tpd.ValDef])
+        nonStatics = defns.takeWhile(_.symbol != member).take(3).filter(_.isInstanceOf[tpd.ValDef])
 
-        val codeExample =
+        codeExample =
             s"object {member.owner.name.firstPart} {{\n                      |  @static {member} = ...\n                      |  {nonStatics.map(m => s"{m.symbol} = ...").mkString("\n  ")}\n                      |  ...\n                      |}}"
 
         i"The fields annotated with @static should precede any non @static fields.\n      |This ensures that we do not introduce surprises for users in initialization order of this class.\n      |Static field are initialized when class loading the code of Foo.\n      |Non static fields are only initialized the first  time that Foo is accessed.\n      |\n      |The definition of {member.name} should have been before the non {hl("@static val")}s:\n      |{codeExample}\n      |"
@@ -1398,17 +1394,14 @@ class CyclicInheritance(symbol: Symbol, addendum: => String)(using Context) exte
     def msg(using Context) = i"Cyclic inheritance: {symbol} extends itself{addendum}"
 
     def explain(using Context) =
-        val codeExample = "class A extends A"
+        codeExample = "class A extends A"
         i"Cyclic inheritance is prohibited in Dotty.\n        |Consider the following example:\n        |\n        |{codeExample}\n        |\n        |The example mentioned above would fail because this type of inheritance hierarchy\n        |creates a \"cycle\" where a not yet defined class A extends itself which makes\n        |impossible to instantiate an object of this class"
 
 class BadSymbolicReference(denot: SymDenotation)(using Context) extends ReferenceMsg(BadSymbolicReferenceID):
     def msg(using Context) =
-        val denotationOwner = denot.owner
-
-        val denotationName =
-            ctx.fresh.setSetting(ctx.settings.YdebugNames, True).printer.nameString(denot.name)
-
-        val file = denot.symbol.associatedFile
+        denotationOwner = denot.owner
+        denotationName = ctx.fresh.setSetting(ctx.settings.YdebugNames, True).printer.nameString(denot.name)
+        file = denot.symbol.associatedFile
         val (location, src) = if (file != None): (s" in {file}", file.toString) else: ("", "the signature")
         i"Bad symbolic reference. A signature{location}\n        |refers to {denotationName} in {denotationOwner.showKind} {denotationOwner.showFullName} which is not available.\n        |It may be completely missing from the current classpath, or the version on\n        |the classpath might be incompatible with the version used when compiling {src}."
 
@@ -1437,7 +1430,7 @@ class UnableToEmitSwitch()(using Context) extends SyntaxMsg(UnableToEmitSwitchID
     def msg(using Context) = i"Could not emit switch for {hl("@switch")} annotated match"
 
     def explain(using Context) =
-        val codeExample =
+        codeExample =
             "val ConstantB = 'B'\n        |final val ConstantC = 'C'\n        |def tokenMe(ch: Char) = (ch: @switch) match {\n        |  case '\\t' | '\\n' => 1\n        |  case 'A'         => 2\n        |  case ConstantB   => 3  // a non-literal may prevent switch generation: this would not compile\n        |  case ConstantC   => 4  // a constant value is allowed\n        |  case _           => 5\n        |}".stripMargin
 
         i"If annotated with {hl("@switch")}, the compiler will verify that the match has been compiled to a\n        |tableswitch or lookupswitch and issue an error if it instead compiles into a series of conditional\n        |expressions. Example usage:\n        |\n        |{codeExample}\n        |\n        |The compiler will not apply the optimisation if:\n        |- the matched value is not of type {hl("Int")}, {hl("Byte")}, {hl("Short")} or {hl("Char")}\n        |- the matched value is not a constant literal\n        |- there are less than three cases"
@@ -1463,7 +1456,7 @@ class ParamsNoInline(owner: Symbol)(using Context) extends SyntaxMsg(ParamsNoInl
 
 class SymbolIsNotAValue(symbol: Symbol)(using Context) extends TypeMsg(SymbolIsNotAValueID):
     def msg(using Context) =
-        val kind = if symbol.`is`(Package): i"{symbol}" else: i"Java defined {hl("class " + symbol.name)}"
+        kind = if symbol.`is`(Package): i"{symbol}" else: i"Java defined {hl("class " + symbol.name)}"
         s"{kind} is not a value"
 
     def explain(using Context) = ""
@@ -1490,26 +1483,26 @@ class DoubleDefinition(decl: Symbol, previousDecl: Symbol, base: Symbol)(using C
                 case ParamMatch: "have matching parameter types."
                 case MethodNotAMethodMatch: "neither has parameters."
                 case FullMatch:
-                    val hint =
+                    hint =
                         if not decl.hasAnnotation(defn.TargetNameAnnot) and not previousDecl.hasAnnotation(defn.TargetNameAnnot):
                             i"\n                    |\n                    |Consider adding a @targetName annotation to one of the conflicting definitions\n                    |for disambiguation."
                         else: ""
 
                     i"have the same{nameAnd} type {erasedType} after erasure.{hint}"
             else if decl.`is`(CaseAccessor) or previousDecl.`is`(CaseAccessor):
-                val selector = "_(\\d+)".r
+                selector = "_(\\d+)".r
                 match decl.name.toString:
                 case selector(n): s"{decl.name} is a case element selector and must name the {n}th element"
                 case _: ""
             else: ""
 
         def symLocation(sym: Symbol) =
-            val lineDesc =
+            lineDesc =
                 if (sym.span.exists and sym.span != sym.owner.span): s" at line {sym.srcPos.line + 1}" else: ""
 
             i"in {sym.owner}{lineDesc}"
 
-        val clashDescription =
+        clashDescription =
             if (decl.owner `eq` previousDecl.owner): "Conflicting definitions"
             else if ((decl.owner `eq` base) or (previousDecl `eq` base)):
                 "Name clash between defined and inherited member"
@@ -1525,7 +1518,7 @@ class DoubleDefinition(decl: Symbol, previousDecl: Symbol, base: Symbol)(using C
                 def addParams(tpe: Type): List[String] =
                     match tpe:
                     case (tpe: MethodType):
-                        val s = if tpe.isContextualMethod: i"({tpe.paramInfos}%, %) =>" else: ""
+                        s = if tpe.isContextualMethod: i"({tpe.paramInfos}%, %) =>" else: ""
                         s :: addParams(tpe.resType)
                     case (tpe: PolyType): i"[{tpe.paramNames}%, %] =>" :: addParams(tpe.resType)
                     case tpe: i"{tpe}" :: Nil
@@ -1548,7 +1541,7 @@ class ImportedTwice(sel: Name)(using Context) extends SyntaxMsg(ImportedTwiceID)
 
 class UnimportedAndImported(sel: Name, isImport: Boolean)(using Context) extends SyntaxMsg(UnimportedAndImportedID):
     def msg(using Context) =
-        val otherStr = if isImport: "and imported" else: "twice"
+        otherStr = if isImport: "and imported" else: "twice"
         s"{sel.show} is unimported {otherStr} on the same import line."
 
     def explain(using Context) = ""
@@ -1615,7 +1608,7 @@ class UnqualifiedCallToAnyRefMethod(stat: untpd.Tree, method: Symbol)(using Cont
         i"Universal method {hl(method.name.toString)} does not resolve to the enclosing class"
 
     def explain(using Context) =
-        val getClassExtraHint =
+        getClassExtraHint =
             if method.name == nme.getClass_ and ctx.settings.classpath.value.contains("scala3-staging"):
                 i"\n\n\n           |This class should not be used to get the classloader for `scala.quoted.staging.Compile.make`."
             else: ""
@@ -1633,7 +1626,7 @@ class ExtensionNullifiedByMember(method: Symbol, target: Symbol)(using Context) 
     def kind = MessageKind.PotentialIssue
 
     def msg(using Context) =
-        val targetName = hl(target.name.toString)
+        targetName = hl(target.name.toString)
         i"Extension method {hl(method.name.toString)} will never be selected from type {targetName}\n       |because {targetName} already has a member with the same name and compatible parameter types."
 
     def explain(using Context) =
@@ -1679,22 +1672,22 @@ class StableIdentPattern(tree: untpd.Tree, pt: Type)(using Context) extends Type
 class IllegalSuperAccessor(base: Symbol, memberName: Name, targetName: Name, acc: Symbol, accTp: Type, other: Symbol, otherTp: Type)(using Context) extends DeclarationMsg(IllegalSuperAccessorID):
     def msg(using Context) =
         # The mixin containing a super-call that requires a super-accessor
-        val accMixin = acc.owner
+        accMixin = acc.owner
         # The class or trait that the super-accessor should resolve too in `base`
-        val otherMixin = other.owner
+        otherMixin = other.owner
         # The super-call in `accMixin`
-        val superCall = hl(i"super.{memberName}")
+        superCall = hl(i"super.{memberName}")
         # The super-call that the super-accesors in `base` forwards to
-        val resolvedSuperCall = hl(i"super[{otherMixin.name}].{memberName}")
+        resolvedSuperCall = hl(i"super[{otherMixin.name}].{memberName}")
 
         # The super-call that we would have called if `super` in traits behaved like it
         # does in classes, i.e. followed the linearization of the trait itself.
-        val staticSuperCall =
-            val staticSuper =
+        staticSuperCall =
+            staticSuper =
                 accMixin.asClass.info.parents.reverse.find:
                     _.nonPrivateMember(memberName).matchingDenotation(accMixin.thisType, acc.info, targetName).exists
 
-            val staticSuperName =
+            staticSuperName =
                 match staticSuper:
                 case Some(parent): parent.classSymbol.name.show
                 case `None`: #[ Might be reachable under separate compilation ]# "SomeParent"
@@ -1720,7 +1713,7 @@ class UnknownNamedEnclosingClassOrObject(name: TypeName)(using Context) extends 
 
 class IllegalCyclicTypeReference(val ex: CyclicReference, sym: Symbol, where: String, lastChecked: Type)(using Context) extends CyclicMsg(IllegalCyclicTypeReferenceID):
     def msg(using Context) =
-        val lastCheckedStr =
+        lastCheckedStr =
             try: lastChecked.show
             except CyclicReference as ex: "..."
 
@@ -1819,7 +1812,7 @@ class TargetNameOnTopLevelClass(symbol: Symbol)(using Context) extends SyntaxMsg
     def msg(using Context) = i"{hl("@targetName")} annotation not allowed on top-level {symbol}"
 
     def explain(using Context) =
-        val annot = symbol.getAnnotation(defn.TargetNameAnnot).get
+        annot = symbol.getAnnotation(defn.TargetNameAnnot).get
         i"The @targetName annotation may be applied to a top-level {hl("val")} or {hl("def")}, but not\n        |a top-level {hl("class")}, {hl("trait")}, or {hl("object")}.\n        |\n        |This restriction is due to the naming convention of Java classfiles, whose filenames\n        |are based on the name of the class defined within. If @targetName were permitted\n        |here, the name of the classfile would be based on the target name, and the compiler\n        |could not associate that classfile with the Scala-visible defined name of the class.\n        |\n        |If your use case requires @targetName, consider wrapping {symbol} in an {hl("object")}\n        |(and possibly exporting it), as in the following example:\n        |\n        |{hl("object Wrapper:")}\n        |  {annot} {symbol} {{ ... }}\n        |\n        |{hl("export")} Wrapper.{symbol.name}  {hl("// optional")}"
 
 class NotClassType(tp: Type)(using Context) extends TypeMsg(NotClassTypeID), ShowMatchTrace(tp):
@@ -1845,7 +1838,7 @@ class MissingImplicitArgument(arg: tpd.Tree, pt: Type, where: String, paramSymWi
             corresponding shown type in `args`.
         """
         def translate(name: String): Option[String] =
-            val idx = paramNames.indexOf(name)
+            idx = paramNames.indexOf(name)
             if (idx >= 0): Some(i"{args(idx)}") else: `None`
 
         "\\$\\{\\s*([^}\\s]+)\\s*\\}".r.replaceAllIn(raw, (_: Regex.Match) =>
@@ -1855,7 +1848,7 @@ class MissingImplicitArgument(arg: tpd.Tree, pt: Type, where: String, paramSymWi
 
     def formatAnnotationMessage(rawMsg: String, sym: Symbol, paramNames: List[Name], args: List[Type], substituteType: Type => Type)(using Context): String =
         " @param rawMsg           Message template with variables, e.g. \"Variable A is \\${A}\"\n @param sym              Symbol of the annotated type or of the method whose parameter was annotated\n @param paramNames       Names of type parameters to substitute with `args` in the message template\n @param args             Resolved type arguments to substitute for `paramNames` in the message template\n @param substituteType   Function substituting specific types for abstract types associated with variables, e.g A -> Int"
-        val substitutableTypesSymbols = substitutableTypeSymbolsInScope(sym)
+        substitutableTypesSymbols = substitutableTypeSymbolsInScope(sym)
         userDefinedErrorString(
             rawMsg,
             paramNames = (paramNames ::: substitutableTypesSymbols.map(_.name)).map(_.unexpandedName.toString),
@@ -1873,7 +1866,7 @@ class MissingImplicitArgument(arg: tpd.Tree, pt: Type, where: String, paramSymWi
         userDefinedMsg(sym, defn.ImplicitNotFoundAnnot).traverse: rawMsg =>
             if Feature.migrateTo3 or sym != defn.Function1:
                 yield:
-                    val paramNames = params.map(_.paramName)
+                    paramNames = params.map(_.paramName)
                     formatAnnotationMessage(rawMsg, sym, paramNames, args, _.asSeenFrom(pt, sym))
 
     def userDefinedImplicitNotFoundParamMessage(using Context): Option[String] =
@@ -1885,12 +1878,12 @@ class MissingImplicitArgument(arg: tpd.Tree, pt: Type, where: String, paramSymWi
         """
         paramSymWithMethodCallTree.flatMap: (sym, applTree) =>
             userDefinedMsg(sym, defn.ImplicitNotFoundAnnot).map: rawMsg =>
-                val fn = tpd.funPart(applTree)
-                val targs = tpd.typeArgss(applTree).flatten
-                val methodOwner = fn.symbol.owner
-                val methodOwnerType = tpd.qualifier(fn).tpe
-                val methodTypeParams = fn.symbol.paramSymss.flatten.withFilter(_.isType).map(_.name)
-                val methodTypeArgs = targs.map(_.tpe)
+                fn = tpd.funPart(applTree)
+                targs = tpd.typeArgss(applTree).flatten
+                methodOwner = fn.symbol.owner
+                methodOwnerType = tpd.qualifier(fn).tpe
+                methodTypeParams = fn.symbol.paramSymss.flatten.withFilter(_.isType).map(_.name)
+                methodTypeArgs = targs.map(_.tpe)
                 formatAnnotationMessage(
                     rawMsg,
                     sym.owner,
@@ -1903,8 +1896,8 @@ class MissingImplicitArgument(arg: tpd.Tree, pt: Type, where: String, paramSymWi
         def recur(tp: Type, params: List[ParamInfo] = Nil, args: List[Type] = Nil): Option[String] =
             match tp:
             case (tp: AppliedType):
-                val tycon = tp.typeConstructor
-                val typeParams = if tycon.isLambdaSub: tycon.hkTypeParams else: tycon.typeParams
+                tycon = tp.typeConstructor
+                typeParams = if tycon.isLambdaSub: tycon.hkTypeParams else: tycon.typeParams
                 recur(tycon, typeParams ::: params, tp.args ::: args)
             case (tp: TypeRef):
                 userDefinedImplicitNotFoundTypeMessageFor(tp.symbol, params, args).orElse(recur(tp.info))
@@ -1924,7 +1917,7 @@ class MissingImplicitArgument(arg: tpd.Tree, pt: Type, where: String, paramSymWi
             @param explain  The message is used for an additional explanation, not
                             the message proper.
         """
-        val explainTag = "explain="
+        explainTag = "explain="
 
         def filter(msg: Option[String]) =
             match msg:
@@ -1940,16 +1933,16 @@ class MissingImplicitArgument(arg: tpd.Tree, pt: Type, where: String, paramSymWi
     def noteTrailingContextOfExtension(explain: Boolean)(using Context): Option[String] =
         paramSymWithMethodCallTree.flatMap: (sym, applTree) =>
             def hasLeadingImplicit(tpe: Type): Boolean =
-                val resTypes = Iterator.iterate(tpe.resultType)(_.resultType)
+                resTypes = Iterator.iterate(tpe.resultType)(_.resultType)
                 val (prefix, suffix) = resTypes.span(_.isContextualMethod)
-                val tps = prefix ++ suffix.drop(1).takeWhile(_.isContextualMethod)
+                tps = prefix ++ suffix.drop(1).takeWhile(_.isContextualMethod)
                 tps.exists:
                     case (mt: MethodType): mt.paramNames.contains(sym.name)
                     case (pt: PolyType): False
 
             if applTree.symbol.`is`(Extension) and sym.info.typeSymbol != defn.SameTypeClass and sym.info.typeSymbol != defn.SubTypeClass and not hasLeadingImplicit(applTree.symbol.info):
-                val name = if sym.name.`is`(SimpleNameKind): i"`{sym.name}`" else: "The missing arg"
-                val ext = applTree.symbol.name
+                name = if sym.name.`is`(SimpleNameKind): i"`{sym.name}`" else: "The missing arg"
+                ext = applTree.symbol.name
                 Some:
                     if explain:
                         i"|{name} is not a leading implicit of `{ext}`; it is not used to construct the extension.\n                |Write an explicit `using` clause at the beginning of the extension method to keep it from\n                |being considered for this method application. Context bounds, when desugared, are appended\n                |to the end of the signature even though they are written at the beginning."
@@ -1971,7 +1964,7 @@ class MissingImplicitArgument(arg: tpd.Tree, pt: Type, where: String, paramSymWi
             case _:
                 match arg.tpe:
                 case (tpe: SearchFailureType):
-                    val original =
+                    original =
                         match arg:
                         case Inlined(call, _, _): call
                         case _: arg
@@ -1993,14 +1986,14 @@ class MissingImplicitArgument(arg: tpd.Tree, pt: Type, where: String, paramSymWi
                 the `nested` flag set. In this case, we output "no best given instance"
                 instead of "no given instance".
             """
-            val bestStr = if arg.tpe.isInstanceOf[AmbiguousImplicits]: " best" else: ""
+            bestStr = if arg.tpe.isInstanceOf[AmbiguousImplicits]: " best" else: ""
             i"No{bestStr} given instance of type {pt} was found{location("for")}"
 
         def userDefinedAmbiguousImplicitMsg(alt: SearchSuccess, raw: String) =
             """ Construct a custom error message given an ambiguous implicit
                 candidate `alt` and a user defined message `raw`.
             """
-            val params =
+            params =
                 match alt.ref.underlying:
                 case (p: PolyType): p.paramNames.map(_.toString)
                 case _: Nil
@@ -2019,9 +2012,9 @@ class MissingImplicitArgument(arg: tpd.Tree, pt: Type, where: String, paramSymWi
             #     implicit def f[A](x: Int): String = ...
             #     implicitly[Int => String] // found: x => f[Any](x)
 
-            val call = tpd.closureBody(alt.tree)  # the tree itself if not a closure
-            val targs = tpd.typeArgss(call).flatten
-            val args = resolveTypes(targs)(using ctx.fresh.setTyperState(alt.tstate))
+            call = tpd.closureBody(alt.tree)  # the tree itself if not a closure
+            targs = tpd.typeArgss(call).flatten
+            args = resolveTypes(targs)(using ctx.fresh.setTyperState(alt.tstate))
             userDefinedErrorString(raw, params, args)
 
         #[* Extracting the message from a type, e.g. in
@@ -2040,7 +2033,7 @@ class MissingImplicitArgument(arg: tpd.Tree, pt: Type, where: String, paramSymWi
         case TooUnspecific(target) as ambi:
             i"No implicit search was attempted{location("for")}\n            |since the expected type {target} is not specific enough"
         case _:
-            val shortMessage =
+            shortMessage =
                 userDefinedImplicitNotFoundMessage(explain = False).getOrElse(defaultImplicitNotFoundMessage)
 
             formatMsg(shortMessage)()
@@ -2076,22 +2069,22 @@ end MissingImplicitArgument
 
 class CannotBeAccessed(tpe: NamedType, superAccess: Boolean)(using Context) extends ReferenceMsg(CannotBeAccessedID):
     def msg(using Context) =
-        val pre = tpe.prefix
-        val name = tpe.name
-        val alts = tpe.denot.alternatives.map(_.symbol).filter(_.exists)
+        pre = tpe.prefix
+        name = tpe.name
+        alts = tpe.denot.alternatives.map(_.symbol).filter(_.exists)
 
-        val whatCanNot =
+        whatCanNot =
             match alts:
             case Nil: i"{name} cannot"
             case sym :: Nil: i"{if (sym.owner == pre.typeSymbol): sym.show else: sym.showLocated} cannot"
             case _: i"none of the overloaded alternatives named {name} can"
 
-        val where = if (ctx.owner.exists): i" from {ctx.owner.enclosingClass}" else: ""
-        val whyNot = new StringBuilder
+        where = if (ctx.owner.exists): i" from {ctx.owner.enclosingClass}" else: ""
+        whyNot = new StringBuilder
         for alt in alts:
-            val cls = alt.protectedOwner.enclosingSubClass
-            val inTrait = alt.`is`(Protected) and cls.exists and alt.isJavaStaticAccessedInTrait(cls)
-            val owner = if cls.exists and not inTrait: cls else: alt.protectedOwner
+            cls = alt.protectedOwner.enclosingSubClass
+            inTrait = alt.`is`(Protected) and cls.exists and alt.isJavaStaticAccessedInTrait(cls)
+            owner = if cls.exists and not inTrait: cls else: alt.protectedOwner
 
             val location: String =
                 if alt.`is`(Protected):
@@ -2102,8 +2095,8 @@ class CannotBeAccessed(tpe: NamedType, superAccess: Boolean)(using Context) exte
                     else: s"{owner.showLocated} or one of its subclasses"
                 else: alt.privateWithin.orElse(owner).showLocated
 
-            val accessMod = if alt.`is`(Protected): "protected" else: "private"
-            val within = if alt.privateWithin.exists: i"[{alt.privateWithin.name}]" else: ""
+            accessMod = if alt.`is`(Protected): "protected" else: "private"
+            within = if alt.privateWithin.exists: i"[{alt.privateWithin.name}]" else: ""
             whyNot.append(i"\n          |  {accessMod}{within} {alt} can only be accessed from {location}.")
             if inTrait:
                 whyNot.append:
@@ -2308,13 +2301,13 @@ class IllegalUnrollPlacement(origin: Option[Symbol])(using Context) extends Decl
         match origin:
         case `None`: "@unroll is only allowed on a method parameter"
         case Some(method):
-            val isCtor = method.isConstructor
+            isCtor = method.isConstructor
 
             def what =
                 if isCtor: i"a {if method.owner.`is`(Trait): "trait" else: "class"} constructor"
                 else: i"method {method.name}"
 
-            val prefix = s"Cannot unroll parameters of {what}"
+            prefix = s"Cannot unroll parameters of {what}"
             if method.isLocal: i"{prefix} because it is a local method"
             else if not method.isEffectivelyFinal: i"{prefix} because it can be overridden"
             else if isCtor and method.owner.`is`(Trait): i"implementation restriction: {prefix}"
@@ -2341,7 +2334,7 @@ class MatchIsNotPartialFunction(using Context) extends SyntaxMsg(MatchIsNotParti
 
 class PointlessAppliedConstructorType(tpt: untpd.Tree, args: List[untpd.Tree], tpe: Type)(using Context) extends TypeMsg(PointlessAppliedConstructorTypeID):
     override #[protected]# def msg(using Context): String =
-        val act = i"{tpt}({args.map(_.show).mkString(", ")})"
+        act = i"{tpt}({args.map(_.show).mkString(", ")})"
         i"|Applied constructor type {act} has no effect.\n        |The resulting type of {act} is the same as its base type, namely: {tpe}".stripMargin
 
     override #[protected]# def explain(using Context): String =
@@ -2434,11 +2427,11 @@ class EncodedPackageName(name: Name)(using Context) extends SyntaxMsg(EncodedPac
 
 class CannotBeIncluded(added: Capability | CaptureSet, target: CaptureSet, #[ The original set where elements cannot be included ]# realTarget: CaptureSet, #[ The underlying set of an IncludeFailure ]# notes: List[Note], targetOwner: Symbol, provenance: => String)(using Context) extends CapturesMessage(CannotBeIncludedID):
     def msg(using Context): String =
-        val prefix =
+        prefix =
             match added:
             case (added: Capability): i"`{added.showAsCapability}` cannot be referenced here; it is not"
             case (added: CaptureSet):
-                val addedDescription = if added.description.isEmpty: "" else: i" {added.description}"
+                addedDescription = if added.description.isEmpty: "" else: i" {added.description}"
                 if added.elems.size == 1:
                     i"Reference `{added.elems.nth(0).showAsCapability}`{addedDescription} is not"
                 else: i"References {added}{addedDescription} are not all"
@@ -2449,7 +2442,7 @@ class CannotBeIncluded(added: Capability | CaptureSet, target: CaptureSet, #[ Th
                     if targetOwner.isClass: ("", targetOwner) else: (" initially", targetOwner.owner)
                 def useStr(c: Capability) = c.showAsCapability + suffix
 
-                val usedStr =
+                usedStr =
                     match added:
                     case (added: Capability): i"{useStr(added)}"
                     case (added: CaptureSet): i"{added.elems.toList.map(useStr).mkString(", ")}"
@@ -2461,14 +2454,14 @@ class CannotBeIncluded(added: Capability | CaptureSet, target: CaptureSet, #[ Th
             else: ""
 
         def notesStr: String = notes.map(_.render).mkString
-        val provisional = realTarget.isProvisionallySolved
-        val kind = if provisional: "previously estimated\n" else: "allowed "
+        provisional = realTarget.isProvisionallySolved
+        kind = if provisional: "previously estimated\n" else: "allowed "
 
         # Show target instead of real target if that is more informative; i.e.
         # real target has no description, but target has a description or a provenance
         # for target exists. Always show realTarget under provisional, so we see
         # which was the root cause for a recompile.
-        val shownTarget =
+        shownTarget =
             if provisional or realTarget.description.nonEmpty or target.description.isEmpty and provenance.isEmpty:
                 realTarget
             else if realTarget.isConst and not target.isConst: target.asVar.withElems(realTarget.elems)
@@ -2544,16 +2537,16 @@ class ConcreteClassHasUnimplementedMethods(clazz: ClassSymbol, missingMethods: L
         else: s"{clazz} needs to be abstract"
 
     private def renderMissingMethods(using Context): List[String] =
-        val grouped = missingMethods.groupBy(_.owner).toList
+        grouped = missingMethods.groupBy(_.owner).toList
         grouped.sortBy(_._1.name).map:
             case (owner, members):
-                val sigs = members.sortBy(_.name).map(s => s"- {showDecl(s)}")
+                sigs = members.sortBy(_.name).map(s => s"- {showDecl(s)}")
                 s"Members declared in {owner.fullName}:\n         |{sigs.mkString("\n")}".stripMargin
 
     def msg(using Context) =
         match missingMethods:
         case single :: Nil:
-            val notDefined = s"{showDecl(single)} in {single.owner.showLocated} is not defined"
+            notDefined = s"{showDecl(single)} in {single.owner.showLocated} is not defined"
             s"{prelude}, since {notDefined}{addendum}"
         case _:
             s"{prelude}, since it has {missingMethods.size} unimplemented members.\n         |\n         |{renderMissingMethods.mkString("\n\n")}".stripMargin

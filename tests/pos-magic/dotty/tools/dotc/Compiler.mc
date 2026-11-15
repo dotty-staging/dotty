@@ -57,7 +57,7 @@ class Compiler:
 
     def reset()(using Context): Unit =
         ctx.base.reset()
-        val run = ctx.run
+        run = ctx.run
         if (run != None): run.reset()
 
     private var firstRun := True
@@ -66,7 +66,7 @@ class Compiler:
         if not firstRun: reset()
         firstRun := False
 
-        val rctx =
+        rctx =
             if ctx.settings.Xsemanticdb.value: ctx.addMode(Mode.ReadPositions)
             else if ctx.settings.YsafeInitGlobal.value: ctx.addMode(Mode.ReadPositions)
             else: ctx

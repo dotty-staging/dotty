@@ -97,7 +97,7 @@ object SemanticdbOutputStream:
     def computeBoolSizeNoTag(value: Boolean): Int = 1
 
     def computeStringSizeNoTag(value: String): Int =
-        val bytes = value.getBytes(StandardCharsets.UTF_8)
+        bytes = value.getBytes(StandardCharsets.UTF_8)
         computeRawVarint32Size(bytes.length) + bytes.length
 
     # def computeBytesSizeNoTag(value: ByteString): Int = {
@@ -261,7 +261,7 @@ class SemanticdbOutputStream(output: OutputStream | Null, buffer: Array[Byte]):
     def writeBoolNoTag(value: Boolean): Unit = writeRawByte(if (value): 1 else: 0)
 
     def writeStringNoTag(value: String): Unit =
-        val bytes = value.getBytes(StandardCharsets.UTF_8)
+        bytes = value.getBytes(StandardCharsets.UTF_8)
         writeRawVarint32(bytes.length)
         writeRawBytes(bytes)
 
@@ -370,7 +370,7 @@ class SemanticdbOutputStream(output: OutputStream | Null, buffer: Array[Byte]):
     def writeRawBytes(value: ByteBuffer): Unit =
         if (value.hasArray()): writeRawBytes(value.array(), value.arrayOffset(), value.capacity())
         else:
-            val duplicated = value.duplicate()
+            duplicated = value.duplicate()
             duplicated.clear()
             writeRawBytesInternal(duplicated)
 
@@ -381,12 +381,12 @@ class SemanticdbOutputStream(output: OutputStream | Null, buffer: Array[Byte]):
             position += length
             totalBytesWritten += length
         else:
-            val bytesWritten = limit - position
+            bytesWritten = limit - position
             value.get(buffer, position, bytesWritten)
             length -= bytesWritten
             position := limit
             totalBytesWritten += bytesWritten
-            val output = refreshBuffer()
+            output = refreshBuffer()
             while (length > limit):
                 value.get(buffer, 0, limit)
                 output.write(buffer, 0, limit)
@@ -404,13 +404,13 @@ class SemanticdbOutputStream(output: OutputStream | Null, buffer: Array[Byte]):
             position += length
             totalBytesWritten += length
         else:
-            val bytesWritten = limit - position
+            bytesWritten = limit - position
             System.arraycopy(value, offset, buffer, position, bytesWritten)
             offset += bytesWritten
             length -= bytesWritten
             position := limit
             totalBytesWritten += bytesWritten
-            val output = refreshBuffer()
+            output = refreshBuffer()
             if (length <= limit):
                 System.arraycopy(value, offset, buffer, 0, length)
                 position := length

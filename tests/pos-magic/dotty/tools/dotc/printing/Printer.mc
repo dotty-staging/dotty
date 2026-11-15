@@ -42,7 +42,7 @@ trait Printer:
             If the presence of the parentheses depends on precedence, inserting them manually is most certainly a bug.
             Use `changePrec` instead to generate them exactly when needed.
         """
-        val outerPrec = self.prec
+        outerPrec = self.prec
         self.prec := prec
         try: op
         finally: self.prec := outerPrec
