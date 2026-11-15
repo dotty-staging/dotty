@@ -1386,7 +1386,7 @@ object Parsers:
                     else: EmptyTree
 
                 val rhs = if tryAccept(IF): matchExpr(`in`.offset, SubMatch) else: suite()
-                CaseDef(pat, guard, rhs).showing(s"CLAUSE {result}")
+                CaseDef(pat, guard, rhs)
 
         def testExpr(): Tree =
             """ TestExpr    ::=  OrExpr ['if' OrExpr 'else' TestExpr]"""

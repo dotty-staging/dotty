@@ -406,3 +406,20 @@ object Guards {
     case _ => 0
   }
 }
+
+object Splices {
+  val previous: Any = null
+  def str = s"${previous match { case null => ""; case p => p.toString }}"
+}
+
+object Tuples {
+  case class Known(instruction: Int, method: String, owner: String, callee: Int, args: List[Int], height: Int)
+  case class Unknown(instruction: Int, method: String, owner: String, warning: String)
+  val calls = collection.mutable.ArrayBuffer[(Int, Any)]()
+  def add(call: Int, callee: Either[String, Int]) =
+    calls += (call, callee.fold(
+      w => Unknown(instruction = call, method = "methodNode", owner = "definingClass", warning = w),
+      c => Known(instruction = call, method = "methodNode", owner = "definingClass", callee = c, args = Nil, height = 0)
+    ))
+  val pair = (1, { val x = 2; x * x })
+}

@@ -484,7 +484,15 @@ object JavaParsers:
                 # JEP-409: Special trick for the 'non-sealed' java keyword
                 case IDENTIFIER if `in`.name == nonName:
                     val lookahead = `in`.LookaheadScanner()
-                    match ({{<{lookahead.nextToken(); lookahead.token}>}}, {{<{lookahead.nextToken(); lookahead.name.toString}>}}):
+                    match:
+                        (local:
+                            lookahead.nextToken()
+                            lookahead.token
+                        , local:
+                            lookahead.nextToken()
+                            lookahead.name.toString
+                        )
+                    :
                     case (MINUS, "sealed"):
                         `in`.nextToken()
                         `in`.nextToken()  # skip '-' and 'sealed'. Nothing more to do
