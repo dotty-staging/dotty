@@ -46,7 +46,7 @@ object Diagnostic:
 
     # `Diagnostics to be consumed by `Reporter` ---------------------- //
     class Error(msg: Message, pos: SourcePosition) extends Diagnostic(msg, pos, ERROR):
-        {{def this(str: => String, pos: SourcePosition) = this(str.toMessage, pos)}}
+        {{<def this(str: => String, pos: SourcePosition) = this(str.toMessage, pos)>}}
 
     def Error(msg: Message, pos: SourcePosition): Error = new Error(msg, pos)
     def Error(str: => String, pos: SourcePosition): Error = new Error(str, pos)
@@ -77,7 +77,7 @@ object Diagnostic:
         def isSummarizedConditional(using Context): Boolean = False
 
     class Info(msg: Message, pos: SourcePosition) extends Diagnostic(msg, pos, INFO):
-        {{def this(str: => String, pos: SourcePosition) = this(str.toMessage, pos)}}
+        {{<def this(str: => String, pos: SourcePosition) = this(str.toMessage, pos)>}}
 
     trait ConditionalWarning(msg: Message, pos: SourcePosition) extends Warning(msg, pos):
         def enablingOption(using Context): Setting[Boolean]

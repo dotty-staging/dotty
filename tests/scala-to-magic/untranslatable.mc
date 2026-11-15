@@ -1,7 +1,7 @@
-trait Base[{{F[_]}}, +A]:
+trait Base[{{<F[_]>}}, +A]:
     def f: Int
     type T[#[+]#X] = List[X]
-    {{def this(x: Int) = this()}}
+    {{<def this(x: Int) = this()>}}
 
 object Main:
     witness val _anonymous_ : Ordering[Base[List, Int]] = Ordering.by(_.f)
@@ -14,8 +14,8 @@ object Main:
     val a = 1
     val b = 1
     def g(f: Int => Int, xs: *Int) = f(1)
-    def h = g({{{ case x => x }}}, 1, 2)
-    var w: Int := {{_}}
+    def h = g({{<{ case x => x }>}}, 1, 2)
+    var w: Int := {{<_>}}
 
     def local =
         lazy val z = 1

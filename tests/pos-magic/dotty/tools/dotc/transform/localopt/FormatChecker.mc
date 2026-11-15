@@ -108,7 +108,7 @@ class TypedFormatChecker(partsElems: List[Tree], parts: List[String], args: List
                 def badPart(t: Throwable): String =
                     "".tap(_ => report.partError(t.getMessage, index = n, offset = 0))
 
-                val part = {{try StringContext.processEscapes(part0) catch badPart}}
+                val part = {{<try StringContext.processEscapes(part0) catch badPart>}}
                 checkPart(part, n)
                 loop(remaining, n + 1)
             case Nil: ()

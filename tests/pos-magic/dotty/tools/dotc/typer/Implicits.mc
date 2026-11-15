@@ -1927,7 +1927,7 @@ class SearchRoot extends SearchHistory:
                     val vsymMap = (vsyms `zip` nsyms).toMap
 
                     def substVsymRefs(t: tpd.Tree, termRefMap: TermRef => Type, identMap: Ident => tpd.Tree): tpd.Tree =
-                        {{TreeTypeMap(
+                        {{<TreeTypeMap(
                         typeMap = new TypeMap {
                         def apply(tp: Type): Type = tp match
                           case ref: TermRef if vsymMap.contains(ref.symbol) => termRefMap(ref)
@@ -1936,7 +1936,7 @@ class SearchRoot extends SearchHistory:
                         treeMap = {
                         case id: Ident if vsymMap.contains(id.symbol) => identMap(id)
                         case tree => tree
-                        })}}(t)
+                        })>}}(t)
 
                     val rhss = pruned.map(_._2)
 

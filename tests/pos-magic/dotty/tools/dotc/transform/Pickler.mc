@@ -181,7 +181,7 @@ object Pickler:
         finally: async.signalAsyncTastyWritten()
 
     class EarlyFileWriter private (writer: TastyWriter):
-        {{def this(dest: AbstractFile)(using @constructorOnly ctx: ReadOnlyContext) = this(TastyWriter(dest))}}
+        {{<def this(dest: AbstractFile)(using @constructorOnly ctx: ReadOnlyContext) = this(TastyWriter(dest))>}}
         from writer export writeTasty, close
 
     sealed trait DelayedReporter:
@@ -247,11 +247,11 @@ object Pickler:
         def hasReports: Boolean = _bufferedReports.get().nonEmpty
 
         def error(message: Context ?=> Message, position: SourcePosition): Unit =
-            recordReport(Report.Error({{{case given Context => message}}}, position))
+            recordReport(Report.Error({{<{case given Context => message}>}}, position))
             recordError()
 
         def warning(message: Context ?=> Message, position: SourcePosition): Unit =
-            recordReport(Report.Warning({{{case given Context => message}}}, position))
+            recordReport(Report.Warning({{<{case given Context => message}>}}, position))
 
         def log(message: String): Unit = recordReport(Report.Log(message))
 
@@ -491,10 +491,10 @@ class Pickler extends Phase:
             asyncTasty.traverse: async =>
                 for out in async.earlyOut:
                     yield:
-                        (async, {{() =>
+                        (async, {{<() =>
                         given ReadOnlyContext = if useExecutor then ReadOnlyContext.buffered else ReadOnlyContext.eager
                         val writer = Pickler.EarlyFileWriter(out)
-                        writeSigFilesAsync(serialized.result(), writer, async)}})
+                        writeSigFilesAsync(serialized.result(), writer, async)>}})
 
         def runPhase(writeCB: (doWrite: () => Unit) => Unit) =
             super.runOn(units).tap: _ =>

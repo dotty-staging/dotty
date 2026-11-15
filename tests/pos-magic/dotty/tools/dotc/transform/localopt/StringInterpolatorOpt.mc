@@ -152,7 +152,7 @@ class StringInterpolatorOpt extends MiniPhase:
                 val (partsExpr, parts) =
                     match fun:
                     case TypeApply(Select(Apply(_, (parts: SeqLiteral) :: Nil), _), _):
-                        (parts.elems, {{parts.elems.map { case Literal(Constant(s: String)) => s }}})
+                        (parts.elems, {{<parts.elems.map { case Literal(Constant(s: String)) => s }>}})
                     case _:
                         report.error("Expected statically known StringContext", fun.srcPos)
                         (Nil, Nil)

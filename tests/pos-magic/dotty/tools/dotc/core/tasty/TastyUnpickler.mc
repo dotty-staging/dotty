@@ -13,11 +13,11 @@ from NameKinds import *
 import dotty.tools.tasty.TastyHeader
 
 case class CommonTastyHeader(uuid: UUID, majorVersion: Int, minorVersion: Int, experimentalVersion: Int, toolingVersion: String):
-    {{def this(h: TastyHeader) =
-      this(h.uuid, h.majorVersion, h.minorVersion, h.experimentalVersion, h.toolingVersion)}}
+    {{<def this(h: TastyHeader) =
+      this(h.uuid, h.majorVersion, h.minorVersion, h.experimentalVersion, h.toolingVersion)>}}
 
-    {{def this(h: BestEffortTastyHeader) =
-      this(h.uuid, h.majorVersion, h.minorVersion, h.experimentalVersion, h.toolingVersion)}}
+    {{<def this(h: BestEffortTastyHeader) =
+      this(h.uuid, h.majorVersion, h.minorVersion, h.experimentalVersion, h.toolingVersion)>}}
 
 object TastyUnpickler:
     type NameTable = mutable.ArrayBuffer[TermName]
@@ -71,8 +71,8 @@ from TastyUnpickler import *
 
 class TastyUnpickler(#[protected]# val reader: TastyReader, isBestEffortTasty: Boolean):
     from reader import *
-    {{def this(bytes: Array[Byte]) = this(new TastyReader(bytes), false)}}
-    {{def this(bytes: Array[Byte], isBestEffortTasty: Boolean) = this(new TastyReader(bytes), isBestEffortTasty)}}
+    {{<def this(bytes: Array[Byte]) = this(new TastyReader(bytes), false)>}}
+    {{<def this(bytes: Array[Byte], isBestEffortTasty: Boolean) = this(new TastyReader(bytes), isBestEffortTasty)>}}
     private val sectionReader = mutable.Map.empty[String, TastyReader]
     val nameAtRef: mutable.ArrayBuffer[TermName] = new mutable.ArrayBuffer[TermName]
     private def readName(): TermName = nameAtRef(readNat())

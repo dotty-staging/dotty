@@ -119,7 +119,7 @@ class TreeChecker extends Phase, SymTransformer:
 
     def assertSelectWrapsNew(tree: Tree)(using Context): Unit =
         """Checks that `New` nodes are always wrapped inside `Select` nodes."""
-        {{(new TreeAccumulator[tpd.Tree] {
+        {{<(new TreeAccumulator[tpd.Tree] {
           override def apply(parent: Tree, tree: Tree)(using Context): Tree = {
             tree match {
               case tree: New if !parent.isInstanceOf[tpd.Select] =>
@@ -132,7 +132,7 @@ class TreeChecker extends Phase, SymTransformer:
             }
             parent // return the old parent so that my siblings see it
           }
-        })}}(tpd.EmptyTree, tree)
+        })>}}(tpd.EmptyTree, tree)
 
 object TreeChecker:
     private enum Applies:

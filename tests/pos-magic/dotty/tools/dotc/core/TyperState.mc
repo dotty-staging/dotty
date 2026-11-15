@@ -309,4 +309,4 @@ class TyperState():
         s"TS[{ids(self).mkString(", ")}]"
 
     def stateChainStr: String =
-        {{s"$this${previous match { case null => ""; case p => p.stateChainStr }}"}}
+        {{<s"$this${previous match { case null => ""; case p => p.stateChainStr }}">}}

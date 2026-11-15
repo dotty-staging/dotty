@@ -51,7 +51,7 @@ class ProdConsAnalyzer private[analysis] (methodNode: MethodNode, classInternalN
        function (merging producer sets) is more complex than merging simple basic values.
        See also the doc comment in the package object `analysis`.
     """
-    {{def this(methodNode: MethodNode, classInternalName: String) = this(methodNode, classInternalName, AnalysisBudget.unlimited)}}
+    {{<def this(methodNode: MethodNode, classInternalName: String) = this(methodNode, classInternalName, AnalysisBudget.unlimited)>}}
     """ An analyzer without a budget; see [[AnalysisBudget.prodConsAnalyzer]] for a budgeted one."""
 
     override #[protected]# def analysisStarting(): Unit =

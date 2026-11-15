@@ -33,10 +33,10 @@ class AliasingFrame[V <: Value](nLocals: Int, nStack: Int) extends Frame[V](nLoc
     from Opcodes import *
 
     # Auxiliary constructor required for implementing `AliasingAnalyzer.newFrame`
-    {{def this(src: Frame[? <: V]) = {
+    {{<def this(src: Frame[? <: V]) = {
       this(src.getLocals, src.getMaxStackSize)
       init(src)
-    }}}
+    }>}}
 
     override def toString: String =
         super.toString + " - " + aliases.toList.filter(s => s != None and s.size > 1).map(_.toString).distinct.mkString(",")

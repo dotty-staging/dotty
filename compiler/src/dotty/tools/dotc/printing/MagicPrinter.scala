@@ -28,7 +28,7 @@ import Doc.NoEnd
  *  such as `PrefixOp(!, t)` or `Typed(t, Ident(_*))`, are printed as their Magic
  *  equivalents, here `not t` and `*t`. Parentheses are added where Magic's
  *  operator precedences differ from Scala's. Constructs without a Magic
- *  equivalent are printed in Scala syntax, enclosed in `{{` and `}}`.
+ *  equivalent are printed in Scala syntax, enclosed in `{{<` and `>}}`.
  *
  *  `sourceComments` are the comments of the source of the printed trees. They are
  *  printed with the statements and case clauses they precede or follow, and inline
@@ -1317,10 +1317,10 @@ extends MagicPrinterComments(sourceComments):
 
 /* ------------- Translation from Scala ------------------------------------- */
 
-  private def inBraces(str: String): String = s"{{$str}}"
+  private def inBraces(str: String): String = s"{{<$str>}}"
   private def inComment(str: String): String = s"#[$str]#"
 
-  /** `tree` in Scala syntax, enclosed in `{{` and `}}` */
+  /** `tree` in Scala syntax, enclosed in `{{<` and `>}}` */
   private def untranslatable(tree: Tree): Doc =
     val lines =
       if tree.span.exists then
@@ -1335,7 +1335,7 @@ extends MagicPrinterComments(sourceComments):
     val doc =
       if lines.length == 1 then Doc(inBraces(lines.head))
       else
-        val docs = Doc("{{" + lines.head) :: lines.tail.init.map(Doc(_)) ::: Doc(lines.last + "}}") :: Nil
+        val docs = Doc("{{<" + lines.head) :: lines.tail.init.map(Doc(_)) ::: Doc(lines.last + ">}}") :: Nil
         docs.reduceLeft(_.over(_))
     if tree.span.exists then verbatim(tree, doc) else doc
 

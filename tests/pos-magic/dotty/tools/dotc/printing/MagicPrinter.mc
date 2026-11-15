@@ -33,7 +33,7 @@ class MagicPrinter(scalaPrinter: RefinedPrinter, fromScala: Boolean = False, sou
         such as `PrefixOp(!, t)` or `Typed(t, Ident(_*))`, are printed as their Magic
         equivalents, here `not t` and `*t`. Parentheses are added where Magic's
         operator precedences differ from Scala's. Constructs without a Magic
-        equivalent are printed in Scala syntax, enclosed in `{{` and `}}`.
+        equivalent are printed in Scala syntax, enclosed in `{{<` and `>}}`.
 
         `sourceComments` are the comments of the source of the printed trees. They are
         printed with the statements and case clauses they precede or follow, and inline
@@ -840,7 +840,7 @@ class MagicPrinter(scalaPrinter: RefinedPrinter, fromScala: Boolean = False, sou
         case EmptyTree: Doc("")
         case (tree: Ident): Doc(nameStr(tree))
         case _ if fromScala and isScalaOnly(tree): scalaExpr(tree)
-        case Select(qual, name) as tree if fromScala and inType and name.isTypeName and not qual.isEmpty:
+        case Select(qual, name) as tree if inType and name.isTypeName and not qual.isEmpty and (fromScala or qual.isType):
             typeSelectDoc(tree)
         case Select(qual, name) as tree:
             if qual.isEmpty: Doc("." + nameStr(tree)) else: selectDoc(qual, "." + nameStr(tree))
@@ -1348,11 +1348,11 @@ class MagicPrinter(scalaPrinter: RefinedPrinter, fromScala: Boolean = False, sou
 
     #[ ------------- Translation from Scala ------------------------------------- ]#
 
-    private def inBraces(str: String): String = s"{{{{{str}}}}}"
+    private def inBraces(str: String): String = s"{{{{<{str}>}}}}"
     private def inComment(str: String): String = s"#[{str}]#"
 
     private def untranslatable(tree: Tree): Doc =
-        """ `tree` in Scala syntax, enclosed in `{{` and `}}`"""
+        """ `tree` in Scala syntax, enclosed in `{{<` and `>}}`"""
         val lines =
             if tree.span.exists:
                 # The original source text, with continuation lines indented relative to the first line
@@ -1367,7 +1367,7 @@ class MagicPrinter(scalaPrinter: RefinedPrinter, fromScala: Boolean = False, sou
         val doc =
             if lines.length == 1: Doc(inBraces(lines.head))
             else:
-                val docs = Doc("{{" + lines.head) :: lines.tail.init.map(Doc(_)) ::: Doc(lines.last + "}}") :: Nil
+                val docs = Doc("{{<" + lines.head) :: lines.tail.init.map(Doc(_)) ::: Doc(lines.last + ">}}") :: Nil
                 docs.reduceLeft(_.over(_))
 
         if tree.span.exists: verbatim(tree, doc) else: doc

@@ -22,7 +22,7 @@ private[semanticdb] class SyntheticsExtractor:
         if visited.contains(tree) or forSynthetic: `None`
         else:
             match tree:
-            case (tree: TypeApply) if {{tree.span.isSynthetic &&
+            case (tree: TypeApply) if {{<tree.span.isSynthetic &&
             tree.args.forall(arg => !arg.symbol.isDefinedInSource) &&
             !tree.span.isZeroExtent &&
             (tree.fun match {
@@ -37,7 +37,7 @@ private[semanticdb] class SyntheticsExtractor:
              case Select(_, name) if name.is(NameKinds.DefaultGetterName) => false
              case Select(fun, _) if fun.symbol.name.isDynamic => false
              case _ => true
-            })}}:
+            })>}}:
                 visited.add(tree)
 
                 val fnTree =

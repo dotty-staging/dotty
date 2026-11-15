@@ -419,11 +419,11 @@ class Synthesizer(typer: Typer)(using @constructorOnly c: Context):
                     if n.exists: reduce(n) else: Left(i"its subpart `{tp}` is an unreducible match type.")
                 case _: reduce(tp.superType)
             case AndType(l, r) as tp:
-                [res for lsrc in reduce(l) for rsrc in reduce(r) for res in {{locally {
+                [res for lsrc in reduce(l) for rsrc in reduce(r) for res in {{<locally {
                 if lsrc.isSub(rsrc) then Right(lsrc)
                 else if rsrc.isSub(lsrc) then Right(rsrc)
                 else Left(i"its subpart `$tp` is an intersection of unrelated definitions ${lsrc.show} and ${rsrc.show}.")
-                }}}]
+                }>}}]
             case (tp: OrType): Left(i"its subpart `{tp}` is a top-level union type.")
             case tp: Left(i"its subpart `{tp}` is an unsupported type.")
     end MirrorSource

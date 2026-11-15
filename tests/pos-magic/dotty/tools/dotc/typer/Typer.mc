@@ -1574,11 +1574,11 @@ class Typer(@constructorOnly nestingLevel: Int = 0) extends Namer, TypeAssigner,
                 cpy.If(tree)(cond1, thenp1, elsep1).withType(defn.UnitType)
             else:
                 val thenp1 :: elsep1 :: Nil =
-                    ({{harmonic(harmonize, pt) {
+                    ({{<harmonic(harmonize, pt) {
                     val thenp0 = typed(tree.thenp, branchPt)(using cond1.nullableContextIf(true))
                     val elsep0 = typed(tree.elsep, branchPt)(using cond1.nullableContextIf(false))
                     thenp0 :: elsep0 :: Nil
-                    }: @unchecked}})
+                    }: @unchecked>}})
                 val resType = thenp1.tpe | elsep1.tpe
                 # Adapt each branch to ensure that their types conforms to the
                 #   type assigned to the if tree by inserting GADT casts.
@@ -2411,7 +2411,7 @@ class Typer(@constructorOnly nestingLevel: Int = 0) extends Namer, TypeAssigner,
             also be typed using nninfo.
         """
         val expr2 :: cases2x =
-            ({{harmonic(harmonize, pt) {
+            ({{<harmonic(harmonize, pt) {
             // We want to type check tree.expr first to comput NotNullInfo, but `addCanThrowCapabilities`
             // uses the types of patterns in `tree.cases` to determine the capabilities.
             // Hence, we create a copy of cases with empty body and type check that first, then type check
@@ -2426,7 +2426,7 @@ class Typer(@constructorOnly nestingLevel: Int = 0) extends Namer, TypeAssigner,
             val casesCtx = ctx.addNotNullInfo(expr1.notNullInfo.retractedInfo)
             val cases1 = typedCases(tree.cases, EmptyTree, defn.ThrowableType, pt.dropIfProto)(using casesCtx)
             expr1 :: cases1
-            }: @unchecked}})
+            }: @unchecked>}})
         val cases2 = cases2x.asInstanceOf[List[CaseDef]]
         val exprNNInfo = expr2.notNullInfo
         val casesNNInfo = cases2.map(_.notNullInfo).foldLeft(NotNullInfo.empty.terminatedInfo)(_.alt(_))
@@ -4704,14 +4704,14 @@ class Typer(@constructorOnly nestingLevel: Int = 0) extends Namer, TypeAssigner,
                             typr.println(i"adapt to subtype {tree.tpe} !<:< {pt}")
                             #typr.println(TypeComparer.explained(tree.tpe <:< pt))
                             adaptToSubType(wtp, notes)
-                    case CompareResult.OKwithGADTUsed if {{pt.isValueType
+                    case CompareResult.OKwithGADTUsed if {{<pt.isValueType
                     && !inContext(ctx.fresh.setGadtState(GadtState(GadtConstraint.empty))) {
                       val res = (tree.tpe.widenExpr frozen_<:< pt)
                       if res then
                         // we overshot; a cast is not needed, after all.
                         gadts.println(i"unnecessary GADTused for $tree: ${tree.tpe.widenExpr} vs $pt in ${ctx.source}")
                       res
-                     }}}: insertGadtCast(tree, wtp, pt)
+                     }>}}: insertGadtCast(tree, wtp, pt)
                     case CompareResult.OKwithOpaquesUsed if not tree.tpe.frozen_<:<(pt)(using ctx.withOwner(defn.RootClass)):
                         # guard to avoid extra Typed trees, eg. from testSubType(O.T, O.T) which returns OKwithOpaquesUsed
                         Typed(tree, TypeTree(pt)).withAttachment(InsertedTyped, ())
@@ -4753,9 +4753,9 @@ class Typer(@constructorOnly nestingLevel: Int = 0) extends Namer, TypeAssigner,
             var resMatch: Boolean := False
             match wtp:
             case (wtp: ExprType): readaptSimplified(tree.withType(wtp.resultType))
-            case (wtp: MethodType) if {{wtp.isImplicitMethod
+            case (wtp: MethodType) if {{<wtp.isImplicitMethod
             && ({ resMatch = constrainResult(tree.symbol, wtp, sharpenedPt); resMatch} || !functionExpected)
-            && !ctx.mode.is(Mode.InQuotePatternHoasArgs)}}:
+            && !ctx.mode.is(Mode.InQuotePatternHoasArgs)>}}:
                 if (resMatch or ctx.mode.`is`(Mode.ImplicitsEnabled)): adaptNoArgsImplicitMethod(wtp)
                 else:
                     # Don't proceed with implicit search if result type cannot match - the search

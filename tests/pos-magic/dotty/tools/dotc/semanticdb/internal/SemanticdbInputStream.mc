@@ -61,17 +61,17 @@ class SemanticdbInputStream private (buffer: Array[Byte], input: InputStream | N
     private var bufferSizeAfterLimit := 0
     private var lastTag := 0
 
-    {{def this(buffer: Array[Byte], offset: Int, len: Int) = {
+    {{<def this(buffer: Array[Byte], offset: Int, len: Int) = {
       this(buffer, null)
       bufferPos = offset
       bufferSize = offset + len
       totalBytesRetired = -offset
-    }}}
+    }>}}
 
-    {{def this(is: InputStream) = {
+    {{<def this(is: InputStream) = {
       this(new Array[Byte](SemanticdbInputStream.BUFFER_SIZE), is)
       totalBytesRetired = 0
-    }}}
+    }>}}
 
     private def ensureAvailable(n: Int): Unit = if (bufferSize - bufferPos < n): refillBuffer(n)
     """Ensures that at least {@code n} bytes are available in the buffer, reading
