@@ -22,3 +22,6 @@ object Main:
         z
 
     def open(open: Int) = open
+
+    def nested(x: Any) =
+        {{<s"${x match { case x: Int => x match { case 1 => "one" }; case _ => "" }}">}}

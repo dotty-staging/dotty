@@ -837,7 +837,7 @@ extends MagicPrinterComments(sourceComments):
     case Number(digits, kind) => Doc(numberStr(digits, kind))
     case tree @ InterpolatedString(id, segments) =>
       val hasMultiLineSplice = segments.exists:
-        case Thicket(_ :: e :: Nil) => !noBreaks(expr(e)).isSingleLine
+        case Thicket(_ :: e :: Nil) => !spliceDoc(e).isSingleLine
         case _ => false
       if fromScala && hasMultiLineSplice then untranslatable(tree) // a splice is on a single line
       else if fromScala && isRawString(id) && !isTranslatableRaw(segments) then untranslatable(tree)
@@ -857,12 +857,12 @@ extends MagicPrinterComments(sourceComments):
     case PostfixOp(od, op) => prefixExpr(od) ~ opStr(op)
     case Parens(t) => Doc("(") ~ noBreaks(elemExpr(t)) ~ ")"
     case Tuple(ts) => noBreaks:
-      val elems =
-        if inType then ts.map:
+      if inType then
+        val elems = ts.map:
           case t @ NamedArg(_, tpt) => Doc(nameStr(t) + ": ") ~ typ(tpt)
           case t => typ(t)
-        else ts.map(elemExpr)
-      Doc("(") ~ commaSep(elems) ~ ")"
+        Doc("(") ~ commaSep(elems) ~ ")"
+      else argsDoc(ts, using = false) // elements can span several lines, like arguments
     case SeqLiteral(elems, _) => noBreaks:
       Doc("[") ~ commaSep(elems.map(expr)) ~ "]"
     case SetOrDictLiteral(elems) => noBreaks:
@@ -1226,6 +1226,24 @@ extends MagicPrinterComments(sourceComments):
     && !text.contains("\"\"\"")
     && !(isMultiLineRaw(segments) && startsWithBlankLine)
 
+  /** A splice of an interpolated string, which must be on a single line */
+  private def spliceDoc(e: Tree): Doc = singleLineMatch(e).getOrElse(noBreaks(expr(e)))
+
+  /** A match whose cases are all on a single line, as in `match x: case p1: e1 case p2: e2`.
+   *  This is used in the splices of interpolated strings, which end at the closing `}`.
+   *  Guards and case bodies must not contain matches, which would take the following cases.
+   */
+  private def singleLineMatch(tree: Tree): Option[Doc] = tree match
+    case Block(Nil, m: Match) => singleLineMatch(m)
+    case tree @ Match(selector, cases) if !selector.isEmpty && !tree.isInline =>
+      def hasMatch(t: Tree) = t.existsSubTree(_.isInstanceOf[Match])
+      if cases.exists(c => hasMatch(c.guard) || hasMatch(c.body)) then None
+      else
+        val doc = noBreaks:
+          colon(condDoc("match", beforeColon(selector))) ~ " " ~ commaSep(cases.map(caseDef), " ")
+        if doc.isSingleLine then Some(doc) else None
+    case _ => None
+
   private def interpolated(name: TermName, segments: List[Tree]): Doc =
     val isRaw = isRawString(name)
     val quote = if isRaw && isMultiLineRaw(segments) then "\"\"\"" else "\""
@@ -1250,7 +1268,7 @@ extends MagicPrinterComments(sourceComments):
       segment match
         case Thicket((lit @ Literal(Constant(str: String))) :: e :: Nil) =>
           addString(str)
-          sb.append("{").append(noBreaks(expr2str(e))).append("}")
+          sb.append("{").append(spliceDoc(e).text).append("}")
         case Literal(Constant(str: String)) =>
           addString(str)
         case _ =>

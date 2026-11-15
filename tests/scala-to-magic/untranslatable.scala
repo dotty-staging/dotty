@@ -15,4 +15,5 @@ object Main {
   var w: Int = _
   def local = { lazy val z = 1; z }
   def open(open: Int) = open
+  def nested(x: Any) = s"${x match { case x: Int => x match { case 1 => "one" }; case _ => "" }}"
 }

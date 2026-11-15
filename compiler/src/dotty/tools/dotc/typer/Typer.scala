@@ -1714,11 +1714,12 @@ class Typer(@constructorOnly nestingLevel: Int = 0) extends Namer
           else thenp0
         cpy.If(tree)(cond1, thenp1, elsep1).withType(defn.UnitType)
       else
-        val thenp1 :: elsep1 :: Nil = harmonic(harmonize, pt) {
-          val thenp0 = typed(tree.thenp, branchPt)(using cond1.nullableContextIf(true))
-          val elsep0 = typed(tree.elsep, branchPt)(using cond1.nullableContextIf(false))
-          thenp0 :: elsep0 :: Nil
-        }: @unchecked
+        val thenp1 :: elsep1 :: Nil =
+          harmonic(harmonize, pt):
+            val thenp0 = typed(tree.thenp, branchPt)(using cond1.nullableContextIf(true))
+            val elsep0 = typed(tree.elsep, branchPt)(using cond1.nullableContextIf(false))
+            thenp0 :: elsep0 :: Nil
+          .runtimeChecked
 
         val resType = thenp1.tpe | elsep1.tpe
         val thenp2 :: elsep2 :: Nil =
