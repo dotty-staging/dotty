@@ -135,8 +135,8 @@ class HoistSuperArgs extends MiniPhase, IdentityDenotTransformer:
                         val paramSyms = prefss.flatten.map(pref => if pref.isType: pref.tpe.typeSymbol else: pref.symbol)
 
                         val tmap =
-                            new TreeTypeMap(typeMap =
-                                new TypeMap:
+                            new TreeTypeMap(
+                                typeMap = new TypeMap:
                                     lazy val origToParam = (origParams ::: lifted).zip(paramSyms).toMap
 
                                     def apply(tp: Type) =
@@ -146,9 +146,9 @@ class HoistSuperArgs extends MiniPhase, IdentityDenotTransformer:
                                             case Some(mappedSym): if (tp.symbol.isType): mappedSym.typeRef else: mappedSym.termRef
                                             case `None`: mapOver(tp)
                                         case _: mapOver(tp)
-                            , treeMap =
-                                case (tree: RefTree) if needsRewire(tree.tpe): cpy.Ident(tree)(tree.name).withType(tree.tpe)
-                                case tree: tree
+                                , treeMap = local:
+                                    case (tree: RefTree) if needsRewire(tree.tpe): cpy.Ident(tree)(tree.name).withType(tree.tpe)
+                                    case tree: tree
                             )
 
                         tmap(arg).changeOwnerAfter(constr, superMeth, thisPhase)
@@ -183,16 +183,18 @@ class HoistSuperArgs extends MiniPhase, IdentityDenotTransformer:
             case Block(defs, expr) if not expr.symbol.owner.`is`(Scala2x):
                 # MO: The guard avoids the crash for #16351.
                 # It would be good to dig deeper, but I won't have the time myself to do it.
-                cpy.Block(superCall)(stats =
-                    defs.mapconserve:
-                        case (vdef: ValDef):
-                            try: cpy.ValDef(vdef)(rhs = hoistSuperArg(vdef.rhs, cdef, lifted.toList))
-                            finally: lifted += vdef.symbol
-                        case (ddef: DefDef):
-                            try: cpy.DefDef(ddef)(rhs = hoistSuperArg(ddef.rhs, cdef, lifted.toList))
-                            finally: lifted += ddef.symbol
-                        case stat: stat
-                , expr = hoistSuperArgsFromCall(expr, cdef, lifted))
+                cpy.Block(superCall)(
+                    stats =
+                        defs.mapconserve:
+                            case (vdef: ValDef):
+                                try: cpy.ValDef(vdef)(rhs = hoistSuperArg(vdef.rhs, cdef, lifted.toList))
+                                finally: lifted += vdef.symbol
+                            case (ddef: DefDef):
+                                try: cpy.DefDef(ddef)(rhs = hoistSuperArg(ddef.rhs, cdef, lifted.toList))
+                                finally: lifted += ddef.symbol
+                            case stat: stat
+                    , expr = hoistSuperArgsFromCall(expr, cdef, lifted)
+                )
             case Apply(fn, args):
                 cpy.Apply(superCall)(
                     hoistSuperArgsFromCall(fn, cdef, lifted),

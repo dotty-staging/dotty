@@ -1,22 +1,11 @@
-          methodCallsites += (call, callee.fold(
-            w => UnknownCallsite(
-              callsiteInstruction = call,
-              callsiteMethod = methodNode,
-              callsiteClass = definingClass,
-              argInfos = argInfos,
-              callsitePosition = pos,
-              warning = w
-            ),
-            c => KnownCallsite(
-                   callsiteInstruction = call,
-                   callsiteMethod = methodNode,
-                   callsiteClass = definingClass,
-                   callee = c,
-                   argInfos = argInfos,
-                   callsiteStackHeight = typeAnalyzer.frameAt(call).getStackSize,
-                   receiverKnownNotNull = receiverNotNull,
-                   callsitePosition = pos,
-                   annotatedInline = inlineAnnotatedCallsites(call),
-                   annotatedNoInline = noInlineAnnotatedCallsites(call)
-                 )
-          ))
+def substVsymRefs(t: tpd.Tree, termRefMap: TermRef => Type, identMap: Ident => tpd.Tree): tpd.Tree =
+    new TreeTypeMap(
+        typeMap = new TypeMap:
+            def apply(tp: Type): Type =
+                match tp:
+                case (ref: TermRef) if vsymMap.contains(ref.symbol): termRefMap(ref)
+                case _: mapOver(tp)
+        , treeMap = local:
+            case (id: Ident) if vsymMap.contains(id.symbol): identMap(id)
+            case tree: tree
+    )(t)

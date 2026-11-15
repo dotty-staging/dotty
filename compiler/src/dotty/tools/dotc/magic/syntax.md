@@ -251,7 +251,7 @@ ListExpr          ::=  Expr ({',' Expr}  |  Generator)
 DictExpr          ::=  DictItem ({',' DictItem}  |  Generator)
 DictItem          ::=  Expr ':' Expr
 Generator         ::=  ForPrefix [GeneratorRest]
-ForPrefix         ::=  'for' ['case'] SinglePattern 'in' OrExpr
+ForPrefix         ::=  'for' ['case'] SinglePattern 'in' (OrExpr | Suite)
                     |  'for' SinglePattern '=' OrExpr
 GeneratorRest     ::=  Generator
                     |  'if' OrExpr [GeneratorRest]

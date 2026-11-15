@@ -247,11 +247,11 @@ object Pickler:
         def hasReports: Boolean = _bufferedReports.get().nonEmpty
 
         def error(message: Context ?=> Message, position: SourcePosition): Unit =
-            recordReport(Report.Error({{<{case given Context => message}>}}, position))
+            recordReport(Report.Error(ctx => message(using ctx), position))
             recordError()
 
         def warning(message: Context ?=> Message, position: SourcePosition): Unit =
-            recordReport(Report.Warning({{<{case given Context => message}>}}, position))
+            recordReport(Report.Warning(ctx => message(using ctx), position))
 
         def log(message: String): Unit = recordReport(Report.Log(message))
 
@@ -491,10 +491,13 @@ class Pickler extends Phase:
             asyncTasty.traverse: async =>
                 for out in async.earlyOut:
                     yield:
-                        (async, {{<() =>
-                        given ReadOnlyContext = if useExecutor then ReadOnlyContext.buffered else ReadOnlyContext.eager
-                        val writer = Pickler.EarlyFileWriter(out)
-                        writeSigFilesAsync(serialized.result(), writer, async)>}})
+                        (async, () =>
+                            witness val _anonymous_ : ReadOnlyContext =
+                                if useExecutor: ReadOnlyContext.buffered else: ReadOnlyContext.eager
+
+                            val writer = Pickler.EarlyFileWriter(out)
+                            writeSigFilesAsync(serialized.result(), writer, async)
+                        )
 
         def runPhase(writeCB: (doWrite: () => Unit) => Unit) =
             super.runOn(units).tap: _ =>

@@ -119,20 +119,22 @@ class TreeChecker extends Phase, SymTransformer:
 
     def assertSelectWrapsNew(tree: Tree)(using Context): Unit =
         """Checks that `New` nodes are always wrapped inside `Select` nodes."""
-        {{<(new TreeAccumulator[tpd.Tree] {
-          override def apply(parent: Tree, tree: Tree)(using Context): Tree = {
-            tree match {
-              case tree: New if !parent.isInstanceOf[tpd.Select] =>
-                assert(assertion = false, i"`New` node must be wrapped in a `Select` of the constructor:\n  parent = ${parent.show}\n  child = ${tree.show}")
-              case _: Annotated =>
-                // Don't check inside annotations, since they're allowed to contain
-                // somewhat invalid trees.
-              case _ =>
-                foldOver(tree, tree) // replace the parent when folding over the children
-            }
-            parent // return the old parent so that my siblings see it
-          }
-        })>}}(tpd.EmptyTree, tree)
+        val acc =
+            new TreeAccumulator[tpd.Tree]:
+                override def apply(parent: Tree, tree: Tree)(using Context): Tree =
+                    match tree:
+                    case (tree: New) if not parent.isInstanceOf[tpd.Select]:
+                        assert(
+                            assertion = False,
+                            i"`New` node must be wrapped in a `Select` of the constructor:\n  parent = {parent.show}\n  child = {tree.show}"
+                        )
+                    case (_: Annotated): ()
+                    # Don't check inside annotations, since they're allowed to contain
+                    # somewhat invalid trees.
+                    case _: foldOver(tree, tree)  # replace the parent when folding over the children
+                    parent  # return the old parent so that my siblings see it
+
+        acc(tpd.EmptyTree, tree)
 
 object TreeChecker:
     private enum Applies:

@@ -705,8 +705,8 @@ trait ImplicitRunInfo:
 
       def iscopeRefs(t: Type): TermRefSet =
         implicitScopeCache.lookup(t) match
-          case is: OfTypeImplicits =>
-            is.companionRefs
+          case imps: OfTypeImplicits =>
+            imps.companionRefs
           case null =>
             if seen.contains(t) then
               incomplete += tp // all references for `t` will be accounted for in `seen` so we return `EmptySet`.
@@ -822,9 +822,9 @@ trait ImplicitRunInfo:
    */
   def implicitScope(tp: Type)(using Context): OfTypeImplicits =
     implicitScopeCache.lookup(tp) match
-      case is: OfTypeImplicits =>
+      case imps: OfTypeImplicits =>
         record("implicitScope cache hit")
-        is
+        imps
       case null =>
         record(i"implicitScope")
         val liftToAnchors = new TypeMap:

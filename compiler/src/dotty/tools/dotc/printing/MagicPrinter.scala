@@ -712,6 +712,10 @@ extends MagicPrinterComments(sourceComments):
    *  arguments, which follow `name =` on indented lines.
    */
   private def argDoc(arg: Tree): Doc = arg match
+    case arg @ NamedArg(_, value @ Match(EmptyTree, _)) if !inPattern && !inType =>
+      Doc(nameStr(arg) + " = local:").block(blockDoc(value)) // a partial function
+    case Match(EmptyTree, _) if !inPattern && !inType =>
+      Doc("local:").block(blockDoc(arg))
     case arg @ NamedArg(_, value) if fromScala && !inPattern && !inType =>
       val prefix = nameStr(arg) + " ="
       val doc = elemExprCore(value)
@@ -732,6 +736,7 @@ extends MagicPrinterComments(sourceComments):
       case Function(_, body) if !arg.isInstanceOf[WildcardFunction]
           && (endsInSuite(doc) || isMultiLineCall(body, blockDoc(body))) => prefix ~ doc
       case _: Apply if !endsInSuite(doc) => prefix ~ doc // a call with one argument per line
+      case New(_: Template) if endsInSuite(doc) => prefix ~ doc // `new C:` and a template body
       case tree @ Match(selector, cases) if !selector.isEmpty => // `match x:` with indented cases
         prefix ~ matchDoc(if tree.isInline then "inline match" else "match", selector, cases,
           endOf(tree), casesIndented = true)
@@ -864,16 +869,16 @@ extends MagicPrinterComments(sourceComments):
           case t => typ(t)
         Doc("(") ~ commaSep(elems) ~ ")"
       else argsDoc(ts, using = false) // elements can span several lines, like arguments
+    case SeqLiteral(PostfixFor(e, enums) :: Nil, _) => noBreaks:
+      comprehensionDoc("[", dictItem(e), enums, "]")
+    case SetOrDictLiteral(PostfixFor(e, enums) :: Nil) => noBreaks:
+      comprehensionDoc("{", dictItem(e), enums, "}")
     case SeqLiteral(elems, _) => noBreaks:
       Doc("[") ~ commaSep(elems.map(expr)) ~ "]"
     case SetOrDictLiteral(elems) => noBreaks:
       Doc("{") ~ commaSep(elems.map(dictItem)) ~ "}"
     case PostfixFor(e, enums) => noBreaks:
-      val enumDocs = enums.map:
-        case GenFrom(pat, rhs, checkMode) => genFrom(pat, rhs, checkMode)
-        case GenAlias(pat, rhs) => genAlias(pat, rhs)
-        case guard => Doc("if ") ~ expr(guard)
-      dictItem(e) ~ " " ~ commaSep(enumDocs, " ")
+      dictItem(e) ~ " " ~ commaSep(enums.map(enumDoc(_)), " ")
     case PostfixIf(e, cond, elsep) => noBreaks:
       expr(e) ~ " if " ~ expr(cond) ~ " else " ~ expr(elsep)
     case tree: WildcardFunction => expr(tree.body)
@@ -1083,12 +1088,42 @@ extends MagicPrinterComments(sourceComments):
     case Thicket(key :: value :: Nil) => expr(key) ~ ": " ~ expr(value)
     case _ => expr(item)
 
-  private def genFrom(pattern: Tree, rhs: Tree, checkMode: GenCheckMode): Doc =
+  private def genFrom(pattern: Tree, rhs: Tree, checkMode: GenCheckMode, multiLine: Boolean = false): Doc =
     val caseStr = if checkMode == GenCheckMode.FilterAlways then "case " else ""
-    Doc("for " + caseStr) ~ pat(pattern) ~ " in " ~ prefixExpr(generatorRhs(rhs))
+    Doc("for " + caseStr) ~ pat(pattern) ~ " in " ~ enumRhs(generatorRhs(rhs), multiLine)
 
-  private def genAlias(pattern: Tree, rhs: Tree): Doc =
-    Doc("for ") ~ pat(pattern) ~ " = " ~ prefixExpr(generatorRhs(rhs))
+  private def genAlias(pattern: Tree, rhs: Tree, multiLine: Boolean = false): Doc =
+    Doc("for ") ~ pat(pattern) ~ " = " ~ enumRhs(generatorRhs(rhs), multiLine)
+
+  /** The right-hand side of a generator, or a guard. If `multiLine` is set, it can
+   *  span several lines, provided it ends in a suite or is a call with one argument
+   *  per line. Other trees that span several lines are wrapped in `local:`.
+   */
+  private def enumRhs(rhs: Tree, multiLine: Boolean): Doc =
+    if !multiLine then prefixExpr(rhs)
+    else
+      val doc = withBreaks(expr(rhs))
+      if doc.isSingleLine || endsInSuite(doc) || isMultiLineCall(rhs, doc) then doc
+      else if fromScala then
+        localDoc(rhs match
+          case Parens(t) => t
+          case _ => rhs)
+      else doc
+
+  /** A list, set, or dictionary comprehension `open elem enums close`. If an
+   *  enumerator spans several lines, the element and each enumerator are on lines
+   *  of their own, followed by `close`:
+   *
+   *      [sym
+   *      for bc in site.baseClasses
+   *      for sym in bc.decls.filter: sym =>
+   *          ...
+   *      ]
+   */
+  private def comprehensionDoc(open: String, elemDoc: Doc, enums: List[Tree], close: String): Doc =
+    val enumDocs = enums.map(enumDoc(_, multiLine = true))
+    if enumDocs.forall(_.isSingleLine) then Doc(open) ~ elemDoc ~ " " ~ commaSep(enumDocs, " ") ~ close
+    else Doc.lines((Doc(open) ~ elemDoc) :: enumDocs ::: Doc(close) :: Nil)
 
   /** `keyword expr`, or `keyword: block` if `expr` spans several lines */
   private def keywordExpr(keyword: String, e: Tree): Doc =
@@ -1101,6 +1136,10 @@ extends MagicPrinterComments(sourceComments):
     val Apply(fn, args) = tree
     val fnDoc = fn match
       case Select(New(tpt), nme.CONSTRUCTOR) => Doc("new ") ~ typ(tpt)
+      case Apply(fn1, _) if fromScala && isNewSelect(fn1) =>
+        // In `new C(...)(...)`, the second argument list follows the closing parenthesis
+        val doc = noBreaks(expr(fn))
+        if endsInSuite(doc) then untranslatable(fn) else doc
       case _: Apply if fromScala =>
         // In `f {...} {...}`, the second argument list follows `.apply` on a
         // continuation line
@@ -1131,18 +1170,26 @@ extends MagicPrinterComments(sourceComments):
           // Some arguments span several lines. They are printed one per line if none of
           // them ends in a suite, and if an argument other than the last spans several
           // lines or the first line would be too long.
+          // Named arguments that span several lines are always printed one per line.
           val argDocs = args.map(arg => noBreaks(argDoc(arg)))
           val multiLineArgs = argDocs.dropWhile(_.isSingleLine)
-          if !argDocs.exists(endsInSuite) && (multiLineArgs.length > 1 || inline.firstWidth > MaxLineWidth)
+          val hasMultiLineNamedArg = args.lazyZip(argDocs).exists: (arg, doc) =>
+            arg.isInstanceOf[NamedArg] && !doc.isSingleLine
+          if hasMultiLineNamedArg
+            || !argDocs.exists(endsInSuite) && (multiLineArgs.length > 1 || inline.firstWidth > MaxLineWidth)
           then argsPerLine(fnDoc, argDocs, isUsing(tree))
           else inline
         case _ =>
           inline
 
-  /** `fn(` followed by the arguments on separate lines, separated by `,`, and `)` */
+  /** `fn(` followed by the arguments on separate lines, separated by `,`, and `)`.
+   *  An argument that follows an argument ending in a suite starts with `, `.
+   */
   private def argsPerLine(fnDoc: Doc, argDocs: List[Doc], isUsing: Boolean): Doc =
     val open = Doc(if isUsing then "(using" else "(")
-    val lines = argDocs.init.map(_ ~ ",") :+ argDocs.last
+    val lines = argDocs.zipWithIndex.map: (doc, i) =>
+      val line = if i > 0 && endsInSuite(argDocs(i - 1)) then Doc(", ") ~ doc else doc
+      if i < argDocs.length - 1 && !endsInSuite(doc) then line ~ "," else line
     fnDoc ~ open.over(Doc.lines(lines).indented).over(Doc(")"))
 
   /** Can `arg` be written as a trailing suite `f: arg` and parse to the same tree? */
@@ -1486,8 +1533,7 @@ extends MagicPrinterComments(sourceComments):
     case ForDo(enums, body) => forDoDoc(enums, body)
     case ForYield(enums, e) =>
       val elemDoc = noBreaks(expr(e))
-      if elemDoc.isSingleLine then
-        Doc("[") ~ elemDoc ~ " " ~ commaSep(enums.map(enumDoc), " ") ~ "]"
+      if elemDoc.isSingleLine then comprehensionDoc("[", elemDoc, enums, "]")
       else traverseDoc(tree, enums, e)
     case SingletonTypeTree(ref) => Doc("{") ~ expr(ref) ~ "}"
     case _ => untranslatable(tree)
@@ -1641,10 +1687,10 @@ extends MagicPrinterComments(sourceComments):
       else CaseDef(Ident(nme.WILDCARD), EmptyTree, Throw(EmptyTree)) :: Nil
     exceptDoc(Doc("Throwable"), exId, Match(exId, cases ++ reraise).withSpan(handler.span))
 
-  private def enumDoc(enumerator: Tree): Doc = enumerator match
-    case GenFrom(pat, rhs, checkMode) => genFrom(pat, rhs, checkMode)
-    case GenAlias(pat, rhs) => genAlias(pat, rhs)
-    case guard => Doc("if ") ~ prefixExpr(guard)
+  private def enumDoc(enumerator: Tree, multiLine: Boolean = false): Doc = enumerator match
+    case GenFrom(pat, rhs, checkMode) => genFrom(pat, rhs, checkMode, multiLine)
+    case GenAlias(pat, rhs) => genAlias(pat, rhs, multiLine)
+    case guard => Doc("if ") ~ enumRhs(guard, multiLine)
 
   /** A Scala `for ... yield elem`, where `elem` spans several lines. The first
    *  generator `p <- xs` becomes a call of `traverse`, and the remaining enumerators

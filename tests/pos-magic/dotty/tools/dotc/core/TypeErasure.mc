@@ -833,10 +833,12 @@ class TypeErasure(sourceLanguage: SourceLanguage, semiEraseVCs: Boolean, isConst
                             case nil: nil
 
                     val erasedDecls =
-                        decls.filteredScope(keep = sym => not sym.isType or sym.isClass, rename = sym =>
-                            if sym.lastKnownDenotation.unforcedAnnotation(defn.TargetNameAnnot).isDefined and sym.targetName != sym.name:
-                                sym.targetName
-                            else: None
+                        decls.filteredScope(
+                            keep = sym => not sym.isType or sym.isClass,
+                            rename = sym =>
+                                if sym.lastKnownDenotation.unforcedAnnotation(defn.TargetNameAnnot).isDefined and sym.targetName != sym.name:
+                                    sym.targetName
+                                else: None
                         )
 
                     val selfType1 = if cls.`is`(Module): cls.sourceModule.termRef else: NoType

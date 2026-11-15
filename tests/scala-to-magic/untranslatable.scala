@@ -10,8 +10,6 @@ object Main {
   abstract case class AC(x: Int)
   implicit val i: Int = 3
   val a, b = 1
-  def g(f: Int => Int, xs: Int*) = f(1)
-  def h = g({ case x => x }, 1, 2)
   var w: Int = _
   def local = { lazy val z = 1; z }
   def open(open: Int) = open

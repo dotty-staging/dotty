@@ -1682,7 +1682,12 @@ class CheckCaptures extends Recheck, SymTransformer:
                 match tree:
                 case closureDef(mdef):
                     val mappable =
-                        [rc for case IncludeFailure(cs, rc: ResultCap, _) in notes if rc.classifier.derivesFrom(defn.Caps_Unscoped) and nestedLambdas(mdef).contains(rc.primaryResultCap.origin.ccOwner.enclosingMethod)]
+                        [rc
+                        for case IncludeFailure(cs, rc: ResultCap, _) in notes
+                        if local:
+                            rc.classifier.derivesFrom(defn.Caps_Unscoped)
+                            and nestedLambdas(mdef).contains(rc.primaryResultCap.origin.ccOwner.enclosingMethod)
+                        ]
 
                     if mappable.isEmpty: NoType
                     else:

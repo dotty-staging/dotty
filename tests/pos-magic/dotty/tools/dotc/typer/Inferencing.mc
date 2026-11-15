@@ -57,9 +57,8 @@ object Inferencing:
             The method is called to instantiate type variables before an implicit search.
         """
         if (tvars.nonEmpty):
-            IsFullyDefinedAccumulator(local:
-                new ForceDegree.Value(IfBottom.flip):
-                    override def appliesTo(tvar: TypeVar) = tvars.contains(tvar)
+            IsFullyDefinedAccumulator(new ForceDegree.Value(IfBottom.flip):
+                override def appliesTo(tvar: TypeVar) = tvars.contains(tvar)
             , minimizeSelected = True).process(tp)
 
     def instantiateDependent(tp: Type, paramss: List[List[Symbol]])(using Context): Unit =

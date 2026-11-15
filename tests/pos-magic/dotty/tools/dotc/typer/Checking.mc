@@ -1127,10 +1127,15 @@ trait Checking:
                 case Select(qual, _): qual.symbol.orElse(sym.owner)
                 case _: sym.owner
 
-            checkFeature(nme.implicitConversions, i"Implicit conversion to type {expected} is not to an `into[...]` type.\n           |Therefore, the use of the implicit conversion {conv.showLocated}", NoSymbol, tree.srcPos, severity =
-                if sourceVersion.errorOnConversion: Severity.Error
-                else if sourceVersion.warnOnConversion: Severity.WarningThenError
-                else: Severity.FeatureWarning
+            checkFeature(
+                nme.implicitConversions,
+                i"Implicit conversion to type {expected} is not to an `into[...]` type.\n           |Therefore, the use of the implicit conversion {conv.showLocated}",
+                NoSymbol,
+                tree.srcPos,
+                severity =
+                    if sourceVersion.errorOnConversion: Severity.Error
+                    else if sourceVersion.warnOnConversion: Severity.WarningThenError
+                    else: Severity.FeatureWarning
             )
 
     private def infixOKSinceFollowedBy(tree: untpd.Tree): Boolean =

@@ -355,18 +355,21 @@ class Mixin extends MiniPhase, SymTransformer:
                     mixinGenericInfos(sym) := infoBeforeErasure
             sym
 
-        cpy.Template(impl)(constr = if (cls.`is`(Trait)): cpy.DefDef(impl.constr)(paramss = Nil :: Nil) else: impl.constr, parents = impl.parents.map(p => TypeTree(p.tpe).withSpan(p.span)), body =
-            if (cls.`is`(Trait)): traitDefs(impl.body)
-            else if (not cls.isPrimitiveValueClass):
-                val mixInits =
-                    mixins.flatMap: mixin =>
-                        val prefix =
-                            match superCallsAndArgs.get(mixin):
-                            case Some((_, inits, _)): inits
-                            case _: Nil
+        cpy.Template(impl)(
+            constr = if (cls.`is`(Trait)): cpy.DefDef(impl.constr)(paramss = Nil :: Nil) else: impl.constr,
+            parents = impl.parents.map(p => TypeTree(p.tpe).withSpan(p.span)),
+            body =
+                if (cls.`is`(Trait)): traitDefs(impl.body)
+                else if (not cls.isPrimitiveValueClass):
+                    val mixInits =
+                        mixins.flatMap: mixin =>
+                            val prefix =
+                                match superCallsAndArgs.get(mixin):
+                                case Some((_, inits, _)): inits
+                                case _: Nil
 
-                        prefix ::: flatten(traitInits(mixin)) ::: superCallOpt(mixin) ::: setters(mixin) ::: mixinForwarders(mixin)
+                            prefix ::: flatten(traitInits(mixin)) ::: superCallOpt(mixin) ::: setters(mixin) ::: mixinForwarders(mixin)
 
-                superCallOpt(superCls) ::: mixInits ::: impl.body
-            else: impl.body
+                    superCallOpt(superCls) ::: mixInits ::: impl.body
+                else: impl.body
         )

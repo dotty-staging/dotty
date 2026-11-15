@@ -49,7 +49,13 @@ class ParsedComment(val comment: Comment):
         val groupedSections = CommentParsing.groupedSections(content, tagIndex)
 
         val sections =
-            [formatted for (tag, formatter) in ParsedComment.knownTags for boundss in groupedSections.get(tag) for texts = {{<boundss.map { case (start, end) => clean(content.slice(start, end)) }>}} for formatted in formatter(texts)]
+            [formatted
+            for (tag, formatter) in ParsedComment.knownTags
+            for boundss in groupedSections.get(tag)
+            for texts = boundss.map:
+                case (start, end): clean(content.slice(start, end))
+            for formatted in formatter(texts)
+            ]
 
         if sections.nonEmpty:
             buf.append(System.lineSeparator + System.lineSeparator)

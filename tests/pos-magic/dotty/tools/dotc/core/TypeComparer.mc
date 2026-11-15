@@ -2570,10 +2570,12 @@ class TypeComparer(@constructorOnly initctx: Context) extends ConstraintHandling
         if (tparams1.isEmpty): if (tparams2.isEmpty): op(tp1, tp2) else: original(tp1, applied(tp2))
         else if (tparams2.isEmpty): original(applied(tp1), tp2)
         else if (tparams1.hasSameLengthAs(tparams2)):
-            HKTypeLambda(paramNames = HKTypeLambda.syntheticParamNames(tparams1.length), variances = if tp1.isDeclaredVarianceLambda and tp2.isDeclaredVarianceLambda: tparams1.lazyZip(tparams2).map((p1, p2) => combineVariance(p1.paramVariance, p2.paramVariance)) else: Nil)(paramInfosExp = tl =>
-                tparams1.lazyZip(tparams2).map: (tparam1, tparam2) =>
-                    tl.integrate(tparams1, tparam1.paramInfoAsSeenFrom(tp1)).bounds & tl.integrate(tparams2, tparam2.paramInfoAsSeenFrom(tp2)).bounds
-            , resultTypeExp = tl => original(tp1.appliedTo(tl.paramRefs), tp2.appliedTo(tl.paramRefs)))
+            HKTypeLambda(paramNames = HKTypeLambda.syntheticParamNames(tparams1.length), variances = if tp1.isDeclaredVarianceLambda and tp2.isDeclaredVarianceLambda: tparams1.lazyZip(tparams2).map((p1, p2) => combineVariance(p1.paramVariance, p2.paramVariance)) else: Nil)(
+                paramInfosExp = tl =>
+                    tparams1.lazyZip(tparams2).map: (tparam1, tparam2) =>
+                        tl.integrate(tparams1, tparam1.paramInfoAsSeenFrom(tp1)).bounds & tl.integrate(tparams2, tparam2.paramInfoAsSeenFrom(tp2)).bounds
+                , resultTypeExp = tl => original(tp1.appliedTo(tl.paramRefs), tp2.appliedTo(tl.paramRefs))
+            )
         else: original(applied(tp1), applied(tp2))
 
     private def distributeAnd(tp1: Type, tp2: Type): Type =

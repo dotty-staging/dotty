@@ -80,10 +80,11 @@ object Scala2Unpickler {
 
   def setClassInfo(denot: ClassDenotation, info: Type, fromScala2: Boolean, selfInfo: Type = NoType)(using Context): Unit = {
     val cls = denot.classSymbol
-    val (tparams, TempClassInfoType(parents, decls, clazz)) = info match {
-      case TempPolyType(tps, cinfo) => (tps, cinfo)
-      case cinfo => (Nil, cinfo)
-    }: @unchecked
+    val (tparams, TempClassInfoType(parents, decls, clazz)) = {
+      info match
+        case TempPolyType(tps, cinfo) => (tps, cinfo)
+        case cinfo => (Nil, cinfo)
+      }.runtimeChecked
     val ost =
       if (selfInfo eq NoType) && denot.is(ModuleClass) then
         val sourceModule = denot.sourceModule.orElse {

@@ -185,35 +185,36 @@ private[printing] trait MagicPrinterComments(sourceComments: List[Comment])(usin
             val start = if tree.span.exists: tree.span.start else: 0
             val top = Doc.Commented(start, Int.MaxValue, NoEnd, Int.MaxValue, doc)
             val enclosing = collection.mutable.Stack[Doc.Commented]()
-            top.traverseSlots(enter =
-                case (a: Doc.Anchored):
-                    val code = codeEndBefore(a.start)
-                    a.before :=
-                        claimWhere(a.start)(c => c.span.start >= code and isInlineable(c) and sharesLineWithCode(c)).map:
-                            inlineComment
-                case (v: Doc.Verbatim): claimWhere(v.end)(_.span.start >= v.start)
-                case (c: Doc.Commented):
-                    for outer in enclosing.headOption:
-                        if outer.firstNested == NoEnd:
-                            outer.firstNested := c.start
-                            addHeader(outer, claimHeader(outer.start, c.start))
-                    enclosing.push(c)
-                    c.before := commentDocs(claimBefore(c.start), c.start)
-            , exit =
-                case (a: Doc.Anchored):
-                    val code = codeStartAfter(a.end)
+            top.traverseSlots(
+                enter = local:
+                    case (a: Doc.Anchored):
+                        val code = codeEndBefore(a.start)
+                        a.before :=
+                            claimWhere(a.start)(c => c.span.start >= code and isInlineable(c) and sharesLineWithCode(c)).map:
+                                inlineComment
+                    case (v: Doc.Verbatim): claimWhere(v.end)(_.span.start >= v.start)
+                    case (c: Doc.Commented):
+                        for outer in enclosing.headOption:
+                            if outer.firstNested == NoEnd:
+                                outer.firstNested := c.start
+                                addHeader(outer, claimHeader(outer.start, c.start))
+                        enclosing.push(c)
+                        c.before := commentDocs(claimBefore(c.start), c.start)
+                , exit = local:
+                    case (a: Doc.Anchored):
+                        val code = codeStartAfter(a.end)
 
-                    def codeOnSameLine(c: Comment) =
-                        code < commentSource.length
-                        and commentSource.offsetToLine(code) == commentSource.offsetToLine(c.span.end - 1)
+                        def codeOnSameLine(c: Comment) =
+                            code < commentSource.length
+                            and commentSource.offsetToLine(code) == commentSource.offsetToLine(c.span.end - 1)
 
-                    a.after :=
-                        claimWhere(code)(c => c.span.start >= a.end and isInlineable(c) and codeOnSameLine(c)).map:
-                            inlineComment
-                case (_: Doc.Verbatim): ()
-                case (c: Doc.Commented):
-                    enclosing.pop()
-                    exitCommented(c)
+                        a.after :=
+                            claimWhere(code)(c => c.span.start >= a.end and isInlineable(c) and codeOnSameLine(c)).map:
+                                inlineComment
+                    case (_: Doc.Verbatim): ()
+                    case (c: Doc.Commented):
+                        enclosing.pop()
+                        exitCommented(c)
             )
             top
 

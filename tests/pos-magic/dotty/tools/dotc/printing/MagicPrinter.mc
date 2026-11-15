@@ -725,6 +725,10 @@ class MagicPrinter(scalaPrinter: RefinedPrinter, fromScala: Boolean = False, sou
             arguments, which follow `name =` on indented lines.
         """
         match arg:
+        case NamedArg(_, Match(EmptyTree, _) as value) as arg if not inPattern and not inType:
+            Doc(nameStr(arg) + " = local:").block(blockDoc(value))
+        # a partial function
+        case Match(EmptyTree, _) if not inPattern and not inType: Doc("local:").block(blockDoc(arg))
         case NamedArg(_, value) as arg if fromScala and not inPattern and not inType:
             val prefix = nameStr(arg) + " ="
             val doc = elemExprCore(value)
@@ -743,6 +747,7 @@ class MagicPrinter(scalaPrinter: RefinedPrinter, fromScala: Boolean = False, sou
         case Function(_, body) if not arg.isInstanceOf[WildcardFunction] and (endsInSuite(doc) or isMultiLineCall(body, blockDoc(body))):
             prefix ~ doc
         case (_: Apply) if not endsInSuite(doc): prefix ~ doc  # a call with one argument per line
+        case New(_: Template) if endsInSuite(doc): prefix ~ doc  # `new C:` and a template body
         case Match(selector, cases) as tree if not selector.isEmpty:
             #[ `match x:` with indented cases ]# prefix ~ matchDoc(if tree.isInline: "inline match" else: "match", selector, cases, endOf(tree), casesIndented = True)
         case (_: Typed) | (_: Bind) | (_: Annotated): untranslatable(arg)
@@ -888,17 +893,13 @@ class MagicPrinter(scalaPrinter: RefinedPrinter, fromScala: Boolean = False, sou
                     Doc("(") ~ commaSep(elems) ~ ")"
                 else: argsDoc(ts, `using` = False)
         # elements can span several lines, like arguments
+        case SeqLiteral(PostfixFor(e, enums) :: Nil, _):
+            noBreaks(comprehensionDoc("[", dictItem(e), enums, "]"))
+        case SetOrDictLiteral(PostfixFor(e, enums) :: Nil):
+            noBreaks(comprehensionDoc("{", dictItem(e), enums, "}"))
         case SeqLiteral(elems, _): noBreaks(Doc("[") ~ commaSep(elems.map(expr)) ~ "]")
         case SetOrDictLiteral(elems): noBreaks(Doc("{") ~ commaSep(elems.map(dictItem)) ~ "}")
-        case PostfixFor(e, enums):
-            noBreaks:
-                val enumDocs =
-                    enums.map:
-                        case GenFrom(pat, rhs, checkMode): genFrom(pat, rhs, checkMode)
-                        case GenAlias(pat, rhs): genAlias(pat, rhs)
-                        case guard: Doc("if ") ~ expr(guard)
-
-                dictItem(e) ~ " " ~ commaSep(enumDocs, " ")
+        case PostfixFor(e, enums): noBreaks(dictItem(e) ~ " " ~ commaSep(enums.map(enumDoc(_)), " "))
         case PostfixIf(e, cond, elsep): noBreaks(expr(e) ~ " if " ~ expr(cond) ~ " else " ~ expr(elsep))
         case (tree: WildcardFunction): expr(tree.body)
         case (tree: Function): if tree.isType: functionType(tree) else: lambda(tree)
@@ -1104,12 +1105,43 @@ class MagicPrinter(scalaPrinter: RefinedPrinter, fromScala: Boolean = False, sou
         case Thicket(key :: value :: Nil): expr(key) ~ ": " ~ expr(value)
         case _: expr(item)
 
-    private def genFrom(pattern: Tree, rhs: Tree, checkMode: GenCheckMode): Doc =
+    private def genFrom(pattern: Tree, rhs: Tree, checkMode: GenCheckMode, multiLine: Boolean = False): Doc =
         val caseStr = if checkMode == GenCheckMode.FilterAlways: "case " else: ""
-        Doc("for " + caseStr) ~ pat(pattern) ~ " in " ~ prefixExpr(generatorRhs(rhs))
+        Doc("for " + caseStr) ~ pat(pattern) ~ " in " ~ enumRhs(generatorRhs(rhs), multiLine)
 
-    private def genAlias(pattern: Tree, rhs: Tree): Doc =
-        Doc("for ") ~ pat(pattern) ~ " = " ~ prefixExpr(generatorRhs(rhs))
+    private def genAlias(pattern: Tree, rhs: Tree, multiLine: Boolean = False): Doc =
+        Doc("for ") ~ pat(pattern) ~ " = " ~ enumRhs(generatorRhs(rhs), multiLine)
+
+    private def enumRhs(rhs: Tree, multiLine: Boolean): Doc =
+        """ The right-hand side of a generator, or a guard. If `multiLine` is set, it can
+            span several lines, provided it ends in a suite or is a call with one argument
+            per line. Other trees that span several lines are wrapped in `local:`.
+        """
+        if not multiLine: prefixExpr(rhs)
+        else:
+            val doc = withBreaks(expr(rhs))
+            if doc.isSingleLine or endsInSuite(doc) or isMultiLineCall(rhs, doc): doc
+            else if fromScala:
+                localDoc:
+                    match rhs:
+                    case Parens(t): t
+                    case _: rhs
+            else: doc
+
+    private def comprehensionDoc(open: String, elemDoc: Doc, enums: List[Tree], close: String): Doc =
+        """ A list, set, or dictionary comprehension `open elem enums close`. If an
+            enumerator spans several lines, the element and each enumerator are on lines
+            of their own, followed by `close`:
+
+                [sym
+                for bc in site.baseClasses
+                for sym in bc.decls.filter: sym =>
+                    ...
+                ]
+        """
+        val enumDocs = enums.map(enumDoc(_, multiLine = True))
+        if enumDocs.forall(_.isSingleLine): Doc(open) ~ elemDoc ~ " " ~ commaSep(enumDocs, " ") ~ close
+        else: Doc.lines((Doc(open) ~ elemDoc) :: enumDocs ::: Doc(close) :: Nil)
 
     private def keywordExpr(keyword: String, e: Tree): Doc =
         """ `keyword expr`, or `keyword: block` if `expr` spans several lines"""
@@ -1123,6 +1155,10 @@ class MagicPrinter(scalaPrinter: RefinedPrinter, fromScala: Boolean = False, sou
         val fnDoc =
             match fn:
             case Select(New(tpt), nme.CONSTRUCTOR): Doc("new ") ~ typ(tpt)
+            case Apply(fn1, _) if fromScala and isNewSelect(fn1):
+                # In `new C(...)(...)`, the second argument list follows the closing parenthesis
+                val doc = noBreaks(expr(fn))
+                if endsInSuite(doc): untranslatable(fn) else: doc
             case (_: Apply) if fromScala:
                 # In `f {...} {...}`, the second argument list follows `.apply` on a
                 # continuation line
@@ -1153,17 +1189,29 @@ class MagicPrinter(scalaPrinter: RefinedPrinter, fromScala: Boolean = False, sou
                 # Some arguments span several lines. They are printed one per line if none of
                 # them ends in a suite, and if an argument other than the last spans several
                 # lines or the first line would be too long.
+                # Named arguments that span several lines are always printed one per line.
                 val argDocs = args.map(arg => noBreaks(argDoc(arg)))
                 val multiLineArgs = argDocs.dropWhile(_.isSingleLine)
-                if not argDocs.exists(endsInSuite) and (multiLineArgs.length > 1 or inline.firstWidth > MaxLineWidth):
+
+                val hasMultiLineNamedArg =
+                    args.lazyZip(argDocs).exists((arg, doc) => arg.isInstanceOf[NamedArg] and not doc.isSingleLine)
+
+                if hasMultiLineNamedArg or not argDocs.exists(endsInSuite) and (multiLineArgs.length > 1 or inline.firstWidth > MaxLineWidth):
                     argsPerLine(fnDoc, argDocs, isUsing(tree))
                 else: inline
             case _: inline
 
     private def argsPerLine(fnDoc: Doc, argDocs: List[Doc], isUsing: Boolean): Doc =
-        """ `fn(` followed by the arguments on separate lines, separated by `,`, and `)`"""
+        """ `fn(` followed by the arguments on separate lines, separated by `,`, and `)`.
+            An argument that follows an argument ending in a suite starts with `, `.
+        """
         val open = Doc(if isUsing: "(using" else: "(")
-        val lines = argDocs.init.map(_ ~ ",") :+ argDocs.last
+
+        val lines =
+            argDocs.zipWithIndex.map: (doc, i) =>
+                val line = if i > 0 and endsInSuite(argDocs(i - 1)): Doc(", ") ~ doc else: doc
+                if i < argDocs.length - 1 and not endsInSuite(doc): line ~ "," else: line
+
         fnDoc ~ open.over(Doc.lines(lines).indented).over(Doc(")"))
 
     private def isSuiteable(arg: Tree): Boolean =
@@ -1526,7 +1574,7 @@ class MagicPrinter(scalaPrinter: RefinedPrinter, fromScala: Boolean = False, sou
         case ForDo(enums, body): forDoDoc(enums, body)
         case ForYield(enums, e):
             val elemDoc = noBreaks(expr(e))
-            if elemDoc.isSingleLine: Doc("[") ~ elemDoc ~ " " ~ commaSep(enums.map(enumDoc), " ") ~ "]"
+            if elemDoc.isSingleLine: comprehensionDoc("[", elemDoc, enums, "]")
             else: traverseDoc(tree, enums, e)
         case SingletonTypeTree(ref): Doc("{") ~ expr(ref) ~ "}"
         case _: untranslatable(tree)
@@ -1701,11 +1749,11 @@ class MagicPrinter(scalaPrinter: RefinedPrinter, fromScala: Boolean = False, sou
 
         exceptDoc(Doc("Throwable"), exId, Match(exId, cases ++ reraise).withSpan(handler.span))
 
-    private def enumDoc(enumerator: Tree): Doc =
+    private def enumDoc(enumerator: Tree, multiLine: Boolean = False): Doc =
         match enumerator:
-        case GenFrom(pat, rhs, checkMode): genFrom(pat, rhs, checkMode)
-        case GenAlias(pat, rhs): genAlias(pat, rhs)
-        case guard: Doc("if ") ~ prefixExpr(guard)
+        case GenFrom(pat, rhs, checkMode): genFrom(pat, rhs, checkMode, multiLine)
+        case GenAlias(pat, rhs): genAlias(pat, rhs, multiLine)
+        case guard: Doc("if ") ~ enumRhs(guard, multiLine)
 
     private def traverseDoc(tree: Tree, enums: List[Tree], elem: Tree): Doc =
         """ A Scala `for ... yield elem`, where `elem` spans several lines. The first

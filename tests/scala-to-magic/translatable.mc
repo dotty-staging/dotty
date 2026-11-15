@@ -174,10 +174,12 @@ object Main:
         )
 
     val args4 =
-        g(y =
-            val y = 1
-            y
-        , x = 1)
+        g(
+            y =
+                val y = 1
+                y
+            , x = 1
+        )
 
     val postfixMatch =
         xs.matchWith:
@@ -583,3 +585,42 @@ object Tuples:
             val x = 2
             x * x
         )
+
+object Comprehensions:
+    def ok(x: Int) = x > 0
+
+    def syms(xss: List[List[Int]]) =
+        [x
+        for xs in xss.toSet
+        for x in xs.filter: x =>
+            ok(x) and x != Int.MaxValue and x != Int.MinValue and x.toString.length < 10
+            and x.toString.length > 2
+        if ok(x)
+        ]
+
+object PartialFunctionArgs:
+    class TypeMap:
+        def apply(tp: Int): Int = tp
+        def mapOver(tp: Int) = tp
+
+    class TreeTypeMap(typeMap: TypeMap, treeMap: PartialFunction[String, String]):
+        def apply(t: String) = t
+
+    def f(t: String) =
+        new TreeTypeMap(
+            typeMap = new TypeMap:
+                override def apply(tp: Int): Int =
+                    match tp:
+                    case 1: 2
+                    case _: mapOver(tp)
+            , treeMap = local:
+                case "a": "b"
+                case tree: tree
+        )(t)
+
+    def g(f: PartialFunction[Int, Int], xs: *Int) = f(1)
+
+    def h =
+        g(local:
+            case x: x
+        , 1, 2)

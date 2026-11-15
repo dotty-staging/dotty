@@ -478,15 +478,14 @@ class Inliner(val call: tpd.Tree)(using Context):
         """ Map all TermRefs that match left element in `opaqueProxies` to the
             corresponding right element.
         """
-        TreeTypeMap(typeMap =
-            new TypeMap:
-                override def stopAt = StopAt.Package
+        TreeTypeMap(typeMap = new TypeMap:
+            override def stopAt = StopAt.Package
 
-                def apply(t: Type) =
-                    mapOver:
-                        match t:
-                        case (ref: TermRef): mapRef(ref).getOrElse(ref)
-                        case _: t
+            def apply(t: Type) =
+                mapOver:
+                    match t:
+                    case (ref: TermRef): mapRef(ref).getOrElse(ref)
+                    case _: t
         )
 
     #[protected]# val mapBackToOpaques =
@@ -496,15 +495,14 @@ class Inliner(val call: tpd.Tree)(using Context):
              `val proxy$1 = Time {type OpaqueInt = Int}` as part of the ongoing inlining
             a `List[proxy$1.OpaqueInt]` will be mapped back into a `List[Time.OpaqueInt]`.
         """
-        TreeTypeMap(typeMap =
-            new TypeMap:
-                override def stopAt = StopAt.Package
+        TreeTypeMap(typeMap = new TypeMap:
+            override def stopAt = StopAt.Package
 
-                def apply(t: Type) =
-                    mapOver:
-                        match t:
-                        case (ref: TermRef): mapRefBack(ref).getOrElse(ref)
-                        case _: t
+            def apply(t: Type) =
+                mapOver:
+                    match t:
+                    case (ref: TermRef): mapRefBack(ref).getOrElse(ref)
+                    case _: t
         )
 
     private def accountForOpaques(binding: ValDef)(using Context): ValDef =
@@ -570,17 +568,16 @@ class Inliner(val call: tpd.Tree)(using Context):
             as we might need those opaques to have visible right hand sides for successful
             typechecking of the outer inline call.
         """
-        TreeTypeMap(typeMap =
-            new TypeMap:
-                override def stopAt = StopAt.Package
+        TreeTypeMap(typeMap = new TypeMap:
+            override def stopAt = StopAt.Package
 
-                def apply(t: Type) =
-                    mapOver:
-                        match t:
-                        case (a: TermRef) if thisProxy.values.exists(_ == a):
-                            match a.termSymbol.defTree:
-                            case untpd.ValDef(a, tpt, _): tpt.tpe
-                        case _: t
+            def apply(t: Type) =
+                mapOver:
+                    match t:
+                    case (a: TermRef) if thisProxy.values.exists(_ == a):
+                        match a.termSymbol.defTree:
+                        case untpd.ValDef(a, tpt, _): tpt.tpe
+                    case _: t
         )
 
     def unpackProxiesFromResultType(inlined: Inlined): Type =
@@ -1216,19 +1213,19 @@ class Inliner(val call: tpd.Tree)(using Context):
             val typeBindingsSet = SimpleIdentitySet(typeBindings.iterator.map(_.symbol))
 
             val inlineTypeBindings =
-                new TreeTypeMap(typeMap =
-                    new TypeMap():
+                new TreeTypeMap(
+                    typeMap = new TypeMap():
                         override def apply(tp: Type): Type =
                             match tp:
                             case (tr: TypeRef) if tr.prefix.eq(NoPrefix) and typeBindingsSet.contains(tr.symbol):
                                 val TypeAlias(res) = (tr.info: @unchecked)
                                 res
                             case tp: mapOver(tp)
-                , treeMap =
-                    case (ident: Ident) if ident.isType and typeBindingsSet.contains(ident.symbol):
-                        val TypeAlias(r) = (ident.symbol.info: @unchecked)
-                        TypeTree(r).withSpan(ident.span)
-                    case tree: tree
+                    , treeMap = local:
+                        case (ident: Ident) if ident.isType and typeBindingsSet.contains(ident.symbol):
+                            val TypeAlias(r) = (ident.symbol.info: @unchecked)
+                            TypeTree(r).withSpan(ident.span)
+                        case tree: tree
                 )
 
             val Block(termBindings1, tree1) = inlineTypeBindings(Block(termBindings, tree))

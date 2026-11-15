@@ -242,10 +242,20 @@ class InstrumentCoverage extends MacroTransform, IdentityDenotTransformer:
 
             # TODO: figure out why pos.end can be out of range, e.g., in `tests/run/targetName-modules-2`
             val statement =
-                Statement(location = Location(tree, sourceFile), id = id, start = pos.start, end = pos.end, line = pos.line + 1, desc =
-                    val textContent = sourceFile.textContent()
-                    textContent.substring(pos.start, if pos.end < textContent.length: pos.end else: textContent.length)
-                , symbolName = tree.symbol.name.toSimpleName.show, treeName = tree.getClass.getSimpleName, branch, ignored = isTreeExcluded(tree))
+                Statement(
+                    location = Location(tree, sourceFile),
+                    id = id,
+                    start = pos.start,
+                    end = pos.end,
+                    line = pos.line + 1,
+                    desc =
+                        val textContent = sourceFile.textContent()
+                        textContent.substring(pos.start, if pos.end < textContent.length: pos.end else: textContent.length)
+                    , symbolName = tree.symbol.name.toSimpleName.show,
+                    treeName = tree.getClass.getSimpleName,
+                    branch,
+                    ignored = isTreeExcluded(tree)
+                )
 
             ctx.base.coverage.nn.addStatement(statement)
             id

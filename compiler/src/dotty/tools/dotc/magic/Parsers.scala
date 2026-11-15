@@ -1788,14 +1788,14 @@ object Parsers {
 
     /** Argument  ::=  [id '=']('*' SimpleExpr | ExprInParens [Generator])
      */
-    val argument: () => Tree =
-      (maybeNamed: () =>
+    def argument: () => Tree = // `def` instead of `val` needed to silence the initialization checker
+      maybeNamed: () =>
         if followingIsPrefixSpread() then
           atSpan(in.offset):
             PrefixOp(termIdent(), simpleExpr())
         else
           val t = exprInParens()
-          if in.token == FOR then generator(t) else t): @unchecked // silence initialization error
+          if in.token == FOR then generator(t) else t
 
     /** SimpleExpr    ::=  ‘new’ [ConstrApp] [TemplateBody]
      */

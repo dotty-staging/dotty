@@ -423,3 +423,33 @@ object Tuples {
     ))
   val pair = (1, { val x = 2; x * x })
 }
+
+object Comprehensions {
+  def ok(x: Int) = x > 0
+  def syms(xss: List[List[Int]]) =
+    for
+      xs <- xss.toSet
+      x <- xs.filter(x =>
+        ok(x)
+        && x != Int.MaxValue && x != Int.MinValue
+        && x.toString.length < 10 && x.toString.length > 2)
+      if ok(x)
+    yield x
+}
+
+object PartialFunctionArgs {
+  class TypeMap { def apply(tp: Int): Int = tp; def mapOver(tp: Int) = tp }
+  class TreeTypeMap(typeMap: TypeMap, treeMap: PartialFunction[String, String]) { def apply(t: String) = t }
+  def f(t: String) = new TreeTypeMap(
+    typeMap = new TypeMap {
+      override def apply(tp: Int): Int = tp match
+        case 1 => 2
+        case _ => mapOver(tp)
+    },
+    treeMap = {
+      case "a" => "b"
+      case tree => tree
+    })(t)
+  def g(f: PartialFunction[Int, Int], xs: Int*) = f(1)
+  def h = g({ case x => x }, 1, 2)
+}

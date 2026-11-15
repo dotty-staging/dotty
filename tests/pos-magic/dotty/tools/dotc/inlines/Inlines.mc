@@ -176,7 +176,7 @@ object Inlines:
             """ Strip @retains annotations from inferred types in the call tree"""
 
             val stripper =
-                new TreeTypeMap(treeMap =
+                new TreeTypeMap(treeMap = local:
                     case (tree: InferredTypeTree):
                         val stripped = stripRetains(tree.tpe)
                         if stripped `ne` tree.tpe: tree.withType(stripped) else: tree
@@ -791,15 +791,14 @@ object Inlines:
                    See test i13461-d
                 """
                 val owners = ctx.owner.ownersIterator.toSet
-                TreeTypeMap(typeMap =
-                    new TypeMap:
-                        override def stopAt = StopAt.Package
+                TreeTypeMap(typeMap = new TypeMap:
+                    override def stopAt = StopAt.Package
 
-                        def apply(t: Type) =
-                            match t:
-                            case ThisType(TypeRef(prefix, _) as tref) if tref.symbol.flags.`is`(Module) and not owners.contains(tref.symbol):
-                                TermRef(apply(prefix), tref.symbol.companionModule)
-                            case _: mapOver(t)
+                    def apply(t: Type) =
+                        match t:
+                        case ThisType(TypeRef(prefix, _) as tref) if tref.symbol.flags.`is`(Module) and not owners.contains(tref.symbol):
+                            TermRef(apply(prefix), tref.symbol.companionModule)
+                        case _: mapOver(t)
                 ).typeMap(tpe)
 
             val inlined =
@@ -890,7 +889,7 @@ object Inlines:
 
         def adaptSuperCalls(defs: List[Tree]) =
             val ttmap =
-                TreeTypeMap(treeMap =
+                TreeTypeMap(treeMap = local:
                     # We go through all ancestor inline traits so eventually we will find the one with matching parentSym
                     case Select(Super(qual, mix), name) as sel if sel.symbol.owner == parentSym:
                         # At that point either the method is overridden so needs mangling (and we just copied and mangled it in this inlining phase),
@@ -1030,7 +1029,7 @@ object Inlines:
                 # body inlined misses nested expansion, but we have the symbols for the items that should be there
                 # Remove them so that they can be inlined properly later.
                 val ttmap =
-                    TreeTypeMap(treeMap =
+                    TreeTypeMap(treeMap = local:
                         case TypeDef(name, tmpl: Template) as tree if Inlines.needsInlining(tree):
                             val newSym = tree.symbol.copy(coord = spanCoord(tree.span))  # Coord should correspond to original location because we will inline from there.
                             newSym.info :=

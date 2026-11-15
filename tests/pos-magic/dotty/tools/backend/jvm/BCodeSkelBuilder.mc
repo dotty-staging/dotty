@@ -782,13 +782,17 @@ trait BCodeSkelBuilder(val bTypes: KnownBTypes) extends BCodeHelpers:
                 val selfParamRef :: regularParamRefs = (paramRefss.head: @unchecked)
                 val enclosingClass = origSym.owner.asClass
                 local:
-                    new TreeTypeMap(typeMap = _.substThis(enclosingClass, selfParamRef.symbol.termRef).subst(dd.termParamss.head.map(_.symbol), regularParamRefs.map(_.symbol.termRef)), treeMap =
-                        case (tree: This) if tree.symbol == enclosingClass:
-                            # Since we want the positions to be accurate in the bytecode, we preserve
-                            # the original span of the `this` node when we `statify` it.
-                            selfParamRef.withSpan(tree.span)
-                        case tree: tree
-                    , oldOwners = origSym :: Nil, newOwners = newSym :: Nil)
+                    new TreeTypeMap(
+                        typeMap = _.substThis(enclosingClass, selfParamRef.symbol.termRef).subst(dd.termParamss.head.map(_.symbol), regularParamRefs.map(_.symbol.termRef)),
+                        treeMap = local:
+                            case (tree: This) if tree.symbol == enclosingClass:
+                                # Since we want the positions to be accurate in the bytecode, we preserve
+                                # the original span of the `this` node when we `statify` it.
+                                selfParamRef.withSpan(tree.span)
+                            case tree: tree
+                        , oldOwners = origSym :: Nil,
+                        newOwners = newSym :: Nil
+                    )
                 .transform(dd.rhs)
             )
 

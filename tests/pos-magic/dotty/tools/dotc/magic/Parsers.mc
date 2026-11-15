@@ -2,6 +2,7 @@
 # package dotc
 # package magic
 import scala.annotation.tailrec
+import scala.annotation.threadUnsafe as tu
 from scala.collection.mutable import ListBuffer, ArrayBuffer
 import scala.collection.immutable.BitSet
 import util.SourceFile
@@ -1605,16 +1606,13 @@ object Parsers:
                 argumentss(arguments(fn))
             else: fn
 
-        val argument: () => Tree =
+        def argument: () => Tree =
             """ Argument  ::=  [id '=']('*' SimpleExpr | ExprInParens [Generator])"""
-            ({{<(maybeNamed: () =>
-              if followingIsPrefixSpread() then
-                atSpan(in.offset):
-                  PrefixOp(termIdent(), simpleExpr())
-              else
-                val t = exprInParens()
-                if in.token == FOR then generator(t) else t): @unchecked>}})
-        # silence initialization error
+            #[ def needed to silence the initialization checker ]# maybeNamed: () =>
+                if followingIsPrefixSpread(): atSpan(`in`.offset)(PrefixOp(termIdent(), simpleExpr()))
+                else:
+                    val t = exprInParens()
+                    if `in`.token == FOR: generator(t) else: t
 
         def newExpr(): Tree =
             """ SimpleExpr    ::=  ‘new’ [ConstrApp] [TemplateBody]"""
