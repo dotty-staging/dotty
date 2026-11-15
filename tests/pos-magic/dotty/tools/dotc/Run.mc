@@ -299,10 +299,13 @@ class Run(comp: Compiler, ictx: Context) extends ImplicitRunInfo, ConstraintRunI
 
     def compile(files: List[AbstractFile]): Unit =
         try: compileSources(files.map(runContext.getSource(_)))
-        except {{case ex:[32mException[0m if ! [33mthis[0m.enrichedErrorMessage}}:
-            val files1 = if units.isEmpty: files else: units.map(_.source)
-            report.echo(self.enrichErrorMessage(s"exception occurred while compiling {files1.map(_.path)}"))
-            raise ex
+        except Throwable as _ex_ :
+            match _ex_ :
+            case (ex: Exception) if not self.enrichedErrorMessage:
+                val files1 = if units.isEmpty: files else: units.map(_.source)
+                report.echo(self.enrichErrorMessage(s"exception occurred while compiling {files1.map(_.path)}"))
+                raise ex
+            case _: raise
 
     def compileSources(sources: List[SourceFile]): Unit =
         """ TODO: There's a fundamental design problem here: We assemble phases using `fusePhases`

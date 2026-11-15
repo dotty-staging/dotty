@@ -76,7 +76,9 @@ class InteractiveDriver(val settings: List[String], logicalRootPackage: CachedLo
         from typer.ImportInfo import *
         val previousCtx = myCtx
         try:
-            val reporter = {{new StoreReporter(null) with UniqueMessagePositions with HideNonSensicalMessages}}
+            val reporter =
+                class _anonymous_ extends StoreReporter(None), UniqueMessagePositions, HideNonSensicalMessages
+                _anonymous_()
 
             val run =
                 compiler.newRun(using myInitCtx.fresh.setReporter(reporter).setProgressCallback(myProgressCallback))

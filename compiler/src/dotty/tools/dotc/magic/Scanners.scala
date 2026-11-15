@@ -1008,7 +1008,7 @@ object Scanners {
      *  and advance to next character.
      */
     protected def getLitChar(): Unit =
-      if ch == '\\' then
+      if ch == '\\' && !isRaw then
         nextChar()
         charEscape()
       else

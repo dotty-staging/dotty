@@ -462,3 +462,66 @@ trait EmptyBodies[T]:
     val x =
         match ((new AnyRef): Any):
         case _: 1
+
+object Schemes:
+    trait A
+    trait B
+    class C(x: Int)
+    def g(x: Any) = x
+
+    val m =
+        class _anonymous_ extends A, B:
+            def f = 1
+
+        _anonymous_()
+
+    val n =
+        g:
+            class _anonymous_ extends C(1), A, B:
+                def h = 2
+
+            _anonymous_()
+
+    def r =
+        class _anonymous_ extends A, B
+        _anonymous_()
+
+    def t1 =
+        try: 1 / 0
+        except Throwable as _ex_ :
+            match _ex_ :
+            case NonFatal(ex):
+                println(ex)
+                0
+            case _: raise
+
+    def t2(cond: Boolean) =
+        try: 1 / 0
+        except Throwable as _ex_ :
+            match _ex_ :
+            case (ex: Exception) if cond: 1
+            case (ex: AssertionError): 2
+            case _: raise
+
+    def t3 =
+        try: 1 / 0
+        except Throwable as _ex_ :
+            match _ex_ :
+            case (e: RuntimeException) if False: 1
+            case e: 3
+        finally: println()
+
+object RawStrings:
+    val y = 1
+    val digits = r"E?(\d+)".r
+    val braces = r"\{{{y}}}\n"
+    val quoted = r"""a "b" \s"""
+
+    val text =
+        r"""First line.
+         |  second \d line
+         |last""".stripMargin
+
+object Escapes:
+    val s1 = s"a b\n"
+    val s2 = f"a b"

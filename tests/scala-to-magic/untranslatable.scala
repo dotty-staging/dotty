@@ -5,10 +5,6 @@ abstract class Base[F[_], +A] {
 }
 
 object Main {
-  def tryIt(): Int =
-    try 1 / 0
-    catch case NonFatal(e) => 2
-
   given Ordering[Base[List, Int]] = Ordering.by(_.f)
   trait U { abstract override def toString = "" }
   abstract case class AC(x: Int)

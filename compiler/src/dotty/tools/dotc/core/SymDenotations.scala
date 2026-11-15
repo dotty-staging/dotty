@@ -679,9 +679,9 @@ object SymDenotations {
     final def isSpecializedTraitImplementationClass(using Context): Boolean =
       isClass && name.isSpecializedTraitImplementationName
 
-    /** Is this symbol a specialized trait implementation class that 
+    /** Is this symbol a specialized trait implementation class that
      * was generated from a specialization using only top classes / Nothing
-     * and is therefore not subject to a specialized interface */ 
+     * and is therefore not subject to a specialized interface */
     final def isRawSpecializedTraitImplementationClass(using Context): Boolean =
       isClass && name.isSpecializedTraitImplementationName
 
@@ -1108,11 +1108,11 @@ object SymDenotations {
 
     def isInlineTrait(using Context): Boolean =
       isAllOf(InlineTrait)
-    
-    def isSpecializedMethod(using Context): Boolean = 
+
+    def isSpecializedMethod(using Context): Boolean =
       Specialization.isSpecializedMethod(symbol)
 
-    def isSpecializedTrait(using Context): Boolean = 
+    def isSpecializedTrait(using Context): Boolean =
       Specialization.isSpecializedTrait(symbol)
 
     /** Does this method or field need to be retained at runtime */
@@ -1997,11 +1997,11 @@ object SymDenotations {
 
     override def copyCaches(from: SymDenotation, phase: Phase)(using Context): this.type = {
       from match {
-        case from: ClassDenotation =>
-          if (from.memberNamesCache.isValidAt(phase)) memberNamesCache = from.memberNamesCache
-          if (from.baseDataCache.isValidAt(phase)) {
-            baseDataCache = from.baseDataCache
-            myBaseTypeCache = from.baseTypeCache
+        case fromc: ClassDenotation =>
+          if (fromc.memberNamesCache.isValidAt(phase)) memberNamesCache = fromc.memberNamesCache
+          if (fromc.baseDataCache.isValidAt(phase)) {
+            baseDataCache = fromc.baseDataCache
+            myBaseTypeCache = fromc.baseTypeCache
           }
         case _ =>
       }

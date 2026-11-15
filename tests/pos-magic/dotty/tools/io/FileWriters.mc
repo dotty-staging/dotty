@@ -220,7 +220,7 @@ object FileWriters:
     private object DirEntryWriter:
         private val noAttributes = Array.empty[FileAttribute[?]]
         private val isWindows = scala.util.Properties.isWin
-        private val windowsSpecialPaths = raw"(?i)CON|PRN|AUX|NUL|COM[1-9]|LPT[1-9]".r
+        private val windowsSpecialPaths = r"(?i)CON|PRN|AUX|NUL|COM[1-9]|LPT[1-9]".r
 
         # Otherwise users will get an obscure error when trying to create a file
         private def checkName(component: Path): Unit =

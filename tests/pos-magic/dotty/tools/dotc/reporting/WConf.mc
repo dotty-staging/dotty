@@ -70,8 +70,8 @@ object WConf:
         try: Right(s.r)
         except PatternSyntaxException as e: Left(s"invalid pattern `{s}`: {e.getMessage}")
 
-    @sharable val Splitter = raw"([^=]+)=(.+)".r
-    @sharable val ErrorId = {{raw"E?(\d+)"}}.r
+    @sharable val Splitter = r"([^=]+)=(.+)".r
+    @sharable val ErrorId = r"E?(\d+)".r
 
     def parseFilters(s: String): Either[List[String], List[MessageFilter]] =
         # TODO: don't split on escaped \&

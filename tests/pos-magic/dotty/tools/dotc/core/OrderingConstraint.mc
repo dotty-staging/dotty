@@ -841,40 +841,46 @@ class OrderingConstraint(private val boundsMap: ParamBounds, private val lowerMa
             """ A type traverser that checks that all references bound in the constraint
                 are accounted for in coDeps and/or contraDeps.
             """
-            {{new TypeTraverser with ConstraintAwareTraversal[Unit]:
-              val seen = mutable.Set.empty[LazyRef]
-              def traverse(t: Type): Unit = t match
-                case param: TypeParamRef if param ne srcParam =>
-                  def check(deps: ReverseDeps, directDeps: List[TypeParamRef], depsName: String) =
-                    assert(deps.at(param).contains(srcParam) || directDeps.contains(srcParam),
-                      i"missing $depsName backwards reference $param -> $srcParam in $thisConstraint")
-                  entry(param) match
-                    case _: TypeBounds =>
-                      if variance >= 0 then check(contraDeps, upper(param), "contra")
-                      if variance <= 0 then check(coDeps, lower(param), "co")
-                    case tp =>
-                      traverse(tp)
-                case tp: LazyRef =>
-                  if !seen.contains(tp) then
-                    seen += tp
-                    traverse(tp.ref)
-                case _ => traverseChildren(t)}}
+            class _anonymous_ extends TypeTraverser, ConstraintAwareTraversal[Unit]:
+                val seen = mutable.Set.empty[LazyRef]
+
+                def traverse(t: Type): Unit =
+                    match t:
+                    case (param: TypeParamRef) if param `ne` srcParam:
+                        def check(deps: ReverseDeps, directDeps: List[TypeParamRef], depsName: String) =
+                            assert(
+                                deps.at(param).contains(srcParam) or directDeps.contains(srcParam),
+                                i"missing {depsName} backwards reference {param} -> {srcParam} in {thisConstraint}",
+                            )
+
+                        match entry(param):
+                        case (_: TypeBounds):
+                            if variance >= 0: check(contraDeps, upper(param), "contra")
+                            if variance <= 0: check(coDeps, lower(param), "co")
+                        case tp: traverse(tp)
+                    case (tp: LazyRef):
+                        if not seen.contains(tp):
+                            seen += tp
+                            traverse(tp.ref)
+                    case _: traverseChildren(t)
+
+            _anonymous_()
 
         def occursAtVariance(param: TypeParamRef, v: Int, `in`: Type)(using Context): Boolean =
             """ Does `param` occur at variance `v` or else at variance 0 in entry `in`?"""
             val test =
-                {{new TypeAccumulator[Boolean] with ConstraintAwareTraversal[Boolean]:
-                def apply(x: Boolean, t: Type): Boolean =
-                if x then true
-                else t match
-                case t: TypeParamRef =>
-                entry(t) match
-                case _: TypeBounds =>
-                 t == param && (variance == 0 || variance == v)
-                case e =>
-                 apply(x, e)
-                case _ =>
-                foldOver(x, t)}}
+                class _anonymous_ extends TypeAccumulator[Boolean], ConstraintAwareTraversal[Boolean]:
+                    def apply(x: Boolean, t: Type): Boolean =
+                        if x: True
+                        else:
+                            match t:
+                            case (t: TypeParamRef):
+                                match entry(t):
+                                case (_: TypeBounds): t == param and (variance == 0 or variance == v)
+                                case e: apply(x, e)
+                            case _: foldOver(x, t)
+
+                _anonymous_()
 
             test(False, `in`)
 

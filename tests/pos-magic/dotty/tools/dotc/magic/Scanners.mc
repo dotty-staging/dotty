@@ -882,7 +882,7 @@ object Scanners:
             """ Copy current character into cbuf, interpreting any escape sequences,
                 and advance to next character.
             """
-            if ch == "\\":
+            if ch == "\\" and not isRaw:
                 nextChar()
                 charEscape()
             else:

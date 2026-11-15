@@ -761,6 +761,7 @@ extends MagicPrinterComments(sourceComments):
         case Parens(t) => t
         case _ => qual1
       inner match
+        case InterpolatedString(id, _) if isRawString(id) => qualDoc ~ sel // a multi-line `r` string
         case _: InterpolatedString | _: Literal | Match(EmptyTree, _) => untranslatable(qual1)
         case _ if isAscription(inner) => untranslatable(qual1)
         case _ => localDoc(inner).over(Doc(sel))
@@ -839,6 +840,7 @@ extends MagicPrinterComments(sourceComments):
         case Thicket(_ :: e :: Nil) => !noBreaks(expr(e)).isSingleLine
         case _ => false
       if fromScala && hasMultiLineSplice then untranslatable(tree) // a splice is on a single line
+      else if fromScala && isRawString(id) && !isTranslatableRaw(segments) then untranslatable(tree)
       else interpolated(id, segments)
     case tree: Apply => applyDoc(tree)
     case TypeApply(fn, args) => funDoc(fn) ~ "[" ~ commaSep(args.map(typeArg)) ~ "]"
@@ -1194,8 +1196,40 @@ extends MagicPrinterComments(sourceComments):
        | _: SetTypeTree | _: RefinedTypeTree | _: Annotated | _: InfixOp => true
     case _ => false
 
+  /** Is `id` the interpolator of a Magic `r` string or of a Scala `raw` string, which
+   *  is printed as an `r` string? The text of `r` strings is printed as is.
+   */
+  private def isRawString(id: TermName): Boolean = id == nme.r || fromScala && id == nme.raw_
+
+  /** The literal parts of an interpolated string */
+  private def stringParts(segments: List[Tree]): List[String] = segments.collect:
+    case Thicket(Literal(Constant(str: String)) :: _) => str
+    case Literal(Constant(str: String)) => str
+
+  /** Does a Scala `raw` string need to be a triple-quoted `r` string? */
+  private def isMultiLineRaw(segments: List[Tree]): Boolean =
+    stringParts(segments).exists(_.exists(ch => ch == '"' || ch == '\n'))
+
+  /** Can the Scala `raw` string with the given segments be printed as an `r` string?
+   *  Its text is printed as is, so it cannot contain control characters other than
+   *  newlines and tabs, nor `"""`. A triple-quoted `r` string must not start with a
+   *  blank line, since Magic would then trim the indentation of its lines.
+   */
+  private def isTranslatableRaw(segments: List[Tree]): Boolean =
+    val parts = stringParts(segments)
+    val text = parts.mkString
+    def startsWithBlankLine =
+      val first = parts.headOption.getOrElse("")
+      val i = first.indexWhere(ch => !Chars.isWhitespace(ch) || ch == '\n')
+      i >= 0 && first(i) == '\n'
+    !text.exists(ch => ch != '\n' && ch != '\t' && (ch < ' ' || Character.isISOControl(ch)))
+    && !text.contains("\"\"\"")
+    && !(isMultiLineRaw(segments) && startsWithBlankLine)
+
   private def interpolated(name: TermName, segments: List[Tree]): Doc =
-    val sb = StringBuilder(nameStr(name) + "\"")
+    val isRaw = isRawString(name)
+    val quote = if isRaw && isMultiLineRaw(segments) then "\"\"\"" else "\""
+    val sb = StringBuilder((if isRaw then "r" else nameStr(name)) + quote)
     def addString(str: String) =
       var i = 0
       while i < str.length do
@@ -1204,10 +1238,12 @@ extends MagicPrinterComments(sourceComments):
           ch match
             case '{' => "{{"
             case '}' => "}}"
+            case _ if isRaw => ch.toString
             case '\\' if fromScala && i + 1 < str.length =>
               // Scala keeps escapes in interpolated strings unprocessed
               i += 1
-              "\\" + str(i)
+              if str(i) == 's' then " " // Magic has no `\s` escape
+              else "\\" + str(i)
             case _ => escaped(ch)
         i += 1
     for segment <- segments do
@@ -1218,8 +1254,10 @@ extends MagicPrinterComments(sourceComments):
         case Literal(Constant(str: String)) =>
           addString(str)
         case _ =>
-    sb.append("\"")
-    Doc(sb.toString)
+    sb.append(quote)
+    // The lines of a multi-line `r` string are printed as they are, without indentation
+    val first :: rest = sb.toString.split("\n", -1).toList: @unchecked
+    rest.foldLeft(Doc(first))((doc, line) => doc.over(Doc.raw(line)))
 
   private def ifDoc(tree: If, keyword: String): Doc =
     val If(cond, thenp, elsep) = tree
@@ -1341,16 +1379,8 @@ extends MagicPrinterComments(sourceComments):
       // Long and float literals are translated to `123` and `(1.5: Float)`, which are
       // not the same in literal types.
       inType && (const.tag == LongTag || const.tag == FloatTag)
-    case New(impl: Template) => impl.parents.length > 1 // `new A with B`
     case PrefixOp(op, _) => op.name == nme.raw.BANG
     case Annotated(_, annot) => !inType || capturesDoc(annot).isDefined
-    case InterpolatedString(id, segments) =>
-      // Magic processes escapes in all interpolated strings
-      def hasEscape(segment: Tree): Boolean = segment match
-        case Thicket(lit :: _) => hasEscape(lit)
-        case Literal(Constant(str: String)) => str.contains('\\')
-        case _ => false
-      id.toString == "raw" && segments.exists(hasEscape)
     case _ => false
 
   /** The Magic translation of a Scala tree for which `isScalaOnly` is true */
@@ -1385,7 +1415,14 @@ extends MagicPrinterComments(sourceComments):
     case tree @ ParsedTry(body, handler, finalizer) =>
       handler match
         case EmptyTree if !finalizer.isEmpty => tryDoc(body, Nil, finalizer)
-        case Match(EmptyTree, cases) => tryDoc(body, cases.map(exceptCase), finalizer)
+        case Match(EmptyTree, cases) =>
+          val heads = cases.map(exceptHead)
+          if heads.forall(_.isDefined) then
+            val exceptDocs = cases.zip(heads).map:
+              case (cdef, Some((tpt, id))) => exceptDoc(tpt, id, cdef.body)
+              case _ => Doc("")
+            tryDoc(body, exceptDocs, finalizer)
+          else tryDoc(body, exceptMatch(handler, cases) :: Nil, finalizer)
         case _ => untranslatable(tree)
     case ForDo(enums, body) => forDoDoc(enums, body)
     case ForYield(enums, e) =>
@@ -1500,30 +1537,46 @@ extends MagicPrinterComments(sourceComments):
     case _: Typed | Bind(_, _: Typed) | _: Annotated => true
     case _ => false
 
-  /** A Scala catch case as an `except` clause */
-  private def exceptCase(cdef: CaseDef): Doc =
-    val CaseDef(pat, guard, body) = cdef
+  /** The head `except tpt as id` of a Scala catch case as `(tpt, id)`, or None if
+   *  the case has no `except` equivalent, such as a case with a guard
+   */
+  private def exceptHead(cdef: CaseDef): Option[(Doc, NameTree)] =
+    val CaseDef(pat, guard, _) = cdef
     def typeTest(alt: Tree): Option[Tree] = alt match
       case Typed(Ident(nme.WILDCARD), tpt) => Some(tpt)
       case _ => None
     def alternatives(alts: List[Tree]): Option[Doc] =
       val tpts = alts.flatMap(typeTest)
       if tpts.length == alts.length then Some(commaSep(tpts.map(typ), " | ")) else None
-    val (tpt, id) = pat match
-      case _ if !guard.isEmpty => (None, Ident(nme.WILDCARD))
-      case Ident(nme.WILDCARD) => (Some(Doc("")), Ident(nme.WILDCARD))
-      case id: Ident => (Some(Doc("Throwable")), id)
-      case Typed(id: Ident, tpt) => (Some(typ(tpt)), id)
-      case bind @ Bind(_, Typed(Ident(nme.WILDCARD), tpt)) => (Some(typ(tpt)), bind)
-      case bind @ Bind(_, Alternative(alts)) => (alternatives(alts), bind)
-      case Alternative(alts) => (alternatives(alts), Ident(nme.WILDCARD))
-      case _ => (None, Ident(nme.WILDCARD))
-    tpt match
-      case Some(tpt) => exceptDoc(tpt, id, body)
-      case None =>
-        val patStr = scalaPrinter.toTextAsScala(pat).mkString()
-        val guardStr = if guard.isEmpty then "" else s" if ${scalaPrinter.toTextAsScala(guard).mkString()}"
-        exceptDoc(Doc(inBraces(s"case $patStr$guardStr")), Ident(nme.WILDCARD), body)
+    if !guard.isEmpty then None
+    else pat match
+      case Ident(nme.WILDCARD) => Some((Doc(""), Ident(nme.WILDCARD)))
+      case id: Ident => Some((Doc("Throwable"), id))
+      case Typed(id: Ident, tpt) => Some((typ(tpt), id))
+      case bind @ Bind(_, Typed(Ident(nme.WILDCARD), tpt)) => Some((typ(tpt), bind))
+      case bind @ Bind(_, Alternative(alts)) => alternatives(alts).map((_, bind))
+      case Alternative(alts) => alternatives(alts).map((_, Ident(nme.WILDCARD)))
+      case _ => None
+
+  /** The Scala catch cases `cases` of `handler`, some of which have no `except`
+   *  equivalent, as a match on the caught exception, which is raised again if no
+   *  case matches:
+   *
+   *      except Throwable as _ex_:
+   *          match _ex_:
+   *          case NonFatal(ex): ...
+   *          case _: raise
+   */
+  private def exceptMatch(handler: Tree, cases: List[CaseDef]): Doc =
+    given util.SourceFile = handler.source
+    val exId = Ident(termName("_ex_"))
+    val catchesAll = cases.last match
+      case CaseDef(_: Ident, EmptyTree, _) => true
+      case _ => false
+    val reraise =
+      if catchesAll then Nil
+      else CaseDef(Ident(nme.WILDCARD), EmptyTree, Throw(EmptyTree)) :: Nil
+    exceptDoc(Doc("Throwable"), exId, Match(exId, cases ++ reraise).withSpan(handler.span))
 
   private def enumDoc(enumerator: Tree): Doc = enumerator match
     case GenFrom(pat, rhs, checkMode) => genFrom(pat, rhs, checkMode)
@@ -1603,11 +1656,20 @@ object MagicPrinter:
   /** Simplifies Scala trees before they are translated: blocks consisting of
    *  just an expression are replaced by the expression, and empty blocks `{}`
    *  by `()`. A postfix match `e.match { cases }` becomes `e.matchWith({ cases })`.
+   *  An instance creation `new A with B { body }` with several parents becomes a block
+   *  that defines a local class `_anonymous_` with these parents and body, followed
+   *  by `_anonymous_()`.
    */
   private object ScalaNormalizer extends UntypedTreeMap:
     override def transform(tree: Tree)(using Context): Tree = tree match
       case Block(Nil, EmptyTree) => Literal(Constant(()))(using tree.source).withSpan(tree.span)
       case Block(Nil, expr) => transform(expr)
+      case tree @ New(impl: Template) if impl.parents.length > 1 =>
+        // `new A with B { body }` becomes a local class `_anonymous_` that is instantiated
+        given util.SourceFile = tree.source
+        val name = "_anonymous_"
+        val cls = TypeDef(typeName(name), transform(impl)).withSpan(tree.span)
+        Block(cls :: Nil, Apply(Ident(termName(name)), Nil)).withSpan(tree.span)
       case tree @ Match(selector, cases) if isPostfixMatch(tree) =>
         val src = tree.source
         val fn = Select(selector, nme.matchWith)(using src).withSpan(tree.span.withEnd(tree.span.point))

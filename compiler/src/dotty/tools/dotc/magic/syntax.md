@@ -410,7 +410,7 @@ Import            ::=  ‘from’ ImportSource 'import' ImportSelectors
                     |  'import' ImportSource Renaming
 Export            ::=  ‘from’ ImportSource 'export' ImportSelectors
                     |  'export' ImportSource Renaming
-ImportSource      ::=  PathRef
+ImportSource      ::=  Singleton
                     |  '.' QualId
 ImportSelectors   ::=  {id Renaming ','} (id Renaming | '*')
 Renaming          ::=  ['as' BoundName]

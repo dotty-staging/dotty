@@ -432,12 +432,15 @@ object TreeChecker:
                 checkNoOrphans(res.tpe)
                 phasesToCheck.foreach(_.checkPostCondition(res))
                 res
-            except {{case ex:[32mException[0m if ! ctx.run.enrichedErrorMessage}}:
-                val treeStr = tree.show(using ctx.withPhase(ctx.phase.prev.megaPhase))
-                printer.println:
-                    ctx.run.enrichErrorMessage:
-                        s"exception while retyping {treeStr} of class {tree.className} # {tree.uniqueId}"
-                raise ex
+            except Throwable as _ex_ :
+                match _ex_ :
+                case (ex: Exception) if not ctx.run.enrichedErrorMessage:
+                    val treeStr = tree.show(using ctx.withPhase(ctx.phase.prev.megaPhase))
+                    printer.println:
+                        ctx.run.enrichErrorMessage:
+                            s"exception while retyping {treeStr} of class {tree.className} # {tree.uniqueId}"
+                    raise ex
+                case _: raise
 
         def checkNotRepeated(tree: Tree)(using Context): {tree} =
             def allowedRepeated = tree.tpe.widen.isRepeatedParam

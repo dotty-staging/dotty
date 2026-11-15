@@ -657,9 +657,12 @@ class Scala2Unpickler(bytes: Array[Byte], classRoot: ClassDenotation, moduleClas
         override def completerTypeParams(sym: Symbol)(using Context): List[TypeSymbol] = init()
 
     def rootClassUnpickler(start: Coord, cls: Symbol, module: Symbol, infoRef: Int): ClassUnpickler =
-        ({{new ClassUnpickler(infoRef) with SymbolLoaders.SecondCompleter {
-         override def startCoord(denot: SymDenotation): Coord = start
-        }}}).withDecls(symScope(cls)).withSourceModule(module)
+        local:
+            class _anonymous_ extends ClassUnpickler(infoRef), SymbolLoaders.SecondCompleter:
+                override def startCoord(denot: SymDenotation): Coord = start
+
+            _anonymous_()
+        .withDecls(symScope(cls)).withSourceModule(module)
 
     def elimExistentials(boundSyms: List[Symbol], tp: Type)(using Context): Type =
         """ Convert

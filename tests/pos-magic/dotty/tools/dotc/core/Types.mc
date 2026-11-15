@@ -888,9 +888,12 @@ object Types extends TypeUtils:
                 case _: if (pre.typeSymbol.exists): i"{pre.typeSymbol.name}#" else: "."
 
             try: ctx.handleRecursive("find-member", () => i"{showPrefixSafely(pre)}{name}")(go(self))
-            except {{case NonFatal(t)}}:
-                core.println(s"findMember exception for {self} member {name}, pre = {pre}, recCount = {recCount}")
-                raise t
+            except Throwable as _ex_ :
+                match _ex_ :
+                case NonFatal(t):
+                    core.println(s"findMember exception for {self} member {name}, pre = {pre}, recCount = {recCount}")
+                    raise t
+                case _: raise
             finally:
                 if (recCount >= Config.LogPendingFindMemberThreshold):
                     ctx.base.pendingMemberSearches := ctx.base.pendingMemberSearches.tail
@@ -4736,9 +4739,12 @@ object Types extends TypeUtils:
                                     withMode(Mode.Type):
                                         TypeComparer.reduceMatchWith: cmp =>
                                             cmp.matchCases(scrutinee.normalized, cases.map(MatchTypeCaseSpec.analyze))
-                    except {{case NonFatal(t)}}:
-                        myReduced := NoType
-                        raise t
+                    except Throwable as _ex_ :
+                        match _ex_ :
+                        case NonFatal(t):
+                            myReduced := NoType
+                            raise t
+                        case _: raise
                     finally: ctx.typerState.resetTo(saved)
                 # this drops caseLambdas in constraint and undoes any typevar
                 # instantiations during matchtype reduction

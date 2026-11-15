@@ -763,12 +763,15 @@ class TreePickler(pickler: TastyPickler, attributes: Attributes):
                             case _: ()
                             pickleTree(arg)
                 case other if ctx.isBestEffort: pickleErrorType()
-            except TypeError as ex:
-                report.error(ex.toMessage, tree.srcPos.focus)
-                pickleErrorType()
-            except {{case NonFatal(t)}}:
-                println(i"error when pickling tree {tree} of class {tree.getClass}")
-                raise t
+            except Throwable as _ex_ :
+                match _ex_ :
+                case (ex: TypeError):
+                    report.error(ex.toMessage, tree.srcPos.focus)
+                    pickleErrorType()
+                case NonFatal(t):
+                    println(i"error when pickling tree {tree} of class {tree.getClass}")
+                    raise t
+                case _: raise
 
     def pickleSelectors(selectors: List[untpd.ImportSelector])(using Context): Unit =
         for sel in selectors:

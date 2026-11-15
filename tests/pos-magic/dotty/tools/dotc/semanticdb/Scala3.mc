@@ -19,9 +19,9 @@ import scala.annotation.switch
 private[semanticdb] object Scala3:
     from Symbols import *
     from core.NameOps import *
-    @sharable private val unicodeEscape = {{raw"\$$u(\p{XDigit}{4})"}}.r
-    @sharable private val locals = {{raw"local(\d+)"}}.r
-    @sharable private val ctor = {{raw"[^;].*`<init>`\((?:\+\d+)?\)\."}}.r
+    @sharable private val unicodeEscape = r"\$u(\p{{XDigit}}{{4}})".r
+    @sharable private val locals = r"local(\d+)".r
+    @sharable private val ctor = r"[^;].*`<init>`\((?:\+\d+)?\)\.".r
     private val WILDCARDTypeName = nme.WILDCARD.toTypeName
 
     def range(span: Span, treeSource: SourceFile): Option[Range] =

@@ -4,10 +4,6 @@ trait Base[{{F[_]}}, +A]:
     {{def this(x: Int) = this()}}
 
 object Main:
-    def tryIt(): Int =
-        try: 1 / 0
-        except {{case NonFatal(e)}}: 2
-
     witness val _anonymous_ : Ordering[Base[List, Int]] = Ordering.by(_.f)
 
     trait U:

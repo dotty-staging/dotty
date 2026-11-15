@@ -63,8 +63,9 @@ object TastyUnpickler:
     end Scala3CompilerConfig
 
     val scala3CompilerConfig: UnpicklerConfig =
-        {{new Scala3CompilerConfig with UnpicklerConfig.DefaultTastyVersion {}}}
-    """ A config for the TASTy reader of a scala 3 compiler"""
+        """ A config for the TASTy reader of a scala 3 compiler"""
+        class _anonymous_ extends Scala3CompilerConfig, UnpicklerConfig.DefaultTastyVersion
+        _anonymous_()
 
 from TastyUnpickler import *
 

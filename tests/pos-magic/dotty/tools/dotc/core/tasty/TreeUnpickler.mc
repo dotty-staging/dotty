@@ -146,9 +146,11 @@ class TreeUnpickler(reader: TastyReader, nameAtRef: NameTable, compilationUnitIn
                     try:
                         atPhaseBeforeTransforms:
                             new TreeReader(reader).readIndexedDef()(using ctx.withOwner(owner).withModeBits(mode).withSource(source))
-                    except CyclicReference as ex: raise ex
-                    except {{case NonFatal(ex) if ! ex.isInstanceOf[[32mRecursionOverflow[0m]}}:
-                        raise UnpicklingError(denot, where, ex)
+                    except Throwable as _ex_ :
+                        match _ex_ :
+                        case (ex: CyclicReference): raise ex
+                        case NonFatal(ex) if not ex.isInstanceOf[RecursionOverflow]: raise UnpicklingError(denot, where, ex)
+                        case _: raise
                     finally: cleanup()
 
     class TreeReader(val reader: TastyReader):
@@ -597,7 +599,9 @@ class TreeUnpickler(reader: TastyReader, nameAtRef: NameTable, compilationUnitIn
                     pickling.println(i"overwriting {rootd.symbol} # {rootd.hashCode}")
                     rootd.symbol.coord := coord
                     rootd.info :=
-                        adjustIfModule({{new Completer(subReader(start, end)) with SymbolLoaders.SecondCompleter}})
+                        adjustIfModule:
+                            class _anonymous_ extends Completer(subReader(start, end)), SymbolLoaders.SecondCompleter
+                            _anonymous_()
                     rootd.flags := flags &~ Touched  # allow one more completion
                     rootd.setPrivateWithin(privateWithin)
                     seenRoots += rootd.symbol

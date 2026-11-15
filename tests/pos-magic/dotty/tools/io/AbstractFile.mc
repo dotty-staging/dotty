@@ -161,7 +161,10 @@ trait AbstractFile extends dotty.tools.dotc.interfaces.AbstractFile:
             # the optional exception may be thrown for symlinks, notably /tmp on macOS.
             # isDirectory tests for existing directory. The default behavior is hypothetical isDirectory(jpath, FOLLOW_LINKS).
             try: Files.createDirectories(jpath)
-            except {{case _:[32mFileAlreadyExistsException[0m if Files.isDirectory(jpath)}}: ()
+            except Throwable as _ex_ :
+                match _ex_ :
+                case (_: FileAlreadyExistsException) if Files.isDirectory(jpath): ()
+                case _: raise
             # a race condition in creating the entry after the failed lookup may throw
             val path = jpath.resolve(name)
             try: if (isDir): Files.createDirectory(path) else: Files.createFile(path)

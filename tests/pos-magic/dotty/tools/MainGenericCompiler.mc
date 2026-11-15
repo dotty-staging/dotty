@@ -42,7 +42,7 @@ case class CompileSettings(classPath: List[String] = List.empty, compileMode: Co
 
 object MainGenericCompiler:
     private val classpathSeparator: String = File.pathSeparator
-    private val javaPropOption = raw"-D([^=]+)=(.*)".r
+    private val javaPropOption = r"-D([^=]+)=(.*)".r
 
     private def processClasspath(cp: String, tail: List[String]): (List[String], List[String]) =
         val cpEntries = cp.split(classpathSeparator).toList

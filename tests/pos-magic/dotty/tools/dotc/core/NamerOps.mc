@@ -195,13 +195,21 @@ object NamerOps:
         """ The completer of a constructor companion for class `cls`, where
             `modul` is the companion symbol and `modcls` is its class.
         """
-        ({{new LazyType with SymbolLoaders.SecondCompleter {
-          def complete(denot: SymDenotation)(using Context): Unit =
-            val prefix = modcls.owner.thisType
-            denot.info = ClassInfo(
-              prefix, modcls, defn.AnyType :: Nil,
-              addConstructorApplies(newScope, cls, modcls), TermRef(prefix, modul))
-        }}}).withSourceModule(modul)
+        local:
+            class _anonymous_ extends LazyType, SymbolLoaders.SecondCompleter:
+                def complete(denot: SymDenotation)(using Context): Unit =
+                    val prefix = modcls.owner.thisType
+                    denot.info :=
+                        ClassInfo(
+                            prefix,
+                            modcls,
+                            defn.AnyType :: Nil,
+                            addConstructorApplies(newScope, cls, modcls),
+                            TermRef(prefix, modul),
+                        )
+
+            _anonymous_()
+        .withSourceModule(modul)
 
     def classConstructorCompanion(cls: ClassSymbol)(using Context): TermSymbol =
         """ A new symbol that is the constructor companion for class `cls`"""
