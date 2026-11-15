@@ -8,12 +8,12 @@ from Contexts import *
 from Flags import *
 from Decorators import *
 from reporting import *
-import util.Spans.Span
-import util.Store
-import collection.immutable
-import ast.tpd
-import MegaPhase.MiniPhase
-import scala.compiletime.uninitialized
+from util.Spans import Span
+from util import Store
+from collection import immutable
+from ast import tpd
+from MegaPhase import MiniPhase
+from scala.compiletime import uninitialized
 
 object ForwardDepChecks:
     from tpd import *

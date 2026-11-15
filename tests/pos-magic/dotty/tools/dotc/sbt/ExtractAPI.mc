@@ -1,6 +1,6 @@
 # package dotty.tools.dotc
 # package sbt
-import ExtractDependencies.internalError
+from ExtractDependencies import internalError
 from ast import Positioned, Trees, tpd
 from core import *
 from core.Decorators import *
@@ -12,17 +12,17 @@ from Trees import *
 from Types import *
 from Symbols import *
 from Names import *
-import StdNames.str
+from StdNames import str
 from NameOps import *
-import inlines.Inlines
-import transform.ValueClasses
-import transform.Pickler
+from inlines import Inlines
+from transform import ValueClasses
+from transform import Pickler
 from dotty.tools.io import File, FileExtension
 from util import Property, SourceFile
-import java.io.PrintWriter
-import ExtractAPI.NonLocalClassSymbolsInCurrentUnits
-import scala.collection.mutable
-import scala.util.hashing.MurmurHash3
+from java.io import PrintWriter
+from ExtractAPI import NonLocalClassSymbolsInCurrentUnits
+from scala.collection import mutable
+from scala.util.hashing import MurmurHash3
 from dotty.tools.dotc.util.chaining import *
 
 class ExtractAPI extends Phase:
@@ -182,7 +182,7 @@ private class ExtractAPICollector(nonLocalClassSymbols: mutable.Set[Symbol])(usi
         http://www.scala-sbt.org/0.13/docs/Understanding-Recompilation.html#Hashing+an+API+representation
     """
     from tpd import *
-    import xsbti.api
+    from xsbti import api
 
     private val classLikeCache = mutable.Map.empty[ClassSymbol, api.ClassLikeDef]
     """ This cache is necessary for correctness, see the comment about inherited

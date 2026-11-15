@@ -4,8 +4,8 @@
 from core.Contexts import *
 from java.io import BufferedReader, PrintWriter
 from Diagnostic import *
-import dotty.tools.dotc.interfaces.Diagnostic.INFO
-import scala.annotation.threadUnsafe
+from dotty.tools.dotc.interfaces.Diagnostic import INFO
+from scala.annotation import threadUnsafe
 
 class ConsoleReporter(reader: BufferedReader | Null = Console.`in`, initWriter: PrintWriter | Null = None, initEchoer: PrintWriter | Null = None) extends ConsoleReporter.AbstractConsoleReporter:
     """This class implements a Reporter that displays messages on a text console"""

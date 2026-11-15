@@ -4,7 +4,7 @@ from ast import Trees, tpd
 from core import *
 from core.Decorators import *
 from MegaPhase import *
-import Phases.Phase
+from Phases import Phase
 from Types import *
 from Contexts import *
 from Constants import *
@@ -19,7 +19,7 @@ from Annotations import *
 from Trees import *
 from Scopes import *
 from Denotations import *
-import TypeErasure.ErasedValueType
+from TypeErasure import ErasedValueType
 from ValueClasses import *
 
 class ElimPolyFunction extends MiniPhase, DenotTransformer:

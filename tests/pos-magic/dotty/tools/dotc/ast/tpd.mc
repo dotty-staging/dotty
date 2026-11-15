@@ -18,10 +18,10 @@ from Types import *
 from typer import ConstFold, ProtoTypes
 from transform import Erasure, ExplicitOuter
 from config import Feature, Printers
-import Printers.typr
+from Printers import typr
 from util import Property, SourceFile, Spans
 from Spans import *
-import scala.annotation.tailrec
+from scala.annotation import tailrec
 from scala.collection import immutable, mutable
 
 object tpd extends Trees.Instance[Type], TypedTreeInfo:

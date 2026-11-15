@@ -3,7 +3,7 @@
 from Types import *
 from Symbols import *
 from Contexts import *
-import Decorators.i
+from Decorators import i
 from cc.Capabilities import Capability, ResultCap
 
 object Substituters:

@@ -10,23 +10,23 @@ from Names import *
 from StdNames import *
 from NameOps import *
 from Symbols import *
-import NameKinds.DepParamName
+from NameKinds import DepParamName
 from Trees import *
 from Constants import *
 from util import Stats, SimpleIdentityMap, SimpleIdentitySet
 from Decorators import *
 from Uniques import *
 from Flags import Method, Transparent
-import inlines.Inlines
+from inlines import Inlines
 from config import Feature, SourceVersion
-import config.Printers.typr
+from config.Printers import typr
 from Inferencing import *
 from ErrorReporting import *
-import util.SourceFile
+from util import SourceFile
 from util.Spans import NoSpan, Span
-import TypeComparer.necessarySubType
+from TypeComparer import necessarySubType
 from reporting import *
-import scala.annotation.internal.sharable
+from scala.annotation.internal import sharable
 
 object ProtoTypes:
     from tpd import *

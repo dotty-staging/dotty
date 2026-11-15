@@ -2,7 +2,7 @@
 # package core
 from Types import *
 import scala.util.hashing.MurmurHash3 as hashing
-import annotation.tailrec
+from annotation import tailrec
 
 object Hashable:
     class SomeBinders(val tp: BindingType, val next: Binders)

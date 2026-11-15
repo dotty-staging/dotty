@@ -3,7 +3,7 @@
 # package fromtasty
 from core import *
 from Contexts import *
-import Phases.Phase
+from Phases import Phase
 
 class TASTYCompiler extends Compiler:
     override #[protected]# def frontendPhases: List[List[Phase]] = List(new ReadTasty) :: Nil

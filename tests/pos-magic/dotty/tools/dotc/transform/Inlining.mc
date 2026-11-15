@@ -1,24 +1,24 @@
 # package dotty.tools.dotc
 # package transform
-import dotty.tools.printOnAssertionError
-import ast.tpd
+from dotty.tools import printOnAssertionError
+from ast import tpd
 from ast.Trees import *
-import ast.TreeMapWithTrackedStats
+from ast import TreeMapWithTrackedStats
 from core import *
 from Flags import *
 from Decorators import *
 from Contexts import *
 from Symbols import *
 from Decorators import *
-import config.Printers.inlining
-import DenotTransformers.IdentityDenotTransformer
-import MacroAnnotations.hasMacroAnnotation
-import inlines.Inlines
+from config.Printers import inlining
+from DenotTransformers import IdentityDenotTransformer
+from MacroAnnotations import hasMacroAnnotation
+from inlines import Inlines
 from quoted import *
 from sbt import AbstractExtractDependenciesCollector, DependencyRecorder
-import staging.StagingLevel
-import util.Property
-import scala.collection.mutable
+from staging import StagingLevel
+from util import Property
+from scala.collection import mutable
 
 class Inlining extends MacroTransform, IdentityDenotTransformer:
     """Inlines all calls to inline methods that are not in an inline method or a quote.

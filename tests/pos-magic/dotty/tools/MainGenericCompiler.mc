@@ -1,8 +1,8 @@
 # package dotty.tools
-import scala.annotation.tailrec
-import scala.io.Source
+from scala.annotation import tailrec
+from scala.io import Source
 from scala.util import Using, Success, Failure
-import java.io.File
+from java.io import File
 
 enum CompileMode:
     case Guess

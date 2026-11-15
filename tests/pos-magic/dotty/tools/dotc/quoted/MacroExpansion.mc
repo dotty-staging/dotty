@@ -1,7 +1,7 @@
 # package dotty.tools.dotc.quoted
-import dotty.tools.dotc.ast.tpd
+from dotty.tools.dotc.ast import tpd
 from dotty.tools.dotc.core.Contexts import *
-import dotty.tools.dotc.typer.Typer
+from dotty.tools.dotc.typer import Typer
 from dotty.tools.dotc.util import Property, SourcePosition
 
 object MacroExpansion:

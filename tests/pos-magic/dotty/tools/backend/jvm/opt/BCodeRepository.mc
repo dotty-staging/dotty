@@ -12,15 +12,15 @@
 
 # package dotty.tools.backend.jvm.opt
 from dotty.tools.backend.jvm.BCodeUtils import *
-import dotty.tools.backend.jvm.BTypes.InternalName
+from dotty.tools.backend.jvm.BTypes import InternalName
 from dotty.tools.backend.jvm.opt import *
-import dotty.tools.backend.jvm.ClassNode1
-import dotty.tools.backend.jvm.analysis.AnalysisUtils.LambdaMetaFactoryCall
-import dotty.tools.dotc.classpath.ClassPath
-import dotty.tools.io
+from dotty.tools.backend.jvm import ClassNode1
+from dotty.tools.backend.jvm.analysis.AnalysisUtils import LambdaMetaFactoryCall
+from dotty.tools.dotc.classpath import ClassPath
+from dotty.tools import io
 from scala.collection import concurrent, mutable
 from scala.jdk.CollectionConverters import *
-import org.objectweb.asm
+from org.objectweb import asm
 from org.objectweb.asm.tree import *
 from org.objectweb.asm import Attribute, ClassReader, Type
 

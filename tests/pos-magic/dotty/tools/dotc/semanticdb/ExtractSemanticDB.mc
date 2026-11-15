@@ -8,23 +8,23 @@ from ast.Trees import WithEndMarker, mods
 from Contexts import *
 from Symbols import *
 from Flags import *
-import Names.Name
+from Names import Name
 from Types import *
 from StdNames import nme, tpnme
 from NameOps import *
-import Denotations.StaleSymbol
-import util.Spans.Span
-import util.SourceFile
-import scala.collection.mutable
+from Denotations import StaleSymbol
+from util.Spans import Span
+from util import SourceFile
+from scala.collection import mutable
 from scala.annotation import tailrec, threadUnsafe as tu
 from scala.jdk.CollectionConverters import *
-import scala.PartialFunction.condOpt
-import typer.ImportInfo.withRootImports
+from scala.PartialFunction import condOpt
+from typer.ImportInfo import withRootImports
 import dotty.tools.dotc.semanticdb as s
-import dotty.tools.io.AbstractFile
+from dotty.tools.io import AbstractFile
 from dotty.tools.dotc.semanticdb.DiagnosticOps import *
 from scala.util import Failure, Success, Using
-import java.nio.file.Path
+from java.nio.file import Path
 
 private[semanticdb] class ExtractSemanticDB private (phaseMode: ExtractSemanticDB.PhaseMode) extends Phase:
     """ Extract symbol references and uses to semanticdb files.
@@ -99,9 +99,9 @@ private[semanticdb] class ExtractSemanticDB private (phaseMode: ExtractSemanticD
 end ExtractSemanticDB
 
 private[semanticdb] object ExtractSemanticDB:
-    import java.nio.file.Path
-    import java.nio.file.Files
-    import java.nio.file.Paths
+    from java.nio.file import Path
+    from java.nio.file import Files
+    from java.nio.file import Paths
     val phaseNamePrefix: String = "extractSemanticDB"
     val description: String = "extract info into .semanticdb files"
 

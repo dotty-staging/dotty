@@ -15,20 +15,20 @@ from Decorators import *
 from NameOps import *
 from Periods import *
 from NullOpsDecorator import *
-import unpickleScala2.Scala2Unpickler.ensureConstructor
-import scala.collection.mutable
-import collection.mutable
+from unpickleScala2.Scala2Unpickler import ensureConstructor
+from scala.collection import mutable
+from collection import mutable
 from Denotations import SingleDenotation, staticRef
 from util import SimpleIdentityMap, SourceFile, NoSource
-import typer.ImportInfo.RootRef
+from typer.ImportInfo import RootRef
 from Comments import Comment, docCtx
-import util.Spans.NoSpan
-import config.Feature
-import Symbols.requiredModuleRef
+from util.Spans import NoSpan
+from config import Feature
+from Symbols import requiredModuleRef
 from cc import CaptureSet, RetainingAnnotation, SafeRefs
-import ast.tpd.ref
-import scala.annotation.tailrec
-import scala.compiletime.uninitialized
+from ast.tpd import ref
+from scala.annotation import tailrec
+from scala.compiletime import uninitialized
 
 object Definitions:
     val MaxTupleArity: Int = 22
@@ -366,9 +366,9 @@ class Definitions:
     extension (sym: TermSymbol):
         private def deprecatedUniversalMethod(replacement: String): TermSymbol =
             if ctx.explicitNulls:
-                import dotty.tools.dotc.ast.tpd
-                import Constants.Constant
-                import Annotations.Annotation
+                from dotty.tools.dotc.ast import tpd
+                from Constants import Constant
+                from Annotations import Annotation
 
                 val message =
                     s"Any.{sym.name} does not handle `null` nor equality of primitive numbers; use {replacement} instead"

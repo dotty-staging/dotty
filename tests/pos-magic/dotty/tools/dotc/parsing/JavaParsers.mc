@@ -1,23 +1,23 @@
 # package dotty.tools
 # package dotc
 # package parsing
-import dotty.tools.dotc.core.Constants.Constant
-import dotty.tools.dotc.core.Flags
-import dotty.tools.dotc.core.Flags.FlagSet
+from dotty.tools.dotc.core.Constants import Constant
+from dotty.tools.dotc.core import Flags
+from dotty.tools.dotc.core.Flags import FlagSet
 from JavaTokens import *
 from JavaScanners import *
-import Scanners.Offset
+from Scanners import Offset
 from Parsers import *
 from core import *
 from Contexts import *
-import Symbols.defn
+from Symbols import defn
 from Names import *
 from Types import *
 from ast.Trees import *
 from Decorators import *
 from StdNames import *
 from reporting import *
-import dotty.tools.dotc.util.SourceFile
+from dotty.tools.dotc.util import SourceFile
 from util.Spans import *
 from scala.collection.mutable import ListBuffer, LinkedHashMap
 

@@ -2,7 +2,7 @@
 # second line
 
 # package foo.bar
-import scala.collection.mutable  # for buffers
+from scala.collection import mutable  # for buffers
 
 #[ A block comment
  * spanning lines

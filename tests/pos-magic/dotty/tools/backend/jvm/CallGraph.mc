@@ -1,6 +1,6 @@
 # package dotty.tools.backend.jvm
 from dotty.tools.backend.jvm.opt import Callsite, ClosureInstantiation
-import dotty.tools.dotc.util.SourcePosition
+from dotty.tools.dotc.util import SourcePosition
 from org.objectweb.asm.tree import InvokeDynamicInsnNode, MethodInsnNode, MethodNode
 
 trait CallGraph:

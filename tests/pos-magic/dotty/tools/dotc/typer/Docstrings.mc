@@ -6,7 +6,7 @@ from Contexts import *
 from Symbols import *
 from Decorators import *
 from Comments import *
-import ast.tpd
+from ast import tpd
 
 object Docstrings:
     def cookComment(sym: Symbol, owner: Symbol)(using Context): Option[Comment] =

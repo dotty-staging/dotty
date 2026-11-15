@@ -5,12 +5,12 @@ from Contexts import *
 from Flags import *
 from Symbols import *
 from Decorators import *
-import config.Feature.sourceVersion
+from config.Feature import sourceVersion
 from config import MigrationVersion, SourceVersion
 from reporting import *
 from Diagnostic import *
 from util import SourcePosition, NoSourcePosition, SrcPos
-import java.lang.System.currentTimeMillis
+from java.lang.System import currentTimeMillis
 
 object report:
     enum Severity:

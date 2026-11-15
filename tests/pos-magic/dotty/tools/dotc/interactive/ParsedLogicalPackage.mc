@@ -1,6 +1,6 @@
 # package dotty.tools.dotc.interactive
-import scala.collection.mutable
-import dotty.tools.io.AbstractFile
+from scala.collection import mutable
+from dotty.tools.io import AbstractFile
 from scala.jdk.CollectionConverters import *
 
 class ParsedLogicalPackage(val name: String, val parent: Option[ParsedLogicalPackage]) extends LogicalPackage:

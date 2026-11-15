@@ -2,12 +2,12 @@
 # package dotc
 # package transform
 from dotty.tools.dotc.ast import Trees, tpd, untpd, desugar, TreeTypeMap
-import scala.collection.mutable
+from scala.collection import mutable
 from core import *
-import dotty.tools.dotc.typer.Checking
-import dotty.tools.dotc.inlines.Inlines
-import dotty.tools.dotc.typer.VarianceChecker
-import typer.ErrorReporting.errorTree
+from dotty.tools.dotc.typer import Checking
+from dotty.tools.dotc.inlines import Inlines
+from dotty.tools.dotc.typer import VarianceChecker
+from typer.ErrorReporting import errorTree
 from Types import *
 from Contexts import *
 from Names import *
@@ -22,21 +22,21 @@ from Scopes import *
 from Decorators import *
 from Symbols import *
 from NameOps import *
-import ContextFunctionResults.annotateContextResults
-import config.Printers.typr
-import config.Feature
+from ContextFunctionResults import annotateContextResults
+from config.Printers import typr
+from config import Feature
 from util import SrcPos, Stats
 from reporting import *
 from NameKinds import WildcardParamName, TempResultName
 from typer.Applications import spread, HasSpreads
-import typer.Implicits.SearchFailureType
-import Constants.Constant
+from typer.Implicits import SearchFailureType
+from Constants import Constant
 from cc import *
-import dotty.tools.dotc.transform.MacroAnnotations.hasMacroAnnotation
-import dotty.tools.dotc.core.NameKinds.DefaultGetterName
-import ast.TreeInfo
-import dotty.tools.dotc.cc.derivedFunctionOrMethod
-import dotty.tools.dotc.core.NameKinds.ContextBoundParamName
+from dotty.tools.dotc.transform.MacroAnnotations import hasMacroAnnotation
+from dotty.tools.dotc.core.NameKinds import DefaultGetterName
+from ast import TreeInfo
+from dotty.tools.dotc.cc import derivedFunctionOrMethod
+from dotty.tools.dotc.core.NameKinds import ContextBoundParamName
 
 object PostTyper:
     val name: String = "posttyper"

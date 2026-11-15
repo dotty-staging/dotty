@@ -1,9 +1,9 @@
 # package dotty.tools
 # package dotc
 # package interactive
-import java.net.URI
+from java.net import URI
 from scala.collection import *
-import dotty.tools.dotc.sbt.interfaces.ProgressCallback
+from dotty.tools.dotc.sbt.interfaces import ProgressCallback
 from ast import Trees, tpd
 from config import *
 from core import *

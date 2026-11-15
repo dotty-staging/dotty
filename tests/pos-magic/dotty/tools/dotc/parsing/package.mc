@@ -1,7 +1,7 @@
 # package dotty.tools.dotc
 from util.Chars import *
-import core.Names.Name
-import core.StdNames.nme
+from core.Names import Name
+from core.StdNames import nme
 from core.NameOps import *
 
 object parsing:

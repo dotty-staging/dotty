@@ -14,15 +14,15 @@
 
 # package dotty.tools.dotc.profile
 from java.io import BufferedWriter, IOException, OutputStreamWriter, Writer
-import java.nio.CharBuffer
+from java.nio import CharBuffer
 from java.nio.charset import Charset, CharsetEncoder, StandardCharsets
 from java.nio.file import Files, OpenOption, Path
-import java.util.concurrent.LinkedBlockingQueue
-import java.util.concurrent.atomic.AtomicBoolean
-import scala.concurrent.duration.Duration
+from java.util.concurrent import LinkedBlockingQueue
+from java.util.concurrent.atomic import AtomicBoolean
+from scala.concurrent.duration import Duration
 from scala.concurrent import Await, Promise
 from scala.util import Failure, Success
-import scala.annotation.internal.sharable
+from scala.annotation.internal import sharable
 
 private[profile] object FileUtils:
     def newAsyncBufferedWriter(path: Path, charset: Charset = StandardCharsets.UTF_8.nn, options: Array[OpenOption] = NO_OPTIONS, threadsafe: Boolean = False): LineWriter =
@@ -119,7 +119,7 @@ private[profile] object FileUtils:
             underlying.close()
 
         private object background extends Runnable:
-            import scala.concurrent.ExecutionContext.Implicits.global
+            from scala.concurrent.ExecutionContext.Implicits import global
             private val pending = new LinkedBlockingQueue[CharBuffer]
             #a failure detected will cause a Failure, Success indicates a close
             val asyncStatus = Promise[Unit]()

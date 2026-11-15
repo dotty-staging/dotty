@@ -2,10 +2,10 @@
 # package core
 # package tasty
 from java.nio.file import Path as JPath, Files as JFiles
-import java.nio.channels.ClosedByInterruptException
-import java.io.DataOutputStream
+from java.nio.channels import ClosedByInterruptException
+from java.io import DataOutputStream
 from dotty.tools.io import File, PlainFile
-import dotty.tools.dotc.core.Contexts.Context
+from dotty.tools.dotc.core.Contexts import Context
 
 object BestEffortTastyWriter:
     def write(dir: JPath, units: List[CompilationUnit])(using Context): Unit =

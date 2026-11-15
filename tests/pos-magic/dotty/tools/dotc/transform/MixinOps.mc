@@ -12,7 +12,7 @@ from util.Spans import *
 from util.chaining import *
 from StdNames import *
 from NameOps import *
-import typer.Nullables
+from typer import Nullables
 
 class MixinOps(cls: ClassSymbol, thisPhase: DenotTransformer)(using Context):
     from ast.tpd import *

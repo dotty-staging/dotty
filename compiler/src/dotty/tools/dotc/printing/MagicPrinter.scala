@@ -616,7 +616,9 @@ extends MagicPrinterComments(sourceComments):
         Doc(s"$keyword $source")
       case (sel @ ImportSelector(imported, _, _)) :: Nil if imported.name.isEmpty =>
         Doc(s"$keyword $source${renamingStr(sel)}")
-      case sel :: Nil if sel.imported.name != nme.WILDCARD && expr.isInstanceOf[RefTree] =>
+      case sel :: Nil if sel.imported.name != nme.WILDCARD && !sel.renamed.isEmpty && expr.isInstanceOf[RefTree] =>
+        // `import p.x as y`. As in Python, `import p.x` without a renaming would not
+        // make `x` available, so it is printed as `from p import x`.
         Doc(s"$keyword $source.${selectorStr(sel)}")
       case _ =>
         Doc(s"from $source $keyword ${selectors.map(selectorStr).mkString(", ")}")

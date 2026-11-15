@@ -1,7 +1,7 @@
 # package dotty.tools
 # package dotc
 # package cc
-import core.Contexts.Context
+from core.Contexts import Context
 from config import Feature, SourceVersion
 
 object ccConfig:

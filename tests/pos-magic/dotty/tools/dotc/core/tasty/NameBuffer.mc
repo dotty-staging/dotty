@@ -2,13 +2,13 @@
 # package dotc
 # package core
 # package tasty
-import dotty.tools.tasty.TastyBuffer
+from dotty.tools.tasty import TastyBuffer
 from TastyBuffer import *
-import collection.mutable
+from collection import mutable
 from Names import Name, SimpleName, DerivedName, TypeName
 from NameKinds import *
 from NameOps import *
-import scala.io.Codec
+from scala.io import Codec
 from NameTags import SIGNED, TARGETSIGNED
 
 class NameBuffer extends TastyBuffer(10000):
@@ -41,7 +41,7 @@ class NameBuffer extends TastyBuffer(10000):
             ref
 
     def utf8Index(value: String): NameRef =
-        import Decorators.toTermName
+        from Decorators import toTermName
         nameIndex(value.toTermName)
 
     private inline def withLength(inline op: Unit, lengthWidth: Int = 1): Unit =

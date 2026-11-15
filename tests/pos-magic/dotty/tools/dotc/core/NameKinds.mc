@@ -7,7 +7,7 @@ from StdNames import *
 from NameTags import *
 from Contexts import *
 from Decorators import *
-import scala.annotation.internal.sharable
+from scala.annotation.internal import sharable
 
 object NameKinds:
     """ Defines possible kinds of NameInfo of a derived name"""

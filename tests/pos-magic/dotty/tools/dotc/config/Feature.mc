@@ -5,16 +5,16 @@ from core import *
 from Contexts import *
 from Symbols import *
 from Names import *
-import StdNames.nme
+from StdNames import nme
 from Decorators import *
 from util import SrcPos, NoSourcePosition
 from SourceVersion import *
-import reporting.Message
-import NameKinds.QualifiedName
-import Annotations.ExperimentalAnnotation
-import Annotations.PreviewAnnotation
-import Settings.Setting.ChoiceWithHelp
-import ast.untpd
+from reporting import Message
+from NameKinds import QualifiedName
+from Annotations import ExperimentalAnnotation
+from Annotations import PreviewAnnotation
+from Settings.Setting import ChoiceWithHelp
+from ast import untpd
 
 object Feature:
     def experimental(str: PreName): TermName = QualifiedName(nme.experimental, str.toTermName)

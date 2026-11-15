@@ -2,7 +2,7 @@
 # package dotc
 # package transform
 from ast.Trees import *
-import ast.tpd
+from ast import tpd
 from core import *
 from Contexts import *
 from Types import *
@@ -14,8 +14,8 @@ from Scopes import *
 from StdNames import *
 from NameOps import *
 from Names import *
-import MegaPhase.MiniPhase
-import inlines.Inliner.isElideableExpr
+from MegaPhase import MiniPhase
+from inlines.Inliner import isElideableExpr
 
 class SpecializeTuples extends MiniPhase:
     """ Specializes Tuples by replacing tuple construction and selection trees.

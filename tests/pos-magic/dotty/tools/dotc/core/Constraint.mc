@@ -3,7 +3,7 @@
 # package core
 from Types import *
 from Contexts import *
-import printing.Showable
+from printing import Showable
 from util import SimpleIdentitySet, SimpleIdentityMap
 
 trait Constraint extends Showable:

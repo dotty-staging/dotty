@@ -1,12 +1,12 @@
 # package dotty.tools.dotc.classpath
-import dotty.tools.dotc
-import dotty.tools.io.File.pathSeparator
+from dotty.tools import dotc
+from dotty.tools.io.File import pathSeparator
 from dotty.tools.io import AbstractFile, Directory, File, FileExtension
-import java.util.regex.PatternSyntaxException
+from java.util.regex import PatternSyntaxException
 from java.nio.file import *
-import java.net.URI
-import scala.collection.mutable
-import scala.util.Properties
+from java.net import URI
+from scala.collection import mutable
+from scala.util import Properties
 
 trait ClassPath:
     """A representation of the compiler's class- or sourcepath."""

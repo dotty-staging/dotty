@@ -2,19 +2,19 @@
 # package core
 # package tasty
 from dotty.tools.tasty import TastyBuffer, TastyReader
-import TastyBuffer.NameRef
+from TastyBuffer import NameRef
 from Contexts import *
 from Decorators import *
-import Names.Name
+from Names import Name
 from TastyUnpickler import *
-import util.Spans.offsetToInt
+from util.Spans import offsetToInt
 from dotty.tools.tasty.TastyFormat import ASTsSection, AttributesSection, CommentsSection, PositionsSection
 from java.nio.file import Files, Paths
 from dotty.tools.io import AbstractFile, JarArchive, Path
-import scala.collection.immutable.BitSet
-import scala.compiletime.uninitialized
-import dotty.tools.tasty.TastyBuffer.Addr
-import dotty.tools.dotc.core.Names.TermName
+from scala.collection.immutable import BitSet
+from scala.compiletime import uninitialized
+from dotty.tools.tasty.TastyBuffer import Addr
+from dotty.tools.dotc.core.Names import TermName
 
 object TastyPrinter:
     def showContents(bytes: Array[Byte], noColor: Boolean): String =
@@ -265,7 +265,7 @@ class TastyPrinter(bytes: Array[Byte], isBestEffortTasty: Boolean, val testPickl
         def apply(ref: Int): TermName = if isSourceFile(ref): NameRefs.elidedSourceFile else: nameAtRef(ref)
 
     object NameRefs:
-        import dotty.tools.dotc.core.Names.termName
+        from dotty.tools.dotc.core.Names import termName
         private val elidedSourceFile = termName("<elided source file name>")
         val empty = NameRefs(Set.empty)
 

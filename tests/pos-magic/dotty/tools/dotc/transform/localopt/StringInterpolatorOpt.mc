@@ -1,16 +1,16 @@
 # package dotty.tools.dotc
 # package transform.localopt
-import dotty.tools.dotc.ast.tpd
+from dotty.tools.dotc.ast import tpd
 from dotty.tools.dotc.core.Decorators import *
-import dotty.tools.dotc.core.Constants.Constant
+from dotty.tools.dotc.core.Constants import Constant
 from dotty.tools.dotc.core.Contexts import *
 from dotty.tools.dotc.core.StdNames import *
 from dotty.tools.dotc.core.Symbols import *
 from dotty.tools.dotc.core.Types import *
 from dotty.tools.dotc.printing.Formatting import *
-import dotty.tools.dotc.reporting.BadFormatInterpolation
-import dotty.tools.dotc.transform.MegaPhase.MiniPhase
-import dotty.tools.dotc.typer.ConstFold
+from dotty.tools.dotc.reporting import BadFormatInterpolation
+from dotty.tools.dotc.transform.MegaPhase import MiniPhase
+from dotty.tools.dotc.typer import ConstFold
 
 class StringInterpolatorOpt extends MiniPhase:
     """ MiniPhase to transform s and raw string interpolators from using StringContext to string
@@ -82,7 +82,7 @@ class StringInterpolatorOpt extends MiniPhase:
             case SOrRawInterpolator(strs, elems):  # tree.symbol == defn.StringContextS
                 if tree.symbol == defn.StringContext_raw: Some(strs, elems)
                 else:
-                    import dotty.tools.dotc.util.SourcePosition
+                    from dotty.tools.dotc.util import SourcePosition
                     var stringPosition: SourcePosition := strs.head.sourcePos  # ok because strs is non-empty
                     try:
                         val escapedStrs =

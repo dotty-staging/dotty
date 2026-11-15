@@ -1,7 +1,7 @@
 # package dotty.tools
 # package dotc
 # package typer
-import backend.sjs.JSDefinitions
+from backend.sjs import JSDefinitions
 from core import *
 from Contexts import *
 from Types import *
@@ -11,14 +11,14 @@ from Decorators import *
 from ProtoTypes import *
 from Flags import *
 from SymDenotations import *
-import NameKinds.FlatName
+from NameKinds import FlatName
 from StdNames import *
 from config.Printers import implicits, implicitsDetailed
 from ast import untpd, tpd
 from Implicits import hasExtMethod, Candidate
 from java.util import Timer, TimerTask
-import collection.mutable
-import cc.isCaptureChecking
+from collection import mutable
+from cc import isCaptureChecking
 
 trait ImportSuggestions:
     """ This trait defines the method `importSuggestionAddendum` that adds an addendum

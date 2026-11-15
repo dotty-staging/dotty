@@ -10,37 +10,37 @@ from NameOps import *
 from Types import Type, *
 from Flags import *
 from Phases import *
-import Denotations.SingleDenotation
-import SymDenotations.SymDenotation
+from Denotations import SingleDenotation
+from SymDenotations import SymDenotation
 from NameKinds import ContextFunctionParamName, WildcardParamName, SimpleNameKind
-import parsing.Scanners.Token
-import parsing.Tokens
-import Tokens.showToken
+from parsing.Scanners import Token
+from parsing import Tokens
+from Tokens import showToken
 from printing.Highlighting import *
-import printing.Formatting
+from printing import Formatting
 from ErrorMessageID import *
 from ast.Trees import *
-import ast.desugar
-import ast.tpd
-import ast.untpd
+from ast import desugar
+from ast import tpd
+from ast import untpd
 from config import Feature, MigrationVersion, ScalaVersion
-import transform.patmat.Space
-import transform.patmat.SpaceEngine
+from transform.patmat import Space
+from transform.patmat import SpaceEngine
 from typer.ErrorReporting import err, matchReductionAddendum, substitutableTypeSymbolsInScope
 from typer.ProtoTypes import FunProto, ViewProto
 from typer.Implicits import *
-import typer.Inferencing
-import StdNames.nme
+from typer import Inferencing
+from StdNames import nme
 from Formatting import delay, hl
-import scala.util.matching.Regex
-import java.util.regex.Matcher.quoteReplacement
-import cc.CaptureSet
-import cc.Capabilities.Capability
-import dotty.tools.dotc.rewrites.Rewrites.ActionPatch
-import dotty.tools.dotc.util.Spans.Span
-import dotty.tools.dotc.util.SourcePosition
-import dotty.tools.dotc.util.SourceFile
-import dotty.tools.dotc.config.SourceVersion
+from scala.util.matching import Regex
+from java.util.regex.Matcher import quoteReplacement
+from cc import CaptureSet
+from cc.Capabilities import Capability
+from dotty.tools.dotc.rewrites.Rewrites import ActionPatch
+from dotty.tools.dotc.util.Spans import Span
+from dotty.tools.dotc.util import SourcePosition
+from dotty.tools.dotc.util import SourceFile
+from dotty.tools.dotc.config import SourceVersion
 from DidYouMean import *
 from Message import Disambiguation, Note
 
@@ -809,7 +809,7 @@ class VarArgsParamCannotBeGiven(isGiven: Boolean)(using Context) extends SyntaxM
     def explain(using Context) =
         "It is not possible to define a given with a repeated parameter type. This hypothetical given parameter could always be satisfied by providing 0 arguments, which defeats the purpose of a given argument."
 
-import typer.Typer.BindingPrec
+from typer.Typer import BindingPrec
 
 class ConstrProxyShadows(proxy: TermRef, shadowed: Type, shadowedIsApply: Boolean)(using Context) extends ReferenceMsg(ConstrProxyShadowsID), NoDisambiguation:
     def clsString(using Context) = proxy.symbol.companionClass.showLocated

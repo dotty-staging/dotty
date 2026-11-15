@@ -13,10 +13,10 @@
 # package dotty.tools
 # package backend.jvm
 # package opt
-import java.util
+from java import util
 from java.util.concurrent import ConcurrentHashMap, ConcurrentLinkedQueue
 from java.util import LinkedHashMap, Map as JMap
-import scala.collection.mutable
+from scala.collection import mutable
 from scala.jdk.CollectionConverters import *
 
 # TODO it seems the !threadsafe case (admittedly not much code) is dead?

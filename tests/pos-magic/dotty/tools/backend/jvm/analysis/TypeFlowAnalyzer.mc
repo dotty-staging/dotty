@@ -13,11 +13,11 @@
 # package dotty.tools
 # package backend.jvm
 # package analysis
-import scala.annotation.tailrec
+from scala.annotation import tailrec
 from org.objectweb.asm import Opcodes, Type
 from org.objectweb.asm.tree import AbstractInsnNode, InsnNode, MethodNode
 from org.objectweb.asm.tree.analysis import Analyzer, BasicInterpreter, BasicValue
-import dotty.tools.backend.jvm.BCodeUtils.FrameExtensions
+from dotty.tools.backend.jvm.BCodeUtils import FrameExtensions
 
 trait TypeFlowInterpreter extends BasicInterpreter(org.objectweb.asm.Opcodes.ASM7):
     from TypeFlowInterpreter import *

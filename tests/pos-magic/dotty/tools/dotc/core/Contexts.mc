@@ -1,7 +1,7 @@
 # package dotty.tools
 # package dotc
 # package core
-import interfaces.CompilerCallback
+from interfaces import CompilerCallback
 from Decorators import *
 from Periods import *
 from Names import *
@@ -11,35 +11,35 @@ from Symbols import *
 from Scopes import *
 from Uniques import *
 from ast.Trees import *
-import Flags.ParamAccessor
-import ast.untpd
+from Flags import ParamAccessor
+from ast import untpd
 from util import NoSource, SimpleIdentityMap, SourceFile, SrcPos, Store, WrappedSourceFile
 from typer import Implicits, ImportInfo, Nullables, SearchHistory, SearchRoot, TypeAssigner, Typer
-import inlines.Inliner
+from inlines import Inliner
 from Nullables import *
-import Implicits.ContextualImplicits
+from Implicits import ContextualImplicits
 from config.Settings import *
-import config.Config
+from config import Config
 from reporting import *
-import reporting.Diagnostic.LoadingFailure
+from reporting.Diagnostic import LoadingFailure
 from io import AbstractFile, PlainFile, Path
-import scala.io.Codec
-import collection.mutable
+from scala.io import Codec
+from collection import mutable
 from printing import *
 from config import JavaPlatform, SJSPlatform, Platform, ScalaSettings
-import StdNames.nme
-import compiletime.uninitialized
-import scala.annotation.internal.sharable
-import DenotTransformers.DenotTransformer
-import dotty.tools.dotc.profile.Profiler
+from StdNames import nme
+from compiletime import uninitialized
+from scala.annotation.internal import sharable
+from DenotTransformers import DenotTransformer
+from dotty.tools.dotc.profile import Profiler
 from dotty.tools.dotc.sbt.interfaces import IncrementalCallback, ProgressCallback
-import util.Property.Key
+from util.Property import Key
 from plugins import *
-import java.nio.file.InvalidPathException
-import dotty.tools.dotc.coverage.Coverage
-import dotty.tools.dotc.rewrites.Rewrites
-import scala.annotation.tailrec
-import dotty.tools.dotc.inlines.Inlines.InlineTraitState
+from java.nio.file import InvalidPathException
+from dotty.tools.dotc.coverage import Coverage
+from dotty.tools.dotc.rewrites import Rewrites
+from scala.annotation import tailrec
+from dotty.tools.dotc.inlines.Inlines import InlineTraitState
 
 object Contexts:
     private val (compilerCallbackLoc, store1) = Store.empty.newLocation[CompilerCallback | Null]()

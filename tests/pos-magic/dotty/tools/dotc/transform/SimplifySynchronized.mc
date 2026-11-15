@@ -1,11 +1,11 @@
 # package dotty.tools.dotc.transform
-import scala.annotation.tailrec
+from scala.annotation import tailrec
 from dotty.tools.dotc.ast.tpd import *
-import dotty.tools.dotc.core.Contexts.Context
+from dotty.tools.dotc.core.Contexts import Context
 from dotty.tools.dotc.core.Flags import Inline, Synchronized
-import dotty.tools.dotc.core.StdNames.nme
+from dotty.tools.dotc.core.StdNames import nme
 from dotty.tools.dotc.core.Symbols import *
-import dotty.tools.dotc.transform.MegaPhase.MiniPhase
+from dotty.tools.dotc.transform.MegaPhase import MiniPhase
 
 class SimplifySynchronized extends MiniPhase:
     override def phaseName: String = SimplifySynchronized.name

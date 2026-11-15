@@ -13,17 +13,17 @@
 # package dotty.tools
 # package backend.jvm
 # package opt
-import scala.annotation.tailrec
-import scala.collection.mutable
+from scala.annotation import tailrec
+from scala.collection import mutable
 from scala.jdk.CollectionConverters import *
-import org.objectweb.asm
+from org.objectweb import asm
 from org.objectweb.asm.Opcodes import *
 from org.objectweb.asm import Opcodes, Type
 from org.objectweb.asm.tree import *
-import org.objectweb.asm.tree.analysis.Value
-import dotty.tools.backend.jvm.BTypes.InternalName
+from org.objectweb.asm.tree.analysis import Value
+from dotty.tools.backend.jvm.BTypes import InternalName
 from dotty.tools.backend.jvm.analysis import *
-import AnalysisUtils.LambdaMetaFactoryCall
+from AnalysisUtils import LambdaMetaFactoryCall
 from BCodeUtils import *
 
 trait Inliner:

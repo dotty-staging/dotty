@@ -8,14 +8,14 @@ from Symbols import *
 from Types import *
 from Decorators import *
 from Contexts import *
-import StdNames.nme
+from StdNames import nme
 from typer import *
-import Names.TermName
+from Names import TermName
 from NameKinds import InlineAccessorName, InlineBinderName, InlineScrutineeName
-import config.Printers.inlining
-import util.SimpleIdentityMap
+from config.Printers import inlining
+from util import SimpleIdentityMap
 from CheckRealizable import Realizable, realizability
-import collection.mutable
+from collection import mutable
 
 class InlineReducer(inliner: Inliner)(using Context):
     """ A utility class offering methods for rewriting inlined code"""

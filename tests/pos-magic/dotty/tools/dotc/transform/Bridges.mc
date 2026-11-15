@@ -10,15 +10,15 @@ from Flags import *
 from Scopes import *
 from Phases import *
 from DenotTransformers import *
-import ast.untpd
+from ast import untpd
 from collection import mutable, immutable
-import util.SrcPos
+from util import SrcPos
 from ContextFunctionResults import contextResultCount, contextFunctionResultTypeAfter
-import StdNames.nme
-import Constants.Constant
-import TypeErasure.transformInfo
-import TypeErasure.disallowSpecializedCtx
-import Erasure.Boxing.adaptClosure
+from StdNames import nme
+from Constants import Constant
+from TypeErasure import transformInfo
+from TypeErasure import disallowSpecializedCtx
+from Erasure.Boxing import adaptClosure
 
 class Bridges(root: ClassSymbol, thisPhase: DenotTransformer)(using Context):
     """ A helper class for generating bridge methods in class `root`."""

@@ -2,14 +2,14 @@
 # package dotc
 # package cc
 from core import *
-import CaptureSet.VarState
-import collection.mutable
-import reporting.Message
-import Contexts.Context
-import Types.MethodType
+from CaptureSet import VarState
+from collection import mutable
+from reporting import Message
+from Contexts import Context
+from Types import MethodType
 from Symbols import Symbol, ClassSymbol
 from util import SimpleIdentitySet, EqHashMap
-import Capabilities.Capability
+from Capabilities import Capability
 
 class CCState:
     """ Capture checking state, which is known to other capture checking components"""

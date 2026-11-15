@@ -601,7 +601,7 @@ object CaptureSet:
             else if self == Reader: that
             else: self
 
-    import Mutability.*
+    from Mutability import *
 
     private val debug_sets = False
         """If set to `True`, capture stack traces that tell us where sets are created"""

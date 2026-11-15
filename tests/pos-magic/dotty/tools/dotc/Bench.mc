@@ -1,10 +1,10 @@
 # package dotty.tools
 # package dotc
 from core.Contexts import *
-import reporting.Reporter
-import io.AbstractFile
-import scala.annotation.internal.sharable
-import scala.compiletime.uninitialized
+from reporting import Reporter
+from io import AbstractFile
+from scala.annotation.internal import sharable
+from scala.compiletime import uninitialized
 
 object Bench extends Driver:
     """ A main class for running compiler benchmarks. Can instantiate a given

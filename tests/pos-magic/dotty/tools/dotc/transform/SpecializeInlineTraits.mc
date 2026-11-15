@@ -4,21 +4,21 @@ from core import *
 from Flags import *
 from Contexts import *
 from Symbols import *
-import dotty.tools.dotc.ast.tpd
+from dotty.tools.dotc.ast import tpd
 from dotty.tools.dotc.ast.Trees import *
 from dotty.tools.dotc.quoted import *
-import dotty.tools.dotc.inlines.Inlines
-import dotty.tools.dotc.ast.TreeMapWithImplicits
-import dotty.tools.dotc.core.DenotTransformers.SymTransformer
-import dotty.tools.dotc.staging.StagingLevel
-import dotty.tools.dotc.core.SymDenotations.SymDenotation
+from dotty.tools.dotc.inlines import Inlines
+from dotty.tools.dotc.ast import TreeMapWithImplicits
+from dotty.tools.dotc.core.DenotTransformers import SymTransformer
+from dotty.tools.dotc.staging import StagingLevel
+from dotty.tools.dotc.core.SymDenotations import SymDenotation
 from dotty.tools.dotc.core.StdNames import str, nme
 from dotty.tools.dotc.core.Types import *
 from dotty.tools.dotc.core.Names import Name, TermName
-import scala.collection.mutable
-import dotty.tools.dotc.transform.MegaPhase.MiniPhase
-import dotty.tools.dotc.inlines.Inlines.InlineTraitState
-import dotty.tools.dotc.ast.TreeTypeMap
+from scala.collection import mutable
+from dotty.tools.dotc.transform.MegaPhase import MiniPhase
+from dotty.tools.dotc.inlines.Inlines import InlineTraitState
+from dotty.tools.dotc.ast import TreeTypeMap
 from scala.util.chaining import *
 
 class SpecializeInlineTraits extends MiniPhase:

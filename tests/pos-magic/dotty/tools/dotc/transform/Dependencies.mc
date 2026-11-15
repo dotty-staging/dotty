@@ -8,9 +8,9 @@ from Types import *
 from Flags import *
 from Decorators import *
 from collection.mutable import LinkedHashMap, LinkedHashSet
-import annotation.constructorOnly
-import scala.compiletime.uninitialized
-import dotty.tools.backend.sjs.JSDefinitions.jsdefn
+from annotation import constructorOnly
+from scala.compiletime import uninitialized
+from dotty.tools.backend.sjs.JSDefinitions import jsdefn
 
 trait Dependencies(root: ast.tpd.Tree, @constructorOnly rootContext: Context):
     """ Exposes the dependencies of the `root` tree in three functions or maps:
@@ -128,7 +128,7 @@ trait Dependencies(root: ast.tpd.Tree, @constructorOnly rootContext: Context):
               }
             }
         """
-        import Dependencies.NoPath
+        from Dependencies import NoPath
         try:
             if not enclosure.exists: raise NoPath()
             if enclosure == sym.enclosure: NoSymbol

@@ -1,21 +1,21 @@
 # package dotty.tools.dotc
 # package transform
-import ast.tpd
+from ast import tpd
 from ast.Trees import *
 from core import *
 from Flags import *
 from Decorators import *
 from Contexts import *
 from Symbols import *
-import Constants.Constant
+from Constants import Constant
 from Decorators import *
-import DenotTransformers.IdentityDenotTransformer
+from DenotTransformers import IdentityDenotTransformer
 from Names import *
-import dotty.tools.dotc.core.NameKinds.DefaultGetterName
+from dotty.tools.dotc.core.NameKinds import DefaultGetterName
 from dotty.tools.dotc.core.Types import NoPrefix, NoType
-import dotty.tools.dotc.printing.Formatting.hl
-import dotty.tools.dotc.core.StdNames.nme
-import dotty.tools.unreachable
+from dotty.tools.dotc.printing.Formatting import hl
+from dotty.tools.dotc.core.StdNames import nme
+from dotty.tools import unreachable
 
 class UnrollDefinitions extends MacroTransform, IdentityDenotTransformer:
     """Implementation of SIP-61.
@@ -193,7 +193,7 @@ class UnrollDefinitions extends MacroTransform, IdentityDenotTransformer:
     private def generateSyntheticDefs(tree: Tree, compute: ComputeIndices)(using Context): Option[Forwarders] =
         match tree:
         case (defdef: DefDef) if defdef.paramss.nonEmpty:
-            import dotty.tools.dotc.core.NameOps.isConstructorName
+            from dotty.tools.dotc.core.NameOps import isConstructorName
             val isCaseCopy = defdef.name == nme.copy and defdef.symbol.owner.`is`(CaseClass)
             val isCaseApply = defdef.name == nme.apply and defdef.symbol.owner.companionClass.`is`(CaseClass)
 

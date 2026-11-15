@@ -1,31 +1,31 @@
 # package dotty.tools.dotc
 # package transform
-import java.io.File
+from java.io import File
 from java.nio.file import Files, Path
-import ast.tpd
+from ast import tpd
 from ast.tpd import *
-import ast.desugar.TrailingForMap
-import collection.mutable
-import core.Comments.Comment
+from ast.desugar import TrailingForMap
+from collection import mutable
+from core.Comments import Comment
 from core.Flags import *
 from core.Contexts import Context, ctx, inContext
-import core.DenotTransformers.IdentityDenotTransformer
+from core.DenotTransformers import IdentityDenotTransformer
 from core.Symbols import defn, Symbol, TermSymbol
-import core.Constants.Constant
-import core.NameKinds.DefaultGetterName
-import core.NameOps.isContextFunction
-import core.StdNames.nme
+from core.Constants import Constant
+from core.NameKinds import DefaultGetterName
+from core.NameOps import isContextFunction
+from core.StdNames import nme
 from core.Types import *
 from core.Decorators import *
-import cc.CapturingOrRetainsType
+from cc import CapturingOrRetainsType
 from coverage import *
-import typer.LiftImpure
+from typer import LiftImpure
 from util import Property, SourcePosition, SourceFile
-import util.Spans.Span
-import localopt.StringInterpolatorOpt
-import inlines.Inlines
-import scala.util.matching.Regex
-import java.util.regex.Pattern
+from util.Spans import Span
+from localopt import StringInterpolatorOpt
+from inlines import Inlines
+from scala.util.matching import Regex
+from java.util.regex import Pattern
 
 object LiftCoverage extends LiftImpure:
     """ Lift impure + lift the prefixes for coverage instrumentation."""

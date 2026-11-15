@@ -14,9 +14,9 @@ from Contexts import *
 from Phases import *
 from Denotations import *
 from printing.Texts import *
-import printing.Printer
-import SymDenotations.NoDenotation
-import collection.mutable
+from printing import Printer
+from SymDenotations import NoDenotation
+from collection import mutable
 
 object Scopes:
     private inline val FillFactor = 2.0 / 3.0

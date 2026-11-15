@@ -3,8 +3,8 @@
 from core import *
 from Contexts import *
 from Flags import *
-import dotty.tools.dotc.ast.tpd
-import MegaPhase.MiniPhase
+from dotty.tools.dotc.ast import tpd
+from MegaPhase import MiniPhase
 from dotty.tools.dotc.core.Types import ThisType, TermRef
 
 class ElimStaticThis extends MiniPhase:

@@ -5,8 +5,8 @@ from Contexts import *
 from Flags import *
 from Symbols import *
 from NameOps import *
-import xsbti.api
-import xsbti.api.SafeLazy.strict
+from xsbti import api
+from xsbti.api.SafeLazy import strict
 
 object APIUtils:
     """ Utilities to deal with xsbti.api.

@@ -2,12 +2,12 @@
 # package ast
 from core.Contexts import *
 from core.Decorators import *
-import core.StdNames
+from core import StdNames
 from util.Spans import *
 from Trees import Closure, MemberDef, DefTree, WithLazyFields
-import dotty.tools.dotc.core.Types.AnnotatedType
-import dotty.tools.dotc.core.Types.ImportType
-import dotty.tools.dotc.core.Types.Type
+from dotty.tools.dotc.core.Types import AnnotatedType
+from dotty.tools.dotc.core.Types import ImportType
+from dotty.tools.dotc.core.Types import Type
 
 # TODO: Handle trees with mixed source files
 object NavigateAST:

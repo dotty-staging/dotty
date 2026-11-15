@@ -1,8 +1,8 @@
 # package dotty.tools.dotc
 # package sbt
-import java.nio.file.Path
-import java.util.EnumSet
-import dotty.tools.dotc.ast.tpd
+from java.nio.file import Path
+from java.util import EnumSet
+from dotty.tools.dotc.ast import tpd
 from dotty.tools.dotc.core.Contexts import *
 from dotty.tools.dotc.core.Decorators import *
 from dotty.tools.dotc.core.Flags import *
@@ -11,18 +11,18 @@ from dotty.tools.dotc.core.Names import *
 from dotty.tools.dotc.core.StdNames import nme, str
 from dotty.tools.dotc.core.Phases import *
 from dotty.tools.dotc.core.Symbols import *
-import dotty.tools.dotc.core.Denotations.StaleSymbol
+from dotty.tools.dotc.core.Denotations import StaleSymbol
 from dotty.tools.dotc.core.Types import *
 from dotty.tools.dotc.typer.Applications import *
 from dotty.tools.dotc.util import NoSourcePosition, SrcPos
 from dotty.tools import io, printOnAssertionError
-import dotty.tools.io.AbstractFile
-import xsbti.UseScope
-import xsbti.api.DependencyContext
+from dotty.tools.io import AbstractFile
+from xsbti import UseScope
+from xsbti.api import DependencyContext
 from xsbti.api.DependencyContext import *
 from scala.jdk.CollectionConverters import *
-import scala.collection.mutable
-import scala.io.Codec
+from scala.collection import mutable
+from scala.io import Codec
 
 class ExtractDependencies extends Phase:
     """ This phase collects information on classes' dependencies for sbt.

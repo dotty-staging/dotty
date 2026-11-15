@@ -2,8 +2,8 @@
 # package core
 from Contexts import *
 from config.Printers import default, typr
-import dotty.tools.dotc.util.NoSourcePosition
-import scala.compiletime.uninitialized
+from dotty.tools.dotc.util import NoSourcePosition
+from scala.compiletime import uninitialized
 
 trait ConstraintRunInfo:
     val self: Run

@@ -1,13 +1,13 @@
 # package dotty.tools.dotc
 # package transform
-import dotty.tools.dotc.ast.tpd
-import dotty.tools.dotc.core.Constants.Constant
+from dotty.tools.dotc.ast import tpd
+from dotty.tools.dotc.core.Constants import Constant
 from dotty.tools.dotc.core.Contexts import *
-import dotty.tools.dotc.core.Names.TermName
+from dotty.tools.dotc.core.Names import TermName
 from dotty.tools.dotc.core.StdNames import *
 from dotty.tools.dotc.core.Symbols import *
 from dotty.tools.dotc.core.Types import *
-import dotty.tools.dotc.transform.MegaPhase.MiniPhase
+from dotty.tools.dotc.transform.MegaPhase import MiniPhase
 
 object InterceptedMethods:
     val name: String = "intercepted"

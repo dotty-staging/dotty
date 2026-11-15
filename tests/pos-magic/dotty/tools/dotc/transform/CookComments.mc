@@ -1,8 +1,8 @@
 # package dotty.tools.dotc.transform
-import dotty.tools.dotc.ast.tpd
+from dotty.tools.dotc.ast import tpd
 from dotty.tools.dotc.core.Contexts import *
 from dotty.tools.dotc.core.ContextOps import *
-import dotty.tools.dotc.typer.Docstrings
+from dotty.tools.dotc.typer import Docstrings
 
 class CookComments extends MegaPhase.MiniPhase:
     override def phaseName: String = CookComments.name

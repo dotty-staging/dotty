@@ -1,8 +1,8 @@
 # package dotty.tools
 # package dotc
 # package core
-import scala.annotation.tailrec
-import scala.collection.mutable.ListBuffer
+from scala.annotation import tailrec
+from scala.collection.mutable import ListBuffer
 from Contexts import *
 from Names import *
 from Phases import *
@@ -11,7 +11,7 @@ from Types import *
 from printing import Printer, Showable
 from printing.Formatting import *
 from printing.Texts import *
-import transform.MegaPhase
+from transform import MegaPhase
 from reporting import Message, NoExplanation
 
 object Decorators:

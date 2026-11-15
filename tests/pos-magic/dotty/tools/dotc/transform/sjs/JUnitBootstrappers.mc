@@ -1,7 +1,7 @@
 # package dotty.tools.dotc
 # package transform
 # package sjs
-import scala.annotation.tailrec
+from scala.annotation import tailrec
 from dotty.tools.dotc.core import *
 from Constants import *
 from Contexts import *
@@ -11,9 +11,9 @@ from Scopes import *
 from Symbols import *
 from StdNames import *
 from Types import *
-import Decorators.em
+from Decorators import em
 from dotty.tools.dotc.transform.MegaPhase import *
-import dotty.tools.backend.sjs.JSDefinitions.jsdefn
+from dotty.tools.backend.sjs.JSDefinitions import jsdefn
 
 class JUnitBootstrappers extends MiniPhase:
     """ Generates JUnit bootstrapper objects for Scala.js.

@@ -1,10 +1,10 @@
 # package dotty.tools
 # package dotc
 # package magic
-import annotation.constructorOnly
-import util.SourceFile
+from annotation import constructorOnly
+from util import SourceFile
 from core import *
-import Contexts.Context
+from Contexts import Context
 from ast import *
 
 trait Untpd:

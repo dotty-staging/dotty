@@ -3,7 +3,7 @@
 # package transform
 from core import *
 from Names import *
-import StdNames.nme
+from StdNames import nme
 from Types import *
 from dotty.tools.dotc.transform.MegaPhase import *
 from Flags import *

@@ -2,7 +2,7 @@
 # package dotc
 # package transform
 from core import *
-import StdNames.nme
+from StdNames import nme
 from Types import *
 from transform.MegaPhase import *
 from Flags import *
@@ -13,7 +13,7 @@ from Denotations import *
 from SymDenotations import *
 from DenotTransformers import *
 from NullOpsDecorator import *
-import util.Spans.Span
+from util.Spans import Span
 
 object ElimRepeated:
     val name: String = "elimRepeated"

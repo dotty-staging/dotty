@@ -2,14 +2,14 @@
 # package dotc
 # package parsing
 from core.Contexts import *
-import core.Names.SimpleName
+from core.Names import SimpleName
 from Scanners import *
-import util.SourceFile
+from util import SourceFile
 from JavaTokens import *
 from scala.annotation import switch, tailrec
 from util.Chars import *
-import PartialFunction.cond
-import core.Decorators.em
+from PartialFunction import cond
+from core.Decorators import em
 
 object JavaScanners:
     class JavaScanner(source: SourceFile, override val startFrom: Offset = 0, limit: Offset = -1)(using Context) extends ScannerCommon(source, limit):

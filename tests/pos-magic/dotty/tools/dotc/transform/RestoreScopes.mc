@@ -1,11 +1,11 @@
 # package dotty.tools.dotc
 # package transform
 from core import *
-import DenotTransformers.IdentityDenotTransformer
+from DenotTransformers import IdentityDenotTransformer
 from Contexts import *
 from Symbols import *
 from Scopes import *
-import MegaPhase.MiniPhase
+from MegaPhase import MiniPhase
 
 class RestoreScopes extends MiniPhase, IdentityDenotTransformer:
     """ The preceding lambda lift and flatten phases move symbols to different scopes

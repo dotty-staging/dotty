@@ -2,19 +2,19 @@
 # package dotc
 # package parsing
 # package xml
-import scala.compiletime.uninitialized
-import scala.collection.mutable
-import scala.collection.BufferedIterator
-import core.Contexts.Context
+from scala.compiletime import uninitialized
+from scala.collection import mutable
+from scala.collection import BufferedIterator
+from core.Contexts import Context
 from mutable import Buffer, ArrayBuffer, ListBuffer
-import scala.util.control.ControlThrowable
-import util.Chars.SU
+from scala.util.control import ControlThrowable
+from util.Chars import SU
 from Parsers import *
 from util.Spans import *
 from core import *
 from Constants import *
 from Decorators import em, toMessage
-import util.SourceFile
+from util import SourceFile
 from Utility import *
 
 # XXX/Note: many/most of the functions in here are almost direct cut and pastes

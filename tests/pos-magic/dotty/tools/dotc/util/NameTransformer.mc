@@ -2,7 +2,7 @@
 # package dotc
 # package util
 from core.Names import *
-import scala.annotation.internal.sharable
+from scala.annotation.internal import sharable
 
 object NameTransformer:
     """ Provides functions to encode and decode Scala symbolic names."""

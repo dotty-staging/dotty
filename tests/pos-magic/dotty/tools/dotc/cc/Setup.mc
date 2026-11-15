@@ -12,26 +12,26 @@ from Symbols import *
 from Decorators import *
 from Types import *
 from StdNames import *
-import Annotations.Annotation
-import config.Feature
+from Annotations import Annotation
+from config import Feature
 from config.Printers import capt, captDebug
-import ast.tpd
+from ast import tpd
 from tpd import *
 from transform import PreRecheck, Recheck
 from Recheck import *
-import Synthetics.isExcluded
-import util.SimpleIdentitySet
+from Synthetics import isExcluded
+from util import SimpleIdentitySet
 from util.chaining import *
-import reporting.Message
+from reporting import Message
 from printing import Printer, Texts
 from Texts import Text, Str
-import collection.mutable
+from collection import mutable
 from CCState import *
-import CheckCaptures.CheckerAPI
-import NamerOps.methodType
-import NameOps.isSelectorName
+from CheckCaptures import CheckerAPI
+from NamerOps import methodType
+from NameOps import isSelectorName
 from NameKinds import CanThrowEvidenceName, TryOwnerName, DefaultGetterName
-import Constants.Constant
+from Constants import Constant
 from Capabilities import *
 
 trait SetupAPI:

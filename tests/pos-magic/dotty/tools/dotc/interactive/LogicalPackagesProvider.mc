@@ -1,15 +1,15 @@
 # package dotty.tools.dotc.interactive
-import dotty.tools.dotc.ast.untpd
+from dotty.tools.dotc.ast import untpd
 from dotty.tools.dotc.core.Contexts import *
-import dotty.tools.dotc.core.StdNames.nme
-import dotty.tools.dotc.parsing.JavaParsers
-import dotty.tools.dotc.parsing.Parsers
-import dotty.tools.dotc.util.SourceFile
-import dotty.tools.io.AbstractFile
-import dotty.tools.io.FileExtension
-import dotty.tools.io.Path
-import dotty.tools.dotc.classpath.ClassPath
-import scala.io.Codec
+from dotty.tools.dotc.core.StdNames import nme
+from dotty.tools.dotc.parsing import JavaParsers
+from dotty.tools.dotc.parsing import Parsers
+from dotty.tools.dotc.util import SourceFile
+from dotty.tools.io import AbstractFile
+from dotty.tools.io import FileExtension
+from dotty.tools.io import Path
+from dotty.tools.dotc.classpath import ClassPath
+from scala.io import Codec
 
 class LogicalPackagesProvider(sourcePath: String):
     """A compiler component that adds support for parsing Scala and Java source files and finding out

@@ -12,7 +12,7 @@ from StdNames import *
 from Symbols import *
 from ast.Trees import *
 from Types import *
-import dotty.tools.backend.sjs.JSDefinitions.jsdefn
+from dotty.tools.backend.sjs.JSDefinitions import jsdefn
 import dotty.tools.sjs.ir.Trees as js
 
 object JSSymUtils:

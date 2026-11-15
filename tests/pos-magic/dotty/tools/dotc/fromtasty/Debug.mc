@@ -1,7 +1,7 @@
 # package dotty.tools
 # package dotc
 # package fromtasty
-import dotty.tools.io.Directory
+from dotty.tools.io import Directory
 import java.io.File as JFile
 from java.nio.file import Files, Paths
 

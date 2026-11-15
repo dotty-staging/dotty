@@ -1,6 +1,6 @@
 # package dotty.tools.dotc.core
-import dotty.tools.initialize
-import dotty.tools.io.AbstractFile
+from dotty.tools import initialize
+from dotty.tools.io import AbstractFile
 
 #[* The source or class file from which this class or the class containing
  *  this symbol was generated. ]#

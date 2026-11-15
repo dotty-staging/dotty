@@ -1,10 +1,10 @@
 # package dotty.tools.dotc
-import java.io.ByteArrayOutputStream
-import dotty.tools.dotc.ast.tpd
-import dotty.tools.dotc.core.Contexts.Context
-import dotty.tools.dotc.core.Symbols.Symbol
-import dotty.tools.dotc.semanticdb.internal.MD5
-import dotty.tools.dotc.semanticdb.internal.SemanticdbOutputStream
+from java.io import ByteArrayOutputStream
+from dotty.tools.dotc.ast import tpd
+from dotty.tools.dotc.core.Contexts import Context
+from dotty.tools.dotc.core.Symbols import Symbol
+from dotty.tools.dotc.semanticdb.internal import MD5
+from dotty.tools.dotc.semanticdb.internal import SemanticdbOutputStream
 
 object semanticdb:
     """Public API of the SemanticDB package.

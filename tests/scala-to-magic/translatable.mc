@@ -1,6 +1,6 @@
 # package foo.bar
 # package baz
-import scala.collection.mutable
+from scala.collection import mutable
 from scala.util import Try, Success as S, *
 from scala.math.Ordering import *
 from scala.math import max as mx, *

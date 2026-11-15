@@ -1,5 +1,5 @@
 # package dotty.tools.dotc.profile
-import scala.annotation.internal.sharable
+from scala.annotation.internal import sharable
 
 # Based on NameTransformer but dedicated for JSON encoding rules
 private[profile] object JsonNameTransformer:

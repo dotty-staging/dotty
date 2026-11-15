@@ -6,31 +6,31 @@ from Contexts import *
 from Decorators import *
 from tasty import *
 from config.Printers import noPrinter, pickling
-import config.Feature
-import java.io.PrintStream
-import io.FileWriters.TastyWriter
+from config import Feature
+from java.io import PrintStream
+from io.FileWriters import TastyWriter
 from StdNames import nme, str
 from Periods import *
 from Phases import *
 from Symbols import *
-import Flags.Module
+from Flags import Module
 from reporting import Message, Profile
-import collection.mutable
-import util.concurrent.Executor
-import compiletime.uninitialized
+from collection import mutable
+from util.concurrent import Executor
+from compiletime import uninitialized
 from dotty.tools.io import AbstractFile, JarArchive, VirtualFile
-import dotty.tools.dotc.printing.OutlinePrinter
-import scala.annotation.constructorOnly
-import scala.concurrent.Promise
+from dotty.tools.dotc.printing import OutlinePrinter
+from scala.annotation import constructorOnly
+from scala.concurrent import Promise
 from dotty.tools.dotc.transform.Pickler import *
-import dotty.tools.dotc.sbt.interfaces.IncrementalCallback
-import dotty.tools.dotc.sbt.asyncZincPhaseCompleted
+from dotty.tools.dotc.sbt.interfaces import IncrementalCallback
+from dotty.tools.dotc.sbt import asyncZincPhaseCompleted
 from dotty.tools.dotc.util import NoSourcePosition, SourcePosition
 from dotty.tools.dotc.util.chaining import *
-import scala.concurrent.ExecutionContext
+from scala.concurrent import ExecutionContext
 from java.util.concurrent.atomic import AtomicBoolean, AtomicReference
-import java.nio.file.Files
-import java.util.ConcurrentModificationException
+from java.nio.file import Files
+from java.util import ConcurrentModificationException
 
 object Pickler:
     val name: String = "pickler"
@@ -64,8 +64,8 @@ object Pickler:
             are done. This ensures zinc has a consistent state when the compiler run ends.
         """
         import scala.concurrent.Future as StdFuture
-        import scala.concurrent.Await
-        import scala.concurrent.duration.Duration
+        from scala.concurrent import Await
+        from scala.concurrent.duration import Duration
         from AsyncTastyHolder import Signal, State
         private var writeScheduled := False
 
@@ -569,7 +569,7 @@ class Pickler extends Phase:
             freshUnit.knowsPureFuns := unit.knowsPureFuns
             match optCheck:
             case Some(check):
-                import java.nio.charset.StandardCharsets.UTF_8
+                from java.nio.charset.StandardCharsets import UTF_8
                 val checkContents = String(check.toByteArray, UTF_8)
                 inContext(rootCtx.fresh.setCompilationUnit(freshUnit)):
                     testSamePrinted(printedTasty(cls), checkContents, cls, check)
@@ -578,7 +578,7 @@ class Pickler extends Phase:
                 testSame(i"{unpickled}%\n%", beforePickling(cls), cls)
 
     private def testSame(unpickled: String, previous: String, cls: ClassSymbol)(using Context) =
-        import java.nio.charset.StandardCharsets.UTF_8
+        from java.nio.charset.StandardCharsets import UTF_8
         def normal(s: String) = new String(s.getBytes(UTF_8), UTF_8)
         val unequal = unpickled.length() != previous.length() or normal(unpickled) != normal(previous)
         if unequal:
@@ -597,14 +597,14 @@ class Pickler extends Phase:
 
     private def diff(actual: String, expect: String): Option[Seq[String]] =
         """ Reuse diff logic from compiler/test/dotty/tools/vulpix/FileDiff.scala"""
-        import scala.util.Using
-        import scala.io.Source
+        from scala.util import Using
+        from scala.io import Source
         val actualLines = Using(Source.fromString(actual))(_.getLines().toList).get
         val expectLines = Using(Source.fromString(expect))(_.getLines().toList).get
         Option.when(not matches(actualLines, expectLines))(actualLines)
 
     private def matches(actual: String, expect: String): Boolean =
-        import java.io.File
+        from java.io import File
         val actual1 = actual.stripLineEnd
         val expect1 = expect.stripLineEnd
         # handle check file path mismatch on windows

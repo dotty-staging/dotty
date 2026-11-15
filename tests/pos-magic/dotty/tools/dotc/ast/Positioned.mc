@@ -7,11 +7,11 @@ from core.Contexts import *
 from core.Decorators import *
 from core.NameOps import *
 from core.Flags import JavaDefined, ExtensionMethod
-import core.StdNames.nme
-import ast.Trees.mods
-import annotation.constructorOnly
-import annotation.internal.sharable
-import scala.compiletime.uninitialized
+from core.StdNames import nme
+from ast.Trees import mods
+from annotation import constructorOnly
+from annotation.internal import sharable
+from scala.compiletime import uninitialized
 
 trait Positioned(@constructorOnly #[implicit]# src: SourceFile) extends SrcPos, Product, Cloneable:
     """ A base class for things that have positions (currently: modifiers and trees)"""

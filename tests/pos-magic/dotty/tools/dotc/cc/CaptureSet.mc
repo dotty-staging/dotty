@@ -8,23 +8,23 @@ from Flags import *
 from Contexts import *
 from Decorators import *
 from config.Printers import capt, captDebug
-import Annotations.Annotation
-import annotation.threadUnsafe
-import annotation.constructorOnly
-import annotation.internal.sharable
-import reporting.trace
-import reporting.Message.Note
+from Annotations import Annotation
+from annotation import threadUnsafe
+from annotation import constructorOnly
+from annotation.internal import sharable
+from reporting import trace
+from reporting.Message import Note
 from printing import Showable, Printer
 from printing.Texts import *
 from util import SimpleIdentitySet, MutableIdentitySet, Property, EqHashMap
 from scala.collection import mutable, immutable
 from CCState import *
-import TypeOps.AvoidMap
-import compiletime.uninitialized
+from TypeOps import AvoidMap
+from compiletime import uninitialized
 from Capabilities import *
-import Names.Name
-import NameKinds.CapsetName
-import StdNames.nme
+from Names import Name
+from NameKinds import CapsetName
+from StdNames import nme
 
 sealed trait CaptureSet extends Showable:
     """ A class for capture sets. Capture sets can be constants or variables.

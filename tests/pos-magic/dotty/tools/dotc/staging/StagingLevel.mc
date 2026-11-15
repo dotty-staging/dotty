@@ -5,9 +5,9 @@ from dotty.tools.dotc.core.Decorators import *
 from dotty.tools.dotc.core.Flags import *
 from dotty.tools.dotc.core.Symbols import *
 from dotty.tools.dotc.core.Types import *
-import dotty.tools.dotc.util.Property
-import dotty.tools.dotc.util.SrcPos
-import scala.collection.mutable
+from dotty.tools.dotc.util import Property
+from dotty.tools.dotc.util import SrcPos
+from scala.collection import mutable
 
 object StagingLevel:
     private val LevelKey = new Property.Key[Int]

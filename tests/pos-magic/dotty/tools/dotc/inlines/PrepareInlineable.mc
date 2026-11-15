@@ -9,20 +9,20 @@ from Symbols import *
 from Flags import *
 from Types import *
 from Decorators import *
-import StdNames.nme
+from StdNames import nme
 from Contexts import *
 from Names import Name, TermName
 from NameKinds import InlineAccessorName, UniqueInlineName
-import inlines.Inlines
+from inlines import Inlines
 from NameOps import *
 from Annotations import *
 from transform import AccessProxies, Splicer
-import staging.CrossStageSafety
-import config.Printers.inlining
-import util.Property
-import staging.StagingLevel
-import dotty.tools.dotc.reporting.Message
-import dotty.tools.dotc.util.SrcPos
+from staging import CrossStageSafety
+from config.Printers import inlining
+from util import Property
+from staging import StagingLevel
+from dotty.tools.dotc.reporting import Message
+from dotty.tools.dotc.util import SrcPos
 
 object PrepareInlineable:
     from tpd import *

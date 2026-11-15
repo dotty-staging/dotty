@@ -1,7 +1,7 @@
 # package dotty.tools.dotc.core.tasty
-import dotty.tools.tasty.TastyBuffer
-import collection.mutable
-import java.util.Arrays
+from dotty.tools.tasty import TastyBuffer
+from collection import mutable
+from java.util import Arrays
 
 class ScratchData:
     var delta := new Array[Int](0)

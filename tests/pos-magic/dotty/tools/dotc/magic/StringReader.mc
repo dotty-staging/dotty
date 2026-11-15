@@ -2,7 +2,7 @@
 # package dotc
 # package magic
 from util.Chars import *
-import scala.compiletime.uninitialized
+from scala.compiletime import uninitialized
 
 trait StringReader:
     private val _self_ : {self} = self

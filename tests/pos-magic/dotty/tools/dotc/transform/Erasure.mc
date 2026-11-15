@@ -1,7 +1,7 @@
 # package dotty.tools
 # package dotc
 # package transform
-import ast.Trees
+from ast import Trees
 from core.Phases import *
 from core.DenotTransformers import *
 from core.Denotations import *
@@ -12,30 +12,30 @@ from core.Types import *
 from core.Names import *
 from core.StdNames import *
 from core.NameOps import *
-import core.Periods.currentStablePeriod
+from core.Periods import currentStablePeriod
 from core.NameKinds import AdaptedClosureName, BodyRetainerName, DirectMethName, IndirectBodyRetainerSuffix
-import core.Scopes.newScopeWith
+from core.Scopes import newScopeWith
 from core.Decorators import *
 from core.Constants import *
 from core.Definitions import *
-import core.Annotations.BodyAnnotation
-import core.MissingType
-import typer.NoChecking
-import inlines.Inlines
+from core.Annotations import BodyAnnotation
+from core import MissingType
+from typer import NoChecking
+from inlines import Inlines
 from typer.ProtoTypes import *
-import typer.ErrorReporting.errorTree
+from typer.ErrorReporting import errorTree
 from core.TypeErasure import *
 from core.Decorators import *
 from dotty.tools.dotc.ast import tpd, untpd
-import ast.TreeTypeMap
+from ast import TreeTypeMap
 from dotty.tools.dotc.core import Constants, Flags
 from ValueClasses import *
 from ContextFunctionResults import *
 from ExplicitOuter import *
-import core.Mode
-import util.Property
+from core import Mode
+from util import Property
 from reporting import *
-import scala.annotation.tailrec
+from scala.annotation import tailrec
 from dotty.tools.dotc.ast.tpd import *
 
 class Erasure extends Phase, DenotTransformer:

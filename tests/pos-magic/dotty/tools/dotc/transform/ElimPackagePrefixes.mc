@@ -8,7 +8,7 @@ from Contexts import *
 from Symbols import *
 from ast.tpd import *
 from Flags import *
-import MegaPhase.MiniPhase
+from MegaPhase import MiniPhase
 
 class ElimPackagePrefixes extends MiniPhase:
     """ Eliminates syntactic references to package terms as prefixes of classes, so that there's no chance

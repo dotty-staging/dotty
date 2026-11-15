@@ -1,7 +1,7 @@
 # package dotty.tools.dotc
 # package transform
 from ast.Trees import *
-import ast.tpd
+from ast import tpd
 from core import *
 from Contexts import *
 from Types import *
@@ -13,9 +13,9 @@ from Scopes import *
 from StdNames import *
 from NameOps import *
 from Names import *
-import MegaPhase.MiniPhase
-import config.Feature
-import scala.collection.mutable
+from MegaPhase import MiniPhase
+from config import Feature
+from scala.collection import mutable
 
 class SpecializeApplyMethods extends MiniPhase, InfoTransformer:
     """ This phase synthesizes specialized methods for FunctionN, this is done

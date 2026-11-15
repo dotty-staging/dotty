@@ -5,18 +5,18 @@ from dotty.tools.io import *
 from Spans import *
 from core.Contexts import *
 from core.Decorators import *
-import scala.io.Codec
+from scala.io import Codec
 from Chars import *
-import scala.annotation.internal.sharable
-import scala.collection.mutable.ArrayBuilder
-import scala.compiletime.uninitialized
+from scala.annotation.internal import sharable
+from scala.collection.mutable import ArrayBuilder
+from scala.compiletime import uninitialized
 from dotty.tools.dotc.util.chaining import *
-import java.io.File.separator
-import java.net.URI
-import java.nio.charset.StandardCharsets
+from java.io.File import separator
+from java.net import URI
+from java.nio.charset import StandardCharsets
 from java.nio.file import FileSystemException, Paths
-import java.util.Optional
-import scala.annotation.threadUnsafe
+from java.util import Optional
+from scala.annotation import threadUnsafe
 
 object WrappedSourceFile:
     enum MagicHeaderInfo:

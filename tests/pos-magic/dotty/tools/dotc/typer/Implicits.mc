@@ -1,7 +1,7 @@
 # package dotty.tools
 # package dotc
 # package typer
-import backend.sjs.JSDefinitions
+from backend.sjs import JSDefinitions
 from core import *
 from ast import TreeTypeMap, tpd, untpd
 from util.Spans import *
@@ -11,7 +11,7 @@ from printing.Texts import *
 from Contexts import *
 from Types import *
 from Flags import *
-import Mode.ImplicitsEnabled
+from Mode import ImplicitsEnabled
 from NameKinds import ContextBoundParamName, LazyImplicitName
 from Symbols import *
 from Types import *
@@ -21,23 +21,23 @@ from StdNames import *
 from ProtoTypes import *
 from ErrorReporting import *
 from Inferencing import fullyDefinedType, isFullyDefined
-import Scopes.newScope
-import Typer.BindingPrec
+from Scopes import newScope
+from Typer import BindingPrec
 from BindingPrec import *
 from Hashable import *
 from util import EqHashMap, Stats
 from config import Config, Feature, SourceVersion
 from Feature import migrateTo3, sourceVersion
 from config.Printers import implicits, implicitsDetailed
-import collection.mutable
+from collection import mutable
 from reporting import *
-import Message.Note
-import transform.Splicer
-import annotation.tailrec
-import NullOpsDecorator.stripNull
-import scala.annotation.internal.sharable
+from Message import Note
+from transform import Splicer
+from annotation import tailrec
+from NullOpsDecorator import stripNull
+from scala.annotation.internal import sharable
 from scala.annotation import nowarn, threadUnsafe
-import scala.compiletime.uninitialized
+from scala.compiletime import uninitialized
 
 object Implicits:
     """ Implicit resolution"""

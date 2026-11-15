@@ -1,29 +1,29 @@
 # package dotty.tools.dotc
 # package quoted
-import scala.collection.mutable
-import scala.reflect.ClassTag
+from scala.collection import mutable
+from scala.reflect import ClassTag
 from java.io import PrintWriter, StringWriter
 from java.lang.reflect import InvocationTargetException, Method as JLRMethod
-import dotty.tools.dotc.ast.tpd
-import dotty.tools.dotc.ast.TreeMapWithImplicits
+from dotty.tools.dotc.ast import tpd
+from dotty.tools.dotc.ast import TreeMapWithImplicits
 from dotty.tools.dotc.core.Annotations import *
 from dotty.tools.dotc.core.Constants import *
 from dotty.tools.dotc.core.Contexts import *
 from dotty.tools.dotc.core.Decorators import *
-import dotty.tools.dotc.core.Denotations.staticRef
+from dotty.tools.dotc.core.Denotations import staticRef
 from dotty.tools.dotc.core.Flags import *
-import dotty.tools.dotc.core.NameKinds.FlatName
+from dotty.tools.dotc.core.NameKinds import FlatName
 from dotty.tools.dotc.core.Names import *
 from dotty.tools.dotc.core.StdNames import *
 from dotty.tools.dotc.core.Symbols import *
-import dotty.tools.dotc.core.TypeErasure
+from dotty.tools.dotc.core import TypeErasure
 from dotty.tools.dotc.core.Types import *
 from dotty.tools.dotc.quoted import *
-import dotty.tools.dotc.typer.ImportInfo.withRootImports
-import dotty.tools.dotc.util.SrcPos
-import dotty.tools.dotc.reporting.Message
-import dotty.tools.io.AbstractFileClassLoader
-import dotty.tools.dotc.core.CyclicReference
+from dotty.tools.dotc.typer.ImportInfo import withRootImports
+from dotty.tools.dotc.util import SrcPos
+from dotty.tools.dotc.reporting import Message
+from dotty.tools.io import AbstractFileClassLoader
+from dotty.tools.dotc.core import CyclicReference
 
 class Interpreter(pos: SrcPos, classLoader0: ClassLoader)(using Context):
     """ Tree interpreter for metaprogramming constructs"""

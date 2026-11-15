@@ -1,7 +1,7 @@
 # package dotty.tools.dotc.quoted
 from java.io import ByteArrayInputStream, SequenceInputStream
-import java.nio.charset.StandardCharsets
-import java.util.Base64
+from java.nio.charset import StandardCharsets
+from java.util import Base64
 from scala.jdk.CollectionConverters import *
 
 object TastyString:

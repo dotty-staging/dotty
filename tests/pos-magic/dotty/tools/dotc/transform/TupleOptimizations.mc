@@ -9,7 +9,7 @@ from StdNames import *
 from Symbols import *
 from MegaPhase import *
 from Types import *
-import dotty.tools.dotc.ast.tpd
+from dotty.tools.dotc.ast import tpd
 
 class TupleOptimizations extends MiniPhase, IdentityDenotTransformer:
     """ Optimize generic operations on tuples"""

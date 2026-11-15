@@ -2,10 +2,10 @@
 # package ast
 from Trees import *
 from core.Contexts import *
-import core.ContextOps.enter
+from core.ContextOps import enter
 from core.Flags import *
 from core.Symbols import *
-import core.TypeError
+from core import TypeError
 
 class TreeMapWithImplicits extends tpd.TreeMapWithPreciseStatContexts:
     """ A TreeMap that maintains the necessary infrastructure to support

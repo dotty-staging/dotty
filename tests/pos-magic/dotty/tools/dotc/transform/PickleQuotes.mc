@@ -8,17 +8,17 @@ from Contexts import *
 from Symbols import *
 from Constants import *
 from ast.Trees import *
-import ast.untpd
-import ast.TreeTypeMap
+from ast import untpd
+from ast import TreeTypeMap
 from NameKinds import *
-import dotty.tools.dotc.ast.tpd
-import dotty.tools.dotc.ast.untpd
+from dotty.tools.dotc.ast import tpd
+from dotty.tools.dotc.ast import untpd
 from dotty.tools.dotc.core.Annotations import *
 from dotty.tools.dotc.core.StdNames import *
 from dotty.tools.dotc.quoted import *
-import dotty.tools.dotc.inlines.Inlines
-import scala.annotation.constructorOnly
-import scala.collection.mutable
+from dotty.tools.dotc.inlines import Inlines
+from scala.annotation import constructorOnly
+from scala.collection import mutable
 
 class PickleQuotes extends MacroTransform:
     """ Translates quoted terms and types to `unpickleExprV2` or `unpickleType` method calls.

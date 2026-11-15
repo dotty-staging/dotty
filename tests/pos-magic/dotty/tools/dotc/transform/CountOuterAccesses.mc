@@ -1,13 +1,13 @@
 # package dotty.tools.dotc
 # package transform
 from core import *
-import MegaPhase.MiniPhase
+from MegaPhase import MiniPhase
 from dotty.tools.dotc.core.Contexts import *
 from ast import *
 from Flags import *
 from Symbols import *
-import ExplicitOuter.isOuterParamAccessor
-import collection.mutable
+from ExplicitOuter import isOuterParamAccessor
+from collection import mutable
 
 object CountOuterAccesses:
     val name: String = "countOuterAccesses"

@@ -1,9 +1,9 @@
 # package dotty.tools.backend.sjs
-import scala.annotation.switch
-import scala.collection.mutable
-import dotty.tools.FatalError
-import dotty.tools.dotc.CompilationUnit
-import dotty.tools.dotc.ast.tpd
+from scala.annotation import switch
+from scala.collection import mutable
+from dotty.tools import FatalError
+from dotty.tools.dotc import CompilationUnit
+from dotty.tools.dotc.ast import tpd
 from dotty.tools.dotc.core import *
 from Contexts import *
 from Decorators import *
@@ -14,22 +14,22 @@ from Types import *
 from Symbols import *
 from Phases import *
 from StdNames import *
-import TypeErasure.ErasedValueType
+from TypeErasure import ErasedValueType
 from dotty.tools.dotc.transform import Erasure, ValueClasses
-import dotty.tools.dotc.util.SourcePosition
-import dotty.tools.dotc.report
-import dotty.tools.sjs.ir
+from dotty.tools.dotc.util import SourcePosition
+from dotty.tools.dotc import report
+from dotty.tools.sjs import ir
 from dotty.tools.sjs.ir import ClassKind, Position, Trees as js, Types as jstpe, WellKnownNames as jswkn
 from dotty.tools.sjs.ir.Names import ClassName, LocalName, MethodName, SimpleMethodName
-import dotty.tools.sjs.ir.OriginalName
-import dotty.tools.sjs.ir.OriginalName.NoOriginalName
-import dotty.tools.sjs.ir.Trees.OptimizerHints
-import dotty.tools.sjs.ir.Version.Unversioned
+from dotty.tools.sjs.ir import OriginalName
+from dotty.tools.sjs.ir.OriginalName import NoOriginalName
+from dotty.tools.sjs.ir.Trees import OptimizerHints
+from dotty.tools.sjs.ir.Version import Unversioned
 from dotty.tools.dotc.transform.sjs.JSSymUtils import *
 from JSEncoding import *
-import ScopedVar.withScopedVars
-import scala.reflect.NameTransformer
-import java.io.BufferedOutputStream
+from ScopedVar import withScopedVars
+from scala.reflect import NameTransformer
+from java.io import BufferedOutputStream
 
 class JSCodeGen()(using genCtx: Context):
     """ Main codegen for Scala.js IR.

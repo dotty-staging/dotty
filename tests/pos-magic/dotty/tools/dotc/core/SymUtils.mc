@@ -11,13 +11,13 @@ from StdNames import *
 from NameKinds import *
 from Flags import *
 from Decorators import *
-import Constants.Constant
-import Annotations.Annotation
+from Constants import Constant
+from Annotations import Annotation
 from Phases import *
-import ast.tpd.Literal
-import transform.Mixin
-import dotty.tools.dotc.transform.sjs.JSSymUtils.sjsNeedsField
-import scala.annotation.tailrec
+from ast.tpd import Literal
+from transform import Mixin
+from dotty.tools.dotc.transform.sjs.JSSymUtils import sjsNeedsField
+from scala.annotation import tailrec
 
 class SymUtils:
     extension (_self_ : Symbol):

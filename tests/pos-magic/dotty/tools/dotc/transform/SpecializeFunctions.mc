@@ -1,7 +1,7 @@
 # package dotty.tools.dotc
 # package transform
 from ast.Trees import *
-import ast.tpd
+from ast import tpd
 from core import *
 from Contexts import *
 from Types import *
@@ -14,7 +14,7 @@ from StdNames import *
 from NameOps import *
 from Names import *
 from NameKinds import *
-import MegaPhase.MiniPhase
+from MegaPhase import MiniPhase
 
 class SpecializeFunctions extends MiniPhase:
     """ Specializes classes that inherit from `FunctionN` where there exists a

@@ -4,18 +4,18 @@
 from ast import tpd, untpd
 from core import *
 from printing import Printer, Showable
-import util.SimpleIdentityMap
+from util import SimpleIdentityMap
 from Symbols import *
 from Names import *
 from Types import *
 from Contexts import *
 from StdNames import *
 from Flags import *
-import Implicits.RenamedImplicitRef
-import StdNames.nme
-import printing.Texts.Text
-import NameKinds.QualifiedName
-import scala.compiletime.uninitialized
+from Implicits import RenamedImplicitRef
+from StdNames import nme
+from printing.Texts import Text
+from NameKinds import QualifiedName
+from scala.compiletime import uninitialized
 
 object ImportInfo:
     case class RootRef(refFn: () => TermRef)

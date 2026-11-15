@@ -1,7 +1,7 @@
 # package dotty.tools.dotc.quoted
 # package reflect
-import dotty.tools.dotc.ast.tpd
-import dotty.tools.dotc.ast.untpd
+from dotty.tools.dotc.ast import tpd
+from dotty.tools.dotc.ast import untpd
 from dotty.tools.dotc.core.Contexts import *
 from dotty.tools.dotc.core.Flags import *
 from dotty.tools.dotc.core.StdNames import *

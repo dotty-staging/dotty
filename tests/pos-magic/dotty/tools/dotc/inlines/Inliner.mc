@@ -9,26 +9,26 @@ from Types import *
 from Decorators import *
 from Constants import *
 from Contexts import *
-import StdNames.nme
+from StdNames import nme
 from typer import *
-import Names.Name
-import NameKinds.InlineBinderName
-import ProtoTypes.shallowSelectionProto
-import SymDenotations.SymDenotation
-import Inferencing.isFullyDefined
-import config.Feature
-import config.Printers.inlining
-import ErrorReporting.errorTree
+from Names import Name
+from NameKinds import InlineBinderName
+from ProtoTypes import shallowSelectionProto
+from SymDenotations import SymDenotation
+from Inferencing import isFullyDefined
+from config import Feature
+from config.Printers import inlining
+from ErrorReporting import errorTree
 from util import SimpleIdentitySet, SrcPos
-import Nullables.computeNullableDeeply
-import collection.mutable
-import reporting.trace
-import util.Spans.Span
-import dotty.tools.dotc.transform.Splicer
-import dotty.tools.dotc.transform.BetaReduce
-import quoted.QuoteUtils
+from Nullables import computeNullableDeeply
+from collection import mutable
+from reporting import trace
+from util.Spans import Span
+from dotty.tools.dotc.transform import Splicer
+from dotty.tools.dotc.transform import BetaReduce
+from quoted import QuoteUtils
 from staging.StagingLevel import level, spliceContext
-import scala.annotation.constructorOnly
+from scala.annotation import constructorOnly
 
 object Inliner:
     """ General support for inlining"""

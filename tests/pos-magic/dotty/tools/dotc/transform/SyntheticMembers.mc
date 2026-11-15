@@ -11,15 +11,15 @@ from Flags import *
 from DenotTransformers import *
 from Decorators import *
 from NameOps import *
-import Annotations.Annotation
-import typer.ProtoTypes.constrained
-import ast.untpd
-import config.Feature
-import util.Property
-import util.Spans.Span
-import config.Printers.derive
+from Annotations import Annotation
+from typer.ProtoTypes import constrained
+from ast import untpd
+from config import Feature
+from util import Property
+from util.Spans import Span
+from config.Printers import derive
 from NullOpsDecorator import *
-import scala.runtime.Statics
+from scala.runtime import Statics
 
 object SyntheticMembers:
     enum MirrorImpl:

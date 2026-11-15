@@ -1,12 +1,12 @@
 # package dotty.tools.dotc.staging
-import dotty.tools.dotc.ast.tpd
+from dotty.tools.dotc.ast import tpd
 from dotty.tools.dotc.core.Contexts import *
 from dotty.tools.dotc.core.Decorators import *
 from dotty.tools.dotc.core.StdNames import *
 from dotty.tools.dotc.core.Types import *
 from dotty.tools.dotc.staging.StagingLevel import *
-import dotty.tools.dotc.util.Property
-import scala.collection.mutable.LinkedHashSet
+from dotty.tools.dotc.util import Property
+from scala.collection.mutable import LinkedHashSet
 
 object QuoteTypeTags:
     private val TaggedTypes = new Property.Key[LinkedHashSet[TermRef]]

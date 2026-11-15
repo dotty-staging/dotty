@@ -7,16 +7,16 @@ from Contexts import *
 from Constants import *
 from Phases import *
 from NameKinds import *
-import ast.tpd
+from ast import tpd
 from tpd import *
 from util.Spans import Span, NoSpan
 from printing import Showable, Printer
-import printing.Texts.Text
+from printing.Texts import Text
 from cc import isRetainsLike, RetainingAnnotation
-import config.Feature.sourceVersion
+from config.Feature import sourceVersion
 from Decorators import *
-import dotty.tools.dotc.core.StdNames.nme
-import scala.annotation.internal.sharable
+from dotty.tools.dotc.core.StdNames import nme
+from scala.annotation.internal import sharable
 
 object Annotations:
     def annotClass(tree: Tree)(using Context) =

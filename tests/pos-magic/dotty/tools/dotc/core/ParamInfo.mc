@@ -1,7 +1,7 @@
 # package dotty.tools.dotc.core
-import Names.Name
+from Names import Name
 from Contexts import *
-import Types.Type
+from Types import Type
 from Variances import Variance, varianceToInt
 
 trait ParamInfo:

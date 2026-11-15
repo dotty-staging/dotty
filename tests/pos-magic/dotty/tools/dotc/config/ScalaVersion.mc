@@ -2,7 +2,7 @@
 ]#
 # package dotty.tools
 # package dotc.config
-import scala.annotation.internal.sharable
+from scala.annotation.internal import sharable
 from scala.util import Try, Success, Failure
 
 sealed trait ScalaVersion extends Ordered[ScalaVersion]:

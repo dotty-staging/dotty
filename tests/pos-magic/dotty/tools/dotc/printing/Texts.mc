@@ -1,6 +1,6 @@
 # package dotty.tools.dotc
 # package printing
-import scala.annotation.internal.sharable
+from scala.annotation.internal import sharable
 
 object Texts:
     @sharable private val ansi = java.util.regex.Pattern.compile("\u001b\\[\\d+m")

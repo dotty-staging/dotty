@@ -1,20 +1,20 @@
 # package dotty.tools.io
-import dotty.tools.io.AbstractFile
-import dotty.tools.io.JarArchive
-import dotty.tools.io.PlainFile
-import java.io.BufferedOutputStream
-import java.io.FileOutputStream
-import java.io.IOException
-import java.nio.channels.ClosedByInterruptException
+from dotty.tools.io import AbstractFile
+from dotty.tools.io import JarArchive
+from dotty.tools.io import PlainFile
+from java.io import BufferedOutputStream
+from java.io import FileOutputStream
+from java.io import IOException
+from java.nio.channels import ClosedByInterruptException
 from java.nio.file import FileAlreadyExistsException, Files, Path, Paths, StandardOpenOption
-import java.nio.file.attribute.FileAttribute
-import java.util
-import java.util.concurrent.ConcurrentHashMap
-import java.util.jar.Attributes
-import java.util.zip.CRC32
-import java.util.zip.Deflater
-import java.util.zip.ZipEntry
-import java.util.zip.ZipOutputStream
+from java.nio.file.attribute import FileAttribute
+from java import util
+from java.util.concurrent import ConcurrentHashMap
+from java.util.jar import Attributes
+from java.util.zip import CRC32
+from java.util.zip import Deflater
+from java.util.zip import ZipEntry
+from java.util.zip import ZipOutputStream
 
 object FileWriters:
     private def classRelativePath(className: String, suffix: String): String =
@@ -120,7 +120,7 @@ object FileWriters:
 
     private class JarEntryWriter(file: AbstractFile, extraManifest: Seq[(Attributes.Name, String)], compressionLevel: Int) extends FileWriter:
         #keep these imports local - avoid confusion with scala naming
-        import java.util.jar.Attributes.Name.MANIFEST_VERSION
+        from java.util.jar.Attributes.Name import MANIFEST_VERSION
         from java.util.jar import JarOutputStream, Manifest
         private val storeOnly = compressionLevel == Deflater.NO_COMPRESSION
 
@@ -176,7 +176,7 @@ object FileWriters:
         private val builtPaths = new ConcurrentHashMap[Path, java.lang.Boolean]
 
         private def ensureDirForPath(baseDir: Path, filePath: Path): Unit =
-            import java.lang.Boolean.TRUE
+            from java.lang.Boolean import TRUE
             val parent = filePath.getParent
             if (not builtPaths.containsKey(parent)):
                 parent.iterator.forEachRemaining(checkName)

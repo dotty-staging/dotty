@@ -7,14 +7,14 @@ from Contexts import *
 from Constants import *
 from Names import *
 from Flags import *
-import dotty.tools.dotc.typer.ProtoTypes
+from dotty.tools.dotc.typer import ProtoTypes
 from Symbols import *
 from StdNames import *
 from Trees import *
 from util import Property, SourceFile, NoSource
-import util.Spans.Span
-import annotation.constructorOnly
-import annotation.internal.sharable
+from util.Spans import Span
+from annotation import constructorOnly
+from annotation.internal import sharable
 from Decorators import *
 
 object untpd extends Trees.Instance[Untyped], UntypedTreeInfo, magic.Untpd:

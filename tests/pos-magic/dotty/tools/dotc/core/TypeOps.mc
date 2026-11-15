@@ -9,24 +9,24 @@ from NameKinds import *
 from Flags import *
 from SymDenotations import *
 from util.Spans import *
-import util.Stats
+from util import Stats
 from Decorators import *
 from StdNames import *
-import collection.mutable
+from collection import mutable
 from ast.tpd import *
-import reporting.trace
-import config.Printers.typr
-import config.Feature
+from reporting import trace
+from config.Printers import typr
+from config import Feature
 from typer.ProtoTypes import *
-import typer.ForceDegree
+from typer import ForceDegree
 from typer.Inferencing import *
-import typer.IfBottom
-import Annotations.Annotation
+from typer import IfBottom
+from Annotations import Annotation
 from cc import CapturingType, derivedCapturingType, CaptureSet, captureSet, isBoxed
 from CaptureSet import IdentityCaptRefMap, VarState
 from util import *
-import scala.annotation.internal.sharable
-import scala.annotation.threadUnsafe
+from scala.annotation.internal import sharable
+from scala.annotation import threadUnsafe
 
 object TypeOps:
     @sharable var track: Boolean := False  # for debugging

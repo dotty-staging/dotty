@@ -10,13 +10,13 @@ from core.Phases import *
 from core.Types import *
 from core.Flags import *
 from core.Decorators import *
-import core.StdNames.nme
+from core.StdNames import nme
 from core.Names import *
 from core.NameOps import *
-import core.NameKinds.SuperArgName
-import inlines.Inlines
-import scala.annotation.tailrec
-import scala.collection.mutable
+from core.NameKinds import SuperArgName
+from inlines import Inlines
+from scala.annotation import tailrec
+from scala.collection import mutable
 
 class ExplicitOuter extends MiniPhase, InfoTransformer:
     """ This phase adds outer accessors to classes and traits that need them.

@@ -3,12 +3,12 @@
 ]#
 # package dotty.tools.dotc.classpath
 from dotty.tools.io import AbstractFile, Directory, File, Path, PlainFile, VirtualDirectory
-import dotty.tools.dotc.classpath.FileUtils.isClassContainer
+from dotty.tools.dotc.classpath.FileUtils import isClassContainer
 from dotty.tools.dotc.core.Contexts import *
-import dotty.tools.dotc.interactive.LogicalSourcePath
-import dotty.tools.dotc.interactive.LogicalPackage
+from dotty.tools.dotc.interactive import LogicalSourcePath
+from dotty.tools.dotc.interactive import LogicalPackage
 from java.net import URI, URISyntaxException
-import java.util.Locale
+from java.util import Locale
 from java.util.jar import Attributes, JarInputStream
 
 object ClassPathFactory:

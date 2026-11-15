@@ -2,11 +2,11 @@
 from java.net import URI, URISyntaxException
 from dotty.tools.dotc.core import *
 from Contexts import *
-import Decorators.em
-import dotty.tools.dotc.report
+from Decorators import em
+from dotty.tools.dotc import report
 from dotty.tools.dotc.util import SourceFile, SourcePosition
-import dotty.tools.dotc.util.Spans.Span
-import dotty.tools.sjs.ir
+from dotty.tools.dotc.util.Spans import Span
+from dotty.tools.sjs import ir
 
 class JSPositions()(using Context):
     """ Conversion utilities from dotty Positions to IR Positions."""

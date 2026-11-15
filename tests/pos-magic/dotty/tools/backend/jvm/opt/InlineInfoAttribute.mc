@@ -13,7 +13,7 @@
 # package dotty.tools
 # package backend.jvm
 # package opt
-import scala.collection.mutable
+from scala.collection import mutable
 from org.objectweb.asm import *
 
 case class InlineInfoAttribute(inlineInfo: InlineInfo) extends Attribute(InlineInfoAttribute.attributeName):

@@ -3,25 +3,25 @@
 from core import *
 from Names import *
 from dotty.tools.dotc.transform.MegaPhase import *
-import ast.untpd
+from ast import untpd
 from Flags import *
 from Types import *
-import Constants.Constant
+from Constants import Constant
 from Contexts import *
 from Symbols import *
 from Decorators import *
-import scala.collection.mutable
+from scala.collection import mutable
 from DenotTransformers import *
 from NameOps import *
-import SymDenotations.SymDenotation
-import NameKinds.OuterSelectName
+from SymDenotations import SymDenotation
+from NameKinds import OuterSelectName
 from StdNames import *
-import config.Feature
-import inlines.Inlines.inInlineMethod
-import util.Property
-import inlines.Inlines
-import reporting.InlinedAnonClassWarning
-import dotty.tools.dotc.transform.Specialization.anonymousClassIsSpecialized
+from config import Feature
+from inlines.Inlines import inInlineMethod
+from util import Property
+from inlines import Inlines
+from reporting import InlinedAnonClassWarning
+from dotty.tools.dotc.transform.Specialization import anonymousClassIsSpecialized
 
 object FirstTransform:
     val name: String = "firstTransform"

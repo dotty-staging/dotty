@@ -1,6 +1,6 @@
 # package dotty.tools.backend.jvm.opt
-import dotty.tools.dotc.core.Contexts.Context
-import scala.annotation.constructorOnly
+from dotty.tools.dotc.core.Contexts import Context
+from scala.annotation import constructorOnly
 
 class OptimizerSettings(using @constructorOnly ctx: Context):
     """Encapsulates settings so that the optimizer can use them without directly depending on a Context,

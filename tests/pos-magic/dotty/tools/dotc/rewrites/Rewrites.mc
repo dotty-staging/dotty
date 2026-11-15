@@ -1,14 +1,14 @@
 # package dotty.tools.dotc
 # package rewrites
 from util import SourceFile, SourcePosition, Spans
-import Spans.Span
+from Spans import Span
 from core.Contexts import *
-import collection.mutable
-import scala.annotation.tailrec
-import dotty.tools.dotc.reporting.Reporter
+from collection import mutable
+from scala.annotation import tailrec
+from dotty.tools.dotc.reporting import Reporter
 from java.io import OutputStreamWriter, StringWriter, Writer
-import java.nio.charset.StandardCharsets.UTF_8
-import dotty.tools.dotc.reporting.CodeAction
+from java.nio.charset.StandardCharsets import UTF_8
+from dotty.tools.dotc.reporting import CodeAction
 
 object Rewrites:
     """ Handles rewriting of Scala2 files to Dotty"""

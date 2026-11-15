@@ -8,7 +8,7 @@ from dotty.tools.dotc.core.Flags import *
 from dotty.tools.dotc.core.StdNames import *
 from dotty.tools.dotc.core.Symbols import *
 from dotty.tools.dotc.core.Types import *
-import dotty.tools.dotc.transform.MegaPhase.MiniPhase
+from dotty.tools.dotc.transform.MegaPhase import MiniPhase
 
 class DropForMap extends MiniPhase:
     """ Drop unused trailing map calls in for comprehensions.

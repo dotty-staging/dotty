@@ -2,7 +2,7 @@
 # package dotc
 # package transform
 import config.Printers.checks as printer
-import core.Names.Name
+from core.Names import Name
 from core.DenotTransformers import *
 from core.SymDenotations import *
 from core.Contexts import *
@@ -13,18 +13,18 @@ from core.StdNames import *
 from core.NameKinds import DocArtifactName, OuterSelectName
 from core.Decorators import *
 from core.Phases import *
-import core.Mode
+from core import Mode
 from typer import *
 from reporting import *
 from ast.Trees import *
 from ast import tpd, untpd
 from util.Chars import *
-import collection.mutable
+from collection import mutable
 from ProtoTypes import *
-import staging.StagingLevel
-import inlines.Inlines.inInlineMethod
-import cc.RetainingAnnotation
-import scala.annotation.nowarn
+from staging import StagingLevel
+from inlines.Inlines import inInlineMethod
+from cc import RetainingAnnotation
+from scala.annotation import nowarn
 
 class TreeChecker extends Phase, SymTransformer:
     """ Run by -Ycheck option after a given phase, this class retypes all syntax trees

@@ -1,7 +1,7 @@
 # package dotty.tools.backend.jvm.opt
-import dotty.tools.backend.jvm.BCodeUtils
-import dotty.tools.backend.jvm.analysis.InstructionStackEffect
-import org.objectweb.asm.Opcodes
+from dotty.tools.backend.jvm import BCodeUtils
+from dotty.tools.backend.jvm.analysis import InstructionStackEffect
+from org.objectweb.asm import Opcodes
 from org.objectweb.asm.tree import AbstractInsnNode, IincInsnNode, JumpInsnNode, LookupSwitchInsnNode, MethodNode, TableSwitchInsnNode, VarInsnNode
 
 object MethodMax:

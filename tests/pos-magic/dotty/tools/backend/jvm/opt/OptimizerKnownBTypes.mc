@@ -1,11 +1,11 @@
 # package dotty.tools.backend.jvm
 # package opt
-import dotty.tools.backend.jvm.BTypes.InternalName
-import dotty.tools.dotc.core.Contexts.Context
-import dotty.tools.dotc.core.StdNames.nme
-import dotty.tools.dotc.core.Symbols
+from dotty.tools.backend.jvm.BTypes import InternalName
+from dotty.tools.dotc.core.Contexts import Context
+from dotty.tools.dotc.core.StdNames import nme
+from dotty.tools.dotc.core import Symbols
 from dotty.tools.dotc.core.Symbols import defn, requiredClass
-import scala.annotation.constructorOnly
+from scala.annotation import constructorOnly
 case class MethodNameAndType(name: String, methodType: MethodBType)
 
 # This class loads everything eagerly, as the optimizer does not, and must not, have access to a Context,

@@ -2,7 +2,7 @@
 # package dotc
 # package semanticdb
 import dotty.tools.dotc.semanticdb as s
-import core.Contexts.Context
+from core.Contexts import Context
 from core.Constants import *
 
 private[semanticdb] object ConstantOps:

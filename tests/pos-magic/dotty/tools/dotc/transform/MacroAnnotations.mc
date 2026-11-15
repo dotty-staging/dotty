@@ -1,21 +1,21 @@
 # package dotty.tools.dotc
 # package transform
-import ast.tpd
+from ast import tpd
 from ast.Trees import *
 import config.Printers.macroAnnot as debug
 from core.Annotations import *
 from core.Contexts import *
 from core.Decorators import *
-import core.DenotTransformers.DenotTransformer
+from core.DenotTransformers import DenotTransformer
 from core.Flags import *
-import core.MacroClassLoader
+from core import MacroClassLoader
 from core.Symbols import *
 from core.Types import *
 from quoted import *
 from scala.quoted.runtime.impl import QuotesImpl, SpliceScope
-import scala.quoted.Quotes
-import scala.util.control.NonFatal
-import java.lang.reflect.InvocationTargetException
+from scala.quoted import Quotes
+from scala.util.control import NonFatal
+from java.lang.reflect import InvocationTargetException
 
 object MacroAnnotations:
     from tpd import *
@@ -81,7 +81,7 @@ object MacroAnnotations:
     private def callMacro(interpreter: Interpreter, tree: MemberDef, companion: Option[MemberDef], annot: Annotation)(using Context): (List[MemberDef], Option[MemberDef]) =
         """ Interpret the code `new annot(..).transform(using <Quotes(ctx)>)(<tree>, <companion>)`"""
         # TODO: Remove when scala.annotation.MacroAnnotation is no longer experimental
-        import scala.reflect.Selectable.reflectiveSelectable
+        from scala.reflect.Selectable import reflectiveSelectable
         type MacroAnnotation = {_: AnyRef with def transform(using Quotes)(tree: Object #[Erased type of quotes.reflect.Definition]#, companion: Option[Object #[Erased type of quotes.reflect.Definition]#]): List[MemberDef #[quotes.refelct.Definition known to be MemberDef in QuotesImpl]#]}
         # Interpret macro annotation instantiation `new myAnnot(..)`
         # TODO: Make this error handling stronger (no error handling at the moment)

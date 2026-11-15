@@ -16,10 +16,10 @@ from Decorators import *
 from ProtoTypes import *
 from ContextOps import *
 from util.Spans import *
-import util.SrcPos
-import collection.mutable.ListBuffer
-import ErrorReporting.errorTree
-import config.Feature
+from util import SrcPos
+from collection.mutable import ListBuffer
+from ErrorReporting import errorTree
+from config import Feature
 
 trait Deriving:
     """ A typer mixin that implements type class derivation functionality"""
@@ -369,7 +369,7 @@ trait Deriving:
             tpd.cpy.TypeDef(stat)(rhs = tpd.cpy.Template(templ)(body = templ.body ++ syntheticDefs))
 
 object Deriving:
-    import dotty.tools.dotc.util.Property
+    from dotty.tools.dotc.util import Property
 
     val OriginalTypeClass = Property.StickyKey[tpd.Tree]
     """ Attachment holding the name of a type class as written by the user."""

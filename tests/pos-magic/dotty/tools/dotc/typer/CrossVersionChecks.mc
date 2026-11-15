@@ -2,7 +2,7 @@
 # package dotc
 # package transform
 from core import *
-import Annotations.Annotation
+from Annotations import Annotation
 from Symbols import *
 from Types import *
 from Contexts import *
@@ -11,11 +11,11 @@ from Decorators import *
 from StdNames import *
 from reporting import *
 from NullOpsDecorator import *
-import util.SrcPos
+from util import SrcPos
 from config import ScalaVersion, NoScalaVersion, Feature
-import MegaPhase.MiniPhase
+from MegaPhase import MiniPhase
 from scala.util import Failure, Success
-import ast.tpd
+from ast import tpd
 
 class CrossVersionChecks extends MiniPhase:
     from tpd import *

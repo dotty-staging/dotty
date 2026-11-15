@@ -1,23 +1,23 @@
 # package dotty.tools.dotc
 # package quoted
-import dotty.tools.dotc.ast.TreeTypeMap
+from dotty.tools.dotc.ast import TreeTypeMap
 from dotty.tools.dotc.ast.Trees import *
-import dotty.tools.dotc.ast.tpd
-import dotty.tools.dotc.ast.untpd
+from dotty.tools.dotc.ast import tpd
+from dotty.tools.dotc.ast import untpd
 from dotty.tools.dotc.core import *
 from dotty.tools.dotc.core.Annotations import *
 from dotty.tools.dotc.core.Constants import *
 from dotty.tools.dotc.core.Contexts import *
 from dotty.tools.dotc.core.Decorators import *
 from dotty.tools.dotc.core.Flags import *
-import dotty.tools.dotc.core.NameKinds.PatMatGivenVarName
+from dotty.tools.dotc.core.NameKinds import PatMatGivenVarName
 from dotty.tools.dotc.core.Names import *
 from dotty.tools.dotc.core.StdNames import *
 from dotty.tools.dotc.core.Symbols import *
 from dotty.tools.dotc.core.TypeOps import *
 from dotty.tools.dotc.core.Types import *
-import dotty.tools.dotc.reporting.IllegalVariableInPatternAlternative
-import scala.collection.mutable
+from dotty.tools.dotc.reporting import IllegalVariableInPatternAlternative
+from scala.collection import mutable
 
 object QuotePatterns:
     from tpd import *

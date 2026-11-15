@@ -1,8 +1,8 @@
 # package dotty.tools.dotc.decompiler
-import java.nio.file.Files
-import dotty.tools.dotc
+from java.nio.file import Files
+from dotty.tools import dotc
 from dotty.tools.dotc.core.Contexts import *
-import dotty.tools.io.AbstractFile
+from dotty.tools.io import AbstractFile
 
 object Main extends dotc.Driver:
     """ Main class of the `dotc -decompiler` decompiler.

@@ -4,14 +4,14 @@
 import java.lang.System.lineSeparator as EOL
 from core.Contexts import *
 from core.Decorators import *
-import io.AbstractFile
+from io import AbstractFile
 from printing.Highlighting import Blue, Red, Yellow
-import printing.SyntaxHighlighting
+from printing import SyntaxHighlighting
 from Diagnostic import *
 from util import SourcePosition, NoSourcePosition
 from util.Chars import LF, CR, FF, SU
-import scala.annotation.switch
-import scala.collection.mutable.StringBuilder
+from scala.annotation import switch
+from scala.collection.mutable import StringBuilder
 
 trait MessageRendering:
     from Highlight import *
@@ -204,7 +204,7 @@ trait MessageRendering:
 
     private def appendFilterHelp(dia: Diagnostic, sb: StringBuilder)(using Context, Level, Offset): Unit =
         extension (sb: StringBuilder) def nl: {sb} = sb.append(EOL).append(offsetBox)
-        import dia.msg
+        from dia import msg
         val hasId = msg.errorId.errorNumber >= 0
         val (category, origin) =
             match dia:

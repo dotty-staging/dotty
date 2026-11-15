@@ -1,9 +1,9 @@
 # package dotty.tools
 # package dotc
 # package sbt
-import scala.annotation.tailrec
-import scala.collection.mutable.ListBuffer
-import xsbti.api
+from scala.annotation import tailrec
+from scala.collection.mutable import ListBuffer
+from xsbti import api
 
 private[sbt] trait ThunkHolder:
     """ Create and hold thunks. A thunk is a (potentially) unevaluated value

@@ -10,15 +10,15 @@ from Decorators import *
 from Names import *
 from NameOps import *
 from SymDenotations import LazyType, SymDenotation
-import StdNames.nme
-import ContextOps.enter
-import config.Feature
-import reporting.AlreadyDefined
-import TypeApplications.EtaExpansion
-import collection.mutable
-import config.Printers.typr
-import rewrites.Rewrites.patch
-import util.Spans.Span
+from StdNames import nme
+from ContextOps import enter
+from config import Feature
+from reporting import AlreadyDefined
+from TypeApplications import EtaExpansion
+from collection import mutable
+from config.Printers import typr
+from rewrites.Rewrites import patch
+from util.Spans import Span
 
 object NamerOps:
     """ Operations that are shared between Namer and TreeUnpickler"""

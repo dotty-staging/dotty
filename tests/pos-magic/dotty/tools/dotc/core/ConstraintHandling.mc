@@ -6,13 +6,13 @@ from Contexts import *
 from Symbols import *
 from Decorators import *
 from Flags import *
-import config.Config
-import config.Printers.typr
+from config import Config
+from config.Printers import typr
 from typer.ProtoTypes import newTypeVar, representedParamRef
 from UnificationDirection import *
-import NameKinds.AvoidNameKind
-import util.SimpleIdentitySet
-import NullOpsDecorator.stripNull
+from NameKinds import AvoidNameKind
+from util import SimpleIdentitySet
+from NullOpsDecorator import stripNull
 
 trait ConstraintHandling:
     """ Methods for adding constraints and solving them.

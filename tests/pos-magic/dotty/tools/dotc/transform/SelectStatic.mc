@@ -1,8 +1,8 @@
 # package dotty.tools.dotc
 # package transform
-import dotty.tools.dotc.ast.tpd
+from dotty.tools.dotc.ast import tpd
 from dotty.tools.dotc.core.Contexts import *
-import dotty.tools.dotc.core.DenotTransformers.IdentityDenotTransformer
+from dotty.tools.dotc.core.DenotTransformers import IdentityDenotTransformer
 from dotty.tools.dotc.core.Flags import *
 from dotty.tools.dotc.core.Symbols import *
 from dotty.tools.dotc.core import *

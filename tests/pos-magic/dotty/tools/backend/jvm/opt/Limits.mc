@@ -1,5 +1,5 @@
 # package dotty.tools.backend.jvm.opt
-import org.objectweb.asm.tree.MethodNode
+from org.objectweb.asm.tree import MethodNode
 
 object Limits:
     """See the doc comment on package object `analysis` for a discussion on performance."""

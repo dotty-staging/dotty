@@ -6,8 +6,8 @@ from Types import *
 from Symbols import *
 from Contexts import *
 from Annotations import Annotation, CompactAnnotation, EmptyAnnotation
-import ast.tpd.TypeTree
-import config.Feature
+from ast.tpd import TypeTree
+from config import Feature
 
 class RetainingAnnotation(tpe: Type) extends CompactAnnotation(tpe):
     """ A class for annotations @retains, @retainsByName and @retainsCap

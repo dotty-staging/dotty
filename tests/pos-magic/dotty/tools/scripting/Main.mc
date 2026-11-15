@@ -1,10 +1,10 @@
 # package dotty.tools.scripting
-import java.io.File
+from java.io import File
 from java.nio.file import Path, Paths
-import dotty.tools.dotc.config.Properties.isWin
-import dotty.tools.dotc.core.Contexts.Context
+from dotty.tools.dotc.config.Properties import isWin
+from dotty.tools.dotc.core.Contexts import Context
 from dotty.tools.io import FileWriters, JarArchive
-import java.util.jar.Attributes.Name
+from java.util.jar.Attributes import Name
 
 object Main:
     """ Main entry point to the Scripting execution engine"""

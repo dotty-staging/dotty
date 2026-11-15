@@ -1,13 +1,13 @@
 # package dotty.tools.dotc.transform
-import dotty.tools.dotc.ast.tpd
-import dotty.tools.dotc.ast.tpd.InferredTypeTree
+from dotty.tools.dotc.ast import tpd
+from dotty.tools.dotc.ast.tpd import InferredTypeTree
 from dotty.tools.dotc.core.Contexts import Context, ctx
-import dotty.tools.dotc.core.Decorators.em
-import dotty.tools.dotc.core.Types.OrType
-import dotty.tools.dotc.report
-import dotty.tools.dotc.reporting.ErrorMessageID
-import dotty.tools.dotc.reporting.InferUnionWarning
-import dotty.tools.dotc.transform.MegaPhase.MiniPhase
+from dotty.tools.dotc.core.Decorators import em
+from dotty.tools.dotc.core.Types import OrType
+from dotty.tools.dotc import report
+from dotty.tools.dotc.reporting import ErrorMessageID
+from dotty.tools.dotc.reporting import InferUnionWarning
+from dotty.tools.dotc.transform.MegaPhase import MiniPhase
 
 class WInferUnion extends MiniPhase:
     override def phaseName: String = WInferUnion.name

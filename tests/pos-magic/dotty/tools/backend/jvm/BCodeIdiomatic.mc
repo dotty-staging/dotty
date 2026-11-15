@@ -1,13 +1,13 @@
 # package dotty.tools
 # package backend
 # package jvm
-import dotty.tools.backend.jvm.CallGraph
-import org.objectweb.asm
-import scala.annotation.tailrec
-import org.objectweb.asm.tree.MethodInsnNode
-import dotty.tools.dotc.ast.Positioned
-import dotty.tools.dotc.core.Contexts.Context
-import dotty.tools.dotc.util.NoSourcePosition
+from dotty.tools.backend.jvm import CallGraph
+from org.objectweb import asm
+from scala.annotation import tailrec
+from org.objectweb.asm.tree import MethodInsnNode
+from dotty.tools.dotc.ast import Positioned
+from dotty.tools.dotc.core.Contexts import Context
+from dotty.tools.dotc.util import NoSourcePosition
 
 #[
  *  A high-level facade to the ASM API for bytecode generation.
@@ -30,7 +30,7 @@ trait BCodeIdiomatic(callGraph: CallGraph):
 
     trait JCodeMethodN:
         #[protected]# def jmethod: asm.tree.MethodNode
-        import asm.Opcodes
+        from asm import Opcodes
 
         #[
          * can-multi-thread

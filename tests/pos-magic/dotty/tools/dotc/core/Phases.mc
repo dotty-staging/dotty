@@ -6,18 +6,18 @@ from Contexts import *
 from DenotTransformers import *
 from Denotations import *
 from Decorators import *
-import config.Printers.config
-import scala.collection.mutable.ListBuffer
+from config.Printers import config
+from scala.collection.mutable import ListBuffer
 from dotty.tools.dotc.transform.MegaPhase import *
 from dotty.tools.dotc.transform import *
-import parsing.Parser
-import printing.XprintMode
+from parsing import Parser
+from printing import XprintMode
 from typer import TyperPhase, RefChecks
-import cc.CheckCaptures
-import typer.ImportInfo.withRootImports
+from cc import CheckCaptures
+from typer.ImportInfo import withRootImports
 from ast import tpd, untpd
-import scala.annotation.internal.sharable
-import scala.compiletime.uninitialized
+from scala.annotation.internal import sharable
+from scala.compiletime import uninitialized
 
 object Phases:
     class DenotTransformerInfo(val transformer: DenotTransformer, val transformerPeriod: Period, val resultPeriod: Period, val isIdentity: Boolean, val lastPhaseId: PhaseId, val nextNonIdentity: PhaseId)

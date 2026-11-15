@@ -1,17 +1,17 @@
 # package dotty.tools
 # package dotc
 # package core
-import scala.reflect.Typeable
+from scala.reflect import Typeable
 from Types import *
 from Contexts import *
 from Symbols import *
 from Constants import *
 from Decorators import *
-import config.Printers.typr
-import reporting.trace
-import StdNames.tpnme
-import Flags.CaseClass
-import TypeOps.nestedPairs
+from config.Printers import typr
+from reporting import trace
+from StdNames import tpnme
+from Flags import CaseClass
+from TypeOps import nestedPairs
 
 object TypeEval:
     def tryCompiletimeConstantFold(tp: AppliedType)(using Context): Type =

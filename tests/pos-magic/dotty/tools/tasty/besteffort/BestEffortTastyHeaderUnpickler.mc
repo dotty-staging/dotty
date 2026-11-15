@@ -1,5 +1,5 @@
 # package dotty.tools.tasty.besteffort
-import java.util.UUID
+from java.util import UUID
 from BestEffortTastyFormat import MajorVersion, MinorVersion, ExperimentalVersion, bestEffortHeader, header
 from dotty.tools.tasty import UnpicklerConfig, TastyHeaderUnpickler, TastyReader, UnpickleException, TastyFormat, TastyVersion
 

@@ -1,20 +1,20 @@
 # package dotty.tools.dotc
 # package util
-import dotty.tools.dotc.ast.NavigateAST
-import dotty.tools.dotc.ast.Positioned
-import dotty.tools.dotc.ast.untpd
+from dotty.tools.dotc.ast import NavigateAST
+from dotty.tools.dotc.ast import Positioned
+from dotty.tools.dotc.ast import untpd
 from dotty.tools.dotc.core.NameOps import *
-import dotty.tools.dotc.core.StdNames.nme
+from dotty.tools.dotc.core.StdNames import nme
 from ast.Trees import *
-import ast.tpd
+from ast import tpd
 from core.Contexts import *
 from core.Denotations import SingleDenotation, Denotation
-import core.Flags
+from core import Flags
 from core.Names import *
-import core.NameKinds
+from core import NameKinds
 from core.Types import *
-import core.Symbols.isLocalToBlock
-import util.Spans.Span
+from core.Symbols import isLocalToBlock
+from util.Spans import Span
 from reporting import *
 
 object Signatures:
@@ -104,7 +104,7 @@ object Signatures:
                    In case if cursor is pointing on closing parenthesis and
                    next subsequent application exists, it returns the latter
         """
-        import tpd.TreeOps
+        from tpd import TreeOps
 
         val filteredPath =
             path.filter:

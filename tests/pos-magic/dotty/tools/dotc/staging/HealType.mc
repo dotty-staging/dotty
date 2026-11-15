@@ -9,8 +9,8 @@ from core.Symbols import *
 from core.Types import *
 from StagingLevel import *
 from QuoteTypeTags import *
-import typer.Implicits.SearchFailureType
-import util.SrcPos
+from typer.Implicits import SearchFailureType
+from util import SrcPos
 
 class HealType(pos: SrcPos)(using Context) extends TypeMap:
     def apply(tp: Type): Type =

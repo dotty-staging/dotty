@@ -7,14 +7,14 @@ from Types import *
 from Contexts import *
 from Symbols import *
 from NameKinds import *
-import dotty.tools.dotc.ast.tpd
+from dotty.tools.dotc.ast import tpd
 from tpd import *
-import scala.collection.mutable
+from scala.collection import mutable
 from dotty.tools.dotc.core.Annotations import *
 from dotty.tools.dotc.core.Names import *
 from dotty.tools.dotc.core.StdNames import *
 from dotty.tools.dotc.quoted import *
-import scala.annotation.constructorOnly
+from scala.annotation import constructorOnly
 
 trait ReifiedReflect:
     """ Helper methods to construct trees calling methods in `Quotes.reflect` based on the current `quotes` tree"""

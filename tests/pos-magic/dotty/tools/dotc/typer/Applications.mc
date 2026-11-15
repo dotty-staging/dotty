@@ -3,12 +3,12 @@
 # package typer
 from core import *
 from ast import Trees, tpd, untpd, desugar, TreeTypeMap
-import util.Stats.record
+from util.Stats import record
 from util import SrcPos, NoSourcePosition
 from Contexts import *
 from Flags import *
 from Symbols import *
-import Denotations.Denotation
+from Denotations import Denotation
 from Types import *
 from Decorators import *
 from ErrorReporting import *
@@ -16,25 +16,25 @@ from Trees import *
 from Names import *
 from StdNames import *
 from ContextOps import *
-import NameKinds.DefaultGetterName
-import Typer.tryEither
+from NameKinds import DefaultGetterName
+from Typer import tryEither
 from ProtoTypes import *
 from Inferencing import *
 from reporting import *
 from Nullables import *
 from NullOpsDecorator import *
 from config import Feature, MigrationVersion, SourceVersion
-import util.Property
-import util.chaining.tap
-import collection.mutable
+from util import Property
+from util.chaining import tap
+from collection import mutable
 from config.Printers import overload, typr, unapp
-import inlines.Inlines
+from inlines import Inlines
 from TypeApplications import *
-import Annotations.Annotation
+from Annotations import Annotation
 from Constants import Constant, IntTag
-import Denotations.SingleDenotation
-import annotation.threadUnsafe
-import scala.annotation.tailrec
+from Denotations import SingleDenotation
+from annotation import threadUnsafe
+from scala.annotation import tailrec
 
 object Applications:
     from tpd import *
@@ -502,7 +502,7 @@ trait Applications extends Compatibility:
     private val _self_ : {self} = self
     from Applications import *
     from tpd import cpy as _, *
-    import untpd.cpy
+    from untpd import cpy
 
     trait Application[Arg](methRef: TermRef, funType: Type, args: List[Arg], resultType: Type)(using Context):
         """ @tparam Arg       the type of arguments, could be tpd.Tree, untpd.Tree, or Type
@@ -679,7 +679,7 @@ trait Applications extends Compatibility:
 
                 def checkDeprecationOf(usage: Name, pos: SrcPos): Unit =
                     if not ctx.isAfterTyper:
-                        import report.deprecationWarning
+                        from report import deprecationWarning
                         for dna in deprecatedNames.get(name):
                             match dna.deprecatedName:
                             case `name` | nme.NO_NAME if name == usage:

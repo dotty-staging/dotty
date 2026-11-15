@@ -2,7 +2,7 @@
 # package transform
 # package init
 from dotty.tools.dotc import *
-import ast.tpd
+from ast import tpd
 from tpd import *
 from dotty.tools.dotc.core import *
 from Contexts import *
@@ -11,9 +11,9 @@ from Symbols import *
 from StdNames import *
 from dotty.tools.dotc.transform import *
 from Phases import *
-import scala.collection.mutable
+from scala.collection import mutable
 from Semantic import *
-import dotty.tools.unsupported
+from dotty.tools import unsupported
 
 class Checker extends Phase:
     override def phaseName: String = Checker.name

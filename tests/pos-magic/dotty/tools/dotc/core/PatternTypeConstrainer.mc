@@ -5,9 +5,9 @@ from Decorators import *
 from Symbols import *
 from Types import *
 from Flags import *
-import Contexts.ctx
-import dotty.tools.dotc.reporting.trace
-import config.Feature.migrateTo3
+from Contexts import ctx
+from dotty.tools.dotc.reporting import trace
+from config.Feature import migrateTo3
 from config.Printers import *
 
 trait PatternTypeConstrainer:

@@ -4,13 +4,13 @@
 from core import *
 from Contexts import Context, ctx
 from Symbols import Symbol, NoSymbol
-import collection.mutable
+from collection import mutable
 from util import EqHashMap, NoSourcePosition
 from util.Spans import Span, NoSpan
-import Decorators.i
-import parsing.Scanners.Scanner
-import io.AbstractFile
-import annotation.internal.sharable
+from Decorators import i
+from parsing.Scanners import Scanner
+from io import AbstractFile
+from annotation.internal import sharable
 
 trait Profile:
     def unitProfile(unit: CompilationUnit): Profile.Info

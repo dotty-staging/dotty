@@ -8,7 +8,7 @@ from Flags import *
 from Symbols import *
 from Contexts import *
 from Decorators import *
-import reporting.Message
+from reporting import Message
 from util import Chars, DiffUtil, SimpleIdentitySet
 from Highlighting import *
 
@@ -47,7 +47,7 @@ object Formatting:
                 case (seq: Seq[_]): seq.map(toStr).mkString("[", ", ", "]")
                 case res: res.tryToShow
 
-        import Shown.runCtxShow
+        from Shown import runCtxShow
 
         sealed trait Show[-T]:
             def show(x: T): Shown

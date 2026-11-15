@@ -1,7 +1,7 @@
 # package dotty.tools.dotc
 # package transform
 from core.Contexts import *
-import scala.compiletime.uninitialized
+from scala.compiletime import uninitialized
 
 class CtxLazy[T](expr: Context ?=> T):
     """ Utility class for lazy values whose evaluation depends on a context.

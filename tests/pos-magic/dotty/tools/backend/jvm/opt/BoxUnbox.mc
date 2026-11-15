@@ -13,17 +13,17 @@
 # package dotty.tools
 # package backend.jvm
 # package opt
-import scala.annotation.tailrec
-import scala.collection.AbstractIterator
-import scala.collection.mutable
+from scala.annotation import tailrec
+from scala.collection import AbstractIterator
+from scala.collection import mutable
 from scala.jdk.CollectionConverters import *
 from org.objectweb.asm.Opcodes import *
-import org.objectweb.asm.Type
+from org.objectweb.asm import Type
 from org.objectweb.asm.tree import *
-import dotty.tools.backend.jvm.BTypes.InternalName
+from dotty.tools.backend.jvm.BTypes import InternalName
 from dotty.tools.backend.jvm.analysis import AnalysisBudget, AsmAnalyzer, ProdConsAnalyzer
 from dotty.tools.backend.jvm.BCodeUtils import *
-import dotty.tools.dotc.core.StdNames.nme
+from dotty.tools.dotc.core.StdNames import nme
 from OptimizerUtils import *
 
 class BoxUnbox(callGraph: CallGraph, ts: OptimizerKnownBTypes):

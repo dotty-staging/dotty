@@ -4,12 +4,12 @@ from core import *
 from Flags import *
 from Contexts import *
 from Symbols import *
-import dotty.tools.dotc.ast.tpd
+from dotty.tools.dotc.ast import tpd
 from dotty.tools.dotc.ast.Trees import *
-import dotty.tools.dotc.core.Phases.Phase
-import dotty.tools.dotc.core.Contexts.Context
-import dotty.tools.dotc.CompilationUnit
-import dotty.tools.dotc.config.Feature.inlineTraitsEnabledSomewhere
+from dotty.tools.dotc.core.Phases import Phase
+from dotty.tools.dotc.core.Contexts import Context
+from dotty.tools.dotc import CompilationUnit
+from dotty.tools.dotc.config.Feature import inlineTraitsEnabledSomewhere
 
 class PostSpecializeInlineTraits extends Phase:
     from tpd import *

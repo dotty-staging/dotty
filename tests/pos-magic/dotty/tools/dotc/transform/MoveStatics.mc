@@ -4,14 +4,14 @@ from core import *
 from Flags import *
 from Contexts import *
 from Symbols import *
-import DenotTransformers.SymTransformer
-import Types.MethodType
-import Annotations.Annotation
-import SymDenotations.SymDenotation
-import Names.Name
-import StdNames.nme
+from DenotTransformers import SymTransformer
+from Types import MethodType
+from Annotations import Annotation
+from SymDenotations import SymDenotation
+from Names import Name
+from StdNames import nme
 from NameOps import *
-import NameKinds.LazyVarHandleName
+from NameKinds import LazyVarHandleName
 from ast import *
 from MegaPhase import *
 

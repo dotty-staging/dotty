@@ -6,13 +6,13 @@ from dotty.tools.dotc.core.Contexts import *
 from dotty.tools.dotc.core.StdNames import *
 from ast import *
 from Flags import *
-import Names.Name
+from Names import Name
 from NameOps import *
 from NameKinds import FieldName, ExplicitFieldName
 from Symbols import *
 from Decorators import *
 from DenotTransformers import *
-import collection.mutable
+from collection import mutable
 from Types import *
 
 object Constructors:

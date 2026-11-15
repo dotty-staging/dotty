@@ -9,8 +9,8 @@
 # package parsing
 # package xml
 from Utility import *
-import util.Chars.SU
-import scala.collection.BufferedIterator
+from util.Chars import SU
+from scala.collection import BufferedIterator
 
 private[dotty] trait MarkupParserCommon:
     """ This is not a public trait - it contains common code shared

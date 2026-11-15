@@ -5,12 +5,12 @@ from ast.tpd import *
 from Contexts import *
 from MegaPhase import *
 from Annotations import *
-import Symbols.defn
+from Symbols import defn
 from Constants import *
 from Types import *
 from Decorators import *
 from Flags import *
-import scala.collection.mutable
+from scala.collection import mutable
 
 class RepeatableAnnotations extends MiniPhase:
     override def phaseName: String = RepeatableAnnotations.name

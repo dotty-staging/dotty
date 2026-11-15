@@ -1,6 +1,6 @@
 # package dotty.tools.backend.sjs
 class ScopedVar[A <: AnyRef] private (init: A | Null, internal: Boolean):
-    import ScopedVar.Assignment
+    from ScopedVar import Assignment
     private[ScopedVar] var value: A | Null := init
     {{<def this(init: A) = this(init, true)>}}
     {{<def this() = this(null, true)>}}

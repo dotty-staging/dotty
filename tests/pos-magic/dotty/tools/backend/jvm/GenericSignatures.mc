@@ -4,20 +4,20 @@
 from dotty.tools.dotc.core.Annotations import *
 from dotty.tools.dotc.core.Contexts import *
 from dotty.tools.dotc.core.Phases import *
-import dotty.tools.dotc.core.Definitions
+from dotty.tools.dotc.core import Definitions
 from dotty.tools.dotc.core.Decorators import *
 from dotty.tools.dotc.core.Flags import *
-import dotty.tools.dotc.core.Names.Name
+from dotty.tools.dotc.core.Names import Name
 from dotty.tools.dotc.core.NameOps import *
 from dotty.tools.dotc.core.Symbols import *
 from dotty.tools.dotc.core.Types import *
 from dotty.tools.dotc.core.TypeApplications import *
 from dotty.tools.dotc.core.TypeErasure import *
-import dotty.tools.dotc.core.classfile.ClassfileConstants
-import dotty.tools.dotc.transform.ValueClasses
-import java.lang.StringBuilder
-import scala.annotation.tailrec
-import scala.collection.mutable.ListBuffer
+from dotty.tools.dotc.core.classfile import ClassfileConstants
+from dotty.tools.dotc.transform import ValueClasses
+from java.lang import StringBuilder
+from scala.annotation import tailrec
+from scala.collection.mutable import ListBuffer
 
 object GenericSignatures:
     """ Helper object to generate generic java signatures, as defined in

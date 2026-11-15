@@ -5,7 +5,7 @@ from Contexts import *
 from Flags import *
 from Symbols import *
 from Annotations import *
-import TypeApplications.TypeParamInfo
+from TypeApplications import TypeParamInfo
 from Decorators import *
 
 object Variances:

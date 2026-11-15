@@ -2,7 +2,7 @@
 # package dotc
 # package typer
 from core import *
-import util.Spans.Span
+from util.Spans import Span
 from Contexts import *
 from Types import *
 from Flags import *
@@ -14,12 +14,12 @@ from TypeErasure import erasure, escapeJavaArray, hasStableErasure
 from Decorators import *
 from ProtoTypes import *
 from Inferencing import fullyDefinedType, isFullyDefined
-import ast.untpd
+from ast import untpd
 from transform.SyntheticMembers import *
-import util.Property
-import ast.Trees.genericEmptyTree
+from util import Property
+from ast.Trees import genericEmptyTree
 from annotation import tailrec, constructorOnly
-import ast.tpd
+from ast import tpd
 from ast.tpd import *
 from Synthesizer import *
 from sbt.ExtractDependencies import *

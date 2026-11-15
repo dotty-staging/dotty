@@ -1,5 +1,5 @@
 # package dotty.tools.dotc.util
-import scala.compiletime.uninitialized
+from scala.compiletime import uninitialized
 
 class IntMap[Key](initialCapacity: Int = 8, capacityMultiple: Int = 2) extends PerfectHashing[Key](initialCapacity, capacityMultiple):
     """ A dense map from some `Key` type to `Int`. Dense means: All keys and values

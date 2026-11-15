@@ -4,7 +4,7 @@
 from ast import Trees, tpd
 from core import *
 from Decorators import *
-import NameKinds.BoundaryName
+from NameKinds import BoundaryName
 from MegaPhase import *
 from Types import *
 from Contexts import *
@@ -13,9 +13,9 @@ from DenotTransformers import *
 from Symbols import *
 from StdNames import *
 from Trees import *
-import util.Property
-import Constants.Constant
-import Flags.MethodOrLazy
+from util import Property
+from Constants import Constant
+from Flags import MethodOrLazy
 
 object DropBreaks:
     val name: String = "dropBreaks"

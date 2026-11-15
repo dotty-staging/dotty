@@ -4,7 +4,7 @@
  * @author Felix Mulder
 ]#
 # package dotty.tools.dotc.util
-import scala.collection.mutable
+from scala.collection import mutable
 
 object CommentParsing:
     """ The comment parsing in `dotc` is used by both the comment cooking and the

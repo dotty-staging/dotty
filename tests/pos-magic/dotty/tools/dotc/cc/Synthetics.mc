@@ -8,10 +8,10 @@ from Contexts import *
 from Flags import *
 from Types import *
 from Decorators import *
-import StdNames.nme
-import Names.Name
-import NameKinds.DefaultGetterName
-import config.Printers.capt
+from StdNames import nme
+from Names import Name
+from NameKinds import DefaultGetterName
+from config.Printers import capt
 from Capabilities import *
 
 object Synthetics:

@@ -2,7 +2,7 @@
 # package transform
 # package sjs
 from core import *
-import NameKinds.DefaultGetterName
+from NameKinds import DefaultGetterName
 from Names import *
 
 object JSExportUtils:

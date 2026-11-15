@@ -4,9 +4,9 @@ from core import *
 from Contexts import *
 from Flags import *
 from Symbols import *
-import MegaPhase.MiniPhase
-import StdNames.nme
-import ast.tpd
+from MegaPhase import MiniPhase
+from StdNames import nme
+from ast import tpd
 
 class UninitializedDefs extends MiniPhase:
     """ This phase replaces `compiletime.uninitialized` on the right hand side of a mutable field definition by `_`.

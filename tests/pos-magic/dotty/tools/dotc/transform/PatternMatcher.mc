@@ -8,7 +8,7 @@ from Contexts import *
 from Types import *
 from StdNames import *
 from NameOps import *
-import patmat.SpaceEngine
+from patmat import SpaceEngine
 from util.Spans import *
 from typer.Applications import *
 from Annotations import *
@@ -16,14 +16,14 @@ from Flags import *
 from Constants import *
 from Decorators import *
 from NameKinds import PatMatStdBinderName, PatMatAltsName, PatMatResultName
-import config.Printers.patmatch
-import config.Feature
+from config.Printers import patmatch
+from config import Feature
 from reporting import *
 from ast import *
 from util.Property import *
 from cc import CapturingType, Capabilities
-import scala.annotation.tailrec
-import scala.collection.mutable
+from scala.annotation import tailrec
+from scala.collection import mutable
 
 class PatternMatcher extends MiniPhase:
     """ The pattern matching transform.

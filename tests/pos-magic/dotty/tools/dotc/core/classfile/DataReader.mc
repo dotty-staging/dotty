@@ -3,7 +3,7 @@
 # package core
 # package classfile
 from java.io import DataInputStream, InputStream
-import java.nio.ByteBuffer
+from java.nio import ByteBuffer
 
 class DataReader(file: dotty.tools.io.AbstractFile):
     private val bb: ByteBuffer = ByteBuffer.wrap(file.toByteArray)

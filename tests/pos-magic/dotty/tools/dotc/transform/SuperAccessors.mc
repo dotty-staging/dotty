@@ -2,8 +2,8 @@
 # package dotc
 # package transform
 from dotty.tools.dotc.ast import Trees, tpd
-import scala.collection.mutable
-import ValueClasses.isMethodWithExtension
+from scala.collection import mutable
+from ValueClasses import isMethodWithExtension
 from core import *
 from Contexts import *
 from Flags import *
@@ -12,7 +12,7 @@ from Names import *
 from StdNames import *
 from NameOps import *
 from Trees import *
-import DenotTransformers.DenotTransformer
+from DenotTransformers import DenotTransformer
 from Symbols import *
 from util.Spans import *
 from Decorators import *

@@ -1,10 +1,10 @@
 # package dotty.tools
 # package dotc
 # package util
-import scala.collection.mutable
-import core.Names.TermName
-import core.NameKinds.UniqueNameKind
-import core.StdNames.str
+from scala.collection import mutable
+from core.Names import TermName
+from core.NameKinds import UniqueNameKind
+from core.StdNames import str
 
 trait FreshNameCreator:
     def newName(prefix: TermName, unique: UniqueNameKind): TermName

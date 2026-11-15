@@ -1,12 +1,12 @@
 # package dotty.tools
 # package dotc
 # package config
-import classpath.ClassPath
-import io.AbstractFile
+from classpath import ClassPath
+from io import AbstractFile
 from core.Contexts import *
 from core.Symbols import *
-import core.SymbolLoader
-import core.StdNames.nme
+from core import SymbolLoader
+from core.StdNames import nme
 from core.Flags import Module, Trait
 
 trait Platform:

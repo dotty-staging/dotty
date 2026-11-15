@@ -2,7 +2,7 @@
 # package transform
 from core import *
 from Contexts import *
-import DenotTransformers.IdentityDenotTransformer
+from DenotTransformers import IdentityDenotTransformer
 from SyntheticMembers import *
 from ast.tpd import *
 

@@ -1,6 +1,6 @@
 # package dotty.tools.dotc
 # package typer
-import java.lang.ArithmeticException
+from java.lang import ArithmeticException
 from ast import *
 from core import *
 from Symbols import *

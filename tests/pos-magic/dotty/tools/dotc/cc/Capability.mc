@@ -7,24 +7,24 @@ from Symbols import *
 from Contexts import *
 from Decorators import *
 from util import SimpleIdentitySet, MutableIdentitySet, EqHashMap
-import util.common.alwaysTrue
-import scala.collection.mutable
+from util.common import alwaysTrue
+from scala.collection import mutable
 from CCState import *
 from Periods import NoRunId, RunId, RunWidth
-import StdNames.nme
+from StdNames import nme
 from CaptureSet import Refs, emptyRefs, VarState
-import Annotations.Annotation
+from Annotations import Annotation
 from Flags import *
-import config.Printers.capt
-import annotation.constructorOnly
-import ast.tpd
+from config.Printers import capt
+from annotation import constructorOnly
+from ast import tpd
 from tpd import *
 from printing import Printer, Showable
-import printing.Texts.Text
+from printing.Texts import Text
 from reporting import Message, trace
-import NameOps.isImpureFunction
-import annotation.internal.sharable
-import collection.immutable
+from NameOps import isImpureFunction
+from annotation.internal import sharable
+from collection import immutable
 
 object Capabilities:
     """ Capabilities are members of capture sets. They partially overlap with types

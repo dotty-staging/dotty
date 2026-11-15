@@ -16,12 +16,12 @@ import config.MigrationVersion as mv
 from config.Feature import sourceVersion, migrateTo3
 from config.SourceVersion import *
 from reporting import *
-import NameKinds.ContextBoundParamName
-import rewrites.Rewrites.patch
-import util.Spans.Span
-import rewrites.Rewrites
-import dotty.tools.dotc.rewrites.Rewrites.ActionPatch
-import dotty.tools.dotc.util.SourcePosition
+from NameKinds import ContextBoundParamName
+from rewrites.Rewrites import patch
+from util.Spans import Span
+from rewrites import Rewrites
+from dotty.tools.dotc.rewrites.Rewrites import ActionPatch
+from dotty.tools.dotc.util import SourcePosition
 
 trait Migrations:
     """ A utility trait containing source-dependent deprecation messages

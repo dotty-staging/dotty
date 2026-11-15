@@ -1,8 +1,8 @@
 # package dotty.tools.dotc
 # package fromtasty
-import dotty.tools.dotc.core.tasty.TastyClassName
-import dotty.tools.dotc.core.StdNames.nme.EMPTY_PACKAGE
-import dotty.tools.io.AbstractFile
+from dotty.tools.dotc.core.tasty import TastyClassName
+from dotty.tools.dotc.core.StdNames.nme import EMPTY_PACKAGE
+from dotty.tools.io import AbstractFile
 
 object TastyFileUtil:
     def getClassPath(file: AbstractFile, fromBestEffortTasty: Boolean = False): Option[String] =

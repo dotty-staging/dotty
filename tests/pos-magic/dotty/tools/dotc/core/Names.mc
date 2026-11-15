@@ -1,14 +1,14 @@
 # package dotty.tools
 # package dotc
 # package core
-import scala.collection.mutable
-import util.NameTransformer
+from scala.collection import mutable
+from util import NameTransformer
 from printing import Printer, Showable, Texts
-import Texts.Text
+from Texts import Text
 from StdNames import nme, str
-import java.nio.charset.StandardCharsets
-import scala.annotation.internal.sharable
-import dotty.tools.dotc.util.Stats
+from java.nio.charset import StandardCharsets
+from scala.annotation.internal import sharable
+from dotty.tools.dotc.util import Stats
 
 object Names:
     from NameKinds import *

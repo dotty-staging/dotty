@@ -1,17 +1,17 @@
 # package dotty.tools.debug
 from dotty.tools.dotc.ast.tpd import *
-import dotty.tools.dotc.core.Constants.Constant
+from dotty.tools.dotc.core.Constants import Constant
 from dotty.tools.dotc.core.Contexts import *
 from dotty.tools.dotc.core.Flags import *
 from dotty.tools.dotc.core.Names import *
 from dotty.tools.dotc.core.Symbols import *
 from dotty.tools.dotc.core.Types import *
-import dotty.tools.dotc.core.DenotTransformers.DenotTransformer
-import dotty.tools.dotc.core.Denotations.SingleDenotation
-import dotty.tools.dotc.core.SymDenotations.SymDenotation
-import dotty.tools.dotc.transform.MacroTransform
+from dotty.tools.dotc.core.DenotTransformers import DenotTransformer
+from dotty.tools.dotc.core.Denotations import SingleDenotation
+from dotty.tools.dotc.core.SymDenotations import SymDenotation
+from dotty.tools.dotc.transform import MacroTransform
 from dotty.tools.dotc.core.Phases import *
-import dotty.tools.dotc.report
+from dotty.tools.dotc import report
 
 private class ExtractExpression(config: ExpressionCompilerConfig, expressionStore: ExpressionStore) extends MacroTransform, DenotTransformer:
     """This phase extracts the typed expression from the source tree, transforms it and places it

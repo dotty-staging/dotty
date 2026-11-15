@@ -6,8 +6,8 @@
 # package transform
 from dotty.tools.dotc.transform.MegaPhase import *
 from ValueClasses import *
-import dotty.tools.dotc.ast.tpd
-import scala.collection.mutable
+from dotty.tools.dotc.ast import tpd
+from scala.collection import mutable
 from core import *
 from Types import *
 from Contexts import *

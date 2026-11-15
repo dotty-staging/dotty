@@ -1,7 +1,7 @@
 # package dotty.tools
 # package dotc
 # package printing
-import scala.collection.mutable
+from scala.collection import mutable
 from core.Contexts import *
 
 object Highlighting:

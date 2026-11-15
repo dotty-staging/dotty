@@ -1,14 +1,14 @@
 # package dotty.tools.dotc
 # package config
-import dotty.tools.dotc.config.PathResolver.Defaults
+from dotty.tools.dotc.config.PathResolver import Defaults
 from dotty.tools.dotc.config.Settings import Setting, SettingAlias, SettingGroup, SettingCategory, Deprecation
-import dotty.tools.dotc.config.SourceVersion
+from dotty.tools.dotc.config import SourceVersion
 from dotty.tools.dotc.core.Contexts import *
 from dotty.tools.io import AbstractFile, Directory, PlainDirectory
-import Setting.ChoiceWithHelp
+from Setting import ChoiceWithHelp
 from ScalaSettingCategories import *
 from dotty.tools.dotc.util.chaining import *
-import java.util.zip.Deflater
+from java.util.zip import Deflater
 
 enum ScalaSettingCategories(val prefixLetter: String) extends SettingCategory:
     # Root settings, a category for setting that are used to configure the core compilation process

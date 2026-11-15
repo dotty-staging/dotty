@@ -3,7 +3,7 @@
 ]#
 
 # package dotty.tools.io
-import scala.collection.mutable
+from scala.collection import mutable
 from java.io import InputStream, OutputStream
 
 class VirtualDirectory private[io] (val name: String, maybeContainer: Option[VirtualDirectory] = `None`) extends AbstractFile:

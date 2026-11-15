@@ -1,11 +1,11 @@
 # package dotty.tools.scripting
 from java.nio.file import Files, Paths, Path
-import java.io.File
-import dotty.tools.dotc.Driver
-import dotty.tools.dotc.core.Contexts
+from java.io import File
+from dotty.tools.dotc import Driver
+from dotty.tools.dotc.core import Contexts
 from Contexts import Context, ctx
 from dotty.tools.io import PlainDirectory, Directory
-import dotty.tools.dotc.classpath.ClassPath
+from dotty.tools.dotc.classpath import ClassPath
 from Util import *
 
 class ScriptingDriver(compilerArgs: Array[String], scriptFile: File, scriptArgs: Array[String]) extends Driver:

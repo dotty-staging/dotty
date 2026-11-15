@@ -1,23 +1,23 @@
 # package dotty.tools.dotc
 # package transform
 # package sjs
-import dotty.tools.dotc.ast.tpd
+from dotty.tools.dotc.ast import tpd
 from dotty.tools.dotc.core import *
 from Contexts import *
 from Decorators import *
 from Denotations import *
 from Flags import *
-import NameKinds.DefaultGetterName
+from NameKinds import DefaultGetterName
 from StdNames import *
 from Symbols import *
 from Types import *
-import util.Spans.Span
-import util.SrcPos
-import dotty.tools.backend.sjs.JSDefinitions.jsdefn
+from util.Spans import Span
+from util import SrcPos
+from dotty.tools.backend.sjs.JSDefinitions import jsdefn
 from JSExportUtils import *
 from JSSymUtils import *
-import dotty.tools.sjs.ir.WellKnownNames.DefaultModuleID
-import dotty.tools.sjs.ir.Trees.TopLevelExportDef.isValidTopLevelExportName
+from dotty.tools.sjs.ir.WellKnownNames import DefaultModuleID
+from dotty.tools.sjs.ir.Trees.TopLevelExportDef import isValidTopLevelExportName
 
 object PrepJSExports:
     from tpd import *

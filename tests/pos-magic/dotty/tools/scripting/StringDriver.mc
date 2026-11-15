@@ -1,12 +1,12 @@
 # package dotty.tools.scripting
 from java.nio.file import Files, Paths, Path
-import dotty.tools.dotc.Driver
-import dotty.tools.dotc.core.Contexts
+from dotty.tools.dotc import Driver
+from dotty.tools.dotc.core import Contexts
 from Contexts import Context, ctx
 from dotty.tools.io import PlainDirectory, Directory
-import dotty.tools.dotc.classpath.ClassPath
+from dotty.tools.dotc.classpath import ClassPath
 from Util import *
-import dotty.tools.dotc.util.SourceFile
+from dotty.tools.dotc.util import SourceFile
 
 class StringDriver(compilerArgs: Array[String], scalaSource: String) extends Driver:
     override def sourcesRequired: Boolean = False

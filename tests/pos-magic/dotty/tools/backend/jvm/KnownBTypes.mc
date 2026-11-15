@@ -1,10 +1,10 @@
 # package dotty.tools.backend.jvm
-import dotty.tools.initialize
+from dotty.tools import initialize
 from dotty.tools.dotc.core.Symbols import *
 from org.objectweb.asm import Handle, Opcodes
-import dotty.tools.dotc.core.Contexts.Context
-import scala.annotation.constructorOnly
-import scala.collection.mutable
+from dotty.tools.dotc.core.Contexts import Context
+from scala.annotation import constructorOnly
+from scala.collection import mutable
 
 # To improve the latency of compiling simple programs, this class's properties are lazy-loaded,
 # except ObjectRef which is always used

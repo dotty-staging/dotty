@@ -14,23 +14,23 @@ from StdNames import *
 from Trees import *
 from ContextOps import *
 from Decorators import *
-import Annotations.Annotation
+from Annotations import Annotation
 from NameKinds import UniqueName, ContextBoundParamName, ContextFunctionParamName, DefaultGetterName, WildcardParamName
 from typer import Namer, Checking
 from util import Chars, NoSourcePosition, Property, SourceFile, SourcePosition, SrcPos
 from config import Feature, Config
 from config.Feature import sourceVersion, migrateTo3, enabled
 from config.SourceVersion import *
-import collection.mutable
-import mutable.ListBuffer
+from collection import mutable
+from mutable import ListBuffer
 from reporting import *
-import printing.Formatting.hl
-import config.Printers
-import parsing.Parsers
+from printing.Formatting import hl
+from config import Printers
+from parsing import Parsers
 from util.chaining import *
-import collection.immutable.BitSet
+from collection.immutable import BitSet
 from scala.annotation import unchecked as _, *
-import internal.sharable
+from internal import sharable
 
 object desugar:
     from untpd import *

@@ -1,12 +1,12 @@
 # package dotty.tools.dotc
 # package core
-import Annotations.Annotation
+from Annotations import Annotation
 from Contexts import *
 from Flags import *
 from StdNames import nme, tpnme
 from Symbols import *
 from Types import *
-import Decorators.i
+from Decorators import i
 from reporting import *
 
 object ImplicitNullInterop:

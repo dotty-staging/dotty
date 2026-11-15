@@ -1,9 +1,9 @@
 # package dotty.tools
 # package backend.jvm
 # package analysis
-import java.util
-import scala.annotation.switch
-import scala.collection.mutable
+from java import util
+from scala.annotation import switch
+from scala.collection import mutable
 from scala.jdk.CollectionConverters import *
 from org.objectweb.asm.Opcodes import *
 from org.objectweb.asm.tree import *

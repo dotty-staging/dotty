@@ -3,17 +3,17 @@
 # package core
 # package tasty
 from dotty.tools.tasty.TastyFormat import SOURCE, PositionsSection
-import dotty.tools.tasty.TastyBuffer
+from dotty.tools.tasty import TastyBuffer
 from TastyBuffer import *
 from ast import *
-import Trees.WithLazyFields
+from Trees import WithLazyFields
 from util import SourceFile, NoSource
 from core import *
 from Annotations import *
 from Decorators import *
-import collection.mutable
+from collection import mutable
 from util.Spans import *
-import reporting.Message
+from reporting import Message
 
 object PositionPickler:
     from ast.tpd import *

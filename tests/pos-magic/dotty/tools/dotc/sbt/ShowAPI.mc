@@ -9,7 +9,7 @@
 # package dotty.tools.dotc
 # package sbt
 from xsbti.api import *
-import scala.util.Try
+from scala.util import Try
 
 object DefaultShowAPI:
     private lazy val defaultNesting =

@@ -1,15 +1,15 @@
 # package dotty.tools.dotc
 # package printing
-import dotty.tools.dotc.ast.untpd
+from dotty.tools.dotc.ast import untpd
 from dotty.tools.dotc.core.Contexts import *
 from dotty.tools.dotc.core.StdNames import *
-import dotty.tools.dotc.parsing.Parsers.Parser
-import dotty.tools.dotc.parsing.Scanners.Scanner
+from dotty.tools.dotc.parsing.Parsers import Parser
+from dotty.tools.dotc.parsing.Scanners import Scanner
 from dotty.tools.dotc.parsing.Tokens import *
-import dotty.tools.dotc.reporting.Reporter
-import dotty.tools.dotc.util.Spans.Span
-import dotty.tools.dotc.util.SourceFile
-import java.util.Arrays
+from dotty.tools.dotc.reporting import Reporter
+from dotty.tools.dotc.util.Spans import Span
+from dotty.tools.dotc.util import SourceFile
+from java.util import Arrays
 
 object SyntaxHighlighting:
     """ This object provides functions for syntax highlighting in the REPL"""

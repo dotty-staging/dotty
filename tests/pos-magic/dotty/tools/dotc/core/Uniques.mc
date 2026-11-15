@@ -5,12 +5,12 @@ from Contexts import *
 from util.Stats import *
 from Hashable import *
 from Names import *
-import config.Config
-import Symbols.Symbol
+from config import Config
+from Symbols import Symbol
 from Decorators import *
 from util import WeakHashSet, Stats
-import WeakHashSet.Entry
-import scala.annotation.tailrec
+from WeakHashSet import Entry
+from scala.annotation import tailrec
 
 class Uniques extends WeakHashSet[Type](Config.initialUniquesCapacity):
     override def hash(x: Type): Int = x.hash

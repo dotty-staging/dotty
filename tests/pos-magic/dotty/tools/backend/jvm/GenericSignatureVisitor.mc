@@ -1,9 +1,9 @@
 # package dotty.tools.backend.jvm
 from org.objectweb.asm import Type, Handle
 from org.objectweb.asm.tree import *
-import scala.collection.mutable
+from scala.collection import mutable
 from scala.annotation import *
-import BTypes.InternalName
+from BTypes import InternalName
 
 # Backported from scala/scala, commit sha: 724be0e9425b9ad07c244d25efdad695d75abbcf
 # https://github.com/scala/scala/blob/724be0e9425b9ad07c244d25efdad695d75abbcf/src/compiler/scala/tools/nsc/backend/jvm/analysis/BackendUtils.scala#L928

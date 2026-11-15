@@ -9,10 +9,10 @@ from Annotations import *
 from Constants import *
 from Phases import *
 from Decorators import *
-import StdNames.nme
-import ast.untpd
+from StdNames import nme
+from ast import untpd
 from ast.tpd import *
-import config.Config
+from config import Config
 
 object ContextFunctionResults:
     def annotateContextResults(mdef: DefDef)(using Context): Unit =

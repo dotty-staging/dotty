@@ -1,21 +1,21 @@
 # package dotty.tools.dotc.transform
-import dotty.tools.dotc.transform.MegaPhase.MiniPhase
-import dotty.tools.dotc.core.Contexts.Context
-import dotty.tools.dotc.ast.tpd
+from dotty.tools.dotc.transform.MegaPhase import MiniPhase
+from dotty.tools.dotc.core.Contexts import Context
+from dotty.tools.dotc.ast import tpd
 from dotty.tools.dotc.ast.tpd import *
-import dotty.tools.dotc.core.Flags
+from dotty.tools.dotc.core import Flags
 from dotty.tools.dotc.core.Flags import *
-import dotty.tools.dotc.report
-import dotty.tools.dotc.reporting.IllegalUseOfSpecialized
+from dotty.tools.dotc import report
+from dotty.tools.dotc.reporting import IllegalUseOfSpecialized
 from dotty.tools.dotc.core.Symbols import *
 from dotty.tools.dotc.core.Types import *
-import dotty.tools.dotc.core.NameKinds.ContextBoundParamName
-import dotty.tools.dotc.core.Contexts.ctx
-import dotty.tools.dotc.core.Decorators.em
-import dotty.tools.dotc.inlines.Inlines
-import dotty.tools.dotc.transform.Specialization.isSpecializationCandidate
-import dotty.tools.dotc.transform.Specialization.isSpecializedTrait
-import dotty.tools.dotc.util.SrcPos
+from dotty.tools.dotc.core.NameKinds import ContextBoundParamName
+from dotty.tools.dotc.core.Contexts import ctx
+from dotty.tools.dotc.core.Decorators import em
+from dotty.tools.dotc.inlines import Inlines
+from dotty.tools.dotc.transform.Specialization import isSpecializationCandidate
+from dotty.tools.dotc.transform.Specialization import isSpecializedTrait
+from dotty.tools.dotc.util import SrcPos
 
 object CheckInlineTraits:
     val name: String = "checkInlineTraits"

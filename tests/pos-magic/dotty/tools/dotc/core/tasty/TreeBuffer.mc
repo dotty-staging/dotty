@@ -2,13 +2,13 @@
 # package dotc
 # package core
 # package tasty
-import dotty.tools.tasty.util.Util.dble
-import dotty.tools.tasty.TastyBuffer
+from dotty.tools.tasty.util.Util import dble
+from dotty.tools.tasty import TastyBuffer
 from TastyBuffer import Addr, NoAddr, AddrWidth
-import util.Util.bestFit
-import config.Printers.pickling
-import ast.untpd.Tree
-import java.util.Arrays
+from util.Util import bestFit
+from config.Printers import pickling
+from ast.untpd import Tree
+from java.util import Arrays
 
 class TreeBuffer extends TastyBuffer(50000):
     private inline val ItemsOverOffsets = 2

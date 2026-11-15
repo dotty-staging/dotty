@@ -9,7 +9,7 @@ from Symbols import *
 from Annotations import *
 from Trees import *
 from Symbols import *
-import Constants.Constant
+from Constants import Constant
 from Decorators import *
 
 class TreeTypeMap(val typeMap: Type => Type = IdentityTypeMap, val treeMap: tpd.Tree => tpd.Tree = identity, val oldOwners: List[Symbol] = Nil, val newOwners: List[Symbol] = Nil, val substFrom: List[Symbol] = Nil, val substTo: List[Symbol] = Nil, cpy: tpd.TreeCopier = tpd.cpy)(using Context) extends tpd.TreeMap(cpy):

@@ -1,14 +1,14 @@
 # package dotty.tools
 # package dotc
 # package transform
-import MegaPhase.MiniPhase
+from MegaPhase import MiniPhase
 from core import *
 from Symbols import *
 from Contexts import *
 from Types import *
 from Decorators import *
-import StdNames.nme
-import NameKinds.AdaptedClosureName
+from StdNames import nme
+from NameKinds import AdaptedClosureName
 
 class EtaReduce extends MiniPhase:
     """ Rewrite `(x1, ... xN) => f(x1, ... xN)` for N >= 0 to `f`,

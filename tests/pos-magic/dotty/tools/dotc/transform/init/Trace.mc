@@ -4,11 +4,11 @@
 from core import *
 from Contexts import *
 from ast.tpd import *
-import util.SourcePosition
-import util.SourceFile
+from util import SourcePosition
+from util import SourceFile
 from Decorators import *
-import printing.SyntaxHighlighting
-import scala.collection.mutable
+from printing import SyntaxHighlighting
+from scala.collection import mutable
 
 object Trace:
     """ Logic related to evaluation trace for showing friendly error messages

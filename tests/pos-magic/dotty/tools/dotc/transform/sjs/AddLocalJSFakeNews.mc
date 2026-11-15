@@ -3,12 +3,12 @@
 # package transform
 # package sjs
 from MegaPhase import *
-import core.Constants
+from core import Constants
 from core.Contexts import *
 from core.Decorators import *
-import core.StdNames.nme
+from core.StdNames import nme
 from core.Symbols import *
-import dotty.tools.backend.sjs.JSDefinitions.jsdefn
+from dotty.tools.backend.sjs.JSDefinitions import jsdefn
 
 class AddLocalJSFakeNews extends MiniPhase:
     """ Adds fake calls to the constructors of local JS classes in calls to
@@ -44,7 +44,7 @@ class AddLocalJSFakeNews extends MiniPhase:
         arguments for the class' type parameters in order not to break Ycheck.
     """
     private val thisPhase: {self} = self
-    import ExplicitOuter.outer
+    from ExplicitOuter import outer
     from ast.tpd import *
     override def phaseName: String = AddLocalJSFakeNews.name
     override def description: String = AddLocalJSFakeNews.description

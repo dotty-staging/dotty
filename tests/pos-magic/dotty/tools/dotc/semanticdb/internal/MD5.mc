@@ -1,7 +1,7 @@
 # package dotty.tools.dotc.semanticdb.internal
-import java.nio.ByteBuffer
-import java.nio.charset.StandardCharsets
-import java.security.MessageDigest
+from java.nio import ByteBuffer
+from java.nio.charset import StandardCharsets
+from java.security import MessageDigest
 
 object MD5:
     def compute(string: String): String = compute(string.getBytes(StandardCharsets.UTF_8))

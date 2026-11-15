@@ -13,13 +13,13 @@
 # package dotty.tools
 # package backend.jvm
 # package analysis
-import scala.annotation.switch
-import scala.collection.AbstractIterator
-import scala.collection.mutable
-import org.objectweb.asm.Opcodes
+from scala.annotation import switch
+from scala.collection import AbstractIterator
+from scala.collection import mutable
+from org.objectweb.asm import Opcodes
 from org.objectweb.asm.tree import *
 from org.objectweb.asm.tree.analysis import *
-import dotty.tools.backend.jvm.BCodeUtils.FrameExtensions
+from dotty.tools.backend.jvm.BCodeUtils import FrameExtensions
 
 class AliasingFrame[V <: Value](nLocals: Int, nStack: Int) extends Frame[V](nLocals, nStack):
     """A subclass of Frame that tracks aliasing of values stored in local variables and on the stack.

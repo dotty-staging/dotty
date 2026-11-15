@@ -3,16 +3,16 @@
 # package core
 from Types import *
 from Contexts import *
-import util.SimpleIdentitySet
+from util import SimpleIdentitySet
 from reporting import *
-import config.Config
-import config.Printers.constr
-import collection.mutable
-import java.lang.ref.WeakReference
+from config import Config
+from config.Printers import constr
+from collection import mutable
+from java.lang.ref import WeakReference
 from util import Stats, SimpleIdentityMap
 from Decorators import *
-import scala.annotation.internal.sharable
-import scala.compiletime.uninitialized
+from scala.annotation.internal import sharable
+from scala.compiletime import uninitialized
 
 object TyperState:
     @sharable private var nextId: Int := 0

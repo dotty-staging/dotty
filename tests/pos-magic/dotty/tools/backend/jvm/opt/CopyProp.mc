@@ -14,16 +14,16 @@
 # package backend.jvm
 # package opt
 from scala.annotation import switch, tailrec
-import scala.collection.mutable
+from scala.collection import mutable
 from scala.jdk.CollectionConverters import *
 from org.objectweb.asm.Opcodes import *
 from org.objectweb.asm import Opcodes, Type
 from org.objectweb.asm.tree import *
-import dotty.tools.backend.jvm.BTypes.InternalName
+from dotty.tools.backend.jvm.BTypes import InternalName
 from dotty.tools.backend.jvm.analysis import *
 from BCodeUtils import *
 from OptimizerUtils import *
-import org.objectweb.asm
+from org.objectweb import asm
 
 class CopyProp(callGraph: CallGraph, inliner: Inliner, ts: OptimizerKnownBTypes, settings: OptimizerSettings):
     private val modulesAllowSkipInitialization: InternalName => Boolean =

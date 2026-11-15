@@ -2,11 +2,11 @@
 # package dotc
 # package parsing
 # package xml
-import scala.compiletime.uninitialized
-import scala.collection.mutable
+from scala.compiletime import uninitialized
+from scala.collection import mutable
 from core import *
 from Decorators import *
-import Flags.Mutable
+from Flags import Mutable
 from Names import *
 from StdNames import *
 from ast.Trees import *
@@ -14,8 +14,8 @@ from ast import tpd, untpd
 from Symbols import *
 from Contexts import *
 from util.Spans import *
-import Parsers.Parser
-import dotty.tools.dotc.ast.tpd.TreeOps
+from Parsers import Parser
+from dotty.tools.dotc.ast.tpd import TreeOps
 
 class SymbolicXMLBuilder(parser: Parser, preserveWS: Boolean)(using Context):
     """ This class builds instance of `Tree` that represent XML.
@@ -29,9 +29,9 @@ class SymbolicXMLBuilder(parser: Parser, preserveWS: Boolean)(using Context):
         @author  Burak Emir
         @version 1.0
     """
-    import Constants.Constant
+    from Constants import Constant
     from untpd import *
-    import parser.atSpan
+    from parser import atSpan
     private[parsing] var isPattern: Boolean := uninitialized
 
     private object xmltypes extends ScalaTypeNames:

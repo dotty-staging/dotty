@@ -4,14 +4,14 @@ from MegaPhase import *
 from core.DenotTransformers import *
 from core.Symbols import *
 from core.Contexts import *
-import ast.TreeTypeMap
+from ast import TreeTypeMap
 from core.Types import *
 from core.Flags import *
 from core.Decorators import *
-import collection.mutable
+from collection import mutable
 from ast.Trees import *
-import core.NameKinds.SuperArgName
-import config.Feature
+from core.NameKinds import SuperArgName
+from config import Feature
 from core.Decorators import *
 
 object HoistSuperArgs:

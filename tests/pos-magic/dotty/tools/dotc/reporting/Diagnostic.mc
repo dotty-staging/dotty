@@ -1,15 +1,15 @@
 # package dotty.tools
 # package dotc
 # package reporting
-import dotty.tools.dotc.config.Settings.Setting
+from dotty.tools.dotc.config.Settings import Setting
 from dotty.tools.dotc.core.Contexts import *
 from dotty.tools.dotc.interfaces.Diagnostic import ERROR, INFO, WARNING
 from dotty.tools.dotc.util import NoSourcePosition, SourcePosition
-import dotty.tools.dotc.util.SourcePosition.inlinePosStack
+from dotty.tools.dotc.util.SourcePosition import inlinePosStack
 from dotty.tools.dotc.util.chaining import *
 from java.util import Collections, Optional, List as JList
 from scala.jdk.CollectionConverters import *
-import core.Decorators.toMessage
+from core.Decorators import toMessage
 
 object Diagnostic:
     private[tools] class LoadingFailure private (val message: Message)

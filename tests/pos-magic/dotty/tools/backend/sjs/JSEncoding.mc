@@ -1,5 +1,5 @@
 # package dotty.tools.backend.sjs
-import scala.collection.mutable
+from scala.collection import mutable
 from dotty.tools.dotc.core import *
 from Contexts import *
 from Flags import *
@@ -9,13 +9,13 @@ from NameOps import *
 from Names import *
 from StdNames import *
 from dotty.tools.dotc.transform.sjs.JSSymUtils import *
-import dotty.tools.sjs.ir
+from dotty.tools.sjs import ir
 from dotty.tools.sjs.ir import Trees as js, Types as jstpe, WellKnownNames as jswkn
 from dotty.tools.sjs.ir.Names import LocalName, LabelName, SimpleFieldName, FieldName, SimpleMethodName, MethodName, ClassName
-import dotty.tools.sjs.ir.OriginalName
-import dotty.tools.sjs.ir.OriginalName.NoOriginalName
-import dotty.tools.sjs.ir.UTF8String
-import JSDefinitions.jsdefn
+from dotty.tools.sjs.ir import OriginalName
+from dotty.tools.sjs.ir.OriginalName import NoOriginalName
+from dotty.tools.sjs.ir import UTF8String
+from JSDefinitions import jsdefn
 
 object JSEncoding:
     """ Encoding of symbol names for JavaScript

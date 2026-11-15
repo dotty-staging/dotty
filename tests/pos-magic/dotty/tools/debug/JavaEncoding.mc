@@ -4,7 +4,7 @@ from dotty.tools.dotc.core.Contexts import *
 from dotty.tools.dotc.core.Symbols import *
 from dotty.tools.dotc.core.Flags import *
 from dotty.tools.dotc.core.Names import *
-import dotty.tools.dotc.util.NameTransformer
+from dotty.tools.dotc.util import NameTransformer
 
 # Inspired by https://github.com/lampepfl/dotty/blob/main/compiler/src/dotty/tools/backend/sjs/JSEncoding.scala
 private object JavaEncoding:

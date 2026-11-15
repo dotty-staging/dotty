@@ -6,8 +6,8 @@ from Contexts import *
 from Symbols import *
 from Types import *
 from StdNames import *
-import dotty.tools.dotc.ast.tpd
-import scala.collection.immutable.::
+from dotty.tools.dotc.ast import tpd
+from scala.collection.immutable import ::
 
 class ArrayConstructors extends MiniPhase:
     """ This phase rewrites calls to array constructors to newArray method in Dotty.runtime.Arrays module.

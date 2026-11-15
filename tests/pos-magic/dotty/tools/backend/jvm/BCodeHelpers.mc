@@ -1,33 +1,33 @@
 # package dotty.tools
 # package backend
 # package jvm
-import dotty.tools.backend.jvm.SymbolUtils.symExtensions
-import org.objectweb.asm
+from dotty.tools.backend.jvm.SymbolUtils import symExtensions
+from org.objectweb import asm
 from org.objectweb.asm import AnnotationVisitor, ClassWriter, Opcodes
-import scala.collection.mutable
-import dotty.tools.dotc.ast.tpd
-import dotty.tools.dotc.ast.Trees
+from scala.collection import mutable
+from dotty.tools.dotc.ast import tpd
+from dotty.tools.dotc.ast import Trees
 from dotty.tools.dotc.core.Annotations import *
 from dotty.tools.dotc.core.Constants import *
 from dotty.tools.dotc.core.Contexts import *
 from dotty.tools.dotc.core.Phases import *
 from dotty.tools.dotc.core.Decorators import *
 from dotty.tools.dotc.core.Flags import *
-import dotty.tools.dotc.core.Names.Name
-import dotty.tools.dotc.core.NameKinds.ExpandedName
-import dotty.tools.dotc.core.Signature
+from dotty.tools.dotc.core.Names import Name
+from dotty.tools.dotc.core.NameKinds import ExpandedName
+from dotty.tools.dotc.core import Signature
 from dotty.tools.dotc.core.StdNames import *
-import dotty.tools.dotc.core.NameKinds
+from dotty.tools.dotc.core import NameKinds
 from dotty.tools.dotc.core.Symbols import *
-import dotty.tools.dotc.core.Types
+from dotty.tools.dotc.core import Types
 from dotty.tools.dotc.core.Types import *
-import dotty.tools.dotc.core.TypeErasure
-import dotty.tools.dotc.transform.ElimErasedValueType
-import dotty.tools.dotc.transform.Mixin
-import dotty.tools.dotc.report
+from dotty.tools.dotc.core import TypeErasure
+from dotty.tools.dotc.transform import ElimErasedValueType
+from dotty.tools.dotc.transform import Mixin
+from dotty.tools.dotc import report
 from tpd import *
-import dotty.tools.dotc.config.ScalaSettingsProperties
-import dotty.tools.dotc.util.NoSourcePosition
+from dotty.tools.dotc.config import ScalaSettingsProperties
+from dotty.tools.dotc.util import NoSourcePosition
 
 #[
  *  Encapsulates functionality to convert Scala AST Trees into ASM ClassNodes.
@@ -512,7 +512,7 @@ trait BCodeHelpers(val bTypeLoader: BTypeLoader) extends BCodeIdiomatic:
             jsOpt
 
         private def verifySignature(sym: Symbol, sig: String)(using Context): Unit =
-            import org.objectweb.asm.util.CheckClassAdapter
+            from org.objectweb.asm.util import CheckClassAdapter
 
             def wrap(body: => Unit): Unit =
                 try: body

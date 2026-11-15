@@ -1,12 +1,12 @@
 # package dotty.tools
 # package dotc
 # package util
-import scala.annotation.tailrec
+from scala.annotation import tailrec
 from printing import Showable, Printer
 from printing.Texts import *
-import core.Contexts.Context
+from core.Contexts import Context
 from Spans import Span, NoSpan
-import scala.annotation.internal.sharable
+from scala.annotation.internal import sharable
 
 case class SourcePosition(source: SourceFile, span: Span, outer: SourcePosition | Null = None) extends SrcPos, interfaces.SourcePosition, Showable:
     """ A source position is comprised of a span and a source file.

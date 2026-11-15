@@ -12,23 +12,23 @@ from Flags import *
 from NameKinds import *
 from Denotations import Denotation, SingleDenotation
 from ast import *
-import Names.Name
-import Phases.Phase
+from Names import Name
+from Phases import Phase
 from DenotTransformers import DenotTransformer, IdentityDenotTransformer, SymTransformer
-import NamerOps.linkConstructorParams
-import NullOpsDecorator.stripNull
-import typer.ErrorReporting.err
+from NamerOps import linkConstructorParams
+from NullOpsDecorator import stripNull
+from typer.ErrorReporting import err
 from typer.ProtoTypes import AnySelectionProto, LhsProto
-import typer.TypeAssigner.seqLitType
-import typer.ConstFold
-import reporting.Message.Note
-import config.Printers.recheckr
-import util.Property
-import StdNames.nme
-import annotation.constructorOnly
-import annotation.tailrec
-import dotty.tools.dotc.cc.boxed
-import scala.collection.mutable
+from typer.TypeAssigner import seqLitType
+from typer import ConstFold
+from reporting.Message import Note
+from config.Printers import recheckr
+from util import Property
+from StdNames import nme
+from annotation import constructorOnly
+from annotation import tailrec
+from dotty.tools.dotc.cc import boxed
+from scala.collection import mutable
 
 object Recheck:
     from tpd import *

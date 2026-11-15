@@ -1,18 +1,18 @@
 # package dotty.tools.debug
 from dotty.tools.dotc.ast.tpd import *
-import dotty.tools.dotc.core.Constants.Constant
+from dotty.tools.dotc.core.Constants import Constant
 from dotty.tools.dotc.core.Contexts import *
 from dotty.tools.dotc.core.Flags import *
-import dotty.tools.dotc.core.NameKinds.QualifiedInfo
+from dotty.tools.dotc.core.NameKinds import QualifiedInfo
 from dotty.tools.dotc.core.Names import *
-import dotty.tools.dotc.core.Phases
+from dotty.tools.dotc.core import Phases
 from dotty.tools.dotc.core.StdNames import *
 from dotty.tools.dotc.core.Symbols import *
-import dotty.tools.dotc.core.TypeErasure.ErasedValueType
+from dotty.tools.dotc.core.TypeErasure import ErasedValueType
 from dotty.tools.dotc.core.Types import *
-import dotty.tools.dotc.report
-import dotty.tools.dotc.transform.MegaPhase.MiniPhase
-import dotty.tools.dotc.transform.ValueClasses
+from dotty.tools.dotc import report
+from dotty.tools.dotc.transform.MegaPhase import MiniPhase
+from dotty.tools.dotc.transform import ValueClasses
 
 private class ResolveReflectEval(config: ExpressionCompilerConfig, expressionStore: ExpressionStore) extends MiniPhase:
     """This phase transforms every reflectEval call to an actual method call that performs reflection.

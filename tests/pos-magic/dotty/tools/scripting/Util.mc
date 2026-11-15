@@ -1,8 +1,8 @@
 # package dotty.tools.scripting
-import java.nio.file.Path
-import java.io.File
-import dotty.tools.io.AbstractFileClassLoader
-import dotty.tools.io.PlainFile.toPlainFile
+from java.nio.file import Path
+from java.io import File
+from dotty.tools.io import AbstractFileClassLoader
+from dotty.tools.io.PlainFile import toPlainFile
 from java.lang.reflect import Modifier, Method
 
 object Util:

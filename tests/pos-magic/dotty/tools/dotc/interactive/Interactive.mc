@@ -14,8 +14,8 @@ from Symbols import *
 from Trees import *
 from Types import *
 from util.Spans import *
-import util.SourceFile
-import util.SourcePosition
+from util import SourceFile
+from util import SourcePosition
 
 object Interactive:
     """ High-level API to get information out of typed trees, designed to be used by IDEs.

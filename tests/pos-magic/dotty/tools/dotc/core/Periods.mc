@@ -4,7 +4,7 @@
 from Contexts import *
 from printing import *
 from Texts import *
-import Phases.unfusedPhases
+from Phases import unfusedPhases
 
 object Periods:
     def currentStablePeriod(using Context): Period =

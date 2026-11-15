@@ -6,7 +6,7 @@
 
 # package dotty.tools.dotc.semanticdb
 from dotty.tools.dotc.semanticdb.internal import *
-import scala.annotation.internal.sharable
+from scala.annotation.internal import sharable
 
 sealed trait Type extends SemanticdbGeneratedSealedOneof derives CanEqual:
     type MessageType = dotty.tools.dotc.semanticdb.TypeMessage

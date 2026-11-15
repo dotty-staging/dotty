@@ -1,8 +1,8 @@
 # package dotty.tools
 # package dotc
 # package reporting
-import collection.mutable
-import core.Contexts.Context
+from collection import mutable
+from core.Contexts import Context
 from Diagnostic import *
 
 class ExploringReporter extends StoreReporter(None, fromTyperState = False):
