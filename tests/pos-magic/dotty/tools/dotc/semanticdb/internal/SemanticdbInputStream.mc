@@ -302,8 +302,7 @@ class SemanticdbInputStream #[private]# (buffer: Array[Byte], input: InputStream
         var i: Int := 0
         while (i < 10):
             if (readRawByte() >= 0): return
-            i += 1
-            i - 1
+            i += 1; i - 1
         raise InvalidProtocolBufferException.malformedVarint()
 
     private def skipRawBytesSlowPath(size: Int): Unit =

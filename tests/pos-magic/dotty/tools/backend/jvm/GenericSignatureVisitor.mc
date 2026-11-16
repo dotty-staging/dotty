@@ -111,8 +111,7 @@ trait GenericSignatureVisitor(nestedOnly: Boolean):
             if (current == "<"):
                 skip()
                 while (current != ">"):
-                    skipUntilDelimiter(":")
-                    skip()
+                    skipUntilDelimiter(":"); skip()
                     c = current
                     # The ClassBound can be missing, but only if there's an InterfaceBound after.
                     # This is an assumption that's not in the spec, see https://stackoverflow.com/q/44284928

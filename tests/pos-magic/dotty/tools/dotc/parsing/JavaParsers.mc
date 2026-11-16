@@ -354,8 +354,7 @@ object JavaParsers:
             """
             def classOrId(tree: RefTree | TypedSplice): Tree =
                 if `in`.token == DOT and `in`.lookaheadToken == CLASS:
-                    accept(DOT)
-                    accept(CLASS)
+                    accept(DOT); accept(CLASS)
                     match tree:
                     case (id: RefTree): classOf(convertToTypeId(tree))
                     case (tree: TypedSplice): classOf(tree)
@@ -1009,8 +1008,7 @@ object JavaParsers:
             case CLASS: classDecl(start, mods)
             case RECORD: recordDecl(start, mods)
             case _:
-                `in`.nextToken()
-                syntaxError(em"illegal start of type declaration", skipIt = True)
+                `in`.nextToken(); syntaxError(em"illegal start of type declaration", skipIt = True)
                 List(errorTypeTree)
 
         def tryConstant: Option[Constant] =

@@ -292,21 +292,66 @@ class MagicPrinter(scalaPrinter: RefinedPrinter, fromScala: Boolean = False, sou
         body = statsDoc(tree.stats, endOf(tree))
         if tree.pid.name == nme.EMPTY_PACKAGE: body else: Doc(s"# package {qualStr(tree.pid)}").over(body)
 
+    #[* Statements on separate lines. Multi-line definitions are separated by blank lines.
+     *  `end` is the end of the enclosing tree, see `commentedAll`.
+    ]#
+
     private def statsDoc(stats: List[Tree], end: Int = NoEnd): Doc =
-        """ Statements on separate lines. Multi-line definitions are separated by blank lines.
-            `end` is the end of the enclosing tree, see `commentedAll`.
+        """ The statements `stats` on separate lines. Statements that are on the same
+            line in the source are printed on the same line, separated by `;`, if possible.
+            Consecutive imports or exports are always on separate lines. Several statements are never printed on a single line, since a sequence of
+            statements in an expression must be laid out like a block.
         """
-        var result: Doc | Null := None
-        var prevIsMultiLineDef := False
         stats1 = stats.filterNot(_.isEmpty)
-        for (t, doc) in stats1.zip(commentedAll(stats1, end)(stat)):
-            isMultiLineDef = isDefinition(t) and not doc.isSingleLine
-            result :=
-                if result == None: doc
-                else if isMultiLineDef or prevIsMultiLineDef: result.nn.over(Doc.blank).over(doc)
-                else: result.nn.over(doc)
-            prevIsMultiLineDef := isMultiLineDef
-        if result == None: Doc("") else: result.nn
+        docs = commentedAll(stats1, end)(stat)
+
+        def layout(joinLines: Boolean): Doc =
+            var result: Doc | Null := None
+            var prevIsMultiLineDef := False
+            var prev: Tree := EmptyTree
+            var prevDoc := Doc("")
+            for (t, doc) in stats1.zip(docs):
+                isMultiLineDef = isDefinition(t) and not doc.isSingleLine
+                result :=
+                    if result == None: doc
+                    else if isMultiLineDef or prevIsMultiLineDef: result.nn.over(Doc.blank).over(doc)
+                    else if joinLines and prevDoc.isSingleLine and doc.isSingleLine and not endsInInlineSuite(prev) and not (isImport(prev) and isImport(t)) and isOnSameLine(prev, t) and fits(result.nn ~ "; " ~ doc):
+                        result.nn ~ "; " ~ doc
+                    else: result.nn.over(doc)
+                prevIsMultiLineDef := isMultiLineDef
+                prev := t
+                prevDoc := doc
+            if result == None: Doc("") else: result.nn
+
+        joined = layout(joinLines = True)
+        if joined.isSingleLine and stats1.length > 1: layout(joinLines = False) else: joined
+
+    private def isImport(t: Tree) = t.isInstanceOf[ImportOrExport]
+
+    private def isOnSameLine(prev: Tree, t: Tree): Boolean =
+        """ Does the source have statement `t` on the line where the statement `prev` before it ends?"""
+        prev.span.exists and not prev.span.isSynthetic and t.span.exists and not t.span.isSynthetic
+        and continuesLine(t.span.start, t.span.end)
+
+    private def endsInInlineSuite(tree: Tree): Boolean =
+        """ Does `tree`, printed on a single line, end in a suite after `:`? A suite on a
+            line extends over the following statements separated by `;`.
+        """
+        match tree:
+        case (_: If) | (_: Match) | (_: CaseDef) | (_: WhileDo) | (_: ForDo) | (_: ForYield) | (_: Try) | (_: ParsedTry) | (_: TryExcept) | (_: With) | (_: Block):
+            True
+        case PostfixIf(_, _, elsep): endsInInlineSuite(elsep)
+        case (tree: ValOrDefDef): endsInInlineSuite(tree.rhs)
+        case (tree: PatDef): endsInInlineSuite(tree.rhs)
+        case (tree: TypeDef): endsInInlineSuite(tree.rhs)
+        case Assign(_, rhs): endsInInlineSuite(rhs)
+        case Function(_, body): endsInInlineSuite(body)
+        case Return(expr, _): endsInInlineSuite(expr)
+        case Throw(expr): endsInInlineSuite(expr)
+        case InfixOp(_, _, right): endsInInlineSuite(right)
+        case PrefixOp(_, od): endsInInlineSuite(od)
+        case (_: MatchTypeTree) | (_: TypeBoundsTree): True
+        case _: False
 
     private def isDefinition(t: Tree) =
         match t:

@@ -466,9 +466,7 @@ trait EmptyBodies[T]:
         case _: 1
 
 object Schemes:
-    trait A
-    trait B
-    class C(x: Int)
+    trait A; trait B; class C(x: Int)
     def g(x: Any) = x
 
     val m =
