@@ -37,11 +37,12 @@ object Trace:
     inline def withTrace[T](t: Trace)(op: Trace ?=> T): T = op(using t)
     inline def extendTrace[T](node: Tree)(using t: Trace)(op: Trace ?=> T): T = op(using t.add(node))
 
-    def fileExists(source: SourceFile): Boolean = source.textContent().nonEmpty
-    """Returns whether the source file exists
+    def fileExists(source: SourceFile): Boolean =
+        """Returns whether the source file exists
 
-       The method SourceFile#exists always return true thus cannot be used.
-    """
+           The method SourceFile#exists always return true thus cannot be used.
+        """
+        source.textContent().nonEmpty
 
     def buildStacktrace(trace: Trace, preamble: String)(using Context): String =
         if trace.isEmpty: ""

@@ -50,5 +50,5 @@ trait SemanticdbGeneratedMessageCompanion[A <: SemanticdbGeneratedMessage] exten
     def parseFrom(input: Array[Byte]): A = parseFrom(SemanticdbInputStream.newInstance(input))
 
     def merge(a: A, input: SemanticdbInputStream): A =
+        """ Merges the given message with the additional fields in the steam."""
         parseFrom(a.toByteArray ++ parseFrom(input).toByteArray)
-    """ Merges the given message with the additional fields in the steam."""

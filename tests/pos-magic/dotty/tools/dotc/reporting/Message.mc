@@ -395,13 +395,13 @@ trait Message(val errorId: ErrorMessageID)(using Context):
     private var myIsNonSensical: Boolean := False
 
     def isNonSensical: Boolean =
-        """ A message is non-sensical if it contains references to internally
-            generated error types. Normally we want to suppress error messages
-            referring to types like this because they look weird and are normally
-            follow-up errors to something that was diagnosed before.
-        """
         message
         myIsNonSensical
+    """ A message is non-sensical if it contains references to internally
+        generated error types. Normally we want to suppress error messages
+        referring to types like this because they look weird and are normally
+        follow-up errors to something that was diagnosed before.
+    """
 
     private var disambiguate: Disambiguation := Disambiguation.All
 
@@ -426,12 +426,13 @@ trait Message(val errorId: ErrorMessageID)(using Context):
 
             op(using msgContext)
 
-    @threadUnsafe lazy val message: String = inMessageContext(disambiguate)(msg + msgPostscript)
-    """ The message to report. <nonsensical> tags are filtered out"""
+    @threadUnsafe lazy val message: String =
+        """ The message to report. <nonsensical> tags are filtered out"""
+        inMessageContext(disambiguate)(msg + msgPostscript)
 
     @threadUnsafe lazy val explanation: String =
+        """ The explanation to report. <nonsensical> tags are filtered out"""
         inMessageContext(disambiguate = Disambiguation.`None`)(explain)
-    """ The explanation to report. <nonsensical> tags are filtered out"""
 
     def persist: Message =
         """ The implicit `Context` in messages is a large thing that we don't want
@@ -482,8 +483,8 @@ trait Message(val errorId: ErrorMessageID)(using Context):
     override def toString = msg
 
 trait NoDisambiguation extends Message:
+    """ A marker trait that suppresses generation of `where` clause for disambiguations"""
     withoutDisambiguation()
-""" A marker trait that suppresses generation of `where` clause for disambiguations"""
 
 class NoExplanation(msgFn: Context ?=> String, actions: List[CodeAction] = List.empty)(using Context) extends Message(ErrorMessageID.NoExplanationID):
     """ The fallback `Message` containing no explanation and having no `kind`"""
@@ -495,10 +496,10 @@ class NoExplanation(msgFn: Context ?=> String, actions: List[CodeAction] = List.
     def withActions(actions: *CodeAction): NoExplanation = new NoExplanation(msgFn, actions.toList)
 
 object NoExplanation:
+    """ The extractor for `NoExplanation` can be used to check whether any error
+       lacks an explanation
+    """
     def unapply(m: Message): Option[Message] = if (m.explanation == ""): Some(m) else: `None`
-""" The extractor for `NoExplanation` can be used to check whether any error
-   lacks an explanation
-"""
 
 class InferUnionWarning(tp: Type)(using Context) extends Message(ErrorMessageID.InferUnionWarningID):
     def kind: MessageKind = MessageKind.Type

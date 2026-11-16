@@ -453,3 +453,9 @@ object PartialFunctionArgs {
   def g(f: PartialFunction[Int, Int], xs: Int*) = f(1)
   def h = g({ case x => x }, 1, 2)
 }
+
+object ConstructorModifiers {
+  class A private (x: Int)
+  class B[T] private[ConstructorModifiers] (val y: T)
+  case class C protected (z: Int)
+}

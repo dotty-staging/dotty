@@ -66,8 +66,8 @@ class JavaPlatform(precomputedSourcePackages: Option[LogicalPackage] = `None`) e
         currentClassPath := Some(ClassPath.add(classPath, cPath))
 
     def updateClassPath(subst: Map[ClassPath, ClassPath]): Unit =
+        """ Update classpath with a substituted subentry"""
         currentClassPath := Some(ClassPath.replace(currentClassPath.get, subst))
-    """ Update classpath with a substituted subentry"""
 
     def rootLoader(root: TermSymbol)(using Context): SymbolLoader =
         new SymbolLoaders.PackageLoader(root, classPath)

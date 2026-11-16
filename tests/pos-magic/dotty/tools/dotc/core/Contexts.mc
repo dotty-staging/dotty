@@ -60,32 +60,33 @@ object Contexts:
     inline def ctx(using ctx: Context): Context = ctx
     """ The current context"""
 
-    inline def inContext[T](c: Context)(inline op: Context ?=> T): T = op(using c)
-    """ Run `op` with given context"""
+    inline def inContext[T](c: Context)(inline op: Context ?=> T): T =
+        """ Run `op` with given context"""
+        op(using c)
 
     inline def atPeriod[T](pd: Period)(inline op: Context ?=> T)(using Context): T =
+        """ Execute `op` at given period"""
         op(using ctx.fresh.setPeriod(pd))
-    """ Execute `op` at given period"""
 
     inline def atPhase[T](pid: PhaseId)(inline op: Context ?=> T)(using Context): T =
+        """ Execute `op` at given phase id"""
         op(using ctx.withPhase(pid))
-    """ Execute `op` at given phase id"""
 
     inline def atPhase[T](phase: Phase)(inline op: Context ?=> T)(using Context): T =
+        """ Execute `op` at given phase"""
         op(using ctx.withPhase(phase))
-    """ Execute `op` at given phase"""
 
     inline def atNextPhase[T](inline op: Context ?=> T)(using Context): T = atPhase(ctx.phase.next)(op)
 
     inline def atPhaseBeforeTransforms[T](inline op: Context ?=> T)(using Context): T =
-        atPhaseNoLater(firstTransformPhase.prev)(op)
-    """ Execute `op` at the current phase if it's before the first transform phase,
-        otherwise at the last phase before the first transform phase.
+        """ Execute `op` at the current phase if it's before the first transform phase,
+            otherwise at the last phase before the first transform phase.
 
-        Note: this should be used instead of `atPhaseNoLater(ctx.picklerPhase)`
-        because the later won't work if the `Pickler` phase is not present (for example,
-        when using `QuoteCompiler`).
-    """
+            Note: this should be used instead of `atPhaseNoLater(ctx.picklerPhase)`
+            because the later won't work if the `Pickler` phase is not present (for example,
+            when using `QuoteCompiler`).
+        """
+        atPhaseNoLater(firstTransformPhase.prev)(op)
 
     inline def atPhaseNoLater[T](limit: Phase)(inline op: Context ?=> T)(using Context): T =
         op(using if not limit.exists or ctx.phase <= limit: ctx else: ctx.withPhase(limit))
@@ -164,10 +165,10 @@ object Contexts:
         """
 
         private[tools] def retainedSymbolLoadingFailures: mutable.WeakHashMap[Symbol, LoadingFailure] | Null =
+            """ Failures retained for symbols whose loader has installed `NoType`,
+                or `null` when retention is disabled.
+            """
             store(retainedSymbolLoadingFailuresLoc)
-        """ Failures retained for symbols whose loader has installed `NoType`,
-            or `null` when retention is disabled.
-        """
 
         def compilerCallback: CompilerCallback | Null = store(compilerCallbackLoc)
         """ The compiler callback implementation, or null if no callback will be called."""
@@ -361,8 +362,9 @@ object Contexts:
         def isAfterInlining = base.isAfterInlining(phase)
         def isTyper = base.isTyper(phase)
 
-        def isClassDefContext: Boolean = owner.isClass and (owner `ne` outer.owner)
-        """ Is this a context for the members of a class definition?"""
+        def isClassDefContext: Boolean =
+            """ Is this a context for the members of a class definition?"""
+            owner.isClass and (owner `ne` outer.owner)
 
         def isImportContext: Boolean =
             """ Is this a context that introduces an import clause?"""
@@ -374,11 +376,13 @@ object Contexts:
             i = importInfo
             if (i `ne` None) and (i `ne` outer.importInfo): i else: None
 
-        def isNonEmptyScopeContext: Boolean = (self.scope `ne` outer.scope) and not self.scope.isEmpty
-        """ Is this a context that introduces a non-empty scope?"""
+        def isNonEmptyScopeContext: Boolean =
+            """ Is this a context that introduces a non-empty scope?"""
+            (self.scope `ne` outer.scope) and not self.scope.isEmpty
 
-        def isInlineContext: Boolean = typer.isInstanceOf[(_: Inliner).InlineTyper]
-        """ Is this a context for typechecking an inlined body?"""
+        def isInlineContext: Boolean =
+            """ Is this a context for typechecking an inlined body?"""
+            typer.isInstanceOf[(_: Inliner).InlineTyper]
 
         #[* The next outer context whose tree is a template or package definition
          *  Note: Currently unused
@@ -429,12 +433,13 @@ object Contexts:
             superOrThisCallContext(owner, constrCtx.scope).setTyperState(typerState).setGadtState(gadtState).setInlineTraitState(inlineTraitState).fresh.setScope:
                 self.scope
 
-        def isSuperCallContext: Boolean = owner.isPrimaryConstructor and outer.owner == owner.owner.owner
-        """ Is this a super call context?
-            This is the case if we are in a primary constructor and
-            the outer context has as owner the owner of the enclosing class.
-            The enclosing class is `owner.owner`, hence `outer.owner == owner.owner.owner`.
-        """
+        def isSuperCallContext: Boolean =
+            """ Is this a super call context?
+                This is the case if we are in a primary constructor and
+                the outer context has as owner the owner of the enclosing class.
+                The enclosing class is `owner.owner`, hence `outer.owner == owner.owner.owner`.
+            """
+            owner.isPrimaryConstructor and outer.owner == owner.owner.owner
 
         private def superOrThisCallContext(owner: Symbol, locals: Scope): FreshContext =
             """ The super- or this-call context with given owner and locals."""
@@ -448,8 +453,8 @@ object Contexts:
             else: fresh.setOwner(exprOwner)
 
         def importContext(imp: Import[?], sym: Symbol): FreshContext =
+            """ A new context that summarizes an import statement"""
             fresh.setImportInfo(ImportInfo(sym, imp.selectors, imp.expr))
-        """ A new context that summarizes an import statement"""
 
         def debug: Boolean = base.settings.Ydebug.value
         """ Is the debug option set?"""
@@ -457,8 +462,9 @@ object Contexts:
         def verbose: Boolean = base.settings.verbose.value
         """ Is the verbose option set?"""
 
-        def useColors: Boolean = base.settings.color.value == "always"
-        """ Should use colors when printing?"""
+        def useColors: Boolean =
+            """ Should use colors when printing?"""
+            base.settings.color.value == "always"
 
         def withColors: FreshContext = fresh.setSetting(ctx.settings.color, "always")
         def withoutColors: FreshContext = fresh.setSetting(ctx.settings.color, "never")
@@ -492,8 +498,8 @@ object Contexts:
         """ A fresh clone of this context embedded in this context."""
 
         def freshOver(outer: Context): FreshContext =
+            """ A fresh clone of this context embedded in the specified `outer` context."""
             FreshContext(base).init(outer, self).setTyperState(self.typerState)
-        """ A fresh clone of this context embedded in the specified `outer` context."""
 
         def withOwner(owner: Symbol): Context = if (owner `ne` self.owner): fresh.setOwner(owner) else: self
 
@@ -816,8 +822,9 @@ object Contexts:
         def addMode(mode: Mode): {c} = c.setMode(c.mode | mode)
         def retractMode(mode: Mode): {c} = c.setMode(c.mode &~ mode)
 
-    inline def explore[T](inline op: Context ?=> T)(using Context): T = exploreInFreshCtx(op)
-    """ Run `op` with a pool-allocated context that has an ExploreTyperState."""
+    inline def explore[T](inline op: Context ?=> T)(using Context): T =
+        """ Run `op` with a pool-allocated context that has an ExploreTyperState."""
+        exploreInFreshCtx(op)
 
     inline def exploreInFreshCtx[T](inline op: FreshContext ?=> T)(using Context): T =
         """ Run `op` with a pool-allocated FreshContext that has an ExploreTyperState."""

@@ -30,7 +30,7 @@ from scala.collection import mutable
 from mutable import ArrayBuilder
 from CheckUnused import *
 
-class CheckUnused private (phaseMode: PhaseMode, suffix: String) extends MiniPhase:
+class CheckUnused #[private]# (phaseMode: PhaseMode, suffix: String) extends MiniPhase:
     """ A compiler phase that checks for unused imports or definitions."""
     override def phaseName: String = s"checkUnused{suffix}"
     override def description: String = "check for unused elements"
@@ -510,8 +510,8 @@ class CheckUnused private (phaseMode: PhaseMode, suffix: String) extends MiniPha
     end resolveScoped
 
     def register(tree: Tree)(using Context): Unit =
+        """ Register new element for warnings only at typer"""
         if phaseMode `eq` PhaseMode.Aggregate: refInfos.register(tree)
-    """ Register new element for warnings only at typer"""
 end CheckUnused
 
 object CheckUnused:
@@ -1124,15 +1124,18 @@ object CheckUnused:
             case _: NoType
 
     extension (imp: Import)(using Context):
-        def isPrimaryClause: Boolean = imp.srcPos.span.pointDelta > 0
-        """ Is it the first import clause in a statement? `a.x` in `import a.x, b.{y, z}`"""
+        def isPrimaryClause: Boolean =
+            """ Is it the first import clause in a statement? `a.x` in `import a.x, b.{y, z}`"""
+            imp.srcPos.span.pointDelta > 0
         # primary clause starts at `import` keyword with point at clause proper
 
-        def isGeneratedByEnum: Boolean = imp.symbol.exists and imp.symbol.owner.`is`(Enum, butNot = Case)
-        """ Generated import of cases from enum companion."""
+        def isGeneratedByEnum: Boolean =
+            """ Generated import of cases from enum companion."""
+            imp.symbol.exists and imp.symbol.owner.`is`(Enum, butNot = Case)
 
-        def isCompiletimeTesting: Boolean = imp.expr.symbol == defn.CompiletimeTestingPackage
-        """ No mechanism for detection yet."""
+        def isCompiletimeTesting: Boolean =
+            """ No mechanism for detection yet."""
+            imp.expr.symbol == defn.CompiletimeTestingPackage
         #.moduleClass
 
     extension (pos: SrcPos):

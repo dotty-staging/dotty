@@ -61,15 +61,15 @@ trait FullParameterization:
     """
 
     #[protected]# def rewiredTarget(tree: Tree, derived: Symbol)(using Context): Symbol =
+        """ If references to some original symbol from given tree node within fully parameterized method
+            `derived` should be rewired to some fully parameterized method, the rewiring target symbol,
+            otherwise NoSymbol. By default implemented as
+
+                rewiredTarget(tree.symbol, derived)
+
+            but can be overridden.
+        """
         rewiredTarget(tree.symbol, derived)
-    """ If references to some original symbol from given tree node within fully parameterized method
-        `derived` should be rewired to some fully parameterized method, the rewiring target symbol,
-        otherwise NoSymbol. By default implemented as
-
-            rewiredTarget(tree.symbol, derived)
-
-        but can be overridden.
-    """
 
     def fullyParameterizedType(info: Type, clazz: ClassSymbol, abstractOverClass: Boolean = True, liftThisType: Boolean = False)(using Context): Type =
         """ Converts the type `info` of a member of class `clazz` to a method type that
@@ -119,8 +119,8 @@ trait FullParameterization:
             tp.subst(ctparams, classParamsRange `map` (pt.paramRefs(_)))
 
         def mappedClassBounds(pt: PolyType): List[TypeBounds] =
+            """ The bounds for the added type parameters of the polytype `pt`"""
             ctparams.map(tparam => mapClassParams(tparam.info, pt).bounds)
-        """ The bounds for the added type parameters of the polytype `pt`"""
 
         match info:
         case (info: PolyType):

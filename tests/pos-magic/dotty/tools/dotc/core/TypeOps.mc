@@ -925,8 +925,9 @@ object TypeOps:
                 case (_: AnnotatedType): mapOver(t)
                 case _: mapFollowingAliases(t)
 
-    def stripTypeVars(tp: Type)(using Context): Type = new StripTypeVarsMap.apply(tp)
-    """ Apply `Type.stripTypeVar` recursively."""
+    def stripTypeVars(tp: Type)(using Context): Type =
+        """ Apply `Type.stripTypeVar` recursively."""
+        new StripTypeVarsMap.apply(tp)
 
     def childPrefix(pre: Type, parent: Symbol, child: Symbol)(using Context): Type =
         """ computes a prefix for `child`, derived from its common prefix with `pre`

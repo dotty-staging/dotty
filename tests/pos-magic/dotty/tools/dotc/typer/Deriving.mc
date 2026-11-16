@@ -299,11 +299,12 @@ trait Deriving:
                     )
             else: cannotBeUnified
 
-        def enterDerived(derived: List[untpd.Tree]) = derived.foreach(processDerivedInstance(_))
-        """ Create symbols for derived instances and infrastructure,
-            append them to `synthetics` buffer, and enter them into class scope.
-            Also, add generic instances if needed.
-        """
+        def enterDerived(derived: List[untpd.Tree]) =
+            """ Create symbols for derived instances and infrastructure,
+                append them to `synthetics` buffer, and enter them into class scope.
+                Also, add generic instances if needed.
+            """
+            derived.foreach(processDerivedInstance(_))
 
         def syntheticDefs: List[tpd.Tree] =
             """ The synthesized type class instance definitions"""

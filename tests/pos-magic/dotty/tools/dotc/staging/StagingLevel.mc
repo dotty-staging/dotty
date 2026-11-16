@@ -16,17 +16,21 @@ object StagingLevel:
     private val LevelOfKey = new Property.Key[Map[Symbol, Int]]
     """ A key to be used in a context property that caches the `levelOf` mapping"""
 
-    def level(using Context): Int = ctx.property(LevelKey).getOrElse(0)
-    """ All enclosing calls that are currently inlined, from innermost to outermost."""
+    def level(using Context): Int =
+        """ All enclosing calls that are currently inlined, from innermost to outermost."""
+        ctx.property(LevelKey).getOrElse(0)
 
-    def quoteContext(using Context): FreshContext = ctx.fresh.setProperty(LevelKey, level + 1)
-    """ Context with an incremented staging level."""
+    def quoteContext(using Context): FreshContext =
+        """ Context with an incremented staging level."""
+        ctx.fresh.setProperty(LevelKey, level + 1)
 
-    def spliceContext(using Context): FreshContext = ctx.fresh.setProperty(LevelKey, level - 1)
-    """ Context with a decremented staging level."""
+    def spliceContext(using Context): FreshContext =
+        """ Context with a decremented staging level."""
+        ctx.fresh.setProperty(LevelKey, level - 1)
 
-    def inQuoteOrSpliceScope(using Context): Boolean = ctx.property(LevelKey).isDefined
-    """ If we are inside a quote or a splice"""
+    def inQuoteOrSpliceScope(using Context): Boolean =
+        """ If we are inside a quote or a splice"""
+        ctx.property(LevelKey).isDefined
 
     def levelOf(sym: Symbol)(using Context): Int =
         """ The quotation level of the definition of the locally defined symbol"""

@@ -1,5 +1,5 @@
 # package dotty.tools.backend.sjs
-class ScopedVar[A <: AnyRef] private (init: A | Null, internal: Boolean):
+class ScopedVar[A <: AnyRef] #[private]# (init: A | Null, internal: Boolean):
     from ScopedVar import Assignment
     private[ScopedVar] var value: A | Null := init
     {{<def this(init: A) = this(init, true)>}}
@@ -14,7 +14,7 @@ class ScopedVar[A <: AnyRef] private (init: A | Null, internal: Boolean):
     def unset: Assignment[A] = new Assignment(self, None)
 
 object ScopedVar:
-    class Assignment[T <: AnyRef] private[ScopedVar] (scVar: ScopedVar[T], value: T | Null):
+    class Assignment[T <: AnyRef] #[private[ScopedVar]]# (scVar: ScopedVar[T], value: T | Null):
         private[ScopedVar] def push(): AssignmentStackElement[T] =
             stack = new AssignmentStackElement(scVar, scVar.value)
             scVar.value := value

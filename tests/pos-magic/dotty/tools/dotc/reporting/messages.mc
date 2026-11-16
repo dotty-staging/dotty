@@ -45,19 +45,19 @@ from DidYouMean import *
 from Message import Disambiguation, Note
 
 trait SyntaxMsg(errorId: ErrorMessageID)(using Context) extends Message(errorId):
-    def kind = MessageKind.Syntax
-"""  Messages
-    ========
-    The role of messages is to provide the necessary details for a simple to
-    understand diagnostic event. Each message can be turned into a message
-    container (one of the above) by calling the appropriate method on them.
-    For instance:
+    """  Messages
+        ========
+        The role of messages is to provide the necessary details for a simple to
+        understand diagnostic event. Each message can be turned into a message
+        container (one of the above) by calling the appropriate method on them.
+        For instance:
 
-    ```scala
-    EmptyCatchBlock(tree).error(pos)   // res: Error
-    EmptyCatchBlock(tree).warning(pos) // res: Warning
-    ```
-"""
+        ```scala
+        EmptyCatchBlock(tree).error(pos)   // res: Error
+        EmptyCatchBlock(tree).warning(pos) // res: Warning
+        ```
+    """
+    def kind = MessageKind.Syntax
 
 trait TypeMsg(errorId: ErrorMessageID)(using Context) extends Message(errorId):
     def kind = MessageKind.Type
@@ -1856,10 +1856,10 @@ class MissingImplicitArgument(arg: tpd.Tree, pt: Type, where: String, paramSymWi
         )
 
     def userDefinedMsg(sym: Symbol, cls: Symbol)(using Context) =
+        """ Extract a user defined error message from a symbol `sym`
+            with an annotation matching the given class symbol `cls`.
+        """
         [msg for ann in sym.getAnnotation(cls) for msg in ann.argumentConstantString(0)]
-    """ Extract a user defined error message from a symbol `sym`
-        with an annotation matching the given class symbol `cls`.
-    """
 
     # Don't inherit "No implicit view available..." message if subtypes of Function1 are not treated as implicit conversions anymore
     def userDefinedImplicitNotFoundTypeMessageFor(sym: Symbol, params: List[ParamInfo] = Nil, args: List[Type] = Nil)(using Context): Option[String] =
@@ -1975,8 +1975,8 @@ class MissingImplicitArgument(arg: tpd.Tree, pt: Type, where: String, paramSymWi
         def location(preposition: String) = if (where.isEmpty): "" else: s" {preposition} {where}"
 
         def defaultAmbiguousImplicitMsg(ambi: AmbiguousImplicits) =
+            """ Default error message for non-nested ambiguous implicits."""
             s"Ambiguous given instances: {ambi.explanation}{location("of")}{ambi.priorityChangeWarningNote}"
-        """ Default error message for non-nested ambiguous implicits."""
 
         def defaultImplicitNotFoundMessage =
             """ Default error messages for non-ambiguous implicits, or nested ambiguous

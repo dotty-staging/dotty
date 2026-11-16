@@ -212,10 +212,10 @@ trait ImportSuggestions:
         end deepTest
 
         def extensionMethod(site: TermRef, name: TermName, argType: Type): Option[TermRef] =
+            """ Optionally, an extension method reference `site.name` that is
+                applicable to `argType`.
+            """
             site.member(name).alternatives.map(mbr => TermRef(site, mbr.symbol)).filter(ref => ctx.typer.isApplicableExtensionMethod(ref, argType)).headOption
-        """ Optionally, an extension method reference `site.name` that is
-            applicable to `argType`.
-        """
 
         try:
             roots = suggestionRoots.filterNot(root => defn.rootImportTypes.exists(_.symbol == root.symbol))

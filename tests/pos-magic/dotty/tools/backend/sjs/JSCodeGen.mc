@@ -103,16 +103,16 @@ class JSCodeGen()(using genCtx: Context):
         case tpe: raise new AssertionError(s"Unexpected IR this type {tpe} for class {currentClassSym.get}")
 
     private def freshLocalIdent()(#[implicit]# pos: Position): js.LocalIdent =
+        """ Returns a new fresh local identifier."""
         localNames.get.freshLocalIdent()
-    """ Returns a new fresh local identifier."""
 
     def freshLocalIdent(base: String)(#[implicit]# pos: Position): js.LocalIdent =
+        """ Returns a new fresh local identifier."""
         localNames.get.freshLocalIdent(base)
-    """ Returns a new fresh local identifier."""
 
     private def freshLocalIdent(base: TermName)(#[implicit]# pos: Position): js.LocalIdent =
+        """ Returns a new fresh local identifier."""
         localNames.get.freshLocalIdent(base)
-    """ Returns a new fresh local identifier."""
 
     private def consumeLazilyGeneratedAnonClass(sym: Symbol): TypeDef =
         typeDef = lazilyGeneratedAnonClasses.remove(sym)
@@ -1362,8 +1362,9 @@ class JSCodeGen()(using genCtx: Context):
 
     # Generate statements and expressions -------------------------------------
 
-    private def genStat(tree: Tree): js.Tree = exprToStat(genStatOrExpr(tree, isStat = True))
-    """ Gen JS code for a tree in statement position (in the IR)."""
+    private def genStat(tree: Tree): js.Tree =
+        """ Gen JS code for a tree in statement position (in the IR)."""
+        exprToStat(genStatOrExpr(tree, isStat = True))
 
     private def exprToStat(tree: js.Tree): js.Tree =
         """ Turn a JavaScript expression of type Unit into a statement"""
@@ -2625,12 +2626,13 @@ class JSCodeGen()(using genCtx: Context):
         )
         (firstArg.asInstanceOf[js.Tree], args.tail)
 
-    private def genJSNativeMemberSelect(tree: Tree): js.Tree = genJSNativeMemberSelectOrCall(tree, Nil)
-    """ Gen JS code for a call to a native JS def or val."""
+    private def genJSNativeMemberSelect(tree: Tree): js.Tree =
+        """ Gen JS code for a call to a native JS def or val."""
+        genJSNativeMemberSelectOrCall(tree, Nil)
 
     private def genJSNativeMemberCall(tree: Apply): js.Tree =
+        """ Gen JS code for a call to a native JS def or val."""
         genJSNativeMemberSelectOrCall(tree, tree.args)
-    """ Gen JS code for a call to a native JS def or val."""
 
     private def genJSNativeMemberSelectOrCall(tree: Tree, args: List[Tree]): js.Tree =
         """ Gen JS code for a call to a native JS def or val."""
@@ -3059,8 +3061,8 @@ class JSCodeGen()(using genCtx: Context):
         case tpe: genAsInstanceOf(expr, tpe)
 
     private def genAsInstanceOf(value: js.Tree, to: Type)(#[implicit]# pos: Position): js.Tree =
+        """ Gen JS code for an asInstanceOf cast (for reference types only)"""
         genAsInstanceOf(value, toIRType(to))
-    """ Gen JS code for an asInstanceOf cast (for reference types only)"""
 
     private def genAsInstanceOf(value: js.Tree, to: jstpe.Type)(#[implicit]# pos: Position): js.Tree =
         """ Gen JS code for an asInstanceOf cast (for reference types only)"""
@@ -3126,12 +3128,12 @@ class JSCodeGen()(using genCtx: Context):
             toIRType(patchedResultType(method))
 
     def genApplyJSClassMethod(receiver: js.Tree, method: Symbol, arguments: List[js.Tree])(#[implicit]# pos: Position): js.Tree =
+        """ Gen a call to a non-exposed method of a non-native JS class."""
         genApplyStatic(method, receiver :: arguments)
-    """ Gen a call to a non-exposed method of a non-native JS class."""
 
     private def genModuleApplyMethod(methodSym: Symbol, arguments: List[js.Tree])(#[implicit]# pos: SourcePosition): js.Tree =
+        """ Gen a call to a method of a Scala top-level module."""
         genApplyMethod(genLoadModule(methodSym.owner), methodSym, arguments)
-    """ Gen a call to a method of a Scala top-level module."""
 
     private def makePrimitiveBox(expr: js.Tree, tpe: Type)(#[implicit]# pos: Position): js.Tree =
         """ Gen a boxing operation (tpe is the primitive type)"""
@@ -3804,8 +3806,8 @@ class JSCodeGen()(using genCtx: Context):
             case _: `None`
 
     def genJSArrayToVarArgs(arrayRef: js.Tree)(#[implicit]# pos: SourcePosition): js.Tree =
+        """ Wraps a `js.Array` to use as varargs."""
         genModuleApplyMethod(jsdefn.Runtime_toScalaVarArgs, List(arrayRef))
-    """ Wraps a `js.Array` to use as varargs."""
 
     private def genCaptureValuesFromFakeNewInstance(tree: Tree): List[js.Tree] =
         """ Gen the actual capture values for a JS constructor based on its fake `new` invocation."""
@@ -3881,20 +3883,20 @@ class JSCodeGen()(using genCtx: Context):
             js.ApplyStatic(js.ApplyFlags.empty, className, method, Nil)(toIRType(sym.info))
 
     private def genPrivateFieldsSymbol()(#[implicit]# pos: SourcePosition): js.Tree =
+        """ Generates a call to `runtime.privateFieldsSymbol()`"""
         genModuleApplyMethod(jsdefn.Runtime_privateFieldsSymbol, Nil)
-    """ Generates a call to `runtime.privateFieldsSymbol()`"""
 
     def genLoadModule(sym: Symbol)(#[implicit]# pos: SourcePosition): js.Tree =
+        """ Generate loading of a module value.
+
+            Can be given either the module symbol or its module class symbol.
+
+            If the module we load refers to the global scope (i.e., it is
+            annotated with `@JSGlobalScope`), report a compile error specifying
+            that a global scope object should only be used as the qualifier of a
+            `.`-selection.
+        """
         ruleOutGlobalScope(genLoadModuleOrGlobalScope(sym))
-    """ Generate loading of a module value.
-
-        Can be given either the module symbol or its module class symbol.
-
-        If the module we load refers to the global scope (i.e., it is
-        annotated with `@JSGlobalScope`), report a compile error specifying
-        that a global scope object should only be used as the qualifier of a
-        `.`-selection.
-    """
 
     def genLoadModuleOrGlobalScope(sym0: Symbol)(#[implicit]# pos: SourcePosition): MaybeGlobalScope =
         """ Generate loading of a module value or the global scope.
@@ -4081,8 +4083,8 @@ class JSCodeGen()(using genCtx: Context):
     private def isMethodStaticInIR(sym: Symbol): Boolean = sym.`is`(JavaStatic) or sym.isScalaStatic
 
     private def genClassConstant(tpe: Type)(#[implicit]# pos: Position): js.Tree =
+        """ Generate a Class[_] value (e.g. coming from classOf[T])"""
         js.ClassOf(toTypeRef(tpe))
-    """ Generate a Class[_] value (e.g. coming from classOf[T])"""
 
     private def isStaticModule(sym: Symbol): Boolean = sym.`is`(Module) and sym.isStatic
 

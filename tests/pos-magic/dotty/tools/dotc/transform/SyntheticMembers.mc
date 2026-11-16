@@ -492,8 +492,8 @@ class SyntheticMembers(thisPhase: DenotTransformer):
 
     extension (cls: ClassSymbol):
         private def isEnumValueImplementation(using Context): Boolean =
+            """ Is this an anonymous class deriving from an enum definition?"""
             cls.isAnonymousClass and cls.info.parents.head.typeSymbol.`is`(Enum)
-        """ Is this an anonymous class deriving from an enum definition?"""
     # asserted in Typer
 
     def serializableEnumValueMethod(clazz: ClassSymbol)(using Context): List[Tree] =

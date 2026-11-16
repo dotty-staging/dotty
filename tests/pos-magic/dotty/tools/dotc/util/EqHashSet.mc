@@ -19,8 +19,9 @@ class EqHashSet[T](initialCapacity: Int = 8, capacityMultiple: Int = 2) extends 
     """
     from GenericHashSet import DenseLimit
 
-    def hash(key: T): Int = System.identityHashCode(key) << 1
-    """ System's identity hashcode left shifted by 1"""
+    def hash(key: T): Int =
+        """ System's identity hashcode left shifted by 1"""
+        System.identityHashCode(key) << 1
 
     def isEqual(x: T, y: T): Boolean = x.asInstanceOf[AnyRef] `eq` y.asInstanceOf[AnyRef]
     """ reference equality"""

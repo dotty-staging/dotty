@@ -161,10 +161,10 @@ class SuperAccessors(thisPhase: DenotTransformer):
         if (needAccessor): atPhase(thisPhase.next)(superAccessorCall(sel, mix.name)) else: sel
 
     private def isDisallowed(sym: Symbol)(using Context) =
+        """ Disallow some super.XX calls targeting Any methods which would
+            otherwise lead to either a compiler crash or runtime failure.
+        """
         sym.isTypeTestOrCast or (sym `eq` defn.Any_==) or (sym `eq` defn.Any_!=) or (sym `eq` defn.`Any_##`)
-    """ Disallow some super.XX calls targeting Any methods which would
-        otherwise lead to either a compiler crash or runtime failure.
-    """
 
     def transformSelect(tree: Tree, targs: List[Tree])(using Context): Tree =
         """ Transform select node, adding super and protected accessors as needed"""
@@ -216,5 +216,5 @@ class SuperAccessors(thisPhase: DenotTransformer):
             cpy.Template(impl)(body = params ++ accessors ++ rest)
 
     def wrapDefDef(ddef: DefDef)(op: => DefDef)(using Context): DefDef =
+        """ Wrap `DefDef` producing operation `op`, potentially setting `invalidClass` info"""
         if (isMethodWithExtension(ddef.symbol)): withInvalidCurrentClass(op) else: op
-    """ Wrap `DefDef` producing operation `op`, potentially setting `invalidClass` info"""

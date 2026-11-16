@@ -6,7 +6,7 @@
 from scala.collection import mutable
 from java.io import InputStream, OutputStream
 
-class VirtualDirectory private[io] (val name: String, maybeContainer: Option[VirtualDirectory] = `None`) extends AbstractFile:
+class VirtualDirectory #[private[io]]# (val name: String, maybeContainer: Option[VirtualDirectory] = `None`) extends AbstractFile:
     """An in-memory directory.
 
        @author Lex Spoon

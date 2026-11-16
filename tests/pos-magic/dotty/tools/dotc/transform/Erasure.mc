@@ -196,8 +196,8 @@ object Erasure:
     """
 
     def partialApply(fn: Tree, args: List[Tree])(using Context): Tree =
+        """ An Apply node which might still be missing some arguments"""
         untpd.Apply(fn, args.toList).withType(applyResultType(fn.tpe.widen.asInstanceOf[MethodType], args))
-    """ An Apply node which might still be missing some arguments"""
 
     private def applyResultType(mt: MethodType, args: List[Tree])(using Context): Type =
         """ The type of an Apply node which might still be missing some arguments"""
@@ -505,11 +505,11 @@ object Erasure:
             tree.withType(erasedTp)
 
         override def typedTypeTree(tree: untpd.TypeTree, pt: Type)(using Context): TypeTree =
+            """ When erasing most TypeTrees we should not semi-erase value types.
+                This is not the case for `DefDef#tpt`, `ValDef#tpt` and `Typed#tpt`, they
+                are handled separately by [[typedDefDef]], [[typedValDef]] and [[typedTyped]].
+            """
             tree.withType(erasure(tree.typeOpt))
-        """ When erasing most TypeTrees we should not semi-erase value types.
-            This is not the case for `DefDef#tpt`, `ValDef#tpt` and `Typed#tpt`, they
-            are handled separately by [[typedDefDef]], [[typedValDef]] and [[typedTyped]].
-        """
 
         override def typedTyped(tree: untpd.Typed, pt: Type)(using Context): Tree =
             """ This override is only needed to semi-erase type ascriptions"""
@@ -616,13 +616,13 @@ object Erasure:
                 case _: qual
 
             def isJvmAccessible(cls: Symbol): Boolean =
+                """ Can we safely use `cls` as a qualifier without getting a runtime error on
+                    the JVM due to its accessibility checks?
+                """
                 # Scala classes are always emitted as public, unless the
                 # `private` modifier is used, but a non-private class can never
                 # extend a private class, so such a class will never be a cast target.
                 not cls.`is`(Flags.JavaDefined) or cls.isAccessibleFrom(cls.owner.thisType)(using preErasureCtx)
-            """ Can we safely use `cls` as a qualifier without getting a runtime error on
-                the JVM due to its accessibility checks?
-            """
 
             @tailrec def recur(qual: Tree): Tree =
                 qualIsPrimitive = qual.tpe.widen.isPrimitiveValueType

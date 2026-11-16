@@ -51,29 +51,32 @@ object Settings:
 
     extension (summary: ArgsSummary):
         def fail(msg: String, arguments: List[String]): ArgsSummary =
+            """ Error and update arguments"""
             summary.copy(arguments = arguments, errors = summary.errors :+ msg)
-        """ Error and update arguments"""
 
-        def fail(msg: String): ArgsSummary = summary.copy(errors = summary.errors :+ msg)
-        """ Error without updating arguments"""
+        def fail(msg: String): ArgsSummary =
+            """ Error without updating arguments"""
+            summary.copy(errors = summary.errors :+ msg)
 
         def warn(msg: String, arguments: List[String]): ArgsSummary =
+            """ Warn and update arguments"""
             summary.copy(arguments = arguments, warnings = summary.warnings :+ msg)
-        """ Warn and update arguments"""
 
-        def warn(msg: String): ArgsSummary = summary.copy(warnings = summary.warnings :+ msg)
-        """ Warn without updating arguments"""
+        def warn(msg: String): ArgsSummary =
+            """ Warn without updating arguments"""
+            summary.copy(warnings = summary.warnings :+ msg)
 
         def updated(sstate: SettingsState, arguments: List[String]): ArgsSummary =
+            """ Update state and shift arguments"""
             summary.copy(sstate = sstate, arguments = arguments)
-        """ Update state and shift arguments"""
 
-        def shifted(arguments: List[String]): ArgsSummary = summary.copy(arguments = arguments)
-        """ Only shift arguments"""
+        def shifted(arguments: List[String]): ArgsSummary =
+            """ Only shift arguments"""
+            summary.copy(arguments = arguments)
 
         def deprecated(msg: String, altArgs: List[String], args: List[String]): ArgsSummary =
+            """ Warn and skip, prepending the alternative arguments as substitution."""
             summary.copy(arguments = altArgs ++ args, warnings = summary.warnings :+ msg)
-        """ Warn and skip, prepending the alternative arguments as substitution."""
 
     @unshared private val settingCharacters = "[a-zA-Z0-9_\\-]*".r
 
@@ -104,7 +107,7 @@ object Settings:
     # kept only for -Xkind-projector option compatibility
 
     # accept legacy choices (for example, valid in Scala 2 but no longer supported)
-    class Setting[T] private[Settings] (category: SettingCategory, val name: String, description: String, private[Settings] val default: T, helpArg: String = "", choices: Option[Seq[?]] = `None`, prefix: Option[String] = `None`, aliases: List[SettingAlias] = Nil, depends: SettingDependencies = Nil, ignoreInvalidArgs: Boolean = False, preferPrevious: Boolean = False, deprecation: Option[Deprecation] = `None`, legacyArgs: Boolean = False, legacyChoices: Option[Seq[?]] = `None`)(private val idx: Int)(using ct: ClassTag[T]):
+    class Setting[T] #[private[Settings]]# (category: SettingCategory, val name: String, description: String, private[Settings] val default: T, helpArg: String = "", choices: Option[Seq[?]] = `None`, prefix: Option[String] = `None`, aliases: List[SettingAlias] = Nil, depends: SettingDependencies = Nil, ignoreInvalidArgs: Boolean = False, preferPrevious: Boolean = False, deprecation: Option[Deprecation] = `None`, legacyArgs: Boolean = False, legacyChoices: Option[Seq[?]] = `None`)(private val idx: Int)(using ct: ClassTag[T]):
         validateSettingString(prefix.getOrElse(name))
         for alias in aliases:
             validateSettingString(alias.name)

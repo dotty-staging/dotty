@@ -322,10 +322,10 @@ object TypeTestsCasts:
             interceptWith(expr)
 
     def checkBind(tree: Bind)(using Context) =
+        """ After PatternMatcher, only Bind nodes are present in simple try-catch trees
+            See i19013
+        """
         checkTypePattern(defn.ThrowableType, tree.body.tpe, tree.srcPos)
-    """ After PatternMatcher, only Bind nodes are present in simple try-catch trees
-        See i19013
-    """
 
     private def checkTypePattern(exprTpe: Type, castTpe: Type, pos: SrcPos, trustTypeApplication: Boolean = False)(using Context) =
         isUnchecked = exprTpe.widenTermRefExpr.hasAnnotation(defn.UncheckedAnnot)

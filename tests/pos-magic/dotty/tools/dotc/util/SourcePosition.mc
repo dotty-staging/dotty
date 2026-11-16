@@ -16,10 +16,10 @@ case class SourcePosition(source: SourceFile, span: Span, outer: SourcePosition 
     def sourcePos(using Context) = WrappedSourceFile.sourcePos(source, span)
 
     def contains(that: SourcePosition): Boolean =
+        """ Is `that` a source position contained in this source position?
+            `outer` is not taken into account.
+        """
         self.source == that.source and self.span.contains(that.span)
-    """ Is `that` a source position contained in this source position?
-        `outer` is not taken into account.
-    """
 
     def exists: Boolean = span.exists
     def lineContent: String = source.lineContent(point)
@@ -27,8 +27,8 @@ case class SourcePosition(source: SourceFile, span: Span, outer: SourcePosition 
     def line: Int = source.offsetToLine(point)
 
     def linesSlice: String =
+        """ Extracts the lines from the underlying source file as a `String`"""
         source.textContent.substring(source.startOfLine(start), source.nextLine(end))
-    """ Extracts the lines from the underlying source file as a `String`"""
 
     def lines: Range =
         """ The lines of the position"""
@@ -67,20 +67,21 @@ case class SourcePosition(source: SourceFile, span: Span, outer: SourcePosition 
 
     override def toString: String = s"{if (source.exists): source.path else: "(no source)"}:{span}"
 
-    def showLineColumn: String = if exists: s"{source}:{line + 1}:{column + 1}" else: "<no position>"
-    """ A textual representation of this position in the format `file:line:column`.
-        Terminals in VS Code or  IntelliJ IDEA recognize this format and turn it
-        into a clickable link that jumps to the referenced location.
-        Returns `"<no position>"` if this position does not exist.
-    """
+    def showLineColumn: String =
+        """ A textual representation of this position in the format `file:line:column`.
+            Terminals in VS Code or  IntelliJ IDEA recognize this format and turn it
+            into a clickable link that jumps to the referenced location.
+            Returns `"<no position>"` if this position does not exist.
+        """
+        if exists: s"{source}:{line + 1}:{column + 1}" else: "<no position>"
 
     def toText(printer: Printer): Text = printer.toText(self)
 
 object SourcePosition:
     extension (pos: SourcePosition):
         def inlinePosStack: List[SourcePosition] =
+            """ List of all the inline calls that surround the position."""
             if pos.outer != None and pos.outer.exists: pos :: pos.outer.inlinePosStack else: pos :: Nil
-        """ List of all the inline calls that surround the position."""
 end SourcePosition
 
 @sharable object NoSourcePosition extends SourcePosition(NoSource, NoSpan):

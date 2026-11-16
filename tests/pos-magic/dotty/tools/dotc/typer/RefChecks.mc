@@ -449,12 +449,13 @@ object RefChecks:
             # with box adaptation, we simply ignore capture annotations here.
             # This should be safe since the compatibility under box adaptation is already
             # checked.
-            def trueMatch: Boolean = member.isType or withMode(Mode.IgnoreCaptures)(memberTp.matches(otherTp))
-            """ Do types of term members `member` and `other` as seen from `self` match?
-                If not we treat them as not a real override and don't issue override
-                error messages. Also, bridges are not generated in this case.
-                Type members are always assumed to match.
-            """
+            def trueMatch: Boolean =
+                """ Do types of term members `member` and `other` as seen from `self` match?
+                    If not we treat them as not a real override and don't issue override
+                    error messages. Also, bridges are not generated in this case.
+                    Type members are always assumed to match.
+                """
+                member.isType or withMode(Mode.IgnoreCaptures)(memberTp.matches(otherTp))
 
             def emitOverrideError(fullmsg: Message) =
                 if not (hasErrors and member.`is`(Synthetic) and member.`is`(Module) or member.isDummyCaptureParam):
@@ -1130,10 +1131,11 @@ object RefChecks:
         """ Verify that references in the user-defined `@implicitNotFound` message are valid.
             (i.e. they refer to a type variable that really occurs in the signature of the annotated symbol.)
         """
-        def template(sd: SymDenotation)(using Context): Unit = checkReferences(sd)
-        """ Warns if the class or trait has an @implicitNotFound annotation
-            with invalid type variable references.
-        """
+        def template(sd: SymDenotation)(using Context): Unit =
+            """ Warns if the class or trait has an @implicitNotFound annotation
+                with invalid type variable references.
+            """
+            checkReferences(sd)
 
         def defDef(sd: SymDenotation)(using Context): Unit =
             """ Warns if the def has parameters with an `@implicitNotFound` annotation

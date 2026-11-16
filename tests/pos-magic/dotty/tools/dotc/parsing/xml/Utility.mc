@@ -13,12 +13,12 @@ object Utility:
     private val unescMap = Map(("lt", "<"), ("gt", ">"), ("amp", "&"), ("quot", "\""), ("apos", "'"))
 
     private def unescape(ref: String, s: StringBuilder): StringBuilder | Null =
-        ((unescMap `get` ref) `map` (s `append` _)).orNull
-    """Appends unescaped string to `s`, `amp` becomes `&amp;`,
-       `lt` becomes `&lt;` etc..
+        """Appends unescaped string to `s`, `amp` becomes `&amp;`,
+           `lt` becomes `&lt;` etc..
 
-       @return    `'''null'''` if `ref` was not a predefined entity.
-    """
+           @return    `'''null'''` if `ref` was not a predefined entity.
+        """
+        ((unescMap `get` ref) `map` (s `append` _)).orNull
 
     def parseAttributeValue[T](value: String, text: String => T, entityRef: String => T): List[T] =
         sb = new StringBuilder
@@ -131,9 +131,10 @@ object Utility:
         case LOWERCASE_LETTER | UPPERCASE_LETTER | OTHER_LETTER | TITLECASE_LETTER | LETTER_NUMBER: True
         case _: ch == "_"
 
-    def isName(s: String): Boolean = s.nonEmpty and isNameStart(s.head) and (s.tail `forall` isNameChar)
-    """ {{{
-        Name ::= ( Letter | '_' ) (NameChar)*
-        }}}
-        See [5] of XML 1.0 specification.
-    """
+    def isName(s: String): Boolean =
+        """ {{{
+            Name ::= ( Letter | '_' ) (NameChar)*
+            }}}
+            See [5] of XML 1.0 specification.
+        """
+        s.nonEmpty and isNameStart(s.head) and (s.tail `forall` isNameChar)

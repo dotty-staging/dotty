@@ -40,7 +40,7 @@ object Scopes:
         no symbol should be synthesized for the given name.
     """
 
-    class ScopeEntry private[Scopes] (val name: Name, _sym: Symbol, val owner: Scope):
+    class ScopeEntry #[private[Scopes]]# (val name: Name, _sym: Symbol, val owner: Scope):
         var sym: Symbol := _sym
 
         var tail: ScopeEntry | Null := None
@@ -299,8 +299,9 @@ object Scopes:
             elemsCache := None
             _size -= 1
 
-        def unlink(sym: Symbol)(using Context): Unit = unlink(sym, sym.name)
-        """ remove symbol from this scope if it is present"""
+        def unlink(sym: Symbol)(using Context): Unit =
+            """ remove symbol from this scope if it is present"""
+            unlink(sym, sym.name)
 
         def unlink(sym: Symbol, name: Name)(using Context): Unit =
             """ remove symbol from this scope if it is present under the given name"""
@@ -388,8 +389,9 @@ object Scopes:
                 assert(e1 == e, s"PANIC: Entry {e.nn.name} is badly linked")
                 e := e.prev
 
-    def newScope(using Context): MutableScope = new MutableScope(ctx.nestingLevel + 1)
-    """ Create a new scope"""
+    def newScope(using Context): MutableScope =
+        """ Create a new scope"""
+        new MutableScope(ctx.nestingLevel + 1)
 
     def newScope(nestingLevel: Int): MutableScope = new MutableScope(nestingLevel)
 

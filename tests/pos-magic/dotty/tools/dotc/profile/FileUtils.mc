@@ -108,8 +108,9 @@ private[profile] object FileUtils:
 
         def newLine(): Unit = write(scala.util.Properties.lineSeparator)
 
-        override def flush(): Unit = flushAsync()
-        """ slightly breaks the flush contract in that the flush is not complete when the method returns"""
+        override def flush(): Unit =
+            """ slightly breaks the flush contract in that the flush is not complete when the method returns"""
+            flushAsync()
 
         override def close(): Unit =
             background.ensureProcessed(current)

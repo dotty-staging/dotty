@@ -6,8 +6,9 @@ from dotty.tools.backend.sjs import JSDefinitions
 from dotty.tools.dotc.interactive import LogicalPackage
 
 object SJSPlatform:
-    def sjsPlatform(using Context): SJSPlatform = ctx.platform.asInstanceOf[SJSPlatform]
-    """ The `SJSPlatform` for the current context."""
+    def sjsPlatform(using Context): SJSPlatform =
+        """ The `SJSPlatform` for the current context."""
+        ctx.platform.asInstanceOf[SJSPlatform]
 
 class SJSPlatform(precomputedSourcePackages: Option[LogicalPackage] = `None`) extends JavaPlatform(precomputedSourcePackages):
     val jsDefinitions: JSDefinitions = new JSDefinitions
@@ -17,19 +18,19 @@ class SJSPlatform(precomputedSourcePackages: Option[LogicalPackage] = `None`) ex
     override def init()(using Context): Unit = jsDefinitions.init()
 
     override def isSam(cls: ClassSymbol)(using Context): Boolean =
+        """ Is the SAMType `cls` also a SAM under the rules of the Scala.js back-end?"""
         defn.isFunctionClass(cls) or cls.superClass == jsDefinitions.JSFunctionClass
-    """ Is the SAMType `cls` also a SAM under the rules of the Scala.js back-end?"""
 
     override def shouldReceiveJavaSerializationMethods(sym: ClassSymbol)(using Context): Boolean =
-        not sym.isSubClass(jsDefinitions.JSAnyClass)
-    """ Is the given class symbol eligible for Java serialization-specific methods?
+        """ Is the given class symbol eligible for Java serialization-specific methods?
 
-        This is not simply false because we still want to add them to Scala classes
-        and objects. They might be transitively used by macros and other compile-time
-        code. It feels safer to have them be somewhat equivalent to the ones we would
-        get in a JVM project. The JVM back-end will slap an extends `java.io.Serializable`
-        to them, so we should be consistent and also emit the proper serialization methods.
-    """
+            This is not simply false because we still want to add them to Scala classes
+            and objects. They might be transitively used by macros and other compile-time
+            code. It feels safer to have them be somewhat equivalent to the ones we would
+            get in a JVM project. The JVM back-end will slap an extends `java.io.Serializable`
+            to them, so we should be consistent and also emit the proper serialization methods.
+        """
+        not sym.isSubClass(jsDefinitions.JSAnyClass)
 
     override def typeMightBeSubtypeAtRuntime(c: Symbol, potentialSuperClass: Symbol)(using Context): Boolean =
         # because we deal with primitive types, we also have to deal with the boxed version,

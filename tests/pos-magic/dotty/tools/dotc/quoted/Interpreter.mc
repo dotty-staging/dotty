@@ -328,10 +328,10 @@ object Interpreter:
         from tpd import *
 
         def unapply(arg: Tree)(using Context): Option[(RefTree, List[List[Tree]])] =
+            """ Matches an expression that is either a field access or an application
+                It returns a TermRef containing field accessed or a method reference and the arguments passed to it.
+            """
             Call0.unapply(arg).map((fn, args) => (fn, args.reverse))
-        """ Matches an expression that is either a field access or an application
-            It returns a TermRef containing field accessed or a method reference and the arguments passed to it.
-        """
 
         private object Call0:
             def unapply(arg: Tree)(using Context): Option[(RefTree, List[List[Tree]])] =

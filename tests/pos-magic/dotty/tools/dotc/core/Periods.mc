@@ -25,7 +25,7 @@ object Periods:
         period == p
         or period.runId == p.runId and unfusedPhases(period.lastPhaseId).sameBaseTypesStartId == unfusedPhases(p.lastPhaseId).sameBaseTypesStartId
 
-    class Period private[Periods] (private val code: Int) extends AnyVal, Showable:
+    class Period #[private[Periods]]# (private val code: Int) extends AnyVal, Showable:
         """ A period is a contiguous sequence of phase ids in some run.
             It is coded as follows:
 
@@ -76,6 +76,7 @@ object Periods:
         """ The last phase of this period"""
 
         def firstPhaseId: PhaseId =
+            """ The first phase of this period"""
             #[ More obvious version with one more bitmask: (lastPhaseId - (code & PhaseMask))
                SMT proof, given the definitions above:
                  (declare-fun lastPhaseId () (_ BitVec 32))
@@ -89,7 +90,6 @@ object Periods:
                This returns UNSAT, thus `opt` is always equal to `simple`.
             ]#
             ((code >>> PhaseWidth) - code) & PhaseMask
-        """ The first phase of this period"""
 
         def containsPhaseId(id: PhaseId): Boolean =
             #[ More obvious version: firstPhaseId <= id && id <= lastPhaseId
@@ -115,11 +115,13 @@ object Periods:
             diff = code & PhaseMask
             ((id + diff - lastPhaseId) ^ Int.MinValue) <= (diff ^ Int.MinValue)
 
-        def containsPhaseIdNotFirst(id: PhaseId): Boolean = firstPhaseId < id and id <= lastPhaseId
-        """ Same as `containsPhaseId`, except the first phase of this period isn't included in the range being tested"""
+        def containsPhaseIdNotFirst(id: PhaseId): Boolean =
+            """ Same as `containsPhaseId`, except the first phase of this period isn't included in the range being tested"""
+            firstPhaseId < id and id <= lastPhaseId
         # not yet optimized
 
         def contains(that: Period): Boolean =
+            """ Does this period contain the given period? i.e., (run1 == run2) & (last1 >= last2) & (first1 <= first2)"""
             #[ More obvious version: (run1 == run2) & (last1 >= last2) & ((last1 - duration1) <= (last2 - duration2))
                But we can transform each of these conditions to get a branchless version. SMT proof, given the definitions above:
                  (declare-fun simple () (_ Bool))
@@ -139,7 +141,6 @@ object Periods:
                This returns UNSAT, thus the simple and complex versions are equivalent.
             ]#
             (((self.code ^ that.code) & (-1 << (PhaseWidth * 2))) | (((that.firstPhaseId - self.firstPhaseId) | (self.lastPhaseId - that.lastPhaseId)) & Int.MinValue)) == 0
-        """ Does this period contain the given period? i.e., (run1 == run2) & (last1 >= last2) & (first1 <= first2)"""
 
         def overlaps(that: Period): Boolean =
             """ Does this period overlap with given period?"""
@@ -191,15 +192,17 @@ object Periods:
         def !=(that: Period): Boolean = self.code != that.code
 
     object Period:
-        def apply(rid: RunId, pid: PhaseId): Period = new Period(((rid << PhaseWidth) | pid) << PhaseWidth)
-        """ The single-phase period consisting of given run id and phase id"""
+        def apply(rid: RunId, pid: PhaseId): Period =
+            """ The single-phase period consisting of given run id and phase id"""
+            new Period(((rid << PhaseWidth) | pid) << PhaseWidth)
 
         def apply(rid: RunId, loPid: PhaseId, hiPid: PhaseId): Period =
+            """ The period consisting of given run id, and lo/hi phase ids"""
             new Period((((rid << PhaseWidth) | hiPid) << PhaseWidth) | (hiPid - loPid))
-        """ The period consisting of given run id, and lo/hi phase ids"""
 
-        def allInRun(rid: RunId): Period = apply(rid, FirstPhaseId, MaxPossiblePhaseId)
-        """ The interval consisting of all periods of given run id"""
+        def allInRun(rid: RunId): Period =
+            """ The interval consisting of all periods of given run id"""
+            apply(rid, FirstPhaseId, MaxPossiblePhaseId)
 
         def unapply(p: Period): Extractor = new Extractor(p.code)
 

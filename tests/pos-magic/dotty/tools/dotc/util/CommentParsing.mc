@@ -31,10 +31,10 @@ object CommentParsing:
         else: start
 
     def skipTag(str: String, start: Int): Int =
+        """ Returns index of string `str` following `start` skipping
+            sequence of identifier characters.
+        """
         if (start < str.length and (str.charAt(start)) == "@"): skipIdent(str, start + 1) else: start
-    """ Returns index of string `str` following `start` skipping
-        sequence of identifier characters.
-    """
 
     def skipLineLead(str: String, start: Int): Int =
         " Returns index of string `str` after `start` skipping\n sequence of space and tab characters, possibly also containing\n a single `*` character or the `/``**` sequence.\n @pre  start == str.length || str(start) == `\\n`"
@@ -100,12 +100,12 @@ object CommentParsing:
         case _: idxs
 
     def mergeInheritdocSections(str: String, idxs: List[Int]): List[Int] =
+        """Merge the inheritdoc sections, as they never make sense on their own"""
         idxs.filterNot(str.startsWith("@inheritdoc", _))
-    """Merge the inheritdoc sections, as they never make sense on their own"""
 
     def startsWithTag(str: String, section: (Int, Int), tag: String): Boolean =
+        """ Does interval `iv` start with given `tag`?"""
         startsWithTag(str, section._1, tag)
-    """ Does interval `iv` start with given `tag`?"""
 
     def startsWithTag(str: String, start: Int, tag: String): Boolean =
         str.startsWith(tag, start) and not isIdentifierPart(str.charAt(start + tag.length))
@@ -129,16 +129,16 @@ object CommentParsing:
                     (str.substring(start, skipIdent(str, start)), section)
 
     def groupDoc(str: String, sections: List[(Int, Int)]): Option[(Int, Int)] =
+        """ Optionally start and end index of return section in `str`, or `None`
+            if `str` does not have a @group.
+        """
         sections `find` (startsWithTag(str, _, "@group"))
-    """ Optionally start and end index of return section in `str`, or `None`
-        if `str` does not have a @group.
-    """
 
     def returnDoc(str: String, sections: List[(Int, Int)]): Option[(Int, Int)] =
+        """ Optionally start and end index of return section in `str`, or `None`
+            if `str` does not have a @return.
+        """
         sections `find` (startsWithTag(str, _, "@return"))
-    """ Optionally start and end index of return section in `str`, or `None`
-        if `str` does not have a @return.
-    """
 
     def variableName(str: String): String =
         """ Extracts variable name from a string, stripping any pair of surrounding braces and whitespace inside braces."""
@@ -160,12 +160,12 @@ object CommentParsing:
             idx
 
     def sectionTagMap(str: String, sections: List[(Int, Int)]): Map[String, (Int, Int)] =
+        """ A map from the section tag to section parameters"""
         Map() ++ [(extractSectionTag(str, section), section) for section in sections]
-    """ A map from the section tag to section parameters"""
 
     def extractSectionTag(str: String, section: (Int, Int)): String =
+        """ Extract the section tag, treating the section tag as an identifier"""
         str.substring(section._1, skipTag(str, section._1))
-    """ Extract the section tag, treating the section tag as an identifier"""
 
     def extractSectionParam(str: String, section: (Int, Int)): String =
         """ Extract the section parameter"""

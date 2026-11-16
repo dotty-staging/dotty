@@ -42,7 +42,7 @@ object Pickler:
         only in backend.
     """
 
-    class AsyncTastyHolder private (val earlyOut: Option[AbstractFile], incCallback: IncrementalCallback | Null)(using @constructorOnly ex: ExecutionContext):
+    class AsyncTastyHolder #[private]# (val earlyOut: Option[AbstractFile], incCallback: IncrementalCallback | Null)(using @constructorOnly ex: ExecutionContext):
         """ Pipelining support. With `-Yearly-tasty-output`, TASTy files are written after the pickler,
             and zinc is notified via `apiPhaseCompleted` / `dependencyPhaseCompleted`. sbt can then start
             downstream projects while this compiler still runs.
@@ -107,8 +107,9 @@ object Pickler:
             completeZincPhase(apiCompleted, asyncDependenciesSent, "Dependencies")(incCallback.nn.dependencyPhaseCompleted()).map:
                 _.flatMap(_.pending)
 
-        def sync(): Option[BufferingReporter] = Await.result(backendFuture, Duration.Inf)
-        """ awaits the state of async TASTy operations indefinitely, returns optionally any buffered reports."""
+        def sync(): Option[BufferingReporter] =
+            """ awaits the state of async TASTy operations indefinitely, returns optionally any buffered reports."""
+            Await.result(backendFuture, Duration.Inf)
 
         def signalAPISent(): Unit = if incCallback != None: asyncAPISent.trySuccess(Signal.Done)
 
@@ -146,11 +147,11 @@ object Pickler:
             case Done, Cancelled
 
         def init(using Context, ExecutionContext): AsyncTastyHolder =
+            """Create a holder for Asynchronous state of early-TASTy operations.
+               the `ExecutionContext` parameter is used to call into Zinc to signal
+               that API and Dependency phases are complete.
+            """
             AsyncTastyHolder(ctx.settings.XearlyTastyOutput.value, ctx.incCallback)
-        """Create a holder for Asynchronous state of early-TASTy operations.
-           the `ExecutionContext` parameter is used to call into Zinc to signal
-           that API and Dependency phases are complete.
-        """
 
     def writeSigFilesAsync(tasks: List[(String, Array[Byte])], writer: EarlyFileWriter, async: AsyncTastyHolder)(using ctx: ReadOnlyContext): Unit =
         """ Asynchronously writes TASTy files to the destination -Yearly-tasty-output.
@@ -180,7 +181,7 @@ object Pickler:
         except Exception as ex: ctx.reporter.exception(em"closing early output writer", ex)
         finally: async.signalAsyncTastyWritten()
 
-    class EarlyFileWriter private (writer: TastyWriter):
+    class EarlyFileWriter #[private]# (writer: TastyWriter):
         {{<def this(dest: AbstractFile)(using @constructorOnly ctx: ReadOnlyContext) = this(TastyWriter(dest))>}}
         from writer export writeTasty, close
 
@@ -230,11 +231,13 @@ object Pickler:
         private val _bufferedReports = AtomicReference(List.empty[Report])
         private val _hasErrors = AtomicBoolean(False)
 
-        private def recordError(): Unit = _hasErrors.set(True)
-        """ Atomically record that an error occurred"""
+        private def recordError(): Unit =
+            """ Atomically record that an error occurred"""
+            _hasErrors.set(True)
 
-        private def recordReport(report: Report): Unit = _bufferedReports.getAndUpdate(report :: _)
-        """ Atomically add a report to the log"""
+        private def recordReport(report: Report): Unit =
+            """ Atomically add a report to the log"""
+            _bufferedReports.getAndUpdate(report :: _)
 
         def resetReports(): List[Report] =
             """ atomically extract and clear the buffered reports, must only be called at a synchronization point."""

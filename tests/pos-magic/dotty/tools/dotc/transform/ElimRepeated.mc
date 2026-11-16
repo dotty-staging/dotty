@@ -155,8 +155,9 @@ class ElimRepeated extends MiniPhase, InfoTransformer:
             # Test case in tests/run/t1360.scala.
             Typed(adapted, TypeTree(defn.ArrayOf(elemTp)))
 
-    private def arrayToSeq(tree: Tree)(using Context): Tree = wrapArray(tree, tree.tpe.elemType)
-    """ Convert an Array into a scala.Seq"""
+    private def arrayToSeq(tree: Tree)(using Context): Tree =
+        """ Convert an Array into a scala.Seq"""
+        wrapArray(tree, tree.tpe.elemType)
 
     override def transformDefDef(tree: DefDef)(using Context): Tree =
         """ Generate the method definitions for the varargs forwarders created in transform"""
@@ -186,8 +187,8 @@ class ElimRepeated extends MiniPhase, InfoTransformer:
         else: tree
 
     private def hasRepeatedParams(sym: Symbol)(using Context): Boolean =
+        """ Is there a repeated parameter in some parameter list?"""
         sym.info.paramInfoss.nestedExists(_.isRepeatedParam)
-    """ Is there a repeated parameter in some parameter list?"""
 
     private def isValidJavaVarArgs(tp: Type)(using Context): Boolean =
         """ Is this the type of a method that has a repeated parameter type as

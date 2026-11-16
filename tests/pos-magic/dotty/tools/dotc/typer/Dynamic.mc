@@ -105,16 +105,16 @@ trait Dynamic:
             case _: errorTree(tree, em"Dynamic insertion not applicable")
 
     def typedDynamicSelect(tree: untpd.Select, targs: List[untpd.Tree], pt: Type)(using Context): Tree =
-        typedApply(coreDynamic(tree.qualifier, nme.selectDynamic, tree.name, tree.span, targs), pt)
-    """ Translate selection that does not typecheck according to the normal rules into a selectDynamic.
-          ```
-          foo.bar          ~~> foo.selectDynamic(bar)
-          foo.bar[T0, ...] ~~> foo.selectDynamic[T0, ...](bar)
-          ```
+        """ Translate selection that does not typecheck according to the normal rules into a selectDynamic.
+              ```
+              foo.bar          ~~> foo.selectDynamic(bar)
+              foo.bar[T0, ...] ~~> foo.selectDynamic[T0, ...](bar)
+              ```
 
-        Note: inner part of translation foo.bar(baz) = quux ~~> foo.selectDynamic(bar).update(baz, quux) is achieved
-        through an existing transformation of in typedAssign [foo.bar(baz) = quux ~~> foo.bar.update(baz, quux)].
-    """
+            Note: inner part of translation foo.bar(baz) = quux ~~> foo.selectDynamic(bar).update(baz, quux) is achieved
+            through an existing transformation of in typedAssign [foo.bar(baz) = quux ~~> foo.bar.update(baz, quux)].
+        """
+        typedApply(coreDynamic(tree.qualifier, nme.selectDynamic, tree.name, tree.span, targs), pt)
 
     def typedDynamicAssign(tree: untpd.Assign, pt: Type)(using Context): Tree =
         """ Translate selection that does not typecheck according to the normal rules into a updateDynamic.

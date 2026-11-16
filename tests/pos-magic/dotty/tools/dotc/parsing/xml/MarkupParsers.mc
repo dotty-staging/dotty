@@ -195,10 +195,10 @@ object MarkupParsers:
             ts `append` toAppend
 
         def content_BRACE(p: Span, ts: ArrayBuffer[Tree]): Unit =
+            """ @precond ch == '{'
+                @postcond: xEmbeddedBlock == false!
+            """
             if (xCheckEmbeddedBlock): ts `append` xEmbeddedExpr else: appendText(p, ts, xText)
-        """ @precond ch == '{'
-            @postcond: xEmbeddedBlock == false!
-        """
 
         private def content_LT(ts: ArrayBuffer[Tree]): Boolean =
             """ Returns true if it encounters an end tag (without consuming it),

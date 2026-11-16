@@ -99,6 +99,13 @@ private[printing] trait MagicPrinterComments(sourceComments: List[Comment])(usin
       i >= 0 && comments(i).span.end <= tree.span.start && !sharesLineWithCode(comments(i))
     }
 
+  /** Is the source code from `start` to `end` on the line where the code before
+   *  `start` ends? False if the offsets are not known.
+   */
+  protected def continuesLine(start: Int, end: Int): Boolean =
+    commentSource.exists && 0 <= start && start < end && end <= commentSource.length
+    && commentSource.offsetToLine(codeEndBefore(start)) == commentSource.offsetToLine(end - 1)
+
   /** The column of `offset` in the source of the comments */
   protected def sourceColumn(offset: Int): Int = commentSource.column(offset)
 

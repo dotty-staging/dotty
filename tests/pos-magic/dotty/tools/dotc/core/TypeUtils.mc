@@ -16,29 +16,32 @@ from config import Feature
 
 class TypeUtils:
     extension (_self_ : Type):
-        def isErasedValueType(using Context): Boolean = _self_.isInstanceOf[ErasedValueType]
-        """ A decorator that provides methods on types
-            that are needed in the transformer pipeline.
-        """
+        def isErasedValueType(using Context): Boolean =
+            """ A decorator that provides methods on types
+                that are needed in the transformer pipeline.
+            """
+            _self_.isInstanceOf[ErasedValueType]
 
-        def isPrimitiveValueType(using Context): Boolean = _self_.classSymbol.isPrimitiveValueClass
-        """ A decorator that provides methods on types
-            that are needed in the transformer pipeline.
-        """
+        def isPrimitiveValueType(using Context): Boolean =
+            """ A decorator that provides methods on types
+                that are needed in the transformer pipeline.
+            """
+            _self_.classSymbol.isPrimitiveValueClass
 
         def isCheckedException(using Context): Boolean =
+            """ Is this type a checked exception? This is the case if the type
+                derives from Exception but not from RuntimeException. According to
+                that definition Throwable is unchecked. That makes sense since you should
+                neither throw nor catch `Throwable` anyway, so we should not define
+                a capability to do so.
+            """
             _self_.derivesFrom(defn.ExceptionClass) and not _self_.derivesFrom(defn.RuntimeExceptionClass)
-        """ Is this type a checked exception? This is the case if the type
-            derives from Exception but not from RuntimeException. According to
-            that definition Throwable is unchecked. That makes sense since you should
-            neither throw nor catch `Throwable` anyway, so we should not define
-            a capability to do so.
-        """
 
-        def isByName: Boolean = _self_.isInstanceOf[ExprType]
-        """ A decorator that provides methods on types
-            that are needed in the transformer pipeline.
-        """
+        def isByName: Boolean =
+            """ A decorator that provides methods on types
+                that are needed in the transformer pipeline.
+            """
+            _self_.isInstanceOf[ExprType]
 
         def ensureMethodic(using Context): Type =
             """ A decorator that provides methods on types
@@ -66,8 +69,9 @@ class TypeUtils:
 
             widenSkolemsMap(_self_)
 
-        def tupleElementTypes(using Context): Option[List[Type]] = tupleElementTypesUpTo(Int.MaxValue)
-        """ The element types of this tuple type, which can be made up of EmptyTuple, TupleX and `*:` pairs"""
+        def tupleElementTypes(using Context): Option[List[Type]] =
+            """ The element types of this tuple type, which can be made up of EmptyTuple, TupleX and `*:` pairs"""
+            tupleElementTypesUpTo(Int.MaxValue)
 
         def tupleElementTypesUpTo(bound: Int, normalize: Boolean = True)(using Context): Option[List[Type]] =
             """ The element types of this tuple type, which can be made up of EmptyTuple, TupleX and `*:` pairs
@@ -101,8 +105,8 @@ class TypeUtils:
             recur(_self_.stripTypeVar, bound)
 
         def isGenericTuple(using Context): Boolean =
+            """ Is this a generic tuple but not already an instance of one of Tuple1..22?"""
             _self_.derivesFrom(defn.PairClass) and not defn.isTupleNType(_self_.widenDealias)
-        """ Is this a generic tuple but not already an instance of one of Tuple1..22?"""
 
         def isSmallGenericTuple(using Context): Boolean = genericTupleArityCompare < 0
         """ Is this a generic tuple that would fit into the range 1..22?
@@ -126,14 +130,14 @@ class TypeUtils:
             else: 0
 
         def isTupleXXLExtract(pat: Type)(using Context): Boolean =
+            """ Is this a large generic tuple and is `pat` TupleXXL?
+                TupleXXL.unapplySeq extracts values of type TupleXXL
+                but large scrutinee terms are typed as large generic tuples.
+                This allows them to hold on to their precise element types,
+                but it means type-wise, the terms don't conform to the
+                extractor's parameter type, so this method identifies case.
+            """
             pat.typeSymbol == defn.TupleXXLClass and _self_.isLargeGenericTuple
-        """ Is this a large generic tuple and is `pat` TupleXXL?
-            TupleXXL.unapplySeq extracts values of type TupleXXL
-            but large scrutinee terms are typed as large generic tuples.
-            This allows them to hold on to their precise element types,
-            but it means type-wise, the terms don't conform to the
-            extractor's parameter type, so this method identifies case.
-        """
 
         def toNestedPairs(using Context): Type =
             """ The `*:` equivalent of an instance of a Tuple class"""
@@ -163,10 +167,10 @@ class TypeUtils:
             case t: Nil
 
         def namedTupleElementTypes(derived: Boolean)(using Context): List[(TermName, Type)] =
+            """ A decorator that provides methods on types
+                that are needed in the transformer pipeline.
+            """
             namedTupleElementTypesUpTo(Int.MaxValue, derived)
-        """ A decorator that provides methods on types
-            that are needed in the transformer pipeline.
-        """
 
         def normalizedTupleType(using Context): Type =
             """ If this is a generic tuple type with arity <= MaxTupleArity, return the

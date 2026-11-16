@@ -45,14 +45,15 @@ object Variances:
         # structural variances, a single traversal is enough.
         narrowVariances.traverse(lam.resType)
 
-    def varianceConforms(v1: Int, v2: Int): Boolean = v1 == v2 or v2 == 0
-    """ Does variance `v1` conform to variance `v2`?
-        This is the case if the variances are the same or `sym` is nonvariant.
-    """
+    def varianceConforms(v1: Int, v2: Int): Boolean =
+        """ Does variance `v1` conform to variance `v2`?
+            This is the case if the variances are the same or `sym` is nonvariant.
+        """
+        v1 == v2 or v2 == 0
 
     def varianceConforms(tparam1: TypeParamInfo, tparam2: TypeParamInfo)(using Context): Boolean =
+        """ Does the variance of type parameter `tparam1` conform to the variance of type parameter `tparam2`?"""
         tparam1.paramVariance.isAllOf(tparam2.paramVariance)
-    """ Does the variance of type parameter `tparam1` conform to the variance of type parameter `tparam2`?"""
 
     def variancesConform(tparams1: List[TypeParamInfo], tparams2: List[TypeParamInfo])(using Context): Boolean =
         """ Do the variances of type parameters `tparams1` conform to the variances

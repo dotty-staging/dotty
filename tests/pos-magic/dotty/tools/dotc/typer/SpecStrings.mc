@@ -102,5 +102,5 @@ trait SpecStrings:
         case (strLit: Literal): extractBackquoted(strLit, 0)
 
     def processSpec(segments: List[untpd.Tree])(using Context): List[untpd.Tree] =
+        """ Process an interpolated spec string consisting of given segments"""
         segments.flatMap(processSpecSegment)
-    """ Process an interpolated spec string consisting of given segments"""

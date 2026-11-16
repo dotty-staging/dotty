@@ -28,8 +28,8 @@ object Reporter:
         override def report(dia: Diagnostic)(using Context): Unit = ()
 
     class SilentReporter extends Reporter:
+        """ A silent reporter for testing"""
         def doReport(dia: Diagnostic)(using Context): Unit = ()
-    """ A silent reporter for testing"""
 
     type ErrorHandler = (Diagnostic, Context) => Unit
     private val defaultIncompleteHandler: ErrorHandler = (mc, ctx) => ctx.reporter.report(mc)(using ctx)
@@ -274,11 +274,12 @@ trait Reporter extends interfaces.ReporterResult:
         Note: this is always false when there is no outer reporter.
     """
 
-    def hasUnreportedMessages: Boolean = pendingMessages.nonEmpty or unreportedWarnings.nonEmpty
-    """ Does this reporter contain any message that have yet to be reported by its outer reporter ?
-        This includes any warning stored in `unreportedWarnings` which need to be propagated to
-        get an accurate count of unreported warnings in the outer reporter.
-    """
+    def hasUnreportedMessages: Boolean =
+        """ Does this reporter contain any message that have yet to be reported by its outer reporter ?
+            This includes any warning stored in `unreportedWarnings` which need to be propagated to
+            get an accurate count of unreported warnings in the outer reporter.
+        """
+        pendingMessages.nonEmpty or unreportedWarnings.nonEmpty
 
     def removeBufferedMessages: List[Diagnostic] = Nil
     """ If this reporter buffers messages, remove and return all buffered messages."""

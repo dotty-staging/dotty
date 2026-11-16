@@ -10,8 +10,9 @@ from dotty.tools.dotc.config import SJSPlatform
 from scala.compiletime import uninitialized
 
 object JSDefinitions:
-    def jsdefn(using Context): JSDefinitions = ctx.platform.asInstanceOf[SJSPlatform].jsDefinitions
-    """ The Scala.js-specific definitions for the current context."""
+    def jsdefn(using Context): JSDefinitions =
+        """ The Scala.js-specific definitions for the current context."""
+        ctx.platform.asInstanceOf[SJSPlatform].jsDefinitions
 
 class JSDefinitions():
     private var initCtx: Context := uninitialized

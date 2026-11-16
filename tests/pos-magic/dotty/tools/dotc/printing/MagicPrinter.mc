@@ -109,8 +109,8 @@ class MagicPrinter(scalaPrinter: RefinedPrinter, fromScala: Boolean = False, sou
     """ The end of `tree` in the source, or `NoEnd` if it has no span"""
 
     private def casesDoc(cases: List[CaseDef], end: Int): Doc =
+        """ Case clauses on separate lines. `end` is the end of the enclosing tree, see `commentedAll`."""
         Doc.lines(commentedAll(cases, end)(caseDef))
-    """ Case clauses on separate lines. `end` is the end of the enclosing tree, see `commentedAll`."""
 
     #[ ------------- Names, literals, modifiers --------------------------------- ]#
 
@@ -146,10 +146,11 @@ class MagicPrinter(scalaPrinter: RefinedPrinter, fromScala: Boolean = False, sou
 
         str.nonEmpty and (keywordNames.contains(str) or symbolicKeywordNames.contains(str) or not isPlainId)
 
-    private def isScalaSelf(name: Name): Boolean = fromScala and name.toTermName == nme._self_
-    """ Is `name` the Scala identifier `self`? It is printed as `_self_`, since `self`
-        is a keyword in Magic.
-    """
+    private def isScalaSelf(name: Name): Boolean =
+        """ Is `name` the Scala identifier `self`? It is printed as `_self_`, since `self`
+            is a keyword in Magic.
+        """
+        fromScala and name.toTermName == nme._self_
 
     private def isWildcard(name: Name) =
         name.`is`(WildcardParamName) or name == nme.WILDCARD or name == tpnme.WILDCARD
@@ -212,7 +213,11 @@ class MagicPrinter(scalaPrinter: RefinedPrinter, fromScala: Boolean = False, sou
             restDocs = rest.map(line => if line.isBlank: Doc("") else: Doc("   " + line))
             restDocs.foldLeft(Doc("\"\"\"" + first))(_.over(_)).over(Doc("\"\"\""))
 
-    private def modsStr(mods: Modifiers, isUsingParam: Boolean = False): String =
+    private def modsStr(mods: Modifiers, isUsingParam: Boolean = False, inComments: Boolean = True): String =
+        """ The modifiers `mods`. Scala modifiers that Magic lacks are kept in comments if
+            `inComments` is true. It is false if the caller puts all modifiers in a comment.
+        """
+        def commented(str: String) = if inComments: inComment(str) else: str
         annots = mods.annotations.map(annotStr)
 
         keywords =
@@ -221,7 +226,7 @@ class MagicPrinter(scalaPrinter: RefinedPrinter, fromScala: Boolean = False, sou
                     if mods.privateWithin.isEmpty: Some("private") else: Some(s"private[{nameStr(mods.privateWithin)}]")
                 case (_: Mod.Protected) if fromScala:
                     Some:
-                        inComment:
+                        commented:
                             if mods.privateWithin.isEmpty: "protected" else: s"protected[{nameStr(mods.privateWithin)}]"
                 case (_: Mod.Lazy): Some("lazy")
                 case (_: Mod.Opaque): Some("opaque")
@@ -235,10 +240,10 @@ class MagicPrinter(scalaPrinter: RefinedPrinter, fromScala: Boolean = False, sou
                 case (_: Mod.Erased): Some("erased")
                 case (_: Mod.Update): Some("update")
                 case (_: Mod.MagicConsume): Some("consume")
-                case (_: Mod.Implicit): Some(inComment("implicit"))
-                case (_: Mod.Abstract) if isAbstractCaseClassOrOverride(mods): Some(inComment("abstract"))
-                case (_: Mod.Infix): Some(inComment("infix"))
-                case (_: Mod.Tracked): Some(inComment("tracked"))
+                case (_: Mod.Implicit): Some(commented("implicit"))
+                case (_: Mod.Abstract) if isAbstractCaseClassOrOverride(mods): Some(commented("abstract"))
+                case (_: Mod.Infix): Some(commented("infix"))
+                case (_: Mod.Tracked): Some(commented("tracked"))
                 case _: `None`  # `var` and `case` are printed with the definition keyword
 
         (annots ++ keywords).map(_ + " ").mkString
@@ -350,10 +355,21 @@ class MagicPrinter(scalaPrinter: RefinedPrinter, fromScala: Boolean = False, sou
         case _: expr(tree)
 
     private def isMultiLineBody(rhs: Tree): Boolean =
-        not fromScala and rhs.isInstanceOf[Block] or not blockDoc(rhs).isSingleLine
-    """ Does the right-hand side `rhs` of a definition span several lines? In Magic, a
-        block is taken to do so, since it keeps a leading docstring of the source.
-    """
+        """ Does the right-hand side `rhs` of a definition span several lines? In Scala,
+            this means that `rhs` is not on the line of the definition in the source. In
+            Magic, a block is taken to do so, since it keeps a leading docstring of the source.
+        """
+        isMultiLineInSource(rhs :: Nil).getOrElse:
+            not fromScala and rhs.isInstanceOf[Block] or not blockDoc(rhs).isSingleLine
+
+    private def isMultiLineInSource(trees: List[Tree]): Option[Boolean] =
+        """ In a translation from Scala, are the `trees` not on the line where the code
+            before them ends? None if this is not known.
+        """
+        spanned = trees.filter(t => t.span.exists and not t.span.isSynthetic)
+        if fromScala and spanned.nonEmpty:
+            Some(not continuesLine(spanned.map(_.span.start).min, spanned.map(_.span.end).max))
+        else: `None`
 
     private def hasLeadingDoc(tree: MemberDef): Boolean = tree.hasAttachment(LeadingDocKey)
     """ Is the docstring of `tree` printed as the first statement of its body?"""
@@ -423,8 +439,8 @@ class MagicPrinter(scalaPrinter: RefinedPrinter, fromScala: Boolean = False, sou
         and not nameStr(tree).startsWith("`")
 
     private def typedOpt(prefix: Doc, tpt: Tree): Doc =
+        """ `prefix: tpt`, or just `prefix` if `tpt` is missing"""
         if isInferred(tpt): prefix else: ascribed(prefix) ~ typ(tpt)
-    """ `prefix: tpt`, or just `prefix` if `tpt` is missing"""
 
     private def isInferred(tpt: Tree) = tpt.isEmpty or tpt.isInstanceOf[TypeTree]
     """ Is `tpt` a missing type?"""
@@ -548,7 +564,13 @@ class MagicPrinter(scalaPrinter: RefinedPrinter, fromScala: Boolean = False, sou
             case _: headWithParams ~ " = " ~ typ(body)
 
     private def constrDoc(constr: DefDef, isCaseClass: Boolean): Doc =
-        mods = modsStr(constr.mods)
+        """ The type and value parameters of a class. Magic constructors take no modifiers,
+            so the modifiers of a Scala constructor are kept in a comment.
+        """
+        mods =
+            str = modsStr(constr.mods, inComments = False).trim
+            if str.isEmpty: str else: inComment(str)
+
         val (tparams, vparamss) =
             constr.paramss.span:
                 case (_: TypeDef) :: _: True
@@ -592,7 +614,11 @@ class MagicPrinter(scalaPrinter: RefinedPrinter, fromScala: Boolean = False, sou
             head = parents ~ `derives` ~ usesDoc
             body = impl.body.filterNot(_.isEmpty)
             bodyDoc = inStats(block = False)(statsDoc(body, end))
-            leading = if owner == None: Nil else: leadingDoc(owner, not bodyDoc.isSingleLine)
+
+            leading =
+                if owner == None: Nil
+                else: leadingDoc(owner, isMultiLineInSource(body).getOrElse(not bodyDoc.isSingleLine))
+
             if body.isEmpty and leading.isEmpty: head else: (head ~ ":").block(Doc.lines(leading :+ bodyDoc))
 
     private def parentDoc(parent: Tree): Doc =
@@ -719,10 +745,11 @@ class MagicPrinter(scalaPrinter: RefinedPrinter, fromScala: Boolean = False, sou
         if doc.isSingleLine and not isBlockLike(body) and fits(inline): inline
         else: colon(prefix).block(doc)
 
-    private def fits(doc: Doc): Boolean = not breaksAllowed or doc.lastWidth <= MaxLineWidth
-    """ Does the last line of `doc` fit within the maximal line width?
-        Always true if lines cannot be broken.
-    """
+    private def fits(doc: Doc): Boolean =
+        """ Does the last line of `doc` fit within the maximal line width?
+            Always true if lines cannot be broken.
+        """
+        not breaksAllowed or doc.lastWidth <= MaxLineWidth
 
     #[ ------------- Expressions, patterns, and types --------------------------- ]#
 
@@ -1312,8 +1339,8 @@ class MagicPrinter(scalaPrinter: RefinedPrinter, fromScala: Boolean = False, sou
         else: head.block(doc)
 
     private def isMultiLineCall(tree: Tree, doc: Doc): Boolean =
+        """ Is `doc`, the printed `tree`, a call with one argument per line?"""
         tree.isInstanceOf[Apply] and not doc.isSingleLine and not endsInSuite(doc)
-    """ Is `doc`, the printed `tree`, a call with one argument per line?"""
 
     private def functionType(tree: Function): Doc =
         arrow =
@@ -1363,8 +1390,8 @@ class MagicPrinter(scalaPrinter: RefinedPrinter, fromScala: Boolean = False, sou
             case Literal(Constant(str: String)): str
 
     private def isMultiLineRaw(segments: List[Tree]): Boolean =
+        """ Does a Scala `raw` string need to be a triple-quoted `r` string?"""
         stringParts(segments).exists(_.exists(ch => ch == "\"" or ch == "\n"))
-    """ Does a Scala `raw` string need to be a triple-quoted `r` string?"""
 
     private def isTranslatableRaw(segments: List[Tree]): Boolean =
         " Can the Scala `raw` string with the given segments be printed as an `r` string?\n Its text is printed as is, so it cannot contain control characters other than\n newlines and tabs, nor `\"\"\"`. A triple-quoted `r` string must not start with a\n blank line, since Magic would then trim the indentation of its lines."
@@ -1537,10 +1564,10 @@ class MagicPrinter(scalaPrinter: RefinedPrinter, fromScala: Boolean = False, sou
         case _: True
 
     private def isAbstractCaseClassOrOverride(mods: Modifiers): Boolean =
+        """ Is `mods` the modifiers of an `abstract case class` or of an `abstract override`?
+            Other abstract classes are printed as traits.
+        """
         mods.`is`(Case) or mods.`is`(AbsOverride)
-    """ Is `mods` the modifiers of an `abstract case class` or of an `abstract override`?
-        Other abstract classes are printed as traits.
-    """
 
     private def scalaOpStr(op: Ident): String =
         """ A Scala operator. `&&` and `||` become `and` and `or`, and alphanumeric
@@ -1637,8 +1664,8 @@ class MagicPrinter(scalaPrinter: RefinedPrinter, fromScala: Boolean = False, sou
         if fromScala and isNew(tree): Parens(tree)(using tree.source) else: tree
 
     private def generatorRhs(rhs: Tree): Tree =
+        """ The right-hand side of a generator, which is an OrExpr in Magic"""
         if fromScala and operandPrec(rhs) < OrPrec: Parens(rhs)(using rhs.source) else: rhs
-    """ The right-hand side of a generator, which is an OrExpr in Magic"""
 
     private def ascribed(doc: Doc): Doc = colon(doc) ~ " "
     """ `doc: `, as an ascription"""
@@ -1899,8 +1926,8 @@ object MagicPrinter:
             and tree.source.textContent.substring(tree.selector.span.end, tree.span.point).nn.trim == "."
 
     def isMagic(tree: Trees.Tree[?])(using Context): Boolean =
+        """ Should `tree` be printed in Magic syntax?"""
         not tree.hasType and tree.source.ext.isMagic
-    """ Should `tree` be printed in Magic syntax?"""
 
     private val MaxLineWidth = 100
     """ The maximal length of a line, not counting indentation"""

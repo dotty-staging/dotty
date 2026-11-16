@@ -222,11 +222,12 @@ object Splicer:
             checkIfValidStaticCall(tree)(using Set.empty)
 
     def isMacroOwner(sym: Symbol)(using Context): Boolean =
+        """ Is this the dummy owner of a macro expansion"""
         sym.`is`(Macro, butNot = Method) and sym.name == nme.MACROkw
-    """ Is this the dummy owner of a macro expansion"""
 
-    def inMacroExpansion(using Context) = ctx.owner.ownersIterator.exists(isMacroOwner)
-    """ Is this the dummy owner of a macro expansion"""
+    def inMacroExpansion(using Context) =
+        """ Is this the dummy owner of a macro expansion"""
+        ctx.owner.ownersIterator.exists(isMacroOwner)
 
     private class SpliceInterpreter(pos: SrcPos, classLoader: ClassLoader)(using Context) extends Interpreter(pos, classLoader):
         """ Tree interpreter that evaluates the tree.

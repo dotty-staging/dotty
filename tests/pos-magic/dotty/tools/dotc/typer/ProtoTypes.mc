@@ -37,14 +37,14 @@ object ProtoTypes:
         """ Is there an implicit conversion from `tp` to `pt`?"""
 
         def isCompatible(tp: Type, pt: Type)(using Context): Boolean =
+            """ A type `tp` is compatible with a type `pt` if one of the following holds:
+                  1. `tp` is a subtype of `pt`
+                  2. `pt` is by name parameter type, and `tp` is compatible with its underlying type
+                  3. there is an implicit conversion from `tp` to `pt`.
+                  4. `tp` is a numeric subtype of `pt` (this case applies even if implicit conversions are disabled)
+                If `pt` is a by-name type, we compare against the underlying type instead.
+            """
             (tp.widenExpr `relaxed_<:<` pt.widenExpr) or viewExists(tp, pt)
-        """ A type `tp` is compatible with a type `pt` if one of the following holds:
-              1. `tp` is a subtype of `pt`
-              2. `pt` is by name parameter type, and `tp` is compatible with its underlying type
-              3. there is an implicit conversion from `tp` to `pt`.
-              4. `tp` is a numeric subtype of `pt` (this case applies even if implicit conversions are disabled)
-            If `pt` is a by-name type, we compare against the underlying type instead.
-        """
 
         def necessarilyCompatible(tp: Type, pt: Type)(using Context): Boolean =
             """ Like normalize and then isCompatible, but using a subtype comparison with
@@ -155,8 +155,8 @@ object ProtoTypes:
         override def toString: String = getClass.toString
 
     trait MatchAlways extends FixedProto:
+        """ A trait for prototypes that match all types"""
         def isMatchedBy(tp1: Type, keepConstraint: Boolean)(using Context): Boolean = True
-    """ A trait for prototypes that match all types"""
 
     #[abstract]# case class IgnoredProto(ignored: Type) extends CachedGroundType, MatchAlways:
         """ A class marking ignored prototypes that can be revealed by `deepenProto`"""
@@ -376,8 +376,9 @@ object ProtoTypes:
                 self
             else: new FunProto(args, resultType)(typer, applyKind, constrainResultDeep = constrainResultDeep)
 
-        def allArgTypesAreCurrent()(using Context): Boolean = state.typedArg.size == args.length
-        """ @return True if all arguments have types."""
+        def allArgTypesAreCurrent()(using Context): Boolean =
+            """ @return True if all arguments have types."""
+            state.typedArg.size == args.length
 
         private def isUndefined(tp: Type): Boolean =
             match tp.dealias:
@@ -530,8 +531,9 @@ object ProtoTypes:
             t = state.typedArg(arg)
             if (t == None): NoType else: t.tpe
 
-        def cacheArg(arg: untpd.Tree, targ: Tree) = state.typedArg := state.typedArg.updated(arg, targ)
-        """ Cache the typed argument"""
+        def cacheArg(arg: untpd.Tree, targ: Tree) =
+            """ Cache the typed argument"""
+            state.typedArg := state.typedArg.updated(arg, targ)
 
         def tupledDual: FunProto =
             """ The same proto-type but with all arguments combined in a single tuple"""
@@ -675,15 +677,15 @@ object ProtoTypes:
             derivedPolyProto(targs, resultType.ignoreSelectionProto)
 
     @sharable object AnyFunctionProto extends UncachedGroundType, MatchAlways:
-        override def toString = "AnyFunctionProto"
-    """ A prototype for expressions [] that are known to be functions:
+        """ A prototype for expressions [] that are known to be functions:
 
-          [] _
-    """
+              [] _
+        """
+        override def toString = "AnyFunctionProto"
 
     @sharable object AnyTypeConstructorProto extends UncachedGroundType, MatchAlways:
+        """ A prototype for type constructors that are followed by a type application"""
         override def toString = "AnyTypeConstructorProto"
-    """ A prototype for type constructors that are followed by a type application"""
 
     extension (pt: Type):
         def isExtensionApplyProto: Boolean =
@@ -761,8 +763,8 @@ object ProtoTypes:
         )
 
     def constrained(tl: TypeLambda)(using Context): List[TypeVar] =
+        """  Same as `constrained(tl, EmptyTree, alwaysAddTypeVars = true)`, but returns just the created type vars."""
         constrained(tl, EmptyTree, alwaysAddTypeVars = True)._2
-    """  Same as `constrained(tl, EmptyTree, alwaysAddTypeVars = true)`, but returns just the created type vars."""
 
     def instantiateWithTypeVars(tl: TypeLambda)(using Context): Type =
         """ Instantiate `tl` with fresh type variables added to the constraint."""

@@ -108,16 +108,17 @@ class Constructors extends MiniPhase, IdentityDenotTransformer:
             assert(not tree.rhs.isEmpty, i"unimplemented: {tree}")
         case _: ()
 
-    private def noDirectRefsFrom(tree: Tree)(using Context) = tree.isDef and tree.symbol.isClass
-    """ @return true  if after ExplicitOuter, all references from this tree go via an
-                      outer link, so no parameter accessors need to be rewired to parameters
-    """
+    private def noDirectRefsFrom(tree: Tree)(using Context) =
+        """ @return true  if after ExplicitOuter, all references from this tree go via an
+                          outer link, so no parameter accessors need to be rewired to parameters
+        """
+        tree.isDef and tree.symbol.isClass
 
     private def mightBeDropped(sym: Symbol)(using Context) =
+        """ Class members that can be eliminated if referenced only from their own
+            constructor.
+        """
         sym.`is`(Private, butNot = MethodOrLazy) and not sym.isAllOf(MutableParamAccessor)
-    """ Class members that can be eliminated if referenced only from their own
-        constructor.
-    """
 
     private val MutableParamAccessor = Mutable | ParamAccessor
 

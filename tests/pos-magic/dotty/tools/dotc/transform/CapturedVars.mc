@@ -27,8 +27,8 @@ class CapturedVars extends MiniPhase, IdentityDenotTransformer:
 
     private class RefInfo(using Context):
         val refClassKeys: collection.Set[Symbol] =
+            """ The classes for which a Ref type exists."""
             defn.ScalaNumericValueClasses() `union` Set(defn.BooleanClass, defn.ObjectClass)
-        """ The classes for which a Ref type exists."""
 
         @threadUnsafe lazy val refClass: Map[Symbol, Symbol] =
             refClassKeys.map(rc => (rc, requiredClass(s"scala.runtime.{rc.name}Ref"))).toMap

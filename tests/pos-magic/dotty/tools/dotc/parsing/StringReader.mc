@@ -100,8 +100,9 @@ trait StringReader:
                 charOffset += 1
                 ch := LF
 
-    private def potentialLineEnd(): Unit = if (ch == LF or ch == FF): lineStartOffset := charOffset
-    """ Handle line ends"""
+    private def potentialLineEnd(): Unit =
+        """ Handle line ends"""
+        if (ch == LF or ch == FF): lineStartOffset := charOffset
 
     def isAtEnd: Boolean = charOffset >= endIdx
 

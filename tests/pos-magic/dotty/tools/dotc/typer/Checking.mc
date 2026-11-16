@@ -74,11 +74,11 @@ object Checking:
             report.error(showInferred(DoesNotConformToBound(arg.tpe, which, bound), app, tpt), arg.srcPos.focus)
 
     def checkBounds(args: List[tpd.Tree], tl: TypeLambda)(using Context): Unit =
+        """ Check that type arguments `args` conform to corresponding bounds in `tl`
+            Note: This does not check the bounds of AppliedTypeTrees. These
+            are handled by method checkAppliedType below.
+        """
         checkBounds(args, tl.paramInfos, _.substParams(tl, _))
-    """ Check that type arguments `args` conform to corresponding bounds in `tl`
-        Note: This does not check the bounds of AppliedTypeTrees. These
-        are handled by method checkAppliedType below.
-    """
 
     def checkGoodBounds(sym: Symbol)(using Context): Boolean =
         bad = findBadBounds(sym.typeRef)
@@ -1271,8 +1271,8 @@ trait Checking:
         else: tpt
 
     def checkDerivedValueClass(cdef: untpd.TypeDef, clazz: Symbol, stats: List[Tree])(using Context): Unit =
+        """ Verify classes extending AnyVal meet the requirements"""
         Checking.checkDerivedValueClass(cdef, clazz, stats)
-    """ Verify classes extending AnyVal meet the requirements"""
 
     def checkCaseInheritance(parent: Symbol, caseCls: ClassSymbol, pos: SrcPos)(using Context): Unit =
         """ Check that case classes are not inherited by case classes."""

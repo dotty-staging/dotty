@@ -330,12 +330,12 @@ object QuotesAndSplices:
     """ Key for mapping from quoted pattern type variable names into their symbol"""
 
     def getQuotedPatternTypeVariable(name: TypeName)(using Context): Option[Symbol] =
+        """ Get the symbol for the quoted pattern type variable if it exists"""
         ctx.property(TypeVariableKey).get.get(name)
-    """ Get the symbol for the quoted pattern type variable if it exists"""
 
     def addQuotedPatternTypeVariable(sym: Symbol)(using Context): Unit =
+        """ Get the symbol for the quoted pattern type variable if it exists"""
         ctx.property(TypeVariableKey).get.update(sym.name.asTypeName, sym)
-    """ Get the symbol for the quoted pattern type variable if it exists"""
 
     def quotePatternContext(isTypePattern: Boolean)(using Context): Context =
         """ Context used to type the contents of a quote pattern"""
@@ -350,8 +350,8 @@ object QuotesAndSplices:
             quotePatternOuterContext(ctx).owner
 
     def quotePatternOuterContext(ctx: Context): Context =
+        """ First outer context that is outside of a quoted pattern."""
         if ctx.mode.isQuotedPattern: quotePatternOuterContext(ctx.outer) else: ctx
-    """ First outer context that is outside of a quoted pattern."""
 
     private[QuotesAndSplices] class TreeMapWithVariance extends TreeMap:
         private var variance: Int := 1

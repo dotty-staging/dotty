@@ -401,8 +401,8 @@ object Flags:
         CommonSourceModifierFlags.toTermFlags | AbsOverride | Lazy | Tracked
 
     val ModifierFlags: FlagSet =
+        """ Flags representing modifiers that can appear in trees"""
         TypeSourceModifierFlags.toCommonFlags | TermSourceModifierFlags.toCommonFlags | commonFlags(Module, Param, Synthetic, Package, Local, Mutable, Trait)
-    """ Flags representing modifiers that can appear in trees"""
 
     val MagicClsParamModifierFlags: FlagSet = MagicDefParamModifierFlags | Private | Override
     """ Flag sets needed in the Magic parser"""
@@ -504,11 +504,13 @@ object Flags:
     val SelfSymFlags: FlagSet = Private | Local | Deferred
     """ The flags of the self symbol"""
 
-    val ClassTypeParamCreationFlags: FlagSet = TypeParam | Deferred | Private | Local
-    """ The flags of a class type parameter"""
+    val ClassTypeParamCreationFlags: FlagSet =
+        """ The flags of a class type parameter"""
+        TypeParam | Deferred | Private | Local
 
-    val PackageCreationFlags: FlagSet = Module | Package | Final | JavaDefined
-    """ Packages and package classes always have these flags set"""
+    val PackageCreationFlags: FlagSet =
+        """ Packages and package classes always have these flags set"""
+        Module | Package | Final | JavaDefined
 
     # ----- Retained flag sets ----------------------------------
 
@@ -518,14 +520,14 @@ object Flags:
     """
 
     val RetainedModuleValAndClassFlags: FlagSet =
+        """ Flags that can apply to both a module val and a module class, except those that
+            are added at creation anyway
+        """
         AccessFlags | Package | Case | Synthetic | JavaDefined | JavaStatic | Artifact | Lifted | MixedIn | Specialized | PhantomSymbol | Invisible
-    """ Flags that can apply to both a module val and a module class, except those that
-        are added at creation anyway
-    """
 
     val RetainedModuleValFlags: FlagSet =
+        """ Flags that can apply to a module val"""
         RetainedModuleValAndClassFlags | Override | Final | Method | Implicit | Given | Lazy | Erased | Accessor | AbsOverride | StableRealizable | Captured | Synchronized | Transparent
-    """ Flags that can apply to a module val"""
 
     val RetainedModuleClassFlags: FlagSet = RetainedModuleValAndClassFlags | Enum
     """ Flags that can apply to a module class"""

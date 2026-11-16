@@ -339,10 +339,11 @@ object Phases:
             If it is false, the phase will be dropped from the set of phases to traverse.
         """
 
-        def isRunnable(using Context): Boolean = not ctx.reporter.hasErrors
-        """ This property is queried before a phase is run.
-            If it is false, the phase is skipped.
-        """
+        def isRunnable(using Context): Boolean =
+            """ This property is queried before a phase is run.
+                If it is false, the phase is skipped.
+            """
+            not ctx.reporter.hasErrors
 
         # TODO: This might test an unintended condition.
         # To find out whether any errors have been reported during this
@@ -414,8 +415,8 @@ object Phases:
         end runOn
 
         def show(tree: untpd.Tree)(using Context): String =
+            """ Convert a compilation unit's tree to a string; can be overridden"""
             tree.show(using ctx.withProperty(XprintMode, Some(())))
-        """ Convert a compilation unit's tree to a string; can be overridden"""
 
         def description: String = phaseName
 

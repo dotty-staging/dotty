@@ -118,16 +118,17 @@ object MegaPhase:
         def transformUnit(tree: Tree)(using Context): Tree = tree
         def transformOther(tree: Tree)(using Context): Tree = tree
 
-        def transformAllDeep(tree: Tree)(using Context): Tree = superPhase.transformTree(tree, 0)
-        """ Transform tree using all transforms of current group (including this one)"""
+        def transformAllDeep(tree: Tree)(using Context): Tree =
+            """ Transform tree using all transforms of current group (including this one)"""
+            superPhase.transformTree(tree, 0)
 
         def transformFollowingDeep(tree: Tree)(using Context): Tree =
+            """ Transform tree using all transforms following the current one in this group"""
             superPhase.transformTree(tree, idxInGroup + 1)
-        """ Transform tree using all transforms following the current one in this group"""
 
         def transformFollowing(tree: Tree)(using Context): Tree =
+            """ Transform single node using all transforms following the current one in this group"""
             superPhase.transformNode(tree, idxInGroup + 1)
-        """ Transform single node using all transforms following the current one in this group"""
 
         #[protected]# def singletonGroup: MegaPhase = new MegaPhase(Array(self))
         #[protected]# def run(using Context): Unit = singletonGroup.run

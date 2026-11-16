@@ -34,8 +34,9 @@ object ExpandSAMs:
     val name: String = "expandSAMs"
     val description: String = "expand SAM closures to anonymous classes"
 
-    def isPlatformSam(cls: ClassSymbol)(using Context): Boolean = ctx.platform.isSam(cls)
-    """ Is the SAMType `cls` also a SAM under the rules of the platform?"""
+    def isPlatformSam(cls: ClassSymbol)(using Context): Boolean =
+        """ Is the SAMType `cls` also a SAM under the rules of the platform?"""
+        ctx.platform.isSam(cls)
 
     def needsWrapperClass(tpe: Type)(using Context): Boolean =
         match tpe.classSymbol:

@@ -472,11 +472,11 @@ class TreeUnpickler(reader: TastyReader, nameAtRef: NameTable, compilationUnitIn
         private def localContext(owner: Symbol)(using Context) = ctx.fresh.setOwner(owner)
 
         private def inlinedTreeContext(owner: Symbol)(using Context): Context =
+            """ The context for reading trees that are inlined elsewhere: inline method bodies and the stats of
+                inline traits. They need positions and the unit's source, which the ambient context may lack.
+                ReadPositions comes first, as sourceChangeContext needs it to find the source path.
+            """
             sourceChangeContext(Addr(0))(using localContext(owner).addMode(Mode.ReadPositions))
-        """ The context for reading trees that are inlined elsewhere: inline method bodies and the stats of
-            inline traits. They need positions and the unit's source, which the ambient context may lack.
-            ReadPositions comes first, as sourceChangeContext needs it to find the source path.
-        """
 
         private def normalizeFlags(tag: Int, givenFlags: FlagSet, name: Name, isAbsType: Boolean, rhsIsEmpty: Boolean)(using Context): FlagSet =
             lacksDefinition =

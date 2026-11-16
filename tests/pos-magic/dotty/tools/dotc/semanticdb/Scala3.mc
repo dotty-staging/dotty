@@ -254,12 +254,12 @@ private[semanticdb] object Scala3:
                 sym.exists and not sym.isGlobal and sym.name == sym.owner.name
 
             def isSyntheticWithIdent(using Context): Boolean =
+                """ Synthetic symbols that are not anonymous or numbered empty ident"""
                 sym.`is`(Synthetic) and not sym.isAnonymous and not sym.name.isEmptyNumbered
-            """ Synthetic symbols that are not anonymous or numbered empty ident"""
 
             def symbolName(using builder: SemanticSymbolBuilder)(using Context): String =
+                """ The semanticdb name of the given symbol"""
                 builder.symbolName(sym)
-            """ The semanticdb name of the given symbol"""
 
             def funParamSymbol(using builder: SemanticSymbolBuilder)(using Context): Name => Option[String] =
                 builder.funParamSymbol(sym)

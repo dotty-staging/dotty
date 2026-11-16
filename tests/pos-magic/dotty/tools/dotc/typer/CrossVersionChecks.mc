@@ -204,10 +204,10 @@ object CrossVersionChecks:
             Feature.checkExperimentalDef(sym, pos)
 
     private[CrossVersionChecks] def checkPreviewFeatureRef(sym: Symbol, pos: SrcPos)(using Context): Unit =
+        """ Check that a reference to a preview definition with symbol `sym` is only
+            used in a preview mode.
+        """
         if sym.isPreview and not ctx.owner.isInPreviewScope: Feature.checkPreviewDef(sym, pos)
-    """ Check that a reference to a preview definition with symbol `sym` is only
-        used in a preview mode.
-    """
 
     private[CrossVersionChecks] def checkDeprecatedRef(sym: Symbol, pos: SrcPos)(using Context): Unit =
         """ If @deprecated is present, and the point of reference is not enclosed

@@ -36,10 +36,11 @@ trait ParamInfo:
     def paramVariance(using Context): Variance
     """ The variance of the type parameter"""
 
-    def paramVarianceSign(using Context): Int = varianceToInt(paramVariance)
-    """ The variance of the type parameter, as a number -1, 0, +1.
-        Bivariant is mapped to 1, i.e. it is treated like Covariant.
-    """
+    def paramVarianceSign(using Context): Int =
+        """ The variance of the type parameter, as a number -1, 0, +1.
+            Bivariant is mapped to 1, i.e. it is treated like Covariant.
+        """
+        varianceToInt(paramVariance)
 
     def paramRef(using Context): Type
     """ A type that refers to the parameter"""

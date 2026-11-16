@@ -14,8 +14,8 @@ from Highlighting import *
 
 object Formatting:
     trait Delay[T]:
+        """ Essentially, a function Context => T, which can be created with `delay`"""
         def apply(c: Context): T
-    """ Essentially, a function Context => T, which can be created with `delay`"""
 
     def delay[T](fn: Context ?=> T): Delay[T] =
         """ Delay a Context => T computation so that it is generated from the embedded
@@ -66,8 +66,8 @@ object Formatting:
         private def toShown[A: Show](x: A)(using Context): Shown = Show[A].show(x).runCtxShow
 
         object ShowAny extends Show[Any]:
+            """ The base implementation, passing the argument to StringFormatter which will try to `.show` it."""
             def show(x: Any): Shown = x
-        """ The base implementation, passing the argument to StringFormatter which will try to `.show` it."""
 
         class ShowImplicits4:
             witness class _anonymous_[X: Show] extends Show[X | Null]:
@@ -224,8 +224,9 @@ object Formatting:
         case (fnd1, exp1, change) if change < 0.5 and ctx.settings.color.value != "never": (fnd1, exp1)
         case _: (fnd, exp)
 
-    def hl(s: String)(using Context): String = SyntaxHighlighting.highlight(s)
-    """ Explicit syntax highlighting"""
+    def hl(s: String)(using Context): String =
+        """ Explicit syntax highlighting"""
+        SyntaxHighlighting.highlight(s)
 
     def hlAsKeyword(str: String)(using Context): String =
         """ Explicitly highlight a string with the same formatting as used for keywords"""

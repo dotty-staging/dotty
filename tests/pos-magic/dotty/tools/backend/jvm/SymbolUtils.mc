@@ -61,7 +61,7 @@ object SymbolUtils:
                 else: NoSymbol
 
             def isTopLevelModuleClass(using Context): Boolean =
+                """True for module classes of package level objects. The backend will generate a mirror class for
+                   such objects.
+                """
                 sym.`is`(ModuleClass) and atPhase(flattenPhase)(toDenot(sym).owner.`is`(PackageClass))
-            """True for module classes of package level objects. The backend will generate a mirror class for
-               such objects.
-            """

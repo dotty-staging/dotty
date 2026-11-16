@@ -71,9 +71,9 @@ trait PropertiesTrait:
     """
 
     val researchPluginEnabled: Boolean =
-        """ Whether the current version of compiler supports research plugins."""
         versionString.contains("SNAPSHOT") or versionString.contains("NIGHTLY")
         or versionString.contains("nonbootstrapped")
+    """ Whether the current version of compiler supports research plugins."""
 
     val copyrightString: String = scalaPropOrElse("copyright.string", "(c) 2002-2017 LAMP/EPFL")
 

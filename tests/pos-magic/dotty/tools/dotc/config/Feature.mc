@@ -103,8 +103,8 @@ object Feature:
         )
 
     def deprecatedSettingFeatures(using Context): List[(TermName, String)] =
+        """ Deprecated features that were enabled via the -language command-line setting."""
         deprecatedFeatures.filter((n, _) => enabledBySetting(n))
-    """ Deprecated features that were enabled via the -language command-line setting."""
 
     def checkDeprecatedSettingFeatures(using Context): Unit =
         """ Emit a deprecation warning for each deprecated feature enabled via -language."""
@@ -126,14 +126,14 @@ object Feature:
         ctx.settings.language.value.asInstanceOf
 
     def enabledBySetting(feature: TermName)(using Context): Boolean =
+        """ Is `feature` enabled by by a command-line setting? The enabling setting is
+
+                 -language:<prefix>feature
+
+            where <prefix> is the fully qualified name of `owner`, followed by a ".",
+            but subtracting the prefix `scala.language.` at the front.
+        """
         enabledLanguageFeaturesBySetting.contains(feature.toString)
-    """ Is `feature` enabled by by a command-line setting? The enabling setting is
-
-             -language:<prefix>feature
-
-        where <prefix> is the fully qualified name of `owner`, followed by a ".",
-        but subtracting the prefix `scala.language.` at the front.
-    """
 
     def enabledByImport(feature: TermName)(using Context): Boolean =
         """ Is `feature` enabled by by an import? This is the case if the feature
@@ -152,12 +152,12 @@ object Feature:
     #}
 
     def enabled(feature: TermName)(using Context): Boolean =
+        """ Is `feature` enabled by either a command line setting or an import?
+            @param  feature   The name of the feature
+            @param  owner     The prefix symbol (nested in `scala.language`) where the
+                              feature is defined.
+        """
         enabledBySetting(feature) or enabledByImport(feature)
-    """ Is `feature` enabled by either a command line setting or an import?
-        @param  feature   The name of the feature
-        @param  owner     The prefix symbol (nested in `scala.language`) where the
-                          feature is defined.
-    """
 
     def autoTuplingEnabled(using Context): Boolean = not enabled(nme.noAutoTupling)
     """ Is auto-tupling enabled?"""
@@ -176,26 +176,28 @@ object Feature:
         or ctx.compilationUnit.knowsInlineTraits
 
     def pureFunsEnabled(using Context) =
+        """ Is pureFunctions enabled for this compilation unit?"""
         enabledBySetting(pureFunctions) or ctx.compilationUnit.knowsPureFuns or ccEnabled
-    """ Is pureFunctions enabled for this compilation unit?"""
 
     def ccEnabledBySetting(using Context): Boolean =
+        """ Is capture checking enabled by a command-line setting?"""
         enabledBySetting(captureChecking) or enabledBySetting(separationChecking) or enabledBySetting(safe)
-    """ Is capture checking enabled by a command-line setting?"""
 
     def ccEnabled(using Context) =
+        """ Is capture checking enabled for this compilation unit?"""
         ccEnabledBySetting or ctx.originalCompilationUnit.needsCaptureChecking
-    """ Is capture checking enabled for this compilation unit?"""
 
     def sepChecksEnabled(using Context) =
+        """ Is separation checking enabled for this compilation unit?"""
         enabledBySetting(separationChecking) or ctx.originalCompilationUnit.needsSeparationChecking
-    """ Is separation checking enabled for this compilation unit?"""
 
-    def safeEnabled(using Context) = enabledBySetting(safe) or ctx.originalCompilationUnit.safeMode
-    """ Is safe mode set for this compilation unit?"""
+    def safeEnabled(using Context) =
+        """ Is safe mode set for this compilation unit?"""
+        enabledBySetting(safe) or ctx.originalCompilationUnit.safeMode
 
-    def magicEnabled(using Context) = enabledBySetting(magic) or ctx.originalCompilationUnit.magic
-    """ Is magic enabled for this compilation unit?"""
+    def magicEnabled(using Context) =
+        """ Is magic enabled for this compilation unit?"""
+        enabledBySetting(magic) or ctx.originalCompilationUnit.magic
 
     def inlineTraitsEnabledSomewhere(using Context) =
         """ Are inline traits enabled for this compilation unit"""
@@ -208,8 +210,8 @@ object Feature:
         or ccEnabledSomewhere
 
     def ccEnabledSomewhere(using Context) =
+        """ Is captureChecking enabled for any of the currently compiled compilation units?"""
         if ctx.run != None: ctx.run.nn.ccEnabledSomewhere else: ccEnabled
-    """ Is captureChecking enabled for any of the currently compiled compilation units?"""
 
     def sourceVersionSetting(using Context): SourceVersion =
         SourceVersion.valueOf(ctx.settings.source.value)
@@ -271,12 +273,12 @@ object Feature:
         experimentalAutoEnableFeatures.exists(enabledByImport)
 
     val globalLanguageImports: Set[TermName] =
+        """ Global language imports that affect parsing and must be handled specially.
+            These need per-compilation-unit flags (set in `handleGlobalLanguageImport`)
+            and also require propagation to rootCtx in the REPL and hoisting in the
+            snippet compiler so they take effect across inputs (i16250).
+        """
         Set(pureFunctions, captureChecking, separationChecking, safe, inlineTraits)
-    """ Global language imports that affect parsing and must be handled specially.
-        These need per-compilation-unit flags (set in `handleGlobalLanguageImport`)
-        and also require propagation to rootCtx in the REPL and hoisting in the
-        snippet compiler so they take effect across inputs (i16250).
-    """
 
     def handleGlobalLanguageImport(prefix: TermName, imported: Name)(using Context): Boolean =
         """ Handle a global language import `import language.<prefix>.<imported>`.

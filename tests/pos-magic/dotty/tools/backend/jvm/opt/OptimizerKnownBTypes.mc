@@ -19,8 +19,8 @@ class OptimizerKnownBTypes(ts: BTypeLoader)(using @constructorOnly initctx: Cont
     val PredefRef: ClassBType = ts.classBTypeFromSymbol(defn.ScalaPredefModuleClass)
 
     val boxedClassOfPrimitive: Map[BType, ClassBType] =
+        """Map from primitive types to their boxed class type."""
         Set(UNIT, BOOL, BYTE, SHORT, CHAR, INT, LONG, FLOAT, DOUBLE).map(p => (p, ts.classBTypeFromSymbol(requiredClass(p.boxedClass.getName)))).toMap
-    """Map from primitive types to their boxed class type."""
 
     # java/lang/Boolean -> MethodNameAndType(valueOf,(Z)Ljava/lang/Boolean;)
     val javaBoxMethods: Map[InternalName, MethodNameAndType] = _javaBoxMethods(using initctx)

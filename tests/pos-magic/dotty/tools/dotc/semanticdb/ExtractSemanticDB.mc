@@ -26,7 +26,7 @@ from dotty.tools.dotc.semanticdb.DiagnosticOps import *
 from scala.util import Failure, Success, Using
 from java.nio.file import Path
 
-private[semanticdb] class ExtractSemanticDB private (phaseMode: ExtractSemanticDB.PhaseMode) extends Phase:
+private[semanticdb] class ExtractSemanticDB #[private]# (phaseMode: ExtractSemanticDB.PhaseMode) extends Phase:
     """ Extract symbol references and uses to semanticdb files.
         See https://scalameta.org/docs/semanticdb/specification.html#symbol-1
         for a description of the format.
@@ -113,12 +113,13 @@ private[semanticdb] object ExtractSemanticDB:
     private def semanticdbTarget(using Context): Option[Path] =
         Option(ctx.settings.semanticdbTarget.value).filterNot(_.isEmpty).map(Paths.get(_))
 
-    private def outputDirectory(using Context): AbstractFile = ctx.settings.outputDir.value
-    """ Destination for generated classfiles"""
+    private def outputDirectory(using Context): AbstractFile =
+        """ Destination for generated classfiles"""
+        ctx.settings.outputDir.value
 
     private def semanticdbOutDir(using Context): Path =
+        """ Output directory for SemanticDB files"""
         semanticdbTarget.getOrElse(outputDirectory.jpath.nn)
-    """ Output directory for SemanticDB files"""
 
     private def absolutePath(path: Path): Path = path.toAbsolutePath.normalize
 
@@ -481,12 +482,12 @@ private[semanticdb] object ExtractSemanticDB:
             if not sym.`is`(Package): registerSymbol(sym, symkinds)
 
         private def isPositionedMainEntryPoint(sym: Symbol, span: Span)(using Context): Boolean =
+            """ A generated main entry point may be anchored on a source span that does
+                not contain its name, so `namePresentInSource` is false and no
+                occurrence is emitted. Still emit one for such entry points so tooling
+                can locate them, restricted to runnable main classes.
+            """
             span.hasLength and ctx.platform.hasMainMethod(sym)
-        """ A generated main entry point may be anchored on a source span that does
-            not contain its name, so `namePresentInSource` is false and no
-            occurrence is emitted. Still emit one for such entry points so tooling
-            can locate them, restricted to runnable main classes.
-        """
 
         private def spanOfSymbol(sym: Symbol, span: Span, treeSource: SourceFile)(using Context): Span =
             contents = if treeSource.exists: treeSource.textContent() else: ""

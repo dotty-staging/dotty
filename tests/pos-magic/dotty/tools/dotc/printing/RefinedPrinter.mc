@@ -354,8 +354,9 @@ class RefinedPrinter(_ctx: Context) extends PlainPrinter(_ctx):
 
         def optDotPrefix(tree: This) = optText(tree.qual)(_ ~ ".").provided(not isLocalThis(tree))
 
-        def isInfix(op: Symbol) = op.exists and (op.isDeclaredInfix or op.name.isOperatorName)
-        """ Should a binary operation with this operator be printed infix?"""
+        def isInfix(op: Symbol) =
+            """ Should a binary operation with this operator be printed infix?"""
+            op.exists and (op.isDeclaredInfix or op.name.isOperatorName)
 
         def caseBlockText(tree: Tree): Text =
             match tree:
@@ -819,8 +820,9 @@ class RefinedPrinter(_ctx: Context) extends PlainPrinter(_ctx):
             case _: txt.close
 
     extension (mdef: untpd.DefTree):
-        def mods: untpd.Modifiers = if mdef.hasType: Modifiers(mdef.symbol) else: mdef.rawMods
-        """ Print modifiers from symbols if tree has type, overriding the behavior in Trees."""
+        def mods: untpd.Modifiers =
+            """ Print modifiers from symbols if tree has type, overriding the behavior in Trees."""
+            if mdef.hasType: Modifiers(mdef.symbol) else: mdef.rawMods
 
     private def Modifiers(sym: Symbol): Modifiers =
         untpd.Modifiers(
@@ -925,12 +927,13 @@ class RefinedPrinter(_ctx: Context) extends PlainPrinter(_ctx):
 
                 coreSig ~ optAscription(tree.tpt) ~ rhsDefDef(tree)
 
-    #[protected]# def rhsValDef[T <: Untyped](tree: ValDef[T]): Text = optText(tree.rhs)(" = " ~ _)
-    """ Inspect the rhs of a ValDef, overridden in OutlinePrinter"""
+    #[protected]# def rhsValDef[T <: Untyped](tree: ValDef[T]): Text =
+        """ Inspect the rhs of a ValDef, overridden in OutlinePrinter"""
+        optText(tree.rhs)(" = " ~ _)
 
     #[protected]# def rhsDefDef[T <: Untyped](tree: DefDef[T]): Text =
+        """ Inspect the rhs of a DefDef, overridden in OutlinePrinter"""
         optText(tree.rhs)(" = " ~ keywordText("macro ").provided(tree.symbol.isScala2Macro) ~ _)
-    """ Inspect the rhs of a DefDef, overridden in OutlinePrinter"""
 
     #[protected]# def toTextTemplate(impl: Template, ofNew: Boolean = False): Text =
         val Template(DefDef(_, paramss, _, _) as constr, _, _self_, _) = impl

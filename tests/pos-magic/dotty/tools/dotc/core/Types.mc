@@ -384,11 +384,13 @@ object Types extends TypeUtils:
             case OrType(l, r): l.derivesAnnotWith(p) and r.derivesAnnotWith(p)
             case _: False
 
-        def occursIn(that: Type)(using Context): Boolean = that.existsPart(self == _)
-        """ Does this type occur as a part of type `that`?"""
+        def occursIn(that: Type)(using Context): Boolean =
+            """ Does this type occur as a part of type `that`?"""
+            that.existsPart(self == _)
 
-        def isGround(using Context): Boolean = (new isGroundAccumulator).apply(True, self)
-        """ Does this type not refer to TypeParamRefs or uninstantiated TypeVars?"""
+        def isGround(using Context): Boolean =
+            """ Does this type not refer to TypeParamRefs or uninstantiated TypeVars?"""
+            (new isGroundAccumulator).apply(True, self)
 
         def isRepeatedParam(using Context): Boolean =
             """ Is this a type of a repeated parameter?"""
@@ -495,29 +497,30 @@ object Types extends TypeUtils:
         """
 
         def containsWildcardTypes(using Context) =
+            """ Does this type contain wildcard types?"""
             existsPart(_.isInstanceOf[WildcardType], StopAt.Static, forceLazy = False)
-        """ Does this type contain wildcard types?"""
 
         # ----- Higher-order combinators -----------------------------------
 
         def existsPart(p: Type => Boolean, stopAt: StopAt = StopAt.`None`, forceLazy: Boolean = True)(using Context): Boolean =
+            """ Returns true if there is a part of this type that satisfies predicate `p`."""
             new ExistsAccumulator(p, stopAt, forceLazy).apply(False, self)
-        """ Returns true if there is a part of this type that satisfies predicate `p`."""
 
-        def forallParts(p: Type => Boolean)(using Context): Boolean = not existsPart(not p(_))
-        """ Returns true if all parts of this type satisfy predicate `p`."""
+        def forallParts(p: Type => Boolean)(using Context): Boolean =
+            """ Returns true if all parts of this type satisfy predicate `p`."""
+            not existsPart(not p(_))
 
         def foreachPart(p: Type => Unit, stopAt: StopAt = StopAt.`None`)(using Context): Unit =
+            """ Performs operation on all parts of this type"""
             new ForeachAccumulator(p, stopAt).apply((), self)
-        """ Performs operation on all parts of this type"""
 
         def namedPartsWith(p: NamedType => Boolean)(using Context): List[NamedType] =
-            new NamedPartsAccumulator(p).apply(Nil, self)
-        """ The parts of this type which are type or term refs and which
-            satisfy predicate `p`.
+            """ The parts of this type which are type or term refs and which
+                satisfy predicate `p`.
 
-            @param p                   The predicate to satisfy
-        """
+                @param p                   The predicate to satisfy
+            """
+            new NamedPartsAccumulator(p).apply(Nil, self)
 
         def mapReduceAnd[T](f: Type => T)(g: (T, T) => T)(using Context): T =
             """ Map function `f` over elements of an AndType, rebuilding with function `g`"""
@@ -585,8 +588,9 @@ object Types extends TypeUtils:
             case OrType(l, r): l.parentSymbols(include) `intersect` r.parentSymbols(include)  # TODO does not conform to spec
             case _: Nil
 
-        def classSymbols(using Context): List[ClassSymbol] = parentSymbols(_.isClass).asInstanceOf
-        """ The least (wrt <:<) set of class symbols of which this type is a subtype"""
+        def classSymbols(using Context): List[ClassSymbol] =
+            """ The least (wrt <:<) set of class symbols of which this type is a subtype"""
+            parentSymbols(_.isClass).asInstanceOf
 
         def hasClassSymbol(cls: Symbol)(using Context): Boolean =
             """ Same as `this.classSymbols.contains(cls)` but more efficient"""
@@ -658,8 +662,9 @@ object Types extends TypeUtils:
             record("decl")
             findDecl(name, EmptyFlags)
 
-        def nonPrivateDecl(name: Name)(using Context): Denotation = findDecl(name, Private)
-        """ A denotation containing the non-private declaration(s) in this type with the given name"""
+        def nonPrivateDecl(name: Name)(using Context): Denotation =
+            """ A denotation containing the non-private declaration(s) in this type with the given name"""
+            findDecl(name, Private)
 
         @tailrec def findDecl(name: Name, excluded: FlagSet)(using Context): Denotation =
             """ A denotation containing the declaration(s) in this type with the given
@@ -1015,8 +1020,9 @@ object Types extends TypeUtils:
             record("allMembers")
             memberDenots(takeAllFilter, (name, buf) => buf ++= member(name).alternatives)
 
-        def memberInfo(sym: Symbol)(using Context): Type = sym.info.asSeenFrom(self, sym.owner)
-        """ The info of `sym`, seen as a member of this type."""
+        def memberInfo(sym: Symbol)(using Context): Type =
+            """ The info of `sym`, seen as a member of this type."""
+            sym.info.asSeenFrom(self, sym.owner)
 
         def asSeenFrom(pre: Type, cls: Symbol)(using Context): Type =
             """ This type seen as if it were the type of a member of prefix type `pre`
@@ -1409,10 +1415,11 @@ object Types extends TypeUtils:
             We have to be careful not to accidentally reveal opaque aliases when doing so.
         """
 
-        def dealiasKeepAnnotsAndOpaques(using Context): Type = dealias(KeepAnnots | KeepOpaques)
-        """ Like dealiasKeepAnnots, but does not follow opaque aliases. See `dealiasKeepOpaques`
-            for why this is sometimes necessary.
-        """
+        def dealiasKeepAnnotsAndOpaques(using Context): Type =
+            """ Like dealiasKeepAnnots, but does not follow opaque aliases. See `dealiasKeepOpaques`
+                for why this is sometimes necessary.
+            """
+            dealias(KeepAnnots | KeepOpaques)
 
         def deskolemized(using Context): Type =
             """ Approximate this type with a type that does not contain skolem types."""
@@ -1512,8 +1519,8 @@ object Types extends TypeUtils:
                     res
 
         def narrow(using Context)(owner: Symbol = defn.RootClass): TermRef =
+            """ A prefix-less TermRef to a new skolem symbol that has this type as info."""
             TermRef(NoPrefix, newSkolem(owner, self))
-        """ A prefix-less TermRef to a new skolem symbol that has this type as info."""
 
         def underlyingIfProxy(using Context): Type =
             """ Useful for diagnostics: The underlying type if this type is a type proxy,
@@ -1573,15 +1580,17 @@ object Types extends TypeUtils:
             loop(self)
         end lookupRefined
 
-        def select(name: Name)(using Context): Type = NamedType(self, name, member(name)).reduceProjection
-        """ The type <this . name> , reduced if possible"""
+        def select(name: Name)(using Context): Type =
+            """ The type <this . name> , reduced if possible"""
+            NamedType(self, name, member(name)).reduceProjection
 
         def select(name: Name, denot: Denotation)(using Context): Type =
+            """ The type <this . name> with given denotation, reduced if possible."""
             NamedType(self, name, denot).reduceProjection
-        """ The type <this . name> with given denotation, reduced if possible."""
 
-        def select(sym: Symbol)(using Context): Type = NamedType(self, sym).reduceProjection
-        """ The type <this . sym>, reduced if possible"""
+        def select(sym: Symbol)(using Context): Type =
+            """ The type <this . sym>, reduced if possible"""
+            NamedType(self, sym).reduceProjection
 
         def select(name: TermName)(using Context): TermRef = TermRef(self, name, member(name))
 
@@ -1715,11 +1724,11 @@ object Types extends TypeUtils:
             case _: self
 
         def typeParamNamed(name: TypeName)(using Context): Symbol =
+            """ The type parameter with given `name`. This tries first `decls`
+                in order not to provoke a cycle by forcing the info. If that yields
+                no symbol it tries `member` as an alternative.
+            """
             classSymbol.unforcedDecls.lookup(name).orElse(member(name).symbol)
-        """ The type parameter with given `name`. This tries first `decls`
-            in order not to provoke a cycle by forcing the info. If that yields
-            no symbol it tries `member` as an alternative.
-        """
 
         def deepenProto(using Context): Type = self
         """ If this is a prototype with some ignored component, reveal one more
@@ -1758,41 +1767,41 @@ object Types extends TypeUtils:
                     else: Substituters.subst(self, `from`, to, None)
 
         def subst(`from`: BindingType, to: BindingType)(using Context): Type =
+            """ Substitute all types of the form `TypeParamRef(from, N)` by
+                `TypeParamRef(to, N)`.
+            """
             Substituters.subst(self, `from`, to, None)
-        """ Substitute all types of the form `TypeParamRef(from, N)` by
-            `TypeParamRef(to, N)`.
-        """
 
         def substThis(cls: ClassSymbol, tp: Type)(using Context): Type =
+            """ Substitute all occurrences of `This(cls)` by `tp`"""
             Substituters.substThis(self, cls, tp, None)
-        """ Substitute all occurrences of `This(cls)` by `tp`"""
 
         def substThisUnlessStatic(cls: ClassSymbol, tp: Type)(using Context): Type =
+            """ As substThis, but only is class is a static owner (i.e. a globally accessible object)"""
             if (cls.isStaticOwner): self else: Substituters.substThis(self, cls, tp, None)
-        """ As substThis, but only is class is a static owner (i.e. a globally accessible object)"""
 
         def substRecThis(binder: RecType, tp: Type)(using Context): Type =
+            """ Substitute all occurrences of `RecThis(binder)` by `tp`"""
             Substituters.substRecThis(self, binder, tp, None)
-        """ Substitute all occurrences of `RecThis(binder)` by `tp`"""
 
         def substParam(`from`: ParamRef, to: Type)(using Context): Type =
+            """ Substitute a bound type by some other type"""
             Substituters.substParam(self, `from`, to, None)
-        """ Substitute a bound type by some other type"""
 
         def substParams(`from`: BindingType, to: List[Type])(using Context): Type =
+            """ Substitute bound types by some other types"""
             Substituters.substParams(self, `from`, to, None)
-        """ Substitute bound types by some other types"""
 
         def substSym(`from`: List[Symbol], to: List[Symbol])(using Context): Type =
+            """ Substitute all occurrences of symbols in `from` by references to corresponding symbols in `to`"""
             Substituters.substSym(self, `from`, to, None)
-        """ Substitute all occurrences of symbols in `from` by references to corresponding symbols in `to`"""
 
         def substApprox(`from`: List[Symbol], to: List[Type])(using Context): Type =
+            """ Substitute all occurrences of symbols in `from` by corresponding types in `to`.
+                Unlike for `subst`, the `to` types can be type bounds. A TypeBounds target
+                will be replaced by range that gets absorbed in an approximating type map.
+            """
             new Substituters.SubstApproxMap(`from`, to).apply(self)
-        """ Substitute all occurrences of symbols in `from` by corresponding types in `to`.
-            Unlike for `subst`, the `to` types can be type bounds. A TypeBounds target
-            will be replaced by range that gets absorbed in an approximating type map.
-        """
 
         # ----- misc -----------------------------------------------------------
 
@@ -1867,11 +1876,12 @@ object Types extends TypeUtils:
             case _: self
 
         def coveringSet(using Context): Set[Symbol] =
+            """ The set of distinct symbols referred to by this type, after all aliases are expanded"""
             (new CoveringSetAccumulator).apply(Set.empty[Symbol], self)
-        """ The set of distinct symbols referred to by this type, after all aliases are expanded"""
 
-        def typeSize(using Context): Int = (new TypeSizeAccumulator).apply(0, self)
-        """ The number of applications and refinements in this type, after all aliases are expanded"""
+        def typeSize(using Context): Int =
+            """ The number of applications and refinements in this type, after all aliases are expanded"""
+            (new TypeSizeAccumulator).apply(0, self)
 
         def toText(printer: Printer): Text = printer.toText(self)
         """ Convert to text"""
@@ -1920,12 +1930,12 @@ object Types extends TypeUtils:
             TypeOps.simplify(tp, None)
 
         def equals(that: Any, bs: BinderPairs): Boolean =
+            """ Compare `this == that`, assuming corresponding binders in `bs` are equal.
+                The normal `equals` should be equivalent to `equals(that, null`)`.
+                We usually override `equals` when we override `iso` except if the
+                `equals` comes from a case class, so it already has the right definition anyway.
+            """
             (self `eq` that.asInstanceOf[AnyRef]) or self.iso(that, bs)
-        """ Compare `this == that`, assuming corresponding binders in `bs` are equal.
-            The normal `equals` should be equivalent to `equals(that, null`)`.
-            We usually override `equals` when we override `iso` except if the
-            `equals` comes from a case class, so it already has the right definition anyway.
-        """
 
         #[protected]# def iso(that: Any, bs: BinderPairs): Boolean = self.equals(that)
         """ Is `this` isomorphic to `that`, assuming pairs of matching binders `bs`?
@@ -2041,10 +2051,10 @@ object Types extends TypeUtils:
     """ A marker trait for types that can be types of values or that are higher-kinded"""
 
     trait SingletonType extends TypeProxy, ValueType:
+        """ A marker trait for types that are guaranteed to contain only a
+            single non-null value (they might contain null in addition).
+        """
         def isOverloaded(using Context): Boolean = False
-    """ A marker trait for types that are guaranteed to contain only a
-        single non-null value (they might contain null in addition).
-    """
 
     trait BindingType extends Type:
         """ A trait for types that bind other types that refer to them.
@@ -2213,11 +2223,11 @@ object Types extends TypeUtils:
             if sym.isValidInCurrentRun: sym else: denot.symbol
 
         private[Types] def stableInRunSymbol(using Context): Symbol =
+            """ Retrieves currently valid symbol without necessarily updating denotation.
+                Assumes that symbols do not change between periods in the same run.
+                Used to get the class underlying a ThisType.
+            """
             if (checkedPeriod.runId == ctx.runId): lastSymbol.nn else: symbol
-        """ Retrieves currently valid symbol without necessarily updating denotation.
-            Assumes that symbols do not change between periods in the same run.
-            Used to get the class underlying a ThisType.
-        """
 
         def info(using Context): Type = denot.info
 
@@ -2350,10 +2360,10 @@ object Types extends TypeUtils:
                 NoDenotation
 
         def recomputeDenot()(using Context): Unit =
+            """ Reload denotation by computing the member with the reference's name as seen
+                from the reference's prefix.
+            """
             setDenot(memberDenot(name, allowPrivate = not symbol.exists or symbol.`is`(Private)))
-        """ Reload denotation by computing the member with the reference's name as seen
-            from the reference's prefix.
-        """
 
         private def setDenot(denot: Denotation)(using Context): Unit =
             if ctx.base.checkNoDoubleBindings: checkSymAssign(denot.symbol)
@@ -2544,8 +2554,8 @@ object Types extends TypeUtils:
                 if prefix.isInstanceOf[WildcardType]: WildcardType.sameKindAs(self) else: withPrefix(prefix)
 
         private def withSym(sym: Symbol)(using Context): ThisType =
+            """ A reference like this one, but with the given symbol, if it exists"""
             if designator `ne` sym: NamedType(prefix, sym).asInstanceOf[ThisType] else: self
-        """ A reference like this one, but with the given symbol, if it exists"""
 
         private def withName(name: Name)(using Context): ThisType =
             if designator `ne` name: NamedType(prefix, name).asInstanceOf[ThisType] else: self
@@ -2698,8 +2708,9 @@ object Types extends TypeUtils:
                 if (symbol.isOpaqueAlias): symbol.opaqueAlias.asSeenFrom(prefix, symbol.owner).orElse(hi) else: hi
             case _: underlying
 
-        def validated(using Context): {self} = self
-        """ Hook that can be called from creation methods in TermRef and TypeRef"""
+        def validated(using Context): {self} =
+            """ Hook that can be called from creation methods in TermRef and TypeRef"""
+            self
 
     class CachedTermRef(prefix: Type, designator: Designator, hc: Int) extends TermRef(prefix, designator):
         assert((prefix `ne` NoPrefix) or designator.isInstanceOf[Symbol])
@@ -2710,8 +2721,8 @@ object Types extends TypeUtils:
         myHash := hc
 
     private def assertUnerased()(using Context) =
+        """ Assert current phase does not have erasure semantics"""
         if (Config.checkUnerased): assert(not ctx.phase.erasedTypes)
-    """ Assert current phase does not have erasure semantics"""
 
     private def designatorFor(prefix: Type, name: Name, denot: Denotation)(using Context): Designator =
         """ The designator to be used for a named type creation with given prefix, name, and denotation.
@@ -2749,25 +2760,25 @@ object Types extends TypeUtils:
 
     object TermRef:
         def apply(prefix: Type, desig: Designator)(using Context): TermRef =
+            """ Create a term ref with given designator"""
             ctx.uniqueNamedTypes.enterIfNew(prefix, desig, isTerm = True).asInstanceOf[TermRef]
-        """ Create a term ref with given designator"""
 
         def apply(prefix: Type, name: TermName, denot: Denotation)(using Context): TermRef =
+            """ Create a term ref with given initial denotation. The name of the reference is taken
+                from the denotation's symbol if the latter exists, or else it is the given name.
+            """
             apply(prefix, designatorFor(prefix, name, denot)).withDenot(denot)
-        """ Create a term ref with given initial denotation. The name of the reference is taken
-            from the denotation's symbol if the latter exists, or else it is the given name.
-        """
 
     object TypeRef:
         def apply(prefix: Type, desig: Designator)(using Context): TypeRef =
+            """ Create a type ref with given prefix and name"""
             ctx.uniqueNamedTypes.enterIfNew(prefix, desig, isTerm = False).asInstanceOf[TypeRef]
-        """ Create a type ref with given prefix and name"""
 
         def apply(prefix: Type, name: TypeName, denot: Denotation)(using Context): TypeRef =
+            """ Create a type ref with given initial denotation. The name of the reference is taken
+                from the denotation's symbol if the latter exists, or else it is the given name.
+            """
             apply(prefix, designatorFor(prefix, name, denot)).withDenot(denot)
-        """ Create a type ref with given initial denotation. The name of the reference is taken
-            from the denotation's symbol if the latter exists, or else it is the given name.
-        """
 
     class InvalidPrefix extends Exception
 
@@ -2804,8 +2815,9 @@ object Types extends TypeUtils:
     class CachedThisType(tref: TypeRef) extends ThisType(tref)
 
     object ThisType:
-        def raw(tref: TypeRef)(using Context): CachedThisType = unique(new CachedThisType(tref))
-        """ Normally one should use ClassSymbol#thisType instead"""
+        def raw(tref: TypeRef)(using Context): CachedThisType =
+            """ Normally one should use ClassSymbol#thisType instead"""
+            unique(new CachedThisType(tref))
 
     #[abstract]# case class SuperType(thistpe: Type, supertpe: Type) extends CachedProxyType, SingletonType:
         """ The type of a super reference cls.super where
@@ -3203,8 +3215,8 @@ object Types extends TypeUtils:
             else: unchecked(tp1, tp2)
 
         def makeHk(tp1: Type, tp2: Type)(using Context): Type =
+            """ Like `make`, but also supports higher-kinded types as argument"""
             TypeComparer.liftIfHK(tp1, tp2, AndType.make(_, _, checkValid = False), makeHk, _ | _)
-        """ Like `make`, but also supports higher-kinded types as argument"""
 
     #[abstract]# case class OrType #[protected]# (tp1: Type, tp2: Type) extends AndOrType:
         def isAnd: Boolean = False
@@ -3341,8 +3353,8 @@ object Types extends TypeUtils:
             if (tp1 `eq` tp2): tp1 else: apply(tp1, tp2, soft)
 
         def makeHk(tp1: Type, tp2: Type)(using Context): Type =
+            """ Like `make`, but also supports higher-kinded types as argument"""
             TypeComparer.liftIfHK(tp1, tp2, OrType(_, _, soft = True), makeHk, _ & _)
-        """ Like `make`, but also supports higher-kinded types as argument"""
 
     def expectValueTypeOrWildcard(tp: Type, where: => String)(using Context): Unit =
         if not tp.isValueTypeOrWildcard:
@@ -3379,8 +3391,8 @@ object Types extends TypeUtils:
     # and therefore two different poly types would never be equal.
 
     trait MethodicType extends TermType:
+        """ Common base trait of MethodType, PolyType and ExprType"""
         def resType: Type
-    """ Common base trait of MethodType, PolyType and ExprType"""
 
     #[abstract]# case class ExprType(resType: Type) extends CachedProxyType, MethodicType:
         """ A by-name parameter type of the form `=> T`, or the type of a method with no parameter list."""
@@ -3444,12 +3456,12 @@ object Types extends TypeUtils:
             myParamRefs.nn
 
         def instantiateParamInfos(argTypes: => List[Type])(using Context): List[Type] =
+            """ Like `paramInfos` but substitute parameter references with the given arguments"""
             if (isParamDependent): paramInfos.mapConserve(_.substParams(self, argTypes)) else: paramInfos
-        """ Like `paramInfos` but substitute parameter references with the given arguments"""
 
         def instantiate(argTypes: => List[Type])(using Context): Type =
+            """ Like `resultType` but substitute parameter references with the given arguments"""
             if (isResultDependent): resultType.substParams(self, argTypes) else: resultType
-        """ Like `resultType` but substitute parameter references with the given arguments"""
 
         def companion: LambdaTypeCompanion[ThisName, PInfo, This]
 
@@ -3592,11 +3604,12 @@ object Types extends TypeUtils:
                 mySignature
         end signature
 
-        override def signature(using Context): Signature = signature(sourceLanguage = SourceLanguage.Scala3)
-        """ The Scala signature of this method. Note that two distinct Java method
-            overloads may have the same Scala signature, the other overload of
-            `signature` can be used to avoid ambiguity if necessary.
-        """
+        override def signature(using Context): Signature =
+            """ The Scala signature of this method. Note that two distinct Java method
+                overloads may have the same Scala signature, the other overload of
+                `signature` can be used to avoid ambiguity if necessary.
+            """
+            signature(sourceLanguage = SourceLanguage.Scala3)
 
         override def hashCode: Int = System.identityHashCode(self)
         override def equals(that: Any): Boolean = equals(that, None)
@@ -3707,21 +3720,25 @@ object Types extends TypeUtils:
                 if ((result & Provisional) == 0): myParamDependencyStatus := result
                 (result & StatusMask).toByte
 
-        def isResultDependent(using Context): Boolean = dependencyStatus == TrueDeps
-        """ Does result type contain references to parameters of this method type,
-            which cannot be eliminated by de-aliasing?
-        """
+        def isResultDependent(using Context): Boolean =
+            """ Does result type contain references to parameters of this method type,
+                which cannot be eliminated by de-aliasing?
+            """
+            dependencyStatus == TrueDeps
 
-        def isParamDependent(using Context): Boolean = paramDependencyStatus == TrueDeps
-        """ Does one of the parameter types contain references to earlier parameters
-            of this method type which cannot be eliminated by de-aliasing?
-        """
+        def isParamDependent(using Context): Boolean =
+            """ Does one of the parameter types contain references to earlier parameters
+                of this method type which cannot be eliminated by de-aliasing?
+            """
+            paramDependencyStatus == TrueDeps
 
-        def looksResultDependent(using Context): Boolean = (dependencyStatus & StatusMask) != NoDeps
-        """ Like isResultDependent, but without attempt to eliminate dependencies with de-aliasing"""
+        def looksResultDependent(using Context): Boolean =
+            """ Like isResultDependent, but without attempt to eliminate dependencies with de-aliasing"""
+            (dependencyStatus & StatusMask) != NoDeps
 
-        def looksParamDependent(using Context): Boolean = (paramDependencyStatus & StatusMask) != NoDeps
-        """ Like isParamDependent, but without attempt to eliminate dependencies with de-aliasing"""
+        def looksParamDependent(using Context): Boolean =
+            """ Like isParamDependent, but without attempt to eliminate dependencies with de-aliasing"""
+            (paramDependencyStatus & StatusMask) != NoDeps
 
         def newParamRef(n: Int): TermParamRef = new TermParamRefImpl(self, n)
 
@@ -3748,8 +3765,8 @@ object Types extends TypeUtils:
             else: resultType
 
         def allParamNamesSynthetic =
+            """ Are all parameter names synthetic?"""
             paramNames.zipWithIndex.forall((name, i) => name == nme.syntheticParamName(i))
-        """ Are all parameter names synthetic?"""
 
     #[abstract]# case class MethodType(paramNames: List[TermName])(paramInfosExp: MethodType => List[Type], resultTypeExp: MethodType => Type) extends MethodOrPoly, TermLambda, NarrowCached:
         private val thisMethodType: {self} = self
@@ -4121,11 +4138,13 @@ object Types extends TypeUtils:
         def paramRef(using Context): Type = tl.paramRefs(n)
         private var myVariance: FlagSet := UndefinedFlags
 
-        def storedVariance_=(v: Variance): Unit = myVariance := v
-        """ Low level setter, only called from Variances.setStructuralVariances"""
+        def storedVariance_=(v: Variance): Unit =
+            """ Low level setter, only called from Variances.setStructuralVariances"""
+            myVariance := v
 
-        def storedVariance: Variance = myVariance
-        """ Low level getter, only called from Variances.setStructuralVariances"""
+        def storedVariance: Variance =
+            """ Low level getter, only called from Variances.setStructuralVariances"""
+            myVariance
 
         def declaredVariance_=(v: Variance): Unit =
             """ Set the declared variance of this parameter.
@@ -4456,7 +4475,7 @@ object Types extends TypeUtils:
 
     # ------------ Type variables ----------------------------------------
 
-    class TypeVar private (initOrigin: TypeParamRef, creatorState: TyperState | Null, val initNestingLevel: Int, val precise: Boolean) extends CachedProxyType, ValueType:
+    class TypeVar #[private]# (initOrigin: TypeParamRef, creatorState: TyperState | Null, val initNestingLevel: Int, val precise: Boolean) extends CachedProxyType, ValueType:
         """ In a TypeApply tree, a TypeVar is created for each argument type to be inferred.
             Every type variable is referred to by exactly one inferred type parameter of some
             TypeApply tree.
@@ -4510,10 +4529,10 @@ object Types extends TypeUtils:
             owningState := new WeakReference(ts)
 
         private[core] var owningState: WeakReference[TyperState] | Null :=
+            """ The state owning the variable. This is at first `creatorState`, but it can
+                be changed to an enclosing state on a commit.
+            """
             if (creatorState == None): None else: new WeakReference(creatorState)
-        """ The state owning the variable. This is at first `creatorState`, but it can
-            be changed to an enclosing state on a commit.
-        """
 
         def nestingLevel(using Context): Int = ctx.typerState.nestingLevel(self)
         """ The nesting level of this type variable in the current typer state. This is usually
@@ -4536,10 +4555,10 @@ object Types extends TypeUtils:
         """
 
         def instanceOpt(using Context): Type =
+            """ The instance type of this variable, or NoType if the variable is currently
+                uninstantiated
+            """
             if (inst.exists): inst else: ctx.typerState.constraint.instType(self)
-        """ The instance type of this variable, or NoType if the variable is currently
-            uninstantiated
-        """
 
         def isInstantiated(using Context): Boolean = instanceOpt.exists
         """ Is the variable already instantiated?"""
@@ -4581,10 +4600,11 @@ object Types extends TypeUtils:
             tp = typeToInstantiateWith(fromBelow)
             if inst.exists: #[ The line above might have triggered instantiation of the current type variable ]# inst else: instantiateWith(tp)
 
-        def isPrecise(using Context) = precise or hasPreciseUpperBound
-        """ Should we suppress widening? True if this TypeVar is precise
-            or if it has as an upper bound a precise TypeVar.
-        """
+        def isPrecise(using Context) =
+            """ Should we suppress widening? True if this TypeVar is precise
+                or if it has as an upper bound a precise TypeVar.
+            """
+            precise or hasPreciseUpperBound
 
         private def hasPreciseUpperBound(using Context) =
             constr = ctx.typerState.constraint
@@ -5058,8 +5078,8 @@ object Types extends TypeUtils:
     class TempClassInfo(prefix: Type, cls: ClassSymbol, decls: Scope, selfInfo: TypeOrSymbol) extends CachedClassInfo(prefix, cls, Nil, decls, selfInfo):
         """ A class for temporary class infos where `parents` are not yet known"""
         def finalized(parents: List[Type])(using Context): ClassInfo =
+            """ Convert to classinfo with known parents"""
             ClassInfo(prefix, cls, parents, decls, selfInfo)
-        """ Convert to classinfo with known parents"""
 
         override def newLikeThis(prefix: Type, declaredParents: List[Type], decls: Scope, selfInfo: TypeOrSymbol)(using Context): ClassInfo =
             TempClassInfo(prefix, cls, decls, selfInfo)
@@ -5077,8 +5097,8 @@ object Types extends TypeUtils:
         override def underlying(using Context): Type = hi
 
         def derivedTypeBounds(lo: Type, hi: Type)(using Context): TypeBounds =
+            """ The non-alias type bounds type with given bounds"""
             if ((lo `eq` self.lo) and (hi `eq` self.hi)): self else: TypeBounds(lo, hi)
-        """ The non-alias type bounds type with given bounds"""
 
         def contains(tp: Type)(using Context): Boolean =
             match tp:
@@ -5157,14 +5177,14 @@ object Types extends TypeUtils:
     """    = T"""
 
     class MatchAlias(alias: Type) extends AliasingBounds(alias):
-        override def isMatchAlias(using Context): Boolean = True
-    """    = T     where `T` is a `MatchType`
+        """    = T     where `T` is a `MatchType`
 
-        Match aliases are treated differently from type aliases. Their sides are mutually
-        subtypes of each other but one side is not generally substitutable for the other.
-        If we assumed full substitutivity, we would have to reject all recursive match
-        aliases (or else take the jump and allow full recursive types).
-    """
+            Match aliases are treated differently from type aliases. Their sides are mutually
+            subtypes of each other but one side is not generally substitutable for the other.
+            If we assumed full substitutivity, we would have to reject all recursive match
+            aliases (or else take the jump and allow full recursive types).
+        """
+        override def isMatchAlias(using Context): Boolean = True
 
     object TypeBounds:
         def apply(lo: Type, hi: Type)(using Context): TypeBounds = unique(new RealTypeBounds(lo, hi))
@@ -5188,10 +5208,10 @@ object Types extends TypeUtils:
 
     object AliasingBounds:
         def apply(alias: Type)(using Context): AliasingBounds =
+            """ A MatchAlias if alias is a match type and a TypeAlias o.w.
+                Note that aliasing a MatchAlias returns a normal TypeAlias.
+            """
             if alias.isMatch: MatchAlias(alias) else: TypeAlias(alias)
-        """ A MatchAlias if alias is a match type and a TypeAlias o.w.
-            Note that aliasing a MatchAlias returns a normal TypeAlias.
-        """
 
         def unapply(tp: AliasingBounds): Option[Type] = Some(tp.alias)
 
@@ -5269,12 +5289,12 @@ object Types extends TypeUtils:
     """ The type of an import clause tree"""
 
     @sharable case object NoType extends CachedGroundType:
+        " Sentinel for \"missing type\""
         override def computeHash(bs: Binders): Int = hashSeed
-    " Sentinel for \"missing type\""
 
     @sharable case object NoPrefix extends CachedGroundType:
+        """ Missing prefix"""
         override def computeHash(bs: Binders): Int = hashSeed
-    """ Missing prefix"""
 
     trait FlexType extends UncachedGroundType, ValueType
     """ A common superclass of `ErrorType` and `TryDynamicCallSite`. Instances of this
@@ -5342,8 +5362,9 @@ object Types extends TypeUtils:
                 else: result
             else: unique(CachedWildcardType(bounds))
 
-        def sameKindAs(tp: Type)(using Context): WildcardType = apply(TypeBounds.emptySameKindAs(tp))
-        """ A wildcard matching any type of the same kind as `tp`."""
+        def sameKindAs(tp: Type)(using Context): WildcardType =
+            """ A wildcard matching any type of the same kind as `tp`."""
+            apply(TypeBounds.emptySameKindAs(tp))
 
     object SAMType:
         """ An extractor for single abstract method types.
@@ -5518,12 +5539,12 @@ object Types extends TypeUtils:
                 or stop == StopAt.Package and tp.currentSymbol.`is`(Package)
 
         #[protected]# def tyconTypeParams(tp: AppliedType)(using Context): List[ParamInfo] =
+            """ The type parameters of the constructor of this applied type.
+                Overridden in OrderingConstraint's ConstraintAwareTraversal to take account
+                of instantiations in the constraint that are not yet propagated to the
+                instance types of type variables.
+            """
             tp.tyconTypeParams
-        """ The type parameters of the constructor of this applied type.
-            Overridden in OrderingConstraint's ConstraintAwareTraversal to take account
-            of instantiations in the constraint that are not yet propagated to the
-            instance types of type variables.
-        """
     end VariantTraversal
 
     trait BiTypeMap extends TypeMap:
@@ -5789,8 +5810,9 @@ object Types extends TypeUtils:
 
         def mapOver(tree: Tree): Tree = treeTypeMap(tree)
 
-        #[protected]# def mapClassInfo(tp: ClassInfo): Type = derivedClassInfo(tp, self(tp.prefix))
-        """ Can be overridden. By default, only the prefix is mapped."""
+        #[protected]# def mapClassInfo(tp: ClassInfo): Type =
+            """ Can be overridden. By default, only the prefix is mapped."""
+            derivedClassInfo(tp, self(tp.prefix))
 
         def andThen(f: Type => Type): TypeMap =
             new TypeMap:
@@ -6150,16 +6172,16 @@ object Types extends TypeUtils:
         #[protected]# def applyToAnnot(x: T, annot: Annotation): T = x  # don't go into annotations
 
         #[protected]# def applyToPrefix(x: T, tp: NamedType): T =
+            """ A prefix is never contravariant. Even if say `p.A` is used in a contravariant
+                context, we cannot assume contravariance for `p` because `p`'s lower
+                bound might not have a binding for `A`, since the lower bound could be `Nothing`.
+                By contrast, covariance does translate to the prefix, since we have that
+                if `p <: q` then `p.A <: q.A`, and well-formedness requires that `A` is a member
+                of `p`'s upper bound.
+                Overridden in OrderingConstraint's ConstraintAwareTraversal, where a
+                more relaxed scheme is used.
+            """
             atVariance(variance `max` 0)(self(x, tp.prefix))
-        """ A prefix is never contravariant. Even if say `p.A` is used in a contravariant
-            context, we cannot assume contravariance for `p` because `p`'s lower
-            bound might not have a binding for `A`, since the lower bound could be `Nothing`.
-            By contrast, covariance does translate to the prefix, since we have that
-            if `p <: q` then `p.A <: q.A`, and well-formedness requires that `A` is a member
-            of `p`'s upper bound.
-            Overridden in OrderingConstraint's ConstraintAwareTraversal, where a
-            more relaxed scheme is used.
-        """
 
         def foldOver(x: T, tp: Type): T =
             record(s"foldOver {getClass}")
@@ -6331,14 +6353,15 @@ object Types extends TypeUtils:
                 else if previousVariance == localVariance or previousVariance == 0: vmap
                 else: vmap.updated(k, 0)
 
-            def computedVariance(k: K): Integer | Null = vmap(k)
-            """ Return the variance of `k`:
-                - A positive value means that `k` appears only covariantly.
-                - A negative value means that `k` appears only contravariantly.
-                - A zero value means that `k` appears both covariantly and
-                  contravariantly, or appears invariantly.
-                - A null value means that `k` does not appear at all.
-            """
+            def computedVariance(k: K): Integer | Null =
+                """ Return the variance of `k`:
+                    - A positive value means that `k` appears only covariantly.
+                    - A negative value means that `k` appears only contravariantly.
+                    - A zero value means that `k` appears both covariantly and
+                      contravariantly, or appears invariantly.
+                    - A null value means that `k` does not appear at all.
+                """
+                vmap(k)
 
     from VarianceMap export VarianceMap
 

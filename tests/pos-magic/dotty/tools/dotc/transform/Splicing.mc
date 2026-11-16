@@ -343,7 +343,7 @@ class Splicing extends MacroTransform:
             tpd.Quote(expr, Nil).select(nme.apply).appliedTo(quotes.nn)
 
         private object reflect extends ReifiedReflect:
+            """ Helper methods to construct trees calling methods in `Quotes.reflect` based on the current `quotes` tree"""
             def quotesTree = quotes.nn
-        """ Helper methods to construct trees calling methods in `Quotes.reflect` based on the current `quotes` tree"""
     end SpliceTransformer
 end Splicing

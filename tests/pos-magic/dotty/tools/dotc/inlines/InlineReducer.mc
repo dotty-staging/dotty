@@ -158,12 +158,13 @@ class InlineReducer(inliner: Inliner)(using Context):
         isImplicit = scrutinee.isEmpty
         val unusable: util.EqHashSet[Symbol] = util.EqHashSet()
 
-        def isTrulyErased(sym: Symbol): Boolean = sym.isErased and not sym.`is`(Macro)
-        """ Check if a symbol is truly erased.
-            Scala 2-based macro declarations like StringContext.s are marked Erased & Macro to reuse
-            flag bits (isScala2MacroInScala3 in SymDenotations) but are not truly erased values.
-            See issue #24588.
-        """
+        def isTrulyErased(sym: Symbol): Boolean =
+            """ Check if a symbol is truly erased.
+                Scala 2-based macro declarations like StringContext.s are marked Erased & Macro to reuse
+                flag bits (isScala2MacroInScala3 in SymDenotations) but are not truly erased values.
+                See issue #24588.
+            """
+            sym.isErased and not sym.`is`(Macro)
 
         def adjustErased(sym: TermSymbol, rhs: Tree): Unit =
             """ Adjust internaly generated value definitions;

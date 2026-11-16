@@ -72,8 +72,9 @@ object Comments:
         def isExpanded: Boolean = expanded.isDefined
         """ Has this comment been cooked or expanded?"""
 
-        lazy val expandedBody: Option[String] = expanded.map(removeSections(_, "@usecase", "@define"))
-        """ The body of this comment, without the `@usecase` and `@define` sections, after expansion."""
+        lazy val expandedBody: Option[String] =
+            """ The body of this comment, without the `@usecase` and `@define` sections, after expansion."""
+            expanded.map(removeSections(_, "@usecase", "@define"))
 
         val isDocComment: Boolean = Comment.isDocComment(raw)
 
@@ -440,18 +441,18 @@ object Comments:
                     lookupVariable(variable, site.owner)
 
         def docCommentPos(sym: Symbol)(using Context): Span =
+            """ The position of the raw doc comment of symbol `sym`, or NoPosition if missing
+                If a symbol does not have a doc comment but some overridden version of it does,
+                the position of the doc comment of the overridden version is returned instead.
+            """
             ctx.docCtx.flatMap(_.docstring(sym).map(_.span)).getOrElse(NoSpan)
-        """ The position of the raw doc comment of symbol `sym`, or NoPosition if missing
-            If a symbol does not have a doc comment but some overridden version of it does,
-            the position of the doc comment of the overridden version is returned instead.
-        """
 
         private def allInheritedOverriddenSymbols(sym: Symbol)(using Context): List[Symbol] =
+            """ A version which doesn't consider self types, as a temporary measure:
+                an infinite loop has broken out between superComment and cookedDocComment
+                since r23926.
+            """
             if (not sym.owner.isClass): Nil else: sym.allOverriddenSymbols.toList.filter(_ != NoSymbol)
-        """ A version which doesn't consider self types, as a temporary measure:
-            an infinite loop has broken out between superComment and cookedDocComment
-            since r23926.
-        """
         #TODO: could also be `sym.owner.allOverrid..`
 
         #else sym.owner.ancestors map (sym overriddenSymbol _) filter (_ != NoSymbol)

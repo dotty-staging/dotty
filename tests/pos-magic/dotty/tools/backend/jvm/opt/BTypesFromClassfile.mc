@@ -64,8 +64,8 @@ class BTypesFromClassfile(byteCodeRepository: BCodeRepository, cache: ClassBType
             case Right(c, m): computeClassInfoFromClassNode(c, m)
 
     def classBTypeFromClassNode(classNode: ClassNode, moduleNode: Option[ModuleNode]): Either[OptimizerWarning, ClassBType] =
+        """Construct the BTypes.ClassBType for a parsed classfile."""
         cache(classNode.name)(_ => computeClassInfoFromClassNode(classNode, moduleNode))
-    """Construct the BTypes.ClassBType for a parsed classfile."""
 
     private def computeClassInfoFromClassNode(classNode: ClassNode, moduleNode: Option[ModuleNode]): Either[OptimizerWarning, ClassInfo] =
         superClass =

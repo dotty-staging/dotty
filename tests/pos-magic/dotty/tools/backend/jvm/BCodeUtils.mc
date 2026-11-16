@@ -260,8 +260,8 @@ object BCodeUtils:
         case Type.OBJECT: new InsnNode(ACONST_NULL)
 
     def parametersSize(methodNode: MethodNode): Int =
+        """The number of local variable slots used for parameters and for the `this` reference."""
         (Type.getArgumentsAndReturnSizes(methodNode.desc) >> 2) - (if (isStaticMethod(methodNode)): 1 else: 0)
-    """The number of local variable slots used for parameters and for the `this` reference."""
 
     def substituteLabel(reference: AnyRef, `from`: LabelNode, to: LabelNode): Unit =
         def substList(list: java.util.List[LabelNode]): Unit =
@@ -380,12 +380,12 @@ object BCodeUtils:
         """The index of the current stack top."""
 
         def getValue(i: Int): V =
+            """Gets the value at slot i, where i may be a local or a stack index."""
             if (i < frame.getLocals): frame.getLocal(i) else: frame.getStack(i - frame.getLocals)
-        """Gets the value at slot i, where i may be a local or a stack index."""
 
         def setValue(i: Int, value: V): Unit =
+            """Sets the value at slot i, where i may be a local or a stack index."""
             if (i < frame.getLocals): frame.setLocal(i, value) else: frame.setStack(i - frame.getLocals, value)
-        """Sets the value at slot i, where i may be a local or a stack index."""
 
     def javaFlags(sym: Symbol)(using Context): Int =
         """Return the Java modifiers for the given symbol.

@@ -35,8 +35,9 @@ trait Migrations:
         assert(not self.isInstanceOf[ReTyper])
         migration
 
-    inline def migrate(inline migration: Unit): Unit = if not self.isInstanceOf[ReTyper]: migration
-    """ Run `migration`, provided we are in the proper Typer (not a ReTyper)"""
+    inline def migrate(inline migration: Unit): Unit =
+        """ Run `migration`, provided we are in the proper Typer (not a ReTyper)"""
+        if not self.isInstanceOf[ReTyper]: migration
 
     def kindProjectorQMark(tree: untpd.TypeDef, sym: Symbol)(using Context): Unit =
         """ Flag & migrate `?` used as a higher-kinded type parameter

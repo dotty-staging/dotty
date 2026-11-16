@@ -29,8 +29,8 @@ trait AccessProxies:
     """
 
     private def accessorDefs(cls: Symbol)(using Context): Iterator[DefDef] =
+        """ The accessor definitions that need to be added to class `cls`"""
         [accessorDef(accessor, accessed) for accessor in cls.info.decls.iterator for accessed in accessedBy.get(accessor)]
-    """ The accessor definitions that need to be added to class `cls`"""
 
     #[protected]# def accessorDef(accessor: Symbol, accessed: Symbol)(using Context): DefDef =
         DefDef(accessor.asTerm, prefss =>

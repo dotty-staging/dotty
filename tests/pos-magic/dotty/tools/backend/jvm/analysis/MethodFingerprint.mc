@@ -3,7 +3,7 @@
 # package analysis
 from org.objectweb.asm.tree import *
 
-private[analysis] case class MethodFingerprint private (hash: Long)
+private[analysis] case class MethodFingerprint #[private]# (hash: Long)
 """Identifies the code of a method at some point, to check that it has not been changed in between two
    points. It covers the instruction list (node identities and order, opcodes and operands), the try-catch
    blocks, the local variable table, and `maxLocals` / `maxStack`; so it changes whether instructions are

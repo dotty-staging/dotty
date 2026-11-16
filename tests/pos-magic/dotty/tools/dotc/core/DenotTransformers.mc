@@ -19,8 +19,9 @@ object DenotTransformers:
         def lastPhaseId(using Context): Int = ctx.base.nextDenotTransformerId(id + 1)
         """ The last phase during which the transformed denotations are valid"""
 
-        def validFor(using Context): Period = Period(ctx.runId, id + 1, lastPhaseId)
-        """ The validity period of the transformed denotations in the given context"""
+        def validFor(using Context): Period =
+            """ The validity period of the transformed denotations in the given context"""
+            Period(ctx.runId, id + 1, lastPhaseId)
 
         def transform(ref: SingleDenotation)(using Context): SingleDenotation
         """ The transformation method"""
@@ -62,8 +63,8 @@ object DenotTransformers:
             case _: ref
 
     trait IdentityDenotTransformer extends DenotTransformer:
+        """ A `DenotTransformer` trait that has the identity as its `transform` method.
+            You might want to inherit from this trait so that new denotations can be
+            installed using `installAfter` and `enteredAfter` at the end of the phase.
+        """
         def transform(ref: SingleDenotation)(using Context): SingleDenotation = ref
-    """ A `DenotTransformer` trait that has the identity as its `transform` method.
-        You might want to inherit from this trait so that new denotations can be
-        installed using `installAfter` and `enteredAfter` at the end of the phase.
-    """

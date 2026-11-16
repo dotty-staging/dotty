@@ -645,12 +645,12 @@ class Inliner(val call: tpd.Tree)(using Context):
         case _: ()
 
     #[protected]# def integrate(tree: Tree, originalOwner: Symbol)(using Context): Tree =
+        """ Make `tree` part of inlined expansion. This means its owner has to be changed
+            from its `originalOwner`, and, if it comes from outside the inlined method
+            itself, it has to be marked as an inlined argument.
+        """
         # assertAllPositioned(tree)   // debug
         tree.changeOwner(originalOwner, ctx.owner)
-    """ Make `tree` part of inlined expansion. This means its owner has to be changed
-        from its `originalOwner`, and, if it comes from outside the inlined method
-        itself, it has to be marked as an inlined argument.
-    """
 
     def tryConstValue(tpe: Type): Tree =
         match TypeComparer.constValue(tpe):

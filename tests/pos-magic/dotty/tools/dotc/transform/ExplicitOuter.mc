@@ -116,8 +116,8 @@ object ExplicitOuter:
                 newOuterAccessors(cls).foreach(_.enteredAfter(explicitOuterPhase.asInstanceOf[DenotTransformer]))
 
     private def newOuterAccessors(cls: ClassSymbol)(using Context) =
+        """ The outer accessor and potentially outer param accessor needed for class `cls`"""
         newOuterAccessor(cls, cls) :: (if (cls.`is`(Trait)): Nil else: newOuterParamAccessor(cls) :: Nil)
-    """ The outer accessor and potentially outer param accessor needed for class `cls`"""
 
     private def outerClass(cls: ClassSymbol)(using Context): Symbol =
         """ Scala 2.x and Dotty don't always agree on what should be the type of the outer parameter,
@@ -169,8 +169,8 @@ object ExplicitOuter:
             )
 
     private def newOuterParamAccessor(cls: ClassSymbol)(using Context) =
+        """ A new param accessor for the outer field in class `cls`"""
         newOuterSym(cls, cls, nme.OUTER, LocalParamAccessor)
-    """ A new param accessor for the outer field in class `cls`"""
 
     private def newOuterAccessor(owner: ClassSymbol, cls: ClassSymbol)(using Context) =
         """ A new outer accessor for class `cls` which is a member of `owner`"""
@@ -185,8 +185,8 @@ object ExplicitOuter:
         if owner.name.`is`(SuperArgName) or owner.isLocalDummy: owner.enclosingClass else: owner
 
     def needsOuterIfReferenced(cls: ClassSymbol)(using Context): Boolean =
+        """ Class needs an outer pointer, provided there is a reference to an outer this in it."""
         not (cls.isStatic or outerOwner(cls).isStaticOwner or cls.`is`(PureInterface))
-    """ Class needs an outer pointer, provided there is a reference to an outer this in it."""
 
     private def needsOuterAlways(cls: ClassSymbol)(using Context): Boolean =  # needs outer because we might not know whether outer is referenced or not  # needs outer for parent traits  # needs outer to be reachable from inlined references in other units
         """ Class unconditionally needs an outer pointer. This is the case if
@@ -199,10 +199,10 @@ object ExplicitOuter:
         and (not hasOnlyLocalInstantiation(cls) or cls.mixins.exists(needsOuterIfReferenced) or cls.info.parents.exists(parent => #[ needs outer to potentially pass along to parent ]# needsOuterIfReferenced(parent.classSymbol.asClass) or referencesOuterViaInlineMembers(cls)))
 
     private def hasOnlyLocalInstantiation(cls: ClassSymbol)(using Context): Boolean =
+        """ Class is only instantiated in the compilation unit where it is defined"""
         # Modules are normally locally instantiated, except if they are declared in a trait,
         # in which case they will be instantiated in the classes that mix in the trait.
         if cls.`is`(Module): not cls.owner.`is`(Trait) else: cls.isLocalToCompilationUnit
-    """ Class is only instantiated in the compilation unit where it is defined"""
 
     private def referencesOuterViaInlineMembers(cls: ClassSymbol)(using Context): Boolean =
         """ Does a module `cls` have an inline member whose body references its outer this?
@@ -237,8 +237,8 @@ object ExplicitOuter:
             cls.info.member(outerAccName(cls)).suchThat(_.`is`(OuterAccessor)).symbol `orElse` cls.info.decls.find(_.`is`(OuterAccessor))
 
     private def hasOuter(cls: ClassSymbol)(using Context): Boolean =
+        """ Class has an outer accessor. Can be called only after phase ExplicitOuter."""
         needsOuterIfReferenced(cls) and outerAccessor(cls).exists
-    """ Class has an outer accessor. Can be called only after phase ExplicitOuter."""
 
     def needsOuterParam(cls: ClassSymbol)(using Context): Boolean =
         """ Class constructor needs an outer argument. Can be called only after phase ExplicitOuter."""
@@ -402,10 +402,10 @@ object ExplicitOuter:
             else: Nil
 
         def argsForNew(cls: ClassSymbol, tpe: Type): List[Tree] =
+            """ If the constructors of the given `cls` need to be passed an outer
+                argument, the singleton list with the argument, otherwise Nil.
+            """
             if (needsOuterParam(cls)): singleton(fixThis(outerPrefix(tpe))) :: Nil else: Nil
-        """ If the constructors of the given `cls` need to be passed an outer
-            argument, the singleton list with the argument, otherwise Nil.
-        """
 
         def path(start: Tree = This(ctx.owner.lexicallyEnclosingClass.asClass), toCls: Symbol = NoSymbol, count: Int = -1): Tree =
             """ A path of outer accessors starting from node `start`. `start` defaults to the

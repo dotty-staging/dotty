@@ -206,12 +206,13 @@ trait TypeAssigner:
             else: tp
         case _: tp
 
-    def assignType(tree: untpd.Ident, tp: Type)(using Context): Ident = tree.withType(tp)
-    """ Type assignment method. Each method takes as parameters
-         - an untpd.Tree to which it assigns a type,
-         - typed child trees it needs to access to compute that type,
-         - any further information it needs to access to compute that type.
-    """
+    def assignType(tree: untpd.Ident, tp: Type)(using Context): Ident =
+        """ Type assignment method. Each method takes as parameters
+             - an untpd.Tree to which it assigns a type,
+             - typed child trees it needs to access to compute that type,
+             - any further information it needs to access to compute that type.
+        """
+        tree.withType(tp)
 
     def assignType(tree: untpd.Select, tp: Type)(using Context): Select =
         ConstFold.Select(tree.withType(tp))

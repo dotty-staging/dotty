@@ -47,7 +47,7 @@ object Path:
 
 from Path import *
 
-class Path private[io] (val jpath: JPath):
+class Path #[private[io]]# (val jpath: JPath):
     """ The Path constructor is private so we can enforce some
         semantics regarding how a Path might relate to the world.
 

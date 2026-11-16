@@ -42,8 +42,9 @@ object Annotations:
         def arguments(using Context): List[Tree] = tpd.allTermArguments(tree)
         """ All term arguments of this annotation in a single flat list"""
 
-        def argumentTypes(using Context): List[Type] = tpd.allArguments(tree).filterConserve(_.isType).tpes
-        """ All type arguments of this annotation in a single flat list"""
+        def argumentTypes(using Context): List[Type] =
+            """ All type arguments of this annotation in a single flat list"""
+            tpd.allArguments(tree).filterConserve(_.isType).tpes
 
         def argument(i: Int)(using Context): Option[Tree] =
             args = arguments
@@ -328,8 +329,8 @@ object Annotations:
                 #[protected]# var mySym: Symbol | (Context ?=> Symbol) | Null := sym
 
         def deferredSymAndTree(symFn: Context ?=> Symbol)(treeFn: Context ?=> Tree): Annotation =
+            """ Create an annotation where the symbol and the tree are computed lazily."""
             DeferredSymAndTree(symFn, treeFn)
-        """ Create an annotation where the symbol and the tree are computed lazily."""
 
         object Child:
             """ Extractor for child annotations"""
@@ -390,8 +391,8 @@ object Annotations:
 
     object ExperimentalAnnotation:
         def apply(msg: String, span: Span)(using Context): Annotation =
+            """ Create an instance of `@experimental(<msg>)`"""
             Annotation(defn.ExperimentalAnnot, Literal(Constant(msg)), span)
-        """ Create an instance of `@experimental(<msg>)`"""
 
         def unapply(a: Annotation)(using Context): Option[String] =
             """ Matches and extracts the message from an instance of `@experimental(msg)`

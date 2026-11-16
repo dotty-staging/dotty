@@ -41,10 +41,10 @@ object Nullables:
         if needNullifyHi(lo, hi): if ctx.flexibleTypes: FlexibleType(hi) else: OrNull(hi) else: hi
 
     def createNullableTypeBounds(lo: Type, hi: Type)(using Context): TypeBounds =
+        """ Create a nullable type bound
+            If lo is `Null`, `| Null` is added to hi
+        """
         TypeBounds(lo, nullifiedHi(lo, hi))
-    """ Create a nullable type bound
-        If lo is `Null`, `| Null` is added to hi
-    """
 
     def createNullableTypeBoundsTree(lo: Tree, hi: Tree, alias: Tree = EmptyTree)(using Context): TypeBoundsTree =
         """ Create a nullable type bound tree
@@ -99,8 +99,8 @@ object Nullables:
     end NotNullInfo
 
     case class NotNullConditional(ifTrue: Set[TermRef], ifFalse: Set[TermRef]):
+        """ A pair of not-null sets, depending on whether a condition is `true` or `false`"""
         def isEmpty = self `eq` NotNullConditional.empty
-    """ A pair of not-null sets, depending on whether a condition is `true` or `false`"""
 
     object NotNullConditional:
         val empty = new NotNullConditional(Set.empty, Set.empty)
@@ -243,10 +243,11 @@ object Nullables:
                 else: infos1.impliesNotNull(ref)
             case _: False
 
-        def extendWith(info: NotNullInfo) = if info.isEmpty: infos else: info :: infos
-        """ Add `info` as the most recent entry to the list of null infos. Assertions
-            or retractions in `info` supersede infos in existing entries of `infos`.
-        """
+        def extendWith(info: NotNullInfo) =
+            """ Add `info` as the most recent entry to the list of null infos. Assertions
+                or retractions in `info` supersede infos in existing entries of `infos`.
+            """
+            if info.isEmpty: infos else: info :: infos
 
         def retractMutables(using Context) =
             """ Retract all references to mutable variables"""

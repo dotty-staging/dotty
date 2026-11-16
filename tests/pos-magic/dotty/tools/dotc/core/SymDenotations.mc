@@ -40,7 +40,7 @@ from scala.compiletime import uninitialized
 from dotty.tools.dotc.transform import Specialization
 
 object SymDenotations:
-    class SymDenotation private[SymDenotations] (symbol: Symbol, val maybeOwner: Symbol, val name: Name, initFlags: FlagSet, initInfo: Type, initPrivateWithin: Symbol = NoSymbol) extends SingleDenotation(symbol, initInfo, name.isTypeName):
+    class SymDenotation #[private[SymDenotations]]# (symbol: Symbol, val maybeOwner: Symbol, val name: Name, initFlags: FlagSet, initInfo: Type, initPrivateWithin: Symbol = NoSymbol) extends SingleDenotation(symbol, initInfo, name.isTypeName):
         """ A sym-denotation represents the contents of a definition
             during a period.
         """
@@ -64,9 +64,9 @@ object SymDenotations:
         """ The owner of the symbol; overridden in NoDenotation"""
 
         def flags(using Context): FlagSet =
-            """ The flag set"""
             ensureCompleted()
             myFlags
+        """ The flag set"""
 
         private[dotc] def flagsUNSAFE: FlagSet = myFlags
         """ The flag set without forcing symbol completion.
@@ -78,8 +78,9 @@ object SymDenotations:
         private def adaptFlags(flags: FlagSet) = if (isType): flags.toTypeFlags else: flags.toTermFlags
         """ Adapt flag set to this denotation's term or type nature"""
 
-        def flags_=(flags: FlagSet): Unit = myFlags := adaptFlags(flags)
-        """ Update the flag set"""
+        def flags_=(flags: FlagSet): Unit =
+            """ Update the flag set"""
+            myFlags := adaptFlags(flags)
 
         def setFlag(flags: FlagSet): Unit = myFlags |= flags
         """ Set given flags(s) of this denotation"""
@@ -110,34 +111,34 @@ object SymDenotations:
         def relevantFlagsFor(fs: FlagSet)(using Context) = if (isCurrent(fs)): myFlags else: flags
 
         def `is`(flag: Flag)(using Context): Boolean =
+            """ Has this denotation one of given flag set?"""
             (if (isCurrent(flag)): myFlags else: flags).`is`(flag)
-        """ Has this denotation one of given flag set?"""
 
         def isOneOf(fs: FlagSet)(using Context): Boolean =
+            """ Has this denotation one of the flags in `fs` set?"""
             (if (isCurrent(fs)): myFlags else: flags).isOneOf(fs)
-        """ Has this denotation one of the flags in `fs` set?"""
 
         def `is`(flag: Flag, butNot: FlagSet)(using Context): Boolean =
+            """ Has this denotation the given flag set, whereas none of the flags
+                in `butNot` are set?
+            """
             (if (isCurrent(flag) and isCurrent(butNot)): myFlags else: flags).`is`(flag, butNot)
-        """ Has this denotation the given flag set, whereas none of the flags
-            in `butNot` are set?
-        """
 
         def isOneOf(fs: FlagSet, butNot: FlagSet)(using Context): Boolean =
+            """ Has this denotation one of the flags in `fs` set, whereas none of the flags
+                in `butNot` are set?
+            """
             (if (isCurrent(fs) and isCurrent(butNot)): myFlags else: flags).isOneOf(fs, butNot)
-        """ Has this denotation one of the flags in `fs` set, whereas none of the flags
-            in `butNot` are set?
-        """
 
         def isAllOf(fs: FlagSet)(using Context): Boolean =
+            """ Has this denotation all of the flags in `fs` set?"""
             (if (isCurrent(fs)): myFlags else: flags).isAllOf(fs)
-        """ Has this denotation all of the flags in `fs` set?"""
 
         def isAllOf(fs: FlagSet, butNot: FlagSet)(using Context): Boolean =
+            """ Has this denotation all of the flags in `fs` set, whereas none of the flags
+                in `butNot` are set?
+            """
             (if (isCurrent(fs) and isCurrent(butNot)): myFlags else: flags).isAllOf(fs, butNot)
-        """ Has this denotation all of the flags in `fs` set, whereas none of the flags
-            in `butNot` are set?
-        """
 
         def infoOrCompleter: Type = myInfo
         """ The type info, or, if symbol is not yet completed, the completer"""
@@ -184,12 +185,12 @@ object SymDenotations:
             myInfo := tp
 
         def effectiveName(using Context): Name =
+            """ The name, except
+                 - if this is a module class, strip the module class suffix
+                 - if this is a companion object with a clash-avoiding name, strip the
+                   "avoid clash" suffix
+            """
             if (self.`is`(ModuleClass)): name.stripModuleClassSuffix else: name
-        """ The name, except
-             - if this is a module class, strip the module class suffix
-             - if this is a companion object with a clash-avoiding name, strip the
-               "avoid clash" suffix
-        """
 
         @tailrec def privateWithin(using Context): Symbol =
             """ The privateWithin boundary, NoSymbol if no boundary is given."""
@@ -228,20 +229,21 @@ object SymDenotations:
             Used for diagnostics where we don't want to force symbols.
         """
 
-        def annotations_=(annots: List[Annotation]): Unit = myAnnotations := annots
-        """ Update the annotations of this denotation"""
+        def annotations_=(annots: List[Annotation]): Unit =
+            """ Update the annotations of this denotation"""
+            myAnnotations := annots
 
         def hasAnnotation(cls: Symbol)(using Context): Boolean =
+            """ Does this denotation have an annotation matching the given class symbol?"""
             dropOtherAnnotations(annotations, cls).nonEmpty
-        """ Does this denotation have an annotation matching the given class symbol?"""
 
         def transformAnnotations(f: Annotation => Annotation)(using Context): Unit =
+            """ Apply transform `f` to all annotations of this denotation"""
             annotations := annotations.mapConserve(f)
-        """ Apply transform `f` to all annotations of this denotation"""
 
         def filterAnnotations(p: Annotation => Boolean)(using Context): Unit =
+            """ Keep only those annotations that satisfy `p`"""
             annotations := annotations.filterConserve(p)
-        """ Keep only those annotations that satisfy `p`"""
 
         def annotationsCarrying(meta: Set[Symbol], orNoneOf: Set[Symbol] = Set.empty, andAlso: Set[Symbol] = Set.empty)(using Context): List[Annotation] =
             annotations.filterConserve: annot =>
@@ -270,16 +272,17 @@ object SymDenotations:
             case annot :: _: Some(annot)
             case nil: `None`
 
-        def addAnnotation(annot: Annotation): Unit = annotations := annot :: myAnnotations
-        """ Add given annotation to the annotations of this denotation"""
+        def addAnnotation(annot: Annotation): Unit =
+            """ Add given annotation to the annotations of this denotation"""
+            annotations := annot :: myAnnotations
 
         def addAnnotation(cls: ClassSymbol)(using Context): Unit =
+            """ Add the given annotation without parameters to the annotations of this denotation"""
             addAnnotation(Annotation(cls, symbol.span))
-        """ Add the given annotation without parameters to the annotations of this denotation"""
 
         def removeAnnotation(cls: Symbol)(using Context): Unit =
+            """ Remove annotation with given class from this denotation"""
             annotations := myAnnotations.filterNot(_.matches(cls))
-        """ Remove annotation with given class from this denotation"""
 
         def updateAnnotation(annot: Annotation)(using Context): Unit =
             """ Remove any annotations with same class as `annot`, and add `annot`"""
@@ -287,8 +290,8 @@ object SymDenotations:
             addAnnotation(annot)
 
         def addAnnotations(annots: IterableOnce[Annotation])(using Context): Unit =
+            """ Add all given annotations to this symbol"""
             annots.iterator.foreach(addAnnotation)
-        """ Add all given annotations to this symbol"""
 
         @tailrec private def dropOtherAnnotations(anns: List[Annotation], cls: Symbol)(using Context): List[Annotation] =
             match anns:
@@ -455,8 +458,8 @@ object SymDenotations:
         # ------ Names ----------------------------------------------
 
         def expandedName(using Context): Name =
+            """ The expanded name of this denotation."""
             if name.`is`(ExpandedName) or isConstructor: name else: name.expandedName(initial.owner)
-        """ The expanded name of this denotation."""
 
         # need to use initial owner to disambiguate, as multiple private symbols with the same name
         # might have been moved from different origins into the same class
@@ -468,11 +471,11 @@ object SymDenotations:
         """ The owner with which the denoting symbol was created."""
 
         def fullNameSeparated(kind: QualifiedNameKind)(using Context): Name =
+            """ The encoded full path name of this denotation, where outer names and inner names
+                are separated by `separator` strings as indicated by the given name kind.
+                Drops package objects. Represents each term in the owner chain by a simple `_$`.
+            """
             maybeOwner.fullNameSeparated(kind, kind, name)
-        """ The encoded full path name of this denotation, where outer names and inner names
-            are separated by `separator` strings as indicated by the given name kind.
-            Drops package objects. Represents each term in the owner chain by a simple `_$`.
-        """
 
         def fullNameSeparated(prefixKind: QualifiedNameKind, kind: QualifiedNameKind, name: Name)(using Context): Name =
             """ The encoded full path name of this denotation (separated by `prefixKind`),
@@ -631,32 +634,34 @@ object SymDenotations:
                 or `is`(ModuleVal, butNot = Package) and moduleClass.isAbsent(canForce)
 
         def isRoot: Boolean =
+            """ Is this symbol the root class or its companion object?"""
             (maybeOwner `eq` NoSymbol) and (name.toTermName == nme.ROOT or name == nme.ROOTPKG)
-        """ Is this symbol the root class or its companion object?"""
 
-        def isEmptyPackage(using Context): Boolean = name.toTermName == nme.EMPTY_PACKAGE and owner.isRoot
-        """ Is this symbol the empty package class or its companion object?"""
+        def isEmptyPackage(using Context): Boolean =
+            """ Is this symbol the empty package class or its companion object?"""
+            name.toTermName == nme.EMPTY_PACKAGE and owner.isRoot
 
         def isEffectiveRoot(using Context): Boolean = isRoot or isEmptyPackage
         """ Is this symbol the empty package class or its companion object?"""
 
-        def isAnonymousClass(using Context): Boolean = isClass and initial.name.isAnonymousClassName
-        """ Is this symbol an anonymous class?"""
+        def isAnonymousClass(using Context): Boolean =
+            """ Is this symbol an anonymous class?"""
+            isClass and initial.name.isAnonymousClassName
 
         def isSpecializedTraitInterface(using Context): Boolean =
+            """ Is this symbol an specialized trait interface?"""
             isClass and name.isSpecializedTraitInterfaceName
-        """ Is this symbol an specialized trait interface?"""
 
         def isSpecializedTraitImplementationClass(using Context): Boolean =
+            """ Is this symbol an specialized trait implementation class?"""
             isClass and name.isSpecializedTraitImplementationName
-        """ Is this symbol an specialized trait implementation class?"""
 
         def isRawSpecializedTraitImplementationClass(using Context): Boolean =
+            """ Is this symbol a specialized trait implementation class that
+               was generated from a specialization using only top classes / Nothing
+               and is therefore not subject to a specialized interface
+            """
             isClass and name.isSpecializedTraitImplementationName
-        """ Is this symbol a specialized trait implementation class that
-           was generated from a specialization using only top classes / Nothing
-           and is therefore not subject to a specialized interface
-        """
 
         def isAnonymousFunction(using Context): Boolean =
             self.symbol.`is`(Method) and initial.name.isAnonymousFunctionName
@@ -665,42 +670,45 @@ object SymDenotations:
             self.symbol.`is`(ModuleVal) and initial.name.isAnonymousClassName
 
         def isValueClassConvertMethod(using Context): Boolean =
+            """ Is this a synthetic method that represents conversions between representations of a value class
+                These methods are generated in ExtensionMethods
+                and used in ElimErasedValueType.
+            """
             name.toTermName == nme.U2EVT or name.toTermName == nme.EVT2U
-        """ Is this a synthetic method that represents conversions between representations of a value class
-            These methods are generated in ExtensionMethods
-            and used in ElimErasedValueType.
-        """
 
         def isPrimitiveValueClass(using Context): Boolean =
+            """ Is symbol a primitive value class?"""
             maybeOwner == defn.ScalaPackageClass and defn.ScalaValueClasses().contains(symbol)
-        """ Is symbol a primitive value class?"""
 
         def isNumericValueClass(using Context): Boolean =
+            """ Is symbol a primitive numeric value class?"""
             maybeOwner == defn.ScalaPackageClass and defn.ScalaNumericValueClasses().contains(symbol)
-        """ Is symbol a primitive numeric value class?"""
 
         def isNotRuntimeClass(using Context): Boolean = defn.NotRuntimeClasses `contains` symbol
         """ Is symbol a class for which no runtime representation exists?"""
 
-        def isRefinementClass(using Context): Boolean = name == tpnme.REFINE_CLASS
-        """ Is this symbol a class representing a refinement? These classes
-            are used only temporarily in Typer and Unpickler as an intermediate
-            step for creating Refinement types.
-        """
+        def isRefinementClass(using Context): Boolean =
+            """ Is this symbol a class representing a refinement? These classes
+                are used only temporarily in Typer and Unpickler as an intermediate
+                step for creating Refinement types.
+            """
+            name == tpnme.REFINE_CLASS
 
         def isPackageObject(using Context): Boolean =
+            """ Is this symbol a package object or its module class?"""
             name.isPackageObjectName and owner.`is`(Package) and self.`is`(Module)
-        """ Is this symbol a package object or its module class?"""
 
         def isTopLevelDefinitionsObject(using Context): Boolean =
+            """ Is this symbol a package object containing top-level definitions?"""
             name.isTopLevelPackageObjectName and owner.`is`(Package) and self.`is`(Module)
-        """ Is this symbol a package object containing top-level definitions?"""
 
-        def isWrappedToplevelDef(using Context): Boolean = not isConstructor and owner.isPackageObject
-        """ Is this symbol a toplevel definition in a package object?"""
+        def isWrappedToplevelDef(using Context): Boolean =
+            """ Is this symbol a toplevel definition in a package object?"""
+            not isConstructor and owner.isPackageObject
 
-        def isAliasType(using Context): Boolean = isAbstractOrAliasType and not isAbstractOrParamType
-        """ Is this symbol an alias type?"""
+        def isAliasType(using Context): Boolean =
+            """ Is this symbol an alias type?"""
+            isAbstractOrAliasType and not isAbstractOrParamType
 
         def isAbstractOrAliasType: Boolean = isType and not isClass
         """ Is this symbol an abstract or alias type?"""
@@ -758,19 +766,19 @@ object SymDenotations:
             or myFlags.`is`(JavaStatic)
 
         def isStaticOwner(using Context): Boolean =
+            """ Is this a package class or module class that defines static symbols?"""
             myFlags.`is`(ModuleClass) and (myFlags.`is`(PackageClass) or isStatic)
-        """ Is this a package class or module class that defines static symbols?"""
 
         def isJavaStaticsClass(using Context): Boolean =
             isAllOf(JavaDefined | ModuleClass, butNot = PackageClass)
 
         def protectedOwner(using Context): Symbol =
+            """ The class whose subclasses may access this symbol if it is protected (for Java statics, their class)"""
             if owner.isJavaStaticsClass: owner.companionClass else: owner
-        """ The class whose subclasses may access this symbol if it is protected (for Java statics, their class)"""
 
         def isJavaStaticAccessedInTrait(cls: Symbol)(using Context): Boolean =
+            """ Is this a Java static accessed from trait `cls`, which is not a subclass on the JVM?"""
             isTerm and owner.isJavaStaticsClass and cls.`is`(Trait)
-        """ Is this a Java static accessed from trait `cls`, which is not a subclass on the JVM?"""
 
         def isCoDefinedWith(other: Symbol)(using Context): Boolean =  # check if they are defined in the same file(or a jar)
             """ Is this denotation defined in the same scope and compilation unit as that symbol?"""
@@ -809,24 +817,24 @@ object SymDenotations:
             isType or `is`(StableRealizable) or exists and not isUnstableValue
 
         def isNoInitsRealClass(using Context): Boolean =
+            """ Is this a denotation of a real class that does not have - either direct or inherited -
+                initialization code?
+            """
             isRealClass and (asClass.baseClasses.forall(_.`is`(NoInits)) or defn.isAssuredNoInits(symbol))
-        """ Is this a denotation of a real class that does not have - either direct or inherited -
-            initialization code?
-        """
 
         def isRealMethod(using Context): Boolean =
+            """ Is this a "real" method? A real method is a method which is:
+                - not an accessor
+                - not an anonymous function
+            """
             self.`is`(Method, butNot = Accessor) and not isAnonymousFunction
-        """ Is this a "real" method? A real method is a method which is:
-            - not an accessor
-            - not an anonymous function
-        """
 
         def isMutableVar(using Context): Boolean = `is`(Mutable, butNot = Method)
         """ A mutable variable (not a getter or setter for it)"""
 
         def isMutableVarOrAccessor(using Context): Boolean =
+            """ A mutable variable or its getter or setter"""
             `is`(Mutable) and (not `is`(Method) or `is`(Accessor))
-        """ A mutable variable or its getter or setter"""
 
         def isGetter(using Context): Boolean =
             """ Is this a getter?"""
@@ -852,15 +860,16 @@ object SymDenotations:
         """ Is this a local template dummmy?"""
 
         def isPrimaryConstructor(using Context): Boolean =
+            """ Does this symbol denote the primary constructor of its enclosing class?"""
             isConstructor and owner.primaryConstructor == symbol
-        """ Does this symbol denote the primary constructor of its enclosing class?"""
 
         def isSecondaryConstructor(using Context): Boolean =
+            """ Does this symbol denote a secondary constructor for its enclosing class?"""
             isConstructor and owner.primaryConstructor != symbol
-        """ Does this symbol denote a secondary constructor for its enclosing class?"""
 
-        def isStaticConstructor(using Context): Boolean = name.isStaticConstructorName
-        """ Does this symbol denote the static constructor of its enclosing class?"""
+        def isStaticConstructor(using Context): Boolean =
+            """ Does this symbol denote the static constructor of its enclosing class?"""
+            name.isStaticConstructorName
 
         def isSubClass(base: Symbol)(using Context): Boolean = False
         """ Is this a subclass of the given class `base`?"""
@@ -874,24 +883,25 @@ object SymDenotations:
         """
 
         def mayDeriveFrom(base: Symbol)(using Context): Boolean =
+            """ Could `this` derive from `base` now or in the future.
+                For consistency with derivesFrom, the info is only forced when this is a ClassDenotation.
+                If the info is a TempClassInfo then the baseClassSet may be temporarily approximated as empty.
+                This is problematic when stability of `!derivesFrom(base)` is assumed for soundness,
+                e.g., in `TypeComparer#provablyDisjointClasses`.
+                @note may return a false positive when `this.info.isInstanceOf[TempClassInfo]`.
+            """
             self.isInstanceOf[ClassDenotation] and (info.isInstanceOf[TempClassInfo] or derivesFrom(base))
-        """ Could `this` derive from `base` now or in the future.
-            For consistency with derivesFrom, the info is only forced when this is a ClassDenotation.
-            If the info is a TempClassInfo then the baseClassSet may be temporarily approximated as empty.
-            This is problematic when stability of `!derivesFrom(base)` is assumed for soundness,
-            e.g., in `TypeComparer#provablyDisjointClasses`.
-            @note may return a false positive when `this.info.isInstanceOf[TempClassInfo]`.
-        """
 
         def derivesFrom(base: Symbol, defaultIfUnknown: Boolean)(using Context): Boolean =
             if defaultIfUnknown #[== true]#: mayDeriveFrom(base) else: derivesFrom(base)
 
         def isAnnotation(using Context): Boolean =
+            """ Is this a Scala or Java annotation ?"""
             isClass and (derivesFrom(defn.AnnotationClass) or `is`(JavaAnnotation))
-        """ Is this a Scala or Java annotation ?"""
 
-        def isSerializable(using Context): Boolean = isClass and derivesFrom(defn.JavaSerializableClass)
-        """ Is this symbol a class that extends `java.io.Serializable` ?"""
+        def isSerializable(using Context): Boolean =
+            """ Is this symbol a class that extends `java.io.Serializable` ?"""
+            isClass and derivesFrom(defn.JavaSerializableClass)
 
         def isValueClass(using Context): Boolean = False
         """ Is this symbol a class that extends `AnyVal`? Overridden in ClassDenotation"""
@@ -977,8 +987,8 @@ object SymDenotations:
             not (self.isTerm or self.isStaticOwner and not self.seesOpaques or ctx.erasedTypes or (pre `eq` NoPrefix) or preIsThis)
 
         def isAsConcrete(that: Symbol)(using Context): Boolean =
+            """ Is this symbol concrete, or that symbol deferred?"""
             not self.`is`(Deferred) or that.`is`(Deferred)
-        """ Is this symbol concrete, or that symbol deferred?"""
 
         def hasDefaultParams(using Context): Boolean =
             """ Does this symbol have defined or inherited default parameters?
@@ -995,14 +1005,15 @@ object SymDenotations:
                 result
 
         def isStrictValDef(using Context): Boolean =
+            """ Symbol is a non-lazy value definition"""
             isTerm and not isOneOf(MethodOrLazy) and not isLocalDummy
-        """ Symbol is a non-lazy value definition"""
 
-        def isWeakOwner(using Context): Boolean = isPackageObject or isStrictValDef
-        """ Symbol is an owner that would be skipped by effectiveOwner. Skipped are
-             - package objects
-             - non-lazy valdefs
-        """
+        def isWeakOwner(using Context): Boolean =
+            """ Symbol is an owner that would be skipped by effectiveOwner. Skipped are
+                 - package objects
+                 - non-lazy valdefs
+            """
+            isPackageObject or isStrictValDef
 
         def isSkolem: Boolean = name == nme.SKOLEM
 
@@ -1028,34 +1039,36 @@ object SymDenotations:
         def isSpecializedTrait(using Context): Boolean = Specialization.isSpecializedTrait(symbol)
 
         def isRetainedInline(using Context): Boolean =
+            """ Does this method or field need to be retained at runtime"""
             `is`(Inline, butNot = Deferred) and allOverriddenSymbols.exists(not _.`is`(Inline))
-        """ Does this method or field need to be retained at runtime"""
 
         def isRetainedInlineMethod(using Context): Boolean =
+            """ Does this method need to be retained at runtime"""
             `is`(Method, butNot = Accessor) and isRetainedInline
-        """ Does this method need to be retained at runtime"""
 
         def isScala2Macro(using Context): Boolean =
+            """ Is this a Scala 2 macro"""
             isScala2MacroInScala3 or (`is`(Macro) and symbol.owner.`is`(Scala2x))
-        """ Is this a Scala 2 macro"""
 
         # Consider the macros of StringContext as plain Scala 2 macros when
         # compiling the standard library with Dotty.
         # This should be removed on Scala 3.x
         def isScala2MacroInScala3(using Context): Boolean =  # flag is set initially for macros - we check if it's a scala 2 macro before completing the type constructor so do not force the info to check the flag
+            """ Is this a Scala 2 macro defined"""
             `is`(Macro, butNot = Inline) and flagsUNSAFE.`is`(Erased) and owner.ne(defn.StringContextClass)
-        """ Is this a Scala 2 macro defined"""
 
-        def isErased(using Context): Boolean = `is`(Erased) or defn.erasedValueMethods.contains(symbol)
-        """ An erased value or an erased inline method or field"""
+        def isErased(using Context): Boolean =
+            """ An erased value or an erased inline method or field"""
+            `is`(Erased) or defn.erasedValueMethods.contains(symbol)
 
         def isEffectivelyErased(using Context): Boolean =
             """ An erased value, a phantom symbol or an erased inline method or field"""
             isErased or `is`(PhantomSymbol)
             or `is`(Inline) and not isRetainedInline and not hasAnnotation(defn.ScalaStaticAnnot)
 
-        def hasPublicInBinary(using Context): Boolean = isTerm and hasAnnotation(defn.PublicInBinaryAnnot)
-        """ Is this a member that will become public in the generated binary"""
+        def hasPublicInBinary(using Context): Boolean =
+            """ Is this a member that will become public in the generated binary"""
+            isTerm and hasAnnotation(defn.PublicInBinaryAnnot)
 
         def matchNullaryLoosely(using Context): Boolean =
             """ ()T and => T types should be treated as equivalent for this symbol.
@@ -1133,11 +1146,11 @@ object SymDenotations:
             field `orElse` getter
 
         def underlyingSymbol(using Context): Symbol =
+            """ The field accessed by a getter or setter, or
+                if it does not exists, the getter of a setter, or
+                if that does not exist the symbol itself.
+            """
             if (`is`(Accessor)): accessedFieldOrGetter `orElse` symbol else: symbol
-        """ The field accessed by a getter or setter, or
-            if it does not exists, the getter of a setter, or
-            if that does not exist the symbol itself.
-        """
 
         def ownersIterator(using Context): Iterator[Symbol] =
             """ The chain of owners of this denotation, starting with the denoting symbol itself"""
@@ -1150,14 +1163,16 @@ object SymDenotations:
                     current := current.owner
                     result
 
-        def skipWeakOwner(using Context): Symbol = if isWeakOwner: owner.skipWeakOwner else: symbol
-        """ The closest enclosing symbol that is not a weak owner"""
+        def skipWeakOwner(using Context): Symbol =
+            """ The closest enclosing symbol that is not a weak owner"""
+            if isWeakOwner: owner.skipWeakOwner else: symbol
 
         def effectiveOwner(using Context): Symbol = owner.skipWeakOwner
         """ The closest properly enclosing symbol that is not a weak owner"""
 
-        def skipStrictValDef(using Context): Symbol = if isStrictValDef: owner.skipStrictValDef else: symbol
-        """ The closest enclosing symbol that is not a strict value definition"""
+        def skipStrictValDef(using Context): Symbol =
+            """ The closest enclosing symbol that is not a strict value definition"""
+            if isStrictValDef: owner.skipStrictValDef else: symbol
 
         def enclosingClass(using Context): Symbol =
             """ The class containing this denotation.
@@ -1180,18 +1195,18 @@ object SymDenotations:
             enclClass(symbol, False)
 
         def skipLocalOwners(using Context): Symbol =
+            """ Skips symbol that are not owned by a class"""
             if symbol.owner.isClass: symbol else: symbol.owner.skipLocalOwners
-        """ Skips symbol that are not owned by a class"""
 
         def lexicallyEnclosingClass(using Context): Symbol =
+            """ A class that in source code would be lexically enclosing"""
             if (not exists or isClass): symbol else: owner.lexicallyEnclosingClass
-        """ A class that in source code would be lexically enclosing"""
 
         def isExtensibleClass(using Context): Boolean =
+            """ A class is extensible if it is not final, nor a module class,
+                nor an anonymous class.
+            """
             isClass and not isOneOf(FinalOrModuleClass) and not isAnonymousClass
-        """ A class is extensible if it is not final, nor a module class,
-            nor an anonymous class.
-        """
 
         def isEffectivelyFinal(using Context): Boolean =
             """ A symbol is effectively final if it cannot be overridden"""
@@ -1263,8 +1278,8 @@ object SymDenotations:
             not self.exists or self.isEffectiveRoot or self.`is`(PackageClass) or self.owner.`is`(PackageClass)
 
         def enclosingPackageClass(using Context): Symbol =
+            """ The package class containing this denotation"""
             if (self.`is`(PackageClass)): symbol else: owner.enclosingPackageClass
-        """ The package class containing this denotation"""
 
         def registerCompanion(target: Symbol)(using Context) = ()
         """ Register target as a companion; overridden in ClassDenotation"""
@@ -1289,11 +1304,12 @@ object SymDenotations:
             else if registeredCompanion.isAbsent(): NoSymbol
             else: registeredCompanion
 
-        def companionClass(using Context): Symbol = companionType.suchThat(_.isClass).symbol
-        """ The class with the same (type-) name as this module or module class,
-            and which is also defined in the same scope and compilation unit.
-            NoSymbol if this class does not exist.
-        """
+        def companionClass(using Context): Symbol =
+            """ The class with the same (type-) name as this module or module class,
+                and which is also defined in the same scope and compilation unit.
+                NoSymbol if this class does not exist.
+            """
+            companionType.suchThat(_.isClass).symbol
 
         def scalacLinkedClass(using Context): Symbol =
             if (self.`is`(ModuleClass)): companionNamed(effectiveName.toTypeName)
@@ -1318,8 +1334,9 @@ object SymDenotations:
             else if (ctx.scope.lookup(self.name) == symbol): ctx.scope.lookup(name)
             else: companionNamed(name)(using ctx.outersIterator.dropWhile(_.scope `eq` ctx.scope).next())
 
-        def isLinkedWith(sym: Symbol)(using Context): Boolean = (symbol `eq` sym) or (linkedClass `eq` sym)
-        """ Is this symbol the same or a linked class of `sym`?"""
+        def isLinkedWith(sym: Symbol)(using Context): Boolean =
+            """ Is this symbol the same or a linked class of `sym`?"""
+            (symbol `eq` sym) or (linkedClass `eq` sym)
 
         def linkedClass(using Context): Symbol =
             """ If this is a class, the module class of its companion object.
@@ -1375,15 +1392,16 @@ object SymDenotations:
             denot.symbol
 
         def canMatchInheritedSymbols(using Context): Boolean =
+            """ If false, this symbol cannot possibly participate in an override,
+                either as overrider or overridee.
+            """
             maybeOwner.isClass and memberCanMatchInheritedSymbols
-        """ If false, this symbol cannot possibly participate in an override,
-            either as overrider or overridee.
-        """
 
-        def memberCanMatchInheritedSymbols(using Context): Boolean = not isConstructor and not `is`(Private)
-        """ If false, this class member cannot possibly participate in an override,
-            either as overrider or overridee.
-        """
+        def memberCanMatchInheritedSymbols(using Context): Boolean =
+            """ If false, this class member cannot possibly participate in an override,
+                either as overrider or overridee.
+            """
+            not isConstructor and not `is`(Private)
 
         def overriddenSymbol(inClass: ClassSymbol, siteClass: ClassSymbol = owner.asClass)(using Context): Symbol =
             """ The symbol, in class `inClass`, that is overridden by this denotation in class `siteClass`."""
@@ -1391,8 +1409,8 @@ object SymDenotations:
             else: matchingDecl(inClass, siteClass.thisType)
 
         def allOverriddenSymbols(using Context): Iterator[Symbol] =
+            """ All symbols overridden by this denotation."""
             if (not canMatchInheritedSymbols): Iterator.empty else: overriddenFromType(owner.info)
-        """ All symbols overridden by this denotation."""
 
         def nextOverriddenSymbol(using Context): Symbol =
             """ Equivalent to `allOverriddenSymbols.headOption.getOrElse(NoSymbol)` but more efficient."""
@@ -1410,11 +1428,11 @@ object SymDenotations:
             case Nil: Iterator.empty
 
         def overridingSymbol(inClass: ClassSymbol)(using Context): Symbol =
-            if (canMatchInheritedSymbols): matchingDecl(inClass, inClass.thisType) else: NoSymbol
-        """ The symbol overriding this symbol in given subclass `inClass`.
+            """ The symbol overriding this symbol in given subclass `inClass`.
 
-            @pre `inClass` is a subclass of this symbol's owner
-        """
+                @pre `inClass` is a subclass of this symbol's owner
+            """
+            if (canMatchInheritedSymbols): matchingDecl(inClass, inClass.thisType) else: NoSymbol
 
         def superSymbolIn(base: Symbol)(using Context): Symbol =
             """ The symbol accessed by a super in the definition of this symbol when
@@ -1483,31 +1501,35 @@ object SymDenotations:
         def typeRef(using Context): TypeRef = TypeRef(maybeOwner.thisType, symbol)
         def termRef(using Context): TermRef = TermRef(maybeOwner.thisType, symbol)
 
-        def appliedRef(using Context): Type = typeRef.appliedTo(symbol.typeParams.map(_.typeRef))
-        """ The typeRef applied to its own type parameters"""
+        def appliedRef(using Context): Type =
+            """ The typeRef applied to its own type parameters"""
+            typeRef.appliedTo(symbol.typeParams.map(_.typeRef))
 
-        def namedType(using Context): NamedType = if (isType): typeRef else: termRef
-        """ The NamedType representing this denotation at its original location.
-            Same as either `typeRef` or `termRef` depending whether this denotes a type or not.
-        """
+        def namedType(using Context): NamedType =
+            """ The NamedType representing this denotation at its original location.
+                Same as either `typeRef` or `termRef` depending whether this denotes a type or not.
+            """
+            if (isType): typeRef else: termRef
 
-        def javaTypeRef(using Context) = TypeRef(maybeOwner.reachablePrefix.widen, symbol)
-        """ Like typeRef, but the prefix is widened.
+        def javaTypeRef(using Context) =
+            """ Like typeRef, but the prefix is widened.
 
-            See tests/neg/i19619/Test.scala
-        """
+                See tests/neg/i19619/Test.scala
+            """
+            TypeRef(maybeOwner.reachablePrefix.widen, symbol)
 
-        def reachableTypeRef(using Context) = TypeRef(owner.reachablePrefix, symbol)
-        """ Like typeRef, but objects in the prefix are represented by their singleton type,
-            this means we output `pre.O.member` rather than `pre.O$.this.member`.
+        def reachableTypeRef(using Context) =
+            """ Like typeRef, but objects in the prefix are represented by their singleton type,
+                this means we output `pre.O.member` rather than `pre.O$.this.member`.
 
-            This is required to avoid owner crash in ExplicitOuter.
-            See tests/pos/i10769.scala
-        """
+                This is required to avoid owner crash in ExplicitOuter.
+                See tests/pos/i10769.scala
+            """
+            TypeRef(owner.reachablePrefix, symbol)
 
         def reachableRawTypeRef(using Context) =
+            """ The reachable typeRef with wildcard arguments for each type parameter"""
             reachableTypeRef.appliedTo(typeParams.map(_ => TypeBounds.emptyPolyKind))
-        """ The reachable typeRef with wildcard arguments for each type parameter"""
 
         def reachableTermRef(using Context): Type =
             """ Like termRef, if it is addressable from the current context,
@@ -1637,14 +1659,15 @@ object SymDenotations:
 
         override def initial: SymDenotation = super.initial.asSymDenotation
 
-        override def installAfter(phase: DenotTransformer)(using Context): Unit = super.installAfter(phase)
-        """ Install this denotation as the result of the given denotation transformer."""
+        override def installAfter(phase: DenotTransformer)(using Context): Unit =
+            """ Install this denotation as the result of the given denotation transformer."""
+            super.installAfter(phase)
 
         override def transformAfter(phase: DenotTransformer, f: SymDenotation => SymDenotation)(using Context): Unit =
+            """ Apply a transformation `f` to all denotations in this group that start at or after
+                given phase. Denotations are replaced while keeping the same validity periods.
+            """
             super.transformAfter(phase, f)
-        """ Apply a transformation `f` to all denotations in this group that start at or after
-            given phase. Denotations are replaced while keeping the same validity periods.
-        """
 
         def setFlagFrom(phase: DenotTransformer, flags: FlagSet)(using Context): Unit =
             """ Set flag `flags` in current phase and in all phases that follow"""
@@ -1742,7 +1765,7 @@ object SymDenotations:
         def javaClassName(using Context): String = fullName.mangledString
         def javaBinaryName(using Context): String = javaClassName.replace(".", "/")
 
-    class ClassDenotation private[SymDenotations] (symbol: Symbol, maybeOwner: Symbol, name: Name, initFlags: FlagSet, initInfo: Type, initPrivateWithin: Symbol) extends SymDenotation(symbol, maybeOwner, name, initFlags, initInfo, initPrivateWithin):
+    class ClassDenotation #[private[SymDenotations]]# (symbol: Symbol, maybeOwner: Symbol, name: Name, initFlags: FlagSet, initInfo: Type, initPrivateWithin: Symbol) extends SymDenotation(symbol, maybeOwner, name, initFlags, initInfo, initPrivateWithin):
         """ The contents of a class definition during a period"""
         from util import EqHashMap
         # ----- caches -------------------------------------------------------
@@ -1820,12 +1843,12 @@ object SymDenotations:
         """ The info asserted to have type ClassInfo"""
 
         private def typeParamsFromDecls(using Context) =
+            """ The type parameters in this class, in the order they appear in the current
+                scope `decls`. This might be temporarily the incorrect order when
+                reading Scala2 pickled info. The problem is fixed by `ensureTypeParamsInCorrectOrder`,
+                which is called once an unpickled symbol has been completed.
+            """
             unforcedDecls.filter(sym => sym.`is`(TypeParam) and sym.owner == symbol).asInstanceOf[List[TypeSymbol]]
-        """ The type parameters in this class, in the order they appear in the current
-            scope `decls`. This might be temporarily the incorrect order when
-            reading Scala2 pickled info. The problem is fixed by `ensureTypeParamsInCorrectOrder`,
-            which is called once an unpickled symbol has been completed.
-        """
 
         override def typeParams(using Context): List[TypeSymbol] =
             """ The type parameters of this class"""
@@ -1853,8 +1876,9 @@ object SymDenotations:
             case (classInfo: ClassInfo): classInfo.declaredParents
             case _: Nil
 
-        def parentSyms(using Context): List[Symbol] = parentTypes.map(_.classSymbol)
-        """ The symbols of the parent classes."""
+        def parentSyms(using Context): List[Symbol] =
+            """ The symbols of the parent classes."""
+            parentTypes.map(_.classSymbol)
 
         def superClass(using Context): Symbol =
             """ The symbol of the superclass, NoSymbol if no superclass exists"""
@@ -1901,18 +1925,20 @@ object SymDenotations:
             if (not baseDataCache.isValid): baseDataCache := BaseData.newCache()
             baseDataCache(self)
 
-        def baseClasses(#[implicit]# onBehalf: BaseData, ctx: Context): List[ClassSymbol] = baseData._1
-        """ The base classes of this class in linearization order,
-            with the class itself as first element.
-        """
+        def baseClasses(#[implicit]# onBehalf: BaseData, ctx: Context): List[ClassSymbol] =
+            """ The base classes of this class in linearization order,
+                with the class itself as first element.
+            """
+            baseData._1
 
         def baseClassesLength(using BaseData, Context): Int =
+            """ Like `baseClasses.length` but more efficient."""
             # `+ 1` because the baseClassSet does not include the current class unlike baseClasses
             baseClassSet.length + 1
-        """ Like `baseClasses.length` but more efficient."""
 
-        private def baseClassSet(#[implicit]# onBehalf: BaseData, ctx: Context): BaseClassSet = baseData._2
-        """ A bitset that contains the superId's of all base classes"""
+        private def baseClassSet(#[implicit]# onBehalf: BaseData, ctx: Context): BaseClassSet =
+            """ A bitset that contains the superId's of all base classes"""
+            baseData._2
 
         def computeBaseData(#[implicit]# onBehalf: BaseData, ctx: Context): (List[ClassSymbol], BaseClassSet) =
             def emptyParentsExpected =
@@ -2065,10 +2091,10 @@ object SymDenotations:
             else: computeMembersNamed(name)
 
         def nonPrivateMembersNamed(name: Name)(using Context): PreDenotation =
+            """ All non-private members of this class that have the given name.
+                The elements of the returned pre-denotation all have existing symbols.
+            """
             membersNamedNoShadowingBasedOnFlags(name, excluded = Private)
-        """ All non-private members of this class that have the given name.
-            The elements of the returned pre-denotation all have existing symbols.
-        """
 
         def membersNamedNoShadowingBasedOnFlags(name: Name, required: FlagSet = EmptyFlags, excluded: FlagSet = EmptyFlags)(using Context): PreDenotation =
             """ All members of this class that have the given name and match the
@@ -2326,13 +2352,15 @@ object SymDenotations:
             if (self.`is`(Package)): NoSymbol
             else: constrNamed(nme.CONSTRUCTOR).orElse(constrNamed(nme.TRAIT_CONSTRUCTOR))
 
-        def paramAccessors(using Context): List[Symbol] = unforcedDecls.filter(_.`is`(ParamAccessor))
-        """ The term parameter accessors of this class.
-            Both getters and setters are returned in this list.
-        """
+        def paramAccessors(using Context): List[Symbol] =
+            """ The term parameter accessors of this class.
+                Both getters and setters are returned in this list.
+            """
+            unforcedDecls.filter(_.`is`(ParamAccessor))
 
-        def paramGetters(using Context): List[Symbol] = paramAccessors.filterNot(_.isSetter)
-        """ The term parameter getters of this class."""
+        def paramGetters(using Context): List[Symbol] =
+            """ The term parameter getters of this class."""
+            paramAccessors.filterNot(_.isSetter)
 
         def ensureFreshScopeAfter(phase: DenotTransformer)(using Context): Unit =
             """ If this class has the same `decls` scope reference in `phase` and
@@ -2361,7 +2389,7 @@ object SymDenotations:
 
         override def registeredCompanion_=(c: Symbol) = myCompanion := c
 
-    class PackageClassDenotation private[SymDenotations] (symbol: Symbol, ownerIfExists: Symbol, name: Name, initFlags: FlagSet, initInfo: Type, initPrivateWithin: Symbol) extends ClassDenotation(symbol, ownerIfExists, name, initFlags, initInfo, initPrivateWithin):
+    class PackageClassDenotation #[private[SymDenotations]]# (symbol: Symbol, ownerIfExists: Symbol, name: Name, initFlags: FlagSet, initInfo: Type, initPrivateWithin: Symbol) extends ClassDenotation(symbol, ownerIfExists, name, initFlags, initInfo, initPrivateWithin):
         """ The denotation of a package class.
             It overrides ClassDenotation to take account of package objects when looking for members
         """
@@ -2543,15 +2571,15 @@ object SymDenotations:
         validFor := Period.allInRun(NoRunId)
 
     def canBeLocal(name: Name, flags: FlagSet)(using Context) =
+        """ Can a private symbol with given name and flags be inferred to be local,
+            if all references to such symbols are via `this`?
+            This holds for all symbols except
+             - constructors, since they can never be referred to as members of their
+               own, fully elaborated `this`.
+             - parameters and parameter accessors, since their Local status is already
+               determined by whether they have a `val` or `var` or not.
+        """
         not name.isConstructorName and not flags.`is`(Param) and not flags.`is`(ParamAccessor)
-    """ Can a private symbol with given name and flags be inferred to be local,
-        if all references to such symbols are via `this`?
-        This holds for all symbols except
-         - constructors, since they can never be referred to as members of their
-           own, fully elaborated `this`.
-         - parameters and parameter accessors, since their Local status is already
-           determined by whether they have a `val` or `var` or not.
-    """
 
     def SymDenotation(symbol: Symbol, owner: Symbol, name: Name, initFlags: FlagSet, initInfo: Type, initPrivateWithin: Symbol = NoSymbol)(using Context): SymDenotation =
         """ Factory method for SymDenotion creation. All creations
@@ -2613,10 +2641,10 @@ object SymDenotations:
         case _: explain("denotation is not a SymDenotation")
 
     def staleOK(using Context): Boolean =
+        """ Configurable: Accept stale symbol with warning if in IDE
+            Always accept stale symbols when testing pickling.
+        """
         Config.ignoreStaleInIDE and ctx.mode.`is`(Mode.Interactive) or ctx.settings.YtestPickler.value
-    """ Configurable: Accept stale symbol with warning if in IDE
-        Always accept stale symbols when testing pickling.
-    """
 
     def acceptStale(denot: SingleDenotation)(using Context): Boolean =
         """ Possibly accept stale symbol with warning if in IDE"""
@@ -2647,8 +2675,8 @@ object SymDenotations:
         private var myModuleClassFn: (Context => Symbol) | Null := None
 
         def completerTypeParams(sym: Symbol)(using Context): List[TypeParamInfo] =  # return `Nil` instead of throwing a cyclic reference
+            """ The type parameters computed by the completer before completion has finished"""
             if (sym.`is`(Touched)): Nil else: sym.info.typeParams
-        """ The type parameters computed by the completer before completion has finished"""
 
         def decls: Scope = myDecls
 
@@ -2694,8 +2722,8 @@ object SymDenotations:
         # should be abstract, but Scala-2 will then compute the wrong type for it
 
     trait NoCompleter extends LazyType:
+        """ A missing completer"""
         def complete(denot: SymDenotation)(using Context): Unit = unsupported("complete")
-    """ A missing completer"""
 
     @sharable object NoCompleter extends NoCompleter
 
@@ -2748,8 +2776,8 @@ object SymDenotations:
         """ Render invalid this cache and all caches that depend on it"""
 
     trait MemberNames extends InheritedCache:
+        """ A cache for sets of member names, indexed by a NameFilter"""
         def apply(keepOnly: NameFilter, clsd: ClassDenotation)(#[implicit]# onBehalf: MemberNames, ctx: Context): Set[Name]
-    """ A cache for sets of member names, indexed by a NameFilter"""
 
     object MemberNames:
         #[implicit]# val `None`: MemberNames =

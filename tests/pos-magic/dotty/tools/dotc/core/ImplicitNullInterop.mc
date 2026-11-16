@@ -138,10 +138,10 @@ object ImplicitNullInterop:
             if marked == hasAnnot(decl, defn.NullUnmarkedAnnot): `None` else: Some(marked)
 
     private def hasAnnot(decl: Symbol, cls: Symbol)(using Context): Boolean =
+        """ Does `decl` have an annotation of class `cls`? Unlike for the member being nullified, it is
+            safe to force the enclosing declarations, unless they are being completed.
+        """
         if decl.isCompleting: decl.unforcedAnnotation(cls).isDefined else: decl.hasAnnotation(cls)
-    """ Does `decl` have an annotation of class `cls`? Unlike for the member being nullified, it is
-        safe to force the enclosing declarations, unless they are being completed.
-    """
 
     private def hasNotNullAnnot(sym: Symbol)(using Context): Boolean =
         defn.NotNullAnnots.exists(sym.unforcedAnnotation(_).isDefined)
@@ -156,8 +156,8 @@ object ImplicitNullInterop:
         defn.NullableAnnots.exists(annot.hasSymbol)
 
     def isNullnessAnnot(annot: Annotation)(using Context): Boolean =
+        """ Is `annot` a nullness annotation, which is interpreted on types by `nullifyMember`?"""
         isNullableAnnot(annot) or isNotNullAnnot(annot)
-    """ Is `annot` a nullness annotation, which is interpreted on types by `nullifyMember`?"""
 
     private def dropNullnessAnnots(tp: Type)(using Context): Type =
         """ `tp` without nullness annotations deeply."""

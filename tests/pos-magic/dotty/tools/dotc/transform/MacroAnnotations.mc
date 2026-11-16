@@ -22,13 +22,13 @@ object MacroAnnotations:
 
     extension (annot: Annotation):
         def isMacroAnnotation(using Context): Boolean =
+            """ Is this an annotation that implements `scala.annation.MacroAnnotation`"""
             annot.symbol.exists and annot.tree.symbol.maybeOwner.derivesFrom(defn.MacroAnnotationClass)
-        """ Is this an annotation that implements `scala.annation.MacroAnnotation`"""
 
     extension (sym: Symbol):
         def hasMacroAnnotation(using Context): Boolean =
+            """ Is this symbol annotated with an annotation that implements `scala.annation.MacroAnnotation`"""
             sym.getAnnotation(defn.MacroAnnotationClass).isDefined
-        """ Is this symbol annotated with an annotation that implements `scala.annation.MacroAnnotation`"""
 
     def expandAnnotations(tree: MemberDef, companion: Option[MemberDef])(using Context): (List[MemberDef], Option[MemberDef]) =
         """ Expands every macro annotation that is on this tree.

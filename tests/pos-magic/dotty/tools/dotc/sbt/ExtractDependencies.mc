@@ -360,12 +360,12 @@ class DependencyRecorder:
     """
 
     def addUsedName(sym: Symbol, includeSealedChildren: Boolean = False)(using Context): Unit =
-        addUsedRawName(sym.zincMangledName, includeSealedChildren)
-    """ Record a reference to the name of `sym` from the current non-local
-        enclosing class.
+        """ Record a reference to the name of `sym` from the current non-local
+            enclosing class.
 
-        @param includeSealedChildren  See documentation of `addUsedRawName`.
-    """
+            @param includeSealedChildren  See documentation of `addUsedRawName`.
+        """
+        addUsedRawName(sym.zincMangledName, includeSealedChildren)
 
     def addUsedRawName(name: Name, includeSealedChildren: Boolean = False)(using Context): Unit =
         """ Record a reference to `name` from the current non-local enclosing class (aka, "from class").

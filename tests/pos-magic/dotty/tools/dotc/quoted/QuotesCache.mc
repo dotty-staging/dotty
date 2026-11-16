@@ -10,12 +10,13 @@ object QuotesCache:
     """ A key to be used in a context property that caches the unpickled trees"""
 
     def getTree(pickled: String | List[String])(using Context): Option[Tree] =
+        """ Get the cached tree of the quote"""
         ctx.property(QuotesCacheKey).get.get(pickled)
-    """ Get the cached tree of the quote"""
 
     def update(pickled: String | List[String], tree: Tree)(using Context): Unit =
+        """ Update the cached tree of the quote"""
         ctx.property(QuotesCacheKey).get.update(pickled, tree)
-    """ Update the cached tree of the quote"""
 
-    def init(ctx: FreshContext): {ctx} = ctx.setProperty(QuotesCacheKey, collection.mutable.Map.empty)
-    """ Context with a cache for quote trees and tasty bytes"""
+    def init(ctx: FreshContext): {ctx} =
+        """ Context with a cache for quote trees and tasty bytes"""
+        ctx.setProperty(QuotesCacheKey, collection.mutable.Map.empty)

@@ -95,14 +95,14 @@ object Parsers:
             atSpan(Span(start, end, point))(t)
 
         def atSpan[T <: Positioned](start: Offset, point: Offset)(t: T): T =
+            """ If the last read offset is strictly greater than `start`, assign tree
+                the span from `start` to last read offset, with given point.
+                If the last offset is less than or equal to start, the tree `t` did not
+                consume any source for its construction. In this case, don't assign a span yet,
+                but wait for its span to be determined by `setChildSpans` when the
+                parent node is positioned.
+            """
             if `in`.lastOffset > start: atSpan(start, point, `in`.lastOffset)(t) else: t
-        """ If the last read offset is strictly greater than `start`, assign tree
-            the span from `start` to last read offset, with given point.
-            If the last offset is less than or equal to start, the tree `t` did not
-            consume any source for its construction. In this case, don't assign a span yet,
-            but wait for its span to be determined by `setChildSpans` when the
-            parent node is positioned.
-        """
 
         def atSpan[T <: Positioned](start: Offset)(t: T): T = atSpan(start, start)(t)
 
@@ -192,10 +192,11 @@ object Parsers:
                 syntaxError(msg, offset)
                 skip()
 
-        def syntaxError(msg: Message, span: Span): Unit = report.error(msg, source.atSpan(span))
-        """ Unconditionally issue an error at given span, without
-            updating lastErrorOffset.
-        """
+        def syntaxError(msg: Message, span: Span): Unit =
+            """ Unconditionally issue an error at given span, without
+                updating lastErrorOffset.
+            """
+            report.error(msg, source.atSpan(span))
 
         def syntaxErrorOrIncomplete(msg: Message, span: Span): Unit =
             if `in`.token == EOF: incompleteInputError(msg)
@@ -262,25 +263,6 @@ object Parsers:
             currentMode := mode
             try: body
             finally: currentMode := saved
-
-        private var inClassConstrAnnots := False
-        """ A flag indicating we are parsing in the annotations of a primary
-            class constructor. This affects the parsing of potential annotation arguments.
-            Compare the following class constructors:
-
-                class C @deprecated(n: Int)
-                class D @deprecated (n: Int)
-
-            Then (n: Int) is seen as a argument to `@deprecated` for `C`, but as a parameter
-            of `D`. The difference is whether there is a space between the annotation and the
-            argument.
-        """
-
-        private def fromWithinClassConstr[T](body: => T): T =
-            saved = inClassConstrAnnots
-            inClassConstrAnnots := True
-            try: body
-            finally: inClassConstrAnnots := saved
 
         #[ ---------- TREE CONSTRUCTION ------------------------------------------- ]#
 
@@ -433,8 +415,8 @@ object Parsers:
         def inBracesWithCommas[T](body: => T): T = enclosedWithCommas(LBRACE)(body)
 
         def commaSeparated[T](part: () => T): List[T] =
+            """ <part> {`,` <part>}"""
             `in`.currentRegion.withCommasExpected(commaSeparatedRest(part(), part))
-        """ <part> {`,` <part>}"""
 
         def commaSeparatedRest[T](leading: T, part: () => T): List[T] =
             """ {`,` <part>}
@@ -581,11 +563,13 @@ object Parsers:
                 syntaxErrorOrIncomplete(ExpectedTokenButFound(IDENTIFIER, `in`.token))
                 nme.ERROR
 
-        def termIdent(): Ident = makeIdent(`in`.token, `in`.offset, ident())
-        """ Accept identifier and return Ident with its name as a term name."""
+        def termIdent(): Ident =
+            """ Accept identifier and return Ident with its name as a term name."""
+            makeIdent(`in`.token, `in`.offset, ident())
 
-        def typeIdent(): Ident = makeIdent(`in`.token, `in`.offset, ident().toTypeName)
-        """ Accept identifier and return Ident with its name as a type name."""
+        def typeIdent(): Ident =
+            """ Accept identifier and return Ident with its name as a type name."""
+            makeIdent(`in`.token, `in`.offset, ident().toTypeName)
 
         private def makeIdent(tok: Token, offset: Offset, name: Name) =
             tree = Ident(name)
@@ -604,12 +588,13 @@ object Parsers:
             if backquoted: sel.pushAttachment(Backquoted, ())
             sel
 
-        def dotSelectors(t: Tree): Tree = if tryAccept(DOT): dotSelectors(selector(t)) else: t
-        """ DotSelectors ::= { `.' id }"""
+        def dotSelectors(t: Tree): Tree =
+            """ DotSelectors ::= { `.' id }"""
+            if tryAccept(DOT): dotSelectors(selector(t)) else: t
 
         def classQualifierOpt(): Ident =
+            """ ClassQualifier ::= `[' id `]'"""
             if `in`.token == LBRACKET: inBrackets(atSpan(`in`.offset)(typeIdent())) else: EmptyTypeIdent
-        """ ClassQualifier ::= `[' id `]'"""
 
         def simpleRef(): Tree =
             """ SimpleRef  ::= [('self' | 'super') [ClassQualifier] '.'] id"""
@@ -624,10 +609,10 @@ object Parsers:
             else: termIdent()
 
         def simpleRefOrSelf(): Tree =
+            """ SimpleRefOrSelf  ::=  SimpleRef  |  Self
+                Self             ::=  'self' [ClassQualifier]
+            """
             if `in`.token == SELF: atSpan(`in`.skipToken())(This(classQualifierOpt())) else: simpleRef()
-        """ SimpleRefOrSelf  ::=  SimpleRef  |  Self
-            Self             ::=  'self' [ClassQualifier]
-        """
 
         def pathRef(): Tree = dotSelectors(simpleRef())
         """ PathRef         ::=  SimpleRef {'.' id}"""
@@ -641,8 +626,9 @@ object Parsers:
         def typeQualId(): RefTree = convertToTypeId(qualId()).asInstanceOf[RefTree]
         """ A QualId converted to a type identifier"""
 
-        def boundName(): TermName = if tryAccept(USCORE): WildcardParamName.fresh() else: ident()
-        """ BoundName        ::=  id | '_'"""
+        def boundName(): TermName =
+            """ BoundName        ::=  id | '_'"""
+            if tryAccept(USCORE): WildcardParamName.fresh() else: ident()
 
         def literal(inSingleton: Boolean = False): Tree =
             """ Literal     ::=  [‘-’] numericLiteral
@@ -779,8 +765,9 @@ object Parsers:
 
                 (0 `until` cs.length).filter(i => cs(i) == Chars.LF).map(i => Cut(i + 1, width.advance(cs, i + 1))).filter(checkCut).toList
 
-            def lastIndent(cs: String): IndentWidth = `in`.indentWidth(cs.length, cs)
-            """ The indentation width of the last line in `cs` (i.e. what comes before the closing `'''`)."""
+            def lastIndent(cs: String): IndentWidth =
+                """ The indentation width of the last line in `cs` (i.e. what comes before the closing `'''`)."""
+                `in`.indentWidth(cs.length, cs)
 
             private def trimAll(cs: String, width: IndentWidth, strOffset: Int, isFirst: Boolean, isLast: Boolean): String =
                 startCuts = if isFirst: trimStart(cs, strOffset) else: Nil
@@ -789,16 +776,17 @@ object Parsers:
                 endCuts = if isLast: trimEnd(cs, strOffset) else: Nil
                 shorten(cs, startCuts ++ leftCuts ++ endCuts)
 
-            def needsTrim(str: String, strOffset: Int): Boolean = trimStart(str, strOffset).nonEmpty
-            """ A multi-line string needs trimming it it has only whitespace between the starting
-                quote and the next line.
-            """
+            def needsTrim(str: String, strOffset: Int): Boolean =
+                """ A multi-line string needs trimming it it has only whitespace between the starting
+                    quote and the next line.
+                """
+                trimStart(str, strOffset).nonEmpty
 
             def apply(str: String, strOffset: Int): String =
+                """ Trim a non-interpolated multiline string `str` if necessary.
+                    The string without leading quotes starts at `strOffset`.
+                """
                 trimAll(str, lastIndent(str), strOffset, isFirst = True, isLast = True)
-            """ Trim a non-interpolated multiline string `str` if necessary.
-                The string without leading quotes starts at `strOffset`.
-            """
 
             def apply(tree: Tree, width: IndentWidth, isFirst: Boolean, isLast: Boolean): Tree =
                 """ Trim part of an interpolated multiline string literal"""
@@ -817,8 +805,9 @@ object Parsers:
 
         #[ ------------- TYPES ------------------------------------------------------ ]#
 
-        def typ(): Tree = if `in`.token == INDENT: indented(type1()) else: type1()
-        """ Type   ::=  Type1  |  INDENT Type1 DEDENT"""
+        def typ(): Tree =
+            """ Type   ::=  Type1  |  INDENT Type1 DEDENT"""
+            if `in`.token == INDENT: indented(type1()) else: type1()
 
         def type1(): Tree =
             """ Type1           ::=  FunType
@@ -1054,8 +1043,9 @@ object Parsers:
                 syntaxError(em"`_` can only be used in a type that occurs in a pattern")
             `in`.skipToken()
 
-        def wildcardType(): Tree = atSpan(acceptWildcard())(TypeBoundsTree(EmptyTree, EmptyTree))
-        """ WildcardType  ::=  '_' | '?'"""
+        def wildcardType(): Tree =
+            """ WildcardType  ::=  '_' | '?'"""
+            atSpan(acceptWildcard())(TypeBoundsTree(EmptyTree, EmptyTree))
 
         def typeOrBounds(): Tree =
             """ TypeArg        ::=  [id '='] TypeOrBounds
@@ -1345,8 +1335,8 @@ object Parsers:
                     Except(tpt, id, rhs)
 
         def asNameOpt(): Ident =
+            """ AsNameOpt ::= ['as' id]"""
             if tryAccept(AS): termIdent() else: atSpan(`in`.offset)(Ident(nme.WILDCARD))
-        """ AsNameOpt ::= ['as' id]"""
 
         def matchExpr(start: Offset, mkMatch: (Tree, List[CaseDef]) => Match): Match =
             """  MatchExpr ::=  'match' SuiteExpr ':' CaseClauses"""
@@ -1397,8 +1387,9 @@ object Parsers:
                     PostfixIf(t, cond, elsep)
             else: t
 
-        def orExpr(): Tree = orExprRest(andExpr())
-        """ OrExpr  ::=  AndExpr {'or' (AndExpr | Suite)}"""
+        def orExpr(): Tree =
+            """ OrExpr  ::=  AndExpr {'or' (AndExpr | Suite)}"""
+            orExprRest(andExpr())
 
         def orExprRest(t: Tree): Tree =
             if `in`.token == OR:
@@ -1408,8 +1399,9 @@ object Parsers:
                     InfixOp(t, op, orExprRest(t2))
             else: t
 
-        def andExpr(): Tree = andExprRest(notExpr())
-        """ AndExpr  ::=  NotExpr {'and' (NotExpr | Suite)}"""
+        def andExpr(): Tree =
+            """ AndExpr  ::=  NotExpr {'and' (NotExpr | Suite)}"""
+            andExprRest(notExpr())
 
         def andExprRest(t: Tree): Tree =
             if `in`.token == AND:
@@ -1428,10 +1420,11 @@ object Parsers:
                     PrefixOp(op, t)
             else: comparison()
 
-        def comparison(): Tree = comparisonRest(infixExpr())
-        """ Comparison  ::=  InfixExpr {CompOp (InfixExpr | Suite)}
-            CompOp      ::=  '<' | '>' | '==' | '>=' | '<=' | '!=' | 'in' | 'not' 'in' | 'is' | 'is' 'not'
-        """
+        def comparison(): Tree =
+            """ Comparison  ::=  InfixExpr {CompOp (InfixExpr | Suite)}
+                CompOp      ::=  '<' | '>' | '==' | '>=' | '<=' | '!=' | 'in' | 'not' 'in' | 'is' | 'is' 'not'
+            """
+            comparisonRest(infixExpr())
 
         def comparisonRest(t: Tree): Tree =
             def compareWith(op: Ident) =
@@ -1461,8 +1454,9 @@ object Parsers:
             case IDENTIFIER if symbolicCompareOperatorNames.contains(`in`.name.nn): compareWith(termIdent())
             case _: t
 
-        def infixExpr(): Tree = infixExprRest(prefixExpr())
-        """  InfixExpr ::= PrefixExpr {op (PrefixExpr | Suite)}"""
+        def infixExpr(): Tree =
+            """  InfixExpr ::= PrefixExpr {op (PrefixExpr | Suite)}"""
+            infixExprRest(prefixExpr())
 
         def infixExprRest(t: Tree): Tree =
             infixOps(
@@ -1598,9 +1592,7 @@ object Parsers:
 
         def argumentss(fn: Tree): Tree =
             """ Argumentss ::= {Arguments}"""
-            if `in`.token == LPAREN and (not inClassConstrAnnots or `in`.offset == `in`.lastOffset):
-                argumentss(arguments(fn))
-            else: fn
+            if `in`.token == LPAREN: argumentss(arguments(fn)) else: fn
 
         def argument: () => Tree =
             """ Argument  ::=  [id '=']('*' SimpleExpr | ExprInParens [Generator])"""
@@ -1723,8 +1715,8 @@ object Parsers:
             else: pat
 
         def infixPattern(): Tree =
+            """  InfixPattern ::= SimplePattern {op SimplePattern}"""
             infixOps(simplePattern(), simplePattern, `in`.isOperator and not `in`.isIdent(nme.raw.BAR))
-        """  InfixPattern ::= SimplePattern {op SimplePattern}"""
 
         val simplePattern: () => Tree =
             """ SimplePattern    ::=  PatVar
@@ -1861,8 +1853,8 @@ object Parsers:
             case _: None
 
         private def normalize(mods: Modifiers): Modifiers =
+            """ Drop `private' modifier when followed by a qualifier."""
             if mods.`is`(Private) and mods.hasPrivateWithin: mods &~ Private else: mods
-        """ Drop `private' modifier when followed by a qualifier."""
 
         private def modifier(): Mod | Null =
             tok = `in`.token
@@ -1883,8 +1875,8 @@ object Parsers:
         def addMod(mods: Modifiers, mod: Mod): Modifiers = addFlag(mods, mod.flags).withAddedMod(mod)
 
         def classQualifierOpt(mods: Modifiers): Modifiers =
+            """ ClassQualifier ::= ‘[’ id ‘]’"""
             if `in`.token == LBRACKET: inBrackets(mods.withPrivateWithin(ident().toTypeName)) else: mods
-        """ ClassQualifier ::= ‘[’ id ‘]’"""
 
         def modifiers(allowed: FlagSet = ModifierFlags, start: Modifiers = EmptyModifiers): Modifiers =
             """ Modifier         ::=  AccessModifier
@@ -1932,8 +1924,9 @@ object Parsers:
         def allowedMods(local: Boolean): FlagSet =
             if local: MagicLocalModifierFlags else: MagicModifierFlags
 
-        def wrapNew(tpt: Tree, start: Offset): Select = atSpan(start)(Select(New(tpt), nme.CONSTRUCTOR))
-        """ Wrap annotation or constructor in New(...).<init>"""
+        def wrapNew(tpt: Tree, start: Offset): Select =
+            """ Wrap annotation or constructor in New(...).<init>"""
+            atSpan(start)(Select(New(tpt), nme.CONSTRUCTOR))
 
         def annot(): Tree =
             """ Annotation        ::=  `@' PathRef [TypeArgs] {Arguments}"""
@@ -2067,11 +2060,11 @@ object Parsers:
                 checkVarArgsRules(rest)
 
         def termParamss(paramOwner: ParamOwner, numLeadParams: Int = 0): List[List[ValDef]] =
-            paramClauses(paramOwner, numLeadParams, typeParamsOK = False).asInstanceOf[List[List[ValDef]]]
-        """ {ClsParams}  or  {DefParams},  depending on `paramOwner`
+            """ {ClsParams}  or  {DefParams},  depending on `paramOwner`
 
-            @return  The parameter definitions
-        """
+                @return  The parameter definitions
+            """
+            paramClauses(paramOwner, numLeadParams, typeParamsOK = False).asInstanceOf[List[List[ValDef]]]
 
         def paramClauses(paramOwner: ParamOwner, numLeadParams: Int = 0, typeParamsOK: Boolean = True): List[ParamClause] =
             """ {ClsParams}  or  {DefParams}/{TypeParams},  depending on `paramOwner`"""
@@ -2106,12 +2099,12 @@ object Parsers:
             else: paramTypeOf(typ)
 
         def typeSpread(): Tree =
+            """ TypeSpread  ::=  ['*'] Type"""
             if followingIsPrefixSpread(): atSpan(`in`.offset)(PrefixOp(typeIdent(), typ())) else: typ()
-        """ TypeSpread  ::=  ['*'] Type"""
 
         def contextTypes(paramOwner: ParamOwner, numLeadParams: Int, impliedMods: Modifiers): List[ValDef] =
+            """ ContextTypes   ::=  {ParamType}_','"""
             typesToParams(commaSeparated(paramType), paramOwner, numLeadParams, impliedMods)
-        """ ContextTypes   ::=  {ParamType}_','"""
 
         def binding(): ValDef =
             """  Binding         ::=  '_' [':' Type]
@@ -2353,12 +2346,11 @@ object Parsers:
                 ValDef(nme._self_, typ(), EmptyTree)
 
         def classConstr(paramOwner: ParamOwner): DefDef =
-            """ ClassConstr ::= [TypeParams] {Annotation} [AccessModifier] {ClsParams}"""
+            """ ClassConstr ::= [TypeParams] {ClsParams}"""
             atSpan(`in`.lastOffset):
                 tparams = typeParamsOpt(paramOwner)
-                cmods = modifiers(Private, fromWithinClassConstr(annotsAsMods()))
                 vparamss = termParamss(paramOwner)
-                makeConstructor(tparams, vparamss).withMods(cmods)
+                makeConstructor(tparams, vparamss)
 
         #[ -------- TEMPLATES ------------------------------------------- ]#
 
@@ -2515,8 +2507,8 @@ object Parsers:
                 if tryAccept(COMMA): sel :: importSelectors() else: sel :: Nil
 
         def renaming(): Tree =
+            """ Renaming  ::=  ['as' BoundName]"""
             if tryAccept(AS): if `in`.token == USCORE: wildcardIdent() else: termIdent() else: EmptyTree
-        """ Renaming  ::=  ['as' BoundName]"""
 
         def mkImport(source: Tree, selectors: List[ImportSelector], constr: ImportConstr): ImportOrExport =
             """ Create an import node and handle source version imports"""
@@ -2743,8 +2735,8 @@ object Parsers:
             Template(constr, parents, derived, EmptyValDef, stats)
 
         def compilationUnit(): Tree =  # a PackageDef without statements would have no position
+            """ CompilationUnit   ::=  {TemplateStat}_semi"""
             if `in`.token == EOF: EmptyTree else: wrapInPackage(maybeWrapInModule(statSeq(stat(local = False))))
-        """ CompilationUnit   ::=  {TemplateStat}_semi"""
 
         def wrapInPackage(ts: List[Tree]): Tree =
             """spec

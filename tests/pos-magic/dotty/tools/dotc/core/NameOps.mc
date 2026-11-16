@@ -80,8 +80,8 @@ object NameOps:
             name.toString.endsWith(str.SPECIALIZED_TRAIT_IMPL_SUFFIX)
 
         def selectorIndex: Option[Int] =
+            """ Optionally, if name is a selector name `_i`, its index i - 1"""
             if isSelectorName: name.toString.tail.toIntOption.map(_ - 1) else: `None`
-        """ Optionally, if name is a selector name `_i`, its index i - 1"""
 
         def isOperatorName: Boolean =
             """ Does this name match `[{letter | digit} '_'] op`?
@@ -167,11 +167,11 @@ object NameOps:
                 else: name.toTermName
 
         def expandedName(base: Symbol, kind: QualifiedNameKind = ExpandedName)(using Context): N =
+            """ The expanded name.
+                This is the fully qualified name of `base` with `ExpandPrefixName` as separator,
+                followed by `kind` and the name.
+            """
             likeSpacedN(base.fullNameSeparated(ExpandPrefixName, kind, name))
-        """ The expanded name.
-            This is the fully qualified name of `base` with `ExpandPrefixName` as separator,
-            followed by `kind` and the name.
-        """
 
         def unexpandedName: N =
             """ Revert the expanded name."""
@@ -187,8 +187,9 @@ object NameOps:
                 case ModuleClassName(original): ModuleClassName(original.freshened)
                 case name: UniqueName.fresh(name)
 
-        def matchesTargetName(other: Name) = name.isEmpty or other.isEmpty or name == other
-        """ Do two target names match? An empty target name matches any other name."""
+        def matchesTargetName(other: Name) =
+            """ Do two target names match? An empty target name matches any other name."""
+            name.isEmpty or other.isEmpty or name == other
 
         private def functionSuffixStart: Int =
             first = name.firstPart
@@ -228,15 +229,15 @@ object NameOps:
                 skip(skip(0, "Impure"), "Context") == suffixStart and found
 
         private def checkedFunArity(suffixStart: Int)(using Context): Int =
+            """ Same as `funArity`, except that it returns -1 if the prefix
+                is not one of a (possibly empty) concatenation of a subset of
+                "Impure" (only under pureFunctions), "Erased" and "Context" (in that order).
+            """
             if isFunctionPrefix(suffixStart): funArity(suffixStart) else: -1
-        """ Same as `funArity`, except that it returns -1 if the prefix
-            is not one of a (possibly empty) concatenation of a subset of
-            "Impure" (only under pureFunctions), "Erased" and "Context" (in that order).
-        """
 
         def isFunction(using Context): Boolean =
+            """ Is a function name, i.e one of FunctionXXL, FunctionN, ContextFunctionN, ImpureFunctionN, ImpureContextFunctionN for N >= 0"""
             (name `eq` tpnme.FunctionXXL) or checkedFunArity(functionSuffixStart) >= 0
-        """ Is a function name, i.e one of FunctionXXL, FunctionN, ContextFunctionN, ImpureFunctionN, ImpureContextFunctionN for N >= 0"""
 
         def isPlainFunction(using Context): Boolean = functionArity >= 0
         """ Is a function name

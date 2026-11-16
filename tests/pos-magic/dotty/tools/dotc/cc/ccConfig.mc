@@ -41,17 +41,17 @@ object ccConfig:
     """
 
     def useLocalCapLevels(using Context): Boolean =
+        """ If true, do level checking for LocalCap instances"""
         Feature.sourceVersion.stable.isAtLeast(SourceVersion.`3.7`)
-    """ If true, do level checking for LocalCap instances"""
 
     def newScheme(using ctx: Context): Boolean =
+        """ Not used currently. Handy for trying out new features"""
         Feature.sourceVersion.stable.isAtLeast(SourceVersion.`3.10`)
-    """ Not used currently. Handy for trying out new features"""
 
     def strictMutability(using Context): Boolean =
+        """ Treat arrays as mutable types and force all mutable fields to be in Stateful
+            classes, unless they are annotated with @untrackedCaptures.
+            Enabled under separation checking
+        """
         Feature.enabled(Feature.separationChecking) or Feature.enabled(Feature.safe)
-    """ Treat arrays as mutable types and force all mutable fields to be in Stateful
-        classes, unless they are annotated with @untrackedCaptures.
-        Enabled under separation checking
-    """
 end ccConfig

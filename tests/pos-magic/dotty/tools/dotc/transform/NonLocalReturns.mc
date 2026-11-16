@@ -35,8 +35,8 @@ class NonLocalReturns extends MiniPhase:
     private def nonLocalReturnControl(using Context) = defn.NonLocalReturnControlClass.typeRef
 
     private def nonLocalReturnExceptionType(argtype: Type)(using Context) =
+        """ The type of a non-local return expression with given argument type"""
         nonLocalReturnControl.appliedTo(argtype)
-    """ The type of a non-local return expression with given argument type"""
 
     private val nonLocalReturnKeys = MutableSymbolMap[TermSymbol]()
     """ A hashmap from method symbols to non-local return keys"""

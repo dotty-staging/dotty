@@ -38,10 +38,10 @@ class SymUtils:
                 recur(baseClasses.tail, Nil)
 
         def mixins(using Context): List[ClassSymbol] =
+            """ All traits implemented by a class, except for those inherited through the superclass.
+                The empty list if `self` is a trait.
+            """
             if (_self_.`is`(Trait)): Nil else: directlyInheritedTraits
-        """ All traits implemented by a class, except for those inherited through the superclass.
-            The empty list if `self` is a trait.
-        """
 
         def isTypeTest(using Context): Boolean =
             _self_ == defn.Any_isInstanceOf or _self_ == defn.Any_typeTest
@@ -61,8 +61,9 @@ class SymUtils:
         def isUniversalTrait(using Context): Boolean =
             _self_.`is`(Trait) and _self_.asClass.parentSyms.head == defn.AnyClass
 
-        def isParamOrAccessor(using Context): Boolean = _self_.`is`(Param) or _self_.`is`(ParamAccessor)
-        """ Is this a type or term parameter or a term parameter accessor?"""
+        def isParamOrAccessor(using Context): Boolean =
+            """ Is this a type or term parameter or a term parameter accessor?"""
+            _self_.`is`(Param) or _self_.`is`(ParamAccessor)
 
         def derivesFromJavaEnum(using Context) =
             _self_.`is`(Enum, butNot = Case)
@@ -213,11 +214,13 @@ class SymUtils:
 
         def isGenericSum(pre: Type)(using Context): Boolean = whyNotGenericSum(pre).isEmpty
 
-        def skipConstructor(using Context): Symbol = if (_self_.isConstructor): _self_.owner else: _self_
-        """ If this is a constructor, its owner: otherwise this."""
+        def skipConstructor(using Context): Symbol =
+            """ If this is a constructor, its owner: otherwise this."""
+            if (_self_.isConstructor): _self_.owner else: _self_
 
-        def enclosure(using Context): Symbol = _self_.owner.enclosingMethodOrClass
-        """ The closest properly enclosing method or class of this symbol."""
+        def enclosure(using Context): Symbol =
+            """ The closest properly enclosing method or class of this symbol."""
+            _self_.owner.enclosingMethodOrClass
 
         @tailrec def enclosingMethodOrClass(using Context): Symbol =
             """ The closest enclosing method or class of this symbol"""
@@ -285,11 +288,11 @@ class SymUtils:
             and not _self_.sjsNeedsField
 
         def constExprFinalValConstantType(using Context): ConstantType =
-            atPhaseNoLater(erasurePhase)(_self_.info.resultType.asInstanceOf[ConstantType])
-        """ The `ConstantType` of a val known to be `isConstrExprFinalVal`.
+            """ The `ConstantType` of a val known to be `isConstrExprFinalVal`.
 
-            @pre `self.isConstantExprFinalVal` is true.
-        """
+                @pre `self.isConstantExprFinalVal` is true.
+            """
+            atPhaseNoLater(erasurePhase)(_self_.info.resultType.asInstanceOf[ConstantType])
 
         def isField(using Context): Boolean =
             _self_.isTerm and not _self_.isOneOf(Method | PhantomSymbol | NonMember | Package)
@@ -304,8 +307,8 @@ class SymUtils:
         def isEnumClass(using Context): Boolean = isEnum and not _self_.`is`(Case)
 
         def isEnumAnonymClass(using Context): Boolean =
+            """ Does this symbol refer to anonymous classes synthesized by enum desugaring?"""
             _self_.isAnonymousClass and (_self_.owner.name.eq(nme.DOLLAR_NEW) or _self_.owner.`is`(CaseVal))
-        """ Does this symbol refer to anonymous classes synthesized by enum desugaring?"""
 
         def isInaccessibleChildOf(cls: Symbol)(using Context): Boolean =
             """ Is this symbol defined locally (i.e. at some level owned by a term) so that
@@ -319,8 +322,9 @@ class SymUtils:
 
         def hasAnonymousChild(using Context): Boolean = _self_.children.exists(_ `eq` _self_)
 
-        def isLocalToBlock(using Context): Boolean = _self_.owner.isTerm
-        """ Is this symbol directly owner by a term symbol, i.e., is it local to a block?"""
+        def isLocalToBlock(using Context): Boolean =
+            """ Is this symbol directly owner by a term symbol, i.e., is it local to a block?"""
+            _self_.owner.isTerm
 
         @tailrec def isLocal(using Context): Boolean =
             """ Is symbol directly or indirectly owned by a term symbol?"""
@@ -330,8 +334,9 @@ class SymUtils:
             else if (owner.`is`(Package)): False
             else: owner.isLocal
 
-        def isTypeSplice(using Context): Boolean = _self_ == defn.QuotedType_splice
-        """ Is symbol a type splice operation?"""
+        def isTypeSplice(using Context): Boolean =
+            """ Is symbol a type splice operation?"""
+            _self_ == defn.QuotedType_splice
 
         def isScalaStatic(using Context): Boolean = _self_.hasAnnotation(defn.ScalaStaticAnnot)
         def isDeprecated(using Context): Boolean = _self_.hasAnnotation(defn.DeprecatedAnnot)

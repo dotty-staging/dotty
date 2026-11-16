@@ -269,11 +269,11 @@ object Denotations:
         """
 
         def findMember(name: Name, pre: Type, required: FlagSet, excluded: FlagSet)(using Context): Denotation =
+            """ Find member of this denotation with given `name`, all `required`
+                flags and no `excluded` flag, and produce a denotation that contains the type of the member
+                as seen from given prefix `pre`.
+            """
             info.findMember(name, pre, required, excluded)
-        """ Find member of this denotation with given `name`, all `required`
-            flags and no `excluded` flag, and produce a denotation that contains the type of the member
-            as seen from given prefix `pre`.
-        """
 
         inline def disambiguate(inline p: Symbol => Boolean)(using Context): SingleDenotation =
             """ If this denotation is overloaded, filter with given predicate.
@@ -509,10 +509,10 @@ object Denotations:
     # ------ Info meets ----------------------------------------------------
 
     private def mergeParamNames(tp1: LambdaType, tp2: LambdaType): List[tp1.ThisName] =
+        """ Merge parameter names of lambda types. If names in corresponding positions match, keep them,
+            otherwise generate new synthetic names.
+        """
         ([if (name1 == name2): name1 else: tp1.companion.syntheticParamName(idx) for (name1, name2, idx) in tp1.paramNames.lazyZip(tp2.paramNames).lazyZip(tp1.paramNames.indices)]).toList
-    """ Merge parameter names of lambda types. If names in corresponding positions match, keep them,
-        otherwise generate new synthetic names.
-    """
 
     def infoMeet(tp1: Type, tp2: Type, safeIntersection: Boolean)(using Context): Type =
         """ Normally, `tp1 & tp2`, with extra care taken to return `tp1` or `tp2` directly if that's
@@ -749,10 +749,11 @@ object Denotations:
                 p2 := p2.nextInRun.nextInRun
             p1
 
-        def skipRemoved(using Context): SingleDenotation = if (validFor == Nowhere): nextDefined else: self
-        """ Skip any denotations that have been removed by an installAfter or that
-            are otherwise undefined.
-        """
+        def skipRemoved(using Context): SingleDenotation =
+            """ Skip any denotations that have been removed by an installAfter or that
+                are otherwise undefined.
+            """
+            if (validFor == Nowhere): nextDefined else: self
 
         def current(using Context): SingleDenotation =
             """ Produce a denotation that is valid for the given context.
@@ -1081,10 +1082,10 @@ object Denotations:
                     see `Config.reuseSymDenotations`.
                 """
                 def needsPrefix =
+                    """ Do we need to return a denotation with a prefix set?"""
                     # For opaque types, the prefix is used in `ElimOpaques#transform`,
                     # without this i7159.scala would fail when compiled from tasty.
                     symbol.`is`(Opaque)
-                """ Do we need to return a denotation with a prefix set?"""
 
                 derivedInfo = info.asSeenFrom(pre, owner)
                 if Config.reuseSymDenotations and self.isInstanceOf[SymDenotation] and (derivedInfo `eq` info) and not needsPrefix:
@@ -1161,10 +1162,10 @@ object Denotations:
             self
 
     case class MissingRef(owner: SingleDenotation, name: Name)(using Context) extends ErrorDenotation:
+        """ An error denotation that provides more info about the missing reference.
+            Produced by staticRef, consumed by requiredSymbol.
+        """
         val ex: Exception = new Exception  # DEBUG
-    """ An error denotation that provides more info about the missing reference.
-        Produced by staticRef, consumed by requiredSymbol.
-    """
 
     case class NoQualifyingRef(alts: List[SingleDenotation])(using Context) extends ErrorDenotation
     """ An error denotation that provides more info about alternatives

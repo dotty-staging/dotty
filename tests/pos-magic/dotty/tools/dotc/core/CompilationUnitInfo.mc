@@ -11,7 +11,7 @@ class CompilationUnitInfo(val associatedFile: AbstractFile | Null, tastyInfoLoad
     private var cachedTastyInfo: Option[TastyInfo] | Null := None
 
     def tastyInfo: Option[TastyInfo] =
+        """ Information about the TASTy from which this class was loaded.
+            [[None]] if not loaded from TASTy.
+        """
         initialize(cachedTastyInfo, cachedTastyInfo := _, tastyInfoLoader())
-    """ Information about the TASTy from which this class was loaded.
-        [[None]] if not loaded from TASTy.
-    """

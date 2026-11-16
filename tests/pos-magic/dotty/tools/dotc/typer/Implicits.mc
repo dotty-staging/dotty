@@ -44,10 +44,10 @@ object Implicits:
     from tpd import *
 
     class RenamedImplicitRef(val underlyingRef: TermRef, val alias: TermName) extends ImplicitRef:
+        """ An implicit definition `implicitRef` that is visible under a different name, `alias`.
+            Gets generated if an implicit ref is imported via a renaming import.
+        """
         def implicitName(using Context): TermName = alias
-    """ An implicit definition `implicitRef` that is visible under a different name, `alias`.
-        Gets generated if an implicit ref is imported via a renaming import.
-    """
 
     sealed trait RefAndLevel extends Showable:
         """ Both search candidates and successes are references with a specific nesting level."""
@@ -360,8 +360,8 @@ object Implicits:
                 else: new ContextualImplicits(refs, outerExcluded, importInfo)(irefCtx)
 
     enum SearchMode:
+        """ Search mode to use for possibly avoiding looping givens"""
         case Old, #[ up to 3.3, old mode w/o protection ]# CompareWarn, #[ from 3.4, old mode, warn if new mode would change result ]# CompareErr, #[ from 3.5, old mode, error if new mode would change result ]# New  # from future, new mode where looping givens are avoided
-    """ Search mode to use for possibly avoiding looping givens"""
 
     sealed trait SearchResult extends Showable:
         """ The result of an implicit search"""
@@ -381,14 +381,14 @@ object Implicits:
         def isSuccess: Boolean = isInstanceOf[SearchSuccess]
 
     case class SearchSuccess(tree: Tree, ref: TermRef, level: Int, isExtension: Boolean = False)(val tstate: TyperState, val gstate: GadtConstraint) extends SearchResult, RefAndLevel, Showable:
+        """ A successful search
+            @param tree        The typed tree that needs to be inserted
+            @param ref         The implicit reference that succeeded
+            @param level       The level where the reference was found
+            @param isExtension Whether the result is an extension method application
+            @param tstate The typer state to be committed if this alternative is chosen
+        """
         def found = ref :: Nil
-    """ A successful search
-        @param tree        The typed tree that needs to be inserted
-        @param ref         The implicit reference that succeeded
-        @param level       The level where the reference was found
-        @param isExtension Whether the result is an extension method application
-        @param tstate The typer state to be committed if this alternative is chosen
-    """
 
     case class SearchFailure(tree: Tree) extends SearchResult:
         """ A failed search"""

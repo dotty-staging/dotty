@@ -62,11 +62,11 @@ object Applications:
         ref.info.widenExpr.annotatedToRepeated
 
     def isProductMatch(tp: Type, numArgs: Int, errorPos: SrcPos = NoSourcePosition)(using Context): Boolean =
+        """ Does `tp` fit the "product match" conditions as an unapply result type
+            for a pattern with `numArgs` subpatterns?
+            This is the case if `tp` has members `_1` to `_N` where `N == numArgs`.
+        """
         numArgs > 0 and productArity(tp, errorPos) == numArgs
-    """ Does `tp` fit the "product match" conditions as an unapply result type
-        for a pattern with `numArgs` subpatterns?
-        This is the case if `tp` has members `_1` to `_N` where `N == numArgs`.
-    """
 
     def isProductSeqMatch(tp: Type, numArgs: Int, errorPos: SrcPos = NoSourcePosition)(using Context): Boolean =
         """ Does `tp` fit the "product-seq match" conditions as an unapply result type
@@ -759,14 +759,14 @@ trait Applications extends Compatibility:
         # end reorder
 
         def isJavaAnnotConstr(sym: Symbol): Boolean =
+            """ Is `sym` a constructor of a Java-defined annotation?"""
             sym.`is`(JavaDefined) and sym.isConstructor and sym.owner.`is`(JavaAnnotation)
-        """ Is `sym` a constructor of a Java-defined annotation?"""
 
         #[protected]# def isAnnotConstr(sym: Symbol): Boolean =
+            """ Is `sym` a constructor of an annotation class, and are we in an
+                annotation? If so, we don't lift arguments. See `Mode.InAnnotation`.
+            """
             ctx.mode.`is`(Mode.InAnnotation) and sym.isConstructor and sym.owner.isAnnotation
-        """ Is `sym` a constructor of an annotation class, and are we in an
-            annotation? If so, we don't lift arguments. See `Mode.InAnnotation`.
-        """
 
         def matchArgs(args: List[Arg], formals: List[Type], n: Int): Unit =
             """ Match re-ordered arguments against formal parameters
@@ -1185,15 +1185,16 @@ trait Applications extends Compatibility:
         def treeToArg(arg: Tree): Tree = arg
 
     def argCtx(app: untpd.Tree)(using Context): Context =
+        """ If `app` is a `this(...)` constructor call, the this-call argument context,
+            otherwise the current context.
+        """
         if (ctx.owner.isClassConstructor and untpd.isSelfConstrCall(app)): ctx.thisCallArgContext else: ctx
-    """ If `app` is a `this(...)` constructor call, the this-call argument context,
-        otherwise the current context.
-    """
 
-    def isAcceptedSpuriousApply(fun: Tree, args: List[untpd.Tree])(using Context): Boolean = False
-    """ Overridden in InlineTyper to accept applications `fun()` of parameterless
-        methods `fun` that override some Java-defined method.
-    """
+    def isAcceptedSpuriousApply(fun: Tree, args: List[untpd.Tree])(using Context): Boolean =
+        """ Overridden in InlineTyper to accept applications `fun()` of parameterless
+            methods `fun` that override some Java-defined method.
+        """
+        False
 
     def typedApply(tree: untpd.Apply, pt: Type)(using Context): Tree =
         """ Typecheck application. Result could be an `Apply` node,
@@ -1929,10 +1930,10 @@ trait Applications extends Compatibility:
             cpy.UnApply(tree)(unapplyErr, Nil, typedArgsErr).withType(unapplyErr.tpe)
 
     def typedUnApply(tree: untpd.UnApply, selType: Type)(using Context): UnApply =
+        """ A typed unapply hook, can be overridden by re any-typers between frontend
+            and pattern matcher.
+        """
         raise new UnsupportedOperationException("cannot type check an UnApply node")
-    """ A typed unapply hook, can be overridden by re any-typers between frontend
-        and pattern matcher.
-    """
 
     def typedAppliedConstructorType(nw: untpd.New, args: List[untpd.Tree], tree: untpd.Apply)(using Context) =
         """ Typecheck an applied constructor type – An Apply node in Type mode.
@@ -1969,10 +1970,10 @@ trait Applications extends Compatibility:
         if (keepConstraint): isApp else: explore(isApp)
 
     def isApplicableMethodRef(methRef: TermRef, args: List[Type], resultType: Type, argMatch: ArgMatch)(using Context): Boolean =
+        """ Is given method reference applicable to argument types `args`?
+            @param  resultType   The expected result type of the application
+        """
         explore(new ApplicableToTypes(methRef, args, resultType, argMatch).success)
-    """ Is given method reference applicable to argument types `args`?
-        @param  resultType   The expected result type of the application
-    """
 
     def isApplicableType(tp: Type, args: List[Tree], resultType: Type, keepConstraint: Boolean)(using Context): Boolean =
         """ Is given type applicable to argument trees `args`, possibly after inserting an `apply`?
@@ -1982,10 +1983,10 @@ trait Applications extends Compatibility:
             isApplicableMethodRef(_, args, resultType, keepConstraint, ArgMatch.Compatible)
 
     def isApplicableType(tp: Type, args: List[Type], resultType: Type)(using Context): Boolean =
+        """ Is given type applicable to argument types `args`, possibly after inserting an `apply`?
+            @param  resultType   The expected result type of the application
+        """
         onMethod(tp, args.nonEmpty)(isApplicableMethodRef(_, args, resultType, ArgMatch.Compatible))
-    """ Is given type applicable to argument types `args`, possibly after inserting an `apply`?
-        @param  resultType   The expected result type of the application
-    """
 
     private def onMethod(tp: Type, followApply: Boolean)(p: TermRef => Boolean)(using Context): Boolean =
         match tp:
@@ -2874,11 +2875,11 @@ trait Applications extends Compatibility:
         else: op
 
     private def harmonizeTypes(tpes: List[Type])(using Context): List[Type] =
+        """ If all `types` are numeric value types, and they are not all the same type,
+            pick a common numeric supertype and widen any constant types in `tpes` to it.
+            If the resulting types are all the same, return them instead of the original ones.
+        """
         harmonizeWith(tpes)(identity, (tp, pt) => pt)
-    """ If all `types` are numeric value types, and they are not all the same type,
-        pick a common numeric supertype and widen any constant types in `tpes` to it.
-        If the resulting types are all the same, return them instead of the original ones.
-    """
 
     def extMethodApply(methodRef: untpd.Tree, receiver: Tree, pt: Type)(using Context): Tree =
         """ The typed application

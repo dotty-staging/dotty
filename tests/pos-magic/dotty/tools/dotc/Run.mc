@@ -42,11 +42,12 @@ from java.util import Timer, TimerTask
 
 class Run(comp: Compiler, ictx: Context) extends ImplicitRunInfo, ConstraintRunInfo, cc.CaptureRunInfo:
     """ A compiler run. Exports various methods to compile source files"""
-    private var myImportSuggestionBudget: Int := Int.MinValue
-    """ Default timeout to stop looking for further implicit suggestions, in ms.
-        This is usually for the first import suggestion; subsequent suggestions
-        may get smaller timeouts. @see ImportSuggestions.reduceTimeBudget
-    """
+    private var myImportSuggestionBudget: Int :=
+        """ Default timeout to stop looking for further implicit suggestions, in ms.
+            This is usually for the first import suggestion; subsequent suggestions
+            may get smaller timeouts. @see ImportSuggestions.reduceTimeBudget
+        """
+        Int.MinValue
     # sentinel value; means whatever is set in command line option
 
     def importSuggestionBudget =
@@ -625,14 +626,15 @@ object Run:
             if seenPhaseCount > 0: refreshProgress()
 
         private def currentProgress(): Int =
+            """ Counts the number of completed full traversals over files, plus the number of units in the current phase"""
             completedTraversalCount * work() + currentUnitCount + currentLateUnitCount
-        """ Counts the number of completed full traversals over files, plus the number of units in the current phase"""
 
-        private def totalProgress(): Int = totalTraversals * work() + run.lateFiles.size
-        """Total progress is computed as the sum of
-           - the number of traversals we expect to make over all files
-           - the number of late compilations
-        """
+        private def totalProgress(): Int =
+            """Total progress is computed as the sum of
+               - the number of traversals we expect to make over all files
+               - the number of late compilations
+            """
+            totalTraversals * work() + run.lateFiles.size
 
         private def work(): Int = run.files.size
 
@@ -659,22 +661,26 @@ object Run:
 
     extension (run: Run | Null):
         def enterUnit(unit: CompilationUnit)(using Context): Boolean =
+            """ record that the current phase has begun for the compilation unit of the current Context"""
             if run != None: run.didEnterUnit(unit) else: True
-        """ record that the current phase has begun for the compilation unit of the current Context"""
         # don't check cancellation if we're not tracking progress
 
-        def enterRegion()(using Context): Boolean = if run != None: run.canProgress() else: True
-        """ check progress cancellation, true if not cancelled"""
+        def enterRegion()(using Context): Boolean =
+            """ check progress cancellation, true if not cancelled"""
+            if run != None: run.canProgress() else: True
         # don't check cancellation if we're not tracking progress
 
-        def advanceUnit()(using Context): Unit = if run != None: run.doAdvanceUnit()
-        """ advance the unit count and record progress in the current phase"""
+        def advanceUnit()(using Context): Unit =
+            """ advance the unit count and record progress in the current phase"""
+            if run != None: run.doAdvanceUnit()
 
-        def enterNextSubphase()(using Context): Unit = if run != None: run.tryAdvanceSubPhase()
-        """ if there exists another subphase, switch to it and record progress"""
+        def enterNextSubphase()(using Context): Unit =
+            """ if there exists another subphase, switch to it and record progress"""
+            if run != None: run.tryAdvanceSubPhase()
 
-        def advanceLate()(using Context): Unit = if run != None: run.doAdvanceLate()
-        """ advance the late count and record progress in the current phase"""
+        def advanceLate()(using Context): Unit =
+            """ advance the late count and record progress in the current phase"""
+            if run != None: run.doAdvanceLate()
 
         def enrichedErrorMessage: Boolean = if run == None: False else: run.myEnrichedErrorMessage
 

@@ -5,12 +5,13 @@ object tools:
     val ListOfNil: List[{Nil}] = Nil :: Nil
     """ Cached single-element list of Nil. (Whether this helps performance has not been tested)"""
 
-    def unsupported(methodName: String): Nothing = raise new UnsupportedOperationException(methodName)
-    """ Throws an `UnsupportedOperationException` with the given method name."""
+    def unsupported(methodName: String): Nothing =
+        """ Throws an `UnsupportedOperationException` with the given method name."""
+        raise new UnsupportedOperationException(methodName)
 
     def unreachable(x: Any = "<< this case was declared unreachable >>"): Nothing =
+        """ Throws a `MatchError` with the given argument, or a default "unreachable" message."""
         raise new MatchError(x)
-    """ Throws a `MatchError` with the given argument, or a default "unreachable" message."""
 
     inline def initialize[T](getter: T | Null, inline setter: T => Unit, inline value: => T): T =
         """Allows one to lazily initialize values without explicit `.nn`.

@@ -54,8 +54,9 @@ object Mutability:
             sym.isAllOf(Mutable | Method) and (not sym.`is`(Accessor) or (sym.isSetter and sym.owner.derivesFrom(defn.Caps_Stateful) and not sym.field.hasAnnotation(defn.UntrackedCapturesAnnot)))
             or sym.name == nme.update and sym.owner.isArrayUnderStrictMut
 
-        def isReadOnlyMember(using Context): Boolean = sym.isOneOf(MethodOrLazy) and not sym.isUpdateMethod
-        """ A read-only member is a lazy val or a method that is not an update method."""
+        def isReadOnlyMember(using Context): Boolean =
+            """ A read-only member is a lazy val or a method that is not an update method."""
+            sym.isOneOf(MethodOrLazy) and not sym.isUpdateMethod
 
         private def inExclusivePartOf(cls: Symbol)(using Context): Exclusivity =
             from Exclusivity import *
@@ -109,10 +110,10 @@ object Mutability:
             case _: tp.exclusivity(required)
 
         def captureSetInContext(using Context): CaptureSet =
+            """ The capture set of `tp`, mapped to its read-only version if `tp`
+                is not exclusive in the current context.
+            """
             if tp.exclusivityInContext().isOK: tp.captureSet else: tp.captureSet.readOnly
-        """ The capture set of `tp`, mapped to its read-only version if `tp`
-            is not exclusive in the current context.
-        """
 
         def expectsReadOnly(using Context): Boolean =
             match tp:

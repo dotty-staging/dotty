@@ -35,16 +35,16 @@ trait Lifter:
         if paramType.isInstanceOf[ExprType]: exprLifter else: self
 
     def wouldLift(arg: tpd.Tree, paramType: Type)(using Context): Boolean =
+        """ Returns true if the argument would be lifted for the given parameter type."""
         not paramType.hasAnnotation(defn.InlineParamAnnot) and not lifterFor(paramType).noLift(arg)
-    """ Returns true if the argument would be lifted for the given parameter type."""
 
     #[protected]# def liftedFlags: FlagSet = EmptyFlags
     """ The flags of a lifted definition"""
 
     #[protected]# def liftedDef(sym: TermSymbol, rhs: Tree)(using Context): MemberDef =
+        """ The tree of a lifted definition"""
         # Mark the type of lifted definitions as inferred
         ValDef(sym, rhs, inferred = True)
-    """ The tree of a lifted definition"""
 
     #[protected]# def liftedExprType(expr: Tree)(using Context): Type =
         """ Type assigned to a lifted temporary symbol."""
@@ -145,14 +145,14 @@ trait Lifter:
         case _: lift(defs, tree)
 
     private def liftNonIdempotentPrefix(defs: mutable.ListBuffer[Tree], tree: Tree)(using Context): Tree =
+        """ Lift prefix `pre` of an application `pre.f(...)` to
+
+               val x0 = pre
+               x0.f(...)
+
+            unless `pre` is idempotent.
+        """
         if (isIdempotentExpr(tree)): tree else: lift(defs, tree)
-    """ Lift prefix `pre` of an application `pre.f(...)` to
-
-           val x0 = pre
-           x0.f(...)
-
-        unless `pre` is idempotent.
-    """
 
     private def liftPrefix(defs: mutable.ListBuffer[Tree], tree: Tree)(using Context): Tree =
         """ Lift prefix `pre` of an application `pre.f(...)` to
@@ -173,18 +173,18 @@ trait Lifter:
         case _: lift(defs, tree)
 
 object NoLift extends Lifter:
+    """ No lifting at all"""
     def noLift(expr: tpd.Tree)(using Context): Boolean = True
-""" No lifting at all"""
 
 class LiftImpure extends Lifter:
+    """ Lift all impure arguments"""
     def noLift(expr: tpd.Tree)(using Context): Boolean = tpd.isPureExpr(expr)
-""" Lift all impure arguments"""
 
 object LiftImpure extends LiftImpure
 
 class LiftComplex extends Lifter:
+    """ Lift all impure or complex arguments"""
     def noLift(expr: tpd.Tree)(using Context): Boolean = tpd.isPurePath(expr)
-""" Lift all impure or complex arguments"""
 
 object LiftComplex extends LiftComplex
 

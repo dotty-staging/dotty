@@ -38,7 +38,7 @@ object Symbols extends SymUtils:
     val Ids: Property.Key[Array[String]] = new Property.Key
     """ Tree attachment containing the identifiers in a tree as a sorted array"""
 
-    class Symbol private[Symbols] (private var myCoord: Coord, val id: Int, val nestingLevel: Int) extends ParamInfo, SrcPos, printing.Showable:
+    class Symbol #[private[Symbols]]# (private var myCoord: Coord, val id: Int, val nestingLevel: Int) extends ParamInfo, SrcPos, printing.Showable:
         """ A Symbol represents a Scala definition/declaration or a package.
             @param myCoord The coordinates of the symbol (a position or an index)
             @param id     A unique identifier of the symbol (unique per ContextBase)
@@ -49,24 +49,26 @@ object Symbols extends SymUtils:
         def coord: Coord = myCoord
 
         private[core] def coord_=(c: Coord): Unit =
+            """ Set the coordinate of this class, this is only useful when the coordinate is
+                not known at symbol creation. This is the case for root symbols
+                unpickled from TASTY.
+
+                @pre coord == NoCoord
+            """
             # assert(myCoord == NoCoord)
             # This assertion fails for CommentPickling test.
             # TODO: figure out what's wrong in the setup of CommentPicklingTest and re-enable assertion.
             myCoord := c
-        """ Set the coordinate of this class, this is only useful when the coordinate is
-            not known at symbol creation. This is the case for root symbols
-            unpickled from TASTY.
-
-            @pre coord == NoCoord
-        """
 
         private var myDefTree: Tree | Null := None
 
-        def defTree: Tree = if (myDefTree == None): tpd.EmptyTree else: myDefTree.nn
-        """ The tree defining the symbol at pickler time, EmptyTree if none was retained"""
+        def defTree: Tree =
+            """ The tree defining the symbol at pickler time, EmptyTree if none was retained"""
+            if (myDefTree == None): tpd.EmptyTree else: myDefTree.nn
 
-        def defTree_=(tree: Tree)(using Context): Unit = if (retainsDefTree): myDefTree := tree
-        """ Set defining tree if this symbol retains its definition tree"""
+        def defTree_=(tree: Tree)(using Context): Unit =
+            """ Set defining tree if this symbol retains its definition tree"""
+            if (retainsDefTree): myDefTree := tree
 
         def retainsDefTree(using Context): Boolean =
             """ Does this symbol retain its definition tree?
@@ -118,11 +120,13 @@ object Symbols extends SymUtils:
                 checkedPeriod := lastd.validFor
             newd
 
-        def originDenotation: SymDenotation = lastDenot.initial
-        """ The original denotation of this symbol, without forcing anything"""
+        def originDenotation: SymDenotation =
+            """ The original denotation of this symbol, without forcing anything"""
+            lastDenot.initial
 
-        def lastKnownDenotation: SymDenotation = lastDenot
-        """ The last known denotation of this symbol, without going through `current`"""
+        def lastKnownDenotation: SymDenotation =
+            """ The last known denotation of this symbol, without going through `current`"""
+            lastDenot
 
         private[dotc] def defRunId: RunId = lastDenot.validFor.runId
 
@@ -135,23 +139,23 @@ object Symbols extends SymUtils:
                 False
 
         def isDefinedInCurrentRun(using Context): Boolean =
+            """ Does this symbol come from a currently compiled source file?"""
             span.exists and defRunId == ctx.runId and associatedFileMatches(ctx.run.nn.files.contains)
-        """ Does this symbol come from a currently compiled source file?"""
 
         def isDefinedInSource(using Context): Boolean =
+            """ Is this symbol valid in the current run and has an associated file that is
+               not a binary file. e.g. This will return true for
+               symbols defined by the user in a prior run of the REPL, that are still valid.
+            """
             span.exists and isValidInCurrentRun and associatedFileMatches(not _.ext.isScalaBinary)
-        """ Is this symbol valid in the current run and has an associated file that is
-           not a binary file. e.g. This will return true for
-           symbols defined by the user in a prior run of the REPL, that are still valid.
-        """
 
         def isDefinedInBinary(using Context): Boolean =
+            """ Is this symbol valid in the current run, but comes from the classpath?"""
             isValidInCurrentRun and associatedFileMatches(_.ext.isScalaBinary)
-        """ Is this symbol valid in the current run, but comes from the classpath?"""
 
         def isValidInCurrentRun(using Context): Boolean =
+            """ Is symbol valid in current run?"""
             (lastDenot.validFor.runId == ctx.runId or stillValid(lastDenot)) and (lastDenot.symbol `eq` self)
-        """ Is symbol valid in current run?"""
 
         # the last condition is needed because under ctx.staleOK overwritten
         # members keep denotations pointing to the new symbol, so the validity
@@ -172,15 +176,17 @@ object Symbols extends SymUtils:
         def isClass: Boolean = isInstanceOf[ClassSymbol]
         def asClass: ClassSymbol = asInstanceOf[ClassSymbol]
 
-        def isPatternBound(using Context): Boolean = not isClass and self.`is`(Case, butNot = Enum | Module)
-        """ Is the symbol a pattern bound symbol?"""
+        def isPatternBound(using Context): Boolean =
+            """ Is the symbol a pattern bound symbol?"""
+            not isClass and self.`is`(Case, butNot = Enum | Module)
 
         def signature(using Context): Signature =
+            """ The symbol's signature if it is completed or a method, NotAMethod otherwise."""
             if lastDenot.isCompleted or lastDenot.`is`(Method): denot.signature else: Signature.NotAMethod
-        """ The symbol's signature if it is completed or a method, NotAMethod otherwise."""
 
-        def isStatic(using Context): Boolean = lastDenot.initial.isStatic
-        """ Special cased here, because it may be used on naked symbols in substituters"""
+        def isStatic(using Context): Boolean =
+            """ Special cased here, because it may be used on naked symbols in substituters"""
+            lastDenot.initial.isStatic
 
         def entered(using Context): {self} =
             """ This symbol entered into owner's scope (owner must be a class)."""
@@ -230,8 +236,9 @@ object Symbols extends SymUtils:
                 )
                 drop()
 
-        inline def orElse(inline that: Symbol)(using Context): Symbol = if (self.exists): self else: that
-        """ This symbol, if it exists, otherwise the result of evaluating `that`"""
+        inline def orElse(inline that: Symbol)(using Context): Symbol =
+            """ This symbol, if it exists, otherwise the result of evaluating `that`"""
+            if (self.exists): self else: that
 
         def filter(p: Symbol => Boolean): Symbol = if (p(self)): self else: NoSymbol
         """ If this symbol satisfies predicate `p` this symbol, otherwise `NoSymbol`"""
@@ -249,12 +256,12 @@ object Symbols extends SymUtils:
             if compUnitInfo == None: None else: compUnitInfo.associatedFile
 
         def compilationUnitInfo(using Context): CompilationUnitInfo | Null =
+            """ The compilation unit info (associated file, tasty versions, ...).
+                Note that the returned CompilationUnitInfo might be from the top-level class
+                containing this symbol instead of the directly enclosing class.
+                Overridden in ClassSymbol
+            """
             lastDenot.topLevelClass.compilationUnitInfo
-        """ The compilation unit info (associated file, tasty versions, ...).
-            Note that the returned CompilationUnitInfo might be from the top-level class
-            containing this symbol instead of the directly enclosing class.
-            Overridden in ClassSymbol
-        """
 
         def tastyInfo(using Context): Option[TastyInfo] =
             """ The info of the TASTy from which this symbol was loaded, None if not applicable."""
@@ -388,7 +395,7 @@ object Symbols extends SymUtils:
     type TermSymbol = {_: Symbol with type ThisName = TermName}
     type TypeSymbol = {_: Symbol with type ThisName = TypeName}
 
-    class ClassSymbol private[Symbols] (coord: Coord, val compUnitInfo: CompilationUnitInfo | Null, id: Int, nestingLevel: Int) extends Symbol(coord, id, nestingLevel):
+    class ClassSymbol #[private[Symbols]]# (coord: Coord, val compUnitInfo: CompilationUnitInfo | Null, id: Int, nestingLevel: Int) extends Symbol(coord, id, nestingLevel):
         type ThisName = TypeName
         type TreeOrProvider = tpd.TreeProvider | tpd.Tree
         private var myTree: TreeOrProvider := tpd.EmptyTree
@@ -662,10 +669,10 @@ object Symbols extends SymUtils:
         )
 
     def newPackageSymbol(owner: Symbol, name: TermName, infoFn: (TermSymbol, ClassSymbol) => LazyType)(using Context): TermSymbol =
+        """ Create a package symbol with associated package class
+            from its non-info fields and a lazy type for loading the package's members.
+        """
         newModuleSymbol(owner, name, PackageCreationFlags, PackageCreationFlags, infoFn)
-    """ Create a package symbol with associated package class
-        from its non-info fields and a lazy type for loading the package's members.
-    """
 
     def newCompletePackageSymbol(owner: Symbol, name: TermName, modFlags: FlagSet = EmptyFlags, clsFlags: FlagSet = EmptyFlags, decls: Scope = newScope(0))(using Context): TermSymbol =
         """ Create a package symbol with associated package class
@@ -714,24 +721,24 @@ object Symbols extends SymUtils:
         stub
 
     def newLocalDummy(cls: Symbol, coord: Coord = NoCoord)(using Context): TermSymbol =
+        """ Create the local template dummy of given class `cls`.
+            In a template
+
+               trait T { val fld: Int; { val x: int = 2 }; val fld2 = { val y = 2; y }}
+
+            the owner of `x` is the local dummy of the template. The owner of the local
+            dummy is then the class of the template itself. By contrast, the owner of `y`
+            would be `fld2`. There is a single local dummy per template.
+        """
         newSymbol(cls, nme.localDummyName(cls), NonMember, NoType)
-    """ Create the local template dummy of given class `cls`.
-        In a template
-
-           trait T { val fld: Int; { val x: int = 2 }; val fld2 = { val y = 2; y }}
-
-        the owner of `x` is the local dummy of the template. The owner of the local
-        dummy is then the class of the template itself. By contrast, the owner of `y`
-        would be `fld2`. There is a single local dummy per template.
-    """
 
     def newImportSymbol(owner: Symbol, expr: Tree, coord: Coord = NoCoord)(using Context): TermSymbol =
+        """ Create an import symbol pointing back to given qualifier `expr`."""
         newImportSymbol(owner, ImportType(expr), coord = coord)
-    """ Create an import symbol pointing back to given qualifier `expr`."""
 
     def newImportSymbol(owner: Symbol, info: Type, coord: Coord)(using Context): TermSymbol =
+        """ Create an import symbol with given `info`."""
         newSymbol(owner, nme.IMPORT, Synthetic | NonMember, info, coord = coord)
-    """ Create an import symbol with given `info`."""
 
     def newConstructor(cls: ClassSymbol, flags: FlagSet, paramNames: List[TermName], paramTypes: List[Type], privateWithin: Symbol = NoSymbol, coord: Coord = NoCoord)(using Context): TermSymbol =
         """ Create a class constructor symbol for given class `cls`."""
@@ -745,19 +752,19 @@ object Symbols extends SymUtils:
         )
 
     def newAnonFun(owner: Symbol, info: Type, coord: Coord = NoCoord)(using Context): TermSymbol =
+        """ Create an anonymous function symbol"""
         newSymbol(owner, nme.ANON_FUN, Synthetic | Method, info, coord = coord)
-    """ Create an anonymous function symbol"""
 
     def newDefaultConstructor(cls: ClassSymbol)(using Context): TermSymbol =
+        """ Create an empty default constructor symbol for given class `cls`."""
         newConstructor(cls, EmptyFlags, Nil, Nil)
-    """ Create an empty default constructor symbol for given class `cls`."""
 
     def newLazyImplicit(info: Type, coord: Coord = NoCoord)(using Context): TermSymbol =
         newSymbol(ctx.owner, LazyImplicitName.fresh(), EmptyFlags, info, coord = coord)
 
     def newSelfSym(cls: ClassSymbol, name: TermName = nme.WILDCARD, selfInfo: Type = NoType)(using Context): TermSymbol =
+        """ Create a symbol representing a selftype declaration for class `cls`."""
         newSymbol(cls, name, SelfSymFlags, selfInfo.orElse(cls.classInfo.selfType), coord = cls.coord)
-    """ Create a symbol representing a selftype declaration for class `cls`."""
 
     def newTypeParams(owner: Symbol, names: List[TypeName], flags: FlagSet, boundsFn: List[TypeRef] => List[Type])(using Context): List[TypeSymbol] =
         """ Create new type parameters with given owner, names, and flags.
@@ -776,10 +783,10 @@ object Symbols extends SymUtils:
         tparams
 
     def newSkolem(owner: Symbol, tp: Type)(using Context): TermSymbol =
+        """ Create a new skolem symbol. This is not the same as SkolemType, even though the
+            motivation (create a singleton referencing to a type) is similar.
+        """
         newSymbol(owner, nme.SKOLEM, SyntheticArtifact | NonMember | Permanent, tp)
-    """ Create a new skolem symbol. This is not the same as SkolemType, even though the
-        motivation (create a singleton referencing to a type) is similar.
-    """
 
     def newErrorSymbol(owner: Symbol, name: Name, msg: Message)(using Context): Symbol =
         errType = ErrorType(msg)
@@ -901,32 +908,32 @@ object Symbols extends SymUtils:
     def requiredClassRef(path: PreName)(using Context): TypeRef = requiredClass(path).typeRef
 
     def getClassIfDefined(path: PreName)(using Context): Symbol =
+        """ Get ClassSymbol if class is either defined in current compilation run
+            or present on classpath. Returns NoSymbol otherwise.
+        """
         staticRef(path.toTypeName, generateStubs = False).disambiguate(_.isClass).symbol
-    """ Get ClassSymbol if class is either defined in current compilation run
-        or present on classpath. Returns NoSymbol otherwise.
-    """
 
     def getClassesIfDefined(paths: List[PreName])(using Context): List[ClassSymbol] =
+        """ Get a List of ClassSymbols which are either defined in current compilation
+            run or present on classpath.
+        """
         paths.map(getClassIfDefined).filter(_.exists).map(_.asInstanceOf[ClassSymbol])
-    """ Get a List of ClassSymbols which are either defined in current compilation
-        run or present on classpath.
-    """
 
     def getPackageClassIfDefined(path: PreName)(using Context): Symbol =
+        """ Get ClassSymbol if package is either defined in current compilation run
+            or present on classpath. Returns NoSymbol otherwise.
+        """
         staticRef(path.toTypeName, isPackage = True, generateStubs = False).disambiguate(_.`is`(PackageClass)).symbol
-    """ Get ClassSymbol if package is either defined in current compilation run
-        or present on classpath. Returns NoSymbol otherwise.
-    """
 
     def requiredModule(path: PreName)(using Context): TermSymbol =
         name = path.toTermName
         staticRef(name).requiredSymbol("object", name)(_.`is`(Module)).asTerm
 
     def getModuleIfDefined(path: PreName)(using Context): Symbol =
+        """ Get module symbol if the module is either defined in current compilation run
+            or present on classpath. Returns NoSymbol otherwise.
+        """
         staticRef(path.toTermName, generateStubs = False).disambiguate(_.`is`(Module)).symbol
-    """ Get module symbol if the module is either defined in current compilation run
-        or present on classpath. Returns NoSymbol otherwise.
-    """
 
     def requiredModuleRef(path: PreName)(using Context): TermRef = requiredModule(path).termRef
 

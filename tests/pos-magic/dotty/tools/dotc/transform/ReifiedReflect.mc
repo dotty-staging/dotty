@@ -23,11 +23,13 @@ trait ReifiedReflect:
 
     def _self_(using Context): Tree = quotesTree.select(defn.Quotes_reflect)
 
-    def TermTpt(using Context) = _self_.select(defn.Quotes_reflect_TermType)
-    """ Create type for `quotes.reflect.Term`"""
+    def TermTpt(using Context) =
+        """ Create type for `quotes.reflect.Term`"""
+        _self_.select(defn.Quotes_reflect_TermType)
 
-    def TypeTreeTpt(using Context) = _self_.select(defn.Quotes_reflect_TypeTreeType)
-    """ Create type for `quotes.reflect.TypeTree`"""
+    def TypeTreeTpt(using Context) =
+        """ Create type for `quotes.reflect.TypeTree`"""
+        _self_.select(defn.Quotes_reflect_TypeTreeType)
 
     def Apply(fn: Tree, args: List[Tree])(using Context) =
         """ Create tree for `quotes.reflect.Apply(<fn>, List(<args>*))`"""
@@ -72,8 +74,9 @@ trait ReifiedReflect:
         _self_.select(defn.Quotes_reflect_TypeRepr).select(defn.Quotes_reflect_TypeRepr_typeConstructorOf).appliedTo:
             classTree
 
-    def asTerm(expr: Tree)(using Context) = _self_.select(defn.Quotes_reflect_asTerm).appliedTo(expr)
-    """ Create tree for `quotes.reflect.asTerm(<expr>)`"""
+    def asTerm(expr: Tree)(using Context) =
+        """ Create tree for `quotes.reflect.asTerm(<expr>)`"""
+        _self_.select(defn.Quotes_reflect_asTerm).appliedTo(expr)
 
     def asType(tpe: Type)(typeRepr: Tree)(using Context) =
         """ Create tree for `quotes.reflect.TypeReprMethods.asType(<typeRepr>)`"""

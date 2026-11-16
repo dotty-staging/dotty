@@ -1035,8 +1035,9 @@ class Scala2Unpickler(bytes: Array[Byte], classRoot: ClassDenotation, moduleClas
             readNameRef()
             symbol
 
-        def setSym(): Symbol = readSymbolRef()
-        """ Read a Symbol"""
+        def setSym(): Symbol =
+            """ Read a Symbol"""
+            readSymbolRef()
 
         #[implicit]# val span: Span = NoSpan
         match tag:

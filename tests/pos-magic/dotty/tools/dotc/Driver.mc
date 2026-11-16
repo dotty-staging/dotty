@@ -176,15 +176,15 @@ class Driver:
         process(args, compileCtx)
 
     def process(args: Array[String]): Reporter =
-        process(args, None: Reporter | Null, None: interfaces.CompilerCallback | Null)
-    """ Entry point to the compiler with no optional arguments.
+        """ Entry point to the compiler with no optional arguments.
 
-        This overload is provided for compatibility reasons: the
-        `RawCompiler` of sbt expects this method to exist and calls
-        it using reflection. Keeping it means that we can change
-        the other overloads without worrying about breaking compatibility
-        with sbt.
-    """
+            This overload is provided for compatibility reasons: the
+            `RawCompiler` of sbt expects this method to exist and calls
+            it using reflection. Keeping it means that we can change
+            the other overloads without worrying about breaking compatibility
+            with sbt.
+        """
+        process(args, None: Reporter | Null, None: interfaces.CompilerCallback | Null)
 
     def process(args: Array[String], rootCtx: Context): Reporter =
         """ Entry point to the compiler using a custom `Context`.

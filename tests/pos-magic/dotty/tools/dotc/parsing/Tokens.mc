@@ -356,10 +356,10 @@ object Tokens extends TokensCommon:
         atomicExprTokens | BitSet(TYPE, GIVEN, RPAREN, RBRACE, RBRACKET, OUTDENT, ENDlambda)
 
     val stopScanTokens: BitSet =
+        """ Tokens that stop a lookahead scan search for a `<-`, `then`, or `do`.
+            Used for disambiguating between old and new syntax.
+        """
         mustStartStatTokens | BitSet(IF, ELSE, WHILE, DO, FOR, YIELD, NEW, TRY, CATCH, FINALLY, THROW, RETURN, MATCH, SEMI, EOF)
-    """ Tokens that stop a lookahead scan search for a `<-`, `then`, or `do`.
-        Used for disambiguating between old and new syntax.
-    """
 
     val numericLitTokens: TokenSet = BitSet(INTLIT, DECILIT, EXPOLIT, LONGLIT, FLOATLIT, DOUBLELIT)
     val statCtdTokens: BitSet = BitSet(THEN, ELSE, DO, CATCH, FINALLY, YIELD, MATCH)

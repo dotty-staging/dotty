@@ -83,8 +83,8 @@ object Semantic:
         def outer: Value
 
     case class ThisRef(klass: ClassSymbol) extends Ref:
+        """ A reference to the object under initialization pointed by `this`"""
         val outer = Hot
-    """ A reference to the object under initialization pointed by `this`"""
 
     case class Warm(klass: ClassSymbol, outer: Value, ctor: Symbol, args: List[Value]) extends Ref:
         """ An object with all fields initialized but reaches objects under initialization
@@ -1132,8 +1132,8 @@ object Semantic:
             cache.cachedEval(thisV, expr, cacheResult, default = Hot)(expr => cases(expr, thisV, klass))
 
     def eval(exprs: List[Tree], thisV: Ref, klass: ClassSymbol): Contextual[List[Value]] =
+        """ Evaluate a list of expressions"""
         exprs.map(expr => eval(expr, thisV, klass))
-    """ Evaluate a list of expressions"""
 
     def evalArgs(args: List[Arg], thisV: Ref, klass: ClassSymbol): Contextual[List[ArgInfo]] =
         """ Evaluate arguments of methods"""

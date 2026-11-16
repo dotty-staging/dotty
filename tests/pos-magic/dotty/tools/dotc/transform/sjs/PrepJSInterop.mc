@@ -919,7 +919,7 @@ object PrepJSInterop:
     val name: String = "prepjsinterop"
     val description: String = "additional checks and transformations for Scala.js"
 
-    private class OwnerKind private (private val baseKinds: Int) extends AnyVal:
+    private class OwnerKind #[private]# (private val baseKinds: Int) extends AnyVal:
         inline def isBaseKind: Boolean = Integer.lowestOneBit(baseKinds) == baseKinds and baseKinds != 0  # exactly 1 bit on
         # cannot be `inline` because it accesses the private constructor
         @inline def |(that: OwnerKind): OwnerKind = new OwnerKind(self.baseKinds | that.baseKinds)
@@ -988,12 +988,13 @@ object PrepJSInterop:
         val AnyClass = ScalaClass | JSNativeClass | JSNonTraitClass | JSTrait
         """ Any kind of class/trait, i.e., a Scala or JS class/trait."""
 
-    def isJSAny(sym: Symbol)(using Context): Boolean = sym.isSubClass(jsdefn.JSAnyClass)
-    """ Tests if the symbol extend `js.Any`.
+    def isJSAny(sym: Symbol)(using Context): Boolean =
+        """ Tests if the symbol extend `js.Any`.
 
-        This is different from `sym.isJSType` because it returns `false` for the
-        pseudo-union type.
-    """
+            This is different from `sym.isJSType` because it returns `false` for the
+            pseudo-union type.
+        """
+        sym.isSubClass(jsdefn.JSAnyClass)
 
     def checkSetterSignature(sym: Symbol, pos: SrcPos, exported: Boolean)(using Context): Unit =
         """ Checks that a setter has the right signature.
@@ -1014,10 +1015,10 @@ object PrepJSInterop:
         case _: report.error(s"{typeStr} setters must have exactly one argument", pos)
 
     def isPrivateMaybeWithin(sym: Symbol)(using Context): Boolean =
+        """ Tests whether the symbol has `private` in any form, either `private`,
+            `private[this]` or `private[Enclosing]`.
+        """
         sym.`is`(Private) or (sym.privateWithin.exists and not sym.`is`(Protected))
-    """ Tests whether the symbol has `private` in any form, either `private`,
-        `private[this]` or `private[Enclosing]`.
-    """
 
     private def checkJSGlobalLiteral(annot: Annotation)(using Context): Unit =
         """ Checks that the optional argument to an `@JSGlobal` annotation is a

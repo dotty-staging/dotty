@@ -76,11 +76,12 @@ object Scanners:
         def isAfterLineEnd: Boolean = lineOffset >= 0
         """ Is current token first one after a newline?"""
 
-        def isOperator = token == BACKQUOTED_IDENT or token == IDENTIFIER and isOperatorPart(name.nn.head)
-        """ op               ::=  symid
-                               |  ‘`’ { charNoBackQuoteOrNewline | escapeSeq } ‘`’
-            symid            ::=  opchar {opchar}
-        """
+        def isOperator =
+            """ op               ::=  symid
+                                   |  ‘`’ { charNoBackQuoteOrNewline | escapeSeq } ‘`’
+                symid            ::=  opchar {opchar}
+            """
+            token == BACKQUOTED_IDENT or token == IDENTIFIER and isOperatorPart(name.nn.head)
 
         def isArrow = arrowTokens.contains(token)
         def isFatArrow = token == ARROW or token == CTXARROW
@@ -412,12 +413,12 @@ object Scanners:
                 case _: ()
 
             inline def isContinuingParenthesis =
+                """ Does this line start with a parnethesis/bracket/brace that is seen
+                    as a continuation of the previous line? This is the case if the
+                    new line is indented relative to the previous one and there is
+                    no empty line in between.
+                """
                 openParensTokens.contains(token) and lastWidth < nextWidth and not pastBlankLine
-            """ Does this line start with a parnethesis/bracket/brace that is seen
-                as a continuation of the previous line? This is the case if the
-                new line is indented relative to the previous one and there is
-                no empty line in between.
-            """
 
             match currentRegion:
             case (r: Indented):
@@ -1045,11 +1046,12 @@ object Scanners:
             case (_: Indented): not isOutermost and width <= indentWidth and enclosing.coversIndent(width)
             case _: enclosing.isClosedByUndentAt(width)
 
-        #[protected]# def coversIndent(w: IndentWidth): Boolean = knownWidth != None and w == indentWidth
-        """ A region "covers" an indentation with `width` if it has `width` as known
-            indentation width (either as primary, or in case of an Indent region as
-            alternate width).
-        """
+        #[protected]# def coversIndent(w: IndentWidth): Boolean =
+            """ A region "covers" an indentation with `width` if it has `width` as known
+                indentation width (either as primary, or in case of an Indent region as
+                alternate width).
+            """
+            knownWidth != None and w == indentWidth
 
         private var myCommasExpected: Boolean := False
         private var myColonExpected: Boolean := False
@@ -1099,8 +1101,9 @@ object Scanners:
             case (_: InBraces): "}"
             case (_: Indented): "DEDENT"
 
-        def visualize: String = toList.map(r => s"{r.indentWidth.toPrefix}{r.delimiter}").mkString("\n")
-        """ Show open regions as list of lines with decreasing indentations"""
+        def visualize: String =
+            """ Show open regions as list of lines with decreasing indentations"""
+            toList.map(r => s"{r.indentWidth.toPrefix}{r.delimiter}").mkString("\n")
 
         override def toString: String =
             toList.map(r => s"({r.indentWidth}, {r.delimiter})").mkString(" in ")

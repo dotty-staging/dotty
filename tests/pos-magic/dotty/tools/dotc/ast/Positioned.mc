@@ -19,10 +19,11 @@ trait Positioned(@constructorOnly #[implicit]# src: SourceFile) extends SrcPos, 
     private var mySpan: Span := uninitialized
     private var mySource: SourceFile := src
 
-    def uniqueId: Int = if ids != None and ids.nn.containsKey(self): ids.nn.get(self).nn else: -1
-    """ A unique identifier in case -Yshow-tree-ids, or -Ydebug-tree-with-id
-        is set, -1 otherwise.
-    """
+    def uniqueId: Int =
+        """ A unique identifier in case -Yshow-tree-ids, or -Ydebug-tree-with-id
+            is set, -1 otherwise.
+        """
+        if ids != None and ids.nn.containsKey(self): ids.nn.get(self).nn else: -1
 
     private def allocateId() =
         if ids != None:

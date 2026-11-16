@@ -14,8 +14,8 @@ trait TreeMapWithTrackedStats extends TreeMapWithImplicits:
     from TreeMapWithTrackedStats import *
 
     #[protected]# def getTracked(sym: Symbol)(using Context): Option[MemberDef] =
+        """ Fetch the corresponding tracked tree for a given symbol"""
         [tree for trees in ctx.property(TrackedTrees) for tree in trees.get(sym)]
-    """ Fetch the corresponding tracked tree for a given symbol"""
 
     #[protected]# def updateTracked(tree: Tree)(using Context): Tree =
         """ Update the tracked trees"""
@@ -60,8 +60,8 @@ object TreeMapWithTrackedStats:
     private val TrackedTrees = new Property.Key[mutable.Map[Symbol, tpd.MemberDef]]
 
     private def trackedTrees(using Context): mutable.Map[Symbol, MemberDef] =
+        """ Fetch the tracked trees in the current context"""
         ctx.property(TrackedTrees).get
-    """ Fetch the tracked trees in the current context"""
 
     private def trackedDefinitionsCtx(stats: List[Tree])(using Context): Context =
         """ Build a context and track the provided MemberDef trees"""

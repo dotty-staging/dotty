@@ -64,10 +64,10 @@ object Typer:
         def isImportPrec = self == NamedImport or self == WildImport
 
         def beats(prevPrec: BindingPrec): Boolean =
+            """ special cases: definitions beat imports, and named imports beat
+                wildcard imports, provided both are in contexts with same scope
+            """
             self == Definition or self == NamedImport and prevPrec == WildImport
-        """ special cases: definitions beat imports, and named imports beat
-            wildcard imports, provided both are in contexts with same scope
-        """
 
     def assertPositioned(tree: untpd.Tree)(using Context): Unit =
         """ Assert tree has a position, unless it is empty or a typed splice, or we are in interactive mode where some positions are missing"""
@@ -134,8 +134,8 @@ object Typer:
     """ Hoisted out for performance"""
 
     def rememberSearchFailure(tree: tpd.Tree, fail: SearchFailure) =
+        """ Add `fail` to the list of search failures attached to `tree`"""
         tree.putAttachment(HiddenSearchFailure, fail :: tree.attachmentOrElse(HiddenSearchFailure, Nil))
-    """ Add `fail` to the list of search failures attached to `tree`"""
 
     def tryEither[T](op: Context ?=> T)(fallBack: (T, TyperState) => T)(using Context): T =
         nestedCtx = ctx.fresh.setNewTyperState()
@@ -425,16 +425,16 @@ class Typer(@constructorOnly nestingLevel: Int = 0) extends Namer, TypeAssigner,
                     curOwner = ctx.owner
 
                     def isTransparentPackageObject =
+                        """ Is curOwner a package object that should be skipped?
+                            A package object should always be skipped if we look for a term.
+                            That way we make sure we consider all overloaded alternatives of
+                            a definition, even if they are in different source files.
+                            If we are looking for a type, a package object should be skipped
+                            only if it does not contain opaque definitions. Package objects
+                            with opaque definitions are significant, since opaque aliases
+                            are only seen if the prefix is the this-type of the package object.
+                        """
                         curOwner.isPackageObject and (name.isTermName or not curOwner.`is`(Opaque))
-                    """ Is curOwner a package object that should be skipped?
-                        A package object should always be skipped if we look for a term.
-                        That way we make sure we consider all overloaded alternatives of
-                        a definition, even if they are in different source files.
-                        If we are looking for a type, a package object should be skipped
-                        only if it does not contain opaque definitions. Package objects
-                        with opaque definitions are significant, since opaque aliases
-                        are only seen if the prefix is the this-type of the package object.
-                    """
 
                     # Can this scope contain new definitions? This is usually the first
                     # context where either the scope or the owner changes wrt the
@@ -4007,12 +4007,12 @@ class Typer(@constructorOnly nestingLevel: Int = 0) extends Namer, TypeAssigner,
         case _: False
 
     #[protected]# def inlineExpansion(mdef: DefDef)(using Context): List[Tree] =
+        """ Given an inline method `mdef`, the method rewritten so that its body
+            uses accessors to access non-public members. Also, if the inline method
+            is retained, add a method to record the retained version of the body.
+            Overwritten in Retyper to return `mdef` unchanged.
+        """
         tpd.cpy.DefDef(mdef)(rhs = Inlines.bodyToInline(mdef.symbol)) :: (if mdef.symbol.isRetainedInlineMethod: Inlines.bodyRetainer(mdef) :: Nil else: Nil)
-    """ Given an inline method `mdef`, the method rewritten so that its body
-        uses accessors to access non-public members. Also, if the inline method
-        is retained, add a method to record the retained version of the body.
-        Overwritten in Retyper to return `mdef` unchanged.
-    """
 
     def typedExpr(tree: untpd.Tree, pt: Type = WildcardType)(using Context): Tree =
         withoutMode(Mode.PatternOrTypeBits)(typed(tree, pt))

@@ -52,24 +52,24 @@ class ExplicitJSClasses extends MiniPhase, InfoTransformer:
             not denot.isOneOf(Trait | Module) and denot.hasAnnotation(jsdefn.JSTypeAnnot)
 
     private def isExposedModule(sym: Symbol)(using Context): Boolean =
+        """ Is the given symbol a Module that should be exposed?"""
         sym.`is`(Module) and sym.hasAnnotation(jsdefn.ExposedJSMemberAnnot)
-    """ Is the given symbol a Module that should be exposed?"""
 
     private def isInnerOrLocalJSClass(sym: Symbol)(using Context): Boolean =
+        """ Is the gen clazz an inner or local JS class?"""
         isInnerJSClass(sym) or isLocalJSClass(sym)
-    """ Is the gen clazz an inner or local JS class?"""
 
     private def isInnerJSClass(clazz: Symbol)(using Context): Boolean =
+        """ Is the given clazz an inner JS class?"""
         isInnerJSClassOrObject(clazz) and not isConsideredAnObject(clazz)
-    """ Is the given clazz an inner JS class?"""
 
     private def isLocalJSClass(clazz: Symbol)(using Context): Boolean =
+        """ Is the given clazz a local JS class?"""
         isLocalJSClassOrObject(clazz) and not isConsideredAnObject(clazz)
-    """ Is the given clazz a local JS class?"""
 
     private def isInnerOrLocalJSClassOrObject(sym: Symbol)(using Context): Boolean =
+        """ Is the gen clazz an inner or local JS class or object?"""
         isInnerJSClassOrObject(sym) or isLocalJSClassOrObject(sym)
-    """ Is the gen clazz an inner or local JS class or object?"""
 
     private def isInnerJSClassOrObject(clazz: Symbol)(using Context): Boolean =
         """ Is the given clazz an inner JS class or object?"""
@@ -77,18 +77,18 @@ class ExplicitJSClasses extends MiniPhase, InfoTransformer:
         and not clazz.isLocalToBlock
 
     private def isLocalJSClassOrObject(clazz: Symbol)(using Context): Boolean =
+        """ Is the given clazz a local JS class or object?"""
         clazz.isLocalToBlock and not clazz.`is`(Trait) and clazz.hasAnnotation(jsdefn.JSTypeAnnot)
-    """ Is the given clazz a local JS class or object?"""
 
     private def isInnerOrLocalJSObject(clazz: Symbol)(using Context): Boolean =
+        """ Is the given clazz an inner or local JS object?"""
         isInnerOrLocalJSClassOrObject(clazz) and isConsideredAnObject(clazz)
-    """ Is the given clazz an inner or local JS object?"""
 
     private def isConsideredAnObject(clazz: Symbol)(using Context): Boolean =
+        """ Is the given clazz considered to be an object for the purposes of this phase?
+            This is true for module classes and for anonymous JS classes.
+        """
         clazz.`is`(ModuleClass) or clazz.isAnonymousClass
-    """ Is the given clazz considered to be an object for the purposes of this phase?
-        This is true for module classes and for anonymous JS classes.
-    """
 
     private def jsclassFieldName(clazzName: TypeName): TermName = clazzName.toTermName ++ "$jsname"
 
@@ -327,13 +327,13 @@ class ExplicitJSClasses extends MiniPhase, InfoTransformer:
         if (not isFullyApplied(tree)): tree else: maybeWrapSuperCallWithContextualJSClassValue(tree)
 
     private def isFullyApplied(tree: Tree)(using Context): Boolean =
-        not tree.tpe.widenTermRefExpr.isInstanceOf[MethodOrPoly]
-    """ Tests whether this tree is fully applied, i.e., it does not need any
-        additional `TypeApply` or `Apply` to lead to a value.
+        """ Tests whether this tree is fully applied, i.e., it does not need any
+            additional `TypeApply` or `Apply` to lead to a value.
 
-        In this phase, `transformApply`, `transformTypeApply` and `transformSelect`
-        must only operate on fully applied selections and applications.
-    """
+            In this phase, `transformApply`, `transformTypeApply` and `transformSelect`
+            must only operate on fully applied selections and applications.
+        """
+        not tree.tpe.widenTermRefExpr.isInstanceOf[MethodOrPoly]
 
     private def maybeWrapSuperCallWithContextualJSClassValue(tree: Tree)(using Context): Tree =
         """ Wraps `super` calls to inner and local JS classes with
@@ -400,22 +400,22 @@ class ExplicitJSClasses extends MiniPhase, InfoTransformer:
         case _: tree
 
     private def extractSuperTypeConstructor(typeDefRhs: Tree)(using Context): Type =
+        """ Extracts the super type constructor of a `Template`, without type
+            parameters, so that the type is well-formed outside of the `Template`,
+            i.e., at the same level where the corresponding `TypeDef` is defined.
+
+            For example, for the Template of a class definition like
+            {{{
+            class Foo[...Ts] extends pre.Parent[...Us](...args) with ... { ... }
+            }}}
+            we extract the type constructor `pre.Parent`, without its type
+            parameters.
+
+            Since the result is not necessarily *-kinded, its applicability is
+            limited. It seems to be sufficient to put in a `classOf`, though, which
+            is what we care about.
+        """
         typeDefRhs.asInstanceOf[Template].parents.head.tpe.dealias.typeConstructor
-    """ Extracts the super type constructor of a `Template`, without type
-        parameters, so that the type is well-formed outside of the `Template`,
-        i.e., at the same level where the corresponding `TypeDef` is defined.
-
-        For example, for the Template of a class definition like
-        {{{
-        class Foo[...Ts] extends pre.Parent[...Us](...args) with ... { ... }
-        }}}
-        we extract the type constructor `pre.Parent`, without its type
-        parameters.
-
-        Since the result is not necessarily *-kinded, its applicability is
-        limited. It seems to be sufficient to put in a `classOf`, though, which
-        is what we care about.
-    """
 
 object ExplicitJSClasses:
     val name: String = "explicitJSClasses"

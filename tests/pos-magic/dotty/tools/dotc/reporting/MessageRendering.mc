@@ -22,12 +22,13 @@ trait MessageRendering:
         `^` and error message.
     """
 
-    def stripColor(str: String): String = str.replaceAll("\u001b\\[.*?m", "")
-    """ Remove ANSI coloring from `str`, useful for getting real length of
-       strings
+    def stripColor(str: String): String =
+        """ Remove ANSI coloring from `str`, useful for getting real length of
+           strings
 
-       @return string stripped of ANSI escape codes
-    """
+           @return string stripped of ANSI escape codes
+        """
+        str.replaceAll("\u001b\\[.*?m", "")
 
     private def sourceLines(pos: SourcePosition)(using Context, Level, Offset): (List[String], List[String], Int) =
         """ Get the sourcelines before and after the position, as well as the offset

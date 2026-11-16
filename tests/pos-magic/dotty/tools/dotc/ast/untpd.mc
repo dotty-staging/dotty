@@ -73,8 +73,8 @@ object untpd extends Trees.Instance[Untyped], UntypedTreeInfo, magic.Untpd:
         override def isType: Boolean = body.isType
 
     class FunctionWithMods(args: List[Tree], body: Tree, val mods: Modifiers)(@constructorOnly #[implicit]# src: SourceFile) extends Function(args, body):
+        """ A function type or closure with `implicit` or `given` modifiers and information on which parameters are `erased`"""
         override def toString = s"FunctionWithMods({args}, {body}, {mods})"
-    """ A function type or closure with `implicit` or `given` modifiers and information on which parameters are `erased`"""
 
     case class PolyFunction(targs: List[Tree], body: Tree)(@constructorOnly #[implicit]# src: SourceFile) extends Tree:
         """ A polymorphic function type"""
@@ -513,16 +513,16 @@ object untpd extends Trees.Instance[Untyped], UntypedTreeInfo, magic.Untpd:
     # ------ Additional creation methods for untyped only -----------------
 
     def New(tpt: Tree, argss: List[List[Tree]])(using Context): Tree =
-        ensureApplied(argss.foldLeft(makeNew(tpt))(Apply(_, _)))
-    """     `new T(args1)...(args_n)`
-        ==>
-            `new T.<init>[Ts](args1)...(args_n)`
+        """     `new T(args1)...(args_n)`
+            ==>
+                `new T.<init>[Ts](args1)...(args_n)`
 
-        where `Ts` are the class type arguments of `T` or its class type alias.
-        Note: we also keep any type arguments as parts of `T`. This is necessary to allow
-        navigation into these arguments from the IDE, and to do the right thing in
-        PrepareInlineable.
-    """
+            where `Ts` are the class type arguments of `T` or its class type alias.
+            Note: we also keep any type arguments as parts of `T`. This is necessary to allow
+            navigation into these arguments from the IDE, and to do the right thing in
+            PrepareInlineable.
+        """
+        ensureApplied(argss.foldLeft(makeNew(tpt))(Apply(_, _)))
 
     def makeNew(tpt: Tree)(using Context): Tree =
         """ A new expression with constructor and possibly type arguments. See
@@ -932,8 +932,8 @@ object untpd extends Trees.Instance[Untyped], UntypedTreeInfo, magic.Untpd:
         #[protected]# def traverseChildren(tree: Tree)(using Context): Unit = foldOver((), tree)
 
     class UntypedDeepFolder[X](f: (X, Tree) => X) extends UntypedTreeAccumulator[X]:
+        """ Fold `f` over all tree nodes, in depth-first, prefix order"""
         def apply(x: X, tree: Tree)(using Context): X = foldOver(f(x, tree), tree)
-    """ Fold `f` over all tree nodes, in depth-first, prefix order"""
 
     extension (tree: Tree):
         def existsSubTree(p: Tree => Boolean)(using Context): Boolean =

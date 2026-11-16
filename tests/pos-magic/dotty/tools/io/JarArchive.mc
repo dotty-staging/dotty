@@ -4,7 +4,7 @@ from java.nio.file import FileSystemAlreadyExistsException, FileSystems, Invalid
 from java.util.jar import Attributes, JarInputStream
 from scala.jdk.CollectionConverters import *
 
-class JarArchive private (underlying: Path, root: Directory) extends PlainDirectory(root):
+class JarArchive #[private]# (underlying: Path, root: Directory) extends PlainDirectory(root):
     """This class implements an [[AbstractFile]] backed by a jar
        that be can used as the compiler's output directory.
     """
@@ -21,8 +21,9 @@ object JarArchive:
         path.delete()
         open(path, create = True)
 
-    def open(path: Path): JarArchive = open(path, create = False)
-    """ Opens a jar file."""
+    def open(path: Path): JarArchive =
+        """ Opens a jar file."""
+        open(path, create = False)
 
     private def open(path: Path, create: Boolean): JarArchive =
         """ Opens or creates a jar file."""

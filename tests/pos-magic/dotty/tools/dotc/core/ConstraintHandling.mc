@@ -69,21 +69,21 @@ trait ConstraintHandling:
     #[protected]# var myNecessaryConstraintsOnly := False
 
     #[protected]# def necessaryConstraintsOnly(using Context): Boolean =
+        """ When collecting the constraints needed for a particular subtyping
+            judgment to be true, we sometimes need to approximate the constraint
+            set (see `TypeComparer#either` for example).
+
+            Normally, this means adding extra constraints which may not be necessary
+            for the subtyping judgment to be true, but if this variable is set to true
+            we will instead under-approximate and keep only the constraints that must
+            always be present for the subtyping judgment to hold.
+
+            This is needed for GADT bounds inference to be sound, but it is also used
+            when constraining a method call based on its expected type to avoid adding
+            constraints that would later prevent us from typechecking method
+            arguments, see or-inf.scala and and-inf.scala for examples.
+        """
         ctx.mode.`is`(Mode.GadtConstraintInference) or myNecessaryConstraintsOnly
-    """ When collecting the constraints needed for a particular subtyping
-        judgment to be true, we sometimes need to approximate the constraint
-        set (see `TypeComparer#either` for example).
-
-        Normally, this means adding extra constraints which may not be necessary
-        for the subtyping judgment to be true, but if this variable is set to true
-        we will instead under-approximate and keep only the constraints that must
-        always be present for the subtyping judgment to hold.
-
-        This is needed for GADT bounds inference to be sound, but it is also used
-        when constraining a method call based on its expected type to avoid adding
-        constraints that would later prevent us from typechecking method
-        arguments, see or-inf.scala and and-inf.scala for examples.
-    """
 
     private var myTrustBounds := True
     """ If `trustBounds = false` we perform comparisons in a pessimistic way as follows:
@@ -181,12 +181,12 @@ trait ConstraintHandling:
         hiParams.foldLeft(nonParamBounds(param).hi)(_ & _)
 
     def fullBounds(param: TypeParamRef)(using Context): TypeBounds =
-        nonParamBounds(param).derivedTypeBounds(fullLowerBound(param), fullUpperBound(param))
-    """ Full bounds of `param`, including other lower/upper params.
+        """ Full bounds of `param`, including other lower/upper params.
 
-       Note that underlying operations perform subtype checks - for this reason, recursing on `fullBounds`
-       of some param when comparing types might lead to infinite recursion. Consider `bounds` instead.
-    """
+           Note that underlying operations perform subtype checks - for this reason, recursing on `fullBounds`
+           of some param when comparing types might lead to infinite recursion. Consider `bounds` instead.
+        """
+        nonParamBounds(param).derivedTypeBounds(fullLowerBound(param), fullUpperBound(param))
 
     class LevelAvoidMap(topLevelVariance: Int, maxLevel: Int)(using Context) extends TypeOps.AvoidMap:
         """ An approximating map that prevents types nested deeper than maxLevel as
@@ -762,15 +762,15 @@ trait ConstraintHandling:
                     True
 
     def canConstrain(param: TypeParamRef): Boolean =
+        """ Can `param` be constrained with new bounds?"""
         (not frozenConstraint or (caseLambda `eq` param.binder)) and constraint.contains(param)
-    """ Can `param` be constrained with new bounds?"""
 
     def assumedTrue(param: TypeParamRef)(using Context): Boolean =
+        """ Is `param` assumed to be a sub- and super-type of any other type?
+            This holds if `TypeVarsMissContext` is set unless `param` is a part
+            of a MatchType that is currently normalized.
+        """
         ctx.mode.`is`(Mode.TypevarsMissContext) and (caseLambda `ne` param.binder)
-    """ Is `param` assumed to be a sub- and super-type of any other type?
-        This holds if `TypeVarsMissContext` is set unless `param` is a part
-        of a MatchType that is currently normalized.
-    """
 
     #[protected]# def addConstraint(param: TypeParamRef, bound: Type, fromBelow: Boolean)(using Context): Boolean =
         """ Add constraint `param <: bound` if `fromBelow` is false, `param >: bound` otherwise.

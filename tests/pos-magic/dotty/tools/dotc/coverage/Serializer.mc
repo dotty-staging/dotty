@@ -15,8 +15,8 @@ object Serializer:
     def coverageFilePath(dataDir: String): Path = Paths.get(dataDir, CoverageFileName)
 
     def serialize(coverage: Coverage, dataDir: String): Unit =
+        """ Write out coverage data to the given data directory, using the default coverage filename"""
         serialize(coverage, coverageFilePath(dataDir))
-    """ Write out coverage data to the given data directory, using the default coverage filename"""
 
     def serialize(coverage: Coverage, file: Path): Unit =
         """ Write out coverage data to a file."""

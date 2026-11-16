@@ -38,15 +38,16 @@ class JSPositions()(using Context):
             ir.Position(irSource, line, column)
 
     #[implicit]# def span2irPos(span: Span): ir.Position =
+        """ Implicit conversion from dotty Span to ir.Position."""
         sourceAndSpan2irPos(ctx.compilationUnit.source, span)
-    """ Implicit conversion from dotty Span to ir.Position."""
 
-    #[implicit]# def implicitSpan2irPos(#[implicit]# span: Span): ir.Position = span2irPos(span)
-    """ Implicitly materializes an ir.Position from an implicit dotty Span."""
+    #[implicit]# def implicitSpan2irPos(#[implicit]# span: Span): ir.Position =
+        """ Implicitly materializes an ir.Position from an implicit dotty Span."""
+        span2irPos(span)
 
     #[implicit]# def implicitSourcePos2irPos(#[implicit]# sourcePos: SourcePosition): ir.Position =
+        """ Implicitly materializes an ir.Position from an implicit dotty SourcePosition."""
         sourceAndSpan2irPos(sourcePos.source, sourcePos.span)
-    """ Implicitly materializes an ir.Position from an implicit dotty SourcePosition."""
 
     private object span2irPosCache:
         private var lastDotcSource: SourceFile | Null := None
