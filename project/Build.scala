@@ -159,7 +159,16 @@ object Build {
       // sbt will complain if we don't exclude them here.
       Keys.scalaSource, Keys.javaSource
     ),
+
+    // Translate Scala sources to Magic, see `dotty.tools.dotc.printing.ScalaToMagicConversion`.
+    // Add `-Ddotty.tomagic.verbose=true` to also report comments that may be lost.
+    addCommandAlias("tomagic-tests", toMagicCommand("tests")),
+    addCommandAlias("tomagic-compiler", toMagicCommand("compiler")),
   )
+
+  private def toMagicCommand(sources: String) =
+    "scala3-compiler-nonbootstrapped/testOnly dotty.tools.dotc.printing.ScalaToMagicConversion" +
+      s" -- --tests=$sources -Ddotty.tomagic=$sources"
 
   lazy val disableDocSetting =
       // This is a legacy settings, we should reevaluate generating javadocs
