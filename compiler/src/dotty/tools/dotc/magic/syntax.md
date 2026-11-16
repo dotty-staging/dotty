@@ -186,7 +186,7 @@ ContextArrow      ::=  ‘?=>’ |  ‘?->’ [CapSet]
 ```ebnf
 SuiteExpr         ::=  Suite
                     |  Expr
-Suite             ::=  ':' {Expr}_';'
+Suite             ::=  ':' {Expr}_';'               # if all `;' are on one line
 SuiteIfOuter      ::=  Suite                        # if ':' is not in follow set
 Expr              ::=  INDENT block DEDENT
                     |  ParamPrefix Expr
