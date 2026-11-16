@@ -378,6 +378,18 @@ object Parsers {
     def emptyTypeTree(): TypeTree =
       TypeTree().withSpan(Span(in.lastOffset))
 
+    /** Wrap statements in Block node */
+    def mkBlock(stats: List[Tree]): Tree =
+      def isExpr(stat: Tree) = stat match
+        case _: (DefTree | ImportOrExport | ExtMethods | Break | Continue) => false
+        case _ => true
+      if stats.nonEmpty && isExpr(stats.last) then
+        val inits = stats.init
+        val last = stats.last
+        if inits.isEmpty then last else Block(inits, last)
+      else Block(stats, EmptyTree)
+
+
     extension (tree: Tree) def copyBackquotedFrom(source: Tree): tree.type =
       if source.hasAttachment(Backquoted) then
         tree.pushAttachment(Backquoted, ())
@@ -1264,11 +1276,20 @@ object Parsers {
     inline def suiteOr(inline op: Tree): Tree =
       if in.token == COLON then suite() else op
 
-    /** Suite             ::=  `:` {Expr}_';'       # if all `;' are on one line
+    /** Suite             ::=  `:` {Expr}_';'      # if all `;' are on one line
      */
     def suite(): Tree =
       accept(COLON)
-      expr()
+      val start = in.offset
+      val t = expr()
+      if in.token == SEMI then
+        val buf = new ListBuffer[Tree]() += t
+        while in.token == SEMI do
+          in.nextToken()
+          if source.offsetToLine(in.offset) == source.offsetToLine(start) then
+            buf += expr()
+        mkBlock(buf.toList)
+      else t
 
     /** Expr        ::=  INDENT block DEDENT
      *                |  ParamPrefix Expr
@@ -2990,15 +3011,7 @@ object Parsers {
         if in.token == CASE then
           Match(EmptyTree, caseClauses(() => caseClause()))
         else
-          val stats = statSeq(stat(local = true))
-          def isExpr(stat: Tree) = stat match
-            case _: (DefTree | ImportOrExport | ExtMethods | Break | Continue) => false
-            case _ => true
-          if stats.nonEmpty && isExpr(stats.last) then
-            val inits = stats.init
-            val last = stats.last
-            if inits.isEmpty then last else Block(inits, last)
-          else Block(stats, EmptyTree)
+          mkBlock(statSeq(stat(local = true)))
 
     /** TemplateBody ::=  ':' INDENT {TemplateStat}_semi DEDENT
      *  EnumBody     ::=  ':' INDENT {EnumStat}_semi DEDENT
