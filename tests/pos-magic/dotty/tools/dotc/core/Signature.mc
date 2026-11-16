@@ -50,8 +50,8 @@ case class Signature(paramsSig: List[ParamSig], resSig: TypeName):
          - tpnme.Uninstantiated Arises from an uninstantiated type variable
     """
     private def consistent(name1: ParamSig, name2: ParamSig) =
+        """ Two names are consistent if they are the same or one of them is tpnme.Uninstantiated"""
         name1 == name2 or name1 == tpnme.Uninstantiated or name2 == tpnme.Uninstantiated
-    """ Two names are consistent if they are the same or one of them is tpnme.Uninstantiated"""
 
     def consistentParams(that: Signature)(using Context): Boolean =
         """ Does this signature coincide with that signature on their parameter parts?
@@ -90,33 +90,34 @@ case class Signature(paramsSig: List[ParamSig], resSig: TypeName):
             else: ParamMatch
         else: NoMatch
 
-    def clashes(that: Signature)(using Context): Boolean = matchDegree(that) == FullMatch
-    """ Does this signature potentially clash with `that` ?"""
+    def clashes(that: Signature)(using Context): Boolean =
+        """ Does this signature potentially clash with `that` ?"""
+        matchDegree(that) == FullMatch
 
     private def isWildcard(name: TypeName) = name == tpnme.WILDCARD
 
     def prependTermParams(params: List[Type], sourceLanguage: SourceLanguage)(using Context): Signature =
-        Signature(params.map(p => sigName(p, sourceLanguage)) ::: paramsSig, resSig)
-    """ Construct a signature by prepending the signature names of the given `params`
-        to the parameter part of this signature.
+        """ Construct a signature by prepending the signature names of the given `params`
+            to the parameter part of this signature.
 
-        Like Signature#apply, the result is only cacheable if `isUnderDefined == false`.
-    """
+            Like Signature#apply, the result is only cacheable if `isUnderDefined == false`.
+        """
+        Signature(params.map(p => sigName(p, sourceLanguage)) ::: paramsSig, resSig)
 
     def prependTypeParams(typeParamSigsSectionLength: Int)(using Context): Signature =
-        Signature(typeParamSigsSectionLength :: paramsSig, resSig)
-    """ Construct a signature by prepending the length of a type parameter section
-        to the parameter part of this signature.
+        """ Construct a signature by prepending the length of a type parameter section
+            to the parameter part of this signature.
 
-        Like Signature#apply, the result is only cacheable if `isUnderDefined == false`.
-    """
+            Like Signature#apply, the result is only cacheable if `isUnderDefined == false`.
+        """
+        Signature(typeParamSigsSectionLength :: paramsSig, resSig)
 
     def isUnderDefined(using Context): Boolean =
+        """ A signature is under-defined if its paramsSig part contains at least one
+            `tpnme.Uninstantiated`. Under-defined signatures arise when taking a signature
+            of a type that still contains uninstantiated type variables.
+        """
         paramsSig.contains(tpnme.Uninstantiated) or resSig == tpnme.Uninstantiated
-    """ A signature is under-defined if its paramsSig part contains at least one
-        `tpnme.Uninstantiated`. Under-defined signatures arise when taking a signature
-        of a type that still contains uninstantiated type variables.
-    """
 
 object Signature:
     type ParamSig = TypeName | Int

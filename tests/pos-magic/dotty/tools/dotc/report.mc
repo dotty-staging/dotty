@@ -14,12 +14,12 @@ from java.lang.System import currentTimeMillis
 
 object report:
     enum Severity:
+        """ What kind of diagnostics to give for a feature warning"""
         case FeatureWarning, Warning, Error, WarningThenError
-    """ What kind of diagnostics to give for a feature warning"""
 
     def inform(msg: => String, pos: SrcPos = NoSourcePosition)(using Context): Unit =
+        """ For sending messages that are printed only if -verbose is set"""
         if ctx.settings.verbose.value: echo(msg, pos)
-    """ For sending messages that are printed only if -verbose is set"""
 
     def echo(msg: => String, pos: SrcPos = NoSourcePosition)(using Context): Unit =
         ctx.reporter.report(new Info(msg.toMessage, pos.sourcePos))
@@ -122,11 +122,11 @@ object report:
         ctx.reporter.incomplete(Error(msg, pos.sourcePos))
 
     def log(msg: => String, pos: SrcPos = NoSourcePosition)(using Context): Unit =
+        """ Log msg if settings.log contains the current phase.
+            See `config.CompilerCommand#explainAdvanced` for the exact meaning of
+            "contains" here.
+        """
         if (ctx.settings.Ylog.value.containsPhase(ctx.phase)): echo(s"[log {ctx.phase}] {msg}", pos)
-    """ Log msg if settings.log contains the current phase.
-        See `config.CompilerCommand#explainAdvanced` for the exact meaning of
-        "contains" here.
-    """
 
     def debuglog(msg: => String)(using Context): Unit = if (ctx.debug): log(msg)
 

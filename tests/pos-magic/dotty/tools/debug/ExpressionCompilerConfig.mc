@@ -9,7 +9,7 @@ from dotty.tools.dotc.core import SymUtils
 import java.util as ju
 from ju.function import Consumer
 
-class ExpressionCompilerConfig private[debug] (packageName: String, outputClassName: String, private[debug] val breakpointLine: Int, private[debug] val expression: String, private[debug] val localVariables: ju.Set[String], private[debug] val errorReporter: Consumer[String], private[debug] val testMode: Boolean, private[debug] val oldSyntax: Boolean):
+class ExpressionCompilerConfig #[private[debug]]# (packageName: String, outputClassName: String, private[debug] val breakpointLine: Int, private[debug] val expression: String, private[debug] val localVariables: ju.Set[String], private[debug] val errorReporter: Consumer[String], private[debug] val testMode: Boolean, private[debug] val oldSyntax: Boolean):
     {{<def this() = this(
       packageName = "",
       outputClassName = "",

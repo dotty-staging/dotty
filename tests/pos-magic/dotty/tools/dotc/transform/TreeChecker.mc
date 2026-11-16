@@ -138,10 +138,10 @@ class TreeChecker extends Phase, SymTransformer:
 
 object TreeChecker:
     private enum Applies:
+        """ Restricts a rule to term- or type-symbols; needed because their flag
+            variants share carrier bits (bit 10 is `Lazy` for terms, `Trait` for types).
+        """
         case Term, Type, Any
-    """ Restricts a rule to term- or type-symbols; needed because their flag
-        variants share carrier bits (bit 10 is `Lazy` for terms, `Trait` for types).
-    """
 
     private class FlagConflict(val conflict: FlagSet, val explain: String, val applies: Applies = Applies.Any):
         """ Flags that must never appear together on a symbol of the given kind."""
@@ -384,11 +384,11 @@ object TreeChecker:
             sym.`is`(PhantomSymbol) or sym.isContextBoundCompanion
 
         override def excludeFromDoubleDeclCheck(sym: Symbol)(using Context): Boolean =
+            """ Exclude from double definition checks any erased symbols that were
+                made `private` in phase `UnlinkErasedDecls`. These symbols will be removed
+                completely in phase `Erasure` if they are defined in a currently compiled unit.
+            """
             sym.isEffectivelyErased and sym.`is`(Private) and not sym.initial.`is`(Private)
-        """ Exclude from double definition checks any erased symbols that were
-            made `private` in phase `UnlinkErasedDecls`. These symbols will be removed
-            completely in phase `Erasure` if they are defined in a currently compiled unit.
-        """
 
         def checkSuper(tree: Tree)(#[implicit]# ctx: Context): Unit =
             """ Check that all invariants related to Super and SuperType are met"""

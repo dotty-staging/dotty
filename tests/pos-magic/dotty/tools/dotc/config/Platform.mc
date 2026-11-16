@@ -55,8 +55,8 @@ trait Platform:
             isMainMethod(d.symbol) and (sym.`is`(Module) or d.symbol.isStatic)
 
     def isMainClass(sym: ClassSymbol)(using Context): Boolean =
+        """ Is the given class symbol eligible to be reported as a main class?"""
         sym.isStatic and not sym.`is`(Trait) and hasMainMethod(sym)
-    """ Is the given class symbol eligible to be reported as a main class?"""
 
     def typeMightBeSubtypeAtRuntime(c: Symbol, potentialSuperClass: Symbol)(using Context): Boolean
     """Whether instances of the class represented by the class symbol `c` **might** be a subtype of

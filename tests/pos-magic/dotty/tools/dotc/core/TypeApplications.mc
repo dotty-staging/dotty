@@ -235,8 +235,9 @@ class TypeApplications(val _self_ : Type) extends AnyVal:
         case LambdaParam(lam, _) :: _: _self_.substParams(lam, to)
         case (params: List[Symbol @unchecked]): _self_.subst(params, to)
 
-    def hkTypeParams(using Context): List[TypeParamInfo] = if (isLambdaSub): typeParams else: Nil
-    """ If `self` is a higher-kinded type, its type parameters, otherwise Nil"""
+    def hkTypeParams(using Context): List[TypeParamInfo] =
+        """ If `self` is a higher-kinded type, its type parameters, otherwise Nil"""
+        if (isLambdaSub): typeParams else: Nil
 
     def typeParamSymbols(using Context): List[TypeSymbol] =
         """ If `self` is a generic class, its type parameter symbols, otherwise Nil"""
@@ -507,8 +508,8 @@ class TypeApplications(val _self_ : Type) extends AnyVal:
         else: _self_
 
     def translateToRepeated(`from`: ClassSymbol)(using Context): Type =
+        """ Translate a `From[T]` into a `*T`."""
         translateParameterized(`from`, defn.RepeatedParamClass)
-    """ Translate a `From[T]` into a `*T`."""
 
     def translateJavaArrayElementType(using Context): Type =
         """ Translate `T` to `T & Object` in the situations where an `Array[T]`

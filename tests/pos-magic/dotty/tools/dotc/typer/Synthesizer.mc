@@ -191,11 +191,11 @@ class Synthesizer(typer: Typer)(using @constructorOnly c: Context):
                 not inst.isEmpty and not inst.tpe.isError
 
             def validEqAnyArgs(tp1: Type, tp2: Type)(using Context) =
+                """ Can we assume the canEqualAny instance for `tp1`, `tp2`?
+                    This is the case if assumedCanEqual(tp1, tp2), or
+                    one of `tp1`, `tp2` has a reflexive `CanEqual` instance.
+                """
                 typer.assumedCanEqual(tp1, tp2) or withMode(Mode.StrictEquality)(not hasEq(tp1) and not hasEq(tp2))
-            """ Can we assume the canEqualAny instance for `tp1`, `tp2`?
-                This is the case if assumedCanEqual(tp1, tp2), or
-                one of `tp1`, `tp2` has a reflexive `CanEqual` instance.
-            """
 
             def canComparePredefinedClasses(cls1: ClassSymbol, cls2: ClassSymbol): Boolean =
                 """ Is an `CanEqual[cls1, cls2]` instance assumed for predefined classes `cls1`, cls2`?"""
@@ -434,10 +434,10 @@ class Synthesizer(typer: Typer)(using @constructorOnly c: Context):
 
     private def productMirror(mirroredType: Type, formal: Type, span: Span)(using Context): TreeWithErrors =
         def newTupleMirror(arity: Int): Tree =
+            """ `new scala.runtime.TupleMirror(arity)`
+                using TupleMirror avoids generating anonymous classes for tuple mirrors.
+            """
             New(defn.RuntimeTupleMirrorTypeRef, Literal(Constant(arity)) :: Nil)
-        """ `new scala.runtime.TupleMirror(arity)`
-            using TupleMirror avoids generating anonymous classes for tuple mirrors.
-        """
 
         def makeNamedTupleProductMirror(nameTypePairs: List[(TermName, Type)]): TreeWithErrors =
             val (labels, typeElems) = nameTypePairs.unzip
@@ -664,21 +664,22 @@ class Synthesizer(typer: Typer)(using @constructorOnly c: Context):
         else: EmptyTreeNoError
 
     val synthesizedProductMirror: SpecialHandler =
+        """ An implied instance for a type of the form `Mirror.Product { type MirroredType = T }`
+            where `T` is a generic product type or a case object or an enum case.
+        """
         (formal, span) => makeMirror(productMirror, formal, span)
-    """ An implied instance for a type of the form `Mirror.Product { type MirroredType = T }`
-        where `T` is a generic product type or a case object or an enum case.
-    """
 
-    val synthesizedSumMirror: SpecialHandler = (formal, span) => makeMirror(sumMirror, formal, span)
-    """ An implied instance for a type of the form `Mirror.Sum { type MirroredType = T }`
-        where `T` is a generic sum type.
-    """
+    val synthesizedSumMirror: SpecialHandler =
+        """ An implied instance for a type of the form `Mirror.Sum { type MirroredType = T }`
+            where `T` is a generic sum type.
+        """
+        (formal, span) => makeMirror(sumMirror, formal, span)
 
     val synthesizedMirror: SpecialHandler =
+        """ An implied instance for a type of the form `Mirror { type MirroredType = T }`
+            where `T` is a generic sum or product or singleton type.
+        """
         (formal, span) => orElse(synthesizedProductMirror(formal, span), synthesizedSumMirror(formal, span))
-    """ An implied instance for a type of the form `Mirror { type MirroredType = T }`
-        where `T` is a generic sum or product or singleton type.
-    """
 
     val synthesizedSpecialized: SpecialHandler =
         (formal, span) =>

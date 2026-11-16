@@ -88,8 +88,8 @@ object DesugarEnums:
         TypeTree(enumClass.typeRef.appliedTo(targs)).withSpan(span)
 
     def enumClassRef(using Context): Tree =
+        """ A type tree referring to `enumClass`"""
         if (enumClass.exists): TypeTree(enumClass.typeRef) else: TypeTree()
-    """ A type tree referring to `enumClass`"""
 
     def addEnumFlags(cdef: TypeDef)(using Context): TypeDef =
         """ Add implied flags to an enum class or an enum case"""

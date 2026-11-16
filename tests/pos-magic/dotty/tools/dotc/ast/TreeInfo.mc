@@ -237,8 +237,9 @@ trait TreeInfo[T <: Untyped]:
         case NamedArg(_, arg): isWildcardStarArg(arg)
         case arg: arg.typeOpt.widen.isRepeatedParam
 
-    def isByNameType(tree: Tree)(using Context): Boolean = stripByNameType(tree) `ne` tree
-    """ Is tree a type tree of the form `=> T` or (under pureFunctions) `{refs}-> T`?"""
+    def isByNameType(tree: Tree)(using Context): Boolean =
+        """ Is tree a type tree of the form `=> T` or (under pureFunctions) `{refs}-> T`?"""
+        stripByNameType(tree) `ne` tree
 
     def stripByNameType(tree: Tree)(using Context): Tree =
         """ Strip `=> T` to `T` and (under pureFunctions) `{refs}-> T` to `T`"""
@@ -246,12 +247,13 @@ trait TreeInfo[T <: Untyped]:
         case ByNameTypeTree(t1): t1
         case _: tree
 
-    def allParamSyms(ddef: DefDef)(using Context): List[Symbol] = ddef.paramss.flatten.map(_.symbol)
-    """ All type and value parameter symbols of this DefDef"""
+    def allParamSyms(ddef: DefDef)(using Context): List[Symbol] =
+        """ All type and value parameter symbols of this DefDef"""
+        ddef.paramss.flatten.map(_.symbol)
 
     def isWildcardStarArgList(trees: List[Tree])(using Context): Boolean =
+        """ Does this argument list end with an argument of the form <expr> * ?"""
         trees.nonEmpty and isWildcardStarArg(trees.last)
-    """ Does this argument list end with an argument of the form <expr> * ?"""
 
     def isWildcardArg(tree: Tree): Boolean =
         """ Is the argument a wildcard argument of the form `_` or `x @ _`?"""
@@ -283,8 +285,9 @@ trait TreeInfo[T <: Untyped]:
 
             loop(tree)
 
-    def catchesThrowable(cdef: CaseDef)(using Context): Boolean = catchesAllOf(cdef, defn.ThrowableType)
-    """ Does this CaseDef catch Throwable?"""
+    def catchesThrowable(cdef: CaseDef)(using Context): Boolean =
+        """ Does this CaseDef catch Throwable?"""
+        catchesAllOf(cdef, defn.ThrowableType)
 
     def catchesAllOf(cdef: CaseDef, threshold: Type)(using Context): Boolean =
         """ Does this CaseDef catch everything of a certain Type?"""
@@ -529,10 +532,10 @@ trait UntypedTreeInfo extends TreeInfo[Untyped]:
         case _: EmptyFlags
 
     def bodyKind(body: List[Tree])(using Context): FlagSet =
+        """  The largest subset of {NoInits, PureInterface} that a
+             trait or class with this body can have as flags.
+        """
         body.foldLeft(NoInitsInterface)((fs, stat) => fs & defKind(stat))
-    """  The largest subset of {NoInits, PureInterface} that a
-         trait or class with this body can have as flags.
-    """
 
     def hasDerivedTree(tree: Tree)(using Context): Boolean =
         """ Is `tree` a DerivedTypeTree, possibly followed by type arguments?"""
@@ -577,8 +580,8 @@ trait UntypedTreeInfo extends TreeInfo[Untyped]:
     end ImpureByNameTypeTree
 
     def flagSourcePos(mdef: DefTree, flag: FlagSet): SrcPos =
+        """ The position of the modifier associated with given flag in this definition."""
         mdef.mods.mods.find(_.flags == flag).getOrElse(mdef).srcPos
-    """ The position of the modifier associated with given flag in this definition."""
 
 trait TypedTreeInfo extends TreeInfo[Type]:
     val self: Trees.Instance[Type]
@@ -657,8 +660,8 @@ trait TypedTreeInfo extends TreeInfo[Type]:
             cls.`is`(Case) and cls.isNoInitsRealClass
 
     def isKnownPureOp(sym: Symbol)(using Context): Boolean =
+        """ True for operations known not to observe their arguments, such as primitive arithmetic."""
         sym.owner.isPrimitiveValueClass or sym.owner == defn.StringClass or defn.pureMethods.contains(sym)
-    """ True for operations known not to observe their arguments, such as primitive arithmetic."""
 
     def isPureApply(tree: Tree, fn: Tree)(using Context): Boolean =  # A constant expression with pure arguments is pure.  # constructors of no-inits classes are stable
         """ Is the application `tree` with function part `fn` known to be pure?
@@ -898,13 +901,14 @@ trait TypedTreeInfo extends TreeInfo[Type]:
         case closureDef(meth): meth.rhs
         case _: tree
 
-    def isEtaExpansion(mdef: DefDef)(using Context): Boolean = not rhsOfEtaExpansion(mdef).isEmpty
-    """ Is `mdef` an eta-expansion of a method reference? To recognize this, we use
-        the following criterion: A method definition is an eta expansion, if
-        it contains at least one term paramter, the parameter has a zero extent span,
-        and the right hand side is either an application or a closure with'
-        an anonymous method that's itself characterized as an eta expansion.
-    """
+    def isEtaExpansion(mdef: DefDef)(using Context): Boolean =
+        """ Is `mdef` an eta-expansion of a method reference? To recognize this, we use
+            the following criterion: A method definition is an eta expansion, if
+            it contains at least one term paramter, the parameter has a zero extent span,
+            and the right hand side is either an application or a closure with'
+            an anonymous method that's itself characterized as an eta expansion.
+        """
+        not rhsOfEtaExpansion(mdef).isEmpty
 
     def rhsOfEtaExpansion(mdef: DefDef)(using Context): Tree =
         match mdef.paramss:
@@ -959,8 +963,9 @@ trait TypedTreeInfo extends TreeInfo[Type]:
                     if sym.exists: locals += sym
             locals.toList
 
-    def definedSym(tree: Tree)(using Context): Symbol = if (tree.isDef): tree.symbol else: NoSymbol
-    """ If `tree` is a DefTree, the symbol defined by it, otherwise NoSymbol"""
+    def definedSym(tree: Tree)(using Context): Symbol =
+        """ If `tree` is a DefTree, the symbol defined by it, otherwise NoSymbol"""
+        if (tree.isDef): tree.symbol else: NoSymbol
 
     def defPath(sym: Symbol, root: Tree)(using Context): List[Tree] =
         """ Going from child to parent, the path of tree nodes that starts
@@ -1130,11 +1135,11 @@ trait TypedTreeInfo extends TreeInfo[Type]:
     object SplicedType:
         """ Extractors for type splices"""
         def unapply(tree: tpd.Select)(using Context): Option[tpd.Tree] =
+            """ Extracts the content of a spliced type tree.
+                The result can be the contents of a type splice, which
+                will return a type tree.
+            """
             if tree.symbol.isTypeSplice: Some(tree.qualifier) else: `None`
-        """ Extracts the content of a spliced type tree.
-            The result can be the contents of a type splice, which
-            will return a type tree.
-        """
 
     extension (tree: tpd.Quote):
         def bodyType(using Context): Type =

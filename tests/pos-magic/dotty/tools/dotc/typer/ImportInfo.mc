@@ -63,29 +63,29 @@ class ImportInfo(symf: Context ?=> Symbol, val selectors: List[untpd.ImportSelec
         case _: NoType
 
     def excluded: Set[TermName] =
-        """ The names that are excluded from any wildcard import"""
         ensureInitialized()
         myExcluded.nn
+    """ The names that are excluded from any wildcard import"""
 
     def forwardMapping: SimpleIdentityMap[TermName, TermName] =
-        """ A mapping from original to renamed names"""
         ensureInitialized()
         myForwardMapping.nn
+    """ A mapping from original to renamed names"""
 
     def reverseMapping: SimpleIdentityMap[TermName, TermName] =
-        """ A mapping from renamed to original names"""
         ensureInitialized()
         myReverseMapping.nn
+    """ A mapping from renamed to original names"""
 
     def isWildcardImport: Boolean =
-        """ Does the import clause contain wildcard selectors (both `_` and `given` count)?"""
         ensureInitialized()
         myWildcardImport
+    """ Does the import clause contain wildcard selectors (both `_` and `given` count)?"""
 
     def isGivenImport: Boolean =
-        """ Does the import clause have at least one `given` selector?"""
         ensureInitialized()
         myGivenImport
+    """ Does the import clause have at least one `given` selector?"""
 
     private var myExcluded: Set[TermName] | Null := None
     private var myForwardMapping: SimpleIdentityMap[TermName, TermName] | Null := None

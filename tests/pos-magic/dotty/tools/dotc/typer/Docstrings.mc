@@ -10,18 +10,18 @@ from ast import tpd
 
 object Docstrings:
     def cookComment(sym: Symbol, owner: Symbol)(using Context): Option[Comment] =
+        """Expands or cooks the documentation for `sym` in class `owner`.
+           The expanded comment will directly replace the original comment in the doc context.
+
+           The expansion registers `@define` sections, and will replace `@inheritdoc` and variable
+           occurrences in the comments.
+
+           If the doc comments contain `@usecase` sections, they will be typed.
+
+           @param sym   The symbol for which the comment is being cooked.
+           @param owner The class for which comments are being cooked.
+        """
         ctx.docCtx.flatMap(docCtx => expand(sym, owner)(using ctx)(using docCtx))
-    """Expands or cooks the documentation for `sym` in class `owner`.
-       The expanded comment will directly replace the original comment in the doc context.
-
-       The expansion registers `@define` sections, and will replace `@inheritdoc` and variable
-       occurrences in the comments.
-
-       If the doc comments contain `@usecase` sections, they will be typed.
-
-       @param sym   The symbol for which the comment is being cooked.
-       @param owner The class for which comments are being cooked.
-    """
 
     private def expand(sym: Symbol, owner: Symbol)(using Context)(using docCtx: ContextDocstrings): Option[Comment] =
         docCtx.docstring(sym).flatMap:

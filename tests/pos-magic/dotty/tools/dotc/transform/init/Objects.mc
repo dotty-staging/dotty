@@ -113,37 +113,37 @@ class Objects(using Context @constructorOnly):
     # ----------------------------- abstract domain -----------------------------
 
     sealed trait Value:
+        """ Syntax for the data structure abstraction used in abstract domain:
+
+           ve ::= ObjectRef(class)                                             // global object
+                | InstanceRef(class, ownerObject, ctor, regions)               // instance of a class
+                | ArrayRef(ownerObject, regions)                               // represents values of native array class in Array.scala
+                | Fun(code, thisV, scope)                                      // value elements that can be contained in ValueSet
+                | SafeValue                                                    // values on which method calls and field accesses won't cause warnings. Int, String, etc.
+                | UnknownValue                                                 // values whose source are unknown at compile time
+           vs ::= ValueSet(Set(ve))                                            // set of abstract values
+           Value ::= ve | vs | Package
+           Ref ::= ObjectRef | InstanceRef | ArrayRef                          // values that represent a reference to some (global or instance) object
+           RefSet ::= Set(ref)                                                 // set of refs
+           Bottom ::= RefSet(Empty)                                            // unreachable code
+           ThisValue ::= Ref | RefSet                                          // possible values for 'this'
+           EnvRef(tree, ownerObject)                                           // represents environments for evaluating methods, functions, or lazy/by-name values
+           EnvSet ::= Set(EnvRef)
+           InstanceBody ::= (valsMap: Map[Symbol, Value],
+                             outersMap: Map[ClassSymbol, Value],
+                             outerEnv: EnvSet)                                 // represents combined information of all instances represented by a ref
+           Heap ::= Ref -> InstanceBody                                        // heap is mutable
+           EnvBody ::= (valsMap: Map[Symbol, Value],
+                        thisV: Value,
+                        outerEnv: EnvSet)                                      // represents combined information of all instances represented by an env
+           EnvMap ::= EnvRef -> EnvBody
+           Scope ::= Ref | EnvRef
+           Config ::= (thisV: Value, scope: Scope, Heap, EnvMap)
+           Cache ::= Config -> (Heap, EnvMap)
+
+           regions ::= List(sourcePosition)
+        """
         def show(using Context): String
-    """ Syntax for the data structure abstraction used in abstract domain:
-
-       ve ::= ObjectRef(class)                                             // global object
-            | InstanceRef(class, ownerObject, ctor, regions)               // instance of a class
-            | ArrayRef(ownerObject, regions)                               // represents values of native array class in Array.scala
-            | Fun(code, thisV, scope)                                      // value elements that can be contained in ValueSet
-            | SafeValue                                                    // values on which method calls and field accesses won't cause warnings. Int, String, etc.
-            | UnknownValue                                                 // values whose source are unknown at compile time
-       vs ::= ValueSet(Set(ve))                                            // set of abstract values
-       Value ::= ve | vs | Package
-       Ref ::= ObjectRef | InstanceRef | ArrayRef                          // values that represent a reference to some (global or instance) object
-       RefSet ::= Set(ref)                                                 // set of refs
-       Bottom ::= RefSet(Empty)                                            // unreachable code
-       ThisValue ::= Ref | RefSet                                          // possible values for 'this'
-       EnvRef(tree, ownerObject)                                           // represents environments for evaluating methods, functions, or lazy/by-name values
-       EnvSet ::= Set(EnvRef)
-       InstanceBody ::= (valsMap: Map[Symbol, Value],
-                         outersMap: Map[ClassSymbol, Value],
-                         outerEnv: EnvSet)                                 // represents combined information of all instances represented by a ref
-       Heap ::= Ref -> InstanceBody                                        // heap is mutable
-       EnvBody ::= (valsMap: Map[Symbol, Value],
-                    thisV: Value,
-                    outerEnv: EnvSet)                                      // represents combined information of all instances represented by an env
-       EnvMap ::= EnvRef -> EnvBody
-       Scope ::= Ref | EnvRef
-       Config ::= (thisV: Value, scope: Scope, Heap, EnvMap)
-       Cache ::= Config -> (Heap, EnvMap)
-
-       regions ::= List(sourcePosition)
-    """
 
     sealed trait ValueElement extends Value
     """ ValueElement are elements that can be contained in a ValueSet"""
@@ -194,7 +194,7 @@ class Objects(using Context @constructorOnly):
         def outerEnv(using Heap.MutableData): Env.EnvSet = Heap.readOuterEnv(self)
     end Ref
 
-    case class ObjectRef private (klass: ClassSymbol)(using Trace) extends Ref:
+    case class ObjectRef #[private]# (klass: ClassSymbol)(using Trace) extends Ref:
         """ A reference to a static object
 
             Invariant: The reference itself should not contain any state
@@ -202,10 +202,11 @@ class Objects(using Context @constructorOnly):
             Rationale: There can be multiple references to the same object. They must
             share the same state.
         """
-        def isAfterSuperCall(using Heap.MutableData) = self.hasOuter(klass.sourceModule)
-        """ Use the special outer to denote whether the super constructor of the
-            object has been called or not.
-        """
+        def isAfterSuperCall(using Heap.MutableData) =
+            """ Use the special outer to denote whether the super constructor of the
+                object has been called or not.
+            """
+            self.hasOuter(klass.sourceModule)
 
         def setAfterSuperCall()(using Heap.MutableData): Unit = self.initOuter(klass.sourceModule, Bottom)
         def owner = klass
@@ -218,7 +219,7 @@ class Objects(using Context @constructorOnly):
             obj.initOuterEnv(Env.NoEnv)
             obj
 
-    case class InstanceRef private (klass: ClassSymbol, owner: ClassSymbol, ctor: Symbol, regions: Regions.Data)(using Trace) extends Ref:
+    case class InstanceRef #[private]# (klass: ClassSymbol, owner: ClassSymbol, ctor: Symbol, regions: Regions.Data)(using Trace) extends Ref:
         """Represents values that are instances of the specified class.
 
            Note that the 2nd parameter block does not take part in the definition of equality.
@@ -234,7 +235,7 @@ class Objects(using Context @constructorOnly):
             instance.initOuterEnv(outerEnv)
             instance
 
-    case class ArrayRef private (owner: ClassSymbol, regions: Regions.Data)(using Trace) extends Ref:
+    case class ArrayRef #[private]# (owner: ClassSymbol, regions: Regions.Data)(using Trace) extends Ref:
         """Represents arrays.
 
            Note that the 2nd parameter block does not take part in the definition of equality.
@@ -263,10 +264,10 @@ class Objects(using Context @constructorOnly):
             arr
 
     case class Fun(code: Tree, thisV: ThisValue, klass: ClassSymbol, scope: Scope) extends ValueElement:
+        """Represents a lambda expression
+           @param klass The enclosing class of the anonymous function's creation site
+        """
         def show(using Context) = "Fun(" + code.show + ", " + scope.show + ", " + klass.show + ")"
-    """Represents a lambda expression
-       @param klass The enclosing class of the anonymous function's creation site
-    """
 
     case class SafeValue(typeSymbol: Symbol) extends ValueElement:
         """Represents common base values like Int, String, etc.
@@ -303,8 +304,8 @@ class Objects(using Context @constructorOnly):
             new SafeValue(typeSymbol.get)
 
     case object UnknownValue extends ValueElement:
+        """ Represents values unknown to the checker, such as values loaded without source"""
         def show(using Context): String = "UnknownValue"
-    """ Represents values unknown to the checker, such as values loaded without source"""
 
     case class ValueSet(values: Set[ValueElement]) extends Value:
         """Represents a set of values
@@ -1462,8 +1463,8 @@ class Objects(using Context @constructorOnly):
             cache.cachedEval(thisV, expr, cacheResult)(expr => cases(expr, thisV, klass))
 
     def evalExprs(exprs: List[Tree], thisV: ThisValue, klass: ClassSymbol): Contextual[List[Value]] =
+        """ Evaluate a list of expressions"""
         exprs.map(expr => eval(expr, thisV, klass))
-    """ Evaluate a list of expressions"""
 
     def cases(expr: Tree, thisV: ThisValue, klass: ClassSymbol): Contextual[Value] =
         """ Handles the evaluation of different expressions

@@ -210,14 +210,18 @@ extends MagicPrinterComments(sourceComments):
         if line.isBlank then Doc("") else Doc("   " + line)
       restDocs.foldLeft(Doc("\"\"\"" + first))(_.over(_)).over(Doc("\"\"\""))
 
-  private def modsStr(mods: Modifiers, isUsingParam: Boolean = false): String =
+  /** The modifiers `mods`. Scala modifiers that Magic lacks are kept in comments if
+   *  `inComments` is true. It is false if the caller puts all modifiers in a comment.
+   */
+  private def modsStr(mods: Modifiers, isUsingParam: Boolean = false, inComments: Boolean = true): String =
+    def commented(str: String) = if inComments then inComment(str) else str
     val annots = mods.annotations.map(annotStr)
     val keywords = mods.mods.flatMap:
       case _: Mod.Private =>
         if mods.privateWithin.isEmpty then Some("private")
         else Some(s"private[${nameStr(mods.privateWithin)}]")
       case _: Mod.Protected if fromScala =>
-        Some(inComment(
+        Some(commented(
           if mods.privateWithin.isEmpty then "protected"
           else s"protected[${nameStr(mods.privateWithin)}]"))
       case _: Mod.Lazy => Some("lazy")
@@ -232,10 +236,10 @@ extends MagicPrinterComments(sourceComments):
       case _: Mod.Erased => Some("erased")
       case _: Mod.Update => Some("update")
       case _: Mod.MagicConsume => Some("consume")
-      case _: Mod.Implicit => Some(inComment("implicit"))
-      case _: Mod.Abstract if isAbstractCaseClassOrOverride(mods) => Some(inComment("abstract"))
-      case _: Mod.Infix => Some(inComment("infix"))
-      case _: Mod.Tracked => Some(inComment("tracked"))
+      case _: Mod.Implicit => Some(commented("implicit"))
+      case _: Mod.Abstract if isAbstractCaseClassOrOverride(mods) => Some(commented("abstract"))
+      case _: Mod.Infix => Some(commented("infix"))
+      case _: Mod.Tracked => Some(commented("tracked"))
       case _ => None // `var` and `case` are printed with the definition keyword
     (annots ++ keywords).map(_ + " ").mkString
 
@@ -334,11 +338,22 @@ extends MagicPrinterComments(sourceComments):
       if doc.isSingleLine then anchored(tree, Doc("(") ~ doc ~ ")") else doc
     case _ => expr(tree)
 
-  /** Does the right-hand side `rhs` of a definition span several lines? In Magic, a
-   *  block is taken to do so, since it keeps a leading docstring of the source.
+  /** Does the right-hand side `rhs` of a definition span several lines? In Scala,
+   *  this means that `rhs` is not on the line of the definition in the source. In
+   *  Magic, a block is taken to do so, since it keeps a leading docstring of the source.
    */
   private def isMultiLineBody(rhs: Tree): Boolean =
-    !fromScala && rhs.isInstanceOf[Block] || !blockDoc(rhs).isSingleLine
+    isMultiLineInSource(rhs :: Nil).getOrElse:
+      !fromScala && rhs.isInstanceOf[Block] || !blockDoc(rhs).isSingleLine
+
+  /** In a translation from Scala, are the `trees` not on the line where the code
+   *  before them ends? None if this is not known.
+   */
+  private def isMultiLineInSource(trees: List[Tree]): Option[Boolean] =
+    val spanned = trees.filter(t => t.span.exists && !t.span.isSynthetic)
+    if fromScala && spanned.nonEmpty then
+      Some(!continuesLine(spanned.map(_.span.start).min, spanned.map(_.span.end).max))
+    else None
 
   /** Is the docstring of `tree` printed as the first statement of its body? */
   private def hasLeadingDoc(tree: MemberDef): Boolean = tree.hasAttachment(LeadingDocKey)
@@ -524,8 +539,13 @@ extends MagicPrinterComments(sourceComments):
           headWithParams ~ " <: " ~ typ(bound) ~ " = " ~ typ(body)
         case _ => headWithParams ~ " = " ~ typ(body)
 
+  /** The type and value parameters of a class. Magic constructors take no modifiers,
+   *  so the modifiers of a Scala constructor are kept in a comment.
+   */
   private def constrDoc(constr: DefDef, isCaseClass: Boolean): Doc =
-    val mods = modsStr(constr.mods)
+    val mods =
+      val str = modsStr(constr.mods, inComments = false).trim
+      if str.isEmpty then str else inComment(str)
     val (tparams, vparamss) = constr.paramss.span:
       case (_: TypeDef) :: _ => true
       case _ => false
@@ -565,7 +585,9 @@ extends MagicPrinterComments(sourceComments):
       val head = parents ~ derives ~ usesDoc
       val body = impl.body.filterNot(_.isEmpty)
       val bodyDoc = inStats(block = false)(statsDoc(body, end))
-      val leading = if owner == null then Nil else leadingDoc(owner, !bodyDoc.isSingleLine)
+      val leading =
+        if owner == null then Nil
+        else leadingDoc(owner, isMultiLineInSource(body).getOrElse(!bodyDoc.isSingleLine))
       if body.isEmpty && leading.isEmpty then head
       else (head ~ ":").block(Doc.lines(leading :+ bodyDoc))
 

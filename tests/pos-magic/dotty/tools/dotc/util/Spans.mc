@@ -21,10 +21,11 @@ object Spans:
     val MaxOffset = StartEndMask.toInt
     """ The maximal representable offset in a span"""
 
-    def offsetToInt(x: Int): Int = x << (32 - StartEndBits) >> (32 - StartEndBits)
-    """ Convert offset `x` to an integer by sign extending the original
-        field of `StartEndBits` width.
-    """
+    def offsetToInt(x: Int): Int =
+        """ Convert offset `x` to an integer by sign extending the original
+            field of `StartEndBits` width.
+        """
+        x << (32 - StartEndBits) >> (32 - StartEndBits)
 
     class Span(val coords: Long) extends AnyVal:
         """ A span indicates a range between a start offset and an end offset.
@@ -54,8 +55,9 @@ object Spans:
 
         def pointMayBeIncorrect = pointDelta == 0 and end - start >= SyntheticPointDelta
 
-        def pointDelta: Int = (coords >>> (StartEndBits * 2)).toInt
-        """ The difference between point and start in this span"""
+        def pointDelta: Int =
+            """ The difference between point and start in this span"""
+            (coords >>> (StartEndBits * 2)).toInt
 
         def orElse(that: Span): Span = if (self.exists): self else: that
 
@@ -68,8 +70,8 @@ object Spans:
             else: Span(self.start `min` that.start, self.end `max` that.end, self.point)
 
         def contains(that: Span): Boolean =
+            """ Does the range of this span contain the one of that span?"""
             not that.exists or exists and (start <= that.start and end >= that.end)
-        """ Does the range of this span contain the one of that span?"""
 
         def overlaps(that: Span): Boolean =
             """ Does the range of this span overlap with the range of that span at more than a single point?"""
@@ -87,10 +89,10 @@ object Spans:
         """ Is this a zero-extent span?"""
 
         def shift(offset: Int): Span =
+            """ A span where all components are shifted by a given `offset`
+                relative to this span.
+            """
             if (exists): fromOffsets(start + offset, end + offset, pointDelta) else: self
-        """ A span where all components are shifted by a given `offset`
-            relative to this span.
-        """
 
         def focus: Span = if (exists): Span(point) else: NoSpan
         """ The zero-extent span with start and end at the point of this span"""
@@ -107,12 +109,13 @@ object Spans:
                 fromOffsets(start, self.end, if (isSynthetic): SyntheticPointDelta else: self.point - start)
             else: self
 
-        def withEnd(end: Int): Span = if (exists): fromOffsets(self.start, end, pointDelta) else: self
-        """ A copy of this span with a different end"""
+        def withEnd(end: Int): Span =
+            """ A copy of this span with a different end"""
+            if (exists): fromOffsets(self.start, end, pointDelta) else: self
 
         def withPoint(point: Int): Span =
+            """ A copy of this span with a different point"""
             if (exists): fromOffsets(self.start, self.end, point - self.start) else: self
-        """ A copy of this span with a different point"""
 
         def toSynthetic: Span = if (isSynthetic): self else: Span(start, end)
         """ A synthetic copy of this span"""
@@ -129,8 +132,9 @@ object Spans:
         #assert(start <= end || start == 1 && end == 0, s"$start..$end")
         new Span((start & StartEndMask).toLong | ((end & StartEndMask).toLong << StartEndBits) | (pointDelta.toLong << (StartEndBits * 2)))
 
-    def Span(start: Int, end: Int): Span = fromOffsets(start, end, SyntheticPointDelta)
-    """ A synthetic span with given start and end"""
+    def Span(start: Int, end: Int): Span =
+        """ A synthetic span with given start and end"""
+        fromOffsets(start, end, SyntheticPointDelta)
 
     def Span(start: Int, end: Int, point: Int): Span =
         """ A source-derived span with given start, end, and point delta"""

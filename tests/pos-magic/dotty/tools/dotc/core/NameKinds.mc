@@ -76,9 +76,9 @@ object NameKinds:
         """ Build a new name of this kind from an underlying name"""
 
         def unapply(name: DerivedName): Option[TermName] =
+            """ Extractor operation for names of this kind"""
             # `eq` since `Info` has no `equals` override; avoids the virtual dispatch on this hot path
             if name.info `eq` info: Some(name.underlying) else: `None`
-        """ Extractor operation for names of this kind"""
 
         simpleNameKinds(tag) := (self: @unchecked)
 
@@ -99,8 +99,8 @@ object NameKinds:
             if (name.endsWith(suffix)): apply(name.take(name.length - suffix.length).asSimpleName) else: name
 
     trait QualifiedInfo extends NameInfo:
+        """ A base trait for infos that define an additional selector name"""
         val name: SimpleName
-    """ A base trait for infos that define an additional selector name"""
 
     class QualifiedNameKind(tag: Int, val separator: String) extends NameKind(tag):
         """ The kind of qualified names, consisting of an underlying name as a prefix,
@@ -145,8 +145,8 @@ object NameKinds:
             case _: `None`
 
     trait NumberedInfo extends NameInfo:
+        """ A base trait for infos that contain a number"""
         def num: Int
-    """ A base trait for infos that contain a number"""
 
     trait NumberedNameKind(tag: Int, val infoString: String) extends NameKind(tag):
         """ The kind of numbered names consisting of an underlying name and a number"""
@@ -195,11 +195,12 @@ object NameKinds:
             safePrefix + info.num
 
         def fresh(prefix: TermName = EmptyTermName)(using Context): TermName =
+            """ Generate fresh unique term name of this kind with given prefix name"""
             ctx.compilationUnit.freshNames.newName(prefix, self)
-        """ Generate fresh unique term name of this kind with given prefix name"""
 
-        def fresh(prefix: TypeName)(using Context): TypeName = fresh(prefix.toTermName).toTypeName
-        """ Generate fresh unique type name of this kind with given prefix name"""
+        def fresh(prefix: TypeName)(using Context): TypeName =
+            """ Generate fresh unique type name of this kind with given prefix name"""
+            fresh(prefix.toTermName).toTypeName
 
         uniqueNameKinds(separatorName) := (self: @unchecked)
 
@@ -422,11 +423,12 @@ object NameKinds:
         def mkString(underlying: TermName, info: ThisInfo): String = s"{underlying}[with sig {info.sig}]"
         def infoString: String = "Signed"
 
-    val Scala2MethodNameKinds: List[NameKind] = List(DefaultGetterName, ExtMethName, UniqueExtMethName)
-    """ Possible name kinds of a method that comes from Scala2 pickling info.
-        and that need to be unmangled. Note: Scala2 protected accessors and setters
-        can be left mangled, so they are not included in this list.
-    """
+    val Scala2MethodNameKinds: List[NameKind] =
+        """ Possible name kinds of a method that comes from Scala2 pickling info.
+            and that need to be unmangled. Note: Scala2 protected accessors and setters
+            can be left mangled, so they are not included in this list.
+        """
+        List(DefaultGetterName, ExtMethName, UniqueExtMethName)
 
     def simpleNameKindOfTag: Array[ClassifiedNameKind] = simpleNameKinds
     def qualifiedNameKindOfTag: Array[QualifiedNameKind] = qualifiedNameKinds

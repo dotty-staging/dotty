@@ -48,23 +48,23 @@ object Signatures:
             else: tpe
 
     case class TypeParam(tpe: String, override doc: Option[String] = `None`) extends Param:
-        def show = tpe
-    """Represent a type parameter.
+        """Represent a type parameter.
 
-       @param tpe         The type of the parameter
-       @param doc         The documentation of this parameter
-    """
+           @param tpe         The type of the parameter
+           @param doc         The documentation of this parameter
+        """
+        def show = tpe
 
     def signatureHelp(path: List[tpd.Tree], pos: Span)(using Context): (Int, Int, List[Signature]) =
+        """Extract (current parameter index, function index, functions) method call for given position.
+
+           @param path The path to the function application
+           @param pos  The position of the cursor
+
+           @return     A triple containing the index of the parameter being edited, the index of function
+                   being called, the list of overloads of this function).
+        """
         computeSignatureHelp(path, pos)
-    """Extract (current parameter index, function index, functions) method call for given position.
-
-       @param path The path to the function application
-       @param pos  The position of the cursor
-
-       @return     A triple containing the index of the parameter being edited, the index of function
-               being called, the list of overloads of this function).
-    """
 
     def computeSignatureHelp(path: List[tpd.Tree], span: Span)(using Context): (Int, Int, List[Signature]) =
         """Computes call info (current parameter index, function index, functions) for a method call.

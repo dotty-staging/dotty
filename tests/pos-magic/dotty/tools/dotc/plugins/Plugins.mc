@@ -89,12 +89,12 @@ trait Plugins:
         _plugins.nn
 
     def pluginDescriptions(using Context): String =
+        """ A description of all the plugins that are loaded"""
         roughPluginsList `map` (x => "%s - %s".format(x.name, x.description)) `mkString` "\n"
-    """ A description of all the plugins that are loaded"""
 
     def pluginOptionsHelp(using Context): String =
+        """ Summary of the options for all loaded plugins"""
         (["\nOptions for plugin '%s':\n%s\n".format(plug.name, help) for plug in roughPluginsList for help in plug.optionsHelp]).mkString
-    """ Summary of the options for all loaded plugins"""
 
     def addPluginPhases(plan: List[List[Phase]])(using Context): List[List[Phase]] =
         """ Add plugin phases to phase plan"""

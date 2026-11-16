@@ -233,7 +233,7 @@ object StringInterpolatorOpt:
     val description: String = "optimize s, f, and raw string interpolators"
 
     def isCompilerIntrinsic(sym: Symbol)(using Context): Boolean =
+        """ Is this symbol one of the s, f or raw string interpolator?"""
         sym == defn.StringContext_s or sym == defn.StringContext_f or sym == defn.StringContext_raw
-    """ Is this symbol one of the s, f or raw string interpolator?"""
 
     extension (sc: StringContext) def bfi(args: *Shown)(using Context): BadFormatInterpolation = BadFormatInterpolation(i(sc)(*args))

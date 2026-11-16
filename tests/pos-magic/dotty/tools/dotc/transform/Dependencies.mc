@@ -134,8 +134,8 @@ trait Dependencies(root: ast.tpd.Tree, @constructorOnly rootContext: Context):
             if enclosure == sym.enclosure: NoSymbol
             else:
                 def nestedInConstructor(sym: Symbol): Boolean =
+                    """ is sym a constructor or a term that is nested in a constructor?"""
                     sym.isConstructor or sym.isTerm and nestedInConstructor(sym.enclosure)
-                """ is sym a constructor or a term that is nested in a constructor?"""
 
                 report.debuglog:
                     i"mark free: {sym.showLocated} with owner {sym.maybeOwner} marked free in {enclosure}"

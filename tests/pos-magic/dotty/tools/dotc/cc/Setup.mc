@@ -545,8 +545,9 @@ class Setup extends PreRecheck, SymTransformer, SetupAPI:
         toBeUpdated -= sym
 
     extension (sym: Symbol):
-        def nextInfo(using Context): Type = atPhase(thisPhase.next)(sym.info)
-        """ The info of `sym` at the CheckCaptures phase"""
+        def nextInfo(using Context): Type =
+            """ The info of `sym` at the CheckCaptures phase"""
+            atPhase(thisPhase.next)(sym.info)
 
     val capturedBy: mutable.Map[Symbol, Symbol] = mutable.Map.empty
     val anonFunCallee: mutable.Map[Symbol, Symbol] = mutable.Map.empty
@@ -928,10 +929,10 @@ class Setup extends PreRecheck, SymTransformer, SetupAPI:
         _anonymous_()
 
     def setupUnit(tree: Tree, checker: CheckerAPI)(using Context): Unit =
+        """ Run setup on a compilation unit with given `tree`.
+            @param recheckDef   the function to run for completing a val or def
+        """
         setupTraverser(checker).traverse(tree)(using ctx.withPhase(thisPhase))
-    """ Run setup on a compilation unit with given `tree`.
-        @param recheckDef   the function to run for completing a val or def
-    """
 
     # ------ Checks to run at Setup ----------------------------------------
 

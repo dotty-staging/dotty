@@ -37,10 +37,10 @@ object NavigateAST:
             case _: Nil
 
     def untypedPath(span: Span)(using Context): List[Positioned] =
+        """ The reverse part of the untyped root of the compilation unit of `ctx` to
+            the given `span`.
+        """
         pathTo(span, List(ctx.compilationUnit.untpdTree))
-    """ The reverse part of the untyped root of the compilation unit of `ctx` to
-        the given `span`.
-    """
 
     def pathTo(span: Span, `from`: List[Positioned], skipZeroExtent: Boolean = False)(using Context): List[Positioned] =
         """ The reverse path from any node in `from` to the node that closest encloses `span`,

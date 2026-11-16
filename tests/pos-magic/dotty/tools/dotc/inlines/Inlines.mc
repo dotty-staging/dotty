@@ -56,8 +56,8 @@ object Inlines:
     """
 
     def hasBodyToInline(sym: SymDenotation)(using Context): Boolean =
+        """ `sym` is an inline method with a known body to inline."""
         (sym.isInlineMethod or sym.isInlineTrait) and sym.hasAnnotation(defn.BodyAnnot)
-    """ `sym` is an inline method with a known body to inline."""
 
     def bodyToInline(sym: SymDenotation)(using Context): Tree =
         """ The body to inline for method `sym`, or `EmptyTree` if none exists.
@@ -76,15 +76,16 @@ object Inlines:
         case Block(defs, _) if traitSym.isInlineTrait: defs
         case _: Nil
 
-    def inInlineMethod(using Context): Boolean = ctx.owner.ownersIterator.exists(_.isInlineMethod)
-    """ Are we in an inline method body?"""
+    def inInlineMethod(using Context): Boolean =
+        """ Are we in an inline method body?"""
+        ctx.owner.ownersIterator.exists(_.isInlineMethod)
 
     def inInlineContext(using Context): Boolean =
         ctx.owner.ownersIterator.exists(sym => sym.isInlineMethod or sym.isInlineTrait)
 
     def isInlineable(meth: Symbol)(using Context): Boolean =
+        """ Can a call to method `meth` be inlined?"""
         meth.isInlineMethod and meth.hasAnnotation(defn.BodyAnnot) and not inInlineMethod
-    """ Can a call to method `meth` be inlined?"""
 
     def isInlineableFromInlineTrait(inlinedTraitSym: ClassSymbol, member: tpd.Tree)(using Context): Boolean =
         not (member.isInstanceOf[tpd.TypeDef] and inlinedTraitSym.typeParams.contains(member.symbol))
@@ -696,8 +697,8 @@ object Inlines:
             packErrors(errors, tree)
 
         def codeOf(arg: Tree, pos: SrcPos)(using Context): Tree =
+            """ Expand call to scala.compiletime.codeOf"""
             Literal(Constant(arg.show(using ctx.withoutColors))).withSpan(pos.span)
-        """ Expand call to scala.compiletime.codeOf"""
     end Intrinsics
 
     private class InlineCall(call: tpd.Tree)(using Context) extends Inliner(call):

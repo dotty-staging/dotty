@@ -144,16 +144,16 @@ object JSEncoding:
         js.FieldIdent(FieldName(encodeClassName(sym.owner), SimpleFieldName(encodeFieldSymAsString(sym))))
 
     def anonJSClassFieldIdentToStringLiteral(ident: js.FieldIdent): js.StringLiteral =
-        js.StringLiteral(ident.name.simpleName.nameString)(using ident.pos)
-    """ Turns a FieldIdent for a private field an anon JS class into a string literal.
+        """ Turns a FieldIdent for a private field an anon JS class into a string literal.
 
-        Since we only do that for anon JS classes, which cannot be extended, we
-        can ignore the `className` qualifier of the field ident.
-    """
+            Since we only do that for anon JS classes, which cannot be extended, we
+            can ignore the `className` qualifier of the field ident.
+        """
+        js.StringLiteral(ident.name.simpleName.nameString)(using ident.pos)
 
     def encodeAnonJSClassFieldSymAsStringLiteral(sym: Symbol)(using ctx: Context, pos: ir.Position): js.StringLiteral =
+        """ Shortcut for `anonJSClassFieldIdentToStringLiteral(encodeFieldSym(sym))`."""
         js.StringLiteral(encodeFieldSymAsString(sym))
-    """ Shortcut for `anonJSClassFieldIdentToStringLiteral(encodeFieldSym(sym))`."""
 
     private def encodeFieldSymAsString(sym: Symbol)(using Context): String =
         require(
@@ -209,8 +209,8 @@ object JSEncoding:
         js.MethodIdent(methodName)
 
     private def paramOrResultTypeRef(tpe: Type)(using Context): jstpe.TypeRef =
+        """ Computes the type ref for a type, to be used in a method signature."""
         toParamOrResultTypeRef(toTypeRef(tpe))
-    """ Computes the type ref for a type, to be used in a method signature."""
 
     def encodeLocalSym(sym: Symbol)(using Context, ir.Position, LocalNameGenerator): js.LocalIdent =
         js.LocalIdent(encodeLocalSymName(sym))
@@ -298,11 +298,11 @@ object JSEncoding:
             (typeRef, sym)
 
         def nonClassTypeRefToTypeRef(sym: Symbol): (jstpe.TypeRef, Symbol) =
+            """When compiling Array.scala, the type parameter T is not erased and shows up in method
+               signatures, e.g. `def apply(i: Int): T`. A TyperRef to T is replaced by ObjectReference.
+            """
             #assert(sym.isType && isCompilingArray, sym)
             (jstpe.ClassRef(jswkn.ObjectClass), defn.ObjectClass)
-        """When compiling Array.scala, the type parameter T is not erased and shows up in method
-           signatures, e.g. `def apply(i: Int): T`. A TyperRef to T is replaced by ObjectReference.
-        """
 
         match tp.widenDealias:
         # Array type such as Array[Int] (kept by erasure)
@@ -327,16 +327,16 @@ object JSEncoding:
             toTypeRefInternal(t)
 
     def patchedResultType(sym: Symbol)(using Context): Type =
+        """ Patches the result type of a method symbol to sanitize it.
+
+            For some reason, dotc thinks that the `info.resultType`of an
+            `isConstructor` method (for classes or traits) is the enclosing class
+            or trait, but the bodies and usages act as if the result type was `Unit`.
+
+            This method returns `UnitType` for constructor methods, and otherwise
+            `sym.info.resultType`.
+        """
         if (sym.isConstructor): defn.UnitType else: sym.info.resultType
-    """ Patches the result type of a method symbol to sanitize it.
-
-        For some reason, dotc thinks that the `info.resultType`of an
-        `isConstructor` method (for classes or traits) is the enclosing class
-        or trait, but the bodies and usages act as if the result type was `Unit`.
-
-        This method returns `UnitType` for constructor methods, and otherwise
-        `sym.info.resultType`.
-    """
 
     def originalNameOfLocal(sym: Symbol)(#[implicit]# ctx: Context, localNames: LocalNameGenerator): OriginalName =
         irName = localNames.localSymbolName(sym)

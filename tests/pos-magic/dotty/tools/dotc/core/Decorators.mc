@@ -292,13 +292,15 @@ object Decorators:
             if (xs.head `eq` x1) and (xs.tail `eq` xs1): xs else: x1 :: xs1
 
     extension (sc: StringContext):
-        def i(args: *Shown)(using Context): String = new StringFormatter(sc).assemble(args)
-        """ General purpose string formatting"""
+        def i(args: *Shown)(using Context): String =
+            """ General purpose string formatting"""
+            new StringFormatter(sc).assemble(args)
 
-        def em(args: *Shown)(using Context): NoExplanation = NoExplanation(i(*args))
-        """ Interpolator yielding an error message, which undergoes
-            the formatting defined in Message.
-        """
+        def em(args: *Shown)(using Context): NoExplanation =
+            """ Interpolator yielding an error message, which undergoes
+                the formatting defined in Message.
+            """
+            NoExplanation(i(*args))
 
     extension [T <: AnyRef](arr: Array[T]):
         def binarySearch(x: T | Null): Int =

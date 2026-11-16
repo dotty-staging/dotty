@@ -6,10 +6,10 @@ from scala.annotation.internal import sharable
 from scala.util import Try, Success, Failure
 
 sealed trait ScalaVersion extends Ordered[ScalaVersion]:
+    """Represents a single Scala version in a manner that
+       supports easy comparison and sorting.
+    """
     def unparse: String
-"""Represents a single Scala version in a manner that
-   supports easy comparison and sorting.
-"""
 
 @sharable case object NoScalaVersion extends ScalaVersion:
     """A scala version that sorts higher than all actual versions"""

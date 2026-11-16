@@ -104,8 +104,9 @@ object Scanners:
         var errOffset: Offset := NoOffset
         """ the last error offset"""
 
-        #[protected]# def error(msg: String, off: Offset): Unit = error(msg.toMessage, off)
-        """ Implements CharArrayReader's error method"""
+        #[protected]# def error(msg: String, off: Offset): Unit =
+            """ Implements CharArrayReader's error method"""
+            error(msg.toMessage, off)
 
         def error(msg: Message, off: Offset = offset): Unit =
             """ Generate an error at the given offset"""
@@ -1529,11 +1530,12 @@ object Scanners:
             case (_: Indented): not isOutermost and width <= indentWidth and enclosing.coversIndent(width)
             case _: enclosing.isClosedByUndentAt(width)
 
-        #[protected]# def coversIndent(w: IndentWidth): Boolean = knownWidth != None and w == indentWidth
-        """ A region "covers" an indentation with `width` if it has `width` as known
-            indentation width (either as primary, or in case of an Indent region as
-            alternate width).
-        """
+        #[protected]# def coversIndent(w: IndentWidth): Boolean =
+            """ A region "covers" an indentation with `width` if it has `width` as known
+                indentation width (either as primary, or in case of an Indent region as
+                alternate width).
+            """
+            knownWidth != None and w == indentWidth
 
         private var myCommasExpected: Boolean := False
 
@@ -1565,8 +1567,9 @@ object Scanners:
             case (_: Indented): "UNDENT"
             case (_: SingleLineLambda): "end of single-line lambda"
 
-        def visualize: String = toList.map(r => s"{r.indentWidth.toPrefix}{r.delimiter}").mkString("\n")
-        """ Show open regions as list of lines with decreasing indentations"""
+        def visualize: String =
+            """ Show open regions as list of lines with decreasing indentations"""
+            toList.map(r => s"{r.indentWidth.toPrefix}{r.delimiter}").mkString("\n")
 
         override def toString: String =
             toList.map(r => s"({r.indentWidth}, {r.delimiter})").mkString(" in ")

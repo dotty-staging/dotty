@@ -35,8 +35,9 @@ object MatchTypeTrace:
             else:
                 i"\n           |\n           |Note: a match type could not be fully reduced:\n           |\n           |{trace.entries.reverse.map(explainEntry)}%\n%"
 
-    def isRecording(using Context): Boolean = ctx.property(MatchTrace).isDefined
-    """ Are we running an operation that records a match type trace?"""
+    def isRecording(using Context): Boolean =
+        """ Are we running an operation that records a match type trace?"""
+        ctx.property(MatchTrace).isDefined
 
     private def matchTypeFail(entry: TraceEntry)(using Context) =
         match ctx.property(MatchTrace):
@@ -47,25 +48,26 @@ object MatchTypeTrace:
         case _: ()
 
     def noMatches(scrut: Type, cases: List[MatchTypeCaseSpec])(using Context) =
+        """ Record a failure that scrutinee `scrut` does not match any case in `cases`.
+            Only the first failure is recorded.
+        """
         matchTypeFail(NoMatches(scrut, cases))
-    """ Record a failure that scrutinee `scrut` does not match any case in `cases`.
-        Only the first failure is recorded.
-    """
 
     def stuck(scrut: Type, stuckCase: MatchTypeCaseSpec, otherCases: List[MatchTypeCaseSpec])(using Context) =
+        """ Record a failure that scrutinee `scrut` does not match `stuckCase` but is
+            not disjoint from it either, which means that the remaining cases `otherCases`
+            cannot be visited. Only the first failure is recorded.
+        """
         matchTypeFail(Stuck(scrut, stuckCase, otherCases))
-    """ Record a failure that scrutinee `scrut` does not match `stuckCase` but is
-        not disjoint from it either, which means that the remaining cases `otherCases`
-        cannot be visited. Only the first failure is recorded.
-    """
 
     def noInstance(scrut: Type, stuckCase: MatchTypeCaseSpec, fails: List[(Name, TypeBounds)])(using Context) =
         matchTypeFail(NoInstance(scrut, stuckCase, fails))
 
-    def emptyScrutinee(scrut: Type)(using Context) = matchTypeFail(EmptyScrutinee(scrut))
-    """ Record a failure that scrutinee `scrut` is provably empty.
-        Only the first failure is recorded.
-    """
+    def emptyScrutinee(scrut: Type)(using Context) =
+        """ Record a failure that scrutinee `scrut` is provably empty.
+            Only the first failure is recorded.
+        """
+        matchTypeFail(EmptyScrutinee(scrut))
 
     def recurseWith(scrut: Type)(op: => Type)(using Context): Type =
         """ Record in the trace that we are trying to reduce `scrut` when performing `op`
@@ -112,8 +114,8 @@ object MatchTypeTrace:
             i"  failed since selector {scrut}\n         |  does not uniquely determine {params} {fails.map(_._1)}%, % in\n         |    {caseText(stuckCase)}\n         |  The computed bounds for the {params} are:\n         |    {fails.map((name, bounds) => i"{name}{bounds}")}%\n    %"
 
     def noMatchesText(scrut: Type, cases: List[MatchTypeCaseSpec])(using Context): String =
+        """ The failure message when the scrutinee `scrut` does not match any case in `cases`."""
         i"failed since selector {scrut}\n       |matches none of the cases\n       |\n       |    {casesText(cases)}"
-    """ The failure message when the scrutinee `scrut` does not match any case in `cases`."""
 
     def illegalPatternText(scrut: Type, cas: MatchTypeCaseSpec.LegacyPatMat)(using Context): String =
         explanation = if cas.err == None: "" else: s"The pattern contains {cas.err.explanation}.\n"

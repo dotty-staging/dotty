@@ -72,8 +72,8 @@ class ElimByName extends MiniPhase, InfoTransformer:
     # Expr types in parent type arguments are changed to function types.
 
     private def exprBecomesFunction(symd: SymDenotation)(using Context): Boolean =
+        """ If denotation had an ExprType before, it now gets a function type"""
         symd.`is`(Param) or symd.`is`(ParamAccessor, butNot = Method)
-    """ If denotation had an ExprType before, it now gets a function type"""
 
     def transformInfo(tp: Type, sym: Symbol)(using Context): Type =
         match tp:

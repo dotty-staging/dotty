@@ -17,7 +17,7 @@ object GadtConstraint:
     @sharable val empty: GadtConstraint =
         GadtConstraint(OrderingConstraint.empty, SimpleIdentityMap.empty, SimpleIdentityMap.empty, False)
 
-class GadtConstraint private (private val myConstraint: Constraint, private val mapping: SimpleIdentityMap[Symbol, TypeVar], private val reverseMapping: SimpleIdentityMap[TypeParamRef, Symbol], private val wasConstrained: Boolean) extends Showable:
+class GadtConstraint #[private]# (private val myConstraint: Constraint, private val mapping: SimpleIdentityMap[Symbol, TypeVar], private val reverseMapping: SimpleIdentityMap[TypeParamRef, Symbol], private val wasConstrained: Boolean) extends Showable:
     """ Represents GADT constraints currently in scope"""
     def constraint: Constraint = myConstraint
     def symbols: List[Symbol] = mapping.keys
@@ -37,8 +37,8 @@ class GadtConstraint private (private val myConstraint: Constraint, private val 
         withConstraint(constr)
 
     def isLess(sym1: Symbol, sym2: Symbol)(using Context): Boolean =
+        """ Is `sym1` ordered to be less than `sym2`?"""
         constraint.isLess(tvarOrError(sym1).origin, tvarOrError(sym2).origin)
-    """ Is `sym1` ordered to be less than `sym2`?"""
 
     def fullBounds(sym: Symbol)(using Context): TypeBounds | Null =
         """ Full bounds of `sym`, including TypeRefs to other lower/upper symbols.

@@ -23,5 +23,6 @@ object TastyString:
         try: result.readAllBytes()
         finally: result.close()
 
-    def unpickle(string: String): Array[Byte] = Base64.getDecoder().decode(string)
-    """ Decode the Strings into TASTY bytes"""
+    def unpickle(string: String): Array[Byte] =
+        """ Decode the Strings into TASTY bytes"""
+        Base64.getDecoder().decode(string)

@@ -57,10 +57,11 @@ object Recheck:
             withNuTypes.transform(tree)
         case `None`: tree
 
-    def currentRechecker(using Context): Recheck = ctx.phase.asInstanceOf[Recheck]
-    """ The currently running rechecker
-        @pre   ctx.isRechecking
-    """
+    def currentRechecker(using Context): Recheck =
+        """ The currently running rechecker
+            @pre   ctx.isRechecking
+        """
+        ctx.phase.asInstanceOf[Recheck]
 
     extension (sym: Symbol)(using Context):
         def updateInfo(prevPhase: DenotTransformer, newInfo: Type, newFlags: FlagSet = sym.flags, newOwner: Symbol = sym.owner): Unit =
@@ -159,12 +160,13 @@ trait Recheck extends Phase, SymTransformer:
         try: super.runOn(units)
         finally: preRecheckPhase.pastRecheck := True
 
-    def needsRecompute(tp: NamedType, lastDenotation: SingleDenotation)(using Context): Boolean = False
-    """ A hook to determine whether the denotation of a NamedType should be recomputed
-        from its symbol and prefix, instead of just evolving the previous denotation with
-        `current`. This should return true if there are complex changes to types that
-        are not reflected in `current`.
-    """
+    def needsRecompute(tp: NamedType, lastDenotation: SingleDenotation)(using Context): Boolean =
+        """ A hook to determine whether the denotation of a NamedType should be recomputed
+            from its symbol and prefix, instead of just evolving the previous denotation with
+            `current`. This should return true if there are complex changes to types that
+            are not reflected in `current`.
+        """
+        False
 
     val prevSelDenots = mutable.Map.empty[NamedType, Denotation]
     """ A map from NamedTypes to the denotations they had before this phase.
@@ -180,27 +182,30 @@ trait Recheck extends Phase, SymTransformer:
 
         extension [T <: Tree](tree: T):
             def setNuType(tpe: Type): Unit =
+                """ Set new type of the tree if none was installed yet and the new type is different
+                    from the current type.
+                """
                 if nuTypes.lookup(tree) == None and (tpe `ne` tree.tpe): updNuType(tpe)
-            """ Set new type of the tree if none was installed yet and the new type is different
-                from the current type.
-            """
 
-            def updNuType(tpe: Type): Unit = nuTypes(tree) := tpe
-            """ Set new type of the tree unconditionally."""
+            def updNuType(tpe: Type): Unit =
+                """ Set new type of the tree unconditionally."""
+                nuTypes(tree) := tpe
 
             def nuType(using Context): Type =
                 """ The new type of the tree, or if none was installed, the original type"""
                 ntpe = nuTypes.lookup(tree)
                 if ntpe != None: ntpe else: tree.tpe
 
-            def hasNuType: Boolean = nuTypes.lookup(tree) != None
-            """ Was a new type installed for this tree?"""
+            def hasNuType: Boolean =
+                """ Was a new type installed for this tree?"""
+                nuTypes.lookup(tree) != None
 
-        def keepNuTypes(using Context): Boolean = ctx.settings.Vprint.value.containsPhase(thisPhase)
-        """ If true, remember the new types of nodes in this compilation unit
-            as an attachment in the unit's tpdTree node. By default, this is
-            enabled when -Vprint:cc is set. Can be overridden.
-        """
+        def keepNuTypes(using Context): Boolean =
+            """ If true, remember the new types of nodes in this compilation unit
+                as an attachment in the unit's tpdTree node. By default, this is
+                enabled when -Vprint:cc is set. Can be overridden.
+            """
+            ctx.settings.Vprint.value.containsPhase(thisPhase)
 
         def resetNuTypes()(using Context): Unit = nuTypes.clear(resetToInitial = False)
 
@@ -255,8 +260,8 @@ trait Recheck extends Phase, SymTransformer:
         #.showing(i"recheck select $qualType . $name : ${mbr.info} = $result")
 
         def recheckSelection(tree: Select, qualType: Type, name: Name, pt: Type)(using Context): Type =
+            """ Keep the symbol of the `select` but re-infer its type"""
             recheckSelection(tree, qualType, name, sharpen = identity[Denotation])
-        """ Keep the symbol of the `select` but re-infer its type"""
 
         def recheckThis(tree: This, pt: Type)(using Context): Type = tree.tpe
         def recheckSuper(tree: Super, pt: Type)(using Context): Type = tree.tpe
@@ -317,8 +322,8 @@ trait Recheck extends Phase, SymTransformer:
             formals.mapConserve(tm)
 
         #[protected]# def instantiate(mt: MethodType, argTypes: List[Type], sym: Symbol)(using Context): Type =
+            """ Hook for method type instantiation"""
             mt.instantiate(argTypes)
-        """ Hook for method type instantiation"""
 
         #[protected]# def prepareFunction(funtpe: MethodType, meth: Symbol)(using Context): MethodType =
             funtpe
@@ -328,14 +333,14 @@ trait Recheck extends Phase, SymTransformer:
             recheck(arg, formal)
 
         #[protected]# def recheckApplication(tree: Apply, qualType: Type, funType: MethodType, argTypes: List[Type])(using Context): Type =
+            """ A hook to check all the parts of an application:
+                 @param  tree      the application `fn(args)`
+                 @param  qualType  if the `fn` is a select `q.m`, the type of the qualifier `q`,
+                                   otherwise NoType
+                 @param  funType   the method type of `fn`
+                 @param  argTypes  the types of the arguments
+            """
             constFold(tree, instantiate(funType, argTypes, tree.fun.symbol))
-        """ A hook to check all the parts of an application:
-             @param  tree      the application `fn(args)`
-             @param  qualType  if the `fn` is a select `q.m`, the type of the qualifier `q`,
-                               otherwise NoType
-             @param  funType   the method type of `fn`
-             @param  argTypes  the types of the arguments
-        """
 
         def recheckApply(tree: Apply, pt: Type)(using Context): Type =
             val (funtpe0, qualType) =

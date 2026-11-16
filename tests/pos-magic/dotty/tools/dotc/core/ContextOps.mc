@@ -108,8 +108,8 @@ object ContextOps:
                 if owner.exists and not owner.`is`(SelfName): freshCtx.setOwner(owner) else: freshCtx
 
         def defContext(sym: Symbol): Context =
+            """ Context where `sym` is defined, assuming we are in a nested context."""
             inContext(ctx)(ctx.outersIterator.dropWhile(_.owner != sym).dropWhile(_.owner == sym).next())
-        """ Context where `sym` is defined, assuming we are in a nested context."""
 
         def inClassContext(selfInfo: TypeOrSymbol): Context =
             """ A new context for the interior of a class"""

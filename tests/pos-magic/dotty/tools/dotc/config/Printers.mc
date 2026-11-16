@@ -11,11 +11,12 @@ object Printers:
 
     val default = new Printer
 
-    def capt(using Context): Printer = if ctx.settings.YccLog.value: captActive else: noPrinter
-    """ Enabled via Ycc-log flag. This is not super-efficient but helps debug
-        variants of capture checking faster.
-        TODO: Revert to static scheme once capture checking has stabilized
-    """
+    def capt(using Context): Printer =
+        """ Enabled via Ycc-log flag. This is not super-efficient but helps debug
+            variants of capture checking faster.
+            TODO: Revert to static scheme once capture checking has stabilized
+        """
+        if ctx.settings.YccLog.value: captActive else: noPrinter
 
     val captActive = new Printer
 

@@ -25,7 +25,7 @@ object Interactive:
     from ast.tpd import *
 
     object Include:
-        case class Set private[Include] (bits: Int) extends AnyVal:
+        case class Set #[private[Include]]# (bits: Int) extends AnyVal:
             def |(that: Set): Set = Set(bits | that.bits)
             def `except`(that: Set): Set = Set(bits & ~that.bits)
             def isEmpty: Boolean = bits == 0
@@ -64,8 +64,9 @@ object Interactive:
         val all: Set = Set(~0)
         """ All the flags"""
 
-    def isDefinition(tree: Tree): Boolean = tree.isInstanceOf[NamedDefTree]
-    """ Does this tree define a symbol ?"""
+    def isDefinition(tree: Tree): Boolean =
+        """ Does this tree define a symbol ?"""
+        tree.isInstanceOf[NamedDefTree]
 
     def matchSymbol(tree: Tree, sym: Symbol, include: Include.Set)(using Context): Boolean =
         """ Check if `tree` matches `sym`.
@@ -81,13 +82,13 @@ object Interactive:
         or not include.isEmpty and sym.name == tree.symbol.name and sym.maybeOwner != tree.symbol.maybeOwner and (include.isOverridden and overrides(sym, tree.symbol) or include.isOverriding and overrides(tree.symbol, sym))
 
     def namedTrees(trees: List[SourceTree], include: Include.Set, sym: Symbol)(using Context): List[SourceTree] =
-        if (not sym.exists): Nil else: namedTrees(trees, include, matchSymbol(_, sym, include))
-    """ Find named trees with a non-empty position whose symbol match `sym` in `trees`.
+        """ Find named trees with a non-empty position whose symbol match `sym` in `trees`.
 
-        Note that nothing will be found for symbols not defined in source code,
-        use `sourceSymbol` to get a symbol related to `sym` that is defined in
-        source code.
-    """
+            Note that nothing will be found for symbols not defined in source code,
+            use `sourceSymbol` to get a symbol related to `sym` that is defined in
+            source code.
+        """
+        if (not sym.exists): Nil else: namedTrees(trees, include, matchSymbol(_, sym, include))
 
     def namedTrees(trees: List[SourceTree], include: Include.Set, treePredicate: NameTree => Boolean = util.common.alwaysTrue)(using Context): List[SourceTree] =
         """ Find named trees with a non-empty position satisfying `treePredicate` in `trees`.
@@ -144,16 +145,16 @@ object Interactive:
         namedTrees(trees, includes, fullPredicate)
 
     def pathTo(trees: List[SourceTree], pos: SourcePosition)(using Context): List[Tree] =
+        """ The reverse path to the node that closest encloses position `pos`,
+            or `Nil` if no such path exists. If a non-empty path is returned it starts with
+            the tree closest enclosing `pos` and ends with an element of `trees`.
+
+            Note that if the given `pos` points out places for incomplete parses,
+            this method returns `errorTermTree` (`Literal(Consotant(null)`).
+
+            @see https://github.com/scala/scala3/issues/15294
+        """
         pathTo(trees.map(_.tree), pos.span)
-    """ The reverse path to the node that closest encloses position `pos`,
-        or `Nil` if no such path exists. If a non-empty path is returned it starts with
-        the tree closest enclosing `pos` and ends with an element of `trees`.
-
-        Note that if the given `pos` points out places for incomplete parses,
-        this method returns `errorTermTree` (`Literal(Consotant(null)`).
-
-        @see https://github.com/scala/scala3/issues/15294
-    """
 
     def pathTo(tree: Tree, span: Span)(using Context): List[Tree] = pathTo(List(tree), span)
 

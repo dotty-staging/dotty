@@ -229,7 +229,7 @@ object Names:
             val (first, last, sep) = split
             if (first.isEmpty): f2(last) else: str.sanitize(f1(first) + sep + f2(last))
 
-    class SimpleName private[Names] (private val value: String) extends TermName:
+    class SimpleName #[private[Names]]# (private val value: String) extends TermName:
         """ A simple name is essentially an interned string"""
         override def length: Int = value.length
 
@@ -295,7 +295,7 @@ object Names:
         override def debugString: String = value
         def compareTo(other: SimpleName): Int = value.compareTo(other.value)
 
-    class TypeName private[Names] (val toTermName: TermName) extends Name:
+    class TypeName #[private[Names]]# (val toTermName: TermName) extends Name:
         type ThisName = TypeName
         override def isTypeName: Boolean = True
         override def isTermName: Boolean = False
@@ -323,7 +323,7 @@ object Names:
         override def toString: String = toTermName.toString
         override def debugString: String = toTermName.debugString + "/T"
 
-    class DerivedName private[Names] (override val underlying: TermName, override val info: NameInfo) extends TermName:
+    class DerivedName #[private[Names]]# (override val underlying: TermName, override val info: NameInfo) extends TermName:
         """ A term name that's derived from an `underlying` name and that
             adds `info` to it.
         """
@@ -412,14 +412,16 @@ object Names:
         termName(str)
 
     def typeName(bs: Array[Byte], offset: Int, len: Int): TypeName =
+        """ Create a type name from the UTF8 encoded bytes in bs[offset..offset+len-1]."""
         termName(bs, offset, len).toTypeName
-    """ Create a type name from the UTF8 encoded bytes in bs[offset..offset+len-1]."""
 
-    def termName(s: String): SimpleName = enterIfNew(s)
-    """ Create a term name from a sequence of characters."""
+    def termName(s: String): SimpleName =
+        """ Create a term name from a sequence of characters."""
+        enterIfNew(s)
 
-    def typeName(s: String): TypeName = termName(s).toTypeName
-    """ Create a type name from a sequence of characters"""
+    def typeName(s: String): TypeName =
+        """ Create a type name from a sequence of characters"""
+        termName(s).toTypeName
 
     val EmptyTypeName: TypeName = EmptyTermName.toTypeName
     """ The type name represented by the empty string"""

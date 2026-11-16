@@ -72,8 +72,8 @@ object Capabilities:
         def descr(using Context): String
 
     trait CoreCapability extends TypeProxy, Capability:
+        """ The base trait of all capabilities represented as types"""
         override def toText(printer: Printer): Text = printer.toText(self)
-    """ The base trait of all capabilities represented as types"""
 
     trait ObjectCapability extends CoreCapability
     trait SetCapability extends CoreCapability
@@ -87,56 +87,56 @@ object Capabilities:
         """
 
         def derivedCapability(c: Capability): DerivedCapability =
+            """ The same capability but with `c` as underlying.
+                @pre: `c` is of an acceptable type for this capabilitty class
+            """
             if c `eq` underlying: self else: newLikeThis(c)
-        """ The same capability but with `c` as underlying.
-            @pre: `c` is of an acceptable type for this capabilitty class
-        """
 
     case class Maybe(underlying: Capability) extends DerivedCapability:
+        """ If `x` is a capability, its maybe capability `x?`. `x?` stands for a capability
+            `x` that might or might not be part of a capture set. We have `{} <: {x?} <: {x}`.
+            Maybe capabilities cannot be propagated between sets. If `a <: b` and `a`
+            acquires `x?` then `x` is propagated to `b` as a conservative approximation.
+
+            Maybe capabilities should only arise for capture sets that appear in invariant
+            position in their surrounding type. They are similar to TypeBounds types, but
+            restricted to capture sets. For instance,
+
+                Array[C^{x?}]
+
+            should be morally equivalent to
+
+                Array[_ >: C^{} <: C^{x}]
+
+             but it has fewer issues with type inference.
+        """
         def newLikeThis(c: Capability) = Maybe(c)
-    """ If `x` is a capability, its maybe capability `x?`. `x?` stands for a capability
-        `x` that might or might not be part of a capture set. We have `{} <: {x?} <: {x}`.
-        Maybe capabilities cannot be propagated between sets. If `a <: b` and `a`
-        acquires `x?` then `x` is propagated to `b` as a conservative approximation.
-
-        Maybe capabilities should only arise for capture sets that appear in invariant
-        position in their surrounding type. They are similar to TypeBounds types, but
-        restricted to capture sets. For instance,
-
-            Array[C^{x?}]
-
-        should be morally equivalent to
-
-            Array[_ >: C^{} <: C^{x}]
-
-         but it has fewer issues with type inference.
-    """
 
     case class ReadOnly(underlying: CoreCapability | RootCapability | Classified) extends DerivedCapability:
-        def newLikeThis(c: Capability) = ReadOnly(c.asInstanceOf)
-    """ The readonly capability `x.rd`. We have {x.rd} <: {x}.
+        """ The readonly capability `x.rd`. We have {x.rd} <: {x}.
 
-        Read-only capabilities cannot wrap maybe capabilities.
-    """
+            Read-only capabilities cannot wrap maybe capabilities.
+        """
+        def newLikeThis(c: Capability) = ReadOnly(c.asInstanceOf)
 
     case class Classified(underlying: CoreCapability | RootCapability, only: ClassSymbol, `except`: List[ClassSymbol]) extends DerivedCapability:
+        """ A classified capability `x.only[O].except[E1]...except[En]`, in normal form.
+            It stands for the parts of `x` that are classified as `only` but as none of
+            the `except` classifiers. We have {x.only[O].except[...]} <: {x}.
+
+            Invariants of a normalized node (established by `restrict`/`exclude`):
+             - `only` is `AnyClass` if there is no `.only` restriction (the identity),
+               `NothingClass` if the capability is known empty, otherwise a classifier class.
+             - `except` is a canonical antichain (sorted, dominator-pruned, deduplicated) of
+               classifiers strictly below `only`. If `only` is `NothingClass`, `except` is `Nil`.
+
+            Classified capabilities cannot wrap maybe or read-only capabilities. We have
+                (x?).only[O]  = (x.only[O])?
+                (x.rd).only[O] = (x.only[O]).rd
+            and likewise for `.except`. The case class constructor does NOT normalize;
+            use `restrict`/`exclude` (or `mkClassified`) to build normalized nodes.
+        """
         def newLikeThis(c: Capability) = Classified(c.asInstanceOf, only, `except`)
-    """ A classified capability `x.only[O].except[E1]...except[En]`, in normal form.
-        It stands for the parts of `x` that are classified as `only` but as none of
-        the `except` classifiers. We have {x.only[O].except[...]} <: {x}.
-
-        Invariants of a normalized node (established by `restrict`/`exclude`):
-         - `only` is `AnyClass` if there is no `.only` restriction (the identity),
-           `NothingClass` if the capability is known empty, otherwise a classifier class.
-         - `except` is a canonical antichain (sorted, dominator-pruned, deduplicated) of
-           classifiers strictly below `only`. If `only` is `NothingClass`, `except` is `Nil`.
-
-        Classified capabilities cannot wrap maybe or read-only capabilities. We have
-            (x?).only[O]  = (x.only[O])?
-            (x.rd).only[O] = (x.only[O]).rd
-        and likewise for `.except`. The case class constructor does NOT normalize;
-        use `restrict`/`exclude` (or `mkClassified`) to build normalized nodes.
-    """
 
     def mkClassified(ref: CoreCapability | RootCapability, only: ClassSymbol, rawExcept: List[ClassSymbol])(using Context): CoreCapability | RootCapability | Classified =
         """ Build the normal form of `ref.only[only].except[rawExcept...]`:
@@ -399,8 +399,8 @@ object Capabilities:
             case (_self_ : (CoreCapability | RootCapability)): mkClassified(_self_, defn.AnyClass, cls :: Nil)
 
         def remainderAfter(that: Classified)(using Context): List[Capability] =
+            " The parts of this capability that are not covered by `that`, a projection\n `b.only[O].except[E1, ..., En]` of the same underlying capability `b`. Since\n\n     A \\ (O \\ (E1 | ... | En))  =  (A \\ O) | (A & E1) | ... | (A & En)\n\n these are `this.except[O]` and each `this.only[Ei]`, minus the empty ones.\n Classifiers form a tree, so the pieces are disjoint."
             (exclude(that.only) :: that.`except`.map(restrict(_))).filterNot(_.isEmptyProjection)
-        " The parts of this capability that are not covered by `that`, a projection\n `b.only[O].except[E1, ..., En]` of the same underlying capability `b`. Since\n\n     A \\ (O \\ (E1 | ... | En))  =  (A \\ O) | (A & E1) | ... | (A & En)\n\n these are `this.except[O]` and each `this.only[Ei]`, minus the empty ones.\n Classifiers form a tree, so the pieces are disjoint."
 
         def isEmptyProjection(using Context): Boolean =
             """ Is this a projection that normalized to empty, possibly under `.rd` or `?`?"""
@@ -483,10 +483,11 @@ object Capabilities:
 
         def stripExcluded(using Context): Capability = stripExcluded(defn.AnyClass)
 
-        def isTerminalCapability(using Context): Boolean = core.isInstanceOf[RootCapability]
-        """ Is this reference a root capability or a derived version of one?
-            These capabilities have themselves as their captureSetOfInfo.
-        """
+        def isTerminalCapability(using Context): Boolean =
+            """ Is this reference a root capability or a derived version of one?
+                These capabilities have themselves as their captureSetOfInfo.
+            """
+            core.isInstanceOf[RootCapability]
 
         def isTracked(using Context): Boolean =
             """ Is the reference tracked? This is true if it can be tracked and the capture
@@ -512,10 +513,10 @@ object Capabilities:
             and (isTerminalCapability or captureSetOfInfo.isExclusive(required))
 
         def maybeExclusive(using Context): Boolean =
+            """ Similar to isExlusive, but also includes capabilties with capture
+                set variables in their info whose status is still open.
+            """
             not isReadOnly and (isTerminalCapability or captureSetOfInfo.maybeExclusive)
-        """ Similar to isExlusive, but also includes capabilties with capture
-            set variables in their info whose status is still open.
-        """
 
         def isWellformed(using Context): Boolean =
             match self:
@@ -621,13 +622,13 @@ object Capabilities:
         def ccOwner(using Context): Symbol = computeOwner(mapUnscoped = False)
 
         def levelOwner(using Context): Symbol =
+            """ The symbol that represents the level closest-enclosing ccOwner.
+                Symbols representing levels are
+                 - class symbols
+                 - method symbols, but not accessors or constructors
+                For Unscoped LocalCaps the level owner is the top-level class.
+            """
             computeOwner(mapUnscoped = True).widenOwner(skipModules = False)
-        """ The symbol that represents the level closest-enclosing ccOwner.
-            Symbols representing levels are
-             - class symbols
-             - method symbols, but not accessors or constructors
-            For Unscoped LocalCaps the level owner is the top-level class.
-        """
 
         def visibility(using Context): Symbol =
             vis = computeOwner(mapUnscoped = True)
@@ -643,8 +644,8 @@ object Capabilities:
             case _: False
 
         def singletonCaptureSet(using Context): CaptureSet.Const =
+            """ The capture set consisting of exactly this reference"""
             initialize(caches.mySingletonCaptureSet, caches.mySingletonCaptureSet := _, CaptureSet(self))
-        """ The capture set consisting of exactly this reference"""
 
         def captureSetOfInfo(using Context): CaptureSet =
             """ The capture set of the type underlying this reference"""
@@ -1183,13 +1184,13 @@ object Capabilities:
     end GlobalCapToLocal
 
     def globalCapToLocal(tp: Type, origin: Origin)(using Context): Type =
+        """ Maps caps.any to LocalCap instances. GlobalCapToLocal is a BiTypeMap since we don't want to
+            freeze a set when it is mapped. On the other hand, we do not want LocalCap
+            values to flow back to caps.any since that would fail disallowRootCapability
+            tests elsewhere. We therefore use `withNoVarsMapped` to prevent
+            the map being installed for future use.
+        """
         ccState.withNoVarsMapped(GlobalCapToLocal(origin)(tp))
-    """ Maps caps.any to LocalCap instances. GlobalCapToLocal is a BiTypeMap since we don't want to
-        freeze a set when it is mapped. On the other hand, we do not want LocalCap
-        values to flow back to caps.any since that would fail disallowRootCapability
-        tests elsewhere. We therefore use `withNoVarsMapped` to prevent
-        the map being installed for future use.
-    """
 
     def localCapToGlobal(param: Symbol, tp: Type)(using Context): Type =
         """ Maps LocalCap instances created within `param`'s method to `caps.any`.
@@ -1367,8 +1368,9 @@ object Capabilities:
                 case _: c
             case _: super.mapCapability(c)
 
-    def toResult(tp: Type, mt: MethodicType, sym: Symbol)(using Context): Type = ToResult(mt, sym)(tp)
-    """ Replace all occurrences of `caps.any` or LocalCap in parts of this type by an existentially bound
-        variable bound by `mt`. Stop at function or method types since these have been mapped before.
-    """
+    def toResult(tp: Type, mt: MethodicType, sym: Symbol)(using Context): Type =
+        """ Replace all occurrences of `caps.any` or LocalCap in parts of this type by an existentially bound
+            variable bound by `mt`. Stop at function or method types since these have been mapped before.
+        """
+        ToResult(mt, sym)(tp)
 end Capabilities

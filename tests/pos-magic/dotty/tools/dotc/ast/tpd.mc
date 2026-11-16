@@ -210,8 +210,8 @@ object tpd extends Trees.Instance[Type], TypedTreeInfo:
         ta.assignType(untpd.Bind(sym.name, body), sym)
 
     def BindTyped(sym: TermSymbol, tpe: Type)(using Context): Bind =
+        """ A pattern corresponding to `sym: tpe`"""
         Bind(sym, Typed(Underscore(tpe), TypeTree(tpe)))
-    """ A pattern corresponding to `sym: tpe`"""
 
     def Alternative(trees: List[Tree])(using Context): Alternative =
         ta.assignType(untpd.Alternative(trees), trees)
@@ -395,13 +395,13 @@ object tpd extends Trees.Instance[Type], TypedTreeInfo:
             termForwarders.map((name, sym) => forwarder(name, sym)) ++ typeDefs
 
     def AnonClass(owner: Symbol, parents: List[Type], coord: Coord)(body: ClassSymbol => List[Tree])(using Context): Block =
+        """ An anonymous class
+
+                new parents { body }
+
+           with the specified owner and position.
+        """
         AnonClass(owner, parents, coord, adaptVarargs = False)(body)
-    """ An anonymous class
-
-            new parents { body }
-
-       with the specified owner and position.
-    """
 
     private def AnonClass(owner: Symbol, parents: List[Type], coord: Coord, adaptVarargs: Boolean)(body: ClassSymbol => List[Tree])(using Context): Block =
         parents1 =
@@ -546,8 +546,8 @@ object tpd extends Trees.Instance[Type], TypedTreeInfo:
     # ------ Creating typed equivalents of trees that exist only in untyped form -------
 
     def New(tp: Type, args: List[Tree])(using Context): Apply =
+        """ new C(args), calling the primary constructor of C"""
         New(tp, tp.dealias.typeSymbol.primaryConstructor.asTerm, args)
-    """ new C(args), calling the primary constructor of C"""
 
     def New(tp: Type, constr: TermSymbol, args: List[Tree])(using Context): Apply =
         """ new C(args), calling given constructor `constr` of C"""
@@ -875,17 +875,19 @@ object tpd extends Trees.Instance[Type], TypedTreeInfo:
                 tree
             else: atPhase(trans.next)(changeOwnerAfter(`from`, to, trans))
 
-        def select(name: Name)(using Context): Select = Select(tree, name)
-        """ A select node with the given selector name and a computed type"""
+        def select(name: Name)(using Context): Select =
+            """ A select node with the given selector name and a computed type"""
+            Select(tree, name)
 
         def select(name: Name, p: Symbol => Boolean)(using Context): Select =
+            """ A select node with the given selector name such that the designated
+                member satisfies predicate `p`. Useful for disambiguating overloaded members.
+            """
             select(tree.tpe.member(name).suchThat(p).symbol)
-        """ A select node with the given selector name such that the designated
-            member satisfies predicate `p`. Useful for disambiguating overloaded members.
-        """
 
-        def select(tp: NamedType)(using Context): Select = untpd.Select(tree, tp.name).withType(tp)
-        """ A select node with the given type"""
+        def select(tp: NamedType)(using Context): Select =
+            """ A select node with the given type"""
+            untpd.Select(tree, tp.name).withType(tp)
 
         def select(sym: Symbol)(using Context): Select =
             """ A select node that selects the given symbol. Note: Need to make sure this
@@ -901,29 +903,32 @@ object tpd extends Trees.Instance[Type], TypedTreeInfo:
             untpd.Select(tree, sym.name).withType(tp)
 
         def selectWithSig(name: Name, sig: Signature, target: Name)(using Context): Tree =
+            """ A select node with the given selector name and signature and a computed type"""
             untpd.SelectWithSig(tree, name, sig).withType(tree.tpe.select(name.asTermName, sig, target))
-        """ A select node with the given selector name and signature and a computed type"""
 
         def selectWithSig(sym: Symbol)(using Context): Tree =
+            """ A select node with selector name and signature taken from `sym`.
+                Note: Use this method instead of select(sym) if the referenced symbol
+                might be overridden in the type of the qualifier prefix. See note
+                on select(sym: Symbol).
+            """
             selectWithSig(sym.name, sym.signature, sym.targetName)
-        """ A select node with selector name and signature taken from `sym`.
-            Note: Use this method instead of select(sym) if the referenced symbol
-            might be overridden in the type of the qualifier prefix. See note
-            on select(sym: Symbol).
-        """
 
-        def appliedTo(arg: Tree)(using Context): Apply = appliedToTermArgs(arg :: Nil)
-        """ A unary apply node with given argument: `tree(arg)`"""
+        def appliedTo(arg: Tree)(using Context): Apply =
+            """ A unary apply node with given argument: `tree(arg)`"""
+            appliedToTermArgs(arg :: Nil)
 
-        def appliedTo(arg: Tree, args: *Tree)(using Context): Apply = appliedToTermArgs(arg :: args.toList)
-        """ An apply node with given arguments: `tree(arg, args0, ..., argsN)`"""
+        def appliedTo(arg: Tree, args: *Tree)(using Context): Apply =
+            """ An apply node with given arguments: `tree(arg, args0, ..., argsN)`"""
+            appliedToTermArgs(arg :: args.toList)
 
-        def appliedToTermArgs(args: List[Tree])(using Context): Apply = Apply(tree, args)
-        """ An apply node with given argument list `tree(args(0), ..., args(args.length - 1))`"""
+        def appliedToTermArgs(args: List[Tree])(using Context): Apply =
+            """ An apply node with given argument list `tree(args(0), ..., args(args.length - 1))`"""
+            Apply(tree, args)
 
         def appliedToVarargs(args: List[Tree], tpt: Tree)(using Context): Apply =
+            """ An applied node that accepts only varargs as arguments"""
             appliedTo(repeated(args, tpt))
-        """ An applied node that accepts only varargs as arguments"""
 
         def appliedToArgs(args: List[Tree])(using Context): GenericApply =
             """ An apply or type apply node with given argument list"""
@@ -932,23 +937,25 @@ object tpd extends Trees.Instance[Type], TypedTreeInfo:
             case _: Apply(tree, args)
 
         def appliedToArgss(argss: List[List[Tree]])(using Context): Tree =
+            """ The current tree applied to given argument lists:
+                `tree (argss(0)) ... (argss(argss.length -1))`
+            """
             argss.foldLeft(tree: Tree)(_.appliedToArgs(_))
-        """ The current tree applied to given argument lists:
-            `tree (argss(0)) ... (argss(argss.length -1))`
-        """
 
         def appliedToNone(using Context): Apply = Apply(tree, Nil)
         """ The current tree applied to (): `tree()`"""
 
-        def appliedToType(targ: Type)(using Context): Tree = appliedToTypes(targ :: Nil)
-        """ The current tree applied to given type argument: `tree[targ]`"""
+        def appliedToType(targ: Type)(using Context): Tree =
+            """ The current tree applied to given type argument: `tree[targ]`"""
+            appliedToTypes(targ :: Nil)
 
         def appliedToTypes(targs: List[Type])(using Context): Tree =
+            """ The current tree applied to given type arguments: `tree[targ0, ..., targN]`"""
             appliedToTypeTrees(targs `map` (TypeTree(_)))
-        """ The current tree applied to given type arguments: `tree[targ0, ..., targN]`"""
 
-        def appliedToTypeTree(targ: Tree)(using Context): Tree = appliedToTypeTrees(targ :: Nil)
-        """ The current tree applied to given type argument: `tree[targ]`"""
+        def appliedToTypeTree(targ: Tree)(using Context): Tree =
+            """ The current tree applied to given type argument: `tree[targ]`"""
+            appliedToTypeTrees(targ :: Nil)
 
         def appliedToTypeTrees(targs: List[Tree])(using Context): Tree =
             """ The current tree applied to given type argument list: `tree[targs(0), ..., targs(targs.length - 1)]`"""
@@ -959,8 +966,8 @@ object tpd extends Trees.Instance[Type], TypedTreeInfo:
                 case _: TypeApply(tree, targs)
 
         def ensureApplied(using Context): Tree =
+            """ Apply to `()` unless tree's widened type is parameterless"""
             if (tree.tpe.widen.isParameterless): tree else: tree.appliedToNone
-        """ Apply to `()` unless tree's widened type is parameterless"""
 
         def equal(that: Tree)(using Context): Tree =
             """ `tree == that`"""
@@ -1016,16 +1023,18 @@ object tpd extends Trees.Instance[Type], TypedTreeInfo:
             receiver.select(defn.Object_ne).appliedTo(nullLit).withSpan(tree.span)
 
         def wildcardToDefault(using Context): Tree =
+            """ If inititializer tree is `_`, the default value of its type,
+                otherwise the tree itself.
+            """
             if (isWildcardArg(tree)): defaultValue(tree.tpe) else: tree
-        """ If inititializer tree is `_`, the default value of its type,
-            otherwise the tree itself.
-        """
 
-        def `and`(that: Tree)(using Context): Tree = tree.select(defn.Boolean_&&).appliedTo(that)
-        """ `this && that`, for boolean trees `this`, `that`"""
+        def `and`(that: Tree)(using Context): Tree =
+            """ `this && that`, for boolean trees `this`, `that`"""
+            tree.select(defn.Boolean_&&).appliedTo(that)
 
-        def `or`(that: Tree)(using Context): Tree = tree.select(defn.Boolean_||).appliedTo(that)
-        """ `this || that`, for boolean trees `this`, `that`"""
+        def `or`(that: Tree)(using Context): Tree =
+            """ `this || that`, for boolean trees `this`, `that`"""
+            tree.select(defn.Boolean_||).appliedTo(that)
 
         def becomes(rhs: Tree)(using Context): Tree =
             """ The translation of `tree = rhs`.
@@ -1058,20 +1067,21 @@ object tpd extends Trees.Instance[Type], TypedTreeInfo:
             else: Annotated(tree, annot)
 
         def outerSelect(levels: Int, tp: Type)(using Context): Tree =
+            """ A synthetic select with that will be turned into an outer path by ExplicitOuter.
+                @param levels  How many outer levels to select
+                @param tp      The type of the destination of the outer path.
+            """
             untpd.Select(tree, OuterSelectName(EmptyTermName, levels)).withType(SkolemType(tp))
-        """ A synthetic select with that will be turned into an outer path by ExplicitOuter.
-            @param levels  How many outer levels to select
-            @param tp      The type of the destination of the outer path.
-        """
 
         def underlyingArgument(using Context): Tree =
             """ Replace Inlined nodes and InlineProxy references to underlying arguments"""
             mapToUnderlying =
                 new MapToUnderlying:
-                    override #[protected]# def skipLocal(sym: Symbol): Boolean = sym.isOneOf(InlineProxy | Synthetic)
-                    """ Should get the rhs of this binding
-                        Returns true if the symbol is a val or def generated by eta-expansion/inline
-                    """
+                    override #[protected]# def skipLocal(sym: Symbol): Boolean =
+                        """ Should get the rhs of this binding
+                            Returns true if the symbol is a val or def generated by eta-expansion/inline
+                        """
+                        sym.isOneOf(InlineProxy | Synthetic)
 
             mapToUnderlying.transform(tree)
 
@@ -1301,8 +1311,9 @@ object tpd extends Trees.Instance[Type], TypedTreeInfo:
             if (ctx.settings.YretainTrees.value): initialize(myTrees, myTrees := _, computeRootTrees)
             else: computeRootTrees
 
-        def tree(using Context): Tree = rootTrees.headOption.getOrElse(EmptyTree)
-        """ Get first tree defined by this provider, or EmptyTree if none exists"""
+        def tree(using Context): Tree =
+            """ Get first tree defined by this provider, or EmptyTree if none exists"""
+            rootTrees.headOption.getOrElse(EmptyTree)
 
         def mightContain(id: String)(using Context): Boolean = True
         """ Is it possible that the tree to load contains a definition of or reference to `id`?"""
@@ -1345,8 +1356,8 @@ object tpd extends Trees.Instance[Type], TypedTreeInfo:
             Block(vdef :: Nil, within(Ident(vdef.namedType)))
 
     def evalOnce(tree: Tree)(within: Tree => Tree)(using Context): Tree =
+        """ Let bind `tree` unless `tree` is at least idempotent"""
         letBindUnless(TreeInfo.Idempotent, tree)(within)
-    """ Let bind `tree` unless `tree` is at least idempotent"""
 
     def runtimeCall(name: TermName, args: List[Tree])(using Context): Tree =
         Ident(defn.ScalaRuntimeModule.requiredMethod(name).termRef).appliedToTermArgs(args)
@@ -1400,11 +1411,13 @@ object tpd extends Trees.Instance[Type], TypedTreeInfo:
         ctx1 = ctx.fresh.setProperty(InlinedCalls, newIC)
         if oldIC.isEmpty: ctx1.setProperty(InlinedTrees, new Counter) else: ctx1
 
-    def enclosingInlineds(using Context): List[Tree] = ctx.property(InlinedCalls).getOrElse(Nil)
-    """ All enclosing calls that are currently inlined, from innermost to outermost."""
+    def enclosingInlineds(using Context): List[Tree] =
+        """ All enclosing calls that are currently inlined, from innermost to outermost."""
+        ctx.property(InlinedCalls).getOrElse(Nil)
 
-    def addInlinedTrees(n: Int)(using Context): Unit = ctx.property(InlinedTrees).foreach(_.count += n)
-    """ Record inlined trees"""
+    def addInlinedTrees(n: Int)(using Context): Unit =
+        """ Record inlined trees"""
+        ctx.property(InlinedTrees).foreach(_.count += n)
 
     def reachedInlinedTreesLimit(using Context): Boolean =
         """ Check if the limit on the number of inlined trees has been reached"""
@@ -1546,25 +1559,25 @@ object tpd extends Trees.Instance[Type], TypedTreeInfo:
         transformer.transform(tree)
 
     def repeated(trees: List[Tree], tpt: Tree)(using Context): Tree =
+        """ Convert a list of trees to a vararg-compatible tree.
+            Used to make arguments for methods that accept varargs.
+        """
         ctx.typeAssigner.arrayToRepeated(JavaSeqLiteral(trees, tpt))
-    """ Convert a list of trees to a vararg-compatible tree.
-        Used to make arguments for methods that accept varargs.
-    """
 
     def repeatedSeq(trees: List[Tree], tpt: Tree)(using Context): Tree =
+        """ Convert a list of trees to a vararg-compatible tree represented as SeqLiteral."""
         ctx.typeAssigner.seqToRepeated(SeqLiteral(trees, tpt))
-    """ Convert a list of trees to a vararg-compatible tree represented as SeqLiteral."""
 
     def mkList(trees: List[Tree], tpt: Tree)(using Context): Tree =
-        ref(defn.ListModule).select(nme.apply).appliedToTypeTree(tpt).appliedToVarargs(trees, tpt)
-    """ Create a tree representing a list containing all
-        the elements of the argument list. A "list of tree to
-        tree of list" conversion.
+        """ Create a tree representing a list containing all
+            the elements of the argument list. A "list of tree to
+            tree of list" conversion.
 
-        @param trees  the elements the list represented by
-                      the resulting tree should contain.
-        @param tpt    the type of the elements of the resulting list.
-    """
+            @param trees  the elements the list represented by
+                          the resulting tree should contain.
+            @param tpt    the type of the elements of the resulting list.
+        """
+        ref(defn.ListModule).select(nme.apply).appliedToTypeTree(tpt).appliedToVarargs(trees, tpt)
 
     #[protected]# def FunProto(args: List[Tree], resType: Type)(using Context) =
         ProtoTypes.FunProtoTyped(args, resType)(ctx.typer, ApplyKind.Regular)

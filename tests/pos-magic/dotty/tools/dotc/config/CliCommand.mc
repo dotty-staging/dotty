@@ -89,8 +89,8 @@ trait CliCommand:
             case (s: String): "help" == s
 
     #[protected]# def usageMessage(using settings: ConcreteSettings)(using SettingsState) =
+        """ Messages explaining usage and options"""
         createUsageMsg("where possible standard", shouldExplain = False, isStandard)
-    """ Messages explaining usage and options"""
 
     #[protected]# def vusageMessage(using settings: ConcreteSettings)(using SettingsState) =
         createUsageMsg("Possible verbose", shouldExplain = True, isVerbose)

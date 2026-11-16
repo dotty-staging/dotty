@@ -19,8 +19,8 @@ object MacroClassLoader:
         else: ctx.property(MacroClassLoaderKey).getOrElse(makeMacroClassLoader)
 
     def init(ctx: FreshContext): {ctx} =
+        """ Context with a cached macro class loader that can be accessed with `macroClassLoader`"""
         ctx.setProperty(MacroClassLoaderKey, makeMacroClassLoader(using ctx))
-    """ Context with a cached macro class loader that can be accessed with `macroClassLoader`"""
 
     private def makeMacroClassLoader(using Context): ClassLoader =
         trace("new macro class loader"):

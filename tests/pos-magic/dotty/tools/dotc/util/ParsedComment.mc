@@ -138,16 +138,16 @@ object ParsedComment:
         formattedItems.mkString(" - ", System.lineSeparator + " - ", "")
 
     private def toCodeFences(language: String)(ctx: Context, snippets: List[String]): String =
-        toMarkdownList(ctx, snippets.map(toCodeFence(language)(ctx, _)))
-    """If the color is enabled, add syntax highlighting to each of `snippets`, otherwise wrap each
-       of them in a markdown code fence.
-       The results are put into a markdown list.
+        """If the color is enabled, add syntax highlighting to each of `snippets`, otherwise wrap each
+           of them in a markdown code fence.
+           The results are put into a markdown list.
 
-       @param language The language to use for the code fences
-       @param snippets The list of snippets to format.
-       @return A markdown list of code fences.
-       @see toCodeFence
-    """
+           @param language The language to use for the code fences
+           @param snippets The list of snippets to format.
+           @return A markdown list of code fences.
+           @see toCodeFence
+        """
+        toMarkdownList(ctx, snippets.map(toCodeFence(language)(ctx, _)))
 
     private def toCodeFence(language: String)(ctx: Context, snippet: String): String =
         """Formats `snippet` for display. If the color is enabled, the syntax is highlighted,
@@ -178,9 +178,10 @@ object ParsedComment:
             case Nil: `None`
             case items: Some(s"{bold(title)}\n                |{fn(ctx, items)}\n                |".stripMargin)
 
-    private def colorEnabled(using Context): Boolean = ctx.settings.color.value != "never"
-    """ Is the color enabled in the context?"""
+    private def colorEnabled(using Context): Boolean =
+        """ Is the color enabled in the context?"""
+        ctx.settings.color.value != "never"
 
     private def bold(str: String)(using Context): String =
+        """ Show `str` in bold"""
         if (colorEnabled): s"{BOLD}{str}{RESET}" else: s"**{str}**"
-    """ Show `str` in bold"""

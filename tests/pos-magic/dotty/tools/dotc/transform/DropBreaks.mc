@@ -126,8 +126,8 @@ class DropBreaks extends MiniPhase:
     end Break
 
     private def labelUsage(lbl: Symbol)(using Context): Option[LabelUsage] =
+        """ The LabelUsage data associated with `lbl` in the current context"""
         [`uses` for usesMap in ctx.property(LabelUsages) for `uses` in usesMap.get(lbl)]
-    """ The LabelUsage data associated with `lbl` in the current context"""
 
     override def prepareForBlock(tree: Block)(using Context): Context =
         """ If `tree` is a BreakBoundary, associate a fresh `LabelUsage` with its label."""

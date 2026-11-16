@@ -43,7 +43,7 @@ object SemanticdbInputStream:
     private val DEFAULT_SIZE_LIMIT = 64 << 20
     private val BUFFER_SIZE = 4096
 
-class SemanticdbInputStream private (buffer: Array[Byte], input: InputStream | Null):
+class SemanticdbInputStream #[private]# (buffer: Array[Byte], input: InputStream | Null):
     private var totalBytesRetired: Int := 0
     """The total number of bytes read before the current buffer.  The total
        bytes read up to the current position can be computed as
@@ -73,18 +73,19 @@ class SemanticdbInputStream private (buffer: Array[Byte], input: InputStream | N
       totalBytesRetired = 0
     }>}}
 
-    private def ensureAvailable(n: Int): Unit = if (bufferSize - bufferPos < n): refillBuffer(n)
-    """Ensures that at least {@code n} bytes are available in the buffer, reading
-       more bytes from the input if necessary to make it so.  Caller must ensure
-       that the requested space is less than BUFFER_SIZE.
-    """
+    private def ensureAvailable(n: Int): Unit =
+        """Ensures that at least {@code n} bytes are available in the buffer, reading
+           more bytes from the input if necessary to make it so.  Caller must ensure
+           that the requested space is less than BUFFER_SIZE.
+        """
+        if (bufferSize - bufferPos < n): refillBuffer(n)
 
     private def refillBuffer(n: Int): Unit =
+        """Reads more bytes from the input, making at least {@code n} bytes available
+           in the buffer.  Caller must ensure that the requested space is not yet
+           available, and that the requested space is less than BUFFER_SIZE.
+        """
         if (not tryRefillBuffer(n)): raise InvalidProtocolBufferException.truncatedMessage()
-    """Reads more bytes from the input, making at least {@code n} bytes available
-       in the buffer.  Caller must ensure that the requested space is not yet
-       available, and that the requested space is less than BUFFER_SIZE.
-    """
 
     private def tryRefillBuffer(n: Int): Boolean =
         """Tries to read more bytes from the input, making at least {@code n} bytes
@@ -123,11 +124,12 @@ class SemanticdbInputStream private (buffer: Array[Byte], input: InputStream | N
             bufferSize -= bufferSizeAfterLimit
         else: bufferSizeAfterLimit := 0
 
-    def isAtEnd: Boolean = bufferPos == bufferSize and not tryRefillBuffer(1)
-    """Returns true if the stream has reached the end of the input.  This is the
-       case if either the end of the underlying input source has been reached or
-       if the stream has reached a limit created using {@link #pushLimit(int)}.
-    """
+    def isAtEnd: Boolean =
+        """Returns true if the stream has reached the end of the input.  This is the
+           case if either the end of the underlying input source has been reached or
+           if the stream has reached a limit created using {@link #pushLimit(int)}.
+        """
+        bufferPos == bufferSize and not tryRefillBuffer(1)
 
     def getTotalBytesRead() = totalBytesRetired + bufferPos
 
@@ -370,49 +372,63 @@ class SemanticdbInputStream private (buffer: Array[Byte], input: InputStream | N
         val currentAbsolutePosition: Int = totalBytesRetired + bufferPos
         return currentLimit - currentAbsolutePosition
 
-    def readDouble(): Double = return java.lang.Double.longBitsToDouble(readRawLittleEndian64())
-    """ Read a {@code double} field value from the stream."""
+    def readDouble(): Double =
+        """ Read a {@code double} field value from the stream."""
+        return java.lang.Double.longBitsToDouble(readRawLittleEndian64())
 
-    def readFloat(): Float = java.lang.Float.intBitsToFloat(readRawLittleEndian32())
-    """ Read a {@code float} field value from the stream."""
+    def readFloat(): Float =
+        """ Read a {@code float} field value from the stream."""
+        java.lang.Float.intBitsToFloat(readRawLittleEndian32())
 
-    def readUInt64(): Long = readRawVarint64()
-    """ Read a {@code uint64} field value from the stream."""
+    def readUInt64(): Long =
+        """ Read a {@code uint64} field value from the stream."""
+        readRawVarint64()
 
-    def readInt64(): Long = readRawVarint64()
-    """ Read an {@code int64} field value from the stream."""
+    def readInt64(): Long =
+        """ Read an {@code int64} field value from the stream."""
+        readRawVarint64()
 
-    def readInt32(): Int = readRawVarint32()
-    """ Read an {@code int32} field value from the stream."""
+    def readInt32(): Int =
+        """ Read an {@code int32} field value from the stream."""
+        readRawVarint32()
 
-    def readFixed64(): Long = readRawLittleEndian64()
-    """ Read a {@code fixed64} field value from the stream."""
+    def readFixed64(): Long =
+        """ Read a {@code fixed64} field value from the stream."""
+        readRawLittleEndian64()
 
-    def readFixed32(): Int = readRawLittleEndian32()
-    """ Read a {@code fixed32} field value from the stream."""
+    def readFixed32(): Int =
+        """ Read a {@code fixed32} field value from the stream."""
+        readRawLittleEndian32()
 
-    def readUInt32(): Int = readRawVarint32()
-    """ Read a {@code uint32} field value from the stream."""
+    def readUInt32(): Int =
+        """ Read a {@code uint32} field value from the stream."""
+        readRawVarint32()
 
-    def readEnum(): Int = readRawVarint32()
-    """Read an enum field value from the stream.  Caller is responsible
-       for converting the numeric value to an actual enum.
-    """
+    def readEnum(): Int =
+        """Read an enum field value from the stream.  Caller is responsible
+           for converting the numeric value to an actual enum.
+        """
+        readRawVarint32()
 
-    def readSFixed32(): Int = readRawLittleEndian32()
-    """ Read an {@code sfixed32} field value from the stream."""
+    def readSFixed32(): Int =
+        """ Read an {@code sfixed32} field value from the stream."""
+        readRawLittleEndian32()
 
-    def readSFixed64(): Long = readRawLittleEndian64()
-    """ Read an {@code sfixed64} field value from the stream."""
+    def readSFixed64(): Long =
+        """ Read an {@code sfixed64} field value from the stream."""
+        readRawLittleEndian64()
 
-    def readSInt32(): Int = decodeZigZag32(readRawVarint32())
-    """ Read an {@code sint32} field value from the stream."""
+    def readSInt32(): Int =
+        """ Read an {@code sint32} field value from the stream."""
+        decodeZigZag32(readRawVarint32())
 
-    def readSInt64(): Long = decodeZigZag64(readRawVarint64())
-    """ Read an {@code sint64} field value from the stream."""
+    def readSInt64(): Long =
+        """ Read an {@code sint64} field value from the stream."""
+        decodeZigZag64(readRawVarint64())
 
-    def readBool(): Boolean = readRawVarint64() != 0
-    """ Read a {@code bool} field value from the stream."""
+    def readBool(): Boolean =
+        """ Read a {@code bool} field value from the stream."""
+        readRawVarint64() != 0
 
     @throws[InvalidProtocolBufferException] def readRawVarint64(): Long =
         """ Read a raw Varint from the stream."""

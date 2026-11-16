@@ -49,11 +49,11 @@ class File(jpath: JPath)(#[implicit]# constructorCodec: Codec) extends Path(jpat
         else: Files.newOutputStream(jpath, CREATE, TRUNCATE_EXISTING, LinkOption.NOFOLLOW_LINKS)
 
     private def writer(append: Boolean, codec: Codec): OutputStreamWriter =
+        """ Obtains an OutputStreamWriter wrapped around a FileOutputStream.
+            This should behave like a less broken version of java.io.FileWriter,
+            in that unlike the java version you can specify the encoding.
+        """
         new OutputStreamWriter(outputStream(append), codec.charSet)
-    """ Obtains an OutputStreamWriter wrapped around a FileOutputStream.
-        This should behave like a less broken version of java.io.FileWriter,
-        in that unlike the java version you can specify the encoding.
-    """
 
     def bufferedWriter(): BufferedWriter = bufferedWriter(append = False)
     """ Wraps a BufferedWriter around the result of writer()."""

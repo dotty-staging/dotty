@@ -76,8 +76,8 @@ object Rewrites:
             ctx.base.patched.getOrElseUpdate(source, new Patches(source)).addPatch(span, replacement)
 
     def patch(span: Span, replacement: String)(using Context): Unit =
+        """ Patch position in `ctx.compilationUnit.source`."""
         patch(ctx.compilationUnit.source, span, replacement)
-    """ Patch position in `ctx.compilationUnit.source`."""
 
     def unpatch(source: SourceFile, span: Span)(using Context): Unit =  # NoReporter is used for syntax highlighting
         """ Delete patches matching the given span,
@@ -99,8 +99,8 @@ object Rewrites:
                 value.writeBack()
 
     def applyAction(action: CodeAction)(using Context): Unit =
-        action.patches.foreach(actionPatch => patch(actionPatch.srcPos.span, actionPatch.replacement))
-    """ Given a CodeAction take the patches and apply them.
+        """ Given a CodeAction take the patches and apply them.
 
-       @param action The CodeAction containing the patches
-    """
+           @param action The CodeAction containing the patches
+        """
+        action.patches.foreach(actionPatch => patch(actionPatch.srcPos.span, actionPatch.replacement))

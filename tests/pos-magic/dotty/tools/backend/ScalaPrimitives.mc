@@ -29,10 +29,11 @@ class ScalaPrimitives(using @constructorOnly initCtx: Context):
     """
     private val primitives: ReadOnlyMap[Symbol, ReadOnlyMap[Name, Int]] = init
 
-    def isPrimitive(sym: Symbol)(using Context): Boolean = getPrimitive(sym).isDefined
-    """Checks whether the given symbol has an associated primitive code.
-       Only use when you do not need the code at all! Otherwise, call `getPrimitive` to avoid a double lookup.
-    """
+    def isPrimitive(sym: Symbol)(using Context): Boolean =
+        """Checks whether the given symbol has an associated primitive code.
+           Only use when you do not need the code at all! Otherwise, call `getPrimitive` to avoid a double lookup.
+        """
+        getPrimitive(sym).isDefined
 
     def getPrimitive(sym: Symbol)(using Context): Option[Int] =
         """ Returns the primitive code for the given symbol."""

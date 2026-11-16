@@ -12,7 +12,7 @@ from scala.jdk.CollectionConverters import *
 from core.Decorators import toMessage
 
 object Diagnostic:
-    private[tools] class LoadingFailure private (val message: Message)
+    private[tools] class LoadingFailure #[private]# (val message: Message)
     """ A context-independent description of a failed symbol load.
         Linked roots invalidated by the same load share one instance so a reporter can
         suppress duplicate diagnostics.
@@ -31,12 +31,12 @@ object Diagnostic:
     """
 
     case class RelatedInformation(pos: SourcePosition, message: String) extends interfaces.DiagnosticRelatedInformation:
+        """ A concrete related-information entry carrying both the (concrete) `pos` and its `message`.
+            It is the single source from which both the public `interfaces.DiagnosticRelatedInformation`
+            view and the sbt-bridge `xsbti` view are derived, so the two cannot diverge. The concrete
+            `pos` lets the bridge reuse its `positionOf` helper without downcasting `interfaces.SourcePosition`.
+        """
         override def position: interfaces.SourcePosition = pos
-    """ A concrete related-information entry carrying both the (concrete) `pos` and its `message`.
-        It is the single source from which both the public `interfaces.DiagnosticRelatedInformation`
-        view and the sbt-bridge `xsbti` view are derived, so the two cannot diverge. The concrete
-        `pos` lets the bridge reuse its `positionOf` helper without downcasting `interfaces.SourcePosition`.
-    """
 
     def shouldExplain(dia: Diagnostic)(using Context): Boolean =
         ctx.settings.explain.value and dia.msg.canExplain

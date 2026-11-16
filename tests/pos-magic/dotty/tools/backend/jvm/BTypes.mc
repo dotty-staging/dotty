@@ -566,7 +566,7 @@ case class MethodInlineInfo(effectivelyFinal: Boolean = False, annotatedInline: 
    @param annotatedNoInline True if the method is annotated `@noinline`
 """
 
-case class ClassBType private (internalName: String) extends RefBType:
+case class ClassBType #[private]# (internalName: String) extends RefBType:
     """A ClassBType represents a class or interface type.
        Because created ClassBTypes need to be cached to ensure we have access to them by name while emitting bytecode (for LUBs),
        a ClassBType can only be created through ClassBType.Cache.
@@ -765,12 +765,12 @@ object ClassBType:
                     case old: Right(old)
 
         def apply(internalName: InternalName)(init: ClassBType => ClassInfo): ClassBType =
+            """ Version of apply that cannot fail."""
             apply(internalName)(ct => Right(init(ct))).fold(_ => assert(False), identity)
-        """ Version of apply that cannot fail."""
 
         def previouslyConstructedClassBType(internalName: InternalName): Option[ClassBType] =
+            """ Obtain a previously constructed ClassBType for a given internal name, or None if no such ClassBType was constructed."""
             Option(cache.get(internalName))
-        """ Obtain a previously constructed ClassBType for a given internal name, or None if no such ClassBType was constructed."""
 
 case class ArrayBType(componentType: BType) extends RefBType:
     def isNothing: Boolean = False

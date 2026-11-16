@@ -19,8 +19,8 @@ object semanticdb:
     """ Compiler pass to write SemanticDB information about compiler diagnostics."""
 
     def textDocumentBytes(tree: tpd.Tree, path: String, sourceCode: String)(using Context): Array[Byte] =
+        """ Serializes a SemanticDB text document as bytes for the given tree, path, and textual source code."""
         textDocument(tree, path, sourceCode).toByteArray
-    """ Serializes a SemanticDB text document as bytes for the given tree, path, and textual source code."""
 
     def textDocument(tree: tpd.Tree, path: String, sourceCode: String)(using Context): TextDocument =
         """ Creates a SemanticDB text document for the given tree, path, and textual source code."""
@@ -37,8 +37,9 @@ object semanticdb:
         )
 
     def symbolsFromName(sym: String)(using ctx: Context): List[Symbol] =
+        """ Gets SemanticDB symbols from the given name."""
         SemanticSymbolBuilder.inverseSymbol(sym)
-    """ Gets SemanticDB symbols from the given name."""
 
-    def symbolToName(sym: Symbol)(using Context): String = SemanticSymbolBuilder.symbolName(sym)
-    """ Gets the SemanticDB name of the given symbol."""
+    def symbolToName(sym: Symbol)(using Context): String =
+        """ Gets the SemanticDB name of the given symbol."""
+        SemanticSymbolBuilder.symbolName(sym)

@@ -70,27 +70,29 @@ object JSSymUtils:
                 else: default
 
     class JSParamInfo(val info: Type, val repeated: Boolean = False, val capture: Boolean = False):
-        override def toString(): String = s"ParamSpec({info}, repeated = {repeated}, capture = {capture})"
-    """ Info about a Scala method param when called as JS method.
+        """ Info about a Scala method param when called as JS method.
 
-        @param info
-          Parameter type (type of a single element if repeated).
-        @param repeated
-          Whether the parameter is repeated.
-        @param capture
-          Whether the parameter is a capture.
-    """
+            @param info
+              Parameter type (type of a single element if repeated).
+            @param repeated
+              Whether the parameter is repeated.
+            @param capture
+              Whether the parameter is a capture.
+        """
+        override def toString(): String = s"ParamSpec({info}, repeated = {repeated}, capture = {capture})"
 
     extension (sym: Symbol):
-        def isJSType(using Context): Boolean = sym.hasAnnotation(jsdefn.JSTypeAnnot)
-        """ Is this symbol a JavaScript type?"""
+        def isJSType(using Context): Boolean =
+            """ Is this symbol a JavaScript type?"""
+            sym.hasAnnotation(jsdefn.JSTypeAnnot)
 
         def isNonNativeJSClass(using Context): Boolean =
+            """ Is this symbol a non-native JS class?"""
             sym.isJSType and not sym.hasAnnotation(jsdefn.JSNativeAnnot)
-        """ Is this symbol a non-native JS class?"""
 
-        def isNestedJSClass(using Context): Boolean = not sym.isStatic and sym.isJSType
-        """ Is this symbol a nested JS class, i.e., an inner or local JS class?"""
+        def isNestedJSClass(using Context): Boolean =
+            """ Is this symbol a nested JS class, i.e., an inner or local JS class?"""
+            not sym.isStatic and sym.isJSType
 
         def isJSExposed(using Context): Boolean =
             """ Tests whether the given member is exposed, i.e., whether it was
@@ -104,17 +106,21 @@ object JSSymUtils:
             sym.`is`(Module) or not sym.`is`(Method)
             or (sym.info.firstParamTypes.isEmpty and atPhaseNoLater(erasurePhase)(sym.info.isParameterless))
 
-        def isJSSetter(using Context): Boolean = sym.originalName.isSetterName and sym.`is`(Method)
-        """ Should this symbol be translated into a JS setter?"""
+        def isJSSetter(using Context): Boolean =
+            """ Should this symbol be translated into a JS setter?"""
+            sym.originalName.isSetterName and sym.`is`(Method)
 
-        def isJSProperty(using Context): Boolean = sym.isJSGetter or sym.isJSSetter
-        """ Is this symbol a JS getter or setter?"""
+        def isJSProperty(using Context): Boolean =
+            """ Is this symbol a JS getter or setter?"""
+            sym.isJSGetter or sym.isJSSetter
 
-        def isJSBracketAccess(using Context): Boolean = sym.hasAnnotation(jsdefn.JSBracketAccessAnnot)
-        """ Should this symbol be translated into a JS bracket access?"""
+        def isJSBracketAccess(using Context): Boolean =
+            """ Should this symbol be translated into a JS bracket access?"""
+            sym.hasAnnotation(jsdefn.JSBracketAccessAnnot)
 
-        def isJSBracketCall(using Context): Boolean = sym.hasAnnotation(jsdefn.JSBracketCallAnnot)
-        """ Should this symbol be translated into a JS bracket call?"""
+        def isJSBracketCall(using Context): Boolean =
+            """ Should this symbol be translated into a JS bracket call?"""
+            sym.hasAnnotation(jsdefn.JSBracketCallAnnot)
 
         def jsCallingConvention(using Context): JSCallingConvention = JSCallingConvention.of(sym)
 

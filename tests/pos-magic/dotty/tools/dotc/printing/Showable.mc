@@ -27,8 +27,8 @@ trait Showable extends Any:
     """
 
     def showSummary(depth: Int = summarizeDepth)(using Context): String =
+        """ The summarized string representation of this showable element.
+            Recursion depth is limited to some smallish value. Default is
+            Config.summarizeDepth.
+        """
         show(using ctx.fresh.setProperty(MessageLimiter, SummarizeMessageLimiter(depth)))
-    """ The summarized string representation of this showable element.
-        Recursion depth is limited to some smallish value. Default is
-        Config.summarizeDepth.
-    """

@@ -11,7 +11,7 @@ from org.objectweb.asm.tree.analysis import *
 from org.objectweb.asm import MethodVisitor, Type
 from dotty.tools.backend.jvm.BCodeUtils import FrameExtensions, isLoad, isStore, isLoadOrStore
 
-class ProdConsAnalyzer private[analysis] (methodNode: MethodNode, classInternalName: String, budget: AnalysisBudget) extends AsmAnalyzer(methodNode, classInternalName, new Analyzer(new InitialProducerSourceInterpreter(budget))):
+class ProdConsAnalyzer #[private[analysis]]# (methodNode: MethodNode, classInternalName: String, budget: AnalysisBudget) extends AsmAnalyzer(methodNode, classInternalName, new Analyzer(new InitialProducerSourceInterpreter(budget))):
     """This class provides additional queries over ASM's built-in `SourceValue` analysis.
 
        The analysis computes for each value in a frame a set of source instructions, which are the
@@ -58,10 +58,10 @@ class ProdConsAnalyzer private[analysis] (methodNode: MethodNode, classInternalN
         budget.analysisStarting(methodNode, classInternalName)
 
     def producersForValueAt(insn: AbstractInsnNode, slot: Int): Set[AbstractInsnNode] =
+        """Returns the potential producer instructions of a (local or stack) value in the frame of `insn`.
+           This method simply returns the producer information computed by the SourceValue analysis.
+        """
         frameAt(insn).getValue(slot).insns.asScala.toSet
-    """Returns the potential producer instructions of a (local or stack) value in the frame of `insn`.
-       This method simply returns the producer information computed by the SourceValue analysis.
-    """
 
     def consumersOfValueAt(insn: AbstractInsnNode, slot: Int): Set[AbstractInsnNode] =
         """Returns the potential consumer instructions of a (local or stack) value in the frame of `insn`.
@@ -72,8 +72,8 @@ class ProdConsAnalyzer private[analysis] (methodNode: MethodNode, classInternalN
             _consumersOfOutputsFrom.get(prod).map(v => v(outputNumber)).getOrElse(Set.empty)
 
     def producersForInputsOf(insn: AbstractInsnNode): Set[AbstractInsnNode] =
+        """Returns the potential producer instructions of the values consumed by `insn`."""
         inputValues(insn).iterator.flatMap(v => v.insns.asScala).toSet
-    """Returns the potential producer instructions of the values consumed by `insn`."""
 
     def consumersOfOutputsFrom(insn: AbstractInsnNode): Set[AbstractInsnNode] =
         match insn:

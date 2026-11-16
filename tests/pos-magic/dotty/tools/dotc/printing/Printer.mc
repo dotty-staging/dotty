@@ -48,30 +48,30 @@ trait Printer:
         finally: self.prec := outerPrec
 
     def changePrec(prec: Precedence)(op: => Text): Text =
+        """ Generate text using `op`, assuming a given precedence level `prec`.
+            If new level `prec` is lower than previous level, put text in parentheses.
+
+            ### `atPrec` vs `changePrec`
+
+            To pretty-print `A op B`, you need something like
+            `changePrec(parsing.precedence(op, isType)) { toText(a) ~ op ~ toText(b) }` // BUGGY
+            that will insert parentheses around `A op B` if, for instance, the
+            preceding operator has higher precedence.
+
+            But that does not handle infix operators with left- or right- associativity.
+
+            If op and op' have the same precedence and associativity,
+            A op B op' C parses as (A op B) op' C if op and op' are left-associative, and as
+            A op (B op' C) if they're right-associative, so we need respectively
+            ```scala
+            val prec = parsing.precedence(op)
+            // either:
+            changePrec(prec) { toText(a) ~ op ~ atPrec(prec + 1) { toText(b) } } // for left-associative op and op'
+            // or:
+            changePrec(prec) { atPrec(prec + 1) { toText(a) } ~ op ~ toText(b) } // for right-associative op and op'
+            ```
+        """
         if (prec < self.prec): atPrec(prec)("(" ~ op ~ ")") else: atPrec(prec)(op)
-    """ Generate text using `op`, assuming a given precedence level `prec`.
-        If new level `prec` is lower than previous level, put text in parentheses.
-
-        ### `atPrec` vs `changePrec`
-
-        To pretty-print `A op B`, you need something like
-        `changePrec(parsing.precedence(op, isType)) { toText(a) ~ op ~ toText(b) }` // BUGGY
-        that will insert parentheses around `A op B` if, for instance, the
-        preceding operator has higher precedence.
-
-        But that does not handle infix operators with left- or right- associativity.
-
-        If op and op' have the same precedence and associativity,
-        A op B op' C parses as (A op B) op' C if op and op' are left-associative, and as
-        A op (B op' C) if they're right-associative, so we need respectively
-        ```scala
-        val prec = parsing.precedence(op)
-        // either:
-        changePrec(prec) { toText(a) ~ op ~ atPrec(prec + 1) { toText(b) } } // for left-associative op and op'
-        // or:
-        changePrec(prec) { atPrec(prec + 1) { toText(a) } ~ op ~ toText(b) } // for right-associative op and op'
-        ```
-    """
 
     def nameString(name: Name): String
     """ The name, possibly with namespace suffix if debugNames is set:
@@ -175,21 +175,25 @@ trait Printer:
     def toText(c: GadtConstraint): Text
     """ Textual representation of a GADT constraint"""
 
-    def toTextLocal(elem: Showable): Text = atPrec(DotPrec)(elem.toText(self))
-    """ Render element within highest precedence"""
+    def toTextLocal(elem: Showable): Text =
+        """ Render element within highest precedence"""
+        atPrec(DotPrec)(elem.toText(self))
 
-    def toTextGlobal(elem: Showable): Text = atPrec(GlobalPrec)(elem.toText(self))
-    """ Render element within lowest precedence"""
+    def toTextGlobal(elem: Showable): Text =
+        """ Render element within lowest precedence"""
+        atPrec(GlobalPrec)(elem.toText(self))
 
-    def toText(elems: Iterable[Showable], sep: String): Text = Text(elems.map(_.toText(self)), sep)
-    """ Render elements alternating with `sep` string"""
+    def toText(elems: Iterable[Showable], sep: String): Text =
+        """ Render elements alternating with `sep` string"""
+        Text(elems.map(_.toText(self)), sep)
 
-    def toTextLocal(elems: Iterable[Showable], sep: String): Text = atPrec(DotPrec)(toText(elems, sep))
-    """ Render elements within highest precedence"""
+    def toTextLocal(elems: Iterable[Showable], sep: String): Text =
+        """ Render elements within highest precedence"""
+        atPrec(DotPrec)(toText(elems, sep))
 
     def toTextGlobal(elems: Iterable[Showable], sep: String): Text =
+        """ Render elements within lowest precedence"""
         atPrec(GlobalPrec)(toText(elems, sep))
-    """ Render elements within lowest precedence"""
 
     def plain: Printer
     """ A plain printer without any embellishments"""

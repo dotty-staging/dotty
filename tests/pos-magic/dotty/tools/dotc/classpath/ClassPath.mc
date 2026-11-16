@@ -31,8 +31,9 @@ trait ClassPath:
 object ClassPath:
     val RootPackage: String = ""
 
-    def aggregate(classPaths: List[ClassPath]): ClassPath = AggregateClassPath(classPaths)
-    """ Aggregates the given classpaths."""
+    def aggregate(classPaths: List[ClassPath]): ClassPath =
+        """ Aggregates the given classpaths."""
+        AggregateClassPath(classPaths)
 
     def jrt(release: Option[String]): Option[ClassPath] =
         """ Attempts to create a classpath for the Java libraries of the given Java release."""
@@ -83,8 +84,8 @@ object ClassPath:
     """ Split classpath using platform-dependent path separator"""
 
     def expandPath(path: String, expandStar: Boolean = True): List[String] =
+        """ Expand path and possibly expanding stars"""
         if (expandStar): split(path).flatMap(expandS) else: split(path)
-    """ Expand path and possibly expanding stars"""
 
     def classNameToTasty(fileName: String): String =
         """ Transforms a .class file name to a .tasty file name, for use in finding .tasty files."""

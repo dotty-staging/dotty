@@ -29,8 +29,8 @@ class JSExportsGen(jsCodeGen: JSCodeGen)(using Context):
     from positionConversions import *
 
     sealed trait ExportInfo:
+        """ Info for a non-member export."""
         val pos: SourcePosition
-    """ Info for a non-member export."""
 
     case class TopLevelExportInfo(moduleID: String, jsName: String)(val pos: SourcePosition) extends ExportInfo
     case class StaticExportInfo(jsName: String)(val pos: SourcePosition) extends ExportInfo
@@ -363,20 +363,20 @@ class JSExportsGen(jsCodeGen: JSCodeGen)(using Context):
         body
 
     private def genOverloadDispatchSameArgc(jsName: JSName, formalArgsRegistry: FormalArgsRegistry, alts: List[Exported], tpe: jstpe.Type, maxArgc: Option[Int]): js.Tree =
-        genOverloadDispatchSameArgcRec(jsName, formalArgsRegistry, alts, tpe, paramIndex = 0, maxArgc)
-    """ Resolves method calls to [[alts]] while assuming they have the same parameter count.
+        """ Resolves method calls to [[alts]] while assuming they have the same parameter count.
 
-        @param jsName
-          The JS name of the method, for error reporting
-        @param formalArgsRegistry
-          The registry of all the formal arguments
-        @param alts
-          Alternative methods
-        @param tpe
-          Result type
-        @param maxArgc
-          Maximum number of arguments to use for disambiguation
-    """
+            @param jsName
+              The JS name of the method, for error reporting
+            @param formalArgsRegistry
+              The registry of all the formal arguments
+            @param alts
+              Alternative methods
+            @param tpe
+              Result type
+            @param maxArgc
+              Maximum number of arguments to use for disambiguation
+        """
+        genOverloadDispatchSameArgcRec(jsName, formalArgsRegistry, alts, tpe, paramIndex = 0, maxArgc)
 
     private def genOverloadDispatchSameArgcRec(jsName: JSName, formalArgsRegistry: FormalArgsRegistry, alts: List[Exported], tpe: jstpe.Type, paramIndex: Int, maxArgc: Option[Int]): js.Tree =
         """ Resolves method calls to [[alts]] while assuming they have the same parameter count.

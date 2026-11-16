@@ -222,8 +222,9 @@ private[printing] object Doc:
             withBefore = if before.isEmpty: body else: Beside(Doc(before.map(_ + " ").mkString), body)
             if after.isEmpty: withBefore else: Beside(withBefore, Doc(after.map(" " + _).mkString))
 
-    private def commentSuffix(comments: List[Doc]): String = comments.map("  " + _.text).mkString
-    """ Single-line comments, as text that is appended to a line"""
+    private def commentSuffix(comments: List[Doc]): String =
+        """ Single-line comments, as text that is appended to a line"""
+        comments.map("  " + _.text).mkString
 
     private case class Exit(doc: Slot)
 

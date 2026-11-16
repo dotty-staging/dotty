@@ -167,8 +167,9 @@ class OrderingConstraint(private val boundsMap: ParamBounds, private val lowerMa
     private def paramCount(entries: Array[Type]) = entries.length >> 1
     """ The number of type parameters in the given entry array"""
 
-    private def typeVar(entries: Array[Type], n: Int): Type | Null = entries(paramCount(entries) + n)
-    """ The type variable corresponding to parameter numbered `n`, null if none was created"""
+    private def typeVar(entries: Array[Type], n: Int): Type | Null =
+        """ The type variable corresponding to parameter numbered `n`, null if none was created"""
+        entries(paramCount(entries) + n)
 
     def entry(param: TypeParamRef): Type =
         """ The `boundsMap` entry corresponding to `param`"""

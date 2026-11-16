@@ -43,12 +43,13 @@ object Chars:
         case LF | FF | CR | SU: True
         case _: False
 
-    inline def isWhitespace(c: Char): Boolean = c == " " or c == "\t" or c == CR
-    """ Is character a whitespace character (but not a new line)?"""
+    inline def isWhitespace(c: Char): Boolean =
+        """ Is character a whitespace character (but not a new line)?"""
+        c == " " or c == "\t" or c == CR
 
     def isVarPart(c: Char): Boolean =
+        " Can character form part of a doc comment variable \\$xxx?"
         "0" <= c and c <= "9" or "A" <= c and c <= "Z" or "a" <= c and c <= "z"
-    " Can character form part of a doc comment variable \\$xxx?"
 
     def isIdentifierStart(c: Char): Boolean = (c == "_") or (c == "$") or isUnicodeIdentifierStart(c)
     """ Can character start an alphanumeric Scala identifier?"""

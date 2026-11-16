@@ -67,10 +67,11 @@ class DottyUnpickler(tastyFile: AbstractFile, isBestEffortTasty: Boolean, mode: 
     private val treeUnpickler =
         unpickler.unpickle(treeSectionUnpickler(posUnpicklerOpt, commentUnpicklerOpt, isBestEffortTasty)).get
 
-    def enter(roots: Set[SymDenotation])(using Context): Unit = treeUnpickler.enter(roots)
-    """ Enter all toplevel classes and objects into their scopes
-        @param roots          a set of SymDenotations that should be overwritten by unpickling
-    """
+    def enter(roots: Set[SymDenotation])(using Context): Unit =
+        """ Enter all toplevel classes and objects into their scopes
+            @param roots          a set of SymDenotations that should be overwritten by unpickling
+        """
+        treeUnpickler.enter(roots)
 
     #[protected]# def treeSectionUnpickler(posUnpicklerOpt: Option[PositionUnpickler], commentUnpicklerOpt: Option[CommentUnpickler], withBestEffortTasty: Boolean): TreeSectionUnpickler =
         new TreeSectionUnpickler(

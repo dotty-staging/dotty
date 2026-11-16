@@ -102,6 +102,13 @@ private[printing] trait MagicPrinterComments(sourceComments: List[Comment])(usin
             i = comments.indexWhere(_.span.start >= `from`)
             i >= 0 and comments(i).span.end <= tree.span.start and not sharesLineWithCode(comments(i))
 
+    #[protected]# def continuesLine(start: Int, end: Int): Boolean =
+        """ Is the source code from `start` to `end` on the line where the code before
+            `start` ends? False if the offsets are not known.
+        """
+        commentSource.exists and 0 <= start and start < end and end <= commentSource.length
+        and commentSource.offsetToLine(codeEndBefore(start)) == commentSource.offsetToLine(end - 1)
+
     #[protected]# def sourceColumn(offset: Int): Int = commentSource.column(offset)
     """ The column of `offset` in the source of the comments"""
 
@@ -111,10 +118,10 @@ private[printing] trait MagicPrinterComments(sourceComments: List[Comment])(usin
         and commentSource.textContent.startsWith("\"\"\"", comment.span.start)
 
     #[protected]# def verbatim(tree: Tree, doc: Doc): Doc =
+        """ `doc`, the original source text of `tree`, as a node that drops the comments
+            inside `tree`, since they are part of the text.
+        """
         if comments.isEmpty: doc else: Doc.Verbatim(tree.span.start, tree.span.end, doc)
-    """ `doc`, the original source text of `tree`, as a node that drops the comments
-        inside `tree`, since they are part of the text.
-    """
 
     private def claimWhere(offset: Int)(p: Comment => Boolean): List[Comment] =
         """ The unclaimed comments that start before `offset` and satisfy `p`, which are
@@ -297,8 +304,8 @@ private[printing] trait MagicPrinterComments(sourceComments: List[Comment])(usin
         start
 
     private def isInlineable(comment: Comment): Boolean =
+        """ Can `comment` be printed as an inline block comment `#[...]#`?"""
         not comment.raw.contains("\n") and not comment.raw.contains("#[") and not comment.raw.contains("]#")
-    """ Can `comment` be printed as an inline block comment `#[...]#`?"""
 
     private def inlineComment(comment: Comment): String =
         """ `comment` as an inline block comment `#[...]#`"""

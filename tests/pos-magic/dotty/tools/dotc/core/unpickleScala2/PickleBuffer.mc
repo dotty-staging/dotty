@@ -31,10 +31,11 @@ class PickleBuffer(data: Array[Byte], `from`: Int, to: Int):
         bytes(writeIndex) := b.toByte
         writeIndex += 1
 
-    def writeNat(x: Int): Unit = writeLongNat(x.toLong & 4294967295)
-    """ Write a natural number in big endian format, base 128.
-        All but the last digits have bit 0x80 set.
-    """
+    def writeNat(x: Int): Unit =
+        """ Write a natural number in big endian format, base 128.
+            All but the last digits have bit 0x80 set.
+        """
+        writeLongNat(x.toLong & 4294967295)
 
     def writeLongNat(x: Long): Unit =
         """Like writeNat, but for longs. This is not the same as
@@ -136,20 +137,21 @@ class PickleBuffer(data: Array[Byte], `from`: Int, to: Int):
         result.toIndexedSeq
 
     def until[T](end: Int, op: () => T): List[T] =
+        """ Perform operation <code>op</code> until the condition
+            <code>readIndex == end</code> is satisfied.
+            Concatenate results into a list.
+
+            @param end ...
+            @param op  ...
+            @return    ...
+        """
         if (readIndex == end): List() else: op() :: until(end, op)
-    """ Perform operation <code>op</code> until the condition
-        <code>readIndex == end</code> is satisfied.
-        Concatenate results into a list.
 
-        @param end ...
-        @param op  ...
-        @return    ...
-    """
-
-    def times[T](n: Int, op: () => T): List[T] = if (n == 0): List() else: op() :: times(n - 1, op)
-    """ Perform operation <code>op</code> the number of
-        times specified.  Concatenate the results into a list.
-    """
+    def times[T](n: Int, op: () => T): List[T] =
+        """ Perform operation <code>op</code> the number of
+            times specified.  Concatenate the results into a list.
+        """
+        if (n == 0): List() else: op() :: times(n - 1, op)
 
     def createIndex: Array[Int] =
         """ Pickle = majorVersion_Nat minorVersion_Nat nbEntries_Nat {Entry}

@@ -480,8 +480,8 @@ class ClosureOptimizer(byteCodeRepository: BCodeRepository, callGraph: Optimizer
             methodNode.instructions.insertBefore(before, op)
 
     private case class LocalsList(locals: List[Local]):
+        """A list of local variables. Each local stores information about its type, see class [[Local]]."""
         val size = locals.iterator.map(_.size).sum
-    """A list of local variables. Each local stores information about its type, see class [[Local]]."""
 
     private object LocalsList:
         def fromTypes(firstLocal: Int, types: Array[Type]): LocalsList =

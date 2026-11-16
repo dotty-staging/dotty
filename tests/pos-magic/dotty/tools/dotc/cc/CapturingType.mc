@@ -49,13 +49,13 @@ object CapturingType:
                 AnnotatedType(parent, CaptureAnnotation(refs1, boxed)(defn.RetainsAnnot))
 
     def unapply(tp: AnnotatedType)(using Context): Option[(Type, CaptureSet)] =
+        """ An extractor for CapturingTypes. Capturing types are recognized if
+             - the annotation is a CaptureAnnotation and we are not past CheckCapturingPhase, or
+             - the annotation is a @retains and we are in CheckCapturingPhase,
+            but not if the IgnoreCaptures mode is set.
+            Boxing status is returned separately by CaptureOps.isBoxed.
+        """
         if ctx.mode.`is`(Mode.IgnoreCaptures): `None` else: decomposeCapturingType(tp)
-    """ An extractor for CapturingTypes. Capturing types are recognized if
-         - the annotation is a CaptureAnnotation and we are not past CheckCapturingPhase, or
-         - the annotation is a @retains and we are in CheckCapturingPhase,
-        but not if the IgnoreCaptures mode is set.
-        Boxing status is returned separately by CaptureOps.isBoxed.
-    """
 
     def decomposeCapturingType(using Context)(tp: Type, alsoRetains: Boolean = isCaptureChecking): Option[(Type, CaptureSet)] =
         """ Decompose `tp` as a capturing type without taking IgnoreCaptures into account"""
@@ -82,10 +82,10 @@ object CapturingType:
         case _: `None`
 
     def isUncachable(tp: Type)(using Context): Boolean =
+        """ Check whether a type is uncachable when computing `baseType`.
+            We avoid caching capturing types when IgnoreCaptures mode is set.
+        """
         ctx.mode.`is`(Mode.IgnoreCaptures) and decomposeCapturingType(tp).isDefined
-    """ Check whether a type is uncachable when computing `baseType`.
-        We avoid caching capturing types when IgnoreCaptures mode is set.
-    """
 end CapturingType
 
 object CapturingOrRetainsType:

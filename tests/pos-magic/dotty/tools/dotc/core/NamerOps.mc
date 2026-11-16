@@ -170,8 +170,8 @@ object NamerOps:
         or sym.isType and sym.`is`(Exported) and underlyingStableClassRef(sym.info.loBound).exists
 
     class ApplyProxyCompleter(constr: Symbol)(using Context) extends LazyType:
+        """ The completer of a constructor proxy apply method"""
         def complete(denot: SymDenotation)(using Context): Unit = denot.info := constr.info
-    """ The completer of a constructor proxy apply method"""
 
     def addConstructorApplies(scope: MutableScope, cls: ClassSymbol, modcls: ClassSymbol)(using Context): {scope} =
         """ Add constructor proxy apply methods to `scope`. Proxies are for constructors
@@ -380,8 +380,8 @@ object NamerOps:
 
     extension (tp: Type):
         def suppressIntoIfParam(sym: Symbol)(using Context): Type =
+            """ if `sym` is a term parameter or parameter accessor, map all occurrences of
+                `into[T]` in its type to `T @$into`.
+            """
             if sym.isOneOf(TermParamOrAccessor): TypeOps.suppressInto(tp) else: tp
-        """ if `sym` is a term parameter or parameter accessor, map all occurrences of
-            `into[T]` in its type to `T @$into`.
-        """
 end NamerOps

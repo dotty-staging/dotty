@@ -42,10 +42,10 @@ class MixinOps(cls: ClassSymbol, thisPhase: DenotTransformer)(using Context):
         #sup.select(target)
 
     def isInImplementingClass(sym: Symbol): Boolean =
+        """ Is `sym` a member of implementing class `cls`?
+            The test is performed at phase `thisPhase`.
+        """
         atPhase(thisPhase)(cls.info.nonPrivateMember(sym.name).hasAltWith(_.symbol == sym))
-    """ Is `sym` a member of implementing class `cls`?
-        The test is performed at phase `thisPhase`.
-    """
 
     def needsMixinForwarder(mixin: ClassSymbol, meth: Symbol): Boolean =
         """`meth` needs a forwarder in class `cls` if

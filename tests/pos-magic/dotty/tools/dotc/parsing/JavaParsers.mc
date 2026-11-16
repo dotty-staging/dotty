@@ -567,11 +567,11 @@ object JavaParsers:
         def definesInterface(token: Int): Boolean = token == INTERFACE or token == AT
 
         def adaptRecordIdentifier(): Unit =
+            """ If the next token is the identifier "record", convert it into the RECORD token.
+               This makes it easier to handle records in various parts of the code,
+               in particular when a `parentToken` is passed to some functions.
+            """
             if `in`.token == IDENTIFIER and `in`.name.nn == jnme.RECORDid: `in`.token := RECORD
-        """ If the next token is the identifier "record", convert it into the RECORD token.
-           This makes it easier to handle records in various parts of the code,
-           in particular when a `parentToken` is passed to some functions.
-        """
 
         def termDecl(start: Offset, mods: Modifiers, parentToken: Int): List[Tree] =
             inInterface = definesInterface(parentToken)

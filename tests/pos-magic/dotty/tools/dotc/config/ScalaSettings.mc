@@ -633,11 +633,13 @@ private sealed trait WarningSettings:
         def imports(using Context) = (allOr("imports") or allOr("linted")) and not (strictNoImplicitWarn)
         def locals(using Context) = allOr("locals") or allOr("linted")
 
-        def explicits(using Context) = allOr("explicits") or allOr("params")
-        """ -Wunused:explicits OR -Wunused:params"""
+        def explicits(using Context) =
+            """ -Wunused:explicits OR -Wunused:params"""
+            allOr("explicits") or allOr("params")
 
-        def implicits(using Context) = allOr("implicits") or allOr("params") or allOr("linted")
-        """ -Wunused:implicits OR -Wunused:params"""
+        def implicits(using Context) =
+            """ -Wunused:implicits OR -Wunused:params"""
+            allOr("implicits") or allOr("params") or allOr("linted")
 
         def params(using Context) = allOr("params")
         def privates(using Context) = allOr("privates") or allOr("linted")
@@ -1045,13 +1047,13 @@ private sealed trait XSettings:
         )
 
     val XdropComments: Setting[Boolean] =
-        """ Documentation related settings"""
         BooleanSetting(
             AdvancedSetting,
             "Xdrop-docs",
             "Drop documentation when scanning source files.",
             aliases = List("-Xdrop-comments")
         )
+    """ Documentation related settings"""
 
     val XcookComments: Setting[Boolean] =
         BooleanSetting(
@@ -1065,19 +1067,18 @@ private sealed trait XSettings:
         BooleanSetting(AdvancedSetting, "Xread-docs", "Read documentation from tasty.")
 
     val XnoEnrichErrorMessages: Setting[Boolean] =
-        """ Area-specific debug output"""
         BooleanSetting(
             AdvancedSetting,
             "Xno-enrich-error-messages",
             "Show raw error messages, instead of enriching them with contextual information.",
             aliases = List("Xno-decode-stacktraces")
         )
+    """ Area-specific debug output"""
 
     val XdebugMacros: Setting[Boolean] =
         BooleanSetting(AdvancedSetting, "Xdebug-macros", "Show debug info when quote pattern match fails")
 
     val XjavaTasty: Setting[Boolean] =
-        """ Pipeline compilation options"""
         BooleanSetting(
             AdvancedSetting,
             "Xjava-tasty",
@@ -1085,6 +1086,7 @@ private sealed trait XSettings:
             aliases = List("-Xpickle-java", "-Yjava-tasty", "-Ypickle-java"),
             preferPrevious = True
         )
+    """ Pipeline compilation options"""
 
     val XearlyTastyOutput: Setting[Option[AbstractFile]] =
         OptionalFileContainerSetting(
@@ -1585,12 +1587,12 @@ private sealed trait YSettings:
         )
 
     val YexplainLowlevel: Setting[Boolean] =
-        """ Area-specific debug output"""
         BooleanSetting(
             ForkSetting,
             "Yexplain-lowlevel",
             "When explaining type errors, show types at a lower level."
         )
+    """ Area-specific debug output"""
 
     val YnoDoubleBindings: Setting[Boolean] =
         BooleanSetting(

@@ -37,8 +37,8 @@ object Errors:
         override def pos(using Context): SourcePosition = field.sourcePos
 
     case class PromoteError(msg: String)(val trace: Trace) extends Error:
+        """ Promote a value under initialization to fully-initialized"""
         def show(using Context): String = msg + stacktrace
-    """ Promote a value under initialization to fully-initialized"""
 
     case class AccessCold(field: Symbol)(val trace: Trace) extends Error:
         def show(using Context): String =

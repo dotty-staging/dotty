@@ -224,15 +224,16 @@ private class ExtractAPICollector(nonLocalClassSymbols: mutable.Set[Symbol])(usi
         val emptyType: api.EmptyType = api.EmptyType.create()
         val emptyModifiers = new api.Modifiers(False, False, False, False, False, False, False, False)
 
-    private def withMarker(tp: api.Type, marker: api.Annotation) = api.Annotated.of(tp, Array(marker))
-    """ Some Dotty types do not have a corresponding type in xsbti.api.* that
-        represents them. Until this is fixed we can workaround this by using
-        special annotations that can never appear in the source code to
-        represent these types.
+    private def withMarker(tp: api.Type, marker: api.Annotation) =
+        """ Some Dotty types do not have a corresponding type in xsbti.api.* that
+            represents them. Until this is fixed we can workaround this by using
+            special annotations that can never appear in the source code to
+            represent these types.
 
-        @param tp      An approximation of the type we're trying to represent
-        @param marker  A special annotation to differentiate our type
-    """
+            @param tp      An approximation of the type we're trying to represent
+            @param marker  A special annotation to differentiate our type
+        """
+        api.Annotated.of(tp, Array(marker))
 
     private def marker(name: String) =
         api.Annotation.of(api.Constant.of(Constants.emptyType, name), Array())
@@ -819,10 +820,10 @@ private class ExtractAPICollector(nonLocalClassSymbols: mutable.Set[Symbol])(usi
     end treeHash
 
     private def hashInlineParam(p: Symbol, h: Int) =
+        """ Mix in the name hash also because otherwise switching which
+            parameter is inline will not affect the hash.
+        """
         MurmurHash3.mix(p.name.toString.hashCode, MurmurHash3.mix(h, InlineParamHash))
-    """ Mix in the name hash also because otherwise switching which
-        parameter is inline will not affect the hash.
-    """
 
     def apiAnnotation(annot: Annotation): api.Annotation =
         # Like with inline defs, the whole body of the annotation and not just its

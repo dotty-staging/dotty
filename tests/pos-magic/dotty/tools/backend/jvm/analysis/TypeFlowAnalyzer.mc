@@ -102,11 +102,11 @@ object TypeFlowInterpreter:
     class ParamValue(val local: Int, tpe: Type) extends SpecialAwareBasicValue(tpe), SpecialValue
 
 class NonLubbingTypeFlowInterpreter extends TypeFlowInterpreter:
+    """A [[TypeFlowInterpreter]] which collapses LUBs of non-equal reference types to Object.
+       This could be made more precise by looking up ClassBTypes for the two reference types and using
+       the `jvmWiseLUB` method.
+    """
     def refLub(a: BasicValue, b: BasicValue): BasicValue = TypeFlowInterpreter.ObjectValue
-"""A [[TypeFlowInterpreter]] which collapses LUBs of non-equal reference types to Object.
-   This could be made more precise by looking up ClassBTypes for the two reference types and using
-   the `jvmWiseLUB` method.
-"""
 
 class NonLubbingTypeFlowAnalyzer(methodNode: MethodNode, classInternalName: String) extends AsmAnalyzer(methodNode, classInternalName, new Analyzer(new NonLubbingTypeFlowInterpreter)):
     # see [[AaloadValue]]

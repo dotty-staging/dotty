@@ -200,6 +200,7 @@ Expr              ::=  INDENT block DEDENT
                     |  'return' [SuiteIfOuter | Expr]
                     |  ForPrefix Suite
                     |  'with' TestExpr ['as' id] Suite
+                    |  ['witness'] 'object' Template
                     |  {Assignee}_',' ':=' Expr
                     |  TestExpr {assignop TestExpr}
 ParamPrefix       ::=  FunParams (‘=>’ | ‘?=>’)
@@ -378,7 +379,7 @@ EnumDef           ::=  id ClassConstr InheritClauses EnumBody
 
 SimpleValDef      ::=  BoundName '=' Expr
 
-ClassConstr       ::=  [TypeParams] {Annotation} [AccessModifier] {[nl] ClsParams}
+ClassConstr       ::=  [TypeParams] {[nl] ClsParams}
 
 Template          ::=  InheritClauses [TemplateBody]
 InheritClauses    ::=  [‘extends’ {ConstrApp}_',']

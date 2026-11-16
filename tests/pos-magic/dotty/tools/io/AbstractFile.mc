@@ -26,10 +26,10 @@ object AbstractFile:
         getDirectory(Directory(path), jarVersion)
 
     private def getFile(path: Path): AbstractFile | Null =
+        """If the specified File exists and is a regular file, returns an
+           abstract regular file backed by it. Otherwise, returns `null`.
+        """
         if (path.isFile): new PlainFile(path) else: None
-    """If the specified File exists and is a regular file, returns an
-       abstract regular file backed by it. Otherwise, returns `null`.
-    """
 
     private def getDirectory(path: Path, jarVersion: String): AbstractFile | Null =
         """If the specified File exists and is either a directory or a
@@ -81,14 +81,16 @@ trait AbstractFile extends dotty.tools.dotc.interfaces.AbstractFile:
             if (jpath == None): None else: jpath.toFile
         except UnsupportedOperationException: None
 
-    def jfile: java.util.Optional[JFile] = java.util.Optional.ofNullable(file)
-    """ Adapts `file` to the `dotty.tools.dotc.interfaces.AbstractFile` interface"""
+    def jfile: java.util.Optional[JFile] =
+        """ Adapts `file` to the `dotty.tools.dotc.interfaces.AbstractFile` interface"""
+        java.util.Optional.ofNullable(file)
 
     def jpath: JPath | Null
     """ Returns the underlying Path if any and null otherwise."""
 
-    def exists: Boolean = (jpath `eq` None) or Files.exists(jpath)
-    """ Does this abstract file denote an existing file?"""
+    def exists: Boolean =
+        """ Does this abstract file denote an existing file?"""
+        (jpath `eq` None) or Files.exists(jpath)
 
     def isDirectory: Boolean
     """ Is this abstract file a directory?"""
@@ -115,8 +117,8 @@ trait AbstractFile extends dotty.tools.dotc.interfaces.AbstractFile:
     """ Returns all abstract subfiles of this abstract directory."""
 
     def deepIterator: Iterator[AbstractFile] =
+        """ Returns all subfiles of all subdirectories of this abstract directory, including itself."""
         if isDirectory: iterator.flatMap(_.deepIterator) else: Iterator.single(self)
-    """ Returns all subfiles of all subdirectories of this abstract directory, including itself."""
 
     def lookupPath(path: String, separator: Char, lastSuffix: String = "", directory: Boolean = False): Option[AbstractFile] =
         """Splits the given path using the given separator char, and finds the corresponding file through subdirectories.
@@ -146,10 +148,10 @@ trait AbstractFile extends dotty.tools.dotc.interfaces.AbstractFile:
     """
 
     def resolveSibling(name: String): AbstractFile | Null =
+        """ Returns the sibling abstract file in the parent of this abstract file or directory.
+            If there is no such file, returns `null`.
+        """
         container.map(_.lookupName(name, directory = False)).orNull
-    """ Returns the sibling abstract file in the parent of this abstract file or directory.
-        If there is no such file, returns `null`.
-    """
 
     def resolveSiblingWithExtension(`extension`: FileExtension): AbstractFile | Null =
         resolveSibling(Path.fileName(name) + "." + `extension`)

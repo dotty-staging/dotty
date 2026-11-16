@@ -292,24 +292,6 @@ object Parsers {
       try body
       finally currentMode = saved
 
-    /** A flag indicating we are parsing in the annotations of a primary
-     *  class constructor. This affects the parsing of potential annotation arguments.
-     *  Compare the following class constructors:
-     *
-     *      class C @deprecated(n: Int)
-     *      class D @deprecated (n: Int)
-     *
-     *  Then (n: Int) is seen as a argument to `@deprecated` for `C`, but as a parameter
-     *  of `D`. The difference is whether there is a space between the annotation and the
-     *  argument.
-     */
-    private var inClassConstrAnnots = false
-    private def fromWithinClassConstr[T](body: => T): T =
-      val saved = inClassConstrAnnots
-      inClassConstrAnnots = true
-      try body
-      finally inClassConstrAnnots = saved
-
 /* ---------- TREE CONSTRUCTION ------------------------------------------- */
 
     /** Convert tree to formal parameter list
@@ -1782,9 +1764,7 @@ object Parsers {
     /** Argumentss ::= {Arguments}
      */
     def argumentss(fn: Tree): Tree =
-      if in.token == LPAREN
-          && (!inClassConstrAnnots || in.offset == in.lastOffset)
-      then argumentss(arguments(fn)) else fn
+      if in.token == LPAREN then argumentss(arguments(fn)) else fn
 
     /** Argument  ::=  [id '=']('*' SimpleExpr | ExprInParens [Generator])
      */
@@ -2616,14 +2596,13 @@ object Parsers {
         accept(COLON)
         ValDef(nme.self, typ(), EmptyTree)
 
-    /** ClassConstr ::= [TypeParams] {Annotation} [AccessModifier] {ClsParams}
+    /** ClassConstr ::= [TypeParams] {ClsParams}
      */
     def classConstr(paramOwner: ParamOwner): DefDef =
       atSpan(in.lastOffset):
         val tparams = typeParamsOpt(paramOwner)
-        val cmods = modifiers(Private, fromWithinClassConstr(annotsAsMods()))
         val vparamss = termParamss(paramOwner)
-        makeConstructor(tparams, vparamss).withMods(cmods)
+        makeConstructor(tparams, vparamss)
 
 /* -------- TEMPLATES ------------------------------------------- */
 

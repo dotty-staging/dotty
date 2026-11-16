@@ -43,5 +43,5 @@ object ConsoleReporter:
         """ Print the informative message."""
 
         def doReport(dia: Diagnostic)(using Context): Unit =
+            """ Print the message with the given position indication."""
             if dia.level == INFO: echoMessage(messageAndPos(dia)) else: printMessage(messageAndPos(dia))
-        """ Print the message with the given position indication."""

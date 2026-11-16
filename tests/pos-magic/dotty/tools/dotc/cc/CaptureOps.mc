@@ -25,8 +25,9 @@ from TypeOps import AsSeenFromMap
 from typer.ProtoTypes import WildcardSelectionProto
 from scala.collection import mutable
 
-def isCaptureChecking(using Context): Boolean = ctx.phaseId == Phases.checkCapturesPhaseId
-""" Are we at checkCaptures phase?"""
+def isCaptureChecking(using Context): Boolean =
+    """ Are we at checkCaptures phase?"""
+    ctx.phaseId == Phases.checkCapturesPhaseId
 
 def isCaptureCheckingOrSetup(using Context): Boolean =
     """ Are we in the CheckCaptures or Setup phase?"""
@@ -51,8 +52,9 @@ def depFun(args: List[Type], resultType: Type, isContextual: Boolean, paramNames
 class IllegalCaptureRef(tpe: Type)(using Context) extends Exception(tpe.show)
 """ An exception thrown if a @retains argument is not syntactically a Capability"""
 
-def ccState(using Context): CCState = Phases.checkCapturesPhase.asInstanceOf[CheckCaptures].ccState1
-""" The currently valid CCState"""
+def ccState(using Context): CCState =
+    """ The currently valid CCState"""
+    Phases.checkCapturesPhase.asInstanceOf[CheckCaptures].ccState1
 
 extension (tree: Tree):
     def retainedSet(using Context): Type =
@@ -138,31 +140,32 @@ extension (tp: Type):
         case _: CaptureSet.ofType(tp, followResult = False)
 
     def computeDeepCaptureSet(includeTypevars: Boolean, includeBoxed: Boolean = True)(using Context): CaptureSet =
+        """ Compute a captureset by traversing parts of this type. This is by default the union of all
+            covariant capture sets embedded in the widened type, as computed by
+            `CaptureSet.ofTypeDeeply`.
+            @param includeTypevars  if true, return a new LocalCap for every type parameter
+                                    or abstract type with an Any upper bound. Types with
+                                    defined upper bound are always mapped to the dcs of their bound
+            @param includeBoxed     if true, include capture sets found in boxed parts of this type
+        """
         tp.captureSet ++ CaptureSet.ofTypeDeeply(tp.widen.stripOneCapturing, includeTypevars, includeBoxed)
-    """ Compute a captureset by traversing parts of this type. This is by default the union of all
-        covariant capture sets embedded in the widened type, as computed by
-        `CaptureSet.ofTypeDeeply`.
-        @param includeTypevars  if true, return a new LocalCap for every type parameter
-                                or abstract type with an Any upper bound. Types with
-                                defined upper bound are always mapped to the dcs of their bound
-        @param includeBoxed     if true, include capture sets found in boxed parts of this type
-    """
 
-    def deepCaptureSet(using Context): CaptureSet = computeDeepCaptureSet(includeTypevars = False)
-    """ The deep capture set of a type. This is by default the union of all
-        covariant capture sets embedded in the widened type, as computed by
-        `CaptureSet.ofTypeDeeply`.
-    """
+    def deepCaptureSet(using Context): CaptureSet =
+        """ The deep capture set of a type. This is by default the union of all
+            covariant capture sets embedded in the widened type, as computed by
+            `CaptureSet.ofTypeDeeply`.
+        """
+        computeDeepCaptureSet(includeTypevars = False)
 
     def spanCaptureSet(using Context): CaptureSet =
+        """ The span capture set of a type. This is analogous to deepCaptureSet but ignoring
+            capture sets in boxed parts.
+        """
         computeDeepCaptureSet(includeTypevars = False, includeBoxed = False)
-    """ The span capture set of a type. This is analogous to deepCaptureSet but ignoring
-        capture sets in boxed parts.
-    """
 
     def capturing(ref: Capability)(using Context): Type =
+        """ A type capturing `ref`"""
         if tp.captureSet.accountsFor(ref): tp else: CapturingType(tp, ref.singletonCaptureSet)
-    """ A type capturing `ref`"""
 
     def capturing(cs: CaptureSet)(using Context): Type =
         """ A type capturing the capture set `cs`. If this type is already a capturing type
@@ -284,10 +287,10 @@ extension (tp: Type):
         case _: False
 
     def isBoxCompatibleWith(tp2: Type)(using Context): Boolean =
+        """ Is the box status of `tp` and `tp2` compatible? I.e. they are
+            both boxed, or both unboxed, or one of them has an empty capture set.
+        """
         isBoxed == tp2.isBoxed or tp.captureSet.isAlwaysEmpty or tp2.captureSet.isAlwaysEmpty
-    """ Is the box status of `tp` and `tp2` compatible? I.e. they are
-        both boxed, or both unboxed, or one of them has an empty capture set.
-    """
 
     def forceBoxStatus(boxed: Boolean)(using Context): Type =
         """ If this type is a capturing type, the version with boxed statues as given by `boxed`.
@@ -417,14 +420,15 @@ extension (tp: Type):
 
         search(False, tp)
 
-    def containsGlobalAny(using Context): Boolean = containsGlobal(GlobalAny, directly = False)
-    """ Does this type contain no-flip covariant occurrences of `any`?"""
+    def containsGlobalAny(using Context): Boolean =
+        """ Does this type contain no-flip covariant occurrences of `any`?"""
+        containsGlobal(GlobalAny, directly = False)
 
     def containsGlobalFreshDirectly(using Context): Boolean =
+        """ Does `tp` contain contain no-flip covariant occurrences of `fresh` directly,
+            which are not in the result of some function type?
+        """
         containsGlobal(GlobalFresh, directly = True)
-    """ Does `tp` contain contain no-flip covariant occurrences of `fresh` directly,
-        which are not in the result of some function type?
-    """
 
     def refinedOverride(name: Name, rinfo: Type)(using Context): Type =
         RefinedType.precise(tp, name, rinfo)
@@ -453,8 +457,8 @@ extension (tp: Type):
         else: tp.classSymbols.map(_.classifier).foldLeft(defn.AnyClass)(leastClassifier)
 
     def embeddedLocalCaps(using Context): List[Capability] =
+        """ The classifiers of all terminal capabilities in the span capture set of `tp`"""
         tp.spanCaptureSet.elems.filter(_.core.isInstanceOf[LocalCap]).toList
-    """ The classifiers of all terminal capabilities in the span capture set of `tp`"""
 
     def impliedCaptures(clsfier: Symbol, contributing: List[Symbol], readOnly: => Boolean)(using Context): CaptureSet =
         """ If classifier `clsfier` exists: A localCap instance with this classifier,
@@ -468,10 +472,10 @@ extension (tp: Type):
         case _: CaptureSet.empty
 
     def hasCapInResult(using Context): Boolean =
+        """ Does this (methodic) type have `any` in the span capture set of its
+            result type?
+        """
         tp.asInstanceOf[MethodOrPoly].resType.spanCaptureSet.containsGlobalOrLocalCap
-    """ Does this (methodic) type have `any` in the span capture set of its
-        result type?
-    """
 
     def impliedLambdaCaptures(using Context): CaptureSet =
         """ The implied captures of a lambda that come from its result type.
@@ -497,8 +501,9 @@ extension (tp: Type):
         case _: CaptureSet.empty
 
 extension (tp: MethodOrPoly):
-    def marksExistentialScope(using Context): Boolean = not tp.resType.isInstanceOf[MethodOrPoly]
-    """ A method marks an existential scope unless it is the prefix of a curried method"""
+    def marksExistentialScope(using Context): Boolean =
+        """ A method marks an existential scope unless it is the prefix of a curried method"""
+        not tp.resType.isInstanceOf[MethodOrPoly]
 
 extension (ref: TermRef | ThisType):
     def mapLocalMutable(using Context): TermRef | ThisType =
@@ -528,10 +533,11 @@ extension (cls: ClassSymbol):
     def isClassifiedCapabilityClass(using Context): Boolean =
         cls.derivesFromCapability and cls.parentSyms.contains(defn.Caps_Classifier)
 
-    def isTopClassifier(using Context): Boolean = cls == defn.AnyClass
-    """ `Any`, the top of the classifier tree: not a classifier class, but accepted as a
-        projection argument (`only[Any]` = identity, `except[Any]` = empty).
-    """
+    def isTopClassifier(using Context): Boolean =
+        """ `Any`, the top of the classifier tree: not a classifier class, but accepted as a
+            projection argument (`only[Any]` = identity, `except[Any]` = empty).
+        """
+        cls == defn.AnyClass
 
     def classifier(using Context): ClassSymbol =
         if cls.derivesFromCapability:
@@ -618,10 +624,10 @@ extension (sym: Symbol):
         sym.maybeOwner.name == tpnme.annotation and sym.owner.owner == defn.ScalaPackageClass
 
     def isRetains(using Context): Boolean =
+        """ Is this symbol one of `retains` or `retainsCap`?
+            Try to avoid cycles by not forcing definition symbols except scala package.
+        """
         (sym.name == tpnme.retains or sym.name == tpnme.retainsCap) and inScalaAnnotation
-    """ Is this symbol one of `retains` or `retainsCap`?
-        Try to avoid cycles by not forcing definition symbols except scala package.
-    """
 
     def isRetainsLike(using Context): Boolean =
         """ Is this symbol one of `retains`, `retainsCap`, or`retainsByName`?
@@ -646,14 +652,14 @@ extension (sym: Symbol):
         case _: False
 
     def allowsRootCapture(using Context): Boolean =
+        """ Does this symbol allow results carrying the universal capability?
+            Currently this is true only for function type applies (since their
+            results are unboxed) and `caps.{$internal,unsafe}.erasedValue` since
+            these function are magic in that they allow to conjure global capabilies from nothing.
+            But it could be generalized to other functions that so that they can take capability
+            classes as arguments.
+        """
         defn.capsErasedValueMethods.contains(sym) or defn.isFunctionClass(sym.maybeOwner)
-    """ Does this symbol allow results carrying the universal capability?
-        Currently this is true only for function type applies (since their
-        results are unboxed) and `caps.{$internal,unsafe}.erasedValue` since
-        these function are magic in that they allow to conjure global capabilies from nothing.
-        But it could be generalized to other functions that so that they can take capability
-        classes as arguments.
-    """
 
     def unboxesResult(using Context): Boolean =
         """ When applying `sym`, would the result type be unboxed?
@@ -693,12 +699,13 @@ extension (sym: Symbol):
 
     def hasTrackedParts(using Context): Boolean = not CaptureSet.ofTypeDeeply(sym.info).isAlwaysEmpty
 
-    def isCapsetParam(using Context): Boolean = sym.`is`(TypeParam) and sym.info.derivesFromCapSet
-    """ `sym` is a capset parameter"""
+    def isCapsetParam(using Context): Boolean =
+        """ `sym` is a capset parameter"""
+        sym.`is`(TypeParam) and sym.info.derivesFromCapSet
 
     def isConsume(using Context): Boolean =
+        """ `sym` or its info is annotated with `@consume`."""
         sym.hasAnnotation(defn.ConsumeAnnot) or sym.info.hasAnnotation(defn.ConsumeAnnot)
-    """ `sym` or its info is annotated with `@consume`."""
 
     def qualString(prefix: String)(using Context): String =
         if not sym.exists: "" else: i" {prefix} {sym.ownerString}"
@@ -780,10 +787,10 @@ extension (sym: Symbol):
         sym.isField and not isExempt and not sym.hasAnnotation(defn.UntrackedCapturesAnnot)
 
     def memberCaps(using Context): List[Capability] =
+        """ The terminal capabilities that this symbol contributes to the capture set of the
+            enclosing class.
+        """
         if sym.contributesLocalCapsToClass: sym.info.embeddedLocalCaps else: Nil
-    """ The terminal capabilities that this symbol contributes to the capture set of the
-        enclosing class.
-    """
 
     def classifiersOfLocalCapsInInfo(using Context): List[ClassSymbol] =
         """ The classifiers of all terminal capabilities comntributed by this symbol
@@ -792,10 +799,11 @@ extension (sym: Symbol):
         memberCaps.map(_.classifier).collect:
             case (cl: ClassSymbol): cl
 
-    def allLocalCapsInTypeAreRO(using Context): Boolean = memberCaps.forall(_.isReadOnly)
-    """ Are all terminal capabilities comntributed by this symbol to the capture set
-        of the enclosing class read only?
-    """
+    def allLocalCapsInTypeAreRO(using Context): Boolean =
+        """ Are all terminal capabilities comntributed by this symbol to the capture set
+            of the enclosing class read only?
+        """
+        memberCaps.forall(_.isReadOnly)
 
     def needsResultRefinement(using Context): Boolean =
         """ Does the result type of this method need to be treated with refineConstructorInstance?"""

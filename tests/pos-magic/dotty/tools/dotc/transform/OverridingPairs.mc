@@ -48,11 +48,11 @@ object OverridingPairs:
         """
 
         #[protected]# def matches(sym1: Symbol, sym2: Symbol): Boolean =
+            """ Does `sym1` match `sym2` so that it qualifies as overriding when both symbols are
+                seen as members of `self`? Types always match. Term symbols match if their membertypes
+                relative to `self` do.
+            """
             sym1.isType or sym1.asSeenFrom(_self_).matches(sym2.asSeenFrom(_self_))
-        """ Does `sym1` match `sym2` so that it qualifies as overriding when both symbols are
-            seen as members of `self`? Types always match. Term symbols match if their membertypes
-            relative to `self` do.
-        """
 
         private val decls =
             """ The symbols that can take part in an overriding pair"""
@@ -76,15 +76,15 @@ object OverridingPairs:
             decls
 
         #[protected]# def isSubParent(parent: Symbol, bc: Symbol)(using Context) =
+            """ Is `parent` a qualified sub-parent of `bc`?
+                @pre `parent` is a parent class of `base` and it derives from `bc`.
+                @return true if the `bc`-basetype of the parent's type is the same as
+                             the `bc`-basetype of base. In that case, overriding checks
+                             relative to `parent` already subsume overriding checks
+                             relative to `base`. See neg/11719a.scala for where this makes
+                             a difference.
+            """
             bc.typeParams.isEmpty or _self_.baseType(parent).baseType(bc) == _self_.baseType(bc)
-        """ Is `parent` a qualified sub-parent of `bc`?
-            @pre `parent` is a parent class of `base` and it derives from `bc`.
-            @return true if the `bc`-basetype of the parent's type is the same as
-                         the `bc`-basetype of base. In that case, overriding checks
-                         relative to `parent` already subsume overriding checks
-                         relative to `base`. See neg/11719a.scala for where this makes
-                         a difference.
-        """
 
         private val subParents = MutableSymbolMap[BitSet]()
         for bc in base.info.baseClasses:
@@ -100,10 +100,11 @@ object OverridingPairs:
             commonParents = subParents(sym1.owner).intersect(subParents(sym2.owner))
             commonParents.nonEmpty and commonParents.exists(i => canBeHandledByParent(sym1, sym2, parents(i)))
 
-        #[protected]# def canBeHandledByParent(sym1: Symbol, sym2: Symbol, parent: Symbol): Boolean = True
-        """ Can pair `sym1`/`sym2` be handled by parent `parentType` which is a common subtype
-            of both symbol's owners? Assumed to be true by default, but overridden in RefChecks.
-        """
+        #[protected]# def canBeHandledByParent(sym1: Symbol, sym2: Symbol, parent: Symbol): Boolean =
+            """ Can pair `sym1`/`sym2` be handled by parent `parentType` which is a common subtype
+                of both symbol's owners? Assumed to be true by default, but overridden in RefChecks.
+            """
+            True
 
         private val visited = mutable.Set.empty[Symbol]
         """ The scope entries that have already been visited as overridden

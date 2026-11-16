@@ -217,13 +217,13 @@ class InstrumentCoverage extends MacroTransform, IdentityDenotTransformer:
             )
 
         private def invokeCall(id: Int, span: Span)(using Context): Apply =
+            """ Generates the tree for:
+               ```
+               Invoker.invoked(id, DIR)
+               ```
+               where DIR is the _outputPath_ defined by the coverage settings.
+            """
             ref(defn.InvokedMethodRef).withSpan(span).appliedToArgs(Literal(Constant(id)) :: Literal(ConstOutputPath) :: Nil).withSpan(span).asInstanceOf[Apply]
-        """ Generates the tree for:
-           ```
-           Invoker.invoked(id, DIR)
-           ```
-           where DIR is the _outputPath_ defined by the coverage settings.
-        """
 
         private def recordStatement(tree: Tree, pos: SourcePosition, branch: Boolean)(using ctx: Context): Int =
             """Records information about a new coverable statement. Generates a unique id for it.
@@ -405,10 +405,10 @@ class InstrumentCoverage extends MacroTransform, IdentityDenotTransformer:
             case _: InstrumentedParts.notCovered(transform(tree))
 
         private def transformBranch(tree: Tree)(using Context): Tree =
+            """Transforms and instruments a branch if it's non-empty.
+               If the tree is empty, return itself and don't instrument.
+            """
             transformBranchWithInherited(tree, inheritedProbes = Nil)
-        """Transforms and instruments a branch if it's non-empty.
-           If the tree is empty, return itself and don't instrument.
-        """
 
         private def transformBranchWithInherited(tree: Tree, inheritedProbes: List[Apply])(using Context): Tree =
             """ Like [[transformBranch]], but runs `inheritedProbes` before the branch probe
@@ -845,10 +845,10 @@ object InstrumentCoverage:
         case _: tree
 
     def blockWithExprSpan(stats: List[Tree], expr: Tree)(using Context): Tree =
+        """ Keep wrapper blocks pointed at the wrapped expression span so later warnings
+            still highlight user code instead of synthetic `Invoker.invoked` scaffolding.
+        """
         Block(stats, expr).withSpan(expr.span)
-    """ Keep wrapper blocks pointed at the wrapped expression span so later warnings
-        still highlight user code instead of synthetic `Invoker.invoked` scaffolding.
-    """
 
     case class InstrumentedParts(pre: List[Tree], invokeCall: Apply | {EmptyTree}, expr: Tree):
         """An instrumented Tree, in 3 parts.
@@ -872,5 +872,5 @@ object InstrumentCoverage:
         def singleExpr(invokeCall: Apply, expr: Tree) = InstrumentedParts(Nil, invokeCall, expr)
 
         def singleExprTree(invokeCall: Apply, expr: Tree)(using Context): Tree =
+            """ Shortcut for `singleExpr(call, expr).toTree`"""
             blockWithExprSpan(invokeCall :: Nil, expr)
-        """ Shortcut for `singleExpr(call, expr).toTree`"""

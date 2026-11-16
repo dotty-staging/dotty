@@ -252,8 +252,8 @@ class Namer:
                 if adapted.`is`(Private) and canBeLocal: adapted | Local else: adapted
 
         def adjustIfModule(completer: LazyType, tree: MemberDef) =
+            """ Add moduleClass/sourceModule to completer if it is for a module val or class"""
             if (tree.mods.`is`(Module)): adjustModuleCompleter(completer, tree.name) else: completer
-        """ Add moduleClass/sourceModule to completer if it is for a module val or class"""
 
         typr.println(i"creating symbol for {tree} in {ctx.mode}")
 
@@ -459,8 +459,9 @@ class Namer:
 
         recur(expanded(origStat))
 
-    def isEnumConstant(vd: ValDef)(using Context): Boolean = vd.mods.isAllOf(JavaEnumValue)
-    """ Determines whether this field holds an enum constant."""
+    def isEnumConstant(vd: ValDef)(using Context): Boolean =
+        """ Determines whether this field holds an enum constant."""
+        vd.mods.isAllOf(JavaEnumValue)
 
     def ensureFirstIsClass(cls: ClassSymbol, parents: List[Type])(using Context): List[Type] =
         """ Ensure that the first type in a list of parent types Ps points to a non-trait class.
@@ -574,8 +575,8 @@ class Namer:
             mdef.putAttachment(ExpandedTree, Thicket(trees.filter(_ != tree)))
 
         def transferReferences(`from`: ValDef, to: ValDef): Unit =
+            """ Transfer all references to `from` to `to`"""
             for ref in `from`.removeAttachment(References).getOrElse(Nil): ref.watching(to)
-        """ Transfer all references to `from` to `to`"""
 
         def mergeModuleClass(mdef: Tree, modCls: TypeDef, fromCls: TypeDef): TypeDef =
             """ Merge the module class `modCls` in the expanded tree of `mdef` with the
@@ -816,8 +817,8 @@ class Namer:
         """ Stores the latest NotNullInfos (updated by `setNotNullInfos`)"""
 
         witness def creationContext[Dummy_so_its_a_def]: Context =
+            """ The context with which this completer was created"""
             if myNotNullInfos == None: ictx else: ictx.withNotNullInfos(myNotNullInfos.nn)
-        """ The context with which this completer was created"""
 
         # make sure testing contexts are not captured by completers
         assert(not ictx.reporter.isInstanceOf[ExploringReporter])
@@ -1956,8 +1957,8 @@ class Namer:
                     for case WitnessNamesAnnot(ws) in tdef.mods.annotations: witnessNamesOfParam(tdef) := ws
 
         def allParamsSeen(wnames: List[TermName], prevParams: Set[Name]) =
+            """ Is each name in `wnames` defined somewhere in the previous parameters?"""
             (wnames.toSet[Name] -- prevParams).isEmpty
-        """ Is each name in `wnames` defined somewhere in the previous parameters?"""
 
         def completeParams(params: List[MemberDef])(using Context): Unit =
             """ Enter and typecheck parameter list.

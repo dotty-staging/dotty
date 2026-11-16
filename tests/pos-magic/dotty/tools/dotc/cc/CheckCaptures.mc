@@ -273,8 +273,8 @@ class CheckCaptures extends Recheck, SymTransformer:
         # println(i"checking ${ictx.source}"(using ictx))
 
         private val rootEnv: Env =
+            """ The current environment"""
             inContext(ictx)(Env(defn.RootClass, EnvKind.Regular, CaptureSet.empty, None))
-        """ The current environment"""
 
         private var curEnv := rootEnv
 
@@ -431,8 +431,8 @@ class CheckCaptures extends Recheck, SymTransformer:
                     case _: mapOver(t)
 
         def assertSub(cs1: CaptureSet, cs2: CaptureSet)(using Context) =
+            """ Assert subcapturing `cs1 <: cs2` (available for debugging, otherwise unused)"""
             assert(cs1.subCaptures(cs2), i"{cs1} is not a subset of {cs2}")
-        """ Assert subcapturing `cs1 <: cs2` (available for debugging, otherwise unused)"""
 
         class WhyCapability(elem: Capability) extends Note:
             """ A note that explains why a reference to a static owner is a capability"""
@@ -504,10 +504,10 @@ class CheckCaptures extends Recheck, SymTransformer:
         # ---- Record Uses with MarkFree ----------------------------------------------------
 
         def nextEnvToCharge(env: Env)(using Context): Env | Null =
+            """ The next environment enclosing `env` that needs to be charged
+                with free references.
+            """
             if env.owner.isConstructor: env.outer.outer0 else: env.outer0
-        """ The next environment enclosing `env` that needs to be charged
-            with free references.
-        """
 
         private def provenance(env: Env)(using Context): String =
             """ A description where this environment comes from"""
@@ -519,10 +519,11 @@ class CheckCaptures extends Recheck, SymTransformer:
             else if owner.isPackageObject: i"\nof the enclosing top-level definitions in {owner.owner}"
             else: i"\nof the enclosing {owner.showLocated}"
 
-        def markFree(sym: Symbol, tree: Tree)(using Context): Unit = markFree(sym, sym.termRef, tree)
-        """ Include `sym` in the capture sets of all enclosing environments nested in the
-            the environment in which `sym` is defined.
-        """
+        def markFree(sym: Symbol, tree: Tree)(using Context): Unit =
+            """ Include `sym` in the capture sets of all enclosing environments nested in the
+                the environment in which `sym` is defined.
+            """
+            markFree(sym, sym.termRef, tree)
 
         def markFree(sym: Symbol, ref: Capability, tree: Tree)(using Context): Unit =
             if sym.exists: markFree(ref, tree)
@@ -1184,10 +1185,10 @@ class CheckCaptures extends Recheck, SymTransformer:
             super.avoidLocals(tp, varMirrors ++ locals)
 
         override def seqLiteralElemProto(tree: SeqLiteral, pt: Type, declared: Type)(using Context) =
+            """ Elements of a SeqLiteral instantiate a Seq or Array parameter, so they
+                should be boxed.
+            """
             super.seqLiteralElemProto(tree, pt, declared).boxed
-        """ Elements of a SeqLiteral instantiate a Seq or Array parameter, so they
-            should be boxed.
-        """
 
         override def recheckValDef(tree: ValDef, sym: Symbol)(using Context): Type =
             """ Recheck val and var definitions:
@@ -1393,8 +1394,9 @@ class CheckCaptures extends Recheck, SymTransformer:
                     )
                 else: report.error(em"{cls} needs to extend Capability since it has {fields}.", cls.srcPos)
 
-        override def skipRecheck(sym: Symbol)(using Context): Boolean = completed.contains(sym)
-        """ The normal rechecking if `sym` was already completed before"""
+        override def skipRecheck(sym: Symbol)(using Context): Boolean =
+            """ The normal rechecking if `sym` was already completed before"""
+            completed.contains(sym)
 
         def completeDef(tree: ValOrDefDef, sym: Symbol, completer: LazyType)(using Context): Unit =
             """ Check a ValDef or DefDef as an action performed in a completer. Since
@@ -2025,8 +2027,8 @@ class CheckCaptures extends Recheck, SymTransformer:
             new TreeTraverser:
                 class OverridingPairsCheckerCC(clazz: ClassSymbol, _self_ : Type, tree: Tree)(using Context) extends OverridingPairsChecker(clazz, _self_):
                     override def needsCheck(overriding: Symbol, overridden: Symbol)(using Context): Boolean =
+                        """ Omit the check if one of {overriding,overridden} was nnot capture checked"""
                         not setup.isPreCC(overriding) and not setup.isPreCC(overridden)
-                    """ Omit the check if one of {overriding,overridden} was nnot capture checked"""
 
                     override def adaptOverridePair(member: Symbol, memberTp: Type, otherTp: Type)(using Context): Option[(Type, Type)] =
                         """ Perform box adaptation for override checking"""

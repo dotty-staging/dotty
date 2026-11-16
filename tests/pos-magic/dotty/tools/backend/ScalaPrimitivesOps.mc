@@ -100,8 +100,9 @@ object ScalaPrimitivesOps:
     inline val D2F = 265  # RunTime.d2f(x)
     inline val D2D = 266  # RunTime.d2d(x)
 
-    def isArrayOp(code: Int): Boolean = isArrayLength(code) | isArrayGet(code) | isArraySet(code)
-    """ Check whether the given operation code is an array operation."""
+    def isArrayOp(code: Int): Boolean =
+        """ Check whether the given operation code is an array operation."""
+        isArrayLength(code) | isArrayGet(code) | isArraySet(code)
 
     def isArrayLength(code: Int): Boolean = code == LENGTH
     def isArrayGet(code: Int): Boolean = code == APPLY

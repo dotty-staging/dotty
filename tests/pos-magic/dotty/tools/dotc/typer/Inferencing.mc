@@ -23,13 +23,13 @@ object Inferencing:
     from tpd import *
 
     def isFullyDefined(tp: Type, force: ForceDegree.Value)(using Context): Boolean =
+        """ Is type fully defined, meaning the type does not contain wildcard types
+            or uninstantiated type variables. As a side effect, this will minimize
+            any uninstantiated type variables, according to the given force degree,
+            but only if the overall result of `isFullyDefined` is `true`.
+            Variables that are successfully minimized do not count as uninstantiated.
+        """
         withFreshTyperState(new IsFullyDefinedAccumulator(force).process(tp), x => x)
-    """ Is type fully defined, meaning the type does not contain wildcard types
-        or uninstantiated type variables. As a side effect, this will minimize
-        any uninstantiated type variables, according to the given force degree,
-        but only if the overall result of `isFullyDefined` is `true`.
-        Variables that are successfully minimized do not count as uninstantiated.
-    """
 
     def canDefineFurther(tp: Type)(using Context): Boolean =
         """ Try to fully define `tp`. Return whether constraint has changed.
@@ -397,8 +397,8 @@ object Inferencing:
         approxAbove - approxBelow
 
     enum Decision:
+        """ The instantiation decision for given poly param computed from the constraint."""
         case Min, Max, ToMax, Skip, Fail
-    """ The instantiation decision for given poly param computed from the constraint."""
 
     private def instDecision(tvar: TypeVar, v: Int, minimizeSelected: Boolean, ifBottom: IfBottom)(using Context): Decision =
         from Decision import *

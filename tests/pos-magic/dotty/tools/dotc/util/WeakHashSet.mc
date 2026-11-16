@@ -253,11 +253,13 @@ trait WeakHashSet[A <: AnyRef](initialCapacity: Int = 8, loadFactor: Double = 0.
         def dump: String = java.util.Arrays.toString(table.asInstanceOf[Array[AnyRef | Null]])
         """ Produces a diagnostic dump of the table that underlies this hash set."""
 
-        def collisionBucketsCount: Int = (table `count` (entry => entry != None and entry.tail != None))
-        """Number of buckets that hold collisions. Useful for diagnosing performance issues."""
+        def collisionBucketsCount: Int =
+            """Number of buckets that hold collisions. Useful for diagnosing performance issues."""
+            (table `count` (entry => entry != None and entry.tail != None))
 
-        def fullBucketsCount: Int = (table `count` (entry => entry != None))
-        """Number of buckets that are occupied in this hash table."""
+        def fullBucketsCount: Int =
+            """Number of buckets that are occupied in this hash table."""
+            (table `count` (entry => entry != None))
 
         def bucketsCount: Int = table.size
         """ Number of buckets in the table"""

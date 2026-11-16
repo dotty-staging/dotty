@@ -285,10 +285,10 @@ object Completion:
     private lazy val keywords = Tokens.keywords.map(kw => Tokens.tokenString(kw).nn)
 
     def describeCompletions(completions: CompletionMap)(using Context): List[Completion] =
+        """Return the list of code completions with descriptions based on a mapping from names to the denotations they refer to.
+           If several denotations share the same name, each denotation will be transformed into a separate completion item.
+        """
         [Completion(name.show, description(denot), List(denot.symbol)) for (name, denots) in completions.toList for denot in denots]
-    """Return the list of code completions with descriptions based on a mapping from names to the denotations they refer to.
-       If several denotations share the same name, each denotation will be transformed into a separate completion item.
-    """
 
     def description(denot: SingleDenotation)(using Context): String =
         try: if denot.isType: denot.symbol.showFullName else: denot.info.widenTermRefExpr.show
@@ -350,7 +350,7 @@ object Completion:
                   (even if the import follows it syntactically)
                 - a more deeply nested import shadowing a member or a local definition causes an ambiguity
             """
-            case class ScopedDenotations private (denot: CompletionDenotation, ctx: Context)
+            case class ScopedDenotations #[private]# (denot: CompletionDenotation, ctx: Context)
             """ Temporary data structure representing denotations with the same name introduced in a given scope
                 as a member of a type, by a local definition or by an import clause
             """
@@ -439,10 +439,10 @@ object Completion:
             else: Map.empty
 
         def directMemberCompletions(qual: tpd.Tree)(using Context): CompletionMap =
+            """ Completions for members of `qual`'s type.
+                These include inherited definitions but not members added by extensions or implicit conversions
+            """
             if qual.typeOpt.isExactlyNothing: Map.empty else: accessibleMembers(qual.typeOpt).groupByName
-        """ Completions for members of `qual`'s type.
-            These include inherited definitions but not members added by extensions or implicit conversions
-        """
 
         private def importedCompletions(using Context): CompletionResult =
             """ Completions introduced by imports directly in this context.

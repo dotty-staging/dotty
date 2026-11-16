@@ -51,10 +51,10 @@ object SourceLanguage:
         if len == 1 << log2: log2 else: log2 + 1
 
     def commonLanguage(x: SourceLanguage, y: SourceLanguage): SourceLanguage =
+        """ A common language to use when matching definitions written in different
+            languages.
+        """
         if x.ordinal > y.ordinal: x else: y
-    """ A common language to use when matching definitions written in different
-        languages.
-    """
 end SourceLanguage
 
 object TypeErasure:
@@ -141,8 +141,8 @@ object TypeErasure:
         case _: False
 
     #[abstract]# case class ErasedValueType(tycon: TypeRef, erasedUnderlying: Type) extends CachedGroundType, ValueType:
+        " A type representing the semi-erasure of a derived value class, see SIP-15\n where it's called \"C\\$unboxed\" for a class C.\n Derived value classes are erased to this type during Erasure (when\n semiEraseVCs = true) and subsequently erased to their underlying type\n during ElimErasedValueType. This type is outside the normal Scala class\n hierarchy: it is a subtype of no other type and is a supertype only of\n Nothing. This is because this type is only useful for type adaptation (see\n `Erasure.Boxing#adaptToType`).\n\n @param   tycon             A TypeRef referring to the value class symbol\n @param   erasedUnderlying  The erased type of the single field of the value class"
         override def computeHash(bs: Hashable.Binders): Int = doHash(bs, tycon, erasedUnderlying)
-    " A type representing the semi-erasure of a derived value class, see SIP-15\n where it's called \"C\\$unboxed\" for a class C.\n Derived value classes are erased to this type during Erasure (when\n semiEraseVCs = true) and subsequently erased to their underlying type\n during ElimErasedValueType. This type is outside the normal Scala class\n hierarchy: it is a subtype of no other type and is a supertype only of\n Nothing. This is because this type is only useful for type adaptation (see\n `Erasure.Boxing#adaptToType`).\n\n @param   tycon             A TypeRef referring to the value class symbol\n @param   erasedUnderlying  The erased type of the single field of the value class"
 
     class CachedErasedValueType(tycon: TypeRef, erasedUnderlying: Type) extends ErasedValueType(tycon, erasedUnderlying)
 
@@ -165,13 +165,14 @@ object TypeErasure:
                             new TypeErasure(sourceLanguage, semiEraseVCs, isConstructor, isSymbol, inSigName)
 
     private def erasureFn(sourceLanguage: SourceLanguage, semiEraseVCs: Boolean, isConstructor: Boolean, isSymbol: Boolean, inSigName: Boolean): TypeErasure =
+        """ Produces an erasure function. See the documentation of the class [[TypeErasure]]
+            for a description of each parameter.
+        """
         erasures(erasureIdx(sourceLanguage, semiEraseVCs, isConstructor, isSymbol, inSigName))
-    """ Produces an erasure function. See the documentation of the class [[TypeErasure]]
-        for a description of each parameter.
-    """
 
-    def preErasureCtx(using Context) = if (ctx.erasedTypes): ctx.withPhase(erasurePhase) else: ctx
-    """ The current context with a phase no later than erasure"""
+    def preErasureCtx(using Context) =
+        """ The current context with a phase no later than erasure"""
+        if (ctx.erasedTypes): ctx.withPhase(erasurePhase) else: ctx
 
     def disallowSpecializedCtx(using Context) = ctx.fresh.setProperty(DisallowSpecialized, ())
     """ The current context but with `Foo[Int]` erasing to `Foo` instead of
@@ -184,23 +185,23 @@ object TypeErasure:
     """
 
     def erasure(tp: Type)(using Context): Type =
-        erasureFn(sourceLanguage = SourceLanguage.Scala3, semiEraseVCs = False, isConstructor = False, isSymbol = False, inSigName = False)(tp)(using preErasureCtx)
-    """ The standard erasure of a Scala type. Value classes are erased as normal classes.
+        """ The standard erasure of a Scala type. Value classes are erased as normal classes.
 
-        @param tp            The type to erase.
-    """
+            @param tp            The type to erase.
+        """
+        erasureFn(sourceLanguage = SourceLanguage.Scala3, semiEraseVCs = False, isConstructor = False, isSymbol = False, inSigName = False)(tp)(using preErasureCtx)
 
     def valueErasure(tp: Type)(using Context): Type =
-        erasureFn(sourceLanguage = SourceLanguage.Scala3, semiEraseVCs = True, isConstructor = False, isSymbol = False, inSigName = False)(tp)(using preErasureCtx)
-    """ The value class erasure of a Scala type, where value classes are semi-erased to
-        ErasedValueType (they will be fully erased in `ElimErasedValueType`).
+        """ The value class erasure of a Scala type, where value classes are semi-erased to
+            ErasedValueType (they will be fully erased in `ElimErasedValueType`).
 
-        @param tp            The type to erase.
-    """
+            @param tp            The type to erase.
+        """
+        erasureFn(sourceLanguage = SourceLanguage.Scala3, semiEraseVCs = True, isConstructor = False, isSymbol = False, inSigName = False)(tp)(using preErasureCtx)
 
     def scala2Erasure(tp: Type)(using Context): Type =
+        """ The erasure that Scala 2 would use for this type."""
         erasureFn(sourceLanguage = SourceLanguage.Scala2, semiEraseVCs = True, isConstructor = False, isSymbol = False, inSigName = False)(tp)(using preErasureCtx)
-    """ The erasure that Scala 2 would use for this type."""
 
     def fullErasure(tp: Type)(using Context): Type =
         """ Like value class erasure, but value classes erase to their underlying type erasure"""
@@ -436,17 +437,17 @@ object TypeErasure:
                     case _: defn.ObjectType
 
     def erasedGlb(tp1: Type, tp2: Type)(using Context): Type =
-        if compareErasedGlb(tp1, tp2) <= 0: tp1 else: tp2
-    """ The erased greatest lower bound of two erased type picks one of the two argument types.
+        """ The erased greatest lower bound of two erased type picks one of the two argument types.
 
-        This operation has the following the properties:
-        - Associativity and commutativity, because this method acts as the minimum
-          of the total order induced by `compareErasedGlb`.
-    """
+            This operation has the following the properties:
+            - Associativity and commutativity, because this method acts as the minimum
+              of the total order induced by `compareErasedGlb`.
+        """
+        if compareErasedGlb(tp1, tp2) <= 0: tp1 else: tp2
 
     def erasedGlb(tps: Iterable[Type])(using Context): Type =
+        """ Overload of `erasedGlb` to compare more than two types at once."""
         tps.min(using (a, b) => compareErasedGlb(a, b))
-    """ Overload of `erasedGlb` to compare more than two types at once."""
 
     private def compareErasedGlb(tp1: Type, tp2: Type)(using Context): Int =
         """ A comparison function that induces a total order on erased types,
@@ -568,15 +569,15 @@ object TypeErasure:
         """
 
         def autoAdaptedResult(tp: Type) =
-            not tp.isErasedValueType and not (tp.classSymbol `eq` defn.UnitClass)
-        """ Can the implementation result type be auto-adapted to a different result
-            type in the SAM?
+            """ Can the implementation result type be auto-adapted to a different result
+                type in the SAM?
 
-            For derived value classes, it's the same story as for parameters.
-            For non-Unit primitives, we can actually rely on the `LambdaMetaFactory`
-            adaptation, because it only needs to box, not unbox, so no special
-            handling of null is required.
-        """
+                For derived value classes, it's the same story as for parameters.
+                For non-Unit primitives, we can actually rely on the `LambdaMetaFactory`
+                adaptation, because it only needs to box, not unbox, so no special
+                handling of null is required.
+            """
+            not tp.isErasedValueType and not (tp.classSymbol `eq` defn.UnitClass)
 
         # LambdaMetaFactory cannot auto-adapt between Object and Array types
         paramAdaptationNeeded =
@@ -985,14 +986,14 @@ class TypeErasure(sourceLanguage: SourceLanguage, semiEraseVCs: Boolean, isConst
         else: apply(tp)
 
     private def isErasedToVoid(tp: Type)(using Context): Boolean =
-        tp.isRef(defn.UnitClass) or nonClassEqUnit(tp)
-    """ True if a result type should erase to JVM void.
+        """ True if a result type should erase to JVM void.
 
-        `isRef(UnitClass)` covers `Unit` and aliases of `Unit` without full equality.
-        `=:=` is kept for remaining Unit-equivalent types, but must not be used on
-        class TypeRefs: comparing them to `Unit` forces base classes, which is cyclic
-        for nested self-typed traits loaded from TASTy (#26959, introduced by #26252).
-    """
+            `isRef(UnitClass)` covers `Unit` and aliases of `Unit` without full equality.
+            `=:=` is kept for remaining Unit-equivalent types, but must not be used on
+            class TypeRefs: comparing them to `Unit` forces base classes, which is cyclic
+            for nested self-typed traits loaded from TASTy (#26959, introduced by #26252).
+        """
+        tp.isRef(defn.UnitClass) or nonClassEqUnit(tp)
 
     private def nonClassEqUnit(tp: Type)(using Context): Boolean =
         match tp.stripTypeVar:

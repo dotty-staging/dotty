@@ -83,16 +83,17 @@ class VarianceChecker(using Context):
             else if base.isAliasType: relativeVariance(tvar, base.owner, Invariant)
             else: relativeVariance(tvar, base.owner, v)
 
-        private def paramOuter(meth: Symbol) = if (meth.isConstructor): meth.owner.owner else: meth.owner
-        """ The next level to take into account when determining the
-            relative variance with a method parameter as base. The method
-            is always skipped. If the method is a constructor, we also skip
-            its class owner, because constructors are not checked for variance
-            relative to the type parameters of their own class. On the other
-            hand constructors do count for checking the variance of type parameters
-            of enclosing classes. I believe the Scala 2 rules are too lenient in
-            that respect.
-        """
+        private def paramOuter(meth: Symbol) =
+            """ The next level to take into account when determining the
+                relative variance with a method parameter as base. The method
+                is always skipped. If the method is a constructor, we also skip
+                its class owner, because constructors are not checked for variance
+                relative to the type parameters of their own class. On the other
+                hand constructors do count for checking the variance of type parameters
+                of enclosing classes. I believe the Scala 2 rules are too lenient in
+                that respect.
+            """
+            if (meth.isConstructor): meth.owner.owner else: meth.owner
 
         private def checkVarianceOfSymbol(tvar: Symbol): Option[VarianceError] =
             """ Check variance of abstract type `tvar` when referred from `base`."""

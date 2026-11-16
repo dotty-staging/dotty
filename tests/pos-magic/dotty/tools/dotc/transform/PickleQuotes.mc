@@ -202,8 +202,8 @@ object PickleQuotes:
         bodyType = quote.bodyType
 
         object reflect extends ReifiedReflect:
+            """ Helper methods to construct trees calling methods in `Quotes.reflect` based on the current `quotes` tree"""
             val quotesTree = quotes
-        """ Helper methods to construct trees calling methods in `Quotes.reflect` based on the current `quotes` tree"""
 
         def pickleAsLiteral(lit: Literal) =
             """ Encode quote using Reflection.Literal

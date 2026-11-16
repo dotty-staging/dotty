@@ -213,12 +213,12 @@ object ClassfileParser:
             value
 
         #[protected]# def errorBadIndex(index: Int)(using `in`: DataReader) =
+            """ Throws an exception signaling a bad constant index."""
             raise new RuntimeException("bad constant pool index: " + index + " at pos: " + `in`.bp)
-        """ Throws an exception signaling a bad constant index."""
 
         #[protected]# def errorBadTag(start: Int)(using `in`: DataReader) =
+            """ Throws an exception signaling a bad tag at given address."""
             raise new RuntimeException("bad constant pool tag " + `in`.getByte(start) + " at byte " + start)
-        """ Throws an exception signaling a bad tag at given address."""
 
     #[protected]# class NameOrString(val value: String):
         private var _name: SimpleName | Null := None
@@ -883,11 +883,11 @@ class ClassfileParser(classfile: AbstractFile, classRoot: ClassDenotation, modul
             @param path        the steps to the annotated part of the type, as pairs of kind and type argument index
         """
         def addTo(tp: Type)(using Context): Type =
+            """ Add this annotation to `tp`, the type of the annotated member. Only nullness annotations
+                are kept, to be interpreted by `ImplicitNullInterop`. The annotation is also dropped if its
+                path does not match the shape of the type.
+            """
             if ImplicitNullInterop.isNullnessAnnot(annot): addToMember(tp) else: tp
-        """ Add this annotation to `tp`, the type of the annotated member. Only nullness annotations
-            are kept, to be interpreted by `ImplicitNullInterop`. The annotation is also dropped if its
-            path does not match the shape of the type.
-        """
 
         private def addToMember(tp: Type)(using Context): Type =
             match tp:
@@ -1062,10 +1062,10 @@ class ClassfileParser(classfile: AbstractFile, classRoot: ClassDenotation, modul
         res
 
     def addAnnotationConstructor(classInfo: TempClassInfoType)(using Context): Unit =
+        """ Annotations in Scala are assumed to get all their arguments as constructor
+            parameters. For Java annotations we need to fake it by making up the constructor.
+        """
         newSymbol(owner = classRoot.symbol, name = nme.CONSTRUCTOR, flags = Flags.Synthetic | Flags.JavaDefined | Flags.Method, info = new AnnotConstructorCompleter(classInfo)).entered
-    """ Annotations in Scala are assumed to get all their arguments as constructor
-        parameters. For Java annotations we need to fake it by making up the constructor.
-    """
 
     class AnnotConstructorCompleter(classInfo: TempClassInfoType) extends LazyType:
         def complete(denot: SymDenotation)(using Context): Unit =

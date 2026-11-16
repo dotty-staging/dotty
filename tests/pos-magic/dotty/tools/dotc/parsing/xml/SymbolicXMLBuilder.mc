@@ -168,8 +168,8 @@ class SymbolicXMLBuilder(parser: Parser, preserveWS: Boolean)(using Context):
         case _: (`None`, name)
 
     def group(span: Span, args: collection.Seq[Tree]): Tree =
+        """ Various node constructions."""
         atSpan(span)(New(_scala_xml_Group, LL(makeXMLseq(span, args, toVector = True))))
-    """ Various node constructions."""
 
     def unparsed(span: Span, str: String): Tree = atSpan(span)(New(_scala_xml_Unparsed, LL(const(str))))
 

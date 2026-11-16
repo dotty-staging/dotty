@@ -624,3 +624,8 @@ object PartialFunctionArgs:
         g(local:
             case x: x
         , 1, 2)
+
+object ConstructorModifiers:
+    class A #[private]# (x: Int)
+    class B[T] #[private[ConstructorModifiers]]# (val y: T)
+    case class C #[protected]# (z: Int)

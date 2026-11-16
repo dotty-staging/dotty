@@ -121,16 +121,19 @@ sealed trait CaptureSet extends Showable:
         case (c: Const): c
         case (v: Var): Const(v.elems)
 
-    def isUniversal(using Context) = elems.contains(GlobalAny)
-    """ Does this capture set contain the root reference `caps.any` as element?"""
+    def isUniversal(using Context) =
+        """ Does this capture set contain the root reference `caps.any` as element?"""
+        elems.contains(GlobalAny)
 
-    def containsTerminalCapability(using Context) = elems.exists(_.isTerminalCapability)
-    """ Does this capture set contain a root capability `any` or `fresh` or
-        a derived instance thereof as element?
-    """
+    def containsTerminalCapability(using Context) =
+        """ Does this capture set contain a root capability `any` or `fresh` or
+            a derived instance thereof as element?
+        """
+        elems.exists(_.isTerminalCapability)
 
-    def containsResultCapability(using Context) = elems.exists(_.core.isInstanceOf[ResultCap])
-    """ Does this capture set contain a ResultCap element?"""
+    def containsResultCapability(using Context) =
+        """ Does this capture set contain a ResultCap element?"""
+        elems.exists(_.core.isInstanceOf[ResultCap])
 
     def containsGlobalOrLocalCap(using Context) =
         """ Does this capture set contain a GlobalCap or LocalCap, and at the same time
@@ -172,26 +175,26 @@ sealed trait CaptureSet extends Showable:
         False
 
     #[protected]# def tryInclude(elem: Capability, origin: CaptureSet)(using Context, VarState): Boolean =
+        """ Try to include an element in this capture set.
+            @param elem    The element to be added
+            @param origin  The set that originated the request, or `empty` if the request came from outside.
+
+            If the set already accounts for the element, return OK.
+            Otherwise, try to add a new element to the set. This is OK if
+              - the set is a variable, and
+              - the element is not at a deeper nesting level than the set, and
+              - the element can also be added (in mapped/filtered form) to all
+                dependent sets.
+            If the `origin` is the same as the `source` of the set variable, the
+            element might be filtered or mapped according to the class of the variable.
+            Otherwise, the element might have to be back-propagated to the source
+            of the variable.
+
+            If the element itself cannot be added to the set for some reason, and the
+            element is not the root capability, try instead to include its underlying
+            capture set.
+        """
         reporting.trace(i"try include {elem} in {self} # {maybeId}")(accountsFor(elem) or addNewElem(elem))
-    """ Try to include an element in this capture set.
-        @param elem    The element to be added
-        @param origin  The set that originated the request, or `empty` if the request came from outside.
-
-        If the set already accounts for the element, return OK.
-        Otherwise, try to add a new element to the set. This is OK if
-          - the set is a variable, and
-          - the element is not at a deeper nesting level than the set, and
-          - the element can also be added (in mapped/filtered form) to all
-            dependent sets.
-        If the `origin` is the same as the `source` of the set variable, the
-        element might be filtered or mapped according to the class of the variable.
-        Otherwise, the element might have to be back-propagated to the source
-        of the variable.
-
-        If the element itself cannot be added to the set for some reason, and the
-        element is not the root capability, try instead to include its underlying
-        capture set.
-    """
 
     #[protected]# def tryInclude(newElems: Refs, origin: CaptureSet)(using Context, VarState): Boolean =
         """ Try to include all elements in `refs` to this capture set."""
@@ -320,16 +323,16 @@ sealed trait CaptureSet extends Showable:
             subsumed(x) or coveredByProjections(x)(r => subsumed(r) or widened(r)) or widened(x)
 
     def mightSubcapture(that: CaptureSet)(using Context): Boolean =
+        """ A more optimistic version of subCaptures used to choose one of two typing rules
+            for selections and applications. `cs1 mightSubcapture cs2` if `cs2` might account for
+            every element currently known to be in `cs1`, and the same is not true in reverse
+            when we compare elements of cs2 vs cs1.
+        """
         elems.forall(that.mightAccountFor) and not that.elems.forall(self.mightAccountFor)
-    """ A more optimistic version of subCaptures used to choose one of two typing rules
-        for selections and applications. `cs1 mightSubcapture cs2` if `cs2` might account for
-        every element currently known to be in `cs1`, and the same is not true in reverse
-        when we compare elements of cs2 vs cs1.
-    """
 
     def subCaptures(that: CaptureSet, vs: VarState)(using Context): Boolean =
+        """ The subcapturing test, taking an explicit VarState."""
         subCaptures(that)(using ctx, vs)
-    """ The subcapturing test, taking an explicit VarState."""
 
     def subCaptures(that: CaptureSet)(using ctx: Context, vs: VarState = VarState()): Boolean =
         """ The subcapturing test, using a given VarState"""
@@ -344,10 +347,10 @@ sealed trait CaptureSet extends Showable:
                     that.tryInclude(elems, self) and addDependent(that)
 
     def =:=(that: CaptureSet)(using Context): Boolean =
+        """ Two capture sets are considered =:= equal if they mutually subcapture each other
+            in a frozen state.
+        """
         self.subCaptures(that, VarState.Separate) and that.subCaptures(self, VarState.Separate)
-    """ Two capture sets are considered =:= equal if they mutually subcapture each other
-        in a frozen state.
-    """
 
     def adaptMutability(that: CaptureSet)(using Context): CaptureSet | Null =
         m1 = self.mutability
@@ -368,8 +371,9 @@ sealed trait CaptureSet extends Showable:
 
     def ++(that: CaptureSet.Const)(using Context): CaptureSet.Const = Const(self.elems ++ that.elems)
 
-    def +(ref: Capability)(using Context): CaptureSet = self ++ ref.singletonCaptureSet
-    """ The smallest superset (via <:<) of this capture set that also contains `ref`."""
+    def +(ref: Capability)(using Context): CaptureSet =
+        """ The smallest superset (via <:<) of this capture set that also contains `ref`."""
+        self ++ ref.singletonCaptureSet
 
     def **(that: CaptureSet)(using Context): CaptureSet =
         """ The largest capture set (via <:<) that is a subset of both `this` and `that`"""
@@ -388,8 +392,9 @@ sealed trait CaptureSet extends Showable:
         else if that.isAlwaysEmpty: self
         else: Diff(asVar, that)
 
-    def -(ref: Capability)(using Context): CaptureSet = self -- ref.singletonCaptureSet
-    """ The largest subset (via <:<) of this capture set that does not account for `ref`"""
+    def -(ref: Capability)(using Context): CaptureSet =
+        """ The largest subset (via <:<) of this capture set that does not account for `ref`"""
+        self -- ref.singletonCaptureSet
 
     def filter(p: Context ?=> Capability => Boolean)(using Context): CaptureSet =
         """ The largest subset (via <:<) of this capture set that only contains elements
@@ -461,8 +466,8 @@ sealed trait CaptureSet extends Showable:
                 mapped
 
     def substParams(tl: BindingType, to: List[Type])(using Context) =
+        """ A mapping resulting from substituting parameters of a BindingType to a list of types"""
         map(Substituters.SubstParamsMap(tl, to))
-    """ A mapping resulting from substituting parameters of a BindingType to a list of types"""
 
     def maybe(using Context): CaptureSet = map(MaybeMap())
 
@@ -530,17 +535,17 @@ sealed trait CaptureSet extends Showable:
             case _: False
 
     def disallowBadRoots(upto: Symbol)(handler: () => Context ?=> Unit)(using Context): Unit =
+        """ Invoke `handler` if this set has (or later aquires) a bad root capability.
+            Local roots count as good as long as their ccOwner is outside `upto`.
+            If `upto` is NoSymbol, all local roots are admitted.
+        """
         checkAddedElems(elem => if isBadRoot(upto, elem): handler())
-    """ Invoke `handler` if this set has (or later aquires) a bad root capability.
-        Local roots count as good as long as their ccOwner is outside `upto`.
-        If `upto` is NoSymbol, all local roots are admitted.
-    """
 
     def checkAddedElems(handler: Capability => Context ?=> Unit)(using Context): Unit =
+        """ Invoke handler for each element currently in the set and each element
+            added to it in the future.
+        """
         elems.foreach(elem => handler(elem))
-    """ Invoke handler for each element currently in the set and each element
-        added to it in the future.
-    """
 
     def ensureWellformed(handler: Capability => Context ?=> Unit)(using Context): {self} =
         """ Invoke handler on the elements to ensure wellformedness of the capture set.
@@ -623,11 +628,13 @@ object CaptureSet:
         override def description = "{} of boxed mismatch"
         override def toString = "{} of boxed mismatch"
 
-    def universal(using Context): Const = Const(SimpleIdentitySet(GlobalAny))
-    """ The universal capture set `{caps.any}`"""
+    def universal(using Context): Const =
+        """ The universal capture set `{caps.any}`"""
+        Const(SimpleIdentitySet(GlobalAny))
 
-    def shared(using Context): Const = GlobalAny.readOnly.singletonCaptureSet
-    """ The shared capture set `{caps.any.rd}`"""
+    def shared(using Context): Const =
+        """ The shared capture set `{caps.any.rd}`"""
+        GlobalAny.readOnly.singletonCaptureSet
 
     def apply(elems: *Capability)(using Context): Const =
         if elems.isEmpty: empty
@@ -637,7 +644,7 @@ object CaptureSet:
 
     def apply(elems: Refs)(using Context): Const = if elems.isEmpty: empty else: Const(elems)
 
-    class Const private[CaptureSet] (val elems: Refs, descr: String = "") extends CaptureSet:
+    class Const #[private[CaptureSet]]# (val elems: Refs, descr: String = "") extends CaptureSet:
         """ The subclass of constant capture sets with given elements `elems`"""
         def isConst(using Context) = True
         def isAlwaysEmpty(using Context) = elems.isEmpty
@@ -946,8 +953,8 @@ object CaptureSet:
                 finally: computingApprox := False
 
         #[protected]# def computeApprox(origin: CaptureSet)(using Context): CaptureSet =
+            """ The intersection of all upper approximations of dependent sets"""
             deps.foldLeft(universal: CaptureSet)((acc, sup) => acc ** sup.upperApprox(self))
-        """ The intersection of all upper approximations of dependent sets"""
 
         def solve()(using Context): Unit =  # OK here since we infer parameter types that get checked later
             """ Widen the variable's elements to its upper approximation and
@@ -985,8 +992,9 @@ object CaptureSet:
             self.description := self.description.join(" and ", description)
             self
 
-        def withElems(elems: Refs): Var = Var(owner, elems, nestedOK)
-        """ A Var with the given elems and the same owner as this Var. Used for error diagnsotcis."""
+        def withElems(elems: Refs): Var =
+            """ A Var with the given elems and the same owner as this Var. Used for error diagnsotcis."""
+            Var(owner, elems, nestedOK)
 
         override def optionalInfo(using Context): String =
             """ Adds variables to the ShownVars context property if that exists, which
@@ -1083,11 +1091,11 @@ object CaptureSet:
                     case _: elems += elem
 
         override def disallowBadRoots(upto: Symbol)(handler: () => Context ?=> Unit)(using Context) =
+            """ Variables that represent refinements of class parameters can have the universal
+                capture set, since they represent only what is the result of the constructor.
+                Test case: Without that tweak, logger.scala would not compile.
+            """
             if not isRefining: super.disallowBadRoots(upto)(handler)
-        """ Variables that represent refinements of class parameters can have the universal
-            capture set, since they represent only what is the result of the constructor.
-            Test case: Without that tweak, logger.scala would not compile.
-        """
 
     trait DerivedVar(owner: Symbol, initialElems: Refs)(using @constructorOnly ctx: Context) extends Var(owner, initialElems):
         """ A variable that is derived from some other variable via a map or filter."""
@@ -1132,7 +1140,7 @@ object CaptureSet:
         if ctx.settings.YccLog.value or util.Stats.enabled: ctx.run.nn.recordPath(pathLength, path)
     end DerivedVar
 
-    class BiMapped private[CaptureSet] (val source: Var, val bimap: BiTypeMap, initialElems: Refs)(using @constructorOnly ctx: Context) extends DerivedVar(source.owner, initialElems):
+    class BiMapped #[private[CaptureSet]]# (val source: Var, val bimap: BiTypeMap, initialElems: Refs)(using @constructorOnly ctx: Context) extends DerivedVar(source.owner, initialElems):
         """ A mapping where the type map is required to be a bijection.
             Parameters as in Mapped.
         """
@@ -1168,7 +1176,7 @@ object CaptureSet:
         override def repr(using Context): Name = source.repr
     end BiMapped
 
-    class Filtered private[CaptureSet] (val source: Var, val p: Context ?=> Capability => Boolean)(using @constructorOnly ctx: Context) extends DerivedVar(source.owner, source.elems.filter(p)):
+    class Filtered #[private[CaptureSet]]# (val source: Var, val p: Context ?=> Capability => Boolean)(using @constructorOnly ctx: Context) extends DerivedVar(source.owner, source.elems.filter(p)):
         """ A variable with elements given at any time as { x <- source.elems | p(x) }"""
         # Filtered elements have to be back-propagated to source.
         # Elements that don't satisfy `p` are not allowed.
@@ -1309,12 +1317,12 @@ object CaptureSet:
             else: cs.maybe
 
     def mapRefs(xs: Refs, f: Capability => CaptureSet)(using Context): CaptureSet =
+        """ Apply `f` to each element in `xs`, and join result sets with `++`"""
         ((empty: CaptureSet) /: xs)((cs, x) => cs ++ f(x))
-    """ Apply `f` to each element in `xs`, and join result sets with `++`"""
 
     def mapRefs(xs: Refs, tm: TypeMap, variance: Int)(using Context): CaptureSet =
+        """ Apply extrapolated `tm` to each element in `xs`, and join result sets with `++`"""
         mapRefs(xs, mappedSet(_, tm, variance))
-    """ Apply extrapolated `tm` to each element in `xs`, and join result sets with `++`"""
 
     def subCapturesRange(arg1: TypeBounds, arg2: Type)(using Context): Boolean =
         """ Return true iff
@@ -1572,18 +1580,18 @@ object CaptureSet:
         end Stateless
 
         class Unrecorded extends VarState, Stateless:
+            """ An open state that turns off recording of hidden elements (but allows
+                adding them). Used in `addAsDependentTo`. Instantiated in ccState.Unrecorded.
+            """
             override def toString = "unrecorded varState"
-        """ An open state that turns off recording of hidden elements (but allows
-            adding them). Used in `addAsDependentTo`. Instantiated in ccState.Unrecorded.
-        """
 
         def Unrecorded(using Context): Unrecorded = ccState.Unrecorded
 
         class ClosedUnrecorded extends Closed, Stateless:
+            """ A closed state that turns off recording of hidden elements (but allows
+                adding them). Used in `mightAccountFor`. Instantiated in ccState.ClosedUnrecorded.
+            """
             override def toString = "closed unrecorded varState"
-        """ A closed state that turns off recording of hidden elements (but allows
-            adding them). Used in `mightAccountFor`. Instantiated in ccState.ClosedUnrecorded.
-        """
 
         def ClosedUnrecorded(using Context): ClosedUnrecorded = ccState.ClosedUnrecorded
     end VarState
@@ -1739,10 +1747,10 @@ object CaptureSet:
         collect(CaptureSet.empty, tp)
 
     def isAssumedPure(sym: Symbol)(using Context): Boolean =  # sym is an enum $values array, which for backwards  # compatible reasons is an array, but should really be an IArray.
+        """ Is `sym` assumed to be pure even though it would have a non-empty capture
+            set by the normal rules?
+        """
         sym.name == nme.DOLLAR_VALUES and sym.owner.`is`(Module) and sym.owner.companionClass.`is`(Enum)
-    """ Is `sym` assumed to be pure even though it would have a non-empty capture
-        set by the normal rules?
-    """
 
     type AssumedContains = immutable.Map[TypeRef, SimpleIdentitySet[Capability]]
     val AssumedContains: Property.Key[AssumedContains] = Property.Key()

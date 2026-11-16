@@ -336,21 +336,21 @@ class Definitions:
     @tu lazy val ErasedClass: ClassSymbol = requiredClass("scala.compiletime.Erased")
 
     @tu lazy val AnyClass: ClassSymbol =
-        """ Note: We cannot have same named methods defined in Object and Any (and AnyVal, for that matter)
-            because after erasure the Any and AnyVal references get remapped to the Object methods
-            which would result in a double binding assertion failure.
-           Instead we do the following:
-
-            - Have some methods exist only in Any, and remap them with the Erasure denotation
-              transformer to be owned by Object.
-            - Have other methods exist only in Object.
-           To achieve this, we synthesize all Any and Object methods; Object methods no longer get
-           loaded from a classfile.
-        """
         completeClass(
             enterCompleteClassSymbol(ScalaPackageClass, tpnme.Any, Abstract | TransparentType, Nil),
             ensureCtor = False
         )
+    """ Note: We cannot have same named methods defined in Object and Any (and AnyVal, for that matter)
+        because after erasure the Any and AnyVal references get remapped to the Object methods
+        which would result in a double binding assertion failure.
+       Instead we do the following:
+
+        - Have some methods exist only in Any, and remap them with the Erasure denotation
+          transformer to be owned by Object.
+        - Have other methods exist only in Object.
+       To achieve this, we synthesize all Any and Object methods; Object methods no longer get
+       loaded from a classfile.
+    """
 
     def AnyType: TypeRef = AnyClass.typeRef
 
@@ -459,108 +459,108 @@ class Definitions:
     def ObjectType: TypeRef = ObjectClass.typeRef
 
     @tu lazy val FromJavaObjectSymbol: TypeSymbol =
+        """ A type alias of Object used to represent any reference to Object in a Java
+            signature, the secret sauce is that subtype checking treats it specially:
+
+              tp <:< FromJavaObject
+
+            is equivalent to:
+
+              tp <:< Any
+
+            This is useful to avoid usability problems when interacting with Java
+            code where Object is the top type. This is safe because this type will
+            only appear in signatures of Java definitions in positions where `Object`
+            might appear, let's enumerate all possible cases this gives us:
+
+            1. At the top level:
+
+                 ```
+                 // A.java
+                 void meth1(Object arg) {}
+                 <T> void meth2(T arg) {} // T implicitly extends Object
+
+                 // B.scala
+                 meth1(1) // OK
+                 meth2(1) // OK
+                 ```
+
+               This is safe even though Int is not a subtype of Object, because Erasure
+               will detect the mismatch and box the value type.
+
+            2. In a class type parameter:
+
+                 ```
+                 // A.java
+                 void meth3(scala.List<Object> arg) {}
+                 <T> void meth4(scala.List<T> arg) {}
+
+                 // B.scala
+                 meth3(List[Int](1)) // OK
+                 meth4(List[Int](1)) // OK
+                 ```
+
+               At erasure, type parameters are removed and value types are boxed.
+
+            3. As the type parameter of an array:
+
+                 ```
+                 // A.java
+                 void meth5(Object[] arg) {}
+                 <T> void meth6(T[] arg) {}
+
+                 // B.scala
+                 meth5(Array[Int](1)) // error: Array[Int] is not a subtype of Array[Object]
+                 meth6(Array[Int](1)) // error: Array[Int] is not a subtype of Array[T & Object]
+                 ```
+
+
+               This is a bit more subtle: at erasure, Arrays keep their type parameter,
+               and primitive Arrays are not subtypes of reference Arrays on the JVM,
+               so we can't pass an Array of Int where a reference Array is expected.
+               Array is invariant in Scala, so `meth5` is safe even if we use `FromJavaObject`,
+               but generic Arrays are treated specially: we always add `& Object` (and here
+               we mean the normal java.lang.Object type) to these types when they come from
+               Java signatures (see `translateJavaArrayElementType`), this ensure that `meth6`
+               is safe to use.
+
+            4. As the repeated argument of a varargs method:
+
+                 ```
+                 // A.java
+                 void meth7(Object... args) {}
+                 <T> void meth8(T... args) {}
+
+                 // B.scala
+                 meth7(1) // OK (creates a reference array)
+                 meth8(1) // OK (creates a primitive array and copies it into a reference array at Erasure)
+                 val ai = Array[Int](1)
+                 meth7(ai: _*) // OK (will copy the array at Erasure)
+                 meth8(ai*) // OK (will copy the array at Erasure)
+                 ```
+
+               Java repeated arguments are erased to arrays, so it would be safe to treat
+               them in the same way: add an `& Object` to the parameter type to disallow
+               passing primitives, but that would be very inconvenient as it is common to
+               want to pass a primitive to an Object repeated argument (e.g.
+               `String.format("foo: %d", 1)`). So instead we type them _without_ adding the
+               `& Object` and let `ElimRepeated` and `Erasure` take care of doing any necessary adaptation
+               (note that adapting a primitive array to a reference array requires
+               copying the whole array, so this transformation only preserves semantics
+               if the callee does not try to mutate the varargs array which is a reasonable
+               assumption to make).
+
+
+            This mechanism is similar to `ObjectTpeJavaRef` in Scala 2, except that we
+            create a new symbol with its own name, this is needed because this type
+            can show up in inferred types and therefore needs to be preserved when
+            pickling so that unpickled trees pass `-Ycheck`.
+
+            Note that by default we pretty-print `FromJavaObject` as `Object` or simply omit it
+            if it's the sole upper-bound of a type parameter, use `-Yprint-debug` to explicitly
+            display it.
+        """
         newPermanentSymbol(OpsPackageClass, tpnme.FromJavaObject, JavaDefined, TypeAlias(ObjectType)).entered
-    """ A type alias of Object used to represent any reference to Object in a Java
-        signature, the secret sauce is that subtype checking treats it specially:
-
-          tp <:< FromJavaObject
-
-        is equivalent to:
-
-          tp <:< Any
-
-        This is useful to avoid usability problems when interacting with Java
-        code where Object is the top type. This is safe because this type will
-        only appear in signatures of Java definitions in positions where `Object`
-        might appear, let's enumerate all possible cases this gives us:
-
-        1. At the top level:
-
-             ```
-             // A.java
-             void meth1(Object arg) {}
-             <T> void meth2(T arg) {} // T implicitly extends Object
-
-             // B.scala
-             meth1(1) // OK
-             meth2(1) // OK
-             ```
-
-           This is safe even though Int is not a subtype of Object, because Erasure
-           will detect the mismatch and box the value type.
-
-        2. In a class type parameter:
-
-             ```
-             // A.java
-             void meth3(scala.List<Object> arg) {}
-             <T> void meth4(scala.List<T> arg) {}
-
-             // B.scala
-             meth3(List[Int](1)) // OK
-             meth4(List[Int](1)) // OK
-             ```
-
-           At erasure, type parameters are removed and value types are boxed.
-
-        3. As the type parameter of an array:
-
-             ```
-             // A.java
-             void meth5(Object[] arg) {}
-             <T> void meth6(T[] arg) {}
-
-             // B.scala
-             meth5(Array[Int](1)) // error: Array[Int] is not a subtype of Array[Object]
-             meth6(Array[Int](1)) // error: Array[Int] is not a subtype of Array[T & Object]
-             ```
-
-
-           This is a bit more subtle: at erasure, Arrays keep their type parameter,
-           and primitive Arrays are not subtypes of reference Arrays on the JVM,
-           so we can't pass an Array of Int where a reference Array is expected.
-           Array is invariant in Scala, so `meth5` is safe even if we use `FromJavaObject`,
-           but generic Arrays are treated specially: we always add `& Object` (and here
-           we mean the normal java.lang.Object type) to these types when they come from
-           Java signatures (see `translateJavaArrayElementType`), this ensure that `meth6`
-           is safe to use.
-
-        4. As the repeated argument of a varargs method:
-
-             ```
-             // A.java
-             void meth7(Object... args) {}
-             <T> void meth8(T... args) {}
-
-             // B.scala
-             meth7(1) // OK (creates a reference array)
-             meth8(1) // OK (creates a primitive array and copies it into a reference array at Erasure)
-             val ai = Array[Int](1)
-             meth7(ai: _*) // OK (will copy the array at Erasure)
-             meth8(ai*) // OK (will copy the array at Erasure)
-             ```
-
-           Java repeated arguments are erased to arrays, so it would be safe to treat
-           them in the same way: add an `& Object` to the parameter type to disallow
-           passing primitives, but that would be very inconvenient as it is common to
-           want to pass a primitive to an Object repeated argument (e.g.
-           `String.format("foo: %d", 1)`). So instead we type them _without_ adding the
-           `& Object` and let `ElimRepeated` and `Erasure` take care of doing any necessary adaptation
-           (note that adapting a primitive array to a reference array requires
-           copying the whole array, so this transformation only preserves semantics
-           if the callee does not try to mutate the varargs array which is a reasonable
-           assumption to make).
-
-
-        This mechanism is similar to `ObjectTpeJavaRef` in Scala 2, except that we
-        create a new symbol with its own name, this is needed because this type
-        can show up in inferred types and therefore needs to be preserved when
-        pickling so that unpickled trees pass `-Ycheck`.
-
-        Note that by default we pretty-print `FromJavaObject` as `Object` or simply omit it
-        if it's the sole upper-bound of a type parameter, use `-Yprint-debug` to explicitly
-        display it.
-    """
 
     def FromJavaObjectType: TypeRef = FromJavaObjectSymbol.typeRef
 
@@ -666,8 +666,8 @@ class Definitions:
         #[ type `<context-bound-companion>`[-Refs] ]# enterPermanentSymbol(tpnme.CBCompanion, TypeBounds(NothingType, HKTypeLambda(tpnme.syntheticTypeParamName(0) :: Nil)(tl => TypeBounds.empty :: Nil, tl => AnyType))).asType
 
     @tu lazy val throwMethod: TermSymbol =
+        """ Method representing a throw"""
         enterMethod(OpsPackageClass, nme.THROWkw, MethodType(List(ThrowableType), NothingType))
-    """ Method representing a throw"""
 
     @tu lazy val spreadMethod =
         enterMethod(
@@ -1636,12 +1636,12 @@ class Definitions:
         if (ctx.phase.erasedTypes): ctype else: ctype.appliedTo(arg)
 
     def EnumType(sym: Symbol)(using Context): TypeRef =
+        """ The enumeration type, goven a value of the enumeration"""
         # given (in java): "class A { enum E { VAL1 } }"
         #  - sym: the symbol of the actual enumeration value (VAL1)
         #  - .owner: the ModuleClassSymbol of the enumeration (object E)
         #  - .linkedClass: the ClassSymbol of the enumeration (class E)
         sym.owner.linkedClass.typeRef
-    """ The enumeration type, goven a value of the enumeration"""
 
     object FunctionTypeOfMethod:
         def unapply(ft: Type)(using Context): Option[MethodOrPoly] =
@@ -1674,8 +1674,8 @@ class Definitions:
 
     object FunctionNOf:
         def apply(args: List[Type], resultType: Type, isContextual: Boolean = False)(using Context): Type =
+            """ Create a `FunctionN` or `ContextFunctionN` type applied to the arguments and result type"""
             FunctionType(args.length, isContextual).appliedTo(args ::: resultType :: Nil)
-        """ Create a `FunctionN` or `ContextFunctionN` type applied to the arguments and result type"""
 
         def unapply(tpe: AppliedType)(using Context): Option[(List[Type], Type, Boolean)] =
             """ Matches a (possibly aliased) `FunctionN[...]` or `ContextFunctionN[...]`.
@@ -1697,8 +1697,8 @@ class Definitions:
 
     object PolyFunctionOf:
         def apply(mt: MethodOrPoly)(using Context): Type =
+            """ Creates a refined `PolyFunction` with an `apply` method with the given info."""
             RefinedType(PolyFunctionClass.typeRef, nme.apply, mt)
-        """ Creates a refined `PolyFunction` with an `apply` method with the given info."""
 
         def unapply(tpe: RefinedType)(using Context): Option[MethodOrPoly] =
             """ Matches a refined `PolyFunction` type and extracts the apply info.
@@ -1903,8 +1903,9 @@ class Definitions:
         Every class inheriting from a pure baseclass is pure.
     """
 
-    @tu lazy val pureSimpleClasses = Set(StringClass, NothingClass, NullClass) ++ ScalaValueClasses()
-    """ Non-inheritable lasses that are assumed to be pure for the purposes of capture checking,"""
+    @tu lazy val pureSimpleClasses =
+        """ Non-inheritable lasses that are assumed to be pure for the purposes of capture checking,"""
+        Set(StringClass, NothingClass, NullClass) ++ ScalaValueClasses()
 
     @tu lazy val assumedSafePackages: Set[Symbol] =
         SafeRefs.assumedSafePackages.map(requiredPackage).filter(not _.info.isInstanceOf[StubInfo]).map(_.moduleClass).toSet + OpsPackageClass
@@ -2026,8 +2027,8 @@ class Definitions:
     """
 
     def isFunctionSymbol(sym: Symbol): Boolean =
+        """ Is a function class, or an impure function type alias"""
         sym.isType and (sym.owner `eq` ScalaPackageClass) and sym.name.isFunction
-    """ Is a function class, or an impure function type alias"""
 
     def isPlainFunctionClass(cls: Symbol) = isVarArityClass(cls, str.Function)
     """ Is a function class where
@@ -2108,24 +2109,25 @@ class Definitions:
     @tu private lazy val ScalaUnqualifiedOwnerTypes: Set[NamedType] =
         unqualifiedTypes(ScalaRootImportTypes)
 
-    private def isJavaContext(using Context): Boolean = ctx.compilationUnit.isJava
-    """ Are we compiling a java source file?"""
+    private def isJavaContext(using Context): Boolean =
+        """ Are we compiling a java source file?"""
+        ctx.compilationUnit.isJava
 
     private def unqualifiedTypes(refs: List[TermRef]) =
         types = refs.toSet[NamedType]
         types ++ types.map(_.symbol.moduleClass.typeRef)
 
     def rootImportFns(using Context): List[RootRef] =
+        """ Lazy references to the root imports"""
         if isJavaContext: JavaRootImportFns else: ScalaRootImportFns
-    """ Lazy references to the root imports"""
 
     def rootImportTypes(using Context): List[TermRef] =
+        """ Root types imported by default"""
         if isJavaContext: JavaRootImportTypes else: ScalaRootImportTypes
-    """ Root types imported by default"""
 
     def unqualifiedOwnerTypes(using Context): Set[NamedType] =
+        """ Modules whose members are in the default namespace and their module classes"""
         if isJavaContext: JavaUnqualifiedOwnerTypes else: ScalaUnqualifiedOwnerTypes
-    """ Modules whose members are in the default namespace and their module classes"""
 
     @tu lazy val ShadowableImportNames: Set[TermName] = Set("Predef".toTermName)
     """ Names of the root import symbols that can be hidden by other imports"""
@@ -2194,23 +2196,24 @@ class Definitions:
         arity >= 0 and isFunctionClass(sym)
         and tp.isRef(FunctionType(arity, sym.name.isContextFunction).typeSymbol, skipRefined = False)
 
-    def isRefinedFunction(tp: Type)(using Context): Boolean = tp.dropFunctionRefinement `ne` tp
-    """ Is a dependent function type represented as a RefinedType?"""
+    def isRefinedFunction(tp: Type)(using Context): Boolean =
+        """ Is a dependent function type represented as a RefinedType?"""
+        tp.dropFunctionRefinement `ne` tp
 
     def isFunctionNType(tp: Type)(using Context): Boolean =
+        """ Returns whether `tp` is an instance or a refined instance of:
+            - scala.FunctionN
+            - scala.ContextFunctionN
+        """
         isNonRefinedFunction(tp.dropFunctionRefinement)
-    """ Returns whether `tp` is an instance or a refined instance of:
-        - scala.FunctionN
-        - scala.ContextFunctionN
-    """
 
     def isFunctionType(tp: Type)(using Context): Boolean =
+        """ Returns whether `tp` is an instance or a refined instance of:
+            - scala.FunctionN
+            - scala.ContextFunctionN
+            - PolyFunction
+        """
         isFunctionNType(tp) or tp.derivesFrom(defn.PolyFunctionClass)
-    """ Returns whether `tp` is an instance or a refined instance of:
-        - scala.FunctionN
-        - scala.ContextFunctionN
-        - PolyFunction
-    """
     # TODO check for refinement?
 
     private def withSpecMethods(cls: ClassSymbol, bases: List[Name], paramTypes: Set[TypeRef]) =
@@ -2330,8 +2333,9 @@ class Definitions:
         case FlexibleType(hi): asContextFunctionType(hi)
         case tp1: if tp1.typeSymbol.name.isContextFunction and isFunctionNType(tp1): tp1 else: NoType
 
-    def isContextFunctionType(tp: Type)(using Context): Boolean = asContextFunctionType(tp).exists
-    """ Is `tp` an context function type?"""
+    def isContextFunctionType(tp: Type)(using Context): Boolean =
+        """ Is `tp` an context function type?"""
+        asContextFunctionType(tp).exists
 
     object ContextFunctionType:
         """ An extractor for context function types `As ?=> B`, possibly with
@@ -2360,8 +2364,8 @@ class Definitions:
             TypeOps.nestedPairs(tparams.map(_.typeRef)) :: parents.tail
 
     def adjustForBoxedUnit(cls: ClassSymbol, parents: List[Type]): List[Type] =
+        """ If it is BoxedUnit, remove `java.io.Serializable` from `parents`."""
         if (isBoxedUnitClass(cls)): parents.filter(_.typeSymbol != JavaSerializableClass) else: parents
-    """ If it is BoxedUnit, remove `java.io.Serializable` from `parents`."""
 
     @tu lazy val assumedTransparentNames: Map[Name, Set[Symbol]] =
         # we should do a more through sweep through it then.
@@ -2494,8 +2498,9 @@ class Definitions:
         else if cls `eq` BooleanClass: BoxedBooleanClass
         else: sys.error(s"Not a primitive value type: {cls}")
 
-    def boxedType(tp: Type)(using Context): TypeRef = boxedClass(tp.classSymbol).typeRef
-    """ The type of the boxed class corresponding to primitive value type `tp`."""
+    def boxedType(tp: Type)(using Context): TypeRef =
+        """ The type of the boxed class corresponding to primitive value type `tp`."""
+        boxedClass(tp.classSymbol).typeRef
 
     def unboxedType(tp: Type)(using Context): TypeRef =
         cls = tp.classSymbol
@@ -2569,8 +2574,8 @@ class Definitions:
         syntheticScalaClasses ++ List(EmptyPackageVal, OpsPackageClass)
 
     @tu lazy val syntheticCoreMethods: List[TermSymbol] =
+        """ Lists core methods that don't have underlying bytecode, but are synthesized on-the-fly in every reflection universe"""
         AnyMethods ++ ObjectMethods ++ List(String_+, throwMethod, spreadMethod)
-    """ Lists core methods that don't have underlying bytecode, but are synthesized on-the-fly in every reflection universe"""
 
     @tu lazy val reservedScalaClassNames: Set[Name] =
         syntheticScalaClasses.map(_.name).toSet + tpnme.Null

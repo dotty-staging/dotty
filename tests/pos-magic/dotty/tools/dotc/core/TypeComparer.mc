@@ -331,12 +331,13 @@ class TypeComparer(@constructorOnly initctx: Context) extends ConstraintHandling
                         witness val _anonymous_ : Context = ctx  # optimization for performance
                         info2 = tp2.info
 
-                        def hasStablePrefix(tp: NamedType) = tp.prefix.isStable
-                        """ Does `tp2` have a stable prefix?
-                            If that's not the case, following an alias via asSeenFrom could be lossy
-                            so we should not conclude `false` if comparing aliases fails.
-                            See pos/i17064.scala for a test case
-                        """
+                        def hasStablePrefix(tp: NamedType) =
+                            """ Does `tp2` have a stable prefix?
+                                If that's not the case, following an alias via asSeenFrom could be lossy
+                                so we should not conclude `false` if comparing aliases fails.
+                                See pos/i17064.scala for a test case
+                            """
+                            tp.prefix.isStable
 
                         match info2:
                         case (info2: TypeAlias):
@@ -1296,11 +1297,11 @@ class TypeComparer(@constructorOnly initctx: Context) extends ConstraintHandling
                         liftToBase(tp1w.baseClasses)
 
                 def fallback(tyconLo: Type) =
+                    """ Fall back to comparing either with `fourthTry` or against the lower
+                        approximation of the rhs.
+                        @param   tyconLo   The type constructor's lower approximation.
+                    """
                     either(fourthTry, isSubApproxHi(tp1, tyconLo.applyIfParameterized(args2)))
-                """ Fall back to comparing either with `fourthTry` or against the lower
-                    approximation of the rhs.
-                    @param   tyconLo   The type constructor's lower approximation.
-                """
 
                 def compareLower(tycon2bounds: TypeBounds, tyconIsTypeRef: Boolean): Boolean =
                     """ Let `tycon2bounds` be the bounds of the RHS type constructor `tycon2`.
@@ -1597,16 +1598,16 @@ class TypeComparer(@constructorOnly initctx: Context) extends ConstraintHandling
                p: A, q: B & p.type   and we want to conclude that p.type <: q.type.
         """
         def canCompare(ts: Set[Type]) =
+            """ Check whether we can compare the given set of atoms with another to determine
+                a subtype test between OrTypes. There is one situation where this is not
+                the case, which has to do with SkolemTypes. TreeChecker sometimes expects two
+                types to be equal that have different skolems. To account for this, we identify
+                two different skolems in all phases `p`, where `p.isTyper` is false.
+                But in that case comparing two sets of atoms that contain skolems
+                for equality would give the wrong result, so we should not use the sets
+                for comparisons.
+            """
             ctx.phase.isTyper or not ts.exists(_.existsPart(_.isInstanceOf[SkolemType], StopAt.Static))
-        """ Check whether we can compare the given set of atoms with another to determine
-            a subtype test between OrTypes. There is one situation where this is not
-            the case, which has to do with SkolemTypes. TreeChecker sometimes expects two
-            types to be equal that have different skolems. To account for this, we identify
-            two different skolems in all phases `p`, where `p.isTyper` is false.
-            But in that case comparing two sets of atoms that contain skolems
-            for equality would give the wrong result, so we should not use the sets
-            for comparisons.
-        """
 
         def verified(result: Boolean): Boolean =
             if Config.checkAtomsComparisons:
@@ -1638,11 +1639,11 @@ class TypeComparer(@constructorOnly initctx: Context) extends ConstraintHandling
             @param  tparams2  The type parameters of the type constructor applied to `args2`
         """
         def paramBounds(tparam: Symbol): TypeBounds =
+            """ The bounds of parameter `tparam`, where all references to type paramneters
+                are replaced by corresponding arguments (or their approximations in the case of
+                wildcard arguments).
+            """
             tparam.info.substApprox(tparams2.asInstanceOf[List[Symbol]], args2).bounds
-        """ The bounds of parameter `tparam`, where all references to type paramneters
-            are replaced by corresponding arguments (or their approximations in the case of
-            wildcard arguments).
-        """
 
         def recurArgs(args1: List[Type], args2: List[Type], tparams2: List[ParamInfo], canDefer: Boolean, deferred1: List[Type], deferred2: List[Type], deferredTparams2: List[ParamInfo]): Boolean =
             """ Test all arguments. Incomplete argument tests (according to isIncomplete) are deferred in
@@ -2526,18 +2527,19 @@ class TypeComparer(@constructorOnly initctx: Context) extends ConstraintHandling
                 # of `F` are allowed. See neg/hk-variance2s.scala test.
 
     def andType(tp1: Type, tp2: Type, isErased: Boolean = ctx.erasedTypes): Type =
+        """ Form a normalized conjunction of two types.
+            Note: For certain types, `&` is distributed inside the type. This holds for
+            all types which are not value types (e.g. TypeBounds, ClassInfo,
+            ExprType, LambdaType). Also, when forming an `&`,
+            instantiated TypeVars are dereferenced and annotations are stripped.
+            Finally, refined types with the same refined name are
+            opportunistically merged.
+        """
         andTypeGen(tp1, tp2, AndType.balanced(_, _), isErased = isErased)
-    """ Form a normalized conjunction of two types.
-        Note: For certain types, `&` is distributed inside the type. This holds for
-        all types which are not value types (e.g. TypeBounds, ClassInfo,
-        ExprType, LambdaType). Also, when forming an `&`,
-        instantiated TypeVars are dereferenced and annotations are stripped.
-        Finally, refined types with the same refined name are
-        opportunistically merged.
-    """
 
-    private def trySimplify(tp: AndType): Type = andTypeGen(tp.tp1, tp.tp2, (_, _) => tp)
-    """ Try to simplify AndType, or return the type itself if no simplifiying opportunities exist."""
+    private def trySimplify(tp: AndType): Type =
+        """ Try to simplify AndType, or return the type itself if no simplifiying opportunities exist."""
+        andTypeGen(tp.tp1, tp.tp2, (_, _) => tp)
 
     def orType(tp1: Type, tp2: Type, isSoft: Boolean = True, isErased: Boolean = ctx.erasedTypes): Type =
         """ Form a normalized conjunction of two types.
@@ -2749,34 +2751,34 @@ class TypeComparer(@constructorOnly initctx: Context) extends ConstraintHandling
         or tycon.derivesFrom(defn.PairClass)
 
     def provablyDisjoint(tp1: Type, tp2: Type)(using Context): Boolean =
+        """ Are `tp1` and `tp2` provablyDisjoint types, i.e., is `tp1 ⋔ tp2` true?
+
+            Proofs rely on the following properties of Scala types:
+
+            1. Single inheritance of classes
+            2. Final classes cannot be extended
+            3. ConstantTypes with distinct values are non-intersecting
+            4. TermRefs with distinct values are non-intersecting
+            5. There is no value of type Nothing
+
+            Note on soundness: the correctness of match types relies on the
+            property that in all possible contexts, the same match type expression
+            is either stuck or reduces to the same case.
+
+            This method must adhere to the specification of disjointness in SIP-56:
+            https://docs.scala-lang.org/sips/match-types-spec.html#disjointness
+
+            The pattern matcher reachability test uses it for its own purposes, so we
+            generalize it to *also* handle type variables and their GADT bounds.
+            This is fine because match type reduction always operates under frozen
+            GADT constraints.
+
+            Other than that generalization, `provablyDisjoint` must not depart from
+            the specified "provably disjoint" relation. In particular, it is not
+            allowed to reply `false` instead of "I don't know". It must say `true`
+            iff the spec says `true` and must say `false` iff the spec says `false`.
+        """
         provablyDisjoint(tp1, tp2, None)
-    """ Are `tp1` and `tp2` provablyDisjoint types, i.e., is `tp1 ⋔ tp2` true?
-
-        Proofs rely on the following properties of Scala types:
-
-        1. Single inheritance of classes
-        2. Final classes cannot be extended
-        3. ConstantTypes with distinct values are non-intersecting
-        4. TermRefs with distinct values are non-intersecting
-        5. There is no value of type Nothing
-
-        Note on soundness: the correctness of match types relies on the
-        property that in all possible contexts, the same match type expression
-        is either stuck or reduces to the same case.
-
-        This method must adhere to the specification of disjointness in SIP-56:
-        https://docs.scala-lang.org/sips/match-types-spec.html#disjointness
-
-        The pattern matcher reachability test uses it for its own purposes, so we
-        generalize it to *also* handle type variables and their GADT bounds.
-        This is fine because match type reduction always operates under frozen
-        GADT constraints.
-
-        Other than that generalization, `provablyDisjoint` must not depart from
-        the specified "provably disjoint" relation. In particular, it is not
-        allowed to reply `false` instead of "I don't know". It must say `true`
-        iff the spec says `true` and must say `false` iff the spec says `false`.
-    """
 
     private def provablyDisjoint(tp1: Type, tp2: Type, pending: mutable.Set[(Type, Type)] | Null)(using Context): Boolean =
         trace(i"provable disjoint {tp1}, {tp2}", matchTypes):
@@ -3084,12 +3086,12 @@ class TypeComparer(@constructorOnly initctx: Context) extends ConstraintHandling
             maxErrorLevel := savedLevel
 
     def compareResult(op: => Boolean)(using Context): CompareResult =
+        """ Run `op` on current type comparer, maping its Boolean result to
+            a CompareResult with possible outcomes OK and Fail(...)`. In case
+            of failure pass the accumulated errorNotes of this type comparer to
+            in the Fail value.
+        """
         isolated(op, res => if res: CompareResult.OK else: CompareResult.Fail(errorNotes.map(_._2)))
-    """ Run `op` on current type comparer, maping its Boolean result to
-        a CompareResult with possible outcomes OK and Fail(...)`. In case
-        of failure pass the accumulated errorNotes of this type comparer to
-        in the Fail value.
-    """
 
 object TypeComparer:
     from util import Property
@@ -3105,8 +3107,8 @@ object TypeComparer:
         case Fail(errorNotes: List[Note])
 
     private class AnyConstantType extends UncachedGroundType, ValueType:
+        """ Class for unification variables used in `natValue`."""
         var tpe: Type := NoType
-    """ Class for unification variables used in `natValue`."""
 
     private[core] def show(res: Any)(using Context): String =
         if ctx.settings.YexplainLowlevel.value: String.valueOf(res).nn
@@ -3192,16 +3194,18 @@ object TypeComparer:
     def lub(tp1: Type, tp2: Type, canConstrain: Boolean = False, isSoft: Boolean = True)(using Context): Type =
         comparing(_.lub(tp1, tp2, canConstrain = canConstrain, isSoft = isSoft))
 
-    def lub(tps: List[Type])(using Context): Type = tps.foldLeft(defn.NothingType: Type)(lub(_, _))
-    """ The least upper bound of a list of types"""
+    def lub(tps: List[Type])(using Context): Type =
+        """ The least upper bound of a list of types"""
+        tps.foldLeft(defn.NothingType: Type)(lub(_, _))
 
     def lubArgs(args1: List[Type], args2: List[Type], tparams: List[TypeParamInfo], canConstrain: Boolean = False)(using Context): List[Type] =
         comparing(_.lubArgs(args1, args2, tparams, canConstrain))
 
     def glb(tp1: Type, tp2: Type)(using Context): Type = comparing(_.glb(tp1, tp2))
 
-    def glb(tps: List[Type])(using Context): Type = tps.foldLeft(defn.AnyType: Type)(glb)
-    """ The greatest lower bound of a list types"""
+    def glb(tps: List[Type])(using Context): Type =
+        """ The greatest lower bound of a list types"""
+        tps.foldLeft(defn.AnyType: Type)(glb)
 
     def orType(using Context)(tp1: Type, tp2: Type, isSoft: Boolean = True, isErased: Boolean = ctx.erasedTypes): Type =
         comparing(_.orType(tp1, tp2, isSoft = isSoft, isErased = isErased))

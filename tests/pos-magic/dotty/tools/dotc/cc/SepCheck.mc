@@ -100,10 +100,10 @@ object SepCheck:
     end ConsumedSet
 
     class ConstConsumedSet(val refs: Array[Capability], val locs: Array[(SrcPos, TypeRole)]) extends ConsumedSet:
+        """ A fixed consumed set consisting of the given references `refs` and
+            associated source positions `locs`
+        """
         def size = refs.size
-    """ A fixed consumed set consisting of the given references `refs` and
-        associated source positions `locs`
-    """
 
     class MutConsumedSet extends ConsumedSet:
         """ A mutable consumed set, which is initially empty"""
@@ -143,10 +143,10 @@ object SepCheck:
                 directPeaks := directPeaks ++ ref.directPeaks
 
         def ++=(that: ConsumedSet)(using Context): Unit =
+            """ Add all references with their associated positions from `that` which
+                are not yet in the set.
+            """
             for i in 0 `until` that.size: put(that.refs(i), that.locs(i))
-        """ Add all references with their associated positions from `that` which
-            are not yet in the set.
-        """
 
         def segment(op: => Unit): ConsumedSet =
             """ Run `op` and return any new references it created in a separate `ConsumedSet`.
@@ -198,20 +198,23 @@ object SepCheck:
 
             recur(emptyRefs, emptyRefs, refs.toList)
 
-        private def directFootprint(using Context): Refs = computeFootprint(followHidden = False)
-        """ The direct footprint of a set of capabilities `refs` is the closure
-            of `refs` under `_.captureSetOfInfo`, dropping any shared terminal
-            capabilities.
-        """
+        private def directFootprint(using Context): Refs =
+            """ The direct footprint of a set of capabilities `refs` is the closure
+                of `refs` under `_.captureSetOfInfo`, dropping any shared terminal
+                capabilities.
+            """
+            computeFootprint(followHidden = False)
 
-        private def completeFootprint(using Context): Refs = computeFootprint(followHidden = True)
-        """ The complete footprint of a set of capabilities `refs` is the closure
-            of `refs` under `_.captureSetOfInfo` and `_.hiddenElems`, dropping any shared terminal
-            capabilities.
-        """
+        private def completeFootprint(using Context): Refs =
+            """ The complete footprint of a set of capabilities `refs` is the closure
+                of `refs` under `_.captureSetOfInfo` and `_.hiddenElems`, dropping any shared terminal
+                capabilities.
+            """
+            computeFootprint(followHidden = True)
 
-        private def allPeaks(using Context): Refs = completeFootprint.peaks
-        """ Same as completeFootprint.peaks under new scheme. Was maximal elements before"""
+        private def allPeaks(using Context): Refs =
+            """ Same as completeFootprint.peaks under new scheme. Was maximal elements before"""
+            completeFootprint.peaks
 
         private def sharedPeaks(other: Refs)(using Context): Refs =
             """ The shared elements between the peak sets `refs` and `other`.
@@ -298,8 +301,8 @@ object SepCheck:
         end transHiddenSet
 
         private def deduct(others: Refs)(using Context): Refs =
+            """ Subtract all elements that are covered by some element in `others` from this set."""
             refs.filter(ref => not others.exists(_.covers(ref)))
-        """ Subtract all elements that are covered by some element in `others` from this set."""
 
         private def deductSymRefs(sym: Symbol)(using Context): Refs =
             """ Deduct `sym` and `sym*` from `refs`"""
@@ -332,10 +335,10 @@ class SepCheck(checker: CheckCaptures.CheckerAPI) extends tpd.TreeTraverser:
     """
 
     private def formalCaptures(arg: Tree)(using Context): Refs =
+        """ The deep capture set of an argument or prefix widened to the formal parameter, if
+            the latter contains an `any`.
+        """
         arg.formalType.orElse(arg.nuType).spanCaptureSet.elems
-    """ The deep capture set of an argument or prefix widened to the formal parameter, if
-        the latter contains an `any`.
-    """
 
     private def spanCaptures(tree: Tree)(using Context): Refs =
         """ The span capture set of the type of `tree`."""
@@ -343,8 +346,9 @@ class SepCheck(checker: CheckCaptures.CheckerAPI) extends tpd.TreeTraverser:
         case (_: MethodOrPoly) if tree.symbol.`is`(Method): tree.symbol.useSet.elems
         case _: tree.nuType.spanCaptureSet.elems
 
-    private def deepCaptures(tree: Tree)(using Context): Refs = tree.nuType.deepCaptureSet.elems
-    """ The deep capture set of the type of `tree`"""
+    private def deepCaptures(tree: Tree)(using Context): Refs =
+        """ The deep capture set of the type of `tree`"""
+        tree.nuType.deepCaptureSet.elems
 
     # ---- Error reporting TODO Once these are stabilized, move to messages -----" +
 
@@ -1022,8 +1026,8 @@ class SepCheck(checker: CheckCaptures.CheckerAPI) extends tpd.TreeTraverser:
     # We currently skip inline method bodies since these seem to generate
     # spurious recheck completions. Test case is i20237.scala
     def skippable(sym: Symbol)(using Context): Boolean =
+        """ Should separatiion checking be disabled for the body of this method?"""
         sym.isInlineMethod or sym.`is`(Synthetic) and sym.name.startsWith("_")
-    """ Should separatiion checking be disabled for the body of this method?"""
 
     # Approximation of case class getters _1, _2, ... . We can't separation check them
     # or colltest5/CollectionStrawManCC5_1.scala would fail with an error in

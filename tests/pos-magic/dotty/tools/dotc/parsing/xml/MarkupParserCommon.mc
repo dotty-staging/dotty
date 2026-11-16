@@ -128,12 +128,12 @@ private[dotty] trait MarkupParserCommon:
         buf.toString
 
     def xCharRef(ch: () => Char, nextch: () => Unit): String =
-        Utility.parseCharRef(ch, nextch, reportSyntaxError(_), truncatedError(_))
-    """ CharRef ::= "&#" '0'..'9' {'0'..'9'} ";"
-                  | "&#x" '0'..'9'|'A'..'F'|'a'..'f' { hexdigit } ";"
+        """ CharRef ::= "&#" '0'..'9' {'0'..'9'} ";"
+                      | "&#x" '0'..'9'|'A'..'F'|'a'..'f' { hexdigit } ";"
 
-       see [66]
-    """
+           see [66]
+        """
+        Utility.parseCharRef(ch, nextch, reportSyntaxError(_), truncatedError(_))
 
     def xCharRef(it: Iterator[Char]): String =
         var c := it.next()
@@ -174,10 +174,10 @@ private[dotty] trait MarkupParserCommon:
     def xToken(that: Seq[Char]): Unit = that `foreach` xToken
 
     def xEQ(): Unit =
-        """ scan [S] '=' [S]"""
         xSpaceOpt()
         xToken("=")
         xSpaceOpt()
+    """ scan [S] '=' [S]"""
 
     def xSpaceOpt(): Unit = while (isSpace(ch) and not eof): nextch()
     """ skip optional space S?"""
@@ -190,9 +190,9 @@ private[dotty] trait MarkupParserCommon:
         else: xHandleError(ch, "whitespace expected")
 
     def returning[T](x: T)(f: T => Unit): T =
-        """ Apply a function and return the passed value"""
         f(x)
         x
+    """ Apply a function and return the passed value"""
 
     def saving[A, B](getter: A, setter: A => Unit)(body: => B): B =
         """ Execute body with a variable saved and restored after execution"""

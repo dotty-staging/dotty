@@ -172,8 +172,8 @@ object SafeRefs:
         rejectSafe("scala.runtime.LazyUnit")
 
     def allowDollarIn(name: Name)(using Context): Boolean =
+        """ Allow name in safe mode even though it contains `$` characters"""
         name.isReplWrapperName and ctx.mode.`is`(Mode.Interactive)
-    """ Allow name in safe mode even though it contains `$` characters"""
 
     private def fail(sym: Symbol, reason: String, pos: SrcPos)(using Context) =
         report.error(

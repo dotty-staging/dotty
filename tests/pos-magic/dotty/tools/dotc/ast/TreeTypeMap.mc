@@ -174,11 +174,12 @@ class TreeTypeMap(val typeMap: Type => Type = IdentityTypeMap, val treeMap: tpd.
             assert(not to.exists(oldOwners `contains` _))
             copy(typeMap, treeMap, `from` ++ oldOwners, to ++ newOwners, `from` ++ substFrom, to ++ substTo)
 
-    def withMappedSyms(syms: List[Symbol]): TreeTypeMap = withMappedSyms(syms, mapSymbols(syms, self))
-    """ Apply `typeMap` and `ownerMap` to given symbols `syms`
-        and return a treemap that contains the substitution
-        between original and mapped symbols.
-    """
+    def withMappedSyms(syms: List[Symbol]): TreeTypeMap =
+        """ Apply `typeMap` and `ownerMap` to given symbols `syms`
+            and return a treemap that contains the substitution
+            between original and mapped symbols.
+        """
+        withMappedSyms(syms, mapSymbols(syms, self))
 
     def withMappedSyms(syms: List[Symbol], mapped: List[Symbol]): TreeTypeMap =
         """ The tree map with the substitution between originals `syms`

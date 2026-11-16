@@ -113,11 +113,12 @@ class SourceFile(val file: AbstractFile | Null, sourceRoot: AbstractFile, codec:
     override def hashCode: Int = if file `eq` None: 0 else: file.hashCode
     def apply(idx: Int): Char = textContent().charAt(idx)
 
-    def length: Int = if lineIndicesCache `ne` None: lineIndicesCache.last else: textContent().length
-    """ length of the original source file
-       Note that when the source is from Tasty, textContent() could be empty even though length > 0.
-       Use textContent().length to determine the length of content().
-    """
+    def length: Int =
+        """ length of the original source file
+           Note that when the source is from Tasty, textContent() could be empty even though length > 0.
+           Use textContent().length to determine the length of content().
+        """
+        if lineIndicesCache `ne` None: lineIndicesCache.last else: textContent().length
 
     def exists: Boolean = True
     """ true for all source files except `NoSource`"""
@@ -165,8 +166,8 @@ class SourceFile(val file: AbstractFile | Null, sourceRoot: AbstractFile, codec:
     """ Map line to offset of first character in line"""
 
     def lineToOffsetOpt(index: Int): Option[Int] =
+        """ Like `lineToOffset`, but doesn't crash if the index is out of bounds."""
         if (index < 0 or index >= lineIndices.length): `None` else: Some(lineToOffset(index))
-    """ Like `lineToOffset`, but doesn't crash if the index is out of bounds."""
 
     private var lastLine := 0
     """ A cache to speed up offsetToLine searches to similar lines"""
@@ -184,12 +185,13 @@ class SourceFile(val file: AbstractFile | Null, sourceRoot: AbstractFile, codec:
         require(offset >= 0)
         lineToOffset(offsetToLine(offset))
 
-    def nextLine(offset: Int): Int = lineToOffset(offsetToLine(offset) + 1 `min` lineIndices.length - 1)
-    """ The start index of the line following the one containing position `offset`"""
+    def nextLine(offset: Int): Int =
+        """ The start index of the line following the one containing position `offset`"""
+        lineToOffset(offsetToLine(offset) + 1 `min` lineIndices.length - 1)
 
     def lineContent(offset: Int): String =
+        """ The content of the line containing position `offset`"""
         if textContent.isEmpty: "" else: textContent.substring(startOfLine(offset), nextLine(offset))
-    """ The content of the line containing position `offset`"""
 
     def column(offset: Int): Int =
         """ The column corresponding to `offset`, starting at 0"""
@@ -219,8 +221,8 @@ object SourceFile:
             _._maybeIncomplete := maybeIncomplete
 
     def virtual(uri: URI, content: String): SourceFile =
+        """ A helper method to create a virtual source file for given URI."""
         virtual(java.nio.file.Path.of(uri).toString, content)
-    """ A helper method to create a virtual source file for given URI."""
 
 @sharable object NoSource extends SourceFile(None, new VirtualFile("_root_", Array.emptyByteArray), Codec.UTF8):
     override def exists: Boolean = False

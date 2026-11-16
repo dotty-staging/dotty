@@ -94,13 +94,13 @@ class PlainPrinter(_ctx: Context) extends Printer:
     private def selfRecName(n: Int) = s"z{n}"
 
     #[protected]# def hasMeaninglessName(sym: Symbol): Boolean =  # x$1  # this  # package
+        """ If the name of the symbol's owner should be used when you care about
+            seeing an interesting name: in such cases this symbol is e.g. a method
+            parameter with a synthetic name, a constructor named "this", an object
+            "package", etc.  The kind string, if non-empty, will be phrased relative
+            to the name of the owner.
+        """
         (sym.`is`(Param) and sym.owner.isSetter or sym.isClassConstructor or (sym.name == nme.PACKAGE))
-    """ If the name of the symbol's owner should be used when you care about
-        seeing an interesting name: in such cases this symbol is e.g. a method
-        parameter with a synthetic name, a constructor named "this", an object
-        "package", etc.  The kind string, if non-empty, will be phrased relative
-        to the name of the owner.
-    """
 
     def nameString(name: Name): String =
         if (name `eq` tpnme.FromJavaObject) and not printDebug: nameString(tpnme.Object) else: name.toString
@@ -129,10 +129,10 @@ class PlainPrinter(_ctx: Context) extends Printer:
             case arg: toText(arg)
 
     #[protected]# def argsText(args: List[Type]): Text =
+        """ Pretty-print comma-separated type arguments for a constructor to be inserted among parentheses or brackets
+           (hence with `GlobalPrec` precedence).
+        """
         atPrec(GlobalPrec)(Text(args.map(argText(_)), ", "))
-    """ Pretty-print comma-separated type arguments for a constructor to be inserted among parentheses or brackets
-       (hence with `GlobalPrec` precedence).
-    """
 
     private def refinementChain(tp: Type): List[Type] =
         """ The longest sequence of refinement types, starting at given type
@@ -143,10 +143,10 @@ class PlainPrinter(_ctx: Context) extends Printer:
             case _: Nil
 
     private lazy val printWithoutPrefix: Set[Symbol] =
+        """ Direct references to these symbols are printed without their prefix for convenience.
+            They are either aliased in scala.Predef or in the scala package object, as well as `Object`
+        """
         (defn.ScalaPredefModule.termRef.typeAliasMembers ++ defn.ScalaPackageObject.termRef.typeAliasMembers).map(_.info.classSymbol).toSet + defn.ObjectClass + defn.FromJavaObjectSymbol
-    """ Direct references to these symbols are printed without their prefix for convenience.
-        They are either aliased in scala.Predef or in the scala package object, as well as `Object`
-    """
 
     def toTextCaptureSet(cs: CaptureSet): Text =  #HiddenSets can be cyclic
         if printDebug and ctx.settings.YccDebug.value and not cs.isConst and not cs.isInstanceOf[CaptureSet.HiddenSet]:
@@ -313,10 +313,10 @@ class PlainPrinter(_ctx: Context) extends Printer:
         finally: elideCapabilityCaps := saved
 
     #[protected]# def specialAnnotText(sym: ClassSymbol, tp: Type): Text =
+        """ Print the annotation that are meant to be on the parameter symbol but was moved
+           to parameter types. Examples are `@use` and `@consume`.
+        """
         Str(s"@{sym.name} ").provided(tp.hasAnnotation(sym))
-    """ Print the annotation that are meant to be on the parameter symbol but was moved
-       to parameter types. Examples are `@use` and `@consume`.
-    """
 
     def paramsText(lam: LambdaType): Text =
         def paramText(ref: ParamRef) =
@@ -333,15 +333,16 @@ class PlainPrinter(_ctx: Context) extends Printer:
     #[protected]# def simpleNameString(sym: Symbol): String = nameString(sym.name)
     """ The name of the symbol without a unique id."""
 
-    #[protected]# def hashStr(tp: Type): String = if showUniqueIds: "#" + tp.hashCode else: ""
-    """ If -uniqid is set, the hashcode of the type, after a #"""
+    #[protected]# def hashStr(tp: Type): String =
+        """ If -uniqid is set, the hashcode of the type, after a #"""
+        if showUniqueIds: "#" + tp.hashCode else: ""
 
     #[protected]# def idString(sym: Symbol): String =
+        """ A string to append to a symbol composed of:
+            - if -uniqid is set, its unique id after a #.
+            - if -Yprint-level, its nesting level after a %.
+        """
         (if (showUniqueIds or Printer.debugPrintUnique): "#" + sym.id else: "") + (if showNestingLevel: "%" + sym.nestingLevel else: "")
-    """ A string to append to a symbol composed of:
-        - if -uniqid is set, its unique id after a #.
-        - if -Yprint-level, its nesting level after a %.
-    """
 
     def nameString(sym: Symbol): String = simpleNameString(sym) + idString(sym)  # + "<" + (if (sym.exists) sym.owner else "") + ">"
 

@@ -44,9 +44,9 @@ class TyperState():
     def reporter: Reporter = myReporter
 
     def setReporter(reporter: Reporter): {self} =
-        """ A fresh type state with the same constraint as this one and the given reporter"""
         myReporter := reporter
         self
+    """ A fresh type state with the same constraint as this one and the given reporter"""
 
     private var myConstraint: Constraint := uninitialized
     def constraint: Constraint = myConstraint
