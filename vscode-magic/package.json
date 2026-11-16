@@ -1,0 +1,58 @@
+{
+  "name": "magic-lang",
+  "displayName": "Magic Language",
+  "description": "Syntax highlighting and language server for the Magic programming language",
+  "version": "0.0.2",
+  "publisher": "odersky",
+  "license": "Apache-2.0",
+  "engines": {
+    "vscode": "^1.90.0"
+  },
+  "categories": [
+    "Programming Languages"
+  ],
+  "main": "./out/extension.js",
+  "activationEvents": [
+    "onLanguage:magic"
+  ],
+  "contributes": {
+    "languages": [
+      {
+        "id": "magic",
+        "aliases": [
+          "Magic",
+          "magic"
+        ],
+        "extensions": [
+          ".magic",
+          ".mc"
+        ],
+        "configuration": "./language-configuration.json"
+      }
+    ],
+    "grammars": [
+      {
+        "language": "magic",
+        "scopeName": "source.magic",
+        "path": "./syntaxes/magic.tmLanguage.json"
+      }
+    ]
+  },
+  "scripts": {
+    "compile": "tsc -p ./",
+    "watch": "tsc -watch -p ./",
+    "tokenize": "node scripts/tokenize.js"
+  },
+  "dependencies": {
+    "vscode-languageclient": "^9.0.1",
+    "vscode-languageserver": "^9.0.1",
+    "vscode-languageserver-textdocument": "^1.0.12"
+  },
+  "devDependencies": {
+    "@types/node": "^20.14.0",
+    "@types/vscode": "^1.90.0",
+    "typescript": "^5.5.0",
+    "vscode-oniguruma": "^2.0.1",
+    "vscode-textmate": "^9.1.0"
+  }
+}

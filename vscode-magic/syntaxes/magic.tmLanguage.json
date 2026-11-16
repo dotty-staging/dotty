@@ -1,0 +1,301 @@
+{
+  "$schema": "https://raw.githubusercontent.com/martinring/tmlanguage/master/tmlanguage.json",
+  "name": "Magic",
+  "scopeName": "source.magic",
+  "fileTypes": ["magic", "mc"],
+  "patterns": [
+    { "include": "#comments" },
+    { "include": "#strings" },
+    { "include": "#enum-block" },
+    { "include": "#definitions" },
+    { "include": "#assignment-binding" },
+    { "include": "#annotations" },
+    { "include": "#keywords" },
+    { "include": "#constants" },
+    { "include": "#numbers" },
+    { "include": "#assignment-operators" },
+    { "include": "#symbolic-keywords" }
+  ],
+  "repository": {
+
+    "comments": {
+      "comment": "Block comments #[ ... ]# can span several lines and nest. They must come before line comments, which start with a '#' that is not followed by '['.",
+      "patterns": [
+        { "include": "#block-comment" },
+        {
+          "name": "comment.line.number-sign.magic",
+          "match": "#(?!\\[).*$"
+        }
+      ]
+    },
+
+    "block-comment": {
+      "name": "comment.block.magic",
+      "begin": "#\\[",
+      "end": "\\]#",
+      "patterns": [ { "include": "#block-comment" } ]
+    },
+
+    "strings": {
+      "comment": "Interpolated strings (identifier directly followed by a quote) must come before plain ones. Triple-quoted forms must come before single-quoted forms.",
+      "patterns": [
+        {
+          "name": "string.quoted.triple.interpolated.magic",
+          "begin": "([A-Za-z_$][\\w$]*)(\"\"\")",
+          "end": "\"\"\"",
+          "beginCaptures": {
+            "1": { "name": "storage.type.string.interpolator.magic" },
+            "2": { "name": "punctuation.definition.string.begin.magic" }
+          },
+          "endCaptures": { "0": { "name": "punctuation.definition.string.end.magic" } },
+          "patterns": [ { "include": "#interpolated-string-content" } ]
+        },
+        {
+          "name": "string.quoted.triple.interpolated.magic",
+          "begin": "([A-Za-z_$][\\w$]*)(''')",
+          "end": "'''",
+          "beginCaptures": {
+            "1": { "name": "storage.type.string.interpolator.magic" },
+            "2": { "name": "punctuation.definition.string.begin.magic" }
+          },
+          "endCaptures": { "0": { "name": "punctuation.definition.string.end.magic" } },
+          "patterns": [ { "include": "#interpolated-string-content" } ]
+        },
+        {
+          "name": "string.quoted.double.interpolated.magic",
+          "begin": "([A-Za-z_$][\\w$]*)(\")",
+          "end": "\"|\\n",
+          "beginCaptures": {
+            "1": { "name": "storage.type.string.interpolator.magic" },
+            "2": { "name": "punctuation.definition.string.begin.magic" }
+          },
+          "endCaptures": { "0": { "name": "punctuation.definition.string.end.magic" } },
+          "patterns": [ { "include": "#interpolated-string-content" } ]
+        },
+        {
+          "name": "string.quoted.single.interpolated.magic",
+          "begin": "([A-Za-z_$][\\w$]*)(')",
+          "end": "'|\\n",
+          "beginCaptures": {
+            "1": { "name": "storage.type.string.interpolator.magic" },
+            "2": { "name": "punctuation.definition.string.begin.magic" }
+          },
+          "endCaptures": { "0": { "name": "punctuation.definition.string.end.magic" } },
+          "patterns": [ { "include": "#interpolated-string-content" } ]
+        },
+        {
+          "name": "string.quoted.triple.magic",
+          "begin": "\"\"\"",
+          "end": "\"\"\"",
+          "beginCaptures": { "0": { "name": "punctuation.definition.string.begin.magic" } },
+          "endCaptures": { "0": { "name": "punctuation.definition.string.end.magic" } },
+          "patterns": [ { "include": "#string-escape" } ]
+        },
+        {
+          "name": "string.quoted.triple.magic",
+          "begin": "'''",
+          "end": "'''",
+          "beginCaptures": { "0": { "name": "punctuation.definition.string.begin.magic" } },
+          "endCaptures": { "0": { "name": "punctuation.definition.string.end.magic" } },
+          "patterns": [ { "include": "#string-escape" } ]
+        },
+        {
+          "name": "string.quoted.double.magic",
+          "begin": "\"",
+          "end": "\"|\\n",
+          "beginCaptures": { "0": { "name": "punctuation.definition.string.begin.magic" } },
+          "endCaptures": { "0": { "name": "punctuation.definition.string.end.magic" } },
+          "patterns": [ { "include": "#string-escape" } ]
+        },
+        {
+          "name": "string.quoted.single.magic",
+          "begin": "'",
+          "end": "'|\\n",
+          "beginCaptures": { "0": { "name": "punctuation.definition.string.begin.magic" } },
+          "endCaptures": { "0": { "name": "punctuation.definition.string.end.magic" } },
+          "patterns": [ { "include": "#string-escape" } ]
+        }
+      ]
+    },
+
+    "string-escape": {
+      "name": "constant.character.escape.magic",
+      "match": "\\\\(?:u+[0-9A-Fa-f]{4}|.)"
+    },
+
+    "interpolated-string-content": {
+      "patterns": [
+        {
+          "name": "constant.character.escape.magic",
+          "match": "\\{\\{|\\}\\}"
+        },
+        { "include": "#string-escape" },
+        {
+          "name": "meta.interpolation.magic",
+          "contentName": "meta.embedded.line.magic",
+          "begin": "\\{",
+          "end": "\\}",
+          "beginCaptures": { "0": { "name": "punctuation.section.interpolation.begin.magic" } },
+          "endCaptures": { "0": { "name": "punctuation.section.interpolation.end.magic" } },
+          "patterns": [
+            { "include": "#nested-braces" },
+            { "include": "$self" }
+          ]
+        }
+      ]
+    },
+
+    "nested-braces": {
+      "comment": "Balances braces inside an interpolation so that an inner '}' does not end it.",
+      "begin": "\\{",
+      "end": "\\}",
+      "patterns": [
+        { "include": "#nested-braces" },
+        { "include": "$self" }
+      ]
+    },
+
+    "enum-block": {
+      "comment": "An enum and its indented body. Group 1 captures the indentation of the enum line; the block ends at the next non-blank line that is not indented deeper. Inside the block, identifiers after 'case' are new bindings.",
+      "name": "meta.enum.magic",
+      "begin": "^([ \\t]*)((?:[A-Za-z_]\\w*[ \\t]+)*)(enum)[ \\t]+(`[^`]+`|[A-Za-z_$][\\w$]*)",
+      "end": "^(?!\\1[ \\t])(?=[ \\t]*\\S)",
+      "beginCaptures": {
+        "2": { "patterns": [ { "include": "#keywords" } ] },
+        "3": { "name": "storage.type.magic" },
+        "4": { "name": "entity.name.type.magic" }
+      },
+      "patterns": [
+        { "include": "#enum-case" },
+        { "include": "$self" }
+      ]
+    },
+
+    "enum-case": {
+      "match": "\\b(case)[ \\t]+(?!(?:class|object|_)\\b)((?:`[^`]+`|[A-Za-z_$][\\w$]*)(?:[ \\t]*,[ \\t]*(?:`[^`]+`|[A-Za-z_$][\\w$]*))*)",
+      "captures": {
+        "1": { "name": "keyword.control.magic" },
+        "2": {
+          "patterns": [
+            {
+              "name": "entity.name.variable.magic",
+              "match": "`[^`]+`|[A-Za-z_$][\\w$]*"
+            }
+          ]
+        }
+      }
+    },
+
+    "definitions": {
+      "comment": "Identifier bound by a declaration keyword. An identifier is a backquoted name, an alphanumeric name with an optional trailing _op suffix, or a pure operator.",
+      "patterns": [
+        {
+          "match": "\\b(def)[ \\t]+(`[^`]+`|[A-Za-z_$][\\w$]*(?:(?<=_)[!#%&*+\\-/:<=>?@\\\\^|~]+)?|[!#%&*+\\-/:<=>?@\\\\^|~]+)",
+          "captures": {
+            "1": { "name": "storage.type.magic" },
+            "2": { "name": "entity.name.function.magic" }
+          }
+        },
+        {
+          "match": "\\b(class|object|trait|enum|type)[ \\t]+(`[^`]+`|[A-Za-z_$][\\w$]*(?:(?<=_)[!#%&*+\\-/:<=>?@\\\\^|~]+)?|[!#%&*+\\-/:<=>?@\\\\^|~]+)",
+          "captures": {
+            "1": { "name": "storage.type.magic" },
+            "2": { "name": "entity.name.type.magic" }
+          }
+        },
+        {
+          "match": "\\b(val|var)[ \\t]+(`[^`]+`|[A-Za-z_$][\\w$]*(?:(?<=_)[!#%&*+\\-/:<=>?@\\\\^|~]+)?|[!#%&*+\\-/:<=>?@\\\\^|~]+)",
+          "captures": {
+            "1": { "name": "storage.type.magic" },
+            "2": { "name": "entity.name.variable.magic" }
+          }
+        }
+      ]
+    },
+
+    "assignment-binding": {
+      "comment": "Identifier at the start of a line, on the left of a plain '=' (not '==', '=>', ':=', '+=' ...). Named arguments such as f(x = 1) are not binders.",
+      "match": "^[ \\t]*(`[^`]+`|[A-Za-z_$][\\w$]*)[ \\t]*(?==(?![!#%&*+\\-/:<=>?@\\\\^|~]))",
+      "captures": {
+        "1": { "name": "entity.name.variable.magic" }
+      }
+    },
+
+    "annotations": {
+      "name": "meta.annotation.magic",
+      "match": "(@)[A-Za-z_$][\\w$]*(?:\\.[A-Za-z_$][\\w$]*)*",
+      "captures": {
+        "0": { "name": "entity.name.function.decorator.magic" },
+        "1": { "name": "punctuation.definition.annotation.magic" }
+      }
+    },
+
+    "keywords": {
+      "patterns": [
+        {
+          "name": "keyword.control.magic",
+          "match": "\\b(?:break|case|continue|else|except|finally|for|if|match|raise|return|try|while|with)\\b"
+        },
+        {
+          "name": "keyword.control.import.magic",
+          "match": "\\b(?:from|import|export)\\b"
+        },
+        {
+          "name": "storage.type.magic",
+          "match": "\\b(?:def|class|object|trait|enum|type|val|var)\\b"
+        },
+        {
+          "comment": "'override' and 'private' are hard keywords; the rest are soft keywords, highlighted like regular keywords for now.",
+          "name": "storage.modifier.magic",
+          "match": "\\b(?:consume|erased|initially|inline|lazy|opaque|open|override|private|sealed|tracked|transparent|update)\\b"
+        },
+        {
+          "name": "keyword.other.magic",
+          "match": "\\b(?:and|as|derives|end|extends|extension|in|is|new|not|or|super|uses|using|witness)\\b"
+        },
+        {
+          "name": "variable.language.self.magic",
+          "match": "\\bself\\b"
+        }
+      ]
+    },
+
+    "constants": {
+      "name": "constant.language.magic",
+      "match": "\\b(?:True|False|None)\\b"
+    },
+
+    "numbers": {
+      "name": "constant.numeric.magic",
+      "match": "\\b(?:0[xX][0-9A-Fa-f](?:[0-9A-Fa-f_]*[0-9A-Fa-f])?|0[bB][01](?:[01_]*[01])?|\\d(?:[\\d_]*\\d)?(?:\\.\\d(?:[\\d_]*\\d)?)?(?:[eE][+-]?\\d+)?)[LlFfDd]?\\b"
+    },
+
+    "assignment-operators": {
+      "comment": "':=' and compound assignments such as '+=', '-=', '++=': a whole operator token ending in '=' that does not start with '=' and is not '<=', '>=' or '!='.",
+      "name": "keyword.other.assignment.magic",
+      "match": "(?<![!#%&*+\\-/:<=>?@\\\\^|~])(?![<>!]=(?![!#%&*+\\-/:<=>?@\\\\^|~]))[!#%&*+\\-/:<>?@\\\\^|~]+=(?![!#%&*+\\-/:<=>?@\\\\^|~])"
+    },
+
+    "symbolic-keywords": {
+      "comment": "The symbolic keywords, only when they form a whole operator token (so ':=' '==' '<:<' etc. do not match). ':' '=' '=>' '?=>' get punctuation/assignment scopes as in Python, which the default themes leave uncolored; '?' '^' '<:' '>:' get the keyword color.",
+      "patterns": [
+        {
+          "name": "punctuation.separator.colon.magic",
+          "match": "(?<![!#%&*+\\-/:<=>?@\\\\^|~]):(?![!#%&*+\\-/:<=>?@\\\\^|~])"
+        },
+        {
+          "name": "keyword.operator.assignment.magic",
+          "match": "(?<![!#%&*+\\-/:<=>?@\\\\^|~])=(?![!#%&*+\\-/:<=>?@\\\\^|~])"
+        },
+        {
+          "name": "punctuation.separator.arrow.magic",
+          "match": "(?<![!#%&*+\\-/:<=>?@\\\\^|~])\\??=>(?![!#%&*+\\-/:<=>?@\\\\^|~])"
+        },
+        {
+          "name": "keyword.other.symbolic.magic",
+          "match": "(?<![!#%&*+\\-/:<=>?@\\\\^|~])(?:<:|>:|\\?|\\^)(?![!#%&*+\\-/:<=>?@\\\\^|~])"
+        }
+      ]
+    }
+  }
+}
