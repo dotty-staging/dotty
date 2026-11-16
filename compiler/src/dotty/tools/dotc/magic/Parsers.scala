@@ -1264,7 +1264,7 @@ object Parsers {
     inline def suiteOr(inline op: Tree): Tree =
       if in.token == COLON then suite() else op
 
-    /** Suite             ::=  `:` Expr
+    /** Suite             ::=  `:` {Expr}_';'       # if all `;' are on one line
      */
     def suite(): Tree =
       accept(COLON)
