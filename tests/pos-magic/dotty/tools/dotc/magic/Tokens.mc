@@ -20,185 +20,110 @@ object Tokens:
     inline val minToken = EMPTY
     """ special tokens"""
 
-    inline val EMPTY = 0
-    enter(EMPTY, "<empty>")  # a missing token, used in lookahead
-    inline val ERROR = 1
-    enter(ERROR, "erroneous token")  # an erroneous token
-    inline val EOF = 2
-    enter(EOF, "eof")
+    inline val EMPTY = 0; enter(EMPTY, "<empty>")  # a missing token, used in lookahead
+    inline val ERROR = 1; enter(ERROR, "erroneous token")  # an erroneous token
+    inline val EOF = 2; enter(EOF, "eof")
 
     inline val INTLIT = 4
     """ literals"""
 
     enter(INTLIT, "integer literal")
-    inline val DECILIT = 5
-    enter(DECILIT, "decimal literal")
-    inline val EXPOLIT = 6
-    enter(EXPOLIT, "floating point literal")
-    inline val STRINGLIT = 7
-    enter(STRINGLIT, "string literal")
-    inline val STRINGPART = 8
-    enter(STRINGPART, "string literal", "string literal part")
-    inline val INTERPOLATIONID = 9
-    enter(INTERPOLATIONID, "string interpolator")
+    inline val DECILIT = 5; enter(DECILIT, "decimal literal")
+    inline val EXPOLIT = 6; enter(EXPOLIT, "floating point literal")
+    inline val STRINGLIT = 7; enter(STRINGLIT, "string literal")
+    inline val STRINGPART = 8; enter(STRINGPART, "string literal", "string literal part")
+    inline val INTERPOLATIONID = 9; enter(INTERPOLATIONID, "string interpolator")
 
     inline val IDENTIFIER = 10
     """ identifiers"""
 
     enter(IDENTIFIER, "identifier")
-    inline val BACKQUOTED_IDENT = 11
-    enter(BACKQUOTED_IDENT, "identifier", "backquoted ident")
+    inline val BACKQUOTED_IDENT = 11; enter(BACKQUOTED_IDENT, "identifier", "backquoted ident")
 
     inline val COMMA = 13
     """ special symbols"""
 
     enter(COMMA, "','")
-    inline val SEMI = 14
-    enter(SEMI, "';'")
-    inline val DOT = 15
-    enter(DOT, "'.'")
-    inline val NEWLINE = 16
-    enter(NEWLINE, "end of statement", "new line")
+    inline val SEMI = 14; enter(SEMI, "';'")
+    inline val DOT = 15; enter(DOT, "'.'")
+    inline val NEWLINE = 16; enter(NEWLINE, "end of statement", "new line")
 
     inline val firstAlphaKW = AND
     """ alphabetic keywords"""
 
-    inline val AND = 20
-    enter(AND, "and")
-    inline val AS = 21
-    enter(AS, "as")
-    inline val BREAK = 22
-    enter(BREAK, "break")
-    inline val CASE = 23
-    enter(CASE, "case")
-    inline val CLASS = 24
-    enter(CLASS, "class")
-    inline val CONTINUE = 25
-    enter(CONTINUE, "continue")
-    inline val DEF = 26
-    enter(DEF, "def")
-    inline val DERIVES = 27
-    enter(DERIVES, "derives")
-    inline val ELIF = 28
-    enter(ELIF, "elif")
-    inline val ELSE = 29
-    enter(ELSE, "else")
-    inline val ENUM = 30
-    enter(ENUM, "enum")
-    inline val EXCEPT = 31
-    enter(EXCEPT, "except")
-    inline val EXPORT = 32
-    enter(EXPORT, "export")
-    inline val EXTENDS = 33
-    enter(EXTENDS, "extends")
-    inline val EXTENSION = 34
-    enter(EXTENSION, "extension")
-    inline val FALSE = 35
-    enter(FALSE, "False")
-    inline val FINALLY = 36
-    enter(FINALLY, "finally")
-    inline val FOR = 37
-    enter(FOR, "for")
-    inline val FROM = 38
-    enter(FROM, "from")
-    inline val IF = 39
-    enter(IF, "if")
-    inline val IN = 40
-    enter(IN, "in")
-    inline val IS = 41
-    enter(IS, "is")
-    inline val IMPORT = 42
-    enter(IMPORT, "import")
-    inline val MATCH = 43
-    enter(MATCH, "match")
-    inline val NEW = 44
-    enter(NEW, "new")
-    inline val NOT = 45
-    enter(NOT, "not")
-    inline val NONE = 46
-    enter(NONE, "None")
-    inline val OBJECT = 47
-    enter(OBJECT, "object")
-    inline val OR = 48
-    enter(OR, "or")
-    inline val PRIVATE = 49
-    enter(PRIVATE, "private")
-    inline val RAISE = 50
-    enter(RAISE, "raise")
-    inline val RETURN = 51
-    enter(RETURN, "return")
-    inline val SELF = 52
-    enter(SELF, "self")
-    inline val SUPER = 53
-    enter(SUPER, "super")
-    inline val TRAIT = 54
-    enter(TRAIT, "trait")
-    inline val TRUE = 55
-    enter(TRUE, "True")
-    inline val TRY = 56
-    enter(TRY, "try")
-    inline val TYPE = 57
-    enter(TYPE, "type")
-    inline val USES = 58
-    enter(USES, "uses")
-    inline val USING = 59
-    enter(USING, "using")
-    inline val VAL = 60
-    enter(VAL, "val")
-    inline val VAR = 61
-    enter(VAR, "var")
-    inline val WHILE = 62
-    enter(WHILE, "while")
-    inline val WITH = 63
-    enter(WITH, "with")
+    inline val AND = 20; enter(AND, "and")
+    inline val AS = 21; enter(AS, "as")
+    inline val BREAK = 22; enter(BREAK, "break")
+    inline val CASE = 23; enter(CASE, "case")
+    inline val CLASS = 24; enter(CLASS, "class")
+    inline val CONTINUE = 25; enter(CONTINUE, "continue")
+    inline val DEF = 26; enter(DEF, "def")
+    inline val DERIVES = 27; enter(DERIVES, "derives")
+    inline val ELIF = 28; enter(ELIF, "elif")
+    inline val ELSE = 29; enter(ELSE, "else")
+    inline val ENUM = 30; enter(ENUM, "enum")
+    inline val EXCEPT = 31; enter(EXCEPT, "except")
+    inline val EXPORT = 32; enter(EXPORT, "export")
+    inline val EXTENDS = 33; enter(EXTENDS, "extends")
+    inline val EXTENSION = 34; enter(EXTENSION, "extension")
+    inline val FALSE = 35; enter(FALSE, "False")
+    inline val FINALLY = 36; enter(FINALLY, "finally")
+    inline val FOR = 37; enter(FOR, "for")
+    inline val FROM = 38; enter(FROM, "from")
+    inline val IF = 39; enter(IF, "if")
+    inline val IN = 40; enter(IN, "in")
+    inline val IS = 41; enter(IS, "is")
+    inline val IMPORT = 42; enter(IMPORT, "import")
+    inline val MATCH = 43; enter(MATCH, "match")
+    inline val NEW = 44; enter(NEW, "new")
+    inline val NOT = 45; enter(NOT, "not")
+    inline val NONE = 46; enter(NONE, "None")
+    inline val OBJECT = 47; enter(OBJECT, "object")
+    inline val OR = 48; enter(OR, "or")
+    inline val PRIVATE = 49; enter(PRIVATE, "private")
+    inline val RAISE = 50; enter(RAISE, "raise")
+    inline val RETURN = 51; enter(RETURN, "return")
+    inline val SELF = 52; enter(SELF, "self")
+    inline val SUPER = 53; enter(SUPER, "super")
+    inline val TRAIT = 54; enter(TRAIT, "trait")
+    inline val TRUE = 55; enter(TRUE, "True")
+    inline val TRY = 56; enter(TRY, "try")
+    inline val TYPE = 57; enter(TYPE, "type")
+    inline val USES = 58; enter(USES, "uses")
+    inline val USING = 59; enter(USING, "using")
+    inline val VAL = 60; enter(VAL, "val")
+    inline val VAR = 61; enter(VAR, "var")
+    inline val WHILE = 62; enter(WHILE, "while")
+    inline val WITH = 63; enter(WITH, "with")
     inline val lastAlphaKW = WITH
 
     inline val firstSymbolKW = COLON
     """ symbolic keywords"""
 
-    inline val COLON = 68
-    enter(COLON, ":")
-    inline val EQUALS = 69
-    enter(EQUALS, "=")
-    inline val THINARROW = 70
-    enter(THINARROW, "->")
-    inline val ARROW = 71
-    enter(ARROW, "=>")
-    inline val THINCTXARROW = 72
-    enter(THINCTXARROW, "?->")
-    inline val CTXARROW = 73
-    enter(CTXARROW, "?=>")
-    inline val SUBTYPE = 74
-    enter(SUBTYPE, "<:")
-    inline val SUPERTYPE = 75
-    enter(SUPERTYPE, ">:")
-    inline val ASSIGN = 76
-    enter(ASSIGN, ":=")
-    inline val USCORE = 77
-    enter(USCORE, "_")
-    inline val AT = 78
-    enter(AT, "@")
+    inline val COLON = 68; enter(COLON, ":")
+    inline val EQUALS = 69; enter(EQUALS, "=")
+    inline val THINARROW = 70; enter(THINARROW, "->")
+    inline val ARROW = 71; enter(ARROW, "=>")
+    inline val THINCTXARROW = 72; enter(THINCTXARROW, "?->")
+    inline val CTXARROW = 73; enter(CTXARROW, "?=>")
+    inline val SUBTYPE = 74; enter(SUBTYPE, "<:")
+    inline val SUPERTYPE = 75; enter(SUPERTYPE, ">:")
+    inline val ASSIGN = 76; enter(ASSIGN, ":=")
+    inline val USCORE = 77; enter(USCORE, "_")
+    inline val AT = 78; enter(AT, "@")
     inline val lastSymbolKW = AT
 
     inline val firstParen = LPAREN
     """ parentheses"""
 
-    inline val LPAREN = 80
-    enter(LPAREN, "'('")
-    inline val RPAREN = 81
-    enter(RPAREN, "')'")
-    inline val LBRACKET = 82
-    enter(LBRACKET, "'['")
-    inline val RBRACKET = 83
-    enter(RBRACKET, "']'")
-    inline val LBRACE = 84
-    enter(LBRACE, "'{'")
-    inline val RBRACE = 85
-    enter(RBRACE, "'}'")
-    inline val INDENT = 86
-    enter(INDENT, "indent")
-    inline val DEDENT = 87
-    enter(DEDENT, "dedent")
+    inline val LPAREN = 80; enter(LPAREN, "'('")
+    inline val RPAREN = 81; enter(RPAREN, "')'")
+    inline val LBRACKET = 82; enter(LBRACKET, "'['")
+    inline val RBRACKET = 83; enter(RBRACKET, "']'")
+    inline val LBRACE = 84; enter(LBRACE, "'{'")
+    inline val RBRACE = 85; enter(RBRACE, "'}'")
+    inline val INDENT = 86; enter(INDENT, "indent")
+    inline val DEDENT = 87; enter(DEDENT, "dedent")
     inline val lastParen = DEDENT
     inline val maxToken = lastParen
 

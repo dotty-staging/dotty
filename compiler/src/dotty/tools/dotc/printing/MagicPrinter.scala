@@ -286,18 +286,60 @@ extends MagicPrinterComments(sourceComments):
   /** Statements on separate lines. Multi-line definitions are separated by blank lines.
    *  `end` is the end of the enclosing tree, see `commentedAll`.
    */
+  /** The statements `stats` on separate lines. Statements that are on the same
+   *  line in the source are printed on the same line, separated by `;`, if possible.
+   *  Consecutive imports or exports are always on separate lines. Several statements are never printed on a single line, since a sequence of
+   *  statements in an expression must be laid out like a block.
+   */
   private def statsDoc(stats: List[Tree], end: Int = NoEnd): Doc =
-    var result: Doc | Null = null
-    var prevIsMultiLineDef = false
     val stats1 = stats.filterNot(_.isEmpty)
-    for (t, doc) <- stats1.zip(commentedAll(stats1, end)(stat)) do
-      val isMultiLineDef = isDefinition(t) && !doc.isSingleLine
-      result =
-        if result == null then doc
-        else if isMultiLineDef || prevIsMultiLineDef then result.nn.over(Doc.blank).over(doc)
-        else result.nn.over(doc)
-      prevIsMultiLineDef = isMultiLineDef
-    if result == null then Doc("") else result.nn
+    val docs = commentedAll(stats1, end)(stat)
+    def layout(joinLines: Boolean): Doc =
+      var result: Doc | Null = null
+      var prevIsMultiLineDef = false
+      var prev: Tree = EmptyTree
+      var prevDoc = Doc("")
+      for (t, doc) <- stats1.zip(docs) do
+        val isMultiLineDef = isDefinition(t) && !doc.isSingleLine
+        result =
+          if result == null then doc
+          else if isMultiLineDef || prevIsMultiLineDef then result.nn.over(Doc.blank).over(doc)
+          else if joinLines && prevDoc.isSingleLine && doc.isSingleLine && !endsInInlineSuite(prev)
+              && !(isImport(prev) && isImport(t)) && isOnSameLine(prev, t) && fits(result.nn ~ "; " ~ doc)
+          then result.nn ~ "; " ~ doc
+          else result.nn.over(doc)
+        prevIsMultiLineDef = isMultiLineDef
+        prev = t
+        prevDoc = doc
+      if result == null then Doc("") else result.nn
+    val joined = layout(joinLines = true)
+    if joined.isSingleLine && stats1.length > 1 then layout(joinLines = false) else joined
+
+  private def isImport(t: Tree) = t.isInstanceOf[ImportOrExport]
+
+  /** Does the source have statement `t` on the line where the statement `prev` before it ends? */
+  private def isOnSameLine(prev: Tree, t: Tree): Boolean =
+    prev.span.exists && !prev.span.isSynthetic && t.span.exists && !t.span.isSynthetic
+    && continuesLine(t.span.start, t.span.end)
+
+  /** Does `tree`, printed on a single line, end in a suite after `:`? A suite on a
+   *  line extends over the following statements separated by `;`.
+   */
+  private def endsInInlineSuite(tree: Tree): Boolean = tree match
+    case _: If | _: Match | _: CaseDef | _: WhileDo | _: ForDo | _: ForYield
+        | _: Try | _: ParsedTry | _: TryExcept | _: With | _: Block => true
+    case PostfixIf(_, _, elsep) => endsInInlineSuite(elsep)
+    case tree: ValOrDefDef => endsInInlineSuite(tree.rhs)
+    case tree: PatDef => endsInInlineSuite(tree.rhs)
+    case tree: TypeDef => endsInInlineSuite(tree.rhs)
+    case Assign(_, rhs) => endsInInlineSuite(rhs)
+    case Function(_, body) => endsInInlineSuite(body)
+    case Return(expr, _) => endsInInlineSuite(expr)
+    case Throw(expr) => endsInInlineSuite(expr)
+    case InfixOp(_, _, right) => endsInInlineSuite(right)
+    case PrefixOp(_, od) => endsInInlineSuite(od)
+    case _: MatchTypeTree | _: TypeBoundsTree => true
+    case _ => false
 
   private def isDefinition(t: Tree) = t match
     case _: MemberDef | _: ExtMethods => true

@@ -6055,8 +6055,7 @@ object Types extends TypeUtils:
                                     hiBuf += lo
                                 distributeArgs(args1, tparams.tail)
                         case arg :: args1:
-                            loBuf += arg
-                            hiBuf += arg
+                            loBuf += arg; hiBuf += arg
                             distributeArgs(args1, tparams.tail)
                         case nil: True
 

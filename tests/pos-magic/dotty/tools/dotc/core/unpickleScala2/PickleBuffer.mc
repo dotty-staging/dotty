@@ -123,8 +123,7 @@ class PickleBuffer(data: Array[Byte], `from`: Int, to: Int):
         """
         saved = readIndex
         readIndex := 0
-        readNat()
-        readNat()  # discarding version
+        readNat(); readNat()  # discarding version
         result = new Array[(Int, Array[Byte])](readNat())
         result.indices `foreach` local:
             index =>

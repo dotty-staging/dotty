@@ -900,15 +900,13 @@ object Scanners:
             case _:
                 def fetchOther() =
                     if ch == "⇒":
-                        nextChar()
-                        token := ARROW
+                        nextChar(); token := ARROW
                         report.deprecationWarning(
                             em"The unicode arrow `⇒` is deprecated, use `=>` instead. If you still wish to display it as one character, consider using a font with programming ligatures such as Fira Code.",
                             sourcePos(offset)
                         )
                     else if ch == "←":
-                        nextChar()
-                        token := LARROW
+                        nextChar(); token := LARROW
                         report.deprecationWarning(
                             em"The unicode arrow `←` is deprecated, use `<-` instead. If you still wish to display it as one character, consider using a font with programming ligatures such as Fira Code.",
                             sourcePos(offset)
@@ -1154,14 +1152,11 @@ object Scanners:
                 def getInterpolatedIdentRest(hasSupplement: Boolean): Unit =
                     @tailrec def loopRest(): Unit =
                         if ch != SU and isUnicodeIdentifierPart(ch):
-                            putChar(ch)
-                            nextRawChar()
+                            putChar(ch); nextRawChar()
                             loopRest()
                         else if atSupplementary(ch, isUnicodeIdentifierPart):
-                            putChar(ch)
-                            nextRawChar()
-                            putChar(ch)
-                            nextRawChar()
+                            putChar(ch); nextRawChar()
+                            putChar(ch); nextRawChar()
                             loopRest()
                         else: finishNamedToken(IDENTIFIER, target = next)
 
@@ -1169,8 +1164,7 @@ object Scanners:
                     token := STRINGPART
                     next.lastOffset := charOffset - 1
                     next.offset := charOffset - 1
-                    putChar(ch)
-                    nextRawChar()
+                    putChar(ch); nextRawChar()
                     if hasSupplement:
                         putChar(ch)
                         nextRawChar()

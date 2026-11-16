@@ -217,13 +217,11 @@ class TreePickler(pickler: TastyPickler, attributes: Attributes):
                 match tpe.designator:
                 case (name: Name):
                     writeByte(if (tpe.isType): TYPEREF else: TERMREF)
-                    pickleName(name)
-                    pickleType(tpe.prefix)
+                    pickleName(name); pickleType(tpe.prefix)
                 case (sym: Symbol):
                     if (isLocallyDefined(sym)):
                         writeByte(if (tpe.isType): TYPEREFsymbol else: TERMREFsymbol)
-                        pickleSymRef(sym)
-                        pickleType(tpe.prefix)
+                        pickleSymRef(sym); pickleType(tpe.prefix)
                     else: pickleExternalRef(sym)
         case (tpe: ThisType):
             if (tpe.cls.`is`(Flags.Package) and not tpe.cls.isEffectiveRoot):

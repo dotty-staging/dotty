@@ -44,53 +44,37 @@ object JavaTokens extends TokensCommon:
     """ keywords"""
 
     enter(INSTANCEOF, "instanceof")
-    inline val CONST = 102
-    enter(CONST, "const")
+    inline val CONST = 102; enter(CONST, "const")
 
     inline val INTERFACE = 105
     """ templates"""
 
     enter(INTERFACE, "interface")
-    inline val ENUM = 106
-    enter(ENUM, "enum")
-    inline val IMPLEMENTS = 107
-    enter(IMPLEMENTS, "implements")
-    inline val PERMITS = 108
-    enter(PERMITS, "permits")
+    inline val ENUM = 106; enter(ENUM, "enum")
+    inline val IMPLEMENTS = 107; enter(IMPLEMENTS, "implements")
+    inline val PERMITS = 108; enter(PERMITS, "permits")
 
     inline val PUBLIC = 110
     """ modifiers"""
 
     enter(PUBLIC, "public")
-    inline val DEFAULT = 111
-    enter(DEFAULT, "default")
-    inline val STATIC = 112
-    enter(STATIC, "static")
-    inline val TRANSIENT = 113
-    enter(TRANSIENT, "transient")
-    inline val VOLATILE = 114
-    enter(VOLATILE, "volatile")
-    inline val SYNCHRONIZED = 115
-    enter(SYNCHRONIZED, "synchronized")
-    inline val NATIVE = 116
-    enter(NATIVE, "native")
-    inline val STRICTFP = 117
-    enter(STRICTFP, "strictfp")
-    inline val THROWS = 118
-    enter(THROWS, "throws")
+    inline val DEFAULT = 111; enter(DEFAULT, "default")
+    inline val STATIC = 112; enter(STATIC, "static")
+    inline val TRANSIENT = 113; enter(TRANSIENT, "transient")
+    inline val VOLATILE = 114; enter(VOLATILE, "volatile")
+    inline val SYNCHRONIZED = 115; enter(SYNCHRONIZED, "synchronized")
+    inline val NATIVE = 116; enter(NATIVE, "native")
+    inline val STRICTFP = 117; enter(STRICTFP, "strictfp")
+    inline val THROWS = 118; enter(THROWS, "throws")
 
     inline val BREAK = 130
     """ control structures"""
 
     enter(BREAK, "break")
-    inline val CONTINUE = 131
-    enter(CONTINUE, "continue")
-    inline val GOTO = 132
-    enter(GOTO, "goto")
-    inline val SWITCH = 133
-    enter(SWITCH, "switch")
-    inline val ASSERT = 134
-    enter(ASSERT, "assert")
+    inline val CONTINUE = 131; enter(CONTINUE, "continue")
+    inline val GOTO = 132; enter(GOTO, "goto")
+    inline val SWITCH = 133; enter(SWITCH, "switch")
+    inline val ASSERT = 134; enter(ASSERT, "assert")
 
     inline val RECORD = 135
     """ contextual keywords (turned into keywords in certain conditions, see JLS 3.9 of Java 9+)"""
@@ -140,19 +124,11 @@ object JavaTokens extends TokensCommon:
     """ primitive types"""
 
     enter(VOID, "void")
-    inline val BOOLEAN = 181
-    enter(BOOLEAN, "boolean")
-    inline val BYTE = 182
-    enter(BYTE, "byte")
-    inline val SHORT = 183
-    enter(SHORT, "short")
-    inline val CHAR = 184
-    enter(CHAR, "char")
-    inline val INT = 185
-    enter(INT, "int")
-    inline val LONG = 186
-    enter(LONG, "long")
-    inline val FLOAT = 187
-    enter(FLOAT, "float")
-    inline val DOUBLE = 188
-    enter(DOUBLE, "double")
+    inline val BOOLEAN = 181; enter(BOOLEAN, "boolean")
+    inline val BYTE = 182; enter(BYTE, "byte")
+    inline val SHORT = 183; enter(SHORT, "short")
+    inline val CHAR = 184; enter(CHAR, "char")
+    inline val INT = 185; enter(INT, "int")
+    inline val LONG = 186; enter(LONG, "long")
+    inline val FLOAT = 187; enter(FLOAT, "float")
+    inline val DOUBLE = 188; enter(DOUBLE, "double")

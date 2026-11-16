@@ -521,8 +521,7 @@ class ClassfileParser(classfile: AbstractFile, classRoot: ClassDenotation, modul
         # Warning: sigToType contains nested completers which might be forced in a later run!
         # So local methods need their own ctx parameters.
         def sig2type(skiptvs: Boolean, isParent: Boolean = False)(using Context): Type =
-            tag = sig(index)
-            index += 1
+            tag = sig(index); index += 1
             match (tag: @switch):
             case "L":
                 def innerType(symbol: Symbol): Type =
