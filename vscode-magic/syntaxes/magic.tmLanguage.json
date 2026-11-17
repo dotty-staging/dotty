@@ -37,7 +37,7 @@
     },
 
     "strings": {
-      "comment": "Interpolated strings (identifier directly followed by a quote) must come before plain ones. Triple-quoted forms must come before single-quoted forms.",
+      "comment": "Interpolated strings (identifier directly followed by a quote) must come before plain ones. Triple-quoted forms must come before single-quoted forms. A triple-quoted string that starts a line is a docstring; it gets a comment scope as its innermost scope, so themes color it like a comment.",
       "patterns": [
         {
           "name": "string.quoted.triple.interpolated.magic",
@@ -82,6 +82,20 @@
           },
           "endCaptures": { "0": { "name": "punctuation.definition.string.end.magic" } },
           "patterns": [ { "include": "#interpolated-string-content" } ]
+        },
+        {
+          "name": "string.quoted.docstring.magic comment.block.documentation.magic",
+          "begin": "^[ \\t]*(\"\"\")",
+          "end": "\"\"\"",
+          "beginCaptures": { "1": { "name": "punctuation.definition.string.begin.magic" } },
+          "endCaptures": { "0": { "name": "punctuation.definition.string.end.magic" } }
+        },
+        {
+          "name": "string.quoted.docstring.magic comment.block.documentation.magic",
+          "begin": "^[ \\t]*(''')",
+          "end": "'''",
+          "beginCaptures": { "1": { "name": "punctuation.definition.string.begin.magic" } },
+          "endCaptures": { "0": { "name": "punctuation.definition.string.end.magic" } }
         },
         {
           "name": "string.quoted.triple.magic",
