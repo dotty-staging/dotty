@@ -1,0 +1,109 @@
+# Scala-to-Magic printer: handoff notes
+
+Context for agents continuing work on the printer that translates Scala to Magic.
+The work started in the `dotty` repository, branch `magic-parser`, and moved to
+this repository on 2026-11-16 with the same directory layout. The last printer
+commit is `8a3e072068`.
+
+## Working conventions
+
+- Commit only when Martin asks. State LLM usage in commit messages (see `AGENTS.md`)
+  and end them with the `Co-Authored-By` line for the model in use.
+- Martin owns the Magic parser and scanner (`compiler/src/dotty/tools/dotc/magic/Parsers.scala`,
+  `Scanners.scala`). Report parser bugs with a suggested fix instead of editing them,
+  unless he asks for an edit.
+- `tests/pos-magic/test.mc` is Martin's scratch file. Don't modify it. He shows
+  hand-written translations there and includes it in his own commits.
+- Verify Magic output by parsing only. The Magic typer isn't ready, so don't compile
+  `.mc` files past the parser and don't report typer errors.
+- Use they/them for Martin.
+
+## Files
+
+- `compiler/src/dotty/tools/dotc/printing/MagicPrinter.scala`: the printer. With
+  `fromScala = true` it translates Scala trees; with `fromScala = false` it prints
+  Magic trees, which the round-trip tests use.
+- `compiler/src/dotty/tools/dotc/printing/MagicPrinterComments.scala`: places source
+  comments and answers source-position questions (`continuesLine`, `hasOwnLineCommentBefore`).
+- `compiler/src/dotty/tools/dotc/printing/Doc.scala`: the layout tree (`Doc`, `~`,
+  `over`, `block`, `firstWidth`, `lastWidth`).
+- `compiler/src/dotty/tools/dotc/magic/syntax.md`: the Magic grammar.
+
+## Commands
+
+- `sbt --client tomagic-compiler`: translate `compiler/src/dotty` into
+  `tests/pos-magic/dotty` and reparse each translation.
+- `sbt --client tomagic-tests`: translate the top-level files of `tests/pos` and
+  `tests/run` into `out/magic/tests/...` and reparse them.
+- Add `-Ddotty.tomagic.verbose=true` (the value is required) to either command to
+  also print `LOST`/`DUP` lines for source comments that seem to be missing or
+  duplicated. That check is a heuristic with many false positives.
+- `sbt --client "scala3-compiler-nonbootstrapped/testOnly dotty.tools.dotc.printing.MagicPrinterTest"`:
+  - `scalaToMagic` compares `tests/scala-to-magic/*.scala` against their `.mc` files
+    and writes a `.mc.out` file on a mismatch. To accept the new output, move the
+    `.mc.out` over the `.mc`. The test stops at the first differing file, so repeat
+    until no `.mc.out` appears.
+  - `posMagic` round-trips every `tests/pos-magic/*.mc`.
+- To translate a single file: `sbt --client "scalac -Yscala-to-magic <file>.scala"`.
+  To check a Magic file: `sbt --client "scalac -Ystop-after:parser <file>.mc"`.
+
+Both conversion commands are defined in `project/Build.scala` (`toMagicCommand`) and
+run `compiler/test/dotty/tools/dotc/printing/ScalaToMagicConversion.scala`.
+
+## Baselines (2026-11-17)
+
+- `tomagic-compiler`: files 571, clean 553, untranslatable 18, reparse failures 0, crashes 0.
+  The 18 untranslatable files are flagged for secondary constructors. `MagicPrinter.scala`
+  itself is flagged only because its string literals contain `{{<`.
+- `tomagic-tests`: files 5252, clean 4706, untranslatable 502, reparse failures 30,
+  skipped 14 (the Scala parser rejects them), crashes 0.
+- Unit tests: `scalaToMagic` and `posMagic` pass.
+
+## Translation and layout rules implemented
+
+- Code that can't be translated is printed as Scala source inside `{{<...>}}`.
+  Dropped Scala modifiers go into `#[...]#` comments, which nest. Examples are
+  `implicit`, `protected`, `infix` and constructor modifiers, as in
+  `class C #[private[C]]# (x: Int)`, since Magic constructors take no modifiers.
+- Docstrings: a docstring follows the definition if the definition has no body or the
+  whole body was on the definition's line in the Scala source. Otherwise it is the
+  first line of the body.
+- `val x = e` in a block becomes `x = e` if `x` is a plain identifier with no
+  modifiers, annotations or type. In a template, `x = e` would mean a
+  `private[this]` val, so templates keep `val`. Blocks inside a line keep their `val`s,
+  since `x = e` there would read as a named argument.
+- Statements on the same source line are printed on one line, separated by `;`, if both
+  fit on one line, the first doesn't end in an inline suite, and they aren't two
+  imports. A suite after `:` takes all `;`-separated expressions on its line
+  (`Suite ::= ':' {Expr}_';'`), so `if c: a; b` puts `b` in the suite. A block's
+  statements are never all joined into one line, because a block in an expression
+  must stay multi-line.
+- `import p.x` becomes `from p import x` unless the selector is renamed. As in Python,
+  `import p.x` doesn't bind `x`.
+- Other translations:
+  - raw strings become `r"..."`;
+  - type projections `A#B` become `(_: A).B`;
+  - multi-line guards become `case p if:` followed by a suite and then `: body`;
+  - multi-line comprehensions put each enumerator on its own line;
+  - partial-function arguments become `local:` followed by the cases;
+  - `try`/`catch` becomes `try`/`except T as id`.
+- Module statements: Magic has no `derives`/`uses` clauses or self types in a class
+  header. In a translation from Scala, they become statements at the start of the body
+  (see `moduleDoc`): `derive Q1, Q2`, then `uses r1, r2`, then `val self: T` for a
+  self type, then `private val x: {self} = self` for a named self alias `x =>`. The
+  parser gives each reference of a `uses` clause as a separate `UseRef` statement,
+  so `statsDoc` joins consecutive `UseRef`s into one `uses` line.
+
+## Open items
+
+- Known parser gaps, to be fixed later: type parameter defaults (`[T = Int]`) and
+  several assignees (`a, b := 1, 2`).
+- The VS Code extension for `.mc` files is installed as a symlink,
+  `~/.vscode/extensions/odersky.magic-lang-0.0.2` -> `vscode-magic/` in this repository.
+  Its sources were restored on 2026-11-16 from `dotty/sandbox/magic/vscode-magic`,
+  with `.mc` added back to `package.json` and to the grammar's `fileTypes`. They are
+  not committed yet. VS Code caches extension manifests by folder timestamp: after
+  editing the extension, `touch vscode-magic` and restart VS Code.
+- Other notes from the old project (manual compiler classpath, vulpix check files, the
+  `Maybe` test variants) are still in the dotty project's Claude memory at
+  `~/.claude/projects/-Users-odersky-workspace-dotty/memory/`.

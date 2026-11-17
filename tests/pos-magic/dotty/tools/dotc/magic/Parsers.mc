@@ -340,6 +340,19 @@ object Parsers:
 
         def emptyTypeTree(): TypeTree = TypeTree().withSpan(Span(`in`.lastOffset))
 
+        def mkBlock(stats: List[Tree]): Tree =
+            """ Wrap statements in Block node"""
+            def isExpr(stat: Tree) =
+                match stat:
+                case (_: (DefTree | ImportOrExport | ExtMethods | Break | Continue)): False
+                case _: True
+
+            if stats.nonEmpty and isExpr(stats.last):
+                inits = stats.init
+                last = stats.last
+                if inits.isEmpty: last else: Block(inits, last)
+            else: Block(stats, EmptyTree)
+
         extension (tree: Tree):
             def copyBackquotedFrom(source: Tree): {tree} =
                 if source.hasAttachment(Backquoted): tree.pushAttachment(Backquoted, ())
@@ -446,12 +459,11 @@ object Parsers:
             try: op
             finally: `in`.currentRegion := cur
 
-        def checkNextNotIndented(): Unit =  # admit indented docstrings
+        def checkNextNotIndented(): Unit =
             """ Check that this is not the start of a statement that's indented relative to the current region."""
-            if `in`.token == NEWLINE and `in`.next.token != STRINGLIT:
-                nextIndentWidth = `in`.indentWidth(`in`.next.offset)
-                if `in`.currentRegion.indentWidth < nextIndentWidth and `in`.currentRegion.closedBy == DEDENT:
-                    warning(IndentationWarning(missing = COLON), `in`.next.offset)
+            nextIndentWidth = `in`.indentWidth(`in`.next.offset)
+            if `in`.currentRegion.indentWidth < nextIndentWidth and `in`.currentRegion.closedBy == DEDENT:
+                warning(em"Line is indented too far to the right, or a ':' is missing", `in`.next.offset)
 
         #[ --------- LOOKAHEAD --------------------------------------- ]#
 
@@ -910,7 +922,6 @@ object Parsers:
                                     |  RefinedType
                                     |  SetType
                                     |  SimpleType '?'
-                                    |  INDENT Type DEDENT
                 NameAndType       ::=  id ':' TypeOrBounds
             """
             start = `in`.offset
@@ -985,7 +996,7 @@ object Parsers:
                         commaSeparatedRest(t, paramTypeOrBounds)
 
         def funParamRest(start: Offset, name: TermName, nameId: Ident, mods: Modifiers = EmptyModifiers): ValDef =
-            """ FunParam   ::= ['erased'] Param"""
+            """ FunParam   ::= ['erased'] id ':' ParamType"""
             atSpan(start):
                 accept(COLON)
                 makeParameter(name, paramType(), mods).copyBackquotedFrom(nameId)
@@ -1137,9 +1148,17 @@ object Parsers:
         inline def suiteOr(inline op: Tree): Tree = if `in`.token == COLON: suite() else: op
 
         def suite(): Tree =
-            """ Suite             ::=  `:` Expr"""
+            """ Suite             ::=  `:` {Expr}_';'      # if all Exprs are on one line"""
             accept(COLON)
-            expr()
+            start = `in`.offset
+            t = expr()
+            if `in`.token == SEMI:
+                buf = new ListBuffer[Tree] += t
+                while `in`.token == SEMI:
+                    `in`.nextToken()
+                    if source.offsetToLine(`in`.offset) == source.offsetToLine(start): buf += expr()
+                mkBlock(buf.toList)
+            else: t
 
         def expr(): Tree =
             """ Expr        ::=  INDENT block DEDENT
@@ -1237,11 +1256,11 @@ object Parsers:
                     body = suite()
                     ForDo(gen :: Nil, body)
             case WITH:
-                atSpan(`in`.skipToken())
-                t = `in`.currentRegion.withColonExpected(testExpr())
-                binding = if tryAccept(AS): termIdent() else: EmptyTree
-                body = suite()
-                With(t, binding, body)
+                atSpan(`in`.skipToken()):
+                    t = `in`.currentRegion.withColonExpected(testExpr())
+                    binding = if tryAccept(AS): termIdent() else: EmptyTree
+                    body = suite()
+                    With(t, binding, body)
             case MATCH: matchExpr(`in`.offset, Match)
             case _:
                 if isIdent(nme.inline) and BitSet(IF, MATCH).contains(`in`.lookahead.token):
@@ -1306,9 +1325,8 @@ object Parsers:
             else: t
 
         def conditional(start: Offset, mkIf: (Tree, Tree, Tree) => If, canOmitThen: Boolean = False): If =
-            """ Conditional ::= SuiteExpr Suite [ElsePart]
-                ElsePart    ::= 'else' Suite | ('elif' | 'else' 'if') Conditional
-                Check       ::= SuiteExpr [ElsePart]
+            """ Conditional ::= SuiteExpr Suite ['else' Suite | ('elif' | 'else' 'if') Conditional]
+                Check       ::= SuiteExpr ['else' Suite]
 
                (start token is the token before)
             """
@@ -1483,7 +1501,7 @@ object Parsers:
                                |  Literal
                                |  interpolatedString(Expr)
                                |  '_'
-                               |  ‘new’ [ConstrApp] [TemplateBody]
+                               |  ‘new’ [ConstrApp] [Module]
                                |  '(' [ExprsInParens] ')'
                                |  '(' [NamedExprsInParens] ')'
                                |  '[' [ListExpr] ']'
@@ -1567,7 +1585,7 @@ object Parsers:
                 `in`.currentRegion.withCommasExpected(commaSeparated(exprOrBinding))
 
         val exprInParens: () => Tree =
-            """ ExprInParens ::= Expr [‘:’ (Type1  |  Annotation)]"""
+            """ ExprInParens ::= Expr [‘:’ (Type1  |  Annotation {Annotation})]"""
             () =>
                 t = expr()
                 if `in`.token == COLON and not `in`.lookahead.isAfterLineEnd:
@@ -1603,7 +1621,7 @@ object Parsers:
                     if `in`.token == FOR: generator(t) else: t
 
         def newExpr(): Tree =
-            """ SimpleExpr    ::=  ‘new’ [ConstrApp] [TemplateBody]"""
+            """ SimpleExpr    ::=  ‘new’ [ConstrApp] [Module]"""
             start = `in`.skipToken()
 
             parents =
@@ -1614,8 +1632,8 @@ object Parsers:
                 (if parent.isType: ensureApplied(wrapNew(parent, start)) else: parent).withSpan:
                     Span(start, `in`.lastOffset)
             case _:
-                template = templateBodyOpt(emptyConstructor, parents, Nil, stat(local = False))
-                New(template.withSpan(template.span.withStart(start)))
+                modul = moduleOpt(emptyConstructor, parents, stat(local = False))
+                New(modul.withSpan(modul.span.withStart(start)))
 
         val constrApp: () => Tree =
             """ ConstrApp  ::=  SimpleType {Arguments} {Annotation}
@@ -1679,7 +1697,7 @@ object Parsers:
                 PostfixFor(t, enumBuf.toList)
 
         def forPrefix(): GenFrom | GenAlias =
-            """ ForPrefix  ::=  'for' ['case'] SinglePattern 'in' OrExpr
+            """ ForPrefix  ::=  'for' ['case'] SinglePattern 'in' (OrExpr | Suite)
                              |  'for' SinglePattern '=' OrExpr
             """
             atSpan(accept(FOR)):
@@ -1690,7 +1708,7 @@ object Parsers:
                     GenAlias(pat, orExpr())
                 else:
                     accept(IN)
-                    GenFrom(pat, orExpr(), checkMode)
+                    GenFrom(pat, suiteOr(orExpr()), checkMode)
 
         #[ -------- PATTERNS ------------------------------------------- ]#
 
@@ -2249,8 +2267,8 @@ object Parsers:
         end valDefOrDcl
 
         def defDefOrDcl(start: Offset, mods: Modifiers, numLeadParams: Int = 0): DefDef =
-            """ DefDef        ::=  id {DefParamClause} DefDefResult
-                DefDcl        ::=  id {DefParamClause} ‘:’ Type
+            """ DefDef        ::=  id {[nl] DefParamClause} DefDefResult
+                DefDcl        ::=  id {[nl] DefParamClause} ‘:’ Type
                 DefDefResult  ::=  [':' Type] ‘=’ Expr
                                 |  ':' INDENT Block DEDENT
             """
@@ -2283,12 +2301,7 @@ object Parsers:
                         rhs.pushAttachment(CaptureVar, ())
                     finalizeDef(tdef, mods)
 
-                match `in`.token:
-                case EQUALS:
-                    `in`.nextToken()
-                    makeTypeDef(typ())
-                case SUBTYPE | SUPERTYPE:
-                    bounds = typeAndCtxBounds(name)
+                def finishAfterBounds(bounds: Tree) =
                     if `in`.token == EQUALS:
                         eqOffset = `in`.skipToken()
                         var rhs := typ()
@@ -2307,86 +2320,54 @@ object Parsers:
                             syntaxError(em"cannot combine context bound and alias", eqOffset)
                             makeTypeDef(rhs)
                     else: makeTypeDef(bounds)
-                case COLON | SEMI | NEWLINE | COMMA | RBRACE | DEDENT | EOF: makeTypeDef(typeAndCtxBounds(name))
+
+                match `in`.token:
+                case EQUALS:
+                    `in`.nextToken()
+                    makeTypeDef(typ())
+                case SUBTYPE | SUPERTYPE: finishAfterBounds(typeAndCtxBounds(name))
+                case COLON | SEMI | NEWLINE | COMMA | RBRACE | DEDENT | EOF:
+                    finishAfterBounds(typeAndCtxBounds(name))
                 case _:
                     accept(EQUALS)
                     makeTypeDef(TypeBoundsTree(EmptyTree, EmptyTree))
         end typeDef
 
         def classDef(start: Offset, mods: Modifiers): TypeDef =
-            """ ClassDef ::= id ClassConstr [Template]"""
+            """ ClassDef ::= id ClassConstr [Extends] [Module]"""
             atNameSpan(start):
                 name = ident().toTypeName
                 constr = classConstr(if mods.`is`(Case): ParamOwner.CaseClass else: ParamOwner.Class)
-                templ = templateOpt(constr, stat(local = False))
-                finalizeDef(TypeDef(name, templ), mods)
+                modul = extendsAndModuleOpt(constr, stat(local = False))
+                finalizeDef(TypeDef(name, modul), mods)
 
         def objectDef(start: Offset, mods: Modifiers): ModuleDef =
-            """ ObjectDef       ::= id [Template]"""
+            """ ObjectDef       ::= id [Extends] [Module]"""
             atNameSpan(start):
                 name = ident()
-                templ = templateOpt(emptyConstructor, stat(local = False))
-                finalizeDef(ModuleDef(name, templ), mods)
+                modul = extendsAndModuleOpt(emptyConstructor, stat(local = False))
+                finalizeDef(ModuleDef(name, modul), mods)
 
         def enumDef(start: Offset, mods: Modifiers): TypeDef =
-            """  EnumDef ::=  id ClassConstr InheritClauses EnumBody"""
+            """  EnumDef ::=  id ClassConstr [Extends] EnumModule"""
             atNameSpan(start):
                 nameOffset = `in`.offset
                 clsName = ident().toTypeName
                 constr = classConstr(ParamOwner.Class)
-                templ = template(constr, enumStat)
-                if templ.body.isEmpty: syntaxError(em"enum cannot have empty body", nameOffset)
-                finalizeDef(TypeDef(clsName, templ), mods)
-
-        def selfDef(start: Offset): ValDef =
-            """ SelfDef  ::=  'self' ':' Type"""
-            atSpan(start, `in`.offset):
-                accept(SELF)
-                accept(COLON)
-                ValDef(nme._self_, typ(), EmptyTree)
+                modul = extendsAndModuleOpt(constr, enumStat)
+                if modul.body.isEmpty: syntaxError(em"enum cannot have empty body", nameOffset)
+                finalizeDef(TypeDef(clsName, modul), mods)
 
         def classConstr(paramOwner: ParamOwner): DefDef =
-            """ ClassConstr ::= [TypeParams] {ClsParams}"""
+            """ ClassConstr ::= [TypeParams] {[nl] ClsParams}"""
             atSpan(`in`.lastOffset):
                 tparams = typeParamsOpt(paramOwner)
                 vparamss = termParamss(paramOwner)
                 makeConstructor(tparams, vparamss)
 
-        #[ -------- TEMPLATES ------------------------------------------- ]#
-
-        def template(constr: DefDef, stat: ListBuffer[Tree] => Unit, isEnumCase: Boolean = False): Template =
-            """ Template          ::=  InheritClauses [TemplateBody]
-                InheritClauses    ::=  [‘extends’ {ConstrApp}_',']
-                                       [‘derives’ {QualId}_‘,’]
-                                       [‘uses’ {UseRef}_‘,’]
-            """
-            parents = if tryAccept(EXTENDS): commaSeparated(constrApp) else: Nil
-
-            derived =
-                if not isEnumCase and tryAccept(DERIVES): commaSeparated(() => convertToTypeId(qualId())) else: Nil
-
-            derivedAndUses =
-                if not isEnumCase and tryAccept(USES): derived ++ commaSeparated(useRef) else: derived
-
-            templateBodyOpt(constr, parents, derivedAndUses, stat)
-
-        def templateOpt(constr: DefDef, stat: ListBuffer[Tree] => Unit): Template =
-            """ TemplateOpt = [Template]"""
-            if canStartTemplateTokens.contains(`in`.token): template(constr, stat)
-            else:
-                checkNextNotIndented()
-                Template(constr, Nil, Nil, EmptyValDef, Nil)
-
-        def caseTemplate(constr: DefDef): Template =
-            """ [`extends' {ConstrApp}_','}]"""
-            parents = if tryAccept(EXTENDS): commaSeparated(constrApp) else: Nil
-            Template(constr, parents, Nil, EmptyValDef, Nil)
-
-        def useRef(): UseRef =
-            """ UseRef            ::=  CapRef [‘initially’]"""
-            ref = capRef()
-            if isIdent(nme.initially): atSpan(`in`.skipToken())(UseRef(ref, initially = True))
-            else: UseRef(ref, initially = False)
+        def extendsClause(): List[Tree] =
+            """ Extends  ::=  `extends' {ConstrApp}_','}"""
+            if tryAccept(EXTENDS): commaSeparated(constrApp) else: Nil
 
         #[ -------- STATEMENTS ------------------------------------------- ]#
 
@@ -2394,19 +2375,20 @@ object Parsers:
             """ CommonStat  ::=  Import
                               |  Extension
                               |  EndMarker
-                              |  TrailingDocstring
+                              |  Docstring
                               |  SimpleValDef
                               |  Expr
-               BlockStat    ::=  CommonStat
+                BlockStat   ::=  CommonStat
                               |  {Annotation [nl]} {LocalModifier} Def
                               |  'if' Check
                               |  'break'
                               |  'continue'
-               TemplateStat ::=  CommonStat
+                ModuleStat  ::=  CommonStat
                               |  {Annotation [nl]} {Modifier} (Def | Dcl)
                               |  Export
+                              |  ‘uses’ {UseRef}_‘,’
                               |  'val' SelfDef
-               SelfDef      ::=  'self' ':' Type
+                              |  'derive' {QualId}_‘,’
             """
             match `in`.token:
             case IMPORT | EXPORT | FROM:
@@ -2420,7 +2402,14 @@ object Parsers:
             case BREAK if local: stats += atSpan(`in`.skipToken())(Break())
             case CONTINUE if local: stats += atSpan(`in`.skipToken())(Continue())
             case IF if local: stats += conditional(`in`.offset, If, canOmitThen = True)
-            case VAL if not local and `in`.lookahead.token == SELF: stats += selfDef(`in`.skipToken())
+            case DERIVE if not local:
+                stats += atSpan(`in`.skipToken())(Derive(commaSeparated(() => convertToTypeId(qualId()))))
+            case USES if not local:
+                `in`.nextToken()
+                stats ++= commaSeparated(useRef)
+            case VAL if `in`.lookahead.token == SELF:
+                if local: syntaxError(em"No self definition allowed here")
+                stats += selfDef(`in`.skipToken())
             case _:
                 if isDefIntro:
                     dfn = defOrDcl(`in`.offset, defAnnotsMods(allowedMods(local)))
@@ -2441,6 +2430,19 @@ object Parsers:
             case (t: ValOrDefDef) if t.rhs.isEmpty: syntaxError(em"'=' expected", t.span.end)
             case ExtMethods(_, ts): ts.foreach(rejectDcl)
             case _: ()
+
+        def useRef(): UseRef =
+            """ UseRef            ::=  CapRef [‘initially’]"""
+            ref = capRef()
+            if isIdent(nme.initially): atSpan(`in`.skipToken())(UseRef(ref, initially = True))
+            else: UseRef(ref, initially = False)
+
+        def selfDef(start: Offset): ValDef =
+            """ SelfDef  ::=  'self' ':' Type"""
+            atSpan(start, `in`.offset):
+                accept(SELF)
+                accept(COLON)
+                ValDef(nme._self_, typ(), EmptyTree)
 
         type ImportConstr = (Tree, List[ImportSelector]) => ImportOrExport
 
@@ -2590,7 +2592,7 @@ object Parsers:
 
         def extMethod(local: Boolean, numLeadParams: Int): Tree =
             """ ExtMethod  ::=  {Annotation [nl]} {Modifier} ‘def’ (DefDef | DefDcl)
-                                [nl EndMarker | semi TrailingDocString]
+                                [nl EndMarker | semi DocString]
                              |  Export
             """
             if `in`.token == FROM or `in`.token == EXPORT: importOrExportClause(allowed = BitSet(EXPORT))
@@ -2621,7 +2623,7 @@ object Parsers:
                 accept(IDENTIFIER)
 
         def addTrailingDocstring(stat: Tree, follow: Tree): Boolean =
-            """ TrailingDocstring  ::=  stringLiteral"""
+            """ Docstring  ::=  stringLiteral"""
             match stat:
             case (stat: MemberDef) if stat.rawComment.isEmpty:
                 match follow:
@@ -2632,10 +2634,11 @@ object Parsers:
             case _: False
 
         def enumStat(stats: ListBuffer[Tree]): Unit =
-            """ EnumStat      ::=  TemplateStat
+            """ EnumStat      ::=  ModuleStat
                                 |  {Annotation [nl]} {Modifier} EnumCase
             """
-            if isDefIntro:
+            def isSelfDef = `in`.token == VAL and `in`.lookahead.token == SELF
+            if isDefIntro and not isSelfDef:
                 start = `in`.offset
                 mods = defAnnotsMods(MagicModifierFlags)
                 stats += (if `in`.token == CASE: enumCase(start, mods) else: defOrDcl(start, mods))
@@ -2656,12 +2659,14 @@ object Parsers:
                     name = ident()
 
                     caseDef =
-                        if BitSet(LBRACKET, LPAREN, AT, PRIVATE).contains(`in`.token):
+                        if BitSet(LBRACKET, LPAREN).contains(`in`.token):
                             constr = classConstr(ParamOwner.CaseClass)
-                            TypeDef(name.toTypeName, caseTemplate(constr))
-                        else: ModuleDef(name, caseTemplate(emptyConstructor))
+                            TypeDef(name.toTypeName, caseModule(constr))
+                        else: ModuleDef(name, caseModule(emptyConstructor))
 
                     finalizeDef(caseDef, mods1)
+
+        def caseModule(constr: DefDef): Template = Template(constr, extendsClause(), Nil, EmptyValDef, Nil)
 
         #[ ---------- SCOPES ------------------------------- ]#
 
@@ -2713,30 +2718,29 @@ object Parsers:
             """ Block ::=  {BlockStat}_{semi}  |  CaseClauses"""
             atSpan(`in`.offset):
                 if `in`.token == CASE: Match(EmptyTree, caseClauses(() => caseClause()))
-                else:
-                    stats = statSeq(stat(local = True))
+                else: mkBlock(statSeq(stat(local = True)))
 
-                    def isExpr(stat: Tree) =
-                        match stat:
-                        case (_: (DefTree | ImportOrExport | ExtMethods | Break | Continue)): False
-                        case _: True
-
-                    if stats.nonEmpty and isExpr(stats.last):
-                        inits = stats.init
-                        last = stats.last
-                        if inits.isEmpty: last else: Block(inits, last)
-                    else: Block(stats, EmptyTree)
-
-        def templateBodyOpt(constr: DefDef, parents: List[Tree], derived: List[Tree], stat: ListBuffer[Tree] => Unit): Template =
-            """ TemplateBody ::=  ':' INDENT {TemplateStat}_semi DEDENT
-                EnumBody     ::=  ':' INDENT {EnumStat}_semi DEDENT
+        def moduleOpt(constr: DefDef, parents: List[Tree], stat: ListBuffer[Tree] => Unit): Template =
+            """ Module       ::=  ':' INDENT {ModuleStat}_semi DEDENT
+                EnumModule   ::=  ':' INDENT {EnemStat}_semi DEDENT
             """
-            stats = if tryAccept(COLON): indented(statSeq(stat)) else: Nil
-            Template(constr, parents, derived, EmptyValDef, stats)
+            if tryAccept(COLON): indented(moduleBody(constr, parents, stat))
+            else:
+                checkNextNotIndented()
+                Template(constr, parents, Nil, EmptyValDef, Nil)
+
+        def extendsAndModuleOpt(constr: DefDef, stat: ListBuffer[Tree] => Unit): Template =
+            """ [Extends] [Module]  |  [Extends] [EnumModule]"""
+            moduleOpt(constr, extendsClause(), stat)
+
+        def moduleBody(constr: DefDef, parents: List[Tree], stat: ListBuffer[Tree] => Unit): Template =
+            """ ModuleBody    ::=  {ModuleStat}_semi"""
+            Template(constr, parents, Nil, EmptyValDef, statSeq(stat))
 
         def compilationUnit(): Tree =  # a PackageDef without statements would have no position
-            """ CompilationUnit   ::=  {TemplateStat}_semi"""
-            if `in`.token == EOF: EmptyTree else: wrapInPackage(maybeWrapInModule(statSeq(stat(local = False))))
+            """ CompilationUnit   ::=  ModuleBody"""
+            if `in`.token == EOF: EmptyTree
+            else: wrapInPackage(maybeWrapInModule(moduleBody(emptyConstructor, Nil, stat(local = False))))
 
         def wrapInPackage(ts: List[Tree]): Tree =
             """spec
@@ -2771,7 +2775,7 @@ object Parsers:
                 PackageDef(pid, ts)
         end wrapInPackage
 
-        def maybeWrapInModule(stats: List[Tree]): List[Tree] =
+        def maybeWrapInModule(modul: Template): List[Tree] =
             sourceName = ctx.compilationUnit.source.name.takeWhile(_ != ".")
 
             def matchesFileName(stat: Tree) =
@@ -2780,14 +2784,12 @@ object Parsers:
                 case (_: Import): True
                 case _: False
 
-            if stats.forall(matchesFileName): stats
-            else:
-                ModuleDef(sourceName.toTermName, Template(emptyConstructor, Nil, Nil, EmptyValDef, stats)).withAttachment(TopLevelWrapper, ()) :: Nil
+            match modul:
+            case Template(_, Nil, EmptyValDef, _) as module if modul.body.forall(matchesFileName): modul.body
+            case _: ModuleDef(sourceName.toTermName, modul).withAttachment(TopLevelWrapper, ()) :: Nil
 
         def parse(): Tree =
-            """ This is the general parse entry point.
-                CompilationUnit   ::=  {TemplateStat}_semi
-            """
+            """ This is the general parse entry point."""
             t = compilationUnit()
             accept(EOF)
             t

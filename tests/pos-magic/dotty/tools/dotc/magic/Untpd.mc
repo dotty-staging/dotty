@@ -36,6 +36,8 @@ trait Untpd:
          - `Exclude(ref, qualid)`            for the capability reference `ref.exclude[qualid]`.
                                              In `Only` and `Exclude`, `qualid` is converted to
                                              a type identifier.
+         - `Derive(qualids)`                 for the module statement `derive Q1, ..., Qn`.
+                                             Each `qualid` is converted to a type identifier.
 
         Standard tree classes in non-standard shapes:
          - `Throw(EmptyTree)`                for a bare `raise`
@@ -86,6 +88,7 @@ trait Untpd:
     case class ReadOnly(ref: Tree)(using @constructorOnly src: SourceFile) extends Tree
     case class Only(ref: Tree, qualid: RefTree)(using @constructorOnly src: SourceFile) extends Tree
     case class Exclude(ref: Tree, qualid: RefTree)(using @constructorOnly src: SourceFile) extends Tree
+    case class Derive(qualids: List[Tree])(using @constructorOnly src: SourceFile) extends Tree
 
     case class SetOrDictLiteral(exprs: List[Tree])(using @constructorOnly src: SourceFile) extends Tree
     """ Set or Dict literal. If Dict, exprs are two-elems Thickets, or if exprs
@@ -117,6 +120,7 @@ trait Untpd:
             case ReadOnly(ref): cpy.ReadOnly(tree)(transform(ref))
             case Only(ref, qualid): cpy.Only(tree)(transform(ref), transformSub(qualid))
             case Exclude(ref, qualid): cpy.Exclude(tree)(transform(ref), transformSub(qualid))
+            case Derive(qualids): cpy.Derive(tree)(transform(qualids))
 
     class MagicUntypedTreeCopier extends untpd.UntypedTreeCopier:
         def As(tree: Tree)(expr: Tree, id: Ident): Tree =
@@ -181,3 +185,8 @@ trait Untpd:
             match tree:
             case (tree: Exclude) if (ref `eq` tree.ref) and (qualid `eq` tree.qualid): tree
             case _: finalize(tree, self[Untpd].Exclude(ref, qualid)(using tree.source))
+
+        def Derive(tree: Tree)(qualids: List[Tree]): Tree =
+            match tree:
+            case (tree: Derive) if qualids `eq` tree.qualids: tree
+            case _: finalize(tree, self[Untpd].Derive(qualids)(using tree.source))

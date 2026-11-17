@@ -8,7 +8,8 @@
 from dotty.tools.dotc.semanticdb.internal import *
 from scala.annotation.internal import sharable
 
-@SerialVersionUID(0) case class Diagnostic(range: _root_.scala.Option[dotty.tools.dotc.semanticdb.Range] = _root_.scala.`None`, severity: dotty.tools.dotc.semanticdb.Diagnostic.Severity = dotty.tools.dotc.semanticdb.Diagnostic.Severity.UNKNOWN_SEVERITY, message: _root_.scala.Predef.String = "") extends SemanticdbGeneratedMessage derives CanEqual:
+@SerialVersionUID(0) case class Diagnostic(range: _root_.scala.Option[dotty.tools.dotc.semanticdb.Range] = _root_.scala.`None`, severity: dotty.tools.dotc.semanticdb.Diagnostic.Severity = dotty.tools.dotc.semanticdb.Diagnostic.Severity.UNKNOWN_SEVERITY, message: _root_.scala.Predef.String = "") extends SemanticdbGeneratedMessage:
+    derive CanEqual
     @transient @sharable private var __serializedSizeMemoized: _root_.scala.Int := 0
 
     private def __computeSerializedSize(): _root_.scala.Int =
@@ -86,7 +87,8 @@ object Diagnostic extends SemanticdbGeneratedMessageCompanion[dotty.tools.dotc.s
             message = ""
         )
 
-    sealed trait Severity(val value: _root_.scala.Int) extends SemanticdbGeneratedEnum derives CanEqual:
+    sealed trait Severity(val value: _root_.scala.Int) extends SemanticdbGeneratedEnum:
+        derive CanEqual
         type EnumType = Severity
         def isUnknownSeverity: _root_.scala.Boolean = False
         def isError: _root_.scala.Boolean = False

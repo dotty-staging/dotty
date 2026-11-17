@@ -8,7 +8,8 @@
 from dotty.tools.dotc.semanticdb.internal import *
 from scala.annotation.internal import sharable
 
-@SerialVersionUID(0) case class Synthetic(range: _root_.scala.Option[dotty.tools.dotc.semanticdb.Range] = _root_.scala.`None`, tree: dotty.tools.dotc.semanticdb.Tree = dotty.tools.dotc.semanticdb.Synthetic._typemapper_tree.toCustom(dotty.tools.dotc.semanticdb.TreeMessage.defaultInstance)) extends SemanticdbGeneratedMessage derives CanEqual:
+@SerialVersionUID(0) case class Synthetic(range: _root_.scala.Option[dotty.tools.dotc.semanticdb.Range] = _root_.scala.`None`, tree: dotty.tools.dotc.semanticdb.Tree = dotty.tools.dotc.semanticdb.Synthetic._typemapper_tree.toCustom(dotty.tools.dotc.semanticdb.TreeMessage.defaultInstance)) extends SemanticdbGeneratedMessage:
+    derive CanEqual
     @transient @sharable private var __serializedSizeMemoized: _root_.scala.Int := 0
 
     private def __computeSerializedSize(): _root_.scala.Int =

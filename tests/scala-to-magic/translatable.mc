@@ -51,7 +51,25 @@ object Givens:
     witness object _anonymous_ extends (Int `is` Ord):
         def zero = 0
 
-case class C(a: Int, b: String) derives CanEqual
+case class C(a: Int, b: String):
+    derive CanEqual
+
+case class DerivesSelf(a: Int):
+    """ A derives clause and a self type."""
+    derive CanEqual
+    val self: Serializable
+    private val outer: {self} = self
+    def f = outer
+
+object NewWithSelf:
+    val x =
+        new Object:
+            val self: Serializable
+            private val outer: {self} = self
+            def f = outer
+
+object Annots:
+    def f(x: Int) = g(x: @unchecked @deprecated("old"))
 
 type Decode[S <: String] = match S:
     case {"S"}: String

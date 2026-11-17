@@ -52,7 +52,8 @@ object CheckCaptures:
     val NoWiden: Property.Key[Unit] = Property.Key()
     """ An attachment to prevent widening of arguments to tracked parameters"""
 
-    enum EnvKind derives CanEqual:
+    enum EnvKind:
+        derive CanEqual
         case Regular  # normal case
         case NestedInOwner  # environment is a temporary one nested in the owner's environment,
         # and does not have a different actual owner symbol

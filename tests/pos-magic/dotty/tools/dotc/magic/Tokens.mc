@@ -58,7 +58,7 @@ object Tokens:
     inline val CLASS = 24; enter(CLASS, "class")
     inline val CONTINUE = 25; enter(CONTINUE, "continue")
     inline val DEF = 26; enter(DEF, "def")
-    inline val DERIVES = 27; enter(DERIVES, "derives")
+    inline val DERIVE = 27; enter(DERIVE, "derive")
     inline val ELIF = 28; enter(ELIF, "elif")
     inline val ELSE = 29; enter(ELSE, "else")
     inline val ENUM = 30; enter(ENUM, "enum")
@@ -153,7 +153,6 @@ object Tokens:
         canStartInfixExprTokens | BitSet(INDENT, IF, WHILE, FOR, TRY, RAISE, WITH, MATCH, NOT)
 
     val canStartTypeTokens: TokenSet = BitSet(IDENTIFIER, BACKQUOTED_IDENT, SELF, SUPER, LPAREN, LBRACE)
-    val canStartTemplateTokens: TokenSet = BitSet(EXTENDS, DERIVES, USES, COLON)
     val canStartInfixExprOrTypeTokens = canStartInfixExprTokens | canStartTypeTokens
     val dclIntroTokens: TokenSet = BitSet(DEF, VAL, VAR, TYPE)
     val defIntroTokens: TokenSet = dclIntroTokens | BitSet(PRIVATE, AT, CLASS, TRAIT, OBJECT, ENUM)
@@ -162,13 +161,14 @@ object Tokens:
     val modifierTokensOrCase: TokenSet = modifierTokens | BitSet(CASE)
     val modifierFollowers = modifierTokensOrCase | defIntroTokens
 
-    val mustStartStatTokens: TokenSet = defIntroTokens | modifierTokens | BitSet(IMPORT, EXPORT, FROM)
+    val mustStartStatTokens: TokenSet =
+        defIntroTokens | modifierTokens | BitSet(IMPORT, EXPORT, FROM, USES, DERIVE)
     """ Is token only legal as start of statement (eof also included)?"""
 
     val canEndStatSeqTokens = BitSet(DEDENT, EOF, RPAREN, RBRACE, RBRACKET, ELIF, ELSE, EXCEPT, FINALLY)
 
     val canStartStatTokens: TokenSet =
-        canStartExprTokens | defIntroTokens | modifierTokens | BitSet(AT, CASE, IMPORT, EXPORT, FROM, BREAK, CONTINUE, EXTENSION)
+        canStartExprTokens | defIntroTokens | modifierTokens | BitSet(AT, CASE, IMPORT, EXPORT, FROM, BREAK, CONTINUE, EXTENSION, DERIVE, USES)
 
     val canEndStatTokens: TokenSet =
         atomicExprTokens | BitSet(TYPE, RPAREN, RBRACE, RBRACKET, DEDENT, BREAK, CONTINUE, RAISE)

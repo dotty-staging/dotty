@@ -923,6 +923,8 @@ trait TypedTreeInfo extends TreeInfo[Type]:
         """ The variables defined by a pattern, in reverse order of their appearance."""
         acc =
             new TreeAccumulator[List[Symbol]]:
+                private val outer: {self} = self
+
                 def apply(syms: List[Symbol], tree: Tree)(using Context) =
                     match tree:
                     case Bind(_, body): apply(tree.symbol :: syms, body)

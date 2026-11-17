@@ -452,7 +452,7 @@ object StdNames:
         val delayedInitArg: N = "delayedInit$body"
         val deprecated: N = "deprecated"
         val derived: N = "derived"
-        val `derives`: N = "derives"
+        val derives: N = "derives"
         val doubleHash: N = "doubleHash"
         val dotty: N = "dotty"
         val drop: N = "drop"

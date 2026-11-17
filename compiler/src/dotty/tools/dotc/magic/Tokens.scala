@@ -53,7 +53,7 @@ object Tokens:
   inline val CLASS = 24;            enter(CLASS, "class")
   inline val CONTINUE = 25;         enter(CONTINUE, "continue")
   inline val DEF = 26;              enter(DEF, "def")
-  inline val DERIVES = 27;          enter(DERIVES, "derives")
+  inline val DERIVE = 27;           enter(DERIVE, "derive")
   inline val ELIF = 28;             enter(ELIF, "elif")
   inline val ELSE = 29;             enter(ELSE, "else")
   inline val ENUM = 30;             enter(ENUM, "enum")
@@ -163,9 +163,6 @@ object Tokens:
   final val canStartTypeTokens: TokenSet =
     BitSet(IDENTIFIER, BACKQUOTED_IDENT, SELF, SUPER, LPAREN, LBRACE)
 
-  final val canStartTemplateTokens: TokenSet =
-    BitSet(EXTENDS, DERIVES, USES, COLON)
-
   final val canStartInfixExprOrTypeTokens = canStartInfixExprTokens | canStartTypeTokens
 
   final val dclIntroTokens: TokenSet = BitSet(DEF, VAL, VAR, TYPE)
@@ -182,14 +179,14 @@ object Tokens:
 
 
   /** Is token only legal as start of statement (eof also included)? */
-  final val mustStartStatTokens: TokenSet = defIntroTokens | modifierTokens | BitSet(IMPORT, EXPORT, FROM)
+  final val mustStartStatTokens: TokenSet = defIntroTokens | modifierTokens | BitSet(IMPORT, EXPORT, FROM, USES, DERIVE)
 
   final val canEndStatSeqTokens =
     BitSet(DEDENT, EOF, RPAREN, RBRACE, RBRACKET, ELIF, ELSE, EXCEPT, FINALLY)
 
   final val canStartStatTokens: TokenSet =
     canStartExprTokens | defIntroTokens | modifierTokens
-    | BitSet(AT, CASE, IMPORT, EXPORT, FROM, BREAK, CONTINUE, EXTENSION)
+    | BitSet(AT, CASE, IMPORT, EXPORT, FROM, BREAK, CONTINUE, EXTENSION, DERIVE, USES)
 
   final val canEndStatTokens: TokenSet =
       atomicExprTokens | BitSet(TYPE, RPAREN, RBRACE, RBRACKET, DEDENT, BREAK, CONTINUE, RAISE)

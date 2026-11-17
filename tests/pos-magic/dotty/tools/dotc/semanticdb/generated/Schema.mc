@@ -8,7 +8,8 @@
 from dotty.tools.dotc.semanticdb.internal import *
 from scala.annotation.internal import sharable
 
-sealed trait Schema(val value: _root_.scala.Int) extends SemanticdbGeneratedEnum derives CanEqual:
+sealed trait Schema(val value: _root_.scala.Int) extends SemanticdbGeneratedEnum:
+    derive CanEqual
     type EnumType = Schema
     def isLegacy: _root_.scala.Boolean = False
     def isSemanticdb3: _root_.scala.Boolean = False

@@ -94,7 +94,7 @@ when the indentation is at most the indentation of the current line.
 ### Regular keywords
 
 ```
-and  as  break  case  class  continue  def  derives  elif  else
+and  as  break  case  class  continue  def  derive  elif  else
 enum  except  export  extends  extension  False  finally
 for  from  if  in  is  import  match  new  not  None  object  or
 private  raise  return  self  super  trait  True  try  type
@@ -158,7 +158,7 @@ AnnotType         ::=  SimpleType {Annotation}
 SimpleType        ::=  PathRef [TypeArgs]
                     |  '(' [{TypeOrBounds}_','] ‘)’
                     |  '(' {NameAndType}_‘,’ ‘)’
-                    |  '(' '_' ':' Type ')'.id
+                    |  '(' '_' ':' Type ')'.id [TypeArgs]
                     |  RefinedType
                     |  SetType
                     |  SimpleType '?'
@@ -186,7 +186,7 @@ ContextArrow      ::=  ‘?=>’ |  ‘?->’ [CapSet]
 ```ebnf
 SuiteExpr         ::=  Suite
                     |  Expr
-Suite             ::=  ':' {Expr}_';'               # if all `;' are on one line
+Suite             ::=  ':' {Expr}_';'               # if all Exprs are on one line
 SuiteIfOuter      ::=  Suite                        # if ':' is not in follow set
 Expr              ::=  INDENT block DEDENT
                     |  ParamPrefix Expr
@@ -200,13 +200,11 @@ Expr              ::=  INDENT block DEDENT
                     |  'return' [SuiteIfOuter | Expr]
                     |  ForPrefix Suite
                     |  'with' TestExpr ['as' id] Suite
-                    |  ['witness'] 'object' Template
                     |  {Assignee}_',' ':=' Expr
                     |  TestExpr {assignop TestExpr}
 ParamPrefix       ::=  FunParams (‘=>’ | ‘?=>’)
                     |  TypeParams ‘=>’
-Conditional       ::=  SuiteExpr Suite [ElsePart]
-ElsePart          ::=  ['else' Suite | ('elif' | 'else' 'if') Conditional]
+Conditional       ::=  SuiteExpr Suite ['else' Suite | ('elif' | 'else' 'if') Conditional]
 Except            ::=  'except' [InfixType ['as' id]] Suite
 MatchExpr         ::=  'match' SuiteExpr ':' CaseClauses
 CaseClauses       ::=  CaseClause {[nl] CaseClause}
@@ -229,7 +227,7 @@ SimpleExpr        ::=  SimpleRef
                     |  Literal
                     |  interpolatedString
                     |  ‘_’
-                    |  ‘new’ [ConstrApp] [TemplateBody]
+                    |  ‘new’ [ConstrApp] [Module]
                     |  ‘(’ [ExprsInParens] ‘)’
                     |  ‘(’ [NamedExprsInParens] ‘)’
                     |  '[' [ListExpr] ']'
@@ -242,7 +240,7 @@ SimpleExpr        ::=  SimpleRef
                     |  SimpleExpr Arguments
 
 ExprsInParens     ::=  ExprInParens {‘,’ ExprInParens}
-ExprInParens      ::=  Expr [‘:’ (Type1  |  Annotation)]
+ExprInParens      ::=  Expr [‘:’ (Type1  |  Annotation {Annotation})]
 NamedExprsInParens ::= NamedExprInParens {‘,’ NamedExprInParens}
 NamedExprInParens ::=  id '=' ExprInParens
 Arguments         ::=  ‘(’ ([{Argument}_','] | ‘using’ {Argument}_',') ‘)’
@@ -319,7 +317,7 @@ TypeParam         ::=  {Annotation} [‘+’ | ‘-’] id ['^'] TypeAndCtxBound
 
 ParamsOfFunType   ::=  InfixType
                     |  ‘(’ [ ContextTypes | {FunParam}_',' ] ‘)’
-FunParam          ::=  ['erased'] Param
+FunParam          ::=  ['erased'] id ':' ParamType
 DefParamClause    ::=  TypeParams
                     |  DefParams
 DefParams         ::=  '(' {DefParam}_',' ')'  |  UsingParams
@@ -373,19 +371,13 @@ DefDef            ::=  id {[nl] DefParamClause} DefDefResult
 DefDefResult      ::=  [‘:’ Type] ‘=’ Expr
                     |  ':' INDENT Block DEDENT
 TypeDef           ::=  id [TypeParams | '^'] TypeAndCtxBounds [‘=’ Type]
-ClassDef          ::=  id ClassConstr [Template]
-ObjectDef         ::=  id [Template]
-EnumDef           ::=  id ClassConstr InheritClauses EnumBody
+ClassDef          ::=  id ClassConstr [Extends] [Module]
+ObjectDef         ::=  id [Extends] [Module]
+EnumDef           ::=  id ClassConstr [Extends] EnumModule
 
 SimpleValDef      ::=  BoundName '=' Expr
-
 ClassConstr       ::=  [TypeParams] {[nl] ClsParams}
-
-Template          ::=  InheritClauses [TemplateBody]
-InheritClauses    ::=  [‘extends’ {ConstrApp}_',']
-                       [‘derives’ {QualId}_‘,’]
-                       [‘uses’ {UseRef}_‘,’]
-UseRef            ::=  CapRef [‘initially’]
+Extends           ::=  [‘extends’ {ConstrApp}_',']
 ```
 
 ### Statements
@@ -394,7 +386,7 @@ UseRef            ::=  CapRef [‘initially’]
 CommonStat        ::=  Import
                     |  Extension
                     |  EndMarker
-                    |  TrailingDocstring
+                    |  Docstring
                     |  SimpleValDef
                     |  Expr
 BlockStat         ::=  CommonStat
@@ -402,10 +394,13 @@ BlockStat         ::=  CommonStat
                     |  'if' Check
                     |  'break'
                     |  'continue'
-TemplateStat      ::=  CommonStat
+ModuleStat        ::=  CommonStat
                     |  {Annotation [nl]} {Modifier[nl]} (Def | Dcl)
                     |  Export
+                    |  ‘uses’ {UseRef}_‘,’
                     |  'val' SelfDef
+                    |  'derive' {QualId}_‘,’
+UseRef            ::=  CapRef [‘initially’]
 SelfDef           ::=  'self' ':' Type
 
 Import            ::=  ‘from’ ImportSource 'import' ImportSelectors
@@ -417,30 +412,31 @@ ImportSource      ::=  Singleton
 ImportSelectors   ::=  {id Renaming ','} (id Renaming | '*')
 Renaming          ::=  ['as' BoundName]
 
-Check             ::=  SuiteExpr ElsePart
+Check             ::=  SuiteExpr ['else' Suite]
 Extension         ::=  ‘extension’ [TypeParams] {UsingParams}
                        ‘(’ DefParam ‘)’ {UsingParams} ExtMethods
 ExtMethods        ::=  ExtMethod | ':' INDENT {ExtMethod}_semi DEDENT
 ExtMethod         ::=  {Annotation [nl]} {Modifier [nl]} ‘def’ (DefDef | DefDcl)
-                       [nl EndMarker | semi TrailingDocString]
+                       [nl EndMarker | semi DocString]
                     |  Export
 EndMarker         ::=  ‘end’ id             # on its own line
-TrailingDocstring ::=  stringLiteral
+Docstring         ::=  stringLiteral
 
-EnumStat          ::=  TemplateStat
+EnumStat          ::=  ModuleStat
                     |  {Annotation [nl]} {Modifier [nl]} EnumCase
-EnumCase          ::=  ‘case’ id ClassConstr [‘extends’ {ConstrApp}_',']
+EnumCase          ::=  ‘case’ id ClassConstr [Extends]
                     |  'case' {id}_','
 ```
 
-### Scopes
+### Scopes and Modules
 
 ```ebnf
 Block             ::=  {BlockStat}_{semi}
                     |  CaseClauses
-TemplateBody      ::=  ':' INDENT {TemplateStat}_semi DEDENT
-EnumBody          ::=  ':' INDENT {EnumStat}_semi DEDENT
-CompilationUnit   ::=  {TemplateStat}_semi
+
+Module            ::=  ':' INDENT {ModuleStat}_semi DEDENT
+EnumModule        ::=  ':' INDENT {EnumStat}_semi DEDENT
+CompilationUnit   ::=  {ModuleStat}_semi
 ```
 
 

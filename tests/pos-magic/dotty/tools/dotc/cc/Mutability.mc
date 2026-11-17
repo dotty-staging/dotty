@@ -18,8 +18,9 @@ from StdNames import nme
 
 object Mutability:
     """ Handling mutability and read-only access"""
-    private enum Exclusivity derives CanEqual:
+    private enum Exclusivity:
         """ Either OK, or a reason why capture set cannot be exclusive"""
+        derive CanEqual
         case OK
 
         case NotInUpdateMethod(sym: Symbol, cls: Symbol)
