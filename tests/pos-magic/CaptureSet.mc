@@ -591,7 +591,8 @@ object CaptureSet:
     type Vars = SimpleIdentitySet[Var]
     type Deps = MutableIdentitySet[CaptureSet]
 
-    enum Mutability derives CanEqual:
+    enum Mutability:
+        derive CanEqual
         case Writer, Reader, Ignored
 
         def | (that: Mutability): Mutability =
@@ -1561,7 +1562,7 @@ object CaptureSet:
                     i"{elem} cannot flow into in {cs}"
     end IncludeFailure
 
-    case class MutAdaptFailure(cs: CaptureSet, lo: Type = NoType, hi: Type = NoType) extends Note
+    case class MutAdaptFailure(cs: CaptureSet, lo: Type = NoType, hi: Type = NoType) extends Note:
         """Failure indicating that a read-only capture set of a stateful type cannot be
         widened to an exclusive set.
         @param  cs    the exclusive set in question

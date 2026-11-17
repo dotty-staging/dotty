@@ -4617,10 +4617,10 @@ object Parsers:
                     else: constrApps()
                 else: Nil
 
-            newLinesOptWhenFollowedBy(nme.`derives`)
+            newLinesOptWhenFollowedBy(nme.derives)
 
             derived =
-                if isIdent(nme.`derives`):
+                if isIdent(nme.derives):
                     `in`.nextToken()
                     commaSeparated(() => convertToTypeId(qualId()))
                 else: Nil
@@ -4641,8 +4641,8 @@ object Parsers:
 
         def templateOpt(constr: DefDef): Template =
             """ TemplateOpt = [Template]"""
-            newLinesOptWhenFollowedBy(nme.`derives`)
-            if `in`.token == EXTENDS or isIdent(nme.`derives`) or isIdent(nme.`uses`): template(constr)
+            newLinesOptWhenFollowedBy(nme.derives)
+            if `in`.token == EXTENDS or isIdent(nme.derives) or isIdent(nme.`uses`): template(constr)
             else:
                 possibleTemplateStart()
                 if `in`.isNestedStart: template(constr)

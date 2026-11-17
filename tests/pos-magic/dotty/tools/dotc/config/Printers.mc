@@ -30,7 +30,7 @@ object Printers:
     val config = noPrinter
     val cyclicErrors = noPrinter
     val debug = noPrinter
-    val derive = noPrinter
+    val `derive` = noPrinter
     val desugar = noPrinter
     val scaladoc = noPrinter
     val exhaustivity = noPrinter

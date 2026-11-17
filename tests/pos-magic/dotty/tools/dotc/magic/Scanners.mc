@@ -464,7 +464,7 @@ object Scanners:
                     case r:
                         if skipping: if r.enclosing.isClosedByUndentAt(nextWidth): insert(DEDENT, offset)
                         else if r.isInstanceOf[InBraces] and not closingRegionTokens.contains(token):
-                            report.warning(IndentationWarning(isLeft = True, missing = RBRACE), sourcePos())
+                            report.warning(em"Line is indented too far to the left, or a `}}` is missing", sourcePos())
             else if lastWidth < nextWidth:
                 if canStartIndentTokens.contains(lastToken):
                     currentRegion := Indented(nextWidth, lastToken, currentRegion)

@@ -21,12 +21,14 @@ object Names:
     type Designator = Name | Symbols.Symbol
     """ A common type of Name and Symbol"""
 
-    trait Name extends Showable derives CanEqual:
+    trait Name extends Showable:
         """ A name is either a term name or a type name. Term names can be simple
             or derived. A simple term name is essentially an interned string stored
             in a name table. A derived term name adds a tag, and possibly a number
             or a further simple name to some other name.
         """
+        derive CanEqual
+
         type ThisName <: Name
         """ A type for names of the same kind as this name"""
 

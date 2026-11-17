@@ -17,7 +17,7 @@ from ast import untpd
 from config import Feature
 from util import Property
 from util.Spans import Span
-from config.Printers import derive
+from config.Printers import `derive`
 from NullOpsDecorator import *
 from scala.runtime import Statics
 
@@ -754,7 +754,7 @@ class SyntheticMembers(thisPhase: DenotTransformer):
             else if (linked.isGenericProduct): makeProductMirror(linked, `None`)
             else if (linked.isGenericSum(NoType)): makeSumMirror(linked, `None`)
             else if (linked.`is`(Sealed)):
-                derive.println(i"{linked} is not a sum because {linked.whyNotGenericSum(NoType)}")
+                `derive`.println(i"{linked} is not a sum because {linked.whyNotGenericSum(NoType)}")
         else if (impl.removeAttachment(ExtendsSingletonMirror).isDefined): makeSingletonMirror()
         else:
             impl.removeAttachment(ExtendsSumOrProductMirror).matchWith:

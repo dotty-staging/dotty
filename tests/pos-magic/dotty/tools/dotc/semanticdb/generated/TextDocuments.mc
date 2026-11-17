@@ -8,7 +8,8 @@
 from dotty.tools.dotc.semanticdb.internal import *
 from scala.annotation.internal import sharable
 
-@SerialVersionUID(0) case class TextDocuments(documents: _root_.scala.Seq[dotty.tools.dotc.semanticdb.TextDocument] = _root_.scala.Seq.empty) extends SemanticdbGeneratedMessage derives CanEqual:
+@SerialVersionUID(0) case class TextDocuments(documents: _root_.scala.Seq[dotty.tools.dotc.semanticdb.TextDocument] = _root_.scala.Seq.empty) extends SemanticdbGeneratedMessage:
+    derive CanEqual
     @transient @sharable private var __serializedSizeMemoized: _root_.scala.Int := 0
 
     private def __computeSerializedSize(): _root_.scala.Int =

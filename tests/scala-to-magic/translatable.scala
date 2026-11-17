@@ -50,6 +50,20 @@ object Givens {
 
 case class C(a: Int, b: String) derives CanEqual
 
+/** A derives clause and a self type. */
+case class DerivesSelf(a: Int) derives CanEqual {
+  outer: Serializable =>
+  def f = outer
+}
+
+object NewWithSelf {
+  val x = new Object { outer: Serializable => def f = outer }
+}
+
+object Annots {
+  def f(x: Int) = g(x: @unchecked @deprecated("old"))
+}
+
 type Decode[S <: String] = S match {
   case "S" => String
   case "B" => Boolean

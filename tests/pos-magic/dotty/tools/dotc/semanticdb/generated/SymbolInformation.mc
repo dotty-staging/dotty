@@ -8,7 +8,8 @@
 from dotty.tools.dotc.semanticdb.internal import *
 from scala.annotation.internal import sharable
 
-@SerialVersionUID(0) case class SymbolInformation(symbol: _root_.scala.Predef.String = "", language: dotty.tools.dotc.semanticdb.Language = dotty.tools.dotc.semanticdb.Language.UNKNOWN_LANGUAGE, kind: dotty.tools.dotc.semanticdb.SymbolInformation.Kind = dotty.tools.dotc.semanticdb.SymbolInformation.Kind.UNKNOWN_KIND, properties: _root_.scala.Int = 0, displayName: _root_.scala.Predef.String = "", signature: dotty.tools.dotc.semanticdb.Signature = dotty.tools.dotc.semanticdb.SymbolInformation._typemapper_signature.toCustom(dotty.tools.dotc.semanticdb.SignatureMessage.defaultInstance), annotations: _root_.scala.Seq[dotty.tools.dotc.semanticdb.Annotation] = _root_.scala.Seq.empty, access: dotty.tools.dotc.semanticdb.Access = dotty.tools.dotc.semanticdb.SymbolInformation._typemapper_access.toCustom(dotty.tools.dotc.semanticdb.AccessMessage.defaultInstance), overriddenSymbols: _root_.scala.Seq[_root_.scala.Predef.String] = _root_.scala.Seq.empty, documentation: _root_.scala.Option[dotty.tools.dotc.semanticdb.Documentation] = _root_.scala.`None`) extends SemanticdbGeneratedMessage derives CanEqual:
+@SerialVersionUID(0) case class SymbolInformation(symbol: _root_.scala.Predef.String = "", language: dotty.tools.dotc.semanticdb.Language = dotty.tools.dotc.semanticdb.Language.UNKNOWN_LANGUAGE, kind: dotty.tools.dotc.semanticdb.SymbolInformation.Kind = dotty.tools.dotc.semanticdb.SymbolInformation.Kind.UNKNOWN_KIND, properties: _root_.scala.Int = 0, displayName: _root_.scala.Predef.String = "", signature: dotty.tools.dotc.semanticdb.Signature = dotty.tools.dotc.semanticdb.SymbolInformation._typemapper_signature.toCustom(dotty.tools.dotc.semanticdb.SignatureMessage.defaultInstance), annotations: _root_.scala.Seq[dotty.tools.dotc.semanticdb.Annotation] = _root_.scala.Seq.empty, access: dotty.tools.dotc.semanticdb.Access = dotty.tools.dotc.semanticdb.SymbolInformation._typemapper_access.toCustom(dotty.tools.dotc.semanticdb.AccessMessage.defaultInstance), overriddenSymbols: _root_.scala.Seq[_root_.scala.Predef.String] = _root_.scala.Seq.empty, documentation: _root_.scala.Option[dotty.tools.dotc.semanticdb.Documentation] = _root_.scala.`None`) extends SemanticdbGeneratedMessage:
+    derive CanEqual
     @transient @sharable private var __serializedSizeMemoized: _root_.scala.Int := 0
 
     private def __computeSerializedSize(): _root_.scala.Int =
@@ -213,7 +214,8 @@ object SymbolInformation extends SemanticdbGeneratedMessageCompanion[dotty.tools
             documentation = _root_.scala.`None`
         )
 
-    sealed trait Kind(val value: _root_.scala.Int) extends SemanticdbGeneratedEnum derives CanEqual:
+    sealed trait Kind(val value: _root_.scala.Int) extends SemanticdbGeneratedEnum:
+        derive CanEqual
         type EnumType = Kind
         def isUnknownKind: _root_.scala.Boolean = False
         def isLocal: _root_.scala.Boolean = False
@@ -362,7 +364,8 @@ object SymbolInformation extends SemanticdbGeneratedMessageCompanion[dotty.tools
             case 21: CONSTRUCTOR
             case __other: Unrecognized(__other)
 
-    sealed trait Property(val value: _root_.scala.Int) extends SemanticdbGeneratedEnum derives CanEqual:
+    sealed trait Property(val value: _root_.scala.Int) extends SemanticdbGeneratedEnum:
+        derive CanEqual
         type EnumType = Property
         def isUnknownProperty: _root_.scala.Boolean = False
         def isAbstract: _root_.scala.Boolean = False

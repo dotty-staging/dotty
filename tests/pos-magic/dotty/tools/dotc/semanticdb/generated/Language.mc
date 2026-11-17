@@ -8,7 +8,8 @@
 from dotty.tools.dotc.semanticdb.internal import *
 from scala.annotation.internal import sharable
 
-sealed trait Language(val value: _root_.scala.Int) extends SemanticdbGeneratedEnum derives CanEqual:
+sealed trait Language(val value: _root_.scala.Int) extends SemanticdbGeneratedEnum:
+    derive CanEqual
     type EnumType = Language
     def isUnknownLanguage: _root_.scala.Boolean = False
     def isScala: _root_.scala.Boolean = False

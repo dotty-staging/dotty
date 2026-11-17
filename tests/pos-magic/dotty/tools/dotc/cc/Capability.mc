@@ -997,13 +997,14 @@ object Capabilities:
         def toText(printer: Printer): Text = printer.toTextCapability(self)
     end Capability
 
-    enum Classifiers derives CanEqual:
+    enum Classifiers:
         """ Result type of `transClassifiers`. Interprete as follows:
               UnknownClassifier: No list could be computed since some capture sets
                                  are still unsolved variables
               Unclassified     : No set exists since some parts of tcs are not classified
               ClassifiedAs(clss: All parts of tcss are classified with classes in clss
         """
+        derive CanEqual
         case UnknownClassifier
         case Unclassified
         case ClassifiedAs(clss: List[ClassSymbol])
@@ -1049,10 +1050,11 @@ object Capabilities:
         case (UnknownClassifier, _) | (_, UnknownClassifier): UnknownClassifier
         case (ClassifiedAs(cs1), ClassifiedAs(cs2)): ClassifiedAs(dominators(cs1, cs2))
 
-    enum Origin derives CanEqual:
+    enum Origin:
         """ The place of - and cause for - creating a LocalCap capability. Used for
             error diagnostics
         """
+        derive CanEqual
         case InDecl(sym: Symbol, fields: List[Symbol] = Nil)
         case TypeArg(tp: Type)
         case UnsafeAssumePure

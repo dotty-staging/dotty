@@ -591,7 +591,8 @@ object CaptureSet:
     type Vars = SimpleIdentitySet[Var]
     type Deps = MutableIdentitySet[CaptureSet]
 
-    enum Mutability derives CanEqual:
+    enum Mutability:
+        derive CanEqual
         case Writer, Reader, Ignored
 
         def |(that: Mutability): Mutability =

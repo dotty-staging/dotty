@@ -8,7 +8,8 @@
 from dotty.tools.dotc.semanticdb.internal import *
 from scala.annotation.internal import sharable
 
-sealed trait Type extends SemanticdbGeneratedSealedOneof derives CanEqual:
+sealed trait Type extends SemanticdbGeneratedSealedOneof:
+    derive CanEqual
     type MessageType = dotty.tools.dotc.semanticdb.TypeMessage
     def isEmpty = self.isInstanceOf[{dotty.tools.dotc.semanticdb.Type.Empty}]
     def isDefined = not isEmpty
@@ -83,7 +84,8 @@ object Type:
                         dotty.tools.dotc.semanticdb.TypeMessage.SealedValue.LambdaType(__v)
                     case Empty: dotty.tools.dotc.semanticdb.TypeMessage.SealedValue.Empty
 
-@SerialVersionUID(0) case class TypeMessage(sealedValue: dotty.tools.dotc.semanticdb.TypeMessage.SealedValue = dotty.tools.dotc.semanticdb.TypeMessage.SealedValue.Empty) extends SemanticdbGeneratedMessage derives CanEqual:
+@SerialVersionUID(0) case class TypeMessage(sealedValue: dotty.tools.dotc.semanticdb.TypeMessage.SealedValue = dotty.tools.dotc.semanticdb.TypeMessage.SealedValue.Empty) extends SemanticdbGeneratedMessage:
+    derive CanEqual
     @transient @sharable private var __serializedSizeMemoized: _root_.scala.Int := 0
 
     private def __computeSerializedSize(): _root_.scala.Int =
@@ -432,7 +434,8 @@ object TypeMessage extends SemanticdbGeneratedMessageCompanion[dotty.tools.dotc.
     lazy val defaultInstance =
         dotty.tools.dotc.semanticdb.TypeMessage(sealedValue = dotty.tools.dotc.semanticdb.TypeMessage.SealedValue.Empty)
 
-    sealed trait SealedValue extends SemanticdbGeneratedOneof derives CanEqual:
+    sealed trait SealedValue extends SemanticdbGeneratedOneof:
+        derive CanEqual
         def isEmpty: _root_.scala.Boolean = False
         def isDefined: _root_.scala.Boolean = True
         def isTypeRef: _root_.scala.Boolean = False
@@ -493,31 +496,36 @@ object TypeMessage extends SemanticdbGeneratedMessageCompanion[dotty.tools.dotc.
             override def number: _root_.scala.Int = 0
             override def value: _root_.scala.Nothing = raise new java.util.NoSuchElementException("Empty.value")
 
-        @SerialVersionUID(0) case class TypeRef(value: dotty.tools.dotc.semanticdb.TypeRef) extends dotty.tools.dotc.semanticdb.TypeMessage.SealedValue derives CanEqual:
+        @SerialVersionUID(0) case class TypeRef(value: dotty.tools.dotc.semanticdb.TypeRef) extends dotty.tools.dotc.semanticdb.TypeMessage.SealedValue:
+            derive CanEqual
             type ValueType = dotty.tools.dotc.semanticdb.TypeRef
             override def isTypeRef: _root_.scala.Boolean = True
             override def typeRef: _root_.scala.Option[dotty.tools.dotc.semanticdb.TypeRef] = Some(value)
             override def number: _root_.scala.Int = 2
 
-        @SerialVersionUID(0) case class SingleType(value: dotty.tools.dotc.semanticdb.SingleType) extends dotty.tools.dotc.semanticdb.TypeMessage.SealedValue derives CanEqual:
+        @SerialVersionUID(0) case class SingleType(value: dotty.tools.dotc.semanticdb.SingleType) extends dotty.tools.dotc.semanticdb.TypeMessage.SealedValue:
+            derive CanEqual
             type ValueType = dotty.tools.dotc.semanticdb.SingleType
             override def isSingleType: _root_.scala.Boolean = True
             override def singleType: _root_.scala.Option[dotty.tools.dotc.semanticdb.SingleType] = Some(value)
             override def number: _root_.scala.Int = 20
 
-        @SerialVersionUID(0) case class ThisType(value: dotty.tools.dotc.semanticdb.ThisType) extends dotty.tools.dotc.semanticdb.TypeMessage.SealedValue derives CanEqual:
+        @SerialVersionUID(0) case class ThisType(value: dotty.tools.dotc.semanticdb.ThisType) extends dotty.tools.dotc.semanticdb.TypeMessage.SealedValue:
+            derive CanEqual
             type ValueType = dotty.tools.dotc.semanticdb.ThisType
             override def isThisType: _root_.scala.Boolean = True
             override def thisType: _root_.scala.Option[dotty.tools.dotc.semanticdb.ThisType] = Some(value)
             override def number: _root_.scala.Int = 21
 
-        @SerialVersionUID(0) case class SuperType(value: dotty.tools.dotc.semanticdb.SuperType) extends dotty.tools.dotc.semanticdb.TypeMessage.SealedValue derives CanEqual:
+        @SerialVersionUID(0) case class SuperType(value: dotty.tools.dotc.semanticdb.SuperType) extends dotty.tools.dotc.semanticdb.TypeMessage.SealedValue:
+            derive CanEqual
             type ValueType = dotty.tools.dotc.semanticdb.SuperType
             override def isSuperType: _root_.scala.Boolean = True
             override def superType: _root_.scala.Option[dotty.tools.dotc.semanticdb.SuperType] = Some(value)
             override def number: _root_.scala.Int = 22
 
-        @SerialVersionUID(0) case class ConstantType(value: dotty.tools.dotc.semanticdb.ConstantType) extends dotty.tools.dotc.semanticdb.TypeMessage.SealedValue derives CanEqual:
+        @SerialVersionUID(0) case class ConstantType(value: dotty.tools.dotc.semanticdb.ConstantType) extends dotty.tools.dotc.semanticdb.TypeMessage.SealedValue:
+            derive CanEqual
             type ValueType = dotty.tools.dotc.semanticdb.ConstantType
             override def isConstantType: _root_.scala.Boolean = True
 
@@ -526,7 +534,8 @@ object TypeMessage extends SemanticdbGeneratedMessageCompanion[dotty.tools.dotc.
 
             override def number: _root_.scala.Int = 23
 
-        @SerialVersionUID(0) case class IntersectionType(value: dotty.tools.dotc.semanticdb.IntersectionType) extends dotty.tools.dotc.semanticdb.TypeMessage.SealedValue derives CanEqual:
+        @SerialVersionUID(0) case class IntersectionType(value: dotty.tools.dotc.semanticdb.IntersectionType) extends dotty.tools.dotc.semanticdb.TypeMessage.SealedValue:
+            derive CanEqual
             type ValueType = dotty.tools.dotc.semanticdb.IntersectionType
             override def isIntersectionType: _root_.scala.Boolean = True
 
@@ -535,19 +544,22 @@ object TypeMessage extends SemanticdbGeneratedMessageCompanion[dotty.tools.dotc.
 
             override def number: _root_.scala.Int = 17
 
-        @SerialVersionUID(0) case class UnionType(value: dotty.tools.dotc.semanticdb.UnionType) extends dotty.tools.dotc.semanticdb.TypeMessage.SealedValue derives CanEqual:
+        @SerialVersionUID(0) case class UnionType(value: dotty.tools.dotc.semanticdb.UnionType) extends dotty.tools.dotc.semanticdb.TypeMessage.SealedValue:
+            derive CanEqual
             type ValueType = dotty.tools.dotc.semanticdb.UnionType
             override def isUnionType: _root_.scala.Boolean = True
             override def unionType: _root_.scala.Option[dotty.tools.dotc.semanticdb.UnionType] = Some(value)
             override def number: _root_.scala.Int = 18
 
-        @SerialVersionUID(0) case class WithType(value: dotty.tools.dotc.semanticdb.WithType) extends dotty.tools.dotc.semanticdb.TypeMessage.SealedValue derives CanEqual:
+        @SerialVersionUID(0) case class WithType(value: dotty.tools.dotc.semanticdb.WithType) extends dotty.tools.dotc.semanticdb.TypeMessage.SealedValue:
+            derive CanEqual
             type ValueType = dotty.tools.dotc.semanticdb.WithType
             override def isWithType: _root_.scala.Boolean = True
             override def withType: _root_.scala.Option[dotty.tools.dotc.semanticdb.WithType] = Some(value)
             override def number: _root_.scala.Int = 19
 
-        @SerialVersionUID(0) case class StructuralType(value: dotty.tools.dotc.semanticdb.StructuralType) extends dotty.tools.dotc.semanticdb.TypeMessage.SealedValue derives CanEqual:
+        @SerialVersionUID(0) case class StructuralType(value: dotty.tools.dotc.semanticdb.StructuralType) extends dotty.tools.dotc.semanticdb.TypeMessage.SealedValue:
+            derive CanEqual
             type ValueType = dotty.tools.dotc.semanticdb.StructuralType
             override def isStructuralType: _root_.scala.Boolean = True
 
@@ -556,7 +568,8 @@ object TypeMessage extends SemanticdbGeneratedMessageCompanion[dotty.tools.dotc.
 
             override def number: _root_.scala.Int = 7
 
-        @SerialVersionUID(0) case class AnnotatedType(value: dotty.tools.dotc.semanticdb.AnnotatedType) extends dotty.tools.dotc.semanticdb.TypeMessage.SealedValue derives CanEqual:
+        @SerialVersionUID(0) case class AnnotatedType(value: dotty.tools.dotc.semanticdb.AnnotatedType) extends dotty.tools.dotc.semanticdb.TypeMessage.SealedValue:
+            derive CanEqual
             type ValueType = dotty.tools.dotc.semanticdb.AnnotatedType
             override def isAnnotatedType: _root_.scala.Boolean = True
 
@@ -565,7 +578,8 @@ object TypeMessage extends SemanticdbGeneratedMessageCompanion[dotty.tools.dotc.
 
             override def number: _root_.scala.Int = 8
 
-        @SerialVersionUID(0) case class ExistentialType(value: dotty.tools.dotc.semanticdb.ExistentialType) extends dotty.tools.dotc.semanticdb.TypeMessage.SealedValue derives CanEqual:
+        @SerialVersionUID(0) case class ExistentialType(value: dotty.tools.dotc.semanticdb.ExistentialType) extends dotty.tools.dotc.semanticdb.TypeMessage.SealedValue:
+            derive CanEqual
             type ValueType = dotty.tools.dotc.semanticdb.ExistentialType
             override def isExistentialType: _root_.scala.Boolean = True
 
@@ -574,7 +588,8 @@ object TypeMessage extends SemanticdbGeneratedMessageCompanion[dotty.tools.dotc.
 
             override def number: _root_.scala.Int = 9
 
-        @SerialVersionUID(0) case class UniversalType(value: dotty.tools.dotc.semanticdb.UniversalType) extends dotty.tools.dotc.semanticdb.TypeMessage.SealedValue derives CanEqual:
+        @SerialVersionUID(0) case class UniversalType(value: dotty.tools.dotc.semanticdb.UniversalType) extends dotty.tools.dotc.semanticdb.TypeMessage.SealedValue:
+            derive CanEqual
             type ValueType = dotty.tools.dotc.semanticdb.UniversalType
             override def isUniversalType: _root_.scala.Boolean = True
 
@@ -583,13 +598,15 @@ object TypeMessage extends SemanticdbGeneratedMessageCompanion[dotty.tools.dotc.
 
             override def number: _root_.scala.Int = 10
 
-        @SerialVersionUID(0) case class ByNameType(value: dotty.tools.dotc.semanticdb.ByNameType) extends dotty.tools.dotc.semanticdb.TypeMessage.SealedValue derives CanEqual:
+        @SerialVersionUID(0) case class ByNameType(value: dotty.tools.dotc.semanticdb.ByNameType) extends dotty.tools.dotc.semanticdb.TypeMessage.SealedValue:
+            derive CanEqual
             type ValueType = dotty.tools.dotc.semanticdb.ByNameType
             override def isByNameType: _root_.scala.Boolean = True
             override def byNameType: _root_.scala.Option[dotty.tools.dotc.semanticdb.ByNameType] = Some(value)
             override def number: _root_.scala.Int = 13
 
-        @SerialVersionUID(0) case class RepeatedType(value: dotty.tools.dotc.semanticdb.RepeatedType) extends dotty.tools.dotc.semanticdb.TypeMessage.SealedValue derives CanEqual:
+        @SerialVersionUID(0) case class RepeatedType(value: dotty.tools.dotc.semanticdb.RepeatedType) extends dotty.tools.dotc.semanticdb.TypeMessage.SealedValue:
+            derive CanEqual
             type ValueType = dotty.tools.dotc.semanticdb.RepeatedType
             override def isRepeatedType: _root_.scala.Boolean = True
 
@@ -598,13 +615,15 @@ object TypeMessage extends SemanticdbGeneratedMessageCompanion[dotty.tools.dotc.
 
             override def number: _root_.scala.Int = 14
 
-        @SerialVersionUID(0) case class MatchType(value: dotty.tools.dotc.semanticdb.MatchType) extends dotty.tools.dotc.semanticdb.TypeMessage.SealedValue derives CanEqual:
+        @SerialVersionUID(0) case class MatchType(value: dotty.tools.dotc.semanticdb.MatchType) extends dotty.tools.dotc.semanticdb.TypeMessage.SealedValue:
+            derive CanEqual
             type ValueType = dotty.tools.dotc.semanticdb.MatchType
             override def isMatchType: _root_.scala.Boolean = True
             override def matchType: _root_.scala.Option[dotty.tools.dotc.semanticdb.MatchType] = Some(value)
             override def number: _root_.scala.Int = 25
 
-        @SerialVersionUID(0) case class LambdaType(value: dotty.tools.dotc.semanticdb.LambdaType) extends dotty.tools.dotc.semanticdb.TypeMessage.SealedValue derives CanEqual:
+        @SerialVersionUID(0) case class LambdaType(value: dotty.tools.dotc.semanticdb.LambdaType) extends dotty.tools.dotc.semanticdb.TypeMessage.SealedValue:
+            derive CanEqual
             type ValueType = dotty.tools.dotc.semanticdb.LambdaType
             override def isLambdaType: _root_.scala.Boolean = True
             override def lambdaType: _root_.scala.Option[dotty.tools.dotc.semanticdb.LambdaType] = Some(value)
@@ -631,7 +650,8 @@ object TypeMessage extends SemanticdbGeneratedMessageCompanion[dotty.tools.dotc.
         _root_.dotty.tools.dotc.semanticdb.TypeMessage(sealedValue)
     # @@protoc_insertion_point(GeneratedMessageCompanion[dotty.tools.dotc.semanticdb.Type])
 
-@SerialVersionUID(0) case class TypeRef(prefix: dotty.tools.dotc.semanticdb.Type = dotty.tools.dotc.semanticdb.TypeRef._typemapper_prefix.toCustom(dotty.tools.dotc.semanticdb.TypeMessage.defaultInstance), symbol: _root_.scala.Predef.String = "", typeArguments: _root_.scala.Seq[dotty.tools.dotc.semanticdb.Type] = _root_.scala.Seq.empty) extends dotty.tools.dotc.semanticdb.Type.NonEmpty, SemanticdbGeneratedMessage derives CanEqual:
+@SerialVersionUID(0) case class TypeRef(prefix: dotty.tools.dotc.semanticdb.Type = dotty.tools.dotc.semanticdb.TypeRef._typemapper_prefix.toCustom(dotty.tools.dotc.semanticdb.TypeMessage.defaultInstance), symbol: _root_.scala.Predef.String = "", typeArguments: _root_.scala.Seq[dotty.tools.dotc.semanticdb.Type] = _root_.scala.Seq.empty) extends dotty.tools.dotc.semanticdb.Type.NonEmpty, SemanticdbGeneratedMessage:
+    derive CanEqual
     @transient @sharable private var __serializedSizeMemoized: _root_.scala.Int := 0
 
     private def __computeSerializedSize(): _root_.scala.Int =
@@ -732,7 +752,8 @@ object TypeRef extends SemanticdbGeneratedMessageCompanion[dotty.tools.dotc.sema
         _root_.dotty.tools.dotc.semanticdb.TypeRef(prefix, symbol, typeArguments)
     # @@protoc_insertion_point(GeneratedMessageCompanion[dotty.tools.dotc.semanticdb.TypeRef])
 
-@SerialVersionUID(0) case class SingleType(prefix: dotty.tools.dotc.semanticdb.Type = dotty.tools.dotc.semanticdb.SingleType._typemapper_prefix.toCustom(dotty.tools.dotc.semanticdb.TypeMessage.defaultInstance), symbol: _root_.scala.Predef.String = "") extends dotty.tools.dotc.semanticdb.Type.NonEmpty, SemanticdbGeneratedMessage derives CanEqual:
+@SerialVersionUID(0) case class SingleType(prefix: dotty.tools.dotc.semanticdb.Type = dotty.tools.dotc.semanticdb.SingleType._typemapper_prefix.toCustom(dotty.tools.dotc.semanticdb.TypeMessage.defaultInstance), symbol: _root_.scala.Predef.String = "") extends dotty.tools.dotc.semanticdb.Type.NonEmpty, SemanticdbGeneratedMessage:
+    derive CanEqual
     @transient @sharable private var __serializedSizeMemoized: _root_.scala.Int := 0
 
     private def __computeSerializedSize(): _root_.scala.Int =
@@ -804,7 +825,8 @@ object SingleType extends SemanticdbGeneratedMessageCompanion[dotty.tools.dotc.s
         _root_.dotty.tools.dotc.semanticdb.SingleType(prefix, symbol)
     # @@protoc_insertion_point(GeneratedMessageCompanion[dotty.tools.dotc.semanticdb.SingleType])
 
-@SerialVersionUID(0) case class ThisType(symbol: _root_.scala.Predef.String = "") extends dotty.tools.dotc.semanticdb.Type.NonEmpty, SemanticdbGeneratedMessage derives CanEqual:
+@SerialVersionUID(0) case class ThisType(symbol: _root_.scala.Predef.String = "") extends dotty.tools.dotc.semanticdb.Type.NonEmpty, SemanticdbGeneratedMessage:
+    derive CanEqual
     @transient @sharable private var __serializedSizeMemoized: _root_.scala.Int := 0
 
     private def __computeSerializedSize(): _root_.scala.Int =
@@ -849,7 +871,8 @@ object ThisType extends SemanticdbGeneratedMessageCompanion[dotty.tools.dotc.sem
         _root_.dotty.tools.dotc.semanticdb.ThisType(symbol)
     # @@protoc_insertion_point(GeneratedMessageCompanion[dotty.tools.dotc.semanticdb.ThisType])
 
-@SerialVersionUID(0) case class SuperType(prefix: dotty.tools.dotc.semanticdb.Type = dotty.tools.dotc.semanticdb.SuperType._typemapper_prefix.toCustom(dotty.tools.dotc.semanticdb.TypeMessage.defaultInstance), symbol: _root_.scala.Predef.String = "") extends dotty.tools.dotc.semanticdb.Type.NonEmpty, SemanticdbGeneratedMessage derives CanEqual:
+@SerialVersionUID(0) case class SuperType(prefix: dotty.tools.dotc.semanticdb.Type = dotty.tools.dotc.semanticdb.SuperType._typemapper_prefix.toCustom(dotty.tools.dotc.semanticdb.TypeMessage.defaultInstance), symbol: _root_.scala.Predef.String = "") extends dotty.tools.dotc.semanticdb.Type.NonEmpty, SemanticdbGeneratedMessage:
+    derive CanEqual
     @transient @sharable private var __serializedSizeMemoized: _root_.scala.Int := 0
 
     private def __computeSerializedSize(): _root_.scala.Int =
@@ -921,7 +944,8 @@ object SuperType extends SemanticdbGeneratedMessageCompanion[dotty.tools.dotc.se
         _root_.dotty.tools.dotc.semanticdb.SuperType(prefix, symbol)
     # @@protoc_insertion_point(GeneratedMessageCompanion[dotty.tools.dotc.semanticdb.SuperType])
 
-@SerialVersionUID(0) case class ConstantType(constant: dotty.tools.dotc.semanticdb.Constant = dotty.tools.dotc.semanticdb.ConstantType._typemapper_constant.toCustom(dotty.tools.dotc.semanticdb.ConstantMessage.defaultInstance)) extends dotty.tools.dotc.semanticdb.Type.NonEmpty, SemanticdbGeneratedMessage derives CanEqual:
+@SerialVersionUID(0) case class ConstantType(constant: dotty.tools.dotc.semanticdb.Constant = dotty.tools.dotc.semanticdb.ConstantType._typemapper_constant.toCustom(dotty.tools.dotc.semanticdb.ConstantMessage.defaultInstance)) extends dotty.tools.dotc.semanticdb.Type.NonEmpty, SemanticdbGeneratedMessage:
+    derive CanEqual
     @transient @sharable private var __serializedSizeMemoized: _root_.scala.Int := 0
 
     private def __computeSerializedSize(): _root_.scala.Int =
@@ -985,7 +1009,8 @@ object ConstantType extends SemanticdbGeneratedMessageCompanion[dotty.tools.dotc
         _root_.dotty.tools.dotc.semanticdb.ConstantType(constant)
     # @@protoc_insertion_point(GeneratedMessageCompanion[dotty.tools.dotc.semanticdb.ConstantType])
 
-@SerialVersionUID(0) case class IntersectionType(types: _root_.scala.Seq[dotty.tools.dotc.semanticdb.Type] = _root_.scala.Seq.empty) extends dotty.tools.dotc.semanticdb.Type.NonEmpty, SemanticdbGeneratedMessage derives CanEqual:
+@SerialVersionUID(0) case class IntersectionType(types: _root_.scala.Seq[dotty.tools.dotc.semanticdb.Type] = _root_.scala.Seq.empty) extends dotty.tools.dotc.semanticdb.Type.NonEmpty, SemanticdbGeneratedMessage:
+    derive CanEqual
     @transient @sharable private var __serializedSizeMemoized: _root_.scala.Int := 0
 
     private def __computeSerializedSize(): _root_.scala.Int =
@@ -1050,7 +1075,8 @@ object IntersectionType extends SemanticdbGeneratedMessageCompanion[dotty.tools.
         _root_.dotty.tools.dotc.semanticdb.IntersectionType(types)
     # @@protoc_insertion_point(GeneratedMessageCompanion[dotty.tools.dotc.semanticdb.IntersectionType])
 
-@SerialVersionUID(0) case class UnionType(types: _root_.scala.Seq[dotty.tools.dotc.semanticdb.Type] = _root_.scala.Seq.empty) extends dotty.tools.dotc.semanticdb.Type.NonEmpty, SemanticdbGeneratedMessage derives CanEqual:
+@SerialVersionUID(0) case class UnionType(types: _root_.scala.Seq[dotty.tools.dotc.semanticdb.Type] = _root_.scala.Seq.empty) extends dotty.tools.dotc.semanticdb.Type.NonEmpty, SemanticdbGeneratedMessage:
+    derive CanEqual
     @transient @sharable private var __serializedSizeMemoized: _root_.scala.Int := 0
 
     private def __computeSerializedSize(): _root_.scala.Int =
@@ -1113,7 +1139,8 @@ object UnionType extends SemanticdbGeneratedMessageCompanion[dotty.tools.dotc.se
         _root_.dotty.tools.dotc.semanticdb.UnionType(types)
     # @@protoc_insertion_point(GeneratedMessageCompanion[dotty.tools.dotc.semanticdb.UnionType])
 
-@SerialVersionUID(0) case class WithType(types: _root_.scala.Seq[dotty.tools.dotc.semanticdb.Type] = _root_.scala.Seq.empty) extends dotty.tools.dotc.semanticdb.Type.NonEmpty, SemanticdbGeneratedMessage derives CanEqual:
+@SerialVersionUID(0) case class WithType(types: _root_.scala.Seq[dotty.tools.dotc.semanticdb.Type] = _root_.scala.Seq.empty) extends dotty.tools.dotc.semanticdb.Type.NonEmpty, SemanticdbGeneratedMessage:
+    derive CanEqual
     @transient @sharable private var __serializedSizeMemoized: _root_.scala.Int := 0
 
     private def __computeSerializedSize(): _root_.scala.Int =
@@ -1175,7 +1202,8 @@ object WithType extends SemanticdbGeneratedMessageCompanion[dotty.tools.dotc.sem
         _root_.dotty.tools.dotc.semanticdb.WithType(types)
     # @@protoc_insertion_point(GeneratedMessageCompanion[dotty.tools.dotc.semanticdb.WithType])
 
-@SerialVersionUID(0) case class StructuralType(tpe: dotty.tools.dotc.semanticdb.Type = dotty.tools.dotc.semanticdb.StructuralType._typemapper_tpe.toCustom(dotty.tools.dotc.semanticdb.TypeMessage.defaultInstance), declarations: _root_.scala.Option[dotty.tools.dotc.semanticdb.Scope] = _root_.scala.`None`) extends dotty.tools.dotc.semanticdb.Type.NonEmpty, SemanticdbGeneratedMessage derives CanEqual:
+@SerialVersionUID(0) case class StructuralType(tpe: dotty.tools.dotc.semanticdb.Type = dotty.tools.dotc.semanticdb.StructuralType._typemapper_tpe.toCustom(dotty.tools.dotc.semanticdb.TypeMessage.defaultInstance), declarations: _root_.scala.Option[dotty.tools.dotc.semanticdb.Scope] = _root_.scala.`None`) extends dotty.tools.dotc.semanticdb.Type.NonEmpty, SemanticdbGeneratedMessage:
+    derive CanEqual
     @transient @sharable private var __serializedSizeMemoized: _root_.scala.Int := 0
 
     private def __computeSerializedSize(): _root_.scala.Int =
@@ -1262,7 +1290,8 @@ object StructuralType extends SemanticdbGeneratedMessageCompanion[dotty.tools.do
         _root_.dotty.tools.dotc.semanticdb.StructuralType(tpe, declarations)
     # @@protoc_insertion_point(GeneratedMessageCompanion[dotty.tools.dotc.semanticdb.StructuralType])
 
-@SerialVersionUID(0) case class AnnotatedType(annotations: _root_.scala.Seq[dotty.tools.dotc.semanticdb.Annotation] = _root_.scala.Seq.empty, tpe: dotty.tools.dotc.semanticdb.Type = dotty.tools.dotc.semanticdb.AnnotatedType._typemapper_tpe.toCustom(dotty.tools.dotc.semanticdb.TypeMessage.defaultInstance)) extends dotty.tools.dotc.semanticdb.Type.NonEmpty, SemanticdbGeneratedMessage derives CanEqual:
+@SerialVersionUID(0) case class AnnotatedType(annotations: _root_.scala.Seq[dotty.tools.dotc.semanticdb.Annotation] = _root_.scala.Seq.empty, tpe: dotty.tools.dotc.semanticdb.Type = dotty.tools.dotc.semanticdb.AnnotatedType._typemapper_tpe.toCustom(dotty.tools.dotc.semanticdb.TypeMessage.defaultInstance)) extends dotty.tools.dotc.semanticdb.Type.NonEmpty, SemanticdbGeneratedMessage:
+    derive CanEqual
     @transient @sharable private var __serializedSizeMemoized: _root_.scala.Int := 0
 
     private def __computeSerializedSize(): _root_.scala.Int =
@@ -1350,7 +1379,8 @@ object AnnotatedType extends SemanticdbGeneratedMessageCompanion[dotty.tools.dot
         _root_.dotty.tools.dotc.semanticdb.AnnotatedType(annotations, tpe)
     # @@protoc_insertion_point(GeneratedMessageCompanion[dotty.tools.dotc.semanticdb.AnnotatedType])
 
-@SerialVersionUID(0) case class ExistentialType(tpe: dotty.tools.dotc.semanticdb.Type = dotty.tools.dotc.semanticdb.ExistentialType._typemapper_tpe.toCustom(dotty.tools.dotc.semanticdb.TypeMessage.defaultInstance), declarations: _root_.scala.Option[dotty.tools.dotc.semanticdb.Scope] = _root_.scala.`None`) extends dotty.tools.dotc.semanticdb.Type.NonEmpty, SemanticdbGeneratedMessage derives CanEqual:
+@SerialVersionUID(0) case class ExistentialType(tpe: dotty.tools.dotc.semanticdb.Type = dotty.tools.dotc.semanticdb.ExistentialType._typemapper_tpe.toCustom(dotty.tools.dotc.semanticdb.TypeMessage.defaultInstance), declarations: _root_.scala.Option[dotty.tools.dotc.semanticdb.Scope] = _root_.scala.`None`) extends dotty.tools.dotc.semanticdb.Type.NonEmpty, SemanticdbGeneratedMessage:
+    derive CanEqual
     @transient @sharable private var __serializedSizeMemoized: _root_.scala.Int := 0
 
     private def __computeSerializedSize(): _root_.scala.Int =
@@ -1437,7 +1467,8 @@ object ExistentialType extends SemanticdbGeneratedMessageCompanion[dotty.tools.d
         _root_.dotty.tools.dotc.semanticdb.ExistentialType(tpe, declarations)
     # @@protoc_insertion_point(GeneratedMessageCompanion[dotty.tools.dotc.semanticdb.ExistentialType])
 
-@SerialVersionUID(0) case class UniversalType(typeParameters: _root_.scala.Option[dotty.tools.dotc.semanticdb.Scope] = _root_.scala.`None`, tpe: dotty.tools.dotc.semanticdb.Type = dotty.tools.dotc.semanticdb.UniversalType._typemapper_tpe.toCustom(dotty.tools.dotc.semanticdb.TypeMessage.defaultInstance)) extends dotty.tools.dotc.semanticdb.Type.NonEmpty, SemanticdbGeneratedMessage derives CanEqual:
+@SerialVersionUID(0) case class UniversalType(typeParameters: _root_.scala.Option[dotty.tools.dotc.semanticdb.Scope] = _root_.scala.`None`, tpe: dotty.tools.dotc.semanticdb.Type = dotty.tools.dotc.semanticdb.UniversalType._typemapper_tpe.toCustom(dotty.tools.dotc.semanticdb.TypeMessage.defaultInstance)) extends dotty.tools.dotc.semanticdb.Type.NonEmpty, SemanticdbGeneratedMessage:
+    derive CanEqual
     @transient @sharable private var __serializedSizeMemoized: _root_.scala.Int := 0
 
     private def __computeSerializedSize(): _root_.scala.Int =
@@ -1524,7 +1555,8 @@ object UniversalType extends SemanticdbGeneratedMessageCompanion[dotty.tools.dot
         _root_.dotty.tools.dotc.semanticdb.UniversalType(typeParameters, tpe)
     # @@protoc_insertion_point(GeneratedMessageCompanion[dotty.tools.dotc.semanticdb.UniversalType])
 
-@SerialVersionUID(0) case class ByNameType(tpe: dotty.tools.dotc.semanticdb.Type = dotty.tools.dotc.semanticdb.ByNameType._typemapper_tpe.toCustom(dotty.tools.dotc.semanticdb.TypeMessage.defaultInstance)) extends dotty.tools.dotc.semanticdb.Type.NonEmpty, SemanticdbGeneratedMessage derives CanEqual:
+@SerialVersionUID(0) case class ByNameType(tpe: dotty.tools.dotc.semanticdb.Type = dotty.tools.dotc.semanticdb.ByNameType._typemapper_tpe.toCustom(dotty.tools.dotc.semanticdb.TypeMessage.defaultInstance)) extends dotty.tools.dotc.semanticdb.Type.NonEmpty, SemanticdbGeneratedMessage:
+    derive CanEqual
     @transient @sharable private var __serializedSizeMemoized: _root_.scala.Int := 0
 
     private def __computeSerializedSize(): _root_.scala.Int =
@@ -1586,7 +1618,8 @@ object ByNameType extends SemanticdbGeneratedMessageCompanion[dotty.tools.dotc.s
         _root_.dotty.tools.dotc.semanticdb.ByNameType(tpe)
     # @@protoc_insertion_point(GeneratedMessageCompanion[dotty.tools.dotc.semanticdb.ByNameType])
 
-@SerialVersionUID(0) case class RepeatedType(tpe: dotty.tools.dotc.semanticdb.Type = dotty.tools.dotc.semanticdb.RepeatedType._typemapper_tpe.toCustom(dotty.tools.dotc.semanticdb.TypeMessage.defaultInstance)) extends dotty.tools.dotc.semanticdb.Type.NonEmpty, SemanticdbGeneratedMessage derives CanEqual:
+@SerialVersionUID(0) case class RepeatedType(tpe: dotty.tools.dotc.semanticdb.Type = dotty.tools.dotc.semanticdb.RepeatedType._typemapper_tpe.toCustom(dotty.tools.dotc.semanticdb.TypeMessage.defaultInstance)) extends dotty.tools.dotc.semanticdb.Type.NonEmpty, SemanticdbGeneratedMessage:
+    derive CanEqual
     @transient @sharable private var __serializedSizeMemoized: _root_.scala.Int := 0
 
     private def __computeSerializedSize(): _root_.scala.Int =
@@ -1648,7 +1681,8 @@ object RepeatedType extends SemanticdbGeneratedMessageCompanion[dotty.tools.dotc
         _root_.dotty.tools.dotc.semanticdb.RepeatedType(tpe)
     # @@protoc_insertion_point(GeneratedMessageCompanion[dotty.tools.dotc.semanticdb.RepeatedType])
 
-@SerialVersionUID(0) case class MatchType(scrutinee: dotty.tools.dotc.semanticdb.Type = dotty.tools.dotc.semanticdb.MatchType._typemapper_scrutinee.toCustom(dotty.tools.dotc.semanticdb.TypeMessage.defaultInstance), cases: _root_.scala.Seq[dotty.tools.dotc.semanticdb.MatchType.CaseType] = _root_.scala.Seq.empty) extends dotty.tools.dotc.semanticdb.Type.NonEmpty, SemanticdbGeneratedMessage derives CanEqual:
+@SerialVersionUID(0) case class MatchType(scrutinee: dotty.tools.dotc.semanticdb.Type = dotty.tools.dotc.semanticdb.MatchType._typemapper_scrutinee.toCustom(dotty.tools.dotc.semanticdb.TypeMessage.defaultInstance), cases: _root_.scala.Seq[dotty.tools.dotc.semanticdb.MatchType.CaseType] = _root_.scala.Seq.empty) extends dotty.tools.dotc.semanticdb.Type.NonEmpty, SemanticdbGeneratedMessage:
+    derive CanEqual
     @transient @sharable private var __serializedSizeMemoized: _root_.scala.Int := 0
 
     private def __computeSerializedSize(): _root_.scala.Int =
@@ -1724,7 +1758,8 @@ object MatchType extends SemanticdbGeneratedMessageCompanion[dotty.tools.dotc.se
             cases = _root_.scala.Seq.empty
         )
 
-    @SerialVersionUID(0) case class CaseType(key: dotty.tools.dotc.semanticdb.Type = dotty.tools.dotc.semanticdb.MatchType.CaseType._typemapper_key.toCustom(dotty.tools.dotc.semanticdb.TypeMessage.defaultInstance), body: dotty.tools.dotc.semanticdb.Type = dotty.tools.dotc.semanticdb.MatchType.CaseType._typemapper_body.toCustom(dotty.tools.dotc.semanticdb.TypeMessage.defaultInstance)) extends SemanticdbGeneratedMessage derives CanEqual:
+    @SerialVersionUID(0) case class CaseType(key: dotty.tools.dotc.semanticdb.Type = dotty.tools.dotc.semanticdb.MatchType.CaseType._typemapper_key.toCustom(dotty.tools.dotc.semanticdb.TypeMessage.defaultInstance), body: dotty.tools.dotc.semanticdb.Type = dotty.tools.dotc.semanticdb.MatchType.CaseType._typemapper_body.toCustom(dotty.tools.dotc.semanticdb.TypeMessage.defaultInstance)) extends SemanticdbGeneratedMessage:
+        derive CanEqual
         @transient @sharable private var __serializedSizeMemoized: _root_.scala.Int := 0
 
         private def __computeSerializedSize(): _root_.scala.Int =
@@ -1817,7 +1852,8 @@ object MatchType extends SemanticdbGeneratedMessageCompanion[dotty.tools.dotc.se
         _root_.dotty.tools.dotc.semanticdb.MatchType(scrutinee, cases)
     # @@protoc_insertion_point(GeneratedMessageCompanion[dotty.tools.dotc.semanticdb.MatchType])
 
-@SerialVersionUID(0) case class LambdaType(parameters: _root_.scala.Option[dotty.tools.dotc.semanticdb.Scope] = _root_.scala.`None`, returnType: dotty.tools.dotc.semanticdb.Type = dotty.tools.dotc.semanticdb.LambdaType._typemapper_returnType.toCustom(dotty.tools.dotc.semanticdb.TypeMessage.defaultInstance)) extends dotty.tools.dotc.semanticdb.Type.NonEmpty, SemanticdbGeneratedMessage derives CanEqual:
+@SerialVersionUID(0) case class LambdaType(parameters: _root_.scala.Option[dotty.tools.dotc.semanticdb.Scope] = _root_.scala.`None`, returnType: dotty.tools.dotc.semanticdb.Type = dotty.tools.dotc.semanticdb.LambdaType._typemapper_returnType.toCustom(dotty.tools.dotc.semanticdb.TypeMessage.defaultInstance)) extends dotty.tools.dotc.semanticdb.Type.NonEmpty, SemanticdbGeneratedMessage:
+    derive CanEqual
     @transient @sharable private var __serializedSizeMemoized: _root_.scala.Int := 0
 
     private def __computeSerializedSize(): _root_.scala.Int =

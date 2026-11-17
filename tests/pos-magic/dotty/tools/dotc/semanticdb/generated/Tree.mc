@@ -8,7 +8,8 @@
 from dotty.tools.dotc.semanticdb.internal import *
 from scala.annotation.internal import sharable
 
-sealed trait Tree extends SemanticdbGeneratedSealedOneof derives CanEqual:
+sealed trait Tree extends SemanticdbGeneratedSealedOneof:
+    derive CanEqual
     type MessageType = dotty.tools.dotc.semanticdb.TreeMessage
     def isEmpty = self.isInstanceOf[{dotty.tools.dotc.semanticdb.Tree.Empty}]
     def isDefined = not isEmpty
@@ -59,7 +60,8 @@ object Tree:
                         dotty.tools.dotc.semanticdb.TreeMessage.SealedValue.TypeApplyTree(__v)
                     case Empty: dotty.tools.dotc.semanticdb.TreeMessage.SealedValue.Empty
 
-@SerialVersionUID(0) case class TreeMessage(sealedValue: dotty.tools.dotc.semanticdb.TreeMessage.SealedValue = dotty.tools.dotc.semanticdb.TreeMessage.SealedValue.Empty) extends SemanticdbGeneratedMessage derives CanEqual:
+@SerialVersionUID(0) case class TreeMessage(sealedValue: dotty.tools.dotc.semanticdb.TreeMessage.SealedValue = dotty.tools.dotc.semanticdb.TreeMessage.SealedValue.Empty) extends SemanticdbGeneratedMessage:
+    derive CanEqual
     @transient @sharable private var __serializedSizeMemoized: _root_.scala.Int := 0
 
     private def __computeSerializedSize(): _root_.scala.Int =
@@ -257,7 +259,8 @@ object TreeMessage extends SemanticdbGeneratedMessageCompanion[dotty.tools.dotc.
     lazy val defaultInstance =
         dotty.tools.dotc.semanticdb.TreeMessage(sealedValue = dotty.tools.dotc.semanticdb.TreeMessage.SealedValue.Empty)
 
-    sealed trait SealedValue extends SemanticdbGeneratedOneof derives CanEqual:
+    sealed trait SealedValue extends SemanticdbGeneratedOneof:
+        derive CanEqual
         def isEmpty: _root_.scala.Boolean = False
         def isDefined: _root_.scala.Boolean = True
         def isApplyTree: _root_.scala.Boolean = False
@@ -295,13 +298,15 @@ object TreeMessage extends SemanticdbGeneratedMessageCompanion[dotty.tools.dotc.
             override def number: _root_.scala.Int = 0
             override def value: _root_.scala.Nothing = raise new java.util.NoSuchElementException("Empty.value")
 
-        @SerialVersionUID(0) case class ApplyTree(value: dotty.tools.dotc.semanticdb.ApplyTree) extends dotty.tools.dotc.semanticdb.TreeMessage.SealedValue derives CanEqual:
+        @SerialVersionUID(0) case class ApplyTree(value: dotty.tools.dotc.semanticdb.ApplyTree) extends dotty.tools.dotc.semanticdb.TreeMessage.SealedValue:
+            derive CanEqual
             type ValueType = dotty.tools.dotc.semanticdb.ApplyTree
             override def isApplyTree: _root_.scala.Boolean = True
             override def applyTree: _root_.scala.Option[dotty.tools.dotc.semanticdb.ApplyTree] = Some(value)
             override def number: _root_.scala.Int = 1
 
-        @SerialVersionUID(0) case class FunctionTree(value: dotty.tools.dotc.semanticdb.FunctionTree) extends dotty.tools.dotc.semanticdb.TreeMessage.SealedValue derives CanEqual:
+        @SerialVersionUID(0) case class FunctionTree(value: dotty.tools.dotc.semanticdb.FunctionTree) extends dotty.tools.dotc.semanticdb.TreeMessage.SealedValue:
+            derive CanEqual
             type ValueType = dotty.tools.dotc.semanticdb.FunctionTree
             override def isFunctionTree: _root_.scala.Boolean = True
 
@@ -310,19 +315,22 @@ object TreeMessage extends SemanticdbGeneratedMessageCompanion[dotty.tools.dotc.
 
             override def number: _root_.scala.Int = 2
 
-        @SerialVersionUID(0) case class IdTree(value: dotty.tools.dotc.semanticdb.IdTree) extends dotty.tools.dotc.semanticdb.TreeMessage.SealedValue derives CanEqual:
+        @SerialVersionUID(0) case class IdTree(value: dotty.tools.dotc.semanticdb.IdTree) extends dotty.tools.dotc.semanticdb.TreeMessage.SealedValue:
+            derive CanEqual
             type ValueType = dotty.tools.dotc.semanticdb.IdTree
             override def isIdTree: _root_.scala.Boolean = True
             override def idTree: _root_.scala.Option[dotty.tools.dotc.semanticdb.IdTree] = Some(value)
             override def number: _root_.scala.Int = 3
 
-        @SerialVersionUID(0) case class LiteralTree(value: dotty.tools.dotc.semanticdb.LiteralTree) extends dotty.tools.dotc.semanticdb.TreeMessage.SealedValue derives CanEqual:
+        @SerialVersionUID(0) case class LiteralTree(value: dotty.tools.dotc.semanticdb.LiteralTree) extends dotty.tools.dotc.semanticdb.TreeMessage.SealedValue:
+            derive CanEqual
             type ValueType = dotty.tools.dotc.semanticdb.LiteralTree
             override def isLiteralTree: _root_.scala.Boolean = True
             override def literalTree: _root_.scala.Option[dotty.tools.dotc.semanticdb.LiteralTree] = Some(value)
             override def number: _root_.scala.Int = 4
 
-        @SerialVersionUID(0) case class MacroExpansionTree(value: dotty.tools.dotc.semanticdb.MacroExpansionTree) extends dotty.tools.dotc.semanticdb.TreeMessage.SealedValue derives CanEqual:
+        @SerialVersionUID(0) case class MacroExpansionTree(value: dotty.tools.dotc.semanticdb.MacroExpansionTree) extends dotty.tools.dotc.semanticdb.TreeMessage.SealedValue:
+            derive CanEqual
             type ValueType = dotty.tools.dotc.semanticdb.MacroExpansionTree
             override def isMacroExpansionTree: _root_.scala.Boolean = True
 
@@ -331,7 +339,8 @@ object TreeMessage extends SemanticdbGeneratedMessageCompanion[dotty.tools.dotc.
 
             override def number: _root_.scala.Int = 5
 
-        @SerialVersionUID(0) case class OriginalTree(value: dotty.tools.dotc.semanticdb.OriginalTree) extends dotty.tools.dotc.semanticdb.TreeMessage.SealedValue derives CanEqual:
+        @SerialVersionUID(0) case class OriginalTree(value: dotty.tools.dotc.semanticdb.OriginalTree) extends dotty.tools.dotc.semanticdb.TreeMessage.SealedValue:
+            derive CanEqual
             type ValueType = dotty.tools.dotc.semanticdb.OriginalTree
             override def isOriginalTree: _root_.scala.Boolean = True
 
@@ -340,13 +349,15 @@ object TreeMessage extends SemanticdbGeneratedMessageCompanion[dotty.tools.dotc.
 
             override def number: _root_.scala.Int = 6
 
-        @SerialVersionUID(0) case class SelectTree(value: dotty.tools.dotc.semanticdb.SelectTree) extends dotty.tools.dotc.semanticdb.TreeMessage.SealedValue derives CanEqual:
+        @SerialVersionUID(0) case class SelectTree(value: dotty.tools.dotc.semanticdb.SelectTree) extends dotty.tools.dotc.semanticdb.TreeMessage.SealedValue:
+            derive CanEqual
             type ValueType = dotty.tools.dotc.semanticdb.SelectTree
             override def isSelectTree: _root_.scala.Boolean = True
             override def selectTree: _root_.scala.Option[dotty.tools.dotc.semanticdb.SelectTree] = Some(value)
             override def number: _root_.scala.Int = 7
 
-        @SerialVersionUID(0) case class TypeApplyTree(value: dotty.tools.dotc.semanticdb.TypeApplyTree) extends dotty.tools.dotc.semanticdb.TreeMessage.SealedValue derives CanEqual:
+        @SerialVersionUID(0) case class TypeApplyTree(value: dotty.tools.dotc.semanticdb.TypeApplyTree) extends dotty.tools.dotc.semanticdb.TreeMessage.SealedValue:
+            derive CanEqual
             type ValueType = dotty.tools.dotc.semanticdb.TypeApplyTree
             override def isTypeApplyTree: _root_.scala.Boolean = True
 
@@ -368,10 +379,11 @@ object TreeMessage extends SemanticdbGeneratedMessageCompanion[dotty.tools.dotc.
         _root_.dotty.tools.dotc.semanticdb.TreeMessage(sealedValue)
     # @@protoc_insertion_point(GeneratedMessageCompanion[dotty.tools.dotc.semanticdb.Tree])
 
-@SerialVersionUID(0) case class ApplyTree(function: dotty.tools.dotc.semanticdb.Tree = dotty.tools.dotc.semanticdb.ApplyTree._typemapper_function.toCustom(dotty.tools.dotc.semanticdb.TreeMessage.defaultInstance), arguments: _root_.scala.Seq[dotty.tools.dotc.semanticdb.Tree] = _root_.scala.Seq.empty, properties: _root_.scala.Int = 0) extends dotty.tools.dotc.semanticdb.Tree.NonEmpty, SemanticdbGeneratedMessage derives CanEqual:
+@SerialVersionUID(0) case class ApplyTree(function: dotty.tools.dotc.semanticdb.Tree = dotty.tools.dotc.semanticdb.ApplyTree._typemapper_function.toCustom(dotty.tools.dotc.semanticdb.TreeMessage.defaultInstance), arguments: _root_.scala.Seq[dotty.tools.dotc.semanticdb.Tree] = _root_.scala.Seq.empty, properties: _root_.scala.Int = 0) extends dotty.tools.dotc.semanticdb.Tree.NonEmpty, SemanticdbGeneratedMessage:
     """ @param properties
          bitmask of SymbolInformation.Property
     """
+    derive CanEqual
     @transient @sharable private var __serializedSizeMemoized: _root_.scala.Int := 0
 
     private def __computeSerializedSize(): _root_.scala.Int =
@@ -473,7 +485,8 @@ object ApplyTree extends SemanticdbGeneratedMessageCompanion[dotty.tools.dotc.se
         _root_.dotty.tools.dotc.semanticdb.ApplyTree(function, arguments, properties)
     # @@protoc_insertion_point(GeneratedMessageCompanion[dotty.tools.dotc.semanticdb.ApplyTree])
 
-@SerialVersionUID(0) case class FunctionTree(parameters: _root_.scala.Seq[dotty.tools.dotc.semanticdb.IdTree] = _root_.scala.Seq.empty, body: dotty.tools.dotc.semanticdb.Tree = dotty.tools.dotc.semanticdb.FunctionTree._typemapper_body.toCustom(dotty.tools.dotc.semanticdb.TreeMessage.defaultInstance)) extends dotty.tools.dotc.semanticdb.Tree.NonEmpty, SemanticdbGeneratedMessage derives CanEqual:
+@SerialVersionUID(0) case class FunctionTree(parameters: _root_.scala.Seq[dotty.tools.dotc.semanticdb.IdTree] = _root_.scala.Seq.empty, body: dotty.tools.dotc.semanticdb.Tree = dotty.tools.dotc.semanticdb.FunctionTree._typemapper_body.toCustom(dotty.tools.dotc.semanticdb.TreeMessage.defaultInstance)) extends dotty.tools.dotc.semanticdb.Tree.NonEmpty, SemanticdbGeneratedMessage:
+    derive CanEqual
     @transient @sharable private var __serializedSizeMemoized: _root_.scala.Int := 0
 
     private def __computeSerializedSize(): _root_.scala.Int =
@@ -559,7 +572,8 @@ object FunctionTree extends SemanticdbGeneratedMessageCompanion[dotty.tools.dotc
         _root_.dotty.tools.dotc.semanticdb.FunctionTree(parameters, body)
     # @@protoc_insertion_point(GeneratedMessageCompanion[dotty.tools.dotc.semanticdb.FunctionTree])
 
-@SerialVersionUID(0) case class IdTree(symbol: _root_.scala.Predef.String = "") extends dotty.tools.dotc.semanticdb.Tree.NonEmpty, SemanticdbGeneratedMessage derives CanEqual:
+@SerialVersionUID(0) case class IdTree(symbol: _root_.scala.Predef.String = "") extends dotty.tools.dotc.semanticdb.Tree.NonEmpty, SemanticdbGeneratedMessage:
+    derive CanEqual
     @transient @sharable private var __serializedSizeMemoized: _root_.scala.Int := 0
 
     private def __computeSerializedSize(): _root_.scala.Int =
@@ -604,7 +618,8 @@ object IdTree extends SemanticdbGeneratedMessageCompanion[dotty.tools.dotc.seman
         _root_.dotty.tools.dotc.semanticdb.IdTree(symbol)
     # @@protoc_insertion_point(GeneratedMessageCompanion[dotty.tools.dotc.semanticdb.IdTree])
 
-@SerialVersionUID(0) case class LiteralTree(constant: dotty.tools.dotc.semanticdb.Constant = dotty.tools.dotc.semanticdb.LiteralTree._typemapper_constant.toCustom(dotty.tools.dotc.semanticdb.ConstantMessage.defaultInstance)) extends dotty.tools.dotc.semanticdb.Tree.NonEmpty, SemanticdbGeneratedMessage derives CanEqual:
+@SerialVersionUID(0) case class LiteralTree(constant: dotty.tools.dotc.semanticdb.Constant = dotty.tools.dotc.semanticdb.LiteralTree._typemapper_constant.toCustom(dotty.tools.dotc.semanticdb.ConstantMessage.defaultInstance)) extends dotty.tools.dotc.semanticdb.Tree.NonEmpty, SemanticdbGeneratedMessage:
+    derive CanEqual
     @transient @sharable private var __serializedSizeMemoized: _root_.scala.Int := 0
 
     private def __computeSerializedSize(): _root_.scala.Int =
@@ -668,7 +683,8 @@ object LiteralTree extends SemanticdbGeneratedMessageCompanion[dotty.tools.dotc.
         _root_.dotty.tools.dotc.semanticdb.LiteralTree(constant)
     # @@protoc_insertion_point(GeneratedMessageCompanion[dotty.tools.dotc.semanticdb.LiteralTree])
 
-@SerialVersionUID(0) case class MacroExpansionTree(beforeExpansion: dotty.tools.dotc.semanticdb.Tree = dotty.tools.dotc.semanticdb.MacroExpansionTree._typemapper_beforeExpansion.toCustom(dotty.tools.dotc.semanticdb.TreeMessage.defaultInstance), tpe: dotty.tools.dotc.semanticdb.Type = dotty.tools.dotc.semanticdb.MacroExpansionTree._typemapper_tpe.toCustom(dotty.tools.dotc.semanticdb.TypeMessage.defaultInstance)) extends dotty.tools.dotc.semanticdb.Tree.NonEmpty, SemanticdbGeneratedMessage derives CanEqual:
+@SerialVersionUID(0) case class MacroExpansionTree(beforeExpansion: dotty.tools.dotc.semanticdb.Tree = dotty.tools.dotc.semanticdb.MacroExpansionTree._typemapper_beforeExpansion.toCustom(dotty.tools.dotc.semanticdb.TreeMessage.defaultInstance), tpe: dotty.tools.dotc.semanticdb.Type = dotty.tools.dotc.semanticdb.MacroExpansionTree._typemapper_tpe.toCustom(dotty.tools.dotc.semanticdb.TypeMessage.defaultInstance)) extends dotty.tools.dotc.semanticdb.Tree.NonEmpty, SemanticdbGeneratedMessage:
+    derive CanEqual
     @transient @sharable private var __serializedSizeMemoized: _root_.scala.Int := 0
 
     private def __computeSerializedSize(): _root_.scala.Int =
@@ -759,7 +775,8 @@ object MacroExpansionTree extends SemanticdbGeneratedMessageCompanion[dotty.tool
         _root_.dotty.tools.dotc.semanticdb.MacroExpansionTree(beforeExpansion, tpe)
     # @@protoc_insertion_point(GeneratedMessageCompanion[dotty.tools.dotc.semanticdb.MacroExpansionTree])
 
-@SerialVersionUID(0) case class OriginalTree(range: _root_.scala.Option[dotty.tools.dotc.semanticdb.Range] = _root_.scala.`None`) extends dotty.tools.dotc.semanticdb.Tree.NonEmpty, SemanticdbGeneratedMessage derives CanEqual:
+@SerialVersionUID(0) case class OriginalTree(range: _root_.scala.Option[dotty.tools.dotc.semanticdb.Range] = _root_.scala.`None`) extends dotty.tools.dotc.semanticdb.Tree.NonEmpty, SemanticdbGeneratedMessage:
+    derive CanEqual
     @transient @sharable private var __serializedSizeMemoized: _root_.scala.Int := 0
 
     private def __computeSerializedSize(): _root_.scala.Int =
@@ -816,7 +833,8 @@ object OriginalTree extends SemanticdbGeneratedMessageCompanion[dotty.tools.dotc
         _root_.dotty.tools.dotc.semanticdb.OriginalTree(range)
     # @@protoc_insertion_point(GeneratedMessageCompanion[dotty.tools.dotc.semanticdb.OriginalTree])
 
-@SerialVersionUID(0) case class SelectTree(qualifier: dotty.tools.dotc.semanticdb.Tree = dotty.tools.dotc.semanticdb.SelectTree._typemapper_qualifier.toCustom(dotty.tools.dotc.semanticdb.TreeMessage.defaultInstance), id: _root_.scala.Option[dotty.tools.dotc.semanticdb.IdTree] = _root_.scala.`None`) extends dotty.tools.dotc.semanticdb.Tree.NonEmpty, SemanticdbGeneratedMessage derives CanEqual:
+@SerialVersionUID(0) case class SelectTree(qualifier: dotty.tools.dotc.semanticdb.Tree = dotty.tools.dotc.semanticdb.SelectTree._typemapper_qualifier.toCustom(dotty.tools.dotc.semanticdb.TreeMessage.defaultInstance), id: _root_.scala.Option[dotty.tools.dotc.semanticdb.IdTree] = _root_.scala.`None`) extends dotty.tools.dotc.semanticdb.Tree.NonEmpty, SemanticdbGeneratedMessage:
+    derive CanEqual
     @transient @sharable private var __serializedSizeMemoized: _root_.scala.Int := 0
 
     private def __computeSerializedSize(): _root_.scala.Int =
@@ -901,7 +919,8 @@ object SelectTree extends SemanticdbGeneratedMessageCompanion[dotty.tools.dotc.s
         _root_.dotty.tools.dotc.semanticdb.SelectTree(qualifier, id)
     # @@protoc_insertion_point(GeneratedMessageCompanion[dotty.tools.dotc.semanticdb.SelectTree])
 
-@SerialVersionUID(0) case class TypeApplyTree(function: dotty.tools.dotc.semanticdb.Tree = dotty.tools.dotc.semanticdb.TypeApplyTree._typemapper_function.toCustom(dotty.tools.dotc.semanticdb.TreeMessage.defaultInstance), typeArguments: _root_.scala.Seq[dotty.tools.dotc.semanticdb.Type] = _root_.scala.Seq.empty) extends dotty.tools.dotc.semanticdb.Tree.NonEmpty, SemanticdbGeneratedMessage derives CanEqual:
+@SerialVersionUID(0) case class TypeApplyTree(function: dotty.tools.dotc.semanticdb.Tree = dotty.tools.dotc.semanticdb.TypeApplyTree._typemapper_function.toCustom(dotty.tools.dotc.semanticdb.TreeMessage.defaultInstance), typeArguments: _root_.scala.Seq[dotty.tools.dotc.semanticdb.Type] = _root_.scala.Seq.empty) extends dotty.tools.dotc.semanticdb.Tree.NonEmpty, SemanticdbGeneratedMessage:
+    derive CanEqual
     @transient @sharable private var __serializedSizeMemoized: _root_.scala.Int := 0
 
     private def __computeSerializedSize(): _root_.scala.Int =

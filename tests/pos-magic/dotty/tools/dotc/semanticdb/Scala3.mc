@@ -155,7 +155,8 @@ private[semanticdb] object Scala3:
                     )
     end SemanticSymbolOps
 
-    enum SymbolKind derives CanEqual:
+    enum SymbolKind:
+        derive CanEqual
         private val kind: {self} = self
         case Val, Var, Setter, Abstract, TypeVal
 

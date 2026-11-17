@@ -8,7 +8,8 @@
 from dotty.tools.dotc.semanticdb.internal import *
 from scala.annotation.internal import sharable
 
-@SerialVersionUID(0) case class Documentation(message: _root_.scala.Predef.String = "", format: dotty.tools.dotc.semanticdb.Documentation.Format = dotty.tools.dotc.semanticdb.Documentation.Format.HTML) extends SemanticdbGeneratedMessage derives CanEqual:
+@SerialVersionUID(0) case class Documentation(message: _root_.scala.Predef.String = "", format: dotty.tools.dotc.semanticdb.Documentation.Format = dotty.tools.dotc.semanticdb.Documentation.Format.HTML) extends SemanticdbGeneratedMessage:
+    derive CanEqual
     @transient @sharable private var __serializedSizeMemoized: _root_.scala.Int := 0
 
     private def __computeSerializedSize(): _root_.scala.Int =
@@ -64,7 +65,8 @@ object Documentation extends SemanticdbGeneratedMessageCompanion[dotty.tools.dot
             format = dotty.tools.dotc.semanticdb.Documentation.Format.HTML
         )
 
-    sealed trait Format(val value: _root_.scala.Int) extends SemanticdbGeneratedEnum derives CanEqual:
+    sealed trait Format(val value: _root_.scala.Int) extends SemanticdbGeneratedEnum:
+        derive CanEqual
         type EnumType = Format
         def isHtml: _root_.scala.Boolean = False
         def isMarkdown: _root_.scala.Boolean = False

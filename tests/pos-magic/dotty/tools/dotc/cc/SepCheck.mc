@@ -34,8 +34,9 @@ object SepCheck:
          - Consumed entities cannot be used subsequently.
          - Entities cannot be consumed in a loop.
     """
-    enum Captures derives CanEqual:
+    enum Captures:
         """ Enumerates kinds of captures encountered so far"""
+        derive CanEqual
         case `None`
         case Explicit  # one or more explicitly declared captures
         case Hidden  # exactly one hidden capture
@@ -48,8 +49,9 @@ object SepCheck:
             else: NeedsCheck
     end Captures
 
-    enum TypeRole derives CanEqual:
+    enum TypeRole:
         """ The role in which a checked type appears, used for composing error messages"""
+        derive CanEqual
         case Result(sym: Symbol, inferred: Boolean)
         case Argument(arg: Tree, meth: Symbol)
         case Qualifier(qual: Tree, meth: Symbol)

@@ -8,7 +8,8 @@
 from dotty.tools.dotc.semanticdb.internal import *
 from scala.annotation.internal import sharable
 
-sealed trait Access extends SemanticdbGeneratedSealedOneof derives CanEqual:
+sealed trait Access extends SemanticdbGeneratedSealedOneof:
+    derive CanEqual
     type MessageType = dotty.tools.dotc.semanticdb.AccessMessage
     def isEmpty = self.isInstanceOf[{dotty.tools.dotc.semanticdb.Access.Empty}]
     def isDefined = not isEmpty
@@ -56,7 +57,8 @@ object Access:
                         dotty.tools.dotc.semanticdb.AccessMessage.SealedValue.PublicAccess(__v)
                     case Empty: dotty.tools.dotc.semanticdb.AccessMessage.SealedValue.Empty
 
-@SerialVersionUID(0) case class AccessMessage(sealedValue: dotty.tools.dotc.semanticdb.AccessMessage.SealedValue = dotty.tools.dotc.semanticdb.AccessMessage.SealedValue.Empty) extends SemanticdbGeneratedMessage derives CanEqual:
+@SerialVersionUID(0) case class AccessMessage(sealedValue: dotty.tools.dotc.semanticdb.AccessMessage.SealedValue = dotty.tools.dotc.semanticdb.AccessMessage.SealedValue.Empty) extends SemanticdbGeneratedMessage:
+    derive CanEqual
     @transient @sharable private var __serializedSizeMemoized: _root_.scala.Int := 0
 
     private def __computeSerializedSize(): _root_.scala.Int =
@@ -238,7 +240,8 @@ object AccessMessage extends SemanticdbGeneratedMessageCompanion[dotty.tools.dot
     lazy val defaultInstance =
         dotty.tools.dotc.semanticdb.AccessMessage(sealedValue = dotty.tools.dotc.semanticdb.AccessMessage.SealedValue.Empty)
 
-    sealed trait SealedValue extends SemanticdbGeneratedOneof derives CanEqual:
+    sealed trait SealedValue extends SemanticdbGeneratedOneof:
+        derive CanEqual
         def isEmpty: _root_.scala.Boolean = False
         def isDefined: _root_.scala.Boolean = True
         def isPrivateAccess: _root_.scala.Boolean = False
@@ -278,7 +281,8 @@ object AccessMessage extends SemanticdbGeneratedMessageCompanion[dotty.tools.dot
             override def number: _root_.scala.Int = 0
             override def value: _root_.scala.Nothing = raise new java.util.NoSuchElementException("Empty.value")
 
-        @SerialVersionUID(0) case class PrivateAccess(value: dotty.tools.dotc.semanticdb.PrivateAccess) extends dotty.tools.dotc.semanticdb.AccessMessage.SealedValue derives CanEqual:
+        @SerialVersionUID(0) case class PrivateAccess(value: dotty.tools.dotc.semanticdb.PrivateAccess) extends dotty.tools.dotc.semanticdb.AccessMessage.SealedValue:
+            derive CanEqual
             type ValueType = dotty.tools.dotc.semanticdb.PrivateAccess
             override def isPrivateAccess: _root_.scala.Boolean = True
 
@@ -287,7 +291,8 @@ object AccessMessage extends SemanticdbGeneratedMessageCompanion[dotty.tools.dot
 
             override def number: _root_.scala.Int = 1
 
-        @SerialVersionUID(0) case class PrivateThisAccess(value: dotty.tools.dotc.semanticdb.PrivateThisAccess) extends dotty.tools.dotc.semanticdb.AccessMessage.SealedValue derives CanEqual:
+        @SerialVersionUID(0) case class PrivateThisAccess(value: dotty.tools.dotc.semanticdb.PrivateThisAccess) extends dotty.tools.dotc.semanticdb.AccessMessage.SealedValue:
+            derive CanEqual
             type ValueType = dotty.tools.dotc.semanticdb.PrivateThisAccess
             override def isPrivateThisAccess: _root_.scala.Boolean = True
 
@@ -296,7 +301,8 @@ object AccessMessage extends SemanticdbGeneratedMessageCompanion[dotty.tools.dot
 
             override def number: _root_.scala.Int = 2
 
-        @SerialVersionUID(0) case class PrivateWithinAccess(value: dotty.tools.dotc.semanticdb.PrivateWithinAccess) extends dotty.tools.dotc.semanticdb.AccessMessage.SealedValue derives CanEqual:
+        @SerialVersionUID(0) case class PrivateWithinAccess(value: dotty.tools.dotc.semanticdb.PrivateWithinAccess) extends dotty.tools.dotc.semanticdb.AccessMessage.SealedValue:
+            derive CanEqual
             type ValueType = dotty.tools.dotc.semanticdb.PrivateWithinAccess
             override def isPrivateWithinAccess: _root_.scala.Boolean = True
 
@@ -305,7 +311,8 @@ object AccessMessage extends SemanticdbGeneratedMessageCompanion[dotty.tools.dot
 
             override def number: _root_.scala.Int = 3
 
-        @SerialVersionUID(0) case class ProtectedAccess(value: dotty.tools.dotc.semanticdb.ProtectedAccess) extends dotty.tools.dotc.semanticdb.AccessMessage.SealedValue derives CanEqual:
+        @SerialVersionUID(0) case class ProtectedAccess(value: dotty.tools.dotc.semanticdb.ProtectedAccess) extends dotty.tools.dotc.semanticdb.AccessMessage.SealedValue:
+            derive CanEqual
             type ValueType = dotty.tools.dotc.semanticdb.ProtectedAccess
             override def isProtectedAccess: _root_.scala.Boolean = True
 
@@ -314,7 +321,8 @@ object AccessMessage extends SemanticdbGeneratedMessageCompanion[dotty.tools.dot
 
             override def number: _root_.scala.Int = 4
 
-        @SerialVersionUID(0) case class ProtectedThisAccess(value: dotty.tools.dotc.semanticdb.ProtectedThisAccess) extends dotty.tools.dotc.semanticdb.AccessMessage.SealedValue derives CanEqual:
+        @SerialVersionUID(0) case class ProtectedThisAccess(value: dotty.tools.dotc.semanticdb.ProtectedThisAccess) extends dotty.tools.dotc.semanticdb.AccessMessage.SealedValue:
+            derive CanEqual
             type ValueType = dotty.tools.dotc.semanticdb.ProtectedThisAccess
             override def isProtectedThisAccess: _root_.scala.Boolean = True
 
@@ -323,7 +331,8 @@ object AccessMessage extends SemanticdbGeneratedMessageCompanion[dotty.tools.dot
 
             override def number: _root_.scala.Int = 5
 
-        @SerialVersionUID(0) case class ProtectedWithinAccess(value: dotty.tools.dotc.semanticdb.ProtectedWithinAccess) extends dotty.tools.dotc.semanticdb.AccessMessage.SealedValue derives CanEqual:
+        @SerialVersionUID(0) case class ProtectedWithinAccess(value: dotty.tools.dotc.semanticdb.ProtectedWithinAccess) extends dotty.tools.dotc.semanticdb.AccessMessage.SealedValue:
+            derive CanEqual
             type ValueType = dotty.tools.dotc.semanticdb.ProtectedWithinAccess
             override def isProtectedWithinAccess: _root_.scala.Boolean = True
 
@@ -332,7 +341,8 @@ object AccessMessage extends SemanticdbGeneratedMessageCompanion[dotty.tools.dot
 
             override def number: _root_.scala.Int = 6
 
-        @SerialVersionUID(0) case class PublicAccess(value: dotty.tools.dotc.semanticdb.PublicAccess) extends dotty.tools.dotc.semanticdb.AccessMessage.SealedValue derives CanEqual:
+        @SerialVersionUID(0) case class PublicAccess(value: dotty.tools.dotc.semanticdb.PublicAccess) extends dotty.tools.dotc.semanticdb.AccessMessage.SealedValue:
+            derive CanEqual
             type ValueType = dotty.tools.dotc.semanticdb.PublicAccess
             override def isPublicAccess: _root_.scala.Boolean = True
 
@@ -353,7 +363,8 @@ object AccessMessage extends SemanticdbGeneratedMessageCompanion[dotty.tools.dot
         _root_.dotty.tools.dotc.semanticdb.AccessMessage(sealedValue)
     # @@protoc_insertion_point(GeneratedMessageCompanion[dotty.tools.dotc.semanticdb.Access])
 
-@SerialVersionUID(0) case class PrivateAccess() extends dotty.tools.dotc.semanticdb.Access.NonEmpty, SemanticdbGeneratedMessage derives CanEqual:
+@SerialVersionUID(0) case class PrivateAccess() extends dotty.tools.dotc.semanticdb.Access.NonEmpty, SemanticdbGeneratedMessage:
+    derive CanEqual
     override def serializedSize: _root_.scala.Int = 0
     def writeTo(`_output__`: SemanticdbOutputStream): _root_.scala.Unit = ()
     # @@protoc_insertion_point(GeneratedMessage[dotty.tools.dotc.semanticdb.PrivateAccess])
@@ -377,7 +388,8 @@ object PrivateAccess extends SemanticdbGeneratedMessageCompanion[dotty.tools.dot
         _root_.dotty.tools.dotc.semanticdb.PrivateAccess()
     # @@protoc_insertion_point(GeneratedMessageCompanion[dotty.tools.dotc.semanticdb.PrivateAccess])
 
-@SerialVersionUID(0) case class PrivateThisAccess() extends dotty.tools.dotc.semanticdb.Access.NonEmpty, SemanticdbGeneratedMessage derives CanEqual:
+@SerialVersionUID(0) case class PrivateThisAccess() extends dotty.tools.dotc.semanticdb.Access.NonEmpty, SemanticdbGeneratedMessage:
+    derive CanEqual
     override def serializedSize: _root_.scala.Int = 0
     def writeTo(`_output__`: SemanticdbOutputStream): _root_.scala.Unit = ()
     # @@protoc_insertion_point(GeneratedMessage[dotty.tools.dotc.semanticdb.PrivateThisAccess])
@@ -401,7 +413,8 @@ object PrivateThisAccess extends SemanticdbGeneratedMessageCompanion[dotty.tools
         _root_.dotty.tools.dotc.semanticdb.PrivateThisAccess()
     # @@protoc_insertion_point(GeneratedMessageCompanion[dotty.tools.dotc.semanticdb.PrivateThisAccess])
 
-@SerialVersionUID(0) case class PrivateWithinAccess(symbol: _root_.scala.Predef.String = "") extends dotty.tools.dotc.semanticdb.Access.NonEmpty, SemanticdbGeneratedMessage derives CanEqual:
+@SerialVersionUID(0) case class PrivateWithinAccess(symbol: _root_.scala.Predef.String = "") extends dotty.tools.dotc.semanticdb.Access.NonEmpty, SemanticdbGeneratedMessage:
+    derive CanEqual
     @transient @sharable private var __serializedSizeMemoized: _root_.scala.Int := 0
 
     private def __computeSerializedSize(): _root_.scala.Int =
@@ -446,7 +459,8 @@ object PrivateWithinAccess extends SemanticdbGeneratedMessageCompanion[dotty.too
         _root_.dotty.tools.dotc.semanticdb.PrivateWithinAccess(symbol)
     # @@protoc_insertion_point(GeneratedMessageCompanion[dotty.tools.dotc.semanticdb.PrivateWithinAccess])
 
-@SerialVersionUID(0) case class ProtectedAccess() extends dotty.tools.dotc.semanticdb.Access.NonEmpty, SemanticdbGeneratedMessage derives CanEqual:
+@SerialVersionUID(0) case class ProtectedAccess() extends dotty.tools.dotc.semanticdb.Access.NonEmpty, SemanticdbGeneratedMessage:
+    derive CanEqual
     override def serializedSize: _root_.scala.Int = 0
     def writeTo(`_output__`: SemanticdbOutputStream): _root_.scala.Unit = ()
     # @@protoc_insertion_point(GeneratedMessage[dotty.tools.dotc.semanticdb.ProtectedAccess])
@@ -470,7 +484,8 @@ object ProtectedAccess extends SemanticdbGeneratedMessageCompanion[dotty.tools.d
         _root_.dotty.tools.dotc.semanticdb.ProtectedAccess()
     # @@protoc_insertion_point(GeneratedMessageCompanion[dotty.tools.dotc.semanticdb.ProtectedAccess])
 
-@SerialVersionUID(0) case class ProtectedThisAccess() extends dotty.tools.dotc.semanticdb.Access.NonEmpty, SemanticdbGeneratedMessage derives CanEqual:
+@SerialVersionUID(0) case class ProtectedThisAccess() extends dotty.tools.dotc.semanticdb.Access.NonEmpty, SemanticdbGeneratedMessage:
+    derive CanEqual
     override def serializedSize: _root_.scala.Int = 0
     def writeTo(`_output__`: SemanticdbOutputStream): _root_.scala.Unit = ()
     # @@protoc_insertion_point(GeneratedMessage[dotty.tools.dotc.semanticdb.ProtectedThisAccess])
@@ -494,7 +509,8 @@ object ProtectedThisAccess extends SemanticdbGeneratedMessageCompanion[dotty.too
         _root_.dotty.tools.dotc.semanticdb.ProtectedThisAccess()
     # @@protoc_insertion_point(GeneratedMessageCompanion[dotty.tools.dotc.semanticdb.ProtectedThisAccess])
 
-@SerialVersionUID(0) case class ProtectedWithinAccess(symbol: _root_.scala.Predef.String = "") extends dotty.tools.dotc.semanticdb.Access.NonEmpty, SemanticdbGeneratedMessage derives CanEqual:
+@SerialVersionUID(0) case class ProtectedWithinAccess(symbol: _root_.scala.Predef.String = "") extends dotty.tools.dotc.semanticdb.Access.NonEmpty, SemanticdbGeneratedMessage:
+    derive CanEqual
     @transient @sharable private var __serializedSizeMemoized: _root_.scala.Int := 0
 
     private def __computeSerializedSize(): _root_.scala.Int =
@@ -539,7 +555,8 @@ object ProtectedWithinAccess extends SemanticdbGeneratedMessageCompanion[dotty.t
         _root_.dotty.tools.dotc.semanticdb.ProtectedWithinAccess(symbol)
     # @@protoc_insertion_point(GeneratedMessageCompanion[dotty.tools.dotc.semanticdb.ProtectedWithinAccess])
 
-@SerialVersionUID(0) case class PublicAccess() extends dotty.tools.dotc.semanticdb.Access.NonEmpty, SemanticdbGeneratedMessage derives CanEqual:
+@SerialVersionUID(0) case class PublicAccess() extends dotty.tools.dotc.semanticdb.Access.NonEmpty, SemanticdbGeneratedMessage:
+    derive CanEqual
     override def serializedSize: _root_.scala.Int = 0
     def writeTo(`_output__`: SemanticdbOutputStream): _root_.scala.Unit = ()
     # @@protoc_insertion_point(GeneratedMessage[dotty.tools.dotc.semanticdb.PublicAccess])

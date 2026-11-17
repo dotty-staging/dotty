@@ -300,7 +300,9 @@ class MagicPrinter(scalaPrinter: RefinedPrinter, fromScala: Boolean = False, sou
         """ The statements `stats` on separate lines. Statements that are on the same
             line in the source are printed on the same line, separated by `;`, if possible.
             Consecutive imports or exports are always on separate lines. Several statements are never printed on a single line, since a sequence of
-            statements in an expression must be laid out like a block.
+            statements in an expression must be laid out like a block. Each reference of a
+            `uses` clause is a statement of its own. Consecutive references are printed as
+            one `uses` clause if they fit on a line.
         """
         stats1 = stats.filterNot(_.isEmpty)
         docs = commentedAll(stats1, end)(stat)
@@ -310,10 +312,14 @@ class MagicPrinter(scalaPrinter: RefinedPrinter, fromScala: Boolean = False, sou
             var prevIsMultiLineDef := False
             var prev: Tree := EmptyTree
             var prevDoc := Doc("")
-            for (t, doc) in stats1.zip(docs):
+            for (t, stDoc) in stats1.zip(docs):
+                isUse = t.isInstanceOf[UseRef]
+                doc = if isUse: Doc("uses ") ~ stDoc else: stDoc
                 isMultiLineDef = isDefinition(t) and not doc.isSingleLine
                 result :=
                     if result == None: doc
+                    else if isUse and prev.isInstanceOf[UseRef] and not hasOwnLineCommentBefore(t) and fits(result.nn ~ ", " ~ stDoc):
+                        result.nn ~ ", " ~ stDoc
                     else if isMultiLineDef or prevIsMultiLineDef: result.nn.over(Doc.blank).over(doc)
                     else if joinLines and prevDoc.isSingleLine and doc.isSingleLine and not endsInInlineSuite(prev) and not (isImport(prev) and isImport(t)) and isOnSameLine(prev, t) and fits(result.nn ~ "; " ~ doc):
                         result.nn ~ "; " ~ doc
@@ -392,6 +398,7 @@ class MagicPrinter(scalaPrinter: RefinedPrinter, fromScala: Boolean = False, sou
         case (tree: ExtMethods): extMethods(tree)
         case (tree: Import): importDoc("import", tree.expr, magicSelectors(tree))
         case (tree: Export): importDoc("export", tree.expr, magicSelectors(tree))
+        case Derive(qualids): Doc("derive ") ~ commaSep(qualids.map(typ))
         case Parens(t) if fromScala and not isAscription(t):
             # Parentheses are not needed around a statement, and in Magic, an
             # expression that spans several lines cannot be in parentheses
@@ -626,45 +633,48 @@ class MagicPrinter(scalaPrinter: RefinedPrinter, fromScala: Boolean = False, sou
         """ The template `impl` of the definition `owner`, whose docstring is printed at
             the start of the body if the body spans several lines.
         """
-        if fromScala and not impl._self_.isEmpty:
-            # A Scala self alias `x: T =>` becomes `val self: T`; private val x: {self} = self`
-            _self_ = impl._self_
+        parents =
+            if impl.parents.isEmpty: Doc("")
+            else: Doc(" extends ") ~ noBreaks(commaSep(impl.parents.map(parentDoc)))
 
-            selfStat =
-                if isInferred(_self_.tpt): Nil
-                else:
-                    selfDef = ValDef(nme._self_, _self_.tpt, EmptyTree)(using _self_.source)
-                    selfDef.putAttachment(SelfDefKey, ())
-                    selfDef :: Nil
+        moduleDoc(parents, impl, owner, end)
 
-            selfAlias =
-                if _self_.name == nme.WILDCARD: Nil
-                else:
-                    ValDef(_self_.name, SingletonTypeTree(This(EmptyTypeIdent)), This(EmptyTypeIdent)).withMods(Modifiers(Private, mods = Mod.Private() :: Nil)) :: Nil
+    private def moduleDoc(head: Doc, impl: Template, owner: MemberDef | Null, end: Int): Doc =
+        """ `head`, followed by `:` and the module body of `impl` if it is not empty. If
+            `owner` is given, its docstring is printed at the start of the body if the body
+            spans several lines. In a translation from Scala, the parts of the template
+            that are statements in Magic become statements at the start of the body: a
+            `derives` clause becomes a `derive` statement, a `uses` clause a `uses` statement,
+            and a self alias `x: T =>` becomes `val self: T` followed by
+            `private val x: {self} = self`.
+        """
+        scalaStats =
+            if not fromScala: Nil
+            else:
+                witness val _anonymous_ : util.SourceFile = impl.source
+                val (`uses`, derived) = impl.derived.partition(_.isInstanceOf[UseRef])
+                val `derive` = if derived.isEmpty: Nil else: Derive(derived) :: Nil
+                _self_ = impl._self_
 
-            templateDoc(
-                cpy.Template(impl)(_self_ = EmptyValDef, body = selfStat ++ selfAlias ++ impl.body),
-                owner,
-                end
-            )
-        else:
-            val (`uses`, derived) = impl.derived.partition(_.isInstanceOf[UseRef])
+                selfDef =
+                    if _self_.isEmpty or isInferred(_self_.tpt): Nil
+                    else: ValDef(nme._self_, _self_.tpt, EmptyTree).withAttachment(SelfDefKey, ()) :: Nil
 
-            parents =
-                if impl.parents.isEmpty: Doc("")
-                else: Doc(" extends ") ~ noBreaks(commaSep(impl.parents.map(parentDoc)))
+                selfAlias =
+                    if _self_.isEmpty or _self_.name == nme.WILDCARD: Nil
+                    else:
+                        ValDef(_self_.name, SingletonTypeTree(This(EmptyTypeIdent)), This(EmptyTypeIdent)).withMods(Modifiers(Private, mods = Mod.Private() :: Nil)) :: Nil
 
-            val `derives` = if derived.isEmpty: Doc("") else: Doc(" derives ") ~ commaSep(derived.map(typ))
-            usesDoc = if `uses`.isEmpty: Doc("") else: Doc(" uses ") ~ commaSep(`uses`.map(typ))
-            head = parents ~ `derives` ~ usesDoc
-            body = impl.body.filterNot(_.isEmpty)
-            bodyDoc = inStats(block = False)(statsDoc(body, end))
+                `derive` ++ `uses` ++ selfDef ++ selfAlias
 
-            leading =
-                if owner == None: Nil
-                else: leadingDoc(owner, isMultiLineInSource(body).getOrElse(not bodyDoc.isSingleLine))
+        body = scalaStats ++ impl.body.filterNot(_.isEmpty)
+        bodyDoc = inStats(block = False)(statsDoc(body, end))
 
-            if body.isEmpty and leading.isEmpty: head else: (head ~ ":").block(Doc.lines(leading :+ bodyDoc))
+        leading =
+            if owner == None: Nil
+            else: leadingDoc(owner, isMultiLineInSource(body).getOrElse(not bodyDoc.isSingleLine))
+
+        if body.isEmpty and leading.isEmpty: head else: (head ~ ":").block(Doc.lines(leading :+ bodyDoc))
 
     private def parentDoc(parent: Tree): Doc =
         match parent:
@@ -1054,11 +1064,12 @@ class MagicPrinter(scalaPrinter: RefinedPrinter, fromScala: Boolean = False, sou
                 if impl.parents.isEmpty: if fromScala: Doc(" AnyRef") else: Doc("")
                 else: Doc(" ") ~ noBreaks(commaSep(impl.parents.map(parentDoc)))
 
-            body = impl.body.filterNot(_.isEmpty)
-            if body.isEmpty: Doc("new") ~ parents
-            else: (Doc("new") ~ parents ~ ":").block(inStats(block = False)(statsDoc(body, endOf(tree))))
+            moduleDoc(Doc("new") ~ parents, impl, owner = None, endOf(tree))
         case Annotated(arg, annot):
-            if inType: prefixExpr(arg) ~ " " ~ annotStr(annot) else: prefixExpr(arg) ~ ": " ~ annotStr(annot)
+            if inType: prefixExpr(arg) ~ " " ~ annotStr(annot)
+            else:
+                val (base, annots) = annotatedParts(tree)
+                prefixExpr(base) ~ ": " ~ annotsStr(annots)
         case As(pat, id): expr(pat) ~ s" as {nameStr(id)}"
         case Alternative(alts): commaSep(alts.map(expr), " | ")
         case Bind(_, Typed(Ident(nme.WILDCARD), tpt)) as tree: typedBind(tree, tpt)
@@ -1109,9 +1120,22 @@ class MagicPrinter(scalaPrinter: RefinedPrinter, fromScala: Boolean = False, sou
             ascribed(prefixExpr(beforeColon(e))) ~ typ(tpt)
         case Bind(_, Typed(Ident(nme.WILDCARD), tpt)) as tree if fromScala and not isSpread(tree):
             typedBind(tree, tpt)
-        case Annotated(arg, annot) if fromScala and not inType:
-            ascribed(prefixExpr(beforeColon(arg))) ~ annotStr(annot)
+        case Annotated(_, _) if fromScala and not inType:
+            val (base, annots) = annotatedParts(tree)
+            ascribed(prefixExpr(beforeColon(base))) ~ annotsStr(annots)
         case _: expr(tree)
+
+    private def annotatedParts(tree: Tree): (Tree, List[Tree]) =
+        """ The expression `e` and the annotations `a1, ..., an` of an annotated expression
+            `e: @a1 ... @an`, which is a nesting of `Annotated` trees.
+        """
+        match tree:
+        case Annotated(arg, annot):
+            val (base, annots) = annotatedParts(arg)
+            (base, annots :+ annot)
+        case _: (tree, Nil)
+
+    private def annotsStr(annots: List[Tree]): String = annots.map(annotStr).mkString(" ")
 
     private def typedBind(tree: Bind, tpt: Tree): Doc =
         """ `x: T`, the pattern `Bind(x, Typed(_, T))`"""

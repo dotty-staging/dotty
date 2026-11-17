@@ -503,11 +503,9 @@ object Parsers {
     /** Check that this is not the start of a statement that's indented relative to the current region.
      */
     def checkNextNotIndented(): Unit =
-      if in.token == NEWLINE && in.next.token != STRINGLIT // admit indented docstrings
-      then
-        val nextIndentWidth = in.indentWidth(in.next.offset)
-        if in.currentRegion.indentWidth < nextIndentWidth && in.currentRegion.closedBy == DEDENT then
-          warning(IndentationWarning(missing = COLON), in.next.offset)
+      val nextIndentWidth = in.indentWidth(in.next.offset)
+      if in.currentRegion.indentWidth < nextIndentWidth && in.currentRegion.closedBy == DEDENT then
+        warning(em"Line is indented too far to the right, or a ':' is missing", in.next.offset)
 
 /* --------- LOOKAHEAD --------------------------------------- */
 
@@ -1031,7 +1029,6 @@ object Parsers {
      *                      |  RefinedType
      *                      |  SetType
      *                      |  SimpleType '?'
-     *                      |  INDENT Type DEDENT
      *  NameAndType       ::=  id ':' TypeOrBounds
      */
     def simpleType(): Tree =
@@ -1105,7 +1102,7 @@ object Parsers {
                 report.error(em"Erased function parameter must be named", leadingMods.mods.head.srcPos)
               commaSeparatedRest(t, paramTypeOrBounds)
 
-    /** FunParam   ::= ['erased'] Param */
+    /** FunParam   ::= ['erased'] id ':' ParamType */
     def funParamRest(start: Offset, name: TermName, nameId: Ident, mods: Modifiers = EmptyModifiers): ValDef =
       atSpan(start):
         accept(COLON)
@@ -1276,7 +1273,7 @@ object Parsers {
     inline def suiteOr(inline op: Tree): Tree =
       if in.token == COLON then suite() else op
 
-    /** Suite             ::=  `:` {Expr}_';'      # if all `;' are on one line
+    /** Suite             ::=  `:` {Expr}_';'      # if all Exprs are on one line
      */
     def suite(): Tree =
       accept(COLON)
@@ -1392,11 +1389,11 @@ object Parsers {
           val body = suite()
           ForDo(gen :: Nil, body)
       case WITH =>
-        atSpan(in.skipToken())
-        val t = in.currentRegion.withColonExpected(testExpr())
-        val binding = if tryAccept(AS) then termIdent() else EmptyTree
-        val body = suite()
-        With(t, binding, body)
+        atSpan(in.skipToken()):
+          val t = in.currentRegion.withColonExpected(testExpr())
+          val binding = if tryAccept(AS) then termIdent() else EmptyTree
+          val body = suite()
+          With(t, binding, body)
       case MATCH =>
         matchExpr(in.offset, Match)
       case _ =>
@@ -1458,9 +1455,8 @@ object Parsers {
             InfixOp(t, termIdent(), testExpr())
       else t
 
-    /** Conditional ::= SuiteExpr Suite [ElsePart]
-     *  ElsePart    ::= 'else' Suite | ('elif' | 'else' 'if') Conditional
-     *  Check       ::= SuiteExpr [ElsePart]
+    /** Conditional ::= SuiteExpr Suite ['else' Suite | ('elif' | 'else' 'if') Conditional]
+     *  Check       ::= SuiteExpr ['else' Suite]
      *
      * (start token is the token before)
      */
@@ -1654,7 +1650,7 @@ object Parsers {
      *                 |  Literal
      *                 |  interpolatedString(Expr)
      *                 |  '_'
-     *                 |  ‘new’ [ConstrApp] [TemplateBody]
+     *                 |  ‘new’ [ConstrApp] [Module]
      *                 |  '(' [ExprsInParens] ')'
      *                 |  '(' [NamedExprsInParens] ')'
      *                 |  '[' [ListExpr] ']'
@@ -1751,7 +1747,7 @@ object Parsers {
         in.currentRegion.withCommasExpected:
           commaSeparated(exprOrBinding)
 
-    /** ExprInParens ::= Expr [‘:’ (Type1  |  Annotation)]
+    /** ExprInParens ::= Expr [‘:’ (Type1  |  Annotation {Annotation})]
      */
     val exprInParens: () => Tree = () =>
       val t = expr()
@@ -1798,7 +1794,7 @@ object Parsers {
           val t = exprInParens()
           if in.token == FOR then generator(t) else t
 
-    /** SimpleExpr    ::=  ‘new’ [ConstrApp] [TemplateBody]
+    /** SimpleExpr    ::=  ‘new’ [ConstrApp] [Module]
      */
     def newExpr(): Tree =
       val start = in.skipToken()
@@ -1811,8 +1807,8 @@ object Parsers {
           (if parent.isType then ensureApplied(wrapNew(parent, start)) else parent)
             .withSpan(Span(start, in.lastOffset))
         case _ =>
-          val template = templateBodyOpt(emptyConstructor, parents, Nil, stat(local = false))
-          New(template.withSpan(template.span.withStart(start)))
+          val modul = moduleOpt(emptyConstructor, parents, stat(local = false))
+          New(modul.withSpan(modul.span.withStart(start)))
 
     /** ConstrApp  ::=  SimpleType {Arguments} {Annotation}
      *  Note: Annotations come after arguments so that the following is unambiguous
@@ -1873,7 +1869,7 @@ object Parsers {
         assert(enumBuf.nonEmpty)
         PostfixFor(t, enumBuf.toList)
 
-    /** ForPrefix  ::=  'for' ['case'] SinglePattern 'in' OrExpr
+    /** ForPrefix  ::=  'for' ['case'] SinglePattern 'in' (OrExpr | Suite)
      *               |  'for' SinglePattern '=' OrExpr
      */
     def forPrefix(): GenFrom | GenAlias =
@@ -1887,7 +1883,7 @@ object Parsers {
           GenAlias(pat, orExpr())
         else
           accept(IN)
-          GenFrom(pat, orExpr(), checkMode)
+          GenFrom(pat, suiteOr(orExpr()), checkMode)
 
     /* -------- PATTERNS ------------------------------------------- */
 
@@ -2507,8 +2503,8 @@ object Parsers {
           PatDef(mods, singlePattern() :: Nil, EmptyTree, initializer())
     end valDefOrDcl
 
-    /** DefDef        ::=  id {DefParamClause} DefDefResult
-     *  DefDcl        ::=  id {DefParamClause} ‘:’ Type
+    /** DefDef        ::=  id {[nl] DefParamClause} DefDefResult
+     *  DefDcl        ::=  id {[nl] DefParamClause} ‘:’ Type
      *  DefDefResult  ::=  [':' Type] ‘=’ Expr
      *                  |  ':' INDENT Block DEDENT
      */
@@ -2544,80 +2540,74 @@ object Parsers {
             rhs.pushAttachment(CaptureVar, ())
           finalizeDef(tdef, mods)
 
+        def finishAfterBounds(bounds: Tree) =
+          if in.token == EQUALS then
+            val eqOffset = in.skipToken()
+            var rhs = typ()
+            bounds match
+              case bounds: TypeBoundsTree =>
+                rhs match
+                  case mtt: MatchTypeTree =>
+                    bounds match
+                      case TypeBoundsTree(EmptyTree, upper, _) =>
+                        rhs = MatchTypeTree(upper, mtt.selector, mtt.cases)
+                      case _ =>
+                        syntaxError(em"cannot combine lower bound and match type alias", eqOffset)
+                  case _ =>
+                    if mods.is(Opaque) then
+                      rhs = TypeBoundsTree(bounds.lo, bounds.hi, rhs)
+                    else
+                      syntaxError(em"cannot combine bound and alias", eqOffset)
+                makeTypeDef(rhs)
+              case bounds: ContextBounds =>
+                syntaxError(em"cannot combine context bound and alias", eqOffset)
+                makeTypeDef(rhs)
+          else
+            makeTypeDef(bounds)
+
         in.token match
           case EQUALS =>
             in.nextToken()
             makeTypeDef(typ())
           case SUBTYPE | SUPERTYPE =>
-            val bounds = typeAndCtxBounds(name)
-            if in.token == EQUALS then
-              val eqOffset = in.skipToken()
-              var rhs = typ()
-              bounds match
-                case bounds: TypeBoundsTree =>
-                  rhs match
-                    case mtt: MatchTypeTree =>
-                      bounds match
-                        case TypeBoundsTree(EmptyTree, upper, _) =>
-                          rhs = MatchTypeTree(upper, mtt.selector, mtt.cases)
-                        case _ =>
-                          syntaxError(em"cannot combine lower bound and match type alias", eqOffset)
-                    case _ =>
-                      if mods.is(Opaque) then
-                        rhs = TypeBoundsTree(bounds.lo, bounds.hi, rhs)
-                      else
-                        syntaxError(em"cannot combine bound and alias", eqOffset)
-                  makeTypeDef(rhs)
-                case bounds: ContextBounds =>
-                  syntaxError(em"cannot combine context bound and alias", eqOffset)
-                  makeTypeDef(rhs)
-            else
-              makeTypeDef(bounds)
+            finishAfterBounds(typeAndCtxBounds(name))
           case COLON | SEMI | NEWLINE |COMMA | RBRACE | DEDENT | EOF =>
-            makeTypeDef(typeAndCtxBounds(name))
+            finishAfterBounds(typeAndCtxBounds(name))
           case _ =>
             accept(EQUALS)
             makeTypeDef(TypeBoundsTree(EmptyTree, EmptyTree))
     end typeDef
 
-    /** ClassDef ::= id ClassConstr [Template]
+    /** ClassDef ::= id ClassConstr [Extends] [Module]
      */
     def classDef(start: Offset, mods: Modifiers): TypeDef =
       atNameSpan(start):
         val name = ident().toTypeName
         val constr = classConstr(if mods.is(Case) then ParamOwner.CaseClass else ParamOwner.Class)
-        val templ = templateOpt(constr, stat(local = false))
-        finalizeDef(TypeDef(name, templ), mods)
+        val modul = extendsAndModuleOpt(constr, stat(local = false))
+        finalizeDef(TypeDef(name, modul), mods)
 
-    /** ObjectDef       ::= id [Template]
+    /** ObjectDef       ::= id [Extends] [Module]
      */
     def objectDef(start: Offset, mods: Modifiers): ModuleDef =
       atNameSpan(start):
         val name = ident()
-        val templ = templateOpt(emptyConstructor, stat(local = false))
-        finalizeDef(ModuleDef(name, templ), mods)
+        val modul = extendsAndModuleOpt(emptyConstructor, stat(local = false))
+        finalizeDef(ModuleDef(name, modul), mods)
 
-    /**  EnumDef ::=  id ClassConstr InheritClauses EnumBody
+    /**  EnumDef ::=  id ClassConstr [Extends] EnumModule
      */
     def enumDef(start: Offset, mods: Modifiers): TypeDef =
       atNameSpan(start):
         val nameOffset = in.offset
         val clsName = ident().toTypeName
         val constr = classConstr(ParamOwner.Class)
-        val templ = template(constr, enumStat)
-        if templ.body.isEmpty then
+        val modul = extendsAndModuleOpt(constr, enumStat)
+        if modul.body.isEmpty then
           syntaxError(em"enum cannot have empty body", nameOffset)
-        finalizeDef(TypeDef(clsName, templ), mods)
+        finalizeDef(TypeDef(clsName, modul), mods)
 
-    /** SelfDef  ::=  'self' ':' Type
-     */
-    def selfDef(start: Offset): ValDef =
-      atSpan(start, in.offset):
-        accept(SELF)
-        accept(COLON)
-        ValDef(nme.self, typ(), EmptyTree)
-
-    /** ClassConstr ::= [TypeParams] {ClsParams}
+    /** ClassConstr ::= [TypeParams] {[nl] ClsParams}
      */
     def classConstr(paramOwner: ParamOwner): DefDef =
       atSpan(in.lastOffset):
@@ -2625,70 +2615,30 @@ object Parsers {
         val vparamss = termParamss(paramOwner)
         makeConstructor(tparams, vparamss)
 
-/* -------- TEMPLATES ------------------------------------------- */
-
-    /** Template          ::=  InheritClauses [TemplateBody]
-     *  InheritClauses    ::=  [‘extends’ {ConstrApp}_',']
-     *                         [‘derives’ {QualId}_‘,’]
-     *                         [‘uses’ {UseRef}_‘,’]
-     */
-    def template(constr: DefDef, stat: ListBuffer[Tree] => Unit, isEnumCase: Boolean = false): Template =
-      val parents =
-        if tryAccept(EXTENDS) then commaSeparated(constrApp)
-        else Nil
-      val derived =
-        if !isEnumCase && tryAccept(DERIVES) then
-          commaSeparated(() => convertToTypeId(qualId()))
-        else Nil
-      val derivedAndUses =
-        if !isEnumCase && tryAccept(USES) then
-          derived ++ commaSeparated(useRef)
-        else derived
-      templateBodyOpt(constr, parents, derivedAndUses, stat)
-
-    /** TemplateOpt = [Template]
-     */
-    def templateOpt(constr: DefDef, stat: ListBuffer[Tree] => Unit): Template =
-      if canStartTemplateTokens.contains(in.token)
-      then template(constr, stat)
-      else
-        checkNextNotIndented()
-        Template(constr, Nil, Nil, EmptyValDef, Nil)
-
-    /** [`extends' {ConstrApp}_','}] */
-    def caseTemplate(constr: DefDef): Template =
-      val parents =
-        if tryAccept(EXTENDS) then commaSeparated(constrApp)
-        else Nil
-      Template(constr, parents, Nil, EmptyValDef, Nil)
-
-    /** UseRef            ::=  CapRef [‘initially’] */
-    def useRef(): UseRef =
-      val ref = capRef()
-      if isIdent(nme.initially) then
-        atSpan(in.skipToken()):
-          UseRef(ref, initially = true)
-      else
-        UseRef(ref, initially = false)
+    /** Extends  ::=  `extends' {ConstrApp}_','} */
+    def extendsClause(): List[Tree] =
+      if tryAccept(EXTENDS) then commaSeparated(constrApp)
+      else Nil
 
 /* -------- STATEMENTS ------------------------------------------- */
 
     /** CommonStat  ::=  Import
      *                |  Extension
      *                |  EndMarker
-     *                |  TrailingDocstring
+     *                |  Docstring
      *                |  SimpleValDef
      *                |  Expr
-     * BlockStat    ::=  CommonStat
+     *  BlockStat   ::=  CommonStat
      *                |  {Annotation [nl]} {LocalModifier} Def
      *                |  'if' Check
      *                |  'break'
      *                |  'continue'
-     * TemplateStat ::=  CommonStat
+     *  ModuleStat  ::=  CommonStat
      *                |  {Annotation [nl]} {Modifier} (Def | Dcl)
      *                |  Export
+     *                |  ‘uses’ {UseRef}_‘,’
      *                |  'val' SelfDef
-     * SelfDef      ::=  'self' ':' Type
+     *                |  'derive' {QualId}_‘,’
      */
     def stat(local: Boolean)(stats: ListBuffer[Tree]): Unit =
       in.token match
@@ -2707,7 +2657,15 @@ object Parsers {
           stats += atSpan(in.skipToken())(Continue())
         case IF if local =>
           stats += conditional(in.offset, If, canOmitThen = true)
-        case VAL if !local && in.lookahead.token == SELF =>
+        case DERIVE if !local =>
+          stats += atSpan(in.skipToken()):
+            Derive(commaSeparated(() => convertToTypeId(qualId())))
+        case USES if !local =>
+          in.nextToken()
+          stats ++= commaSeparated(useRef)
+        case VAL if in.lookahead.token == SELF =>
+          if local then
+            syntaxError(em"No self definition allowed here")
           stats += selfDef(in.skipToken())
         case _ =>
           if isDefIntro then
@@ -2731,6 +2689,23 @@ object Parsers {
       case ExtMethods(_, ts) =>
         ts.foreach(rejectDcl)
       case _ =>
+
+    /** UseRef            ::=  CapRef [‘initially’] */
+    def useRef(): UseRef =
+      val ref = capRef()
+      if isIdent(nme.initially) then
+        atSpan(in.skipToken()):
+          UseRef(ref, initially = true)
+      else
+        UseRef(ref, initially = false)
+
+    /** SelfDef  ::=  'self' ':' Type
+     */
+    def selfDef(start: Offset): ValDef =
+      atSpan(start, in.offset):
+        accept(SELF)
+        accept(COLON)
+        ValDef(nme.self, typ(), EmptyTree)
 
     type ImportConstr = (Tree, List[ImportSelector]) => ImportOrExport
 
@@ -2883,7 +2858,7 @@ object Parsers {
         ExtMethods(joinParams(tparams, leadParamss.toList), methods)
 
     /** ExtMethod  ::=  {Annotation [nl]} {Modifier} ‘def’ (DefDef | DefDcl)
-     *                  [nl EndMarker | semi TrailingDocString]
+     *                  [nl EndMarker | semi DocString]
      *               |  Export
      */
     def extMethod(local: Boolean, numLeadParams: Int): Tree =
@@ -2914,7 +2889,7 @@ object Parsers {
           syntaxError(em"misaligned end marker - does not follow a definition", Span(start, in.lastCharOffset))
           accept(IDENTIFIER)
 
-    /** TrailingDocstring  ::=  stringLiteral
+    /** Docstring  ::=  stringLiteral
      */
     def addTrailingDocstring(stat: Tree, follow: Tree): Boolean = stat match
       case stat: MemberDef if stat.rawComment.isEmpty =>
@@ -2925,11 +2900,12 @@ object Parsers {
           case _ => false
       case _ => false
 
-    /** EnumStat      ::=  TemplateStat
+    /** EnumStat      ::=  ModuleStat
      *                  |  {Annotation [nl]} {Modifier} EnumCase
      */
     def enumStat(stats: ListBuffer[Tree]): Unit =
-      if isDefIntro then
+      def isSelfDef = in.token == VAL && in.lookahead.token == SELF
+      if isDefIntro && !isSelfDef then
         val start = in.offset
         val mods = defAnnotsMods(MagicModifierFlags)
         stats += {
@@ -2953,12 +2929,15 @@ object Parsers {
         else
           val name = ident()
           val caseDef =
-            if BitSet(LBRACKET, LPAREN, AT, PRIVATE).contains(in.token) then
+            if BitSet(LBRACKET, LPAREN).contains(in.token) then
               val constr = classConstr(ParamOwner.CaseClass)
-              TypeDef(name.toTypeName, caseTemplate(constr))
+              TypeDef(name.toTypeName, caseModule(constr))
             else
-              ModuleDef(name, caseTemplate(emptyConstructor))
+              ModuleDef(name, caseModule(emptyConstructor))
           finalizeDef(caseDef, mods1)
+
+    def caseModule(constr: DefDef): Template =
+      Template(constr, extendsClause(), Nil, EmptyValDef, Nil)
 
 /* ---------- SCOPES ------------------------------- */
 
@@ -3013,20 +2992,33 @@ object Parsers {
         else
           mkBlock(statSeq(stat(local = true)))
 
-    /** TemplateBody ::=  ':' INDENT {TemplateStat}_semi DEDENT
-     *  EnumBody     ::=  ':' INDENT {EnumStat}_semi DEDENT
+    /** Module       ::=  ':' INDENT {ModuleStat}_semi DEDENT
+     *  EnumModule   ::=  ':' INDENT {EnemStat}_semi DEDENT
      */
-    def templateBodyOpt(constr: DefDef, parents: List[Tree], derived: List[Tree], stat: ListBuffer[Tree] => Unit): Template =
-      val stats =
-        if tryAccept(COLON) then indented(statSeq(stat))
-        else Nil
-      Template(constr, parents, derived, EmptyValDef, stats)
+    def moduleOpt(constr: DefDef, parents: List[Tree], stat: ListBuffer[Tree] => Unit): Template =
+      if tryAccept(COLON) then
+        indented(moduleBody(constr, parents, stat))
+      else
+        checkNextNotIndented()
+        Template(constr, parents, Nil, EmptyValDef, Nil)
 
-    /** CompilationUnit   ::=  {TemplateStat}_semi
+    /** [Extends] [Module]  |  [Extends] [EnumModule] */
+    def extendsAndModuleOpt(constr: DefDef, stat: ListBuffer[Tree] => Unit): Template =
+      moduleOpt(constr, extendsClause(), stat)
+
+    /** ModuleBody    ::=  {ModuleStat}_semi
+     */
+    def moduleBody(constr: DefDef, parents: List[Tree], stat:  ListBuffer[Tree] => Unit): Template =
+      Template(constr, parents, Nil, EmptyValDef, statSeq(stat))
+
+    /** CompilationUnit   ::=  ModuleBody
      */
     def compilationUnit(): Tree =
       if in.token == EOF then EmptyTree // a PackageDef without statements would have no position
-      else wrapInPackage(maybeWrapInModule(statSeq(stat(local = false))))
+      else
+        wrapInPackage:
+          maybeWrapInModule:
+            moduleBody(emptyConstructor, Nil, stat(local = false))
 
     /**spec
      *  Lookup the path of the `compilationUnit.source` file. Follow directories
@@ -3063,7 +3055,7 @@ object Parsers {
           PackageDef(pid, ts)
     end wrapInPackage
 
-    def maybeWrapInModule(stats: List[Tree]): List[Tree] =
+    def maybeWrapInModule(modul: Template): List[Tree] =
       val sourceName = ctx.compilationUnit.source.name.takeWhile(_ != '.')
       def matchesFileName(stat: Tree) = stat match
         case stat @ (ModuleDef(_, _) | TypeDef(_, _: Template)) =>
@@ -3072,16 +3064,15 @@ object Parsers {
           true
         case _ =>
           false
-      if stats.forall(matchesFileName) then
-        stats
-      else
-        ModuleDef(
-          sourceName.toTermName,
-          Template(emptyConstructor, Nil, Nil, EmptyValDef, stats)
-        ).withAttachment(TopLevelWrapper, ()) :: Nil
+      modul match
+        case module @ Template(_, Nil, EmptyValDef, _)
+        if modul.body.forall(matchesFileName) =>
+          modul.body
+        case _ =>
+          ModuleDef(sourceName.toTermName, modul)
+            .withAttachment(TopLevelWrapper, ()) :: Nil
 
     /** This is the general parse entry point.
-     *  CompilationUnit   ::=  {TemplateStat}_semi
      */
     def parse(): Tree =
       val t = compilationUnit()

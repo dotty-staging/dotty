@@ -1,0 +1,26 @@
+# Module statements: derive and self definitions
+case class C(a: Int):
+    """A class with a self type"""
+    val self: Serializable
+    derive CanEqual, Ordering
+    def f = 1
+
+enum Color:
+    derive CanEqual
+    case Red, Green
+
+trait T:
+    val self: C
+    def g = self.f
+
+object O:
+    val x =
+        new Object:
+            val self: Serializable
+            def f = 2
+
+class U(io: IO^):
+    uses io, fs.rd initially
+    val self: U
+    uses net
+    def run() = io.print("hi")
