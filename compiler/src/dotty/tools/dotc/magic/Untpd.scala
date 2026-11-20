@@ -56,11 +56,13 @@ import ast.*
  *                                       for the corresponding logical and comparison operators.
  *                                       Chained comparisons `a < b < c` are left-nested
  *                                       `InfixOp`s that still need Python-style expansion.
- *   - `Import(a, Nil)`                  for `import a` where `a` is not a selection
- *   - `Import(a, [ImportSelector(Ident(<empty>), b)])`
- *                                       for `import a as b` where `a` is not a selection
- *   - `Select(EmptyTree, x)` as an import qualifier, for relative imports `import .x...`
- *                                       and `from .x import ...`
+ *   - `Import(EmptyTree, [ImportSelector(a, EmptyTree)])`
+ *                                       for `import a` where `a` is an identifier. Scala
+ *                                       uses this shape only with a renaming (`import a as b`).
+ *                                       As in Scala, `import p.a [as b]` is `Import(p, [a [as b]])`,
+ *                                       so it binds `a` (or `b`), not `p` as in Python.
+ *   - `Select(EmptyTree, x)` as an import qualifier, for relative imports `from .x import ...`
+ *                                       and `from .x export ...`
  *   - `RefinedTypeTree(Typed(Ident(x), T), decls)`
  *                                       for a named refinement `{x: T with decls}`
  *   - `ValDef(self, T, EmptyTree)`      as a template statement, for `val self: T`.

@@ -645,3 +645,20 @@ object ConstructorModifiers:
     class A #[private]# (x: Int)
     class B[T] #[private[ConstructorModifiers]]# (val y: T)
     case class C #[protected]# (z: Int)
+
+object ImportsExports:
+    object A:
+        object B:
+            val x = 1
+
+        val y = 2
+
+    from A.B export x
+    from A export y as z
+    from A export B as D
+    import A.B as E
+
+    class F:
+        val g = A
+        from self.g import y as w
+        def h = w

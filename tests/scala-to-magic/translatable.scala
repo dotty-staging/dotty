@@ -473,3 +473,12 @@ object ConstructorModifiers {
   class B[T] private[ConstructorModifiers] (val y: T)
   case class C protected (z: Int)
 }
+
+object ImportsExports {
+  object A { object B { val x = 1 }; val y = 2 }
+  export A.B.x
+  export A.y as z
+  export A.B as D
+  import A.B as E
+  class F { val g = A; import this.g.y as w; def h = w }
+}

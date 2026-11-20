@@ -2642,9 +2642,11 @@ object Parsers {
      */
     def stat(local: Boolean)(stats: ListBuffer[Tree]): Unit =
       in.token match
-        case IMPORT | EXPORT | FROM =>
+        case IMPORT | FROM =>
           val allowed = if local then BitSet(IMPORT) else BitSet(IMPORT, EXPORT)
           stats += importOrExportClause(allowed)
+        case EXPORT =>
+          syntaxErrorOrIncomplete(em"exports have the form `from p export x`")
         case EXTENSION =>
           val ext = extensionDef(local)
           stats += ext
@@ -2710,55 +2712,45 @@ object Parsers {
     type ImportConstr = (Tree, List[ImportSelector]) => ImportOrExport
 
     /** Import       ::=  ‘from’ ImportSource 'import' ImportSelectors
-     *                 |  'import' ImportSource Renaming
+     *                 |  'import' QualId Renaming
      *  Export       ::=  ‘from’ ImportSource 'export' ImportSelectors
-     *                 |  'export' ImportSource Renaming
      *  ImportSource ::=  Singleton  |  '.' QualId
      */
     def importOrExportClause(allowed: TokenSet): Tree =
+      def checkAllowed() =
+        if !allowed.contains(in.token) then
+          syntaxError(em"No ${showToken(in.token)} allowed here")
       atSpan(in.offset):
-        var leadToken = in.token
-        def checkKind() =
-          if !allowed.contains(leadToken) then
-            syntaxError(em"no ${if leadToken == EXPORT then "export" else "import"} allowed here")
-        def constr: ImportConstr = if leadToken == EXPORT then Export(_, _)
-          else Import(_: Tree, _: List[ImportSelector])
-        if leadToken != FROM then checkKind()
-        in.nextToken()
-        val source =
-          // Relative sources `.p` are represented as selections from EmptyTree.
-          if in.token == DOT then dotSelectors(EmptyTree)
-          else singleton()
-        if leadToken == FROM then
+        if in.token == FROM then
+          in.nextToken()
+          val source =
+            // Relative sources `.p` are represented as selections from EmptyTree.
+            if in.token == DOT then dotSelectors(EmptyTree)
+            else singleton()
+          val constr: ImportConstr =
+            if in.token == EXPORT then Export(_, _) else Import(_, _)
           val sels =
             if checkOneOf(IMPORT, EXPORT) then
-              leadToken = in.token
-              checkKind()
+              checkAllowed()
               in.nextToken()
               importSelectors()
             else Nil
           mkImport(source, sels, constr)
         else
           // import p.a as b  is represented as   Import(p, [ImportSelector(a, b)])
-          //
-          // Imports where the source is not a Select are not possible in Scala
-          // but are allowed in Magic. We represent them as follows:
-          //
-          // import a as b     ==> Import(a, [ImportSelector(EmptyTree, b)])
-          // import a          ==> Import(a, [])
+          // import a as b    is represented as   Import(EmptyTree, [ImportSelector(a, b)])
+          checkAllowed()
+          accept(IMPORT)
+          val source = qualId()
           val renamed = renaming()
           source match
-            case Select(qual, name) if qual.isInstanceOf[RefTree] =>
+            case Select(qual, name) =>
               // The point of a Select is the start of its name token, including any backquote
               val nameSpan = Span(source.span.point, source.span.end)
               val imported = Ident(name).withSpan(nameSpan).copyBackquotedFrom(source)
-              mkImport(qual, ImportSelector(imported, renamed) :: Nil, constr)
-            case _ =>
-              if renamed.isEmpty then
-                mkImport(source, Nil, constr)
-              else
-                val imported = atSpan(startOffset(renamed))(Ident(EmptyTermName))
-                mkImport(source, ImportSelector(imported, renamed) :: Nil, constr)
+              mkImport(qual, ImportSelector(imported, renamed) :: Nil, Import(_, _))
+            case source: Ident =>
+              mkImport(EmptyTree, ImportSelector(source, renamed) :: Nil, Import(_, _))
 
     /** ImportSelectors   ::=  {id Renaming ','} (id Renaming | '*')
      */
@@ -2862,7 +2854,7 @@ object Parsers {
      *               |  Export
      */
     def extMethod(local: Boolean, numLeadParams: Int): Tree =
-      if in.token == FROM || in.token == EXPORT then
+      if in.token == FROM then
         importOrExportClause(allowed = BitSet(EXPORT))
       else
         val start = in.offset
