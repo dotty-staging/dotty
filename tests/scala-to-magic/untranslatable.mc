@@ -23,3 +23,7 @@ object Main:
 
     def nested(x: Any) =
         {{<s"${x match { case x: Int => x match { case 1 => "one" }; case _ => "" }}">}}
+
+object ExportRenamedIdent:
+    import scala.math as m
+    {{<export m as n>}}

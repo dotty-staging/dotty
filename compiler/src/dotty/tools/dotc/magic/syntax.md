@@ -404,9 +404,8 @@ UseRef            ::=  CapRef [‘initially’]
 SelfDef           ::=  'self' ':' Type
 
 Import            ::=  ‘from’ ImportSource 'import' ImportSelectors
-                    |  'import' ImportSource Renaming
+                    |  'import' QualId Renaming
 Export            ::=  ‘from’ ImportSource 'export' ImportSelectors
-                    |  'export' ImportSource Renaming
 ImportSource      ::=  Singleton
                     |  '.' QualId
 ImportSelectors   ::=  {id Renaming ','} (id Renaming | '*')
