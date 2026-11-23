@@ -412,6 +412,28 @@ class MagicTyper extends Typer:
       case _ =>
         typd(anchorQualid(imp.expr), AnySelectionProto)
 
+  override
+  def typedRefinedTypeTree(tree: untpd.RefinedTypeTree)(using Context): TypTree =
+    val RefinedTypeTree(tpt, refinements) = tree.runtimeChecked
+
+    val refineCls = newRefinedClassSymbol(tree.span).asClass
+    val tpt1 = tpt match
+      case Typed(id @ Ident(name), tpt1) =>
+        refineCls.enter(newSelfSym(refineCls, id.name.asTermName))
+        val tpt2 = typedType(tpt1)
+        cpy.Typed(tree)(id.withType(tpt2.tpe), tpt2).withType(tpt2.tpe)
+      case _ =>
+        typedType(tpt)
+
+    def typedRefinement(refine: untpd.Tree)(using Context): Tree =
+      createSymbol(refine)
+      typed(refine)
+
+    val refineCtx = ctx.localContext(tree, refineCls)
+    val refinements1: List[Tree] =
+      refinements.mapconserve(typedRefinement(_)(using refineCtx))
+    assignType(cpy.RefinedTypeTree(tree)(tpt1, refinements1), tpt1, refinements1, refineCls)
+  end typedRefinedTypeTree
 
   override
   def typedPackageId(tree: untpd.Tree)(using Context): untpd.Tree =

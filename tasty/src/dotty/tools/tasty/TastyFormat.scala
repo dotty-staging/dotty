@@ -643,6 +643,7 @@ object TastyFormat {
   final val WITHPUREFUNSattr = 4
   final val JAVAattr = 5
   final val OUTLINEattr = 6
+  final val MAGICattr = 7
 
   // Attribute Category 2 (tags 33-128): unassigned
 

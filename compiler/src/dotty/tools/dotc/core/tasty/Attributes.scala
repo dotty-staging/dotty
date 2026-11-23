@@ -15,6 +15,7 @@ class Attributes private[tasty](
   def withPureFuns: Boolean = booleanTags(WITHPUREFUNSattr)
   def isJava: Boolean = booleanTags(JAVAattr)
   def isOutline: Boolean = booleanTags(OUTLINEattr)
+  def isMagic: Boolean = booleanTags(MAGICattr)
   def sourceFile: Option[String] = stringTagValues.find(_._1 == SOURCEFILEattr).map(_._2)
 }
 
@@ -26,7 +27,8 @@ object Attributes:
     captureChecked: Boolean,
     withPureFuns: Boolean,
     isJava: Boolean,
-    isOutline: Boolean
+    isOutline: Boolean,
+    isMagic: Boolean
   ): Attributes =
     val booleanTags = BitSet.newBuilder
     if scala2StandardLibrary then booleanTags += SCALA2STANDARDLIBRARYattr
@@ -35,6 +37,7 @@ object Attributes:
     if withPureFuns then booleanTags += WITHPUREFUNSattr
     if isJava then booleanTags += JAVAattr
     if isOutline then booleanTags += OUTLINEattr
+    if isMagic then booleanTags += MAGICattr
 
     val stringTagValues = List.newBuilder[(Int, String)]
     stringTagValues += SOURCEFILEattr -> sourceFile
