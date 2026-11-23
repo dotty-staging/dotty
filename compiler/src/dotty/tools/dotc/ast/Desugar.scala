@@ -23,7 +23,7 @@ import collection.immutable.BitSet
 
 import scala.annotation.{unchecked as _, *}, internal.sharable
 
-object desugar {
+class desugar {
   import untpd.*
   import DesugarEnums.*
 
@@ -865,8 +865,8 @@ object desugar {
     }
 
     /** Does this parameter list end with a repeated parameter type? */
-    def endsInRepeated(trees: List[Tree])(using Context): Boolean =
-      trees.nonEmpty && isRepeatedParamType(trees.last)
+    def endsInRepeated(vparams: List[ValDef])(using Context): Boolean =
+      vparams.nonEmpty && isRepeatedParamType(vparams.last.tpt)
 
     def appliedRef(tycon: Tree, tparams: List[TypeDef] = constrTparams, widenHK: Boolean = false) = {
       val targs = for (tparam <- tparams) yield {
@@ -2688,3 +2688,4 @@ object desugar {
     buf.toList
   }
 }
+object desugar extends desugar

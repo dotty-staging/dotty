@@ -78,8 +78,10 @@ run `compiler/test/dotty/tools/dotc/printing/ScalaToMagicConversion.scala`.
   (`Suite ::= ':' {Expr}_';'`), so `if c: a; b` puts `b` in the suite. A block's
   statements are never all joined into one line, because a block in an expression
   must stay multi-line.
-- `import p.x` becomes `from p import x` unless the selector is renamed. As in Python,
-  `import p.x` doesn't bind `x`.
+- `import p.x` becomes `from p import x` unless the selector is renamed. In Magic, as in
+  Scala, `import p.x` would also bind `x`, but in Python it binds `p`; the `from` form
+  means the same in both. Exports always use the `from p export ...` form, since Magic
+  has no `export p.x`. Scala's `export a as b` for an identifier `a` is untranslatable.
 - Other translations:
   - raw strings become `r"..."`;
   - type projections `A#B` become `(_: A).B`;
