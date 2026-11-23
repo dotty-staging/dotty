@@ -14,6 +14,7 @@ import inlines.PrepareInlineable
 import util.Stats.*
 import dotty.tools.dotc.config.Feature
 import dotty.tools.dotc.config.SourceVersion
+import magic.MagicTyper
 
 /**
  *
@@ -69,6 +70,7 @@ class TyperPhase(addRootImports: Boolean = true) extends Phase {
     val unitContexts =
       for unit <- units yield
         val newCtx0 = ctx.fresh.setPhase(this.start).setCompilationUnit(unit)
+        if unit.isMagic then newCtx0.setTyper(MagicTyper())
         val newCtx = PrepareInlineable.initContext(newCtx0)
         report.inform(s"typing ${unit.source}")
         if (addRootImports)

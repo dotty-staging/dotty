@@ -268,12 +268,15 @@ extends MagicPrinterComments(sourceComments):
   private def topLevel(tree: PackageDef): Doc =
     if fromScala then packageDoc(tree)
     else
-      // The package is implied by the location of the source file
+      // The package is implied by the location of the source file, so it can only
+      // be shown as a comment.
       val stats = tree.stats match
         case (mdef @ ModuleDef(_, impl)) :: Nil if mdef.hasAttachment(TopLevelWrapper) =>
           impl.body
         case stats => stats
-      statsDoc(stats)
+      val body = statsDoc(stats)
+      if tree.pid.name == nme.EMPTY_PACKAGE then body
+      else Doc(s"# package ${qualStr(tree.pid)}").over(body)
 
   /** A Scala package clause and its statements. Packages are implied by the
    *  location of Magic source files, so package clauses are commented out.
@@ -379,7 +382,11 @@ extends MagicPrinterComments(sourceComments):
     case tree: PatDef => patDef(tree)
     case tree: ExtMethods => extMethods(tree)
     case tree: Import => importDoc("import", tree.expr, magicSelectors(tree))
-    case tree: Export => importDoc("export", tree.expr, magicSelectors(tree))
+    case tree: Export =>
+      // Magic exports always have the form `from p export ...`, so there is
+      // no translation for Scala's `export a as b`, where `a` is an identifier.
+      if tree.expr.isEmpty then untranslatable(tree)
+      else importDoc("export", tree.expr, magicSelectors(tree))
     case Derive(qualids) => Doc("derive ") ~ commaSep(qualids.map(typ))
     case Parens(t) if fromScala && !isAscription(t) =>
       // Parentheses are not needed around a statement, and in Magic, an
@@ -709,21 +716,25 @@ extends MagicPrinterComments(sourceComments):
       if sel.imported.name == nme.WILDCARD then "*"
       else nameStr(sel.imported) + renamingStr(sel)
     val source = qualStr(expr)
+    val isImport = keyword == "import"
     selectors match
-      case sel :: Nil if expr.isEmpty => // Scala's `import a as b`
+      case sel :: Nil if isImport && expr.isEmpty => // `import a [as b]`
         Doc(s"$keyword ${selectorStr(sel)}")
-      case Nil =>
-        Doc(s"$keyword $source")
-      case (sel @ ImportSelector(imported, _, _)) :: Nil if imported.name.isEmpty =>
-        Doc(s"$keyword $source${renamingStr(sel)}")
-      case sel :: Nil if sel.imported.name != nme.WILDCARD && !sel.renamed.isEmpty && expr.isInstanceOf[RefTree] =>
-        // `import p.x as y`. As in Python, `import p.x` without a renaming would not
-        // make `x` available, so it is printed as `from p import x`.
+      case sel :: Nil
+      if isImport && sel.imported.name != nme.WILDCARD && !sel.renamed.isEmpty && isQualId(expr) =>
+        // `import p.x as y`. Without a renaming, `import p.x` is printed as
+        // `from p import x`, which means the same in Magic and Python.
         Doc(s"$keyword $source.${selectorStr(sel)}")
       case _ =>
         Doc(s"from $source $keyword ${selectors.map(selectorStr).mkString(", ")}")
 
   private def expr2str(t: Tree): String = expr(t).text
+
+  /** Is `t` a qualified identifier `id {'.' id}`, as required after `import`? */
+  private def isQualId(t: Tree): Boolean = t match
+    case Ident(_) => true
+    case Select(qual, _) => isQualId(qual)
+    case _ => false
 
   /** A path that might be relative, i.e. start with `Select(EmptyTree, _)` */
   private def qualStr(t: Tree): String = t match
@@ -985,14 +996,13 @@ extends MagicPrinterComments(sourceComments):
           case t => typ(t)
         Doc("(") ~ commaSep(elems) ~ ")"
       else argsDoc(ts, using = false) // elements can span several lines, like arguments
-    case SeqLiteral(PostfixFor(e, enums) :: Nil, _) => noBreaks:
-      comprehensionDoc("[", dictItem(e), enums, "]")
-    case SetOrDictLiteral(PostfixFor(e, enums) :: Nil) => noBreaks:
-      comprehensionDoc("{", dictItem(e), enums, "}")
+    case CollectionLiteral(PostfixFor(e, enums) :: Nil, seq) => noBreaks:
+      comprehensionDoc(dictItem(e), enums, seq)
+    case CollectionLiteral(elems, seq) => noBreaks:
+      val (open, close) = if seq then ("[", "]") else ("{", "}")
+      Doc(open) ~ commaSep(elems.map(dictItem)) ~ close
     case SeqLiteral(elems, _) => noBreaks:
       Doc("[") ~ commaSep(elems.map(expr)) ~ "]"
-    case SetOrDictLiteral(elems) => noBreaks:
-      Doc("{") ~ commaSep(elems.map(dictItem)) ~ "}"
     case PostfixFor(e, enums) => noBreaks:
       dictItem(e) ~ " " ~ commaSep(enums.map(enumDoc(_)), " ")
     case PostfixIf(e, cond, elsep) => noBreaks:
@@ -1248,7 +1258,8 @@ extends MagicPrinterComments(sourceComments):
    *          ...
    *      ]
    */
-  private def comprehensionDoc(open: String, elemDoc: Doc, enums: List[Tree], close: String): Doc =
+  private def comprehensionDoc(elemDoc: Doc, enums: List[Tree], seq: Boolean): Doc =
+    val (open, close) = if seq then ("[", "]") else ("{", "}")
     val enumDocs = enums.map(enumDoc(_, multiLine = true))
     if enumDocs.forall(_.isSingleLine) then Doc(open) ~ elemDoc ~ " " ~ commaSep(enumDocs, " ") ~ close
     else Doc.lines((Doc(open) ~ elemDoc) :: enumDocs ::: Doc(close) :: Nil)
@@ -1661,7 +1672,7 @@ extends MagicPrinterComments(sourceComments):
     case ForDo(enums, body) => forDoDoc(enums, body)
     case ForYield(enums, e) =>
       val elemDoc = noBreaks(expr(e))
-      if elemDoc.isSingleLine then comprehensionDoc("[", elemDoc, enums, "]")
+      if elemDoc.isSingleLine then comprehensionDoc(elemDoc, enums, seq = true)
       else traverseDoc(tree, enums, e)
     case SingletonTypeTree(ref) => Doc("{") ~ expr(ref) ~ "}"
     case _ => untranslatable(tree)

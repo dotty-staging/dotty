@@ -8,6 +8,8 @@ import util.SourceFile
 import core.*
 import Contexts.Context
 import ast.*
+import StdNames.nme
+import Trees.Untyped
 
 /** Untyped trees specific to Magic.
  *
@@ -26,7 +28,7 @@ import ast.*
  *   - `PostfixFor(e, enums)`            for comprehensions `[e for p in xs if g]` and
  *                                       generator arguments `f(e for ...)`. `enums`
  *                                       consists of `GenFrom`s and guard expressions.
- *   - `SetOrDictLiteral(elems)`         for `{...}` literals. Dict items are `Thicket(k, v)`.
+ *   - `CollectionLiteral(elems)`        for `{...}` literals. Dict items are `Thicket(k, v)`.
  *   - `SetTypeTree(refs)`               for multi-singleton types such as `{1}` or `{`x`, 2}` and
  *                                       capture sets `{refs}` in types
  *   - `Retains(tpt, capset)`            for capturing types `T^{refs}`, where `capset` is
@@ -74,7 +76,9 @@ import ast.*
  *   - `Mod.MagicCase`, `Mod.MagicConsume` modifiers for `case` (only directly before
  *                                       `class` or `object`) and `consume`
  */
-trait Untpd:
+trait Untpd extends MagicUntypedTreeInfo:
+  self: Trees.Instance[Untyped] =>
+
   import untpd.*
 
   /** An attachment for the synthetic module that wraps top-level statements */
@@ -95,10 +99,12 @@ trait Untpd:
   case class Exclude(ref: Tree, qualid: RefTree)(using @constructorOnly src: SourceFile) extends Tree
   case class Derive(qualids: List[Tree])(using @constructorOnly src: SourceFile) extends Tree
 
-  /** Set or Dict literal. If Dict, exprs are two-elems Thickets, or if exprs
+  /** List, set or dict literal.
+   *   @param  seq  it's a list literal
+   *  If Dict, exprs are two-elems Thickets, or if exprs
    *  consists of a single PostfixFor, its expr part is a two-elem Thicket.
    */
-  case class SetOrDictLiteral(exprs: List[Tree])(using @constructorOnly src: SourceFile) extends Tree
+  case class CollectionLiteral(exprs: List[Tree], seq: Boolean)(using @constructorOnly src: SourceFile) extends Tree
 
   /** A set of types or capabilities `{t1, ..., tn}` in a type */
   case class SetTypeTree(elems: List[Tree])(using @constructorOnly src: SourceFile) extends Tree
@@ -121,8 +127,8 @@ trait Untpd:
         cpy.PostfixIf(tree)(transform(expr), transform(cond), transform(elsep))
       case PostfixFor(expr, enums) =>
         cpy.PostfixFor(tree)(transform(expr), transform(enums))
-      case SetOrDictLiteral(exprs) =>
-        cpy.SetOrDictLiteral(tree)(transform(exprs))
+      case CollectionLiteral(exprs, seq) =>
+        cpy.CollectionLiteral(tree)(transform(exprs), seq)
       case SetTypeTree(elems) =>
         cpy.SetTypeTree(tree)(transform(elems))
       case Retains(tpt, capset) =>
@@ -155,9 +161,9 @@ trait Untpd:
     def PostfixFor(tree: Tree)(expr: Tree, enums: List[Tree]): Tree = tree match
       case tree: PostfixFor if (expr eq tree.expr) && (enums eq tree.enums) => tree
       case _ => finalize(tree, Untpd.this.PostfixFor(expr, enums)(using tree.source))
-    def SetOrDictLiteral(tree: Tree)(exprs: List[Tree]): Tree = tree match
-      case tree: SetOrDictLiteral if exprs eq tree.exprs => tree
-      case _ => finalize(tree, Untpd.this.SetOrDictLiteral(exprs)(using tree.source))
+    def CollectionLiteral(tree: Tree)(exprs: List[Tree], seq: Boolean): Tree = tree match
+      case tree: CollectionLiteral if (exprs eq tree.exprs) && seq == tree.seq => tree
+      case _ => finalize(tree, Untpd.this.CollectionLiteral(exprs, seq)(using tree.source))
     def SetTypeTree(tree: Tree)(elems: List[Tree]): Tree = tree match
       case tree: SetTypeTree if elems eq tree.elems => tree
       case _ => finalize(tree, Untpd.this.SetTypeTree(elems)(using tree.source))
@@ -176,5 +182,4 @@ trait Untpd:
     def Derive(tree: Tree)(qualids: List[Tree]): Tree = tree match
       case tree: Derive if qualids eq tree.qualids => tree
       case _ => finalize(tree, Untpd.this.Derive(qualids)(using tree.source))
-
 

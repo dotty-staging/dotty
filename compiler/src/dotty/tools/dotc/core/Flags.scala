@@ -310,7 +310,7 @@ object Flags {
    *  - automatic in conjunction with Module or Enum vals
    *  - cached for other vals
    */
-  val (_, StableRealizable @ _, _) = newFlags(24, "<stable>")
+  val (_, StableRealizable @ _, Magic @ _) = newFlags(24, "<stable> / <magic>")
 
   /** A case parameter accessor / an unpickled Scala 2 TASTy (only for Scala 2 stdlib) */
   val (_, CaseAccessor @ _, Scala2Tasty @ _) = newFlags(25, "<caseaccessor>", "<scala-2-tasty>")

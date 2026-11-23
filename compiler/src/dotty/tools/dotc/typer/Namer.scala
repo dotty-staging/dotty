@@ -8,7 +8,6 @@ import Trees.*, StdNames.*, Scopes.*, Denotations.*, NamerOps.*, ContextOps.*
 import Contexts.*, Symbols.*, Types.*, SymDenotations.*, Names.*, NameOps.*, Flags.*
 import Decorators.*, Comments.{_, given}
 import NameKinds.{DefaultGetterName, ModuleClassName}
-import ast.desugar, ast.desugar.*
 import ProtoTypes.*
 import util.Spans.*
 import util.Property
@@ -55,6 +54,9 @@ import scala.compiletime.uninitialized
 class Namer { typer: Typer =>
 
   import untpd.*
+
+  /** The desugarer, overridden for Magic units */
+  val desugar: desugar = ast.desugar
 
   val TypedAhead       : Property.Key[tpd.Tree]            = new Property.Key
   val ExpandedTree     : Property.Key[untpd.Tree]          = new Property.Key
@@ -1124,7 +1126,7 @@ class Namer { typer: Typer =>
           case TypeDef(_, original) =>
             original match
               case LambdaTypeTree(tparams, _) => tparams
-              case original: DerivedFromParamTree => typeParamTrees(original.watched)
+              case original: desugar.DerivedFromParamTree => typeParamTrees(original.watched)
               case _ => Nil
           case _ => Nil
 
@@ -2145,7 +2147,7 @@ class Namer { typer: Typer =>
       && psym.isTerm
       && (owningSym.isClass || owningSym.isAllOf(Given | Method))
       && accessorSyms.forall(!_.is(Mutable))
-      && (param.hasAttachment(ContextBoundParam) || accessorSyms.exists(!_.isOneOf(PrivateLocal)))
+      && (param.hasAttachment(desugar.ContextBoundParam) || accessorSyms.exists(!_.isOneOf(PrivateLocal)))
       && infoDontForceAnnots.abstractTypeMembers.nonEmpty
   end needsTracked
 

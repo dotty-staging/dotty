@@ -520,6 +520,12 @@ class Definitions {
         tl => MethodType(AnyType :: Nil, tl.paramRefs(0))
       ))
 
+  @tu lazy val magicBreak = enterMethod(OpsPackageClass, nme.break,
+      MethodType(Nil, UnitType))
+
+  @tu lazy val magicContinue = enterMethod(OpsPackageClass, nme.continue,
+      MethodType(Nil, UnitType))
+
   @tu lazy val NothingClass: ClassSymbol = enterCompleteClassSymbol(
     ScalaPackageClass, tpnme.Nothing, AbstractFinal, List(AnyType))
   def NothingType: TypeRef = NothingClass.typeRef
@@ -555,6 +561,9 @@ class Definitions {
     @tu lazy val Predef_identity : Symbol = ScalaPredefModule.requiredMethod(nme.identity)
     @tu lazy val Predef_undefined: Symbol = ScalaPredefModule.requiredMethod(nme.???)
   @tu lazy val ScalaPredefModuleClass: ClassSymbol = ScalaPredefModule.moduleClass.asClass
+
+  @tu lazy val MagicPredefModule: Symbol = requiredModule("magic.Predef")
+  @tu lazy val MagicPredefModuleClass: ClassSymbol = MagicPredefModule.moduleClass.asClass
 
   @tu lazy val SameTypeClass: ClassSymbol = requiredClass("scala.=:=")
   @tu lazy val SameType_refl: Symbol = SameTypeClass.companionModule.requiredMethod(nme.refl)
@@ -635,6 +644,9 @@ class Definitions {
     @tu lazy val Seq_lengthCompare: Symbol = SeqClass.requiredMethod(nme.lengthCompare, List(IntType))
     @tu lazy val Seq_length       : Symbol = SeqClass.requiredMethod(nme.length)
     @tu lazy val Seq_toSeq        : Symbol = SeqClass.requiredMethod(nme.toSeq)
+
+  @tu lazy val SetClass          = requiredClass("scala.collection.immutable.Set")
+  @tu lazy val MapClass          = requiredClass("scala.collection.immutable.Map")
 
   @tu lazy val StringOps: Symbol = requiredClass("scala.collection.StringOps")
     @tu lazy val StringOps_format: Symbol  = StringOps.requiredMethod(nme.format)
@@ -1797,6 +1809,9 @@ class Definitions {
   private val PredefImportFns: RootRef =
     RootRef(() => ScalaPredefModule.termRef)
 
+  private val MagicPredefImportFns: RootRef =
+    RootRef(() => MagicPredefModule.termRef)
+
   // The new Specialized lives in scala.specialize.
   // This is to avoid conflict with the Scala2 specialized annotation.
   // It is not imported by default with the scala package, so we additionally import it here.
@@ -1821,14 +1836,26 @@ class Definitions {
     else if ctx.settings.YnoPredef.value then ScalaImportFns :+ SpecializeImportFns
     else ScalaImportFns :+ SpecializeImportFns :+ PredefImportFns
 
+  @tu private lazy val MagicRootImportFns: List[RootRef] =
+    if !ctx.settings.Yimports.isDefault then YimportsImportFns
+    else if ctx.settings.YnoImports.value then Nil
+    else if ctx.settings.YnoPredef.value then ScalaImportFns :+ SpecializeImportFns
+    else ScalaImportFns :+ SpecializeImportFns :+ PredefImportFns :+ MagicPredefImportFns
+
   @tu private lazy val JavaRootImportTypes: List[TermRef] = JavaRootImportFns.map(_.refFn())
   @tu private lazy val ScalaRootImportTypes: List[TermRef] = ScalaRootImportFns.map(_.refFn())
+  @tu private lazy val MagicRootImportTypes: List[TermRef] = MagicRootImportFns.map(_.refFn())
   @tu private lazy val JavaUnqualifiedOwnerTypes: Set[NamedType] = unqualifiedTypes(JavaRootImportTypes)
   @tu private lazy val ScalaUnqualifiedOwnerTypes: Set[NamedType] = unqualifiedTypes(ScalaRootImportTypes)
+  @tu private lazy val MagicUnqualifiedOwnerTypes: Set[NamedType] = unqualifiedTypes(MagicRootImportTypes)
 
   /** Are we compiling a java source file? */
   private def isJavaContext(using Context): Boolean =
     ctx.compilationUnit.isJava
+
+  /** Are we compiling a Magic source file? */
+  private def isMagicContext(using Context): Boolean =
+    ctx.compilationUnit.isMagic
 
   private def unqualifiedTypes(refs: List[TermRef]) =
     val types = refs.toSet[NamedType]
@@ -1837,16 +1864,19 @@ class Definitions {
   /** Lazy references to the root imports */
   def rootImportFns(using Context): List[RootRef] =
     if isJavaContext then JavaRootImportFns
+    else if isMagicContext then MagicRootImportFns
     else ScalaRootImportFns
 
   /** Root types imported by default */
   def rootImportTypes(using Context): List[TermRef] =
     if isJavaContext then JavaRootImportTypes
+    else if isMagicContext then MagicRootImportTypes
     else ScalaRootImportTypes
 
   /** Modules whose members are in the default namespace and their module classes */
   def unqualifiedOwnerTypes(using Context): Set[NamedType] =
     if isJavaContext then JavaUnqualifiedOwnerTypes
+    else if isMagicContext then MagicUnqualifiedOwnerTypes
     else ScalaUnqualifiedOwnerTypes
 
   /** Names of the root import symbols that can be hidden by other imports */
@@ -2270,7 +2300,8 @@ class Definitions {
 
   /** Lists core methods that don't have underlying bytecode, but are synthesized on-the-fly in every reflection universe */
   @tu lazy val syntheticCoreMethods: List[TermSymbol] =
-    AnyMethods ++ ObjectMethods ++ List(String_+, throwMethod, spreadMethod)
+    AnyMethods ++ ObjectMethods
+    ++ List(String_+, throwMethod, spreadMethod, magicBreak, magicContinue)
 
   @tu lazy val reservedScalaClassNames: Set[Name] = syntheticScalaClasses.map(_.name).toSet + tpnme.Null
 

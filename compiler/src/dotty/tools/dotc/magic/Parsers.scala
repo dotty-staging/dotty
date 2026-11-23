@@ -1684,10 +1684,10 @@ object Parsers {
             makeTupleOrParens(inParensWithCommas(exprsInParensOrBindings()))
         case LBRACKET =>
           atSpan(in.offset):
-            SeqLiteral(listExprOrTypeParams(LBRACKET), EmptyTree)
+            CollectionLiteral(listExprOrTypeParams(LBRACKET), seq = true)
         case LBRACE =>
           atSpan(in.offset):
-            SetOrDictLiteral(listExprOrTypeParams(LBRACE))
+            CollectionLiteral(listExprOrTypeParams(LBRACE), seq = false)
         case _ =>
           if isLiteral then
             literal()

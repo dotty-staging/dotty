@@ -274,6 +274,12 @@ object Denotations {
      */
     def accessibleFrom(pre: Type, superAccess: Boolean = false)(using Context): Denotation
 
+    /** Is (some alternative of) the given denotation `denot` defined in current compilation unit?
+     */
+    def isDefinedInCurrentUnit(using Context): Boolean = this match
+      case MultiDenotation(d1, d2) => d1.isDefinedInCurrentUnit || d2.isDefinedInCurrentUnit
+      case denot: SingleDenotation => (ctx.compilationUnit ne NoCompilationUnit) && denot.symbol.source == ctx.compilationUnit.source
+
     /** Find member of this denotation with given `name`, all `required`
      *  flags and no `excluded` flag, and produce a denotation that contains the type of the member
      *  as seen from given prefix `pre`.

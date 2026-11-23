@@ -1563,11 +1563,11 @@ object CaptureSet:
     end IncludeFailure
 
     case class MutAdaptFailure(cs: CaptureSet, lo: Type = NoType, hi: Type = NoType) extends Note:
-        """Failure indicating that a read-only capture set of a stateful type cannot be
-        widened to an exclusive set.
-        @param  cs    the exclusive set in question
-        @param  lo    the lower type of the orginal type comparison, or NoType if not known
-        @param  hi    the upper type of the orginal type comparison, or NoType if not known
+        """ Failure indicating that a read-only capture set of a stateful type cannot be
+            widened to an exclusive set.
+            @param  cs    the exclusive set in question
+            @param  lo    the lower type of the orginal type comparison, or NoType if not known
+            @param  hi    the upper type of the orginal type comparison, or NoType if not known
         """
 
         def render(using Context): String =

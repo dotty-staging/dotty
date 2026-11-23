@@ -67,6 +67,9 @@ object Typer {
 
     def isImportPrec = this == NamedImport || this == WildImport
 
+    def isExplicit: Boolean =
+      this == NamedImport || this == Definition
+
     /** special cases: definitions beat imports, and named imports beat
      *  wildcard imports, provided both are in contexts with same scope */
     def beats(prevPrec: BindingPrec): Boolean =
@@ -360,6 +363,9 @@ class Typer(@constructorOnly nestingLevel: Int = 0) extends Namer
             val denot0 = findMember(excluded)
             var accessibleDenot = denot0.accessibleFrom(pre)(using refctx)
             if !accessibleDenot.exists && denot0.hasAltWith(_.symbol.is(Private)) then
+              // Tricky case where when selecting a member we find a private definition
+              // first, which is not accessible, but which shadows another definition.
+              // In this case, select by not looking at private members at all.
               accessibleDenot =
                 findMember(excluded | Private).accessibleFrom(pre)(using refctx)
             // Pass refctx so that any errors are reported in the context of the
@@ -421,13 +427,6 @@ class Typer(@constructorOnly nestingLevel: Int = 0) extends Namer
           selection(imp, name, checkBounds = true)
         else NoType
 
-      /** Is (some alternative of) the given predenotation `denot`
-       *  defined in current compilation unit?
-       */
-      def isDefinedInCurrentUnit(denot: Denotation)(using Context): Boolean = denot match {
-        case MultiDenotation(d1, d2) => isDefinedInCurrentUnit(d1) || isDefinedInCurrentUnit(d2)
-        case denot: SingleDenotation => (ctx.compilationUnit ne NoCompilationUnit) && denot.symbol.source == ctx.compilationUnit.source
-      }
 
       /** Is `denot` the denotation of a self symbol? */
       def isSelfDenot(denot: Denotation)(using Context) = denot match {
@@ -541,7 +540,7 @@ class Typer(@constructorOnly nestingLevel: Int = 0) extends Namer
                       curOwner
                   effectiveOwner.thisType.select(name, defDenot).makePackageObjPrefixExplicit
                 }
-              if !curOwner.is(Package) || isDefinedInCurrentUnit(defDenot) then
+              if !curOwner.is(Package) || defDenot.isDefinedInCurrentUnit then
                 result = checkNewOrShadowed(found, Definition) // no need to go further out, we found highest prec entry
                 found match
                   case found: NamedType
@@ -816,7 +815,7 @@ class Typer(@constructorOnly nestingLevel: Int = 0) extends Namer
    *      not refer to a package or Java companion object.
    *  (2) Check that a stable identifier pattern is indeed stable (SLS 8.1.5)
    */
-  private def checkLegalValue(tree: Tree, pt: Type)(using Context): Tree =
+  protected def checkLegalValue(tree: Tree, pt: Type)(using Context): Tree =
     val tree1 = checkValue(tree, pt)
     if ctx.mode.is(Mode.Pattern)
        && !tree1.isType
@@ -855,11 +854,8 @@ class Typer(@constructorOnly nestingLevel: Int = 0) extends Namer
     // all type variables in `qual.tpe.widen`, but that is done only after we search for
     // extension methods or conversions.
     def tryInstantiateTypeVar() =
-      if couldInstantiateTypeVar(qual.tpe.widen) then
-        // there's a simply visible type variable in the result; try again with a more defined qualifier type
-        // There's a second trial where we try to instantiate all type variables in `qual.tpe.widen`,
-        // but that is done only after we search for extension methods or conversions.
-        typedSelectWithAdapt(tree, pt, qual)
+      if couldInstantiateTypeVar(qual.tpe.widen)
+      then typedSelectWithAdapt(tree, pt, qual)
       else EmptyTree
 
     // Otherwise, heal member selection on an opaque reference,
@@ -2424,38 +2420,37 @@ class Typer(@constructorOnly nestingLevel: Int = 0) extends Namer
     case pt => pt
   }
 
+  def caseRest(cdef: untpd.CaseDef, pat: Tree, pt: Type, originalCtx: Context)(using Context) = {
+    val pt1 = instantiateMatchTypeProto(pat, pt) match {
+      case defn.MatchCase(_, bodyPt) => bodyPt
+      case pt => pt
+    }
+    val pat1 = indexPattern(cdef).transform(pat)
+    val guard1 = typedExpr(cdef.guard, defn.BooleanType)
+    var body1 = ensureNoLocalRefs(
+      typedExpr(cdef.body, pt1)(using ctx.addNotNullInfo(guard1.notNullInfoIf(true))),
+      pt1, ctx.scope.toList)
+    if ctx.gadt.isNarrowing then
+      // Store GADT constraint for retrieval in PostTyper and PatternMatcher.
+      // GADT constraints are necessary to correctly check bounds of type app,
+      // see tests/pos/i12226 and issue #12226. It might be possible that this
+      // will end up taking too much memory. If it does, we should just limit
+      // how much GADT constraints we infer - it's always sound to infer less.
+      pat1.putAttachment(InferredGadtConstraints, ctx.gadt)
+    if pt1.isValueType then // insert a cast if body does not conform to expected type if we disregard gadt bounds
+      body1 = body1.ensureConforms(pt1)(using originalCtx)
+    val nni = pat1.notNullInfo
+      .seq(guard1.notNullInfoIf(true))
+      .seq(body1.notNullInfo)
+    assignType(cpy.CaseDef(cdef)(pat1, guard1, body1), pat1, body1).withNotNullInfo(nni)
+  }
+
   /** Type a case. */
   def typedCase(tree: untpd.CaseDef, sel: Tree, wideSelType: Type, pt: Type)(using Context): CaseDef = {
     val originalCtx = ctx
     val gadtCtx: Context = ctx.fresh.setFreshGADTBounds
-
-    def caseRest(pat: Tree)(using Context) = {
-      val pt1 = instantiateMatchTypeProto(pat, pt) match {
-        case defn.MatchCase(_, bodyPt) => bodyPt
-        case pt => pt
-      }
-      val pat1 = indexPattern(tree).transform(pat)
-      val guard1 = typedExpr(tree.guard, defn.BooleanType)
-      var body1 = ensureNoLocalRefs(
-        typedExpr(tree.body, pt1)(using ctx.addNotNullInfo(guard1.notNullInfoIf(true))),
-        pt1, ctx.scope.toList)
-      if ctx.gadt.isNarrowing then
-        // Store GADT constraint for retrieval in PostTyper and PatternMatcher.
-        // GADT constraints are necessary to correctly check bounds of type app,
-        // see tests/pos/i12226 and issue #12226. It might be possible that this
-        // will end up taking too much memory. If it does, we should just limit
-        // how much GADT constraints we infer - it's always sound to infer less.
-        pat1.putAttachment(InferredGadtConstraints, ctx.gadt)
-      if pt1.isValueType then // insert a cast if body does not conform to expected type if we disregard gadt bounds
-        body1 = body1.ensureConforms(pt1)(using originalCtx)
-      val nni = pat1.notNullInfo
-        .seq(guard1.notNullInfoIf(true))
-        .seq(body1.notNullInfo)
-      assignType(cpy.CaseDef(tree)(pat1, guard1, body1), pat1, body1).withNotNullInfo(nni)
-    }
-
     val pat1 = typedPattern(tree.pat, wideSelType)(using gadtCtx)
-    caseRest(pat1)(
+    caseRest(tree, pat1, pt, originalCtx)(
       using Nullables.caseContext(sel, pat1)(
         using gadtCtx.fresh.setNewScope))
   }
@@ -3735,8 +3730,11 @@ class Typer(@constructorOnly nestingLevel: Int = 0) extends Namer
       case _ =>
         errorTree(exp, em"exports are only allowed from objects and classes, they can not belong to local blocks")
 
+  def typedPackageId(tree: untpd.Tree)(using Context): untpd.Tree =
+    withMode(Mode.InPackageClauseName)(typedExpr(tree, AnySelectionProto))
+
   def typedPackageDef(tree: untpd.PackageDef)(using Context): Tree =
-    val pid1 = withMode(Mode.InPackageClauseName)(typedExpr(tree.pid, AnySelectionProto))
+    val pid1 = typedPackageId(tree.pid)
     val pkg = pid1.symbol
     pid1 match
       case pid1: RefTree if pkg.is(Package) =>
@@ -3924,7 +3922,7 @@ class Typer(@constructorOnly nestingLevel: Int = 0) extends Namer
         if segments1.corresponds(tree.segments)(_ eq _) then tree
         else untpd.cpy.InterpolatedString(tree)(tree.id, segments1)
       else tree
-    typedUnadapted(desugar(tree1), pt, locked)
+    typedDesugared(tree1, pt, locked)
 
  /** Checks if `tree` is a named tuple with one element that could be
   *  interpreted as an assignment, such as `(x = 1)`. If so, issues a warning.
@@ -3999,7 +3997,7 @@ class Typer(@constructorOnly nestingLevel: Int = 0) extends Namer
 
               typedTypeOrClassDef
             case tree: untpd.Labeled => typedLabeled(tree)
-            case _ => typedUnadapted(desugar(tree, pt), pt, locked)
+            case _ => typedDesugared(tree, pt, locked)
           }
         }
 
@@ -4058,9 +4056,9 @@ class Typer(@constructorOnly nestingLevel: Int = 0) extends Namer
           case tree: untpd.Hole => typedHole(tree, pt)
           case tree: untpd.Parens =>
             checkDeprecatedAssignmentSyntax(tree)
-            typedUnadapted(desugar(tree, pt), pt, locked)
+            typedDesugared(tree, pt, locked)
           case tree: untpd.InterpolatedString => typedInterpolated(tree, pt, locked)
-          case _ => typedUnadapted(desugar(tree, pt), pt, locked)
+          case _ => typedDesugared(tree, pt, locked)
         }
 
         def handleTypeError(ex: TypeError): Tree = ex match
@@ -4109,8 +4107,11 @@ class Typer(@constructorOnly nestingLevel: Int = 0) extends Namer
             case _ => result
         catch case ex: TypeError =>
           handleTypeError(ex)
-     }
+    }
   }
+
+  def typedDesugared(tree: untpd.Tree, pt: Type, locked: TypeVars)(using Context): Tree =
+    typedUnadapted(desugar(tree, pt), pt, locked)
 
   /** Interpolate and simplify the type of the given tree. */
   protected def simplify(tree: Tree, pt: Type, locked: TypeVars)(using Context): tree.type =

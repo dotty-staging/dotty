@@ -1,0 +1,176 @@
+package dotty.tools
+package dotc
+package magic
+
+import core.*
+import ast.*
+import util.Spans.*, Types.*, Contexts.*, Constants.*, Names.*, NameOps.*, Flags.*
+import Symbols.*, StdNames.*, Trees.*, ContextOps.*
+import Decorators.*
+import Annotations.Annotation
+import NameKinds.{UniqueName, ContextBoundParamName, ContextFunctionParamName, DefaultGetterName, WildcardParamName, TempResultName, ExceptionBinderName}
+import typer.{Namer, Checking}
+import util.{Chars, NoSourcePosition, Property, SourceFile, SourcePosition, SrcPos}
+import config.{Feature, Config}
+import config.Feature.{sourceVersion, migrateTo3, enabled}
+import config.SourceVersion.*
+import collection.mutable, mutable.ListBuffer
+import reporting.*
+import printing.Formatting.hl
+import config.Printers
+import parsing.Parsers
+import magic.Tokens.symbolicCompareOperatorNames
+import util.chaining.*
+import collection.immutable.BitSet
+
+class MagicDesugar extends desugar:
+    import untpd.*
+
+    /** `except T as x: rhs`  ==>  `case x: T => rhs`
+     *  `except T: rhs`       ==>  `case _: T => rhs`
+     *  `except: rhs`         ==>  `case _ => rhs`
+     */
+    def desugarExcept(tree: Except)(using Context): CaseDef =
+        val id =
+            if tree.id.name == nme.WILDCARD
+            then cpy.Ident(tree.id)(ExceptionBinderName.fresh())
+            else tree.id
+        val pat = if tree.tpt.isEmpty then id else Typed(id, tree.tpt)
+        CaseDef(pat, EmptyTree, tree.rhs).withSpan(tree.span)
+
+    def letBind(tree: Tree)(within: Tree => Tree)(using Context) =
+        tree match
+        case tree: Ident if tree.name.is(TempResultName) => within(tree)
+        case _ =>
+            val vdef = ValDef(TempResultName.fresh(), TypeTree(), tree).withSpan(tree.span)
+            within(Ident(vdef.name).withSpan(tree.span))
+
+    def infixOp(tree: InfixOp)(using Context): Tree =
+        val untpd.InfixOp(l, op, r) = tree
+        if op.isBackquoted then tree
+        else op.name match
+        case nme.or =>
+            cpy.InfixOp(tree)(l, cpy.Ident(op)(nme.ZOR), r)
+        case nme.and =>
+            cpy.InfixOp(tree)(l, cpy.Ident(op)(nme.ZAND), r)
+        case nme.in =>
+            tree
+        case nme.not_in =>
+            PrefixOp(Ident(nme.raw.BANG),
+                cpy.InfixOp(tree)(l, cpy.Ident(op)(nme.in), r))
+        case nme.is =>
+            cpy.InfixOp(tree)(l, cpy.Ident(op)(nme.eq), r)
+        case nme.is_not =>
+            cpy.InfixOp(tree)(l, cpy.Ident(op)(nme.ne), r)
+        case _ if symbolicCompareOperatorNames.contains(op.name.asTermName) =>
+            r match
+            case InfixOp(m, rop, rr)
+            if !rop.isBackquoted && symbolicCompareOperatorNames.contains(rop.name.asTermName) =>
+                letBind(l): l1 =>
+                    letBind(m): m1 =>
+                        cpy.InfixOp(tree)(
+                            InfixOp(l1, op, m1),
+                            Ident(nme.ZAND).withSpan(m.span),
+                            InfixOp(m1, rop, rr))
+            case _ => tree
+
+    def collectionLiteral(tree: untpd.CollectionLiteral, pt: Type)(using Context): Tree =
+        def toPair(t: untpd.Tree): untpd.Tree =
+            t match
+            case Thicket(kv) => cpy.Tuple(t)(kv)
+            case _ => t
+        def isDict(tree: untpd.CollectionLiteral) = tree.exprs match
+            case (elem: Thicket) :: _ => true
+            case _ => false
+        tree.exprs match
+        case (expr @ untpd.PostfixFor(pat, enums)) :: Nil =>
+            magicCpy.PostfixFor(tree)(toPair(pat), enums)
+        case exprs =>
+            val collModule =
+                pt.classSymbol.companionModule.suchThat: modul =>
+                    modul.info.member(nme.apply).hasAltWith: app =>
+                        app.info.isVarArgsMethod
+                .orElse:
+                    if tree.seq then defn.IArrayModule
+                    else if isDict(tree) then defn.MapClass.companionModule
+                    else defn.SetClass.companionModule
+            untpd.Apply(
+                untpd.Select(untpd.ref(collModule.symbol), nme.apply),
+                    tree.exprs.map(toPair))
+
+    /** Move self def, derive clauses, and uses clauses in template
+     *  body to template fields, and then proceed as in Scala.
+     */
+    override def classDef(cdef: TypeDef)(using Context): Tree =
+        val (impl: Template) = cdef.rhs.runtimeChecked
+        var selfDef = impl.self
+        val derives = ListBuffer[Tree]()
+        val usages = ListBuffer[UseRef]()
+        val body1 = impl.body.filter:
+            case ValDef(nme.self, tpt, _) =>
+                selfDef = makeSelfDef(nme.WILDCARD, tpt)
+                false
+            case Derive(qualids) =>
+                derives ++= qualids
+                false
+            case use: UseRef =>
+                usages += use
+                false
+            case _ =>
+                true
+        super.classDef:
+            cpy.TypeDef(cdef)(
+                rhs = cpy.Template(impl)(
+                    derived = derives.toList ++ usages.toList,
+                    self = selfDef,
+                    body = body1))
+
+    /** Main desugaring method */
+    override def apply(tree: Tree, pt: Type = NoType)(using Context): Tree =
+        tree match
+        case Break() =>
+            Apply(ref(defn.magicBreak), Nil).withSpan(tree.span)
+        case Continue() =>
+            Apply(ref(defn.magicContinue), Nil).withSpan(tree.span)
+        case As(pat, id) =>
+            pat match
+            case pat @ Bind(nme.WILDCARD, pat1: Typed) if pat.mods.is(Given) =>
+                Bind(id.name, pat1).withMods(pat.mods).withSpan(tree.span)
+            case pat =>
+                Bind(id.name, pat).withSpan(tree.span)
+        case TryExcept(expr, excepts, fin) =>
+            Try(expr, excepts.map(desugarExcept), fin).withSpan(tree.span)
+        case PostfixIf(expr, cond, elsep) =>
+            If(cond, expr, elsep).withSpan(tree.span)
+        case PostfixFor(expr: Tree, enums) =>
+            super.apply(ForYield(enums, expr).withSpan(tree.span))
+        case coll: CollectionLiteral =>
+            collectionLiteral(coll, pt)
+        case Retains(tpt, capset) =>
+            capset match
+            case SetTypeTree(refs) => makeRetaining(tpt, refs, tpnme.retains).withSpan(tree.span)
+            case EmptyTree => makeRetaining(tpt, Nil, tpnme.retainsCap).withSpan(tree.span)
+        case ReadOnly(ref) =>
+            Annotated(ref, makeReadOnlyAnnot()).withSpan(tree.span)
+        case Only(ref, qualid) =>
+            Annotated(ref, makeOnlyAnnot(qualid)).withSpan(tree.span)
+        case Exclude(ref, qualid) =>
+            Annotated(ref, makeExceptAnnot(qualid)).withSpan(tree.span)
+        case PrefixOp(op: Ident, t) =>
+            op.name match
+            case nme.raw.STAR => // spread `*xs` in an argument or `*ps` in a pattern  ==>  `xs: _*`, `ps: _*`
+                Typed(t, Ident(tpnme.WILDCARD_STAR).withSpan(op.span)).withSpan(tree.span)
+            case tpnme.raw.STAR => // repeated parameter type `*T`  ==>  `T*`
+                super.apply(PostfixOp(t, op).withSpan(tree.span), pt)
+            case nme.not =>
+                super.apply(PrefixOp(cpy.Ident(op)(nme.raw.BANG), t).withSpan(tree.span), pt)
+            case _ =>
+                super.apply(tree, pt)
+        case _ =>
+            super.apply(tree, pt)
+
+
+
+
+
+
