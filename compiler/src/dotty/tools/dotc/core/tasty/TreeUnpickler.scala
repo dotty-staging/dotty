@@ -118,8 +118,8 @@ class TreeUnpickler(reader: TastyReader,
   private val explicitNulls = attributes.explicitNulls
 
   private val unpicklingJava = attributes.isJava
-
   private val isOutline = attributes.isOutline
+  private val isMagic = attributes.isMagic
 
   private def registerSym(addr: Addr, sym: Symbol) =
     symAtAddr(addr) = sym
@@ -1318,6 +1318,13 @@ class TreeUnpickler(reader: TastyReader,
         readIndexedParams(tag)
       else Nil
 
+    def readMagicRefinements(owner: Symbol, end: Addr)(using Context): List[Tree] =
+      val buf = new mutable.ListBuffer[Tree]
+      while currentAddr.index < end.index do
+        createMemberSymbol()
+        buf += readNewDef()
+      buf.toList
+
 // ------ Reading trees -----------------------------------------------------
 
     private def ElidedTree(tpe: Type)(using Context): Tree =
@@ -1697,8 +1704,14 @@ class TreeUnpickler(reader: TastyReader,
                 newRefinedClassSymbol(coordAt(start))).asClass
               registerSym(start, refineCls)
               typeAtAddr(start) = refineCls.typeRef
+              if isMagic && nextByte == TYPED then
+                readByte()
+                val (id: Ident) = readTree().runtimeChecked
+                refineCls.enter(newSelfSym(refineCls, id.name.asTermName))
               val parent = readTpt()
-              val refinements = readStats(refineCls, end)(using localContext(refineCls))
+              val refinements =
+                if isMagic then readMagicRefinements(refineCls, end)(using localContext(refineCls))
+                else readStats(refineCls, end)(using localContext(refineCls))
               RefinedTypeTree(parent, refinements, refineCls)
             case APPLIEDtpt =>
               // If we do directly a tpd.AppliedType tree we might get a

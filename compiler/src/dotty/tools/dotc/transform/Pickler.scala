@@ -472,6 +472,7 @@ class Pickler extends Phase {
         withPureFuns = Feature.pureFunsEnabled,
         isJava = isJavaAttr,
         isOutline = isOutline,
+        isMagic = Feature.magicEnabled,
       )
 
       val pickler = new TastyPickler(cls, isBestEffortTasty = isBestEffort)
