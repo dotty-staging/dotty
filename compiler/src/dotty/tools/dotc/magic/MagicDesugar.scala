@@ -146,6 +146,10 @@ class MagicDesugar extends desugar:
             super.apply(ForYield(enums, expr).withSpan(tree.span))
         case coll: CollectionLiteral =>
             collectionLiteral(coll, pt)
+        case SetTypeTree(elems) =>
+            if elems.isEmpty
+            then makeRetaining(TypeTree(defn.Caps_CapSet.typeRef), Nil, tpnme.retains).withSpan(tree.span)
+            else elems.map(SingletonTypeTree).reduce[Tree](makeOrType).withSpan(tree.span)
         case Retains(tpt, capset) =>
             capset match
             case SetTypeTree(refs) => makeRetaining(tpt, refs, tpnme.retains).withSpan(tree.span)

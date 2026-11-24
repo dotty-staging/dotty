@@ -36,6 +36,7 @@ import Annotations.Annotation
 import Constants.{Constant, IntTag}
 import Denotations.SingleDenotation
 import annotation.threadUnsafe
+import cc.adaptCapSet
 
 import scala.annotation.tailrec
 
@@ -1622,7 +1623,7 @@ trait Applications extends Compatibility {
     }
 
     val isNamed = hasNamedArg(tree.args)
-    val typedArgs = if (isNamed) typedNamedArgs(tree.args) else tree.args.mapconserve(typedType(_))
+    var typedArgs = if (isNamed) typedNamedArgs(tree.args) else tree.args.mapconserve(typedType(_))
     record("typedTypeApply")
 
     typedExpr(tree.fun, PolyProto(typedArgs, pt.ignoreSelectionProto)) match
@@ -1633,16 +1634,21 @@ trait Applications extends Compatibility {
                             |You might have meant something like:
                             |${function}[${args}]""")
       case typedFn =>
-        typedFn.tpe.widen match {
-          case pt: PolyType =>
-            if (typedArgs.length <= pt.paramInfos.length && !isNamed)
-              if (typedFn.symbol == defn.Predef_classOf && typedArgs.nonEmpty) {
+        typedFn.tpe.widen match
+          case pt: PolyType if typedArgs.length <= pt.paramInfos.length =>
+            if isNamed then
+              typedArgs = typedArgs.mapconserve:
+                case arg @ NamedArg(name, _) =>
+                  val idx = pt.paramNames.indexOf(name)
+                  if idx >= 0 then arg.adaptCapSet(pt.paramInfos(idx)) else arg
+                case arg => arg
+            else
+              typedArgs = typedArgs.zipWithConserve(pt.paramInfos)(_.adaptCapSet(_))
+              if typedFn.symbol == defn.Predef_classOf && typedArgs.nonEmpty then
                 val arg = typedArgs.head
-                if (!arg.symbol.is(Module)) // Allow `classOf[Foo.type]` if `Foo` is an object
+                if !arg.symbol.is(Module) then // Allow `classOf[Foo.type]` if `Foo` is an object
                   checkClassType(arg.tpe, arg.srcPos, traitReq = false, stablePrefixReq = false)
-              }
           case _ =>
-        }
         def tryDynamicTypeApply(): Tree = typedFn match {
           case typedFn: Select if !pt.isInstanceOf[FunProto] => typedDynamicSelect(typedFn, typedArgs.map(untpd.TypedSplice(_)), pt)
           case _                                             => tree.withType(TryDynamicCallType)
