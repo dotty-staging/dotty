@@ -48,7 +48,7 @@ import staging.StagingLevel
 import reporting.*
 import Nullables.*
 import NullOpsDecorator.*
-import cc.{Setup, CheckCaptures, isRetainsLike, derivesFromCapSet}
+import cc.{Setup, CheckCaptures, isRetainsLike, derivesFromCapSet, adaptCapSet}
 import config.MigrationVersion
 import dotty.tools.dotc.core.Mode.Interactive
 import transform.CheckUnused.withOriginalName
@@ -2839,7 +2839,7 @@ class Typer(@constructorOnly nestingLevel: Int = 0) extends Namer
               TypeTree(tparamBounds).withSpan(arg.span)
             case _ =>
               val typedArg = typedType(desugaredArg, argPt, mapPatternBounds = true)
-              if typedArg.isType then typedArg
+              if typedArg.isType then typedArg.adaptCapSet(tparam.paramInfo)
               else desugaredArg.withType(UnspecifiedErrorType)
           }
         }

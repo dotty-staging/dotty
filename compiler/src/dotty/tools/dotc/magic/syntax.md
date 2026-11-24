@@ -171,7 +171,7 @@ TypeOrBounds      ::=  Type  |  (‘?’ | '_') TypeBounds
 TypeBounds        ::=  [‘>:’ Type] [‘<:’ Type]
 NameAndType       ::=  id ':' TypeOrBounds
 
-CapSet            ::=  '{' [{CapRef}_','] '}'
+CapSet            ::=  '{' [{CapRef}_','] '}' | PathRef
 CapRef            ::=  Singleton [OnlyFilter] {ExcludeFilter} ['.' 'rd']
                     |  'rd'
 OnlyFilter        ::=  '.' 'only' '[' QualId ']'
