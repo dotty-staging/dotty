@@ -426,7 +426,7 @@ class MagicTyper extends Typer:
         typedType(tpt)
 
     def typedRefinement(refine: untpd.Tree)(using Context): Tree =
-      createSymbol(refine)
+      refineCls.enter(createSymbol(refine))
       typed(refine)
 
     val refineCtx = ctx.localContext(tree, refineCls)
