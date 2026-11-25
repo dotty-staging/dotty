@@ -303,7 +303,7 @@ object Parsers {
       tree match
         case Parens(t) => convertToParam(t, mods) :: Nil
         case Tuple(ts) => ts.map(convertToParam(_, mods))
-        case SeqLiteral(ts, _) => ts.map(convertToTypeParam)
+        case CollectionLiteral(ts, true) => ts.map(convertToTypeParam)
         case t => convertToParam(t, mods) :: Nil
 
     /** Convert tree to formal value parameter

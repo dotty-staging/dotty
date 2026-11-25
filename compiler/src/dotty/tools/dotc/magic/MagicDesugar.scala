@@ -50,16 +50,17 @@ class MagicDesugar extends desugar:
         if op.isBackquoted then tree
         else op.name match
         case nme.or =>
-            cpy.InfixOp(tree)(l, cpy.Ident(op)(nme.ZOR), r)
+            Apply(ref(defn.Magic_or).withSpan(op.span), l, r).withSpan(tree.span)
         case nme.and =>
-            cpy.InfixOp(tree)(l, cpy.Ident(op)(nme.ZAND), r)
+            Apply(ref(defn.Magic_and).withSpan(op.span), l, r).withSpan(tree.span)
         case nme.in =>
             tree
         case nme.not_in =>
-            PrefixOp(Ident(nme.raw.BANG),
-                cpy.InfixOp(tree)(l, cpy.Ident(op)(nme.in), r))
+            apply(
+                PrefixOp(cpy.Ident(op)(nme.not),
+                    cpy.InfixOp(tree)(l, cpy.Ident(op)(nme.in), r)))
         case nme.is =>
-            cpy.InfixOp(tree)(l, cpy.Ident(op)(nme.eq), r)
+            Apply(ref(defn.Magic_is).withSpan(op.span), l, r).withSpan(tree.span)
         case nme.is_not =>
             cpy.InfixOp(tree)(l, cpy.Ident(op)(nme.ne), r)
         case _ if symbolicCompareOperatorNames.contains(op.name.asTermName) =>
@@ -73,6 +74,8 @@ class MagicDesugar extends desugar:
                             Ident(nme.ZAND).withSpan(m.span),
                             InfixOp(m1, rop, rr))
             case _ => tree
+        case _ =>
+            tree
 
     def collectionLiteral(tree: untpd.CollectionLiteral, pt: Type)(using Context): Tree =
         def toPair(t: untpd.Tree): untpd.Tree =
@@ -167,7 +170,7 @@ class MagicDesugar extends desugar:
             case tpnme.raw.STAR => // repeated parameter type `*T`  ==>  `T*`
                 super.apply(PostfixOp(t, op).withSpan(tree.span), pt)
             case nme.not =>
-                super.apply(PrefixOp(cpy.Ident(op)(nme.raw.BANG), t).withSpan(tree.span), pt)
+                Apply(ref(defn.Magic_not).withSpan(op.span), t).withSpan(tree.span)
             case _ =>
                 super.apply(tree, pt)
         case _ =>

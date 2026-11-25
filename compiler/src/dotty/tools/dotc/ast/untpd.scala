@@ -505,6 +505,9 @@ object untpd extends Trees.Instance[Untyped], UntypedTreeInfo, magic.Untpd {
   def Apply(fn: Tree, arg: Tree)(implicit src: SourceFile): Apply =
     Apply(fn, arg :: Nil)
 
+  def Apply(fn: Tree, arg1: Tree, arg2: Tree)(implicit src: SourceFile): Apply =
+    Apply(fn, arg1 :: arg2 :: Nil)
+
   def ensureApplied(tpt: Tree)(implicit src: SourceFile): Tree = tpt match {
     case _: Apply => tpt
     case _ => Apply(tpt, Nil)

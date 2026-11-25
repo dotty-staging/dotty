@@ -437,8 +437,7 @@ class MagicTyper extends Typer:
 
   override
   def typedPackageId(tree: untpd.Tree)(using Context): untpd.Tree =
-    typedExpr(anchorQualid(tree)
-      .showing(i"expand $tree to $result"), AnySelectionProto)
+    typedExpr(anchorQualid(tree), AnySelectionProto)
 
   /*override
   def typedDesugared(tree: untpd.Tree, pt: Type, locked: TypeVars)(using Context): Tree = tree match
