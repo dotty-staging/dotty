@@ -288,6 +288,13 @@ class Definitions {
     @tu lazy val CompiletimeOpsBooleanModuleClass: Symbol = requiredModule("scala.compiletime.ops.boolean").moduleClass
   @tu lazy val ErasedClass: ClassSymbol = requiredClass("scala.compiletime.Erased")
 
+  @tu lazy val MagicCompiletimePackage: Symbol = requiredPackage("magic.compiletime")
+  @tu lazy val MagicInternalModuleClass: Symbol = requiredModule("magic.compiletime.internal").moduleClass
+    @tu lazy val Magic_not: Symbol = MagicInternalModuleClass.requiredMethod("not")
+    @tu lazy val Magic_and: Symbol = MagicInternalModuleClass.requiredMethod("and")
+    @tu lazy val Magic_or: Symbol = MagicInternalModuleClass.requiredMethod("or")
+    @tu lazy val Magic_is: Symbol = MagicInternalModuleClass.requiredMethod("is")
+
   /** Note: We cannot have same named methods defined in Object and Any (and AnyVal, for that matter)
    *  because after erasure the Any and AnyVal references get remapped to the Object methods
    *  which would result in a double binding assertion failure.

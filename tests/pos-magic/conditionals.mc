@@ -7,4 +7,4 @@ def f(x: Int) =
         3
 def g(x: Int) =
     if x > 0: 1 else: 2
-val n = not x
+    val n = not (x > 0)
