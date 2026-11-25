@@ -307,8 +307,9 @@ object Feature:
        |""".stripMargin
 
   def isExperimentalEnabled(using Context): Boolean =
-    ctx.settings.experimental.value ||
-    experimentalAutoEnableFeatures.exists(enabled)
+    ctx.settings.experimental.value
+    || ctx.compilationUnit.isMagic
+    || experimentalAutoEnableFeatures.exists(enabled)
 
   def experimentalEnabledByLanguageSetting(using Context): Option[TermName] =
     experimentalAutoEnableFeatures.find(enabledBySetting)
