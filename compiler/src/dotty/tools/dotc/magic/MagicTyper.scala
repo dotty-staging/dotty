@@ -39,15 +39,18 @@ object MagicTyper:
     /** The closest enclosing caught exception binder */
     private val CaughtExeption: Property.Key[Symbol] = Property.Key()
 
-class MagicTyper extends Typer:
+    private val disabledPredefConversionNames: Set[Name] =
+      Set("tuple2ToZippedOps".toTermName, "tuple3ToZippedOps".toTermName)
+
+class MagicTyper(nestingLevel: Int = 0) extends Typer(nestingLevel):
   import MagicTyper.*
   import Typer.*
   import tpd.{cpy as _, *}
   import untpd.cpy
 
-  override def newLikeThis(nestingLevel: Int): Typer = MagicTyper()
+  override def newLikeThis(nestingLevel: Int): Typer = MagicTyper(nestingLevel)
 
-  override val desugar: MagicDesugar = MagicDesugar()
+  override val desugar: MagicDesugar = MagicDesugar
 
   /** A temporary data item valid for a single `findRef`:
    *  The set of all root import symbols that have been
@@ -442,15 +445,20 @@ class MagicTyper extends Typer:
 
   private def isNumericConversion(conv: Symbol)(using Context): Boolean =
     val numericClasses = defn.ScalaExtendedNumericClasses()
-    numericClasses.contains(conv.owner.companionClass)
+    numericClasses.contains(conv.maybeOwner.companionClass)
     && numericClasses.contains(conv.info.finalResultType.classSymbol)
+
+  private def isPredefConversion(conv: Symbol)(using Context): Boolean =
+    conv.maybeOwner == defn.ScalaPredefModuleClass
+    && !conv.hasAnnotation(defn.DeprecatedAnnot)
+    && !disabledPredefConversionNames.contains(conv.name)
 
   /** Don't allow implicit conversions, unless `expected` is an into type. */
   override
   def checkImplicitConversionUseOK(tree: Tree, expected: Type)(using Context): Boolean =
     val sym = tree.symbol
     if expected.isConversionTargetType then true
-    else if isNumericConversion(sym) then true
+    else if isNumericConversion(sym) || isPredefConversion(sym) then true
     else
       def conv =
         if sym.is(Implicit) then sym

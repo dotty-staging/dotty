@@ -87,7 +87,7 @@ object Implicits:
             represents a set of references to implicit definitions.
         """
         val irefCtx = if (initctx `eq` NoContext): initctx else: initctx.retractMode(Mode.ImplicitsEnabled)
-        #[protected]# witness val _anonymous_ : Context = irefCtx
+        #[protected]# witness val given_Context: Context = irefCtx
 
         def level: Int = 0
         """ The nesting level of this context. Non-zero only in ContextualImplicits"""
@@ -476,7 +476,9 @@ object Implicits:
     case class TooUnspecific(target: Type) extends NoMatchingImplicits(NoType, EmptyTree, OrderingConstraint.empty):
         """ A failure value indicating that an implicit search for a conversion was not tried"""
         override def notes(using Context) =
-            Note(i"\n          |Note that implicit conversions were not tried because the result of an implicit conversion\n          |must be more specific than {target}") :: Nil
+            if ctx.compilationUnit.isMagic: Nil
+            else:
+                Note(i"\n            |Note that implicit conversions were not tried because the result of an implicit conversion\n            |must be more specific than {target}") :: Nil
 
         override def msg(using Context) =
             super.msg.append(i"\nThe expected type {target} is not specific enough, so no search was attempted")

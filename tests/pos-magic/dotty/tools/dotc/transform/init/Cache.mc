@@ -79,7 +79,7 @@ class Cache[Config, Res]:
         for the first time then another iteration of analysis is not needed.
     """
 
-    #[protected]# witness val _anonymous_ : MutableTreeWrapper = new MutableTreeWrapper
+    #[protected]# witness val given_MutableTreeWrapper: MutableTreeWrapper = new MutableTreeWrapper
     """ Used to avoid allocation, its state does not matter"""
 
     def get(config: Config, expr: Tree): Option[Res] =

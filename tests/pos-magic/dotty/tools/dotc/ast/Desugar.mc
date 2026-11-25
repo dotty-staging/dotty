@@ -32,7 +32,7 @@ from collection.immutable import BitSet
 from scala.annotation import unchecked as _, *
 from internal import sharable
 
-object desugar:
+class desugar:
     from untpd import *
     from DesugarEnums import *
 
@@ -802,11 +802,9 @@ object desugar:
                 case TypeDef(_, rhs: DerivedTypeTree): isHK(rhs.watched)
                 case _: False
 
-            def isRepeated(tree: Tree): Boolean =
-                """ Is this a repeated argument x* (using a spread operator)?"""
-                match stripByNameType(tree):
-                case PostfixOp(_, Ident(tpnme.raw.STAR)): True
-                case _: False
+            def endsInRepeated(vparams: List[ValDef])(using Context): Boolean =
+                """ Does this parameter list end with a repeated parameter type?"""
+                vparams.nonEmpty and isRepeatedParamType(vparams.last.tpt)
 
             def appliedRef(tycon: Tree, tparams: List[TypeDef] = constrTparams, widenHK: Boolean = False) =
                 targs =
@@ -887,10 +885,7 @@ object desugar:
                     else: (Nil, Nil)
 
                 def copyMeths =
-                    hasRepeatedParam =
-                        constrVparamss.nestedExists:
-                            case ValDef(_, tpt, _): isRepeated(tpt)
-
+                    hasRepeatedParam = constrVparamss.exists(endsInRepeated)
                     if (mods.`is`(Abstract) or hasRepeatedParam): Nil  # cannot have default arguments for repeated parameters, hence copy method is not issued
                     else:
                         copyFirstParams =
@@ -968,10 +963,7 @@ object desugar:
                                 members = vparams.map(vparam => Select(Ident(unapplyParamName), vparam.name))
                                 Apply(scalaDot(nme.Option), Apply(tupleApply, members))
 
-                        hasRepeatedParam =
-                            constrVparamss.head.exists:
-                                case ValDef(_, tpt, _): isRepeated(tpt)
-
+                        hasRepeatedParam = endsInRepeated(constrVparamss.head)
                         methName = if (hasRepeatedParam): nme.unapplySeq else: nme.unapply
 
                         unapplyParam =
@@ -2521,7 +2513,7 @@ object desugar:
             case Bind(_, tree1) as tree:
                 add(tree, TypeTree())
                 collect(tree1)
-            case Typed(id: Ident, t) if isVarPattern(id) and id.name != nme.WILDCARD and not isWildcardStarArg(tree):
+            case Typed(id: Ident, t) if isVarPattern(id) and id.name != nme.WILDCARD and not isSpread(tree):
                 add(id, t)
             case (id: Ident) if isVarPattern(id) and id.name != nme.WILDCARD: add(id, TypeTree())
             case Apply(_, args): args `foreach` collect
@@ -2553,3 +2545,5 @@ object desugar:
 
         collect(tree)
         buf.toList
+
+object desugar extends desugar

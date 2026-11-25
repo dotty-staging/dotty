@@ -79,7 +79,7 @@ trait Dynamic:
 
             args = tree.args
             dynName = if (args.exists(isNamedArg)): nme.applyDynamicNamed else: nme.applyDynamic
-            if (dynName == nme.applyDynamicNamed and untpd.isWildcardStarArgList(args)):
+            if (dynName == nme.applyDynamicNamed and untpd.endsInSpread(args)):
                 errorTree(tree, em"applyDynamicNamed does not support passing a vararg parameter")
             else:
                 def namedArgTuple(name: String, arg: untpd.Tree) = untpd.Tuple(List(Literal(Constant(name)), arg))

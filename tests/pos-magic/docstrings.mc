@@ -1,3 +1,7 @@
+def foo() = ()
+def bar() = ()
+def baz() = ()
+
 def f() = 1
 "docs for f"
 foo()

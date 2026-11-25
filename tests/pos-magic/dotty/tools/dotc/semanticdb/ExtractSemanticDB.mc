@@ -171,7 +171,7 @@ private[semanticdb] object ExtractSemanticDB:
     class Extractor extends TreeTraverser:
         """ Extractor of symbol occurrences from trees"""
         from Scala3 import *
-        witness val _anonymous_ : s.SemanticSymbolBuilder = s.SemanticSymbolBuilder()
+        witness val given_SemanticSymbolBuilder: s.SemanticSymbolBuilder = s.SemanticSymbolBuilder()
         val synth = SyntheticsExtractor()
         witness val converter: s.TypeOps = s.TypeOps()
 

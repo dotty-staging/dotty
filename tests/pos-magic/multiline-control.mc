@@ -1,5 +1,6 @@
 
 def test =
+  var x: Int := 0
   while:
     val x = 2
     x > 0

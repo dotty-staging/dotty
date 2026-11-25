@@ -84,7 +84,7 @@ class InteractiveDriver(val settings: List[String], logicalRootPackage: CachedLo
                 compiler.newRun(using myInitCtx.fresh.setReporter(reporter).setProgressCallback(myProgressCallback))
 
             myCtx := run.runContext.withRootImports
-            witness val _anonymous_ : Context = myCtx
+            witness val given_Context: Context = myCtx
             myOpenedFiles(uri) := source
             run.compileSources(List(source))
             run.printSummary()

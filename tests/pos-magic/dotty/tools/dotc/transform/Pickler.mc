@@ -433,7 +433,8 @@ class Pickler extends Phase:
                         captureChecked = Feature.ccEnabled,
                         withPureFuns = Feature.pureFunsEnabled,
                         isJava = isJavaAttr,
-                        isOutline = isOutline
+                        isOutline = isOutline,
+                        isMagic = Feature.magicEnabled
                     )
 
                 pickler = new TastyPickler(cls, isBestEffortTasty = isBestEffort)
@@ -493,7 +494,7 @@ class Pickler extends Phase:
                 for out in async.earlyOut:
                     yield:
                         (async, () =>
-                            witness val _anonymous_ : ReadOnlyContext =
+                            witness val given_ReadOnlyContext: ReadOnlyContext =
                                 if useExecutor: ReadOnlyContext.buffered else: ReadOnlyContext.eager
 
                             writer = Pickler.EarlyFileWriter(out)

@@ -142,6 +142,39 @@ trait Untpd extends MagicUntypedTreeInfo:
       case Derive(qualids) =>
         cpy.Derive(tree)(transform(qualids))
 
+  trait MagicUntypedTreeAccumulator[X] extends TreeAccumulator[X]:
+    override def foldMoreCases(x: X, tree: Tree)(using Context): X = tree match
+      case Break() | Continue() =>
+        x
+      case As(expr, id) =>
+        this(this(x, expr), id)
+      case Except(tpt, id, rhs) =>
+        this(this(this(x, tpt), id), rhs)
+      case TryExcept(expr, excepts, finalizer) =>
+        this(this(this(x, expr), excepts), finalizer)
+      case With(expr, binding, body) =>
+        this(this(this(x, expr), binding), body)
+      case PostfixIf(expr, cond, elsep) =>
+        this(this(this(x, expr), cond), elsep)
+      case PostfixFor(expr, enums) =>
+        this(this(x, expr), enums)
+      case CollectionLiteral(exprs, _) =>
+        this(x, exprs)
+      case SetTypeTree(elems) =>
+        this(x, elems)
+      case Retains(tpt, capset) =>
+        this(this(x, tpt), capset)
+      case ReadOnly(ref) =>
+        this(x, ref)
+      case Only(ref, qualid) =>
+        this(this(x, ref), qualid)
+      case Exclude(ref, qualid) =>
+        this(this(x, ref), qualid)
+      case Derive(qualids) =>
+        this(x, qualids)
+      case _ =>
+        super.foldMoreCases(x, tree)
+
   class MagicUntypedTreeCopier extends untpd.UntypedTreeCopier:
     def As(tree: Tree)(expr: Tree, id: Ident): Tree = tree match
       case tree: As if (expr eq tree.expr) && (id eq tree.id) => tree

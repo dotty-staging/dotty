@@ -315,7 +315,7 @@ class DesugarSpecializedTraits extends MiniPhase, IdentityDenotTransformer:
                     assert(tree.symbol.isInlineTrait)
 
                     inlined =
-                        witness val _anonymous_ : Context = specializedTraitCtx
+                        witness val given_Context: Context = specializedTraitCtx
                         Inlines.inlineParentInlineTraits(Inlines.checkAndTransformInlineTrait(tree))
 
                     # Inlined body may contain references to inline traits that need to be inlined as well

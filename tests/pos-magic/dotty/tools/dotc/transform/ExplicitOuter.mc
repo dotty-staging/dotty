@@ -372,7 +372,7 @@ object ExplicitOuter:
                get erased during erasure. Therefore, outer arguments have to be passed
                no later than erasure.
         """
-        witness def _anonymous_[Dummy]: Context = ictx
+        witness def given_Context[Dummy]: Context = ictx
         """ The context of all operations of this class"""
 
         def addParam(cls: ClassSymbol, tp: Type): Type =

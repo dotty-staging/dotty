@@ -9,5 +9,5 @@ val j = (_: Int) => 1
 val k = [A <: Int] => (x: A) => x
 
 def erased(x: Int) = x
-val l = (erased) + 1
+val l = (erased(1)) + 1
 val m = (erased, 2)

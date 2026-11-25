@@ -1,3 +1,4 @@
+#> using options -Ystop-after:parser
 # A port of CaptureSet.scala to test the parser at scale.
 
 from dotty.tools.dotc.core import *

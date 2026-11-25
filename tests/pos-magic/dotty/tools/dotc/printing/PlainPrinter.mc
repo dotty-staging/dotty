@@ -33,7 +33,7 @@ class PlainPrinter(_ctx: Context) extends Printer:
         Overridden in RefinedPrinter.
     """
 
-    #[protected]# witness def _anonymous_[DummyToEnforceDef]: Context = printerContext
+    #[protected]# witness def given_Context[DummyToEnforceDef]: Context = printerContext
     #[protected]# def printDebug = ctx.settings.YprintDebug.value
 
     #[protected]# def ccVerbose = ctx.settings.YccVerbose.value
@@ -729,9 +729,9 @@ class PlainPrinter(_ctx: Context) extends Printer:
             match importInfo.selectors:
             case sel :: Nil if sel.renamed.isEmpty and sel.bound.isEmpty:
                 if sel.isGiven: "given" else: sel.name.show
-            case _: "{...}"
+            case _: if ctx.compilationUnit.isMagic: "..." else: "{...}"
 
-        s"import {exprStr}.{selectorStr}"
+        if ctx.compilationUnit.isMagic: s"from {exprStr} import ..." else: s"import {exprStr}.{selectorStr}"
 
     def toText(c: OrderingConstraint): Text =
         savedConstraint = ctx.typerState.constraint

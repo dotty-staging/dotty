@@ -44,7 +44,7 @@ class TypeComparer(@constructorOnly initctx: Context) extends ConstraintHandling
     Stats.record("TypeComparer")
     private var myContext: Context := initctx
     def comparerContext: Context = myContext
-    #[protected]# witness def _anonymous_[DummySoItsADef]: Context = myContext
+    #[protected]# witness def given_Context[DummySoItsADef]: Context = myContext
     #[protected]# var state: TyperState := compiletime.uninitialized
     def constraint: Constraint = state.constraint
     def constraint_=(c: Constraint): Unit = state.constraint := c
@@ -328,7 +328,7 @@ class TypeComparer(@constructorOnly initctx: Context) extends ConstraintHandling
                 case (tp2: NamedType):
                     def compareNamed(tp1: Type, tp2: NamedType): Boolean =
                         ctx = comparerContext
-                        witness val _anonymous_ : Context = ctx  # optimization for performance
+                        witness val given_Context: Context = ctx  # optimization for performance
                         info2 = tp2.info
 
                         def hasStablePrefix(tp: NamedType) =

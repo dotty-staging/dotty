@@ -124,7 +124,7 @@ object Contexts:
                 classes (which should be short-lived).
         """
         private val thiscontext: {self} = self
-        #[protected]# witness val _anonymous_ : Context = self
+        #[protected]# witness val given_Context: Context = self
         def outer: Context
 
         def outersIterator: Iterator[Context] =

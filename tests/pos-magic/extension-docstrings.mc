@@ -1,4 +1,4 @@
-object Test:
+trait Test:
 
   extension (x: Int):
     def foo(y: Int): Boolean

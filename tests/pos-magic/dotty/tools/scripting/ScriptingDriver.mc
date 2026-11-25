@@ -14,7 +14,7 @@ class ScriptingDriver(compilerArgs: Array[String], scriptFile: File, scriptArgs:
         outDir.toFile.deleteOnExit()
         match setup(compilerArgs :+ scriptFile.getAbsolutePath, initCtx.fresh):
         case Some((toCompile, rootCtx)):
-            witness val _anonymous_ : Context =
+            witness val given_Context: Context =
                 rootCtx.fresh.setSetting(rootCtx.settings.outputDir, new PlainDirectory(Directory(outDir)))
 
             if doCompile(newCompiler, toCompile).hasErrors:

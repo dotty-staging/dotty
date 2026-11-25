@@ -1,4 +1,4 @@
-from scala.collection import Iterator
+from .collection import Iterator
 from .Iterator import single, empty
 
 def p(x: Int) = x > 0

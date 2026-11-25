@@ -1,3 +1,5 @@
+#> using options -Ystop-after:parser
+
 # Consecutive `from` imports
 from a.b import c
 from .d import *

@@ -800,7 +800,7 @@ object Semantic:
 
                     errors =
                         Reporter.stopEarly:
-                            witness val _anonymous_ : Trace = Trace.empty
+                            witness val given_Trace: Trace = Trace.empty
                             warm.callConstructor(ctor, argInfos2)
 
                     if errors.nonEmpty:
@@ -958,10 +958,10 @@ object Semantic:
                             errors =
                                 Reporter.stopEarly:
                                     res =
-                                        witness val _anonymous_ : Trace = Trace.empty
+                                        witness val given_Trace: Trace = Trace.empty
                                         eval(body, thisV, klass, cacheResult = True)
 
-                                    witness val _anonymous_ : Trace = Trace.empty.add(body)
+                                    witness val given_Trace: Trace = Trace.empty.add(body)
                                     res.promote:
                                         "Only transitively initialized (Hot) values can be returned by functions. The function " + fun.show + " returns " + res.show + "."
 
@@ -1017,7 +1017,7 @@ object Semantic:
 
                                 reporter.report(error)
                             else if not member.isType and not member.isConstructor and not member.`is`(Flags.Deferred):
-                                witness val _anonymous_ : Trace = Trace.empty
+                                witness val given_Trace: Trace = Trace.empty
                                 if member.`is`(Flags.Method, butNot = Flags.Accessor):
                                     args = member.info.paramInfoss.flatten.map(_ => new ArgInfo(Hot: Value, Trace.empty))
                                     res = warm.call(member, args, receiver = warm.klass.typeRef, superType = NoType)
@@ -1067,8 +1067,8 @@ object Semantic:
         tpl = classSym.defTree.asInstanceOf[TypeDef].rhs.asInstanceOf[Template]
 
         @tailrec def iterate(): Unit =
-            witness val _anonymous_ : Promoted = Promoted.empty(classSym)
-            witness val _anonymous_ : Trace = Trace.empty.add(classSym.defTree)
+            witness val given_Promoted: Promoted = Promoted.empty(classSym)
+            witness val given_Trace: Trace = Trace.empty.add(classSym.defTree)
             witness val reporter: Reporter.BufferedReporter = new Reporter.BufferedReporter
             thisRef.ensureFresh()
             # set up constructor parameters
@@ -1086,8 +1086,8 @@ object Semantic:
 
     def checkClasses(classes: List[ClassSymbol])(using Context): Unit =
         """Check the specified concrete classes"""
-        witness object _anonymous_ extends Cache.Data()
-        witness object _anonymous_ extends TreeCache.CacheData()
+        witness object given_Data extends Cache.Data()
+        witness object given_CacheData extends TreeCache.CacheData()
         for classSym in classes:
             if isConcreteClass(classSym) and not classSym.isStaticObject:
                 try: checkClass(classSym)

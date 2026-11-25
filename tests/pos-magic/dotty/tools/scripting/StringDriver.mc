@@ -16,7 +16,7 @@ class StringDriver(compilerArgs: Array[String], scalaSource: String) extends Dri
         outDir.toFile.deleteOnExit()
         match setup(compilerArgs, initCtx.fresh):
         case Some((toCompile, rootCtx)):
-            witness val _anonymous_ : Context =
+            witness val given_Context: Context =
                 rootCtx.fresh.setSetting(rootCtx.settings.outputDir, new PlainDirectory(Directory(outDir)))
 
             compiler = newCompiler

@@ -165,7 +165,10 @@ object Feature:
     def dynamicsEnabled(using Context): Boolean = enabled(nme.dynamics)
     def dependentEnabled(using Context) = enabled(dependent)
     def namedTypeArgsEnabled(using Context) = enabled(namedTypeArguments)
-    def genericNumberLiteralsEnabled(using Context) = enabled(genericNumberLiterals)
+
+    def genericNumberLiteralsEnabled(using Context) =
+        ctx.compilationUnit.isMagic or enabled(genericNumberLiterals)
+
     def scala2ExperimentalMacroEnabled(using Context) = enabled(scala2macros)
 
     def quotedPatternsWithPolymorphicFunctionsEnabled(using Context) =
@@ -264,7 +267,8 @@ object Feature:
         s"Experimental {which} may only be used under experimental mode:\n       |  1. in a definition marked as @experimental, or\n       |  2. an experimental feature is imported at the package level, or\n       |  3. compiling with the -experimental compiler flag.\n       |".stripMargin
 
     def isExperimentalEnabled(using Context): Boolean =
-        ctx.settings.experimental.value or experimentalAutoEnableFeatures.exists(enabled)
+        ctx.settings.experimental.value or ctx.compilationUnit.isMagic
+        or experimentalAutoEnableFeatures.exists(enabled)
 
     def experimentalEnabledByLanguageSetting(using Context): Option[TermName] =
         experimentalAutoEnableFeatures.find(enabledBySetting)

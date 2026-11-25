@@ -4,7 +4,7 @@ trait Base[{{<F[_]>}}, +A]:
     {{<def this(x: Int) = this()>}}
 
 object Main:
-    witness val _anonymous_ : Ordering[Base[List, Int]] = Ordering.by(_.f)
+    witness val given_Ordering_Base: Ordering[Base[List, Int]] = Ordering.by(_.f)
 
     trait U:
         #[abstract]# override def toString = ""

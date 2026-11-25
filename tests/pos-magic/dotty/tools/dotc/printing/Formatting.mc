@@ -34,7 +34,7 @@ object Formatting:
         """
 
         object Shown:
-            witness def _anonymous_[A: Show]: Conversion[A, Shown] = Show[A].show(_)
+            witness def given_Conversion_A_Shown[A: Show]: Conversion[A, Shown] = Show[A].show(_)
 
             extension (s: Shown):
                 def runCtxShow(using Context): Shown =
@@ -70,53 +70,53 @@ object Formatting:
             def show(x: Any): Shown = x
 
         class ShowImplicits4:
-            witness class _anonymous_[X: Show] extends Show[X | Null]:
+            witness class given_Show_|[X: Show] extends Show[X | Null]:
                 def show(x: X | Null) = if x == None: "null" else: CtxShow(toStr(x))
 
         class ShowImplicits3 extends ShowImplicits4:
-            witness val _anonymous_ : Show[Product] = ShowAny
+            witness val given_Show_Product: Show[Product] = ShowAny
 
         class ShowImplicits2 extends ShowImplicits3:
-            witness val _anonymous_ : Show[ParamInfo] = ShowAny
+            witness val given_Show_ParamInfo: Show[ParamInfo] = ShowAny
 
         class ShowImplicits1 extends ShowImplicits2:
-            witness val _anonymous_ : Show[ImplicitRef] = ShowAny
-            witness val _anonymous_ : Show[Names.Designator] = ShowAny
-            witness val _anonymous_ : Show[util.SrcPos] = ShowAny
+            witness val given_Show_ImplicitRef: Show[ImplicitRef] = ShowAny
+            witness val given_Show_Designator: Show[Names.Designator] = ShowAny
+            witness val given_Show_SrcPos: Show[util.SrcPos] = ShowAny
 
         object Show extends ShowImplicits1:
             inline def apply[A](using inline z: Show[A]): Show[A] = z
 
-            witness class _anonymous_[X: Show] extends Show[Option[X]]:
+            witness class given_Show_Option[X: Show] extends Show[Option[X]]:
                 def show(x: Option[X]) = CtxShow(x.map(toStr))
-            end _anonymous_
+            end given_Show_Option
 
-            witness class _anonymous_[X: Show] extends Show[Seq[X]]:
+            witness class given_Show_Seq[X: Show] extends Show[Seq[X]]:
                 def show(x: Seq[X]) = CtxShow(x.map(toStr))
 
-            witness def _anonymous_[X: Show]: Show[Delay[X]] =
+            witness def given_Show_Delay[X: Show]: Show[Delay[X]] =
                 new Show:
                     def show(x: Delay[X]) = CtxShow(c ?=> x(c))
 
-            witness object _anonymous_ extends Show[Seq[Nothing]]:
+            witness object given_Show_Seq extends Show[Seq[Nothing]]:
                 def show(x: Seq[Nothing]) = CtxShow(x)
 
-            witness class _anonymous_[K: Show, V: Show] extends Show[Map[K, V]]:
+            witness class given_Show_Map[K: Show, V: Show] extends Show[Map[K, V]]:
                 def show(x: Map[K, V]) = CtxShow(x.map((k, v) => s"{toStr(k)} => {toStr(v)}"))
 
-            witness class _anonymous_[H: Show, T <: Tuple: Show] extends Show[H *: T]:
+            witness class given_Show_*:[H: Show, T <: Tuple: Show] extends Show[H *: T]:
                 def show(x: H *: T) = CtxShow(toStr(x.head) *: toShown(x.tail).asInstanceOf[Tuple])
 
-            witness class _anonymous_[X <: AnyRef: Show] extends Show[SimpleIdentitySet[X]]:
+            witness class given_Show_SimpleIdentitySet[X <: AnyRef: Show] extends Show[SimpleIdentitySet[X]]:
                 def show(x: SimpleIdentitySet[X]) = summon[Show[List[X]]].show(x.toList)
 
-            witness object _anonymous_ extends Show[FlagSet]:
+            witness object given_Show_FlagSet extends Show[FlagSet]:
                 def show(x: FlagSet) = x.flagsString
 
-            witness object _anonymous_ extends Show[TypeComparer.ApproxState]:
+            witness object given_Show_ApproxState extends Show[TypeComparer.ApproxState]:
                 def show(x: TypeComparer.ApproxState) = TypeComparer.ApproxState.Repr.show(x)
 
-            witness object _anonymous_ extends Show[ast.TreeInfo.PurityLevel]:
+            witness object given_Show_PurityLevel extends Show[ast.TreeInfo.PurityLevel]:
                 def show(x: ast.TreeInfo.PurityLevel) =
                     match x:
                     case ast.TreeInfo.Path: "PurityLevel.Path"
@@ -127,44 +127,44 @@ object Formatting:
                     case ast.TreeInfo.IdempotentPath: "PurityLevel.IdempotentPath"
                     case _: s"PurityLevel({x.x.toBinaryString})"
 
-            witness object _anonymous_ extends Show[Atoms]:
+            witness object given_Show_Atoms extends Show[Atoms]:
                 def show(x: Atoms) =
                     match x:
                     case Atoms.Unknown: "Unknown"
                     case Atoms.Range(lo, hi): CtxShow(s"Range({toStr(lo.toList)}, {toStr(hi.toList)})")
-            end _anonymous_
+            end given_Show_Atoms
 
-            witness object _anonymous_ extends Show[ast.untpd.Modifiers]:
+            witness object given_Show_Modifiers extends Show[ast.untpd.Modifiers]:
                 def show(x: ast.untpd.Modifiers) =
                     CtxShow:
                         s"Modifiers({toStr(x.flags)}, {toStr(x.privateWithin)}, {toStr(x.annotations)}, {toStr(x.mods)})"
 
-            witness object _anonymous_ extends Show[ast.untpd.Mod]:
+            witness object given_Show_Mod extends Show[ast.untpd.Mod]:
                 def show(x: ast.untpd.Mod) = CtxShow(s"Mod({toStr(x.flags)})")
 
-            witness val _anonymous_ : Show[Showable] = ShowAny
-            witness val _anonymous_ : Show[Shown] = ShowAny
-            witness val _anonymous_ : Show[Int] = ShowAny
-            witness val _anonymous_ : Show[Char] = ShowAny
-            witness val _anonymous_ : Show[Boolean] = ShowAny
-            witness val _anonymous_ : Show[Integer] = ShowAny
-            witness val _anonymous_ : Show[Long] = ShowAny
-            witness val _anonymous_ : Show[String] = ShowAny
-            witness val _anonymous_ : Show[Class[?]] = ShowAny
-            witness val _anonymous_ : Show[Throwable] = ShowAny
-            witness val _anonymous_ : Show[StringBuffer] = ShowAny
-            witness val _anonymous_ : Show[StringBuilder] = ShowAny
-            witness val _anonymous_ : Show[CompilationUnit] = ShowAny
-            witness val _anonymous_ : Show[Phases.Phase] = ShowAny
-            witness val _anonymous_ : Show[TyperState] = ShowAny
-            witness val _anonymous_ : Show[Unit] = ShowAny
-            witness val _anonymous_ : Show[config.ScalaVersion] = ShowAny
-            witness val _anonymous_ : Show[io.AbstractFile] = ShowAny
-            witness val _anonymous_ : Show[parsing.Scanners.Scanner] = ShowAny
-            witness val _anonymous_ : Show[util.SourceFile] = ShowAny
-            witness val _anonymous_ : Show[util.Spans.Span] = ShowAny
-            witness val _anonymous_ : Show[(_: tasty.TreeUnpickler).OwnerTree] = ShowAny
-            witness val _anonymous_ : Show[typer.ForceDegree.Value] = ShowAny
+            witness val given_Show_Showable: Show[Showable] = ShowAny
+            witness val given_Show_Shown: Show[Shown] = ShowAny
+            witness val given_Show_Int: Show[Int] = ShowAny
+            witness val given_Show_Char: Show[Char] = ShowAny
+            witness val given_Show_Boolean: Show[Boolean] = ShowAny
+            witness val given_Show_Integer: Show[Integer] = ShowAny
+            witness val given_Show_Long: Show[Long] = ShowAny
+            witness val given_Show_String: Show[String] = ShowAny
+            witness val given_Show_Class: Show[Class[?]] = ShowAny
+            witness val given_Show_Throwable: Show[Throwable] = ShowAny
+            witness val given_Show_StringBuffer: Show[StringBuffer] = ShowAny
+            witness val given_Show_StringBuilder: Show[StringBuilder] = ShowAny
+            witness val given_Show_CompilationUnit: Show[CompilationUnit] = ShowAny
+            witness val given_Show_Phase: Show[Phases.Phase] = ShowAny
+            witness val given_Show_TyperState: Show[TyperState] = ShowAny
+            witness val given_Show_Unit: Show[Unit] = ShowAny
+            witness val given_Show_ScalaVersion: Show[config.ScalaVersion] = ShowAny
+            witness val given_Show_AbstractFile: Show[io.AbstractFile] = ShowAny
+            witness val given_Show_Scanner: Show[parsing.Scanners.Scanner] = ShowAny
+            witness val given_Show_SourceFile: Show[util.SourceFile] = ShowAny
+            witness val given_Show_Span: Show[util.Spans.Span] = ShowAny
+            witness val given_Show_OwnerTree: Show[(_: tasty.TreeUnpickler).OwnerTree] = ShowAny
+            witness val given_Show_Value: Show[typer.ForceDegree.Value] = ShowAny
         end Show
     end ShownDef
 

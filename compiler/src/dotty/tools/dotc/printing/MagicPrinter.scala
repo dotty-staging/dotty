@@ -108,7 +108,20 @@ extends MagicPrinterComments(sourceComments):
 
   private def nameStr(tree: NameTree): String =
     if tree.hasAttachment(Trees.Backquoted) then s"`${tree.name}`"
+    else if fromScala && tree.name.isEmpty then anonymousGivenName(tree)
     else nameStr(tree.name)
+
+  /** The name of an anonymous given `tree`, invented as in Scala (see `desugar.normalizeName`).
+   *  Magic has no anonymous givens.
+   */
+  private def anonymousGivenName(tree: NameTree): String =
+    val impl = tree match
+      case ModuleDef(_, impl) => impl
+      case TypeDef(_, impl: Template) => impl
+      case tree: ValOrDefDef => tree.tpt
+      case _ => EmptyTree
+    if impl.isEmpty then nameStr(tree.name)
+    else nameStr(ast.desugar.inventGivenName(impl))
 
   private def nameStr(tree: NamedArg): String =
     if tree.hasAttachment(Trees.Backquoted) then s"`${tree.name}`"

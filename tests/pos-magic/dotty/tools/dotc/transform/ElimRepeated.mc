@@ -120,7 +120,7 @@ class ElimRepeated extends MiniPhase, InfoTransformer:
     override def transformApply(tree: Apply)(using Context): Tree =
         args =
             tree.args.mapConserve: arg =>
-                if isWildcardStarArg(arg):
+                if isSpread(arg):
                     expr =
                         match arg:
                         case (t: Typed): t.expr

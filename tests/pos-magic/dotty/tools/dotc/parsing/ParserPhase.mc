@@ -26,7 +26,6 @@ class Parser extends Phase:
             unit.untpdTree :=
                 if (unit.isJava): new JavaParsers.JavaParser(unit.source).parse()
                 else if unit.isMagic:
-                    #println(s"Magic PARSE ${unit.source}")
                     p = new magic.Parsers.Parser(unit.source)
                     tree = p.parse()
                     ctx.compilationUnit.comments := p.`in`.comments

@@ -1,3 +1,9 @@
+
+trait TypeMap:
+    def apply(tp: Int): Int
+class TreeTypeMap(typeMap: TypeMap, treeMap: PartialFunction[String, String]):
+    def apply(t: String) = treeMap(t)
+
 def g(f: PartialFunction[Int, Int], xs: *Int) = f(1)
 
 def h =

@@ -1116,8 +1116,8 @@ trait Checking:
                 sym.srcPos
             )
 
-    def checkImplicitConversionUseOK(tree: Tree, expected: Type)(using Context): Unit =
-        " If `tree` is an application of a new-style implicit conversion (using the apply\n method of a `scala.Conversion` instance), check that the expected type is\n annotated with @\\$into or that implicit conversions are enabled."
+    def checkImplicitConversionUseOK(tree: Tree, expected: Type)(using Context): Boolean =
+        " If `tree` is an application of a new-style implicit conversion (using the apply\n method of a `scala.Conversion` instance), check that the expected type is\n annotated with @\\$into or that implicit conversions are enabled.\n @return  whether to proceed with the conversion"
         sym = tree.symbol
         if sym.name == nme.apply and sym.owner.derivesFrom(defn.ConversionClass) and not sym.info.isErroneous and not expected.isConversionTargetType:
             def conv =
@@ -1135,6 +1135,7 @@ trait Checking:
                     else if sourceVersion.warnOnConversion: Severity.WarningThenError
                     else: Severity.FeatureWarning
             )
+        True
 
     private def infixOKSinceFollowedBy(tree: untpd.Tree): Boolean =
         match tree:
@@ -1668,7 +1669,7 @@ trait NoChecking extends ReChecking:
         tp
 
     override def checkImplicitConversionDefOK(sym: Symbol)(using Context): Unit = ()
-    override def checkImplicitConversionUseOK(tree: Tree, expected: Type)(using Context): Unit = ()
+    override def checkImplicitConversionUseOK(tree: Tree, expected: Type)(using Context): Boolean = True
 
     override def checkFeasibleParent(tp: Type, pos: SrcPos, where: => String = "")(using Context): Type =
         tp

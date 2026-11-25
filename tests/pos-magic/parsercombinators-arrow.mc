@@ -1,5 +1,5 @@
 #> using options -language:experimental.modularity -source future
-import collection.mutable
+import scala.collection.mutable
 
 #/ A parser combinator.
 trait Combinator:
@@ -15,12 +15,12 @@ end Combinator
 case class Apply[C, E](action: C => Option[E])
 case class Combine[A, B](first: A, second: B)
 
-witness class _anonymous_[C, E] extends (Apply[C, E] `is` Combinator):
+witness class given_is_Apply_Combinator[C, E] extends (Apply[C, E] `is` Combinator):
     type Context = C
     type Element = E
     extension (_self_ : Apply[C, E]) def parse(context: C): Option[E] = _self_.action(context)
 
-witness class _anonymous_[A: Combinator, B: ({_: Combinator with type Context = A.Context})] extends (Combine[A, B] `is` Combinator):
+witness class given_is_Combine_Combinator[A: Combinator, B: ({_: Combinator with type Context = A.Context})] extends (Combine[A, B] `is` Combinator):
     type Context = A.Context
     type Element = (A.Element, B.Element)
     extension (_self_ : Combine[A, B]) def parse(context: Context): Option[Element] = ???

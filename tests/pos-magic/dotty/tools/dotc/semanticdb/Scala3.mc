@@ -426,14 +426,17 @@ private[semanticdb] object Scala3:
             byLine = Integer.compare(a.startLine, b.startLine)
             if (byLine != 0): byLine else: #[ byCharacter ]# Integer.compare(a.startCharacter, b.startCharacter)
 
-    witness val _anonymous_ : Ordering[SymbolOccurrence] = (x, y) => compareRange(x.range, y.range)
+    witness val given_Ordering_SymbolOccurrence: Ordering[SymbolOccurrence] =
+        (x, y) => compareRange(x.range, y.range)
     """ Sort symbol occurrences by their start position."""
 
-    witness val _anonymous_ : Ordering[SymbolInformation] =
+    witness val given_Ordering_SymbolInformation: Ordering[SymbolInformation] =
         Ordering.by[SymbolInformation, String](_.symbol)(using IdentifierOrdering())
 
-    witness val _anonymous_ : Ordering[Diagnostic] = (x, y) => compareRange(x.range, y.range)
-    witness val _anonymous_ : Ordering[Synthetic] = (x, y) => compareRange(x.range, y.range)
+    witness val given_Ordering_Diagnostic: Ordering[Diagnostic] =
+        (x, y) => compareRange(x.range, y.range)
+
+    witness val given_Ordering_Synthetic: Ordering[Synthetic] = (x, y) => compareRange(x.range, y.range)
 
     private class IdentifierOrdering extends Ordering[String]:
         """A comparator for identifier like "Predef" or "Function10".

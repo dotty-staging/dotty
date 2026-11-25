@@ -13,6 +13,7 @@ from inlines import PrepareInlineable
 from util.Stats import *
 from dotty.tools.dotc.config import Feature
 from dotty.tools.dotc.config import SourceVersion
+from magic import MagicTyper
 
 class TyperPhase(addRootImports: Boolean = True) extends Phase:
     """@param addRootImports Set to false in the REPL. Calling [[ImportInfo.withRootImports]] on the `Context`
@@ -62,6 +63,7 @@ class TyperPhase(addRootImports: Boolean = True) extends Phase:
             units.traverse: unit =>
                 yield:
                     newCtx0 = ctx.fresh.setPhase(self.start).setCompilationUnit(unit)
+                    if unit.isMagic: newCtx0.setTyper(MagicTyper())
                     newCtx = PrepareInlineable.initContext(newCtx0)
                     report.inform(s"typing {unit.source}")
                     if (addRootImports): newCtx.withRootImports else: newCtx

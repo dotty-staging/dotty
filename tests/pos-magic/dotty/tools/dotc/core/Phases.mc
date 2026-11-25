@@ -522,7 +522,7 @@ object Phases:
                 finally: ctx.run.advanceUnit()
 
         inline def runSubPhase[T](id: Run.SubPhase)(inline body: (Run.SubPhase, Context) ?=> T)(using Context): T =
-            witness val _anonymous_ : Run.SubPhase = id
+            witness val given_SubPhase: Run.SubPhase = id
             try: body
             finally: ctx.run.enterNextSubphase()
 

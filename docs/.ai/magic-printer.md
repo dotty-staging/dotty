@@ -82,6 +82,9 @@ run `compiler/test/dotty/tools/dotc/printing/ScalaToMagicConversion.scala`.
   Scala, `import p.x` would also bind `x`, but in Python it binds `p`; the `from` form
   means the same in both. Exports always use the `from p export ...` form, since Magic
   has no `export p.x`. Scala's `export a as b` for an identifier `a` is untranslatable.
+- Magic has no anonymous givens. An anonymous Scala given gets the name Scala's
+  desugarer invents for it (`desugar.inventGivenName`, e.g. `given_Ord_Int`), so
+  references to it from other Scala code still resolve.
 - Other translations:
   - raw strings become `r"..."`;
   - type projections `A#B` become `(_: A).B`;

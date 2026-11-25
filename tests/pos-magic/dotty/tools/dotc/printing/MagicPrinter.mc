@@ -115,7 +115,22 @@ class MagicPrinter(scalaPrinter: RefinedPrinter, fromScala: Boolean = False, sou
     #[ ------------- Names, literals, modifiers --------------------------------- ]#
 
     private def nameStr(tree: NameTree): String =
-        if tree.hasAttachment(Trees.Backquoted): s"`{tree.name}`" else: nameStr(tree.name)
+        if tree.hasAttachment(Trees.Backquoted): s"`{tree.name}`"
+        else if fromScala and tree.name.isEmpty: anonymousGivenName(tree)
+        else: nameStr(tree.name)
+
+    private def anonymousGivenName(tree: NameTree): String =
+        """ The name of an anonymous given `tree`, invented as in Scala (see `desugar.normalizeName`).
+            Magic has no anonymous givens.
+        """
+        impl =
+            match tree:
+            case ModuleDef(_, impl): impl
+            case TypeDef(_, impl: Template): impl
+            case (tree: ValOrDefDef): tree.tpt
+            case _: EmptyTree
+
+        if impl.isEmpty: nameStr(tree.name) else: nameStr(ast.desugar.inventGivenName(impl))
 
     private def nameStr(tree: NamedArg): String =
         if tree.hasAttachment(Trees.Backquoted): s"`{tree.name}`" else: nameStr(tree.name)
@@ -277,13 +292,15 @@ class MagicPrinter(scalaPrinter: RefinedPrinter, fromScala: Boolean = False, sou
     private def topLevel(tree: PackageDef): Doc =
         if fromScala: packageDoc(tree)
         else:
-            # The package is implied by the location of the source file
+            # The package is implied by the location of the source file, so it can only
+            # be shown as a comment.
             stats =
                 match tree.stats:
                 case (ModuleDef(_, impl) as mdef) :: Nil if mdef.hasAttachment(TopLevelWrapper): impl.body
                 case stats: stats
 
-            statsDoc(stats)
+            body = statsDoc(stats)
+            if tree.pid.name == nme.EMPTY_PACKAGE: body else: Doc(s"# package {qualStr(tree.pid)}").over(body)
 
     private def packageDoc(tree: PackageDef): Doc =
         """ A Scala package clause and its statements. Packages are implied by the
@@ -397,7 +414,11 @@ class MagicPrinter(scalaPrinter: RefinedPrinter, fromScala: Boolean = False, sou
         case (tree: PatDef): patDef(tree)
         case (tree: ExtMethods): extMethods(tree)
         case (tree: Import): importDoc("import", tree.expr, magicSelectors(tree))
-        case (tree: Export): importDoc("export", tree.expr, magicSelectors(tree))
+        case (tree: Export):
+            # Magic exports always have the form `from p export ...`, so there is
+            # no translation for Scala's `export a as b`, where `a` is an identifier.
+            if tree.expr.isEmpty: untranslatable(tree)
+            else: importDoc("export", tree.expr, magicSelectors(tree))
         case Derive(qualids): Doc("derive ") ~ commaSep(qualids.map(typ))
         case Parens(t) if fromScala and not isAscription(t):
             # Parentheses are not needed around a statement, and in Magic, an
@@ -651,7 +672,7 @@ class MagicPrinter(scalaPrinter: RefinedPrinter, fromScala: Boolean = False, sou
         scalaStats =
             if not fromScala: Nil
             else:
-                witness val _anonymous_ : util.SourceFile = impl.source
+                witness val given_SourceFile: util.SourceFile = impl.source
                 val (`uses`, derived) = impl.derived.partition(_.isInstanceOf[UseRef])
                 val `derive` = if derived.isEmpty: Nil else: Derive(derived) :: Nil
                 _self_ = impl._self_
@@ -737,18 +758,23 @@ class MagicPrinter(scalaPrinter: RefinedPrinter, fromScala: Boolean = False, sou
             if sel.imported.name == nme.WILDCARD: "*" else: nameStr(sel.imported) + renamingStr(sel)
 
         source = qualStr(expr)
+        isImport = keyword == "import"
         match selectors:
-        case sel :: Nil if expr.isEmpty: #[ Scala's `import a as b` ]# Doc(s"{keyword} {selectorStr(sel)}")
-        case Nil: Doc(s"{keyword} {source}")
-        case (ImportSelector(imported, _, _) as sel) :: Nil if imported.name.isEmpty:
-            Doc(s"{keyword} {source}{renamingStr(sel)}")
-        case sel :: Nil if sel.imported.name != nme.WILDCARD and not sel.renamed.isEmpty and expr.isInstanceOf[RefTree]:
-            # `import p.x as y`. As in Python, `import p.x` without a renaming would not
-            # make `x` available, so it is printed as `from p import x`.
+        case sel :: Nil if isImport and expr.isEmpty: #[ `import a [as b]` ]# Doc(s"{keyword} {selectorStr(sel)}")
+        case sel :: Nil if isImport and sel.imported.name != nme.WILDCARD and not sel.renamed.isEmpty and isQualId(expr):
+            # `import p.x as y`. Without a renaming, `import p.x` is printed as
+            # `from p import x`, which means the same in Magic and Python.
             Doc(s"{keyword} {source}.{selectorStr(sel)}")
         case _: Doc(s"from {source} {keyword} {selectors.map(selectorStr).mkString(", ")}")
 
     private def expr2str(t: Tree): String = expr(t).text
+
+    private def isQualId(t: Tree): Boolean =
+        """ Is `t` a qualified identifier `id {'.' id}`, as required after `import`?"""
+        match t:
+        case Ident(_): True
+        case Select(qual, _): isQualId(qual)
+        case _: False
 
     private def qualStr(t: Tree): String =
         """ A path that might be relative, i.e. start with `Select(EmptyTree, _)`"""
@@ -1019,12 +1045,13 @@ class MagicPrinter(scalaPrinter: RefinedPrinter, fromScala: Boolean = False, sou
                     Doc("(") ~ commaSep(elems) ~ ")"
                 else: argsDoc(ts, `using` = False)
         # elements can span several lines, like arguments
-        case SeqLiteral(PostfixFor(e, enums) :: Nil, _):
-            noBreaks(comprehensionDoc("[", dictItem(e), enums, "]"))
-        case SetOrDictLiteral(PostfixFor(e, enums) :: Nil):
-            noBreaks(comprehensionDoc("{", dictItem(e), enums, "}"))
+        case CollectionLiteral(PostfixFor(e, enums) :: Nil, seq):
+            noBreaks(comprehensionDoc(dictItem(e), enums, seq))
+        case CollectionLiteral(elems, seq):
+            noBreaks:
+                val (open, close) = if seq: ("[", "]") else: ("{", "}")
+                Doc(open) ~ commaSep(elems.map(dictItem)) ~ close
         case SeqLiteral(elems, _): noBreaks(Doc("[") ~ commaSep(elems.map(expr)) ~ "]")
-        case SetOrDictLiteral(elems): noBreaks(Doc("{") ~ commaSep(elems.map(dictItem)) ~ "}")
         case PostfixFor(e, enums): noBreaks(dictItem(e) ~ " " ~ commaSep(enums.map(enumDoc(_)), " "))
         case PostfixIf(e, cond, elsep): noBreaks(expr(e) ~ " if " ~ expr(cond) ~ " else " ~ expr(elsep))
         case (tree: WildcardFunction): expr(tree.body)
@@ -1212,7 +1239,7 @@ class MagicPrinter(scalaPrinter: RefinedPrinter, fromScala: Boolean = False, sou
         """
         match tree:
         case Match(selector, cases) as tree if fromScala and not selector.isEmpty and not tree.isInline:
-            witness val _anonymous_ : util.SourceFile = tree.source
+            witness val given_SourceFile: util.SourceFile = tree.source
             recv = if operandPrec(selector) >= SimplePrec: selector else: Parens(selector)
             expr(Apply(Select(recv, nme.matchWith), Match(EmptyTree, cases) :: Nil).withSpan(tree.span))
         case _: Doc("local:").block(blockDoc(tree))
@@ -1268,7 +1295,7 @@ class MagicPrinter(scalaPrinter: RefinedPrinter, fromScala: Boolean = False, sou
                     case _: rhs
             else: doc
 
-    private def comprehensionDoc(open: String, elemDoc: Doc, enums: List[Tree], close: String): Doc =
+    private def comprehensionDoc(elemDoc: Doc, enums: List[Tree], seq: Boolean): Doc =
         """ A list, set, or dictionary comprehension `open elem enums close`. If an
             enumerator spans several lines, the element and each enumerator are on lines
             of their own, followed by `close`:
@@ -1279,6 +1306,7 @@ class MagicPrinter(scalaPrinter: RefinedPrinter, fromScala: Boolean = False, sou
                     ...
                 ]
         """
+        val (open, close) = if seq: ("[", "]") else: ("{", "}")
         enumDocs = enums.map(enumDoc(_, multiLine = True))
         if enumDocs.forall(_.isSingleLine): Doc(open) ~ elemDoc ~ " " ~ commaSep(enumDocs, " ") ~ close
         else: Doc.lines((Doc(open) ~ elemDoc) :: enumDocs ::: Doc(close) :: Nil)
@@ -1714,7 +1742,7 @@ class MagicPrinter(scalaPrinter: RefinedPrinter, fromScala: Boolean = False, sou
         case ForDo(enums, body): forDoDoc(enums, body)
         case ForYield(enums, e):
             elemDoc = noBreaks(expr(e))
-            if elemDoc.isSingleLine: comprehensionDoc("[", elemDoc, enums, "]")
+            if elemDoc.isSingleLine: comprehensionDoc(elemDoc, enums, seq = True)
             else: traverseDoc(tree, enums, e)
         case SingletonTypeTree(ref): Doc("{") ~ expr(ref) ~ "}"
         case _: untranslatable(tree)
@@ -1876,7 +1904,7 @@ class MagicPrinter(scalaPrinter: RefinedPrinter, fromScala: Boolean = False, sou
                     case NonFatal(ex): ...
                     case _: raise
         """
-        witness val _anonymous_ : util.SourceFile = handler.source
+        witness val given_SourceFile: util.SourceFile = handler.source
         exId = Ident(termName("_ex_"))
 
         catchesAll =
@@ -1908,7 +1936,7 @@ class MagicPrinter(scalaPrinter: RefinedPrinter, fromScala: Boolean = False, sou
             A generator with a pattern other than a variable is a suite of cases, and if
             the generator filters, an element that does not match yields nothing.
         """
-        witness val _anonymous_ : util.SourceFile = tree.source
+        witness val given_SourceFile: util.SourceFile = tree.source
         match enums:
         case GenFrom(pattern, rhs, checkMode) :: rest:
             recv = if operandPrec(rhs) >= SimplePrec: rhs else: Parens(rhs)
@@ -1978,7 +2006,7 @@ object MagicPrinter:
             case Block(Nil, expr): transform(expr)
             case New(impl: Template) as tree if impl.parents.length > 1:
                 # `new A with B { body }` becomes a local class `_anonymous_` that is instantiated
-                witness val _anonymous_ : util.SourceFile = tree.source
+                witness val given_SourceFile: util.SourceFile = tree.source
                 name = "_anonymous_"
                 cls = TypeDef(typeName(name), transform(impl)).withSpan(tree.span)
                 Block(cls :: Nil, Apply(Ident(termName(name)), Nil)).withSpan(tree.span)
