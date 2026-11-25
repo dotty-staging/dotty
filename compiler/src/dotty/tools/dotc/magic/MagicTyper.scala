@@ -125,7 +125,6 @@ class MagicTyper extends Typer:
         else if extMethod && foundPrec.isImportPrec && foundPrec == prevPrec then
           resolveRecur(OrType(previous, found, soft = false), foundPrec, ctx)(using outer)
         else
-          println(i"FAIL $found $foundPrec")
           fail(AmbiguousReference(name, foundPrec, prevPrec, prevCtx,
             isExtension = previous.termSymbol.is(ExtensionMethod) && found.termSymbol.is(ExtensionMethod)))
           resolveRecur(previous, prevPrec, prevCtx)(using outer)
@@ -438,6 +437,30 @@ class MagicTyper extends Typer:
   override
   def typedPackageId(tree: untpd.Tree)(using Context): untpd.Tree =
     typedExpr(anchorQualid(tree), AnySelectionProto)
+
+  private def isNumericConversion(conv: Symbol)(using Context): Boolean =
+    val numericClasses = defn.ScalaExtendedNumericClasses()
+    numericClasses.contains(conv.owner.companionClass)
+    && numericClasses.contains(conv.info.finalResultType.classSymbol)
+
+  /** Don't allow implicit conversions, unless `expected` is an into type. */
+  override
+  def checkImplicitConversionUseOK(tree: Tree, expected: Type)(using Context): Boolean =
+    val sym = tree.symbol
+    if expected.isConversionTargetType then true
+    else if isNumericConversion(sym) then true
+    else
+      def conv =
+        if sym.is(Implicit) then sym
+        else methPart(tree) match
+          case Select(qual, _) => qual.symbol.orElse(sym.owner)
+          case _ => sym.owner
+      if !sym.info.isErroneous then
+        report.error(
+          em"""Implicit conversion to type $expected is not to an `into[...]` type.
+              |Therefore, the implicit conversion ${conv.showLocated} cannot be used""",
+          tree.srcPos)
+      false
 
   /*override
   def typedDesugared(tree: untpd.Tree, pt: Type, locked: TypeVars)(using Context): Tree = tree match
