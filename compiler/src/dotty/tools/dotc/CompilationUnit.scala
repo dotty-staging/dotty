@@ -83,20 +83,22 @@ class CompilationUnit protected (val source: SourceFile, val info: CompilationUn
   var needsStaging: Boolean = false
 
   /** Will be set to true if the unit contains a captureChecking language import */
-  var needsCaptureChecking: Boolean = false
+  var needsCaptureChecking: Boolean = isMagic
 
   /** Will be set to true if the unit contains a captureChecking language import */
-  var needsSeparationChecking: Boolean = false
+  var needsSeparationChecking: Boolean = isMagic
 
   /** Will be set to true if unit was compiled with `safe` language import. */
   var safeMode: Boolean = false
 
-  /** Will be set to true if unit was compiled with `magic` language import. */
-  var magic: Boolean = false
+  /** Is set to true if extension is .mc or if unit was compiled with
+   *  `magic` language import.
+   */
+  var magic: Boolean = isMagic
 
   /** Will be set to true if the unit contains a pureFunctions language import */
-  var knowsPureFuns: Boolean = false
-  
+  var knowsPureFuns: Boolean = isMagic
+
   /** Will be set to true if the unit contains an inlineTrait language import */
   var knowsInlineTraits: Boolean = false
 
