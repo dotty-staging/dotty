@@ -56,7 +56,12 @@ object Diagnostic:
   ) extends Diagnostic(msg, pos, ERROR):
     def this(str: => String, pos: SourcePosition) = this(str.toMessage, pos)
 
-  def Error(msg: Message, pos: SourcePosition): Error = new Error(msg, pos)
+  def Error(msg: Message, pos: SourcePosition): Error =
+    val msg1 = magic.reportingOverlay.messages.byID.get(msg.errorId) match
+      case Some(msgFn) => msgFn(msg)
+      case None => msg
+    new Error(msg1, pos)
+
   def Error(str: => String, pos: SourcePosition): Error = new Error(str, pos)
 
   /** A sticky error is an error that should not be hidden by backtracking and

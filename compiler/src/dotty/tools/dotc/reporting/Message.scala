@@ -316,7 +316,7 @@ object Message:
       super.toText(sym)
   end Printer
 
-end Message 
+end Message
 
 /** A `Message` contains all semantic information necessary to easily
   * comprehend what caused the message to be logged. Each message can be turned
@@ -399,6 +399,9 @@ abstract class Message(val errorId: ErrorMessageID)(using Context) { self =>
         if addendum.isEmpty then "" else "\n\n" + addendum
       case _ =>
         ""
+
+  /** The context in which this message was created */
+  def msgContext: Context = ctx
 
   /** Does this message have an explanation?
    *  This is normally the same as `explain.nonEmpty` but can be overridden

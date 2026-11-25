@@ -821,8 +821,11 @@ class PlainPrinter(_ctx: Context) extends Printer {
     val selectorStr = importInfo.selectors match
       case sel :: Nil if sel.renamed.isEmpty && sel.bound.isEmpty =>
         if sel.isGiven then "given" else sel.name.show
-      case _ => "{...}"
-    s"import $exprStr.$selectorStr"
+      case _ => if ctx.compilationUnit.isMagic then "..." else "{...}"
+    if ctx.compilationUnit.isMagic then
+      s"from $exprStr import ..."
+    else
+      s"import $exprStr.$selectorStr"
 
   def toText(c: OrderingConstraint): Text =
     val savedConstraint = ctx.typerState.constraint
