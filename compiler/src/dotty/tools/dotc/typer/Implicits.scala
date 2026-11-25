@@ -541,11 +541,13 @@ object Implicits:
   case class TooUnspecific(target: Type) extends NoMatchingImplicits(NoType, EmptyTree, OrderingConstraint.empty):
 
     override def notes(using Context) =
-      Note:
-        i"""
-          |Note that implicit conversions were not tried because the result of an implicit conversion
-          |must be more specific than $target"""
-      :: Nil
+      if ctx.compilationUnit.isMagic then Nil
+      else
+        Note:
+          i"""
+            |Note that implicit conversions were not tried because the result of an implicit conversion
+            |must be more specific than $target"""
+        :: Nil
 
     override def msg(using Context) =
       super.msg.append(i"\nThe expected type $target is not specific enough, so no search was attempted")

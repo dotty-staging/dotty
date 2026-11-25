@@ -5204,16 +5204,19 @@ class Typer(@constructorOnly nestingLevel: Int = 0) extends Namer
         case _ if ctx.mode.is(Mode.ImplicitsEnabled) && tree.tpe.isValueType =>
           if tree.tpe.isNamedTupleType && pt.derivesFrom(defn.TupleClass) then
             readapt(typed(untpd.Select(untpd.TypedSplice(tree), nme.toTuple)))
-          else if pt.isRef(defn.AnyValClass, skipRefined = false)
-              || pt.isRef(defn.ObjectClass, skipRefined = false)
+          else if (pt.isRef(defn.AnyValClass, skipRefined = false)
+                  || pt.isRef(defn.ObjectClass, skipRefined = false))
+            && !ctx.compilationUnit.isMagic // under Magic, we won't have implicit conversions to top types
           then
             recover(TooUnspecific(pt))
           else inferView(tree, pt) match
             case SearchSuccess(found, _, _, isExtension) =>
               if isExtension then found
               else
-                checkImplicitConversionUseOK(found, pt)
-                withoutMode(Mode.ImplicitsEnabled)(readapt(found))
+                if checkImplicitConversionUseOK(found, pt) then
+                  withoutMode(Mode.ImplicitsEnabled)(readapt(found))
+                else
+                  recover(NoMatchingImplicits)
             case failure: SearchFailure =>
               if (pt.isInstanceOf[ProtoType] && !failure.isAmbiguous) then
                 // don't report the failure but return the tree unchanged. This

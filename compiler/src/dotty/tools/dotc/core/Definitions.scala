@@ -802,6 +802,9 @@ class Definitions {
   @tu lazy val SerializableType: TypeRef       = JavaSerializableClass.typeRef
   def SerializableClass(using Context): ClassSymbol = SerializableType.symbol.asClass
 
+  @tu lazy val BigIntClass: ClassSymbol = requiredClass("scala.math.BigInt")
+  @tu lazy val BigDecimalClass: ClassSymbol = requiredClass("scala.math.BigDecimal")
+
   @tu lazy val JavaBigIntegerClass: ClassSymbol = requiredClass("java.math.BigInteger")
   @tu lazy val JavaBigDecimalClass: ClassSymbol = requiredClass("java.math.BigDecimal")
   @tu lazy val JavaCalendarClass: ClassSymbol = requiredClass("java.util.Calendar")
@@ -2191,7 +2194,9 @@ class Definitions {
 
   val ScalaNumericValueClasses: PerRun[collection.Set[Symbol]] = new PerRun(ScalaNumericValueTypes.map(_.symbol))
   val ScalaValueClasses: PerRun[collection.Set[Symbol]]        = new PerRun(ScalaValueTypes.map(_.symbol))
-  val ScalaValueClassesNoUnit: PerRun[collection.Set[Symbol]]        = new PerRun(ScalaValueTypesNoUnit.map(_.symbol))
+  val ScalaValueClassesNoUnit: PerRun[collection.Set[Symbol]]  = new PerRun(ScalaValueTypesNoUnit.map(_.symbol))
+  val ScalaExtendedNumericClasses: PerRun[collection.Set[Symbol]]
+    = new PerRun(ScalaNumericValueTypes.map(_.symbol) ++ Set(BigIntClass, BigDecimalClass))
 
   val ScalaNumericBoxedClasses: PerRun[collection.Set[Symbol]] = new PerRun(
     Set(BoxedByteClass, BoxedShortClass, BoxedCharClass, BoxedIntClass, BoxedLongClass, BoxedFloatClass, BoxedDoubleClass)
