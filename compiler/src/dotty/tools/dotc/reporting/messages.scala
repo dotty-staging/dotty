@@ -1480,14 +1480,16 @@ class ConstrProxyShadows(proxy: TermRef, shadowed: Type, shadowedIsApply: Boolea
 end ConstrProxyShadows
 
 class AmbiguousReference(
-    name: Name, newPrec: BindingPrec, prevPrec: BindingPrec, prevCtx: Context, isExtension: => Boolean = false)(using Context)
+    val name: Name, val newPrec: BindingPrec, val prevPrec: BindingPrec, val prevCtx: Context, isExtension: => Boolean = false)(using Context)
   extends ReferenceMsg(AmbiguousReferenceID), NoDisambiguation {
+
+  def isExtensionMethod = isExtension
 
   /** A string which explains how something was bound; Depending on `prec` this is either
     *      imported by <tree>
     *  or  defined in <symbol>
     */
-  private def bindingString(prec: BindingPrec, whereFound: Context, qualifier: String = "")(using Context) = {
+  def bindingString(prec: BindingPrec, whereFound: Context, qualifier: String = "")(using Context) = {
     val howVisible = prec match {
       case BindingPrec.Definition => "defined"
       case BindingPrec.Inheritance => "inherited"
@@ -1535,7 +1537,7 @@ class AmbiguousReference(
         | - Definitions in an enclosing scope take precedence over inherited definitions,
         |   which can result in ambiguities in nested classes.
         | - When importing, you can avoid naming conflicts by renaming:
-        |   ${hl("import")} scala.{$name => ${name.show}Tick}
+        |   ${hl("import")} scala.{$name as ${name.show}Tick}
         |"""
 }
 
