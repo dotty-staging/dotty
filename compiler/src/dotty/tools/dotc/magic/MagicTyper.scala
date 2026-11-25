@@ -261,7 +261,9 @@ class MagicTyper extends Typer:
           else
             val wildImp = wildImportRef(curImport)
             if wildImp.exists then
-              foundRef(wildImp, WildImport)
+              if curImport.isRootImport
+              then wildImp // for root imports, first result always wins
+              else foundRef(wildImp, WildImport)
             else
               if curImport.unimported.exists then
                 unimported += curImport.unimported
