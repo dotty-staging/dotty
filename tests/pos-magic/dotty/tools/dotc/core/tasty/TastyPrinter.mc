@@ -108,7 +108,7 @@ class TastyPrinter(bytes: Array[Byte], isBestEffortTasty: Boolean, val testPickl
     def showContents(): String =
         val sb: StringBuilder = new StringBuilder
 
-        witness val _anonymous_ : NameRefs =
+        witness val given_NameRefs: NameRefs =
             unpickle0(new SourceFileUnpickler)(using NameRefs.empty).getOrElse(NameRefs.empty)
 
         printHeader(sb)

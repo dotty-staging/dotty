@@ -385,6 +385,9 @@ trait Message(val errorId: ErrorMessageID)(using Context):
                 if addendum.isEmpty: "" else: "\n\n" + addendum
             case _: ""
 
+    def msgContext: Context = ctx
+    """ The context in which this message was created"""
+
     def canExplain: Boolean = explain.nonEmpty
     """ Does this message have an explanation?
         This is normally the same as `explain.nonEmpty` but can be overridden

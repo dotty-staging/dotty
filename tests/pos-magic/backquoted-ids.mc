@@ -7,4 +7,7 @@ def h(x: Any) = match x:
     case `None`: 0
     case Some(`x`): 1
     case scala.`Nil`: 2
-def k(x: Int) = super[`C`].`foo`(x)
+trait C:
+    def foo(x: Int) = x
+class D extends C:
+    def k(x: Int) = super[`C`].`foo`(x)

@@ -268,6 +268,13 @@ object Denotations:
             are accessible from prefix `pre`, or NoDenotation if no accessible alternative exists.
         """
 
+        def isDefinedInCurrentUnit(using Context): Boolean =
+            """ Is (some alternative of) the given denotation `denot` defined in current compilation unit?"""
+            match self:
+            case MultiDenotation(d1, d2): d1.isDefinedInCurrentUnit or d2.isDefinedInCurrentUnit
+            case (denot: SingleDenotation):
+                (ctx.compilationUnit `ne` NoCompilationUnit) and denot.symbol.source == ctx.compilationUnit.source
+
         def findMember(name: Name, pre: Type, required: FlagSet, excluded: FlagSet)(using Context): Denotation =
             """ Find member of this denotation with given `name`, all `required`
                 flags and no `excluded` flag, and produce a denotation that contains the type of the member

@@ -34,6 +34,7 @@ from Annotations import Annotation
 from Constants import Constant, IntTag
 from Denotations import SingleDenotation
 from annotation import threadUnsafe
+from cc import adaptCapSet
 from scala.annotation import tailrec
 
 object Applications:
@@ -284,7 +285,7 @@ object Applications:
                     untpd.Tuple(args) :: Nil
                 case _: args
 
-            varArgs = alignedArgs.filter(untpd.isWildcardStarArg)
+            varArgs = alignedArgs.filter(untpd.isSpread)
             isProductSeqMatch = argTypes.length > 1 and argTypes.last.derivesFrom(defn.SeqClass)
 
             hasInvalidSeqWildcard =
@@ -528,7 +529,7 @@ trait Applications extends Compatibility:
             possibly add it to the list of adapted arguments
         """
 
-        #[protected]# def isVarArg(arg: Arg): Boolean
+        #[protected]# def isSpreadArg(arg: Arg): Boolean
         """ Is this an argument of the form `expr*` or a RepeatedParamType
             derived from such an argument?
         """
@@ -775,7 +776,7 @@ trait Applications extends Compatibility:
             match formals:
             case formal :: formals1:
                 def checkNoVarArg(arg: Arg) =
-                    if not ctx.isAfterTyper and isVarArg(arg):
+                    if not ctx.isAfterTyper and isSpreadArg(arg):
                         addendum =
                             if formal.isRepeatedParam:
                                 i"it is not the only argument to be passed to the corresponding repeated parameter {formal}"
@@ -845,7 +846,7 @@ trait Applications extends Compatibility:
 
                 if (formal.isRepeatedParam):
                     match args:
-                    case arg :: Nil if isVarArg(arg): addTyped(arg)
+                    case arg :: Nil if isSpreadArg(arg): addTyped(arg)
                     case (Typed(Literal(Constant(None)), _) as arg) :: Nil if ctx.isAfterTyper: addTyped(arg)
                     case _:
                         elemFormal = formal.widenExpr.argTypesLo.head
@@ -854,7 +855,7 @@ trait Applications extends Compatibility:
                         typedArgs =
                             harmonic(harmonizeArgs, elemFormal):
                                 args.map: arg =>
-                                    if isVarArg(arg):
+                                    if isSpreadArg(arg):
                                         if not Feature.enabled(Feature.multiSpreads) or ctx.isAfterTyper: checkNoVarArg(arg)
                                         typedArg(arg, formal).tap(typedVarArgs += _)
                                     else: typedArg(arg, elemFormal)
@@ -1007,7 +1008,7 @@ trait Applications extends Compatibility:
             else: normalize(arg.tpe, formal)
 
         def treeToArg(arg: Tree): Tree = arg
-        def isVarArg(arg: Tree): Boolean = tpd.isWildcardStarArg(arg)
+        def isSpreadArg(arg: Tree): Boolean = tpd.isSpread(arg)
         def typeOfArg(arg: Tree): Type = arg.tpe
         def harmonizeArgs(args: List[Tree]): List[Tree] = harmonize(args)
 
@@ -1015,7 +1016,7 @@ trait Applications extends Compatibility:
         """ Subclass of Application for applicability tests with value argument types."""
         def argType(arg: Type, formal: Type): Type = arg
         def treeToArg(arg: Tree): Type = arg.tpe
-        def isVarArg(arg: Type): Boolean = arg.isRepeatedParam
+        def isSpreadArg(arg: Type): Boolean = arg.isRepeatedParam
         def typeOfArg(arg: Type): Type = arg
         def harmonizeArgs(args: List[Type]): List[Type] = harmonizeTypes(args)
 
@@ -1024,7 +1025,7 @@ trait Applications extends Compatibility:
             types of arguments are either known or unknown.
         """
         type TypedArg = Tree
-        def isVarArg(arg: Trees.Tree[T]): Boolean = untpd.isWildcardStarArg(arg)
+        def isSpreadArg(arg: Trees.Tree[T]): Boolean = untpd.isSpread(arg)
         private var typedArgBuf := new mutable.ListBuffer[Tree]
         private var liftedDefs: mutable.ListBuffer[Tree] | Null := None
         private var myNormalizedFun: Tree := fun
@@ -1483,7 +1484,7 @@ trait Applications extends Compatibility:
                 errorTree(tree, em"Implementation restriction: A higher-order pattern must carry value arguments")
         case _: ()
         isNamed = hasNamedArg(tree.args)
-        typedArgs = if (isNamed): typedNamedArgs(tree.args) else: tree.args.mapconserve(typedType(_))
+        var typedArgs := if (isNamed): typedNamedArgs(tree.args) else: tree.args.mapconserve(typedType(_))
         record("typedTypeApply")
         match typedExpr(tree.fun, PolyProto(typedArgs, pt.ignoreSelectionProto)):
         case (fun: TypeApply) if not ctx.isAfterTyper:
@@ -1495,11 +1496,19 @@ trait Applications extends Compatibility:
             )
         case typedFn:
             match typedFn.tpe.widen:
-            case (pt: PolyType):
-                if (typedArgs.length <= pt.paramInfos.length and not isNamed):
-                    if (typedFn.symbol == defn.Predef_classOf and typedArgs.nonEmpty):
+            case (pt: PolyType) if typedArgs.length <= pt.paramInfos.length:
+                if isNamed:
+                    typedArgs :=
+                        typedArgs.mapconserve:
+                            case NamedArg(name, _) as arg:
+                                idx = pt.paramNames.indexOf(name)
+                                if idx >= 0: arg.adaptCapSet(pt.paramInfos(idx)) else: arg
+                            case arg: arg
+                else:
+                    typedArgs := typedArgs.zipWithConserve(pt.paramInfos)(_.adaptCapSet(_))
+                    if typedFn.symbol == defn.Predef_classOf and typedArgs.nonEmpty:
                         arg = typedArgs.head
-                        if (not arg.symbol.`is`(Module)):
+                        if not arg.symbol.`is`(Module):
                             #[ Allow `classOf[Foo.type]` if `Foo` is an object ]# checkClassType(arg.tpe, arg.srcPos, traitReq = False, stablePrefixReq = False)
             case _: ()
 

@@ -109,6 +109,7 @@ class TreeUnpickler(reader: TastyReader, nameAtRef: NameTable, compilationUnitIn
 
     private val unpicklingJava = attributes.isJava
     private val isOutline = attributes.isOutline
+    private val isMagic = attributes.isMagic
     private def registerSym(addr: Addr, sym: Symbol) = symAtAddr(addr) := sym
 
     def enter(roots: Set[SymDenotation])(using Context): Unit =
@@ -1222,6 +1223,13 @@ class TreeUnpickler(reader: TastyReader, nameAtRef: NameTable, compilationUnitIn
                 readIndexedParams(tag)
             else: Nil
 
+        def readMagicRefinements(owner: Symbol, end: Addr)(using Context): List[Tree] =
+            buf = new mutable.ListBuffer[Tree]
+            while currentAddr.index < end.index:
+                createMemberSymbol()
+                buf += readNewDef()
+            buf.toList
+
         # ------ Reading trees -----------------------------------------------------
 
         private def ElidedTree(tpe: Type)(using Context): Tree = untpd.Ident(nme.WILDCARD).withType(tpe)
@@ -1576,8 +1584,16 @@ class TreeUnpickler(reader: TastyReader, nameAtRef: NameTable, compilationUnitIn
                         refineCls = symAtAddr.getOrElse(start, newRefinedClassSymbol(coordAt(start))).asClass
                         registerSym(start, refineCls)
                         typeAtAddr(start) := refineCls.typeRef
+                        if isMagic and nextByte == TYPED:
+                            readByte()
+                            val (id: Ident) = readTree().runtimeChecked
+                            refineCls.enter(newSelfSym(refineCls, id.name.asTermName))
                         parent = readTpt()
-                        refinements = readStats(refineCls, end)(using localContext(refineCls))
+
+                        refinements =
+                            if isMagic: readMagicRefinements(refineCls, end)(using localContext(refineCls))
+                            else: readStats(refineCls, end)(using localContext(refineCls))
+
                         RefinedTypeTree(parent, refinements, refineCls)
                     case APPLIEDtpt:
                         # If we do directly a tpd.AppliedType tree we might get a

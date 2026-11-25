@@ -20,5 +20,8 @@ def elem[X](x: X): match X:
     val y = x
     ???
 
+val ResultType = 0
+def apply(x: Int) = x
+
 self:
     ResultType

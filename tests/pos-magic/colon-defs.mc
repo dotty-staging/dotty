@@ -1,6 +1,9 @@
 # Methods whose body is an indented block after ':', with an inferred result type
 
-class C[T](elem: T):
+class Ctx:
+    def log(x: Int) = ()
+
+trait C[T](elem: T):
 
     def plain(x: Int):
         val y = x + 1

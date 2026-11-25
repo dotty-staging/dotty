@@ -78,7 +78,9 @@ class ClosureOptimizer(byteCodeRepository: BCodeRepository, callGraph: Optimizer
            @return The changed methods. The order of the resulting sequence is deterministic.
         """
         # sort all closure invocations to rewrite to ensure bytecode stability
-        witness val _anonymous_ : Ordering[ClosureInstantiation] = closureInitOrdering
+        witness val given_Ordering_ClosureInstantiation: Ordering[ClosureInstantiation] =
+            closureInitOrdering
+
         toRewrite = mutable.TreeMap.empty[ClosureInstantiation, mutable.ArrayBuffer[(MethodInsnNode, Int)]]
 
         def addRewrite(init: ClosureInstantiation, invocation: MethodInsnNode, stackHeight: Int): Unit =

@@ -272,7 +272,7 @@ object Parsers:
             match tree:
             case Parens(t): convertToParam(t, mods) :: Nil
             case Tuple(ts): ts.map(convertToParam(_, mods))
-            case SeqLiteral(ts, _): ts.map(convertToTypeParam)
+            case CollectionLiteral(ts, True): ts.map(convertToTypeParam)
             case t: convertToParam(t, mods) :: Nil
 
         def convertToParam(tree: Tree, mods: Modifiers): ValDef =
@@ -1526,8 +1526,8 @@ object Parsers:
                     atSpan(start)(Ident(pname))
                 case NEW: newExpr()
                 case LPAREN: atSpan(`in`.offset)(makeTupleOrParens(inParensWithCommas(exprsInParensOrBindings())))
-                case LBRACKET: atSpan(`in`.offset)(SeqLiteral(listExprOrTypeParams(LBRACKET), EmptyTree))
-                case LBRACE: atSpan(`in`.offset)(SetOrDictLiteral(listExprOrTypeParams(LBRACE)))
+                case LBRACKET: atSpan(`in`.offset)(CollectionLiteral(listExprOrTypeParams(LBRACKET), seq = True))
+                case LBRACE: atSpan(`in`.offset)(CollectionLiteral(listExprOrTypeParams(LBRACE), seq = False))
                 case _:
                     if isLiteral: literal()
                     else:
@@ -2391,9 +2391,10 @@ object Parsers:
                               |  'derive' {QualId}_‘,’
             """
             match `in`.token:
-            case IMPORT | EXPORT | FROM:
+            case IMPORT | FROM:
                 allowed = if local: BitSet(IMPORT) else: BitSet(IMPORT, EXPORT)
                 stats += importOrExportClause(allowed)
+            case EXPORT: syntaxErrorOrIncomplete(em"exports have the form `from p export x`")
             case EXTENSION:
                 ext = extensionDef(local)
                 stats += ext
@@ -2448,33 +2449,26 @@ object Parsers:
 
         def importOrExportClause(allowed: TokenSet): Tree =
             """ Import       ::=  ‘from’ ImportSource 'import' ImportSelectors
-                               |  'import' ImportSource Renaming
+                               |  'import' QualId Renaming
                 Export       ::=  ‘from’ ImportSource 'export' ImportSelectors
-                               |  'export' ImportSource Renaming
                 ImportSource ::=  Singleton  |  '.' QualId
             """
+            def checkAllowed() =
+                if not allowed.contains(`in`.token): syntaxError(em"No {showToken(`in`.token)} allowed here")
+
             atSpan(`in`.offset):
-                var leadToken := `in`.token
+                if `in`.token == FROM:
+                    `in`.nextToken()
 
-                def checkKind() =
-                    if not allowed.contains(leadToken):
-                        syntaxError(em"no {if leadToken == EXPORT: "export" else: "import"} allowed here")
+                    source =
+                        # Relative sources `.p` are represented as selections from EmptyTree.
+                        if `in`.token == DOT: dotSelectors(EmptyTree) else: singleton()
 
-                def constr: ImportConstr =
-                    if leadToken == EXPORT: Export(_, _) else: Import(_: Tree, _: List[ImportSelector])
+                    val constr: ImportConstr = if `in`.token == EXPORT: Export(_, _) else: Import(_, _)
 
-                if leadToken != FROM: checkKind()
-                `in`.nextToken()
-
-                source =
-                    # Relative sources `.p` are represented as selections from EmptyTree.
-                    if `in`.token == DOT: dotSelectors(EmptyTree) else: singleton()
-
-                if leadToken == FROM:
                     sels =
                         if checkOneOf(IMPORT, EXPORT):
-                            leadToken := `in`.token
-                            checkKind()
+                            checkAllowed()
                             `in`.nextToken()
                             importSelectors()
                         else: Nil
@@ -2482,24 +2476,18 @@ object Parsers:
                     mkImport(source, sels, constr)
                 else:
                     # import p.a as b  is represented as   Import(p, [ImportSelector(a, b)])
-                    #
-                    # Imports where the source is not a Select are not possible in Scala
-                    # but are allowed in Magic. We represent them as follows:
-                    #
-                    # import a as b     ==> Import(a, [ImportSelector(EmptyTree, b)])
-                    # import a          ==> Import(a, [])
+                    # import a as b    is represented as   Import(EmptyTree, [ImportSelector(a, b)])
+                    checkAllowed()
+                    accept(IMPORT)
+                    source = qualId()
                     renamed = renaming()
                     match source:
-                    case Select(qual, name) if qual.isInstanceOf[RefTree]:
+                    case Select(qual, name):
                         # The point of a Select is the start of its name token, including any backquote
                         nameSpan = Span(source.span.point, source.span.end)
                         imported = Ident(name).withSpan(nameSpan).copyBackquotedFrom(source)
-                        mkImport(qual, ImportSelector(imported, renamed) :: Nil, constr)
-                    case _:
-                        if renamed.isEmpty: mkImport(source, Nil, constr)
-                        else:
-                            imported = atSpan(startOffset(renamed))(Ident(EmptyTermName))
-                            mkImport(source, ImportSelector(imported, renamed) :: Nil, constr)
+                        mkImport(qual, ImportSelector(imported, renamed) :: Nil, Import(_, _))
+                    case (source: Ident): mkImport(EmptyTree, ImportSelector(source, renamed) :: Nil, Import(_, _))
 
         def importSelectors(): List[ImportSelector] =
             """ ImportSelectors   ::=  {id Renaming ','} (id Renaming | '*')"""
@@ -2595,7 +2583,7 @@ object Parsers:
                                 [nl EndMarker | semi DocString]
                              |  Export
             """
-            if `in`.token == FROM or `in`.token == EXPORT: importOrExportClause(allowed = BitSet(EXPORT))
+            if `in`.token == FROM: importOrExportClause(allowed = BitSet(EXPORT))
             else:
                 start = `in`.offset
                 mods = defAnnotsMods(allowedMods(local))

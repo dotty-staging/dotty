@@ -493,8 +493,7 @@ object SpaceEngine:
         """ Space of the pattern: unapplySeq(a, b, c*)"""
         if (pats.isEmpty): return Typ(defn.NilType, False)
         val (items, zero) =
-            if (isWildcardStarArg(pats.last)):
-                (pats.init, Typ(defn.ListType.appliedTo(pats.last.tpe.elemType), False))
+            if (isSpread(pats.last)): (pats.init, Typ(defn.ListType.appliedTo(pats.last.tpe.elemType), False))
             else: (pats, Typ(defn.NilType, False))
         unapplyTp = defn.ConsType.classSymbol.companionModule.termRef.select(nme.unapply)
         items.foldRight[Space](zero): (pat, acc) =>

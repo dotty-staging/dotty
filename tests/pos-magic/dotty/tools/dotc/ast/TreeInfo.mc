@@ -220,22 +220,33 @@ trait TreeInfo[T <: Untyped]:
         case nil: EmptyTree
 
     def isRepeatedParamType(tpt: Tree)(using Context): Boolean =
-        """ Is tpt a vararg type of the form T* or => T*?"""
+        """ Is tpt a repeated parameter type of the form T* or => T*?"""
         match stripByNameType(tpt):
         case (tpt: TypeTree): tpt.typeOpt.isRepeatedParam
-        case AppliedTypeTree(Select(_, tpnme.REPEATED_PARAM_CLASS), _): True
+        case untpd.PostfixOp(_, Ident(tpnme.raw.STAR)): True  # before typing
+        case AppliedTypeTree(Select(_, tpnme.REPEATED_PARAM_CLASS), _): True  # after typing
         case _: False
 
-    def isWildcardStarArg(tree: Tree)(using Context): Boolean =
+    def isSpread(tree: Tree)(using Context): Boolean =
         """ Is this argument node of the form <expr> *, or is it a reference to
             such an argument ? The latter case can happen when an argument is lifted.
         """
         match unbind(tree):
-        case Typed(Ident(nme.WILDCARD_STAR), _): True
+        case Typed(Ident(nme.WILDCARD_STAR), _): True  # can appear in patterns
         case Typed(_, Ident(tpnme.WILDCARD_STAR)): True
         case Typed(_, tpt: TypeTree): tpt.typeOpt.isRepeatedParam
-        case NamedArg(_, arg): isWildcardStarArg(arg)
+        case NamedArg(_, arg): isSpread(arg)
         case arg: arg.typeOpt.widen.isRepeatedParam
+
+    def endsInSpread(trees: List[Tree])(using Context): Boolean =
+        """ Does this argument list end with a spread argument?"""
+        trees.nonEmpty and isSpread(trees.last)
+
+    def isWildcardArg(tree: Tree): Boolean =
+        """ Is the argument a wildcard argument of the form `_` or `x @ _`?"""
+        match unbind(tree):
+        case Ident(nme.WILDCARD): True
+        case _: False
 
     def isByNameType(tree: Tree)(using Context): Boolean =
         """ Is tree a type tree of the form `=> T` or (under pureFunctions) `{refs}-> T`?"""
@@ -250,16 +261,6 @@ trait TreeInfo[T <: Untyped]:
     def allParamSyms(ddef: DefDef)(using Context): List[Symbol] =
         """ All type and value parameter symbols of this DefDef"""
         ddef.paramss.flatten.map(_.symbol)
-
-    def isWildcardStarArgList(trees: List[Tree])(using Context): Boolean =
-        """ Does this argument list end with an argument of the form <expr> * ?"""
-        trees.nonEmpty and isWildcardStarArg(trees.last)
-
-    def isWildcardArg(tree: Tree): Boolean =
-        """ Is the argument a wildcard argument of the form `_` or `x @ _`?"""
-        match unbind(tree):
-        case Ident(nme.WILDCARD): True
-        case _: False
 
     def hasNamedArg(args: List[Any]): Boolean = args `exists` isNamedArg
     """ Does this list contain a named argument tree?"""
@@ -472,6 +473,13 @@ trait UntypedTreeInfo extends TreeInfo[Untyped]:
         case TypedSplice(tree1): tree1
         case Parens(tree1): unsplice(tree1)
         case _: tree
+
+    def refersTo(arg: Tree, param: ValDef)(using Context): Boolean =
+        """ Does `arg` refer to param, either directly or after stripping a spread?"""
+        match arg:
+        case Ident(name): name == param.name
+        case Typed(arg1, _) if isSpread(arg): refersTo(arg1, param)
+        case _: False
 
     def functionWithUnknownParamType(tree: Tree): Option[Tree] =
         match tree:

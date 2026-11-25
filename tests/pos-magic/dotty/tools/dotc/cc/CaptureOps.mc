@@ -65,6 +65,16 @@ extension (tree: Tree):
         case Apply(TypeApply(_, refs :: Nil), _): refs.tpe
         case _: if tree.symbol.maybeOwner == defn.RetainsCapAnnot: defn.Caps_any.termRef else: NoType
 
+    def adaptCapSet(to: Type)(using Context): Tree =
+        """ If `to` is a capture set type, and self is not, convert self to CapSet^self"""
+        match tree:
+        case NamedArg(name, tpt): cpy.NamedArg(tree)(name, tpt.adaptCapSet(to))
+        case _:
+            if tree.tpe.isCaptureRefs and to.bounds.hi.derivesFromCapSet:
+                TypeTree(AnnotatedType(defn.Caps_CapSet.typeRef, RetainingAnnotation(defn.RetainsAnnot, tree.tpe))).withSpan:
+                    tree.span
+            else: tree
+
 extension (tp: Type):
     def toCapability(using Context): Capability =
         match tp:
@@ -390,6 +400,18 @@ extension (tp: Type):
     def derivesFromStateful(using Context): Boolean = derivesFromCapTrait(defn.Caps_Stateful)
     def derivesFromCapability(using Context): Boolean = derivesFromCapTrait(defn.Caps_Capability)
     def derivesFromCapSet(using Context) = tp.derivesFrom(defn.Caps_CapSet)
+
+    def isCaptureRefs(using Context): Boolean =
+        """ Is this type a reference `x.type` or `this.type`, possibly annotated,
+            or a union of such references? Such types are converted to `CapSet^{...}`
+            when passed as arguments to type parameters bounded by `CapSet`.
+        """
+        match tp:
+        case (tp: OrType): tp.tp1.isCaptureRefs and tp.tp2.isCaptureRefs
+        case (tp: AnnotatedType): tp.parent.isCaptureRefs
+        case (_: (TermRef | ThisType)): True
+        case _: False
+
     def isArrayUnderStrictMut(using Context): Boolean = tp.classSymbol.isArrayUnderStrictMut
 
     def dropAllRetains(using Context): Type =  # TODO we should drop retains from inferred types before unpickling

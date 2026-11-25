@@ -98,7 +98,9 @@ object Settings:
     case class SettingAlias(name: String, deprecation: Option[Deprecation])
 
     object SettingAlias:
-        witness val _anonymous_ : Conversion[String, SettingAlias] = new SettingAlias(_, `None`)
+        witness val given_Conversion_String_SettingAlias: Conversion[String, SettingAlias] =
+            new SettingAlias(_, `None`)
+
         def apply(name: String): SettingAlias = new SettingAlias(name, `None`)
 
         def apply(name: String, deprecation: Deprecation): SettingAlias =
@@ -336,7 +338,7 @@ object Settings:
                 allFullNames.contains(name) or prefix.exists(arg.startsWith)
 
             if matches:
-                witness val _anonymous_ : ArgsSummary = state0
+                witness val given_ArgsSummary: ArgsSummary = state0
                 match deprecation:
                 case _:
                     match prefix:

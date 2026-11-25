@@ -36,7 +36,7 @@ object ImportInfo:
             rootRefs.foldLeft(c)((ctx, ref) => ctx.fresh.setImportInfo(rootImport(ref)))
 
         def withRootImports: Context =
-            witness val _anonymous_ : Context = c
+            witness val given_Context: Context = c
             c.withRootImports(defn.rootImportFns)
 
 class ImportInfo(symf: Context ?=> Symbol, val selectors: List[untpd.ImportSelector], val qualifier: untpd.Tree, val isRootImport: Boolean = False) extends Showable:

@@ -840,7 +840,7 @@ object untpd extends Trees.Instance[Untyped], UntypedTreeInfo, magic.Untpd {
     }
   }
 
-  abstract class UntypedTreeAccumulator[X] extends TreeAccumulator[X] { self =>
+  abstract class UntypedTreeAccumulator[X] extends TreeAccumulator[X], MagicUntypedTreeAccumulator[X] { self =>
     override def foldMoreCases(x: X, tree: Tree)(using Context): X = tree match {
       case ModuleDef(name, impl) =>
         this(x, impl)

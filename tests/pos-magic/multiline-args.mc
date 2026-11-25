@@ -6,13 +6,13 @@ val a = g(1, locally:
     y
 )
 
-val b = g(y =>
+val b = g((y: Int) =>
     val z = y
     z
 , 2)
 
 val c = g(1, locally:
-    match c:
+    match a:
     case 1: "one"
     case _: "other"
 )

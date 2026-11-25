@@ -33,7 +33,7 @@ object SyntaxHighlighting:
         else:
             source = SourceFile.virtual(VirtualSourceName, `in`)
 
-            witness val _anonymous_ : Context =
+            witness val given_Context: Context =
                 freshCtx.setCompilationUnit(CompilationUnit(source, mustExistIfNotNull = False)(using freshCtx))
 
             colorAt = Array.fill(`in`.length)(NoColor)

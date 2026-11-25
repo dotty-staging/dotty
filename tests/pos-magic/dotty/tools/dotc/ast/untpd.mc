@@ -542,6 +542,9 @@ object untpd extends Trees.Instance[Untyped], UntypedTreeInfo, magic.Untpd:
     def Block(stat: Tree, expr: Tree)(#[implicit]# src: SourceFile): Block = Block(stat :: Nil, expr)
     def Apply(fn: Tree, arg: Tree)(#[implicit]# src: SourceFile): Apply = Apply(fn, arg :: Nil)
 
+    def Apply(fn: Tree, arg1: Tree, arg2: Tree)(#[implicit]# src: SourceFile): Apply =
+        Apply(fn, arg1 :: arg2 :: Nil)
+
     def ensureApplied(tpt: Tree)(#[implicit]# src: SourceFile): Tree =
         match tpt:
         case (_: Apply): tpt
@@ -682,7 +685,7 @@ object untpd extends Trees.Instance[Untyped], UntypedTreeInfo, magic.Untpd:
             parameter, the reference will be a repeated argument.
         """
         match tree:
-        case ValDef(_, PostfixOp(_, Ident(tpnme.raw.STAR)), _): repeated(Ident(tree.name))
+        case ValDef(_, tpt, _) if isRepeatedParamType(tpt): repeated(Ident(tree.name))
         case _: Ident(tree.name)
 
     def repeated(arg: Tree)(using Context): Typed = Typed(arg, Ident(tpnme.WILDCARD_STAR))
@@ -891,7 +894,7 @@ object untpd extends Trees.Instance[Untyped], UntypedTreeInfo, magic.Untpd:
             case UseRef(ref, initially): cpy.UseRef(tree)(transform(ref), initially)
             case _: super.transformMoreCases(tree)
 
-    trait UntypedTreeAccumulator[X] extends TreeAccumulator[X]:
+    trait UntypedTreeAccumulator[X] extends TreeAccumulator[X], MagicUntypedTreeAccumulator[X]:
         private val _self_ : {self} = self
 
         override def foldMoreCases(x: X, tree: Tree)(using Context): X =

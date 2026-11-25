@@ -820,8 +820,10 @@ class ConstrProxyShadows(proxy: TermRef, shadowed: Type, shadowedIsApply: Boolea
         i"There is an ambiguity in the meaning of the call\n       |\n       |   {proxy.symbol.name}(...)\n       |\n       |It could mean creating an instance of {clsString} with\n       |\n       |   new {proxy.symbol.companionClass.name}(...)\n       |\n       |Or it could mean calling{appClause} {shadowedString} as in\n       |\n       |   {shadowed.termSymbol.name}{appSuffix}(...)\n       |\n       |To disambiguate, use an explicit `new` if you mean the former,\n       |or use a full prefix for {shadowed.termSymbol.name} if you mean the latter."
 end ConstrProxyShadows
 
-class AmbiguousReference(name: Name, newPrec: BindingPrec, prevPrec: BindingPrec, prevCtx: Context, isExtension: => Boolean = False)(using Context) extends ReferenceMsg(AmbiguousReferenceID), NoDisambiguation:
-    private def bindingString(prec: BindingPrec, whereFound: Context, qualifier: String = "")(using Context) =
+class AmbiguousReference(val name: Name, val newPrec: BindingPrec, val prevPrec: BindingPrec, val prevCtx: Context, isExtension: => Boolean = False)(using Context) extends ReferenceMsg(AmbiguousReferenceID), NoDisambiguation:
+    def isExtensionMethod = isExtension
+
+    def bindingString(prec: BindingPrec, whereFound: Context, qualifier: String = "")(using Context) =
         """ A string which explains how something was bound; Depending on `prec` this is either
                 imported by <tree>
             or  defined in <symbol>
@@ -853,7 +855,7 @@ class AmbiguousReference(name: Name, newPrec: BindingPrec, prevPrec: BindingPrec
             else:
                 "a name binding of lower precedence\n        |in an inner scope cannot shadow a binding with higher precedence in\n        |an outer scope.".stripMargin
 
-        i"|The identifier {name} is ambiguous because {precedent}\n        |\n        |The precedence of the different kinds of name bindings, from highest to lowest, is:\n        | - Definitions in an enclosing scope\n        | - Inherited definitions and top-level definitions in packages\n        | - Names introduced by import of a specific name\n        | - Names introduced by wildcard import\n        | - Definitions from packages in other files\n        |Note:\n        | - As a rule, definitions take precedence over imports.\n        | - Definitions in an enclosing scope take precedence over inherited definitions,\n        |   which can result in ambiguities in nested classes.\n        | - When importing, you can avoid naming conflicts by renaming:\n        |   {hl("import")} scala.{{{name} => {name.show}Tick}}\n        |"
+        i"|The identifier {name} is ambiguous because {precedent}\n        |\n        |The precedence of the different kinds of name bindings, from highest to lowest, is:\n        | - Definitions in an enclosing scope\n        | - Inherited definitions and top-level definitions in packages\n        | - Names introduced by import of a specific name\n        | - Names introduced by wildcard import\n        | - Definitions from packages in other files\n        |Note:\n        | - As a rule, definitions take precedence over imports.\n        | - Definitions in an enclosing scope take precedence over inherited definitions,\n        |   which can result in ambiguities in nested classes.\n        | - When importing, you can avoid naming conflicts by renaming:\n        |   {hl("import")} scala.{{{name} as {name.show}Tick}}\n        |"
 
 class MethodDoesNotTakeParameters(tree: tpd.Tree)(using Context) extends TypeMsg(MethodDoesNotTakeParametersId):
     def methodSymbol(using Context): Symbol =

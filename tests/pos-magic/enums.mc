@@ -1,3 +1,5 @@
+val x = Object()
+
 enum Color:
     case Red
     case Green

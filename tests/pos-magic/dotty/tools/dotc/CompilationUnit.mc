@@ -75,19 +75,21 @@ class CompilationUnit #[protected]# (val source: SourceFile, val info: Compilati
         The information is used in phase `Staging`/`Splicing`/`PickleQuotes` in order to avoid traversing trees that need no transformations.
     """
 
-    var needsCaptureChecking: Boolean := False
+    var needsCaptureChecking: Boolean := isMagic
     """ Will be set to true if the unit contains a captureChecking language import"""
 
-    var needsSeparationChecking: Boolean := False
+    var needsSeparationChecking: Boolean := isMagic
     """ Will be set to true if the unit contains a captureChecking language import"""
 
     var safeMode: Boolean := False
     """ Will be set to true if unit was compiled with `safe` language import."""
 
-    var magic: Boolean := False
-    """ Will be set to true if unit was compiled with `magic` language import."""
+    var magic: Boolean := isMagic
+    """ Is set to true if extension is .mc or if unit was compiled with
+        `magic` language import.
+    """
 
-    var knowsPureFuns: Boolean := False
+    var knowsPureFuns: Boolean := isMagic
     """ Will be set to true if the unit contains a pureFunctions language import"""
 
     var knowsInlineTraits: Boolean := False

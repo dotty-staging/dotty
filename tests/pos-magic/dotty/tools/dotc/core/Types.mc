@@ -5741,7 +5741,7 @@ object Types extends TypeUtils:
             record(s"TypeMap mapOver {getClass}")
             record("TypeMap mapOver total")
             ctx = self.mapCtx  # optimization for performance
-            witness val _anonymous_ : Context = ctx
+            witness val given_Context: Context = ctx
             match tp:
             case (tp: TermRef) if tp.symbol.isImport:
                 # see tests/pos/i19493.scala for examples requiring mapping over imports
@@ -5780,7 +5780,7 @@ object Types extends TypeUtils:
                 if classType `eq` classType1: tp else: classType1
             case (tp: LazyRef):
                 LazyRef: refCtx =>
-                    witness val _anonymous_ : Context = refCtx
+                    witness val given_Context: Context = refCtx
                     ref1 = tp.ref
                     if refCtx.runId == mapCtx.runId: self(ref1)  # splice in new run into map context
                     else:

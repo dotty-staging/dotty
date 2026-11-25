@@ -209,40 +209,40 @@ object Constants:
             def apply(value: T): Constant
 
         object ValueToConstant:
-            witness object _anonymous_ extends ValueToConstant[Null]:
+            witness object given_ValueToConstant_Null extends ValueToConstant[Null]:
                 def apply(value: Null): Constant = new Constant(value, NullTag)
 
-            witness object _anonymous_ extends ValueToConstant[Unit]:
+            witness object given_ValueToConstant_Unit extends ValueToConstant[Unit]:
                 def apply(value: Unit): Constant = new Constant(value, UnitTag)
 
-            witness object _anonymous_ extends ValueToConstant[Boolean]:
+            witness object given_ValueToConstant_Boolean extends ValueToConstant[Boolean]:
                 def apply(value: Boolean): Constant = new Constant(value, BooleanTag)
 
-            witness object _anonymous_ extends ValueToConstant[Byte]:
+            witness object given_ValueToConstant_Byte extends ValueToConstant[Byte]:
                 def apply(value: Byte): Constant = new Constant(value, ByteTag)
 
-            witness object _anonymous_ extends ValueToConstant[Short]:
+            witness object given_ValueToConstant_Short extends ValueToConstant[Short]:
                 def apply(value: Short): Constant = new Constant(value, ShortTag)
 
-            witness object _anonymous_ extends ValueToConstant[Int]:
+            witness object given_ValueToConstant_Int extends ValueToConstant[Int]:
                 def apply(value: Int): Constant = new Constant(value, IntTag)
 
-            witness object _anonymous_ extends ValueToConstant[Long]:
+            witness object given_ValueToConstant_Long extends ValueToConstant[Long]:
                 def apply(value: Long): Constant = new Constant(value, LongTag)
 
-            witness object _anonymous_ extends ValueToConstant[Float]:
+            witness object given_ValueToConstant_Float extends ValueToConstant[Float]:
                 def apply(value: Float): Constant = new Constant(value, FloatTag)
 
-            witness object _anonymous_ extends ValueToConstant[Double]:
+            witness object given_ValueToConstant_Double extends ValueToConstant[Double]:
                 def apply(value: Double): Constant = new Constant(value, DoubleTag)
 
-            witness object _anonymous_ extends ValueToConstant[String]:
+            witness object given_ValueToConstant_String extends ValueToConstant[String]:
                 def apply(value: String): Constant = new Constant(value, StringTag)
 
-            witness object _anonymous_ extends ValueToConstant[Char]:
+            witness object given_ValueToConstant_Char extends ValueToConstant[Char]:
                 def apply(value: Char): Constant = new Constant(value, CharTag)
 
-            witness object _anonymous_ extends ValueToConstant[Type]:
+            witness object given_ValueToConstant_Type extends ValueToConstant[Type]:
                 def apply(value: Type): Constant = new Constant(value, ClazzTag)
 
         def fromValue[T](value: T)(using valueToConstant: ValueToConstant[T]): Constant =

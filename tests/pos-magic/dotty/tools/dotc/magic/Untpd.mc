@@ -6,8 +6,10 @@ from util import SourceFile
 from core import *
 from Contexts import Context
 from ast import *
+from StdNames import nme
+from Trees import Untyped
 
-trait Untpd:
+trait Untpd extends MagicUntypedTreeInfo:
     """ Untyped trees specific to Magic.
 
         The Magic parser produces the same untyped trees as the Scala parser wherever
@@ -25,7 +27,7 @@ trait Untpd:
          - `PostfixFor(e, enums)`            for comprehensions `[e for p in xs if g]` and
                                              generator arguments `f(e for ...)`. `enums`
                                              consists of `GenFrom`s and guard expressions.
-         - `SetOrDictLiteral(elems)`         for `{...}` literals. Dict items are `Thicket(k, v)`.
+         - `CollectionLiteral(elems)`        for `{...}` literals. Dict items are `Thicket(k, v)`.
          - `SetTypeTree(refs)`               for multi-singleton types such as `{1}` or `{`x`, 2}` and
                                              capture sets `{refs}` in types
          - `Retains(tpt, capset)`            for capturing types `T^{refs}`, where `capset` is
@@ -55,11 +57,13 @@ trait Untpd:
                                              for the corresponding logical and comparison operators.
                                              Chained comparisons `a < b < c` are left-nested
                                              `InfixOp`s that still need Python-style expansion.
-         - `Import(a, Nil)`                  for `import a` where `a` is not a selection
-         - `Import(a, [ImportSelector(Ident(<empty>), b)])`
-                                             for `import a as b` where `a` is not a selection
-         - `Select(EmptyTree, x)` as an import qualifier, for relative imports `import .x...`
-                                             and `from .x import ...`
+         - `Import(EmptyTree, [ImportSelector(a, EmptyTree)])`
+                                             for `import a` where `a` is an identifier. Scala
+                                             uses this shape only with a renaming (`import a as b`).
+                                             As in Scala, `import p.a [as b]` is `Import(p, [a [as b]])`,
+                                             so it binds `a` (or `b`), not `p` as in Python.
+         - `Select(EmptyTree, x)` as an import qualifier, for relative imports `from .x import ...`
+                                             and `from .x export ...`
          - `RefinedTypeTree(Typed(Ident(x), T), decls)`
                                              for a named refinement `{x: T with decls}`
          - `ValDef(self, T, EmptyTree)`      as a template statement, for `val self: T`.
@@ -71,6 +75,8 @@ trait Untpd:
          - `Mod.MagicCase`, `Mod.MagicConsume` modifiers for `case` (only directly before
                                              `class` or `object`) and `consume`
     """
+    val self: Trees.Instance[Untyped]
+    private val _self_ : {self} = self
     from untpd import *
 
     val TopLevelWrapper: util.Property.Key[Unit] = util.Property.Key()
@@ -90,8 +96,10 @@ trait Untpd:
     case class Exclude(ref: Tree, qualid: RefTree)(using @constructorOnly src: SourceFile) extends Tree
     case class Derive(qualids: List[Tree])(using @constructorOnly src: SourceFile) extends Tree
 
-    case class SetOrDictLiteral(exprs: List[Tree])(using @constructorOnly src: SourceFile) extends Tree
-    """ Set or Dict literal. If Dict, exprs are two-elems Thickets, or if exprs
+    case class CollectionLiteral(exprs: List[Tree], seq: Boolean)(using @constructorOnly src: SourceFile) extends Tree
+    """ List, set or dict literal.
+         @param  seq  it's a list literal
+        If Dict, exprs are two-elems Thickets, or if exprs
         consists of a single PostfixFor, its expr part is a two-elem Thicket.
     """
 
@@ -114,13 +122,32 @@ trait Untpd:
             case PostfixIf(expr, cond, elsep):
                 cpy.PostfixIf(tree)(transform(expr), transform(cond), transform(elsep))
             case PostfixFor(expr, enums): cpy.PostfixFor(tree)(transform(expr), transform(enums))
-            case SetOrDictLiteral(exprs): cpy.SetOrDictLiteral(tree)(transform(exprs))
+            case CollectionLiteral(exprs, seq): cpy.CollectionLiteral(tree)(transform(exprs), seq)
             case SetTypeTree(elems): cpy.SetTypeTree(tree)(transform(elems))
             case Retains(tpt, capset): cpy.Retains(tree)(transform(tpt), transform(capset))
             case ReadOnly(ref): cpy.ReadOnly(tree)(transform(ref))
             case Only(ref, qualid): cpy.Only(tree)(transform(ref), transformSub(qualid))
             case Exclude(ref, qualid): cpy.Exclude(tree)(transform(ref), transformSub(qualid))
             case Derive(qualids): cpy.Derive(tree)(transform(qualids))
+
+    trait MagicUntypedTreeAccumulator[X] extends TreeAccumulator[X]:
+        override def foldMoreCases(x: X, tree: Tree)(using Context): X =
+            match tree:
+            case Break() | Continue(): x
+            case As(expr, id): self(self(x, expr), id)
+            case Except(tpt, id, rhs): self(self(self(x, tpt), id), rhs)
+            case TryExcept(expr, excepts, finalizer): self(self(self(x, expr), excepts), finalizer)
+            case With(expr, binding, body): self(self(self(x, expr), binding), body)
+            case PostfixIf(expr, cond, elsep): self(self(self(x, expr), cond), elsep)
+            case PostfixFor(expr, enums): self(self(x, expr), enums)
+            case CollectionLiteral(exprs, _): self(x, exprs)
+            case SetTypeTree(elems): self(x, elems)
+            case Retains(tpt, capset): self(self(x, tpt), capset)
+            case ReadOnly(ref): self(x, ref)
+            case Only(ref, qualid): self(self(x, ref), qualid)
+            case Exclude(ref, qualid): self(self(x, ref), qualid)
+            case Derive(qualids): self(x, qualids)
+            case _: super.foldMoreCases(x, tree)
 
     class MagicUntypedTreeCopier extends untpd.UntypedTreeCopier:
         def As(tree: Tree)(expr: Tree, id: Ident): Tree =
@@ -156,10 +183,10 @@ trait Untpd:
             case (tree: PostfixFor) if (expr `eq` tree.expr) and (enums `eq` tree.enums): tree
             case _: finalize(tree, self[Untpd].PostfixFor(expr, enums)(using tree.source))
 
-        def SetOrDictLiteral(tree: Tree)(exprs: List[Tree]): Tree =
+        def CollectionLiteral(tree: Tree)(exprs: List[Tree], seq: Boolean): Tree =
             match tree:
-            case (tree: SetOrDictLiteral) if exprs `eq` tree.exprs: tree
-            case _: finalize(tree, self[Untpd].SetOrDictLiteral(exprs)(using tree.source))
+            case (tree: CollectionLiteral) if (exprs `eq` tree.exprs) and seq == tree.seq: tree
+            case _: finalize(tree, self[Untpd].CollectionLiteral(exprs, seq)(using tree.source))
 
         def SetTypeTree(tree: Tree)(elems: List[Tree]): Tree =
             match tree:

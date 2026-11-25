@@ -258,9 +258,9 @@ trait MessageRendering:
         pos1 = adjust(pos.nonInlined)  # innermost pos contained by call.pos
         outermost = pos.outermost  # call.pos
         inlineStack = pos.inlinePosStack.filterNot(outermost.contains(_))
-        witness val _anonymous_ : Level = Level(dia.level)
+        witness val given_Level: Level = Level(dia.level)
 
-        witness val _anonymous_ : Offset =
+        witness val given_Offset: Offset =
             maxLineNumber = if pos.exists: (pos1 :: inlineStack).map(_.endLine).max + 1 else: 0
             Offset(maxLineNumber.toString.length + 2)
 

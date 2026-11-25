@@ -62,7 +62,7 @@ trait TraceSyntax:
             val showOp: T => String =
                 inline if show == True:
                     showT = summonInline[Show[T]]
-                    witness val _anonymous_ : Show[T] = showT
+                    witness val given_Show_T: Show[T] = showT
                     t => i"{t}"
                 else:
                     summonFrom:

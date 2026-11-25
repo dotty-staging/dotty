@@ -15,11 +15,17 @@ trait T:
 
 object O:
     val x =
-        new Object:
+        new Serializable:
             val self: Serializable
             def f = 2
 
-class U(io: IO^):
+class IO extends scala.caps.SharedCapability:
+    def print(s: String) = ()
+val io = IO()
+val fs = IO()
+val net = IO()
+
+class U(out: IO^):
     uses io, fs.rd initially
     val self: U
     uses net

@@ -377,16 +377,16 @@ class Objects(using Context @constructorOnly):
         private def doCheckObject(classSym: ClassSymbol)(using ctx: Context, data: Data, heap: Heap.MutableData, envMap: EnvMap.EnvMapMutableData) =
             tpl = classSym.defTree.asInstanceOf[TypeDef].rhs.asInstanceOf[Template]
             var count := 0
-            witness val _anonymous_ : Cache.Data = new Cache.Data
+            witness val given_Data: Cache.Data = new Cache.Data
 
             @tailrec def iterate()(using Context): ObjectRef =
                 count += 1
-                witness val _anonymous_ : Trace = Trace.empty.add(classSym.defTree)
+                witness val given_Trace: Trace = Trace.empty.add(classSym.defTree)
                 # given Heap.MutableData = Heap.empty
                 witness val returns: Returns.Data = Returns.empty()
                 witness val regions: Regions.Data = Regions.empty  # explicit name to avoid naming conflict
                 obj = ObjectRef(classSym)
-                witness val _anonymous_ : Scope = obj
+                witness val given_Scope: Scope = obj
                 log("Iteration " + count):
                     data.addChecking(obj)
                     try: init(tpl, obj, classSym)
@@ -879,7 +879,7 @@ class Objects(using Context @constructorOnly):
     trait Join[V]:
         extension (v1: V) def join(v2: V): V
 
-    witness object _anonymous_ extends Join[Value]:
+    witness object given_Join_Value extends Join[Value]:
         extension (a: Value):
             def join(b: Value): Value =
                 assert(
@@ -945,7 +945,7 @@ class Objects(using Context @constructorOnly):
             case (ref: Ref): ValueSet(Set(ref))
             case (vs: ValueSet): vs
 
-    witness object _anonymous_ extends Join[Env.EnvSet]:
+    witness object given_Join_EnvSet extends Join[Env.EnvSet]:
         extension (a: Env.EnvSet) def join(b: Env.EnvSet): Env.EnvSet = Env.EnvSet(a.envs ++ b.envs)
 
     extension (values: Iterable[Value]) def join: Value = if values.isEmpty: Bottom else: values.reduce((v1, v2) => v1.join(v2))
@@ -1058,7 +1058,7 @@ class Objects(using Context @constructorOnly):
                         env2 = Env.ofDefDef(ddef, args.map(_.value), thisV, outerEnv)
                         extendTrace(ddef):
                             State.recordCall()
-                            witness val _anonymous_ : Scope = env2
+                            witness val given_Scope: Scope = env2
                             cache.cachedEval(ref, ddef.rhs, cacheResult = True): expr =>
                                 Returns.installHandler(meth)
                                 res = cases(expr, thisV, cls)
@@ -1088,7 +1088,7 @@ class Objects(using Context @constructorOnly):
                                 case (ref: Ref): Env.ofDefDef(ddef, args.map(_.value), thisVOfClosure, Env.NoEnv)
                                 case (env: Env.EnvRef): Env.ofDefDef(ddef, args.map(_.value), thisVOfClosure, Env.EnvSet(Set(env)))
 
-                            witness val _anonymous_ : Scope = funEnv
+                            witness val given_Scope: Scope = funEnv
                             extendTrace(code):
                                 State.recordCall()
                                 eval(ddef.rhs, thisVOfClosure, klass, cacheResult = True)
@@ -1121,7 +1121,7 @@ class Objects(using Context @constructorOnly):
                 if ctor.hasSource:
                     cls = ctor.owner.enclosingClass.asClass
                     ddef = ctor.defTree.asInstanceOf[DefDef]
-                    witness val _anonymous_ : Scope = ref
+                    witness val given_Scope: Scope = ref
                     if ctor.isPrimaryConstructor:
                         tpl = cls.defTree.asInstanceOf[TypeDef].rhs.asInstanceOf[Template]
                         params = tpl.constr.termParamss.flatten.map(_.symbol)
@@ -1188,7 +1188,7 @@ class Objects(using Context @constructorOnly):
                     #[ select a lazy field ]# if ref.hasVal(target): ref.valValue(target)
                     else if target.hasSource:
                         rhs = target.defTree.asInstanceOf[ValDef].rhs
-                        witness val _anonymous_ : Scope = Env.ofByName(target, rhs, ref, Env.NoEnv)
+                        witness val given_Scope: Scope = Env.ofByName(target, rhs, ref, Env.NoEnv)
                         result = eval(rhs, ref, target.owner.asClass, cacheResult = True)
                         ref.initVal(target, result)
                         result
@@ -1352,7 +1352,7 @@ class Objects(using Context @constructorOnly):
                         case (ref: Ref): Env.ofByName(sym, code, thisV, Env.NoEnv)  # for by-name arguments of constructors
                         case (env: Env.EnvRef): Env.ofByName(sym, code, thisV, Env.EnvSet(Set(env)))  # for by-name arguments of methods/functions
 
-                    witness val _anonymous_ : Scope = byNameEnv
+                    witness val given_Scope: Scope = byNameEnv
                     eval(code, thisV, klass, cacheResult = True)
                 case UnknownValue:
                     reportWarningForUnknownValue("Calling on unknown value. " + Trace.show, Trace.position)
@@ -1379,7 +1379,7 @@ class Objects(using Context @constructorOnly):
                         Bottom
                 else if sym.`is`(Flags.Lazy):
                     outerThis = envSet.joinThisV
-                    witness val _anonymous_ : Scope = Env.ofByName(sym, sym.defTree, outerThis, envSet)
+                    witness val given_Scope: Scope = Env.ofByName(sym, sym.defTree, outerThis, envSet)
                     rhs = sym.defTree.asInstanceOf[ValDef].rhs
                     eval(rhs, outerThis, sym.enclosingClass.asClass, cacheResult = True)
                 else:
@@ -1431,10 +1431,10 @@ class Objects(using Context @constructorOnly):
                 obj
 
     def checkClasses(classes: List[ClassSymbol])(using Context): Unit =
-        witness val _anonymous_ : State.Data = new State.Data
-        witness val _anonymous_ : Trace = Trace.empty
-        witness val _anonymous_ : Heap.MutableData = Heap.empty  # TODO: do garbage collection on the heap
-        witness val _anonymous_ : EnvMap.EnvMapMutableData = EnvMap.empty
+        witness val given_Data: State.Data = new State.Data
+        witness val given_Trace: Trace = Trace.empty
+        witness val given_MutableData: Heap.MutableData = Heap.empty  # TODO: do garbage collection on the heap
+        witness val given_EnvMapMutableData: EnvMap.EnvMapMutableData = EnvMap.empty
         for classSym in classes:
             if classSym.isStaticObject: accessObject(classSym)
 
@@ -1498,7 +1498,7 @@ class Objects(using Context @constructorOnly):
                     report.warning("Cyclic region detected. Trace:\n" + Trace.show, expr)
                     Bottom
                 else:
-                    witness val _anonymous_ : Regions.Data = regions2
+                    witness val given_Data: Regions.Data = regions2
                     eval(arg, thisV, klass)
             case Call(ref, argss):
                 # check args
@@ -1673,7 +1673,7 @@ class Objects(using Context @constructorOnly):
                     initLocal(bind.symbol, value)
                     (tpe, value)
                 case UnApply(fun, implicits, pats):
-                    witness val _anonymous_ : Trace = trace2
+                    witness val given_Trace: Trace = trace2
                     fun1 = funPart(fun)
                     funRef = fun1.tpe.asInstanceOf[TermRef]
                     unapplyResTp = funRef.widen.finalResultType
@@ -1813,7 +1813,7 @@ class Objects(using Context @constructorOnly):
                     needResolve = True
                 )
 
-            if isWildcardStarArgList(pats):
+            if endsInSpread(pats):
                 if pats.size == 1:
                     # call .toSeq
                     toSeqDenot = getMemberMethod(scrutineeType, nme.toSeq, toSeqType(elemType))

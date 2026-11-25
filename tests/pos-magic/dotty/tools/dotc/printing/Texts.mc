@@ -168,4 +168,4 @@ object Texts:
     class Closed(relems: List[Text]) extends Fluid(relems):
         override def productPrefix = "Closed"
 
-    witness val _anonymous_ : Conversion[String, Text] = Str(_)
+    witness val given_Conversion_String_Text: Conversion[String, Text] = Str(_)

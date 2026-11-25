@@ -27,7 +27,7 @@ val d =
     .map[Int](_ + 1)
 
 val e =
-    xs.foreach:
+    xs.foreach: x =>
         val y = 1
         println(y)
     .toString

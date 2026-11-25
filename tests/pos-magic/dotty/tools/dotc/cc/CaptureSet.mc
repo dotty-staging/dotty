@@ -971,7 +971,7 @@ object CaptureSet:
 
                 #println(i"solving var $this $approx ${approx.isConst} deps = ${deps.toList}")
                 newElems = approx.elems -- elems
-                witness object _anonymous_ extends VarState()
+                witness object given_VarState extends VarState()
                 if tryInclude(newElems, empty): markSolved(provisional = False)
 
         def markSolved(provisional: Boolean)(using Context): Unit =
@@ -1053,7 +1053,7 @@ object CaptureSet:
 
                 oldElems = elems
                 elems := inDeclRoots
-                witness val _anonymous_ : VarState = VarState.Closed()
+                witness val given_VarState: VarState = VarState.Closed()
                 for elem in oldElems:
                     def fail = i"attempting to add {elem} to {self}"
 
@@ -1334,7 +1334,7 @@ object CaptureSet:
         """
         match arg1:
         case TypeBounds(CapturingType(lo, loRefs), CapturingType(hi, hiRefs)) if lo =:= hi:
-            witness object _anonymous_ extends VarState()
+            witness object given_VarState extends VarState()
             cs2 = arg2.captureSet
             hiRefs.subCaptures(cs2) and cs2.subCaptures(loRefs)
         case _: False

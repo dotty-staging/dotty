@@ -23,6 +23,11 @@ import magic.Tokens.symbolicCompareOperatorNames
 import util.chaining.*
 import collection.immutable.BitSet
 
+/** The desugarer for Magic units. There is a single instance, since the
+ *  property keys defined in `desugar` must be the same in all typers.
+ */
+object MagicDesugar extends MagicDesugar
+
 class MagicDesugar extends desugar:
     import untpd.*
 
@@ -43,11 +48,11 @@ class MagicDesugar extends desugar:
         case tree: Ident if tree.name.is(TempResultName) => within(tree)
         case _ =>
             val vdef = ValDef(TempResultName.fresh(), TypeTree(), tree).withSpan(tree.span)
-            within(Ident(vdef.name).withSpan(tree.span))
+            Block(vdef :: Nil, within(Ident(vdef.name).withSpan(tree.span)))
 
     def infixOp(tree: InfixOp)(using Context): Tree =
         val untpd.InfixOp(l, op, r) = tree
-        if op.isBackquoted then tree
+        if op.isBackquoted || op.name.isTypeName then tree
         else op.name match
         case nme.or =>
             Apply(ref(defn.Magic_or).withSpan(op.span), l, r).withSpan(tree.span)
@@ -64,15 +69,15 @@ class MagicDesugar extends desugar:
         case nme.is_not =>
             cpy.InfixOp(tree)(l, cpy.Ident(op)(nme.ne), r)
         case _ if symbolicCompareOperatorNames.contains(op.name.asTermName) =>
-            r match
-            case InfixOp(m, rop, rr)
-            if !rop.isBackquoted && symbolicCompareOperatorNames.contains(rop.name.asTermName) =>
-                letBind(l): l1 =>
+            l match
+            case InfixOp(ll, lop, m)
+            if !lop.isBackquoted && symbolicCompareOperatorNames.contains(lop.name.asTermName) =>
+                letBind(ll): l1 =>
                     letBind(m): m1 =>
                         cpy.InfixOp(tree)(
-                            InfixOp(l1, op, m1),
-                            Ident(nme.ZAND).withSpan(m.span),
-                            InfixOp(m1, rop, rr))
+                            InfixOp(l1, lop, m1),
+                            Ident(nme.and).withSpan(m.span),
+                            InfixOp(m1, op, r))
             case _ => tree
         case _ =>
             tree

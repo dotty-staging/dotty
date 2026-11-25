@@ -19,8 +19,6 @@ from Flags import *
 from Decorators import *
 from Comments import *
 from NameKinds import DefaultGetterName, ModuleClassName
-from ast import desugar
-from ast.desugar import *
 from ProtoTypes import *
 from util.Spans import *
 from util import Property
@@ -68,6 +66,10 @@ class Namer:
     val self: Typer
     private val typer: {self} = self
     from untpd import *
+
+    val desugar: desugar = ast.desugar
+    """ The desugarer, overridden for Magic units"""
+
     val TypedAhead: Property.Key[tpd.Tree] = new Property.Key
     val ExpandedTree: Property.Key[untpd.Tree] = new Property.Key
     val ExportForwarders: Property.Key[List[tpd.MemberDef]] = new Property.Key
@@ -1023,14 +1025,14 @@ class Namer:
                 #println(i"completing type params of $sym in ${sym.owner}")
                 newScope = localContext(sym).setNewScope
                 nestedCtx := newScope
-                witness val _anonymous_ : Context = newScope
+                witness val given_Context: Context = newScope
 
                 def typeParamTrees(tdef: Tree): List[TypeDef] =
                     match tdef:
                     case TypeDef(_, original):
                         match original:
                         case LambdaTypeTree(tparams, _): tparams
-                        case (original: DerivedFromParamTree): typeParamTrees(original.watched)
+                        case (original: desugar.DerivedFromParamTree): typeParamTrees(original.watched)
                         case _: Nil
                     case _: Nil
 
@@ -1997,7 +1999,7 @@ class Namer:
             case (completer: Completer): completer.typeSigOnly(psym)
             case tpe: tpe
 
-        not psym.`is`(Tracked) and psym.isTerm and (owningSym.isClass or owningSym.isAllOf(Given | Method)) and accessorSyms.forall(not _.`is`(Mutable)) and (param.hasAttachment(ContextBoundParam) or accessorSyms.exists(not _.isOneOf(PrivateLocal)))
+        not psym.`is`(Tracked) and psym.isTerm and (owningSym.isClass or owningSym.isAllOf(Given | Method)) and accessorSyms.forall(not _.`is`(Mutable)) and (param.hasAttachment(desugar.ContextBoundParam) or accessorSyms.exists(not _.isOneOf(PrivateLocal)))
         and infoDontForceAnnots.abstractTypeMembers.nonEmpty
     end needsTracked
 
