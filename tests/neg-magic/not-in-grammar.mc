@@ -1,3 +1,5 @@
+#> using options -Ystop-after:parser
+
 def m =
     val x: Int # error
     var y: Int # error

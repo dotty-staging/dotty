@@ -55,9 +55,6 @@ class Namer { typer: Typer =>
 
   import untpd.*
 
-  /** The desugarer, overridden for Magic units */
-  val desugar: desugar = ast.desugar
-
   val TypedAhead       : Property.Key[tpd.Tree]            = new Property.Key
   val ExpandedTree     : Property.Key[untpd.Tree]          = new Property.Key
   val ExportForwarders : Property.Key[List[tpd.MemberDef]] = new Property.Key
@@ -413,12 +410,15 @@ class Namer { typer: Typer =>
         tree.pushAttachment(ExpandedTree, expanded)
       }
     tree match {
-      case tree: DefTree    => record(desugar.defTree(tree))
+      case tree: DefTree    => record(desugar.defTree(preprocessDef(tree)))
       case tree: PackageDef => record(desugar.packageDef(tree))
       case tree: ExtMethods => record(desugar.extMethods(tree))
       case _                =>
     }
   }
+
+  /** To be overridden in MagicTyper */
+  def preprocessDef(tree: DefTree)(using Context): Tree = tree
 
   /** The expanded version of this tree, or tree itself if not expanded */
   def expanded(tree: Tree)(using Context): Tree = tree match {

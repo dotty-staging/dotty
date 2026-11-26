@@ -1,28 +1,28 @@
--- [E040] Syntax Error: tests/neg-magic/missing-rhs.mc:2:9 -------------------------------------------------------------
-2 |    val x # error
+-- [E040] Syntax Error: tests/neg-magic/missing-rhs.mc:4:9 -------------------------------------------------------------
+4 |    val x # error
   |         ^
   |         '=' expected, but end of statement found
--- [E040] Syntax Error: tests/neg-magic/missing-rhs.mc:3:14 ------------------------------------------------------------
-3 |    val (a, b) # error
+-- [E040] Syntax Error: tests/neg-magic/missing-rhs.mc:5:14 ------------------------------------------------------------
+5 |    val (a, b) # error
   |              ^
   |              '=' expected, but end of statement found
--- [E040] Syntax Error: tests/neg-magic/missing-rhs.mc:4:10 ------------------------------------------------------------
-4 |    var y = 1 # error
+-- [E040] Syntax Error: tests/neg-magic/missing-rhs.mc:6:10 ------------------------------------------------------------
+6 |    var y = 1 # error
   |          ^
   |          ':=' expected, but '=' found
--- Error: tests/neg-magic/missing-rhs.mc:5:9 ---------------------------------------------------------------------------
-5 |    def f # error
+-- Error: tests/neg-magic/missing-rhs.mc:7:9 ---------------------------------------------------------------------------
+7 |    def f # error
   |         ^
   |         ':' or '=' expected but end of statement found
--- Error: tests/neg-magic/missing-rhs.mc:6:17 --------------------------------------------------------------------------
-6 |    def g(y: Int) # error
+-- Error: tests/neg-magic/missing-rhs.mc:8:17 --------------------------------------------------------------------------
+8 |    def g(y: Int) # error
   |                 ^
   |                 ':' or '=' expected but end of statement found
--- Error: tests/neg-magic/missing-rhs.mc:11:5 --------------------------------------------------------------------------
-11 |enum E # error
+-- Error: tests/neg-magic/missing-rhs.mc:13:5 --------------------------------------------------------------------------
+13 |enum E # error
    |     ^
    |     enum cannot have empty body
--- Error: tests/neg-magic/missing-rhs.mc:12:5 --------------------------------------------------------------------------
-12 |enum F extends T # error
+-- Error: tests/neg-magic/missing-rhs.mc:14:5 --------------------------------------------------------------------------
+14 |enum F extends T # error
    |     ^
    |     enum cannot have empty body

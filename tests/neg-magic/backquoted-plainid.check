@@ -1,4 +1,4 @@
--- [E040] Syntax Error: tests/neg-magic/backquoted-plainid.mc:21:13 ----------------------------------------------------
-21 |    case (`v`: Int): v                    # error
+-- [E040] Syntax Error: tests/neg-magic/backquoted-plainid.mc:23:13 ----------------------------------------------------
+23 |    case (`v`: Int): v                    # error
    |             ^
    |             ')' expected, but ':' found

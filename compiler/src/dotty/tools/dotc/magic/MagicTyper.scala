@@ -50,8 +50,6 @@ class MagicTyper(nestingLevel: Int = 0) extends Typer(nestingLevel):
 
   override def newLikeThis(nestingLevel: Int): Typer = MagicTyper(nestingLevel)
 
-  override val desugar: MagicDesugar = MagicDesugar
-
   /** A temporary data item valid for a single `findRef`:
    *  The set of all root import symbols that have been
    *  encountered as a qualifier of an import so far.
@@ -360,7 +358,7 @@ class MagicTyper(nestingLevel: Int = 0) extends Typer(nestingLevel):
   end typedIdent
 
   override def typedInfixOp(tree: untpd.InfixOp, pt: Type)(using Context): Tree =
-    desugar.infixOp(tree) match
+    MagicDesugar.infixOp(tree) match
       case tree1: untpd.InfixOp => super.typedInfixOp(tree1, pt)
       case tree1 => typedUnadapted(tree1, pt)
 
@@ -472,10 +470,15 @@ class MagicTyper(nestingLevel: Int = 0) extends Typer(nestingLevel):
           tree.srcPos)
       false
 
-  /*override
-  def typedDesugared(tree: untpd.Tree, pt: Type, locked: TypeVars)(using Context): Tree = tree match
-    case tree: untpd.CollectionLiteral =>
-      typedCollectionLiteral(tree, pt)
+  override def typedDesugared(tree: untpd.Tree, pt: Type, locked: TypeVars)(using Context): Tree =
+    typedUnadapted(MagicDesugar(tree, pt), pt, locked)
+
+  override def preprocessDef(tree: untpd.DefTree)(using Context): untpd.Tree = tree match
+    case tree: untpd.TypeDef if tree.isClassDef =>
+      cpy.TypeDef(tree)(tree.name,
+        MagicDesugar.preprocessTemplate(tree.rhs.asInstanceOf[Template]))
+    case tree: untpd.ModuleDef =>
+      cpy.ModuleDef(tree)(tree.name,
+      MagicDesugar.preprocessTemplate(tree.impl))
     case _ =>
-      super.typedDesugared(tree, pt, locked)
-  */
+      tree

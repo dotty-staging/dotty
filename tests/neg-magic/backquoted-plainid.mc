@@ -1,3 +1,5 @@
+#> using options -Ystop-after:parser
+
 # Positions that require a plainid reject backquoted identifiers
 def `f`(x: Int) = x                     # ok
 def g(`x`: Int) = x                     # ok

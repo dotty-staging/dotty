@@ -1,4 +1,4 @@
--- Error: tests/neg-magic/typed-pattern.mc:3:10 ------------------------------------------------------------------------
-3 |    case (Foo: Bar): 1 # error
+-- Error: tests/neg-magic/typed-pattern.mc:5:10 ------------------------------------------------------------------------
+5 |    case (Foo: Bar): 1 # error
   |          ^
   |          Pattern variable must start with lower-case letter or `_`

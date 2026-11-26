@@ -109,7 +109,7 @@ def toolArgsFor(files: List[JPath], charset: Charset = UTF_8): ToolArgs =
 def platformAndToolArgsFor(files: List[JPath], charset: Charset = UTF_8): (PlatformFiles, ToolArgs) =
   files.foldLeft(Map.empty[TestPlatform, List[String]] -> Map.empty[ToolName, List[String]]) { (res, path) =>
     val lines = resource(Files.lines(path, charset))(_.limit(10).toScala(List))
-    val content = Files.readString(path, charset)
+    val content = magicDirectivesAsScala(path, Files.readString(path, charset))
     val toolargs = toolArgsParse(lines, content, Some(path.toString))
     toolargs.foldLeft(res) {
       case ((plat, acc), (tool, args)) =>
@@ -126,6 +126,13 @@ def platformAndToolArgsFor(files: List[JPath], charset: Charset = UTF_8): (Platf
         plat1 -> acc.updatedWith(name)(v0 => v0.map(_ ++ tokens).orElse(Some(tokens)))
     }
   }
+
+/** Magic files write directives as `#> using ...`, since `#` starts a comment in Magic.
+ *  Rewrite them to `//> using ...` so that the Scala directives parser understands them.
+ */
+private def magicDirectivesAsScala(path: JPath, content: String): String =
+  if path.toString.endsWith(".mc") then content.replaceAll("(?m)^#>", "//>")
+  else content
 
 def toolArgsFor(tool: ToolName, filename: Option[String])(lines: List[String]): List[String] =
   toolArgsParse(lines, lines.mkString("\n"), filename).collectFirst { case (name, args) if tool eq ToolName.named(name) => CommandLineParser.tokenize(args) }.getOrElse(Nil)

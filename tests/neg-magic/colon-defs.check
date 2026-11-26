@@ -1,12 +1,12 @@
--- Error: tests/neg-magic/colon-defs.mc:3:29 ---------------------------------------------------------------------------
-3 |def single_line(x: Int): x + 1 # error
+-- Error: tests/neg-magic/colon-defs.mc:5:29 ---------------------------------------------------------------------------
+5 |def single_line(x: Int): x + 1 # error
   |                             ^
   |                             Type expected but integer literal found
--- Error: tests/neg-magic/colon-defs.mc:6:0 ----------------------------------------------------------------------------
-6 |def next = 1 # error
+-- Error: tests/neg-magic/colon-defs.mc:8:0 ----------------------------------------------------------------------------
+8 |def next = 1 # error
   |^^^
   |Type expected but def found
--- Error: tests/neg-magic/colon-defs.mc:9:33 ---------------------------------------------------------------------------
-9 |def with_result_type(x: Int): Int: # error
-  |                                 ^
-  |                                 end of statement expected but ':' found
+-- Error: tests/neg-magic/colon-defs.mc:11:33 --------------------------------------------------------------------------
+11 |def with_result_type(x: Int): Int: # error
+   |                                 ^
+   |                                 end of statement expected but ':' found
