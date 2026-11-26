@@ -1,0 +1,14 @@
+object Test:
+    def main(args: Array[String]): Unit =
+        x = X(XX(3))
+        assert(x.q.x.x + 9 == 13)
+
+trait Q extends Any:
+    def x: Int
+    def inc: XX
+
+case class X(x: Q) extends AnyVal:
+    def q = X(x.inc)
+
+case class XX(x: Int) extends AnyVal, Q:
+    def inc = XX(x + 1)

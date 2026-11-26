@@ -8,7 +8,7 @@ from scala.math import max as mx, *
 trait Abs(x: Int):
     #[protected]# def f: Int
     #[protected[bar]]# def g: Int
-    val l = 123
+    val l = (123: Long)
     val fl = (1.5: Float)
 
 class Base(val x: Int, y: String) extends Serializable:
@@ -233,7 +233,23 @@ object Main:
             val y = 1
         .traverse(2).toString
 
-    val newSel3 = (new Traverser).traverse(3)
+    val newSel3 =
+        new Traverser:
+            pass
+        .traverse(3)
+
+    val newSel4 = (new Traverser).traverse(4)
+
+    object PostfixAfterInfix:
+        from scala.language import postfixOps
+        val xs = (0 `to` 4 `by` 2).toList
+
+    def implicitParams(x: Int)(using ord: Ordering[Int], s: String) = x
+    class ImplicitClassParams(using val ord: Ordering[Int])
+    witness val implicitVal: Ordering[Int] = Ordering.Int
+    witness def implicitDef[T](using o: Ordering[T]): Ordering[List[T]] = ???
+    #[implicit]# def implicitConversion(x: Int): String = x.toString
+    witness object ImplicitObject
 
     def multiCond(xs: List[Int]) =
         var i := 0
@@ -656,7 +672,7 @@ object ImportsExports:
     from A.B export x
     from A export y as z
     from A export B as D
-    import A.B as E
+    from .A import B as E
 
     class F:
         val g = A

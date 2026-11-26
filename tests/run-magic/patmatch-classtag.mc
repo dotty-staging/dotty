@@ -1,0 +1,35 @@
+from .reflect import ClassTag
+
+trait API:
+    type CaseDef
+    #[implicit]# val tagForCaseDef: ClassTag[CaseDef]
+
+    trait CaseDefCompanion:
+        def apply(x: String): CaseDef
+        def unapply(x: CaseDef): Option[String]
+
+    lazy val CaseDef: CaseDefCompanion
+
+object dotc:
+    case class CaseDef(str: String)
+
+object Impl extends API:
+    type CaseDef = dotc.CaseDef
+    val tagForCaseDef: ClassTag[dotc.CaseDef] = implicitly
+
+    object CaseDef extends CaseDefCompanion:
+        def apply(str: String): CaseDef = dotc.CaseDef(str)
+        def unapply(x: CaseDef): Option[String] = Some(x.str)
+
+object Test extends App:
+    val api: API = Impl
+    from .api import *
+    val x: Any = CaseDef("123")
+    match x:
+    case (cdef: CaseDef):
+        val x: CaseDef = cdef
+        println(cdef)
+    match x:
+    case CaseDef(s) as cdef:
+        val x: CaseDef = cdef
+        println(s)

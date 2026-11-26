@@ -108,7 +108,8 @@ object MagicDesugar:
                 tree.exprs.map(toPair))
 
     /** Move self def, derive clauses, and uses clauses in template
-     *  body to template fields.
+     *  body to template fields. Drop `pass` statements, which are needed
+     *  only for anonymous classes with otherwise empty bodies.
      */
     def preprocessTemplate(impl: Template)(using Context): Template =
         if ctx.compilationUnit.isMagic then
@@ -124,6 +125,8 @@ object MagicDesugar:
                     false
                 case use: UseRef =>
                     usages += use
+                    false
+                case Ident(nme.pass) =>
                     false
                 case _ =>
                     true

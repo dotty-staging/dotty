@@ -606,6 +606,7 @@ object StdNames {
     val origin: N               = "origin"
     val parameters: N           = "parameters"
     val parts: N                = "parts"
+    val pass: N                 = "pass"
     val postfixOps: N           = "postfixOps"
     val prefix : N              = "prefix"
     val processEscapes: N       = "processEscapes"

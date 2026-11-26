@@ -1,0 +1,25 @@
+object Test:
+    class Foo(val name: String, val children: *Int)
+
+    object Foo:
+        def unapplySeq(f: Foo) = Some((f.name, f.children))
+
+    def foo(f: Foo) =
+        match f:
+        case Foo(name, *ns):
+            assert(name == "hello")
+            assert(ns(0) == 3)
+            assert(ns(1) == 5)
+
+    def bar(f: Foo) =
+        match f:
+        case Foo(name, x, y, *ns):
+            assert(name == "hello")
+            assert(x == 3)
+            assert(y == 5)
+            assert(ns.isEmpty)
+
+    def main(args: Array[String]): Unit =
+        f = new Foo("hello", 3, 5)
+        foo(f)
+        bar(f)

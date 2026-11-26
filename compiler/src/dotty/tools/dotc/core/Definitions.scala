@@ -288,8 +288,8 @@ class Definitions {
     @tu lazy val CompiletimeOpsBooleanModuleClass: Symbol = requiredModule("scala.compiletime.ops.boolean").moduleClass
   @tu lazy val ErasedClass: ClassSymbol = requiredClass("scala.compiletime.Erased")
 
-  @tu lazy val MagicCompiletimePackage: Symbol = requiredPackage("magic.compiletime")
-  @tu lazy val MagicInternalModuleClass: Symbol = requiredModule("magic.compiletime.internal").moduleClass
+  @tu lazy val MagicComptimePackage: Symbol = requiredPackage("magic.comptime")
+  @tu lazy val MagicInternalModuleClass: Symbol = requiredModule("magic.comptime.internal").moduleClass
     @tu lazy val Magic_not: Symbol = MagicInternalModuleClass.requiredMethod("not")
     @tu lazy val Magic_and: Symbol = MagicInternalModuleClass.requiredMethod("and")
     @tu lazy val Magic_or: Symbol = MagicInternalModuleClass.requiredMethod("or")
@@ -569,8 +569,8 @@ class Definitions {
     @tu lazy val Predef_undefined: Symbol = ScalaPredefModule.requiredMethod(nme.???)
   @tu lazy val ScalaPredefModuleClass: ClassSymbol = ScalaPredefModule.moduleClass.asClass
 
-  @tu lazy val MagicPredefModule: Symbol = requiredModule("magic.Predef")
-  @tu lazy val MagicPredefModuleClass: ClassSymbol = MagicPredefModule.moduleClass.asClass
+  @tu lazy val MagicModule: Symbol = requiredPackage("magic")
+  @tu lazy val MagicModuleClass: ClassSymbol = MagicModule.moduleClass.asClass
 
   @tu lazy val SameTypeClass: ClassSymbol = requiredClass("scala.=:=")
   @tu lazy val SameType_refl: Symbol = SameTypeClass.companionModule.requiredMethod(nme.refl)
@@ -1819,8 +1819,8 @@ class Definitions {
   private val PredefImportFns: RootRef =
     RootRef(() => ScalaPredefModule.termRef)
 
-  private val MagicPredefImportFns: RootRef =
-    RootRef(() => MagicPredefModule.termRef)
+  private val MagicImportFns: RootRef =
+    RootRef(() => MagicModule.termRef)
 
   // The new Specialized lives in scala.specialize.
   // This is to avoid conflict with the Scala2 specialized annotation.
@@ -1850,7 +1850,7 @@ class Definitions {
     if !ctx.settings.Yimports.isDefault then YimportsImportFns
     else if ctx.settings.YnoImports.value then Nil
     else if ctx.settings.YnoPredef.value then ScalaImportFns :+ SpecializeImportFns
-    else ScalaImportFns :+ SpecializeImportFns :+ PredefImportFns :+ MagicPredefImportFns
+    else ScalaImportFns :+ SpecializeImportFns :+ PredefImportFns :+ MagicImportFns
 
   @tu private lazy val JavaRootImportTypes: List[TermRef] = JavaRootImportFns.map(_.refFn())
   @tu private lazy val ScalaRootImportTypes: List[TermRef] = ScalaRootImportFns.map(_.refFn())

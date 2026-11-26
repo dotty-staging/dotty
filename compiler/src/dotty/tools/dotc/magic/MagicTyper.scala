@@ -447,7 +447,7 @@ class MagicTyper(nestingLevel: Int = 0) extends Typer(nestingLevel):
     && numericClasses.contains(conv.info.finalResultType.classSymbol)
 
   private def isPredefConversion(conv: Symbol)(using Context): Boolean =
-    conv.maybeOwner == defn.ScalaPredefModuleClass
+    defn.ScalaPredefModuleClass.derivesFrom(conv.maybeOwner)
     && !conv.hasAnnotation(defn.DeprecatedAnnot)
     && !disabledPredefConversionNames.contains(conv.name)
 
@@ -482,3 +482,25 @@ class MagicTyper(nestingLevel: Int = 0) extends Typer(nestingLevel):
       MagicDesugar.preprocessTemplate(tree.impl))
     case _ =>
       tree
+
+  private def adaptStringToChar(tree: Tree, pt: Type)(using Context): Tree = tree match
+    case Literal(Constant(str: String))
+    if pt.derivesFrom(defn.CharClass) && str.length == 1 =>
+      tpd.cpy.Literal(tree)(Constant(str(0)))
+    case _ => tree
+
+  /** Convert string character string literals to characters if required by
+   *  expected type.
+   */
+  override def healAdapt(tree: Tree, pt: Type)(using Context): Tree =
+    adaptStringToChar(tree, pt)
+
+  /** Convert string character string literals to characters if required by
+   *  expected type. Otherwise check equality evidence as usual.
+   */
+  override protected def checkEqualityEvidence(tree: Tree, pt: Type)(using Context): Tree =
+    val adapted = adaptStringToChar(tree, pt)
+    if adapted eq tree then super.checkEqualityEvidence(tree, pt)
+    else adapted
+
+

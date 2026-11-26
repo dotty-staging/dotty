@@ -191,8 +191,9 @@ extends MagicPrinterComments(sourceComments):
     case NullTag => "None"
     case UnitTag => "()"
     case FloatTag if fromScala => s"(${const.floatValue}: Float)" // no literal suffixes in Magic
+    case LongTag if fromScala && !inPattern => s"(${const.longValue}: Long)" // only variables are typed in patterns
     case CharTag if fromScala => quoted(const.charValue.toString) // no chars in Magic, also not in types
-    case _ => const.value.toString // a Scala `123L` becomes `123`
+    case _ => const.value.toString // a Scala `123L` pattern becomes `123`
 
   private def numberStr(digits: String, kind: NumberKind): String = kind match
     case NumberKind.Whole(16) => insertPrefix(digits, "0x")
@@ -226,7 +227,12 @@ extends MagicPrinterComments(sourceComments):
   /** The modifiers `mods`. Scala modifiers that Magic lacks are kept in comments if
    *  `inComments` is true. It is false if the caller puts all modifiers in a comment.
    */
-  private def modsStr(mods: Modifiers, isUsingParam: Boolean = false, inComments: Boolean = true): String =
+  /** The modifiers `mods`, followed by a space if there are any. A Scala `implicit`
+   *  modifier is dropped from a parameter whose clause is printed as `(using ...)`, and
+   *  becomes `witness` if `isWitness`. Otherwise it goes into a comment.
+   */
+  private def modsStr(mods: Modifiers, isUsingParam: Boolean = false, inComments: Boolean = true,
+      isWitness: Boolean = false): String =
     def commented(str: String) = if inComments then inComment(str) else str
     val annots = mods.annotations.map(annotStr)
     val keywords = mods.mods.flatMap:
@@ -249,7 +255,10 @@ extends MagicPrinterComments(sourceComments):
       case _: Mod.Erased => Some("erased")
       case _: Mod.Update => Some("update")
       case _: Mod.MagicConsume => Some("consume")
-      case _: Mod.Implicit => Some(commented("implicit"))
+      case _: Mod.Implicit =>
+        if isUsingParam && fromScala then None // the parameter clause is printed as `(using ...)`
+        else if isWitness && fromScala then Some("witness")
+        else Some(commented("implicit"))
       case _: Mod.Abstract if isAbstractCaseClassOrOverride(mods) => Some(commented("abstract"))
       case _: Mod.Infix => Some(commented("infix"))
       case _: Mod.Tracked => Some(commented("tracked"))
@@ -481,7 +490,7 @@ extends MagicPrinterComments(sourceComments):
         if mods.is(Mutable) then "var "
         else if isSimple || isSimpleLocal(tree) then ""
         else "val "
-      val head = typedOpt(Doc(modsStr(mods) + keyword + nameStr(tree)), tpt)
+      val head = typedOpt(Doc(modsStr(mods, isWitness = true) + keyword + nameStr(tree)), tpt)
       if tree.rhs.isEmpty then head
       else tree.rhs match
         case Ident(nme.WILDCARD) if fromScala && mods.is(Mutable) =>
@@ -509,9 +518,17 @@ extends MagicPrinterComments(sourceComments):
   private def defDef(tree: DefDef): Doc =
     val DefDef(name, paramss, tpt, _) = tree
     val head = typedOpt(
-      Doc(modsStr(tree.mods) + "def " + nameStr(tree)) ~ paramssDoc(paramss), tpt)
+      Doc(modsStr(tree.mods, isWitness = isWitnessDef(tree)) + "def " + nameStr(tree)) ~ paramssDoc(paramss), tpt)
     if tree.rhs.isEmpty then head
     else rhsDoc(head, "=", tree.rhs, leadingDoc(tree, isMultiLineBody(tree.rhs)))
+
+  /** Can `tree`, if it is an implicit method, be a `witness def`? This is the case if its
+   *  term parameters are all implicit. Other implicit methods are implicit conversions.
+   */
+  private def isWitnessDef(tree: DefDef): Boolean = tree.paramss.forall:
+    case (vparam: ValDef) :: _ => vparam.mods.isOneOf(GivenOrImplicit)
+    case Nil => false
+    case _ => true // type parameters
 
   private def paramssDoc(paramss: List[ParamClause], isClass: Boolean = false, isCaseClass: Boolean = false): Doc =
     var firstTermClause = true
@@ -527,7 +544,8 @@ extends MagicPrinterComments(sourceComments):
       sep = "")
 
   private def termParamsDoc(vparams: List[ValDef], isClass: Boolean, isFirstCaseClause: Boolean): Doc =
-    val isUsing = vparams.nonEmpty && vparams.head.mods.is(Given)
+    // A Scala `(implicit ...)` clause is translated to a `(using ...)` clause
+    val isUsing = vparams.nonEmpty && vparams.head.mods.isOneOf(if fromScala then GivenOrImplicit else Given)
     val isContextTypes = isUsing && vparams.forall(_.mods.is(Synthetic))
     val params =
       if isContextTypes then vparams.map(p => typ(p.tpt))
@@ -640,7 +658,10 @@ extends MagicPrinterComments(sourceComments):
    *  and a self alias `x: T =>` becomes `val self: T` followed by
    *  `private val x: {self} = self`.
    */
-  private def moduleDoc(head: Doc, impl: Template, owner: MemberDef | Null, end: Int): Doc =
+  /** The template `impl` with the given `head`. If `isNew`, it is the template of
+   *  an anonymous class.
+   */
+  private def moduleDoc(head: Doc, impl: Template, owner: MemberDef | Null, end: Int, isNew: Boolean = false): Doc =
     val scalaStats =
       if !fromScala then Nil
       else
@@ -661,7 +682,11 @@ extends MagicPrinterComments(sourceComments):
     val leading =
       if owner == null then Nil
       else leadingDoc(owner, isMultiLineInSource(body).getOrElse(!bodyDoc.isSingleLine))
-    if body.isEmpty && leading.isEmpty then head
+    if body.isEmpty && leading.isEmpty then
+      // Scala's `new C {}` creates an anonymous class, but Magic's `new C` does not.
+      // Scala's `new {}` stays `new AnyRef`, which can also be written inside a line.
+      if isNew && fromScala && impl.parents.nonEmpty then (head ~ ":").block(Doc("pass"))
+      else head
     else (head ~ ":").block(Doc.lines(leading :+ bodyDoc))
 
   private def parentDoc(parent: Tree): Doc = parent match
@@ -676,7 +701,7 @@ extends MagicPrinterComments(sourceComments):
     if tree.mods.isAllOf(EnumCase) then enumCase(tree, tree.impl, tree.mods)
     else
       val keyword = if tree.mods.is(Case) then "case object " else "object "
-      Doc(modsStr(tree.mods) + keyword + nameStr(tree))
+      Doc(modsStr(tree.mods, isWitness = true) + keyword + nameStr(tree))
         ~ templateDoc(tree.impl, tree, endOf(tree))
 
   private def enumCase(cas: NameTree, impl: Template, mods: Modifiers): Doc =
@@ -728,18 +753,33 @@ extends MagicPrinterComments(sourceComments):
     def selectorStr(sel: ImportSelector) =
       if sel.imported.name == nme.WILDCARD then "*"
       else nameStr(sel.imported) + renamingStr(sel)
-    val source = qualStr(expr)
     val isImport = keyword == "import"
+    val source = if isImport && fromScala then importSourceStr(expr) else qualStr(expr)
     selectors match
       case sel :: Nil if isImport && expr.isEmpty => // `import a [as b]`
         Doc(s"$keyword ${selectorStr(sel)}")
       case sel :: Nil
-      if isImport && sel.imported.name != nme.WILDCARD && !sel.renamed.isEmpty && isQualId(expr) =>
+      if isImport && sel.imported.name != nme.WILDCARD && !sel.renamed.isEmpty && isQualId(expr)
+          && !source.startsWith(".") =>
         // `import p.x as y`. Without a renaming, `import p.x` is printed as
         // `from p import x`, which means the same in Magic and Python.
         Doc(s"$keyword $source.${selectorStr(sel)}")
       case _ =>
         Doc(s"from $source $keyword ${selectors.map(selectorStr).mkString(", ")}")
+
+  /** The source of a Scala import. Scala resolves an import qualifier in scope, like a
+   *  relative Magic source `.p`, whereas Magic resolves `p` from the root. So a Scala
+   *  import becomes relative, except that `_root_.p` becomes `p`, and that qualifiers
+   *  starting with the standard root packages `scala`, `java` and `javax` stay absolute,
+   *  since they are rarely shadowed.
+   */
+  private def importSourceStr(expr: Tree): String = expr match
+    case expr @ Select(Ident(nme.ROOTPKG), _) => nameStr(expr)
+    case expr @ Select(qual, _) => importSourceStr(qual) + "." + nameStr(expr)
+    case expr @ Ident(name) =>
+      if name == nme.scala || name.toString == "java" || name.toString == "javax" then nameStr(expr)
+      else "." + nameStr(expr)
+    case _ => qualStr(expr)
 
   private def expr2str(t: Tree): String = expr(t).text
 
@@ -898,8 +938,16 @@ extends MagicPrinterComments(sourceComments):
         case _ if isAscription(inner) => untranslatable(qual1)
         case _ => localDoc(inner).over(Doc(sel))
     else if endsInSuite(qualDoc) then qualDoc.over(Doc(sel))
-    else if qual1.isInstanceOf[New] then Doc("(") ~ qualDoc ~ ")" ~ sel // not `new C.f`
+    else if isNewWithoutArgs(qual1) then Doc("(") ~ qualDoc ~ ")" ~ sel // not `new C.f`
     else qualDoc ~ sel
+
+  /** Is `tree` printed as `new C`, which a selection `.f` would continue as the type `C.f`?
+   *  This is the case for a Scala `new C` or `new C()`, but not for `new C(x)`.
+   */
+  private def isNewWithoutArgs(tree: Tree): Boolean = tree match
+    case _: New => true
+    case Apply(fn, Nil) => isNewSelect(fn)
+    case _ => false
 
   /** `fn`, followed on the same line by arguments or type arguments */
   private def funDoc(fn: Tree): Doc =
@@ -1063,7 +1111,7 @@ extends MagicPrinterComments(sourceComments):
         if impl.parents.isEmpty then
           if fromScala then Doc(" AnyRef") else Doc("") // Scala's `new {}`
         else Doc(" ") ~ noBreaks(commaSep(impl.parents.map(parentDoc)))
-      moduleDoc(Doc("new") ~ parents, impl, owner = null, endOf(tree))
+      moduleDoc(Doc("new") ~ parents, impl, owner = null, endOf(tree), isNew = true)
     case Annotated(arg, annot) =>
       if inType then prefixExpr(arg) ~ " " ~ annotStr(annot)
       else
@@ -1669,7 +1717,10 @@ extends MagicPrinterComments(sourceComments):
     case PostfixOp(od, op) =>
       if inType && op.name.toTermName == nme.raw.STAR then Doc("*") ~ prefixExpr(od) // repeated parameter type
       else if op.name == nme.WILDCARD then prefixExpr(od) // eta-expansion `f _` is implicit
-      else prefixExpr(od) ~ ("." + nameStr(op))
+      else
+        // `a op b c` is `(a op b).c`
+        val od1 = if operandPrec(od) < SimplePrec then Parens(od)(using od.source) else od
+        prefixExpr(od1) ~ ("." + nameStr(op))
     case tree @ ParsedTry(body, handler, finalizer) =>
       handler match
         case EmptyTree if !finalizer.isEmpty => tryDoc(body, Nil, finalizer)
